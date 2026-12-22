@@ -26,9 +26,12 @@ resource "azapi_resource" "scaled" {
   body = {
     sku = {
       name = "Base"
-      tier = "free"
+      tier = "standard"
     }
     properties = {
+      nodeProvisioningProfile = {
+        mode = "manual"
+      }
       agentPoolProfiles = [
         {
           name               = "system"
@@ -42,6 +45,8 @@ resource "azapi_resource" "scaled" {
         },
       ]
       networkProfile = {
+        loadBalancerSku = "Standard"
+        outboundType    = "loadbalancer"
         loadBalancerProfile = {
           outboundIPs = {
             publicIPs = [
@@ -100,7 +105,7 @@ resource "azapi_resource" "one" {
       vmSize               = "Standard_D2s_v5"
       osDiskType           = "managed"
       osDiskSizeGB         = 200
-      osType               = "linux"
+      osType               = "windows"
       scaleSetPriority     = "regular"
       enableNodePublicIP   = true
       nodePublicIPPrefixID = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/other/providers/Microsoft.Network/publicIPPrefixes/nodes"
@@ -114,10 +119,14 @@ resource "azapi_resource" "unset_size" {
   parent_id = azapi_resource.scaled.id
   body = {
     properties = {
-      vmSize       = "Standard_D2s_v5"
-      count        = 1
-      osDiskType   = "Managed"
-      osDiskSizeGB = 0
+      vmSize             = "Standard_D2s_v5"
+      enableAutoScaling  = true
+      minCount           = 2
+      maxCount           = 3
+      scaleSetPriority   = "spot"
+      enableNodePublicIP = true
+      osDiskType         = "Managed"
+      osDiskSizeGB       = 0
     }
   }
 }
@@ -417,6 +426,13 @@ resource "azapi_resource" "people" {
           name = "EnableGremlin"
         },
       ]
+      backupPolicy = {
+        type = "Periodic"
+        periodicModeProperties = {
+          backupIntervalInMinutes        = 1440
+          backupRetentionIntervalInHours = 48
+        }
+      }
     }
   }
 }
@@ -648,6 +664,21 @@ resource "azapi_resource" "large" {
   }
 }
 
+resource "azapi_resource" "owned" {
+  type      = "Microsoft.Sql/servers/databases@2023-08-01"
+  name      = "owned"
+  parent_id = azapi_resource.sql.id
+  body = {
+    sku = {
+      name = "GP_Gen5_2"
+    }
+    properties = {
+      maxSizeBytes = 34359738368
+      licenseType  = "baseprice"
+    }
+  }
+}
+
 resource "azapi_resource" "trial" {
   type      = "Microsoft.Sql/servers/databases@2023-08-01"
   name      = "trial"
@@ -720,11 +751,12 @@ resource "azapi_resource" "instance" {
       name = "GP_Gen5"
     }
     properties = {
-      vCores             = 4
-      storageSizeInGB    = 64
-      licenseType        = "baseprice"
-      isGeneralPurposeV2 = true
-      storageIOps        = 500
+      vCores               = 4
+      storageSizeInGB      = 64
+      licenseType          = "licenseincluded"
+      hybridSecondaryUsage = "active"
+      isGeneralPurposeV2   = true
+      storageIOps          = 500
     }
   }
 }
@@ -909,7 +941,7 @@ resource "azapi_resource" "first" {
         family   = "P"
         capacity = 1
       }
-      replicasPerMaster = 1
+      replicasPerMaster = 3
     }
   }
 }
@@ -951,6 +983,34 @@ resource "azapi_resource" "environment" {
       virtualNetwork = {
         id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/other/providers/Microsoft.Network/virtualNetworks/a/subnets/b"
       }
+    }
+  }
+}
+
+resource "azapi_resource" "hosts" {
+  type      = "Microsoft.Web/hostingEnvironments@2024-11-01"
+  name      = "example-hosts"
+  parent_id = azapi_resource.main.id
+  location  = azapi_resource.main.location
+  body = {
+    kind = "ASEV3"
+    properties = {
+      dedicatedHostCount = 2
+      virtualNetwork = {
+        id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/other/providers/Microsoft.Network/virtualNetworks/a/subnets/c"
+      }
+    }
+  }
+}
+
+resource "azapi_resource" "domain" {
+  type      = "Microsoft.Web/sites/hostNameBindings@2024-11-01"
+  name      = "www.example.com"
+  parent_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/other/providers/Microsoft.Web/sites/example"
+  body = {
+    properties = {
+      sslState   = "ipbasedenabled"
+      thumbprint = "0000000000000000000000000000000000000000"
     }
   }
 }

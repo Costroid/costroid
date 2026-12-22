@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 13228.00064
+month 2026-12, 744 hours; before 0, after 28852.040896
 azapi_resource.across
   after rules: 744 Hours x 0.04336 USD = 32.25984 USD, 824671e2-e303-4a9c-8754-2084590bccff/DZH60E4ED814/B796/Global Included LB Rules and Outbound Rules/Consumption/0 in Global, complete
   left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0 per unit GB
@@ -25,6 +25,9 @@ azapi_resource.copy
 azapi_resource.daily
   after region throughput: 6696 Hours x 0.0094 USD = 62.9424 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: multiple_write_locations_enabled of the azurerm_cosmosdb_account that account_name refers to is not set, so multiple_write_locations_enabled defaulted to false
   left out region autoscale throughput: autoscale_ru_per_second is not set in the usage file, so the quantity is not known; the price is USD 0.0094 per unit Hours
+azapi_resource.domain
+  after ip ssl connection: 1 Months x 47.3 USD = 47.3 USD, 94db869d-b0ed-486a-8995-ddff0eba7412/DZH318Z0BP0S/002J/IP SSL Connection/Consumption/0 in Global, complete
+  note on free connection: A Standard or Premium plan has one IP SSL connection free. The estimate states the price without it.
 azapi_resource.enterprise
   unsupported: body.sku.name is Enterprise_E10, which this release does not read
 azapi_resource.environment
@@ -40,6 +43,7 @@ azapi_resource.fast_disk
   left out premium ssd v2 storage: Premium SSD v2 storage is billed for its capacity, IOPS and throughput, and the IOPS and throughput a server includes are not read yet. It is not priced yet.
 azapi_resource.first
   after cache: 744 Hours x 0.641 USD = 476.904 USD, 283f166f-fa2b-4466-aaca-e77b730e70c5/DZH318Z0BQGP/006J/P1 Cache/Consumption/0 in westeurope, complete
+  after additional replicas: 1488 Hours x 0.33973 USD = 505.51824 USD, 4ca7716f-b795-4753-81da-ede8f856c2b5/DZH318Z0BQGP/006J/P1 Cache Instance/Consumption/0 in westeurope, complete
   left out data between zones: Azure charges for the data the nodes of the cache send each other between availability zones. It is not priced.
   left out copy in another region: The data the cache sends to its linked cache in another region is not priced.
 azapi_resource.flags
@@ -63,6 +67,8 @@ azapi_resource.hosted
   left out load balancer of services: The plan does not hold the cluster's Kubernetes services. One of type LoadBalancer makes a load balancer beside the cluster, and a Standard one is billed by its rules and by the data it processes.
   left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
   left out os disks of a chosen type: The body states no osDiskType. Azure then gives a node a disk on its own storage, which costs nothing, where the size of the VM has room for one, and a managed disk otherwise. Which it is, is not read yet.
+azapi_resource.hosts
+  after dedicated hosts: 1488 Hours x 9.4 USD = 13987.2 USD, 6e1a9548-05f8-56fd-9770-05ec048b59e4/DZH318Z0DCR5/001Z/IDH v2/Consumption/0 in westeurope, complete
 azapi_resource.hourly
   after region throughput: 6696 Hours x 0.0094 USD = 62.9424 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: multiple_write_locations_enabled of the azurerm_cosmosdb_account that account_name refers to is not set, so multiple_write_locations_enabled defaulted to false, geo_location[0].zone_redundant of the azurerm_cosmosdb_account that account_name refers to is not set, so geo_location[0].zone_redundant defaulted to false
 azapi_resource.in_pool
@@ -76,11 +82,11 @@ azapi_resource.inspect
   left out data transfer: Data sent to the internet through the load balancer is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here. Data to another availability zone or region is not priced.
 azapi_resource.instance
   after compute: 2976 Hours x 0.1217 USD = 362.1792 USD, 6d867de4-dbc5-4dd4-833e-2ea2cfed8838/DZH318Z0BQKP/00CQ/vCore/Consumption/0 in westeurope, complete
+  after sql licence: 2976 Hours x 0.0893 USD = 265.7568 USD, e52d6d04-c8a8-4387-9e76-0ceab532a294/DZH318Z0BQDN/0017/vCore/Consumption/0 in Global, complete
   after storage: 32 GB-Months x 0.1217 USD = 3.8944 USD, 3c9984a7-9077-4d26-bb36-66e6d5cf5448/DZH318Z0BQCS/0015/General Purpose Data Stored/Consumption/0 in westeurope, complete
   after extra iops: 200 IOPS-Months x 0.0157 USD = 3.14 USD, 8b73b937-723d-53d6-87de-90f4fea6c279/DZH318Z0BQCS/0080/Additional IOPS/Consumption/0 in westeurope, complete
   left out backups: backup_gb_past_free is not set in the usage file, so the quantity is not known; the price is USD 0.2147 per unit GB-Months
   left out long term backups: long_term_backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0543 per unit GB-Months
-  note on own licence: The estimate states no SQL Server licence, because the instance brings its own or only stands by for another.
   note on stopped hours: A schedule stops the instance, which then pays for its storage alone. The estimate counts every hour of the month.
 azapi_resource.isolated
   after instance hours: 744 Hours x 0.71 USD = 528.24 USD, 1beb888a-ba4c-5807-a661-0327b20a3345/DZH318Z0DCR5/0031/I1 v2 App/Consumption/0 in westeurope, complete
@@ -124,13 +130,19 @@ azapi_resource.on_host
   left out dedicated host: A node on a dedicated host has no compute price of its own. Azure charges the host, whatever runs on it, and no mapping prices a host yet. The licence of a Windows node is not priced either.
   left out ephemeral os disks: An ephemeral OS disk is kept on the node's own storage and is not billed as a managed disk.
 azapi_resource.one
-  after nodes: 744 Hours x 0.14672 USD = 109.15968 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, complete
+  after nodes: 744 Hours x 0.29328 USD = 218.20032 USD, 115ce755-184c-4465-806f-1b3838cda32c/DZH127A88577/41F9/D2s v5/Consumption/0 in westeurope, complete
   after os disks: 1 Months x 58.672 USD = 58.672 USD, ab37da61-b5d3-438d-8e9c-0dfa22e9f167/DZH9146BAC62/FDE6/P15 LRS Disk/Consumption/0 in westeurope, complete
 azapi_resource.orders
   after region throughput: 1488 Hours x 0.0187 USD = 27.8256 USD, 91170dff-02ab-414c-aa61-e22aa815dcfe/DZH318Z0BPJH/00DN/100 Multi-master RU/s/Consumption/0 in westeurope, complete
   left out region autoscale throughput: autoscale_ru_per_second is not set in the usage file, so the quantity is not known; the price is USD 0.0187 per unit Hours
 azapi_resource.own_cluster
   unsupported: The plan runs on a Kubernetes cluster of the customer's, whose machines pay for it.
+azapi_resource.owned
+  after compute: 744 Hours x 0.80832 USD = 601.39008 USD, 884e9998-256e-44c6-85d9-71630deb9799/DZH9A88CD0E2/75AD/vCore/Consumption/0 in westeurope, complete
+  after storage: 32 GB-Months x 0.18416 USD = 5.89312 USD, 6bbda0da-ffcb-41f2-8b07-b03d20df37a2/DZHF0148DE5A/EF94/General Purpose Data Stored/Consumption/0 in westeurope, complete
+  after log storage: 9.6 GB-Months x 0.18416 USD = 1.767936 USD, 6bbda0da-ffcb-41f2-8b07-b03d20df37a2/DZHF0148DE5A/EF94/General Purpose Data Stored/Consumption/0 in westeurope, complete
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.32016 per unit GB-Months
+  left out sql licence: With Azure Hybrid Benefit the customer's own SQL Server licence covers the database, so Azure bills its compute without the licence.
 azapi_resource.passive
   after compute: 2976 Hours x 0.1217 USD = 362.1792 USD, 6d867de4-dbc5-4dd4-833e-2ea2cfed8838/DZH318Z0BQKP/00CQ/vCore/Consumption/0 in westeurope, complete
   left out backups: backup_gb_past_free is not set in the usage file, so the quantity is not known; the price is USD 0.2147 per unit GB-Months
@@ -144,6 +156,7 @@ azapi_resource.registry
   left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.127 per unit GB-Months
   left out task time: task_vcpu_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.000127 per unit Seconds
 azapi_resource.scaled
+  after standard tier: 744 Hours x 0.15792 USD = 117.49248 USD, 734f0433-2308-40bc-8ddc-2509438b1a87/DZH4FAD6CAF5/8703/Standard Uptime SLA/Consumption/0 in westeurope, complete
   after default pool nodes: 1488 Hours x 0.29344 USD = 436.63872 USD, ae82416b-aa8e-49e5-86a1-e0945aa5fdb8/DZH5EE40196F/0C5A/D4s v5/Consumption/0 in westeurope, defaulted_attribute: nodes defaulted to 2: the pool scales from min_count to max_count; priced at min_count
   after default pool os disks: 2 Months x 30.416 USD = 60.832 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, defaulted_attribute: nodes defaulted to 2: the pool scales from min_count to max_count; priced at min_count
   after default pool public ips: 1488 Hours x 0.00752 USD = 11.18976 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, defaulted_attribute: nodes defaulted to 2: the pool scales from min_count to max_count; priced at min_count
@@ -185,8 +198,9 @@ azapi_resource.todo
 azapi_resource.trial
   unsupported: The database is on Azure's free offer, which takes a part of each month off the bill that is not read yet.
 azapi_resource.unset_size
-  after nodes: 744 Hours x 0.14672 USD = 109.15968 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, complete
-  after os disks: 1 Months x 30.416 USD = 30.416 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, complete
+  after spot nodes: 1488 Hours x 0.03376 USD = 50.23488 USD, 07f44edf-1486-4540-8c6b-3991ea1e2bf4/DZHBEE3BE6DD/90C8/D2s v5 Spot/Consumption/0 in westeurope, defaulted_attribute: nodes defaulted to 2: the pool scales from min_count to max_count; priced at min_count
+  after os disks: 2 Months x 30.416 USD = 60.832 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, defaulted_attribute: nodes defaulted to 2: the pool scales from min_count to max_count; priced at min_count
+  after node public ips: 1488 Hours x 0.00752 USD = 11.18976 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, defaulted_attribute: nodes defaulted to 2: the pool scales from min_count to max_count; priced at min_count
 azapi_resource.users
   after region throughput: 7440 Hours x 0.0094 USD = 69.936 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: multiple_write_locations_enabled of the azurerm_cosmosdb_account that account_name refers to is not set, so multiple_write_locations_enabled defaulted to false, geo_location[0].zone_redundant of the azurerm_cosmosdb_account that account_name refers to is not set, so geo_location[0].zone_redundant defaulted to false
 azapi_resource.versions
