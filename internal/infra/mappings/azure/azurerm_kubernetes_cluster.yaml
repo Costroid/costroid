@@ -18,12 +18,16 @@ sources:
     quote: 'productName "Azure Kubernetes Service", skuName "Standard"; meterName "Standard Uptime SLA" and "Standard Long Term Support"'
   - url: https://learn.microsoft.com/en-us/azure/aks/free-standard-pricing-tiers
     retrieved: 2026-12-16
-    for: a Premium cluster runs Long Term Support; the page states no price that tells how it is billed
+    for: a Premium cluster runs Long Term Support
     quote: "When you create a cluster in the Premium tier, you must also enable the LTS plan by setting the --k8s-support-plan parameter to AKSLongTermSupport."
   - url: https://azure.microsoft.com/en-us/pricing/details/kubernetes-service/
     retrieved: 2026-12-16
     for: a Free cluster pays only for the resources it runs
     quote: "No SLA (Free tier): Free (only pay for underlying resources)"
+  - url: https://azure.microsoft.com/en-us/pricing/details/kubernetes-service/
+    retrieved: 2026-12-22
+    for: a Premium cluster pays one price for the SLA and Long Term Support together. It is that of the meter "Standard Long Term Support" for 730 hours, so the Standard tier's hours are not added
+    quote: "SLA and LTS (Premium tier): $- per cluster per month"
   - url: https://learn.microsoft.com/en-us/azure/aks/concepts-storage
     retrieved: 2026-12-16
     for: the size of a node's managed OS disk when the plan does not state one, by the node size's vCPUs, and its Premium SSD tier
@@ -189,7 +193,7 @@ components:
     where:
       productName: '"Azure Kubernetes Service"'
       meterName: '"Standard Long Term Support"'
-    left_out: Microsoft's pages do not say whether a Premium cluster pays the Long Term Support price alone or with the Standard tier's, so the Long Term Support price is named and not counted
+    quantity: month_hours()
   - name: default pool nodes
     service: Virtual Machines
     class: ondemand
