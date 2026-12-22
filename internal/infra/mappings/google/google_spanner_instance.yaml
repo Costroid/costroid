@@ -1,0 +1,112 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_spanner_instance
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/spanner/pricing
+    retrieved: 2026-12-22
+    for: a node is three replicas, and each has a price
+    quote: "You are billed for the number of replicas, which are the physical representation of the node, multiplied by the hourly rate: Each node in a base regional instance configuration has three replicas."
+  - url: https://cloud.google.com/spanner/pricing
+    retrieved: 2026-12-22
+    for: a processing unit is a thousandth of a node
+    quote: "Spanner offers granular instances where an instance's compute capacity can be smaller than 1 node (1000 processing units)."
+  - url: https://cloud.google.com/spanner/pricing
+    retrieved: 2026-12-22
+    for: storage is charged for each replica
+    quote: "You are billed for the amount of data in your read-write and read-only replicas multiplied by the monthly rate."
+  - url: https://cloud.google.com/spanner/pricing
+    retrieved: 2026-12-22
+    for: a free trial instance costs nothing for 90 days
+    quote: "A Spanner free trial instance lets you learn and explore Spanner features and capabilities at no cost for 90 days."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/spanner_instance.html.markdown
+    retrieved: 2026-12-22
+    for: the capacity is stated in one of three ways
+    quote: "Exactly one of either num_nodes, processing_units or autoscaling_config must be present in terraform except when instance_type = FREE_INSTANCE."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Cloud Spanner "Read-Write Replica for Enterprise Plus Edition in Frankfurt (europe-west3)", "SSD Storage for Replica in Frankfurt (europe-west3)", "HDD Storage for Replica in Frankfurt (europe-west3)"'
+# The configuration of a single region is named after it: regional-europe-west3.
+location: 'attr("config").substring(attr("config").lastIndexOf("/") + 1).replace("regional-", "")'
+tables:
+  editions:
+    description: The name Google's price list gives each edition.
+    values:
+      ENTERPRISE: Enterprise
+      ENTERPRISE_PLUS: Enterprise Plus
+      STANDARD: Standard
+usage:
+  processing_units:
+    kind: number
+    unit: processing units
+    description: The processing units the instance runs on average over the month, when it scales by itself. A node is 1,000.
+  storage_gb:
+    kind: number
+    unit: GiB
+    description: The data of the databases kept on SSD, on average over the month, counted once.
+  hdd_storage_gb:
+    kind: number
+    unit: GiB
+    description: The data of the databases kept on HDD, counted the same way.
+let:
+  regional: 'attr("config").contains("regional-")'
+  trial: '(configured("instance_type") ? attr("instance_type") : "PROVISIONED") == "FREE_INSTANCE"'
+  paid: 'regional && !trial'
+  edition: 'configured("edition") ? attr("edition") : attr("edition", "STANDARD", "the plan states no edition, and Standard costs the least")'
+  scaled: 'attr("autoscaling_config", []).size() > 0'
+  least: 'known("autoscaling_config[0].autoscaling_limits[0].min_processing_units") || known_later("autoscaling_config[0].autoscaling_limits[0].min_processing_units") ? attr("autoscaling_config[0].autoscaling_limits[0].min_processing_units") : attr("autoscaling_config[0].autoscaling_limits[0].min_nodes") * 1000'
+  units: 'scaled ? usage("processing_units", least, "the fewest its autoscaling keeps") : configured("processing_units") ? attr("processing_units") : attr("num_nodes") * 1000'
+not_priced:
+  - name: free trial
+    note: true
+    when: 'known("instance_type") && trial'
+    reason: A free trial instance costs nothing for 90 days. After them it is upgraded to a paid instance or deleted.
+  - name: several regions
+    when: 'known("config") && !regional && !trial'
+    reason: The configuration is not of a single region. Each of its replicas has a price of its own, and Google's price list does not say where they are, so the instance is not priced.
+  - name: edition
+    when: 'known("edition") && !(attr("edition") in table("editions"))'
+    reason: The edition is not one the pricing page names, so the compute capacity is not priced.
+  - name: backups
+    when: 'paid'
+    reason: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region.
+components:
+  - name: compute capacity
+    service: Cloud Spanner
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: 'paid && edition in table("editions")'
+    where_starts:
+      description: '"Read-Write Replica for " + table("editions")[edition] + " Edition in "'
+    unsold: 'edition'
+    quantity: 'month_hours() * 3 * units'
+    times: "0.001"
+  - name: ssd storage
+    service: Cloud Spanner
+    class: ondemand
+    category: Databases
+    unit: GiB-Months
+    when: 'paid'
+    where_starts:
+      description: '"SSD Storage for Replica in "'
+    unsold: '"SSD storage"'
+    quantity: usage("storage_gb")
+    times: "3"
+  - name: hdd storage
+    service: Cloud Spanner
+    class: ondemand
+    category: Databases
+    unit: GiB-Months
+    when: 'paid && usage_stated("hdd_storage_gb")'
+    where_starts:
+      description: '"HDD Storage for Replica in "'
+    unsold: '"HDD storage"'
+    quantity: usage("hdd_storage_gb")
+    times: "3"

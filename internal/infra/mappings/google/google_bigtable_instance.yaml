@@ -1,0 +1,76 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_bigtable_instance
+provider_version: 8.12.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/bigtable/pricing
+    retrieved: 2026-12-22
+    for: every node of every cluster is charged by the hour
+    quote: "Bigtable keeps track of how many nodes exist in your instance's clusters during each hour. [...] Node charges are for provisioned resources, regardless of node usage. Charges apply even if your cluster is inactive."
+  - url: https://cloud.google.com/bigtable/pricing
+    retrieved: 2026-12-22
+    for: the edition of the instance sets the price of a node
+    quote: "The compute node billed is determined by the Bigtable instance Edition."
+  - url: https://cloud.google.com/bigtable/pricing
+    retrieved: 2026-12-22
+    for: every cluster keeps a copy of the data
+    quote: "For instances that contain multiple clusters, Bigtable keeps a separate copy of your data with every cluster, and you are charged for every copy of your data."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/bigtable_instance.html.markdown
+    retrieved: 2026-12-22
+    for: what the plan leaves out
+    quote: "If no value is set, Cloud Bigtable automatically allocates nodes based on your data footprint and optimized for 50% storage utilization."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/bigtable_instance.html.markdown
+    retrieved: 2026-12-22
+    for: the edition and the storage when the plan names none
+    quote: 'One of "ENTERPRISE" or "ENTERPRISE_PLUS". Defaults to "ENTERPRISE". [...] One of "SSD" or "HDD". Defaults to "SSD".'
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs, which name no region in the five oldest regions
+    quote: 'Cloud Bigtable "Server Node", "Server Node in europe-west3 region", "Enterprise Plus Server Node in us-central1 region", "SSD storage", "SSD storage in europe-west3 region", "HDD storage in europe-west3 region"'
+location: region()
+usage:
+  nodes:
+    kind: number
+    unit: nodes
+    description: The nodes each cluster that scales by itself runs on average over the month.
+  storage_gb:
+    kind: number
+    unit: GiB
+    description: The compressed data of the tables, on average over the month, counted once. Every cluster keeps a copy.
+let:
+  # The regions whose SKUs name no region, but for the nodes of Enterprise Plus.
+  unnamed: '["asia-east1", "europe-west1", "us-central1", "us-east1", "us-west1"]'
+  plus: 'attr("edition") == "ENTERPRISE_PLUS"'
+not_priced:
+  - name: backups and data boost
+    reason: Backups, data in the infrequent access tier, Data Boost and data sent to a cluster in another region are charged by use and are not priced.
+components:
+  - name: cluster nodes
+    service: Cloud Bigtable
+    class: ondemand
+    category: Databases
+    unit: Hours
+    each:
+      name: cluster
+      blocks: attr("cluster").size()
+    location: 'cel.bind(z, attr("cluster[each].zone").split("-"), z[0] + "-" + z[1])'
+    where:
+      description: 'cel.bind(z, attr("cluster[each].zone").split("-"), cel.bind(r, z[0] + "-" + z[1], plus ? "Enterprise Plus Server Node in " + r + " region" : r in unnamed ? "Server Node" : "Server Node in " + r + " region"))'
+    quantity: 'month_hours() * (attr("cluster[each].autoscaling_config", []).size() > 0 ? usage("nodes", attr("cluster[each].autoscaling_config[0].min_nodes"), "the fewest its autoscaling keeps") : attr("cluster[each].num_nodes", 1, "the plan does not state the nodes, and a cluster has one at the least"))'
+  - name: cluster storage
+    service: Cloud Bigtable
+    class: ondemand
+    category: Databases
+    unit: GiB-Months
+    each:
+      name: cluster
+      blocks: attr("cluster").size()
+    location: 'cel.bind(z, attr("cluster[each].zone").split("-"), z[0] + "-" + z[1])'
+    where:
+      description: 'cel.bind(z, attr("cluster[each].zone").split("-"), cel.bind(r, z[0] + "-" + z[1], attr("cluster[each].storage_type") + (r in unnamed ? " storage" : " storage in " + r + " region")))'
+    quantity: usage("storage_gb")

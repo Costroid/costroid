@@ -1,0 +1,8 @@
+{"serviceId": "C3BE-24A5-0975", "displayName": "Cloud Bigtable", "skus": [
+    {"id": "1A9E-C5F2-7D30", "description": "Server Node in europe-west3 region", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "1.21"]], "family": "ApplicationServices", "group": "Bigtable"},
+    {"id": "D6B4-0E83-A1F7", "description": "Enterprise Plus Server Node in europe-west3 region", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "1.63"]], "family": "ApplicationServices", "group": "Bigtable"},
+    {"id": "58F0-B9A7-3C6D", "description": "SSD storage in europe-west3 region", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.29"]], "family": "ApplicationServices", "group": "Bigtable"},
+    {"id": "A27C-61DE-F8B5", "description": "HDD storage in europe-west3 region", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.047"]], "family": "ApplicationServices", "group": "Bigtable"},
+    {"id": "F30B-9D4A-E612", "description": "Server Node in me-west1 region", "place": "me-west1", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "1.37"]], "family": "ApplicationServices", "group": "Bigtable"},
+    {"id": "7C85-2AF6-B0D9", "description": "SSD storage in me-west1 region", "place": "me-west1", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.33"]], "family": "ApplicationServices", "group": "Bigtable"}
+]}

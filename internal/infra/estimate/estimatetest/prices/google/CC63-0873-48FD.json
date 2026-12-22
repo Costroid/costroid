@@ -1,0 +1,9 @@
+{"serviceId": "CC63-0873-48FD", "displayName": "Cloud Spanner", "skus": [
+    {"id": "4F1C-A7D3-60E9", "description": "Read-Write Replica for Standard Edition in Frankfurt (europe-west3)", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.57"]], "family": "ApplicationServices", "group": "Spanner"},
+    {"id": "B82E-19F5-C3A0", "description": "Read-Write Replica for Enterprise Edition in Frankfurt (europe-west3)", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.79"]], "family": "ApplicationServices", "group": "Spanner"},
+    {"id": "07D6-E4B1-9A5C", "description": "Read-Write Replica for Enterprise Plus Edition in Frankfurt (europe-west3)", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "1.13"]], "family": "ApplicationServices", "group": "Spanner"},
+    {"id": "C95A-3F08-D7E2", "description": "Read-Write Replica for Standard Edition in Tel Aviv (me-west1)", "place": "me-west1", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.61"]], "family": "ApplicationServices", "group": "Spanner"},
+    {"id": "61B7-8C2D-F04E", "description": "SSD Storage for Replica in Frankfurt (europe-west3)", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.19"]], "family": "ApplicationServices", "group": "Spanner"},
+    {"id": "E3A0-5D96-1B7F", "description": "HDD Storage for Replica in Frankfurt (europe-west3)", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.043"]], "family": "ApplicationServices", "group": "Spanner"},
+    {"id": "9D48-F6C1-2E3B", "description": "SSD Storage for Replica in Tel Aviv (me-west1)", "place": "me-west1", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.23"]], "family": "ApplicationServices", "group": "Spanner"}
+]}

@@ -1,0 +1,26 @@
+month 2026-12, 744 hours; before 0, after 1800.48
+google_bigtable_instance.edition
+  unsupported: cluster nodes: edition is not known until apply, and the mapping gives no default; cluster storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.29 per unit GiB-Months; backups and data boost: Backups, data in the infrequent access tier, Data Boost and data sent to a cluster in another region are charged by use and are not priced
+  left out cluster nodes: edition is not known until apply, and the mapping gives no default
+  left out cluster storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.29 per unit GiB-Months
+  left out backups and data boost: Backups, data in the infrequent access tier, Data Boost and data sent to a cluster in another region are charged by use and are not priced.
+google_bigtable_instance.nodes
+  after cluster nodes: 744 Hours x 1.21 USD = 900.24 USD, 1A9E-C5F2-7D300 in europe-west3, defaulted_attribute: cluster[0].num_nodes defaulted to 1: the plan does not state the nodes, and a cluster has one at the least
+  left out cluster storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.29 per unit GiB-Months
+  left out backups and data boost: Backups, data in the infrequent access tier, Data Boost and data sent to a cluster in another region are charged by use and are not priced.
+google_bigtable_instance.scaled
+  unsupported: cluster nodes: cluster[0].autoscaling_config[0].min_nodes is not known until apply, and the mapping gives no default; cluster storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.29 per unit GiB-Months; backups and data boost: Backups, data in the infrequent access tier, Data Boost and data sent to a cluster in another region are charged by use and are not priced
+  left out cluster nodes: cluster[0].autoscaling_config[0].min_nodes is not known until apply, and the mapping gives no default
+  left out cluster storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.29 per unit GiB-Months
+  left out backups and data boost: Backups, data in the infrequent access tier, Data Boost and data sent to a cluster in another region are charged by use and are not priced.
+google_bigtable_instance.storage
+  after cluster nodes: 744 Hours x 1.21 USD = 900.24 USD, 1A9E-C5F2-7D300 in europe-west3, complete
+  left out cluster storage: cluster[0].storage_type is not known until apply, and the mapping gives no default
+  left out backups and data boost: Backups, data in the infrequent access tier, Data Boost and data sent to a cluster in another region are charged by use and are not priced.
+google_bigtable_instance.zone
+  unsupported: cluster nodes: cluster[0].zone is not known until apply, and the mapping gives no default; cluster storage: cluster[0].zone is not known until apply, and the mapping gives no default; backups and data boost: Backups, data in the infrequent access tier, Data Boost and data sent to a cluster in another region are charged by use and are not priced
+  left out cluster nodes: cluster[0].zone is not known until apply, and the mapping gives no default
+  left out cluster storage: cluster[0].zone is not known until apply, and the mapping gives no default
+  left out backups and data boost: Backups, data in the infrequent access tier, Data Boost and data sent to a cluster in another region are charged by use and are not priced.
+google_compute_network.seed
+  free: https://cloud.google.com/vpc/pricing

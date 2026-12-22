@@ -160,6 +160,12 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `google_filestore_backup` "},
 	{"infrastructure.md", "| `google_memcache_instance` "},
 	{"infrastructure.md", "| `storage_gb`           | `google_filestore"},
+	{"infrastructure.md", "| `google_spanner_instance` "},
+	{"infrastructure.md", "| `google_bigtable_instance` "},
+	{"infrastructure.md", "| `storage_gb`           | `google_spanner"},
+	{"infrastructure.md", "| `hdd_storage_gb` "},
+	{"infrastructure.md", "| `processing_units`     | `google_spanner"},
+	{"infrastructure.md", "| `nodes`                | `google_bigtable"},
 }
 
 // latestRelease is the version of the first release CHANGELOG.md describes.

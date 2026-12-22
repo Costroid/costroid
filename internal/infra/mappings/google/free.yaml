@@ -1123,3 +1123,27 @@ groups:
     part_of: google_filestore_instance
     types:
       - google_filestore_snapshot
+  - source:
+      url: https://cloud.google.com/bigtable/pricing
+      retrieved: 2026-12-22
+      for: the charges are the instance's, for its nodes and the data of its tables, and a policy, a profile or a view in it has none
+      quote: "When you use Bigtable, you are charged for the following: The type of Bigtable instance and the total number of nodes in your instance's clusters. The amount of storage that your tables use. The amount of network bandwidth that you use."
+    part_of: google_bigtable_instance
+    types:
+      - google_bigtable_app_profile
+      - google_bigtable_authorized_view
+      - google_bigtable_gc_policy
+      - google_bigtable_logical_view
+      - google_bigtable_materialized_view
+      - google_bigtable_schema_bundle
+      - google_bigtable_table
+  - source:
+      url: https://cloud.google.com/spanner/pricing
+      retrieved: 2026-12-22
+      for: the charges are the instance's, for its compute capacity, the data of its databases and their backups
+      quote: "The amount of storage that your databases use - Spanner charges you for the average amount of data in your Spanner databases, including for tables, secondary indexes, and metadata over a one-month period, multiplied by the monthly rate."
+    part_of: google_spanner_instance
+    types:
+      - google_spanner_backup_schedule
+      - google_spanner_database
+      - google_spanner_instance_config
