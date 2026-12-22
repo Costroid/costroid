@@ -45,12 +45,15 @@ let:
 not_priced:
   - name: schedule
     when: 'known("replication_schedule") && !(attr("replication_schedule") in table("schedules"))'
+    charge: use
     reason: The schedule is not one the pricing page names, so the replication is not priced.
   - name: replication within a region
     when: one_region
+    charge: use
     reason: The replication stays in one region, which is charged by prices of its own. It is not priced.
   - name: data transfer
     when: '!one_region'
+    charge: use
     reason: The network between the two regions is charged by the GiB as well. It is not priced.
 components:
   - name: replication

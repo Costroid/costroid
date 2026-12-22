@@ -26,6 +26,7 @@ not_priced:
     note: true
     reason: Each machine is free for its first 31 days. The estimate states a month after them.
   - name: replica disks
+    charge: fixed
     reason: The disks that hold the copy, their snapshots, and the data sent to the other region are charged as well. The estimate does not price them.
 components:
   - name: protected machine

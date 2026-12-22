@@ -177,6 +177,7 @@ not_priced:
     when: 'known("sku[0].name") && attr("sku[0].name").endsWith("_PS")'
     reason: Each VM of this sku keeps its cache on Premium SSD disks, which are charged as well. They are not priced.
   - name: data management
+    charge: fixed
     reason: Azure also charges the VMs of the data management cluster that every cluster has, whose size its page does not state, and the storage and the network the cluster uses. They are not priced.
 components:
   - name: engine instances

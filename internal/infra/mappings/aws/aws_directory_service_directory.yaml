@@ -39,6 +39,7 @@ let:
 location: region()
 not_priced:
   - name: data transfer
+    charge: use
     when: 'managed'
     reason: Data that the domain controllers send to other Regions depends on traffic the plan does not state.
   - name: use by workspaces

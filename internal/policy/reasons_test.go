@@ -19,19 +19,21 @@ import (
 // result/v0.16, and so is result/v0.11's: that version adds a rule and no
 // reason. result/v0.12 adds the rule customer_pack and its four reasons, which
 // only the Go code sets. result/v0.16 adds the rule infrastructure_budget and
-// its two reasons, which the default pack returns.
+// its two reasons, which the default pack returns, and result/v0.20 the rule
+// infrastructure_increase and its reason.
 var (
 	resultSchema     = filepath.Join("..", "comment", "testdata", "result.schema.json")
 	resultSchemaV011 = filepath.Join("..", "comment", "testdata", "result-v0.11.schema.json")
 	resultSchemaV012 = filepath.Join("..", "comment", "testdata", "result-v0.12.schema.json")
 	resultSchemaV016 = filepath.Join("..", "comment", "testdata", "result-v0.16.schema.json")
+	resultSchemaV020 = filepath.Join("..", "comment", "testdata", "result-v0.20.schema.json")
 )
 
-// infrastructureReasons are the reasons result/v0.16 added, and
-// infrastructureRule the rule it added.
+// infrastructureReasons are the reasons result/v0.16 and result/v0.20 added,
+// and infrastructureRules the rules they added.
 var (
-	infrastructureReasons = []string{ReasonNoEstimate, ReasonOtherPeriod}
-	infrastructureRule    = []string{RuleInfrastructureBudget}
+	infrastructureReasons = []string{ReasonNoEstimate, ReasonOtherPeriod, ReasonNoPriorCost}
+	infrastructureRules   = []string{RuleInfrastructureBudget, RuleInfrastructureIncrease}
 )
 
 // without is list with the values of drop taken out.
@@ -82,15 +84,15 @@ func readResultLists(t *testing.T, path string) resultLists {
 }
 
 // TestReasonsListEveryReasonTheResultCanHold holds the reasons the engine
-// takes from the default pack equal to the reasons result/v0.16 lists beside
+// takes from the default pack equal to the reasons result/v0.20 lists beside
 // the customer_pack reasons, and to every Reason constant of this package's
 // source, so a reason the Go code sets is one the result can hold. Without
-// the two reasons result/v0.16 added, they are the reasons result/v0.9 and
+// the reasons of the two infrastructure rules, they are the reasons result/v0.9 and
 // result/v0.11 list, and with customer_pack's, the reasons result/v0.12
 // lists.
 func TestReasonsListEveryReasonTheResultCanHold(t *testing.T) {
 	v09, v011, v012 := readResultLists(t, resultSchema), readResultLists(t, resultSchemaV011), readResultLists(t, resultSchemaV012)
-	v016 := readResultLists(t, resultSchemaV016)
+	v016, v020 := readResultLists(t, resultSchemaV016), readResultLists(t, resultSchemaV020)
 	held := slices.Sorted(slices.Values(without(reasons, infrastructureReasons)))
 	every := slices.Sorted(slices.Values(append(slices.Clone(reasons), customerPackReasons...)))
 	before := without(every, infrastructureReasons)
@@ -104,7 +106,8 @@ func TestReasonsListEveryReasonTheResultCanHold(t *testing.T) {
 		{"result/v0.9's policy.results[].reason", held, v09.reasons},
 		{"result/v0.11's policy.results[].reason", held, v011.reasons},
 		{"result/v0.12's policy.results[].reason", before, v012.reasons},
-		{"result/v0.16's policy.results[].reason", every, v016.reasons},
+		{"result/v0.16's policy.results[].reason", without(every, []string{ReasonNoPriorCost}), v016.reasons},
+		{"result/v0.20's policy.results[].reason", every, v020.reasons},
 		{"the Reason constants of the source", every, reasonConstants(t)},
 	} {
 		want := slices.Sorted(slices.Values(list.want))
@@ -119,26 +122,32 @@ func TestReasonsListEveryReasonTheResultCanHold(t *testing.T) {
 }
 
 // TestRulesAreTheRulesResultV011Lists holds the rules the engine takes from
-// the pack, in the order a verdict lists them, without infrastructure_budget,
+// the pack, in the order a verdict lists them, without the infrastructure two,
 // to the rules result/v0.11 lists for a policy result, and those beside
 // customer_pack to the rules result/v0.12 lists. With infrastructure_budget,
-// those are the rules result/v0.16 lists, which are every rule a pack's
-// result may not take.
+// those are the rules result/v0.16 lists. The rules result/v0.20 lists are
+// every rule a pack's result may not take.
 func TestRulesAreTheRulesResultV011Lists(t *testing.T) {
 	listed := readResultLists(t, resultSchemaV011).rules
-	held := without(ruleOrder, infrastructureRule)
+	held := without(ruleOrder, infrastructureRules)
 	if !slices.Equal(slices.Sorted(slices.Values(held)), slices.Sorted(slices.Values(listed))) {
 		t.Errorf("the rules are %q, and result/v0.11 lists %q", held, listed)
 	}
 	reserved := slices.Sorted(slices.Values(reservedRules))
-	if listed := readResultLists(t, resultSchemaV012).rules; !slices.Equal(slices.Sorted(slices.Values(listed)), without(reserved, infrastructureRule)) {
+	if listed := readResultLists(t, resultSchemaV012).rules; !slices.Equal(slices.Sorted(slices.Values(listed)), without(reserved, infrastructureRules)) {
 		t.Errorf("a pack's result may not take %q, and result/v0.12 lists %q", reserved, listed)
 	}
-	if listed := readResultLists(t, resultSchemaV016).rules; !slices.Equal(slices.Sorted(slices.Values(listed)), reserved) {
+	if listed := readResultLists(t, resultSchemaV016).rules; !slices.Equal(slices.Sorted(slices.Values(listed)), without(reserved, []string{RuleInfrastructureIncrease})) {
 		t.Errorf("a pack's result may not take %q, and result/v0.16 lists %q", reserved, listed)
+	}
+	if listed := readResultLists(t, resultSchemaV020).rules; !slices.Equal(slices.Sorted(slices.Values(listed)), reserved) {
+		t.Errorf("a pack's result may not take %q, and result/v0.20 lists %q", reserved, listed)
 	}
 	if index := slices.Index(ruleOrder, RuleInfrastructureBudget); index < 1 || ruleOrder[index-1] != RuleMonthlyBudget {
 		t.Errorf("a verdict lists infrastructure_budget at %d of %q, want after monthly_budget", index, ruleOrder)
+	}
+	if index := slices.Index(ruleOrder, RuleInfrastructureIncrease); index < 1 || ruleOrder[index-1] != RuleInfrastructureBudget {
+		t.Errorf("a verdict lists infrastructure_increase at %d of %q, want after infrastructure_budget", index, ruleOrder)
 	}
 	if index := slices.Index(ruleOrder, RuleRunP95); index < 1 || ruleOrder[index-1] != RuleRunIncreasePercent {
 		t.Errorf("a verdict lists run_p95 at %d of %q, want after run_increase_percent", index, ruleOrder)

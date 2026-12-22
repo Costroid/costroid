@@ -29,6 +29,7 @@ location: 'configured("destination_region") ? attr("destination_region") : regio
 by_use: 'true'
 not_priced:
   - name: data transfer
+    charge: use
     when: 'configured("destination_region")'
     reason: A copy to another Region also pays for the data that leaves the first one, which depends on the size of the snapshot. State it as cross_region_gb of a resource there.
   - name: cluster of rds

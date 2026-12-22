@@ -21,16 +21,17 @@ func blockVerdict(verdict *policy.Verdict, shown bool) *policy.Verdict {
 // ruleLabels open each rule's own line. The budget on a change's total is
 // labelled by ruleLabel, after the host's word for the change.
 var ruleLabels = map[string]string{
-	policy.RuleRunBudget:            "Run budget",
-	policy.RuleRunCostThreshold:     "Run cost limit",
-	policy.RuleRunIncrease:          "Increase over baseline",
-	policy.RuleRunIncreasePercent:   "Percent increase over baseline",
-	policy.RuleRunP95:               "P95 limit",
-	policy.RuleMonthlyBudget:        "Monthly budget",
-	policy.RuleInfrastructureBudget: "Infrastructure budget",
-	policy.RuleModelAllowlist:       "Model allowlist",
-	policy.RuleAttribution:          "Attribution",
-	policy.RuleCustomerPack:         "Policy pack",
+	policy.RuleRunBudget:              "Run budget",
+	policy.RuleRunCostThreshold:       "Run cost limit",
+	policy.RuleRunIncrease:            "Increase over baseline",
+	policy.RuleRunIncreasePercent:     "Percent increase over baseline",
+	policy.RuleRunP95:                 "P95 limit",
+	policy.RuleMonthlyBudget:          "Monthly budget",
+	policy.RuleInfrastructureBudget:   "Infrastructure budget",
+	policy.RuleInfrastructureIncrease: "Infrastructure increase",
+	policy.RuleModelAllowlist:         "Model allowlist",
+	policy.RuleAttribution:            "Attribution",
+	policy.RuleCustomerPack:           "Policy pack",
 }
 
 // ruleLabel opens a rule's own line. request is the host's word for a change.
@@ -47,14 +48,15 @@ func capital(text string) string {
 }
 
 var limitNouns = map[string]string{
-	policy.RuleRunBudget:            "budget",
-	policy.RuleRunCostThreshold:     "limit",
-	policy.RuleRunIncrease:          "limit",
-	policy.RuleRunIncreasePercent:   "limit",
-	policy.RuleRunP95:               "limit",
-	policy.RulePullRequestBudget:    "budget",
-	policy.RuleMonthlyBudget:        "budget",
-	policy.RuleInfrastructureBudget: "budget",
+	policy.RuleRunBudget:              "budget",
+	policy.RuleRunCostThreshold:       "limit",
+	policy.RuleRunIncrease:            "limit",
+	policy.RuleRunIncreasePercent:     "limit",
+	policy.RuleRunP95:                 "limit",
+	policy.RulePullRequestBudget:      "budget",
+	policy.RuleMonthlyBudget:          "budget",
+	policy.RuleInfrastructureBudget:   "budget",
+	policy.RuleInfrastructureIncrease: "limit",
 }
 
 // The costroid.yml a verdict reads: a report reads the pull request's base
@@ -73,8 +75,8 @@ func (i Input) configRead() string {
 }
 
 // reading is what stands between the verdict sentence and the evidence, a
-// paragraph each: the line for a recorded run or for the demo's, one sentence
-// of reason, the rules the sentence does not name, and a next step only when
+// paragraph each: the parts an infrastructure increase leaves out, the line
+// for a recorded run or for the demo's, one sentence of reason, the rules the sentence does not name, and a next step only when
 // the reader must act. The reason is the approval when one turned the check
 // neutral, then who vouched for the rows, or what a report with no figures
 // leaves unsaid.
@@ -87,6 +89,7 @@ func (i Input) reading(sentence string, shown bool) []string {
 			paragraphs = append(paragraphs, paragraph)
 		}
 	}
+	add(i.unpricedChanges())
 	add(i.recordedLine())
 	add(i.recordingLine())
 	if i.approved() {
@@ -338,6 +341,9 @@ func VerdictLines(input Input, config string) []string {
 		lines = append(lines, change)
 	}
 	lines = append(lines, input.otherRules(input.Amounts == AmountsShown, true)...)
+	if unpriced := input.unpricedChanges(); unpriced != "" {
+		lines = append(lines, unpriced)
+	}
 	if heldByWarnOnly(&verdict) {
 		lines = append(lines, warnOnlySentence(verdict.WarnOnly, true))
 	}
@@ -423,7 +429,7 @@ func resultSentence(result policy.Result, joinable int, shown bool, bases addedB
 		return label + ": " + packFaultSentence(result)
 	case result.Rule == policy.RuleModelAllowlist:
 		return label + ": " + allowlistSentence(result)
-	case result.Rule == policy.RuleInfrastructureBudget:
+	case result.Rule == policy.RuleInfrastructureBudget || result.Rule == policy.RuleInfrastructureIncrease:
 		return label + ": " + infrastructureSentence(result, shown)
 	case result.Rule == policy.RuleRunIncrease || result.Rule == policy.RuleRunIncreasePercent:
 		if sentence := increaseSentence(result, shown, bases.run); sentence != "" {

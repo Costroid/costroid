@@ -95,6 +95,7 @@ not_priced:
     when: '!(attr("type") in ["FIRESTORE_NATIVE", "DATASTORE_MODE"]) || !(edition in ["STANDARD", "ENTERPRISE"])'
     reason: This release knows no price for this type or edition of database, so nothing is priced.
   - name: data transfer
+    charge: use
     when: 'priced'
     reason: Data sent out of the region, restored backups and clones are charged by the GiB and are not priced.
   - name: free quota

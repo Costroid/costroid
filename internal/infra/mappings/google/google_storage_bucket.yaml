@@ -47,6 +47,7 @@ not_priced:
     when: '!(attr("storage_class", "STANDARD") in table("classes"))'
     reason: The storage class is not one this release prices.
   - name: early deletion and retrieval
+    charge: use
     when: 'attr("storage_class", "STANDARD") in ["NEARLINE", "COLDLINE", "ARCHIVE"]'
     reason: Data read from this class, or deleted before its minimum storage duration, is charged by the GiB, which depends on use the plan does not state. It is not priced.
   - name: autoclass

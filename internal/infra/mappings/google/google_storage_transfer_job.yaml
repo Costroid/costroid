@@ -37,6 +37,7 @@ not_priced:
     reason: Google has no charge for this transfer itself. The requests and the data are charged on the buckets, and by the provider it reads from.
   - name: private network
     when: private
+    charge: use
     reason: The data from S3 crosses a private network of Google, charged by the GiB at the price of the continent of the bucket. It is not priced.
 components:
   - name: data moved

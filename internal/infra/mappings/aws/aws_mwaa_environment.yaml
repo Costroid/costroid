@@ -64,6 +64,7 @@ let:
 location: region()
 not_priced:
   - name: airflow logs
+    charge: use
     when: 'attr("logging_configuration", []).size() > 0'
     reason: The logs the environment sends to CloudWatch are billed by the gigabyte, in log groups that AWS makes and the plan does not hold.
 components:

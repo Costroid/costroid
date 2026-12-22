@@ -29,6 +29,7 @@ usage:
     description: The calls to web hooks the group makes in a month, one for each receiver.
 not_priced:
   - name: messages and calls
+    charge: use
     when: 'attr("sms_receiver", []).size() + attr("voice_receiver", []).size() + attr("azure_app_push_receiver", []).size() + attr("itsm_receiver", []).size() > 0 || attr("webhook_receiver", []).exists(r, r.aad_auth.size() > 0)'
     reason: SMS and voice messages, push notifications, ITSM events and secure web hooks are charged by the message and are not priced.
   - name: free notifications

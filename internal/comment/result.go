@@ -251,11 +251,13 @@ func Result(input Input) (string, error) {
 
 // block writes the object with its receipts. A receipt makes it result/0.13,
 // unless it holds a demoted result, which only 0.14 holds, its rows are a
-// recording, which only 0.15 states, or it holds an infrastructure_budget
-// result, which only 0.16 holds.
+// recording, which only 0.15 states, or it holds a value a later version
+// alone holds, as 0.20 an infrastructure_increase result.
 func (i Input) block() (string, error) {
 	block := i.withReceipts(i.fields(), i.Amounts == AmountsShown)
 	switch {
+	case addedIn(addedValues("", block), schemaV020):
+		block.Schema = schemaV020
 	case block.Opportunities != nil:
 		block.Schema = schemaV019
 	case unavailableAsV018(block):
@@ -345,6 +347,8 @@ func (i Input) fields() Block {
 	block.Estimates = i.blockEstimates(shown)
 	block.EstimatesOmitted = i.Ledger.Infrastructure.FiguresOmitted
 	switch added := addedValues("", block); {
+	case addedIn(added, schemaV020):
+		block.Schema = schemaV020
 	case block.Opportunities != nil:
 		block.Schema = schemaV019
 	case unavailableAsV018(block):
@@ -474,6 +478,11 @@ func (b Block) ApprovedConclusion(approval *Approval) string {
 // 0.19 holds the fields of 0.18 and opportunities. This release writes it for
 // every report that priced a Terraform plan, whatever else the object holds,
 // and ParseResult refuses one whose rows are a recording, as it refuses 0.15.
+//
+// 0.20 holds the fields of 0.19, with opportunities only when the report
+// read them or says why not, and an infrastructure_increase result with its
+// reason and its two fields. This release writes it for every object that
+// holds that result, whatever else the object holds.
 const (
 	schemaV05  = "costroid.result/0.5"
 	schemaV06  = "costroid.result/0.6"
@@ -488,18 +497,19 @@ const (
 	schemaV017 = "costroid.result/0.17"
 	schemaV018 = "costroid.result/0.18"
 	schemaV019 = "costroid.result/0.19"
+	schemaV020 = "costroid.result/0.20"
 )
 
 var (
 	// postedSchemas are the versions this release writes into a check run.
-	postedSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV018, schemaV019}
+	postedSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020}
 	// readSchemas are the versions ParseResult reads, oldest first: every
 	// version a check run can carry.
 	readSchemas = append([]string{schemaV05, schemaV06, schemaV07, schemaV08}, postedSchemas...)
 	// writtenSchemas are the versions this release writes, oldest first: the
 	// posted ones and 0.15, the object of a recording, which is printed and
 	// never posted.
-	writtenSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019}
+	writtenSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020}
 	// knownSchemas order every version this release names, oldest first.
 	knownSchemas = append([]string{schemaV05, schemaV06, schemaV07, schemaV08}, writtenSchemas...)
 )
@@ -573,7 +583,7 @@ func (b Block) encode() (string, error) {
 		object = blockV07{Block: b}
 	case schemaV08, schemaV09:
 		object = blockV09{Block: b}
-	case schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019:
+	case schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020:
 		if len(b.Estimates) == 0 {
 			object = blockV09{Block: b}
 		}
@@ -677,10 +687,10 @@ func ParseResult(text string) (Block, error) {
 	if block.Schema == schema && len(block.Estimates) == 0 {
 		return Block{}, fmt.Errorf("comment: the result object states no estimate, and a release writes %s only for an object that states one", schema)
 	}
-	if (block.Schema == schemaV016 || block.Schema == schemaV017 || block.Schema == schemaV018 || block.Schema == schemaV019) && block.RowsOrigin != "" {
+	if (block.Schema == schemaV016 || block.Schema == schemaV017 || block.Schema == schemaV018 || block.Schema == schemaV019 || block.Schema == schemaV020) && block.RowsOrigin != "" {
 		return Block{}, fmt.Errorf("comment: the result object states rows_origin %q, and no job posts the object of a recording", string(Clean(block.RowsOrigin)))
 	}
-	for _, version := range []string{schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV019} {
+	for _, version := range []string{schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV019, schemaV020} {
 		if block.Schema == version && !addedIn(added, version) {
 			return Block{}, fmt.Errorf("comment: the result object holds nothing only %s defines, and a release writes %s only for an object that does", version, version)
 		}
@@ -720,7 +730,7 @@ var (
 	// added.
 	rulesAddedIn011 = []string{policy.RuleRunP95}
 	// reasonsAddedIn016 are the reasons of policy.results that result/v0.16
-	// added, each of the rule infrastructure_budget, which it added too.
+	// added with the rule infrastructure_budget.
 	reasonsAddedIn016 = []string{policy.ReasonNoEstimate, policy.ReasonOtherPeriod}
 	// reasonsAddedIn012 are the reasons of policy.results that result/v0.12
 	// added, each of the rule customer_pack, which it added too.
@@ -811,6 +821,12 @@ func addedValues(object string, block Block) []addedValue {
 		if result.Rule == policy.RuleInfrastructureBudget {
 			found = append(found, addedValue{"the rule " + result.Rule, schemaV016})
 		}
+		if result.Rule == policy.RuleInfrastructureIncrease {
+			found = append(found, addedValue{"the rule " + result.Rule, schemaV020})
+		}
+		if result.Reason == policy.ReasonNoPriorCost {
+			found = append(found, addedValue{"the reason " + result.Reason, schemaV020})
+		}
 		if slices.Contains(reasonsAddedIn016, result.Reason) {
 			found = append(found, addedValue{"the reason " + result.Reason, schemaV016})
 		}
@@ -832,6 +848,7 @@ func addedValues(object string, block Block) []addedValue {
 			{"limit_factor", schemaV011, result.LimitFactor != ""}, {"baseline_runs", schemaV011, result.BaselineRuns != nil},
 			{"line", schemaV012, result.Line != 0}, {"demoted", schemaV014, result.Demoted != nil},
 			{"limit_amount", schemaV016, result.LimitAmount != ""}, {"limit_currency", schemaV016, result.LimitCurrency != ""},
+			{"increase_amount", schemaV020, result.IncreaseAmount != ""}, {"unpriced_changes", schemaV020, result.UnpricedChanges != 0},
 		} {
 			if field.set {
 				found = append(found, addedValue{"the field policy.results." + field.name, field.version})

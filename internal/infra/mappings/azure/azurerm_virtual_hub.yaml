@@ -56,6 +56,7 @@ not_priced:
     when: '!configured("sku") && ref_state("virtual_wan_id", "azurerm_virtual_wan", "type") == "unresolved"'
     reason: The plan does not hold the virtual WAN of the hub. The estimate takes a Standard one; a hub of a Basic one costs nothing.
   - name: data transfer
+    charge: use
     when: '!basic'
     reason: Data sent to another hub or out of Azure is charged by the GB and is not priced here.
 components:

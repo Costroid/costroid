@@ -31,6 +31,7 @@ location: region()
 by_use: 'true'
 not_priced:
   - name: volumes
+    charge: fixed
     reason: Each instance also has its volumes, which are not priced yet for a capacity provider.
   - name: requests
     note: true

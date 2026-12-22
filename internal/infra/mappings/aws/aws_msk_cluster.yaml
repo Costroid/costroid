@@ -84,6 +84,7 @@ not_priced:
     when: '!usage_stated("client_cross_zone_gb")'
     reason: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
   - name: broker metrics
+    charge: use
     when: 'configured("enhanced_monitoring") && attr("enhanced_monitoring") != "DEFAULT"'
     reason: Metrics past the default level are billed as CloudWatch metrics, and how many there are depends on the topics and partitions, which the plan does not state.
 components:

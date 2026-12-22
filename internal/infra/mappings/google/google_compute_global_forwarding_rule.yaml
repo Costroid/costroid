@@ -72,6 +72,7 @@ not_priced:
     when: '!told && known("target")'
     reason: The rule belongs to an internal load balancer, and its target does not name an HTTP or a TCP proxy, which choose different prices.
   - name: data processing
+    charge: use
     when: '!endpoint'
     reason: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
 components:

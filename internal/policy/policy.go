@@ -69,13 +69,16 @@ const (
 	// RuleInfrastructureBudget holds each infrastructure estimate for a
 	// month to policy.infrastructure_budget, in the currency it states.
 	RuleInfrastructureBudget = "infrastructure_budget"
-	RuleModelAllowlist       = "model_allowlist"
-	RuleAttribution          = "attribution"
+	// RuleInfrastructureIncrease holds what the change adds to each of them
+	// to policy.infrastructure_increase, in the currency it states.
+	RuleInfrastructureIncrease = "infrastructure_increase"
+	RuleModelAllowlist         = "model_allowlist"
+	RuleAttribution            = "attribution"
 )
 
 var ruleOrder = []string{
 	RuleRunBudget, RuleRunCostThreshold, RuleRunIncrease, RuleRunIncreasePercent, RuleRunP95,
-	RulePullRequestBudget, RuleMonthlyBudget, RuleInfrastructureBudget, RuleModelAllowlist, RuleAttribution,
+	RulePullRequestBudget, RuleMonthlyBudget, RuleInfrastructureBudget, RuleInfrastructureIncrease, RuleModelAllowlist, RuleAttribution,
 }
 
 // runCostRules hold this run's own cost to a limit, so their results carry it.
@@ -126,12 +129,15 @@ const (
 	// ReasonNoRunRows is a run rule asked of a ledger, whose answer covers the
 	// pull request and not one run.
 	ReasonNoRunRows = "no_run_rows"
-	// ReasonNoEstimate is the infrastructure budget beside rows that hold no
+	// ReasonNoEstimate is an infrastructure rule beside rows that hold no
 	// infrastructure estimate.
 	ReasonNoEstimate = "no_estimate"
-	// ReasonOtherPeriod is the infrastructure budget beside an estimate for
-	// a period that is not one whole calendar month.
+	// ReasonOtherPeriod is an infrastructure rule beside an estimate for a
+	// period that is not one whole calendar month.
 	ReasonOtherPeriod = "other_period"
+	// ReasonNoPriorCost is the infrastructure increase beside an estimate
+	// that does not state the cost before the change.
+	ReasonNoPriorCost = "no_prior_cost"
 )
 
 var outcomes = []string{Pass, Warn, Fail, Unproven}
@@ -142,6 +148,7 @@ var reasons = []string{
 	ReasonOverBaseline, ReasonNoBaseline, ReasonNoLifetime, ReasonRepeatPossible,
 	ReasonNoLedger, ReasonOutsideAllowlist, ReasonUnreadableModel, ReasonOnAllowlist,
 	ReasonUnmeasuredSpend, ReasonNoRunRows, ReasonNoEstimate, ReasonOtherPeriod,
+	ReasonNoPriorCost,
 }
 
 // Request is everything one evaluation reads. The pack reads no clock, so At
@@ -203,8 +210,9 @@ type Verdict struct {
 	problem, packProblem error
 }
 
-// Result is one rule's outcome. LimitUSD, CostUSD, BaselineUSD, P95USD and
-// LimitAmount are amounts, so a comment that withholds amounts drops them.
+// Result is one rule's outcome. LimitUSD, CostUSD, BaselineUSD, P95USD,
+// LimitAmount and IncreaseAmount are amounts, so a comment that withholds
+// amounts drops them.
 type Result struct {
 	Rule           string `json:"rule"`
 	Outcome        string `json:"outcome"`
@@ -234,10 +242,18 @@ type Result struct {
 	// Models names the models off the allowlist, sorted, at most 10.
 	Models []string `json:"models,omitempty"`
 	// LimitAmount and LimitCurrency are policy.infrastructure_budget, the
-	// amount an infrastructure estimate may reach in a month, in the one
-	// currency the budget states. Only infrastructure_budget carries them.
+	// amount an infrastructure estimate may reach in a month, or
+	// policy.infrastructure_increase, the amount a change may add to it, in
+	// the one currency the setting states. Only those two rules carry them.
 	LimitAmount   string `json:"limit_amount,omitempty"`
 	LimitCurrency string `json:"limit_currency,omitempty"`
+	// IncreaseAmount is the most the change adds to an estimate the rule
+	// compared, in LimitCurrency, below zero when it takes cost off.
+	// UnpricedChanges counts the parts the change adds or changes that have
+	// no price, or a price on one side of it only, which the amount leaves
+	// out. Only infrastructure_increase carries the two.
+	IncreaseAmount  string `json:"increase_amount,omitempty"`
+	UnpricedChanges int    `json:"unpriced_changes,omitempty"`
 	// Demoted is the record a ledger demoted the rule by, nil unless its
 	// failure was lowered to a warning. It holds counts and an instant, so a
 	// comment that withholds amounts keeps it.
@@ -266,6 +282,7 @@ func (v Verdict) WithoutAmounts() Verdict {
 		v.Results[index].BaselineUSD = ""
 		v.Results[index].P95USD = ""
 		v.Results[index].LimitAmount = ""
+		v.Results[index].IncreaseAmount = ""
 	}
 	if v.Pack != nil {
 		pack := *v.Pack
@@ -528,7 +545,8 @@ func ledgerUsage(lines []LedgerLine) Usage {
 
 // annotate orders the results and adds the figures each was held to: the
 // run's USD cost, the baseline's median, or its P95 and its runs, the pull
-// request's total, and the models off the allowlist.
+// request's total, what the change adds to an infrastructure estimate, and
+// the models off the allowlist.
 func annotate(results []Result, request Request, settings Settings) []Result {
 	slices.SortFunc(results, func(a, b Result) int {
 		return cmp.Compare(slices.Index(ruleOrder, a.Rule), slices.Index(ruleOrder, b.Rule))
@@ -543,6 +561,8 @@ func annotate(results []Result, request Request, settings Settings) []Result {
 			result.CostUSD = cost.String()
 		case result.Rule == RulePullRequestBudget && request.Lifetime != nil:
 			result.CostUSD = request.Lifetime.total(request.Usage).String()
+		case result.Rule == RuleInfrastructureIncrease:
+			increaseFigures(result, request.Usage.Estimates)
 		case result.Rule == RuleModelAllowlist && result.Reason == ReasonOutsideAllowlist:
 			_, _, result.Models = request.Usage.modelRows(settings)
 		}
@@ -555,6 +575,25 @@ func annotate(results []Result, request Request, settings Settings) []Result {
 		}
 	}
 	return results
+}
+
+// increaseFigures adds the largest increase infrastructure_increase compared
+// with its limit, and the parts that have no price and are left out of every
+// increase it compared.
+func increaseFigures(result *Result, estimates []EstimateFigure) {
+	var largest *decimal.Decimal
+	for _, estimate := range estimates {
+		if estimate.Currency != result.LimitCurrency || !estimate.Monthly() || estimate.Increase == nil {
+			continue
+		}
+		if largest == nil || estimate.Increase.Cmp(*largest) > 0 {
+			largest = estimate.Increase
+		}
+		result.UnpricedChanges += estimate.UnpricedChanges
+	}
+	if largest != nil {
+		result.IncreaseAmount = largest.String()
+	}
 }
 
 // p95Figures adds the baseline run_p95 was held to: the runs it holds, none

@@ -54,6 +54,7 @@ not_priced:
     when: 'attr("host[0].gce_instance[0].confidential_instance_config", []).size() > 0'
     reason: A Confidential VM carries a charge for each vCPU and GiB of memory on top of the VM's price, which is not priced yet.
   - name: disks
+    charge: fixed
     reason: Each workstation made from this configuration keeps a disk for its persistent directory, charged for the whole month, and has a boot disk while it runs. Google's pages differ on whether the first is priced as a regional disk, so neither is priced.
 components:
   - name: pool vcpus

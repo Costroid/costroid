@@ -147,6 +147,7 @@ not_priced:
     when: 'attr("tier").lowerAscii() == "premium"'
     reason: A cluster with the Enterprise Security Package pays for each core of its nodes as well. It is not priced.
   - name: disk operations
+    charge: use
     when: 'worker in table("sizes")'
     reason: The disks are also charged for their operations, by the 10,000. They are not priced.
   - name: management nodes

@@ -51,6 +51,7 @@ not_priced:
     when: '!(attr("evaluation_criteria", []).size() > 0) && !values("metric_query[].expression").exists(e, e.upperAscii().contains("SELECT ")) && (attr("metric_query", []).size() == 0 ? 1 : values("metric_query[].metric[].metric_name").size()) == 0'
     reason: The plan does not tell which metrics the alarm's expression reads, and each one is billed.
   - name: promql samples
+    charge: use
     when: attr("evaluation_criteria", []).size() > 0
     reason: An alarm on a PromQL query is billed for the samples each evaluation scans too, which depends on the metrics it reads and is not priced yet.
   - name: free tier

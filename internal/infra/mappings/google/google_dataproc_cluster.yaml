@@ -77,6 +77,7 @@ not_priced:
     when: 'compute && !(known("cluster_config[0].gce_cluster_config[0].internal_ip_only") && attr("cluster_config[0].gce_cluster_config[0].internal_ip_only"))'
     reason: A node with an external address pays for it by the hour, which is not priced here. Dataproc gives each node one unless the cluster or its image version keeps the nodes to internal addresses.
   - name: data transfer
+    charge: use
     when: 'compute'
     reason: Data the nodes send to another zone or region or to the internet is charged by the GiB and is not priced.
 components:

@@ -148,7 +148,7 @@ The resources that `count` or `for_each` makes from one block share an entry whe
 
 ### What a change adds
 
-Plan against the state of what already runs, and the plan holds both sides. The line under the table then states the month before the change and after it, and the pull request's comment states the difference.
+Plan against the state of what already runs, and the plan holds both sides. The line under the table then states the month before the change and after it, and the pull request's comment states the difference. [`policy.infrastructure_increase`](#hold-what-a-change-adds) holds that difference to an amount.
 
 ## Estimate a Terraform plan
 
@@ -1449,7 +1449,7 @@ A rows file with no estimate row gives the same comment, byte for byte, as befor
 
 The agent's rules read an agent's rows alone. An estimate row never raises an agent's budget and never satisfies one: `policy.run_budget_usd` and every other rule on a run's cost read the rows as if the estimate were not there.
 
-One rule reads the estimates and nothing else: `policy.infrastructure_budget`, an amount a month in the one currency it states.
+Two rules read the estimates and nothing else. The first is `policy.infrastructure_budget`, an amount a month in the one currency it states.
 
 ```yaml
 policy:
@@ -1460,11 +1460,34 @@ policy:
 
 Each figure of the infrastructure section for a whole calendar month in that currency is held to the amount. A figure over it fails the check, or warns in the warn-only period. An estimate in another currency is never converted and never compared, so beside one the rule cannot pass.
 
-The figure held is the whole month's cost of every resource in the plan, not what the pull request adds to it. A budget of USD 500 on an environment that already costs USD 700 warns on each pull request, however small its change. Set the amount to the most the environment may cost. The comment states what the change adds.
+The figure held is the whole month's cost of every resource in the plan, not what the pull request adds to it. A budget of USD 500 on an environment that already costs USD 700 warns on each pull request, however small its change. Set the amount to the most the environment may cost. The second rule holds [what a change adds](#hold-what-a-change-adds).
 
 An estimate with no agent rows beside it, as when the agent stopped before it reported usage, is held to the budget too. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
 Over a USD 150 budget, the HCP Terraform estimate below gives the check the title `Over budget: an infrastructure estimate is USD 164.27 for 2026-12, over the USD 150.00 infrastructure budget.` [The infrastructure budget](policy.md#the-infrastructure-budget) in `docs/policy.md` says what the rule concludes in each case.
+
+### Hold what a change adds
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+`policy.infrastructure_increase` holds the month after the change minus the month before it.
+
+```yaml
+policy:
+  infrastructure_increase:
+    amount: 200
+    currency: USD
+```
+
+A change that adds more fails the check, or warns in the warn-only period, and the title states what it adds: `Over limit: an infrastructure estimate adds USD 45.85 a month for 2026-12, over the USD 40.00 infrastructure increase limit.`
+
+Costroid cannot count a part it has no price for. So the comment names each part the change adds that has no price, and each it changes that has a price on one side only, straight under the verdict:
+
+```markdown
+The change adds or changes 3 parts that have no price, so the increase leaves them out: `azurerm_frontdoor.edge`; `aws_lb.api`, capacity units; and 1 more.
+```
+
+Parts with no price on both sides are not counted. [The infrastructure increase](policy.md#the-infrastructure-increase) in `docs/policy.md` says what counts and what the rule concludes in each case.
 
 ## Make the file
 

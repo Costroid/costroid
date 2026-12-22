@@ -23,6 +23,7 @@ sources:
 location: region()
 not_priced:
   - name: public ipv4 addresses
+    charge: fixed
     reason: Where the VPC has an internet gateway, AWS gives the association public IPv4 addresses, each billed by the hour. How many it gives is not stated.
 components:
   - name: association hours

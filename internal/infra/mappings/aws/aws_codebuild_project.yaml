@@ -51,6 +51,7 @@ not_priced:
     when: 'fleet'
     reason: A project with a fleet builds on machines that are kept ready, which aws_codebuild_fleet prices.
   - name: builds on other machines
+    charge: use
     when: '!fleet && !sold'
     reason: Builds on instances and on macOS are billed by the kind of machine, which is not priced yet.
   - name: docker server

@@ -47,7 +47,10 @@ type InfrastructureFigure struct {
 // whether the workflow stated the currency.
 type StatedNotes struct {
 	// Prior and Change are nil unless every row of the figure states both.
+	// Change is over the parts with a price on both sides of the change, and
+	// OneSided how much more the other parts differ by.
 	Prior, Change *decimal.Decimal
+	OneSided      decimal.Decimal
 	// Resources and Unmatched add up the counts the rows state.
 	Resources, Unmatched int
 	// LeftOut adds up the components of priced resources the rows state
@@ -80,15 +83,16 @@ func (s *StatedNotes) add(notes focusfile.Notes, quality string) {
 	}
 	s.CurrencyStated = s.CurrencyStated || notes.CurrencyStated
 	s.PricesAge = max(s.PricesAge, notes.PricesAge)
-	switch {
-	case notes.Prior == nil || notes.Change == nil:
+	s.OneSided = s.OneSided.Add(notes.OneSided)
+	switch added := notes.Increase(); {
+	case added == nil:
 		s.unstated, s.Prior, s.Change = true, nil, nil
 	case s.unstated:
 	case s.Prior == nil:
-		prior, change := *notes.Prior, *notes.Change
+		prior, change := *notes.Prior, *added
 		s.Prior, s.Change = &prior, &change
 	default:
-		prior, change := s.Prior.Add(*notes.Prior), s.Change.Add(*notes.Change)
+		prior, change := s.Prior.Add(*notes.Prior), s.Change.Add(*added)
 		s.Prior, s.Change = &prior, &change
 	}
 }
@@ -216,7 +220,7 @@ func (t *infrastructureTally) add(parsed row) error {
 		Cost:     cost,
 		SpotRead: notes.SpotRead,
 	}
-	t.hold(key, focusfile.Resource(parsed.ChargeDescription), row, notes.Change)
+	t.hold(key, focusfile.Resource(parsed.ChargeDescription), row, notes.Increase())
 	return nil
 }
 
@@ -544,6 +548,12 @@ func (f InfrastructureFigure) statedLine(shown, open bool) string {
 		sentences = append(sentences, "Before the change the estimate was "+Money(f.Currency, f.Stated.Prior.String())+" a month.")
 		if !open {
 			sentences = append(sentences, f.changeSentence())
+		}
+		if apart := f.Stated.OneSided; apart.Sign() != 0 {
+			if apart.Sign() < 0 {
+				apart = decimal.Decimal{}.Sub(apart)
+			}
+			sentences = append(sentences, "The rest of the difference, "+Money(f.Currency, apart.String())+" a month, is of parts with a price on one side of the change only, so what the change does to their cost is not known.")
 		}
 	}
 	switch {

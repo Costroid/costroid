@@ -281,6 +281,39 @@ func TestTheInfrastructureBudgetHoldsARunWithNoAgentRows(t *testing.T) {
 	}
 }
 
+// TestTheInfrastructureIncreaseHoldsWhatAPlanAdds reports the rows of a plan,
+// and of one that moves an instance to a type the prices do not hold: the
+// title holds what the change adds to policy.infrastructure_increase, and the
+// line under it names the part with a price before the change and none after.
+func TestTheInfrastructureIncreaseHoldsWhatAPlanAdds(t *testing.T) {
+	inPullRequest(t)
+	bundle := estimatetest.Bundle(t)
+	usage := writeTemp(t, "costroid-usage.yaml", "version: 1\nresources:\n  aws_nat_gateway.main:\n    data_processed_gb: 100\n")
+	data, err := os.ReadFile(goldenPlan(t, "update"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	unpriced := writeTemp(t, "plan.json", strings.ReplaceAll(string(data), "c7i.large", "m7zz.large"))
+	for _, tc := range []struct{ out, plan, limit, title, under string }{
+		{agentRows(t), goldenPlan(t, "update"), "0", "takes USD 18.88 a month off for 2026-12, within the USD 0.00 infrastructure increase limit.", ""},
+		{agentRows(t), unpriced, "10", "takes USD 4.00 a month off for 2026-12, within the USD 10.00 infrastructure increase limit.", "\n\nThe change adds or changes 1 part that has no price, so the increase leaves it out: `aws_instance.app`, compute.\n\n"},
+	} {
+		t.Chdir(t.TempDir())
+		code, _, stderr := execute(t, "infra", "estimate", "--plan", tc.plan, "--prices", bundle, "--usage", usage, "--at", "2026-12-15T12:00:00Z", "--out", tc.out)
+		if code != 0 {
+			t.Fatalf("exit %d: %s", code, stderr)
+		}
+		config := "policy:\n  infrastructure_increase:\n    amount: " + tc.limit + "\n    currency: USD\n  enforce: true\n"
+		if err := os.WriteFile("costroid.yml", []byte(config), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		code, stdout, stderr := execute(t, "report", "--rows", tc.out, "--preview")
+		if code != 0 || !strings.Contains(stdout, tc.title) || !strings.Contains(stdout, tc.under) || tc.under == "" && strings.Contains(stdout, "no price, so the increase") {
+			t.Errorf("a limit of USD %s: exit %d, no %q or %q in\n%s%s", tc.limit, code, tc.title, tc.under, stdout, stderr)
+		}
+	}
+}
+
 // TestAPlanThatEndedInAnErrorIsRefused gives estimate and build the JSON
 // Terraform writes for a plan that failed before it read a resource.
 func TestAPlanThatEndedInAnErrorIsRefused(t *testing.T) {

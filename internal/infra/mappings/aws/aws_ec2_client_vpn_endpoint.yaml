@@ -39,6 +39,7 @@ let:
   zones: 'attr("transit_gateway_configuration[0].availability_zones", []).size() > 0 ? attr("transit_gateway_configuration[0].availability_zones", []).size() : (attr("transit_gateway_configuration[0].availability_zone_ids", []).size() > 0 ? attr("transit_gateway_configuration[0].availability_zone_ids", []).size() : 2)'
 not_priced:
   - name: transit gateway data
+    charge: use
     when: 'attached'
     reason: The transit gateway bills the data that clients send through it, and the price list does not state which of its prices that data has.
 components:

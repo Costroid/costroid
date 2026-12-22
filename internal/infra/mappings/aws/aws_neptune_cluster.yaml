@@ -41,6 +41,7 @@ location: region()
 by_use: "true"
 not_priced:
   - name: global cluster
+    charge: use
     when: 'attr("global_cluster_identifier", "") != ""'
     reason: A global cluster is billed for the write I/O it copies to its other Regions, which depends on writes the plan does not state.
   - name: data transfer

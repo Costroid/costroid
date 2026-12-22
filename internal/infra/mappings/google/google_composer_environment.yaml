@@ -100,6 +100,7 @@ not_priced:
     when: 'generation == "2" && resilient'
     reason: A highly resilient environment keeps a second database. The price page does not say whether its storage is charged on its own, and it is not priced.
   - name: bucket and data transfer
+    charge: use
     when: 'generation in ["2", "3"]'
     reason: The bucket Google makes for the environment and the data the environment sends out are charged by use, and are not priced.
 components:

@@ -178,6 +178,7 @@ not_priced:
     when: 'template_known && devices.size() == 0'
     reason: The launch template maps no block device, so each node's root volume is the AMI's, whose type and size the plan does not state.
   - name: magnetic volume requests
+    charge: use
     when: 'template_known && devices.exists(d, has(d.ebs) && d.ebs.size() > 0 && has(d.ebs[0].volume_type) && d.ebs[0].volume_type == "standard")'
     reason: Each node has a volume of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
   - name: warm pool

@@ -61,6 +61,7 @@ not_priced:
     when: 'retired'
     reason: Microsoft retired the Standard and HighPerformance SKUs of VPN gateways, and the price list states no price for them.
   - name: data transfer
+    charge: use
     when: 'vpn'
     reason: Data sent out through the gateway is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here.
 components:

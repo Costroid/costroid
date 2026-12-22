@@ -8,13 +8,15 @@
 #   usage       per currency: list_cost as a decimal string, rows,
 #               unattributed_rows and joinable_rows.
 #   settings    each amount key that is set and max_p95_factor, as decimal
-#               strings, models when it is set, and infrastructure_budget,
-#               its amount as a decimal string and its currency, when it is
-#               set.
+#               strings, models when it is set, and infrastructure_budget and
+#               infrastructure_increase, each its amount as a decimal string
+#               and its currency, when they are set.
 #   estimates   the infrastructure estimates the rows hold, one per currency,
 #               source and charge period: currency, list_cost as a decimal
-#               string, source, and monthly, true when the period is one
-#               whole calendar month.
+#               string, source, monthly, true when the period is one whole
+#               calendar month, and increase, what the change adds as a
+#               decimal string, below zero when it takes cost off, present
+#               when the rows state the cost before the change.
 #   model_rows  present when models is set. outside: the rows whose model the
 #               allowlist refuses; unreadable: the rows whose model cannot be
 #               read.
@@ -74,6 +76,12 @@ results contains result if {
 }
 
 results contains result if {
+	limit := input.settings.infrastructure_increase
+	stated := {"rule": "infrastructure_increase", "limit_amount": limit.amount, "limit_currency": limit.currency}
+	result := object.union(stated, infrastructure_added(limit))
+}
+
+results contains result if {
 	input.settings.models
 	result := object.union({"rule": "model_allowlist"}, allowlist)
 }
@@ -123,17 +131,40 @@ infrastructure(budget) := broken("over_limit") if {
 	estimate.currency == budget.currency
 	estimate.monthly
 	costroid.compare_decimal(estimate.list_cost, budget.amount) > 0
-} else := {"outcome": "unproven", "reason": "no_estimate"} if {
-	input.estimates == []
-} else := {"outcome": "unproven", "reason": "other_currency"} if {
-	some estimate in input.estimates
-	estimate.currency != budget.currency
-} else := {"outcome": "unproven", "reason": "other_period"} if {
-	some estimate in input.estimates
-	not estimate.monthly
+} else := unread if {
+	unread := unread_estimate(budget)
 } else := {"outcome": "unproven", "reason": "unverified_rows"} if {
 	input.trust != "token_verified"
 } else := {"outcome": "pass", "reason": "within_limit"}
+
+# The increase is held as the budget is, on what the change adds to the month
+# and not on what the month comes to. An estimate that states no cost before
+# the change keeps the rule from passing.
+infrastructure_added(limit) := broken("over_limit") if {
+	some estimate in input.estimates
+	estimate.currency == limit.currency
+	estimate.monthly
+	costroid.compare_decimal(estimate.increase, limit.amount) > 0
+} else := unread if {
+	unread := unread_estimate(limit)
+} else := {"outcome": "unproven", "reason": "no_prior_cost"} if {
+	some estimate in input.estimates
+	not estimate.increase
+} else := {"outcome": "unproven", "reason": "unverified_rows"} if {
+	input.trust != "token_verified"
+} else := {"outcome": "pass", "reason": "within_limit"}
+
+# unread_estimate is why an estimate cannot be compared with an amount a month
+# in one currency.
+unread_estimate(limit) := {"outcome": "unproven", "reason": "no_estimate"} if {
+	input.estimates == []
+} else := {"outcome": "unproven", "reason": "other_currency"} if {
+	some estimate in input.estimates
+	estimate.currency != limit.currency
+} else := {"outcome": "unproven", "reason": "other_period"} if {
+	some estimate in input.estimates
+	not estimate.monthly
+}
 
 # The allowlist reads every row, whatever its currency.
 allowlist := broken("model_outside_allowlist") if {

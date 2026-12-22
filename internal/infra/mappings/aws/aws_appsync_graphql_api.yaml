@@ -53,6 +53,7 @@ not_priced:
     when: 'configured("enhanced_metrics_config")'
     reason: The metrics are billed by CloudWatch, each as a custom metric, which is not priced yet.
   - name: logs
+    charge: use
     when: 'configured("log_config")'
     reason: What the API writes to its log is billed by CloudWatch, on the ingested gigabytes.
   - name: source apis

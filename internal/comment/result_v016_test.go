@@ -66,7 +66,7 @@ func TestResultV016SchemaCopyMatchesItsDigest(t *testing.T) {
 	if !strings.Contains(string(document.Properties["schema"]), `"`+schemaV016+`"`) {
 		t.Errorf("the schema names %s, Block emits %q", document.Properties["schema"], schemaV016)
 	}
-	if fromCode, fromSchema := jsonKeys(reflect.TypeFor[policy.Result]()), slices.Sorted(maps.Keys(document.Defs.Policy.Properties.Results.Items.Properties)); !slices.Equal(fromCode, fromSchema) {
+	if fromCode, fromSchema := slices.DeleteFunc(jsonKeys(reflect.TypeFor[policy.Result]()), func(key string) bool { return slices.Contains(resultKeysAddedIn020, key) }), slices.Sorted(maps.Keys(document.Defs.Policy.Properties.Results.Items.Properties)); !slices.Equal(fromCode, fromSchema) {
 		t.Errorf("a policy result: the code writes %v, result/v0.16 states %v", fromCode, fromSchema)
 	}
 }
@@ -105,6 +105,10 @@ func TestAnObjectWithAnInfrastructureBudgetIsWrittenAsV016(t *testing.T) {
 	schema := compileSchemaFile(t, resultV016SchemaPath)
 	held := 0
 	for name, input := range infrastructureBudgetStates(t) {
+		if holdsInfrastructureIncrease(input) {
+			// It is result/v0.20, which its own test holds.
+			continue
+		}
 		budget := holdsInfrastructureBudget(input)
 		objects := copies(t, input)
 		for file, object := range machineBlocks(t, input) {

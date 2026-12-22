@@ -34,6 +34,7 @@ let:
   kind: 'known("domain_configuration_type") || known_later("domain_configuration_type") ? attr("domain_configuration_type") : "FullySynced"'
 not_priced:
   - name: network
+    charge: fixed
     reason: Domain Services makes a public IP address and a load balancer for each replica set in the virtual network. They are not priced.
 components:
   - name: replica set

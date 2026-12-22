@@ -102,3 +102,45 @@ func must(data []byte, err error) []byte {
 	}
 	return data
 }
+
+// TestANoteNamesThePartsOfTheChangeWithNoPrice writes a note of more parts
+// than it names, at the longest each may be, and reads it back within the
+// bound a reader takes. It refuses a part out of its form, and one beside an
+// estimate that is not available.
+func TestANoteNamesThePartsOfTheChangeWithNoPrice(t *testing.T) {
+	long := UnpricedPart{Resource: strings.Repeat("ş", maxMissingResource), Part: strings.Repeat("a", maxMissingName)}
+	missing := MissingPart{Resource: long.Resource, Part: long.Part, Key: strings.Repeat("k", 64), Currency: "USD", UnitPrice: "0.0101", Unit: "LCU-Hours"}
+	note := LeftOut("infrastructure", []MissingPart{missing, missing, missing, missing, missing}, 0).
+		WithUnpriced([]UnpricedPart{{Resource: "azurerm_frontdoor.edge"}, long, long, long, long, long, long})
+	if len(note.UnpricedChanges) != MaxUnpriced || note.UnpricedChangesMore != 2 {
+		t.Fatalf("the note names %d parts and counts %d more", len(note.UnpricedChanges), note.UnpricedChangesMore)
+	}
+	data, err := json.Marshal(note)
+	if err != nil || len(data) > MaxEstimateNoteBytes {
+		t.Fatalf("%d bytes, past the bound of %d: %v", len(data), MaxEstimateNoteBytes, err)
+	}
+	read, err := ParseEstimateNote(data)
+	if err != nil || len(read.UnpricedChanges) != MaxUnpriced || read.UnpricedChanges[0].Part != "" || read.UnpricedChanges[1] != long || read.UnpricedChangesMore != 2 {
+		t.Errorf("read %+v, %v", read, err)
+	}
+	alone, err := json.Marshal(LeftOut("infrastructure", nil, 0).WithUnpriced([]UnpricedPart{{Resource: "azurerm_frontdoor.edge"}}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if read, err := ParseEstimateNote(alone); err != nil || len(read.UnpricedChanges) != 1 {
+		t.Errorf("a note of one part of the change: %+v, %v", read, err)
+	}
+	for name, text := range map[string]string{
+		"no resource":                `{"estimate":"left_out","source":"infrastructure","unpriced_changes":[{"part":"compute"}]}`,
+		"a backquote":                "{\"estimate\":\"left_out\",\"source\":\"infrastructure\",\"unpriced_changes\":[{\"resource\":\"a.b`\"}]}",
+		"a line break":               `{"estimate":"left_out","source":"infrastructure","unpriced_changes":[{"resource":"a.b\nc"}]}`,
+		"a part with markup":         `{"estimate":"left_out","source":"infrastructure","unpriced_changes":[{"resource":"a.b","part":"*compute*"}]}`,
+		"a negative count":           `{"estimate":"left_out","source":"infrastructure","by_use":1,"unpriced_changes_more":-1}`,
+		"beside no estimate":         `{"estimate":"not_available","reason":"no_file","source":"infrastructure","unpriced_changes":[{"resource":"a.b"}]}`,
+		"a count beside no estimate": `{"estimate":"not_available","reason":"no_file","source":"infrastructure","unpriced_changes_more":1}`,
+	} {
+		if _, err := ParseEstimateNote([]byte(text)); err == nil {
+			t.Errorf("%s: the note is read", name)
+		}
+	}
+}

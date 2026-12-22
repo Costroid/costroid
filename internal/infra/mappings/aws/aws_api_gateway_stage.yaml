@@ -23,6 +23,7 @@ sources:
 location: region()
 not_priced:
   - name: traces
+    charge: use
     when: 'configured("xray_tracing_enabled") && attr("xray_tracing_enabled")'
     reason: AWS X-Ray bills the traces the stage records, and how many there are depends on the calls and the sampling, which the plan does not state.
 components:

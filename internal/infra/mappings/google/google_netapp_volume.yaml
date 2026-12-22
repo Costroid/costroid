@@ -35,6 +35,7 @@ not_priced:
     reason: A volume takes its capacity from its storage pool, which is charged for it whether volumes use it or not.
   - name: backups in another region
     when: 'vault == "CROSS_REGION"'
+    charge: use
     reason: The backups are kept in another region, at its price and with a charge for the data sent there. They are priced here as kept in the region of the volume.
 components:
   - name: backup usage

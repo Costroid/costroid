@@ -42,6 +42,7 @@ not_priced:
     note: true
     reason: AWS gives a new account some use free. The estimate states the list price and takes nothing off for it.
   - name: logs
+    charge: use
     when: 'attr("event_config", []).exists(c, has(c.log_config) && c.log_config.size() > 0)'
     reason: What the API writes to its log is billed by CloudWatch, on the ingested gigabytes.
 components:

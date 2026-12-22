@@ -122,6 +122,7 @@ not_priced:
     reason: The plan does not state the size of the hot tier, so all of the pool is priced as hot. The part of it that is cold costs less.
   - name: tiering operations
     when: 'known("service_level") && heated'
+    charge: use
     reason: Moving data to and from the cold tier is charged by the GiB. It is not priced.
 components:
   - name: capacity

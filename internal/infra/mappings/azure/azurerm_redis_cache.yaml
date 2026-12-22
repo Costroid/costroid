@@ -42,6 +42,7 @@ let:
   replicas: 'configured("replicas_per_primary") ? attr("replicas_per_primary") : configured("replicas_per_master") ? attr("replicas_per_master") : 1'
 not_priced:
   - name: data between zones
+    charge: use
     when: 'attr("zones", []).size() > 1'
     reason: Azure charges for the data the nodes of the cache send each other between availability zones. It is not priced.
   - name: copy in another region

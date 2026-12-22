@@ -1,6 +1,9 @@
 package comment
 
 import (
+	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/Costroid/costroid/internal/decimal"
@@ -57,27 +60,118 @@ func (b telling) infrastructureAgainst(result policy.Result, over bool) (figure,
 	return "an infrastructure estimate is " + Money(estimate.Currency, estimate.ListCost) + " for " + period.String(), ", " + standingWord(over) + " the " + infrastructureLimit(result, true)
 }
 
-// infrastructureSentence is the infrastructure budget's own line, after its
-// label. It names the budget and never an estimate's amount: the
-// infrastructure section states each one.
+// increaseAgainst is the verdict sentence's figure for the infrastructure
+// increase: what the change adds to a month's estimate, or takes off it,
+// against the limit.
+func (b telling) increaseAgainst(result policy.Result, over bool) (figure, limit string) {
+	increase, err := decimal.ParseNumber(result.IncreaseAmount)
+	if b.Amounts != amountsShown || result.LimitAmount == "" || result.IncreaseAmount == "" || err != nil {
+		return "an infrastructure estimate adds " + moreWord(over) + " than the infrastructure increase limit allows", ""
+	}
+	figure = "an infrastructure estimate adds nothing"
+	switch increase.Sign() {
+	case 1:
+		figure = "an infrastructure estimate adds " + Money(result.LimitCurrency, increase.String()) + " a month"
+	case -1:
+		figure = "an infrastructure estimate takes " + Money(result.LimitCurrency, decimal.Decimal{}.Sub(increase).String()) + " a month off"
+	}
+	if period, one := b.estimatedMonth(result.LimitCurrency); one {
+		figure += " for " + period.String()
+	}
+	return figure, ", " + standingWord(over) + " the " + Money(result.LimitCurrency, result.LimitAmount) + " infrastructure increase limit"
+}
+
+// moreWord says on which side of a limit an increase stands.
+func moreWord(over bool) string {
+	if over {
+		return "more"
+	}
+	return "no more"
+}
+
+// estimatedMonth is the one calendar month the estimates in a currency are
+// for. The object does not say which estimate the change adds most to, so
+// estimates for several months name none.
+func (b Block) estimatedMonth(currency string) (month Period, one bool) {
+	for _, estimate := range b.Estimates {
+		start, startErr := time.Parse(focus.InstantLayout, estimate.ChargePeriodStart)
+		end, endErr := time.Parse(focus.InstantLayout, estimate.ChargePeriodEnd)
+		if estimate.Currency != currency || startErr != nil || endErr != nil || !(policy.EstimateFigure{Start: start, End: end}).Monthly() {
+			continue
+		}
+		if one && !start.Equal(month.Start) {
+			return Period{}, false
+		}
+		month, one = Period{Start: start, End: end}, true
+	}
+	return month, one && b.EstimatesOmitted == 0
+}
+
+// unpricedChanges names the parts of the change that the infrastructure
+// increase leaves out because they have no price, or a price on one side of
+// the change only, so that no verdict of the rule hides them. The rows count
+// them, and the note beside the rows names the first of them. It is empty
+// when the rule did not run or left nothing out.
+func (i Input) unpricedChanges() string {
+	if i.Verdict == nil {
+		return ""
+	}
+	index := slices.IndexFunc(i.Verdict.Results, func(result policy.Result) bool { return result.Rule == policy.RuleInfrastructureIncrease })
+	if index < 0 || i.Verdict.Results[index].UnpricedChanges == 0 {
+		return ""
+	}
+	count := i.Verdict.Results[index].UnpricedChanges
+	var names []string
+	if i.EstimateNote != nil {
+		for _, part := range i.EstimateNote.UnpricedChanges[:min(len(i.EstimateNote.UnpricedChanges), count)] {
+			// The note's reader holds a part's name to lower-case words.
+			name := cleanAddress(part.Resource).Code()
+			if part.Part != "" {
+				name += ", " + part.Part
+			}
+			names = append(names, name)
+		}
+	}
+	sentence := fmt.Sprintf("The change adds or changes %d %s no price, so the increase leaves %s out", count, plural(count, "part that has", "parts that have"), plural(count, "it", "them"))
+	if len(names) == 0 {
+		return sentence + ". The estimate's log names " + plural(count, "it", "each") + "."
+	}
+	if more := count - len(names); more > 0 {
+		names = append(names, fmt.Sprintf("%d more", more))
+	}
+	if last := len(names) - 1; last > 0 {
+		names[last] = "and " + names[last]
+	}
+	return sentence + ": " + strings.Join(names, "; ") + "."
+}
+
+// infrastructureSentence is the own line of the infrastructure budget and of
+// the infrastructure increase, after its label. It names the amount the
+// setting states and never an estimate's: the comment states each one.
 func infrastructureSentence(result policy.Result, shown bool) string {
-	budget := "the budget"
+	held, over, within := "budget", "an estimate for a month is over", "every estimate is within"
+	if result.Rule == policy.RuleInfrastructureIncrease {
+		held, over, within = "limit", "the change adds more than", "the change adds no more than"
+	}
+	limit := "the " + held
 	if shown && result.LimitAmount != "" {
-		budget = "the " + Money(result.LimitCurrency, result.LimitAmount) + " budget"
+		limit = "the " + Money(result.LimitCurrency, result.LimitAmount) + " " + held
 	}
 	switch result.Reason {
 	case policy.ReasonOverLimit:
-		return "an estimate for a month is over " + budget + "."
+		return over + " " + limit + "."
 	case policy.ReasonWithinLimit:
-		return "every estimate is within " + budget + "."
+		return within + " " + limit + "."
 	case policy.ReasonUnverifiedRows:
-		return "an estimate a workflow step wrote cannot satisfy a budget. Every estimate is within " + budget + "."
+		return "an estimate a workflow step wrote cannot satisfy a " + held + ". " + capital(within) + " " + limit + "."
 	case policy.ReasonNoEstimate:
 		return "the rows hold no infrastructure estimate, so the rule did not run."
 	case policy.ReasonOtherCurrency:
 		return "an estimate is not in " + result.LimitCurrency + ", and Costroid converts none, so the rule cannot pass."
 	case policy.ReasonOtherPeriod:
 		return "an estimate is not for one calendar month, so the rule cannot pass."
+	case policy.ReasonNoPriorCost:
+		return "an estimate does not state the cost before the change, so the rule cannot pass."
 	}
 	return "the rule did not run."
 }

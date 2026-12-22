@@ -62,6 +62,7 @@ not_priced:
     when: 'dedicated'
     reason: The namespace runs on the capacity units of its azurerm_eventhub_cluster, which are priced there.
   - name: connections and storage
+    charge: use
     when: 'by_unit'
     reason: Azure also charges for AMQP connections past the included ones, and for events kept past 84 GB for each throughput unit. They are not priced.
 components:

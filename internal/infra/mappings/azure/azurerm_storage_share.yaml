@@ -135,24 +135,30 @@ not_priced:
     when: 'ref_state("storage_account_id", "azurerm_storage_account", "provisioned_billing_model_version") in ["known", "unknown"]'
     reason: A provisioned v2 share is billed for its storage, IOPS and throughput as provisioned, and the plan does not state the IOPS and throughput. It is not priced yet.
   - name: other operations not stated
+    charge: use
     when: 'ref_attr("storage_account_id", "azurerm_storage_account", "account_tier", "Standard") == "Standard" && attr("access_tier", "TransactionOptimized") in table("share_tiers") && attr("access_tier", "TransactionOptimized") == "TransactionOptimized"'
     reason: The price list states no price named other operations under a transaction optimized share's sku, only protocol operations, which Microsoft's page does not define. They are not priced.
   - name: capacity not stated
     when: 'ref_attr("storage_account_id", "azurerm_storage_account", "account_tier", "Standard") == "Standard" && attr("access_tier", "TransactionOptimized") in table("share_tiers") && !(("Files v2|" + (table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : "")) + "|stored") in table("meters"))'
     reason: The price list states no price of capacity under the share's tier and redundancy, so this part is not priced.
   - name: write operations not stated
+    charge: use
     when: 'ref_attr("storage_account_id", "azurerm_storage_account", "account_tier", "Standard") == "Standard" && attr("access_tier", "TransactionOptimized") in table("share_tiers") && !(("Files v2|" + (table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : "")) + "|write") in table("meters"))'
     reason: The price list states no price of write operations under the share's tier and redundancy, so this part is not priced.
   - name: read operations not stated
+    charge: use
     when: 'ref_attr("storage_account_id", "azurerm_storage_account", "account_tier", "Standard") == "Standard" && attr("access_tier", "TransactionOptimized") in table("share_tiers") && !(("Files v2|" + (table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : "")) + "|read") in table("meters"))'
     reason: The price list states no price of read operations under the share's tier and redundancy, so this part is not priced.
   - name: list operations not stated
+    charge: use
     when: 'ref_attr("storage_account_id", "azurerm_storage_account", "account_tier", "Standard") == "Standard" && attr("access_tier", "TransactionOptimized") in table("share_tiers") && !(("Files v2|" + (table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : "")) + "|list") in table("meters"))'
     reason: The price list states no price of list operations under the share's tier and redundancy, so this part is not priced.
   - name: data retrieval not stated
+    charge: use
     when: 'ref_attr("storage_account_id", "azurerm_storage_account", "account_tier", "Standard") == "Standard" && attr("access_tier", "TransactionOptimized") in table("share_tiers") && attr("access_tier", "TransactionOptimized") == "Cool" && !(("Files v2|" + (table("share_tiers")[attr("access_tier", "TransactionOptimized")] + " " + cel.bind(r, ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS"), r in table("share_replication") ? table("share_replication")[r] : "")) + "|retrieval") in table("meters"))'
     reason: The price list states no price of data retrieval under the share's tier and redundancy, so this part is not priced.
   - name: geo replication data transfer
+    charge: use
     when: ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS") in ["GRS", "RAGRS", "GZRS", "RAGZRS"]
     reason: Data replicated to the secondary region is billed by the GB under another service, which the estimate does not read yet.
 components:

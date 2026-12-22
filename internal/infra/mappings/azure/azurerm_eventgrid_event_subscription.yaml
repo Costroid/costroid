@@ -37,6 +37,7 @@ not_priced:
     when: 'on_topic'
     reason: A subscription has no charge of its own. The operations of the topic or domain it reads are priced on its azurerm_eventgrid_topic, azurerm_eventgrid_domain or azurerm_eventgrid_system_topic, from the usage file.
   - name: operations of the source
+    charge: use
     when: '!on_topic && !on_source'
     reason: Azure charges the events this subscription matches and the attempts to deliver them. Costroid prices them where the scope is a storage account, a key vault, a container registry, an IoT hub or a resource group of the plan, whose region sets the price.
   - name: free operations

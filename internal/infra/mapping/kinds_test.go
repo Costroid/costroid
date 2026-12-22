@@ -191,6 +191,47 @@ func TestANoteIsNeverPricedElsewhere(t *testing.T) {
 	}
 }
 
+// TestAPartNotPricedSaysWhatBringsItsCharge reads whether each part a mapping
+// does not price is charged for its use: as the entry states it, and without a
+// charge, where every resource of the type has the part or its when reads the
+// usage file. A note and a part priced elsewhere state none, and no other word
+// is one.
+func TestAPartNotPricedSaysWhatBringsItsCharge(t *testing.T) {
+	set, err := load(t, notesMapping(
+		"  - name: every one\n    reason: R.\n",
+		"  - name: every one at a fixed price\n    charge: fixed\n    reason: R.\n",
+		"  - name: a setting\n    when: \"true\"\n    reason: R.\n",
+		"  - name: a setting for use\n    when: \"true\"\n    charge: use\n    reason: R.\n",
+		"  - name: a note\n    note: true\n    reason: R.\n",
+	))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, _ := set.Lookup("example/cloud", "example_disk")
+	unpriced, err := m.Unpriced(Input{Address: "example_disk.b", Type: "example_disk", After: object(t, `{}`, `{}`), MonthHours: 744})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var byUse []string
+	for _, part := range unpriced {
+		if part.ByUse {
+			byUse = append(byUse, part.Name)
+		}
+	}
+	if want := []string{"every one", "a setting for use"}; len(unpriced) != 5 || !slices.Equal(byUse, want) {
+		t.Errorf("of %d parts, %q are charged for their use, want %q", len(unpriced), byUse, want)
+	}
+	for entry, want := range map[string]string{
+		"  - name: other\n    charge: monthly\n    reason: R.\n":                  `charge "monthly" is not use or fixed`,
+		"  - name: noted\n    note: true\n    charge: use\n    reason: R.\n":      "states a charge",
+		"  - name: there\n    elsewhere: true\n    charge: use\n    reason: R.\n": "states a charge",
+	} {
+		if _, err := load(t, notesMapping(entry)); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: %v, want %q", entry, err, want)
+		}
+	}
+}
+
 // TestValuesListsWhatTheBlocksOfAListHold lists an attribute of each block
 // of a list in the plan's order, leaves out the blocks that do not set it,
 // and fails the part on a block or a value the plan does not know.

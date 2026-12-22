@@ -19,6 +19,10 @@ var unreleasedMark = regexp.MustCompile("In no release yet: this is on `main`, a
 // mark, or carry the mark on its own line. A release removes the marks and
 // empties this list.
 var unreleased = []struct{ page, line string }{
+	{"policy.md", "| `infrastructure_increase` |"},
+	{"policy.md", "## The infrastructure increase"},
+	{"configuration.md", "| `policy.infrastructure_increase` |"},
+	{"infrastructure.md", "### Hold what a change adds"},
 	{"infrastructure.md", "| `azurerm_servicebus_namespace` |"},
 	{"infrastructure.md", "| `azurerm_eventhub_namespace` |"},
 	{"infrastructure.md", "| `azurerm_eventhub_cluster` |"},

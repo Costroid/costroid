@@ -52,7 +52,7 @@ type Usage struct {
 	Recording bool
 	// Estimates are the figures of the estimate rows at the basis estimate,
 	// one per currency, source and charge period, sorted. No rule but
-	// infrastructure_budget reads them.
+	// infrastructure_budget and infrastructure_increase reads them.
 	Estimates []EstimateFigure
 }
 
@@ -62,12 +62,19 @@ type EstimateFigure struct {
 	Currency string
 	Source   string
 	ListCost decimal.Decimal
+	// Increase is what the change adds to the monthly cost, over the parts
+	// with a price on both sides of it. Nil unless every row states the cost
+	// before the change.
+	Increase *decimal.Decimal
+	// UnpricedChanges counts the parts the change adds or changes that have
+	// no price, or a price on one side only, which Increase leaves out.
+	UnpricedChanges int
 	// Start and End are the charge period, the end exclusive.
 	Start, End time.Time
 }
 
 // Monthly reports whether the figure is for one whole UTC calendar month,
-// the period policy.infrastructure_budget states an amount for.
+// the period the infrastructure settings state an amount for.
 func (e EstimateFigure) Monthly() bool {
 	first := time.Date(e.Start.Year(), e.Start.Month(), 1, 0, 0, 0, 0, time.UTC)
 	return e.Start.Equal(first) && e.End.Equal(first.AddDate(0, 1, 0))
@@ -134,6 +141,7 @@ type usageRow struct {
 	ListCost          string     `json:"ListCost"`
 	ChargePeriodStart string     `json:"ChargePeriodStart"`
 	ChargePeriodEnd   string     `json:"ChargePeriodEnd"`
+	ChargeDescription string     `json:"ChargeDescription"`
 	SubAccountID      *string    `json:"SubAccountId"`
 	Tags              focus.Tags `json:"Tags"`
 }
@@ -357,10 +365,18 @@ func addEstimate(estimates map[estimateKey]*EstimateFigure, row usageRow, cost d
 	key := estimateKey{row.BillingCurrency, row.tag(focus.TagCostSource), start, end}
 	figure, found := estimates[key]
 	if !found {
-		figure = &EstimateFigure{Currency: key.currency, Source: key.source, Start: start, End: end}
+		figure = &EstimateFigure{Currency: key.currency, Source: key.source, Increase: &decimal.Decimal{}, Start: start, End: end}
 		estimates[key] = figure
 	}
 	figure.ListCost = figure.ListCost.Add(cost)
+	notes := focusfile.ReadNotes(row.ChargeDescription)
+	figure.UnpricedChanges += notes.UnpricedChanges
+	if added := notes.Increase(); added == nil || figure.Increase == nil {
+		figure.Increase = nil
+	} else {
+		sum := figure.Increase.Add(*added)
+		figure.Increase = &sum
+	}
 	return nil
 }
 

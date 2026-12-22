@@ -85,6 +85,45 @@ type EstimateNote struct {
 	// is charged for.
 	Free   int `json:"free,omitempty"`
 	PartOf int `json:"part_of,omitempty"`
+	// UnpricedChanges names the first MaxUnpriced parts the change adds or
+	// changes that have no price, or a price on one side of it only, and
+	// UnpricedChangesMore counts the rest.
+	UnpricedChanges     []UnpricedPart `json:"unpriced_changes,omitempty"`
+	UnpricedChangesMore int            `json:"unpriced_changes_more,omitempty"`
+}
+
+// MaxUnpriced is how many of the unpriced parts of a change a note names.
+const MaxUnpriced = 5
+
+// UnpricedPart is a part of a resource the change adds or changes that has no
+// price. No part is the whole resource.
+type UnpricedPart struct {
+	Resource string `json:"resource"`
+	Part     string `json:"part,omitempty"`
+}
+
+// check holds the part's fields to their forms.
+func (p UnpricedPart) check() error {
+	switch {
+	case !address(p.Resource):
+		return errors.New("a part's resource is not an address")
+	case p.Part != "" && (len(p.Part) > maxMissingName || !partName.MatchString(p.Part)):
+		return errors.New("a part's name is not one a mapping gives")
+	}
+	return nil
+}
+
+// address says whether a text can be a resource's address, as a row names it.
+func address(text string) bool {
+	return text != "" && utf8.RuneCountInString(text) <= maxMissingResource && !strings.ContainsAny(text, "\x00\n\r`")
+}
+
+// WithUnpriced is the note with the parts the change adds or changes that
+// have no price.
+func (u EstimateNote) WithUnpriced(parts []UnpricedPart) EstimateNote {
+	kept := min(len(parts), MaxUnpriced)
+	u.UnpricedChanges, u.UnpricedChangesMore = parts[:kept], len(parts)-kept
+	return u
 }
 
 // WithoutCharge is the note with the counts of the resources that have no
@@ -189,7 +228,7 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 	if err := json.Unmarshal(data, &note); err != nil {
 		return EstimateNote{}, fmt.Errorf("focusfile: the note: %w", err)
 	}
-	if !counted(note.More) || !counted(note.ByUse) || !counted(note.Free) || !counted(note.PartOf) {
+	if !counted(note.More) || !counted(note.ByUse) || !counted(note.Free) || !counted(note.PartOf) || !counted(note.UnpricedChangesMore) {
 		return EstimateNote{}, errors.New("focusfile: the note states a count out of its bounds")
 	}
 	switch note.Estimate {
@@ -197,19 +236,24 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 		if note.Sentence() == "" {
 			return EstimateNote{}, errors.New("focusfile: the note states a reason this release does not know")
 		}
-		if len(note.Missing) > 0 || note.More != 0 || note.ByUse != 0 {
+		if len(note.Missing) > 0 || note.More != 0 || note.ByUse != 0 || len(note.UnpricedChanges) > 0 || note.UnpricedChangesMore != 0 {
 			return EstimateNote{}, errors.New("focusfile: a note that the estimate is not available names parts left out of it")
 		}
 		if note.Reason != ReasonNothingPriced && note.Free+note.PartOf > 0 {
 			return EstimateNote{}, errors.New("focusfile: a note that the plan was not priced counts its resources")
 		}
 	case partsLeftOut:
-		if note.Reason != "" || len(note.Missing) > MaxMissing || len(note.Missing)+note.ByUse+note.Free+note.PartOf == 0 {
+		if note.Reason != "" || len(note.Missing) > MaxMissing || len(note.UnpricedChanges) > MaxUnpriced || len(note.Missing)+note.ByUse+note.Free+note.PartOf+len(note.UnpricedChanges) == 0 {
 			return EstimateNote{}, errors.New("focusfile: the note of parts left out is not in its one form")
 		}
 		for _, part := range note.Missing {
 			if err := part.check(); err != nil {
 				return EstimateNote{}, fmt.Errorf("focusfile: the note of parts left out: %w", err)
+			}
+		}
+		for _, part := range note.UnpricedChanges {
+			if err := part.check(); err != nil {
+				return EstimateNote{}, fmt.Errorf("focusfile: the note of parts with no price: %w", err)
 			}
 		}
 	default:
@@ -224,7 +268,7 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 // check holds a missing part's fields to their forms.
 func (p MissingPart) check() error {
 	switch {
-	case p.Resource == "" || utf8.RuneCountInString(p.Resource) > maxMissingResource || strings.ContainsAny(p.Resource, "\x00\n\r`"):
+	case !address(p.Resource):
 		return errors.New("a part's resource is not an address")
 	case len(p.Part) > maxMissingName || !partName.MatchString(p.Part):
 		return errors.New("a part's name is not one a mapping gives")

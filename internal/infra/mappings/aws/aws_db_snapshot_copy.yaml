@@ -32,6 +32,7 @@ not_priced:
     note: true
     reason: AWS keeps backups free up to the storage provisioned for the databases of the account in the Region. The estimate cannot tell what is left of it, so it prices all the storage stated.
   - name: data transfer
+    charge: use
     when: 'configured("destination_region")'
     reason: A copy to another Region also pays for the data that leaves the first one, which depends on the size of the snapshot. State it as cross_region_gb of a resource there.
 components:

@@ -46,6 +46,7 @@ not_priced:
     when: '!reads && !inspects'
     reason: Google charges nothing for a policy of a network whose rules read only addresses, ports, protocols and tags.
   - name: logs
+    charge: use
     when: 'rules.exists(r, has(r.enable_logging) && r.enable_logging == true)'
     reason: The logs of the rule are charged by the gigabyte, which the plan does not state. They are not priced.
   - name: endpoint

@@ -513,8 +513,8 @@ demoted-beside-a-failing-rule	15605
 demoted-beside-a-failing-rule	19
 demoted-beside-a-failing-rule	2
 demoted-beside-a-failing-rule	20
-demoted-beside-a-failing-rule	2026-12-21
 demoted-beside-a-failing-rule	2026-12-12
+demoted-beside-a-failing-rule	2026-12-21
 demoted-beside-a-failing-rule	272
 demoted-beside-a-failing-rule	3495
 demoted-beside-a-failing-rule	4.998380275
@@ -571,8 +571,8 @@ demoted-beside-a-failing-rule	| client-side estimate, can pass the cap |
 demoted-beside-a-failing-rule-withheld	19
 demoted-beside-a-failing-rule-withheld	2
 demoted-beside-a-failing-rule-withheld	20
-demoted-beside-a-failing-rule-withheld	2026-12-21
 demoted-beside-a-failing-rule-withheld	2026-12-12
+demoted-beside-a-failing-rule-withheld	2026-12-21
 demoted-beside-a-failing-rule-withheld	7
 demoted-beside-a-failing-rule-withheld	List-equivalent, not billed
 demoted-beside-a-failing-rule-withheld	Model allowlist: the run used `claude-haiku-5-5`, which is not on the list.
@@ -617,8 +617,8 @@ demoted-request-budget	15605
 demoted-request-budget	19
 demoted-request-budget	2
 demoted-request-budget	20
-demoted-request-budget	2026-12-21
 demoted-request-budget	2026-12-12
+demoted-request-budget	2026-12-21
 demoted-request-budget	272
 demoted-request-budget	3495
 demoted-request-budget	4.998380275
@@ -672,8 +672,8 @@ demoted-request-budget	| client-side estimate, can pass the cap |
 demoted-request-budget-withheld	19
 demoted-request-budget-withheld	2
 demoted-request-budget-withheld	20
-demoted-request-budget-withheld	2026-12-21
 demoted-request-budget-withheld	2026-12-12
+demoted-request-budget-withheld	2026-12-21
 demoted-request-budget-withheld	7
 demoted-request-budget-withheld	List-equivalent, not billed
 demoted-request-budget-withheld	Over budget, demoted to a warning: this pull request's runs are over the pull request budget, priced at list. After 2026-12-12 09:00 UTC this fails the check. Amounts are withheld here.
@@ -715,8 +715,8 @@ demoted-run-budget	15605
 demoted-run-budget	19
 demoted-run-budget	2
 demoted-run-budget	20
-demoted-run-budget	2026-12-21
 demoted-run-budget	2026-12-12
+demoted-run-budget	2026-12-21
 demoted-run-budget	272
 demoted-run-budget	3495
 demoted-run-budget	4.998380275
@@ -772,8 +772,8 @@ demoted-run-budget	| client-side estimate, can pass the cap |
 demoted-run-budget-withheld	19
 demoted-run-budget-withheld	2
 demoted-run-budget-withheld	20
-demoted-run-budget-withheld	2026-12-21
 demoted-run-budget-withheld	2026-12-12
+demoted-run-budget-withheld	2026-12-21
 demoted-run-budget-withheld	7
 demoted-run-budget-withheld	List-equivalent, not billed
 demoted-run-budget-withheld	Over budget, demoted to a warning: this run is over its run budget, priced at list (List-equivalent, not billed). After 2026-12-12 09:00 UTC this fails the check. Amounts are withheld here.
@@ -931,6 +931,7 @@ fallback-price	USD 180.10
 fallback-price	USD 5.00
 fallback-price	](https://app.costroid.com/?installation=github%3A58120394)
 fallback-price	](https://docs.costroid.com/accuracy)
+fallback-price	](https://docs.costroid.com/configuration#name-a-model-a-gateway-or-a-cloud-renames)
 fallback-price	](https://docs.costroid.com/export)
 fallback-price	](https://docs.costroid.com/policy)
 fallback-price	](https://github.com/example/widgets/actions/runs/19203384756)
@@ -938,18 +939,86 @@ fallback-price	`0.1.0`
 fallback-price	`9f2c6e1`
 fallback-price	`claude-code`
 fallback-price	`codex`
+fallback-price	`costroid.yml`
 fallback-price	`gpt-5.5`
 fallback-price	`gpt-9-preview`
 fallback-price	`openai:fallback:output`
 fallback-price	`openai:gpt-5.5:global:standard:output`
 fallback-price	`output`
+fallback-price	`prices.models`
 fallback-price	| the wrapper stops the process at the cap |
+fallback-price-ended	0.10
+fallback-price-ended	1000000
+fallback-price-ended	2
+fallback-price-ended	2026-11-01
+fallback-price-ended	2026-12-01
+fallback-price-ended	5.00
+fallback-price-ended	595.10
+fallback-price-ended	600.00
+fallback-price-ended	600.10
+fallback-price-ended	Measured
+fallback-price-ended	No budget set: this run cost USD 600.10 at list (Measured), USD 595.10 over its USD 5.00 cap. No rule decides this check.
+fallback-price-ended	USD 0.10
+fallback-price-ended	USD 5.00
+fallback-price-ended	USD 595.10
+fallback-price-ended	USD 600.00
+fallback-price-ended	USD 600.10
+fallback-price-ended	](https://app.costroid.com/?installation=github%3A58120394)
+fallback-price-ended	](https://docs.costroid.com/accuracy)
+fallback-price-ended	](https://docs.costroid.com/export)
+fallback-price-ended	](https://docs.costroid.com/policy)
+fallback-price-ended	](https://github.com/example/widgets/actions/runs/19203384756)
+fallback-price-ended	`0.1.0`
+fallback-price-ended	`9f2c6e1`
+fallback-price-ended	`claude-code`
+fallback-price-ended	`codex`
+fallback-price-ended	`gpt-5.5`
+fallback-price-ended	`gpt-5.6-sol`
+fallback-price-ended	`openai:fallback:output`
+fallback-price-ended	`openai:gpt-5.5:global:standard:output`
+fallback-price-ended	`output`
+fallback-price-ended	| the wrapper stops the process at the cap |
+fallback-price-suggested	0.10
+fallback-price-suggested	1000000
+fallback-price-suggested	175.10
+fallback-price-suggested	180.00
+fallback-price-suggested	180.10
+fallback-price-suggested	2
+fallback-price-suggested	2026-11-01
+fallback-price-suggested	5.00
+fallback-price-suggested	Measured
+fallback-price-suggested	No budget set: this run cost USD 180.10 at list (Measured), USD 175.10 over its USD 5.00 cap. No rule decides this check.
+fallback-price-suggested	USD 0.10
+fallback-price-suggested	USD 175.10
+fallback-price-suggested	USD 180.00
+fallback-price-suggested	USD 180.10
+fallback-price-suggested	USD 5.00
+fallback-price-suggested	](https://app.costroid.com/?installation=github%3A58120394)
+fallback-price-suggested	](https://docs.costroid.com/accuracy)
+fallback-price-suggested	](https://docs.costroid.com/configuration#name-a-model-a-gateway-or-a-cloud-renames)
+fallback-price-suggested	](https://docs.costroid.com/export)
+fallback-price-suggested	](https://docs.costroid.com/policy)
+fallback-price-suggested	](https://github.com/example/widgets/actions/runs/19203384756)
+fallback-price-suggested	`0.1.0`
+fallback-price-suggested	`9f2c6e1`
+fallback-price-suggested	`claude-code`
+fallback-price-suggested	`codex`
+fallback-price-suggested	`costroid.yml`
+fallback-price-suggested	`gpt-5.5`
+fallback-price-suggested	`openai/gpt-6.1-sol`
+fallback-price-suggested	`openai:fallback:output`
+fallback-price-suggested	`openai:gpt-5.5:global:standard:output`
+fallback-price-suggested	`output`
+fallback-price-suggested	`prices.models`
+fallback-price-suggested	`us.openai.gpt-6.1-sol`
+fallback-price-suggested	| the wrapper stops the process at the cap |
 fallback-price-withheld	2
 fallback-price-withheld	2026-11-01
 fallback-price-withheld	Measured
 fallback-price-withheld	No budget set: this run was priced at list (Measured). No rule decides this check. Amounts are withheld here.
 fallback-price-withheld	](https://app.costroid.com/?installation=github%3A58120394)
 fallback-price-withheld	](https://docs.costroid.com/accuracy)
+fallback-price-withheld	](https://docs.costroid.com/configuration#name-a-model-a-gateway-or-a-cloud-renames)
 fallback-price-withheld	](https://docs.costroid.com/export)
 fallback-price-withheld	](https://docs.costroid.com/policy)
 fallback-price-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
@@ -958,10 +1027,12 @@ fallback-price-withheld	`9f2c6e1`
 fallback-price-withheld	`claude-code`
 fallback-price-withheld	`codex`
 fallback-price-withheld	`comment.show_cost: false`
+fallback-price-withheld	`costroid.yml`
 fallback-price-withheld	`gpt-5.5`
 fallback-price-withheld	`gpt-9-preview`
 fallback-price-withheld	`openai:fallback:output`
 fallback-price-withheld	`output`
+fallback-price-withheld	`prices.models`
 fallback-price-withheld	| the wrapper stops the process at the cap |
 figures-omitted	0.10
 figures-omitted	1000000
@@ -1616,8 +1687,8 @@ infrastructure	1000.00
 infrastructure	121
 infrastructure	15605
 infrastructure	19
-infrastructure	2026-12-21
 infrastructure	2026-12
+infrastructure	2026-12-21
 infrastructure	25.488
 infrastructure	272
 infrastructure	3495
@@ -1675,6 +1746,321 @@ infrastructure	`output`
 infrastructure	`policy.run_budget_usd`
 infrastructure	`reasoning_output`
 infrastructure	| client-side estimate, can pass the cap |
+infrastructure-budget-other-currency	0.0000008
+infrastructure-budget-other-currency	0.000136
+infrastructure-budget-other-currency	0.00015605
+infrastructure-budget-other-currency	0.000436875
+infrastructure-budget-other-currency	0.00089
+infrastructure-budget-other-currency	0.001619725
+infrastructure-budget-other-currency	0.01
+infrastructure-budget-other-currency	0.10
+infrastructure-budget-other-currency	0.125
+infrastructure-budget-other-currency	0.20
+infrastructure-budget-other-currency	0.50
+infrastructure-budget-other-currency	1
+infrastructure-budget-other-currency	118.42
+infrastructure-budget-other-currency	121
+infrastructure-budget-other-currency	15605
+infrastructure-budget-other-currency	164.27
+infrastructure-budget-other-currency	19
+infrastructure-budget-other-currency	2026-12
+infrastructure-budget-other-currency	2026-12-21
+infrastructure-budget-other-currency	272
+infrastructure-budget-other-currency	3495
+infrastructure-budget-other-currency	4.998380275
+infrastructure-budget-other-currency	4450
+infrastructure-budget-other-currency	45.85
+infrastructure-budget-other-currency	5.00
+infrastructure-budget-other-currency	8
+infrastructure-budget-other-currency	9
+infrastructure-budget-other-currency	EUR 118.42
+infrastructure-budget-other-currency	EUR 164.27
+infrastructure-budget-other-currency	EUR 45.85
+infrastructure-budget-other-currency	Estimate
+infrastructure-budget-other-currency	List-equivalent, not billed
+infrastructure-budget-other-currency	Not decided: the infrastructure budget could not be checked. This run cost USD 0.001619725 at list (List-equivalent, not billed).
+infrastructure-budget-other-currency	USD 0.0000008
+infrastructure-budget-other-currency	USD 0.000136
+infrastructure-budget-other-currency	USD 0.00015605
+infrastructure-budget-other-currency	USD 0.000436875
+infrastructure-budget-other-currency	USD 0.00089
+infrastructure-budget-other-currency	USD 0.001619725
+infrastructure-budget-other-currency	USD 0.01
+infrastructure-budget-other-currency	USD 0.10
+infrastructure-budget-other-currency	USD 0.125
+infrastructure-budget-other-currency	USD 0.20
+infrastructure-budget-other-currency	USD 0.50
+infrastructure-budget-other-currency	USD 4.998380275
+infrastructure-budget-other-currency	USD 5.00
+infrastructure-budget-other-currency	](https://app.costroid.com/?installation=github%3A58120394)
+infrastructure-budget-other-currency	](https://docs.costroid.com/accuracy)
+infrastructure-budget-other-currency	](https://docs.costroid.com/export)
+infrastructure-budget-other-currency	](https://docs.costroid.com/policy)
+infrastructure-budget-other-currency	](https://github.com/example/widgets/actions/runs/19203384756)
+infrastructure-budget-other-currency	`0.4.8`
+infrastructure-budget-other-currency	`9f2c6e1`
+infrastructure-budget-other-currency	`HCP Terraform cost estimation`
+infrastructure-budget-other-currency	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+infrastructure-budget-other-currency	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+infrastructure-budget-other-currency	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+infrastructure-budget-other-currency	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+infrastructure-budget-other-currency	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+infrastructure-budget-other-currency	`anthropic:informational:cached_input_reported`
+infrastructure-budget-other-currency	`anthropic:informational:reasoning_output`
+infrastructure-budget-other-currency	`cache_read`
+infrastructure-budget-other-currency	`cache_write_1h`
+infrastructure-budget-other-currency	`cache_write_5m`
+infrastructure-budget-other-currency	`cached_input_reported`
+infrastructure-budget-other-currency	`ce-W4qN7rTzK2pXv8Lc`
+infrastructure-budget-other-currency	`claude-code`
+infrastructure-budget-other-currency	`claude-haiku-5-5`
+infrastructure-budget-other-currency	`costroid.yml`
+infrastructure-budget-other-currency	`hcp-terraform`
+infrastructure-budget-other-currency	`input_uncached`
+infrastructure-budget-other-currency	`output`
+infrastructure-budget-other-currency	`reasoning_output`
+infrastructure-budget-other-currency	| client-side estimate, can pass the cap |
+infrastructure-budget-other-currency-withheld	1
+infrastructure-budget-other-currency-withheld	19
+infrastructure-budget-other-currency-withheld	2026-12
+infrastructure-budget-other-currency-withheld	2026-12-21
+infrastructure-budget-other-currency-withheld	9
+infrastructure-budget-other-currency-withheld	List-equivalent, not billed
+infrastructure-budget-other-currency-withheld	Not decided: the infrastructure budget could not be checked. This run was priced at list (List-equivalent, not billed). Amounts are withheld here.
+infrastructure-budget-other-currency-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+infrastructure-budget-other-currency-withheld	](https://docs.costroid.com/accuracy)
+infrastructure-budget-other-currency-withheld	](https://docs.costroid.com/export)
+infrastructure-budget-other-currency-withheld	](https://docs.costroid.com/policy)
+infrastructure-budget-other-currency-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+infrastructure-budget-other-currency-withheld	`0.4.8`
+infrastructure-budget-other-currency-withheld	`9f2c6e1`
+infrastructure-budget-other-currency-withheld	`HCP Terraform cost estimation`
+infrastructure-budget-other-currency-withheld	`cache_read`
+infrastructure-budget-other-currency-withheld	`cache_write_1h`
+infrastructure-budget-other-currency-withheld	`cache_write_5m`
+infrastructure-budget-other-currency-withheld	`cached_input_reported`
+infrastructure-budget-other-currency-withheld	`ce-W4qN7rTzK2pXv8Lc`
+infrastructure-budget-other-currency-withheld	`claude-code`
+infrastructure-budget-other-currency-withheld	`claude-haiku-5-5`
+infrastructure-budget-other-currency-withheld	`comment.show_cost: false`
+infrastructure-budget-other-currency-withheld	`costroid.yml`
+infrastructure-budget-other-currency-withheld	`hcp-terraform`
+infrastructure-budget-other-currency-withheld	`input_uncached`
+infrastructure-budget-other-currency-withheld	`output`
+infrastructure-budget-other-currency-withheld	`reasoning_output`
+infrastructure-budget-other-currency-withheld	| client-side estimate, can pass the cap |
+infrastructure-budget-over	0.0000008
+infrastructure-budget-over	0.000136
+infrastructure-budget-over	0.00015605
+infrastructure-budget-over	0.000436875
+infrastructure-budget-over	0.00089
+infrastructure-budget-over	0.001619725
+infrastructure-budget-over	0.01
+infrastructure-budget-over	0.10
+infrastructure-budget-over	0.125
+infrastructure-budget-over	0.20
+infrastructure-budget-over	0.50
+infrastructure-budget-over	1
+infrastructure-budget-over	118.42
+infrastructure-budget-over	121
+infrastructure-budget-over	150.00
+infrastructure-budget-over	15605
+infrastructure-budget-over	164.27
+infrastructure-budget-over	19
+infrastructure-budget-over	2026-12
+infrastructure-budget-over	2026-12-21
+infrastructure-budget-over	272
+infrastructure-budget-over	3495
+infrastructure-budget-over	4.998380275
+infrastructure-budget-over	4450
+infrastructure-budget-over	45.85
+infrastructure-budget-over	5.00
+infrastructure-budget-over	8
+infrastructure-budget-over	9
+infrastructure-budget-over	Estimate
+infrastructure-budget-over	List-equivalent, not billed
+infrastructure-budget-over	Over budget: an infrastructure estimate is USD 164.27 for 2026-12, over the USD 150.00 infrastructure budget.
+infrastructure-budget-over	USD 0.0000008
+infrastructure-budget-over	USD 0.000136
+infrastructure-budget-over	USD 0.00015605
+infrastructure-budget-over	USD 0.000436875
+infrastructure-budget-over	USD 0.00089
+infrastructure-budget-over	USD 0.001619725
+infrastructure-budget-over	USD 0.01
+infrastructure-budget-over	USD 0.10
+infrastructure-budget-over	USD 0.125
+infrastructure-budget-over	USD 0.20
+infrastructure-budget-over	USD 0.50
+infrastructure-budget-over	USD 118.42
+infrastructure-budget-over	USD 150.00
+infrastructure-budget-over	USD 164.27
+infrastructure-budget-over	USD 4.998380275
+infrastructure-budget-over	USD 45.85
+infrastructure-budget-over	USD 5.00
+infrastructure-budget-over	](https://app.costroid.com/?installation=github%3A58120394)
+infrastructure-budget-over	](https://docs.costroid.com/accuracy)
+infrastructure-budget-over	](https://docs.costroid.com/approval)
+infrastructure-budget-over	](https://docs.costroid.com/export)
+infrastructure-budget-over	](https://docs.costroid.com/policy)
+infrastructure-budget-over	](https://github.com/example/widgets/actions/runs/19203384756)
+infrastructure-budget-over	`0.4.8`
+infrastructure-budget-over	`9f2c6e1`
+infrastructure-budget-over	`HCP Terraform cost estimation`
+infrastructure-budget-over	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+infrastructure-budget-over	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+infrastructure-budget-over	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+infrastructure-budget-over	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+infrastructure-budget-over	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+infrastructure-budget-over	`anthropic:informational:cached_input_reported`
+infrastructure-budget-over	`anthropic:informational:reasoning_output`
+infrastructure-budget-over	`cache_read`
+infrastructure-budget-over	`cache_write_1h`
+infrastructure-budget-over	`cache_write_5m`
+infrastructure-budget-over	`cached_input_reported`
+infrastructure-budget-over	`ce-W4qN7rTzK2pXv8Lc`
+infrastructure-budget-over	`claude-code`
+infrastructure-budget-over	`claude-haiku-5-5`
+infrastructure-budget-over	`costroid.yml`
+infrastructure-budget-over	`hcp-terraform`
+infrastructure-budget-over	`input_uncached`
+infrastructure-budget-over	`output`
+infrastructure-budget-over	`reasoning_output`
+infrastructure-budget-over	| client-side estimate, can pass the cap |
+infrastructure-budget-over-withheld	1
+infrastructure-budget-over-withheld	19
+infrastructure-budget-over-withheld	2026-12
+infrastructure-budget-over-withheld	2026-12-21
+infrastructure-budget-over-withheld	9
+infrastructure-budget-over-withheld	List-equivalent, not billed
+infrastructure-budget-over-withheld	Over budget: an infrastructure estimate is over the infrastructure budget. Amounts are withheld here.
+infrastructure-budget-over-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+infrastructure-budget-over-withheld	](https://docs.costroid.com/accuracy)
+infrastructure-budget-over-withheld	](https://docs.costroid.com/approval)
+infrastructure-budget-over-withheld	](https://docs.costroid.com/export)
+infrastructure-budget-over-withheld	](https://docs.costroid.com/policy)
+infrastructure-budget-over-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+infrastructure-budget-over-withheld	`0.4.8`
+infrastructure-budget-over-withheld	`9f2c6e1`
+infrastructure-budget-over-withheld	`HCP Terraform cost estimation`
+infrastructure-budget-over-withheld	`cache_read`
+infrastructure-budget-over-withheld	`cache_write_1h`
+infrastructure-budget-over-withheld	`cache_write_5m`
+infrastructure-budget-over-withheld	`cached_input_reported`
+infrastructure-budget-over-withheld	`ce-W4qN7rTzK2pXv8Lc`
+infrastructure-budget-over-withheld	`claude-code`
+infrastructure-budget-over-withheld	`claude-haiku-5-5`
+infrastructure-budget-over-withheld	`comment.show_cost: false`
+infrastructure-budget-over-withheld	`costroid.yml`
+infrastructure-budget-over-withheld	`hcp-terraform`
+infrastructure-budget-over-withheld	`input_uncached`
+infrastructure-budget-over-withheld	`output`
+infrastructure-budget-over-withheld	`reasoning_output`
+infrastructure-budget-over-withheld	| client-side estimate, can pass the cap |
+infrastructure-budget-within	0.0000008
+infrastructure-budget-within	0.000136
+infrastructure-budget-within	0.00015605
+infrastructure-budget-within	0.000436875
+infrastructure-budget-within	0.00089
+infrastructure-budget-within	0.001619725
+infrastructure-budget-within	0.01
+infrastructure-budget-within	0.10
+infrastructure-budget-within	0.125
+infrastructure-budget-within	0.20
+infrastructure-budget-within	0.50
+infrastructure-budget-within	1
+infrastructure-budget-within	118.42
+infrastructure-budget-within	121
+infrastructure-budget-within	15605
+infrastructure-budget-within	164.27
+infrastructure-budget-within	19
+infrastructure-budget-within	2026-12
+infrastructure-budget-within	2026-12-21
+infrastructure-budget-within	272
+infrastructure-budget-within	3495
+infrastructure-budget-within	4.998380275
+infrastructure-budget-within	4450
+infrastructure-budget-within	45.85
+infrastructure-budget-within	5.00
+infrastructure-budget-within	500.00
+infrastructure-budget-within	8
+infrastructure-budget-within	9
+infrastructure-budget-within	Estimate
+infrastructure-budget-within	List-equivalent, not billed
+infrastructure-budget-within	USD 0.0000008
+infrastructure-budget-within	USD 0.000136
+infrastructure-budget-within	USD 0.00015605
+infrastructure-budget-within	USD 0.000436875
+infrastructure-budget-within	USD 0.00089
+infrastructure-budget-within	USD 0.001619725
+infrastructure-budget-within	USD 0.01
+infrastructure-budget-within	USD 0.10
+infrastructure-budget-within	USD 0.125
+infrastructure-budget-within	USD 0.20
+infrastructure-budget-within	USD 0.50
+infrastructure-budget-within	USD 118.42
+infrastructure-budget-within	USD 164.27
+infrastructure-budget-within	USD 4.998380275
+infrastructure-budget-within	USD 45.85
+infrastructure-budget-within	USD 5.00
+infrastructure-budget-within	USD 500.00
+infrastructure-budget-within	Within budget, by the job's own figures: an infrastructure estimate is USD 164.27 for 2026-12, within the USD 500.00 infrastructure budget. Nothing outside the job checked the figures, so the check is neutral.
+infrastructure-budget-within	](https://app.costroid.com/?installation=github%3A58120394)
+infrastructure-budget-within	](https://docs.costroid.com/accuracy)
+infrastructure-budget-within	](https://docs.costroid.com/export)
+infrastructure-budget-within	](https://docs.costroid.com/policy)
+infrastructure-budget-within	](https://github.com/example/widgets/actions/runs/19203384756)
+infrastructure-budget-within	`0.4.8`
+infrastructure-budget-within	`9f2c6e1`
+infrastructure-budget-within	`HCP Terraform cost estimation`
+infrastructure-budget-within	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+infrastructure-budget-within	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+infrastructure-budget-within	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+infrastructure-budget-within	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+infrastructure-budget-within	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+infrastructure-budget-within	`anthropic:informational:cached_input_reported`
+infrastructure-budget-within	`anthropic:informational:reasoning_output`
+infrastructure-budget-within	`cache_read`
+infrastructure-budget-within	`cache_write_1h`
+infrastructure-budget-within	`cache_write_5m`
+infrastructure-budget-within	`cached_input_reported`
+infrastructure-budget-within	`ce-W4qN7rTzK2pXv8Lc`
+infrastructure-budget-within	`claude-code`
+infrastructure-budget-within	`claude-haiku-5-5`
+infrastructure-budget-within	`costroid.yml`
+infrastructure-budget-within	`hcp-terraform`
+infrastructure-budget-within	`input_uncached`
+infrastructure-budget-within	`output`
+infrastructure-budget-within	`reasoning_output`
+infrastructure-budget-within	| client-side estimate, can pass the cap |
+infrastructure-budget-within-withheld	1
+infrastructure-budget-within-withheld	19
+infrastructure-budget-within-withheld	2026-12
+infrastructure-budget-within-withheld	2026-12-21
+infrastructure-budget-within-withheld	9
+infrastructure-budget-within-withheld	List-equivalent, not billed
+infrastructure-budget-within-withheld	Within budget, by the job's own figures: an infrastructure estimate is within the infrastructure budget. Nothing outside the job checked the figures, so the check is neutral. Amounts are withheld here.
+infrastructure-budget-within-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+infrastructure-budget-within-withheld	](https://docs.costroid.com/accuracy)
+infrastructure-budget-within-withheld	](https://docs.costroid.com/export)
+infrastructure-budget-within-withheld	](https://docs.costroid.com/policy)
+infrastructure-budget-within-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+infrastructure-budget-within-withheld	`0.4.8`
+infrastructure-budget-within-withheld	`9f2c6e1`
+infrastructure-budget-within-withheld	`HCP Terraform cost estimation`
+infrastructure-budget-within-withheld	`cache_read`
+infrastructure-budget-within-withheld	`cache_write_1h`
+infrastructure-budget-within-withheld	`cache_write_5m`
+infrastructure-budget-within-withheld	`cached_input_reported`
+infrastructure-budget-within-withheld	`ce-W4qN7rTzK2pXv8Lc`
+infrastructure-budget-within-withheld	`claude-code`
+infrastructure-budget-within-withheld	`claude-haiku-5-5`
+infrastructure-budget-within-withheld	`comment.show_cost: false`
+infrastructure-budget-within-withheld	`costroid.yml`
+infrastructure-budget-within-withheld	`hcp-terraform`
+infrastructure-budget-within-withheld	`input_uncached`
+infrastructure-budget-within-withheld	`output`
+infrastructure-budget-within-withheld	`reasoning_output`
+infrastructure-budget-within-withheld	| client-side estimate, can pass the cap |
 infrastructure-hcp-terraform	0.0000008
 infrastructure-hcp-terraform	0.000136
 infrastructure-hcp-terraform	0.00015605
@@ -1698,6 +2084,7 @@ infrastructure-hcp-terraform	272
 infrastructure-hcp-terraform	3495
 infrastructure-hcp-terraform	4.998380275
 infrastructure-hcp-terraform	4450
+infrastructure-hcp-terraform	45.85
 infrastructure-hcp-terraform	5.00
 infrastructure-hcp-terraform	8
 infrastructure-hcp-terraform	9
@@ -1718,6 +2105,7 @@ infrastructure-hcp-terraform	USD 0.50
 infrastructure-hcp-terraform	USD 118.42
 infrastructure-hcp-terraform	USD 164.27
 infrastructure-hcp-terraform	USD 4.998380275
+infrastructure-hcp-terraform	USD 45.85
 infrastructure-hcp-terraform	USD 5.00
 infrastructure-hcp-terraform	Within budget, by the job's own figures: this run cost USD 0.001619725 at list (List-equivalent, not billed) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.
 infrastructure-hcp-terraform	](https://app.costroid.com/?installation=github%3A58120394)
@@ -1778,6 +2166,465 @@ infrastructure-hcp-terraform-withheld	`input_uncached`
 infrastructure-hcp-terraform-withheld	`output`
 infrastructure-hcp-terraform-withheld	`reasoning_output`
 infrastructure-hcp-terraform-withheld	| client-side estimate, can pass the cap |
+infrastructure-increase-lower	0.00
+infrastructure-increase-lower	0.0000008
+infrastructure-increase-lower	0.000136
+infrastructure-increase-lower	0.00015605
+infrastructure-increase-lower	0.000436875
+infrastructure-increase-lower	0.00089
+infrastructure-increase-lower	0.001619725
+infrastructure-increase-lower	0.01
+infrastructure-increase-lower	0.10
+infrastructure-increase-lower	0.125
+infrastructure-increase-lower	0.20
+infrastructure-increase-lower	0.50
+infrastructure-increase-lower	1
+infrastructure-increase-lower	121
+infrastructure-increase-lower	15605
+infrastructure-increase-lower	164.27
+infrastructure-increase-lower	19
+infrastructure-increase-lower	190.12
+infrastructure-increase-lower	2026-12
+infrastructure-increase-lower	2026-12-21
+infrastructure-increase-lower	25.85
+infrastructure-increase-lower	272
+infrastructure-increase-lower	3495
+infrastructure-increase-lower	4.998380275
+infrastructure-increase-lower	4450
+infrastructure-increase-lower	5.00
+infrastructure-increase-lower	8
+infrastructure-increase-lower	9
+infrastructure-increase-lower	Estimate
+infrastructure-increase-lower	List-equivalent, not billed
+infrastructure-increase-lower	USD 0.00
+infrastructure-increase-lower	USD 0.0000008
+infrastructure-increase-lower	USD 0.000136
+infrastructure-increase-lower	USD 0.00015605
+infrastructure-increase-lower	USD 0.000436875
+infrastructure-increase-lower	USD 0.00089
+infrastructure-increase-lower	USD 0.001619725
+infrastructure-increase-lower	USD 0.01
+infrastructure-increase-lower	USD 0.10
+infrastructure-increase-lower	USD 0.125
+infrastructure-increase-lower	USD 0.20
+infrastructure-increase-lower	USD 0.50
+infrastructure-increase-lower	USD 164.27
+infrastructure-increase-lower	USD 190.12
+infrastructure-increase-lower	USD 25.85
+infrastructure-increase-lower	USD 4.998380275
+infrastructure-increase-lower	USD 5.00
+infrastructure-increase-lower	Within limit, by the job's own figures: an infrastructure estimate takes USD 25.85 a month off for 2026-12, within the USD 0.00 infrastructure increase limit. Nothing outside the job checked the figures, so the check is neutral.
+infrastructure-increase-lower	](https://app.costroid.com/?installation=github%3A58120394)
+infrastructure-increase-lower	](https://docs.costroid.com/accuracy)
+infrastructure-increase-lower	](https://docs.costroid.com/export)
+infrastructure-increase-lower	](https://docs.costroid.com/policy)
+infrastructure-increase-lower	](https://github.com/example/widgets/actions/runs/19203384756)
+infrastructure-increase-lower	`0.4.8`
+infrastructure-increase-lower	`9f2c6e1`
+infrastructure-increase-lower	`HCP Terraform cost estimation`
+infrastructure-increase-lower	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+infrastructure-increase-lower	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+infrastructure-increase-lower	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+infrastructure-increase-lower	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+infrastructure-increase-lower	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+infrastructure-increase-lower	`anthropic:informational:cached_input_reported`
+infrastructure-increase-lower	`anthropic:informational:reasoning_output`
+infrastructure-increase-lower	`cache_read`
+infrastructure-increase-lower	`cache_write_1h`
+infrastructure-increase-lower	`cache_write_5m`
+infrastructure-increase-lower	`cached_input_reported`
+infrastructure-increase-lower	`ce-W4qN7rTzK2pXv8Lc`
+infrastructure-increase-lower	`claude-code`
+infrastructure-increase-lower	`claude-haiku-5-5`
+infrastructure-increase-lower	`costroid.yml`
+infrastructure-increase-lower	`hcp-terraform`
+infrastructure-increase-lower	`input_uncached`
+infrastructure-increase-lower	`output`
+infrastructure-increase-lower	`reasoning_output`
+infrastructure-increase-lower	| client-side estimate, can pass the cap |
+infrastructure-increase-no-prior-cost	0.0000008
+infrastructure-increase-no-prior-cost	0.000136
+infrastructure-increase-no-prior-cost	0.00015605
+infrastructure-increase-no-prior-cost	0.000436875
+infrastructure-increase-no-prior-cost	0.00089
+infrastructure-increase-no-prior-cost	0.001619725
+infrastructure-increase-no-prior-cost	0.01
+infrastructure-increase-no-prior-cost	0.10
+infrastructure-increase-no-prior-cost	0.125
+infrastructure-increase-no-prior-cost	0.20
+infrastructure-increase-no-prior-cost	0.50
+infrastructure-increase-no-prior-cost	121
+infrastructure-increase-no-prior-cost	15605
+infrastructure-increase-no-prior-cost	19
+infrastructure-increase-no-prior-cost	2026-12
+infrastructure-increase-no-prior-cost	2026-12-21
+infrastructure-increase-no-prior-cost	25.488
+infrastructure-increase-no-prior-cost	272
+infrastructure-increase-no-prior-cost	3495
+infrastructure-increase-no-prior-cost	35.008
+infrastructure-increase-no-prior-cost	4.998380275
+infrastructure-increase-no-prior-cost	4450
+infrastructure-increase-no-prior-cost	5.00
+infrastructure-increase-no-prior-cost	8
+infrastructure-increase-no-prior-cost	9.52
+infrastructure-increase-no-prior-cost	Estimate
+infrastructure-increase-no-prior-cost	List-equivalent, not billed
+infrastructure-increase-no-prior-cost	Not decided: the infrastructure increase limit could not be checked. This run cost USD 0.001619725 at list (List-equivalent, not billed).
+infrastructure-increase-no-prior-cost	USD 0.0000008
+infrastructure-increase-no-prior-cost	USD 0.000136
+infrastructure-increase-no-prior-cost	USD 0.00015605
+infrastructure-increase-no-prior-cost	USD 0.000436875
+infrastructure-increase-no-prior-cost	USD 0.00089
+infrastructure-increase-no-prior-cost	USD 0.001619725
+infrastructure-increase-no-prior-cost	USD 0.01
+infrastructure-increase-no-prior-cost	USD 0.10
+infrastructure-increase-no-prior-cost	USD 0.125
+infrastructure-increase-no-prior-cost	USD 0.20
+infrastructure-increase-no-prior-cost	USD 0.50
+infrastructure-increase-no-prior-cost	USD 25.488
+infrastructure-increase-no-prior-cost	USD 35.008
+infrastructure-increase-no-prior-cost	USD 4.998380275
+infrastructure-increase-no-prior-cost	USD 5.00
+infrastructure-increase-no-prior-cost	USD 9.52
+infrastructure-increase-no-prior-cost	](https://app.costroid.com/?installation=github%3A58120394)
+infrastructure-increase-no-prior-cost	](https://docs.costroid.com/accuracy)
+infrastructure-increase-no-prior-cost	](https://docs.costroid.com/export)
+infrastructure-increase-no-prior-cost	](https://docs.costroid.com/policy)
+infrastructure-increase-no-prior-cost	](https://github.com/example/widgets/actions/runs/19203384756)
+infrastructure-increase-no-prior-cost	`0.4.8`
+infrastructure-increase-no-prior-cost	`9f2c6e1`
+infrastructure-increase-no-prior-cost	`Amazon EBS`
+infrastructure-increase-no-prior-cost	`Amazon EC2`
+infrastructure-increase-no-prior-cost	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+infrastructure-increase-no-prior-cost	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+infrastructure-increase-no-prior-cost	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+infrastructure-increase-no-prior-cost	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+infrastructure-increase-no-prior-cost	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+infrastructure-increase-no-prior-cost	`anthropic:informational:cached_input_reported`
+infrastructure-increase-no-prior-cost	`anthropic:informational:reasoning_output`
+infrastructure-increase-no-prior-cost	`aws_ebs_volume.data`
+infrastructure-increase-no-prior-cost	`aws_instance.web`
+infrastructure-increase-no-prior-cost	`cache_read`
+infrastructure-increase-no-prior-cost	`cache_write_1h`
+infrastructure-increase-no-prior-cost	`cache_write_5m`
+infrastructure-increase-no-prior-cost	`cached_input_reported`
+infrastructure-increase-no-prior-cost	`claude-code`
+infrastructure-increase-no-prior-cost	`claude-haiku-5-5`
+infrastructure-increase-no-prior-cost	`costroid.yml`
+infrastructure-increase-no-prior-cost	`infrastructure`
+infrastructure-increase-no-prior-cost	`input_uncached`
+infrastructure-increase-no-prior-cost	`output`
+infrastructure-increase-no-prior-cost	`reasoning_output`
+infrastructure-increase-no-prior-cost	| client-side estimate, can pass the cap |
+infrastructure-increase-over	0.0000008
+infrastructure-increase-over	0.000136
+infrastructure-increase-over	0.00015605
+infrastructure-increase-over	0.000436875
+infrastructure-increase-over	0.00089
+infrastructure-increase-over	0.001619725
+infrastructure-increase-over	0.01
+infrastructure-increase-over	0.10
+infrastructure-increase-over	0.125
+infrastructure-increase-over	0.20
+infrastructure-increase-over	0.50
+infrastructure-increase-over	1
+infrastructure-increase-over	118.42
+infrastructure-increase-over	121
+infrastructure-increase-over	15605
+infrastructure-increase-over	164.27
+infrastructure-increase-over	19
+infrastructure-increase-over	2026-12
+infrastructure-increase-over	2026-12-21
+infrastructure-increase-over	272
+infrastructure-increase-over	3
+infrastructure-increase-over	3495
+infrastructure-increase-over	4.998380275
+infrastructure-increase-over	40.00
+infrastructure-increase-over	4450
+infrastructure-increase-over	45.85
+infrastructure-increase-over	5.00
+infrastructure-increase-over	8
+infrastructure-increase-over	9
+infrastructure-increase-over	Estimate
+infrastructure-increase-over	List-equivalent, not billed
+infrastructure-increase-over	Over limit: an infrastructure estimate adds USD 45.85 a month for 2026-12, over the USD 40.00 infrastructure increase limit.
+infrastructure-increase-over	USD 0.0000008
+infrastructure-increase-over	USD 0.000136
+infrastructure-increase-over	USD 0.00015605
+infrastructure-increase-over	USD 0.000436875
+infrastructure-increase-over	USD 0.00089
+infrastructure-increase-over	USD 0.001619725
+infrastructure-increase-over	USD 0.01
+infrastructure-increase-over	USD 0.10
+infrastructure-increase-over	USD 0.125
+infrastructure-increase-over	USD 0.20
+infrastructure-increase-over	USD 0.50
+infrastructure-increase-over	USD 118.42
+infrastructure-increase-over	USD 164.27
+infrastructure-increase-over	USD 4.998380275
+infrastructure-increase-over	USD 40.00
+infrastructure-increase-over	USD 45.85
+infrastructure-increase-over	USD 5.00
+infrastructure-increase-over	](https://app.costroid.com/?installation=github%3A58120394)
+infrastructure-increase-over	](https://docs.costroid.com/accuracy)
+infrastructure-increase-over	](https://docs.costroid.com/approval)
+infrastructure-increase-over	](https://docs.costroid.com/export)
+infrastructure-increase-over	](https://docs.costroid.com/policy)
+infrastructure-increase-over	](https://github.com/example/widgets/actions/runs/19203384756)
+infrastructure-increase-over	`0.4.8`
+infrastructure-increase-over	`9f2c6e1`
+infrastructure-increase-over	`HCP Terraform cost estimation`
+infrastructure-increase-over	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+infrastructure-increase-over	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+infrastructure-increase-over	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+infrastructure-increase-over	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+infrastructure-increase-over	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+infrastructure-increase-over	`anthropic:informational:cached_input_reported`
+infrastructure-increase-over	`anthropic:informational:reasoning_output`
+infrastructure-increase-over	`aws_lb.api`
+infrastructure-increase-over	`azurerm_frontdoor.edge`
+infrastructure-increase-over	`cache_read`
+infrastructure-increase-over	`cache_write_1h`
+infrastructure-increase-over	`cache_write_5m`
+infrastructure-increase-over	`cached_input_reported`
+infrastructure-increase-over	`ce-W4qN7rTzK2pXv8Lc`
+infrastructure-increase-over	`claude-code`
+infrastructure-increase-over	`claude-haiku-5-5`
+infrastructure-increase-over	`costroid.yml`
+infrastructure-increase-over	`hcp-terraform`
+infrastructure-increase-over	`input_uncached`
+infrastructure-increase-over	`output`
+infrastructure-increase-over	`reasoning_output`
+infrastructure-increase-over	| client-side estimate, can pass the cap |
+infrastructure-increase-over-warn-only	0.0000008
+infrastructure-increase-over-warn-only	0.000136
+infrastructure-increase-over-warn-only	0.00015605
+infrastructure-increase-over-warn-only	0.000436875
+infrastructure-increase-over-warn-only	0.00089
+infrastructure-increase-over-warn-only	0.001619725
+infrastructure-increase-over-warn-only	0.01
+infrastructure-increase-over-warn-only	0.10
+infrastructure-increase-over-warn-only	0.125
+infrastructure-increase-over-warn-only	0.20
+infrastructure-increase-over-warn-only	0.50
+infrastructure-increase-over-warn-only	1
+infrastructure-increase-over-warn-only	118.42
+infrastructure-increase-over-warn-only	121
+infrastructure-increase-over-warn-only	15605
+infrastructure-increase-over-warn-only	164.27
+infrastructure-increase-over-warn-only	19
+infrastructure-increase-over-warn-only	2026-11-09
+infrastructure-increase-over-warn-only	2026-12
+infrastructure-increase-over-warn-only	2026-12-21
+infrastructure-increase-over-warn-only	272
+infrastructure-increase-over-warn-only	3
+infrastructure-increase-over-warn-only	3495
+infrastructure-increase-over-warn-only	39.99
+infrastructure-increase-over-warn-only	4.998380275
+infrastructure-increase-over-warn-only	40.00
+infrastructure-increase-over-warn-only	4450
+infrastructure-increase-over-warn-only	5.00
+infrastructure-increase-over-warn-only	5.85
+infrastructure-increase-over-warn-only	7
+infrastructure-increase-over-warn-only	8
+infrastructure-increase-over-warn-only	9
+infrastructure-increase-over-warn-only	Estimate
+infrastructure-increase-over-warn-only	List-equivalent, not billed
+infrastructure-increase-over-warn-only	Over limit, warn-only: an infrastructure estimate adds USD 40.00 a month for 2026-12, over the USD 39.99 infrastructure increase limit. After 2026-11-09 09:00 UTC this fails the check.
+infrastructure-increase-over-warn-only	USD 0.0000008
+infrastructure-increase-over-warn-only	USD 0.000136
+infrastructure-increase-over-warn-only	USD 0.00015605
+infrastructure-increase-over-warn-only	USD 0.000436875
+infrastructure-increase-over-warn-only	USD 0.00089
+infrastructure-increase-over-warn-only	USD 0.001619725
+infrastructure-increase-over-warn-only	USD 0.01
+infrastructure-increase-over-warn-only	USD 0.10
+infrastructure-increase-over-warn-only	USD 0.125
+infrastructure-increase-over-warn-only	USD 0.20
+infrastructure-increase-over-warn-only	USD 0.50
+infrastructure-increase-over-warn-only	USD 118.42
+infrastructure-increase-over-warn-only	USD 164.27
+infrastructure-increase-over-warn-only	USD 39.99
+infrastructure-increase-over-warn-only	USD 4.998380275
+infrastructure-increase-over-warn-only	USD 40.00
+infrastructure-increase-over-warn-only	USD 5.00
+infrastructure-increase-over-warn-only	USD 5.85
+infrastructure-increase-over-warn-only	](https://app.costroid.com/?installation=github%3A58120394)
+infrastructure-increase-over-warn-only	](https://docs.costroid.com/accuracy)
+infrastructure-increase-over-warn-only	](https://docs.costroid.com/export)
+infrastructure-increase-over-warn-only	](https://docs.costroid.com/policy)
+infrastructure-increase-over-warn-only	](https://github.com/example/widgets/actions/runs/19203384756)
+infrastructure-increase-over-warn-only	`0.4.8`
+infrastructure-increase-over-warn-only	`9f2c6e1`
+infrastructure-increase-over-warn-only	`HCP Terraform cost estimation`
+infrastructure-increase-over-warn-only	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+infrastructure-increase-over-warn-only	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+infrastructure-increase-over-warn-only	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+infrastructure-increase-over-warn-only	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+infrastructure-increase-over-warn-only	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+infrastructure-increase-over-warn-only	`anthropic:informational:cached_input_reported`
+infrastructure-increase-over-warn-only	`anthropic:informational:reasoning_output`
+infrastructure-increase-over-warn-only	`aws_lb.api`
+infrastructure-increase-over-warn-only	`azurerm_frontdoor.edge`
+infrastructure-increase-over-warn-only	`cache_read`
+infrastructure-increase-over-warn-only	`cache_write_1h`
+infrastructure-increase-over-warn-only	`cache_write_5m`
+infrastructure-increase-over-warn-only	`cached_input_reported`
+infrastructure-increase-over-warn-only	`ce-W4qN7rTzK2pXv8Lc`
+infrastructure-increase-over-warn-only	`claude-code`
+infrastructure-increase-over-warn-only	`claude-haiku-5-5`
+infrastructure-increase-over-warn-only	`costroid.yml`
+infrastructure-increase-over-warn-only	`enforce: true`
+infrastructure-increase-over-warn-only	`hcp-terraform`
+infrastructure-increase-over-warn-only	`input_uncached`
+infrastructure-increase-over-warn-only	`output`
+infrastructure-increase-over-warn-only	`policy`
+infrastructure-increase-over-warn-only	`reasoning_output`
+infrastructure-increase-over-warn-only	| client-side estimate, can pass the cap |
+infrastructure-increase-over-withheld	1
+infrastructure-increase-over-withheld	19
+infrastructure-increase-over-withheld	2026-12
+infrastructure-increase-over-withheld	2026-12-21
+infrastructure-increase-over-withheld	3
+infrastructure-increase-over-withheld	9
+infrastructure-increase-over-withheld	List-equivalent, not billed
+infrastructure-increase-over-withheld	Over limit: an infrastructure estimate adds more than the infrastructure increase limit allows. Amounts are withheld here.
+infrastructure-increase-over-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+infrastructure-increase-over-withheld	](https://docs.costroid.com/accuracy)
+infrastructure-increase-over-withheld	](https://docs.costroid.com/approval)
+infrastructure-increase-over-withheld	](https://docs.costroid.com/export)
+infrastructure-increase-over-withheld	](https://docs.costroid.com/policy)
+infrastructure-increase-over-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+infrastructure-increase-over-withheld	`0.4.8`
+infrastructure-increase-over-withheld	`9f2c6e1`
+infrastructure-increase-over-withheld	`HCP Terraform cost estimation`
+infrastructure-increase-over-withheld	`aws_lb.api`
+infrastructure-increase-over-withheld	`azurerm_frontdoor.edge`
+infrastructure-increase-over-withheld	`cache_read`
+infrastructure-increase-over-withheld	`cache_write_1h`
+infrastructure-increase-over-withheld	`cache_write_5m`
+infrastructure-increase-over-withheld	`cached_input_reported`
+infrastructure-increase-over-withheld	`ce-W4qN7rTzK2pXv8Lc`
+infrastructure-increase-over-withheld	`claude-code`
+infrastructure-increase-over-withheld	`claude-haiku-5-5`
+infrastructure-increase-over-withheld	`comment.show_cost: false`
+infrastructure-increase-over-withheld	`costroid.yml`
+infrastructure-increase-over-withheld	`hcp-terraform`
+infrastructure-increase-over-withheld	`input_uncached`
+infrastructure-increase-over-withheld	`output`
+infrastructure-increase-over-withheld	`reasoning_output`
+infrastructure-increase-over-withheld	| client-side estimate, can pass the cap |
+infrastructure-increase-within	0.0000008
+infrastructure-increase-within	0.000136
+infrastructure-increase-within	0.00015605
+infrastructure-increase-within	0.000436875
+infrastructure-increase-within	0.00089
+infrastructure-increase-within	0.001619725
+infrastructure-increase-within	0.01
+infrastructure-increase-within	0.10
+infrastructure-increase-within	0.125
+infrastructure-increase-within	0.20
+infrastructure-increase-within	0.50
+infrastructure-increase-within	1
+infrastructure-increase-within	118.42
+infrastructure-increase-within	121
+infrastructure-increase-within	15605
+infrastructure-increase-within	164.27
+infrastructure-increase-within	19
+infrastructure-increase-within	200.00
+infrastructure-increase-within	2026-12
+infrastructure-increase-within	2026-12-21
+infrastructure-increase-within	272
+infrastructure-increase-within	3
+infrastructure-increase-within	3495
+infrastructure-increase-within	4.998380275
+infrastructure-increase-within	4450
+infrastructure-increase-within	45.85
+infrastructure-increase-within	5.00
+infrastructure-increase-within	8
+infrastructure-increase-within	9
+infrastructure-increase-within	Estimate
+infrastructure-increase-within	List-equivalent, not billed
+infrastructure-increase-within	USD 0.0000008
+infrastructure-increase-within	USD 0.000136
+infrastructure-increase-within	USD 0.00015605
+infrastructure-increase-within	USD 0.000436875
+infrastructure-increase-within	USD 0.00089
+infrastructure-increase-within	USD 0.001619725
+infrastructure-increase-within	USD 0.01
+infrastructure-increase-within	USD 0.10
+infrastructure-increase-within	USD 0.125
+infrastructure-increase-within	USD 0.20
+infrastructure-increase-within	USD 0.50
+infrastructure-increase-within	USD 118.42
+infrastructure-increase-within	USD 164.27
+infrastructure-increase-within	USD 200.00
+infrastructure-increase-within	USD 4.998380275
+infrastructure-increase-within	USD 45.85
+infrastructure-increase-within	USD 5.00
+infrastructure-increase-within	Within limit, by the job's own figures: an infrastructure estimate adds USD 45.85 a month for 2026-12, within the USD 200.00 infrastructure increase limit. Nothing outside the job checked the figures, so the check is neutral.
+infrastructure-increase-within	](https://app.costroid.com/?installation=github%3A58120394)
+infrastructure-increase-within	](https://docs.costroid.com/accuracy)
+infrastructure-increase-within	](https://docs.costroid.com/export)
+infrastructure-increase-within	](https://docs.costroid.com/policy)
+infrastructure-increase-within	](https://github.com/example/widgets/actions/runs/19203384756)
+infrastructure-increase-within	`0.4.8`
+infrastructure-increase-within	`9f2c6e1`
+infrastructure-increase-within	`HCP Terraform cost estimation`
+infrastructure-increase-within	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+infrastructure-increase-within	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+infrastructure-increase-within	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+infrastructure-increase-within	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+infrastructure-increase-within	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+infrastructure-increase-within	`anthropic:informational:cached_input_reported`
+infrastructure-increase-within	`anthropic:informational:reasoning_output`
+infrastructure-increase-within	`aws_lb.api`
+infrastructure-increase-within	`azurerm_frontdoor.edge`
+infrastructure-increase-within	`cache_read`
+infrastructure-increase-within	`cache_write_1h`
+infrastructure-increase-within	`cache_write_5m`
+infrastructure-increase-within	`cached_input_reported`
+infrastructure-increase-within	`ce-W4qN7rTzK2pXv8Lc`
+infrastructure-increase-within	`claude-code`
+infrastructure-increase-within	`claude-haiku-5-5`
+infrastructure-increase-within	`costroid.yml`
+infrastructure-increase-within	`hcp-terraform`
+infrastructure-increase-within	`input_uncached`
+infrastructure-increase-within	`output`
+infrastructure-increase-within	`reasoning_output`
+infrastructure-increase-within	| client-side estimate, can pass the cap |
+infrastructure-increase-within-withheld	1
+infrastructure-increase-within-withheld	19
+infrastructure-increase-within-withheld	2026-12
+infrastructure-increase-within-withheld	2026-12-21
+infrastructure-increase-within-withheld	3
+infrastructure-increase-within-withheld	9
+infrastructure-increase-within-withheld	List-equivalent, not billed
+infrastructure-increase-within-withheld	Within limit, by the job's own figures: an infrastructure estimate adds no more than the infrastructure increase limit allows. Nothing outside the job checked the figures, so the check is neutral. Amounts are withheld here.
+infrastructure-increase-within-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+infrastructure-increase-within-withheld	](https://docs.costroid.com/accuracy)
+infrastructure-increase-within-withheld	](https://docs.costroid.com/export)
+infrastructure-increase-within-withheld	](https://docs.costroid.com/policy)
+infrastructure-increase-within-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+infrastructure-increase-within-withheld	`0.4.8`
+infrastructure-increase-within-withheld	`9f2c6e1`
+infrastructure-increase-within-withheld	`HCP Terraform cost estimation`
+infrastructure-increase-within-withheld	`aws_lb.api`
+infrastructure-increase-within-withheld	`azurerm_frontdoor.edge`
+infrastructure-increase-within-withheld	`cache_read`
+infrastructure-increase-within-withheld	`cache_write_1h`
+infrastructure-increase-within-withheld	`cache_write_5m`
+infrastructure-increase-within-withheld	`cached_input_reported`
+infrastructure-increase-within-withheld	`ce-W4qN7rTzK2pXv8Lc`
+infrastructure-increase-within-withheld	`claude-code`
+infrastructure-increase-within-withheld	`claude-haiku-5-5`
+infrastructure-increase-within-withheld	`comment.show_cost: false`
+infrastructure-increase-within-withheld	`costroid.yml`
+infrastructure-increase-within-withheld	`hcp-terraform`
+infrastructure-increase-within-withheld	`input_uncached`
+infrastructure-increase-within-withheld	`output`
+infrastructure-increase-within-withheld	`reasoning_output`
+infrastructure-increase-within-withheld	| client-side estimate, can pass the cap |
 infrastructure-not-available	0.0000008
 infrastructure-not-available	0.000136
 infrastructure-not-available	0.00015605
@@ -1842,8 +2689,8 @@ infrastructure-not-available	`policy.run_budget_usd`
 infrastructure-not-available	`reasoning_output`
 infrastructure-not-available	| client-side estimate, can pass the cap |
 infrastructure-withheld	19
-infrastructure-withheld	2026-12-21
 infrastructure-withheld	2026-12
+infrastructure-withheld	2026-12-21
 infrastructure-withheld	List-equivalent, not billed
 infrastructure-withheld	Within budget, by the job's own figures: this run is within its run budget, priced at list (List-equivalent, not billed). Nothing outside the job checked the figures, so the check is neutral. Amounts are withheld here.
 infrastructure-withheld	](https://app.costroid.com/?installation=github%3A58120394)
@@ -2446,12 +3293,28 @@ no-figures-invalid_row-origin	](https://docs.costroid.com/policy)
 no-figures-invalid_row-origin	](https://github.com/example/widgets/actions/runs/19203384756)
 no-figures-invalid_row-origin	`9f2c6e1`
 no-figures-invalid_row-origin	`costroid/origin`
+no-figures-invalid_row-recording	3
+no-figures-invalid_row-recording	No figure (invalid_row): line 3 of the rows file is not a valid row. A partial total would read as a smaller cost. No rule ran.
+no-figures-invalid_row-recording	](https://app.costroid.com/?installation=github%3A58120394)
+no-figures-invalid_row-recording	](https://docs.costroid.com/export)
+no-figures-invalid_row-recording	](https://docs.costroid.com/policy)
+no-figures-invalid_row-recording	](https://github.com/example/widgets/actions/runs/19203384756)
+no-figures-invalid_row-recording	`9f2c6e1`
+no-figures-invalid_row-recording	`costroid/origin`
+no-figures-invalid_row-recording	`recording`
 no-figures-no_rows_file	No figure (no_rows_file): no rows file reached this report. The agent's job log says why it wrote none. No rule ran.
 no-figures-no_rows_file	](https://app.costroid.com/?installation=github%3A58120394)
 no-figures-no_rows_file	](https://docs.costroid.com/export)
 no-figures-no_rows_file	](https://docs.costroid.com/policy)
 no-figures-no_rows_file	](https://github.com/example/widgets/actions/runs/19203384756)
 no-figures-no_rows_file	`9f2c6e1`
+no-figures-no_rows_file-app	No figure (no_rows_file): no rows file reached this report. The agent's job log says why it wrote none. No rule ran.
+no-figures-no_rows_file-app	](https://app.costroid.com/?installation=github%3A58120394)
+no-figures-no_rows_file-app	](https://docs.costroid.com/export)
+no-figures-no_rows_file-app	](https://docs.costroid.com/policy)
+no-figures-no_rows_file-app	](https://github.com/example/widgets/actions/runs/19203384756)
+no-figures-no_rows_file-app	`.github/workflows/claude-code-review.yml`
+no-figures-no_rows_file-app	`9f2c6e1`
 no-figures-rows_file_unread	No figure (rows_file_unread): the rows file could not be read. No rule ran.
 no-figures-rows_file_unread	](https://app.costroid.com/?installation=github%3A58120394)
 no-figures-rows_file_unread	](https://docs.costroid.com/export)
@@ -2529,6 +3392,571 @@ opencode-stated-usd-withheld	`input_uncached`
 opencode-stated-usd-withheld	`opencode`
 opencode-stated-usd-withheld	`output`
 opencode-stated-usd-withheld	| the wrapper stops the process at the cap |
+opportunity-acts	0.0000008
+opportunity-acts	0.000136
+opportunity-acts	0.00015605
+opportunity-acts	0.000436875
+opportunity-acts	0.00089
+opportunity-acts	0.001619725
+opportunity-acts	0.01
+opportunity-acts	0.10
+opportunity-acts	0.125
+opportunity-acts	0.20
+opportunity-acts	0.50
+opportunity-acts	121
+opportunity-acts	15605
+opportunity-acts	19
+opportunity-acts	2026-12-21
+opportunity-acts	272
+opportunity-acts	3495
+opportunity-acts	4.998380275
+opportunity-acts	4450
+opportunity-acts	5.00
+opportunity-acts	8
+opportunity-acts	List-equivalent, not billed
+opportunity-acts	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
+opportunity-acts	USD 0.0000008
+opportunity-acts	USD 0.000136
+opportunity-acts	USD 0.00015605
+opportunity-acts	USD 0.000436875
+opportunity-acts	USD 0.00089
+opportunity-acts	USD 0.001619725
+opportunity-acts	USD 0.01
+opportunity-acts	USD 0.10
+opportunity-acts	USD 0.125
+opportunity-acts	USD 0.20
+opportunity-acts	USD 0.50
+opportunity-acts	USD 4.998380275
+opportunity-acts	USD 5.00
+opportunity-acts	Within budget, by the job's own figures: this run cost USD 0.001619725 at list (List-equivalent, not billed) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.
+opportunity-acts	](https://app.costroid.com/?installation=github%3A58120394)
+opportunity-acts	](https://docs.costroid.com/accuracy)
+opportunity-acts	](https://docs.costroid.com/export)
+opportunity-acts	](https://docs.costroid.com/policy)
+opportunity-acts	](https://github.com/example/widgets/actions/runs/19203384756)
+opportunity-acts	`0.4.8`
+opportunity-acts	`9f2c6e1`
+opportunity-acts	`AWS RDS Extended Support (USD)`
+opportunity-acts	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+opportunity-acts	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+opportunity-acts	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+opportunity-acts	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+opportunity-acts	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+opportunity-acts	`anthropic:informational:cached_input_reported`
+opportunity-acts	`anthropic:informational:reasoning_output`
+opportunity-acts	`cache_read`
+opportunity-acts	`cache_write_1h`
+opportunity-acts	`cache_write_5m`
+opportunity-acts	`cached_input_reported`
+opportunity-acts	`claude-code`
+opportunity-acts	`claude-haiku-5-5`
+opportunity-acts	`costroid.yml`
+opportunity-acts	`input_uncached`
+opportunity-acts	`module.db.aws_db_instance.billing`
+opportunity-acts	`module.db.aws_db_instance.orders`
+opportunity-acts	`output`
+opportunity-acts	`policy.run_budget_usd`
+opportunity-acts	`reasoning_output`
+opportunity-acts	| client-side estimate, can pass the cap |
+opportunity-acts-stated	0.0000008
+opportunity-acts-stated	0.000136
+opportunity-acts-stated	0.00015605
+opportunity-acts-stated	0.000436875
+opportunity-acts-stated	0.00089
+opportunity-acts-stated	0.001619725
+opportunity-acts-stated	0.01
+opportunity-acts-stated	0.10
+opportunity-acts-stated	0.125
+opportunity-acts-stated	0.20
+opportunity-acts-stated	0.50
+opportunity-acts-stated	121
+opportunity-acts-stated	15605
+opportunity-acts-stated	19
+opportunity-acts-stated	2026-12-21
+opportunity-acts-stated	272
+opportunity-acts-stated	3495
+opportunity-acts-stated	4.998380275
+opportunity-acts-stated	4450
+opportunity-acts-stated	5.00
+opportunity-acts-stated	8
+opportunity-acts-stated	List-equivalent, not billed
+opportunity-acts-stated	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
+opportunity-acts-stated	USD 0.0000008
+opportunity-acts-stated	USD 0.000136
+opportunity-acts-stated	USD 0.00015605
+opportunity-acts-stated	USD 0.000436875
+opportunity-acts-stated	USD 0.00089
+opportunity-acts-stated	USD 0.001619725
+opportunity-acts-stated	USD 0.01
+opportunity-acts-stated	USD 0.10
+opportunity-acts-stated	USD 0.125
+opportunity-acts-stated	USD 0.20
+opportunity-acts-stated	USD 0.50
+opportunity-acts-stated	USD 4.998380275
+opportunity-acts-stated	USD 5.00
+opportunity-acts-stated	Within budget, by the job's own figures: this run cost USD 0.001619725 at list (List-equivalent, not billed) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.
+opportunity-acts-stated	](https://app.costroid.com/?installation=github%3A58120394)
+opportunity-acts-stated	](https://docs.costroid.com/accuracy)
+opportunity-acts-stated	](https://docs.costroid.com/export)
+opportunity-acts-stated	](https://docs.costroid.com/policy)
+opportunity-acts-stated	](https://github.com/example/widgets/actions/runs/19203384756)
+opportunity-acts-stated	`0.4.8`
+opportunity-acts-stated	`9f2c6e1`
+opportunity-acts-stated	`AWS RDS Extended Support (USD)`
+opportunity-acts-stated	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+opportunity-acts-stated	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+opportunity-acts-stated	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+opportunity-acts-stated	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+opportunity-acts-stated	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+opportunity-acts-stated	`anthropic:informational:cached_input_reported`
+opportunity-acts-stated	`anthropic:informational:reasoning_output`
+opportunity-acts-stated	`cache_read`
+opportunity-acts-stated	`cache_write_1h`
+opportunity-acts-stated	`cache_write_5m`
+opportunity-acts-stated	`cached_input_reported`
+opportunity-acts-stated	`claude-code`
+opportunity-acts-stated	`claude-haiku-5-5`
+opportunity-acts-stated	`costroid.yml`
+opportunity-acts-stated	`input_uncached`
+opportunity-acts-stated	`module.db.aws_db_instance.billing`
+opportunity-acts-stated	`module.db.aws_db_instance.orders`
+opportunity-acts-stated	`output`
+opportunity-acts-stated	`policy.run_budget_usd`
+opportunity-acts-stated	`reasoning_output`
+opportunity-acts-stated	| client-side estimate, can pass the cap |
+opportunity-named	0.0000008
+opportunity-named	0.000136
+opportunity-named	0.00015605
+opportunity-named	0.000436875
+opportunity-named	0.00089
+opportunity-named	0.001619725
+opportunity-named	0.01
+opportunity-named	0.10
+opportunity-named	0.125
+opportunity-named	0.20
+opportunity-named	0.50
+opportunity-named	121
+opportunity-named	15605
+opportunity-named	19
+opportunity-named	2026-12-21
+opportunity-named	272
+opportunity-named	3495
+opportunity-named	4.998380275
+opportunity-named	4450
+opportunity-named	5.00
+opportunity-named	8
+opportunity-named	List-equivalent, not billed
+opportunity-named	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
+opportunity-named	USD 0.0000008
+opportunity-named	USD 0.000136
+opportunity-named	USD 0.00015605
+opportunity-named	USD 0.000436875
+opportunity-named	USD 0.00089
+opportunity-named	USD 0.001619725
+opportunity-named	USD 0.01
+opportunity-named	USD 0.10
+opportunity-named	USD 0.125
+opportunity-named	USD 0.20
+opportunity-named	USD 0.50
+opportunity-named	USD 4.998380275
+opportunity-named	USD 5.00
+opportunity-named	Within budget, by the job's own figures: this run cost USD 0.001619725 at list (List-equivalent, not billed) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.
+opportunity-named	](https://app.costroid.com/?installation=github%3A58120394)
+opportunity-named	](https://docs.costroid.com/accuracy)
+opportunity-named	](https://docs.costroid.com/export)
+opportunity-named	](https://docs.costroid.com/policy)
+opportunity-named	](https://github.com/example/widgets/actions/runs/19203384756)
+opportunity-named	`0.4.8`
+opportunity-named	`9f2c6e1`
+opportunity-named	`AWS RDS Extended Support (USD)`
+opportunity-named	`Idle databases (USD)`
+opportunity-named	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+opportunity-named	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+opportunity-named	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+opportunity-named	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+opportunity-named	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+opportunity-named	`anthropic:informational:cached_input_reported`
+opportunity-named	`anthropic:informational:reasoning_output`
+opportunity-named	`cache_read`
+opportunity-named	`cache_write_1h`
+opportunity-named	`cache_write_5m`
+opportunity-named	`cached_input_reported`
+opportunity-named	`claude-code`
+opportunity-named	`claude-haiku-5-5`
+opportunity-named	`costroid.yml`
+opportunity-named	`input_uncached`
+opportunity-named	`module.db.aws_db_instance.billing`
+opportunity-named	`module.db.aws_db_instance.orders`
+opportunity-named	`output`
+opportunity-named	`policy.run_budget_usd`
+opportunity-named	`reasoning_output`
+opportunity-named	| client-side estimate, can pass the cap |
+opportunity-not-read	0.0000008
+opportunity-not-read	0.000136
+opportunity-not-read	0.00015605
+opportunity-not-read	0.000436875
+opportunity-not-read	0.00089
+opportunity-not-read	0.001619725
+opportunity-not-read	0.01
+opportunity-not-read	0.10
+opportunity-not-read	0.125
+opportunity-not-read	0.20
+opportunity-not-read	0.50
+opportunity-not-read	121
+opportunity-not-read	15605
+opportunity-not-read	19
+opportunity-not-read	2026-12-21
+opportunity-not-read	272
+opportunity-not-read	3495
+opportunity-not-read	4.998380275
+opportunity-not-read	4450
+opportunity-not-read	5.00
+opportunity-not-read	8
+opportunity-not-read	List-equivalent, not billed
+opportunity-not-read	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
+opportunity-not-read	USD 0.0000008
+opportunity-not-read	USD 0.000136
+opportunity-not-read	USD 0.00015605
+opportunity-not-read	USD 0.000436875
+opportunity-not-read	USD 0.00089
+opportunity-not-read	USD 0.001619725
+opportunity-not-read	USD 0.01
+opportunity-not-read	USD 0.10
+opportunity-not-read	USD 0.125
+opportunity-not-read	USD 0.20
+opportunity-not-read	USD 0.50
+opportunity-not-read	USD 4.998380275
+opportunity-not-read	USD 5.00
+opportunity-not-read	Within budget, by the job's own figures: this run cost USD 0.001619725 at list (List-equivalent, not billed) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.
+opportunity-not-read	](https://app.costroid.com/?installation=github%3A58120394)
+opportunity-not-read	](https://docs.costroid.com/accuracy)
+opportunity-not-read	](https://docs.costroid.com/export)
+opportunity-not-read	](https://docs.costroid.com/policy)
+opportunity-not-read	](https://github.com/example/widgets/actions/runs/19203384756)
+opportunity-not-read	`0.4.8`
+opportunity-not-read	`9f2c6e1`
+opportunity-not-read	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+opportunity-not-read	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+opportunity-not-read	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+opportunity-not-read	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+opportunity-not-read	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+opportunity-not-read	`anthropic:informational:cached_input_reported`
+opportunity-not-read	`anthropic:informational:reasoning_output`
+opportunity-not-read	`cache_read`
+opportunity-not-read	`cache_write_1h`
+opportunity-not-read	`cache_write_5m`
+opportunity-not-read	`cached_input_reported`
+opportunity-not-read	`claude-code`
+opportunity-not-read	`claude-haiku-5-5`
+opportunity-not-read	`costroid.yml`
+opportunity-not-read	`input_uncached`
+opportunity-not-read	`output`
+opportunity-not-read	`policy.run_budget_usd`
+opportunity-not-read	`reasoning_output`
+opportunity-not-read	| client-side estimate, can pass the cap |
+opportunity-offer	0.0000008
+opportunity-offer	0.000136
+opportunity-offer	0.00015605
+opportunity-offer	0.000436875
+opportunity-offer	0.00089
+opportunity-offer	0.001619725
+opportunity-offer	0.01
+opportunity-offer	0.10
+opportunity-offer	0.125
+opportunity-offer	0.20
+opportunity-offer	0.50
+opportunity-offer	121
+opportunity-offer	15605
+opportunity-offer	19
+opportunity-offer	2026-12
+opportunity-offer	2026-12-15
+opportunity-offer	2026-12-21
+opportunity-offer	2028-02-29
+opportunity-offer	272
+opportunity-offer	297.60
+opportunity-offer	3495
+opportunity-offer	4.998380275
+opportunity-offer	4450
+opportunity-offer	5.00
+opportunity-offer	8
+opportunity-offer	List-equivalent, not billed
+opportunity-offer	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
+opportunity-offer	USD 0.0000008
+opportunity-offer	USD 0.000136
+opportunity-offer	USD 0.00015605
+opportunity-offer	USD 0.000436875
+opportunity-offer	USD 0.00089
+opportunity-offer	USD 0.001619725
+opportunity-offer	USD 0.01
+opportunity-offer	USD 0.10
+opportunity-offer	USD 0.125
+opportunity-offer	USD 0.20
+opportunity-offer	USD 0.50
+opportunity-offer	USD 297.60
+opportunity-offer	USD 4.998380275
+opportunity-offer	USD 5.00
+opportunity-offer	Within budget, by the job's own figures: this run cost USD 0.001619725 at list (List-equivalent, not billed) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.
+opportunity-offer	](https://app.costroid.com/?installation=github%3A58120394)
+opportunity-offer	](https://docs.costroid.com/accuracy)
+opportunity-offer	](https://docs.costroid.com/export)
+opportunity-offer	](https://docs.costroid.com/policy)
+opportunity-offer	](https://github.com/example/widgets/actions/runs/19203384756)
+opportunity-offer	`0.4.8`
+opportunity-offer	`15`
+opportunity-offer	`9f2c6e1`
+opportunity-offer	`AWS RDS Extended Support (USD)`
+opportunity-offer	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+opportunity-offer	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+opportunity-offer	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+opportunity-offer	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+opportunity-offer	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+opportunity-offer	`anthropic:informational:cached_input_reported`
+opportunity-offer	`anthropic:informational:reasoning_output`
+opportunity-offer	`cache_read`
+opportunity-offer	`cache_write_1h`
+opportunity-offer	`cache_write_5m`
+opportunity-offer	`cached_input_reported`
+opportunity-offer	`claude-code`
+opportunity-offer	`claude-haiku-5-5`
+opportunity-offer	`costroid.yml`
+opportunity-offer	`engine_version`
+opportunity-offer	`input_uncached`
+opportunity-offer	`module.db.aws_db_instance.orders`
+opportunity-offer	`output`
+opportunity-offer	`policy.run_budget_usd`
+opportunity-offer	`reasoning_output`
+opportunity-offer	| client-side estimate, can pass the cap |
+opportunity-offer-assumed-usage	0.0000008
+opportunity-offer-assumed-usage	0.000136
+opportunity-offer-assumed-usage	0.00015605
+opportunity-offer-assumed-usage	0.000436875
+opportunity-offer-assumed-usage	0.00089
+opportunity-offer-assumed-usage	0.001619725
+opportunity-offer-assumed-usage	0.01
+opportunity-offer-assumed-usage	0.10
+opportunity-offer-assumed-usage	0.125
+opportunity-offer-assumed-usage	0.20
+opportunity-offer-assumed-usage	0.50
+opportunity-offer-assumed-usage	121
+opportunity-offer-assumed-usage	15605
+opportunity-offer-assumed-usage	19
+opportunity-offer-assumed-usage	2026-12
+opportunity-offer-assumed-usage	2026-12-15
+opportunity-offer-assumed-usage	2026-12-21
+opportunity-offer-assumed-usage	2028-02-29
+opportunity-offer-assumed-usage	272
+opportunity-offer-assumed-usage	297.60
+opportunity-offer-assumed-usage	3495
+opportunity-offer-assumed-usage	4.998380275
+opportunity-offer-assumed-usage	4450
+opportunity-offer-assumed-usage	5.00
+opportunity-offer-assumed-usage	8
+opportunity-offer-assumed-usage	List-equivalent, not billed
+opportunity-offer-assumed-usage	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
+opportunity-offer-assumed-usage	USD 0.0000008
+opportunity-offer-assumed-usage	USD 0.000136
+opportunity-offer-assumed-usage	USD 0.00015605
+opportunity-offer-assumed-usage	USD 0.000436875
+opportunity-offer-assumed-usage	USD 0.00089
+opportunity-offer-assumed-usage	USD 0.001619725
+opportunity-offer-assumed-usage	USD 0.01
+opportunity-offer-assumed-usage	USD 0.10
+opportunity-offer-assumed-usage	USD 0.125
+opportunity-offer-assumed-usage	USD 0.20
+opportunity-offer-assumed-usage	USD 0.50
+opportunity-offer-assumed-usage	USD 297.60
+opportunity-offer-assumed-usage	USD 4.998380275
+opportunity-offer-assumed-usage	USD 5.00
+opportunity-offer-assumed-usage	Within budget, by the job's own figures: this run cost USD 0.001619725 at list (List-equivalent, not billed) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.
+opportunity-offer-assumed-usage	](https://app.costroid.com/?installation=github%3A58120394)
+opportunity-offer-assumed-usage	](https://docs.costroid.com/accuracy)
+opportunity-offer-assumed-usage	](https://docs.costroid.com/export)
+opportunity-offer-assumed-usage	](https://docs.costroid.com/policy)
+opportunity-offer-assumed-usage	](https://github.com/example/widgets/actions/runs/19203384756)
+opportunity-offer-assumed-usage	`0.4.8`
+opportunity-offer-assumed-usage	`15`
+opportunity-offer-assumed-usage	`9f2c6e1`
+opportunity-offer-assumed-usage	`AWS RDS Extended Support (USD)`
+opportunity-offer-assumed-usage	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+opportunity-offer-assumed-usage	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+opportunity-offer-assumed-usage	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+opportunity-offer-assumed-usage	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+opportunity-offer-assumed-usage	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+opportunity-offer-assumed-usage	`anthropic:informational:cached_input_reported`
+opportunity-offer-assumed-usage	`anthropic:informational:reasoning_output`
+opportunity-offer-assumed-usage	`cache_read`
+opportunity-offer-assumed-usage	`cache_write_1h`
+opportunity-offer-assumed-usage	`cache_write_5m`
+opportunity-offer-assumed-usage	`cached_input_reported`
+opportunity-offer-assumed-usage	`claude-code`
+opportunity-offer-assumed-usage	`claude-haiku-5-5`
+opportunity-offer-assumed-usage	`costroid.yml`
+opportunity-offer-assumed-usage	`engine_version`
+opportunity-offer-assumed-usage	`input_uncached`
+opportunity-offer-assumed-usage	`module.db.aws_db_instance.orders`
+opportunity-offer-assumed-usage	`output`
+opportunity-offer-assumed-usage	`policy.run_budget_usd`
+opportunity-offer-assumed-usage	`reasoning_output`
+opportunity-offer-assumed-usage	| client-side estimate, can pass the cap |
+opportunity-offer-no-figure	0.0000008
+opportunity-offer-no-figure	0.000136
+opportunity-offer-no-figure	0.00015605
+opportunity-offer-no-figure	0.000436875
+opportunity-offer-no-figure	0.00089
+opportunity-offer-no-figure	0.001619725
+opportunity-offer-no-figure	0.01
+opportunity-offer-no-figure	0.10
+opportunity-offer-no-figure	0.125
+opportunity-offer-no-figure	0.20
+opportunity-offer-no-figure	0.50
+opportunity-offer-no-figure	121
+opportunity-offer-no-figure	15605
+opportunity-offer-no-figure	19
+opportunity-offer-no-figure	2026-12-21
+opportunity-offer-no-figure	2028-02-29
+opportunity-offer-no-figure	272
+opportunity-offer-no-figure	3495
+opportunity-offer-no-figure	4.998380275
+opportunity-offer-no-figure	4450
+opportunity-offer-no-figure	5.00
+opportunity-offer-no-figure	8
+opportunity-offer-no-figure	List-equivalent, not billed
+opportunity-offer-no-figure	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
+opportunity-offer-no-figure	USD 0.0000008
+opportunity-offer-no-figure	USD 0.000136
+opportunity-offer-no-figure	USD 0.00015605
+opportunity-offer-no-figure	USD 0.000436875
+opportunity-offer-no-figure	USD 0.00089
+opportunity-offer-no-figure	USD 0.001619725
+opportunity-offer-no-figure	USD 0.01
+opportunity-offer-no-figure	USD 0.10
+opportunity-offer-no-figure	USD 0.125
+opportunity-offer-no-figure	USD 0.20
+opportunity-offer-no-figure	USD 0.50
+opportunity-offer-no-figure	USD 4.998380275
+opportunity-offer-no-figure	USD 5.00
+opportunity-offer-no-figure	Within budget, by the job's own figures: this run cost USD 0.001619725 at list (List-equivalent, not billed) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.
+opportunity-offer-no-figure	](https://app.costroid.com/?installation=github%3A58120394)
+opportunity-offer-no-figure	](https://docs.costroid.com/accuracy)
+opportunity-offer-no-figure	](https://docs.costroid.com/export)
+opportunity-offer-no-figure	](https://docs.costroid.com/policy)
+opportunity-offer-no-figure	](https://github.com/example/widgets/actions/runs/19203384756)
+opportunity-offer-no-figure	`0.4.8`
+opportunity-offer-no-figure	`15`
+opportunity-offer-no-figure	`9f2c6e1`
+opportunity-offer-no-figure	`AWS RDS Extended Support (USD)`
+opportunity-offer-no-figure	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+opportunity-offer-no-figure	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+opportunity-offer-no-figure	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+opportunity-offer-no-figure	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+opportunity-offer-no-figure	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+opportunity-offer-no-figure	`anthropic:informational:cached_input_reported`
+opportunity-offer-no-figure	`anthropic:informational:reasoning_output`
+opportunity-offer-no-figure	`cache_read`
+opportunity-offer-no-figure	`cache_write_1h`
+opportunity-offer-no-figure	`cache_write_5m`
+opportunity-offer-no-figure	`cached_input_reported`
+opportunity-offer-no-figure	`claude-code`
+opportunity-offer-no-figure	`claude-haiku-5-5`
+opportunity-offer-no-figure	`costroid.yml`
+opportunity-offer-no-figure	`engine_version`
+opportunity-offer-no-figure	`input_uncached`
+opportunity-offer-no-figure	`module.db.aws_db_instance.orders`
+opportunity-offer-no-figure	`output`
+opportunity-offer-no-figure	`policy.run_budget_usd`
+opportunity-offer-no-figure	`reasoning_output`
+opportunity-offer-no-figure	| client-side estimate, can pass the cap |
+opportunity-offer-withheld	19
+opportunity-offer-withheld	2026-12-21
+opportunity-offer-withheld	2028-02-29
+opportunity-offer-withheld	List-equivalent, not billed
+opportunity-offer-withheld	Within budget, by the job's own figures: this run is within its run budget, priced at list (List-equivalent, not billed). Nothing outside the job checked the figures, so the check is neutral. Amounts are withheld here.
+opportunity-offer-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+opportunity-offer-withheld	](https://docs.costroid.com/accuracy)
+opportunity-offer-withheld	](https://docs.costroid.com/export)
+opportunity-offer-withheld	](https://docs.costroid.com/policy)
+opportunity-offer-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+opportunity-offer-withheld	`0.4.8`
+opportunity-offer-withheld	`15`
+opportunity-offer-withheld	`9f2c6e1`
+opportunity-offer-withheld	`AWS RDS Extended Support (USD)`
+opportunity-offer-withheld	`cache_read`
+opportunity-offer-withheld	`cache_write_1h`
+opportunity-offer-withheld	`cache_write_5m`
+opportunity-offer-withheld	`cached_input_reported`
+opportunity-offer-withheld	`claude-code`
+opportunity-offer-withheld	`claude-haiku-5-5`
+opportunity-offer-withheld	`comment.show_cost: false`
+opportunity-offer-withheld	`costroid.yml`
+opportunity-offer-withheld	`engine_version`
+opportunity-offer-withheld	`input_uncached`
+opportunity-offer-withheld	`module.db.aws_db_instance.orders`
+opportunity-offer-withheld	`output`
+opportunity-offer-withheld	`reasoning_output`
+opportunity-offer-withheld	| client-side estimate, can pass the cap |
+opportunity-plan-disagrees	0.0000008
+opportunity-plan-disagrees	0.000136
+opportunity-plan-disagrees	0.00015605
+opportunity-plan-disagrees	0.000436875
+opportunity-plan-disagrees	0.00089
+opportunity-plan-disagrees	0.001619725
+opportunity-plan-disagrees	0.01
+opportunity-plan-disagrees	0.10
+opportunity-plan-disagrees	0.125
+opportunity-plan-disagrees	0.20
+opportunity-plan-disagrees	0.50
+opportunity-plan-disagrees	121
+opportunity-plan-disagrees	15605
+opportunity-plan-disagrees	19
+opportunity-plan-disagrees	2026-12-21
+opportunity-plan-disagrees	272
+opportunity-plan-disagrees	3495
+opportunity-plan-disagrees	4.998380275
+opportunity-plan-disagrees	4450
+opportunity-plan-disagrees	5.00
+opportunity-plan-disagrees	8
+opportunity-plan-disagrees	List-equivalent, not billed
+opportunity-plan-disagrees	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
+opportunity-plan-disagrees	USD 0.0000008
+opportunity-plan-disagrees	USD 0.000136
+opportunity-plan-disagrees	USD 0.00015605
+opportunity-plan-disagrees	USD 0.000436875
+opportunity-plan-disagrees	USD 0.00089
+opportunity-plan-disagrees	USD 0.001619725
+opportunity-plan-disagrees	USD 0.01
+opportunity-plan-disagrees	USD 0.10
+opportunity-plan-disagrees	USD 0.125
+opportunity-plan-disagrees	USD 0.20
+opportunity-plan-disagrees	USD 0.50
+opportunity-plan-disagrees	USD 4.998380275
+opportunity-plan-disagrees	USD 5.00
+opportunity-plan-disagrees	Within budget, by the job's own figures: this run cost USD 0.001619725 at list (List-equivalent, not billed) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.
+opportunity-plan-disagrees	](https://app.costroid.com/?installation=github%3A58120394)
+opportunity-plan-disagrees	](https://docs.costroid.com/accuracy)
+opportunity-plan-disagrees	](https://docs.costroid.com/export)
+opportunity-plan-disagrees	](https://docs.costroid.com/policy)
+opportunity-plan-disagrees	](https://github.com/example/widgets/actions/runs/19203384756)
+opportunity-plan-disagrees	`0.4.8`
+opportunity-plan-disagrees	`9f2c6e1`
+opportunity-plan-disagrees	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+opportunity-plan-disagrees	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+opportunity-plan-disagrees	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+opportunity-plan-disagrees	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+opportunity-plan-disagrees	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+opportunity-plan-disagrees	`anthropic:informational:cached_input_reported`
+opportunity-plan-disagrees	`anthropic:informational:reasoning_output`
+opportunity-plan-disagrees	`cache_read`
+opportunity-plan-disagrees	`cache_write_1h`
+opportunity-plan-disagrees	`cache_write_5m`
+opportunity-plan-disagrees	`cached_input_reported`
+opportunity-plan-disagrees	`claude-code`
+opportunity-plan-disagrees	`claude-haiku-5-5`
+opportunity-plan-disagrees	`costroid.yml`
+opportunity-plan-disagrees	`input_uncached`
+opportunity-plan-disagrees	`output`
+opportunity-plan-disagrees	`policy.run_budget_usd`
+opportunity-plan-disagrees	`reasoning_output`
+opportunity-plan-disagrees	| client-side estimate, can pass the cap |
 p95-over	0.0000008
 p95-over	0.000136
 p95-over	0.00015605
@@ -4148,6 +5576,544 @@ preview-no-cap-held	`openai:gpt-5.5:global:standard:output`
 preview-no-cap-held	`output`
 preview-no-cap-held	`policy.run_budget_usd`
 preview-no-cap-held	| no cap held the run |
+preview-recording	0.05
+preview-recording	0.10
+preview-recording	1
+preview-recording	1000000
+preview-recording	2026-11-01
+preview-recording	Measured
+preview-recording	No budget set: the recorded run cost USD 0.10 at list (Measured). No rule decides this check.
+preview-recording	USD 0.05
+preview-recording	USD 0.10
+preview-recording	](https://costroid.com/account/)
+preview-recording	](https://docs.costroid.com/accuracy)
+preview-recording	](https://docs.costroid.com/export)
+preview-recording	](https://docs.costroid.com/policy)
+preview-recording	](https://github.com/example/widgets/actions/runs/19203384756)
+preview-recording	`0.1.0`
+preview-recording	`9f2c6e1`
+preview-recording	`claude-code`
+preview-recording	`codex`
+preview-recording	`costroid.yml`
+preview-recording	`gpt-5.5`
+preview-recording	`openai:gpt-5.5:global:standard:output`
+preview-recording	`output`
+preview-recording	`policy.run_budget_usd`
+preview-recording	| no cap held the run |
+prices-mapped	0.10
+prices-mapped	1
+prices-mapped	1000000
+prices-mapped	2026-11-01
+prices-mapped	4.90
+prices-mapped	5.00
+prices-mapped	Measured
+prices-mapped	No budget set: this run cost USD 0.10 at list (Measured). No rule decides this check.
+prices-mapped	USD 0.10
+prices-mapped	USD 4.90
+prices-mapped	USD 5.00
+prices-mapped	](https://app.costroid.com/?installation=github%3A58120394)
+prices-mapped	](https://docs.costroid.com/accuracy)
+prices-mapped	](https://docs.costroid.com/export)
+prices-mapped	](https://docs.costroid.com/policy)
+prices-mapped	](https://github.com/example/widgets/actions/runs/19203384756)
+prices-mapped	`0.1.0`
+prices-mapped	`9f2c6e1`
+prices-mapped	`claude-code`
+prices-mapped	`codex`
+prices-mapped	`costroid.yml`
+prices-mapped	`gpt-5.5`
+prices-mapped	`my-gpt-deployment`
+prices-mapped	`openai:gpt-5.5:global:standard:output`
+prices-mapped	`output`
+prices-mapped	`prices.models`
+prices-mapped	| the wrapper stops the process at the cap |
+prices-mapped-withheld	1
+prices-mapped-withheld	2026-11-01
+prices-mapped-withheld	Measured
+prices-mapped-withheld	No budget set: this run was priced at list (Measured). No rule decides this check. Amounts are withheld here.
+prices-mapped-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+prices-mapped-withheld	](https://docs.costroid.com/accuracy)
+prices-mapped-withheld	](https://docs.costroid.com/export)
+prices-mapped-withheld	](https://docs.costroid.com/policy)
+prices-mapped-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+prices-mapped-withheld	`0.1.0`
+prices-mapped-withheld	`9f2c6e1`
+prices-mapped-withheld	`claude-code`
+prices-mapped-withheld	`codex`
+prices-mapped-withheld	`comment.show_cost: false`
+prices-mapped-withheld	`costroid.yml`
+prices-mapped-withheld	`gpt-5.5`
+prices-mapped-withheld	`my-gpt-deployment`
+prices-mapped-withheld	`output`
+prices-mapped-withheld	`prices.models`
+prices-mapped-withheld	| the wrapper stops the process at the cap |
+prices-repriced	1
+prices-repriced	1000000
+prices-repriced	175.00
+prices-repriced	180.00
+prices-repriced	2026-11-01
+prices-repriced	5.00
+prices-repriced	Measured
+prices-repriced	No budget set: this run cost USD 180.00 at list (Measured), USD 175.00 over its USD 5.00 cap. No rule decides this check.
+prices-repriced	USD 175.00
+prices-repriced	USD 180.00
+prices-repriced	USD 5.00
+prices-repriced	](https://app.costroid.com/?installation=github%3A58120394)
+prices-repriced	](https://docs.costroid.com/accuracy)
+prices-repriced	](https://docs.costroid.com/configuration#name-a-model-a-gateway-or-a-cloud-renames)
+prices-repriced	](https://docs.costroid.com/export)
+prices-repriced	](https://docs.costroid.com/policy)
+prices-repriced	](https://github.com/example/widgets/actions/runs/19203384756)
+prices-repriced	`0.1.0`
+prices-repriced	`9f2c6e1`
+prices-repriced	`claude-code`
+prices-repriced	`codex`
+prices-repriced	`costroid.yml`
+prices-repriced	`gpt-5.5`
+prices-repriced	`my-gpt-deployment`
+prices-repriced	`openai:fallback:output`
+prices-repriced	`output`
+prices-repriced	`prices.models`
+prices-repriced	| the wrapper stops the process at the cap |
+prices-repriced-withheld	1
+prices-repriced-withheld	2026-11-01
+prices-repriced-withheld	Measured
+prices-repriced-withheld	No budget set: this run was priced at list (Measured). No rule decides this check. Amounts are withheld here.
+prices-repriced-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+prices-repriced-withheld	](https://docs.costroid.com/accuracy)
+prices-repriced-withheld	](https://docs.costroid.com/configuration#name-a-model-a-gateway-or-a-cloud-renames)
+prices-repriced-withheld	](https://docs.costroid.com/export)
+prices-repriced-withheld	](https://docs.costroid.com/policy)
+prices-repriced-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+prices-repriced-withheld	`0.1.0`
+prices-repriced-withheld	`9f2c6e1`
+prices-repriced-withheld	`claude-code`
+prices-repriced-withheld	`codex`
+prices-repriced-withheld	`comment.show_cost: false`
+prices-repriced-withheld	`costroid.yml`
+prices-repriced-withheld	`gpt-5.5`
+prices-repriced-withheld	`my-gpt-deployment`
+prices-repriced-withheld	`openai:fallback:output`
+prices-repriced-withheld	`output`
+prices-repriced-withheld	`prices.models`
+prices-repriced-withheld	| the wrapper stops the process at the cap |
+prices-unheld	0.10
+prices-unheld	1
+prices-unheld	1000000
+prices-unheld	2026-11-01
+prices-unheld	4.90
+prices-unheld	5.00
+prices-unheld	Measured
+prices-unheld	No budget set: this run cost USD 0.10 at list (Measured). No rule decides this check.
+prices-unheld	USD 0.10
+prices-unheld	USD 4.90
+prices-unheld	USD 5.00
+prices-unheld	](https://app.costroid.com/?installation=github%3A58120394)
+prices-unheld	](https://docs.costroid.com/accuracy)
+prices-unheld	](https://docs.costroid.com/export)
+prices-unheld	](https://docs.costroid.com/policy)
+prices-unheld	](https://github.com/example/widgets/actions/runs/19203384756)
+prices-unheld	`0.1.0`
+prices-unheld	`9f2c6e1`
+prices-unheld	`claude-code`
+prices-unheld	`codex`
+prices-unheld	`my-gpt-deployment`
+prices-unheld	`openai:gpt-5.5:global:standard:output`
+prices-unheld	`output`
+prices-unheld	`prices.models`
+prices-unheld	| the wrapper stops the process at the cap |
+prices-unpriced	1
+prices-unpriced	1000000
+prices-unpriced	175.00
+prices-unpriced	180.00
+prices-unpriced	2
+prices-unpriced	2026-11-01
+prices-unpriced	5.00
+prices-unpriced	Measured
+prices-unpriced	No budget set: this run cost USD 180.00 at list (Measured), USD 175.00 over its USD 5.00 cap. No rule decides this check.
+prices-unpriced	USD 175.00
+prices-unpriced	USD 180.00
+prices-unpriced	USD 5.00
+prices-unpriced	](https://app.costroid.com/?installation=github%3A58120394)
+prices-unpriced	](https://docs.costroid.com/accuracy)
+prices-unpriced	](https://docs.costroid.com/configuration#name-a-model-a-gateway-or-a-cloud-renames)
+prices-unpriced	](https://docs.costroid.com/export)
+prices-unpriced	](https://docs.costroid.com/policy)
+prices-unpriced	](https://github.com/example/widgets/actions/runs/19203384756)
+prices-unpriced	`0.1.0`
+prices-unpriced	`9f2c6e1`
+prices-unpriced	`claude-code`
+prices-unpriced	`codex`
+prices-unpriced	`costroid.yml`
+prices-unpriced	`gpt-5.5`
+prices-unpriced	`my-gpt-deployment`
+prices-unpriced	`openai:fallback:output`
+prices-unpriced	`output`
+prices-unpriced	`prices.models`
+prices-unpriced	| the wrapper stops the process at the cap |
+prompt-cache-cost-more	0
+prompt-cache-cost-more	0.0002
+prompt-cache-cost-more	0.002
+prompt-cache-cost-more	0.046
+prompt-cache-cost-more	0.08
+prompt-cache-cost-more	0.0822
+prompt-cache-cost-more	0.20
+prompt-cache-cost-more	0.27
+prompt-cache-cost-more	0.3522
+prompt-cache-cost-more	1000
+prompt-cache-cost-more	10000
+prompt-cache-cost-more	2026-12-21
+prompt-cache-cost-more	30.00
+prompt-cache-cost-more	4
+prompt-cache-cost-more	4.0
+prompt-cache-cost-more	4.00
+prompt-cache-cost-more	500
+prompt-cache-cost-more	8.00
+prompt-cache-cost-more	8.7%
+prompt-cache-cost-more	9000
+prompt-cache-cost-more	Measured
+prompt-cache-cost-more	No budget set: this run cost USD 0.3522 at list (Measured). No rule decides this check.
+prompt-cache-cost-more	USD 0.0002
+prompt-cache-cost-more	USD 0.002
+prompt-cache-cost-more	USD 0.046
+prompt-cache-cost-more	USD 0.08
+prompt-cache-cost-more	USD 0.0822
+prompt-cache-cost-more	USD 0.20
+prompt-cache-cost-more	USD 0.27
+prompt-cache-cost-more	USD 0.3522
+prompt-cache-cost-more	USD 30.00
+prompt-cache-cost-more	USD 4.00
+prompt-cache-cost-more	USD 8.00
+prompt-cache-cost-more	](https://app.costroid.com/?installation=github%3A58120394)
+prompt-cache-cost-more	](https://docs.costroid.com/accuracy)
+prompt-cache-cost-more	](https://docs.costroid.com/export)
+prompt-cache-cost-more	](https://docs.costroid.com/policy)
+prompt-cache-cost-more	](https://docs.costroid.com/prompt-cache)
+prompt-cache-cost-more	](https://github.com/example/widgets/actions/runs/19203384756)
+prompt-cache-cost-more	`0.4.8`
+prompt-cache-cost-more	`9f2c6e1`
+prompt-cache-cost-more	`anthropic:claude-opus-5-5:global:standard:all:cache_read`
+prompt-cache-cost-more	`anthropic:claude-opus-5-5:global:standard:all:cache_write_1h`
+prompt-cache-cost-more	`anthropic:claude-opus-5-5:global:standard:all:input_uncached`
+prompt-cache-cost-more	`cache_read`
+prompt-cache-cost-more	`cache_write_1h`
+prompt-cache-cost-more	`claude-code`
+prompt-cache-cost-more	`claude-opus-5-5`
+prompt-cache-cost-more	`gpt-5.5-pro`
+prompt-cache-cost-more	`input_uncached`
+prompt-cache-cost-more	`openai:gpt-5.5-pro:global:standard:to-272000:input_uncached`
+prompt-cache-cost-more	| no cap held the run |
+prompt-cache-cost-more-withheld	2026-12-21
+prompt-cache-cost-more-withheld	4
+prompt-cache-cost-more-withheld	4.0
+prompt-cache-cost-more-withheld	8.7%
+prompt-cache-cost-more-withheld	Measured
+prompt-cache-cost-more-withheld	No budget set: this run was priced at list (Measured). No rule decides this check. Amounts are withheld here.
+prompt-cache-cost-more-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+prompt-cache-cost-more-withheld	](https://docs.costroid.com/accuracy)
+prompt-cache-cost-more-withheld	](https://docs.costroid.com/export)
+prompt-cache-cost-more-withheld	](https://docs.costroid.com/policy)
+prompt-cache-cost-more-withheld	](https://docs.costroid.com/prompt-cache)
+prompt-cache-cost-more-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+prompt-cache-cost-more-withheld	`0.4.8`
+prompt-cache-cost-more-withheld	`9f2c6e1`
+prompt-cache-cost-more-withheld	`cache_read`
+prompt-cache-cost-more-withheld	`cache_write_1h`
+prompt-cache-cost-more-withheld	`claude-code`
+prompt-cache-cost-more-withheld	`claude-opus-5-5`
+prompt-cache-cost-more-withheld	`comment.show_cost: false`
+prompt-cache-cost-more-withheld	`gpt-5.5-pro`
+prompt-cache-cost-more-withheld	`input_uncached`
+prompt-cache-cost-more-withheld	| no cap held the run |
+prompt-cache-measured	0
+prompt-cache-measured	0.0%
+prompt-cache-measured	0.0000085
+prompt-cache-measured	0.000016
+prompt-cache-measured	0.00012
+prompt-cache-measured	0.00346
+prompt-cache-measured	0.0057534
+prompt-cache-measured	0.029795
+prompt-cache-measured	0.0355644
+prompt-cache-measured	0.0391529
+prompt-cache-measured	0.10
+prompt-cache-measured	0.13892
+prompt-cache-measured	0.20
+prompt-cache-measured	0.50
+prompt-cache-measured	12
+prompt-cache-measured	1200
+prompt-cache-measured	13
+prompt-cache-measured	17
+prompt-cache-measured	173
+prompt-cache-measured	2.1.316
+prompt-cache-measured	20.00
+prompt-cache-measured	2026-11-06
+prompt-cache-measured	2026-11-19
+prompt-cache-measured	2026-12-21
+prompt-cache-measured	28767
+prompt-cache-measured	4
+prompt-cache-measured	4.0
+prompt-cache-measured	4.00
+prompt-cache-measured	5.00
+prompt-cache-measured	5959
+prompt-cache-measured	7
+prompt-cache-measured	74.4%
+prompt-cache-measured	82.8%
+prompt-cache-measured	Measured
+prompt-cache-measured	No budget set: this run cost USD 0.0391529 at list (Measured). No rule decides this check.
+prompt-cache-measured	USD 0.0000085
+prompt-cache-measured	USD 0.000016
+prompt-cache-measured	USD 0.00012
+prompt-cache-measured	USD 0.00346
+prompt-cache-measured	USD 0.0057534
+prompt-cache-measured	USD 0.029795
+prompt-cache-measured	USD 0.0355644
+prompt-cache-measured	USD 0.0391529
+prompt-cache-measured	USD 0.10
+prompt-cache-measured	USD 0.13892
+prompt-cache-measured	USD 0.20
+prompt-cache-measured	USD 0.50
+prompt-cache-measured	USD 20.00
+prompt-cache-measured	USD 4.00
+prompt-cache-measured	USD 5.00
+prompt-cache-measured	](https://app.costroid.com/?installation=github%3A58120394)
+prompt-cache-measured	](https://docs.costroid.com/accuracy)
+prompt-cache-measured	](https://docs.costroid.com/export)
+prompt-cache-measured	](https://docs.costroid.com/policy)
+prompt-cache-measured	](https://docs.costroid.com/prompt-cache)
+prompt-cache-measured	](https://github.com/example/widgets/actions/runs/19203384756)
+prompt-cache-measured	`0.4.8`
+prompt-cache-measured	`9f2c6e1`
+prompt-cache-measured	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+prompt-cache-measured	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+prompt-cache-measured	`anthropic:claude-opus-5-5:global:standard:all:cache_read`
+prompt-cache-measured	`anthropic:claude-opus-5-5:global:standard:all:cache_write_5m`
+prompt-cache-measured	`anthropic:claude-opus-5-5:global:standard:all:input_uncached`
+prompt-cache-measured	`anthropic:claude-opus-5-5:global:standard:all:output`
+prompt-cache-measured	`anthropic:informational:cached_input_reported`
+prompt-cache-measured	`cache_read`
+prompt-cache-measured	`cache_write_5m`
+prompt-cache-measured	`cached_input_reported`
+prompt-cache-measured	`claude-code`
+prompt-cache-measured	`claude-haiku-5-5`
+prompt-cache-measured	`claude-opus-5-5`
+prompt-cache-measured	`input_uncached`
+prompt-cache-measured	`output`
+prompt-cache-measured	| no cap held the run |
+prompt-cache-measured-withheld	0.0%
+prompt-cache-measured-withheld	12
+prompt-cache-measured-withheld	13
+prompt-cache-measured-withheld	2.1.316
+prompt-cache-measured-withheld	2026-11-06
+prompt-cache-measured-withheld	2026-11-19
+prompt-cache-measured-withheld	2026-12-21
+prompt-cache-measured-withheld	4.0
+prompt-cache-measured-withheld	7
+prompt-cache-measured-withheld	82.8%
+prompt-cache-measured-withheld	Measured
+prompt-cache-measured-withheld	No budget set: this run was priced at list (Measured). No rule decides this check. Amounts are withheld here.
+prompt-cache-measured-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+prompt-cache-measured-withheld	](https://docs.costroid.com/accuracy)
+prompt-cache-measured-withheld	](https://docs.costroid.com/export)
+prompt-cache-measured-withheld	](https://docs.costroid.com/policy)
+prompt-cache-measured-withheld	](https://docs.costroid.com/prompt-cache)
+prompt-cache-measured-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+prompt-cache-measured-withheld	`0.4.8`
+prompt-cache-measured-withheld	`9f2c6e1`
+prompt-cache-measured-withheld	`cache_read`
+prompt-cache-measured-withheld	`cache_write_5m`
+prompt-cache-measured-withheld	`cached_input_reported`
+prompt-cache-measured-withheld	`claude-code`
+prompt-cache-measured-withheld	`claude-haiku-5-5`
+prompt-cache-measured-withheld	`claude-opus-5-5`
+prompt-cache-measured-withheld	`comment.show_cost: false`
+prompt-cache-measured-withheld	`input_uncached`
+prompt-cache-measured-withheld	`output`
+prompt-cache-measured-withheld	| no cap held the run |
+prompt-cache-release-unread	0
+prompt-cache-release-unread	0.0002
+prompt-cache-release-unread	0.002
+prompt-cache-release-unread	0.01
+prompt-cache-release-unread	0.0122
+prompt-cache-release-unread	0.014
+prompt-cache-release-unread	0.20
+prompt-cache-release-unread	0.27
+prompt-cache-release-unread	0.2822
+prompt-cache-release-unread	1000
+prompt-cache-release-unread	12.9%
+prompt-cache-release-unread	2000
+prompt-cache-release-unread	28.6%
+prompt-cache-release-unread	30.00
+prompt-cache-release-unread	4
+prompt-cache-release-unread	4.0
+prompt-cache-release-unread	4.00
+prompt-cache-release-unread	5.00
+prompt-cache-release-unread	500
+prompt-cache-release-unread	9000
+prompt-cache-release-unread	Measured
+prompt-cache-release-unread	No budget set: this run cost USD 0.2822 at list (Measured). No rule decides this check.
+prompt-cache-release-unread	USD 0.0002
+prompt-cache-release-unread	USD 0.002
+prompt-cache-release-unread	USD 0.01
+prompt-cache-release-unread	USD 0.0122
+prompt-cache-release-unread	USD 0.014
+prompt-cache-release-unread	USD 0.20
+prompt-cache-release-unread	USD 0.27
+prompt-cache-release-unread	USD 0.2822
+prompt-cache-release-unread	USD 30.00
+prompt-cache-release-unread	USD 4.00
+prompt-cache-release-unread	USD 5.00
+prompt-cache-release-unread	](https://app.costroid.com/?installation=github%3A58120394)
+prompt-cache-release-unread	](https://docs.costroid.com/accuracy)
+prompt-cache-release-unread	](https://docs.costroid.com/export)
+prompt-cache-release-unread	](https://docs.costroid.com/policy)
+prompt-cache-release-unread	](https://docs.costroid.com/prompt-cache)
+prompt-cache-release-unread	](https://github.com/example/widgets/actions/runs/19203384756)
+prompt-cache-release-unread	`0.4.7`
+prompt-cache-release-unread	`9f2c6e1`
+prompt-cache-release-unread	`anthropic:claude-opus-5-5:global:standard:all:cache_read`
+prompt-cache-release-unread	`anthropic:claude-opus-5-5:global:standard:all:cache_write_5m`
+prompt-cache-release-unread	`anthropic:claude-opus-5-5:global:standard:all:input_uncached`
+prompt-cache-release-unread	`cache_read`
+prompt-cache-release-unread	`cache_write_5m`
+prompt-cache-release-unread	`claude-code`
+prompt-cache-release-unread	`claude-opus-5-5`
+prompt-cache-release-unread	`gpt-5.5-pro`
+prompt-cache-release-unread	`input_uncached`
+prompt-cache-release-unread	`openai:gpt-5.5-pro:global:standard:to-272000:input_uncached`
+prompt-cache-release-unread	| no cap held the run |
+prompt-cache-subscription	0.0000008
+prompt-cache-subscription	0.000136
+prompt-cache-subscription	0.00015605
+prompt-cache-subscription	0.000436875
+prompt-cache-subscription	0.00089
+prompt-cache-subscription	0.001483725
+prompt-cache-subscription	0.001619725
+prompt-cache-subscription	0.0023558
+prompt-cache-subscription	0.01
+prompt-cache-subscription	0.10
+prompt-cache-subscription	0.125
+prompt-cache-subscription	0.20
+prompt-cache-subscription	0.50
+prompt-cache-subscription	121
+prompt-cache-subscription	15605
+prompt-cache-subscription	19
+prompt-cache-subscription	2026-12-21
+prompt-cache-subscription	272
+prompt-cache-subscription	3495
+prompt-cache-subscription	37.0%
+prompt-cache-subscription	4.0
+prompt-cache-subscription	4.998380275
+prompt-cache-subscription	4450
+prompt-cache-subscription	5.00
+prompt-cache-subscription	66.2%
+prompt-cache-subscription	7945
+prompt-cache-subscription	8
+prompt-cache-subscription	List-equivalent, not billed
+prompt-cache-subscription	No budget set: this run cost USD 0.001619725 at list (List-equivalent, not billed). No rule decides this check.
+prompt-cache-subscription	USD 0.0000008
+prompt-cache-subscription	USD 0.000136
+prompt-cache-subscription	USD 0.00015605
+prompt-cache-subscription	USD 0.000436875
+prompt-cache-subscription	USD 0.00089
+prompt-cache-subscription	USD 0.001483725
+prompt-cache-subscription	USD 0.001619725
+prompt-cache-subscription	USD 0.0023558
+prompt-cache-subscription	USD 0.01
+prompt-cache-subscription	USD 0.10
+prompt-cache-subscription	USD 0.125
+prompt-cache-subscription	USD 0.20
+prompt-cache-subscription	USD 0.50
+prompt-cache-subscription	USD 4.998380275
+prompt-cache-subscription	USD 5.00
+prompt-cache-subscription	](https://app.costroid.com/?installation=github%3A58120394)
+prompt-cache-subscription	](https://docs.costroid.com/accuracy)
+prompt-cache-subscription	](https://docs.costroid.com/export)
+prompt-cache-subscription	](https://docs.costroid.com/policy)
+prompt-cache-subscription	](https://docs.costroid.com/prompt-cache)
+prompt-cache-subscription	](https://github.com/example/widgets/actions/runs/19203384756)
+prompt-cache-subscription	`0.4.8`
+prompt-cache-subscription	`9f2c6e1`
+prompt-cache-subscription	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+prompt-cache-subscription	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+prompt-cache-subscription	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+prompt-cache-subscription	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+prompt-cache-subscription	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+prompt-cache-subscription	`anthropic:informational:cached_input_reported`
+prompt-cache-subscription	`anthropic:informational:reasoning_output`
+prompt-cache-subscription	`cache_read`
+prompt-cache-subscription	`cache_write_1h`
+prompt-cache-subscription	`cache_write_5m`
+prompt-cache-subscription	`cached_input_reported`
+prompt-cache-subscription	`claude-code`
+prompt-cache-subscription	`claude-haiku-5-5`
+prompt-cache-subscription	`input_uncached`
+prompt-cache-subscription	`output`
+prompt-cache-subscription	`reasoning_output`
+prompt-cache-subscription	| client-side estimate, can pass the cap |
+prompt-cache-unpriced	0
+prompt-cache-unpriced	0.0%
+prompt-cache-unpriced	0.000008
+prompt-cache-unpriced	0.000009
+prompt-cache-unpriced	0.00012
+prompt-cache-unpriced	0.00184
+prompt-cache-unpriced	0.0028899
+prompt-cache-unpriced	0.025364
+prompt-cache-unpriced	0.0282619
+prompt-cache-unpriced	0.0302309
+prompt-cache-unpriced	0.10
+prompt-cache-unpriced	0.50
+prompt-cache-unpriced	10.00
+prompt-cache-unpriced	12
+prompt-cache-unpriced	1200
+prompt-cache-unpriced	18
+prompt-cache-unpriced	184
+prompt-cache-unpriced	2.00
+prompt-cache-unpriced	2026-11-08
+prompt-cache-unpriced	28899
+prompt-cache-unpriced	4
+prompt-cache-unpriced	4.0
+prompt-cache-unpriced	4.00
+prompt-cache-unpriced	6341
+prompt-cache-unpriced	82.0%
+prompt-cache-unpriced	List-equivalent, not billed
+prompt-cache-unpriced	No budget set: this run cost USD 0.0302309 at list (List-equivalent, not billed). No rule decides this check.
+prompt-cache-unpriced	USD 0.000008
+prompt-cache-unpriced	USD 0.000009
+prompt-cache-unpriced	USD 0.00012
+prompt-cache-unpriced	USD 0.00184
+prompt-cache-unpriced	USD 0.0028899
+prompt-cache-unpriced	USD 0.025364
+prompt-cache-unpriced	USD 0.0282619
+prompt-cache-unpriced	USD 0.0302309
+prompt-cache-unpriced	USD 0.10
+prompt-cache-unpriced	USD 0.50
+prompt-cache-unpriced	USD 10.00
+prompt-cache-unpriced	USD 2.00
+prompt-cache-unpriced	USD 4.00
+prompt-cache-unpriced	](https://app.costroid.com/?installation=github%3A58120394)
+prompt-cache-unpriced	](https://docs.costroid.com/accuracy)
+prompt-cache-unpriced	](https://docs.costroid.com/export)
+prompt-cache-unpriced	](https://docs.costroid.com/policy)
+prompt-cache-unpriced	](https://docs.costroid.com/prompt-cache)
+prompt-cache-unpriced	](https://github.com/example/widgets/actions/runs/19203384756)
+prompt-cache-unpriced	`0.3.0`
+prompt-cache-unpriced	`9f2c6e1`
+prompt-cache-unpriced	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+prompt-cache-unpriced	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+prompt-cache-unpriced	`anthropic:claude-sonnet-5-5:global:standard:all:cache_read`
+prompt-cache-unpriced	`anthropic:claude-sonnet-5-5:global:standard:all:cache_write_1h`
+prompt-cache-unpriced	`anthropic:claude-sonnet-5-5:global:standard:all:input_uncached`
+prompt-cache-unpriced	`anthropic:claude-sonnet-5-5:global:standard:all:output`
+prompt-cache-unpriced	`anthropic:informational:cached_input_reported`
+prompt-cache-unpriced	`cache_read`
+prompt-cache-unpriced	`cache_write_1h`
+prompt-cache-unpriced	`cached_input_reported`
+prompt-cache-unpriced	`claude-code`
+prompt-cache-unpriced	`claude-haiku-5-5`
+prompt-cache-unpriced	`claude-sonnet-5-5`
+prompt-cache-unpriced	`input_uncached`
+prompt-cache-unpriced	`output`
+prompt-cache-unpriced	| no cap held the run |
 pull-request-budget-over	0.0000008
 pull-request-budget-over	0.000136
 pull-request-budget-over	0.00015605

@@ -58,6 +58,7 @@ let:
   stated: 'usage_stated("ebs_backup_gb") || usage_stated("efs_backup_gb") || usage_stated("efs_cold_backup_gb") || usage_stated("s3_backup_gb") || usage_stated("dynamodb_backup_gb") || usage_stated("dynamodb_cold_backup_gb")'
 not_priced:
   - name: backups
+    charge: use
     when: '!stated'
     reason: The plan does not state what the vault keeps. The usage file can, for each service it backs up.
   - name: backups of databases and fsx

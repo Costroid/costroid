@@ -28,6 +28,7 @@ usage:
 location: region()
 not_priced:
   - name: resources of the template
+    charge: fixed
     reason: The template makes resources of its own, which the plan does not list. AWS bills them as if they were made without CloudFormation. To see them priced, state them in Terraform.
 components:
   - name: handler operations

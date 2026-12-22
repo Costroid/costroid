@@ -50,6 +50,7 @@ not_priced:
     when: 'here'
     reason: The builds run in a private pool. The estimate prices them on the pool, from its own build_minutes.
   - name: builds in a pool
+    charge: use
     when: 'pooled && !here'
     reason: The builds run in a private pool that the plan does not hold, and the machine of the pool sets their price.
   - name: free minutes

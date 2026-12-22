@@ -112,3 +112,37 @@ func TestASpotPriceSaysTheDayItWasRead(t *testing.T) {
 		}
 	}
 }
+
+// TestTheIncreaseLeavesOutThePartsPricedOnOneSide writes the notes of a change
+// with parts that have a price on one side of it only, or none, and reads them
+// back: the increase is the change without them. Notes that state no change
+// state no increase, and a note out of its form is left out.
+func TestTheIncreaseLeavesOutThePartsPricedOnOneSide(t *testing.T) {
+	prior, change := decimal.MustParse("100"), decimal.MustParse("30.5")
+	for oneSided, want := range map[string]string{"0": "30.5", "40": "-9.5", "-2.25": "32.75"} {
+		apart, err := decimal.ParseNumber(oneSided)
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := Notes{Prior: &prior, Change: &change, OneSided: apart, UnpricedChanges: 3}.DescribeName("a.b")
+		read := ReadNotes(text)
+		if read.OneSided.Cmp(apart) != 0 || read.UnpricedChanges != 3 || read.Increase() == nil || read.Increase().String() != want {
+			t.Errorf("%s reads back as %+v, an increase of %v, want %s", text, read, read.Increase(), want)
+		}
+		if strings.Contains(text, "one side") != (oneSided != "0") {
+			t.Errorf("%s apart is written as %s", oneSided, text)
+		}
+	}
+	if increase := (Notes{Prior: &prior}).Increase(); increase != nil {
+		t.Errorf("no change gives an increase of %s", increase)
+	}
+	for _, other := range []string{"changed parts with no price 0", "changed parts with no price -1", "changed parts with no price 03", "changed parts with no price 3 more", "change priced on one side 1e3", "change priced on one side"} {
+		read := ReadNotes("resource name a.b; prior monthly cost 100; monthly change 30.5; " + other)
+		if read.UnpricedChanges != 0 || read.OneSided.Sign() != 0 {
+			t.Errorf("%q read as %+v", other, read)
+		}
+	}
+	if read := ReadNotes("resource name a.b; change priced on one side 5"); read.OneSided.Sign() != 0 {
+		t.Errorf("a part priced on one side of no change reads %s", read.OneSided)
+	}
+}
