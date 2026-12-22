@@ -1,0 +1,4 @@
+version: 1
+resources:
+  azurerm_container_app_environment.sized_later:
+    extra_instance_hours: 100

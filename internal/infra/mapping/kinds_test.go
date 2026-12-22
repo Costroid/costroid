@@ -252,13 +252,34 @@ func TestQuantitiesAddsUpWhatTheContainersAskFor(t *testing.T) {
 		}
 	}
 	for arguments, want := range map[string]string{
-		`"tags.cpu", "1", "m"`:           "no map in one list of blocks at tags",
-		`"block[].size", "1", "m"`:       "no map in one list of blocks at block[]",
+		`"tags.cpu", "1", "m"`:           "no text, number or map in one list of blocks at tags.cpu",
+		`"block[].nope", "1", "m"`:       "no text, number or map in one list of blocks at block[].nope",
+		`"block", "1", "m"`:              "no text, number or map in one list of blocks at block",
 		`"block[].limits.cpu", "x", "m"`: "x is not a quantity",
 		`"block[].limits.cpu", "1", "M"`: "adds up in m or Ki, not M",
 	} {
 		if _, err := load(t, testMapping(`where: {Kind: '"x"'}`, `quantity: 'quantities(`+arguments+`)'`)); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("quantities(%s): %v, want %q", arguments, err, want)
+		}
+	}
+}
+
+// TestQuantitiesAddsUpAnAttributeOfEachBlock adds up a number and a text
+// that are attributes of the blocks, and fails a part on one only the apply
+// tells.
+func TestQuantitiesAddsUpAnAttributeOfEachBlock(t *testing.T) {
+	for _, tc := range []struct{ path, unit, after, unknown, quantity, unsupported string }{
+		{"block[].size", "m", `{"block": [{"size": 0.25}, {"size": 1.5}, {}]}`, `{}`, "2250", ""},
+		{"block[].subnet", "Ki", `{"block": [{"subnet": "0.5Gi"}, {"subnet": "2Gi"}]}`, `{}`, "2621440", ""},
+		{"block[].size", "m", `{"block": [{"size": 1}, {}]}`, `{"block": [{}, {"size": true}]}`, "", "block[1].size is not known until apply"},
+	} {
+		m := mustLoad(t, `where: {Kind: '"x"'}`, `quantity: 'quantities("`+tc.path+`", "500m", "`+tc.unit+`")'`)
+		parts, err := m.Evaluate(Input{After: object(t, tc.after, tc.unknown), MonthHours: 744, Refers: func(path string) bool { return path == "block[1].size" }})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if part := parts[0]; tc.unsupported == "" && part.Quantity.String() != tc.quantity || !strings.Contains(part.Unsupported, tc.unsupported) || tc.unsupported == "" && part.Unsupported != "" {
+			t.Errorf("%s: %s, %q; want %s, %q", tc.path, part.Quantity, part.Unsupported, tc.quantity, tc.unsupported)
 		}
 	}
 }
