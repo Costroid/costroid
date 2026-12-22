@@ -1,0 +1,109 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_cosmosdb_account
+provider_version: 5.16.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Cosmos%20DB%27
+    retrieved: 2026-12-22
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Azure Cosmos DB", skuName "RUs" and "mRUs", meterName "Data Stored"; productName "Azure Cosmos DB serverless", meterName "1M RUs"; productName "Azure Cosmos DB - PITR", meterName "Cont 30D Bckp Continuous Backup"'
+  - url: https://azure.microsoft.com/en-us/pricing/details/cosmos-db/autoscale-provisioned/
+    retrieved: 2026-12-22
+    for: the account is charged for what its regions store, whatever the throughput of its databases
+    quote: "Azure Cosmos DB offers unlimited transactional storage billed as GBs of SSD-backed logical storage used by data and indexes across all regions selected for geo-replication. [...] For example, if you replicate an Azure Cosmos DB account across three regions, you will pay for the total storage cost in each of those three regions."
+  - url: https://azure.microsoft.com/en-us/pricing/details/cosmos-db/autoscale-provisioned/
+    retrieved: 2026-12-22
+    for: continuous backup kept for 7 days is free, and for 30 days is charged by what the regions store
+    quote: "Once activated, backups are charged monthly based on the total amount of data stored across all selected Azure regions. [...] Continuous backup data – 7-day retention GBs x N regions Free/month Continuous backup data – 30/35-day retention GBs x N regions $-/month"
+  - url: https://azure.microsoft.com/en-us/pricing/details/cosmos-db/serverless/
+    retrieved: 2026-12-22
+    for: a serverless account is charged by the request unit, a quarter more in a region with availability zones
+    quote: "Serverless request units (RU) 1,000,000 $- Serverless request units (RU) with availability zone 1,000,000 x 1.25 $-"
+  - url: https://azure.microsoft.com/en-us/pricing/details/cosmos-db/autoscale-provisioned/
+    retrieved: 2026-12-22
+    for: two periodic backup copies are free, and further ones are charged
+    quote: "By default, periodic backup is activated on all accounts and two backup copies of your data are stored free of charge."
+  - url: https://azure.microsoft.com/en-us/pricing/details/cosmos-db/autoscale-provisioned/
+    retrieved: 2026-12-22
+    for: the free tier takes an amount off an account
+    quote: "New accounts are eligible to receive 1,000 request units per second (RU/s) throughput and 25 GBs storage per month with Azure Cosmos DB free tier."
+location: attr("location").lowerAscii().replace(" ", "")
+by_use: true
+usage:
+  storage_gb:
+    kind: number
+    unit: GB
+    description: The data and indexes the account keeps, on average over the month, in one region. Each region of the account is charged for it.
+  request_units:
+    kind: number
+    unit: RUs
+    description: The request units a serverless account uses in a month.
+let:
+  writes_everywhere: 'attr("multiple_write_locations_enabled", false)'
+  regions: 'attr("geo_location").size()'
+  serverless: '(known("capabilities") || known_later("capabilities")) && "EnableServerless" in values("capabilities[].name")'
+not_priced:
+  - name: free tier
+    note: true
+    when: 'attr("free_tier_enabled", false)'
+    reason: Azure takes the first 1,000 RU/s and 25 GB of the account off the bill. The estimate states the prices without it.
+  - name: copies between regions
+    when: 'regions > 1'
+    reason: Azure charges for the data it copies between the regions of the account. It is not priced.
+  - name: analytical storage
+    when: 'attr("analytical_storage_enabled", false)'
+    reason: What the analytical store keeps, and the operations on it, are not priced.
+  - name: further backups
+    when: 'attr("backup", []).size() > 0 && attr("backup[0].type") == "Periodic" && attr("backup[0].retention_in_hours", 8) * 60 > 2 * attr("backup[0].interval_in_minutes", 240)'
+    reason: The first two periodic backups are free. The account keeps more, and they are not priced.
+components:
+  - name: region storage
+    service: Azure Cosmos DB
+    class: ondemand
+    category: Databases
+    unit: GB-Months
+    each:
+      name: region
+      blocks: 'regions'
+    location: 'attr("geo_location[each].location").lowerAscii().replace(" ", "")'
+    where:
+      productName: '"Azure Cosmos DB"'
+      skuName: 'writes_everywhere ? "mRUs" : "RUs"'
+      meterName: '"Data Stored"'
+    quantity: usage("storage_gb")
+  - name: region continuous backup
+    service: Azure Cosmos DB
+    class: ondemand
+    category: Databases
+    unit: GB
+    each:
+      name: region
+      blocks: 'regions'
+    location: 'attr("geo_location[each].location").lowerAscii().replace(" ", "")'
+    when: 'attr("backup", []).size() > 0 && attr("backup[0].type") == "Continuous" && attr("backup[0].tier", "Continuous30Days", "the configuration does not state the tier, and only the 30 days are charged") == "Continuous30Days"'
+    where:
+      productName: '"Azure Cosmos DB - PITR"'
+      skuName: '"Backup"'
+      meterName: '"Cont 30D Bckp Continuous Backup"'
+    quantity: usage("storage_gb")
+  - name: region request units
+    service: Azure Cosmos DB
+    class: ondemand
+    category: Databases
+    unit: 1000000 Units
+    each:
+      name: region
+      blocks: 'regions'
+    location: 'attr("geo_location[each].location").lowerAscii().replace(" ", "")'
+    when: 'serverless'
+    where:
+      productName: '"Azure Cosmos DB serverless"'
+      skuName: '"RUs"'
+      meterName: '"1M RUs"'
+    times: "0.00000001"
+    quantity: 'usage("request_units") * (attr("geo_location[each].zone_redundant", false) ? 125 : 100)'

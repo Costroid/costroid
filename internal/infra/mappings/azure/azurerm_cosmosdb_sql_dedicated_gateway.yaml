@@ -1,0 +1,35 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_cosmosdb_sql_dedicated_gateway
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Cosmos%20DB%27
+    retrieved: 2026-12-22
+    for: the names that pick the price, read from the API
+    quote: 'productName "Azure Cosmos DB Dedicated Gateway - General Purpose"; meterName "D4s", "D8s", "D16s"'
+  - url: https://azure.microsoft.com/en-us/pricing/details/cosmos-db/autoscale-provisioned/
+    retrieved: 2026-12-22
+    for: a dedicated gateway is charged by the instance and hour in every region of the account
+    quote: "Once enabled, vCore-based compute resources will be created in all regions associated with your account. [...] Dedicated - Gateway Purpose - D4 4 16 GB $- per hour"
+location: ref_attr("cosmosdb_account_id", "azurerm_cosmosdb_account", "location").lowerAscii().replace(" ", "")
+let:
+  regions: 'ref_attr("cosmosdb_account_id", "azurerm_cosmosdb_account", "geo_location")'
+components:
+  - name: region gateway
+    service: Azure Cosmos DB
+    class: ondemand
+    category: Databases
+    unit: Hours
+    each:
+      name: region
+      blocks: 'regions.size()'
+    location: 'ref_attr("cosmosdb_account_id", "azurerm_cosmosdb_account", "geo_location[each].location").lowerAscii().replace(" ", "")'
+    where:
+      productName: '"Azure Cosmos DB Dedicated Gateway - General Purpose"'
+      meterName: 'attr("instance_size").replace("Cosmos.", "")'
+    quantity: 'month_hours() * attr("instance_count")'

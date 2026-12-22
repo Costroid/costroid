@@ -294,3 +294,17 @@ groups:
       - azurerm_api_management_gateway_api
       - azurerm_api_management_gateway_certificate_authority
       - azurerm_api_management_gateway_host_name_configuration
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/cosmos-db/standard-provisioned/
+      retrieved: 2026-12-22
+      for: an account is charged for throughput, storage and bandwidth, and its functions, procedures, triggers and roles are none of them
+      quote: "Azure Cosmos DB bills for three different types of usage: compute, storage and bandwidth."
+    part_of: azurerm_cosmosdb_account
+    types:
+      - azurerm_cosmosdb_mongo_role_definition
+      - azurerm_cosmosdb_mongo_user_definition
+      - azurerm_cosmosdb_sql_function
+      - azurerm_cosmosdb_sql_role_assignment
+      - azurerm_cosmosdb_sql_role_definition
+      - azurerm_cosmosdb_sql_stored_procedure
+      - azurerm_cosmosdb_sql_trigger

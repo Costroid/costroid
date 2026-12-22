@@ -1,0 +1,10 @@
+month 2026-12, 744 hours; before 0, after 27.9744
+azurerm_cosmosdb_account.main
+  no fixed monthly charge
+  left out region storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.31 per unit GB-Months
+azurerm_cosmosdb_sql_container.orders
+  note on shared throughput: The container states no throughput. It uses its database's, or its account charges by the request.
+azurerm_cosmosdb_sql_database.shop
+  after region throughput: 2976 Hours x 0.0094 USD = 27.9744 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, complete
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
