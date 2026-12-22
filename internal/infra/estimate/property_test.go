@@ -500,33 +500,47 @@ func FuzzEstimate(f *testing.F) {
 	})
 }
 
-// TestAPlanOfThousandsOfResourcesIsPricedInSeconds prices a plan of 4,800
-// resources, the typical golden's repeated, and bounds the time. Each part a
-// resource asks for is looked up once, however many resources ask for it.
-// Under the race detector the bound is three times as long, since the
-// detector, not the estimate, takes most of the time there.
-func TestAPlanOfThousandsOfResourcesIsPricedInSeconds(t *testing.T) {
-	const resources, bound = 4800, raceSlowdown * 10 * time.Second
+// TestTheTimeOfAPlanGrowsWithItsResources prices a plan of 600 resources, the
+// typical golden's repeated, and one of 2,400, and compares the times: four
+// times the resources take about four times as long, and would take sixteen
+// times as long were every resource compared with every other. It reads no
+// clock against a fixed bound, since a slow machine is slow at both sizes. A
+// machine can stall in either run, so it keeps the fastest of up to five runs
+// of each size.
+func TestTheTimeOfAPlanGrowsWithItsResources(t *testing.T) {
+	const small, times, bound, runs = 600, 4, 7, 5
 	f := newFixture(t)
 	doc := readDocument(t, "testdata/plans/typical")
-	var changes []map[string]any
-	for n := 0; len(changes) < resources; n++ {
-		for _, change := range doc.changes() {
-			if len(changes) == resources {
-				break
+	planOf := func(resources int) []byte {
+		var changes []map[string]any
+		for n := 0; len(changes) < resources; n++ {
+			for _, change := range doc.changes() {
+				if len(changes) == resources {
+					break
+				}
+				copied := maps.Clone(change)
+				copied["address"], copied["name"] = fmt.Sprintf("%s_%d", change["address"], n), fmt.Sprintf("%s_%d", change["name"], n)
+				changes = append(changes, copied)
 			}
-			copied := maps.Clone(change)
-			copied["address"], copied["name"] = fmt.Sprintf("%s_%d", change["address"], n), fmt.Sprintf("%s_%d", change["name"], n)
-			changes = append(changes, copied)
 		}
+		return doc.with(changes)
 	}
-	data := doc.with(changes)
-	start := time.Now()
-	result := estimateOf(t, f, data, &usage.File{})
-	if took := time.Since(start); took > bound {
-		t.Errorf("%d resources took %s, past %s", len(result.Resources), took, bound)
+	price := func(data []byte, resources int) time.Duration {
+		start := time.Now()
+		result := estimateOf(t, f, data, &usage.File{})
+		took := time.Since(start)
+		if len(result.Resources) != resources {
+			t.Fatalf("%d resources priced, want %d", len(result.Resources), resources)
+		}
+		return took
 	}
-	if len(result.Resources) != resources {
-		t.Errorf("%d resources priced", len(result.Resources))
+	few, many := planOf(small), planOf(times*small)
+	fewTook, manyTook := price(few, small), price(many, times*small)
+	for run := 1; run < runs && manyTook > bound*fewTook; run++ {
+		fewTook, manyTook = min(fewTook, price(few, small)), min(manyTook, price(many, times*small))
+	}
+	t.Logf("%d resources took %s and %d took %s", small, fewTook, times*small, manyTook)
+	if manyTook > bound*fewTook {
+		t.Errorf("%d resources took %s, past %d times the %s of %d", times*small, manyTook, bound, fewTook, small)
 	}
 }
