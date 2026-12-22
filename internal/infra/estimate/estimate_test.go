@@ -2,10 +2,13 @@ package estimate
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -163,6 +166,50 @@ func rowsOf(t testing.TB, r *Result, data []byte) []byte {
 	return out.Bytes()
 }
 
+// wants are the files a golden plan's result writes. They name its bundle by
+// fixed words, so that a new fixture price changes the goldens it prices and
+// no other. TestTheRowsNameTheBundleTheyCameFrom holds the real names.
+func wants(t testing.TB, r *Result, data []byte) map[string][]byte {
+	t.Helper()
+	named := *r
+	named.BundleID, named.ManifestSHA256 = "fixture-bundle", "fixture-manifest"
+	return map[string][]byte{
+		"want.txt":   []byte(strings.ReplaceAll(summary(r), "bundle "+r.BundleID, "bundle "+named.BundleID)),
+		"want.jsonl": rowsOf(t, &named, data),
+	}
+}
+
+// TestTheRowsNameTheBundleTheyCameFrom reads the manifest of the bundle the
+// goldens are priced from: each row's tag and description name its id and
+// the SHA-256 of the file.
+func TestTheRowsNameTheBundleTheyCameFrom(t *testing.T) {
+	f := newFixture(t)
+	manifest, err := os.ReadFile(filepath.Join(f.bundle.Dir, prices.ManifestFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stated struct {
+		BundleID string `json:"bundle_id"`
+	}
+	if err := json.Unmarshal(manifest, &stated); err != nil || stated.BundleID == "" {
+		t.Fatalf("the manifest names no bundle: %v", err)
+	}
+	id, sum := stated.BundleID, fmt.Sprintf("%x", sha256.Sum256(manifest))
+	result, data := f.run(t, filepath.Join("testdata", "plans", "update"))
+	rows := result.Rows(RowOptions{Source: "infrastructure", Plan: data})
+	if len(rows) == 0 {
+		t.Fatal("the update golden writes no row")
+	}
+	for _, row := range rows {
+		if want := id + "@sha256:" + sum; row.Tags[focus.TagPriceBundle] != want {
+			t.Errorf("a row's tag names the bundle %q, want %q", row.Tags[focus.TagPriceBundle], want)
+		}
+		if want := "Estimated from price bundle " + id + " (manifest sha256 " + sum + "), "; !strings.Contains(row.ChargeDescription, want) {
+			t.Errorf("a row says %q, want %q in it", row.ChargeDescription, want)
+		}
+	}
+}
+
 // TestTheGoldenPlansPriceAsTheirWantFilesSay prices each golden plan against
 // the invented bundle and compares the summary and the rows with the files
 // beside the plan. go test -run Golden -update rewrites them, and the diff is
@@ -172,7 +219,7 @@ func TestTheGoldenPlansPriceAsTheirWantFilesSay(t *testing.T) {
 	for _, dir := range goldens(t) {
 		t.Run(filepath.Base(dir), func(t *testing.T) {
 			result, data := f.run(t, dir)
-			for name, got := range map[string][]byte{"want.txt": []byte(summary(result)), "want.jsonl": rowsOf(t, result, data)} {
+			for name, got := range wants(t, result, data) {
 				path := filepath.Join(dir, name)
 				if *update {
 					if err := os.WriteFile(path, got, 0o644); err != nil {
@@ -192,8 +239,12 @@ func TestTheGoldenPlansPriceAsTheirWantFilesSay(t *testing.T) {
 	}
 }
 
+// bundleNames are the names of a bundle in a row's ChargeDescription.
+var bundleNames = regexp.MustCompile(`price bundle [0-9a-f]{16} \(manifest sha256 [0-9a-f]{64}\)`)
+
 // TestTheInfrastructurePageQuotesAGoldenRow holds the ChargeDescription the
-// page shows to the row the update golden writes.
+// page shows to the row the update golden writes, but for the names of the
+// bundle, which are those of the day the page was written.
 func TestTheInfrastructurePageQuotesAGoldenRow(t *testing.T) {
 	page, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "infrastructure.md"))
 	if err != nil {
@@ -209,7 +260,8 @@ func TestTheInfrastructurePageQuotesAGoldenRow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Contains(rows, []byte(`"ChargeDescription":"`+shown+`"`)) {
+	quoted := bundleNames.ReplaceAllString(shown, "price bundle fixture-bundle (manifest sha256 fixture-manifest)")
+	if quoted == shown || !bytes.Contains(rows, []byte(`"ChargeDescription":"`+quoted+`"`)) {
 		t.Errorf("the page shows %q, and the update golden writes no such row", shown)
 	}
 	if notes := focusfile.ReadNotes(shown); !strings.Contains(shown, "quality assumed_usage: operating_system defaulted to Linux; ") || notes.Change == nil {
