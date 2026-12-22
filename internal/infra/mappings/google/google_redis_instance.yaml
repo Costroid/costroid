@@ -1,0 +1,69 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_redis_instance
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/skus/sku-groups/cloud-memorystore-for-redis
+    retrieved: 2026-12-22
+    for: the description of the SKUs, which name the tier and the band of the capacity, and end in the place
+    quote: 'Cloud Memorystore for Redis "Redis Capacity Basic M1 Frankfurt", "Redis Capacity Standard M2 Frankfurt", "Redis Standard Node Capacity M3 Frankfurt"'
+  - url: https://cloud.google.com/memorystore/redis/pricing
+    retrieved: 2026-12-22
+    for: the band each capacity is in
+    quote: "M1 (1 to 4 GiB) [...] M2 (5 to 10 GiB) [...] M3 (11 to 35 GiB) [...] M4 (36 to 100 GiB) [...] M5 (> 100 GiB)"
+  - url: https://cloud.google.com/memorystore/redis/pricing
+    retrieved: 2026-12-22
+    for: an instance without read replicas is charged for its capacity alone
+    quote: "To calculate the per-hour cost of an instance, multiply the provisioned capacity with the unit price for the corresponding capacity tier."
+  - url: https://cloud.google.com/memorystore/redis/pricing
+    retrieved: 2026-12-22
+    for: an instance with read replicas is charged for its capacity on each node, at prices of its own
+    quote: "The instance is billed as a new SKU. [...] multiply the provisioned capacity with the unit price for a node for the corresponding capacity tier and the number of nodes."
+  - url: https://cloud.google.com/memorystore/redis/pricing
+    retrieved: 2026-12-22
+    for: data to another region is charged, and data within one is not
+    quote: "When accessing a Memorystore instance from a client in a different region, Memorystore charges you for network egress traffic from Redis instances to your client application."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/main/website/docs/r/redis_instance.html.markdown
+    retrieved: 2026-12-22
+    for: the tier, the replicas and the read endpoint of an instance that states none
+    quote: "Default value is `BASIC`. [...] The valid range for the Standard Tier with read replicas enabled is [1-5] and defaults to 2. [...] If not set, Memorystore Redis backend will default to READ_REPLICAS_DISABLED."
+location: region()
+let:
+  told: '!known_later("tier") && !known_later("read_replicas_mode")'
+  standard: 'attr("tier", "BASIC") == "STANDARD_HA"'
+  replicated: 'standard && attr("read_replicas_mode", "READ_REPLICAS_DISABLED") == "READ_REPLICAS_ENABLED"'
+  capacity: 'attr("memory_size_gb")'
+  # The band the price of a GiB depends on.
+  band: 'capacity <= 4 ? "M1" : capacity <= 10 ? "M2" : capacity <= 35 ? "M3" : capacity <= 100 ? "M4" : "M5"'
+not_priced:
+  - name: tier
+    when: '!told'
+    reason: The tier and the read endpoint of the instance choose its price, and one of them is not known until apply.
+  - name: data transfer
+    reason: Data to a client in another region is charged by the GiB and is not priced.
+components:
+  - name: capacity
+    service: Cloud Memorystore for Redis
+    class: ondemand
+    category: Databases
+    unit: GiB-Hours
+    when: 'told && !replicated'
+    where_starts:
+      description: '"Redis Capacity " + (standard ? "Standard " : "Basic ") + band + " "'
+    unsold: '(standard ? "Standard" : "Basic") + " capacity " + band'
+    quantity: 'month_hours() * capacity'
+  - name: nodes
+    service: Cloud Memorystore for Redis
+    class: ondemand
+    category: Databases
+    unit: GiB-Hours
+    when: 'told && replicated'
+    where_starts:
+      description: '"Redis Standard Node Capacity " + band + " "'
+    unsold: '"node capacity " + band'
+    quantity: 'month_hours() * capacity * (1 + attr("replica_count", 2, "Memorystore makes two read replicas when the plan names no number"))'

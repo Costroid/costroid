@@ -1,0 +1,5 @@
+month 2026-12, 744 hours; before 0, after 15.4008
+google_vpc_access_connector.link
+  after vcpus: 372 Hours x 0.027 USD = 10.044 USD, C921-088E-792A0 in europe-west3, defaulted_attribute: instances defaulted to 2: the fewest it runs
+  after memory: 1488 GiB-Hours x 0.0036 USD = 5.3568 USD, 7D80-F9E4-6A440 in europe-west3, defaulted_attribute: instances defaulted to 2: the fewest it runs
+  left out data transfer: Data sent through the connector is charged as a VM sends it, by where it goes. It is not priced.

@@ -1,0 +1,4 @@
+month 2026-12, 744 hours; before 0, after 53.0472
+google_redis_instance.cache
+  after capacity: 744 GiB-Hours x 0.0713 USD = 53.0472 USD, DEC0-186D-CFCD0 in europe-west3, complete
+  left out data transfer: Data to a client in another region is charged by the GiB and is not priced.

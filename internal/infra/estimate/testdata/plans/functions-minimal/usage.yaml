@@ -1,0 +1,5 @@
+version: 1
+resources:
+  google_cloudfunctions2_function.resize:
+    instance_seconds: 400000
+    requests: 2000000

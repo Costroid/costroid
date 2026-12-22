@@ -1,0 +1,13 @@
+version: 1
+resources:
+  google_cloudfunctions2_function.resize:
+    instance_seconds: 400000
+    requests: 2000000
+  google_cloudfunctions2_function.plain:
+    instance_seconds: 90001
+    requests: 750000
+  google_cloudfunctions2_function.warm:
+    instance_seconds: 1000001
+  google_cloudfunctions2_function.busy:
+    instance_seconds: 3000000
+    requests: 9000000
