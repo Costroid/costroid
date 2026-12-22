@@ -1,0 +1,4 @@
+{"serviceId": "D870-408D-92A6", "displayName": "Cloud Document AI API", "skus": [
+    {"id": "74C7-C5F3-3997", "description": "Number of pages processed for OCR processor.", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0"], ["1000", "0.00193"], ["5000000", "0.00077"]], "family": "ApplicationServices", "group": "DocumentAI"},
+    {"id": "8567-6516-D365", "description": "Number of invoice statements process by Invoice parser or Utility parser", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.133"]], "family": "ApplicationServices", "group": "DocumentAI"}
+]}

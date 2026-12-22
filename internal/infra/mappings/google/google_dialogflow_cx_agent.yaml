@@ -1,0 +1,78 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_dialogflow_cx_agent
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/products/conversational-agents/pricing
+    retrieved: 2026-12-22
+    for: an agent is charged by the request in a chat and by the second of audio in a call
+    quote: "Conversational Agents charges for the aggregated count of requests (for Chat agents) or seconds of audio (for Voice agents). You only pay for what you use."
+  - url: https://cloud.google.com/products/conversational-agents/pricing
+    retrieved: 2026-12-22
+    for: a turn that a playbook answers costs more than one a flow answers
+    quote: "Flow Requests: Charged for turns that use only a Flow. Playbook Requests: Charged for turns where a Playbook, Data Store, Generator or Generative Fallback is used"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Cloud Dialogflow API "Text query operation for interacting with Dialogflow CX agents", "Audio interactions with Dialogflow CX agents", "Text interactions with Vertex AI Conversation - Chat Experience", "Audio interactions with Vertex AI Conversation - Voice Experience"'
+location: '"global"'
+by_use: "true"
+usage:
+  chat_requests:
+    kind: number
+    unit: requests
+    description: The chat requests a month that flows alone answer.
+  playbook_chat_requests:
+    kind: number
+    unit: requests
+    description: The chat requests a month that a playbook, data store or generator answers.
+  voice_seconds:
+    kind: number
+    unit: seconds
+    description: The seconds of audio a month in turns that flows alone answer.
+  playbook_voice_seconds:
+    kind: number
+    unit: seconds
+    description: The seconds of audio a month in turns that a playbook, data store or generator answers.
+# Google's list still names the prices of playbooks after Vertex AI Conversation.
+components:
+  - name: chat requests
+    service: Cloud Dialogflow API
+    class: ondemand
+    category: Compute
+    unit: Units
+    where:
+      description: '"Text query operation for interacting with Dialogflow CX agents"'
+    quantity: usage("chat_requests")
+  - name: playbook chat requests
+    service: Cloud Dialogflow API
+    class: ondemand
+    category: Compute
+    unit: Units
+    when: 'usage_stated("playbook_chat_requests")'
+    where:
+      description: '"Text interactions with Vertex AI Conversation - Chat Experience"'
+    quantity: usage("playbook_chat_requests")
+  - name: voice
+    service: Cloud Dialogflow API
+    class: ondemand
+    category: Compute
+    unit: Seconds
+    when: 'usage_stated("voice_seconds")'
+    where:
+      description: '"Audio interactions with Dialogflow CX agents"'
+    quantity: usage("voice_seconds")
+  - name: playbook voice
+    service: Cloud Dialogflow API
+    class: ondemand
+    category: Compute
+    unit: Seconds
+    when: 'usage_stated("playbook_voice_seconds")'
+    where:
+      description: '"Audio interactions with Vertex AI Conversation - Voice Experience"'
+    quantity: usage("playbook_voice_seconds")

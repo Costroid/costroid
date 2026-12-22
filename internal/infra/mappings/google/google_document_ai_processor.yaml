@@ -1,0 +1,69 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_document_ai_processor
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/products/document-ai/pricing
+    retrieved: 2026-12-22
+    for: the pages a processor reads are charged, past the first 1,000 of a month for the one that reads text
+    quote: "Enterprise Document OCR Processor | 0 count to 1,000 count | $- (Free) | 1,000 count to 5,000,000 count | $-"
+  - url: https://cloud.google.com/products/document-ai/pricing
+    retrieved: 2026-12-22
+    for: an invoice is charged for each 10 pages or fewer
+    quote: "* 1 count equals up to 10 pages in a document [...] Invoice parser* | $- / 1 count"
+  - url: https://raw.githubusercontent.com/googleapis/googleapis/master/google/cloud/documentai/v1/processor_type.proto
+    retrieved: 2026-12-22
+    for: the names of the types
+    quote: "The processor type, such as: `OCR_PROCESSOR`, `INVOICE_PROCESSOR`."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Cloud Document AI API "Number of pages processed for OCR processor.", "Number of invoice statements process by Invoice parser or Utility parser"'
+location: '"global"'
+by_use: 'text || invoices'
+usage:
+  pages:
+    kind: number
+    unit: pages
+    description: The pages the text processor reads in a month.
+  documents:
+    kind: number
+    unit: documents
+    description: The invoices read in a month, one for each 10 pages or fewer.
+let:
+  text: 'attr("type") == "OCR_PROCESSOR"'
+  invoices: 'attr("type") == "INVOICE_PROCESSOR"'
+not_priced:
+  - name: processor
+    charge: use
+    when: '!known_later("type") && !text && !invoices'
+    reason: A processor of this type is charged by the page or the document it reads, and a custom one for the hours it is deployed. Neither is priced.
+  - name: free pages
+    note: true
+    when: '!known_later("type") && text'
+    reason: Google takes the first 1,000 pages of each month off the bill of a billing account. The estimate states the price without it.
+components:
+  - name: pages
+    service: Cloud Document AI API
+    class: ondemand
+    category: Compute
+    unit: Units
+    when: text
+    where:
+      description: '"Number of pages processed for OCR processor."'
+    tier_minimum: "1000"
+    quantity: usage("pages")
+  - name: documents
+    service: Cloud Document AI API
+    class: ondemand
+    category: Compute
+    unit: Units
+    when: invoices
+    where:
+      description: '"Number of invoice statements process by Invoice parser or Utility parser"'
+    quantity: usage("documents")

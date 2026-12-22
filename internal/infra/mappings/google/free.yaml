@@ -1584,6 +1584,50 @@ groups:
     types:
       - google_workstations_workstation
   - source:
+      url: https://cloud.google.com/products/conversational-agents/pricing
+      retrieved: 2026-12-22
+      for: an agent is charged for its requests and its audio alone
+      quote: "Conversational Agents charges for the aggregated count of requests (for Chat agents) or seconds of audio (for Voice agents). You only pay for what you use."
+    part_of: google_dialogflow_cx_agent
+    types:
+      - google_dialogflow_cx_entity_type
+      - google_dialogflow_cx_environment
+      - google_dialogflow_cx_flow
+      - google_dialogflow_cx_generative_settings
+      - google_dialogflow_cx_generator
+      - google_dialogflow_cx_intent
+      - google_dialogflow_cx_page
+      - google_dialogflow_cx_playbook
+      - google_dialogflow_cx_security_settings
+      - google_dialogflow_cx_test_case
+      - google_dialogflow_cx_tool
+      - google_dialogflow_cx_tool_version
+      - google_dialogflow_cx_version
+      - google_dialogflow_cx_webhook
+  - source:
+      url: https://cloud.google.com/generative-ai-app-builder/pricing
+      retrieved: 2026-12-22
+      for: a search app is charged for its queries and the data in its index
+      quote: "This model is based on pay-as-you-go pricing for search queries and data storage."
+    part_of: google_discovery_engine_data_store
+    types:
+      - google_discovery_engine_acl_config
+      - google_discovery_engine_cmek_config
+      - google_discovery_engine_control
+      - google_discovery_engine_schema
+      - google_discovery_engine_serving_config
+      - google_discovery_engine_sitemap
+      - google_discovery_engine_target_site
+      - google_discovery_engine_widget_config
+  - source:
+      url: https://cloud.google.com/products/document-ai/pricing
+      retrieved: 2026-12-22
+      for: a processor is charged for the pages it reads
+      quote: "With custom processors, you pay for hosting and prediction."
+    part_of: google_document_ai_processor
+    types:
+      - google_document_ai_processor_default_version
+  - source:
       url: https://cloud.google.com/secure-web-proxy/pricing
       retrieved: 2026-12-22
       for: a web proxy is charged for its gateway and the data it handles, whatever its rules

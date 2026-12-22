@@ -1,0 +1,55 @@
+month 2026-12, 744 hours; before 0, after 13522.65
+google_dialogflow_cx_agent.support
+  after chat requests: 40000 Units x 0.0093 USD = 372 USD, 3FBC-2363-BC2A0 in global, assumed_usage: chat_requests is 40000, from the usage file's google_dialogflow_cx_agent.support
+  after playbook chat requests: 9000 Units x 0.0157 USD = 141.3 USD, D25D-80F3-30290 in global, assumed_usage: playbook_chat_requests is 9000, from the usage file's google_dialogflow_cx_agent.support
+  after voice: 120000 Seconds x 0.00131 USD = 157.2 USD, 3D36-726C-8F350 in global, assumed_usage: voice_seconds is 120000, from the usage file's google_dialogflow_cx_agent.support
+  after playbook voice: 30000 Seconds x 0.00263 USD = 78.9 USD, 7881-9E70-CCC70 in global, assumed_usage: playbook_voice_seconds is 30000, from the usage file's google_dialogflow_cx_agent.support
+google_dialogflow_cx_agent.unstated
+  no fixed monthly charge
+  left out chat requests: chat_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0093 per unit Units
+google_dialogflow_cx_flow.orders
+  free: https://cloud.google.com/products/conversational-agents/pricing google_dialogflow_cx_agent
+google_discovery_engine_data_store.docs
+  after index: 60 GiB-Months x 6.43 USD = 385.8 USD, 099A-7AD9-8A9E10 in global, assumed_usage: index_gb is 60, from the usage file's google_discovery_engine_data_store.docs
+  note on free index: Google takes the first 10 GiB of each month off the bill, for all data stores together. The estimate states the price without it.
+google_discovery_engine_data_store.unstated
+  no fixed monthly charge
+  left out index: index_gb is not set in the usage file, so the quantity is not known; the price is USD 6.43 per unit GiB-Months
+  note on free index: Google takes the first 10 GiB of each month off the bill, for all data stores together. The estimate states the price without it.
+google_discovery_engine_search_engine.films
+  unsupported: industry search: An engine for media, for healthcare or for an intranet is charged another way, and is not priced here
+  left out industry search: An engine for media, for healthcare or for an intranet is charged another way, and is not priced here.
+google_discovery_engine_search_engine.intranet
+  unsupported: industry search: An engine for media, for healthcare or for an intranet is charged another way, and is not priced here
+  left out industry search: An engine for media, for healthcare or for an intranet is charged another way, and is not priced here.
+google_discovery_engine_search_engine.plain
+  after queries: 300000 Units x 0.00193 USD = 579 USD, AAAF-E785-EAD110000 in global, assumed_usage: queries is 300000, from the usage file's google_discovery_engine_search_engine.plain
+  note on free queries: Google takes the first 10,000 queries of each month off the bill of a billing account. The estimate states the price without it.
+google_discovery_engine_search_engine.site
+  after queries: 80000 Units x 0.00517 USD = 413.6 USD, 566D-2187-F88A10000 in global, assumed_usage: queries is 80000, from the usage file's google_discovery_engine_search_engine.site
+  after advanced answers: 20000 Units x 0.00523 USD = 104.6 USD, 3194-F7A2-B3730 in global, assumed_usage: advanced_answers is 20000, from the usage file's google_discovery_engine_search_engine.site
+  note on free queries: Google takes the first 10,000 queries of each month off the bill of a billing account. The estimate states the price without it.
+google_document_ai_processor.forms
+  unsupported: processor: A processor of this type is charged by the page or the document it reads, and a custom one for the hours it is deployed. Neither is priced
+  left out processor: A processor of this type is charged by the page or the document it reads, and a custom one for the hours it is deployed. Neither is priced.
+google_document_ai_processor.idle
+  no fixed monthly charge
+  left out pages: pages is not set in the usage file, so the quantity is not known; the price is USD 0.00193 per unit Units
+  note on free pages: Google takes the first 1,000 pages of each month off the bill of a billing account. The estimate states the price without it.
+google_document_ai_processor.invoices
+  after documents: 4000 Units x 0.133 USD = 532 USD, 8567-6516-D3650 in global, assumed_usage: documents is 4000, from the usage file's google_document_ai_processor.invoices
+google_document_ai_processor.later
+  unsupported: pages: type is not known until apply, and the mapping gives no default; documents: type is not known until apply, and the mapping gives no default
+  left out pages: type is not known until apply, and the mapping gives no default
+  left out documents: type is not known until apply, and the mapping gives no default
+google_document_ai_processor.scans
+  after pages: 250000 Units x 0.00193 USD = 482.5 USD, 74C7-C5F3-39971000 in global, assumed_usage: pages is 250000, from the usage file's google_document_ai_processor.scans
+  note on free pages: Google takes the first 1,000 pages of each month off the bill of a billing account. The estimate states the price without it.
+google_parallelstore_instance.kept
+  after capacity: 8928000 GiB-Hours x 0.000719 USD = 6419.232 USD, A3AE-AD74-6B8D0 in europe-west3, complete
+  after transferred data: 5000 GiB x 0.00171 USD = 8.55 USD, F35D-AABA-2F420 in europe-west3, assumed_usage: transferred_gb is 5000, from the usage file's google_parallelstore_instance.kept
+google_parallelstore_instance.scratch
+  after capacity: 8928000 GiB-Hours x 0.000431 USD = 3847.968 USD, D591-44FE-7BD30 in europe-west3, complete
+  left out transferred data: transferred_gb is not set in the usage file, so the quantity is not known; the price is USD 0.00171 per unit GiB
+terraform_data.later
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data
