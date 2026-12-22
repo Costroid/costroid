@@ -1,0 +1,7 @@
+{"serviceId": "3DAD-299B-0D94", "displayName": "Backup and DR Service", "skus": [
+    {"id": "DBFC-8490-3ADB", "description": "BackupDR: Management - In GCP - DISK", "place": "global", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.0143"]], "family": "ApplicationServices", "group": "BackupDR"},
+    {"id": "5536-C26D-9FB0", "description": "BackupDR: Management - In GCP - GCE VM", "place": "global", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.0287"]], "family": "ApplicationServices", "group": "BackupDR"},
+    {"id": "9AAC-FC0C-33CD", "description": "BackupDR: Management - In GCP - Cloud SQL - in europe-west3", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.0917"]], "family": "ApplicationServices", "group": "BackupDR"},
+    {"id": "CD91-55CF-4D38", "description": "BackupDR: Management - In GCP - Filestore - in europe-west3", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.151"]], "family": "ApplicationServices", "group": "BackupDR"},
+    {"id": "2FEC-3A05-42B6", "description": "BackupDR: Storage - In GCP - Long-Term - Standard - in europe-west3", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.0639"]], "family": "ApplicationServices", "group": "BackupDR"}
+]}

@@ -1,0 +1,34 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_vertex_ai_tensorboard
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/products/gemini-enterprise-agent-platform/pricing
+    retrieved: 2026-12-22
+    for: a TensorBoard is charged for the logs it keeps
+    quote: "TensorBoard in Gemini platform pricing changed from a per-user monthly license [...] to $- GiB/month for data storage of logs and metrics. This means no more subscription fees. You will only pay for the storage you've used."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Vertex AI "Tensorboard storage"'
+location: '"global"'
+by_use: "true"
+usage:
+  storage_gb:
+    kind: number
+    unit: GiB
+    description: The logs and metrics the TensorBoard keeps, on average over the month.
+components:
+  - name: stored logs
+    service: Vertex AI
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    where:
+      description: '"Tensorboard storage"'
+    quantity: usage("storage_gb")

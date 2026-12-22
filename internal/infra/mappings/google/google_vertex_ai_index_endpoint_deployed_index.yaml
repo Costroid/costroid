@@ -1,0 +1,55 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_vertex_ai_index_endpoint_deployed_index
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/products/gemini-enterprise-agent-platform/pricing
+    retrieved: 2026-12-22
+    for: a deployed index is charged for each VM that serves it
+    quote: "Per node hour pricing for each VM used to host a deployed index."
+  - url: https://cloud.google.com/products/gemini-enterprise-agent-platform/pricing
+    retrieved: 2026-12-22
+    for: every shard of the index has replicas of its own
+    quote: "Serving cost: # replicas/shard * # shards (~data size/shard size) * hourly cost * 730 hours"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/vertex_ai_index_endpoint_deployed_index.html.markdown
+    retrieved: 2026-12-22
+    for: the replicas of an index that names none
+    quote: "If minReplicaCount is not set, the default value is 2"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Vertex AI "Vector Search Index Serving e2-standard-16 in europe-west3"'
+location: region()
+usage:
+  index_shards:
+    kind: number
+    unit: shards
+    description: The shards the index is split into, which is about its size over the shard size. 1 when it is not stated.
+let:
+  told: 'known("dedicated_resources[0].machine_spec[0].machine_type")'
+  machine: 'attr("dedicated_resources[0].machine_spec[0].machine_type")'
+  served: 'told && machine in ["e2-highmem-16", "e2-standard-16", "e2-standard-2", "n1-standard-16", "n1-standard-32", "n2d-standard-32"]'
+not_priced:
+  - name: machine type
+    when: '!known_later("dedicated_resources[0].machine_spec[0].machine_type") && !served'
+    reason: The plan does not say which machine serves the index, or names one without a price. Google picks it from the size of the shards when dedicated_resources is not set. Set dedicated_resources to have it priced.
+  - name: more replicas
+    note: true
+    when: 'served && known("dedicated_resources[0].max_replica_count") && attr("dedicated_resources[0].max_replica_count") > attr("dedicated_resources[0].min_replica_count")'
+    reason: The estimate counts the replicas that always run. Each one that autoscaling adds costs the same for the hours it runs.
+components:
+  - name: serving nodes
+    service: Vertex AI
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: served
+    where_starts:
+      description: '"Vector Search Index Serving " + machine + " in "'
+    unsold: 'machine + " for Vector Search"'
+    quantity: 'month_hours() * attr("dedicated_resources[0].min_replica_count") * usage("index_shards", 1, "the plan does not say how many shards the index has, and it has at least one")'

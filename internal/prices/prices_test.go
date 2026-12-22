@@ -151,6 +151,35 @@ func TestALookupForAlikePricesTakesTheLeastIdOnlyWhenEveryPriceAgrees(t *testing
 	}
 }
 
+// TestALookupThatStatesAUnitTellsTwoPricesOfOneNameApart asks for a price
+// two rows state under one description, by the hour and by the GiB: the unit
+// asked for picks its row, and one neither row states leaves both.
+func TestALookupThatStatesAUnitTellsTwoPricesOfOneNameApart(t *testing.T) {
+	hour, data := testRow("SKUX", "endpoint", "Linux", "1.7000000000"), testRow("SKUY", "endpoint", "Linux", "0.0900000000")
+	data.PricingUnit = "GiB"
+	out := t.TempDir()
+	writeBundle(t, out, append(slices.Clone(invented), hour, data), nil)
+	bundle, err := Open(out, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	query := Query{Provider: "aws", Service: "AmazonEC2", Region: "eu-central-1", Class: ClassOnDemand, Attributes: map[string]string{"Instance Type": "endpoint", "Operating System": "Linux"}, At: december}
+	for _, want := range []Row{hour, data} {
+		query.Unit = want.PricingUnit
+		answer, err := bundle.Lookup(query)
+		if err != nil || answer.Row.UnitPrice != want.UnitPrice {
+			t.Errorf("the price by the %s is %s, %v, want %s", want.PricingUnit, answer.Row.UnitPrice, err, want.UnitPrice)
+		}
+	}
+	for _, unit := range []string{"", "Requests"} {
+		query.Unit = unit
+		var refusal *Refusal
+		if _, err := bundle.Lookup(query); !errors.As(err, &refusal) || refusal.Kind != Ambiguous {
+			t.Errorf("with the unit %q the lookup gave %v, want an Ambiguous refusal", unit, err)
+		}
+	}
+}
+
 func TestAnAmbiguousLookupGivesEachMatchsValueOfTheAttributesThatTellThemApart(t *testing.T) {
 	tiered := testRow("SKUF", "m7i.large", "Linux", "0.0800000000")
 	tiered.QuantityTierMinimum = "100"

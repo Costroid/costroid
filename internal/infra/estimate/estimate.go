@@ -314,8 +314,12 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 		}
 		in := input(o.Plan, o.Usage, resource, side.object, side.after, region, r.Hours, o.At)
 		group := func(of plan.Resource, object plan.Object) string { return r.rankGroup(o, m, of, object, side.after) }
-		in.Rank, in.First = r.rank(o.Plan, resource, region, side.after, "", group)
-		in.RankAmong = func(name string) (int, string) { return r.rank(o.Plan, resource, region, side.after, name, group) }
+		among := region
+		if m.Location == mapping.Global {
+			among = everywhere
+		}
+		in.Rank, in.First = r.rank(o.Plan, resource, among, side.after, "", group)
+		in.RankAmong = func(name string) (int, string) { return r.rank(o.Plan, resource, among, side.after, name, group) }
 		in.HasLocalZone = func(region string) bool { return hasLocalZone(o.Bundle, provider, region) }
 		in.SkuAttr = func(part mapping.Part, column string) (string, error) {
 			return skuAttr(o, provider, part, column)
@@ -558,6 +562,10 @@ func (r *Result) rankGroup(o Options, m *mapping.Mapping, resource plan.Resource
 	return group
 }
 
+// everywhere, in place of a region, has rank count the resources of every
+// region: a price that holds in all of them counts them all together.
+const everywhere = "*"
+
 // rank answers the place of a resource among the plan's resources of its
 // type and provider in its region on one side of the change, counted from 1
 // in address order. The addresses of each such group are found once and
@@ -586,7 +594,7 @@ func (r *Result) rank(p *plan.Plan, resource plan.Resource, region string, after
 				continue
 			}
 			object, holds := stated(other)
-			if place, err := regionOf(p, other, object); err == nil && place == region && holds == text && group(other, object) == key.group {
+			if place, err := regionOf(p, other, object); err == nil && (place == region || region == everywhere) && holds == text && group(other, object) == key.group {
 				addresses = append(addresses, other.Address)
 			}
 		}
@@ -746,7 +754,7 @@ func queryOf(o Options, provider, location string, part mapping.Part) (prices.Qu
 	// Azure states some prices twice under two meters, as a SQL Database
 	// size for a single database and for a pool: the same price read from
 	// either gives the same figure.
-	query := prices.Query{Provider: provider, Service: part.Service, Region: location, Class: part.Class, TierMinimum: part.TierMinimum, Attributes: map[string]string{}, At: o.At, Alike: provider == "azure"}
+	query := prices.Query{Provider: provider, Service: part.Service, Region: location, Class: part.Class, TierMinimum: part.TierMinimum, Attributes: map[string]string{}, At: o.At, Alike: provider == "azure", Unit: part.Unit}
 	for key, value := range part.Where {
 		query.Attributes[key] = value
 	}

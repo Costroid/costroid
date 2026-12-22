@@ -1,0 +1,81 @@
+month 2026-12, 744 hours; before 0, after 4388.7778
+google_backup_dr_backup_plan.daily
+  free: https://cloud.google.com/backup-disaster-recovery/pricing google_backup_dr_backup_vault
+google_backup_dr_backup_plan_association.disk
+  after protected disk: 200 GiB-Months x 0.0143 USD = 2.86 USD, DBFC-8490-3ADB0 in global, complete
+  priced elsewhere backups: The vault that keeps the backups is charged for their size. Its own resource holds that charge.
+google_backup_dr_backup_plan_association.files
+  left out protected data: backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.151 per unit GiB-Months
+  priced elsewhere backups: The vault that keeps the backups is charged for their size. Its own resource holds that charge.
+google_backup_dr_backup_plan_association.later
+  left out protected vm: resource_type is not known until apply, and the mapping gives no default
+  left out protected disk: resource_type is not known until apply, and the mapping gives no default
+  left out protected data: resource_type is not known until apply, and the mapping gives no default
+  left out protected resource: Google's price list has no price for protecting this kind of resource, or none this release knows, so it is not priced.
+  priced elsewhere backups: The vault that keeps the backups is charged for their size. Its own resource holds that charge.
+google_backup_dr_backup_plan_association.outside
+  left out protected disk: protected_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0143 per unit GiB-Months
+  priced elsewhere backups: The vault that keeps the backups is charged for their size. Its own resource holds that charge.
+google_backup_dr_backup_plan_association.regional_disk
+  after protected disk: 300 GiB-Months x 0.0143 USD = 4.29 USD, DBFC-8490-3ADB0 in global, complete
+  priced elsewhere backups: The vault that keeps the backups is charged for their size. Its own resource holds that charge.
+google_backup_dr_backup_plan_association.sql
+  after protected data: 320 GiB-Months x 0.0917 USD = 29.344 USD, 9AAC-FC0C-33CD0 in europe-west3, assumed_usage: backup_gb is 320, from the usage file's google_backup_dr_backup_plan_association.sql
+  priced elsewhere backups: The vault that keeps the backups is charged for their size. Its own resource holds that charge.
+google_backup_dr_backup_plan_association.vm
+  after protected vm: 150 GiB-Months x 0.0287 USD = 4.305 USD, 5536-C26D-9FB00 in global, assumed_usage: protected_gb is 150, from the usage file's google_backup_dr_backup_plan_association.vm
+  priced elsewhere backups: The vault that keeps the backups is charged for their size. Its own resource holds that charge.
+google_backup_dr_backup_plan_association.volume
+  left out protected resource: Google's price list has no price for protecting this kind of resource, or none this release knows, so it is not priced.
+  priced elsewhere backups: The vault that keeps the backups is charged for their size. Its own resource holds that charge.
+google_backup_dr_backup_vault.main
+  after backups: 1500 GiB-Months x 0.0639 USD = 95.85 USD, 2FEC-3A05-42B60 in europe-west3, assumed_usage: backup_gb is 1500, from the usage file's google_backup_dr_backup_vault.main
+  left out unprotected backups: Backups of a resource that is no longer protected carry a charge of their own for each GiB. It is not priced here.
+google_backup_dr_backup_vault.unstated
+  no fixed monthly charge
+  left out backups: backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0639 per unit GiB-Months
+  left out unprotected backups: Backups of a resource that is no longer protected carry a charge of their own for each GiB. It is not priced here.
+google_cloud_ids_endpoint.main
+  after endpoint: 744 Hours x 2.13 USD = 1584.72 USD, 987F-22B6-78980 in global, complete
+  after inspected traffic: 4000 GiB x 0.0971 USD = 388.4 USD, E87A-3D22-1D4D0 in global, assumed_usage: inspected_gb is 4000, from the usage file's google_cloud_ids_endpoint.main
+google_cloud_ids_endpoint.unstated
+  after endpoint: 744 Hours x 2.13 USD = 1584.72 USD, 987F-22B6-78980 in global, complete
+  left out inspected traffic: inspected_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0971 per unit GiB
+google_compute_disk.data
+  after capacity: 200 GiB-Months x 0.179 USD = 35.8 USD, B1B5-0BAA-CB310 in europe-west3, complete
+google_compute_region_disk.shared
+  after capacity: 300 GiB-Months x 0.358 USD = 107.4 USD, 38EB-8FFB-BAA70 in europe-west3, complete
+google_network_connectivity_hub.main
+  free: https://cloud.google.com/network-connectivity/pricing
+google_network_connectivity_regional_endpoint.storage
+  after endpoint: 744 Hours x 0.0147 USD = 10.9368 USD, 161B-1E10-678B0 in global, complete
+  after processed data: 2500 GiB x 0.0143 USD = 35.75 USD, D1BC-6E59-EFC60 in global, assumed_usage: processed_gb is 2500, from the usage file's google_network_connectivity_regional_endpoint.storage
+  note on tiers: The price of the data falls past 1 PiB a month. The estimate states the first price.
+google_network_connectivity_spoke.apps
+  after spoke hours: 744 Hours x 0.143 USD = 106.392 USD, A96C-AA9A-A82A0 in global, complete
+  after data through the hub: 900 GiB x 0.0289 USD = 26.01 USD, D6B9-714E-C3620 in global, assumed_usage: hub_data_gb is 900, from the usage file's google_network_connectivity_spoke.apps
+google_network_connectivity_spoke.data
+  after spoke hours: 744 Hours x 0.143 USD = 106.392 USD, A96C-AA9A-A82A0 in global, complete
+  left out data through the hub: hub_data_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0289 per unit GiB
+google_network_connectivity_spoke.interconnect
+  priced elsewhere waived spoke hours: Google waives the hours of up to three VPN spokes and three Cloud Interconnect spokes. This one is among the first three of its kind in the plan.
+  left out site to site data: Data sent from one site to another over Google's network is charged by the GiB, by the places it goes from and to, and is not priced.
+google_network_connectivity_spoke.producer
+  after spoke hours: 744 Hours x 0.143 USD = 106.392 USD, A96C-AA9A-A82A0 in global, complete
+  left out data through the hub: hub_data_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0289 per unit GiB
+google_network_connectivity_spoke.router
+  after spoke hours: 744 Hours x 0.107 USD = 79.608 USD, C125-A733-B07B0 in global, complete
+  left out site to site data: Data sent from one site to another over Google's network is charged by the GiB, by the places it goes from and to, and is not priced.
+google_network_connectivity_spoke.vpn_a
+  priced elsewhere waived spoke hours: Google waives the hours of up to three VPN spokes and three Cloud Interconnect spokes. This one is among the first three of its kind in the plan.
+  left out site to site data: Data sent from one site to another over Google's network is charged by the GiB, by the places it goes from and to, and is not priced.
+google_network_connectivity_spoke.vpn_b
+  priced elsewhere waived spoke hours: Google waives the hours of up to three VPN spokes and three Cloud Interconnect spokes. This one is among the first three of its kind in the plan.
+google_network_connectivity_spoke.vpn_c
+  priced elsewhere waived spoke hours: Google waives the hours of up to three VPN spokes and three Cloud Interconnect spokes. This one is among the first three of its kind in the plan.
+  left out site to site data: Data sent from one site to another over Google's network is charged by the GiB, by the places it goes from and to, and is not priced.
+google_network_connectivity_spoke.vpn_d
+  after spoke hours: 744 Hours x 0.107 USD = 79.608 USD, A418-CFE7-634E0 in global, complete
+  left out site to site data: Data sent from one site to another over Google's network is charged by the GiB, by the places it goes from and to, and is not priced.
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

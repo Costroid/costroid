@@ -1,0 +1,14 @@
+version: 1
+resources:
+  google_network_connectivity_spoke.apps:
+    hub_data_gb: 900
+  google_network_connectivity_regional_endpoint.storage:
+    processed_gb: 2500
+  google_cloud_ids_endpoint.main:
+    inspected_gb: 4000
+  google_backup_dr_backup_vault.main:
+    backup_gb: 1500
+  google_backup_dr_backup_plan_association.vm:
+    protected_gb: 150
+  google_backup_dr_backup_plan_association.sql:
+    backup_gb: 320
