@@ -114,48 +114,63 @@ func TestInitWithNoAgentWritesARecipeAndItsLimit(t *testing.T) {
 	}
 }
 
-// TestInitWithNoAgentPricesBicepWhereThereIsNoTerraform runs init in
-// repositories that hold Bicep files, Terraform files, both and neither. A
-// file of a hidden directory, or of a package npm installed, is not the
-// repository's own.
-func TestInitWithNoAgentPricesBicepWhereThereIsNoTerraform(t *testing.T) {
-	for name, c := range map[string]struct {
-		files []string
-		bicep bool
+// TestInitWithNoAgentPricesWhatTheRepositoryDeploys runs init in repositories
+// that hold Bicep files, CloudFormation templates, Terraform files, several of
+// them and none. A file of a hidden directory, or of a package npm installed,
+// is not the repository's own.
+func TestInitWithNoAgentPricesWhatTheRepositoryDeploys(t *testing.T) {
+	const template, sam = "AWSTemplateFormatVersion: \"2010-09-09\"\nResources: {}\n", "Transform: AWS::Serverless-2016-10-31\n"
+	forms := map[string]struct {
+		needs, runs string
+		secrets     []string
 	}{
-		"Bicep":                          {[]string{"infra/main.bicep"}, true},
-		"Bicep, and Terraform's cache":   {[]string{"infra/main.bicep", ".terraform/modules/a/main.tf", "node_modules/a/main.tf"}, true},
-		"both":                           {[]string{"a/main.bicep", "infra/main.tf"}, false},
-		"Bicep and OpenTofu":             {[]string{"main.bicep", "main.tofu"}, false},
-		"Terraform":                      {[]string{"infra/main.tf"}, false},
-		"neither":                        {nil, false},
-		"Bicep in a hidden directory":    {[]string{".cache/main.bicep"}, false},
-		"parameters and no file to them": {[]string{"main.bicepparam"}, false},
+		"Terraform":      {planRecipeNeeds, "terraform plan", []string{"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"}},
+		"Bicep":          {bicepRecipeNeeds, "az deployment group what-if", []string{"AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET", "AZURE_TENANT_ID", "AZURE_SUBSCRIPTION_ID"}},
+		"CloudFormation": {stackRecipeNeeds, "aws cloudformation deploy", []string{"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"}},
+	}
+	for name, c := range map[string]struct {
+		files map[string]string
+		want  string
+	}{
+		"Bicep":                           {map[string]string{"infra/main.bicep": ""}, "Bicep"},
+		"Bicep, and Terraform's cache":    {map[string]string{"infra/main.bicep": "", ".terraform/modules/a/main.tf": "", "node_modules/a/main.tf": ""}, "Bicep"},
+		"Bicep and Terraform":             {map[string]string{"a/main.bicep": "", "infra/main.tf": ""}, "Terraform"},
+		"Bicep and OpenTofu":              {map[string]string{"main.bicep": "", "main.tofu": ""}, "Terraform"},
+		"Terraform":                       {map[string]string{"infra/main.tf": ""}, "Terraform"},
+		"none":                            {nil, "Terraform"},
+		"Bicep in a hidden directory":     {map[string]string{".cache/main.bicep": ""}, "Terraform"},
+		"parameters and no file to them":  {map[string]string{"main.bicepparam": ""}, "Terraform"},
+		"a template":                      {map[string]string{"infra/stack.yml": template}, "CloudFormation"},
+		"a template in JSON":              {map[string]string{"infra/stack.json": `{"AWSTemplateFormatVersion": "2010-09-09"}`}, "CloudFormation"},
+		"SAM":                             {map[string]string{"template.yaml": sam}, "CloudFormation"},
+		"SAM's settings":                  {map[string]string{"samconfig.toml": ""}, "CloudFormation"},
+		"the CDK":                         {map[string]string{"cdk.json": "{}"}, "CloudFormation"},
+		"a template and Terraform":        {map[string]string{"a.yaml": template, "main.tf": ""}, "Terraform"},
+		"a template and Bicep":            {map[string]string{"a.yaml": template, "main.bicep": ""}, "Bicep"},
+		"a template npm installed":        {map[string]string{"node_modules/a/stack.yml": template}, "Terraform"},
+		"YAML that is no template":        {map[string]string{"values.yaml": "replicas: 2\n"}, "Terraform"},
+		"a page that shows a template":    {map[string]string{"README.md": template}, "Terraform"},
+		"a template under another ending": {map[string]string{"shop.template": template}, "CloudFormation"},
 	} {
 		root := t.TempDir()
-		for _, file := range c.files {
-			writeFile(t, filepath.Join(root, filepath.FromSlash(file)), "")
+		for file, text := range c.files {
+			writeFile(t, filepath.Join(root, filepath.FromSlash(file)), text)
 		}
 		code, stdout, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--agent", noAgent)
 		if code != 0 {
 			t.Fatalf("%s: exit %d: %s", name, code, stderr)
 		}
-		said := stdout + stderr
-		flat := strings.Join(strings.Fields(said), " ")
-		needs, secrets := planRecipeNeeds, []string{"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"}
-		if c.bicep {
-			needs, secrets = bicepRecipeNeeds, []string{"AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET", "AZURE_TENANT_ID", "AZURE_SUBSCRIPTION_ID"}
-		}
-		if !strings.Contains(flat, needs) || strings.Count(said, "gh secret set ") != len(secrets) {
+		said, want := stdout+stderr, forms[c.want]
+		if flat := strings.Join(strings.Fields(said), " "); !strings.Contains(flat, want.needs) || strings.Count(said, "gh secret set ") != len(want.secrets) {
 			t.Errorf("%s: init says:\n%s", name, said)
 		}
-		for _, secret := range secrets {
+		for _, secret := range want.secrets {
 			if !strings.Contains(said, "gh secret set "+secret+"\n") {
 				t.Errorf("%s: init does not name %s", name, secret)
 			}
 		}
 		written := readFile(t, filepath.Join(root, ".github", "workflows", "costroid.yml"))
-		if strings.Contains(written, "az deployment group what-if") != c.bicep || strings.Contains(written, "Copy to") {
+		if !strings.Contains(written, want.runs) || strings.Contains(written, "Copy to") {
 			t.Errorf("%s: init wrote:\n%s", name, written)
 		}
 	}
