@@ -36,6 +36,9 @@ const (
 	// providerName is ServiceProviderName as Azure writes it in its own
 	// FOCUS export.
 	providerName = "Microsoft"
+	// NoRegion names the prices the API states without a region: their
+	// armRegionName is empty. The licences of Linux images are among them.
+	NoRegion = "no-region"
 )
 
 // Services are the services a build reads when none is named, by their
@@ -47,21 +50,23 @@ var Services = []string{"Virtual Machines"}
 // ForPlan narrows the services a build for a plan reads to the products a
 // plan's resources are priced from, as a clause the filter adds: Storage
 // holds every storage product, and a plan's disks, block blobs and file
-// shares need only theirs. Microsoft's page on the API shows contains in a
+// shares need only theirs, and Virtual Machines Licenses holds the licences of
+// every publisher. Microsoft's page on the API shows contains in a
 // filter; the API also takes or and parentheses, which a read of it on
 // 2026-12-16 showed: a clause of the managed disk products read the four
 // Managed Disks products, Ultra Disks and Azure Premium SSD v2, and nothing
 // else. Should the API refuse a clause, the build reads the whole service.
 var ForPlan = map[string]string{"Storage": "(contains(productName, 'Managed Disks') or productName eq 'Ultra Disks' or productName eq 'Azure Premium SSD v2'" +
 	" or productName eq 'General Block Blob v2' or productName eq 'Azure Data Lake Storage Gen2 Hierarchical Namespace' or productName eq 'Blob Storage'" +
-	" or productName eq 'Premium Block Blob' or productName eq 'Files v2' or productName eq 'Premium Files')"}
+	" or productName eq 'Premium Block Blob' or productName eq 'Files v2' or productName eq 'Premium Files')",
+	"Virtual Machines Licenses": "(productName eq 'Red Hat Enterprise Linux')"}
 
 // Options say what to build.
 type Options struct {
 	// Endpoint is the API's URL, RetailPrices unless a mirror is named.
 	Endpoint string
 	Services []string
-	// Regions are armRegionName values, such as westeurope.
+	// Regions are armRegionName values, such as westeurope, and NoRegion.
 	Regions []string
 	// Only, when set, names the services and regions to read, each as
 	// {service, region}, of those Services and Regions cross.
@@ -177,7 +182,11 @@ type part struct {
 }
 
 func (b *build) part(service, region, narrow string) part {
-	filter := fmt.Sprintf("serviceName eq '%s' and armRegionName eq '%s'", quote(service), quote(region))
+	name := region
+	if region == NoRegion {
+		name = ""
+	}
+	filter := fmt.Sprintf("serviceName eq '%s' and armRegionName eq '%s'", quote(service), quote(name))
 	if narrow != "" {
 		filter += " and " + narrow
 	}

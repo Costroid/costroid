@@ -17,6 +17,7 @@ import (
 	"github.com/Costroid/costroid/internal/infra/plan"
 	"github.com/Costroid/costroid/internal/infra/usage"
 	"github.com/Costroid/costroid/internal/prices"
+	"github.com/Costroid/costroid/internal/prices/azure"
 	"github.com/Costroid/costroid/internal/prices/google"
 )
 
@@ -719,6 +720,9 @@ func unsold(o Options, provider, location string, part mapping.Part) string {
 	names, err := o.Bundle.Values(provider, part.Service, location, "Location")
 	if err == nil && len(names) == 1 && names[0] != "" {
 		return fmt.Sprintf("%s, %s, sells no %s", names[0], location, part.Unsold)
+	}
+	if location == azure.NoRegion {
+		return "Azure sells no " + part.Unsold
 	}
 	return fmt.Sprintf("%s sells no %s", location, part.Unsold)
 }

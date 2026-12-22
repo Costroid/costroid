@@ -134,7 +134,7 @@ resource "azurerm_virtual_machine" "legacy" {
   }
 }
 
-# Red Hat's image may bill its software by the hour: named.
+# Red Hat's licence is a price of its own beside the VM's.
 resource "azurerm_linux_virtual_machine" "rhel" {
   name                            = "rhel"
   location                        = azurerm_resource_group.main.location

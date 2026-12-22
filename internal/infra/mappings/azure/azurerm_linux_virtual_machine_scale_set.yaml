@@ -60,6 +60,26 @@ sources:
     retrieved: 2026-12-21
     for: the Microsoft global network is the default
     quote: "By default, the routing preference for public IP address is set to the Microsoft global network for all Azure services and can be associated with any Azure service."
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Virtual%20Machines%20Licenses%27%20and%20armRegionName%20eq%20%27%27
+    retrieved: 2026-12-22
+    for: the names that pick a Red Hat licence's price, read from the API, which states no region for it
+    quote: 'productName "Red Hat Enterprise Linux", skuName "4 vCPU VM", armSkuName "Red_Hat_Enterprise_Linux_4_vCPU_VM"; unitOfMeasure "1 Hour"'
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/workloads/redhat/redhat-images
+    retrieved: 2026-12-22
+    for: the images of the offer RHEL are pay as you go, and its high availability and SAP images charge more
+    quote: "They charge slightly extra on top of the RHEL and base compute fee due to the High Availability add-on premium."
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/linux/azure-hybrid-benefit-linux
+    retrieved: 2026-12-22
+    for: a pay-as-you-go VM pays for the software beside the VM, from whichever image it started
+    quote: "VMs utilizing a PAYG subscription model, whether deployed from PAYG images or VMs converted to PAYG from BYOS, incur both an infrastructure fee and a software fee."
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/constrained-vcpu
+    retrieved: 2026-12-22
+    for: software is licensed by the vCPUs a constrained size leaves active
+    quote: "Third party products should count the available vCPUs and report it as the amount to be used and licensed."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-stack-docs/main/azure-stack/user/azure-stack-vm-sizes.md
+    retrieved: 2026-12-22
+    for: the vCPUs of the D, DS, Dv2 and DSv2 sizes, whose number is not their vCPUs
+    quote: "|**Standard_DS3_v2** |4   |14  |28  |1000 |16000"
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   internet_egress_gb:
@@ -106,6 +126,27 @@ tables:
       P: Premium SSD Managed Disks
       E: Standard SSD Managed Disks
       S: Standard HDD Managed Disks
+  numbered_sizes:
+    description: The vCPUs of the D, DS, Dv2 and DSv2 sizes, by the number in the size's name.
+    values:
+      "1": "1"
+      "2": "2"
+      "3": "4"
+      "4": "8"
+      "5": "16"
+      "11": "2"
+      "12": "4"
+      "13": "8"
+      "14": "16"
+let:
+  # Red Hat states a plain image by its version, such as 9-lvm-gen2, and its
+  # high availability and SAP images by name.
+  red_hat: 'attr("source_image_reference", []).size() > 0 && attr("source_image_reference[0].publisher").lowerAscii() == "redhat" && attr("source_image_reference[0].offer").lowerAscii() == "rhel" && attr("source_image_reference[0].sku").matches("^[0-9]")'
+  unstated_vcpus: 'attr("sku").matches("^(Basic_A[0-9]+|Standard_(A[0-9]+|DS?15i?_v2|GS?[0-9]+))$")'
+  size_name: 'attr("sku").split("_")[1].split("-")'
+  # A size's name states its vCPUs after the family's letters, and a
+  # constrained size its active vCPUs after a hyphen.
+  vcpus: 'cel.bind(n, size_name[size_name.size() - 1], cel.bind(p, n.matches("^[0-9]") ? 0 : n.matches("^[A-Z][0-9]") ? 1 : n.matches("^[A-Z]{2}[0-9]") ? 2 : 3, cel.bind(d, n.substring(p).matches("^[0-9]{3}") ? 3 : n.substring(p).matches("^[0-9]{2}") ? 2 : 1, cel.bind(stated, n.substring(p, p + d), attr("sku").matches("^Standard_DS?[0-9]+(_v2)?(_Promo)?$") ? table("numbered_sizes")[stated] : stated))))'
 not_priced:
   - name: ultra disk compatibility
     when: 'attr("additional_capabilities", []).size() > 0 && attr("additional_capabilities[0].ultra_ssd_enabled", false) && !(cel.bind(d, attr("data_disk", []).size(), d <= 4 && !(d > 0 && attr("data_disk[0].storage_account_type") == "UltraSSD_LRS") && !(d > 1 && attr("data_disk[1].storage_account_type") == "UltraSSD_LRS") && !(d > 2 && attr("data_disk[2].storage_account_type") == "UltraSSD_LRS") && !(d > 3 && attr("data_disk[3].storage_account_type") == "UltraSSD_LRS")))'
@@ -125,8 +166,11 @@ not_priced:
     when: attr("os_disk[0].diff_disk_settings", []).size() > 0
     reason: An ephemeral OS disk is kept on the VM's own storage, and is not priced as a managed disk.
   - name: image software
-    when: '(attr("plan", []).size() > 0 || configured("source_image_id") || !(attr("source_image_reference", []).size() > 0 && attr("source_image_reference[0].publisher") in ["Canonical"]))'
+    when: 'attr("plan", []).size() > 0 || !red_hat && (configured("source_image_id") || !(attr("source_image_reference", []).size() > 0 && attr("source_image_reference[0].publisher") in ["Canonical"]))'
     reason: The image's publisher may bill a software or support charge by the hour on top of the VM's price, which is not priced. Microsoft states only Canonical's Ubuntu images as carrying no such charge.
+  - name: red hat licence
+    when: known("sku") && unstated_vcpus && red_hat
+    reason: Red Hat's licence is charged by the VM's vCPUs, and the name of this size does not state them. It is not priced.
   - name: data disk 1 performance
     when: attr("data_disk", []).size() > 0 && attr("data_disk[0].storage_account_type") in ["PremiumV2_LRS", "UltraSSD_LRS"]
     reason: A Premium SSD v2 or Ultra data disk is billed for its size, IOPS and throughput, which are not priced for a scale set yet.
@@ -169,6 +213,30 @@ components:
       productName: 'false && !(false) ? "" : " Windows"'
     left_out: A Spot VM's price moves with Azure's spare capacity, and Azure can evict it, so the price named is today's and is not counted
     unsold: '"Spot VM of size " + attr("sku")'
+  - name: red hat licence
+    service: Virtual Machines Licenses
+    class: ondemand
+    category: Compute
+    unit: Hours
+    location: '"no-region"'
+    when: '!(attr("priority", "Regular") == "Spot") && red_hat && !unstated_vcpus'
+    where:
+      productName: '"Red Hat Enterprise Linux"'
+      skuName: 'vcpus + " vCPU VM"'
+    unsold: '"Red Hat Enterprise Linux for " + vcpus + " vCPUs"'
+    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", attr("instances")), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : attr("instances")) * month_hours()'
+  - name: spot red hat licence
+    service: Virtual Machines Licenses
+    class: ondemand
+    category: Compute
+    unit: Hours
+    location: '"no-region"'
+    when: 'attr("priority", "Regular") == "Spot" && red_hat && !unstated_vcpus'
+    where:
+      productName: '"Red Hat Enterprise Linux"'
+      skuName: 'vcpus + " vCPU VM"'
+    left_out: A Spot VM pays for Red Hat's licence only while it runs, and Azure can evict it, so the price named is not counted
+    unsold: '"Red Hat Enterprise Linux for " + vcpus + " vCPUs"'
   - name: os disk
     service: Storage
     class: ondemand

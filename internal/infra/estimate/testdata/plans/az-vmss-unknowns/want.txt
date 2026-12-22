@@ -22,8 +22,8 @@ azurerm_orchestrated_virtual_machine_scale_set.mixed
   after os disk: 4 Months x 15.776 USD = 63.104 USD, a2e06767-516e-4456-8a55-2c2222e6c84d/DZH4A0C557A6/B746/P6 LRS Disk/Consumption/0 in westeurope, defaulted_attribute: the plan does not tell whether each azurerm_monitor_autoscale_setting refers to it through target_resource_id, so the count defaulted to 0
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
   left out other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
-  left out size mix: A scale set with a size profile runs a mix of sizes, and the plan does not say how many VMs of each Azure picks. Its compute is not priced.
-  left out spot mix: A scale set with a priority mix runs part of its VMs as Spot, and the share Azure keeps as Spot is not priced.
+  left out size mix: A scale set with a size profile runs a mix of sizes, and the plan does not say how many VMs of each Azure picks. Neither its compute nor a Red Hat image's licence is priced.
+  left out spot mix: A scale set with a priority mix runs part of its VMs as Spot, and the share Azure keeps as Spot is not known. Neither its compute nor a Red Hat image's licence is priced.
 azurerm_resource_group.later
   free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
 azurerm_resource_group.main

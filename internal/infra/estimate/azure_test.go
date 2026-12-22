@@ -151,11 +151,12 @@ func TestAHighAvailabilityServerPaysTwiceAndItsReservedIOPS(t *testing.T) {
 	}
 }
 
-// TestAPaidImageIsNamedAndAClientLicenceIsTheLinuxPrice names the software
-// charge of a Red Hat image, and not of the same image on the customer's own
-// subscription or of Ubuntu; a Windows 11 VM with the customer's own licence
-// pays what the same size pays without Windows.
-func TestAPaidImageIsNamedAndAClientLicenceIsTheLinuxPrice(t *testing.T) {
+// TestAPaidImageIsPricedAndAClientLicenceIsTheLinuxPrice prices Red Hat's
+// licence beside a VM of its image, and not beside the same image on the
+// customer's own subscription or beside Ubuntu, and names the software charge
+// of none of them; a Windows 11 VM with the customer's own licence pays what
+// the same size pays without Windows.
+func TestAPaidImageIsPricedAndAClientLicenceIsTheLinuxPrice(t *testing.T) {
 	f := newFixture(t)
 	dir := filepath.Join("testdata", "plans", "az-vm-typical")
 	result := estimateOf(t, f, readPlan(t, dir), usageOf(t, dir))
@@ -168,13 +169,13 @@ func TestAPaidImageIsNamedAndAClientLicenceIsTheLinuxPrice(t *testing.T) {
 			prices[resource.Address+" "+part.Component] = part.SkuPriceID
 		}
 	}
-	for key, want := range map[string]bool{
-		"azurerm_linux_virtual_machine.rhel image software":      true,
-		"azurerm_linux_virtual_machine.rhel_byos image software": false,
-		"azurerm_linux_virtual_machine.api image software":       false,
-	} {
-		if named[key] != want {
-			t.Errorf("%s named %t, want %t", key, named[key], want)
+	for vm, want := range map[string]bool{"rhel": true, "rhel_byos": false, "api": false} {
+		vm = "azurerm_linux_virtual_machine." + vm
+		if licensed := prices[vm+" red hat licence"] != ""; licensed != want {
+			t.Errorf("%s pays for a licence %t, want %t", vm, licensed, want)
+		}
+		if named[vm+" image software"] {
+			t.Errorf("%s has its image's software named", vm)
 		}
 	}
 	if desktop, linux := prices["azurerm_windows_virtual_machine.desktop compute"], prices["azurerm_linux_virtual_machine.rhel compute"]; desktop == "" || desktop != linux {
