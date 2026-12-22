@@ -1,0 +1,25 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_securitylake_data_lake
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://aws.amazon.com/security-lake/pricing/
+    retrieved: 2026-12-22
+    for: the two parts of the price
+    quote: "Security Lake prices are based on two dimensions: data ingestion and data normalization."
+  - url: https://aws.amazon.com/security-lake/pricing/
+    retrieved: 2026-12-22
+    for: the store is billed by S3
+    quote: "Your data is stored in Amazon Simple Storage Service (Amazon S3) and standard Amazon S3 charges apply."
+location: region()
+not_priced:
+  - name: data taken in
+    elsewhere: true
+    reason: A data lake costs nothing by itself. The data it takes in is priced on each aws_securitylake_aws_log_source.
+  - name: storage
+    reason: Security Lake keeps the data in S3 buckets that it makes, and S3 bills them. The plan does not hold them.

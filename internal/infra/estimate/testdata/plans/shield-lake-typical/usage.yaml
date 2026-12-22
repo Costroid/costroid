@@ -1,0 +1,48 @@
+version: 1
+resources:
+  aws_shield_subscription.second:
+    payer_subscriptions: 1
+  aws_shield_protection.balancer:
+    data_out_gb: 600000
+  aws_shield_protection.address:
+    data_out_gb: 600000
+  aws_shield_protection.distribution:
+    data_out_gb: 1100000
+  aws_shield_protection.accelerator:
+    data_out_gb: 1100000
+  aws_shield_protection.classic:
+    data_out_gb: 10
+  aws_shield_protection.named:
+    data_out_gb: 10
+  aws_fms_policy.included:
+    shield_advanced: "yes"
+  aws_fms_policy.included_classic:
+    shield_advanced: "yes"
+  aws_fms_policy.groups:
+    shield_advanced: "yes"
+  aws_auditmanager_assessment.soc2:
+    resource_assessments: 80000
+  aws_securitylake_aws_log_source.cloud_trail_mgmt:
+    ingested_gb: 250
+  aws_securitylake_aws_log_source.s3_data:
+    ingested_gb: 60
+  aws_securitylake_aws_log_source.lambda_execution:
+    ingested_gb: 5
+  aws_securitylake_aws_log_source.vpc_flow:
+    ingested_gb: 60000
+  aws_securitylake_aws_log_source.route53:
+    ingested_gb: 30
+  aws_securitylake_aws_log_source.sh_findings:
+    ingested_gb: 2
+  aws_securitylake_aws_log_source.eks_audit:
+    ingested_gb: 700
+  aws_securitylake_aws_log_source.waf:
+    ingested_gb: 12
+  aws_config_organization_managed_rule.tags:
+    evaluations: 650000
+  aws_config_organization_custom_rule.own:
+    evaluations: 650000
+  aws_config_organization_custom_policy_rule.guard:
+    evaluations: 650000
+  aws_config_organization_conformance_pack.baseline:
+    evaluations: 650000

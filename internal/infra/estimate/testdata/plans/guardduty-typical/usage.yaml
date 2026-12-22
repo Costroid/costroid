@@ -1,0 +1,83 @@
+version: 1
+resources:
+  aws_guardduty_detector.whole:
+    management_events: 40000000
+    network_logs_gb: 12000
+    s3_data_events: 6000000000
+    kubernetes_audit_events: 250000000
+    malware_scanned_gb: 300
+    database_vcpus: 16
+    database_acus: 8
+    lambda_network_logs_gb: 12000
+  aws_guardduty_detector.older:
+    management_events: 1000000
+    network_logs_gb: 40
+    kubernetes_audit_events: 5000000
+    database_vcpus: 4
+    lambda_network_logs_gb: 1
+  aws_guardduty_detector.main:
+    management_events: 2000000
+    network_logs_gb: 600
+  aws_guardduty_detector_feature.s3_data_events:
+    s3_data_events: 6000000000
+  aws_guardduty_detector_feature.eks_audit_logs:
+    kubernetes_audit_events: 250000000
+  aws_guardduty_detector_feature.ebs_malware_protection:
+    malware_scanned_gb: 80
+  aws_guardduty_detector_feature.lambda_network_logs:
+    lambda_network_logs_gb: 12000
+  aws_guardduty_detector_feature.runtime_monitoring:
+    eks_vcpus: 6000
+    fargate_vcpus: 6000
+    ec2_vcpus: 6000
+  aws_guardduty_detector_feature.ai_protection:
+    ai_events_gb: 12000
+  aws_guardduty_detector_feature.databases:
+    database_vcpus: 8
+    database_acus: 4
+  aws_guardduty_detector_feature.nodes:
+    eks_vcpus: 40
+  aws_guardduty_member_detector_feature.s3_data_events:
+    s3_data_events: 6000000000
+  aws_guardduty_member_detector_feature.eks_audit_logs:
+    kubernetes_audit_events: 250000000
+  aws_guardduty_member_detector_feature.ebs_malware_protection:
+    malware_scanned_gb: 80
+  aws_guardduty_member_detector_feature.rds_login_events:
+    database_vcpus: 120
+    database_acus: 30
+  aws_guardduty_member_detector_feature.lambda_network_logs:
+    lambda_network_logs_gb: 12000
+  aws_guardduty_member_detector_feature.eks_runtime_monitoring:
+    eks_vcpus: 96
+  aws_guardduty_member_detector_feature.runtime_monitoring:
+    eks_vcpus: 6000
+    fargate_vcpus: 6000
+    ec2_vcpus: 6000
+  aws_guardduty_member_detector_feature.ai_protection:
+    ai_events_gb: 12000
+  aws_guardduty_organization_configuration_feature.s3_data_events:
+    s3_data_events: 6000000000
+  aws_guardduty_organization_configuration_feature.eks_audit_logs:
+    kubernetes_audit_events: 250000000
+  aws_guardduty_organization_configuration_feature.ebs_malware_protection:
+    malware_scanned_gb: 80
+  aws_guardduty_organization_configuration_feature.rds_login_events:
+    database_vcpus: 120
+    database_acus: 30
+  aws_guardduty_organization_configuration_feature.lambda_network_logs:
+    lambda_network_logs_gb: 12000
+  aws_guardduty_organization_configuration_feature.eks_runtime_monitoring:
+    eks_vcpus: 96
+  aws_guardduty_organization_configuration_feature.runtime_monitoring:
+    eks_vcpus: 6000
+    fargate_vcpus: 6000
+    ec2_vcpus: 6000
+  aws_guardduty_organization_configuration_feature.ai_protection:
+    ai_events_gb: 12000
+  aws_guardduty_organization_configuration.all:
+    management_events: 90000000
+    network_logs_gb: 12000
+  aws_guardduty_malware_protection_plan.uploads:
+    scanned_gb: 250
+    scanned_objects: 400000

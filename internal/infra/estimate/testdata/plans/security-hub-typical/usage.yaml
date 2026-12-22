@@ -1,0 +1,76 @@
+version: 1
+resources:
+  aws_securityhub_account.main:
+    security_checks: 620000
+    findings: 45000
+    rule_evaluations: 1500000000
+  aws_securityhub_account_v2.plan:
+    ec2_instances: 20
+    container_images: 120
+    functions: 60
+    iam_users: 12
+    iam_roles: 340
+    code_scanned_functions: 60
+    threat_events: 30000000
+    threat_logs_gb: 12000
+    runtime_vcpus: 5200
+  aws_securityhub_organization_configuration.local:
+    security_checks: 620000
+    findings: 12000
+    rule_evaluations: 1500000000
+  aws_securityhub_organization_configuration.central:
+    security_checks: 1000
+    findings: 50
+    rule_evaluations: 2000000
+  aws_inspector2_enabler.all:
+    ec2_instances: 20
+    agentless_ec2_instances: 5
+    images_pushed: 400
+    images_scanned_again: 9000
+    functions: 60
+    dependency_scans: 300
+    code_scans: 310
+    template_scans: 90
+  aws_inspector2_enabler.images:
+    images_pushed: 30
+    images_scanned_again: 200
+  aws_inspector2_organization_configuration.new:
+    ec2_instances: 7
+    agentless_ec2_instances: 3
+    functions: 11
+    dependency_scans: 20
+    code_scans: 21
+    template_scans: 22
+  aws_inspector2_organization_configuration.images:
+    images_pushed: 8
+    images_scanned_again: 9
+  aws_inspector2_organization_configuration.functions:
+    functions: 4
+  aws_inspector2_organization_configuration.code:
+    dependency_scans: 5
+    code_scans: 6
+    template_scans: 7
+  aws_macie2_account.main:
+    buckets: 140
+    objects: 90000000
+    scanned_gb: 520000
+  aws_macie2_account.paused:
+    scanned_gb: 5
+  aws_macie2_member.paused:
+    scanned_gb: 5
+  aws_macie2_member.team:
+    buckets: 12
+    objects: 3000000
+    scanned_gb: 520000
+  aws_macie2_organization_configuration.all:
+    buckets: 400
+    objects: 200000000
+    scanned_gb: 520000
+  aws_macie2_classification_job.weekly:
+    scanned_gb: 520000
+  aws_detective_graph.main:
+    ingested_gb: 12000
+  aws_detective_member.team:
+    ingested_gb: 12000
+  aws_detective_organization_configuration.all:
+    ingested_gb: 12000

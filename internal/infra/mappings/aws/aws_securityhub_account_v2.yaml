@@ -1,0 +1,169 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_securityhub_account_v2
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSSecurityHub/20261210175431/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of what the Essentials plan watches and of its two additions
+    sha256: 2bbd11439e3d3aa6d045364cb6806debce872eb6699039dee563ef5a1e1640c6
+  - url: https://aws.amazon.com/security-hub/pricing/
+    retrieved: 2026-12-22
+    for: instances set the price
+    quote: "Pricing is anchored on Amazon EC2 instance, Azure Virtual Machines, and GCP Virtual Machines as 1 resource unit"
+  - url: https://aws.amazon.com/security-hub/pricing/
+    retrieved: 2026-12-22
+    for: a resource is billed for the time it is watched
+    quote: "Pricing is pro-rated based on the time resources are monitored per month."
+  - url: https://aws.amazon.com/security-hub/pricing/
+    retrieved: 2026-12-22
+    for: the price of users and roles
+    quote: "AWS IAM users/roles, Azure and GCP identities at 1/125 of a resource unit"
+  - url: https://aws.amazon.com/security-hub/pricing/
+    retrieved: 2026-12-22
+    for: the analysis of threats is an addition
+    quote: "Advanced ML-powered threat detection across CloudTrail management events, S3 data events (GuardDuty S3 Protection),"
+  - url: https://aws.amazon.com/security-hub/pricing/
+    retrieved: 2026-12-22
+    for: the free trial
+    quote: "Try the AWS Security Hub Essentials plan at no cost with a 30-day free trial."
+usage:
+  ec2_instances:
+    kind: number
+    unit: instances
+    description: The EC2 instances of the account that run on average in a month.
+  container_images:
+    kind: number
+    unit: images
+    description: The container images in ECR that are watched on average in a month.
+  functions:
+    kind: number
+    unit: functions
+    description: The Lambda functions that are watched on average in a month.
+  iam_users:
+    kind: number
+    unit: users
+    description: The IAM users of the account on average in a month.
+  iam_roles:
+    kind: number
+    unit: roles
+    description: The IAM roles of the account on average in a month.
+  code_scanned_functions:
+    kind: number
+    unit: functions
+    description: The Lambda functions whose code is scanned on average in a month. An addition to the plan, priced only when stated.
+  threat_events:
+    kind: number
+    unit: Events
+    description: The CloudTrail events that the analysis of threats reads in a month. An addition to the plan, priced only when stated.
+  threat_logs_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes of logs that the analysis of threats reads in a month. An addition to the plan, priced only when stated.
+  runtime_vcpus:
+    kind: number
+    unit: vCPU-Months
+    description: The vCPUs whose processes the analysis of threats watches on average in a month. An addition to the plan, priced only when stated.
+location: region()
+by_use: 'true'
+not_priced:
+  - name: free trial
+    note: true
+    reason: The first 30 days of the plan in an account and a Region cost nothing. The estimate shows a month after them.
+  - name: services it includes
+    note: true
+    reason: The plan includes the scans of Amazon Inspector and the checks of Security Hub CSPM. State them here and not on their own resources too.
+  - name: scans of machine images and other clouds
+    reason: Machine images, Azure and Google Cloud have prices of their own, which are not priced yet.
+components:
+  - name: ec2 instances
+    service: AWSSecurityHub
+    class: ondemand
+    category: Security
+    unit: Hours
+    where_ends:
+      usageType: '"MonitoredEC2"'
+    quantity: 'usage("ec2_instances") * month_hours()'
+  - name: container images
+    service: AWSSecurityHub
+    class: ondemand
+    category: Security
+    unit: Hours
+    where_ends:
+      usageType: '"MonitoredContainerImage"'
+    quantity: 'usage("container_images") * month_hours()'
+  - name: functions
+    service: AWSSecurityHub
+    class: ondemand
+    category: Security
+    unit: Hours
+    where_ends:
+      usageType: '"MonitoredFunction"'
+    quantity: 'usage("functions") * month_hours()'
+  - name: iam users
+    service: AWSSecurityHub
+    class: ondemand
+    category: Security
+    location: '"aws-other"'
+    unit: Hours
+    where_ends:
+      usageType: '"MonitoredIAMUser"'
+    quantity: 'usage("iam_users") * month_hours()'
+  - name: iam roles
+    service: AWSSecurityHub
+    class: ondemand
+    category: Security
+    location: '"aws-other"'
+    unit: Hours
+    where_ends:
+      usageType: '"MonitoredIAMRole"'
+    quantity: 'usage("iam_roles") * month_hours()'
+  - name: code scans of functions
+    service: AWSSecurityHub
+    class: ondemand
+    category: Security
+    unit: Hours
+    when: 'usage_stated("code_scanned_functions")'
+    where_ends:
+      usageType: '"MonitoredFunctionCode"'
+    quantity: 'usage("code_scanned_functions") * month_hours()'
+  - name: threat events
+    service: AWSSecurityHub
+    class: ondemand
+    category: Security
+    unit: Events
+    when: 'usage_stated("threat_events")'
+    where_ends:
+      usageType: '"EventsAnalyzed"'
+    quantity: 'usage("threat_events")'
+  - name: threat logs
+    service: AWSSecurityHub
+    class: ondemand
+    category: Security
+    unit: GB
+    when: 'usage_stated("threat_logs_gb")'
+    where_ends:
+      usageType: '"LogsAnalyzedBytes"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "1000", name: threat logs next 9000}
+      - {from: "10000", name: threat logs over 10000}
+    quantity: 'usage("threat_logs_gb")'
+  - name: runtime vcpus
+    service: AWSSecurityHub
+    class: ondemand
+    category: Security
+    unit: vCPU-Months
+    when: 'usage_stated("runtime_vcpus")'
+    where_ends:
+      usageType: '"RuntimeMonitoredVCPU"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "500", name: runtime vcpus next 4500}
+      - {from: "5000", name: runtime vcpus over 5000}
+    quantity: 'usage("runtime_vcpus")'

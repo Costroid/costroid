@@ -1,0 +1,155 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_inspector2_enabler
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonInspectorV2/20261210175514/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the scans of instances, images, functions and code
+    sha256: 3f23975b19aa5622b9e1776b6fc9394c840627fa02aade661473afed6c400c2c
+  - url: https://aws.amazon.com/inspector/pricing/
+    retrieved: 2026-12-22
+    for: an instance is billed for the hours it is scanned
+    quote: "Average number of EC2 instances = (total hours of active, supported instances being scanned)"
+  - url: https://aws.amazon.com/inspector/pricing/
+    retrieved: 2026-12-22
+    for: an image is billed when it is pushed and when it is scanned again
+    quote: "Total monthly cost is based on a combination of the number of images initially scanned when pushed into Amazon ECR"
+  - url: https://aws.amazon.com/inspector/pricing/
+    retrieved: 2026-12-22
+    for: a function is billed for the hours it is covered
+    quote: "Average number of Lambda Functions = (total hours of Amazon Inspector coverage for a Lambda function)"
+  - url: https://aws.amazon.com/inspector/pricing/
+    retrieved: 2026-12-22
+    for: a scan of code is billed by the change
+    quote: "Each code repository or code change (pull request/merge request or push) is continually assessed"
+usage:
+  ec2_instances:
+    kind: number
+    unit: instances
+    description: The EC2 instances with the agent that run on average in a month in the accounts it names.
+  agentless_ec2_instances:
+    kind: number
+    unit: instances
+    description: The EC2 instances scanned without the agent that run on average in a month in the accounts it names. Priced only when stated.
+  images_pushed:
+    kind: number
+    unit: Assessments
+    description: The images pushed to ECR in a month in the accounts it names.
+  images_scanned_again:
+    kind: number
+    unit: Assessments
+    description: The times that an image already scanned is scanned again in a month in the accounts it names.
+  functions:
+    kind: number
+    unit: functions
+    description: The Lambda functions deployed on average in a month in the accounts it names.
+  dependency_scans:
+    kind: number
+    unit: Assessments
+    description: The scans of the dependencies of a repository in a month in the accounts it names.
+  code_scans:
+    kind: number
+    unit: Assessments
+    description: The scans of a repository's own code in a month in the accounts it names.
+  template_scans:
+    kind: number
+    unit: Assessments
+    description: The scans of the infrastructure code of a repository in a month in the accounts it names.
+location: region()
+by_use: 'true'
+not_priced:
+  - name: free trial
+    note: true
+    reason: The first 15 days of Amazon Inspector in an account cost nothing. The estimate shows a month after them.
+  - name: images scanned by ecr
+    note: true
+    when: '"ECR" in attr("resource_types")'
+    reason: aws_ecr_registry_scanning_configuration and the repositories have usage of their own for enhanced scans. State the images in one place.
+components:
+  - name: ec2 instances
+    service: AmazonInspectorV2
+    class: ondemand
+    category: Security
+    unit: Hours
+    when: '"EC2" in attr("resource_types")'
+    where_ends:
+      usageType: '"EC2-Scanning"'
+    quantity: 'usage("ec2_instances") * month_hours()'
+  - name: ec2 instances without the agent
+    service: AmazonInspectorV2
+    class: ondemand
+    category: Security
+    unit: Hours
+    when: '"EC2" in attr("resource_types") && usage_stated("agentless_ec2_instances")'
+    where_ends:
+      usageType: '"EC2-Scanning-agentless"'
+    quantity: 'usage("agentless_ec2_instances") * month_hours()'
+  - name: images pushed
+    service: AmazonInspectorV2
+    class: ondemand
+    category: Security
+    unit: Assessments
+    when: '"ECR" in attr("resource_types")'
+    where_ends:
+      usageType: '"container-image-initial-scan"'
+    quantity: 'usage("images_pushed")'
+  - name: images scanned again
+    service: AmazonInspectorV2
+    class: ondemand
+    category: Security
+    unit: Assessments
+    when: '"ECR" in attr("resource_types")'
+    where_ends:
+      usageType: '"container-image-re-scan"'
+    quantity: 'usage("images_scanned_again")'
+  - name: functions
+    service: AmazonInspectorV2
+    class: ondemand
+    category: Security
+    unit: Hours
+    when: '"LAMBDA" in attr("resource_types")'
+    where_ends:
+      usageType: '"Lambda-Standard-Scanning"'
+    quantity: 'usage("functions") * month_hours()'
+  - name: code of functions
+    service: AmazonInspectorV2
+    class: ondemand
+    category: Security
+    unit: Hours
+    when: '"LAMBDA_CODE" in attr("resource_types")'
+    where_ends:
+      usageType: '"Lambda-Code-Scanning"'
+    quantity: 'usage("functions") * month_hours()'
+  - name: dependency scans
+    service: AmazonInspectorV2
+    class: ondemand
+    category: Security
+    unit: Assessments
+    when: '"CODE_REPOSITORY" in attr("resource_types")'
+    where_ends:
+      usageType: '"Code-Repository-Scan-SCA"'
+    quantity: 'usage("dependency_scans")'
+  - name: code scans
+    service: AmazonInspectorV2
+    class: ondemand
+    category: Security
+    unit: Assessments
+    when: '"CODE_REPOSITORY" in attr("resource_types")'
+    where_ends:
+      usageType: '"Code-Repository-Scan-SAST"'
+    quantity: 'usage("code_scans")'
+  - name: template scans
+    service: AmazonInspectorV2
+    class: ondemand
+    category: Security
+    unit: Assessments
+    when: '"CODE_REPOSITORY" in attr("resource_types")'
+    where_ends:
+      usageType: '"Code-Repository-Scan-IaC"'
+    quantity: 'usage("template_scans")'

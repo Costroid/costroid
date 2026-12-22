@@ -318,13 +318,17 @@ func together(kind string) bool {
 		"aws_ecs_",
 		"aws_efs_",
 		"aws_eks_node_group",
+		"aws_elb",
 		"aws_elasticache_",
+		"aws_eip",
 		"aws_flow_log",
 		"aws_fsx_",
+		"aws_globalaccelerator_accelerator",
 		"aws_kinesis_stream",
 		"aws_kms_",
 		"aws_lambda_",
 		"aws_launch_",
+		"aws_lb",
 		"aws_networkfirewall_",
 		"aws_opensearchserverless_",
 		"aws_memorydb_",
@@ -332,11 +336,14 @@ func together(kind string) bool {
 		"aws_redshift_",
 		"aws_directory_service_",
 		"aws_apprunner_",
+		"aws_cloudfront_distribution",
 		"aws_docdb_cluster",
 		"aws_dx_",
 		"aws_emr_",
+		"aws_guardduty_",
 		"aws_neptune_cluster",
 		"aws_sagemaker_endpoint",
+		"aws_shield_",
 		"aws_wafv2_",
 		"azurerm_api_management",
 		"azurerm_app_service_environment_v3",
@@ -416,9 +423,10 @@ func together(kind string) bool {
 // 10 TB a month written to MemoryDB for Valkey, the first 10,000 requests to the
 // rule groups of AWS WAF Fraud Control, the first 14 million invocations of
 // EventBridge Scheduler, the first 50 GB of a public repository, the small
-// RStudio server, and a Free App Service plan's, on Windows and on Linux.
+// RStudio server, the first gigabyte Macie reads, the first million evaluations
+// of the rules of Security Hub, and a Free App Service plan's, on Windows and on Linux.
 var freePrices = []string{
-	"EUC1SKU0004.", "MDBSKU0010.JRTCKXETXF.6YS6EN2CT7", "WFSKU0010.JRTCKXETXF.6YS6EN2CT7", "EVTSKU0009.JRTCKXETXF.6YS6EN2CT7", "PUBSKU0001.JRTCKXETXF.6YS6EN2CT7", "SGMSKU0026.JRTCKXETXF.6YS6EN2CT7", "AMPSKU0001.JRTCKXETXF.6YS6EN2CT7", "AMPSKU0003.JRTCKXETXF.6YS6EN2CT7",
+	"EUC1SKU0004.", "MDBSKU0010.JRTCKXETXF.6YS6EN2CT7", "WFSKU0010.JRTCKXETXF.6YS6EN2CT7", "EVTSKU0009.JRTCKXETXF.6YS6EN2CT7", "PUBSKU0001.JRTCKXETXF.6YS6EN2CT7", "SGMSKU0026.JRTCKXETXF.6YS6EN2CT7", "AMPSKU0001.JRTCKXETXF.6YS6EN2CT7", "AMPSKU0003.JRTCKXETXF.6YS6EN2CT7", "MACSKU0006.JRTCKXETXF.6YS6EN2CT7", "SHBSKU0009.JRTCKXETXF.6YS6EN2CT7",
 	"c0f5cb45-6fb1-41c9-8545-72ad400d9da4/DZH318Z0BQJM/000Z/", "a90aec9f-eecb-42c7-8421-9b96716996dc/DZH318Z0C1K2/0002/",
 }
 
@@ -480,7 +488,10 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // each other kind of database does, and so does the data a Redshift cluster
 // copies to another region. A vCPU of a hybrid node has one price, and so do the
 // metadata of an Airflow environment or an MLflow server, the home directories
-// of a SageMaker domain, and the data in and out of an endpoint.
+// of a SageMaker domain, and the data in and out of an endpoint. Security Hub,
+// Detective, Audit Manager, a job of Macie, the scan of a bucket for malware
+// and the rules of an organization have one price for each thing they count,
+// and a subscription to Shield Advanced has one fee.
 //
 // Azure: Microsoft states a NAT gateway's prices once, under Global, charges
 // the hour whatever the gateway is attached to, and prices its two SKUs alike.
@@ -518,6 +529,8 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 	"aws_redshift_snapshot_copy data copied": true, "aws_redshiftserverless_snapshot": true,
 	"aws_eks_cluster hybrid nodes": true, "aws_eks_cluster hybrid nodes next 576000 hours": true, "aws_eks_cluster hybrid nodes next 4608000 hours": true, "aws_eks_cluster hybrid nodes next 5760000 hours": true, "aws_eks_cluster hybrid nodes over 11520000 hours": true,
 	"aws_ses_domain_identity": true, "aws_ses_email_identity": true, "aws_sesv2_dedicated_ip_assignment": true, "aws_sesv2_email_identity": true, "aws_sesv2_multi_region_endpoint": true, "aws_sesv2_tenant": true,
+	"aws_auditmanager_assessment": true, "aws_config_organization_conformance_pack": true, "aws_config_organization_custom_policy_rule": true, "aws_config_organization_custom_rule": true, "aws_config_organization_managed_rule": true,
+	"aws_detective_graph": true, "aws_detective_member": true, "aws_guardduty_malware_protection_plan": true, "aws_macie2_classification_job": true, "aws_securityhub_account": true, "aws_securityhub_account_v2": true, "aws_shield_subscription": true,
 	"aws_mwaa_environment database storage": true, "aws_sagemaker_domain": true, "aws_sagemaker_endpoint data in": true, "aws_sagemaker_endpoint data out": true, "aws_sagemaker_mlflow_tracking_server metadata storage": true,
 
 	// Azure.
@@ -548,12 +561,13 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 
 // chosenByConfiguration names the types whose prices are chosen by what
 // their configuration sets, read with configured(), or by the resources that
-// refer to them, both of which the plan tells though it knows no value. A
+// refer to them or that they refer to, all of which the plan tells though it knows no value. A
 // value the configuration sets and the plan does not know leaves the part
 // unpriced: the unknowns goldens hold each type to that. A name with a
 // component is of that part alone.
 var chosenByConfiguration = map[string]bool{
 	"aws_acmpca_certificate_authority": true, "aws_cloudwatch_event_bus": true, "aws_cognito_user_pool essentials users": true, "aws_vpc_peering_connection": true,
+	"aws_guardduty_detector": true, "aws_macie2_account": true, "aws_macie2_member": true, "aws_shield_protection": true,
 	"aws_ebs_snapshot": true, "aws_ebs_snapshot_copy": true, "aws_eip": true, "aws_lambda_function": true, "aws_rds_export_task": true, "aws_transfer_connector": true,
 	"aws_cloudwatch_metric_alarm": true, "aws_cloudwatch_log_group": true, "aws_dynamodb_global_secondary_index": true, "aws_dynamodb_table_replica": true, "aws_fsx_backup": true, "aws_elasticache_cluster backup storage": true, "aws_efs_file_system standard storage": true, "aws_efs_file_system infrequent access storage": true, "aws_kinesis_stream payload units": true, "aws_kinesis_stream_consumer consumer hours": true, "aws_kinesis_stream_consumer data read": true, "aws_memorydb_cluster data to other regions": true, "aws_sfn_state_machine": true, "aws_vpn_connection": true,
 

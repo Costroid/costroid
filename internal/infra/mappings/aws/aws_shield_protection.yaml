@@ -1,0 +1,104 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_shield_protection
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSShield/20260916132208/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the data out of a load balancer and of an address, with their tiers
+    sha256: 59767c76eb500e64317081782bd5ad53165af1eda0c952540db8b2cd6b354654
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSShield/20260916132208/aws-other/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the data out of CloudFront and Global Accelerator, with their tiers
+    sha256: 9c34a649394b05e21adeb962521f6964f9bb00ce78d5cccc9b1ec71887c78a29
+  - url: https://aws.amazon.com/shield/pricing/
+    retrieved: 2026-12-22
+    for: the data out of a protected resource is billed on top of the fee
+    quote: "plus a usage fee based on data transfer out from Amazon CloudFront, Elastic Load Balancing (ELB)"
+usage:
+  data_out_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes that the protected resource sends to the internet in a month.
+let:
+  kind: 'ref_state("resource_arn", "aws_lb", "arn") != "unresolved" || ref_state("resource_arn", "aws_alb", "arn") != "unresolved" || ref_state("resource_arn", "aws_elb", "arn") != "unresolved" ? "balancer" : ref_state("resource_arn", "aws_eip", "arn") != "unresolved" ? "address" : ref_state("resource_arn", "aws_cloudfront_distribution", "arn") != "unresolved" ? "distribution" : ref_state("resource_arn", "aws_globalaccelerator_accelerator", "arn") != "unresolved" ? "accelerator" : ref_state("resource_arn", "aws_route53_zone", "arn") != "unresolved" ? "zone" : attr("resource_arn").contains(":elasticloadbalancing:") ? "balancer" : attr("resource_arn").contains(":eip-allocation/") ? "address" : attr("resource_arn").contains(":cloudfront:") ? "distribution" : attr("resource_arn").contains(":globalaccelerator:") ? "accelerator" : attr("resource_arn").contains(":hostedzone/") ? "zone" : ""'
+location: 'kind == "distribution" || kind == "accelerator" ? "aws-other" : region()'
+by_use: 'kind != "" && kind != "zone"'
+not_priced:
+  - name: hosted zone
+    elsewhere: true
+    when: 'ref_state("resource_arn", "aws_route53_zone", "arn") != "unresolved" || known("resource_arn") && attr("resource_arn").contains(":hostedzone/")'
+    reason: AWS bills no data for a hosted zone. Its protection is part of the fee of aws_shield_subscription.
+  - name: the protected resource
+    when: 'known("resource_arn") && kind == ""'
+    reason: The plan does not say what kind of resource the protection covers, and AWS bills its data out by the kind.
+  - name: volume
+    note: true
+    when: '!(ref_state("resource_arn", "aws_route53_zone", "arn") != "unresolved") && !(known("resource_arn") && attr("resource_arn").contains(":hostedzone/"))'
+    reason: The tiers count the data of the whole organization. The estimate starts each resource in the first tier.
+components:
+  - name: load balancer data out
+    service: AWSShield
+    class: ondemand
+    category: Security
+    unit: GB
+    when: 'kind == "balancer"'
+    where:
+      operation: '"LoadBalancing"'
+    where_ends:
+      usageType: '"DataTransfer-Shield-Bytes"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "102400", name: load balancer data out next 409600}
+      - {from: "512000", name: load balancer data out over 512000}
+    quantity: 'usage("data_out_gb")'
+  - name: address data out
+    service: AWSShield
+    class: ondemand
+    category: Security
+    unit: GB
+    when: 'kind == "address"'
+    where:
+      operation: '"ShieldProtectionEIP"'
+    where_ends:
+      usageType: '"DataTransfer-Shield-Bytes"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "102400", name: address data out next 409600}
+      - {from: "512000", name: address data out over 512000}
+    quantity: 'usage("data_out_gb")'
+  - name: cloudfront data out
+    service: AWSShield
+    class: ondemand
+    category: Security
+    unit: GB
+    when: 'kind == "distribution"'
+    where:
+      usageType: '"Global-DataTransfer-Shield-Bytes"'
+      operation: '"CloudFrontDistribution"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "102400", name: cloudfront data out next 409600}
+      - {from: "512000", name: cloudfront data out next 512001}
+      - {from: "1024001", name: cloudfront data out over 1024001}
+    quantity: 'usage("data_out_gb")'
+  - name: accelerator data out
+    service: AWSShield
+    class: ondemand
+    category: Security
+    unit: GB
+    when: 'kind == "accelerator"'
+    where:
+      usageType: '"Global-DataTransfer-Shield-Bytes"'
+      operation: '"GlobalAccelerator"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "102400", name: accelerator data out next 409600}
+      - {from: "512000", name: accelerator data out next 512001}
+      - {from: "1024001", name: accelerator data out over 1024001}
+    quantity: 'usage("data_out_gb")'

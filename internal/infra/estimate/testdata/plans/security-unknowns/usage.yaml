@@ -1,0 +1,10 @@
+version: 1
+resources:
+  aws_securitylake_aws_log_source.late:
+    ingested_gb: 10
+  aws_shield_protection.late:
+    data_out_gb: 10
+  aws_inspector2_organization_configuration.late:
+    ec2_instances: 2
+    images_pushed: 5
+    images_scanned_again: 6

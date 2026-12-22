@@ -4,11 +4,14 @@ import (
 	"io/fs"
 	"path"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/Costroid/costroid/internal/infra/mapping"
 	"github.com/Costroid/costroid/internal/infra/mappings"
+	"github.com/Costroid/costroid/internal/prices/aws"
 )
 
 // TestTheInfrastructurePageNamesEveryTypeAMappingPrices finds each resource
@@ -44,6 +47,32 @@ func TestTheInfrastructurePageNamesEveryTypeAMappingPrices(t *testing.T) {
 	} {
 		if !strings.Contains(page, want) {
 			t.Errorf("docs/infrastructure.md does not say %q", want)
+		}
+	}
+}
+
+// TestABuildReadsEveryServiceAnAWSMappingPrices holds the services `prices
+// build` reads of AWS when none is named to those the shipped mappings take
+// prices from, and docs/prices.md to the same list: a service that one of them
+// leaves out has no price for whoever builds a bundle without a plan. A build
+// of Azure or Google reads fewer services on purpose, and the page says which.
+func TestABuildReadsEveryServiceAnAWSMappingPrices(t *testing.T) {
+	page := readFile(t, filepath.Join(repositoryRoot, "docs", "prices.md"))
+	names, err := fs.Glob(mappings.Files, "aws/*.yaml")
+	if err != nil || len(names) == 0 {
+		t.Fatalf("no mappings: %v", err)
+	}
+	service := regexp.MustCompile(`(?m)^    service: (\w+)$`)
+	for _, name := range names {
+		for _, found := range service.FindAllStringSubmatch(readFile(t, filepath.Join(repositoryRoot, "internal", "infra", "mappings", filepath.FromSlash(name))), -1) {
+			if !slices.Contains(aws.Services, found[1]) {
+				t.Errorf("%s takes prices from %s, which a build does not read unless it is named", name, found[1])
+			}
+		}
+	}
+	for _, s := range aws.Services {
+		if !strings.Contains(page, "`"+s+"`") {
+			t.Errorf("docs/prices.md does not say that a build reads %s", s)
 		}
 	}
 }

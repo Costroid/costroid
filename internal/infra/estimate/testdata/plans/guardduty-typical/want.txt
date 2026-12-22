@@ -1,0 +1,210 @@
+month 2026-12, 744 hours; before 0, after 107458.4723
+aws_guardduty_detector.main
+  after management events: 2000000 Events x 0.00000189 USD = 3.78 USD, GDTSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: management_events is 2000000, from the usage file's aws_guardduty_detector.main
+  after network logs: 500 GB x 0.2428 USD = 121.4 USD, GDTSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: network_logs_gb is 600, from the usage file's aws_guardduty_detector.main
+  after network logs next 2000: 100 GB x 0.1984 USD = 19.84 USD, GDTSKU0003.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: network_logs_gb is 600, from the usage file's aws_guardduty_detector.main
+  note on protection plans: A new detector turns on every protection plan but Runtime Monitoring, also those that no aws_guardduty_detector_feature names. Each such resource in the plan prices its own.
+  note on free trial: The first 30 days of GuardDuty in an account and a Region cost nothing. The estimate shows a month after them.
+  note on volume: The tiers count what the whole account uses. The estimate starts each resource in the first tier.
+aws_guardduty_detector.older
+  after management events: 1000000 Events x 0.00000189 USD = 1.89 USD, GDTSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: management_events is 1000000, from the usage file's aws_guardduty_detector.older
+  after network logs: 40 GB x 0.2428 USD = 9.712 USD, GDTSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: network_logs_gb is 40, from the usage file's aws_guardduty_detector.older
+  after kubernetes audit events: 5000000 Events x 0.00000134 USD = 6.7 USD, GDTSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: kubernetes_audit_events is 5000000, from the usage file's aws_guardduty_detector.older
+  after database vcpus: 4 vCPU-Months x 0.2015 USD = 0.806 USD, GDTSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: database_vcpus is 4, from the usage file's aws_guardduty_detector.older
+  after lambda network logs: 1 GB x 0.2403 USD = 0.2403 USD, GDTSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: lambda_network_logs_gb is 1, from the usage file's aws_guardduty_detector.older
+  note on free trial: The first 30 days of GuardDuty in an account and a Region cost nothing. The estimate shows a month after them.
+  note on volume: The tiers count what the whole account uses. The estimate starts each resource in the first tier.
+aws_guardduty_detector.suspended
+  priced elsewhere suspended: The detector is suspended. AWS bills nothing for it until it is enabled.
+aws_guardduty_detector.whole
+  after management events: 40000000 Events x 0.00000189 USD = 75.6 USD, GDTSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: management_events is 40000000, from the usage file's aws_guardduty_detector.whole
+  after network logs: 500 GB x 0.2428 USD = 121.4 USD, GDTSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: network_logs_gb is 12000, from the usage file's aws_guardduty_detector.whole
+  after network logs next 2000: 2000 GB x 0.1984 USD = 396.8 USD, GDTSKU0003.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: network_logs_gb is 12000, from the usage file's aws_guardduty_detector.whole
+  after network logs next 7500: 7500 GB x 0.319 USD = 2392.5 USD, GDTSKU0003.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: network_logs_gb is 12000, from the usage file's aws_guardduty_detector.whole
+  after network logs over 10000: 2000 GB x 0.253 USD = 506 USD, GDTSKU0003.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: network_logs_gb is 12000, from the usage file's aws_guardduty_detector.whole
+  after s3 data events: 500000000 Events x 0.00000186 USD = 930 USD, GDTSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: s3_data_events is 6000000000, from the usage file's aws_guardduty_detector.whole
+  after s3 data events next 4500000000: 4500000000 Events x 0.00000288 USD = 12960 USD, GDTSKU0009.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: s3_data_events is 6000000000, from the usage file's aws_guardduty_detector.whole
+  after s3 data events over 5000000000: 1000000000 Events x 0.00000422 USD = 4220 USD, GDTSKU0009.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: s3_data_events is 6000000000, from the usage file's aws_guardduty_detector.whole
+  after kubernetes audit events: 100000000 Events x 0.00000134 USD = 134 USD, GDTSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: kubernetes_audit_events is 250000000, from the usage file's aws_guardduty_detector.whole
+  after kubernetes audit events next 100000000: 100000000 Events x 0.00000328 USD = 328 USD, GDTSKU0006.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: kubernetes_audit_events is 250000000, from the usage file's aws_guardduty_detector.whole
+  after kubernetes audit events over 200000000: 50000000 Events x 0.00000308 USD = 154 USD, GDTSKU0006.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: kubernetes_audit_events is 250000000, from the usage file's aws_guardduty_detector.whole
+  after malware scans: 300 GB x 0.3016 USD = 90.48 USD, GDTSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: malware_scanned_gb is 300, from the usage file's aws_guardduty_detector.whole
+  after database vcpus: 16 vCPU-Months x 0.2015 USD = 3.224 USD, GDTSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: database_vcpus is 16, from the usage file's aws_guardduty_detector.whole
+  after database capacity units: 8 ACU-Months x 0.1643 USD = 1.3144 USD, GDTSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: database_acus is 8, from the usage file's aws_guardduty_detector.whole
+  after lambda network logs: 500 GB x 0.2403 USD = 120.15 USD, GDTSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: lambda_network_logs_gb is 12000, from the usage file's aws_guardduty_detector.whole
+  after lambda network logs next 2000: 2000 GB x 0.0318 USD = 63.6 USD, GDTSKU0007.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: lambda_network_logs_gb is 12000, from the usage file's aws_guardduty_detector.whole
+  after lambda network logs next 7500: 7500 GB x 0.3788 USD = 2841 USD, GDTSKU0007.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: lambda_network_logs_gb is 12000, from the usage file's aws_guardduty_detector.whole
+  after lambda network logs over 10000: 2000 GB x 0.2138 USD = 427.6 USD, GDTSKU0007.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: lambda_network_logs_gb is 12000, from the usage file's aws_guardduty_detector.whole
+  note on free trial: The first 30 days of GuardDuty in an account and a Region cost nothing. The estimate shows a month after them.
+  note on volume: The tiers count what the whole account uses. The estimate starts each resource in the first tier.
+aws_guardduty_detector_feature.ai_analyst
+  unsupported: ai analyst: The price list does not state what the analyst costs
+  left out ai analyst: The price list does not state what the analyst costs.
+  note on volume: The tiers count what the whole account uses. The estimate starts each resource in the first tier.
+aws_guardduty_detector_feature.ai_protection
+  after ai data events: 500 GB x 0.3804 USD = 190.2 USD, GDTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ai_events_gb is 12000, from the usage file's aws_guardduty_detector_feature.ai_protection
+  after ai data events next 2000: 2000 GB x 0.3832 USD = 766.4 USD, GDTSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: ai_events_gb is 12000, from the usage file's aws_guardduty_detector_feature.ai_protection
+  after ai data events next 7500: 7500 GB x 0.0278 USD = 208.5 USD, GDTSKU0000.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: ai_events_gb is 12000, from the usage file's aws_guardduty_detector_feature.ai_protection
+  after ai data events over 10000: 2000 GB x 0.05 USD = 100 USD, GDTSKU0000.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: ai_events_gb is 12000, from the usage file's aws_guardduty_detector_feature.ai_protection
+  note on volume: The tiers count what the whole account uses. The estimate starts each resource in the first tier.
+aws_guardduty_detector_feature.data_risk_off
+  no fixed monthly charge
+  left out database vcpus: database_vcpus is not set in the usage file, so the quantity is not known; the price is USD 0.2015 per unit vCPU-Months
+  note on volume: The tiers count what the whole account uses. The estimate starts each resource in the first tier.
+aws_guardduty_detector_feature.databases
+  after database vcpus: 8 vCPU-Months x 0.2015 USD = 1.612 USD, GDTSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: database_vcpus is 8, from the usage file's aws_guardduty_detector_feature.databases
+  after database capacity units: 4 ACU-Months x 0.1643 USD = 0.6572 USD, GDTSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: database_acus is 4, from the usage file's aws_guardduty_detector_feature.databases
+  left out data risk of databases: GuardDuty bills the watch over the data in a database at a price of its own, which is not priced yet.
+  note on volume: The tiers count what the whole account uses. The estimate starts each resource in the first tier.
+aws_guardduty_detector_feature.ebs_malware_protection
+  after malware scans: 80 GB x 0.3016 USD = 24.128 USD, GDTSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: malware_scanned_gb is 80, from the usage file's aws_guardduty_detector_feature.ebs_malware_protection
+  note on snapshots for the scan: A scan copies the volume to a snapshot, which EBS bills on top.
+  note on volume: The tiers count what the whole account uses. The estimate starts each resource in the first tier.
+aws_guardduty_detector_feature.eks_audit_logs
+  after kubernetes audit events: 100000000 Events x 0.00000134 USD = 134 USD, GDTSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: kubernetes_audit_events is 250000000, from the usage file's aws_guardduty_detector_feature.eks_audit_logs
+  after kubernetes audit events next 100000000: 100000000 Events x 0.00000328 USD = 328 USD, GDTSKU0006.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: kubernetes_audit_events is 250000000, from the usage file's aws_guardduty_detector_feature.eks_audit_logs
+  after kubernetes audit events over 200000000: 50000000 Events x 0.00000308 USD = 154 USD, GDTSKU0006.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: kubernetes_audit_events is 250000000, from the usage file's aws_guardduty_detector_feature.eks_audit_logs
+  note on volume: The tiers count what the whole account uses. The estimate starts each resource in the first tier.
+aws_guardduty_detector_feature.lambda_network_logs
+  after lambda network logs: 500 GB x 0.2403 USD = 120.15 USD, GDTSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: lambda_network_logs_gb is 12000, from the usage file's aws_guardduty_detector_feature.lambda_network_logs
+  after lambda network logs next 2000: 2000 GB x 0.0318 USD = 63.6 USD, GDTSKU0007.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: lambda_network_logs_gb is 12000, from the usage file's aws_guardduty_detector_feature.lambda_network_logs
+  after lambda network logs next 7500: 7500 GB x 0.3788 USD = 2841 USD, GDTSKU0007.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: lambda_network_logs_gb is 12000, from the usage file's aws_guardduty_detector_feature.lambda_network_logs
+  after lambda network logs over 10000: 2000 GB x 0.2138 USD = 427.6 USD, GDTSKU0007.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: lambda_network_logs_gb is 12000, from the usage file's aws_guardduty_detector_feature.lambda_network_logs
+  note on volume: The tiers count what the whole account uses. The estimate starts each resource in the first tier.
+aws_guardduty_detector_feature.nodes
+  after eks runtime vcpus: 40 vCPU-Months x 0.0327 USD = 1.308 USD, GDTSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: eks_vcpus is 40, from the usage file's aws_guardduty_detector_feature.nodes
+  note on volume: The tiers count what the whole account uses. The estimate starts each resource in the first tier.
+aws_guardduty_detector_feature.off
+  priced elsewhere disabled: The plan turns the protection off, and AWS bills nothing for it.
+aws_guardduty_detector_feature.runtime_monitoring
+  after eks runtime vcpus: 500 vCPU-Months x 0.0327 USD = 16.35 USD, GDTSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: eks_vcpus is 6000, from the usage file's aws_guardduty_detector_feature.runtime_monitoring
+  after eks runtime vcpus next 4500: 4500 vCPU-Months x 0.1953 USD = 878.85 USD, GDTSKU0002.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: eks_vcpus is 6000, from the usage file's aws_guardduty_detector_feature.runtime_monitoring
+  after eks runtime vcpus over 5000: 1000 vCPU-Months x 0.1 USD = 100 USD, GDTSKU0002.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: eks_vcpus is 6000, from the usage file's aws_guardduty_detector_feature.runtime_monitoring
+  after fargate runtime vcpus: 500 vCPU-Months x 0.184 USD = 92 USD, GDTSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_vcpus is 6000, from the usage file's aws_guardduty_detector_feature.runtime_monitoring
+  after fargate runtime vcpus next 4500: 4500 vCPU-Months x 0.1533 USD = 689.85 USD, GDTSKU0005.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: fargate_vcpus is 6000, from the usage file's aws_guardduty_detector_feature.runtime_monitoring
+  after fargate runtime vcpus over 5000: 1000 vCPU-Months x 0.1489 USD = 148.9 USD, GDTSKU0005.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: fargate_vcpus is 6000, from the usage file's aws_guardduty_detector_feature.runtime_monitoring
+  after ec2 runtime vcpus: 500 vCPU-Months x 0.2894 USD = 144.7 USD, GDTSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ec2_vcpus is 6000, from the usage file's aws_guardduty_detector_feature.runtime_monitoring
+  after ec2 runtime vcpus next 4500: 4500 vCPU-Months x 0.0301 USD = 135.45 USD, GDTSKU0001.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: ec2_vcpus is 6000, from the usage file's aws_guardduty_detector_feature.runtime_monitoring
+  after ec2 runtime vcpus over 5000: 1000 vCPU-Months x 0.2723 USD = 272.3 USD, GDTSKU0001.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: ec2_vcpus is 6000, from the usage file's aws_guardduty_detector_feature.runtime_monitoring
+  note on volume: The tiers count what the whole account uses. The estimate starts each resource in the first tier.
+aws_guardduty_detector_feature.s3_data_events
+  after s3 data events: 500000000 Events x 0.00000186 USD = 930 USD, GDTSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: s3_data_events is 6000000000, from the usage file's aws_guardduty_detector_feature.s3_data_events
+  after s3 data events next 4500000000: 4500000000 Events x 0.00000288 USD = 12960 USD, GDTSKU0009.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: s3_data_events is 6000000000, from the usage file's aws_guardduty_detector_feature.s3_data_events
+  after s3 data events over 5000000000: 1000000000 Events x 0.00000422 USD = 4220 USD, GDTSKU0009.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: s3_data_events is 6000000000, from the usage file's aws_guardduty_detector_feature.s3_data_events
+  note on volume: The tiers count what the whole account uses. The estimate starts each resource in the first tier.
+aws_guardduty_malware_protection_plan.uploads
+  after scanned data: 250 GB x 0.14 USD = 35 USD, GDTSKU0014.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: scanned_gb is 250, from the usage file's aws_guardduty_malware_protection_plan.uploads
+  after scanned objects: 400000 Events x 0.00000157 USD = 0.628 USD, GDTSKU0015.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: scanned_objects is 400000, from the usage file's aws_guardduty_malware_protection_plan.uploads
+  note on free amount: AWS scans the first gigabyte and the first 1,000 objects of an account each month free. The estimate states the list price and takes nothing off for them.
+  left out requests to s3: GuardDuty reads each object and may tag it, through requests that S3 bills. State them in the usage of the bucket.
+aws_guardduty_member.team
+  priced elsewhere the member account: A member costs nothing by itself. What GuardDuty reads in the account is priced on its own detector.
+aws_guardduty_member_detector_feature.ai_protection
+  after ai data events: 500 GB x 0.3804 USD = 190.2 USD, GDTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ai_events_gb is 12000, from the usage file's aws_guardduty_member_detector_feature.ai_protection
+  after ai data events next 2000: 2000 GB x 0.3832 USD = 766.4 USD, GDTSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: ai_events_gb is 12000, from the usage file's aws_guardduty_member_detector_feature.ai_protection
+  after ai data events next 7500: 7500 GB x 0.0278 USD = 208.5 USD, GDTSKU0000.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: ai_events_gb is 12000, from the usage file's aws_guardduty_member_detector_feature.ai_protection
+  after ai data events over 10000: 2000 GB x 0.05 USD = 100 USD, GDTSKU0000.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: ai_events_gb is 12000, from the usage file's aws_guardduty_member_detector_feature.ai_protection
+  note on volume: The tiers count what the whole account uses. The estimate starts each resource in the first tier.
+aws_guardduty_member_detector_feature.ebs_malware_protection
+  after malware scans: 80 GB x 0.3016 USD = 24.128 USD, GDTSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: malware_scanned_gb is 80, from the usage file's aws_guardduty_member_detector_feature.ebs_malware_protection
+  note on snapshots for the scan: A scan copies the volume to a snapshot, which EBS bills on top.
+  note on volume: The tiers count what the whole account uses. The estimate starts each resource in the first tier.
+aws_guardduty_member_detector_feature.eks_audit_logs
+  after kubernetes audit events: 100000000 Events x 0.00000134 USD = 134 USD, GDTSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: kubernetes_audit_events is 250000000, from the usage file's aws_guardduty_member_detector_feature.eks_audit_logs
+  after kubernetes audit events next 100000000: 100000000 Events x 0.00000328 USD = 328 USD, GDTSKU0006.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: kubernetes_audit_events is 250000000, from the usage file's aws_guardduty_member_detector_feature.eks_audit_logs
+  after kubernetes audit events over 200000000: 50000000 Events x 0.00000308 USD = 154 USD, GDTSKU0006.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: kubernetes_audit_events is 250000000, from the usage file's aws_guardduty_member_detector_feature.eks_audit_logs
+  note on volume: The tiers count what the whole account uses. The estimate starts each resource in the first tier.
+aws_guardduty_member_detector_feature.eks_runtime_monitoring
+  after eks runtime vcpus: 96 vCPU-Months x 0.0327 USD = 3.1392 USD, GDTSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: eks_vcpus is 96, from the usage file's aws_guardduty_member_detector_feature.eks_runtime_monitoring
+  note on volume: The tiers count what the whole account uses. The estimate starts each resource in the first tier.
+aws_guardduty_member_detector_feature.lambda_network_logs
+  after lambda network logs: 500 GB x 0.2403 USD = 120.15 USD, GDTSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: lambda_network_logs_gb is 12000, from the usage file's aws_guardduty_member_detector_feature.lambda_network_logs
+  after lambda network logs next 2000: 2000 GB x 0.0318 USD = 63.6 USD, GDTSKU0007.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: lambda_network_logs_gb is 12000, from the usage file's aws_guardduty_member_detector_feature.lambda_network_logs
+  after lambda network logs next 7500: 7500 GB x 0.3788 USD = 2841 USD, GDTSKU0007.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: lambda_network_logs_gb is 12000, from the usage file's aws_guardduty_member_detector_feature.lambda_network_logs
+  after lambda network logs over 10000: 2000 GB x 0.2138 USD = 427.6 USD, GDTSKU0007.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: lambda_network_logs_gb is 12000, from the usage file's aws_guardduty_member_detector_feature.lambda_network_logs
+  note on volume: The tiers count what the whole account uses. The estimate starts each resource in the first tier.
+aws_guardduty_member_detector_feature.off
+  priced elsewhere disabled: The plan turns the protection off, and AWS bills nothing for it.
+aws_guardduty_member_detector_feature.rds_login_events
+  after database vcpus: 120 vCPU-Months x 0.2015 USD = 24.18 USD, GDTSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: database_vcpus is 120, from the usage file's aws_guardduty_member_detector_feature.rds_login_events
+  after database capacity units: 30 ACU-Months x 0.1643 USD = 4.929 USD, GDTSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: database_acus is 30, from the usage file's aws_guardduty_member_detector_feature.rds_login_events
+  left out data risk of databases: GuardDuty bills the watch over the data in a database at a price of its own, which is not priced yet.
+  note on volume: The tiers count what the whole account uses. The estimate starts each resource in the first tier.
+aws_guardduty_member_detector_feature.runtime_monitoring
+  after eks runtime vcpus: 500 vCPU-Months x 0.0327 USD = 16.35 USD, GDTSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: eks_vcpus is 6000, from the usage file's aws_guardduty_member_detector_feature.runtime_monitoring
+  after eks runtime vcpus next 4500: 4500 vCPU-Months x 0.1953 USD = 878.85 USD, GDTSKU0002.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: eks_vcpus is 6000, from the usage file's aws_guardduty_member_detector_feature.runtime_monitoring
+  after eks runtime vcpus over 5000: 1000 vCPU-Months x 0.1 USD = 100 USD, GDTSKU0002.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: eks_vcpus is 6000, from the usage file's aws_guardduty_member_detector_feature.runtime_monitoring
+  after fargate runtime vcpus: 500 vCPU-Months x 0.184 USD = 92 USD, GDTSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_vcpus is 6000, from the usage file's aws_guardduty_member_detector_feature.runtime_monitoring
+  after fargate runtime vcpus next 4500: 4500 vCPU-Months x 0.1533 USD = 689.85 USD, GDTSKU0005.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: fargate_vcpus is 6000, from the usage file's aws_guardduty_member_detector_feature.runtime_monitoring
+  after fargate runtime vcpus over 5000: 1000 vCPU-Months x 0.1489 USD = 148.9 USD, GDTSKU0005.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: fargate_vcpus is 6000, from the usage file's aws_guardduty_member_detector_feature.runtime_monitoring
+  after ec2 runtime vcpus: 500 vCPU-Months x 0.2894 USD = 144.7 USD, GDTSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ec2_vcpus is 6000, from the usage file's aws_guardduty_member_detector_feature.runtime_monitoring
+  after ec2 runtime vcpus next 4500: 4500 vCPU-Months x 0.0301 USD = 135.45 USD, GDTSKU0001.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: ec2_vcpus is 6000, from the usage file's aws_guardduty_member_detector_feature.runtime_monitoring
+  after ec2 runtime vcpus over 5000: 1000 vCPU-Months x 0.2723 USD = 272.3 USD, GDTSKU0001.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: ec2_vcpus is 6000, from the usage file's aws_guardduty_member_detector_feature.runtime_monitoring
+  note on volume: The tiers count what the whole account uses. The estimate starts each resource in the first tier.
+aws_guardduty_member_detector_feature.s3_data_events
+  after s3 data events: 500000000 Events x 0.00000186 USD = 930 USD, GDTSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: s3_data_events is 6000000000, from the usage file's aws_guardduty_member_detector_feature.s3_data_events
+  after s3 data events next 4500000000: 4500000000 Events x 0.00000288 USD = 12960 USD, GDTSKU0009.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: s3_data_events is 6000000000, from the usage file's aws_guardduty_member_detector_feature.s3_data_events
+  after s3 data events over 5000000000: 1000000000 Events x 0.00000422 USD = 4220 USD, GDTSKU0009.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: s3_data_events is 6000000000, from the usage file's aws_guardduty_member_detector_feature.s3_data_events
+  note on volume: The tiers count what the whole account uses. The estimate starts each resource in the first tier.
+aws_guardduty_organization_configuration.all
+  after management events: 90000000 Events x 0.00000189 USD = 170.1 USD, GDTSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: management_events is 90000000, from the usage file's aws_guardduty_organization_configuration.all
+  after network logs: 500 GB x 0.2428 USD = 121.4 USD, GDTSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: network_logs_gb is 12000, from the usage file's aws_guardduty_organization_configuration.all
+  after network logs next 2000: 2000 GB x 0.1984 USD = 396.8 USD, GDTSKU0003.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: network_logs_gb is 12000, from the usage file's aws_guardduty_organization_configuration.all
+  after network logs next 7500: 7500 GB x 0.319 USD = 2392.5 USD, GDTSKU0003.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: network_logs_gb is 12000, from the usage file's aws_guardduty_organization_configuration.all
+  after network logs over 10000: 2000 GB x 0.253 USD = 506 USD, GDTSKU0003.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: network_logs_gb is 12000, from the usage file's aws_guardduty_organization_configuration.all
+  note on volume: Each account has price tiers of its own. The estimate reads the accounts as one, which can only make the price lower.
+aws_guardduty_organization_configuration.none
+  priced elsewhere no new accounts: The organization turns GuardDuty on for no account by itself, and the setting costs nothing.
+aws_guardduty_organization_configuration.older
+  no fixed monthly charge
+  left out management events: management_events is not set in the usage file, so the quantity is not known; the price is USD 0.00000189 per unit Events
+  left out network logs: network_logs_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2428 per unit GB
+  left out data sources: The data sources that the deprecated block turns on are billed for what they read. State them on aws_guardduty_organization_configuration_feature, which has a price for each.
+  note on volume: Each account has price tiers of its own. The estimate reads the accounts as one, which can only make the price lower.
+aws_guardduty_organization_configuration_feature.ai_protection
+  after ai data events: 500 GB x 0.3804 USD = 190.2 USD, GDTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ai_events_gb is 12000, from the usage file's aws_guardduty_organization_configuration_feature.ai_protection
+  after ai data events next 2000: 2000 GB x 0.3832 USD = 766.4 USD, GDTSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: ai_events_gb is 12000, from the usage file's aws_guardduty_organization_configuration_feature.ai_protection
+  after ai data events next 7500: 7500 GB x 0.0278 USD = 208.5 USD, GDTSKU0000.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: ai_events_gb is 12000, from the usage file's aws_guardduty_organization_configuration_feature.ai_protection
+  after ai data events over 10000: 2000 GB x 0.05 USD = 100 USD, GDTSKU0000.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: ai_events_gb is 12000, from the usage file's aws_guardduty_organization_configuration_feature.ai_protection
+  note on volume: Each account has price tiers of its own. The estimate reads the accounts as one, which can only make the price lower.
+aws_guardduty_organization_configuration_feature.ebs_malware_protection
+  after malware scans: 80 GB x 0.3016 USD = 24.128 USD, GDTSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: malware_scanned_gb is 80, from the usage file's aws_guardduty_organization_configuration_feature.ebs_malware_protection
+  note on snapshots for the scan: A scan copies the volume to a snapshot, which EBS bills on top.
+  note on volume: Each account has price tiers of its own. The estimate reads the accounts as one, which can only make the price lower.
+aws_guardduty_organization_configuration_feature.eks_audit_logs
+  after kubernetes audit events: 100000000 Events x 0.00000134 USD = 134 USD, GDTSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: kubernetes_audit_events is 250000000, from the usage file's aws_guardduty_organization_configuration_feature.eks_audit_logs
+  after kubernetes audit events next 100000000: 100000000 Events x 0.00000328 USD = 328 USD, GDTSKU0006.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: kubernetes_audit_events is 250000000, from the usage file's aws_guardduty_organization_configuration_feature.eks_audit_logs
+  after kubernetes audit events over 200000000: 50000000 Events x 0.00000308 USD = 154 USD, GDTSKU0006.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: kubernetes_audit_events is 250000000, from the usage file's aws_guardduty_organization_configuration_feature.eks_audit_logs
+  note on volume: Each account has price tiers of its own. The estimate reads the accounts as one, which can only make the price lower.
+aws_guardduty_organization_configuration_feature.eks_runtime_monitoring
+  after eks runtime vcpus: 96 vCPU-Months x 0.0327 USD = 3.1392 USD, GDTSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: eks_vcpus is 96, from the usage file's aws_guardduty_organization_configuration_feature.eks_runtime_monitoring
+  note on volume: Each account has price tiers of its own. The estimate reads the accounts as one, which can only make the price lower.
+aws_guardduty_organization_configuration_feature.lambda_network_logs
+  after lambda network logs: 500 GB x 0.2403 USD = 120.15 USD, GDTSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: lambda_network_logs_gb is 12000, from the usage file's aws_guardduty_organization_configuration_feature.lambda_network_logs
+  after lambda network logs next 2000: 2000 GB x 0.0318 USD = 63.6 USD, GDTSKU0007.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: lambda_network_logs_gb is 12000, from the usage file's aws_guardduty_organization_configuration_feature.lambda_network_logs
+  after lambda network logs next 7500: 7500 GB x 0.3788 USD = 2841 USD, GDTSKU0007.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: lambda_network_logs_gb is 12000, from the usage file's aws_guardduty_organization_configuration_feature.lambda_network_logs
+  after lambda network logs over 10000: 2000 GB x 0.2138 USD = 427.6 USD, GDTSKU0007.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: lambda_network_logs_gb is 12000, from the usage file's aws_guardduty_organization_configuration_feature.lambda_network_logs
+  note on volume: Each account has price tiers of its own. The estimate reads the accounts as one, which can only make the price lower.
+aws_guardduty_organization_configuration_feature.none
+  priced elsewhere disabled: The plan turns the protection off, and AWS bills nothing for it.
+aws_guardduty_organization_configuration_feature.rds_login_events
+  after database vcpus: 120 vCPU-Months x 0.2015 USD = 24.18 USD, GDTSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: database_vcpus is 120, from the usage file's aws_guardduty_organization_configuration_feature.rds_login_events
+  after database capacity units: 30 ACU-Months x 0.1643 USD = 4.929 USD, GDTSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: database_acus is 30, from the usage file's aws_guardduty_organization_configuration_feature.rds_login_events
+  left out data risk of databases: GuardDuty bills the watch over the data in a database at a price of its own, which is not priced yet.
+  note on volume: Each account has price tiers of its own. The estimate reads the accounts as one, which can only make the price lower.
+aws_guardduty_organization_configuration_feature.runtime_monitoring
+  after eks runtime vcpus: 500 vCPU-Months x 0.0327 USD = 16.35 USD, GDTSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: eks_vcpus is 6000, from the usage file's aws_guardduty_organization_configuration_feature.runtime_monitoring
+  after eks runtime vcpus next 4500: 4500 vCPU-Months x 0.1953 USD = 878.85 USD, GDTSKU0002.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: eks_vcpus is 6000, from the usage file's aws_guardduty_organization_configuration_feature.runtime_monitoring
+  after eks runtime vcpus over 5000: 1000 vCPU-Months x 0.1 USD = 100 USD, GDTSKU0002.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: eks_vcpus is 6000, from the usage file's aws_guardduty_organization_configuration_feature.runtime_monitoring
+  after fargate runtime vcpus: 500 vCPU-Months x 0.184 USD = 92 USD, GDTSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_vcpus is 6000, from the usage file's aws_guardduty_organization_configuration_feature.runtime_monitoring
+  after fargate runtime vcpus next 4500: 4500 vCPU-Months x 0.1533 USD = 689.85 USD, GDTSKU0005.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: fargate_vcpus is 6000, from the usage file's aws_guardduty_organization_configuration_feature.runtime_monitoring
+  after fargate runtime vcpus over 5000: 1000 vCPU-Months x 0.1489 USD = 148.9 USD, GDTSKU0005.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: fargate_vcpus is 6000, from the usage file's aws_guardduty_organization_configuration_feature.runtime_monitoring
+  after ec2 runtime vcpus: 500 vCPU-Months x 0.2894 USD = 144.7 USD, GDTSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ec2_vcpus is 6000, from the usage file's aws_guardduty_organization_configuration_feature.runtime_monitoring
+  after ec2 runtime vcpus next 4500: 4500 vCPU-Months x 0.0301 USD = 135.45 USD, GDTSKU0001.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: ec2_vcpus is 6000, from the usage file's aws_guardduty_organization_configuration_feature.runtime_monitoring
+  after ec2 runtime vcpus over 5000: 1000 vCPU-Months x 0.2723 USD = 272.3 USD, GDTSKU0001.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: ec2_vcpus is 6000, from the usage file's aws_guardduty_organization_configuration_feature.runtime_monitoring
+  note on volume: Each account has price tiers of its own. The estimate reads the accounts as one, which can only make the price lower.
+aws_guardduty_organization_configuration_feature.s3_data_events
+  after s3 data events: 500000000 Events x 0.00000186 USD = 930 USD, GDTSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: s3_data_events is 6000000000, from the usage file's aws_guardduty_organization_configuration_feature.s3_data_events
+  after s3 data events next 4500000000: 4500000000 Events x 0.00000288 USD = 12960 USD, GDTSKU0009.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: s3_data_events is 6000000000, from the usage file's aws_guardduty_organization_configuration_feature.s3_data_events
+  after s3 data events over 5000000000: 1000000000 Events x 0.00000422 USD = 4220 USD, GDTSKU0009.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: s3_data_events is 6000000000, from the usage file's aws_guardduty_organization_configuration_feature.s3_data_events
+  note on volume: Each account has price tiers of its own. The estimate reads the accounts as one, which can only make the price lower.

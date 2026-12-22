@@ -1,0 +1,222 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_guardduty_organization_configuration_feature
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonGuardDuty/20261216185955/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of what each protection plan reads, with their tiers
+    sha256: ffc109be2489be0e1d404fc3585cd97a49db5f6410183469e81302bc83071205
+  - url: https://aws.amazon.com/guardduty/pricing/
+    retrieved: 2026-12-22
+    for: S3 events are billed by the event
+    quote: "CloudTrail S3 data event analysis is charged per 1 million events per month, is prorated, and is discounted with volume."
+  - url: https://aws.amazon.com/guardduty/pricing/
+    retrieved: 2026-12-22
+    for: audit logs of EKS are billed by the event
+    quote: "EKS audit log analysis is charged per 1 million audit logs per month, is prorated, and is discounted with volume."
+  - url: https://aws.amazon.com/guardduty/pricing/
+    retrieved: 2026-12-22
+    for: scans of volumes are billed by the gigabyte
+    quote: "is based on the total and prorated GB volume of Amazon EBS data scanned each month."
+  - url: https://aws.amazon.com/guardduty/pricing/
+    retrieved: 2026-12-22
+    for: the watch over databases is billed by their vCPUs
+    quote: "The charge for GuardDuty RDS Protection is based on the number of protected RDS provisioned instance vCPUs per month."
+  - url: https://aws.amazon.com/guardduty/pricing/
+    retrieved: 2026-12-22
+    for: runtime monitoring is billed by vCPU
+    quote: "pricing is based on the number and size of protected workloads, measured in virtual CPUs (vCPUs)"
+usage:
+  s3_data_events:
+    kind: number
+    unit: Events
+    description: The CloudTrail data events of S3 in a month in all the accounts it turns the plan on for.
+  kubernetes_audit_events:
+    kind: number
+    unit: Events
+    description: The audit log events of EKS clusters in a month in all the accounts it turns the plan on for.
+  malware_scanned_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes of EBS volumes that GuardDuty scans in a month in all the accounts it turns the plan on for, after a finding.
+  database_vcpus:
+    kind: number
+    unit: vCPU-Months
+    description: The vCPUs of the RDS and Aurora instances that GuardDuty watches on average in a month in all the accounts it turns the plan on for.
+  database_acus:
+    kind: number
+    unit: ACU-Months
+    description: The capacity units of the Aurora Serverless instances that GuardDuty watches on average in a month in all the accounts it turns the plan on for.
+  lambda_network_logs_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes of network logs of Lambda functions in a month in all the accounts it turns the plan on for.
+  eks_vcpus:
+    kind: number
+    unit: vCPU-Months
+    description: The vCPUs of the EKS nodes that run the agent on average in a month in all the accounts it turns the plan on for.
+  fargate_vcpus:
+    kind: number
+    unit: vCPU-Months
+    description: The vCPUs of the Fargate tasks of ECS that run the agent on average in a month in all the accounts it turns the plan on for.
+  ec2_vcpus:
+    kind: number
+    unit: vCPU-Months
+    description: The vCPUs of the EC2 instances that run the agent on average in a month in all the accounts it turns the plan on for.
+  ai_events_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes of CloudTrail data events of Bedrock and SageMaker in a month in all the accounts it turns the plan on for.
+let:
+  on: 'attr("auto_enable") != "NONE"'
+  name: 'attr("name")'
+  runtime: 'name == "RUNTIME_MONITORING"'
+location: region()
+by_use: 'on'
+not_priced:
+  - name: disabled
+    elsewhere: true
+    when: 'known("auto_enable") && !on'
+    reason: The plan turns the protection off, and AWS bills nothing for it.
+  - name: data risk of databases
+    when: 'known("name") && name == "RDS_LOGIN_EVENTS" && on && attr("additional_configuration", []).exists(c, has(c.name) && c.name == "RDS_DATA_RISK" && (!has(c.auto_enable) || c.auto_enable != "NONE"))'
+    reason: GuardDuty bills the watch over the data in a database at a price of its own, which is not priced yet.
+  - name: snapshots for the scan
+    note: true
+    when: 'known("name") && name == "EBS_MALWARE_PROTECTION" && on'
+    reason: A scan copies the volume to a snapshot, which EBS bills on top.
+  - name: volume
+    note: true
+    when: 'on'
+    reason: Each account has price tiers of its own. The estimate reads the accounts as one, which can only make the price lower.
+components:
+  - name: s3 data events
+    service: AmazonGuardDuty
+    class: ondemand
+    category: Security
+    unit: Events
+    when: 'on && name == "S3_DATA_EVENTS"'
+    where_ends:
+      usageType: '"PaidS3DataEventsAnalyzed"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "500000000", name: s3 data events next 4500000000}
+      - {from: "5000000000", name: s3 data events over 5000000000}
+    quantity: 'usage("s3_data_events")'
+  - name: kubernetes audit events
+    service: AmazonGuardDuty
+    class: ondemand
+    category: Security
+    unit: Events
+    when: 'on && name == "EKS_AUDIT_LOGS"'
+    where_ends:
+      usageType: '"PaidKubernetesAuditLogsAnalyzed"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "100000000", name: kubernetes audit events next 100000000}
+      - {from: "200000000", name: kubernetes audit events over 200000000}
+    quantity: 'usage("kubernetes_audit_events")'
+  - name: malware scans
+    service: AmazonGuardDuty
+    class: ondemand
+    category: Security
+    unit: GB
+    when: 'on && name == "EBS_MALWARE_PROTECTION"'
+    where_ends:
+      usageType: '"PaidMalwareProtectionEBSDataScanned"'
+    quantity: 'usage("malware_scanned_gb")'
+  - name: database vcpus
+    service: AmazonGuardDuty
+    class: ondemand
+    category: Security
+    unit: vCPU-Months
+    when: 'on && name == "RDS_LOGIN_EVENTS"'
+    where:
+      operation: '"CreateDBInstance:0021"'
+    where_ends:
+      usageType: '"PaidRDSvCPUMonitored"'
+    quantity: 'usage("database_vcpus")'
+  - name: database capacity units
+    service: AmazonGuardDuty
+    class: ondemand
+    category: Security
+    unit: ACU-Months
+    when: 'on && name == "RDS_LOGIN_EVENTS" && usage_stated("database_acus")'
+    where:
+      operation: '"CreateDBInstance:0021"'
+    where_ends:
+      usageType: '"PaidRDSACUMonitored"'
+    quantity: 'usage("database_acus")'
+  - name: lambda network logs
+    service: AmazonGuardDuty
+    class: ondemand
+    category: Security
+    unit: GB
+    when: 'on && name == "LAMBDA_NETWORK_LOGS"'
+    where_ends:
+      usageType: '"PaidLambdaNetworkLogsAnalyzed-Bytes"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "500", name: lambda network logs next 2000}
+      - {from: "2500", name: lambda network logs next 7500}
+      - {from: "10000", name: lambda network logs over 10000}
+    quantity: 'usage("lambda_network_logs_gb")'
+  - name: eks runtime vcpus
+    service: AmazonGuardDuty
+    class: ondemand
+    category: Security
+    unit: vCPU-Months
+    when: 'on && (runtime || name == "EKS_RUNTIME_MONITORING")'
+    where_ends:
+      usageType: '"PaidEKSvCPUMonitored"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "500", name: eks runtime vcpus next 4500}
+      - {from: "5000", name: eks runtime vcpus over 5000}
+    quantity: 'usage("eks_vcpus")'
+  - name: fargate runtime vcpus
+    service: AmazonGuardDuty
+    class: ondemand
+    category: Security
+    unit: vCPU-Months
+    when: 'on && runtime'
+    where_ends:
+      usageType: '"PaidFargatevCPUMonitored"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "500", name: fargate runtime vcpus next 4500}
+      - {from: "5000", name: fargate runtime vcpus over 5000}
+    quantity: 'usage("fargate_vcpus")'
+  - name: ec2 runtime vcpus
+    service: AmazonGuardDuty
+    class: ondemand
+    category: Security
+    unit: vCPU-Months
+    when: 'on && runtime'
+    where_ends:
+      usageType: '"PaidEC2vCPUMonitored"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "500", name: ec2 runtime vcpus next 4500}
+      - {from: "5000", name: ec2 runtime vcpus over 5000}
+    quantity: 'usage("ec2_vcpus")'
+  - name: ai data events
+    service: AmazonGuardDuty
+    class: ondemand
+    category: Security
+    unit: GB
+    when: 'on && name == "AI_PROTECTION"'
+    where_ends:
+      usageType: '"PaidAIDataEventsAnalyzed-Bytes"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "500", name: ai data events next 2000}
+      - {from: "2500", name: ai data events next 7500}
+      - {from: "10000", name: ai data events over 10000}
+    quantity: 'usage("ai_events_gb")'

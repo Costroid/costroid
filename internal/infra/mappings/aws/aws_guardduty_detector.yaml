@@ -1,0 +1,196 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_guardduty_detector
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonGuardDuty/20261216185955/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of what GuardDuty reads, with their tiers
+    sha256: ffc109be2489be0e1d404fc3585cd97a49db5f6410183469e81302bc83071205
+  - url: https://aws.amazon.com/guardduty/pricing/
+    retrieved: 2026-12-22
+    for: management events are billed by the event
+    quote: "CloudTrail management event analysis is charged per 1 million events per month and is prorated."
+  - url: https://aws.amazon.com/guardduty/pricing/
+    retrieved: 2026-12-22
+    for: network and name logs are billed by the gigabyte
+    quote: "VPC Flow Logs and DNS query log analysis is charged per gigabyte (GB) per month."
+  - url: https://docs.aws.amazon.com/guardduty/latest/ug/guardduty-pricing.html
+    retrieved: 2026-12-22
+    for: which plans a new detector turns on
+    quote: "When you enable GuardDuty for the first time, protection plans (except Runtime Monitoring) are automatically enabled and included in the initial 30-day free trial."
+  - url: https://aws.amazon.com/guardduty/pricing/
+    retrieved: 2026-12-22
+    for: S3 events are billed by the event
+    quote: "CloudTrail S3 data event analysis is charged per 1 million events per month, is prorated, and is discounted with volume."
+  - url: https://aws.amazon.com/guardduty/pricing/
+    retrieved: 2026-12-22
+    for: audit logs of EKS are billed by the event
+    quote: "EKS audit log analysis is charged per 1 million audit logs per month, is prorated, and is discounted with volume."
+  - url: https://aws.amazon.com/guardduty/pricing/
+    retrieved: 2026-12-22
+    for: scans of volumes are billed by the gigabyte
+    quote: "is based on the total and prorated GB volume of Amazon EBS data scanned each month."
+  - url: https://aws.amazon.com/guardduty/pricing/
+    retrieved: 2026-12-22
+    for: the watch over databases is billed by their vCPUs
+    quote: "The charge for GuardDuty RDS Protection is based on the number of protected RDS provisioned instance vCPUs per month."
+  - url: https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_suspend-disable.html
+    retrieved: 2026-12-22
+    for: a suspended detector costs nothing
+    quote: "You don't get charged for using GuardDuty when the service is suspended."
+usage:
+  management_events:
+    kind: number
+    unit: Events
+    description: The CloudTrail management events of a month in the account.
+  network_logs_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes of VPC flow logs and DNS query logs that GuardDuty reads in a month in the account. It reads them itself, also where the account keeps no flow logs.
+  s3_data_events:
+    kind: number
+    unit: Events
+    description: The CloudTrail data events of S3 in a month in the account.
+  kubernetes_audit_events:
+    kind: number
+    unit: Events
+    description: The audit log events of EKS clusters in a month in the account.
+  malware_scanned_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes of EBS volumes that GuardDuty scans in a month in the account, after a finding.
+  database_vcpus:
+    kind: number
+    unit: vCPU-Months
+    description: The vCPUs of the RDS and Aurora instances that GuardDuty watches on average in a month in the account.
+  database_acus:
+    kind: number
+    unit: ACU-Months
+    description: The capacity units of the Aurora Serverless instances that GuardDuty watches on average in a month in the account.
+  lambda_network_logs_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes of network logs of Lambda functions in a month in the account.
+let:
+  on: '!configured("enable") || attr("enable")'
+  alone: 'referred_by("aws_guardduty_detector_feature", "detector_id") == 0'
+location: region()
+by_use: 'on'
+not_priced:
+  - name: suspended
+    elsewhere: true
+    when: 'known("enable") && !attr("enable")'
+    reason: The detector is suspended. AWS bills nothing for it until it is enabled.
+  - name: protection plans
+    note: true
+    when: 'on && !alone'
+    reason: A new detector turns on every protection plan but Runtime Monitoring, also those that no aws_guardduty_detector_feature names. Each such resource in the plan prices its own.
+  - name: free trial
+    note: true
+    when: 'on'
+    reason: The first 30 days of GuardDuty in an account and a Region cost nothing. The estimate shows a month after them.
+  - name: volume
+    note: true
+    when: 'on'
+    reason: The tiers count what the whole account uses. The estimate starts each resource in the first tier.
+components:
+  - name: management events
+    service: AmazonGuardDuty
+    class: ondemand
+    category: Security
+    unit: Events
+    when: 'on'
+    where_ends:
+      usageType: '"PaidEventsAnalyzed"'
+    quantity: 'usage("management_events")'
+  - name: network logs
+    service: AmazonGuardDuty
+    class: ondemand
+    category: Security
+    unit: GB
+    when: 'on'
+    where_ends:
+      usageType: '"PaidEventsAnalyzed-Bytes"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "500", name: network logs next 2000}
+      - {from: "2500", name: network logs next 7500}
+      - {from: "10000", name: network logs over 10000}
+    quantity: 'usage("network_logs_gb")'
+  - name: s3 data events
+    service: AmazonGuardDuty
+    class: ondemand
+    category: Security
+    unit: Events
+    when: 'on && alone && (!configured("datasources") || attr("datasources[0].s3_logs[0].enable", true))'
+    where_ends:
+      usageType: '"PaidS3DataEventsAnalyzed"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "500000000", name: s3 data events next 4500000000}
+      - {from: "5000000000", name: s3 data events over 5000000000}
+    quantity: 'usage("s3_data_events")'
+  - name: kubernetes audit events
+    service: AmazonGuardDuty
+    class: ondemand
+    category: Security
+    unit: Events
+    when: 'on && alone && (!configured("datasources") || attr("datasources[0].kubernetes[0].audit_logs[0].enable", true))'
+    where_ends:
+      usageType: '"PaidKubernetesAuditLogsAnalyzed"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "100000000", name: kubernetes audit events next 100000000}
+      - {from: "200000000", name: kubernetes audit events over 200000000}
+    quantity: 'usage("kubernetes_audit_events")'
+  - name: malware scans
+    service: AmazonGuardDuty
+    class: ondemand
+    category: Security
+    unit: GB
+    when: 'on && alone && (!configured("datasources") || attr("datasources[0].malware_protection[0].scan_ec2_instance_with_findings[0].ebs_volumes[0].enable", true))'
+    where_ends:
+      usageType: '"PaidMalwareProtectionEBSDataScanned"'
+    quantity: 'usage("malware_scanned_gb")'
+  - name: database vcpus
+    service: AmazonGuardDuty
+    class: ondemand
+    category: Security
+    unit: vCPU-Months
+    when: 'on && alone'
+    where:
+      operation: '"CreateDBInstance:0021"'
+    where_ends:
+      usageType: '"PaidRDSvCPUMonitored"'
+    quantity: 'usage("database_vcpus")'
+  - name: database capacity units
+    service: AmazonGuardDuty
+    class: ondemand
+    category: Security
+    unit: ACU-Months
+    when: 'on && alone && usage_stated("database_acus")'
+    where:
+      operation: '"CreateDBInstance:0021"'
+    where_ends:
+      usageType: '"PaidRDSACUMonitored"'
+    quantity: 'usage("database_acus")'
+  - name: lambda network logs
+    service: AmazonGuardDuty
+    class: ondemand
+    category: Security
+    unit: GB
+    when: 'on && alone'
+    where_ends:
+      usageType: '"PaidLambdaNetworkLogsAnalyzed-Bytes"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "500", name: lambda network logs next 2000}
+      - {from: "2500", name: lambda network logs next 7500}
+      - {from: "10000", name: lambda network logs over 10000}
+    quantity: 'usage("lambda_network_logs_gb")'

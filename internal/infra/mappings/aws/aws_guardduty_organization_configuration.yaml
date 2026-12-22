@@ -1,0 +1,71 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_guardduty_organization_configuration
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonGuardDuty/20261216185955/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of what GuardDuty reads, with their tiers
+    sha256: ffc109be2489be0e1d404fc3585cd97a49db5f6410183469e81302bc83071205
+  - url: https://aws.amazon.com/guardduty/pricing/
+    retrieved: 2026-12-22
+    for: management events are billed by the event
+    quote: "CloudTrail management event analysis is charged per 1 million events per month and is prorated."
+  - url: https://aws.amazon.com/guardduty/pricing/
+    retrieved: 2026-12-22
+    for: network and name logs are billed by the gigabyte
+    quote: "VPC Flow Logs and DNS query log analysis is charged per gigabyte (GB) per month."
+usage:
+  management_events:
+    kind: number
+    unit: Events
+    description: The CloudTrail management events of a month in all the accounts it turns GuardDuty on for.
+  network_logs_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes of VPC flow logs and DNS query logs that GuardDuty reads in a month in all the accounts it turns GuardDuty on for. It reads them itself, also where the account keeps no flow logs.
+let:
+  on: 'attr("auto_enable_organization_members") != "NONE"'
+location: region()
+by_use: 'on'
+not_priced:
+  - name: no new accounts
+    elsewhere: true
+    when: 'known("auto_enable_organization_members") && !on'
+    reason: The organization turns GuardDuty on for no account by itself, and the setting costs nothing.
+  - name: data sources
+    when: 'known("auto_enable_organization_members") && on && configured("datasources")'
+    reason: The data sources that the deprecated block turns on are billed for what they read. State them on aws_guardduty_organization_configuration_feature, which has a price for each.
+  - name: volume
+    note: true
+    when: 'on'
+    reason: Each account has price tiers of its own. The estimate reads the accounts as one, which can only make the price lower.
+components:
+  - name: management events
+    service: AmazonGuardDuty
+    class: ondemand
+    category: Security
+    unit: Events
+    when: 'on'
+    where_ends:
+      usageType: '"PaidEventsAnalyzed"'
+    quantity: 'usage("management_events")'
+  - name: network logs
+    service: AmazonGuardDuty
+    class: ondemand
+    category: Security
+    unit: GB
+    when: 'on'
+    where_ends:
+      usageType: '"PaidEventsAnalyzed-Bytes"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "500", name: network logs next 2000}
+      - {from: "2500", name: network logs next 7500}
+      - {from: "10000", name: network logs over 10000}
+    quantity: 'usage("network_logs_gb")'

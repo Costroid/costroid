@@ -1,0 +1,7 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,auditmanager
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,usageType,operation,Region Code
+AUDSKU0000,JRTCKXETXF,AUDSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Resource-Assessment-Collected, invented",2026-11-01,0,Inf,resource assessment,0.1202000000,USD,AWS Audit Manager,auditmanager,EU (Frankfurt),AWS Region,EUC1-Resource-Assessment-Collected,,eu-central-1

@@ -1,0 +1,10 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AWSSecurityHub
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,usageType,operation,Region Code
+SHGSKU0000,JRTCKXETXF,SHGSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Global-FreeMonitoredIAMRole, invented",2026-11-01,0,Inf,Hourly,0.0000000000,USD,AWS Security Hub,AWSSecurityHub,Any,AWS Region,Global-FreeMonitoredIAMRole,,
+SHGSKU0001,JRTCKXETXF,SHGSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Global-FreeMonitoredIAMUser, invented",2026-11-01,0,Inf,Hourly,0.0000000000,USD,AWS Security Hub,AWSSecurityHub,Any,AWS Region,Global-FreeMonitoredIAMUser,,
+SHGSKU0002,JRTCKXETXF,SHGSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Global-MonitoredIAMRole, invented",2026-11-01,0,Inf,Hourly,2.6900000000,USD,AWS Security Hub,AWSSecurityHub,Any,AWS Region,Global-MonitoredIAMRole,,
+SHGSKU0003,JRTCKXETXF,SHGSKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Global-MonitoredIAMUser, invented",2026-11-01,0,Inf,Hourly,0.1260000000,USD,AWS Security Hub,AWSSecurityHub,Any,AWS Region,Global-MonitoredIAMUser,,

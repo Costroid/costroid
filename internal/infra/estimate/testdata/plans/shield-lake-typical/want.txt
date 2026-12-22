@@ -1,0 +1,164 @@
+month 2026-12, 744 hours; before 0, after 1254483.0609
+aws_auditmanager_assessment.soc2
+  after resource assessments: 80000 Assessments x 0.1202 USD = 9616 USD, AUDSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: resource_assessments is 80000, from the usage file's aws_auditmanager_assessment.soc2
+  note on evidence of other services: The evidence comes from AWS Config, Security Hub and CloudTrail, which are billed on their own resources.
+aws_config_organization_conformance_pack.baseline
+  after pack evaluations: 100000 Evaluations x 0.2512 USD = 25120 USD, CFGSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: evaluations is 650000, from the usage file's aws_config_organization_conformance_pack.baseline
+  after pack evaluations next 400000: 400000 Evaluations x 0.1059 USD = 42360 USD, CFGSKU0004.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: evaluations is 650000, from the usage file's aws_config_organization_conformance_pack.baseline
+  after pack evaluations over 500000: 150000 Evaluations x 0.2636 USD = 39540 USD, CFGSKU0004.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: evaluations is 650000, from the usage file's aws_config_organization_conformance_pack.baseline
+  note on volume: Each account has price tiers of its own. The estimate reads the accounts as one, which can only make the price lower.
+aws_config_organization_custom_policy_rule.guard
+  after rule evaluations: 100000 Evaluations x 0.1291 USD = 12910 USD, CFGSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: evaluations is 650000, from the usage file's aws_config_organization_custom_policy_rule.guard
+  after rule evaluations next 400000: 400000 Evaluations x 0.1432 USD = 57280 USD, CFGSKU0001.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: evaluations is 650000, from the usage file's aws_config_organization_custom_policy_rule.guard
+  after rule evaluations over 500000: 150000 Evaluations x 0.2146 USD = 32190 USD, CFGSKU0001.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: evaluations is 650000, from the usage file's aws_config_organization_custom_policy_rule.guard
+  note on volume: Each account has price tiers of its own. The estimate reads the accounts as one, which can only make the price lower.
+aws_config_organization_custom_rule.own
+  after rule evaluations: 100000 Evaluations x 0.1291 USD = 12910 USD, CFGSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: evaluations is 650000, from the usage file's aws_config_organization_custom_rule.own
+  after rule evaluations next 400000: 400000 Evaluations x 0.1432 USD = 57280 USD, CFGSKU0001.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: evaluations is 650000, from the usage file's aws_config_organization_custom_rule.own
+  after rule evaluations over 500000: 150000 Evaluations x 0.2146 USD = 32190 USD, CFGSKU0001.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: evaluations is 650000, from the usage file's aws_config_organization_custom_rule.own
+  note on the function of the rule: A custom rule also runs a Lambda function, which its own resource prices.
+  note on volume: Each account has price tiers of its own. The estimate reads the accounts as one, which can only make the price lower.
+aws_config_organization_managed_rule.tags
+  after rule evaluations: 100000 Evaluations x 0.1291 USD = 12910 USD, CFGSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: evaluations is 650000, from the usage file's aws_config_organization_managed_rule.tags
+  after rule evaluations next 400000: 400000 Evaluations x 0.1432 USD = 57280 USD, CFGSKU0001.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: evaluations is 650000, from the usage file's aws_config_organization_managed_rule.tags
+  after rule evaluations over 500000: 150000 Evaluations x 0.2146 USD = 32190 USD, CFGSKU0001.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: evaluations is 650000, from the usage file's aws_config_organization_managed_rule.tags
+  note on volume: Each account has price tiers of its own. The estimate reads the accounts as one, which can only make the price lower.
+aws_eip.bastion
+  after idle address: 744 Hours x 0.004 USD = 2.976 USD, VPCSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_elb.older
+  after hours: 744 Hours x 0.035 USD = 26.04 USD, ELBSKU0112.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.009 per unit GB
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the load balancer sends to another Region is priced once the usage file states cross_region_gb and cross_region_to.
+aws_fms_policy.acls
+  after policy fee: 1 Months x 0.1359 USD = 0.1359 USD, FMSSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out what the policy makes: Firewall Manager makes web ACLs, firewalls and rules of AWS Config in each account it covers. AWS bills them in those accounts, and the plan does not say how many there are.
+aws_fms_policy.classic
+  after policy fee: 1 Months x 0.2089 USD = 0.2089 USD, FMSSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out what the policy makes: Firewall Manager makes web ACLs, firewalls and rules of AWS Config in each account it covers. AWS bills them in those accounts, and the plan does not say how many there are.
+aws_fms_policy.edge
+  after policy fee: 1 Months x 0.1529 USD = 0.1529 USD, FMOSKU0002.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  left out what the policy makes: Firewall Manager makes web ACLs, firewalls and rules of AWS Config in each account it covers. AWS bills them in those accounts, and the plan does not say how many there are.
+aws_fms_policy.edge_list
+  after policy fee: 1 Months x 0.2691 USD = 0.2691 USD, FMOSKU0001.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  left out what the policy makes: Firewall Manager makes web ACLs, firewalls and rules of AWS Config in each account it covers. AWS bills them in those accounts, and the plan does not say how many there are.
+aws_fms_policy.firewall
+  after policy fee: 1 Months x 0.1546 USD = 0.1546 USD, FMSSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out what the policy makes: Firewall Manager makes web ACLs, firewalls and rules of AWS Config in each account it covers. AWS bills them in those accounts, and the plan does not say how many there are.
+aws_fms_policy.groups
+  after policy fee: 1 Months x 0.2185 USD = 0.2185 USD, FMSSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out what the policy makes: Firewall Manager makes web ACLs, firewalls and rules of AWS Config in each account it covers. AWS bills them in those accounts, and the plan does not say how many there are.
+aws_fms_policy.groups_content
+  after policy fee: 1 Months x 0.057 USD = 0.057 USD, FMSSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out what the policy makes: Firewall Manager makes web ACLs, firewalls and rules of AWS Config in each account it covers. AWS bills them in those accounts, and the plan does not say how many there are.
+aws_fms_policy.groups_usage
+  after policy fee: 1 Months x 0.0445 USD = 0.0445 USD, FMSSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out what the policy makes: Firewall Manager makes web ACLs, firewalls and rules of AWS Config in each account it covers. AWS bills them in those accounts, and the plan does not say how many there are.
+aws_fms_policy.included
+  priced elsewhere fee of shield advanced: The subscription to Shield Advanced includes the fee of this policy.
+  left out what the policy makes: Firewall Manager makes web ACLs, firewalls and rules of AWS Config in each account it covers. AWS bills them in those accounts, and the plan does not say how many there are.
+aws_fms_policy.included_classic
+  priced elsewhere fee of shield advanced: The subscription to Shield Advanced includes the fee of this policy.
+  left out what the policy makes: Firewall Manager makes web ACLs, firewalls and rules of AWS Config in each account it covers. AWS bills them in those accounts, and the plan does not say how many there are.
+aws_fms_policy.names
+  after policy fee: 1 Months x 0.085 USD = 0.085 USD, FMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out what the policy makes: Firewall Manager makes web ACLs, firewalls and rules of AWS Config in each account it covers. AWS bills them in those accounts, and the plan does not say how many there are.
+aws_fms_policy.other_seller
+  unsupported: policy for a firewall of another seller: The price list has a price for each seller, and the plan holds the name of the seller in a JSON text; what the policy makes: Firewall Manager makes web ACLs, firewalls and rules of AWS Config in each account it covers. AWS bills them in those accounts, and the plan does not say how many there are
+  left out policy for a firewall of another seller: The price list has a price for each seller, and the plan holds the name of the seller in a JSON text.
+  left out what the policy makes: Firewall Manager makes web ACLs, firewalls and rules of AWS Config in each account it covers. AWS bills them in those accounts, and the plan does not say how many there are.
+aws_fms_policy.own_firewall
+  after policy fee: 1 Months x 0.2911 USD = 0.2911 USD, FMSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out what the policy makes: Firewall Manager makes web ACLs, firewalls and rules of AWS Config in each account it covers. AWS bills them in those accounts, and the plan does not say how many there are.
+aws_fms_policy.shield
+  priced elsewhere fee of shield advanced: The subscription to Shield Advanced includes the fee of this policy.
+aws_fms_policy.web
+  after policy fee: 1 Months x 0.1433 USD = 0.1433 USD, FMSSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out what the policy makes: Firewall Manager makes web ACLs, firewalls and rules of AWS Config in each account it covers. AWS bills them in those accounts, and the plan does not say how many there are.
+aws_globalaccelerator_accelerator.edge
+  after accelerator hours: 744 Hours x 0.031 USD = 23.064 USD, GASKU0000.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  after public ipv4 addresses: 1488 Hours x 0.006 USD = 8.928 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data transfer premium: Data through the accelerator is billed a premium for each GB, which is priced once the usage file states accelerated_gb.
+aws_lb.web
+  after hours: 744 Hours x 0.03 USD = 22.32 USD, ELBSKU0100.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  left out capacity units: capacity_unit_hours is not set in the usage file, so the quantity is not known; the price is USD 0.01 per unit LCU-Hours
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the load balancer sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_route53_zone.site
+  after hosted zone: 1 HostedZones x 0.6 USD = 0.6 USD, R53SKU0000.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  left out queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.0000005 per unit Queries
+  note on zones past 25: AWS charges less for each hosted zone an account has past its first 25. The estimate prices every zone as one of the first 25.
+aws_securitylake_aws_log_source.cloud_trail_mgmt
+  after cloudtrail data taken in: 250 GB x 0.3719 USD = 92.975 USD, SLKSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 250, from the usage file's aws_securitylake_aws_log_source.cloud_trail_mgmt
+  after normalization: 250 GB x 0.2134 USD = 53.35 USD, SLKSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 250, from the usage file's aws_securitylake_aws_log_source.cloud_trail_mgmt
+aws_securitylake_aws_log_source.eks_audit
+  after log data taken in: 700 GB x 0.3384 USD = 236.88 USD, SLKSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 700, from the usage file's aws_securitylake_aws_log_source.eks_audit
+  after normalization: 700 GB x 0.2412 USD = 168.84 USD, SLKSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 700, from the usage file's aws_securitylake_aws_log_source.eks_audit
+  note on volume: The tiers count the logs of the whole account. The estimate starts each source in the first tier.
+aws_securitylake_aws_log_source.lambda_execution
+  after cloudtrail data taken in: 5 GB x 0.3719 USD = 1.8595 USD, SLKSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 5, from the usage file's aws_securitylake_aws_log_source.lambda_execution
+  after normalization: 5 GB x 0.3382 USD = 1.691 USD, SLKSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 5, from the usage file's aws_securitylake_aws_log_source.lambda_execution
+aws_securitylake_aws_log_source.route53
+  after log data taken in: 30 GB x 0.3384 USD = 10.152 USD, SLKSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 30, from the usage file's aws_securitylake_aws_log_source.route53
+  after normalization: 30 GB x 0.2669 USD = 8.007 USD, SLKSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 30, from the usage file's aws_securitylake_aws_log_source.route53
+  note on volume: The tiers count the logs of the whole account. The estimate starts each source in the first tier.
+aws_securitylake_aws_log_source.s3_data
+  after cloudtrail data taken in: 60 GB x 0.3719 USD = 22.314 USD, SLKSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 60, from the usage file's aws_securitylake_aws_log_source.s3_data
+  after normalization: 60 GB x 0.2527 USD = 15.162 USD, SLKSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 60, from the usage file's aws_securitylake_aws_log_source.s3_data
+aws_securitylake_aws_log_source.sh_findings
+  after log data taken in: 2 GB x 0.3384 USD = 0.6768 USD, SLKSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 2, from the usage file's aws_securitylake_aws_log_source.sh_findings
+  after normalization: 2 GB x 0.1322 USD = 0.2644 USD, SLKSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 2, from the usage file's aws_securitylake_aws_log_source.sh_findings
+  note on volume: The tiers count the logs of the whole account. The estimate starts each source in the first tier.
+aws_securitylake_aws_log_source.vpc_flow
+  after log data taken in: 10240 GB x 0.3384 USD = 3465.216 USD, SLKSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 60000, from the usage file's aws_securitylake_aws_log_source.vpc_flow
+  after log data taken in from 10240: 20480 GB x 0.2982 USD = 6107.136 USD, SLKSKU0009.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: ingested_gb is 60000, from the usage file's aws_securitylake_aws_log_source.vpc_flow
+  after log data taken in from 30720: 20480 GB x 0.1826 USD = 3739.648 USD, SLKSKU0009.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: ingested_gb is 60000, from the usage file's aws_securitylake_aws_log_source.vpc_flow
+  after log data taken in from 51200: 8800 GB x 0.1461 USD = 1285.68 USD, SLKSKU0009.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: ingested_gb is 60000, from the usage file's aws_securitylake_aws_log_source.vpc_flow
+  after normalization: 60000 GB x 0.1292 USD = 7752 USD, SLKSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 60000, from the usage file's aws_securitylake_aws_log_source.vpc_flow
+  note on volume: The tiers count the logs of the whole account. The estimate starts each source in the first tier.
+aws_securitylake_aws_log_source.waf
+  after log data taken in: 12 GB x 0.3384 USD = 4.0608 USD, SLKSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 12, from the usage file's aws_securitylake_aws_log_source.waf
+  after normalization: 12 GB x 0.06 USD = 0.72 USD, SLKSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 12, from the usage file's aws_securitylake_aws_log_source.waf
+  note on regions of the source: A source can name several Regions, each with prices of its own. The estimate prices all the data in the Region of the resource.
+  note on volume: The tiers count the logs of the whole account. The estimate starts each source in the first tier.
+aws_securitylake_data_lake.main
+  priced elsewhere data taken in: A data lake costs nothing by itself. The data it takes in is priced on each aws_securitylake_aws_log_source.
+  left out storage: Security Lake keeps the data in S3 buckets that it makes, and S3 bills them. The plan does not hold them.
+aws_shield_protection.accelerator
+  after accelerator data out: 102400 GB x 0.0663 USD = 6789.12 USD, SHOSKU0001.JRTCKXETXF.6YS6EN2CT7 in aws-other, assumed_usage: data_out_gb is 1100000, from the usage file's aws_shield_protection.accelerator
+  after accelerator data out next 409600: 409600 GB x 0.2908 USD = 119111.68 USD, SHOSKU0001.JRTCKXETXF.PGHJ3S3EYE in aws-other, assumed_usage: data_out_gb is 1100000, from the usage file's aws_shield_protection.accelerator
+  after accelerator data out next 512001: 512001 GB x 0.2656 USD = 135987.4656 USD, SHOSKU0001.JRTCKXETXF.D42MF2PVJS in aws-other, assumed_usage: data_out_gb is 1100000, from the usage file's aws_shield_protection.accelerator
+  after accelerator data out over 1024001: 75999 GB x 0.3455 USD = 26257.6545 USD, SHOSKU0001.JRTCKXETXF.VF6T3GAUKQ in aws-other, assumed_usage: data_out_gb is 1100000, from the usage file's aws_shield_protection.accelerator
+  note on volume: The tiers count the data of the whole organization. The estimate starts each resource in the first tier.
+aws_shield_protection.address
+  after address data out: 102400 GB x 0.3189 USD = 32655.36 USD, SLDSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_out_gb is 600000, from the usage file's aws_shield_protection.address
+  after address data out next 409600: 409600 GB x 0.138 USD = 56524.8 USD, SLDSKU0001.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: data_out_gb is 600000, from the usage file's aws_shield_protection.address
+  after address data out over 512000: 88000 GB x 0.0917 USD = 8069.6 USD, SLDSKU0001.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: data_out_gb is 600000, from the usage file's aws_shield_protection.address
+  note on volume: The tiers count the data of the whole organization. The estimate starts each resource in the first tier.
+aws_shield_protection.balancer
+  after load balancer data out: 102400 GB x 0.2603 USD = 26654.72 USD, SLDSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_out_gb is 600000, from the usage file's aws_shield_protection.balancer
+  after load balancer data out next 409600: 409600 GB x 0.2893 USD = 118497.28 USD, SLDSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: data_out_gb is 600000, from the usage file's aws_shield_protection.balancer
+  after load balancer data out over 512000: 88000 GB x 0.0599 USD = 5271.2 USD, SLDSKU0000.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: data_out_gb is 600000, from the usage file's aws_shield_protection.balancer
+  note on volume: The tiers count the data of the whole organization. The estimate starts each resource in the first tier.
+aws_shield_protection.classic
+  after load balancer data out: 10 GB x 0.2603 USD = 2.603 USD, SLDSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_out_gb is 10, from the usage file's aws_shield_protection.classic
+  note on volume: The tiers count the data of the whole organization. The estimate starts each resource in the first tier.
+aws_shield_protection.distribution
+  after cloudfront data out: 102400 GB x 0.0511 USD = 5232.64 USD, SHOSKU0000.JRTCKXETXF.6YS6EN2CT7 in aws-other, assumed_usage: data_out_gb is 1100000, from the usage file's aws_shield_protection.distribution
+  after cloudfront data out next 409600: 409600 GB x 0.2326 USD = 95272.96 USD, SHOSKU0000.JRTCKXETXF.PGHJ3S3EYE in aws-other, assumed_usage: data_out_gb is 1100000, from the usage file's aws_shield_protection.distribution
+  after cloudfront data out next 512001: 512001 GB x 0.2965 USD = 151808.2965 USD, SHOSKU0000.JRTCKXETXF.D42MF2PVJS in aws-other, assumed_usage: data_out_gb is 1100000, from the usage file's aws_shield_protection.distribution
+  after cloudfront data out over 1024001: 75999 GB x 0.2568 USD = 19516.5432 USD, SHOSKU0000.JRTCKXETXF.VF6T3GAUKQ in aws-other, assumed_usage: data_out_gb is 1100000, from the usage file's aws_shield_protection.distribution
+  note on volume: The tiers count the data of the whole organization. The estimate starts each resource in the first tier.
+aws_shield_protection.named
+  after load balancer data out: 10 GB x 0.2603 USD = 2.603 USD, SLDSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_out_gb is 10, from the usage file's aws_shield_protection.named
+  note on volume: The tiers count the data of the whole organization. The estimate starts each resource in the first tier.
+aws_shield_protection.zone
+  priced elsewhere hosted zone: AWS bills no data for a hosted zone. Its protection is part of the fee of aws_shield_subscription.
+aws_shield_subscription.first
+  after monthly fee: 1 Months x 0.2138 USD = 0.2138 USD, SHOSKU0004.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  note on one year: A subscription runs for a year and renews itself unless auto_renew is off. Leaving it out of the plan before does not end the fee.
+aws_shield_subscription.second
+  note on one year: A subscription runs for a year and renews itself unless auto_renew is off. Leaving it out of the plan before does not end the fee.
+  priced elsewhere fee of the organization: Another subscription of the same payer account carries the fee.

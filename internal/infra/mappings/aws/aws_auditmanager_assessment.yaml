@@ -1,0 +1,34 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_auditmanager_assessment
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/auditmanager/20260911124519/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of a resource assessment, the one thing the service bills
+    sha256: d2bd40889c6c7226c44557829bee6b1446849f8c89fc2f3b18cdc67f79f9d383
+usage:
+  resource_assessments:
+    kind: number
+    unit: Assessments
+    description: "The pieces of evidence that the assessment collects in a month: one for each resource and control, each time it looks, each user action and each check it takes in."
+location: region()
+by_use: 'true'
+not_priced:
+  - name: evidence of other services
+    note: true
+    reason: The evidence comes from AWS Config, Security Hub and CloudTrail, which are billed on their own resources.
+components:
+  - name: resource assessments
+    service: auditmanager
+    class: ondemand
+    category: Security
+    unit: Assessments
+    where_ends:
+      usageType: '"Resource-Assessment-Collected"'
+    quantity: 'usage("resource_assessments")'

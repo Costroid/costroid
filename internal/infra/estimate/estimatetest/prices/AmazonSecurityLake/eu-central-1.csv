@@ -1,0 +1,19 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AmazonSecurityLake
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,usageType,operation,Region Code
+SLKSKU0000,JRTCKXETXF,SLKSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-PaidCloudTrailEvents-Bytes, invented",2026-11-01,0,Inf,GB,0.3719000000,USD,Security Lake,AmazonSecurityLake,EU (Frankfurt),AWS Region,EUC1-PaidCloudTrailEvents-Bytes,,eu-central-1
+SLKSKU0001,JRTCKXETXF,SLKSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-PaidNormalization-Bytes, invented",2026-11-01,0,Inf,GB,0.2412000000,USD,Security Lake,AmazonSecurityLake,EU (Frankfurt),AWS Region,EUC1-PaidNormalization-Bytes,EKSAudit,eu-central-1
+SLKSKU0002,JRTCKXETXF,SLKSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-PaidNormalization-Bytes, invented",2026-11-01,0,Inf,GB,0.3382000000,USD,Security Lake,AmazonSecurityLake,EU (Frankfurt),AWS Region,EUC1-PaidNormalization-Bytes,LambdaDataEvents,eu-central-1
+SLKSKU0003,JRTCKXETXF,SLKSKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-PaidNormalization-Bytes, invented",2026-11-01,0,Inf,GB,0.2134000000,USD,Security Lake,AmazonSecurityLake,EU (Frankfurt),AWS Region,EUC1-PaidNormalization-Bytes,ManagementEvents,eu-central-1
+SLKSKU0004,JRTCKXETXF,SLKSKU0004.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-PaidNormalization-Bytes, invented",2026-11-01,0,Inf,GB,0.2669000000,USD,Security Lake,AmazonSecurityLake,EU (Frankfurt),AWS Region,EUC1-PaidNormalization-Bytes,Route53Resolver,eu-central-1
+SLKSKU0005,JRTCKXETXF,SLKSKU0005.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-PaidNormalization-Bytes, invented",2026-11-01,0,Inf,GB,0.2527000000,USD,Security Lake,AmazonSecurityLake,EU (Frankfurt),AWS Region,EUC1-PaidNormalization-Bytes,S3DataEvents,eu-central-1
+SLKSKU0006,JRTCKXETXF,SLKSKU0006.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-PaidNormalization-Bytes, invented",2026-11-01,0,Inf,GB,0.1322000000,USD,Security Lake,AmazonSecurityLake,EU (Frankfurt),AWS Region,EUC1-PaidNormalization-Bytes,SecurityHub,eu-central-1
+SLKSKU0007,JRTCKXETXF,SLKSKU0007.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-PaidNormalization-Bytes, invented",2026-11-01,0,Inf,GB,0.1292000000,USD,Security Lake,AmazonSecurityLake,EU (Frankfurt),AWS Region,EUC1-PaidNormalization-Bytes,VPCFlow,eu-central-1
+SLKSKU0008,JRTCKXETXF,SLKSKU0008.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-PaidNormalization-Bytes, invented",2026-11-01,0,Inf,GB,0.0600000000,USD,Security Lake,AmazonSecurityLake,EU (Frankfurt),AWS Region,EUC1-PaidNormalization-Bytes,WAFWebACL,eu-central-1
+SLKSKU0009,JRTCKXETXF,SLKSKU0009.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-PaidOtherLogs-Bytes, invented",2026-11-01,0,10240,GB,0.3384000000,USD,Security Lake,AmazonSecurityLake,EU (Frankfurt),AWS Region,EUC1-PaidOtherLogs-Bytes,,eu-central-1
+SLKSKU0009,JRTCKXETXF,SLKSKU0009.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"EUC1-PaidOtherLogs-Bytes, invented",2026-11-01,10240,30720,GB,0.2982000000,USD,Security Lake,AmazonSecurityLake,EU (Frankfurt),AWS Region,EUC1-PaidOtherLogs-Bytes,,eu-central-1
+SLKSKU0009,JRTCKXETXF,SLKSKU0009.JRTCKXETXF.D42MF2PVJS,OnDemand,"EUC1-PaidOtherLogs-Bytes, invented",2026-11-01,30720,51200,GB,0.1826000000,USD,Security Lake,AmazonSecurityLake,EU (Frankfurt),AWS Region,EUC1-PaidOtherLogs-Bytes,,eu-central-1
+SLKSKU0009,JRTCKXETXF,SLKSKU0009.JRTCKXETXF.VF6T3GAUKQ,OnDemand,"EUC1-PaidOtherLogs-Bytes, invented",2026-11-01,51200,Inf,GB,0.1461000000,USD,Security Lake,AmazonSecurityLake,EU (Frankfurt),AWS Region,EUC1-PaidOtherLogs-Bytes,,eu-central-1

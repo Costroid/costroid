@@ -1,0 +1,47 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_shield_subscription
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSShield/20260916132208/aws-other/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of the monthly fee, whose second subscription costs nothing
+    sha256: 9c34a649394b05e21adeb962521f6964f9bb00ce78d5cccc9b1ec71887c78a29
+  - url: https://aws.amazon.com/shield/pricing/
+    retrieved: 2026-12-22
+    for: the fee and the commitment
+    quote: "It requires a 1-year subscription commitment and charges a monthly fee"
+  - url: https://aws.amazon.com/shield/pricing/
+    retrieved: 2026-12-22
+    for: one fee for an organization
+    quote: "You will pay the monthly fee once as long as your payer account owns the AWS accounts"
+usage:
+  payer_subscriptions:
+    kind: number
+    unit: subscriptions
+    description: "How many subscriptions the payer account has besides this one. With one or more, state 1: the fee is paid already and this one adds nothing. Without it, this is the first."
+location: '"aws-other"'
+not_priced:
+  - name: one year
+    note: true
+    reason: A subscription runs for a year and renews itself unless auto_renew is off. Leaving it out of the plan before does not end the fee.
+  - name: fee of the organization
+    elsewhere: true
+    when: 'usage_stated("payer_subscriptions") && usage("payer_subscriptions") > 0'
+    reason: Another subscription of the same payer account carries the fee.
+components:
+  - name: monthly fee
+    service: AWSShield
+    class: ondemand
+    category: Security
+    unit: Months
+    when: '!usage_stated("payer_subscriptions") || usage("payer_subscriptions") == 0'
+    where_ends:
+      usageType: '"Shield-Monthly-Fee"'
+    tier_minimum: "0"
+    quantity: '1'

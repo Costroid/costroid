@@ -1,0 +1,74 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_securitylake_aws_log_source
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSecurityLake/20260911124507/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the data taken in, from CloudTrail and from other logs, and of its normalization by source
+    sha256: eba55c32ea817359dd82de92290c7ff6e3574e0d3d7042496d7ee8ff0d35da63
+  - url: https://aws.amazon.com/security-lake/pricing/
+    retrieved: 2026-12-22
+    for: the two parts of the price
+    quote: "Security Lake prices are based on two dimensions: data ingestion and data normalization."
+  - url: https://aws.amazon.com/security-lake/pricing/
+    retrieved: 2026-12-22
+    for: the store is billed by S3
+    quote: "Your data is stored in Amazon Simple Storage Service (Amazon S3) and standard Amazon S3 charges apply."
+usage:
+  ingested_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes of the source that Security Lake takes in in a month, over all the accounts and Regions the source names.
+let:
+  source: 'attr("source[0].source_name")'
+location: region()
+by_use: 'true'
+not_priced:
+  - name: regions of the source
+    note: true
+    when: 'attr("source[0].regions", []).size() > 1'
+    reason: A source can name several Regions, each with prices of its own. The estimate prices all the data in the Region of the resource.
+  - name: volume
+    note: true
+    when: '!(source in ["CLOUD_TRAIL_MGMT", "LAMBDA_EXECUTION", "S3_DATA"])'
+    reason: The tiers count the logs of the whole account. The estimate starts each source in the first tier.
+components:
+  - name: cloudtrail data taken in
+    service: AmazonSecurityLake
+    class: ondemand
+    category: Security
+    unit: GB
+    when: 'source in ["CLOUD_TRAIL_MGMT", "LAMBDA_EXECUTION", "S3_DATA"]'
+    where_ends:
+      usageType: '"PaidCloudTrailEvents-Bytes"'
+    quantity: 'usage("ingested_gb")'
+  - name: log data taken in
+    service: AmazonSecurityLake
+    class: ondemand
+    category: Security
+    unit: GB
+    when: '!(source in ["CLOUD_TRAIL_MGMT", "LAMBDA_EXECUTION", "S3_DATA"])'
+    where_ends:
+      usageType: '"PaidOtherLogs-Bytes"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "10240", name: log data taken in from 10240}
+      - {from: "30720", name: log data taken in from 30720}
+      - {from: "51200", name: log data taken in from 51200}
+    quantity: 'usage("ingested_gb")'
+  - name: normalization
+    service: AmazonSecurityLake
+    class: ondemand
+    category: Security
+    unit: GB
+    where:
+      operation: '{"ROUTE53": "Route53Resolver", "VPC_FLOW": "VPCFlow", "SH_FINDINGS": "SecurityHub", "CLOUD_TRAIL_MGMT": "ManagementEvents", "LAMBDA_EXECUTION": "LambdaDataEvents", "S3_DATA": "S3DataEvents", "EKS_AUDIT": "EKSAudit", "WAF": "WAFWebACL"}[source]'
+    where_ends:
+      usageType: '"PaidNormalization-Bytes"'
+    quantity: 'usage("ingested_gb")'
