@@ -59,7 +59,7 @@ not_priced:
     when: 'committed'
     reason: Data past the commitment of a day is charged at the price for each GB that the commitment comes to, and is not priced.
   - name: other plans
-    reason: Tables on the Basic and Auxiliary plans, search jobs, long-term retention and data export are charged by the GB and are not priced.
+    reason: Tables on the Basic and Auxiliary plans, search jobs and long-term retention are charged by the GB and are not priced.
 components:
   - name: commitment
     service: Azure Monitor

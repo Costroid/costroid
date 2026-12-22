@@ -1,0 +1,126 @@
+month 2026-12, 744 hours; before 0, after 3244.16512
+azurerm_batch_account.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/batch/batch-technical-overview.md
+azurerm_batch_pool.fixed
+  after nodes: 2232 Hours x 0.14672 USD = 327.47904 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, assumed_usage: node_hours defaulted to 2232
+  left out disks and network: The disks of each node, the public IP addresses and the load balancer Batch makes for them are charged as well. They are not priced.
+azurerm_batch_pool.nodes_later
+  unsupported: nodes: fixed_scale[0].target_dedicated_nodes is not known until apply, and the mapping gives no default; disks and network: The disks of each node, the public IP addresses and the load balancer Batch makes for them are charged as well. They are not priced
+  left out nodes: fixed_scale[0].target_dedicated_nodes is not known until apply, and the mapping gives no default
+  left out disks and network: The disks of each node, the public IP addresses and the load balancer Batch makes for them are charged as well. They are not priced.
+azurerm_batch_pool.scales
+  after nodes: 250 Hours x 0.29344 USD = 73.36 USD, ae82416b-aa8e-49e5-86a1-e0945aa5fdb8/DZH5EE40196F/0C5A/D4s v5/Consumption/0 in westeurope, assumed_usage: node_hours is 250, from the usage file's azurerm_batch_pool.scales
+  note on disks and network of its jobs: The disks of each node, the public IP addresses and the load balancer Batch makes for them are charged as well. They are not priced.
+azurerm_batch_pool.scales_quiet
+  no fixed monthly charge
+  left out nodes: node_hours is not set in the usage file, so the quantity is not known; the price is USD 0.29344 per unit Hours
+  left out spot nodes: The price of the Spot nodes of a pool is not read yet. They are not priced.
+  note on disks and network of its jobs: The disks of each node, the public IP addresses and the load balancer Batch makes for them are charged as well. They are not priced.
+azurerm_batch_pool.size_later
+  unsupported: nodes: vm_size is not known until apply, and the mapping gives no default; disks and network: The disks of each node, the public IP addresses and the load balancer Batch makes for them are charged as well. They are not priced
+  left out nodes: vm_size is not known until apply, and the mapping gives no default
+  left out disks and network: The disks of each node, the public IP addresses and the load balancer Batch makes for them are charged as well. They are not priced.
+azurerm_batch_pool.spot
+  after nodes: 744 Hours x 0.14672 USD = 109.15968 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, assumed_usage: node_hours defaulted to 744
+  left out spot nodes: The price of the Spot nodes of a pool is not read yet. They are not priced.
+  left out disks and network: The disks of each node, the public IP addresses and the load balancer Batch makes for them are charged as well. They are not priced.
+azurerm_batch_pool.spot_only
+  no fixed monthly charge
+  left out nodes: node_hours is not set in the usage file, so the quantity is not known; the price is USD 0.14672 per unit Hours
+  left out spot nodes: The price of the Spot nodes of a pool is not read yet. They are not priced.
+  note on disks and network of its jobs: The disks of each node, the public IP addresses and the load balancer Batch makes for them are charged as well. They are not priced.
+azurerm_batch_pool.stopped
+  after nodes: 660 Hours x 0.14672 USD = 96.8352 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, assumed_usage: node_hours is 660, from the usage file's azurerm_batch_pool.stopped
+  left out disks and network: The disks of each node, the public IP addresses and the load balancer Batch makes for them are charged as well. They are not priced.
+azurerm_batch_pool.unsold
+  unsupported: nodes: westeurope sells no VM of size Standard_Example_v9; disks and network: The disks of each node, the public IP addresses and the load balancer Batch makes for them are charged as well. They are not priced
+  left out nodes: westeurope sells no VM of size Standard_Example_v9
+  left out disks and network: The disks of each node, the public IP addresses and the load balancer Batch makes for them are charged as well. They are not priced.
+azurerm_batch_pool.unsold_capitals
+  unsupported: nodes: westeurope sells no VM of size Standard_DS14_v2; disks and network: The disks of each node, the public IP addresses and the load balancer Batch makes for them are charged as well. They are not priced
+  left out nodes: westeurope sells no VM of size Standard_DS14_v2
+  left out disks and network: The disks of each node, the public IP addresses and the load balancer Batch makes for them are charged as well. They are not priced.
+azurerm_batch_pool.windows
+  after nodes: 744 Hours x 0.29328 USD = 218.20032 USD, 115ce755-184c-4465-806f-1b3838cda32c/DZH127A88577/41F9/D2s v5/Consumption/0 in westeurope, assumed_usage: node_hours defaulted to 744
+  left out disks and network: The disks of each node, the public IP addresses and the load balancer Batch makes for them are charged as well. They are not priced.
+azurerm_batch_pool.windows_licensed
+  after nodes: 744 Hours x 0.14672 USD = 109.15968 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, assumed_usage: node_hours defaulted to 744
+  left out disks and network: The disks of each node, the public IP addresses and the load balancer Batch makes for them are charged as well. They are not priced.
+azurerm_monitor_autoscale_setting.scales
+  free: https://azure.microsoft.com/en-us/pricing/details/virtual-machines/red-hat/
+azurerm_monitor_autoscale_setting.scales_stated
+  free: https://azure.microsoft.com/en-us/pricing/details/virtual-machines/red-hat/
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_subnet.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azurerm_virtual_machine_scale_set.blobs
+  after compute: 744 Hours x 0.14672 USD = 109.15968 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out unmanaged disks: An unmanaged OS disk is a page blob in a storage account, which is not priced yet.
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+azurerm_virtual_machine_scale_set.count_later
+  unsupported: compute: sku[0].capacity is not known until apply, and the mapping gives no default; internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB; os disk: Each VM pays for its OS disk, whose size is that of the image. The plan does not state it, and it is not priced; other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both
+  left out compute: sku[0].capacity is not known until apply, and the mapping gives no default
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out os disk: Each VM pays for its OS disk, whose size is that of the image. The plan does not state it, and it is not priced.
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+azurerm_virtual_machine_scale_set.disk_later
+  after compute: 744 Hours x 0.14672 USD = 109.15968 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, complete
+  left out data disks: storage_profile_data_disk[0].disk_size_gb is not known until apply, and the mapping gives no default
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out os disk: Each VM pays for its OS disk, whose size is that of the image. The plan does not state it, and it is not priced.
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+azurerm_virtual_machine_scale_set.low_priority
+  unsupported: internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB; low priority vms: The price of low priority VMs is not read yet, so the VMs of the scale set are not priced; os disk: Each VM pays for its OS disk, whose size is that of the image. The plan does not state it, and it is not priced; public ips: Each VM of the scale set takes a public IP of its own, and the scale set does not state its SKU, so it is not priced; other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out low priority vms: The price of low priority VMs is not read yet, so the VMs of the scale set are not priced.
+  left out os disk: Each VM pays for its OS disk, whose size is that of the image. The plan does not state it, and it is not priced.
+  left out public ips: Each VM of the scale set takes a public IP of its own, and the scale set does not state its SKU, so it is not priced.
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+azurerm_virtual_machine_scale_set.main
+  after compute: 1488 Hours x 0.14672 USD = 218.31936 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, complete
+  after data disks: 2 Months x 30.416 USD = 60.832 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, complete
+  after data disks 2: 2 Months x 121.936 USD = 243.872 USD, f1434206-0968-4ead-8685-da4835082f97/DZH86E7E8F19/9267/E30 LRS Disk/Consumption/0 in westeurope, complete
+  after internet data transfer: 300 GB x 0.0611 USD = 18.33 USD, 9995d93a-7d35-4d3f-9c69-7a7fea447ef4/DZH318Z0BNVX/003F/Standard Data Transfer Out/Consumption/100 in westeurope, assumed_usage: internet_egress_gb is 300, from the usage file's azurerm_virtual_machine_scale_set.main
+  after data to another region: 200 GB x 0.0173 USD = 3.46 USD, 15443236-529c-55ef-b7b3-acbb9a8ac71d/DZH318Z0INTR/0001/Intra Continent Data Transfer Out/Consumption/0 in Europe, assumed_usage: cross_region_to is northeurope, from the usage file's azurerm_virtual_machine_scale_set.main, cross_region_gb is 200, from the usage file's azurerm_virtual_machine_scale_set.main
+  left out os disk: Each VM pays for its OS disk, whose size is that of the image. The plan does not state it, and it is not priced.
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+azurerm_virtual_machine_scale_set.plan
+  after compute: 744 Hours x 0.14672 USD = 109.15968 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out os disk: Each VM pays for its OS disk, whose size is that of the image. The plan does not state it, and it is not priced.
+  left out image software: The image's publisher may bill a software or support charge by the hour on top of the VM's price, as Red Hat does. It is not priced. Microsoft states only Canonical's Ubuntu images as carrying no such charge.
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+azurerm_virtual_machine_scale_set.red_hat
+  after compute: 744 Hours x 0.29344 USD = 218.31936 USD, ae82416b-aa8e-49e5-86a1-e0945aa5fdb8/DZH5EE40196F/0C5A/D4s v5/Consumption/0 in westeurope, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out os disk: Each VM pays for its OS disk, whose size is that of the image. The plan does not state it, and it is not priced.
+  left out image software: The image's publisher may bill a software or support charge by the hour on top of the VM's price, as Red Hat does. It is not priced. Microsoft states only Canonical's Ubuntu images as carrying no such charge.
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+azurerm_virtual_machine_scale_set.scales
+  after compute: 2232 Hours x 0.14672 USD = 327.47904 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, defaulted_attribute: instances defaulted to 3: an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum
+  after data disks: 3 Months x 4.784 USD = 14.352 USD, 24acd85f-3054-4be6-8d73-e4d53c633266/DZH015938584/FCB2/S6 LRS Disk/Consumption/0 in westeurope, defaulted_attribute: instances defaulted to 3: an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out os disk: Each VM pays for its OS disk, whose size is that of the image. The plan does not state it, and it is not priced.
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+azurerm_virtual_machine_scale_set.scales_stated
+  after compute: 3720 Hours x 0.14672 USD = 545.7984 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, assumed_usage: instances is 5, from the usage file's azurerm_virtual_machine_scale_set.scales_stated
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out os disk: Each VM pays for its OS disk, whose size is that of the image. The plan does not state it, and it is not priced.
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+azurerm_virtual_machine_scale_set.windows
+  after compute: 744 Hours x 0.29328 USD = 218.20032 USD, 115ce755-184c-4465-806f-1b3838cda32c/DZH127A88577/41F9/D2s v5/Consumption/0 in westeurope, defaulted_attribute: license_type defaulted to None
+  after data to another continent: 100 GB x 0.0437 USD = 4.37 USD, d8d28554-7832-5cdb-aab1-5c70819f0153/DZH318Z0INTR/0005/Inter Continent Data Transfer Out - NAM or EU To Any/Consumption/5 in Intercontinental, assumed_usage: cross_region_to is eastus, from the usage file's azurerm_virtual_machine_scale_set.windows, cross_region_gb is 100, from the usage file's azurerm_virtual_machine_scale_set.windows
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out os disk: Each VM pays for its OS disk, whose size is that of the image. The plan does not state it, and it is not priced.
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+azurerm_virtual_machine_scale_set.windows_licensed
+  after compute: 744 Hours x 0.14672 USD = 109.15968 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out os disk: Each VM pays for its OS disk, whose size is that of the image. The plan does not state it, and it is not priced.
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+azurerm_virtual_network.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

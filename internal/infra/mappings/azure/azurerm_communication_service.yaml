@@ -1,0 +1,58 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_communication_service
+provider_version: 5.16.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Email%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API, which states no region for them
+    quote: 'productName "Email"; skuName "Basic"; meterName "Basic Sent Email", by 1, and "Basic Data Transferred", by 1 MB'
+  - url: https://azure.microsoft.com/en-us/pricing/details/communication-services/
+    retrieved: 2026-12-22
+    for: an email is charged by itself and by its size
+    quote: 'Email | $-/Email sent [...] $-/MB transferred'
+  - url: https://azure.microsoft.com/en-us/pricing/details/communication-services/
+    retrieved: 2026-12-22
+    for: what the other channels cost
+    quote: 'Phone Numbers | Geographic Numbers Leasing | Prices vary by country. [...] Voice and Video Calling – Over IP | $-/User minute [...] Chat | $-/Message sent [...] SMS'
+location: '"Global"'
+by_use: true
+usage:
+  emails:
+    kind: number
+    unit: emails
+    description: The emails sent through the service in a month, one for each recipient.
+  email_data_mb:
+    kind: number
+    unit: MB
+    description: The size of those emails in a month, over all of them.
+not_priced:
+  - name: calls and messages
+    note: true
+    reason: Calls, chat, text messages and phone numbers are charged as they are used, some at prices that vary by country. They are not priced.
+components:
+  - name: emails
+    service: Email
+    class: ondemand
+    category: Integration
+    unit: Units
+    where:
+      productName: '"Email"'
+      skuName: '"Basic"'
+      meterName: '"Basic Sent Email"'
+    quantity: 'usage("emails")'
+  - name: email data
+    service: Email
+    class: ondemand
+    category: Integration
+    unit: MB
+    where:
+      productName: '"Email"'
+      skuName: '"Basic"'
+      meterName: '"Basic Data Transferred"'
+    quantity: 'usage("email_data_mb")'

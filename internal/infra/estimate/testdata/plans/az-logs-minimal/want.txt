@@ -2,6 +2,6 @@ month 2026-12, 744 hours; before 0, after 0
 azurerm_log_analytics_workspace.app
   no fixed monthly charge
   left out data ingested: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 2.47 per unit GB
-  left out other plans: Tables on the Basic and Auxiliary plans, search jobs, long-term retention and data export are charged by the GB and are not priced.
+  left out other plans: Tables on the Basic and Auxiliary plans, search jobs and long-term retention are charged by the GB and are not priced.
 azurerm_resource_group.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

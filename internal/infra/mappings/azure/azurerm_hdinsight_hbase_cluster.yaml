@@ -1,0 +1,168 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_hdinsight_hbase_cluster
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27HDInsight%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "HDInsight Ev3 Series"; skuName "E4 v3"; meterName "E4 v3/E4s v3", by 1 Hour; productName "HDInsight D Series"; skuName "Dv212", the size D12 v2'
+  - url: https://azure.microsoft.com/en-us/pricing/details/hdinsight/
+    retrieved: 2026-12-22
+    for: every node is charged from the start of the cluster to its end, the VM and the service at one price
+    quote: 'Customers will be billed for each node for the duration of the cluster''s life. [...] Customers will continue to see one line item on their bill for Total Price.'
+  - url: https://azure.microsoft.com/en-us/pricing/details/hdinsight/
+    retrieved: 2026-12-22
+    for: a cluster has two head nodes
+    quote: 'Head node (2 nodes) [...] Data node (at least 1 node)'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/hdinsight/hdinsight-virtual-network-architecture.md
+    retrieved: 2026-12-22
+    for: a cluster has three ZooKeeper nodes
+    quote: 'Zookeeper coordinates tasks between the nodes that are doing data processing. [...] The number of ZooKeeper nodes is fixed at three.'
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  worker_nodes:
+    kind: number
+    unit: nodes
+    description: The worker nodes a cluster that scales by itself runs on average in a month. Without it, the count it starts with is priced.
+tables:
+  sizes:
+    description: The price of each size a node can have, by the product and the SKU that Azure's prices name it with.
+    values:
+      "a5": "HDInsight A Series|A5"
+      "a6": "HDInsight A Series|A6"
+      "a7": "HDInsight A Series|A7"
+      "a1_v2": "HDInsight Av2 Series|A1 v2"
+      "a2_v2": "HDInsight Av2 Series|A2 v2"
+      "a2m_v2": "HDInsight Av2 Series|A2m v2"
+      "a3": "HDInsight A Series|A3"
+      "a4_v2": "HDInsight Av2 Series|A4 v2"
+      "a4m_v2": "HDInsight Av2 Series|A4m v2"
+      "a8_v2": "HDInsight Av2 Series|A8 v2"
+      "a8m_v2": "HDInsight Av2 Series|A8m v2"
+      "d1_v2": "HDInsight D Series|Dv21"
+      "d2_v2": "HDInsight D Series|Dv22"
+      "d3_v2": "HDInsight D Series|Dv23"
+      "d4_v2": "HDInsight D Series|Dv24"
+      "d5_v2": "HDInsight D Series|Dv25"
+      "d11_v2": "HDInsight D Series|Dv211"
+      "d12_v2": "HDInsight D Series|Dv212"
+      "d13_v2": "HDInsight D Series|Dv213"
+      "d14_v2": "HDInsight D Series|Dv214"
+      "e2_v3": "HDInsight Ev3 Series|E2 v3"
+      "e4_v3": "HDInsight Ev3 Series|E4 v3"
+      "e8_v3": "HDInsight Ev3 Series|E8 v3"
+      "e16_v3": "HDInsight Ev3 Series|E16 v3"
+      "e20_v3": "HDInsight Ev3 Series|E20 v3"
+      "e32_v3": "HDInsight Ev3 Series|E32 v3"
+      "e64_v3": "HDInsight Ev3 Series|E64 v3"
+      "e64i_v3": "HDInsight Ev3 Series|E64i v3"
+      "e2s_v3": "HDInsight ESv3 Series|E2s v3"
+      "e4s_v3": "HDInsight ESv3 Series|E4s v3"
+      "e8s_v3": "HDInsight ESv3 Series|E8s v3"
+      "e16s_v3": "HDInsight ESv3 Series|E16s v3"
+      "e20s_v3": "HDInsight ESv3 Series|E20s v3"
+      "e32s_v3": "HDInsight ESv3 Series|E32s v3"
+      "e64s_v3": "HDInsight ESv3 Series|E64s v3"
+      "e64is_v3": "HDInsight ESv3 Series|E64is v3"
+      "d2a_v4": "HDInsight D Series|D2a v4/D2as v4"
+      "d4a_v4": "HDInsight D Series|D4a v4/D4as v4"
+      "d8a_v4": "HDInsight D Series|D8a v4/D8as v4"
+      "d16a_v4": "HDInsight D Series|D16a v4/D16as v4"
+      "d32a_v4": "HDInsight D Series|D32a v4/D32as v4"
+      "d48a_v4": "HDInsight D Series|D48a v4/D48as v4"
+      "d64a_v4": "HDInsight D Series|D64a v4/D64as v4"
+      "d96a_v4": "HDInsight D Series|D96a v4/D96as v4"
+      "e2a_v4": "HDInsight Eav4/Easv4 Series|E2a v4/E2as v4"
+      "e4a_v4": "HDInsight Eav4/Easv4 Series|E4a v4/E4as v4"
+      "e8a_v4": "HDInsight Eav4/Easv4 Series|E8a v4/E8as v4"
+      "e16a_v4": "HDInsight Eav4/Easv4 Series|E16a v4/E16as v4"
+      "e20a_v4": "HDInsight Eav4/Easv4 Series|E20a v4/E20as v4"
+      "e32a_v4": "HDInsight Eav4/Easv4 Series|E32a v4/E32as v4"
+      "e48a_v4": "HDInsight Eav4/Easv4 Series|E48a v4/E48as v4"
+      "e64a_v4": "HDInsight Eav4/Easv4 Series|E64a v4/E64as v4"
+      "e96a_v4": "HDInsight Eav4/Easv4 Series|E96a v4/E96as v4"
+      "d2ads_v5": "HDInsight Dadsv5 Series|D2ads v5"
+      "d4ads_v5": "HDInsight Dadsv5 Series|D4ads v5"
+      "d8ads_v5": "HDInsight Dadsv5 Series|D8ads v5"
+      "d16ads_v5": "HDInsight Dadsv5 Series|D16ads v5"
+      "d32ads_v5": "HDInsight Dadsv5 Series|D32ads v5"
+      "d48ads_v5": "HDInsight Dadsv5 Series|D48ads v5"
+      "d64ads_v5": "HDInsight Dadsv5 Series|D64ads v5"
+      "d96ads_v5": "HDInsight Dadsv5 Series|D96ads v5"
+      "e2ads_v5": "HDInsight Eadsv5 Series|E2ads v5"
+      "e4ads_v5": "HDInsight Eadsv5 Series|E4ads v5"
+      "e8ads_v5": "HDInsight Eadsv5 Series|E8ads v5"
+      "e16ads_v5": "HDInsight Eadsv5 Series|E16ads v5"
+      "e20ads_v5": "HDInsight Eadsv5 Series|E20ads v5"
+      "e32ads_v5": "HDInsight Eadsv5 Series|E32ads v5"
+      "e48ads_v5": "HDInsight Eadsv5 Series|E48ads v5"
+      "e64ads_v5": "HDInsight Eadsv5 Series|E64ads v5"
+      "e96ads_v5": "HDInsight Eadsv5 Series|E96ads v5"
+      "g1": "HDInsight G Series|G1"
+      "g2": "HDInsight G Series|G2"
+      "g3": "HDInsight G Series|G3"
+      "g4": "HDInsight G Series|G4"
+      "g5": "HDInsight G Series|G5"
+      "f2s_v2": "HDInsight FSv2 Series|F2s v2"
+      "f4s_v2": "HDInsight FSv2 Series|F4s v2"
+      "f8s_v2": "HDInsight FSv2 Series|F8s v2"
+      "f16s_v2": "HDInsight FSv2 Series|F16s v2"
+      "f32s_v2": "HDInsight FSv2 Series|F32s v2"
+      "f64s_v2": "HDInsight FSv2 Series|F64s v2"
+      "f72s_v2": "HDInsight FSv2 Series|F72s v2"
+      "nc24": "HDInsight NC Series|NC24"
+let:
+  head: 'attr("roles[0].head_node[0].vm_size").lowerAscii().replace("standard_", "")'
+  worker: 'attr("roles[0].worker_node[0].vm_size").lowerAscii().replace("standard_", "")'
+  zookeeper: 'attr("roles[0].zookeeper_node[0].vm_size").lowerAscii().replace("standard_", "")'
+  workers: 'attr("roles[0].worker_node[0].autoscale", []).size() > 0 ? usage("worker_nodes", attr("roles[0].worker_node[0].target_instance_count"), "the cluster scales by itself, and the nodes it starts with are priced") : attr("roles[0].worker_node[0].target_instance_count")'
+not_priced:
+  - name: head nodes
+    when: 'known("roles[0].head_node[0].vm_size") && !(head in table("sizes"))'
+    reason: Azure's prices do not name a node of this size, so the head nodes are not priced.
+  - name: worker nodes
+    when: 'known("roles[0].worker_node[0].vm_size") && !(worker in table("sizes"))'
+    reason: Azure's prices do not name a node of this size, so the worker nodes are not priced.
+  - name: zookeeper nodes
+    when: 'known("roles[0].zookeeper_node[0].vm_size") && !(zookeeper in table("sizes"))'
+    reason: Azure's prices do not name a node of this size, so the zookeeper nodes are not priced.
+  - name: enterprise security package
+    when: 'attr("tier").lowerAscii() == "premium"'
+    reason: A cluster with the Enterprise Security Package pays for each core of its nodes as well. It is not priced.
+components:
+  - name: head nodes
+    service: HDInsight
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'head in table("sizes")'
+    where:
+      productName: 'table("sizes")[head].split("|")[0]'
+      skuName: 'table("sizes")[head].split("|")[1]'
+    quantity: '2 * month_hours()'
+  - name: worker nodes
+    service: HDInsight
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'worker in table("sizes")'
+    where:
+      productName: 'table("sizes")[worker].split("|")[0]'
+      skuName: 'table("sizes")[worker].split("|")[1]'
+    quantity: 'workers * month_hours()'
+  - name: zookeeper nodes
+    service: HDInsight
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'zookeeper in table("sizes")'
+    where:
+      productName: 'table("sizes")[zookeeper].split("|")[0]'
+      skuName: 'table("sizes")[zookeeper].split("|")[1]'
+    quantity: '3 * month_hours()'

@@ -1,0 +1,38 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_fabric_capacity
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Microsoft%20Fabric%27
+    retrieved: 2026-12-21
+    for: the names that pick the price of a capacity unit, read from the API, which names one meter for each kind of work and none for the capacity as a whole
+    quote: 'productName "Fabric Capacity"; skuName "Power BI Capacity Usage"; meterName "Power BI Capacity Usage CU", by 1 Hour'
+  - url: https://azure.microsoft.com/en-us/pricing/details/microsoft-fabric/
+    retrieved: 2026-12-22
+    for: a capacity pays for its units by the hour, whatever it runs, at one price a unit
+    quote: 'Pre-provision capacity to run all Fabric capabilities on a shared pool of compute with predictable performance and cost. [...] F2 | 2 | $- [...] Capacity units (CUs) are units of measure representing a pool of compute power.'
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  running_hours:
+    kind: number
+    unit: hours
+    description: The hours a month the capacity is not paused. Every hour of the month, when it is not stated.
+not_priced:
+  - name: storage
+    reason: The data kept in OneLake is charged by the GB on top of the capacity. It is not priced.
+components:
+  - name: capacity units
+    service: Microsoft Fabric
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    where:
+      productName: '"Fabric Capacity"'
+      skuName: '"Power BI Capacity Usage"'
+      meterName: '"Power BI Capacity Usage CU"'
+    quantity: 'usage("running_hours", month_hours()) * int(attr("sku[0].name").substring(1))'

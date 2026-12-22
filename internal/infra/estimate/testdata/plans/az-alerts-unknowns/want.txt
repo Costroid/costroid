@@ -2,7 +2,7 @@ month 2026-12, 744 hours; before 0, after 3.639
 azurerm_log_analytics_workspace.main
   no fixed monthly charge
   left out data ingested: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 2.47 per unit GB
-  left out other plans: Tables on the Basic and Auxiliary plans, search jobs, long-term retention and data export are charged by the GB and are not priced.
+  left out other plans: Tables on the Basic and Auxiliary plans, search jobs and long-term retention are charged by the GB and are not priced.
 azurerm_monitor_metric_alert.enabled_later
   after metric time series: 1 Months x 0.117 USD = 0.117 USD, 6860c782-bbcc-41ed-a218-fb308dd0942e/DZH318Z0BQLB/016X/Alerts Metric Monitored/Consumption/10 in Global, defaulted_attribute: enabled defaulted to true, time_series defaulted to 1: one for each metric of each resource the rule names
   note on free time series: Azure charges nothing for the first 10 time series of a month, for all the rules together. The estimate states the price past them.

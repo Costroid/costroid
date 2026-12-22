@@ -1,0 +1,36 @@
+month 2026-12, 744 hours; before 0, after 25263.008
+azurerm_analysis_services_server.basic
+  after server: 744 Hours x 0.537 USD = 399.528 USD, 57b80ac8-0266-432c-ac59-32940e07e318/DZH318Z0BQGT/003Q/B1/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744
+  note on query replicas: Replicas added to the server for queries, which the resource does not set, are charged as another server each. They are not priced.
+azurerm_analysis_services_server.developer
+  after server: 744 Hours x 0.171 USD = 127.224 USD, 8e338e85-4baa-4d2b-b688-9b9ef57414d8/DZH318Z0BQGR/001M/Developer/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744
+  note on query replicas: Replicas added to the server for queries, which the resource does not set, are charged as another server each. They are not priced.
+azurerm_analysis_services_server.paused
+  after server: 220 Hours x 2.47 USD = 543.4 USD, fa22ebb4-a4dd-4407-a476-8ba85b72688f/DZH318Z0BQGV/002X/S1/Consumption/0 in westeurope, assumed_usage: running_hours is 220, from the usage file's azurerm_analysis_services_server.paused
+  note on query replicas: Replicas added to the server for queries, which the resource does not set, are charged as another server each. They are not priced.
+azurerm_analysis_services_server.sku_later
+  unsupported: server: sku is not known until apply, and the mapping gives no default
+  left out server: sku is not known until apply, and the mapping gives no default
+  note on query replicas: Replicas added to the server for queries, which the resource does not set, are charged as another server each. They are not priced.
+azurerm_analysis_services_server.standard
+  after server: 744 Hours x 2.47 USD = 1837.68 USD, fa22ebb4-a4dd-4407-a476-8ba85b72688f/DZH318Z0BQGV/002X/S1/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744
+  note on query replicas: Replicas added to the server for queries, which the resource does not set, are charged as another server each. They are not priced.
+azurerm_analysis_services_server.v2
+  after server: 744 Hours x 23.7 USD = 17632.8 USD, 1f28741b-9db3-42cd-87c8-3f56a580b811/DZH318Z0C9VP/0015/S8 v2/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744
+  note on query replicas: Replicas added to the server for queries, which the resource does not set, are charged as another server each. They are not priced.
+azurerm_fabric_capacity.main
+  after capacity units: 5952 Hours x 0.293 USD = 1743.936 USD, e9bca480-a926-5156-b81d-333f0f0ae79c/DZH318Z0KCZ7/00L8/Power BI Capacity Usage CU/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744
+  left out storage: The data kept in OneLake is charged by the GB on top of the capacity. It is not priced.
+azurerm_fabric_capacity.paused
+  after capacity units: 440 Hours x 0.293 USD = 128.92 USD, e9bca480-a926-5156-b81d-333f0f0ae79c/DZH318Z0KCZ7/00L8/Power BI Capacity Usage CU/Consumption/0 in westeurope, assumed_usage: running_hours is 220, from the usage file's azurerm_fabric_capacity.paused
+  left out storage: The data kept in OneLake is charged by the GB on top of the capacity. It is not priced.
+azurerm_fabric_capacity.sku_later
+  unsupported: capacity units: sku[0].name is not known until apply, and the mapping gives no default; storage: The data kept in OneLake is charged by the GB on top of the capacity. It is not priced
+  left out capacity units: sku[0].name is not known until apply, and the mapping gives no default
+  left out storage: The data kept in OneLake is charged by the GB on top of the capacity. It is not priced.
+azurerm_key_vault_managed_hardware_security_module.main
+  after pool: 744 Hours x 3.83 USD = 2849.52 USD, d4a3d8b9-a5c1-5a86-8706-3e26a9b12e5a/DZH318Z0DHT9/000Z/Standard B1 Instance/Consumption/0 in westeurope, complete
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

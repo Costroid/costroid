@@ -1,0 +1,39 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_analysis_services_server
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Analysis%20Services%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Azure Analysis Services Basic", "Azure Analysis Services Developer", "Azure Analysis Services Standard" and "Azure Analysis Services Standard v2"; skuName and meterName "B1", "Developer", "S1" and "S8 v2", by 1 Hour'
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  running_hours:
+    kind: number
+    unit: hours
+    description: The hours a month the server is not paused. Every hour of the month, when it is not stated.
+let:
+  tier: 'attr("sku") == "D1" ? "Developer" : attr("sku").startsWith("B") ? "Basic" : attr("sku").endsWith("v2") ? "Standard v2" : "Standard"'
+  size: 'attr("sku") == "D1" ? "Developer" : attr("sku").replace("v2", " v2")'
+not_priced:
+  - name: query replicas
+    note: true
+    reason: Replicas added to the server for queries, which the resource does not set, are charged as another server each. They are not priced.
+components:
+  - name: server
+    service: Azure Analysis Services
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    where:
+      productName: '"Azure Analysis Services " + tier'
+      skuName: 'size'
+      meterName: 'size'
+    unsold: '"Analysis Services server " + attr("sku")'
+    quantity: 'usage("running_hours", month_hours())'

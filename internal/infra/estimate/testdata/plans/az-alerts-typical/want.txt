@@ -4,7 +4,7 @@ azurerm_application_insights.app
 azurerm_log_analytics_workspace.main
   no fixed monthly charge
   left out data ingested: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 2.47 per unit GB
-  left out other plans: Tables on the Basic and Auxiliary plans, search jobs, long-term retention and data export are charged by the GB and are not priced.
+  left out other plans: Tables on the Basic and Auxiliary plans, search jobs and long-term retention are charged by the GB and are not priced.
 azurerm_monitor_action_group.oncall
   after emails: 12000 Units x 0.0000233 USD = 0.2796 USD, a58b53c3-276c-41d2-9327-fb84df10afd2/DZH318Z0BQLB/016T/Emails/Consumption/1000 in Global, assumed_usage: emails is 12000, from the usage file's azurerm_monitor_action_group.oncall
   after web hooks: 25000 10 Units x 0.00000713 USD = 0.17825 USD, e13b4e02-34e7-46a2-ac6a-9f31aec18da9/DZH318Z0BQLB/016R/Notifications Web hook/Consumption/10000 in Global, assumed_usage: web_hooks is 250000, from the usage file's azurerm_monitor_action_group.oncall

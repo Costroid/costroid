@@ -1,0 +1,200 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_virtual_machine_scale_set
+provider_version: 5.16.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Virtual%20Machines%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-16
+    for: the names that pick a VM's hourly price, read from the API
+    quote: 'armSkuName "Standard_D2s_v5"; productName "Virtual Machines Dsv5 Series" and "Virtual Machines Dsv5 Series Windows"; meterName "D2s v5", "D2s v5 Spot" and "D2s v5 Low Priority"'
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Storage%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-16
+    for: the names that pick a data disk's price, read from the API
+    quote: 'productName "Premium SSD Managed Disks", "Standard SSD Managed Disks" and "Standard HDD Managed Disks"; meterName "P10 LRS Disk" and "E10 LRS Disk Operations"'
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/disks-types
+    retrieved: 2026-12-16
+    for: a disk is priced at the tier its size rounds up to, and the size of each tier
+    quote: "Azure maps the provisioned size (rounded up) to the nearest offered disk size."
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/windows/hybrid-use-benefit-licensing
+    retrieved: 2026-12-16
+    for: with Azure Hybrid Benefit a Windows VM pays the price of the same size without Windows
+    quote: "Azure covers the cost of the OS, while you pay for just the VM compute costs"
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/windows/windows-desktop-multitenant-hosting-deployment
+    retrieved: 2026-12-16
+    for: license_type Windows_Client brings the customer's own Windows 11 licence, so the VM pays the price of the same size without Windows
+    quote: "Multitenant Hosting Rights for Windows 11 allows you to bring your Windows 11 Licenses to the cloud and run Windows 11 Virtual Machines on Azure without paying for another license."
+  - url: https://azure.microsoft.com/en-us/pricing/details/virtual-machines/linux/
+    retrieved: 2026-12-16
+    for: a Linux VM may pay its image publisher's support rate on top of the compute price, and Canonical's Ubuntu images are patched at no extra charge
+    quote: "The total charge for running a Linux virtual machine is the support rate (if applicable) plus the Linux compute rate."
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Bandwidth%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-21
+    for: the names that pick the price of data out to the internet, whose tiers start at 0, 100 and 10,335 GB a month
+    quote: 'productName "Rtn Preference: MGN", meterName "Standard Data Transfer Out" by 1 GB; productName "Bandwidth - Routing Preference: Internet" beside it'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/ip-services/routing-preference-overview.md
+    retrieved: 2026-12-21
+    for: the price of data out depends on how it is routed, and over the Microsoft global network it is the ordinary one
+    quote: "Routing via **Microsoft global network** data transfer price is the same as the current internet egress price."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/ip-services/routing-preference-portal.md
+    retrieved: 2026-12-21
+    for: the Microsoft global network is the default
+    quote: "By default, the routing preference for public IP address is set to the Microsoft global network for all Azure services and can be associated with any Azure service."
+  - url: https://azure.microsoft.com/en-us/pricing/details/bandwidth/
+    retrieved: 2026-12-22
+    for: data to another region is charged to the sender, at one price inside a continent and another out of it
+    quote: "Between regions within Europe [...] From Europe to other continents [...] Outbound data transfer is charged at the normal rate and inbound data transfer is free."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-network-peering-overview.md
+    retrieved: 2026-12-22
+    for: data over a virtual network peering has a charge of its own
+    quote: "You pay a nominal fee for ingress and egress traffic that uses a virtual network peering connection."
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  instances:
+    kind: number
+    unit: instances
+    description: The VMs an autoscaled scale set runs on average in a month. Without it, the autoscale setting's minimum is priced.
+  internet_egress_gb:
+    kind: number
+    unit: GB
+    description: The data all the scale set's VMs send to the internet in a month, through a load balancer or gateway or not.
+  cross_region_gb:
+    kind: number
+    unit: GB
+    description: The data all the scale set's VMs send to another region in a month.
+  cross_region_to:
+    kind: text
+    values: [australiacentral, australiacentral2, australiaeast, australiasoutheast, austriaeast, belgiumcentral, brazilsouth, canadacentral, canadaeast, centralindia, centralus, chilecentral, denmarkeast, eastasia, eastus, eastus2, eastus3, francecentral, francesouth, germanynorth, germanywestcentral, indiasouthcentral, indonesiacentral, israelcentral, israelnorthwest, italynorth, japaneast, japanwest, jioindiacentral, jioindiawest, koreacentral, koreasouth, malaysiawest, mexicocentral, newzealandnorth, northcentralus, northeurope, norwayeast, norwaywest, polandcentral, qatarcentral, saudiarabiaeast, southafricanorth, southafricawest, southcentralus, southeastasia, southeastasia3, southindia, spaincentral, swedencentral, swedensouth, switzerlandnorth, switzerlandwest, taiwannorth, taiwannorthwest, uaecentral, uaenorth, uksouth, ukwest, westcentralus, westeurope, westindia, westus, westus2, westus3]
+    description: The region that data goes to.
+tables:
+  tiers:
+    description: The number of the tier each offered size in GiB is, as P10 is the Premium SSD of 128 GiB; Standard HDD starts at S4, 32 GiB.
+    values:
+      "4": "1"
+      "8": "2"
+      "16": "3"
+      "32": "4"
+      "64": "6"
+      "128": "10"
+      "256": "15"
+      "512": "20"
+      "1024": "30"
+      "2048": "40"
+      "4096": "50"
+      "8192": "60"
+      "16384": "70"
+      "32767": "80"
+  kinds:
+    description: The tier letter of each storage account type priced by tier.
+    values:
+      Premium_LRS: P
+      Premium_ZRS: P
+      StandardSSD_LRS: E
+      StandardSSD_ZRS: E
+      Standard_LRS: S
+  products:
+    description: The product of each tier letter.
+    values:
+      P: Premium SSD Managed Disks
+      E: Standard SSD Managed Disks
+      S: Standard HDD Managed Disks
+let:
+  here: 'attr("location").lowerAscii().replace(" ", "")'
+  one_continent: 'table("continent")[here] == table("continent")[usage("cross_region_to")]'
+  low: 'attr("priority", "Regular").lowerAscii() == "low"'
+  windows: 'attr("os_profile_windows_config", []).size() > 0 || attr("storage_profile_os_disk[0].os_type", "").lowerAscii() == "windows"'
+  charged: 'windows && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"])'
+  vms: 'referred_by("azurerm_monitor_autoscale_setting", "target_resource_id") > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", attr("sku[0].capacity")), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : attr("sku[0].capacity")'
+not_priced:
+  - name: low priority vms
+    when: 'low'
+    reason: The price of low priority VMs is not read yet, so the VMs of the scale set are not priced.
+  - name: os disk
+    when: 'attr("storage_profile_os_disk[0].vhd_containers", []).size() == 0'
+    reason: Each VM pays for its OS disk, whose size is that of the image. The plan does not state it, and it is not priced.
+  - name: unmanaged disks
+    when: 'attr("storage_profile_os_disk[0].vhd_containers", []).size() > 0'
+    reason: An unmanaged OS disk is a page blob in a storage account, which is not priced yet.
+  - name: public ips
+    when: 'values("network_profile[].ip_configuration[].public_ip_address_configuration[].name").size() > 0'
+    reason: Each VM of the scale set takes a public IP of its own, and the scale set does not state its SKU, so it is not priced.
+  - name: image software
+    when: 'attr("plan", []).size() > 0 || !windows && attr("storage_profile_image_reference[0].publisher", "") != "Canonical"'
+    reason: The image's publisher may bill a software or support charge by the hour on top of the VM's price, as Red Hat does. It is not priced. Microsoft states only Canonical's Ubuntu images as carrying no such charge.
+  - name: other data transfer
+    reason: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+  - name: data to a region not named
+    when: 'usage_stated("cross_region_gb") && !usage_stated("cross_region_to")'
+    reason: The usage file states cross_region_gb without cross_region_to, the region the data goes to. The price depends on both regions.
+  - name: data to its own region
+    when: 'known("location") && usage_stated("cross_region_to") && usage("cross_region_to") == here'
+    reason: cross_region_to names the region the data leaves from. Data inside a region is not data to another region.
+  - name: data from a region of no continent
+    when: 'known("location") && usage_stated("cross_region_to") && !(here in table("continent"))'
+    reason: Azure states its prices of data between regions by continent, and this region is in none of those it names.
+components:
+  - name: compute
+    service: Virtual Machines
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: '!low'
+    where:
+      armSkuName: 'attr("sku[0].name")'
+    where_ending:
+      productName: 'charged ? " Windows" : ""'
+    where_not_ending:
+      productName: 'charged ? "" : " Windows"'
+    unsold: '"VM of size " + attr("sku[0].name") + (charged ? " with Windows" : "")'
+    quantity: 'vms * month_hours()'
+  - name: data disks
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: Months
+    each:
+      name: data disks
+      blocks: attr("storage_profile_data_disk", []).size()
+    where:
+      productName: 'table("products")[table("kinds")[attr("storage_profile_data_disk[each].managed_disk_type")]]'
+      meterName: 'table("kinds")[attr("storage_profile_data_disk[each].managed_disk_type")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("storage_profile_data_disk[each].managed_disk_type")] == "S" ? 32 : 4, attr("storage_profile_data_disk[each].disk_size_gb")), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " " + attr("storage_profile_data_disk[each].managed_disk_type").split("_")[1] + " Disk"'
+    quantity: 'vms'
+  - name: internet data transfer
+    service: Bandwidth
+    class: ondemand
+    category: Networking
+    unit: GB
+    where:
+      productName: '"Rtn Preference: MGN"'
+      meterName: '"Standard Data Transfer Out"'
+    tier_minimum: "100"
+    quantity: usage("internet_egress_gb")
+  - name: data to another region
+    service: Bandwidth
+    class: ondemand
+    category: Networking
+    unit: GB
+    location: 'table("continent")[here]'
+    when: 'usage_stated("cross_region_to") && here in table("continent") && usage("cross_region_to") != here && one_continent'
+    where:
+      productName: '"Bandwidth Inter-Region"'
+      meterName: '"Intra Continent Data Transfer Out"'
+    unsold: '"data transfer from " + here + " to " + usage("cross_region_to")'
+    quantity: usage("cross_region_gb")
+  - name: data to another continent
+    service: Bandwidth
+    class: ondemand
+    category: Networking
+    unit: GB
+    location: '"Intercontinental"'
+    when: 'usage_stated("cross_region_to") && here in table("continent") && usage("cross_region_to") != here && !one_continent'
+    where:
+      productName: '"Bandwidth Inter-Region"'
+      meterName: '"Inter Continent Data Transfer Out - " + table("sending_continent")[table("continent")[here]] + " To Any"'
+    unsold: '"data transfer from " + here + " to " + usage("cross_region_to")'
+    tier_minimum: "5"
+    quantity: usage("cross_region_gb")

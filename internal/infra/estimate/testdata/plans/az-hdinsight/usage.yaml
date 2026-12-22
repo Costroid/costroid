@@ -1,0 +1,6 @@
+version: 1
+resources:
+  azurerm_hdinsight_hbase_cluster.days:
+    worker_nodes: 3
+  azurerm_hdinsight_spark_cluster.days:
+    worker_nodes: 5

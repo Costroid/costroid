@@ -1,0 +1,15 @@
+version: 1
+resources:
+  azurerm_batch_pool.scales:
+    node_hours: 250
+  azurerm_batch_pool.stopped:
+    node_hours: 660
+  azurerm_virtual_machine_scale_set.main:
+    internet_egress_gb: 300
+    cross_region_gb: 200
+    cross_region_to: northeurope
+  azurerm_virtual_machine_scale_set.scales_stated:
+    instances: 5
+  azurerm_virtual_machine_scale_set.windows:
+    cross_region_gb: 100
+    cross_region_to: eastus

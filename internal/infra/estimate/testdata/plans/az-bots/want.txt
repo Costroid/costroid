@@ -1,0 +1,58 @@
+month 2026-12, 744 hours; before 0, after 94.3395
+azurerm_bot_channel_ms_teams.main
+  free: https://azure.microsoft.com/en-us/pricing/details/bot-services/ azurerm_bot_service_azure_bot
+azurerm_bot_channels_registration.free
+  note on free tier: A bot of the tier F0 costs nothing. Its premium channels stop at 10,000 messages a month.
+azurerm_bot_channels_registration.main
+  after premium channel messages: 4 1000 Units x 0.617 USD = 2.468 USD, b10b532c-1345-4861-8d52-86a4a0917c21/DZH318Z0BQD1/0003/S1 Premium Channel Messages/Consumption/0 in Global, assumed_usage: premium_messages is 4000, from the usage file's azurerm_bot_channels_registration.main
+azurerm_bot_channels_registration.quiet
+  no fixed monthly charge
+  left out premium channel messages: premium_messages is not set in the usage file, so the quantity is not known; the price is USD 0.617 per unit 1000 Units
+azurerm_bot_service_azure_bot.free
+  note on free tier: A bot of the tier F0 costs nothing. Its premium channels stop at 10,000 messages a month.
+azurerm_bot_service_azure_bot.main
+  after premium channel messages: 52.5 1000 Units x 0.617 USD = 32.3925 USD, b10b532c-1345-4861-8d52-86a4a0917c21/DZH318Z0BQD1/0003/S1 Premium Channel Messages/Consumption/0 in Global, assumed_usage: premium_messages is 52500, from the usage file's azurerm_bot_service_azure_bot.main
+azurerm_bot_service_azure_bot.quiet
+  no fixed monthly charge
+  left out premium channel messages: premium_messages is not set in the usage file, so the quantity is not known; the price is USD 0.617 per unit 1000 Units
+azurerm_bot_service_azure_bot.sku_later
+  unsupported: premium channel messages: sku is not known until apply, and the mapping gives no default
+  left out premium channel messages: sku is not known until apply, and the mapping gives no default
+azurerm_bot_web_app.free
+  note on free tier: A bot of the tier F0 costs nothing. Its premium channels stop at 10,000 messages a month.
+azurerm_bot_web_app.main
+  after premium channel messages: 7 1000 Units x 0.617 USD = 4.319 USD, b10b532c-1345-4861-8d52-86a4a0917c21/DZH318Z0BQD1/0003/S1 Premium Channel Messages/Consumption/0 in Global, assumed_usage: premium_messages is 7000, from the usage file's azurerm_bot_web_app.main
+azurerm_bot_web_app.quiet
+  no fixed monthly charge
+  left out premium channel messages: premium_messages is not set in the usage file, so the quantity is not known; the price is USD 0.617 per unit 1000 Units
+azurerm_communication_service.main
+  after emails: 100000 Units x 0.00031 USD = 31 USD, 91348e14-8d9f-561e-ba5e-06be5a2c7a89/DZH318Z09TM8/0003/Basic Sent Email/Consumption/0 in Global, assumed_usage: emails is 100000, from the usage file's azurerm_communication_service.main
+  after email data: 20000 MB x 0.00017 USD = 3.4 USD, 406fd373-61e5-5410-b7d5-67ff7a42532f/DZH318Z09TM8/0003/Basic Data Transferred/Consumption/0 in Global, assumed_usage: email_data_mb is 20000, from the usage file's azurerm_communication_service.main
+  note on calls and messages: Calls, chat, text messages and phone numbers are charged as they are used, some at prices that vary by country. They are not priced.
+azurerm_communication_service.quiet
+  no fixed monthly charge
+  left out emails: emails is not set in the usage file, so the quantity is not known; the price is USD 0.00031 per unit Units
+  left out email data: email_data_mb is not set in the usage file, so the quantity is not known; the price is USD 0.00017 per unit MB
+  note on calls and messages: Calls, chat, text messages and phone numbers are charged as they are used, some at prices that vary by country. They are not priced.
+azurerm_email_communication_service.main
+  free: https://azure.microsoft.com/en-us/pricing/details/communication-services/ azurerm_communication_service
+azurerm_log_analytics_data_export_rule.main
+  after data exported: 120 GB x 0.173 USD = 20.76 USD, 63eeb745-fe22-566e-a515-be2e96c1429f/DZH318Z0BQLB/03C3/Log Analytics data export Data Exported/Consumption/0 in westeurope, assumed_usage: export_gb is 120, from the usage file's azurerm_log_analytics_data_export_rule.main
+azurerm_log_analytics_data_export_rule.quiet
+  no fixed monthly charge
+  left out data exported: export_gb is not set in the usage file, so the quantity is not known; the price is USD 0.173 per unit GB
+azurerm_log_analytics_workspace.main
+  no fixed monthly charge
+  left out data ingested: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 2.47 per unit GB
+  left out other plans: Tables on the Basic and Auxiliary plans, search jobs and long-term retention are charged by the GB and are not priced.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_storage_account.main
+  no fixed monthly charge
+  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.03008 per unit GB-Months
+  left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.08672 per unit 10000 Units
+  left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00704 per unit 10000 Units
+  left out list operations: list_operations is not set in the usage file, so the quantity is not known; the price is USD 0.08672 per unit 10000 Units
+  left out other operations: other_operations is not set in the usage file, so the quantity is not known; the price is USD 0.000656 per unit 10000 Units
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

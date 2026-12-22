@@ -1,0 +1,13 @@
+version: 1
+resources:
+  azurerm_bot_service_azure_bot.main:
+    premium_messages: 52500
+  azurerm_bot_channels_registration.main:
+    premium_messages: 4000
+  azurerm_bot_web_app.main:
+    premium_messages: 7000
+  azurerm_communication_service.main:
+    emails: 100000
+    email_data_mb: 20000
+  azurerm_log_analytics_data_export_rule.main:
+    export_gb: 120

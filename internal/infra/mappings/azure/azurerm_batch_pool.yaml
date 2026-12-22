@@ -1,0 +1,65 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_batch_pool
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Virtual%20Machines%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-21
+    for: the names that pick the hourly price of the VMs, read from the API
+    quote: 'armSkuName "Standard_D2s_v5"; productName "Virtual Machines Dsv5 Series" and "Virtual Machines Dsv5 Series Windows"; meterName "D2s v5", by 1 Hour'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/batch/batch-technical-overview.md
+    retrieved: 2026-12-22
+    for: a pool is charged as the VMs it runs, with nothing on top
+    quote: 'There''s no extra charge to use Batch. You pay only for the underlying resources consumed, such as virtual machines, storage, and networking.'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/batch/batch-spot-vms.md
+    retrieved: 2026-12-22
+    for: its Spot nodes have a price of their own, stated on a page of Batch
+    quote: 'Spot VMs are offered at a reduced price compared with dedicated VMs. To learn more about pricing, see [Batch pricing]'
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/windows/hybrid-use-benefit-licensing
+    retrieved: 2026-12-22
+    for: with a Windows licence of the customer a node pays the price of the same size without Windows
+    quote: 'Azure covers the cost of the OS, while you pay for just the VM compute costs'
+location: ref_attr("account_name", "azurerm_batch_account", "location").lowerAscii().replace(" ", "")
+by_use: 'kept == 0'
+usage:
+  node_hours:
+    kind: number
+    unit: hours
+    description: The hours a month the dedicated nodes of the pool run, over all of them. The nodes of fixed_scale, for the whole month, when it is not stated.
+let:
+  stated: 'attr("vm_size")'
+  # Batch takes a size in capitals as well, and the prices name it as Standard_D2s_v5.
+  size: 'stated.matches("^STANDARD_[A-Z]{1,2}[1-9][A-Z0-9-]*(_V[1-9])?$") ? "Standard_" + stated.substring(9, 11) + stated.substring(11).lowerAscii() : stated'
+  fixed: 'attr("fixed_scale", []).size() > 0'
+  kept: 'fixed ? attr("fixed_scale[0].target_dedicated_nodes") : 0'
+  windows: 'attr("node_agent_sku_id").lowerAscii().contains("windows") && !(attr("license_type", "") in ["Windows_Server", "Windows_Client"])'
+not_priced:
+  - name: spot nodes
+    when: 'fixed && attr("fixed_scale[0].target_low_priority_nodes") > 0 || !fixed && attr("auto_scale[0].formula").contains("LowPriority")'
+    reason: The price of the Spot nodes of a pool is not read yet. They are not priced.
+  - name: disks and network
+    when: 'fixed && !(known("fixed_scale[0].target_dedicated_nodes") && kept == 0)'
+    reason: The disks of each node, the public IP addresses and the load balancer Batch makes for them are charged as well. They are not priced.
+  - name: disks and network of its jobs
+    note: true
+    when: '!fixed || known("fixed_scale[0].target_dedicated_nodes") && kept == 0'
+    reason: The disks of each node, the public IP addresses and the load balancer Batch makes for them are charged as well. They are not priced.
+components:
+  - name: nodes
+    service: Virtual Machines
+    class: ondemand
+    category: Compute
+    unit: Hours
+    where:
+      armSkuName: 'size'
+    where_ending:
+      productName: 'windows ? " Windows" : ""'
+    where_not_ending:
+      productName: 'windows ? "" : " Windows"'
+    unsold: '"VM of size " + size + (windows ? " with Windows" : "")'
+    quantity: 'kept == 0 ? usage("node_hours") : usage("node_hours", month_hours() * kept)'

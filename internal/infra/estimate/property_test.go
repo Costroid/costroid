@@ -350,6 +350,7 @@ func together(kind string) bool {
 		"azurerm_api_management",
 		"azurerm_app_service_environment_v3",
 		"azurerm_backup_",
+		"azurerm_batch_",
 		"azurerm_cognitive_",
 		"azurerm_container_app",
 		"azurerm_cosmosdb_",
@@ -361,6 +362,7 @@ func together(kind string) bool {
 		"azurerm_key_vault",
 		"azurerm_kubernetes_cluster",
 		"azurerm_lb",
+		"azurerm_log_analytics_",
 		"azurerm_machine_learning_",
 		"azurerm_monitor_autoscale_setting",
 		"azurerm_monitor_diagnostic_setting",
@@ -546,9 +548,9 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 	"aws_mwaa_environment database storage": true, "aws_sagemaker_domain": true, "aws_sagemaker_endpoint data in": true, "aws_sagemaker_endpoint data out": true, "aws_sagemaker_mlflow_tracking_server metadata storage": true,
 
 	// Azure.
-	"azurerm_dns_zone":         true,
-	"azurerm_nat_gateway":      true,
-	"azurerm_private_dns_zone": true, "azurerm_private_endpoint": true, "azurerm_route_server": true,
+	"azurerm_dns_zone":              true,
+	"azurerm_nat_gateway":           true,
+	"azurerm_communication_service": true, "azurerm_private_dns_zone": true, "azurerm_private_endpoint": true, "azurerm_route_server": true,
 	"azurerm_network_manager": true, "azurerm_iothub_dps": true, "azurerm_dashboard_grafana active users": true,
 	"azurerm_traffic_manager_profile queries": true, "azurerm_traffic_manager_profile queries over 1 billion": true,
 

@@ -1,0 +1,93 @@
+month 2026-12, 744 hours; before 0, after 26507.544
+azurerm_hdinsight_hadoop_cluster.days
+  after head nodes: 1488 Hours x 0.443 USD = 659.184 USD, e6931676-46cc-46e1-bc8d-949c85ee9d05/DZH318Z0BXP2/006X/E4 v3/E4s v3/Consumption/0 in westeurope, complete
+  after worker nodes: 1488 Hours x 0.443 USD = 659.184 USD, e6931676-46cc-46e1-bc8d-949c85ee9d05/DZH318Z0BXP2/006X/E4 v3/E4s v3/Consumption/0 in westeurope, defaulted_attribute: worker_nodes defaulted to 2: the cluster scales by itself, and the fewest nodes it runs are priced
+  after zookeeper nodes: 2232 Hours x 0.171 USD = 381.672 USD, 219c9cab-726d-425b-ab16-b0c4cb9c5b20/DZH318Z0BXZ4/006Q/A2 v2/Consumption/0 in westeurope, complete
+azurerm_hdinsight_hadoop_cluster.main
+  after head nodes: 1488 Hours x 0.863 USD = 1284.144 USD, 25e78bdc-41af-43e0-ac56-aeba945f6ba7/DZH318Z0BQK1/007V/Dv213/Consumption/0 in westeurope, complete
+  after worker nodes: 2232 Hours x 0.431 USD = 961.992 USD, 95e9dcdd-4a5a-46b8-ac41-593121295732/DZH318Z0BQK1/007Z/Dv212/Consumption/0 in westeurope, complete
+  after zookeeper nodes: 2232 Hours x 0.171 USD = 381.672 USD, 219c9cab-726d-425b-ab16-b0c4cb9c5b20/DZH318Z0BXZ4/006Q/A2 v2/Consumption/0 in westeurope, complete
+  after edge nodes: 1488 Hours x 0.367 USD = 546.096 USD, 9234b88d-2dae-4a75-a49e-ea8c89b90ef6/DZH318Z0BXZ4/006R/A4 v2/Consumption/0 in westeurope, complete
+azurerm_hdinsight_hadoop_cluster.scales
+  after head nodes: 1488 Hours x 0.443 USD = 659.184 USD, e6931676-46cc-46e1-bc8d-949c85ee9d05/DZH318Z0BXP2/006X/E4 v3/E4s v3/Consumption/0 in westeurope, complete
+  after worker nodes: 1488 Hours x 0.881 USD = 1310.928 USD, 488ea92f-bdd1-4f78-b649-254746e9fa2c/DZH318Z0BXMF/002J/E8s v3/Consumption/0 in westeurope, defaulted_attribute: worker_nodes defaulted to 2: the cluster scales by itself, and the fewest nodes it runs are priced
+  after zookeeper nodes: 2232 Hours x 0.171 USD = 381.672 USD, 219c9cab-726d-425b-ab16-b0c4cb9c5b20/DZH318Z0BXZ4/006Q/A2 v2/Consumption/0 in westeurope, complete
+azurerm_hdinsight_hadoop_cluster.unnamed
+  unsupported: head nodes: Azure's prices do not name a node of this size, so the head nodes are not priced; worker nodes: Azure's prices do not name a node of this size, so the worker nodes are not priced; zookeeper nodes: Azure's prices do not name a node of this size, so the zookeeper nodes are not priced; edge nodes: Azure's prices do not name a node of this size, so the edge nodes are not priced
+  left out head nodes: Azure's prices do not name a node of this size, so the head nodes are not priced.
+  left out worker nodes: Azure's prices do not name a node of this size, so the worker nodes are not priced.
+  left out zookeeper nodes: Azure's prices do not name a node of this size, so the zookeeper nodes are not priced.
+  left out edge nodes: Azure's prices do not name a node of this size, so the edge nodes are not priced.
+azurerm_hdinsight_hbase_cluster.days
+  after head nodes: 1488 Hours x 0.337 USD = 501.456 USD, a4026cdc-acc1-52a1-86ca-d9168a90fb9a/DZH318Z0BQK1/00NP/D4a v4/D4as v4/Consumption/0 in westeurope, complete
+  after worker nodes: 2232 Hours x 0.337 USD = 752.184 USD, a4026cdc-acc1-52a1-86ca-d9168a90fb9a/DZH318Z0BQK1/00NP/D4a v4/D4as v4/Consumption/0 in westeurope, assumed_usage: worker_nodes is 3, from the usage file's azurerm_hdinsight_hbase_cluster.days
+  after zookeeper nodes: 2232 Hours x 0.171 USD = 381.672 USD, 219c9cab-726d-425b-ab16-b0c4cb9c5b20/DZH318Z0BXZ4/006Q/A2 v2/Consumption/0 in westeurope, complete
+azurerm_hdinsight_hbase_cluster.main
+  after head nodes: 1488 Hours x 0.337 USD = 501.456 USD, a4026cdc-acc1-52a1-86ca-d9168a90fb9a/DZH318Z0BQK1/00NP/D4a v4/D4as v4/Consumption/0 in westeurope, complete
+  after worker nodes: 2232 Hours x 0.337 USD = 752.184 USD, a4026cdc-acc1-52a1-86ca-d9168a90fb9a/DZH318Z0BQK1/00NP/D4a v4/D4as v4/Consumption/0 in westeurope, complete
+  after zookeeper nodes: 2232 Hours x 0.171 USD = 381.672 USD, 219c9cab-726d-425b-ab16-b0c4cb9c5b20/DZH318Z0BXZ4/006Q/A2 v2/Consumption/0 in westeurope, complete
+azurerm_hdinsight_hbase_cluster.unnamed
+  unsupported: head nodes: Azure's prices do not name a node of this size, so the head nodes are not priced; worker nodes: Azure's prices do not name a node of this size, so the worker nodes are not priced; zookeeper nodes: Azure's prices do not name a node of this size, so the zookeeper nodes are not priced
+  left out head nodes: Azure's prices do not name a node of this size, so the head nodes are not priced.
+  left out worker nodes: Azure's prices do not name a node of this size, so the worker nodes are not priced.
+  left out zookeeper nodes: Azure's prices do not name a node of this size, so the zookeeper nodes are not priced.
+azurerm_hdinsight_interactive_query_cluster.days
+  after head nodes: 1488 Hours x 0.863 USD = 1284.144 USD, 25e78bdc-41af-43e0-ac56-aeba945f6ba7/DZH318Z0BQK1/007V/Dv213/Consumption/0 in westeurope, complete
+  after worker nodes: 1488 Hours x 0.863 USD = 1284.144 USD, 25e78bdc-41af-43e0-ac56-aeba945f6ba7/DZH318Z0BQK1/007V/Dv213/Consumption/0 in westeurope, defaulted_attribute: worker_nodes defaulted to 2: the cluster scales by itself, and the nodes it starts with are priced
+  after zookeeper nodes: 2232 Hours x 0.171 USD = 381.672 USD, 219c9cab-726d-425b-ab16-b0c4cb9c5b20/DZH318Z0BXZ4/006Q/A2 v2/Consumption/0 in westeurope, complete
+azurerm_hdinsight_interactive_query_cluster.main
+  after head nodes: 1488 Hours x 0.863 USD = 1284.144 USD, 25e78bdc-41af-43e0-ac56-aeba945f6ba7/DZH318Z0BQK1/007V/Dv213/Consumption/0 in westeurope, complete
+  after worker nodes: 2232 Hours x 0.863 USD = 1926.216 USD, 25e78bdc-41af-43e0-ac56-aeba945f6ba7/DZH318Z0BQK1/007V/Dv213/Consumption/0 in westeurope, complete
+  after zookeeper nodes: 2232 Hours x 0.171 USD = 381.672 USD, 219c9cab-726d-425b-ab16-b0c4cb9c5b20/DZH318Z0BXZ4/006Q/A2 v2/Consumption/0 in westeurope, complete
+azurerm_hdinsight_interactive_query_cluster.unnamed
+  unsupported: head nodes: Azure's prices do not name a node of this size, so the head nodes are not priced; worker nodes: Azure's prices do not name a node of this size, so the worker nodes are not priced; zookeeper nodes: Azure's prices do not name a node of this size, so the zookeeper nodes are not priced
+  left out head nodes: Azure's prices do not name a node of this size, so the head nodes are not priced.
+  left out worker nodes: Azure's prices do not name a node of this size, so the worker nodes are not priced.
+  left out zookeeper nodes: Azure's prices do not name a node of this size, so the zookeeper nodes are not priced.
+azurerm_hdinsight_kafka_cluster.main
+  after head nodes: 1488 Hours x 0.171 USD = 254.448 USD, 219c9cab-726d-425b-ab16-b0c4cb9c5b20/DZH318Z0BXZ4/006Q/A2 v2/Consumption/0 in westeurope, complete
+  after worker nodes: 2232 Hours x 0.443 USD = 988.776 USD, e6931676-46cc-46e1-bc8d-949c85ee9d05/DZH318Z0BXP2/006X/E4 v3/E4s v3/Consumption/0 in westeurope, complete
+  after zookeeper nodes: 2232 Hours x 0.171 USD = 381.672 USD, 219c9cab-726d-425b-ab16-b0c4cb9c5b20/DZH318Z0BXZ4/006Q/A2 v2/Consumption/0 in westeurope, complete
+  after worker disks: 6 Months x 53 USD = 318 USD, d888fe97-2689-4a71-aae7-f757ac5401e1/DZH318Z0BQN6/001M/S30 Disk/Consumption/0 in westeurope, complete
+  left out disk operations: The disks are also charged for their operations, by the 10,000. They are not priced.
+azurerm_hdinsight_kafka_cluster.unnamed
+  unsupported: head nodes: Azure's prices do not name a node of this size, so the head nodes are not priced; worker nodes: Azure's prices do not name a node of this size, so the worker nodes are not priced; zookeeper nodes: Azure's prices do not name a node of this size, so the zookeeper nodes are not priced; management nodes: The REST proxy runs on management nodes, and the plan does not state how many. They are not priced
+  left out head nodes: Azure's prices do not name a node of this size, so the head nodes are not priced.
+  left out worker nodes: Azure's prices do not name a node of this size, so the worker nodes are not priced.
+  left out zookeeper nodes: Azure's prices do not name a node of this size, so the zookeeper nodes are not priced.
+  left out management nodes: The REST proxy runs on management nodes, and the plan does not state how many. They are not priced.
+azurerm_hdinsight_spark_cluster.days
+  after head nodes: 1488 Hours x 0.443 USD = 659.184 USD, e6931676-46cc-46e1-bc8d-949c85ee9d05/DZH318Z0BXP2/006X/E4 v3/E4s v3/Consumption/0 in westeurope, complete
+  after worker nodes: 3720 Hours x 0.443 USD = 1647.96 USD, e6931676-46cc-46e1-bc8d-949c85ee9d05/DZH318Z0BXP2/006X/E4 v3/E4s v3/Consumption/0 in westeurope, assumed_usage: worker_nodes is 5, from the usage file's azurerm_hdinsight_spark_cluster.days
+  after zookeeper nodes: 2232 Hours x 0.171 USD = 381.672 USD, 219c9cab-726d-425b-ab16-b0c4cb9c5b20/DZH318Z0BXZ4/006Q/A2 v2/Consumption/0 in westeurope, complete
+azurerm_hdinsight_spark_cluster.later
+  after zookeeper nodes: 2232 Hours x 0.171 USD = 381.672 USD, 219c9cab-726d-425b-ab16-b0c4cb9c5b20/DZH318Z0BXZ4/006Q/A2 v2/Consumption/0 in westeurope, complete
+  left out head nodes: roles[0].head_node[0].vm_size is not known until apply, and the mapping gives no default
+  left out worker nodes: roles[0].worker_node[0].target_instance_count is not known until apply, and the mapping gives no default
+azurerm_hdinsight_spark_cluster.main
+  after head nodes: 1488 Hours x 0.463 USD = 688.944 USD, 32db0be5-dfd2-5038-a515-5a75f19c028a/DZH318Z0KF98/000R/E4ads v5/Consumption/0 in westeurope, complete
+  after worker nodes: 2232 Hours x 0.463 USD = 1033.416 USD, 32db0be5-dfd2-5038-a515-5a75f19c028a/DZH318Z0KF98/000R/E4ads v5/Consumption/0 in westeurope, complete
+  after zookeeper nodes: 2232 Hours x 0.171 USD = 381.672 USD, 219c9cab-726d-425b-ab16-b0c4cb9c5b20/DZH318Z0BXZ4/006Q/A2 v2/Consumption/0 in westeurope, complete
+  left out enterprise security package: A cluster with the Enterprise Security Package pays for each core of its nodes as well. It is not priced.
+azurerm_hdinsight_spark_cluster.scales
+  after head nodes: 1488 Hours x 0.443 USD = 659.184 USD, e6931676-46cc-46e1-bc8d-949c85ee9d05/DZH318Z0BXP2/006X/E4 v3/E4s v3/Consumption/0 in westeurope, complete
+  after worker nodes: 1488 Hours x 0.881 USD = 1310.928 USD, 488ea92f-bdd1-4f78-b649-254746e9fa2c/DZH318Z0BXMF/002J/E8s v3/Consumption/0 in westeurope, defaulted_attribute: worker_nodes defaulted to 2: the cluster scales by itself, and the fewest nodes it runs are priced
+  after zookeeper nodes: 2232 Hours x 0.171 USD = 381.672 USD, 219c9cab-726d-425b-ab16-b0c4cb9c5b20/DZH318Z0BXZ4/006Q/A2 v2/Consumption/0 in westeurope, complete
+azurerm_hdinsight_spark_cluster.unnamed
+  unsupported: head nodes: Azure's prices do not name a node of this size, so the head nodes are not priced; worker nodes: Azure's prices do not name a node of this size, so the worker nodes are not priced; zookeeper nodes: Azure's prices do not name a node of this size, so the zookeeper nodes are not priced
+  left out head nodes: Azure's prices do not name a node of this size, so the head nodes are not priced.
+  left out worker nodes: Azure's prices do not name a node of this size, so the worker nodes are not priced.
+  left out zookeeper nodes: Azure's prices do not name a node of this size, so the zookeeper nodes are not priced.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_storage_account.main
+  no fixed monthly charge
+  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.03008 per unit GB-Months
+  left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.08672 per unit 10000 Units
+  left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00704 per unit 10000 Units
+  left out list operations: list_operations is not set in the usage file, so the quantity is not known; the price is USD 0.08672 per unit 10000 Units
+  left out other operations: other_operations is not set in the usage file, so the quantity is not known; the price is USD 0.000656 per unit 10000 Units
+azurerm_storage_container.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage/blobs/storage-blobs-introduction.md azurerm_storage_account
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

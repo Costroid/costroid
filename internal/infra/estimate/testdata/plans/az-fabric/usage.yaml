@@ -1,0 +1,6 @@
+version: 1
+resources:
+  azurerm_analysis_services_server.paused:
+    running_hours: 220
+  azurerm_fabric_capacity.paused:
+    running_hours: 220
