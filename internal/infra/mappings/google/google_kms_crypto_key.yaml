@@ -1,0 +1,162 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_kms_crypto_key
+provider_version: 8.12.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/skus/sku-groups/security
+    retrieved: 2026-12-21
+    for: the description of the SKUs, which Google states once for every location
+    quote: 'Cloud Key Management Service (KMS) "Active software symmetric key versions", "Active software asymmetric key versions", "Active software MAC key versions", "Active HSM symmetric key versions", "Active HSM RSA 2048 bit key versions", "Active HSM ECDSA P-256 key versions", "Active external symmetric key versions", "Cryptographic operations with a software symmetric key", "Software asymmetric cryptographic operations", "HSM symmetric cryptographic operations", "HSM cryptographic operations with a RSA 2048 bit key", "HSM cryptographic operations with an ECDSA P-256 key", "External symmetric cryptographic operations"'
+  - url: https://cloud.google.com/kms/pricing
+    retrieved: 2026-12-21
+    for: a key is charged for its versions, by their protection level, and for the operations made with them
+    quote: "Cloud KMS pricing is based on the number of active key versions, the protection level on the key versions, and a usage rate for key operations."
+  - url: https://cloud.google.com/kms/pricing
+    retrieved: 2026-12-21
+    for: a disabled version, and one waiting to be destroyed, is charged as an enabled one
+    quote: "A key version is active if it is in any of these states: Enabled Disabled Scheduled for destruction"
+  - url: https://raw.githubusercontent.com/googleapis/googleapis/master/google/cloud/kms/v1/resources.proto
+    retrieved: 2026-12-21
+    for: the algorithms
+    quote: "GOOGLE_SYMMETRIC_ENCRYPTION = 1; [...] RSA_SIGN_PSS_2048_SHA256 = 2; [...] EC_SIGN_P256_SHA256 = 12; [...] HMAC_SHA256 = 32;"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/main/website/docs/r/kms_crypto_key.html.markdown
+    retrieved: 2026-12-21
+    for: the defaults of a key that states no template
+    quote: 'Possible values include "SOFTWARE", "HSM", "EXTERNAL", "EXTERNAL_VPC". Defaults to "SOFTWARE"'
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/main/website/docs/r/kms_crypto_key.html.markdown
+    retrieved: 2026-12-21
+    for: a new key has one version unless it is told to have none, and each rotation adds one
+    quote: "If set to true, the request will create a CryptoKey without any CryptoKeyVersions. [...] Every time this period passes, generate a new CryptoKeyVersion and set it as the primary."
+location: '"global"'
+usage:
+  active_versions:
+    kind: number
+    unit: versions
+    description: The versions the key holds on average over the month that are not destroyed, enabled or disabled. Those the plan has as google_kms_crypto_key_version are priced there and not counted here.
+  key_operations:
+    kind: number
+    unit: operations
+    description: The operations a month with the key, such as encrypt, decrypt and sign.
+tables:
+  kinds:
+    description: The word Google's SKUs name an algorithm by, for a software or an external key.
+    values:
+      GOOGLE_SYMMETRIC_ENCRYPTION: symmetric
+      AES_128_GCM: symmetric
+      AES_128_CBC: symmetric
+      AES_128_CTR: symmetric
+      AES_256_GCM: symmetric
+      AES_256_CBC: symmetric
+      AES_256_CTR: symmetric
+      HMAC_SHA1: MAC
+      HMAC_SHA224: MAC
+      HMAC_SHA256: MAC
+      HMAC_SHA384: MAC
+      HMAC_SHA512: MAC
+      RSA_SIGN_PSS_2048_SHA256: asymmetric
+      RSA_SIGN_PKCS1_2048_SHA256: asymmetric
+      RSA_SIGN_RAW_PKCS1_2048: asymmetric
+      RSA_DECRYPT_OAEP_2048_SHA256: asymmetric
+      RSA_DECRYPT_OAEP_2048_SHA1: asymmetric
+      RSA_SIGN_PSS_3072_SHA256: asymmetric
+      RSA_SIGN_PKCS1_3072_SHA256: asymmetric
+      RSA_SIGN_RAW_PKCS1_3072: asymmetric
+      RSA_DECRYPT_OAEP_3072_SHA256: asymmetric
+      RSA_DECRYPT_OAEP_3072_SHA1: asymmetric
+      RSA_SIGN_PSS_4096_SHA256: asymmetric
+      RSA_SIGN_PKCS1_4096_SHA256: asymmetric
+      RSA_SIGN_RAW_PKCS1_4096: asymmetric
+      RSA_DECRYPT_OAEP_4096_SHA256: asymmetric
+      RSA_DECRYPT_OAEP_4096_SHA1: asymmetric
+      RSA_SIGN_PSS_4096_SHA512: asymmetric
+      RSA_SIGN_PKCS1_4096_SHA512: asymmetric
+      RSA_DECRYPT_OAEP_4096_SHA512: asymmetric
+      EC_SIGN_P256_SHA256: asymmetric
+      EC_SIGN_P384_SHA384: asymmetric
+      EC_SIGN_SECP256K1_SHA256: asymmetric
+      EC_SIGN_ED25519: asymmetric
+  hsm:
+    description: The words Google's SKUs name an algorithm by, for a key in Cloud HSM.
+    values:
+      GOOGLE_SYMMETRIC_ENCRYPTION: symmetric
+      AES_128_GCM: symmetric
+      AES_128_CBC: symmetric
+      AES_128_CTR: symmetric
+      AES_256_GCM: symmetric
+      AES_256_CBC: symmetric
+      AES_256_CTR: symmetric
+      HMAC_SHA1: MAC
+      HMAC_SHA224: MAC
+      HMAC_SHA256: MAC
+      HMAC_SHA384: MAC
+      HMAC_SHA512: MAC
+      RSA_SIGN_PSS_2048_SHA256: RSA 2048 bit
+      RSA_SIGN_PKCS1_2048_SHA256: RSA 2048 bit
+      RSA_SIGN_RAW_PKCS1_2048: RSA 2048 bit
+      RSA_DECRYPT_OAEP_2048_SHA256: RSA 2048 bit
+      RSA_DECRYPT_OAEP_2048_SHA1: RSA 2048 bit
+      RSA_SIGN_PSS_3072_SHA256: RSA 3072 bit
+      RSA_SIGN_PKCS1_3072_SHA256: RSA 3072 bit
+      RSA_SIGN_RAW_PKCS1_3072: RSA 3072 bit
+      RSA_DECRYPT_OAEP_3072_SHA256: RSA 3072 bit
+      RSA_DECRYPT_OAEP_3072_SHA1: RSA 3072 bit
+      RSA_SIGN_PSS_4096_SHA256: RSA 4096 bit
+      RSA_SIGN_PKCS1_4096_SHA256: RSA 4096 bit
+      RSA_SIGN_RAW_PKCS1_4096: RSA 4096 bit
+      RSA_DECRYPT_OAEP_4096_SHA256: RSA 4096 bit
+      RSA_DECRYPT_OAEP_4096_SHA1: RSA 4096 bit
+      RSA_SIGN_PSS_4096_SHA512: RSA 4096 bit
+      RSA_SIGN_PKCS1_4096_SHA512: RSA 4096 bit
+      RSA_DECRYPT_OAEP_4096_SHA512: RSA 4096 bit
+      EC_SIGN_P256_SHA256: ECDSA P-256
+      EC_SIGN_P384_SHA384: ECDSA P-384
+      EC_SIGN_SECP256K1_SHA256: ECDSA SECP256K1
+let:
+  told: '!known_later("version_template[0].algorithm") && !known_later("version_template[0].protection_level")'
+  # A key with no template has the provider's defaults. The plan shows its
+  # template as unknown, as it does one from a dynamic block over a list that
+  # only the apply tells: no attribute sets the two apart.
+  template: 'known("version_template") && attr("version_template", []).size() > 0'
+  algorithm: 'template ? attr("version_template[0].algorithm") : "GOOGLE_SYMMETRIC_ENCRYPTION"'
+  level: 'template ? attr("version_template[0].protection_level", "SOFTWARE") : "SOFTWARE"'
+  kind: 'algorithm == "EXTERNAL_SYMMETRIC_ENCRYPTION" ? "symmetric" : algorithm in table("kinds") ? table("kinds")[algorithm] : "asymmetric"'
+  priced: 'level == "HSM" ? algorithm in table("hsm") : level == "SOFTWARE" ? algorithm in table("kinds") : level in ["EXTERNAL", "EXTERNAL_VPC"] && kind != "MAC"'
+  version_sku: 'level == "HSM" ? "Active HSM " + table("hsm")[algorithm] + " key versions" : "Active " + (level == "SOFTWARE" ? "software " : "external ") + kind + " key versions"'
+  operations_sku: 'level == "HSM" ? (table("hsm")[algorithm] == "symmetric" ? "HSM symmetric cryptographic operations" : "HSM cryptographic operations with a" + (table("hsm")[algorithm].startsWith("ECDSA") ? "n " : " ") + table("hsm")[algorithm] + " key") : level != "SOFTWARE" ? "External " + kind + " cryptographic operations" : kind == "asymmetric" ? "Software asymmetric cryptographic operations" : "Cryptographic operations with a software " + kind + " key"'
+  # The version that is made with the key.
+  first: 'attr("skip_initial_version_creation", false) ? 0 : 1'
+  versions: 'usage_stated("active_versions") ? usage("active_versions") : first'
+not_priced:
+  - name: algorithm
+    when: 'told && !priced'
+    reason: Google's page states no price for this algorithm and protection level, so nothing is priced.
+  - name: rotation
+    note: true
+    when: 'told && priced && configured("rotation_period") && !usage_stated("active_versions")'
+    reason: Each rotation adds a version, and the old ones are charged until they are destroyed. The estimate prices the first. State active_versions in the usage file for more.
+components:
+  - name: active versions
+    service: Cloud Key Management Service (KMS)
+    class: ondemand
+    category: Security
+    unit: Months
+    when: 'priced'
+    where:
+      description: 'version_sku'
+    tier_minimum: "0"
+    quantity: 'versions'
+  - name: operations
+    service: Cloud Key Management Service (KMS)
+    class: ondemand
+    category: Security
+    unit: Units
+    when: 'priced'
+    where:
+      description: 'operations_sku'
+    tier_minimum: "0"
+    quantity: usage("key_operations")

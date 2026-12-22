@@ -243,9 +243,9 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 // stay together with the addresses and VMs whose use of an address prices it,
 // as do a node group and its template, a GKE cluster and its node pools, an
 // instance group and its template, a NAT gateway and the addresses it counts,
-// and a secret and the versions that read its settings. In a plan with an
-// Elastic IP address, so do AWS's instances, NAT gateways and load balancers,
-// whose use of the address prices it.
+// and a key or a secret and the versions that read its settings. In a plan
+// with an Elastic IP address, so do AWS's instances, NAT gateways and load
+// balancers, whose use of the address prices it.
 func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 	f := newFixture(t)
 	for _, dir := range goldens(t) {
@@ -289,7 +289,7 @@ func together(kind string) bool {
 		"azurerm_storage_", "azurerm_mssql_", "azurerm_monitor_autoscale_setting", "azurerm_service_plan", "google_compute_forwarding_rule",
 		"google_compute_global_forwarding_rule", "google_compute_address", "google_compute_global_address", "google_compute_instance",
 		"google_compute_node_", "google_container_", "google_compute_region_instance_group_manager", "google_compute_router_nat",
-		"google_secret_manager_"} {
+		"google_kms_", "google_secret_manager_"} {
 		if strings.HasPrefix(kind, prefix) {
 			return true
 		}
@@ -344,7 +344,7 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 // value the configuration sets and the plan does not know leaves the part
 // unpriced: the unknowns goldens hold each type to that.
 var chosenByConfiguration = map[string]bool{"aws_ebs_snapshot": true, "aws_ebs_snapshot_copy": true, "aws_eip": true, "aws_lambda_function": true,
-	"aws_cloudwatch_metric_alarm": true, "aws_cloudwatch_log_group": true}
+	"aws_cloudwatch_metric_alarm": true, "aws_cloudwatch_log_group": true, "google_kms_crypto_key": true, "google_kms_crypto_key_version": true}
 
 // TestAValueThePlanDoesNotKnowIsNeverComplete makes every attribute of every
 // golden resource unknown until apply: each part is then priced on a default
