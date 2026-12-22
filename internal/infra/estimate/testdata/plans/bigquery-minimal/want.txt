@@ -1,0 +1,13 @@
+month 2026-12, 744 hours; before 0, after 7536.84927
+google_bigquery_dataset.events
+  no fixed monthly charge
+  left out active storage: active_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0311 per unit GiB-Months
+  left out long term storage: long_term_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0217 per unit GiB-Months
+  left out queries: queried_tb is not set in the usage file, so the quantity is not known; the price is USD 10.93 per unit TiB
+  left out streaming: Data streamed into or out of the tables, and data copied to another region, is charged by the GiB and is not priced.
+google_bigquery_reservation.base
+  after slots: 74400 Hours x 0.1013 USD = 7536.72 USD, 2952-8A6F-700C0 in europe-west3, complete
+  note on commitments: Slots that a capacity commitment covers are charged at the commitment's lower price. The estimate states the price of pay as you go.
+google_cloud_scheduler_job.nightly
+  after job: 31 Units x 0.00417 USD = 0.12927 USD, 6828-8468-328693 in global, complete
+  note on free jobs: Google charges nothing for the first 3 jobs of a billing account. The estimate states the price of a job past them.

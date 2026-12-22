@@ -1,0 +1,97 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_bigquery_dataset
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/skus/sku-groups/bigquery-storage
+    retrieved: 2026-12-22
+    for: the description of the SKUs of storage by the logical byte, which name the region
+    quote: 'BigQuery "Active Logical Storage (europe-west3)", "Long Term Logical Storage (europe-west3)"'
+  - url: https://cloud.google.com/skus/sku-groups/bigquery-physical-storage
+    retrieved: 2026-12-22
+    for: the description of the SKUs of storage by the physical byte
+    quote: 'BigQuery "Active Physical Storage (europe-west3)", "Long-Term Physical Storage (europe-west3)"'
+  - url: https://cloud.google.com/skus/sku-groups/bigquery
+    retrieved: 2026-12-22
+    for: the description of the SKU of the data that queries read
+    quote: 'BigQuery "Analysis (europe-west3)"'
+  - url: https://cloud.google.com/bigquery/pricing
+    retrieved: 2026-12-22
+    for: storage has a price for data changed in the last 90 days and one for the rest, and the first 10 GiB of a month are free
+    quote: "Active storage includes any table or table partition that has been modified in the last 90 days. [...] Long-term storage includes any table or table partition that has not been modified for 90 consecutive days. [...] The first 10 GiB per month is free."
+  - url: https://cloud.google.com/bigquery/pricing
+    retrieved: 2026-12-22
+    for: a query is charged for the data it reads, and the first TiB of a month is free
+    quote: "By default, queries are billed using the on-demand (per TiB) pricing model, where you pay for the data scanned by your queries. [...] 0 tebibyte to 1 tebibyte [...] 1 tebibyte and above"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/main/website/docs/r/bigquery_dataset.html.markdown
+    retrieved: 2026-12-22
+    for: the billing model and the location of a dataset that states none
+    quote: "LOGICAL is the default if this flag isn't specified. [...] The default value is multi-regional location `US`."
+location: 'attr("location", "US").lowerAscii()'
+by_use: true
+usage:
+  active_storage_gb:
+    kind: number
+    unit: GiB
+    description: The data of the tables and partitions changed in the last 90 days, on average over the month. Logical bytes, or physical ones when storage_billing_model is PHYSICAL.
+  long_term_storage_gb:
+    kind: number
+    unit: GiB
+    description: The data of the tables and partitions not changed for 90 days, counted the same way.
+  queried_tb:
+    kind: number
+    unit: TiB
+    description: The data that on-demand queries read from the dataset in a month. Queries run in a reservation are charged by its slots.
+let:
+  here: 'attr("location", "US").lowerAscii()'
+  one_region: 'here.matches("^[a-z]+-[a-z]+[0-9]+$")'
+  physical: 'attr("storage_billing_model", "LOGICAL") == "PHYSICAL"'
+not_priced:
+  - name: location
+    when: 'known_later("location")'
+    reason: The location is not known until apply, and the prices depend on it. The dataset's storage and queries are not priced.
+  - name: several regions
+    when: '!known_later("location") && !one_region'
+    reason: The dataset is not in a single Google Cloud region, and the prices of a multi-region such as US and EU are not read yet. Its storage and queries are not priced.
+  - name: free tier
+    note: true
+    when: 'usage_stated("active_storage_gb") || usage_stated("long_term_storage_gb") || usage_stated("queried_tb")'
+    reason: Google takes the first 10 GiB stored and the first TiB queried of a month off the bill of a billing account. The estimate states the price without them.
+  - name: streaming
+    reason: Data streamed into or out of the tables, and data copied to another region, is charged by the GiB and is not priced.
+components:
+  - name: active storage
+    service: BigQuery
+    class: ondemand
+    category: Databases
+    unit: GiB-Months
+    when: 'one_region'
+    where:
+      description: 'physical ? "Active Physical Storage (" + here + ")" : "Active Logical Storage (" + here + ")"'
+    tier_minimum: "10"
+    quantity: usage("active_storage_gb")
+  - name: long term storage
+    service: BigQuery
+    class: ondemand
+    category: Databases
+    unit: GiB-Months
+    when: 'one_region'
+    where:
+      description: 'physical ? "Long-Term Physical Storage (" + here + ")" : "Long Term Logical Storage (" + here + ")"'
+    tier_minimum: "10"
+    quantity: usage("long_term_storage_gb")
+  - name: queries
+    service: BigQuery
+    class: ondemand
+    category: Databases
+    unit: TiB
+    when: 'one_region'
+    where:
+      description: '"Analysis (" + here + ")"'
+    tier_minimum: "1"
+    quantity: usage("queried_tb")

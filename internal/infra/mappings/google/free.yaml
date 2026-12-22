@@ -213,3 +213,30 @@ groups:
       - google_dns_managed_zone_iam_binding
       - google_dns_managed_zone_iam_member
       - google_dns_managed_zone_iam_policy
+  - source:
+      url: https://cloud.google.com/bigquery/pricing
+      retrieved: 2026-12-22
+      for: the storage and queries of a dataset's tables are what is charged, and the dataset's usage states them
+      quote: "Storage pricing is based on the amount of data stored in your tables."
+    part_of: google_bigquery_dataset
+    types:
+      - google_bigquery_dataset_access
+      - google_bigquery_dataset_iam_binding
+      - google_bigquery_dataset_iam_member
+      - google_bigquery_dataset_iam_policy
+      - google_bigquery_routine
+      - google_bigquery_routine_iam_binding
+      - google_bigquery_routine_iam_member
+      - google_bigquery_routine_iam_policy
+      - google_bigquery_table
+      - google_bigquery_table_iam_binding
+      - google_bigquery_table_iam_member
+      - google_bigquery_table_iam_policy
+  - source:
+      url: https://cloud.google.com/bigquery/pricing
+      retrieved: 2026-12-22
+      for: a reservation is charged by its slots, whichever projects use them
+      quote: "You pay for query processing capacity, measured in slots (virtual CPUs) over time."
+    part_of: google_bigquery_reservation
+    types:
+      - google_bigquery_reservation_assignment

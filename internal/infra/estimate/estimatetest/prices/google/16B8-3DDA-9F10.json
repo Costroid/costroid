@@ -1,0 +1,9 @@
+{"serviceId": "16B8-3DDA-9F10", "displayName": "BigQuery Reservation API", "skus": [
+    {"id": "3DED-0D4D-CAB0", "description": "BigQuery Standard Edition for Frankfurt (europe-west3)", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0671"]], "family": "ApplicationServices", "group": "BigQuery"},
+    {"id": "26DC-6C83-C276", "description": "BigQuery Standard Edition for Tel Aviv (me-west1)", "place": "me-west1", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0643"]], "family": "ApplicationServices", "group": "BigQuery"},
+    {"id": "2952-8A6F-700C", "description": "BigQuery Enterprise Edition for Frankfurt (europe-west3)", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.1013"]], "family": "ApplicationServices", "group": "BigQuery"},
+    {"id": "AD9E-23FB-DE1D", "description": "BigQuery Enterprise Edition for Tel Aviv (me-west1)", "place": "me-west1", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0957"]], "family": "ApplicationServices", "group": "BigQuery"},
+    {"id": "E523-848A-BA7A", "description": "BigQuery Enterprise Edition 1 Year for Frankfurt (europe-west3)", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0817"]], "family": "ApplicationServices", "group": "BigQuery"},
+    {"id": "0E66-644F-861F", "description": "BigQuery Enterprise Plus Edition for Frankfurt (europe-west3)", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.1687"]], "family": "ApplicationServices", "group": "BigQuery"},
+    {"id": "0233-EA34-03A1", "description": "BigQuery Enterprise Plus Edition for Tel Aviv (me-west1)", "place": "me-west1", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.1621"]], "family": "ApplicationServices", "group": "BigQuery"}
+]}

@@ -1,0 +1,37 @@
+month 2026-12, 744 hours; before 0, after 14939.51239
+google_bigquery_dataset.compressed
+  after active storage: 210 GiB-Months x 0.0649 USD = 13.629 USD, 7CD0-6001-198610 in me-west1, assumed_usage: active_storage_gb is 210, from the usage file's google_bigquery_dataset.compressed
+  after long term storage: 90 GiB-Months x 0.0323 USD = 2.907 USD, 7A78-BE5E-A10B10 in me-west1, assumed_usage: long_term_storage_gb is 90, from the usage file's google_bigquery_dataset.compressed
+  left out queries: queried_tb is not set in the usage file, so the quantity is not known; the price is USD 9.87 per unit TiB
+  note on free tier: Google takes the first 10 GiB stored and the first TiB queried of a month off the bill of a billing account. The estimate states the price without them.
+  left out streaming: Data streamed into or out of the tables, and data copied to another region, is charged by the GiB and is not priced.
+google_bigquery_dataset.events
+  after active storage: 820 GiB-Months x 0.0311 USD = 25.502 USD, D735-39A7-241510 in europe-west3, defaulted_attribute: storage_billing_model defaulted to LOGICAL, active_storage_gb is 820, from the usage file's google_bigquery_dataset.events
+  after long term storage: 2400.5 GiB-Months x 0.0217 USD = 52.09085 USD, 7A6B-1D76-FF9E10 in europe-west3, defaulted_attribute: storage_billing_model defaulted to LOGICAL, long_term_storage_gb is 2400.5, from the usage file's google_bigquery_dataset.events
+  after queries: 36 TiB x 10.93 USD = 393.48 USD, 3A85-C5A6-823A1 in europe-west3, assumed_usage: queried_tb is 36, from the usage file's google_bigquery_dataset.events
+  note on free tier: Google takes the first 10 GiB stored and the first TiB queried of a month off the bill of a billing account. The estimate states the price without them.
+  left out streaming: Data streamed into or out of the tables, and data copied to another region, is charged by the GiB and is not priced.
+google_bigquery_dataset.quiet
+  no fixed monthly charge
+  left out active storage: active_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0311 per unit GiB-Months
+  left out long term storage: long_term_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0217 per unit GiB-Months
+  left out queries: queried_tb is not set in the usage file, so the quantity is not known; the price is USD 10.93 per unit TiB
+  left out streaming: Data streamed into or out of the tables, and data copied to another region, is charged by the GiB and is not priced.
+google_bigquery_reservation.base
+  after slots: 74400 Hours x 0.1013 USD = 7536.72 USD, 2952-8A6F-700C0 in europe-west3, complete
+  after autoscaled slots: 5200 Hours x 0.1013 USD = 526.76 USD, 2952-8A6F-700C0 in europe-west3, assumed_usage: autoscaled_slot_hours is 5200, from the usage file's google_bigquery_reservation.base
+  note on commitments: Slots that a capacity commitment covers are charged at the commitment's lower price. The estimate states the price of pay as you go.
+google_bigquery_reservation.burst
+  after autoscaled slots: 1750 Hours x 0.0643 USD = 112.525 USD, 26DC-6C83-C2760 in me-west1, assumed_usage: autoscaled_slot_hours is 1750, from the usage file's google_bigquery_reservation.burst
+  note on commitments: Slots that a capacity commitment covers are charged at the commitment's lower price. The estimate states the price of pay as you go.
+google_bigquery_reservation.critical
+  after slots: 37200 Hours x 0.1687 USD = 6275.64 USD, 0E66-644F-861F0 in europe-west3, complete
+  note on commitments: Slots that a capacity commitment covers are charged at the commitment's lower price. The estimate states the price of pay as you go.
+google_bigquery_table.clicks
+  free: https://cloud.google.com/bigquery/pricing google_bigquery_dataset
+google_cloud_scheduler_job.nightly
+  after job: 31 Units x 0.00417 USD = 0.12927 USD, 6828-8468-328693 in global, complete
+  note on free jobs: Google charges nothing for the first 3 jobs of a billing account. The estimate states the price of a job past them.
+google_cloud_scheduler_job.paused
+  after job: 31 Units x 0.00417 USD = 0.12927 USD, 6828-8468-328693 in global, complete
+  note on free jobs: Google charges nothing for the first 3 jobs of a billing account. The estimate states the price of a job past them.

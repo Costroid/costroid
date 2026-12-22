@@ -1,0 +1,12 @@
+{"serviceId": "24E6-581D-38E5", "displayName": "BigQuery", "skus": [
+    {"id": "D735-39A7-2415", "description": "Active Logical Storage (europe-west3)", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0"], ["10", "0.0311"]], "family": "ApplicationServices", "group": "BigQuery"},
+    {"id": "44A7-E93D-95D7", "description": "Active Logical Storage (me-west1)", "place": "me-west1", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0"], ["10", "0.0307"]], "family": "ApplicationServices", "group": "BigQuery"},
+    {"id": "7A6B-1D76-FF9E", "description": "Long Term Logical Storage (europe-west3)", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0"], ["10", "0.0217"]], "family": "ApplicationServices", "group": "BigQuery"},
+    {"id": "7C29-4988-7E10", "description": "Long Term Logical Storage (me-west1)", "place": "me-west1", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0"], ["10", "0.0213"]], "family": "ApplicationServices", "group": "BigQuery"},
+    {"id": "9D45-7B58-C813", "description": "Active Physical Storage (europe-west3)", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0"], ["10", "0.0683"]], "family": "ApplicationServices", "group": "BigQuery"},
+    {"id": "7CD0-6001-1986", "description": "Active Physical Storage (me-west1)", "place": "me-west1", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0"], ["10", "0.0649"]], "family": "ApplicationServices", "group": "BigQuery"},
+    {"id": "7A17-AFE2-A6F5", "description": "Long-Term Physical Storage (europe-west3)", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0"], ["10", "0.0337"]], "family": "ApplicationServices", "group": "BigQuery"},
+    {"id": "7A78-BE5E-A10B", "description": "Long-Term Physical Storage (me-west1)", "place": "me-west1", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0"], ["10", "0.0323"]], "family": "ApplicationServices", "group": "BigQuery"},
+    {"id": "3A85-C5A6-823A", "description": "Analysis (europe-west3)", "place": "europe-west3", "unit": "TiBy", "usageType": "OnDemand", "tiers": [["0", "0"], ["1", "10.93"]], "family": "ApplicationServices", "group": "BigQuery"},
+    {"id": "FFE2-1AB2-F3B1", "description": "Analysis (me-west1)", "place": "me-west1", "unit": "TiBy", "usageType": "OnDemand", "tiers": [["0", "0"], ["1", "9.87"]], "family": "ApplicationServices", "group": "BigQuery"}
+]}
