@@ -115,3 +115,27 @@ groups:
       - azurerm_mssql_firewall_rule
       - azurerm_mssql_server
       - azurerm_mssql_virtual_network_rule
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/app-service/overview-hosting-plans.md
+      retrieved: 2026-12-22
+      for: the plan's instances are charged, not the web and function apps that share them, nor their slots, host names and certificates
+      quote: "The App Service plan defines the number of VM instances that the apps are scaled to, so *each VM instance* is charged. [...] You aren't charged for using the App Service features that are available to you. These features include configuring custom domains, TLS/SSL certificates, deployment slots, and backups."
+    part_of: azurerm_service_plan
+    types:
+      - azurerm_app_service_custom_hostname_binding
+      - azurerm_app_service_managed_certificate
+      - azurerm_app_service_slot_custom_hostname_binding
+      - azurerm_app_service_source_control
+      - azurerm_app_service_source_control_slot
+      - azurerm_function_app_active_slot
+      - azurerm_function_app_function
+      - azurerm_linux_function_app
+      - azurerm_linux_function_app_slot
+      - azurerm_linux_web_app
+      - azurerm_linux_web_app_slot
+      - azurerm_logic_app_standard
+      - azurerm_web_app_active_slot
+      - azurerm_windows_function_app
+      - azurerm_windows_function_app_slot
+      - azurerm_windows_web_app
+      - azurerm_windows_web_app_slot
