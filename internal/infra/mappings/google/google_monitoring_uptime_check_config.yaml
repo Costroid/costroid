@@ -1,0 +1,76 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_monitoring_uptime_check_config
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/products/observability/pricing
+    retrieved: 2026-12-22
+    for: each place a check runs from counts, and a project has a million free
+    quote: "Monitoring charges for each regional execution of an uptime check, beyond the free monthly allotment of 1 million executions. A check that executes in three regions counts as three executions."
+  - url: https://cloud.google.com/products/observability/pricing
+    retrieved: 2026-12-22
+    for: a synthetic monitor is charged by its executions, and a billing account has 100 free
+    quote: "Cloud Monitoring charges for each execution of a synthetic monitor, beyond the free allotment per month of 100 executions per billing account."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/monitoring_uptime_check_config.html.markdown
+    retrieved: 2026-12-22
+    for: how often a check runs, and from where when it does not say
+    quote: "Currently, the only supported values are 60s (1 minute), 300s (5 minutes), 600s (10 minutes), and 900s (15 minutes). Optional, defaults to 300s. [...] Some regions contain one location, and others contain more than one. If this field is specified, enough regions to include a minimum of 3 locations must be provided, or an error message is returned. Not specifying this field will result in uptime checks running from all regions."
+  - url: https://raw.githubusercontent.com/googleapis/googleapis/master/google/monitoring/v3/uptime.proto
+    retrieved: 2026-12-22
+    for: the places, which are three in the United States and one in each other region
+    quote: "USA_OREGON = 5; [...] USA_IOWA = 6; [...] USA_VIRGINIA = 7;"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-monitoring
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Cloud Monitoring "Monitoring Uptime Checks", "Synthetic Monitor Executions"'
+location: '"global"'
+rank_by: 'synthetic ? "synthetic" : attr("project", "")'
+usage:
+  executions:
+    kind: number
+    unit: executions
+    description: The times a month a synthetic monitor runs. Once in each period when it is not stated.
+let:
+  synthetic: 'attr("synthetic_monitor", []).size() > 0'
+  told: 'synthetic && usage_stated("executions") || (known("period") || !configured("period")) && (known("selected_regions") || !configured("selected_regions"))'
+  periods: 'month_hours() * 3600 / duration(attr("period", "300s")).getSeconds()'
+  # A check that names no region runs from all six places.
+  places: 'attr("selected_regions", []).size() == 0 ? 6 : sum(attr("selected_regions", []).map(r, r == "USA" ? 3 : 1))'
+  runs: 'periods * places'
+  # What the checks before this one leave of the free million of the project.
+  free: 'math.greatest(1000000 - (rank_in_region() - 1) * runs, 0)'
+not_priced:
+  - name: free executions
+    note: true
+    when: '!synthetic'
+    reason: Google charges nothing for the first million executions of a project in a month. The estimate gives them to the checks of the plan in address order, as if each ran as often as this one.
+  - name: free runs
+    note: true
+    when: 'synthetic'
+    reason: Google charges nothing for the first 100 runs of the synthetic monitors of a billing account in a month. The estimate states the price past them. The function the monitor calls is charged on its own.
+components:
+  - name: executions
+    service: Cloud Monitoring
+    class: ondemand
+    category: Management and Governance
+    unit: Units
+    when: 'told && !synthetic'
+    where:
+      description: '"Monitoring Uptime Checks"'
+    tier_minimum: "1000000"
+    quantity: 'math.greatest(runs - free, 0)'
+  - name: synthetic runs
+    service: Cloud Monitoring
+    class: ondemand
+    category: Management and Governance
+    unit: Units
+    when: 'told && synthetic'
+    where:
+      description: '"Synthetic Monitor Executions"'
+    tier_minimum: "100"
+    quantity: 'usage_stated("executions") ? usage("executions") : usage("executions", periods, "a synthetic monitor runs once in each period")'

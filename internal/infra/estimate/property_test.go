@@ -252,7 +252,8 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 // use of an address prices it, as do a node group and its template, a GKE
 // cluster and its node pools, an instance group and its template, a NAT
 // gateway and the addresses it counts, a key or a secret and the versions that
-// read its settings, OpenSearch's collections, the first of which pays the
+// read its settings, the uptime checks of a project, which share its free
+// million runs, OpenSearch's collections, the first of which pays the
 // least compute, a Kinesis stream and its consumers, which read its shards, a
 // network firewall and its policy, which says whether it inspects TLS, and a
 // web ACL and its rule groups, whose rules count in each web ACL that has
@@ -351,6 +352,7 @@ func together(kind string) bool {
 		"google_compute_vpn_gateway",
 		"google_container_",
 		"google_kms_",
+		"google_monitoring_uptime_check_config",
 		"google_secret_manager_",
 	} {
 		if strings.HasPrefix(kind, prefix) {
@@ -453,14 +455,25 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 	"aws_cloudwatch_event_api_destination": true, "aws_cloudwatch_event_archive": true, "aws_pipes_pipe": true, "aws_scheduler_schedule": true, "aws_config_config_rule": true, "aws_config_conformance_pack": true,
 	"aws_service_discovery_instance": true, "aws_service_discovery_private_dns_namespace": true, "aws_service_discovery_public_dns_namespace": true, "aws_service_discovery_service": true, "aws_glue_crawler": true,
 	"aws_route53_resolver_endpoint queries": true, "aws_route53_resolver_endpoint queries over 1 billion": true,
-	"azurerm_dns_zone": true, "azurerm_nat_gateway": true, "azurerm_private_dns_zone": true,
-	"azurerm_private_endpoint":              true,
-	"google_compute_security_policy policy": true, "google_compute_security_policy requests": true, "google_compute_vpn_tunnel": true,
-	"google_cloud_scheduler_job": true, "google_cloud_tasks_queue": true, "google_eventarc_channel": true, "google_eventarc_message_bus": true, "google_eventarc_pipeline messages": true, "google_eventarc_trigger events delivered": true, "google_workflows_workflow": true,
-	"google_cloudfunctions2_function requests": true, "google_dns_managed_zone": true, "google_pubsub_subscription backlog": true, "google_secret_manager_secret access operations": true,
-	"google_compute_instance data to other zones": true, "google_compute_instance data to another region": true,
-	"google_compute_instance_group_manager data to other zones": true, "google_compute_instance_group_manager data to another region": true,
-	"google_compute_region_instance_group_manager data to other zones": true, "google_compute_region_instance_group_manager data to another region": true}
+
+	// Azure.
+	"azurerm_dns_zone":         true,
+	"azurerm_nat_gateway":      true,
+	"azurerm_private_dns_zone": true, "azurerm_private_endpoint": true,
+
+	// Google Cloud.
+	"google_compute_security_policy policy": true, "google_compute_security_policy requests": true, "google_compute_vpn_tunnel": true, "google_compute_instance data to other zones": true, "google_compute_instance data to another region": true,
+	"google_compute_instance_group_manager data to other zones": true, "google_compute_instance_group_manager data to another region": true, "google_compute_region_instance_group_manager data to other zones": true,
+	"google_compute_region_instance_group_manager data to another region": true,
+	"google_cloud_scheduler_job":                                          true, "google_cloud_tasks_queue": true,
+	"google_logging_billing_account_bucket_config logs stored": true, "google_logging_folder_bucket_config logs stored": true, "google_logging_organization_bucket_config logs stored": true, "google_logging_project_bucket_config logs stored": true,
+	"google_eventarc_channel": true, "google_eventarc_message_bus": true, "google_eventarc_pipeline messages": true, "google_eventarc_trigger events delivered": true,
+	"google_workflows_workflow":                      true,
+	"google_cloudfunctions2_function requests":       true,
+	"google_dns_managed_zone":                        true,
+	"google_pubsub_subscription backlog":             true,
+	"google_secret_manager_secret access operations": true,
+}
 
 // chosenByConfiguration names the types whose prices are chosen by what
 // their configuration sets, read with configured(), or by the resources that
@@ -472,7 +485,11 @@ var chosenByConfiguration = map[string]bool{
 	"aws_acmpca_certificate_authority": true, "aws_cloudwatch_event_bus": true, "aws_cognito_user_pool essentials users": true, "aws_vpc_peering_connection": true,
 	"aws_ebs_snapshot": true, "aws_ebs_snapshot_copy": true, "aws_eip": true, "aws_lambda_function": true,
 	"aws_cloudwatch_metric_alarm": true, "aws_cloudwatch_log_group": true, "aws_dynamodb_global_secondary_index": true, "aws_dynamodb_table_replica": true, "aws_fsx_backup": true, "aws_elasticache_cluster backup storage": true, "aws_efs_file_system standard storage": true, "aws_efs_file_system infrequent access storage": true, "aws_kinesis_stream payload units": true, "aws_kinesis_stream_consumer consumer hours": true, "aws_kinesis_stream_consumer data read": true, "aws_memorydb_cluster data to other regions": true, "aws_sfn_state_machine": true, "aws_vpn_connection": true,
-	"google_eventarc_trigger events published": true, "google_kms_crypto_key": true, "google_kms_crypto_key_version": true}
+
+	// Google Cloud.
+	"google_eventarc_trigger events published": true,
+	"google_kms_crypto_key":                    true, "google_kms_crypto_key_version": true,
+}
 
 // TestAValueThePlanDoesNotKnowIsNeverComplete makes every attribute of every
 // golden resource unknown until apply: each part is then priced on a default

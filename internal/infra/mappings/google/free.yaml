@@ -1041,3 +1041,33 @@ groups:
       - google_bigquery_datapolicy_data_policy
       - google_bigquery_datapolicyv2_data_policy
       - google_bigquery_row_access_policy
+  - source:
+      url: https://cloud.google.com/products/observability/pricing
+      retrieved: 2026-12-22
+      for: sending logs on is free; the bucket, dataset or topic that takes them is charged
+      quote: "There are no additional charges by Logging for the following: Routing logs. Using the Cloud Logging API. Creating log scopes. Creating analytics views."
+    types:
+      - google_logging_billing_account_exclusion
+      - google_logging_billing_account_sink
+      - google_logging_folder_exclusion
+      - google_logging_folder_sink
+      - google_logging_log_scope
+      - google_logging_log_view
+      - google_logging_log_view_iam_binding
+      - google_logging_log_view_iam_member
+      - google_logging_log_view_iam_policy
+      - google_logging_organization_exclusion
+      - google_logging_organization_sink
+      - google_logging_project_exclusion
+      - google_logging_project_sink
+  - source:
+      url: https://cloud.google.com/products/observability/pricing
+      retrieved: 2026-12-22
+      for: the page prices the volume of data, and these hold none
+      quote: "Other than the data volume costs described on this page, usage of all additional Google Cloud Observability product features is free."
+    types:
+      - google_logging_folder_settings
+      - google_logging_linked_dataset
+      - google_logging_organization_settings
+      - google_logging_saved_query
+      - google_monitoring_snooze

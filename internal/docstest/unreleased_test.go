@@ -137,6 +137,14 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `events` "},
 	{"infrastructure.md", "| `messages` "},
 	{"infrastructure.md", "| `transformations` "},
+	{"infrastructure.md", "| `google_logging_project_bucket_config`, `google_logging_folder_bucket_config`, `google_logging_organization_bucket_config`, `google_logging_billing_account_bucket_config` "},
+	{"infrastructure.md", "| `google_logging_metric`, `google_monitoring_metric_descriptor` "},
+	{"infrastructure.md", "| `google_monitoring_uptime_check_config` "},
+	{"infrastructure.md", "| `stored_gb`            | `google_"},
+	{"infrastructure.md", "| `network_gb` "},
+	{"infrastructure.md", "| `retained_gb`          | `google_logging"},
+	{"infrastructure.md", "| `data_points` "},
+	{"infrastructure.md", "| `executions`           | `google_"},
 }
 
 // latestRelease is the version of the first release CHANGELOG.md describes.

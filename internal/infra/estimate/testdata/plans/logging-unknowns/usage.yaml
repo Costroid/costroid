@@ -1,0 +1,8 @@
+version: 1
+resources:
+  google_logging_metric.later:
+    data_points: 1310720
+  google_monitoring_metric_descriptor.later:
+    data_points: 1310720
+  google_monitoring_uptime_check_config.stated:
+    executions: 9000

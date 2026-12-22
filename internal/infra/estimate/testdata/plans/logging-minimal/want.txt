@@ -1,0 +1,22 @@
+month 2026-12, 744 hours; before 0, after 0
+google_logging_metric.errors
+  no fixed monthly charge
+  left out metric data: data_points is not set in the usage file, so the quantity is not known; the price is USD 0.33 per unit MiB
+  note on metric volume: The free part and the lower prices past 100,000 MiB are for all the metrics of a billing account together. The estimate states the first price.
+google_logging_project_bucket_config.app
+  no fixed monthly charge
+  left out logs stored: stored_gb is not set in the usage file, so the quantity is not known; the price is USD 0.63 per unit GiB
+  note on free logs: Google keeps the first 50 GiB of each month free for each project. The estimate states the price past them.
+google_logging_project_bucket_config.longer
+  no fixed monthly charge
+  left out logs stored: stored_gb is not set in the usage file, so the quantity is not known; the price is USD 0.63 per unit GiB
+  left out logs kept past 30 days: retained_gb is not set in the usage file, so the quantity is not known; the price is USD 0.013 per unit GiB-Months
+  note on free logs: Google keeps the first 50 GiB of each month free for each project. The estimate states the price past them.
+google_logging_project_sink.app
+  free: https://cloud.google.com/products/observability/pricing
+google_monitoring_metric_descriptor.carts
+  no fixed monthly charge
+  left out metric data: data_points is not set in the usage file, so the quantity is not known; the price is USD 0.33 per unit MiB
+  note on metric volume: The free part and the lower prices past 100,000 MiB are for all the metrics of a billing account together. The estimate states the first price.
+google_monitoring_uptime_check_config.shop
+  note on free executions: Google charges nothing for the first million executions of a project in a month. The estimate gives them to the checks of the plan in address order, as if each ran as often as this one.

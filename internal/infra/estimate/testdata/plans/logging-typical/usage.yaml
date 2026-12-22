@@ -1,0 +1,27 @@
+version: 1
+resources:
+  google_logging_project_bucket_config.app:
+    stored_gb: 180.5
+    network_gb: 95
+  google_logging_project_bucket_config.year:
+    stored_gb: 60
+    retained_gb: 660
+  google_logging_folder_bucket_config.security:
+    stored_gb: 25
+    network_gb: 12.5
+    retained_gb: 1.25
+  google_logging_organization_bucket_config.audit:
+    stored_gb: 40
+    retained_gb: 486
+  google_logging_billing_account_bucket_config.billing:
+    stored_gb: 3
+  google_logging_metric.errors:
+    data_points: 5242880
+  google_logging_metric.latency:
+    data_points: 2621440
+  google_monitoring_metric_descriptor.carts:
+    data_points: 13107200
+  google_monitoring_metric_descriptor.sizes:
+    data_points: 1310720
+  google_monitoring_uptime_check_config.counted:
+    executions: 5000

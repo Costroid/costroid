@@ -1,0 +1,5 @@
+{"serviceId": "5490-F7B7-8DF6", "displayName": "Cloud Logging", "skus": [
+    {"id": "2A2B-1516-E46F", "description": "Log Storage cost", "place": "global", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0"], ["50", "0.63"]], "family": "ApplicationServices", "group": "Logging"},
+    {"id": "218F-770C-1225", "description": "Log Retention cost", "place": "global", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.013"]], "family": "ApplicationServices", "group": "Logging"},
+    {"id": "184F-84DE-6A85", "description": "Vended Logs Storage", "place": "global", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0.32"]], "family": "ApplicationServices", "group": "Logging"}
+]}
