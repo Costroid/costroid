@@ -1,0 +1,32 @@
+version: 1
+resources:
+  aws_ec2_fleet.spot_stated:
+    spot_instances: 3
+  aws_spot_fleet_request.stated:
+    instances: 1
+  aws_spot_fleet_request.unequal:
+    instance_type: m7i.large
+  aws_spot_fleet_request.several:
+    instance_type: m7i.large
+    spot_instances: 3
+  aws_spot_fleet_request.some_weights:
+    instance_type: m7i.xlarge
+    spot_instances: 2
+  aws_ec2_fleet.same_weights:
+    instance_type: m7i.xlarge
+  aws_ec2_fleet.some_weights:
+    instance_type: m7i.large
+    spot_instances: 4
+  aws_ec2_fleet.stated:
+    instances: 2
+  aws_batch_compute_environment.spot:
+    instance_hours: 300
+  aws_batch_compute_environment.fargate_spot:
+    vcpu_hours: 80
+    memory_gb_hours: 160
+  aws_batch_compute_environment.family:
+    instance_hours: 10
+  aws_ec2_capacity_reservation.full:
+    used_instances: 2
+  aws_imagebuilder_image_pipeline.container:
+    build_hours: 3

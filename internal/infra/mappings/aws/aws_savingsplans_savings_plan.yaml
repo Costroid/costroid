@@ -1,0 +1,19 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_savingsplans_savings_plan
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://aws.amazon.com/savingsplans/pricing/
+    retrieved: 2026-12-22
+    for: the plan is a promise to pay by the hour
+    quote: "a commitment to a consistent amount of usage (measured in $/hour) for a 1 or 3 year term."
+location: region()
+not_priced:
+  - name: commitment
+    elsewhere: true
+    reason: The plan commits to pay the amount in commitment for every hour of its term, used or not. It pays for usage that the estimate prices on other resources, at the On-Demand price, so it is not added to them.

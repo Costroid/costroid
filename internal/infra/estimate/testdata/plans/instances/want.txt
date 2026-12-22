@@ -20,7 +20,7 @@ aws_instance.host
   left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
-  left out dedicated host: An instance on a Dedicated Host is billed through the host, which is not priced yet. AWS states the instance's own price as 0.
+  priced elsewhere dedicated host: An instance on a Dedicated Host is billed through the host, which aws_ec2_host prices. AWS states the instance's own price as 0.
 aws_instance.io1_root
   after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system is Linux, from the usage file's aws_instance, tenancy defaulted to default
   after root volume: 40 GB-Months x 0.12 USD = 4.8 USD, EUC1SKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete

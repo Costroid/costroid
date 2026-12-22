@@ -1,0 +1,65 @@
+version: 1
+resources:
+  aws_elastic_beanstalk_environment.classic:
+    instances: 3
+  aws_elastic_beanstalk_environment.network:
+    instance_type: m7i.large
+  aws_batch_compute_environment.ec2:
+    instance_hours: 600
+  aws_batch_compute_environment.spot:
+    instance_type: m7g.large
+    instance_hours: 900
+    spot_price_percent: 40
+  aws_batch_compute_environment.fargate:
+    vcpu_hours: 1200
+    memory_gb_hours: 2400
+  aws_batch_compute_environment.fargate_spot:
+    vcpu_hours: 500
+    memory_gb_hours: 1000
+    spot_price_percent: 30
+  aws_ec2_fleet.several:
+    instance_type: m7i.xlarge
+    spot_price_percent: 35
+  aws_ec2_fleet.weights:
+    instance_type: m7i.xlarge
+    instances: 4
+    spot_instances: 2
+  aws_ec2_fleet.vcpus:
+    instances: 32
+  aws_ecs_express_gateway_service.stated:
+    tasks: 4
+    load_balancers: 1
+  aws_lambda_capacity_provider.one:
+    instance_hours: 2000
+  aws_lambda_capacity_provider.any:
+    instance_type: m7g.xlarge
+    instance_hours: 100
+  aws_lambdamicrovms_image.arm:
+    snapshot_written_gb: 10
+    snapshot_storage_gb: 5
+  aws_lambdamicrovms_microvm.arm:
+    vcpu_hours: 200
+    memory_gb_hours: 400
+    snapshot_written_gb: 60
+    snapshot_read_gb: 90
+    snapshot_storage_gb: 4
+  aws_lambdamicrovms_microvm.x86:
+    architecture: x86_64
+    vcpu_hours: 200
+    memory_gb_hours: 400
+    snapshot_written_gb: 60
+    snapshot_read_gb: 90
+    snapshot_storage_gb: 4
+  aws_lambdaweb_function.site:
+    requests: 9000000
+    vcpu_hours: 60
+    memory_gb_hours: 700
+  aws_imagebuilder_image.app:
+    build_hours: 2
+    storage_gb: 8
+  aws_imagebuilder_image_pipeline.app:
+    instance_type: c7i.large
+    build_hours: 9
+    storage_gb: 40
+  aws_imagebuilder_image.container:
+    build_hours: 1

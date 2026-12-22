@@ -1,0 +1,81 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_ecs_express_gateway_service
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonECS/20261210175500/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of Fargate's vCPU and memory hours, on x86 and Arm
+    sha256: 615a5a1e711373f6d758f15ef8164b631f80da49b0e1a9af87506e43d6165878
+  - url: https://docs.aws.amazon.com/AmazonECS/latest/APIReference/API_CreateExpressGatewayService.html
+    retrieved: 2026-12-22
+    for: a service that states no CPU has a quarter of a vCPU
+    quote: "The default value for an Express service is 256 (.25 vCPU)."
+  - url: https://docs.aws.amazon.com/AmazonECS/latest/APIReference/API_CreateExpressGatewayService.html
+    retrieved: 2026-12-22
+    for: a service that states no memory has half a gigabyte
+    quote: "The default value for an express service is 512 MiB."
+  - url: https://docs.aws.amazon.com/AmazonECS/latest/APIReference/API_CreateExpressGatewayService.html
+    retrieved: 2026-12-22
+    for: a service that states no architecture runs on x86
+    quote: "If you don't specify a value, the default is `X86_64`."
+  - url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/express-service-work.html
+    retrieved: 2026-12-22
+    for: the services of a VPC share a load balancer
+    quote: "Up to 25 Express Mode services in the same VPC can share an Application Load Balancer."
+usage:
+  tasks:
+    kind: number
+    unit: tasks
+    description: The tasks the service runs on average in a month, a whole number. Without it, the least its scaling keeps.
+  load_balancers:
+    kind: number
+    unit: load balancers
+    description: The Application Load Balancers that ECS makes for the services of the VPC, one for up to 25 of them. State them on one service.
+let:
+  cpu: '(configured("cpu") ? attr("cpu") : "256").lowerAscii().replace(" ", "")'
+  cpu_units: 'cpu.endsWith("vcpu") ? (cpu in ["0.25vcpu", ".25vcpu"] ? 256 : cpu in ["0.5vcpu", ".5vcpu"] ? 512 : int(cpu.replace("vcpu", "")) * 1024) : int(cpu)'
+  memory: '(configured("memory") ? attr("memory") : "512").lowerAscii().replace(" ", "")'
+  memory_mib: 'memory.endsWith("gb") ? (memory in ["0.5gb", ".5gb"] ? 512 : int(memory.replace("gb", "")) * 1024) : int(memory)'
+  platform: '(configured("cpu_architecture") ? attr("cpu_architecture") : "X86_64") == "ARM64" ? "Fargate-ARM-" : "Fargate-"'
+  tasks: 'usage("tasks", configured("scaling_target") && attr("scaling_target").exists(t, t.min_task_count != null) ? int(attr("scaling_target")[0].min_task_count) : 1, "a service starts at the least its scaling keeps")'
+location: region()
+not_priced:
+  - name: load balancer in use
+    reason: What passes the load balancer is billed in capacity units, which is not priced yet.
+  - name: data and logs
+    reason: What the tasks send out, their public IPv4 addresses and their logs are not priced yet.
+components:
+  - name: vcpu
+    service: AmazonECS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    where_ends:
+      usageType: 'platform + "vCPU-Hours:perCPU"'
+    times: "0.0009765625"
+    quantity: 'cpu_units * tasks * month_hours()'
+  - name: memory
+    service: AmazonECS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    where_ends:
+      usageType: 'platform + "GB-Hours"'
+    times: "0.0009765625"
+    quantity: 'memory_mib * tasks * month_hours()'
+  - name: load balancer hours
+    service: AWSELB
+    class: ondemand
+    category: Networking
+    unit: Hours
+    where:
+      operation: '"LoadBalancing:Application"'
+    where_ends:
+      usageType: '"LoadBalancerUsage"'
+    quantity: 'usage("load_balancers") * month_hours()'

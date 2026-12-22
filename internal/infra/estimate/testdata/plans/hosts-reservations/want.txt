@@ -1,0 +1,126 @@
+month 2026-12, 744 hours; before 0, after 24896.734725
+aws_ami_copy.far
+  after storage: 30 GB-Months x 0.04 USD = 1.2 USD, EUC1SKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 30, from the usage file's aws_ami_copy.far
+  left out data from another region: A copy from another Region pays for the data sent between the two, by the size of the image, which is not priced yet.
+aws_ami_copy.near
+  after storage: 12 GB-Months x 0.04 USD = 0.48 USD, EUC1SKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 12, from the usage file's aws_ami_copy.near
+aws_ami_from_instance.app
+  after storage: 20 GB-Months x 0.04 USD = 0.8 USD, EUC1SKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 20, from the usage file's aws_ami_from_instance.app
+aws_ebs_fast_snapshot_restore.disk
+  after fast restore hours: 744 Hours x 0.91 USD = 677.04 USD, EUC1SKU0054.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_ebs_snapshot_import.archived
+  after archive storage: 300 GB-Months x 0.011 USD = 3.3 USD, EUC1SKU0031.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 300, from the usage file's aws_ebs_snapshot_import.archived
+  after archive retrieval: 20 GB x 0.025 USD = 0.5 USD, EUC1SKU0032.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: archive_retrieval_gb is 20, from the usage file's aws_ebs_snapshot_import.archived
+aws_ebs_snapshot_import.disk
+  after storage: 100 GB-Months x 0.04 USD = 4 USD, EUC1SKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 100, from the usage file's aws_ebs_snapshot_import.disk
+aws_ebs_volume.fast
+  after storage: 500 GB-Months x 0.08 USD = 40 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after gp3 iops: 3000 IOPS-Months x 0.005 USD = 15 USD, EUC1SKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after gp3 throughput: 0.1220703125 GiBps-Months x 40 USD = 4.8828125 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_ebs_volume.plain
+  after storage: 40 GB-Months x 0.1 USD = 4 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: type defaulted to gp2
+aws_ebs_volume_copy.elsewhere
+  after storage: 10 GB-Months x 0.08 USD = 0.8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out copy made once: copied_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0883 per unit GB
+aws_ebs_volume_copy.io1
+  after storage: 40 GB-Months x 0.12 USD = 4.8 USD, EUC1SKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after io1 iops: 1000 IOPS-Months x 0.065 USD = 65 USD, EUC1SKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out copy made once: copied_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0883 per unit GB
+aws_ebs_volume_copy.io2
+  after storage: 800 GB-Months x 0.125 USD = 100 USD, EUC1SKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after io2 iops: 32000 IOPS-Months x 0.065 USD = 2080 USD, EUC1SKU0016.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after io2 iops tier 2: 32000 IOPS-Months x 0.045 USD = 1440 USD, EUC1SKU0017.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after io2 iops tier 3: 6000 IOPS-Months x 0.03 USD = 180 USD, EUC1SKU0018.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out copy made once: copied_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0883 per unit GB
+aws_ebs_volume_copy.magnetic
+  after storage: 40 GB-Months x 0.05 USD = 2 USD, EUC1SKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after standard io requests: 2000000 Requests x 0.00000005 USD = 0.1 USD, EUC1SKU0026.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: io_requests_millions is 2, from the usage file's aws_ebs_volume_copy.magnetic
+  left out copy made once: copied_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0883 per unit GB
+aws_ebs_volume_copy.plain
+  after storage: 40 GB-Months x 0.1 USD = 4 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out copy made once: copied_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0883 per unit GB
+aws_ebs_volume_copy.same
+  after storage: 500 GB-Months x 0.08 USD = 40 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after gp3 iops: 3000 IOPS-Months x 0.005 USD = 15 USD, EUC1SKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after gp3 throughput: 0.1220703125 GiBps-Months x 40 USD = 4.8828125 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after copy made once: 180 GB x 0.0883 USD = 15.894 USD, EUC1SKU0055.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: copied_gb is 180, from the usage file's aws_ebs_volume_copy.same
+aws_ec2_capacity_reservation.dedicated
+  after unused capacity: 2232 Hours x 2.483 USD = 5542.056 USD, EUC1SKU0053.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: used_instances defaulted to 0: the reservation is billed in full until instances run in it
+  note on instances in the reservation: An instance that runs in the reservation is billed in its place. Where the plan holds such instances, state how many as used_instances, or the estimate counts them twice.
+aws_ec2_capacity_reservation.ends
+  after unused capacity: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: used_instances defaulted to 0: the reservation is billed in full until instances run in it
+  note on end of the reservation: The reservation ends on its end_date. The estimate states a whole month of it.
+  note on instances in the reservation: An instance that runs in the reservation is billed in its place. Where the plan holds such instances, state how many as used_instances, or the estimate counts them twice.
+aws_ec2_capacity_reservation.linux
+  after unused capacity: 2232 Hours x 0.1 USD = 223.2 USD, EUC1SKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: used_instances defaulted to 0: the reservation is billed in full until instances run in it
+  note on instances in the reservation: An instance that runs in the reservation is billed in its place. Where the plan holds such instances, state how many as used_instances, or the estimate counts them twice.
+aws_ec2_capacity_reservation.outpost
+  unsupported: capacity on an outpost: Capacity on an Outpost is part of what the Outpost costs
+  left out capacity on an outpost: Capacity on an Outpost is part of what the Outpost costs.
+aws_ec2_capacity_reservation.overused
+  priced elsewhere instances in all of it: The instances that run in the reservation use all of it, and they are billed in its place.
+aws_ec2_capacity_reservation.rhel
+  after unused capacity: 744 Hours x 2.249 USD = 1673.256 USD, EUC1SKU0048.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: used_instances defaulted to 0: the reservation is billed in full until instances run in it
+  note on instances in the reservation: An instance that runs in the reservation is billed in its place. Where the plan holds such instances, state how many as used_instances, or the estimate counts them twice.
+aws_ec2_capacity_reservation.rhel_ha_sql
+  after unused capacity: 744 Hours x 0.718 USD = 534.192 USD, EUC1SKU0050.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: used_instances defaulted to 0: the reservation is billed in full until instances run in it
+  note on instances in the reservation: An instance that runs in the reservation is billed in its place. Where the plan holds such instances, state how many as used_instances, or the estimate counts them twice.
+aws_ec2_capacity_reservation.sql
+  after unused capacity: 744 Hours x 2.797 USD = 2080.968 USD, EUC1SKU0046.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: used_instances defaulted to 0: the reservation is billed in full until instances run in it
+  note on instances in the reservation: An instance that runs in the reservation is billed in its place. Where the plan holds such instances, state how many as used_instances, or the estimate counts them twice.
+aws_ec2_capacity_reservation.suse
+  unsupported: unused capacity: EU (Frankfurt), eu-central-1, sells no reserved m7g.large with SUSE Linux
+  left out unused capacity: EU (Frankfurt), eu-central-1, sells no reserved m7g.large with SUSE Linux
+  note on instances in the reservation: An instance that runs in the reservation is billed in its place. Where the plan holds such instances, state how many as used_instances, or the estimate counts them twice.
+aws_ec2_capacity_reservation.ubuntu
+  after unused capacity: 744 Hours x 1.453 USD = 1081.032 USD, EUC1SKU0049.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: used_instances defaulted to 0: the reservation is billed in full until instances run in it
+  note on instances in the reservation: An instance that runs in the reservation is billed in its place. Where the plan holds such instances, state how many as used_instances, or the estimate counts them twice.
+aws_ec2_capacity_reservation.used
+  after unused capacity: 744 Hours x 0.227 USD = 168.888 USD, EUC1SKU0052.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: used_instances is 3, from the usage file's aws_ec2_capacity_reservation.used
+aws_ec2_capacity_reservation.windows
+  after unused capacity: 744 Hours x 2.821 USD = 2098.824 USD, EUC1SKU0045.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: used_instances defaulted to 0: the reservation is billed in full until instances run in it
+  note on instances in the reservation: An instance that runs in the reservation is billed in its place. Where the plan holds such instances, state how many as used_instances, or the estimate counts them twice.
+aws_ec2_capacity_reservation.windows_sql
+  after unused capacity: 744 Hours x 2.556 USD = 1901.664 USD, EUC1SKU0047.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: used_instances defaulted to 0: the reservation is billed in full until instances run in it
+  note on instances in the reservation: An instance that runs in the reservation is billed in its place. Where the plan holds such instances, state how many as used_instances, or the estimate counts them twice.
+aws_ec2_host.family
+  after host hours: 744 Hours x 0.906 USD = 674.064 USD, EUC1SKU0042.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on instances on the host: The instances on the host cost nothing by themselves. Their volumes, and the licence of an operating system that AWS provides, are billed on top.
+aws_ec2_host.mac
+  after host hours: 744 Hours x 0.845 USD = 628.68 USD, EUC1SKU0044.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on instances on the host: The instances on the host cost nothing by themselves. Their volumes, and the licence of an operating system that AWS provides, are billed on top.
+  note on shortest time: A Mac host is billed for 24 hours at least.
+aws_ec2_host.none
+  unsupported: host hours: EU (Frankfurt), eu-central-1, sells no zz9 hosts
+  left out host hours: EU (Frankfurt), eu-central-1, sells no zz9 hosts
+  note on instances on the host: The instances on the host cost nothing by themselves. Their volumes, and the licence of an operating system that AWS provides, are billed on top.
+aws_ec2_host.outpost
+  unsupported: host on an outpost: A host on an Outpost is part of what the Outpost costs
+  left out host on an outpost: A host on an Outpost is part of what the Outpost costs.
+aws_ec2_host.type
+  after host hours: 744 Hours x 1.851 USD = 1377.144 USD, EUC1SKU0043.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on instances on the host: The instances on the host cost nothing by themselves. Their volumes, and the licence of an operating system that AWS provides, are billed on top.
+aws_ec2_network_insights_access_scope.internet
+  after interfaces analyzed: 400 Assessments x 0.1904 USD = 76.16 USD, PEERSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: interfaces_analyzed is 400, from the usage file's aws_ec2_network_insights_access_scope.internet
+aws_ec2_network_insights_analysis.often
+  after analyses: 30 Analyses x 0.2361 USD = 7.083 USD, PEERSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: analyses is 30, from the usage file's aws_ec2_network_insights_analysis.often
+  note on billed once: An analysis is billed once, in the month it runs.
+aws_ec2_network_insights_analysis.once
+  after analyses: 1 Analyses x 0.2361 USD = 0.2361 USD, PEERSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: analyses defaulted to 1: Terraform starts one analysis when it makes the resource
+  note on billed once: An analysis is billed once, in the month it runs.
+aws_ec2_traffic_mirror_session.app
+  after mirror hours: 744 Hours x 2.692 USD = 2002.848 USD, PEERSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out mirrored traffic: The copies of the packets are billed as other traffic between zones, and by a load balancer that takes them.
+aws_ec2_transit_gateway_peering_attachment_accepter.far
+  after attachment hours: 744 Hours x 0.065 USD = 48.36 USD, VPCSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out the other end: The owner of the transit gateway at the other end is billed for the attachment too, in its own Region. When both are yours, the bill has those hours a second time.
+  left out data transfer between regions: Data sent over the peering to another Region is priced as data transfer between the two, which depends on traffic the plan does not state.
+aws_instance.on_host
+  after compute: 744 Hours x 0 USD = 0 USD, EUC1SKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, operating_system defaulted to Linux
+  left out root volume: root_block_device[0].volume_type is not known until apply, and the mapping gives no default
+  left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+  priced elsewhere dedicated host: An instance on a Dedicated Host is billed through the host, which aws_ec2_host prices. AWS states the instance's own price as 0.
+aws_savingsplans_savings_plan.year
+  priced elsewhere commitment: The plan commits to pay the amount in commitment for every hour of its term, used or not. It pays for usage that the estimate prices on other resources, at the On-Demand price, so it is not added to them.

@@ -1,0 +1,152 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_batch_compute_environment
+provider_version: 6.75.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261219005551/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the attribute names and values that pick the price of an instance, as for aws_instance
+    sha256: 0346878d4eaa9a75d2c0d8899b34e2b834a9f07a3217535d208c40f83b973aed
+  - url: https://aws.amazon.com/batch/pricing/
+    retrieved: 2026-12-22
+    for: the instances and the Fargate tasks are what is billed
+    quote: "There is no additional charge for AWS Batch."
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-requests.html
+    retrieved: 2026-12-22
+    for: the On-Demand price is the most a Spot instance costs
+    quote: "The price will never exceed the On-Demand price."
+  - url: https://aws.amazon.com/fargate/pricing/
+    retrieved: 2026-12-22
+    for: the regular price is the most a Fargate Spot task costs
+    quote: "at up to a 70% discount off the regular Fargate price."
+usage:
+  instance_type:
+    kind: text
+    description: The type of the instances, such as c7i.4xlarge, for an environment that lists several types, families or optimal.
+  instance_hours:
+    kind: number
+    unit: Hours
+    description: The hours that the instances of the environment run in a month, all added up.
+  vcpu_hours:
+    kind: number
+    unit: Hours
+    description: The vCPUs of the jobs on Fargate times the hours they run in a month.
+  memory_gb_hours:
+    kind: number
+    unit: Hours
+    description: The gigabytes of memory of the jobs on Fargate times the hours they run in a month.
+  spot_price_percent:
+    kind: number
+    unit: percent
+    description: What the Spot instances are expected to cost, in percent of the On-Demand price, a whole number such as 40. AWS's price list holds no Spot price, so without it the estimate takes 100, the most they can cost.
+  operating_system:
+    kind: text
+    values: [Linux, Windows, RHEL, SUSE, Red Hat Enterprise Linux with HA, Ubuntu Pro]
+    description: The operating system the AMI runs, as the price list names it. A plan names the AMI and not its operating system.
+let:
+  managed: 'attr("type").upperAscii() == "MANAGED"'
+  runs: 'managed ? attr("compute_resources[0].type").upperAscii() : ""'
+  on_ec2: 'runs in ["EC2", "SPOT"]'
+  on_fargate: 'runs in ["FARGATE", "FARGATE_SPOT"]'
+  listed: 'on_ec2 ? attr("compute_resources[0].instance_type", []) : []'
+  kind: 'listed.size() == 1 && listed.exists(t, t.contains(".")) ? string(listed.filter(t, true)[0]) : usage("instance_type")'
+  least: 'on_ec2 ? attr("compute_resources[0].min_vcpus", 0) : 0'
+location: region()
+by_use: 'least == 0'
+not_priced:
+  - name: instances you start
+    elsewhere: true
+    when: '!managed'
+    reason: The instances of an unmanaged environment are started outside of it and priced on their own resources.
+  - name: machines kept ready
+    when: 'least > 0 && !usage_stated("instance_hours")'
+    reason: The environment always keeps min_vcpus running. State their hours in instance_hours.
+  - name: spot prices
+    note: true
+    when: 'runs in ["SPOT", "FARGATE_SPOT"]'
+    reason: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  - name: volumes
+    when: 'on_ec2'
+    reason: Each instance also has its volumes, which are not priced yet for the environment.
+  - name: fargate on arm
+    note: true
+    when: 'on_fargate'
+    reason: The jobs are priced on x86 and Linux. On Arm they cost less, and on Windows more.
+  - name: data and addresses
+    when: 'managed'
+    reason: What the jobs send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+components:
+  - name: compute
+    service: AmazonEC2
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'runs == "EC2"'
+    where:
+      Instance Type: 'kind'
+      Operating System: 'usage("operating_system", "Linux")'
+      Tenancy: '"Shared"'
+      CapacityStatus: '"Used"'
+      Pre Installed S/W: '"NA"'
+      License Model: '"No License required"'
+      MarketOption: '"OnDemand"'
+    quantity: 'usage("instance_hours")'
+  - name: spot compute
+    service: AmazonEC2
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'runs == "SPOT"'
+    where:
+      Instance Type: 'kind'
+      Operating System: 'usage("operating_system", "Linux")'
+      Tenancy: '"Shared"'
+      CapacityStatus: '"Used"'
+      Pre Installed S/W: '"NA"'
+      License Model: '"No License required"'
+      MarketOption: '"OnDemand"'
+    quantity: 'usage("instance_hours") * usage("spot_price_percent", 100, "the On-Demand price is the most a Spot instance can cost")'
+    times: "0.01"
+  - name: vcpu
+    service: AmazonECS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'runs == "FARGATE"'
+    where_ends:
+      usageType: '"Fargate-vCPU-Hours:perCPU"'
+    quantity: 'usage("vcpu_hours")'
+  - name: memory
+    service: AmazonECS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'runs == "FARGATE"'
+    where_ends:
+      usageType: '"Fargate-GB-Hours"'
+    quantity: 'usage("memory_gb_hours")'
+  - name: spot vcpu
+    service: AmazonECS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'runs == "FARGATE_SPOT"'
+    where_ends:
+      usageType: '"Fargate-vCPU-Hours:perCPU"'
+    times: "0.01"
+    quantity: 'usage("vcpu_hours") * usage("spot_price_percent", 100, "the regular Fargate price is the most a Spot task can cost")'
+  - name: spot memory
+    service: AmazonECS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'runs == "FARGATE_SPOT"'
+    where_ends:
+      usageType: '"Fargate-GB-Hours"'
+    times: "0.01"
+    quantity: 'usage("memory_gb_hours") * usage("spot_price_percent", 100, "the regular Fargate price is the most a Spot task can cost")'

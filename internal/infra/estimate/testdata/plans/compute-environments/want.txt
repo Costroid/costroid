@@ -1,0 +1,179 @@
+month 2026-12, 744 hours; before 0, after 7795.7384088
+aws_batch_compute_environment.ec2
+  after compute: 600 Hours x 0.08 USD = 48 USD, EUC1SKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux, instance_hours is 600, from the usage file's aws_batch_compute_environment.ec2
+  left out volumes: Each instance also has its volumes, which are not priced yet for the environment.
+  left out data and addresses: What the jobs send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_batch_compute_environment.fargate
+  after vcpu: 1200 Hours x 0.05 USD = 60 USD, ECSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: vcpu_hours is 1200, from the usage file's aws_batch_compute_environment.fargate
+  after memory: 2400 Hours x 0.006 USD = 14.4 USD, ECSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: memory_gb_hours is 2400, from the usage file's aws_batch_compute_environment.fargate
+  note on fargate on arm: The jobs are priced on x86 and Linux. On Arm they cost less, and on Windows more.
+  left out data and addresses: What the jobs send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_batch_compute_environment.fargate_spot
+  after spot vcpu: 150 Hours x 0.05 USD = 7.5 USD, ECSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: vcpu_hours is 500, from the usage file's aws_batch_compute_environment.fargate_spot, spot_price_percent is 30, from the usage file's aws_batch_compute_environment.fargate_spot
+  after spot memory: 300 Hours x 0.006 USD = 1.8 USD, ECSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: memory_gb_hours is 1000, from the usage file's aws_batch_compute_environment.fargate_spot, spot_price_percent is 30, from the usage file's aws_batch_compute_environment.fargate_spot
+  note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  note on fargate on arm: The jobs are priced on x86 and Linux. On Arm they cost less, and on Windows more.
+  left out data and addresses: What the jobs send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_batch_compute_environment.own
+  priced elsewhere instances you start: The instances of an unmanaged environment are started outside of it and priced on their own resources.
+aws_batch_compute_environment.spot
+  after spot compute: 360 Hours x 0.09 USD = 32.4 USD, EUC1SKU0028.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_type is m7g.large, from the usage file's aws_batch_compute_environment.spot, operating_system defaulted to Linux, instance_hours is 900, from the usage file's aws_batch_compute_environment.spot, spot_price_percent is 40, from the usage file's aws_batch_compute_environment.spot
+  note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  left out volumes: Each instance also has its volumes, which are not priced yet for the environment.
+  left out data and addresses: What the jobs send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_ec2_fleet.several
+  after spot compute: 1562.4 Hours x 0.217 USD = 339.0408 USD, EUC1SKU0039.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_type is m7i.xlarge, from the usage file's aws_ec2_fleet.several, operating_system defaulted to Linux, spot_price_percent is 35, from the usage file's aws_ec2_fleet.several
+  note on instance types of the fleet: The fleet is priced as one type. AWS launches the others it lists where they suit its strategy, and they may cost more or less.
+  note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  left out volumes: Each instance also has its volumes, which are not priced yet for a fleet.
+  left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_ec2_fleet.spot
+  after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
+  after spot compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  note on stated maximum spot price: The plan states the most it pays for an hour of a Spot instance. Where that is below the On-Demand price, the Spot part costs less than the estimate says. State it as spot_price_percent in the usage file to count it.
+  left out volumes: Each instance also has its volumes, which are not priced yet for a fleet.
+  left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_ec2_fleet.template
+  after compute: 2232 Hours x 0.163 USD = 363.816 USD, EUC1SKU0040.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
+  left out volumes: Each instance also has its volumes, which are not priced yet for a fleet.
+  left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_ec2_fleet.vcpus
+  after compute: 23808 Hours x 0.1 USD = 2380.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux, instances is 32, from the usage file's aws_ec2_fleet.vcpus
+  left out volumes: Each instance also has its volumes, which are not priced yet for a fleet.
+  left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_ec2_fleet.weights
+  after compute: 2976 Hours x 0.217 USD = 645.792 USD, EUC1SKU0039.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_type is m7i.xlarge, from the usage file's aws_ec2_fleet.weights, operating_system defaulted to Linux, instances is 4, from the usage file's aws_ec2_fleet.weights
+  after spot compute: 1488 Hours x 0.217 USD = 322.896 USD, EUC1SKU0039.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: instance_type is m7i.xlarge, from the usage file's aws_ec2_fleet.weights, operating_system defaulted to Linux, spot_instances is 2, from the usage file's aws_ec2_fleet.weights, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  note on instance types of the fleet: The fleet is priced as one type. AWS launches the others it lists where they suit its strategy, and they may cost more or less.
+  note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  left out volumes: Each instance also has its volumes, which are not priced yet for a fleet.
+  left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_ecs_express_gateway_service.plain
+  after vcpu: 186 Hours x 0.05 USD = 9.3 USD, ECSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: tasks defaulted to 1: a service starts at the least its scaling keeps
+  after memory: 372 Hours x 0.006 USD = 2.232 USD, ECSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: tasks defaulted to 1: a service starts at the least its scaling keeps
+  left out load balancer hours: load_balancers is not set in the usage file, so the quantity is not known; the price is USD 0.03 per unit Hours
+  left out load balancer in use: What passes the load balancer is billed in capacity units, which is not priced yet.
+  left out data and logs: What the tasks send out, their public IPv4 addresses and their logs are not priced yet.
+aws_ecs_express_gateway_service.sized
+  after vcpu: 2232 Hours x 0.04 USD = 89.28 USD, ECSSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: tasks defaulted to 3: a service starts at the least its scaling keeps
+  after memory: 4464 Hours x 0.0048 USD = 21.4272 USD, ECSSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: tasks defaulted to 3: a service starts at the least its scaling keeps
+  left out load balancer hours: load_balancers is not set in the usage file, so the quantity is not known; the price is USD 0.03 per unit Hours
+  left out load balancer in use: What passes the load balancer is billed in capacity units, which is not priced yet.
+  left out data and logs: What the tasks send out, their public IPv4 addresses and their logs are not priced yet.
+aws_ecs_express_gateway_service.stated
+  after vcpu: 1488 Hours x 0.05 USD = 74.4 USD, ECSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: tasks is 4, from the usage file's aws_ecs_express_gateway_service.stated
+  after memory: 2976 Hours x 0.006 USD = 17.856 USD, ECSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: tasks is 4, from the usage file's aws_ecs_express_gateway_service.stated
+  after load balancer hours: 744 Hours x 0.03 USD = 22.32 USD, ELBSKU0100.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: load_balancers is 1, from the usage file's aws_ecs_express_gateway_service.stated
+  left out load balancer in use: What passes the load balancer is billed in capacity units, which is not priced yet.
+  left out data and logs: What the tasks send out, their public IPv4 addresses and their logs are not priced yet.
+aws_elastic_beanstalk_environment.classic
+  after compute: 2232 Hours x 0.09 USD = 200.88 USD, EUC1SKU0028.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instances is 3, from the usage file's aws_elastic_beanstalk_environment.classic
+  after load balancer hours: 744 Hours x 0.035 USD = 26.04 USD, ELBSKU0112.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out root volumes: Each instance has a root volume, whose size and type the settings do not both state.
+  left out load balancer in use: What passes the load balancer is billed in capacity units or gigabytes, which is not priced yet.
+  left out data and files: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, and what the environment keeps in S3, are not priced yet.
+aws_elastic_beanstalk_environment.network
+  after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: instance_type is m7i.large, from the usage file's aws_elastic_beanstalk_environment.network, instances defaulted to 1: an environment starts at its smallest size
+  after load balancer hours: 744 Hours x 0.031 USD = 23.064 USD, ELBSKU0103.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on other settings: The environment also takes settings from its saved configuration, which the plan does not hold. The instances are priced on Linux unless the environment itself names a Windows platform.
+  left out root volumes: Each instance has a root volume, whose size and type the settings do not both state.
+  left out load balancer in use: What passes the load balancer is billed in capacity units or gigabytes, which is not priced yet.
+  left out data and files: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, and what the environment keeps in S3, are not priced yet.
+aws_elastic_beanstalk_environment.paused
+  after load balancer hours: 744 Hours x 0.035 USD = 26.04 USD, ELBSKU0112.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out root volumes: Each instance has a root volume, whose size and type the settings do not both state.
+  left out load balancer in use: What passes the load balancer is billed in capacity units or gigabytes, which is not priced yet.
+  left out data and files: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, and what the environment keeps in S3, are not priced yet.
+aws_elastic_beanstalk_environment.shared
+  after compute: 744 Hours x 0.09 USD = 66.96 USD, EUC1SKU0028.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: instances defaulted to 1: an environment starts at its smallest size
+  left out root volumes: Each instance has a root volume, whose size and type the settings do not both state.
+  priced elsewhere shared load balancer: The environment uses a load balancer that is priced on its own resource.
+  left out data and files: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, and what the environment keeps in S3, are not priced yet.
+aws_elastic_beanstalk_environment.single
+  after compute: 744 Hours x 0.2 USD = 148.8 USD, EUC1SKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out root volumes: Each instance has a root volume, whose size and type the settings do not both state.
+  left out data and files: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, and what the environment keeps in S3, are not priced yet.
+aws_elastic_beanstalk_environment.web
+  after compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: instances defaulted to 2: an environment starts at its smallest size
+  after root volumes: 60 GB-Months x 0.08 USD = 4.8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: instances defaulted to 2: an environment starts at its smallest size
+  after load balancer hours: 744 Hours x 0.03 USD = 22.32 USD, ELBSKU0100.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out load balancer in use: What passes the load balancer is billed in capacity units or gigabytes, which is not priced yet.
+  left out data and files: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, and what the environment keeps in S3, are not priced yet.
+aws_elastic_beanstalk_environment.worker
+  after compute: 744 Hours x 0.09 USD = 66.96 USD, EUC1SKU0028.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: instances defaulted to 1: an environment starts at its smallest size
+  after root volumes: 20 GB-Months x 0.12 USD = 2.4 USD, EUC1SKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: instances defaulted to 1: an environment starts at its smallest size
+  note on spot prices of the environment: The settings turn Spot instances on. All the instances are priced at the On-Demand price, the most they can cost.
+  left out queue of the worker: A worker takes its work from an SQS queue, whose requests are not priced yet.
+  left out data and files: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, and what the environment keeps in S3, are not priced yet.
+aws_imagebuilder_image.app
+  after build hours: 2 Hours x 0.1 USD = 0.2 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux, build_hours is 2, from the usage file's aws_imagebuilder_image.app
+  after storage: 8 GB-Months x 0.04 USD = 0.32 USD, EUC1SKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 8, from the usage file's aws_imagebuilder_image.app
+  left out volumes of the build: The volumes of the instance that builds the image are not priced yet.
+aws_imagebuilder_image.container
+  after build hours: 1 Hours x 0.1 USD = 0.1 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux, build_hours is 1, from the usage file's aws_imagebuilder_image.container
+  priced elsewhere container image: The image is kept in ECR, which bills its storage on the repository.
+  left out volumes of the build: The volumes of the instance that builds the image are not priced yet.
+aws_imagebuilder_image_pipeline.app
+  after build hours: 9 Hours x 0.08 USD = 0.72 USD, EUC1SKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_type is c7i.large, from the usage file's aws_imagebuilder_image_pipeline.app, operating_system defaulted to Linux, build_hours is 9, from the usage file's aws_imagebuilder_image_pipeline.app
+  after storage: 40 GB-Months x 0.04 USD = 1.6 USD, EUC1SKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 40, from the usage file's aws_imagebuilder_image_pipeline.app
+  left out volumes of the build: The volumes of the instance that builds the image are not priced yet.
+aws_imagebuilder_infrastructure_configuration.any
+  free: https://aws.amazon.com/image-builder/ aws_imagebuilder_image
+aws_imagebuilder_infrastructure_configuration.one
+  free: https://aws.amazon.com/image-builder/ aws_imagebuilder_image
+aws_lambda_capacity_provider.any
+  after compute: 100 Hours x 0.163 USD = 16.3 USD, EUC1SKU0040.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_type is m7g.xlarge, from the usage file's aws_lambda_capacity_provider.any, instance_hours is 100, from the usage file's aws_lambda_capacity_provider.any
+  after management fee: 100 Hours x 0.2097 USD = 20.97 USD, LEPSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_type is m7g.xlarge, from the usage file's aws_lambda_capacity_provider.any, instance_hours is 100, from the usage file's aws_lambda_capacity_provider.any
+  left out volumes: Each instance also has its volumes, which are not priced yet for a capacity provider.
+  note on requests: The requests to the functions are billed on each function.
+aws_lambda_capacity_provider.one
+  after compute: 2000 Hours x 0.1 USD = 200 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_hours is 2000, from the usage file's aws_lambda_capacity_provider.one
+  after management fee: 2000 Hours x 0.2422 USD = 484.4 USD, LEPSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_hours is 2000, from the usage file's aws_lambda_capacity_provider.one
+  left out volumes: Each instance also has its volumes, which are not priced yet for a capacity provider.
+  note on requests: The requests to the functions are billed on each function.
+aws_lambdamicrovms_image.arm
+  after snapshot writes: 10 GB x 0.1147 USD = 1.147 USD, LEPSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: snapshot_written_gb is 10, from the usage file's aws_lambdamicrovms_image.arm
+  after snapshot storage: 3720 GB-Hours x 0.0001129 USD = 0.419988 USD, LEPSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: snapshot_storage_gb is 5, from the usage file's aws_lambdamicrovms_image.arm
+  note on shortest time: AWS bills the storage of an image for a week at least.
+aws_lambdamicrovms_microvm.arm
+  after vcpu: 720000 vCPU-Seconds x 0.00001925 USD = 13.86 USD, LEPSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: vcpu_hours is 200, from the usage file's aws_lambdamicrovms_microvm.arm
+  after memory: 1440000 GB-Seconds x 0.00001814 USD = 26.1216 USD, LEPSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: memory_gb_hours is 400, from the usage file's aws_lambdamicrovms_microvm.arm
+  after snapshot writes: 60 GB x 0.1147 USD = 6.882 USD, LEPSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: snapshot_written_gb is 60, from the usage file's aws_lambdamicrovms_microvm.arm
+  after snapshot reads: 90 GB x 0.3088 USD = 27.792 USD, LEPSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: snapshot_read_gb is 90, from the usage file's aws_lambdamicrovms_microvm.arm
+  after snapshot storage: 2976 GB-Hours x 0.0001129 USD = 0.3359904 USD, LEPSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: snapshot_storage_gb is 4, from the usage file's aws_lambdamicrovms_microvm.arm
+aws_lambdamicrovms_microvm.x86
+  after vcpu: 720000 vCPU-Seconds x 0.00001377 USD = 9.9144 USD, LEPSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: architecture is x86_64, from the usage file's aws_lambdamicrovms_microvm.x86, vcpu_hours is 200, from the usage file's aws_lambdamicrovms_microvm.x86
+  after memory: 1440000 GB-Seconds x 0.00001353 USD = 19.4832 USD, LEPSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: architecture is x86_64, from the usage file's aws_lambdamicrovms_microvm.x86, memory_gb_hours is 400, from the usage file's aws_lambdamicrovms_microvm.x86
+  after snapshot writes: 60 GB x 0.1147 USD = 6.882 USD, LEPSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: snapshot_written_gb is 60, from the usage file's aws_lambdamicrovms_microvm.x86
+  after snapshot reads: 90 GB x 0.3088 USD = 27.792 USD, LEPSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: snapshot_read_gb is 90, from the usage file's aws_lambdamicrovms_microvm.x86
+  after snapshot storage: 2976 GB-Hours x 0.0001129 USD = 0.3359904 USD, LEPSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: snapshot_storage_gb is 4, from the usage file's aws_lambdamicrovms_microvm.x86
+aws_lambdaweb_function.site
+  after requests: 9000000 Requests x 0.0000004 USD = 3.6 USD, LMBSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 9000000, from the usage file's aws_lambdaweb_function.site
+  after vcpu: 216000 vCPU-Seconds x 0.00001284 USD = 2.77344 USD, LEPSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: vcpu_hours is 60, from the usage file's aws_lambdaweb_function.site
+  after memory: 2520000 GB-Seconds x 0.00001474 USD = 37.1448 USD, LEPSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: memory_gb_hours is 700, from the usage file's aws_lambdaweb_function.site
+  left out data out: What it sends to the internet or to another Region is billed at the prices of data out of EC2.
+aws_launch_template.app
+  priced elsewhere instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the resource that names it, such as an aws_autoscaling_group, an aws_ec2_fleet or an aws_instance.
+aws_spot_fleet_request.one
+  after compute: 744 Hours x 0.08 USD = 59.52 USD, EUC1SKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
+  after spot compute: 2976 Hours x 0.08 USD = 238.08 USD, EUC1SKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  note on stated maximum spot price: The plan states the most it pays for an hour of a Spot instance. Where that is below the On-Demand price, the Spot part costs less than the estimate says. State it as spot_price_percent in the usage file to count it.
+  left out volumes: Each instance also has its volumes, which are not priced yet for a fleet.
+  left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_spot_fleet_request.overrides
+  after spot compute: 1488 Hours x 0.189 USD = 281.232 USD, EUC1SKU0041.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  left out volumes: Each instance also has its volumes, which are not priced yet for a fleet.
+  left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_spot_fleet_request.templates
+  after spot compute: 2976 Hours x 0.163 USD = 485.088 USD, EUC1SKU0040.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  left out volumes: Each instance also has its volumes, which are not priced yet for a fleet.
+  left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_spot_fleet_request.weighted
+  after spot compute: 3720 Hours x 0.09 USD = 334.8 USD, EUC1SKU0028.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  left out volumes: Each instance also has its volumes, which are not priced yet for a fleet.
+  left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.

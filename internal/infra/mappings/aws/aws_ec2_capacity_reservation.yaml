@@ -1,0 +1,78 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_ec2_capacity_reservation
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261219005551/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of an hour of reserved capacity that nothing uses, and the operation that stands for each platform
+    sha256: 0346878d4eaa9a75d2c0d8899b34e2b834a9f07a3217535d208c40f83b973aed
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/capacity-reservations-pricing-billing.html
+    retrieved: 2026-12-22
+    for: a reservation is billed as the instances it could hold
+    quote: "Capacity Reservations are charged at the equivalent On-Demand rate whether you run instances in reserved capacity or not"
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/capacity-reservations-pricing-billing.html
+    retrieved: 2026-12-22
+    for: what runs in the reservation is billed in its place
+    quote: "When you run an instance that matches the attributes of a reservation, you just pay for the instance and nothing for the reservation."
+usage:
+  used_instances:
+    kind: number
+    unit: instances
+    description: The instances that run in the reservation on average in a month, a whole number. They are billed on their own resources, and the reservation for the rest.
+tables:
+  platforms:
+    description: The platforms of a reservation, by the operation that the price list gives an instance of each.
+    values:
+      Linux/UNIX: RunInstances
+      Red Hat Enterprise Linux: RunInstances:0010
+      SUSE Linux: RunInstances:000g
+      Windows: RunInstances:0002
+      Linux with SQL Server Standard: RunInstances:0004
+      Linux with SQL Server Web: RunInstances:0200
+      Linux with SQL Server Enterprise: RunInstances:0100
+      Windows with SQL Server Standard: RunInstances:0006
+      Windows with SQL Server Web: RunInstances:0202
+      Windows with SQL Server Enterprise: RunInstances:0102
+      RHEL with SQL Server Standard: RunInstances:0014
+      RHEL with SQL Server Enterprise: RunInstances:0110
+      RHEL with SQL Server Web: RunInstances:0210
+      RHEL with HA: RunInstances:1010
+      RHEL with HA and SQL Server Standard: RunInstances:1014
+      RHEL with HA and SQL Server Enterprise: RunInstances:1110
+      Ubuntu Pro: RunInstances:0g00
+location: location("availability_zone")
+not_priced:
+  - name: capacity on an outpost
+    when: 'configured("outpost_arn")'
+    reason: Capacity on an Outpost is part of what the Outpost costs.
+  - name: end of the reservation
+    note: true
+    when: 'known("end_date") && configured("end_date")'
+    reason: The reservation ends on its end_date. The estimate states a whole month of it.
+  - name: instances in the reservation
+    note: true
+    when: '!configured("outpost_arn") && !usage_stated("used_instances")'
+    reason: An instance that runs in the reservation is billed in its place. Where the plan holds such instances, state how many as used_instances, or the estimate counts them twice.
+  - name: instances in all of it
+    elsewhere: true
+    when: '!configured("outpost_arn") && usage_stated("used_instances") && usage("used_instances") >= attr("instance_count")'
+    reason: The instances that run in the reservation use all of it, and they are billed in its place.
+components:
+  - name: unused capacity
+    service: AmazonEC2
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: '!configured("outpost_arn")'
+    where:
+      operation: 'table("platforms")[attr("instance_platform")]'
+    where_ends:
+      usageType: '(attr("tenancy", "default") == "dedicated" ? "UnusedDed:" : "UnusedBox:") + attr("instance_type")'
+    unsold: '"reserved " + attr("instance_type") + " with " + attr("instance_platform")'
+    quantity: 'math.greatest(attr("instance_count") - usage("used_instances", 0, "the reservation is billed in full until instances run in it"), 0) * month_hours()'

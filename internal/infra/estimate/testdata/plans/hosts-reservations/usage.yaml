@@ -1,0 +1,25 @@
+version: 1
+resources:
+  aws_ec2_capacity_reservation.used:
+    used_instances: 3
+  aws_ec2_capacity_reservation.overused:
+    used_instances: 5
+  aws_ami_copy.far:
+    storage_gb: 30
+  aws_ami_copy.near:
+    storage_gb: 12
+  aws_ami_from_instance.app:
+    storage_gb: 20
+  aws_ebs_snapshot_import.disk:
+    storage_gb: 100
+  aws_ebs_snapshot_import.archived:
+    storage_gb: 300
+    archive_retrieval_gb: 20
+  aws_ebs_volume_copy.same:
+    copied_gb: 180
+  aws_ebs_volume_copy.magnetic:
+    io_requests_millions: 2
+  aws_ec2_network_insights_analysis.often:
+    analyses: 30
+  aws_ec2_network_insights_access_scope.internet:
+    interfaces_analyzed: 400

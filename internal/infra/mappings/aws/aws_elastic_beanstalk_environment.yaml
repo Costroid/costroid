@@ -1,0 +1,126 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_elastic_beanstalk_environment
+provider_version: 6.75.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261219005551/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the attribute names and values that pick the price of an instance and a volume, as for aws_instance
+    sha256: 0346878d4eaa9a75d2c0d8899b34e2b834a9f07a3217535d208c40f83b973aed
+  - url: https://aws.amazon.com/elasticbeanstalk/pricing/
+    retrieved: 2026-12-22
+    for: what the environment starts is what is billed
+    quote: "You pay for the AWS resources (for example, Amazon EC2 instances or Amazon S3 buckets) you create."
+  - url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/command-options-general.html
+    retrieved: 2026-12-22
+    for: an environment has a load balancer unless it is told otherwise
+    quote: "Set to `SingleInstance` to launch one EC2 instance with no load balancer."
+  - url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/command-options-general.html
+    retrieved: 2026-12-22
+    for: an environment starts at its smallest size, which is 1 unless it is set, and its load balancer is a classic one unless it is set
+    quote: "The minimum number of instances that you want in your Auto Scaling group."
+usage:
+  instances:
+    kind: number
+    unit: instances
+    description: The instances the environment runs on average in a month, a whole number. Without it, its MinSize.
+  instance_type:
+    kind: text
+    description: The type of the instances, such as t3.small, for an environment whose settings state none. AWS then picks one by the account and the Region.
+  spot_price_percent:
+    kind: number
+    unit: percent
+    description: What Spot instances are expected to cost, in percent of the On-Demand price, a whole number such as 40. AWS's price list holds no Spot price, so without it the estimate takes 100, the most they can cost.
+let:
+  settings: 'attr("setting", [])'
+  single_type: 'settings.filter(s, s.namespace == "aws:autoscaling:launchconfiguration" && s.name == "InstanceType" && has(s.value)).map(s, s.value)'
+  types: 'settings.filter(s, s.namespace == "aws:ec2:instances" && s.name == "InstanceTypes" && has(s.value)).map(s, s.value)'
+  smallest: 'settings.filter(s, s.namespace == "aws:autoscaling:asg" && s.name == "MinSize" && has(s.value)).map(s, s.value)'
+  shape: 'settings.filter(s, s.namespace == "aws:elasticbeanstalk:environment" && s.name == "EnvironmentType" && has(s.value)).map(s, s.value)'
+  balancer: 'settings.filter(s, s.namespace == "aws:elasticbeanstalk:environment" && s.name == "LoadBalancerType" && has(s.value)).map(s, s.value)'
+  shared: 'settings.filter(s, s.namespace == "aws:elasticbeanstalk:environment" && s.name == "LoadBalancerIsShared" && has(s.value)).map(s, s.value)'
+  spot: 'settings.filter(s, s.namespace == "aws:ec2:instances" && s.name == "EnableSpot" && has(s.value)).map(s, s.value)'
+  root_size: 'settings.filter(s, s.namespace == "aws:autoscaling:launchconfiguration" && s.name == "RootVolumeSize" && has(s.value)).map(s, s.value)'
+  root_type: 'settings.filter(s, s.namespace == "aws:autoscaling:launchconfiguration" && s.name == "RootVolumeType" && has(s.value)).map(s, s.value)'
+  single: '(shape.size() > 0 ? shape[0] : "LoadBalanced") == "SingleInstance"'
+  kind: 'usage_stated("instance_type") ? usage("instance_type") : types.size() > 0 ? string(types[0]).split(",")[0].trim() : single_type.size() > 0 ? string(single_type[0]) : usage("instance_type")'
+  count: 'single ? 1 : usage("instances", smallest.size() > 0 ? int(smallest[0]) : 1, "an environment starts at its smallest size")'
+  on_spot: 'spot.size() > 0 && spot[0] == "true"'
+  worker: 'attr("tier", "WebServer") == "Worker"'
+  balanced: '!single && !worker && !(shared.size() > 0 && shared[0] == "true")'
+  later: 'settings.filter(s, !has(s.value)).map(s, s.name)'
+  size_later: '"EnvironmentType" in later || "MinSize" in later && !usage_stated("instances")'
+  balancer_later: '["EnvironmentType", "LoadBalancerType", "LoadBalancerIsShared"].exists(n, n in later)'
+  system: 'configured("solution_stack_name") && attr("solution_stack_name").contains("Windows") || configured("platform_arn") && attr("platform_arn").contains("Windows") ? "Windows" : "Linux"'
+location: region()
+not_priced:
+  - name: spot prices of the environment
+    note: true
+    when: 'on_spot'
+    reason: The settings turn Spot instances on. All the instances are priced at the On-Demand price, the most they can cost.
+  - name: other settings
+    note: true
+    when: 'configured("template_name")'
+    reason: The environment also takes settings from its saved configuration, which the plan does not hold. The instances are priced on Linux unless the environment itself names a Windows platform.
+  - name: instances known later
+    when: 'size_later'
+    reason: How many instances run is decided by a setting that is not known until apply. State instances in the usage file, unless it is the EnvironmentType.
+  - name: load balancer known later
+    when: '!worker && balancer_later'
+    reason: The load balancer is decided by a setting that is not known until apply.
+  - name: root volumes
+    when: 'root_size.size() == 0 || root_type.size() == 0'
+    reason: Each instance has a root volume, whose size and type the settings do not both state.
+  - name: load balancer in use
+    when: '!balancer_later && balanced'
+    reason: What passes the load balancer is billed in capacity units or gigabytes, which is not priced yet.
+  - name: shared load balancer
+    elsewhere: true
+    when: '!balancer_later && !single && !worker && !balanced'
+    reason: The environment uses a load balancer that is priced on its own resource.
+  - name: queue of the worker
+    when: 'worker'
+    reason: A worker takes its work from an SQS queue, whose requests are not priced yet.
+  - name: data and files
+    reason: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, and what the environment keeps in S3, are not priced yet.
+components:
+  - name: compute
+    service: AmazonEC2
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: '!size_later'
+    where:
+      Instance Type: 'kind'
+      Operating System: 'system'
+      Tenancy: '"Shared"'
+      CapacityStatus: '"Used"'
+      Pre Installed S/W: '"NA"'
+      License Model: '"No License required"'
+      MarketOption: '"OnDemand"'
+    quantity: 'count * month_hours()'
+  - name: root volumes
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: '!size_later && root_size.size() > 0 && root_type.size() > 0'
+    where_ends:
+      usageType: 'root_type[0] == "standard" ? "EBS:VolumeUsage" : "EBS:VolumeUsage." + (root_type[0] == "io1" ? "piops" : root_type[0])'
+    quantity: 'count * int(root_size[0])'
+  - name: load balancer hours
+    service: AWSELB
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: '!balancer_later && balanced'
+    where:
+      operation: '"LoadBalancing" + {"classic": "", "application": ":Application", "network": ":Network"}[balancer.size() > 0 ? balancer[0] : "classic"]'
+    where_ends:
+      usageType: '"LoadBalancerUsage"'
+    quantity: 'month_hours()'

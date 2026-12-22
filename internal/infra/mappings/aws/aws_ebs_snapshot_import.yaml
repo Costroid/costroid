@@ -1,0 +1,56 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_ebs_snapshot_import
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261219005551/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the storage of a snapshot, of the archive tier and of what is restored from it
+    sha256: 0346878d4eaa9a75d2c0d8899b34e2b834a9f07a3217535d208c40f83b973aed
+  - url: https://aws.amazon.com/ebs/pricing/
+    retrieved: 2026-12-22
+    for: the image is a set of snapshots, billed as others are
+    quote: "EBS direct APIs for Snapshots provide the ability to create EBS snapshots from data regardless of where it resides."
+usage:
+  storage_gb:
+    kind: number
+    unit: GB
+    description: The data the snapshot is billed for on average in a month. In the standard tier that is the blocks changed since the snapshot before it, and in the archive tier the full snapshot.
+  archive_retrieval_gb:
+    kind: number
+    unit: GB
+    description: The data restored from the archive tier in a month.
+location: region()
+components:
+  - name: storage
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: '(configured("storage_tier") ? attr("storage_tier") : "standard") != "archive"'
+    where_ends:
+      usageType: '"EBS:SnapshotUsage"'
+    quantity: usage("storage_gb")
+  - name: archive storage
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: '(configured("storage_tier") ? attr("storage_tier") : "standard") == "archive"'
+    where_ends:
+      usageType: '"EBS:SnapshotArchiveStorage"'
+    quantity: usage("storage_gb")
+  - name: archive retrieval
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GB
+    when: '(configured("storage_tier") ? attr("storage_tier") : "standard") == "archive"'
+    where_ends:
+      usageType: '"EBS:SnapshotArchiveRetrieval"'
+    quantity: usage("archive_retrieval_gb")

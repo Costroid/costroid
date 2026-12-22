@@ -1,0 +1,60 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_lambda_capacity_provider
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSLambda/20261210235912/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of an hour of the management of an instance, by its type
+    sha256: c55daf6ddf4c1cc4eb0ad6ca678932ff71ddca25d987ade975197d5d882cafe1
+  - url: https://aws.amazon.com/lambda/pricing/
+    retrieved: 2026-12-22
+    for: the instances are billed as EC2 bills them, and Lambda adds a fee
+    quote: "A premium on the EC2 On-Demand instance price for instances provisioned and managed by Lambda"
+usage:
+  instance_type:
+    kind: text
+    description: The type of the instances, such as m7g.xlarge. Lambda picks one unless the plan allows only one.
+  instance_hours:
+    kind: number
+    unit: Hours
+    description: The hours that the instances run in a month, all added up.
+let:
+  allowed: 'configured("instance_requirements") && attr("instance_requirements").exists(r, r.allowed_instance_types != null) ? attr("instance_requirements")[0].allowed_instance_types : []'
+  kind: 'allowed.size() == 1 && allowed[0] != null ? string(allowed[0]) : usage("instance_type")'
+location: region()
+by_use: 'true'
+not_priced:
+  - name: volumes
+    reason: Each instance also has its volumes, which are not priced yet for a capacity provider.
+  - name: requests
+    note: true
+    reason: The requests to the functions are billed on each function.
+components:
+  - name: compute
+    service: AmazonEC2
+    class: ondemand
+    category: Compute
+    unit: Hours
+    where:
+      Instance Type: 'kind'
+      Operating System: '"Linux"'
+      Tenancy: '"Shared"'
+      CapacityStatus: '"Used"'
+      Pre Installed S/W: '"NA"'
+      License Model: '"No License required"'
+      MarketOption: '"OnDemand"'
+    quantity: 'usage("instance_hours")'
+  - name: management fee
+    service: AWSLambda
+    class: ondemand
+    category: Compute
+    unit: Hours
+    where_ends:
+      usageType: '"Lambda-Managed-Instances-" + kind + "-Management-Hours"'
+    quantity: 'usage("instance_hours")'

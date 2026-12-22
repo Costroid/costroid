@@ -1,0 +1,34 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_ec2_network_insights_access_scope
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261214171413/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of a network interface that is assessed
+    sha256: 69b75750481cddfa3f593fd63a64e7aa2620d40b787fc35b235ef6db17d7a77b
+  - url: https://aws.amazon.com/vpc/pricing/
+    retrieved: 2026-12-22
+    for: the interfaces looked at are billed
+    quote: "You pay for the number of Amazon EC2 Instance elastic network interfaces (ENIs) analyzed"
+usage:
+  interfaces_analyzed:
+    kind: number
+    unit: Assessments
+    description: The network interfaces of instances that the analyses of the scope look at in a month, counted at each analysis.
+location: region()
+by_use: 'true'
+components:
+  - name: interfaces analyzed
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: Assessments
+    where_ends:
+      usageType: '"NetworkInterface-Assessment"'
+    quantity: 'usage("interfaces_analyzed")'
