@@ -1,0 +1,16 @@
+version: 1
+resources:
+  azapi_resource.chained:
+    data_processed_gb: 100
+  azapi_resource.inspect:
+    data_processed_gb: 100
+  azapi_resource.lists:
+    storage_gb: 10
+  azapi_resource.world:
+    storage_gb: 10
+  azapi_resource.mirrored:
+    backup_storage_gb: 30
+  azapi_resource.sharded:
+    backup_storage_gb: 30
+  azapi_resource.spread:
+    backup_gb_past_free: 30
