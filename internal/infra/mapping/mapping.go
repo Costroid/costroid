@@ -33,10 +33,13 @@
 // default) reads an attribute of the one resource of the type that refers
 // to this one, as a scale set reads its autoscale setting's minimum: none,
 // several, or a reference the plan does not resolve gives the default, at
-// defaulted_attribute. month_days() is the days of the month priced, for a
+// defaulted_attribute. any_referrer(type, path, attribute) says whether one of
+// them holds true at the attribute, as an event hub with capture does for its
+// namespace. month_days() is the days of the month priced, for a
 // price stated a day, as month_hours() is its hours. rank_in_region() is the
 // resource's place among the plan's resources of its type in its region,
-// counted from 1 in address order, for a price the first few share, and
+// counted from 1 in address order, for a price the first few share, or with a
+// path, among those that state the same there, and
 // numbers(text, separator) the whole numbers among a text's words, as the
 // vCPUs and MiB of n2-custom-4-20480. sum(list) adds a list of whole numbers
 // up, as the capacity of each of a table's indexes. quantities(path,
@@ -840,12 +843,17 @@ const (
 	// rank_in_region() is the place of the resource among the plan's
 	// resources of its type in its region, counted from 1 in address order,
 	// for a price the first few of a project share, as Google prices up to
-	// five forwarding rules of a region as one.
+	// five forwarding rules of a region as one. rank_in_region(path) counts
+	// only the resources whose attribute at the path holds the text this
+	// one's does, as the Standard namespaces of a Service Bus. An Azure
+	// resource is counted among the whole plan's.
 	rankFunction = "rank_in_region"
+	rankAmong    = "rank_in_region_among"
 	// first_in_region() is the address of the first of those resources, the
 	// one rank_in_region() answers 1 for, for the reason of a part the first
-	// prices for the others.
+	// prices for the others, and takes the same path.
 	firstFunction = "first_in_region"
+	firstAmong    = "first_in_region_among"
 	// numbers(text, separator) is the words of the text, split at the
 	// separator, that are whole numbers, as ints in order: numbers of
 	// "n2-custom-4-20480-ext" and "-" is [4, 20480]. A program reads the
@@ -946,6 +954,11 @@ const (
 	referrerAttrFunction = "referrer_attr"
 	referrerText         = "referrer_attr_text"
 	referrerNumber       = "referrer_attr_number"
+	// any_referrer(type, path, attribute) says whether a resource of the
+	// type that refers to this one holds true at the attribute, as an event
+	// hub of a namespace that has its capture enabled.
+	anyReferrerFunction = "any_referrer"
+	anyReferrerTrue     = "any_referrer_true"
 	// sku_attr(component, column) is a number the price an earlier
 	// component picked states.
 	skuAttrFunction = "sku_attr"
@@ -1014,13 +1027,16 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.GlobalMacro(quantitiesFunction, 3, quantitiesMacro(paths)),
 			cel.GlobalMacro(knownFunction, 1, knownMacro(paths, knownFunction, zoneKnown)),
 			cel.GlobalMacro(knownLaterFunction, 1, knownMacro(paths, knownLaterFunction, laterPath)),
-			cel.GlobalMacro(configuredFunction, 1, configuredMacro(paths)),
+			cel.GlobalMacro(configuredFunction, 1, topLevelMacro(paths, configuredFunction, configuredSet)),
+			cel.GlobalMacro(rankFunction, 1, topLevelMacro(paths, rankFunction, rankAmong)),
+			cel.GlobalMacro(firstFunction, 1, topLevelMacro(paths, firstFunction, firstAmong)),
 			cel.GlobalMacro(refStateFunction, 3, refStateMacro(schema, paths)),
 			cel.GlobalMacro(refCountFunction, 2, refCountMacro(schema, paths)),
 			cel.GlobalMacro(referredByFunction, 2, referredByMacro(schema, referredByFunction, referredByCount)),
 			cel.GlobalMacro(referredByFunction, 3, referredByMacro(schema, referredByFunction, referredByCount)),
 			cel.GlobalMacro(referrerFunction, 2, referredByMacro(schema, referrerFunction, referrerAddress)),
 			cel.GlobalMacro(referrerAttrFunction, 4, referrerAttrMacro(schema)),
+			cel.GlobalMacro(anyReferrerFunction, 3, anyReferrerMacro(schema)),
 			cel.GlobalMacro(skuAttrFunction, 2, skuAttrMacro(declared)),
 			cel.GlobalMacro(tableFunction, 1, tableMacro(tables)),
 			cel.GlobalMacro(firstLastingFunction, 3, firstLastingMacro(tables)),
@@ -1045,6 +1061,8 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.Overload("referrer_address_type_path", []*cel.Type{cel.StringType, cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
 		cel.Function(firstFunction,
 			cel.Overload("first_in_region", nil, cel.StringType, cel.LateFunctionBinding())),
+		cel.Function(firstAmong,
+			cel.Overload("first_in_region_among_name", []*cel.Type{cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
 		cel.Function(referredByCount,
 			cel.Overload("referred_by_count_type_path", []*cel.Type{cel.StringType, cel.StringType}, cel.IntType, cel.LateFunctionBinding()),
 			cel.Overload("referred_by_count_type_path_default", []*cel.Type{cel.StringType, cel.StringType, cel.IntType}, cel.IntType, cel.LateFunctionBinding())),
@@ -1093,12 +1111,16 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.Overload("month_days", nil, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(rankFunction,
 			cel.Overload("rank_in_region", nil, cel.IntType, cel.LateFunctionBinding())),
+		cel.Function(rankAmong,
+			cel.Overload("rank_in_region_among_name", []*cel.Type{cel.StringType}, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(quantitiesSum,
 			cel.Overload("quantities_sum_path_default_unit", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(numbersFunction,
 			cel.Overload("numbers_text_separator", []*cel.Type{cel.StringType, cel.StringType}, cel.ListType(cel.IntType), cel.BinaryBinding(numbers))),
 		cel.Function(sumFunction,
 			cel.Overload("sum_list", []*cel.Type{cel.ListType(cel.DynType)}, cel.IntType, cel.UnaryBinding(sum))),
+		cel.Function(anyReferrerTrue,
+			cel.Overload("any_referrer_true_type_path_attribute", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
 		cel.Function(referrerText,
 			cel.Overload("referrer_attr_text_type_path_attribute_default", []*cel.Type{cel.StringType, cel.StringType, cel.StringType, cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
 		cel.Function(referrerNumber,
@@ -1472,20 +1494,23 @@ func refCountMacro(schema schemaFile, paths map[string]string) cel.MacroFactory 
 	}
 }
 
-// configuredMacro turns configured(name) into whether the resource's
+// topLevelMacro turns a function of one attribute's name into its call,
+// checking that the schema holds the attribute at its top level. None of
+// them lowers the quality. configured(name) says whether the resource's
 // configuration sets the attribute, which tells an attribute the
 // configuration sets to a value not known until apply from one it leaves to
-// the provider. It lowers no quality.
-func configuredMacro(paths map[string]string) cel.MacroFactory {
+// the provider. rank_in_region(name) and first_in_region(name) count the
+// resources that state the same in it.
+func topLevelMacro(paths map[string]string, function, call string) cel.MacroFactory {
 	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
-		name, err := literal(eh, configuredFunction, args)
+		name, err := literal(eh, function, args)
 		if err != nil {
 			return nil, err
 		}
 		if _, ok := paths[name]; !ok || strings.ContainsAny(name, ".[") {
 			return nil, eh.NewError(args[0].ID(), "the provider's schema defines no top-level attribute "+name)
 		}
-		return eh.NewCall(configuredSet, args...), nil
+		return eh.NewCall(call, args...), nil
 	}
 }
 
@@ -1520,30 +1545,14 @@ func referredByMacro(schema schemaFile, function, call string) cel.MacroFactory 
 
 // referrerAttrMacro turns referrer_attr(type, path, attribute, default) into
 // referrer_attr_text or referrer_attr_number, by the kind the other type's
-// schema gives the attribute, checking that the path is a text attribute
-// of that type that refers to a resource.
+// schema gives the attribute.
 func referrerAttrMacro(schema schemaFile) cel.MacroFactory {
 	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
-		other, err := literal(eh, referrerAttrFunction, args)
+		other, attribute, kind, err := ofReferrer(eh, schema, referrerAttrFunction, args)
 		if err != nil {
 			return nil, err
 		}
-		resource, ok := schema.Types[other]
-		if !ok {
-			return nil, eh.NewError(args[0].ID(), fmt.Sprintf("schema.json holds no type %s: add it to scripts/infra-schema.sh", other))
-		}
-		path, err := literal(eh, referrerAttrFunction, args[1:])
-		if err != nil {
-			return nil, err
-		}
-		if resource.Paths[path] != "string" {
-			return nil, eh.NewError(args[1].ID(), fmt.Sprintf("the provider's schema defines no text attribute %s of %s that refers to a resource", path, other))
-		}
-		attribute, err := literal(eh, referrerAttrFunction, args[2:])
-		if err != nil {
-			return nil, err
-		}
-		switch resource.Paths[indexes.ReplaceAllString(attribute, "[]")] {
+		switch kind {
 		case "string":
 			return eh.NewCall(referrerText, args...), nil
 		case "number":
@@ -1551,6 +1560,48 @@ func referrerAttrMacro(schema schemaFile) cel.MacroFactory {
 		}
 		return nil, eh.NewError(args[2].ID(), fmt.Sprintf("the provider's schema defines no text or number attribute %s of %s", attribute, other))
 	}
+}
+
+// anyReferrerMacro checks that the attribute any_referrer(type, path,
+// attribute) reads is true or false.
+func anyReferrerMacro(schema schemaFile) cel.MacroFactory {
+	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
+		other, attribute, kind, err := ofReferrer(eh, schema, anyReferrerFunction, args)
+		if err != nil {
+			return nil, err
+		}
+		if kind != "bool" {
+			return nil, eh.NewError(args[2].ID(), fmt.Sprintf("the provider's schema defines no true or false attribute %s of %s", attribute, other))
+		}
+		return eh.NewCall(anyReferrerTrue, args...), nil
+	}
+}
+
+// ofReferrer reads the type, path and attribute a function of a resource
+// that refers to this one names, checking that the path is a text attribute
+// of that type that refers to a resource. It answers the type, the attribute
+// and the kind the schema gives it.
+func ofReferrer(eh parser.ExprHelper, schema schemaFile, function string, args []ast.Expr) (other, attribute, kind string, failed *common.Error) {
+	other, failed = literal(eh, function, args)
+	if failed != nil {
+		return "", "", "", failed
+	}
+	resource, ok := schema.Types[other]
+	if !ok {
+		return "", "", "", eh.NewError(args[0].ID(), fmt.Sprintf("schema.json holds no type %s: add it to scripts/infra-schema.sh", other))
+	}
+	path, failed := literal(eh, function, args[1:])
+	if failed != nil {
+		return "", "", "", failed
+	}
+	if resource.Paths[path] != "string" {
+		return "", "", "", eh.NewError(args[1].ID(), fmt.Sprintf("the provider's schema defines no text attribute %s of %s that refers to a resource", path, other))
+	}
+	attribute, failed = literal(eh, function, args[2:])
+	if failed != nil {
+		return "", "", "", failed
+	}
+	return other, attribute, resource.Paths[indexes.ReplaceAllString(attribute, "[]")], nil
 }
 
 // refStateMacro turns ref_state(path, type, attribute) into what the plan
@@ -1868,6 +1919,9 @@ type Input struct {
 	// First is the address of the resource whose rank is 1, which
 	// first_in_region() answers.
 	First string
+	// RankAmong is Rank and First among those of the resources whose
+	// attribute of the name holds the text this one's does.
+	RankAmong func(name string) (int, string)
 	// HasLocalZone says the prices hold a Local Zone of a region, so a zone
 	// the plan does not know could change the price.
 	HasLocalZone func(region string) bool
@@ -2064,6 +2118,20 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 		firstFunction: func(string, ...ref.Val) ref.Val {
 			return types.String(e.in.First)
 		},
+		rankAmong: func(_ string, args ...ref.Val) ref.Val {
+			if e.in.RankAmong == nil {
+				return types.Int(1)
+			}
+			rank, _ := e.in.RankAmong(string(args[0].(types.String)))
+			return types.Int(max(rank, 1))
+		},
+		firstAmong: func(_ string, args ...ref.Val) ref.Val {
+			if e.in.RankAmong == nil {
+				return types.String("")
+			}
+			_, first := e.in.RankAmong(string(args[0].(types.String)))
+			return types.String(first)
+		},
 		referrerAddress: func(_ string, args ...ref.Val) ref.Val {
 			if e.in.ReferrerAddresses == nil {
 				return types.String("")
@@ -2074,8 +2142,9 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			}
 			return types.String(slices.Min(found))
 		},
-		referrerText:   e.referrerAttr,
-		referrerNumber: e.referrerAttr,
+		referrerText:    e.referrerAttr,
+		referrerNumber:  e.referrerAttr,
+		anyReferrerTrue: e.anyReferrer,
 		atFunction: func(string, ...ref.Val) ref.Val {
 			return types.Timestamp{Time: e.in.At}
 		},
@@ -2470,6 +2539,41 @@ func (e *evaluation) referrerAttr(_ string, args ...ref.Val) ref.Val {
 	}
 	e.degrade(DefaultedAttribute, fmt.Sprintf("%s, so %s defaulted to %s", why, attribute, written(args[3])))
 	return args[3]
+}
+
+// anyReferrer says whether a resource of a type whose attribute at path
+// refers to this one, on the side priced, holds true at an attribute. When
+// none is known to and one may, the part is not priced, and the reason says
+// what the plan does not tell.
+func (e *evaluation) anyReferrer(_ string, args ...ref.Val) ref.Val {
+	other, path, attribute := string(args[0].(types.String)), string(args[1].(types.String)), string(args[2].(types.String))
+	var found []plan.Object
+	known := false
+	if e.in.Referrers != nil {
+		found, known = e.in.Referrers(other, path)
+	}
+	if !known {
+		e.failed = fmt.Sprintf("the plan does not tell whether each %s refers to it through %s", other, path)
+		return errStop
+	}
+	later := false
+	for _, object := range found {
+		value, err := object.Get(attribute)
+		if err != nil {
+			e.failed = err.Error()
+			return errStop
+		}
+		if value.State == plan.Known && value.Raw == true {
+			e.sensitive = e.sensitive || value.Sensitive
+			return types.True
+		}
+		later = later || value.State == plan.Unknown
+	}
+	if later {
+		e.failed = fmt.Sprintf("%s of one %s that refers to it is not known until apply", attribute, other)
+		return errStop
+	}
+	return types.False
 }
 
 // skuAttr answers a whole number a column of the price an earlier part

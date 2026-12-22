@@ -254,7 +254,8 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 			return out, nil
 		}
 		in := input(o.Plan, o.Usage, resource, side.object, side.after, region, r.Hours, o.At)
-		in.Rank, in.First = r.rank(o.Plan, resource, region, side.after)
+		in.Rank, in.First = r.rank(o.Plan, resource, region, side.after, "")
+		in.RankAmong = func(name string) (int, string) { return r.rank(o.Plan, resource, region, side.after, name) }
 		in.HasLocalZone = func(region string) bool { return hasLocalZone(o.Bundle, provider, region) }
 		in.SkuAttr = func(part mapping.Part, column string) (string, error) {
 			return skuAttr(o, provider, part, column)
@@ -444,30 +445,41 @@ func regionOf(p *plan.Plan, resource plan.Resource, object plan.Object) (string,
 }
 
 // rankKey names the resources rank counts among: one type of one provider
-// in one region, on one side of the change.
+// in one region, on one side of the change, and those whose attribute of the
+// name holds the text, when a mapping names one.
 type rankKey struct {
 	kind, provider, region string
 	after                  bool
+	name, text             string
 }
 
 // rank answers the place of a resource among the plan's resources of its
 // type and provider in its region on one side of the change, counted from 1
 // in address order. The addresses of each such group are found once and
 // kept, so a plan of thousands of resources of one type is read once for
-// them, not once for each.
-func (r *Result) rank(p *plan.Plan, resource plan.Resource, region string, after bool) (int, string) {
-	key := rankKey{resource.Type, providers[resource.Provider], region, after}
+// them, not once for each. With a name it counts the resources whose
+// attribute of that name holds the text this one's does.
+func (r *Result) rank(p *plan.Plan, resource plan.Resource, region string, after bool, name string) (int, string) {
+	stated := func(of plan.Resource) (plan.Object, string) {
+		object := of.Before
+		if after {
+			object = of.After
+		}
+		if name == "" {
+			return object, ""
+		}
+		return object, knownText(object, name)
+	}
+	_, text := stated(resource)
+	key := rankKey{resource.Type, providers[resource.Provider], region, after, name, text}
 	addresses, found := r.ranks[key]
 	if !found {
 		for _, other := range p.Resources {
 			if other.Type != key.kind || providers[other.Provider] != key.provider || after && other.Deletes() || !after && other.Creates() {
 				continue
 			}
-			object := other.Before
-			if after {
-				object = other.After
-			}
-			if place, err := regionOf(p, other, object); err == nil && place == region {
+			object, holds := stated(other)
+			if place, err := regionOf(p, other, object); err == nil && place == region && holds == text {
 				addresses = append(addresses, other.Address)
 			}
 		}

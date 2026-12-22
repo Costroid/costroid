@@ -1,0 +1,4 @@
+version: 1
+resources:
+  azurerm_eventhub_namespace.captured_later:
+    ingress_events: 1000000

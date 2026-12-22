@@ -1,0 +1,41 @@
+month 2026-12, 744 hours; before 0, after 18346.0622
+azurerm_eventhub.audit
+  free: https://azure.microsoft.com/en-us/pricing/details/event-hubs/ azurerm_eventhub_namespace
+azurerm_eventhub.clicks
+  free: https://azure.microsoft.com/en-us/pricing/details/event-hubs/ azurerm_eventhub_namespace
+azurerm_eventhub.errors
+  free: https://azure.microsoft.com/en-us/pricing/details/event-hubs/ azurerm_eventhub_namespace
+azurerm_eventhub.floor
+  free: https://azure.microsoft.com/en-us/pricing/details/event-hubs/ azurerm_eventhub_namespace
+azurerm_eventhub.orders
+  free: https://azure.microsoft.com/en-us/pricing/details/event-hubs/ azurerm_eventhub_namespace
+azurerm_eventhub.payments
+  free: https://azure.microsoft.com/en-us/pricing/details/event-hubs/ azurerm_eventhub_namespace
+azurerm_eventhub_cluster.shared
+  after capacity units: 1488 Hours x 9.77 USD = 14537.76 USD, 61e1c624-5f16-4db3-9da2-991e72892d67/DZH318Z0BQFF/003P/Dedicated Capacity Unit/Consumption/0 in westeurope, complete
+  after extended retention: 1300.5 GB-Months x 0.157 USD = 204.1785 USD, a0d6f887-0116-475a-b081-83cd449b7bdc/DZH318Z0BQFF/003P/Dedicated Extended Retention/Consumption/0 in westeurope, assumed_usage: extended_retention_gb is 1300.5, from the usage file's azurerm_eventhub_cluster.shared
+azurerm_eventhub_namespace.audit
+  priced elsewhere capacity: The namespace runs on the capacity units of its azurerm_eventhub_cluster, which are priced there.
+azurerm_eventhub_namespace.clicks
+  after throughput units: 2232 Hours x 0.0419 USD = 93.5208 USD, 62d94a65-9300-48a6-8c15-0e70fc41eb44/DZH318Z0BQFF/003N/Standard Throughput Unit/Consumption/0 in westeurope, complete
+  after capture: 2232 Hours x 0.143 USD = 319.176 USD, 36085934-4216-4d15-a257-9670b5eb12dc/DZH318Z0BQFF/003N/Standard Capture/Consumption/0 in westeurope, complete
+  after ingress events: 5200 1000000 Units x 0.0397 USD = 206.44 USD, d0a685ee-f093-4c5c-ba76-3ec342a75de7/DZH318Z0BQFF/003N/Standard Ingress Events/Consumption/0 in westeurope, assumed_usage: ingress_events is 5200000000, from the usage file's azurerm_eventhub_namespace.clicks
+  left out connections and storage: Azure also charges for AMQP connections past the included ones, and for events kept past 84 GB for each throughput unit. They are not priced.
+azurerm_eventhub_namespace.floor
+  after throughput units: 1488 Hours x 0.0419 USD = 62.3472 USD, 62d94a65-9300-48a6-8c15-0e70fc41eb44/DZH318Z0BQFF/003N/Standard Throughput Unit/Consumption/0 in westeurope, defaulted_attribute: throughput_units defaulted to 2: the units it starts with
+  after capture: 1488 Hours x 0.143 USD = 212.784 USD, 36085934-4216-4d15-a257-9670b5eb12dc/DZH318Z0BQFF/003N/Standard Capture/Consumption/0 in westeurope, defaulted_attribute: throughput_units defaulted to 2: the units it starts with
+  left out ingress events: ingress_events is not set in the usage file, so the quantity is not known; the price is USD 0.0397 per unit 1000000 Units
+  left out connections and storage: Azure also charges for AMQP connections past the included ones, and for events kept past 84 GB for each throughput unit. They are not priced.
+azurerm_eventhub_namespace.metrics
+  after throughput units: 744 Hours x 0.0211 USD = 15.6984 USD, 177ee643-5434-4c04-ae11-9e01672ed87e/DZH318Z0BQFF/003M/Basic Throughput Unit/Consumption/0 in westeurope, complete
+  after ingress events: 61 1000000 Units x 0.0393 USD = 2.3973 USD, 3c95dd0f-555c-4caa-9d03-958a6778df30/DZH318Z0BQFF/003M/Basic Ingress Events/Consumption/0 in westeurope, assumed_usage: ingress_events is 61000000, from the usage file's azurerm_eventhub_namespace.metrics
+  left out connections and storage: Azure also charges for AMQP connections past the included ones, and for events kept past 84 GB for each throughput unit. They are not priced.
+azurerm_eventhub_namespace.orders
+  after throughput units: 3720 Hours x 0.0419 USD = 155.868 USD, 62d94a65-9300-48a6-8c15-0e70fc41eb44/DZH318Z0BQFF/003N/Standard Throughput Unit/Consumption/0 in westeurope, assumed_usage: throughput_units is 5, from the usage file's azurerm_eventhub_namespace.orders
+  after ingress events: 340 1000000 Units x 0.0397 USD = 13.498 USD, d0a685ee-f093-4c5c-ba76-3ec342a75de7/DZH318Z0BQFF/003N/Standard Ingress Events/Consumption/0 in westeurope, assumed_usage: ingress_events is 340000000, from the usage file's azurerm_eventhub_namespace.orders
+  left out connections and storage: Azure also charges for AMQP connections past the included ones, and for events kept past 84 GB for each throughput unit. They are not priced.
+azurerm_eventhub_namespace.payments
+  after processing units: 1488 Hours x 1.613 USD = 2400.144 USD, 49f32255-3f62-545f-92fe-ea7d3cb35088/DZH318Z0BQFF/009V/Premium Processing Unit/Consumption/0 in westeurope, complete
+  after extended retention: 750 GB-Months x 0.163 USD = 122.25 USD, 9f96c96d-fcd9-5010-9ef8-81fc56fa4859/DZH318Z0BQFF/009V/Premium Extended Retention/Consumption/0 in westeurope, assumed_usage: extended_retention_gb is 750, from the usage file's azurerm_eventhub_namespace.payments
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

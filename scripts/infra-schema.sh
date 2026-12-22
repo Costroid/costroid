@@ -82,7 +82,7 @@ EOF
 # database its server's location, and an API Management instance counts its
 # workspaces.
 schema aws hashicorp/aws 6.75.0 aws_db_subnet_group aws_ecs_task_definition aws_efs_backup_policy aws_eip_association aws_elasticache_global_replication_group aws_launch_configuration aws_s3_bucket_lifecycle_configuration aws_subnet
-schema azure hashicorp/azurerm 5.16.0 azurerm_api_management_workspace azurerm_lb_rule azurerm_lb_outbound_rule azurerm_network_interface azurerm_monitor_autoscale_setting azurerm_mssql_server azurerm_virtual_machine_data_disk_attachment
+schema azure hashicorp/azurerm 5.16.0 azurerm_api_management_workspace azurerm_eventhub azurerm_lb_rule azurerm_lb_outbound_rule azurerm_network_interface azurerm_monitor_autoscale_setting azurerm_mssql_server azurerm_virtual_machine_data_disk_attachment
 # A node pool reads its cluster's location and a node group its node
 # template's node type; both are mapped, so none is named here.
 schema google hashicorp/google 8.12.0

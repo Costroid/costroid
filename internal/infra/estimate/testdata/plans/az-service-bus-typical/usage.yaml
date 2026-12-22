@@ -1,0 +1,13 @@
+version: 1
+resources:
+  azurerm_servicebus_namespace.billing:
+    operations: 2900000000
+    brokered_connections: 620000
+  azurerm_servicebus_namespace.orders:
+    operations: 95000000
+    brokered_connections: 640
+  azurerm_servicebus_namespace.alerts:
+    operations: 7500000
+  azurerm_servicebus_namespace.quiet:
+    operations: 42000000
+    brokered_connections: 99001

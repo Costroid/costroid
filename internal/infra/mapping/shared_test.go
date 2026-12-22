@@ -22,6 +22,33 @@ func TestRankInRegionIsThePlaceTheEstimateGives(t *testing.T) {
 	}
 }
 
+// TestRankInRegionWithANameCountsAmongTheOnesThatStateTheSame asks for the
+// rank and the first among the resources that state the same kind, and
+// refuses a name the schema does not hold at the top level.
+func TestRankInRegionWithANameCountsAmongTheOnesThatStateTheSame(t *testing.T) {
+	m := mustLoad(t, `where: {Kind: 'first_in_region("kind")'}`, `quantity: 'rank_in_region("kind")'`)
+	in := Input{Address: "example_disk.b", Type: "example_disk", After: object(t, `{}`, `{}`), MonthHours: 744, Rank: 5, First: "example_disk.z"}
+	for _, among := range []func(string) (int, string){nil, func(name string) (int, string) {
+		if name != "kind" {
+			t.Errorf("RankAmong(%q)", name)
+		}
+		return 2, "example_disk.a"
+	}} {
+		in.RankAmong = among
+		parts, err := m.Evaluate(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := map[bool]string{true: "1 ", false: "2 example_disk.a"}[among == nil]
+		if got := parts[0].Quantity.String() + " " + parts[0].Where["Kind"]; got != want {
+			t.Errorf("ranks %q, want %q", got, want)
+		}
+	}
+	if _, err := load(t, testMapping(`where: {Kind: '"x"'}`, `quantity: 'rank_in_region("nope")'`)); err == nil || !strings.Contains(err.Error(), "defines no top-level attribute nope") {
+		t.Errorf("a name the schema does not hold: %v", err)
+	}
+}
+
 // TestNumbersAnswersTheWholeNumbersOfAText reads a custom machine type's
 // vCPUs and MiB, and leaves out every word that is not all digits.
 func TestNumbersAnswersTheWholeNumbersOfAText(t *testing.T) {

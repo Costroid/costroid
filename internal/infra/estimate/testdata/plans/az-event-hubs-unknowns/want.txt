@@ -1,0 +1,29 @@
+month 2026-12, 744 hours; before 0, after 31.2133
+azurerm_eventhub.captured_later
+  free: https://azure.microsoft.com/en-us/pricing/details/event-hubs/ azurerm_eventhub_namespace
+azurerm_eventhub_cluster.later
+  unsupported: capacity units: sku_name is not known until apply, and the mapping gives no default; extended retention: extended_retention_gb is not set in the usage file, so the quantity is not known; the price is USD 0.157 per unit GB-Months
+  left out capacity units: sku_name is not known until apply, and the mapping gives no default
+  left out extended retention: extended_retention_gb is not set in the usage file, so the quantity is not known; the price is USD 0.157 per unit GB-Months
+azurerm_eventhub_namespace.captured_later
+  after throughput units: 744 Hours x 0.0419 USD = 31.1736 USD, 62d94a65-9300-48a6-8c15-0e70fc41eb44/DZH318Z0BQFF/003N/Standard Throughput Unit/Consumption/0 in westeurope, complete
+  after ingress events: 1 1000000 Units x 0.0397 USD = 0.0397 USD, d0a685ee-f093-4c5c-ba76-3ec342a75de7/DZH318Z0BQFF/003N/Standard Ingress Events/Consumption/0 in westeurope, assumed_usage: ingress_events is 1000000, from the usage file's azurerm_eventhub_namespace.captured_later
+  left out capture: capture_description[0].enabled of one azurerm_eventhub that refers to it is not known until apply
+  left out connections and storage: Azure also charges for AMQP connections past the included ones, and for events kept past 84 GB for each throughput unit. They are not priced.
+azurerm_eventhub_namespace.placeless
+  unsupported: throughput units: location is not known until apply, and the mapping gives no default; ingress events: location is not known until apply, and the mapping gives no default; connections and storage: Azure also charges for AMQP connections past the included ones, and for events kept past 84 GB for each throughput unit. They are not priced
+  left out throughput units: location is not known until apply, and the mapping gives no default
+  left out ingress events: location is not known until apply, and the mapping gives no default
+  left out connections and storage: Azure also charges for AMQP connections past the included ones, and for events kept past 84 GB for each throughput unit. They are not priced.
+azurerm_eventhub_namespace.tierless
+  unsupported: tier: The tier chooses every price of the namespace, and it is not known until apply
+  left out tier: The tier chooses every price of the namespace, and it is not known until apply.
+azurerm_eventhub_namespace.unsized
+  unsupported: throughput units: capacity is not known until apply, and the mapping gives no default; ingress events: ingress_events is not set in the usage file, so the quantity is not known; the price is USD 0.0397 per unit 1000000 Units; connections and storage: Azure also charges for AMQP connections past the included ones, and for events kept past 84 GB for each throughput unit. They are not priced
+  left out throughput units: capacity is not known until apply, and the mapping gives no default
+  left out ingress events: ingress_events is not set in the usage file, so the quantity is not known; the price is USD 0.0397 per unit 1000000 Units
+  left out connections and storage: Azure also charges for AMQP connections past the included ones, and for events kept past 84 GB for each throughput unit. They are not priced.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+terraform_data.input
+  unsupported: no mapping prices terraform_data of builtin/terraform yet
