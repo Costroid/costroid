@@ -1,0 +1,23 @@
+version: 1
+resources:
+  aws_elasticache_replication_group.durable:
+    backup_storage_gb: 90.5
+  aws_elasticache_replication_group.scaled:
+    nodes: 7
+    global_datastore_gb: 250
+  aws_elasticache_cluster.cart_rules:
+    backup_storage_gb: 3
+  aws_elasticache_replication_group.world:
+    global_datastore_gb: 400
+    backup_storage_gb: 12
+  aws_elasticache_serverless_cache.carts:
+    data_mb: 2500
+    processing_units: 900000000
+    backup_storage_gb: 7.5
+  aws_elasticache_serverless_cache.launch:
+    data_mb: 4000
+    processing_units: 1000000000
+  aws_elasticache_serverless_cache.pages:
+    data_mb: 300
+    processing_units: 50000000
+    backup_storage_gb: 1

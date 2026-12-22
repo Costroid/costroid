@@ -287,12 +287,38 @@ func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 // attributes, or another's price is counted from it, so that a half holds
 // them all or none.
 func together(kind string) bool {
-	for _, prefix := range []string{"aws_autoscaling_group", "aws_dynamodb_", "aws_ecs_", "aws_eks_node_group", "aws_kms_", "aws_lambda_", "aws_launch_", "aws_rds_cluster",
-		"azurerm_container_app", "azurerm_key_vault", "azurerm_kubernetes_cluster", "azurerm_lb", "azurerm_network_interface", "azurerm_private_endpoint",
-		"azurerm_storage_", "azurerm_mssql_", "azurerm_monitor_autoscale_setting", "azurerm_service_plan", "google_compute_forwarding_rule",
-		"google_compute_global_forwarding_rule", "google_compute_address", "google_compute_global_address", "google_compute_instance",
-		"google_compute_node_", "google_container_", "google_compute_region_instance_group_manager", "google_compute_router_nat",
-		"google_kms_", "google_secret_manager_"} {
+	for _, prefix := range []string{
+		"aws_autoscaling_group",
+		"aws_dynamodb_",
+		"aws_ecs_",
+		"aws_eks_node_group",
+		"aws_elasticache_",
+		"aws_kms_",
+		"aws_lambda_",
+		"aws_launch_",
+		"aws_rds_cluster",
+		"azurerm_container_app",
+		"azurerm_key_vault",
+		"azurerm_kubernetes_cluster",
+		"azurerm_lb",
+		"azurerm_monitor_autoscale_setting",
+		"azurerm_mssql_",
+		"azurerm_network_interface",
+		"azurerm_private_endpoint",
+		"azurerm_service_plan",
+		"azurerm_storage_",
+		"google_compute_address",
+		"google_compute_forwarding_rule",
+		"google_compute_global_address",
+		"google_compute_global_forwarding_rule",
+		"google_compute_instance",
+		"google_compute_node_",
+		"google_compute_region_instance_group_manager",
+		"google_compute_router_nat",
+		"google_container_",
+		"google_kms_",
+		"google_secret_manager_",
+	} {
 		if strings.HasPrefix(kind, prefix) {
 			return true
 		}
@@ -301,9 +327,10 @@ func together(kind string) bool {
 }
 
 // freePrices start the ids of the prices of zero the goldens meet: an
-// instance's on a Dedicated Host, which AWS bills through the host, and a
-// Free App Service plan's, on Windows and on Linux.
-var freePrices = []string{"EUC1SKU0004.", "c0f5cb45-6fb1-41c9-8545-72ad400d9da4/DZH318Z0BQJM/000Z/", "a90aec9f-eecb-42c7-8421-9b96716996dc/DZH318Z0C1K2/0002/"}
+// instance's on a Dedicated Host, which AWS bills through the host, the first
+// 10 TB a month written to MemoryDB for Valkey, and a Free App Service plan's,
+// on Windows and on Linux.
+var freePrices = []string{"EUC1SKU0004.", "MDBSKU0010.JRTCKXETXF.6YS6EN2CT7", "c0f5cb45-6fb1-41c9-8545-72ad400d9da4/DZH318Z0BQJM/000Z/", "a90aec9f-eecb-42c7-8421-9b96716996dc/DZH318Z0C1K2/0002/"}
 
 // TestNoRowCostsNothingUnlessItsPriceIsNothing reads every golden's rows: a
 // row's cost is its unit price times its quantity, and a row of no cost
@@ -362,9 +389,10 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 // their configuration sets, read with configured(), or by the resources that
 // refer to them, both of which the plan tells though it knows no value. A
 // value the configuration sets and the plan does not know leaves the part
-// unpriced: the unknowns goldens hold each type to that.
+// unpriced: the unknowns goldens hold each type to that. A name with a
+// component is of that part alone.
 var chosenByConfiguration = map[string]bool{"aws_ebs_snapshot": true, "aws_ebs_snapshot_copy": true, "aws_eip": true, "aws_lambda_function": true,
-	"aws_cloudwatch_metric_alarm": true, "aws_cloudwatch_log_group": true, "aws_dynamodb_global_secondary_index": true, "aws_dynamodb_table_replica": true, "google_kms_crypto_key": true, "google_kms_crypto_key_version": true}
+	"aws_cloudwatch_metric_alarm": true, "aws_cloudwatch_log_group": true, "aws_dynamodb_global_secondary_index": true, "aws_dynamodb_table_replica": true, "aws_elasticache_cluster backup storage": true, "aws_memorydb_cluster data to other regions": true, "google_kms_crypto_key": true, "google_kms_crypto_key_version": true}
 
 // TestAValueThePlanDoesNotKnowIsNeverComplete makes every attribute of every
 // golden resource unknown until apply: each part is then priced on a default
@@ -399,7 +427,7 @@ func TestAValueThePlanDoesNotKnowIsNeverComplete(t *testing.T) {
 				continue
 			}
 			for _, part := range resource.After {
-				if part.Quality < mapping.DefaultedAttribute && !chosenByNothing[resource.Type+" "+part.Component] {
+				if part.Quality < mapping.DefaultedAttribute && !chosenByNothing[resource.Type+" "+part.Component] && !chosenByConfiguration[resource.Type+" "+part.Component] {
 					t.Errorf("%s %s, of attributes all unknown, is %s: %v", resource.Address, part.Component, part.Quality, part.Reasons)
 				}
 			}

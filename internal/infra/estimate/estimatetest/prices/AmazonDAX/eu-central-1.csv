@@ -1,0 +1,8 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AmazonDAX
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,Instance Type,vCPU,usageType,operation,Region Code
+DAXSKU0000,JRTCKXETXF,DAXSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"DAX node t3.small, invented",2026-11-01,0,Inf,Hrs,0.0600000000,USD,DAX,AmazonDAX,EU (Frankfurt),AWS Region,t3.small,2,EUC1-NodeUsage:dax.t3.small,,eu-central-1
+DAXSKU0001,JRTCKXETXF,DAXSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"DAX node r5.large, invented",2026-11-01,0,Inf,Hrs,0.3500000000,USD,DAX,AmazonDAX,EU (Frankfurt),AWS Region,r5.large,2,EUC1-NodeUsage:dax.r5.large,,eu-central-1
