@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 646.7787
+month 2026-12, 744 hours; before 0, after 652.6287
 azurerm_backup_container_storage_account.both
   after protected instance: 0.6 Months x 5.9 USD = 3.54 USD, 0c6d21ca-386e-5d70-b867-f1aaf79230ee/DZH318Z0BP05/00D6/Azure Files Protected Instance/Consumption/0.0 in northeurope, assumed_usage: protected_gb is 100, from the usage file's azurerm_backup_container_storage_account.both
   after vaulted instance: 0.6 Months x 26.7 USD = 16.02 USD, dd4f2c04-816f-568a-b734-9bf32af7dd96/DZH318Z0BP05/01SS/Azure Files Vaulted Protected Instance/Consumption/0.0 in northeurope, assumed_usage: vaulted_gb is 400, from the usage file's azurerm_backup_container_storage_account.both
@@ -72,9 +72,9 @@ azurerm_backup_protected_vm.test
   after backup storage: 90 GB-Months x 0.0261 USD = 2.349 USD, 5a65b15a-ba36-56f2-8468-31bf2aa0d50d/DZH318Z0BP05/0074/Standard LRS Data Stored/Consumption/0.0 in westeurope, assumed_usage: backup_gb is 90, from the usage file's azurerm_backup_protected_vm.test
   left out snapshots: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0573 per unit GB-Months
 azurerm_backup_protected_vm.tiny
+  after protected instance: 0.5 Months x 11.7 USD = 5.85 USD, a14b7b5a-80db-5a5d-8fa3-9e907ef888ea/DZH318Z0BP05/0030/Azure VM Protected Instance/Consumption/0.0 in westeurope, assumed_usage: protected_gb is 50, from the usage file's azurerm_backup_protected_vm.tiny
   after backup storage: 60 GB-Months x 0.0523 USD = 3.138 USD, f79f171e-10a7-550e-858c-f935751076c3/DZH318Z0BP05/0074/Standard GRS Data Stored/Consumption/0.0 in westeurope, assumed_usage: backup_gb is 60, from the usage file's azurerm_backup_protected_vm.tiny
   left out snapshots: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0573 per unit GB-Months
-  left out small instance: A virtual machine that uses 50 GB or less pays a lower price, which Azure's price list does not state on its own.
 azurerm_backup_protected_vm.web
   after protected instance: 1 Months x 11.7 USD = 11.7 USD, a14b7b5a-80db-5a5d-8fa3-9e907ef888ea/DZH318Z0BP05/0030/Azure VM Protected Instance/Consumption/0.0 in westeurope, assumed_usage: protected_gb is 120, from the usage file's azurerm_backup_protected_vm.web
   after backup storage: 260 GB-Months x 0.0523 USD = 13.598 USD, f79f171e-10a7-550e-858c-f935751076c3/DZH318Z0BP05/0074/Standard GRS Data Stored/Consumption/0.0 in westeurope, assumed_usage: backup_gb is 260, from the usage file's azurerm_backup_protected_vm.web

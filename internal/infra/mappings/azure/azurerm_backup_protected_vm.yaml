@@ -49,21 +49,19 @@ let:
   across: 'ref_attr("recovery_vault_name", "azurerm_recovery_services_vault", "cross_region_restore_enabled", false)'
   copies: 'across ? "RA-GRS" : table("redundancy")[ref_attr("recovery_vault_name", "azurerm_recovery_services_vault", "storage_mode_type", "GeoRedundant")]'
 not_priced:
-  - name: small instance
-    when: 'usage_stated("protected_gb") && usage("protected_gb") <= 50'
-    reason: A virtual machine that uses 50 GB or less pays a lower price, which Azure's price list does not state on its own.
 components:
   - name: protected instance
     service: Backup
     class: ondemand
     category: Storage
     unit: Months
-    when: '!usage_stated("protected_gb") || usage("protected_gb") > 50'
     where:
       productName: '"Backup"'
       skuName: '"Azure VM"'
       meterName: '"Azure VM Protected Instance"'
-    quantity: '(usage("protected_gb") + 499) / 500'
+    # Azure's list has the price of 500 GB, and 50 GB or less pay half of it.
+    quantity: 'usage("protected_gb") <= 50 ? 1 : (usage("protected_gb") + 499) / 500 * 2'
+    per: "2"
   - name: backup storage
     service: Backup
     class: ondemand

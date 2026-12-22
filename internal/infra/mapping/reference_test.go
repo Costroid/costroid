@@ -567,6 +567,69 @@ func TestATierMinimumGoesWithThePart(t *testing.T) {
 	}
 }
 
+// TestPlanValuesListsWhatTheResourcesOfATypeState adds up the sizes of the
+// plan's pools of one tier and network, whether or not they refer to the disk.
+// A pool whose tier only the apply tells is left out and lowers the quality,
+// and one whose tier the provider picks is not one of them.
+func TestPlanValuesListsWhatTheResourcesOfATypeState(t *testing.T) {
+	m := mustLoad(t, `where: {Kind: '"x"'}`, `quantity: 'sum(plan_values("example_pool", "size", {"tier": attr("kind"), "network": "n"}))'`)
+	fast, upper := pool(t, `{"tier": "fast", "network": "n", "size": 3}`, `{}`), pool(t, `{"tier": "FAST", "network": "n", "size": 4}`, `{}`)
+	slow, away := pool(t, `{"tier": "slow", "network": "n", "size": 5}`, `{}`), pool(t, `{"tier": "fast", "size": 6}`, `{}`)
+	later, unsized := pool(t, `{"network": "n", "size": 7}`, `{"tier": true}`), pool(t, `{"tier": "fast", "network": "n"}`, `{"size": true}`)
+	for _, tc := range []struct {
+		name       string
+		pools      []plan.Object
+		configured bool
+		want       string
+		quality    Quality
+		why        string
+	}{
+		{"none", nil, true, "0", Complete, ""},
+		{"two of four", []plan.Object{fast, slow, away, upper}, true, "7", Complete, ""},
+		{"not known", []plan.Object{fast, later}, true, "3", DefaultedAttribute, "tier of one example_pool is not known until apply, so it is not counted"},
+		{"of another network", []plan.Object{fast, pool(t, `{"network": "m", "size": 7}`, `{"tier": true}`)}, true, "3", Complete, ""},
+		{"no size yet", []plan.Object{unsized, upper}, true, "4", DefaultedAttribute, "size of one example_pool is not known until apply, so it is not counted"},
+		{"the provider picks it", []plan.Object{fast, later}, false, "3", Complete, ""},
+	} {
+		parts, err := m.Evaluate(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, `{"kind": "fast"}`, `{}`), MonthHours: 744,
+			OfType: func(resourceType string) []Other {
+				if resourceType != "example_pool" {
+					t.Errorf("OfType(%q)", resourceType)
+				}
+				var others []Other
+				for _, of := range tc.pools {
+					others = append(others, Other{Object: of, Configured: func(name string) bool { return tc.configured && (name == "tier" || name == "size") }})
+				}
+				return others
+			}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if part := parts[0]; part.Unsupported != "" || part.Quantity.String() != tc.want || part.Quality != tc.quality || !strings.Contains(strings.Join(part.Reasons, "; "), tc.why) {
+			t.Errorf("%s: %q, %s, %s, %q, want %s, %q", tc.name, part.Unsupported, part.Quantity, part.Quality, part.Reasons, tc.want, tc.why)
+		}
+	}
+	m = mustLoad(t, `where: {Kind: '"x"'}`, `quantity: 'plan_values("example_pool", "tier", {"fast": "true"}).size()'`)
+	parts, err := m.Evaluate(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, `{}`, `{}`), MonthHours: 744, OfType: func(string) []Other {
+		always := func(string) bool { return true }
+		return []Other{{pool(t, `{"tier": "a", "fast": true}`, `{}`), always}, {pool(t, `{"tier": "b", "fast": false}`, `{}`), always}, {pool(t, `{"tier": "c"}`, `{}`), always}}
+	}})
+	if err != nil || parts[0].Quantity.String() != "1" {
+		t.Errorf("the pools that hold true: %v, %v, want 1", parts, err)
+	}
+	for quantity, want := range map[string]string{
+		`sum(plan_values("example_nope", "size", {"tier": "x"}))`:  "schema.json holds no type example_nope",
+		`sum(plan_values("example_pool", "fast", {"tier": "x"}))`:  "the provider's schema defines no text or number attribute fast of example_pool",
+		`sum(plan_values("example_pool", "size", {"width": "x"}))`: "the provider's schema defines no text, true or false attribute width of example_pool",
+		`sum(plan_values("example_pool", "size", {}))`:             "plan_values takes a map of paths and texts as its third argument",
+		`sum(plan_values("example_pool", "size", "tier"))`:         "plan_values takes a map of paths and texts as its third argument",
+	} {
+		if _, err := load(t, testMapping(`where: {Kind: '"x"'}`, "quantity: '"+quantity+"'")); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v, want %q", quantity, err, want)
+		}
+	}
+}
+
 // TestAnyReferrerSaysWhetherOneOfThemHoldsTrue asks whether a pool that refers
 // to a disk is fast: one that is answers for them all, and a plan that does
 // not tell leaves the part unpriced with the reason, never priced as if none

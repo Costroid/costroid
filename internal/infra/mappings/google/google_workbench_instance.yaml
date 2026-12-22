@@ -1,0 +1,234 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_workbench_instance
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/products/gemini-enterprise-agent-platform/pricing
+    retrieved: 2026-12-22
+    for: a Workbench instance is charged as the VM and the disks it is made of
+    quote: "Compute and storage resources are charged at the same rate you currently pay for Compute Engine and Cloud Storage. [...] There are Workbench in Gemini platform management fees in addition to your infrastructure usage, captured in the tables below."
+  - url: https://cloud.google.com/products/gemini-enterprise-agent-platform/pricing
+    retrieved: 2026-12-22
+    for: the fee stands on the vCPUs, the memory, the GPUs and the disks, each beside the price of Compute Engine
+    quote: "use the Compute Engine Price for that machine type and add the corresponding Management Fee(s) shown in the tables below (CPU, Memory and Disk, plus the accelerator table for GPUs)."
+  - url: https://cloud.google.com/products/gemini-enterprise-agent-platform/pricing
+    retrieved: 2026-12-22
+    for: a stopped instance is charged for its disks alone
+    quote: "For disk storage, you're charged when the instance is in the following states: STARTING PROVISIONING ACTIVE UPGRADING ROLLBACKING RESTORING STOPPING STOPPED SUSPENDING SUSPENDED"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Notebooks "Workbench Instances CPU for GCE management fee - E2 Instance Cores in Frankfurt", "Workbench Instances Storage for GCE management fee - Balanced Persistent Disk in Frankfurt"'
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/workbench_instance.html.markdown
+    retrieved: 2026-12-22
+    for: the size of a disk the configuration states no size for
+    quote: "If not specified, this defaults to the recommended value of 150GB. [...] If not specified, this defaults to 100."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/workbench_instance.html.markdown
+    retrieved: 2026-12-22
+    for: the instance has an external address unless it is turned off
+    quote: "If no accessConfigs specified, the instance will have an external internet access through an ephemeral external IP address."
+location: region()
+let:
+  runs: 'attr("desired_state", "ACTIVE") != "STOPPED"'
+  told: 'known("gce_setup[0].machine_type")'
+  machine: 'attr("gce_setup[0].machine_type")'
+  series: 'machine.split("-")[0]'
+  chosen: 'attr("gce_setup[0].accelerator_configs", []).size() > 0'
+  gpu: 'machine in table("machine_gpus") ? table("machine_gpus")[machine].split(" ")[0] : chosen ? attr("gce_setup[0].accelerator_configs[0].type").replace("_", "-").lowerAscii() : ""'
+  gpus: 'machine in table("machine_gpus") ? int(table("machine_gpus")[machine].split(" ")[1]) : chosen ? int(attr("gce_setup[0].accelerator_configs[0].core_count", "1")) : 0'
+  boot: 'attr("gce_setup[0].boot_disk[0].disk_type").replace("_", "-").lowerAscii()'
+  data: 'attr("gce_setup[0].data_disks[0].disk_type").replace("_", "-").lowerAscii()'
+not_priced:
+  - name: stopped
+    note: true
+    when: '!runs'
+    reason: The plan keeps the instance stopped, so its machine and its GPUs are not charged. Its disks are.
+  - name: machine type
+    when: 'runs && told && !(machine in table("shapes") && series in table("workbench_core_fee"))'
+    reason: The machine type is not one this release prices for a Workbench instance. It prices the predefined types of the N1, N2, N2D, E2, N4, A2 and G2 series.
+  - name: gpu
+    when: 'runs && told && gpus > 0 && !(gpu in table("gpu_sku") && gpu in table("workbench_gpu_fee"))'
+    reason: The GPU is not priced. This release prices the NVIDIA T4, L4, P4, P100, V100, A100 and A100 80GB.
+  - name: boot disk
+    when: '!known("gce_setup[0].boot_disk[0].disk_type")'
+    reason: The plan does not state the type of the boot disk, and Google's documentation names no default. Set disk_type to have it priced.
+  - name: data disk
+    when: '!known("gce_setup[0].data_disks[0].disk_type")'
+    reason: The plan does not state the type of a data disk, and Google's documentation names no default. Set disk_type in data_disks to have one priced.
+  - name: disk type
+    when: 'known("gce_setup[0].boot_disk[0].disk_type") && !(boot in table("workbench_disk_fee")) || known("gce_setup[0].data_disks[0].disk_type") && !(data in table("workbench_disk_fee"))'
+    reason: A disk of the instance is of a type this release does not price here.
+  - name: disk performance
+    when: 'known("gce_setup[0].boot_disk[0].disk_type") && (boot in table("iops_sku") || boot in table("throughput_sku")) || known("gce_setup[0].data_disks[0].disk_type") && (data in table("iops_sku") || data in table("throughput_sku"))'
+    reason: The IOPS and throughput a disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
+  - name: confidential vm
+    when: 'attr("gce_setup[0].confidential_instance_config", []).size() > 0'
+    reason: A Confidential VM carries a charge for each vCPU and GiB of memory on top of the VM's price, which is not priced yet.
+  - name: sustained use discount
+    note: true
+    when: 'runs && told && ["n1", "n2", "n2d"].exists(s, s == series)'
+    reason: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  - name: queries and data transfer
+    reason: What the notebooks use is charged by its own service, as BigQuery is by the query. Data sent to another region or to the internet is charged by the GiB. Neither is priced here.
+components:
+  - name: vcpus
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'runs && machine in table("shapes") && series in table("workbench_core_fee")'
+    where_starts:
+      description: 'table("core_sku")[series]'
+    unsold: '"vCPU of the " + series + " series"'
+    quantity: 'month_hours() * int(table("shapes")[machine].split(" ")[0])'
+    times: "0.01"
+  - name: vcpus fee
+    service: Notebooks
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'runs && machine in table("shapes") && series in table("workbench_core_fee")'
+    where_starts:
+      description: 'table("workbench_core_fee")[series]'
+    unsold: '"Workbench fee for a vCPU of the " + series + " series"'
+    quantity: 'month_hours() * int(table("shapes")[machine].split(" ")[0])'
+    times: "0.01"
+  - name: memory
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: GiB-Hours
+    when: 'runs && machine in table("shapes") && series in table("workbench_core_fee")'
+    where_starts:
+      description: 'table("ram_sku")[series]'
+    unsold: '"memory of the " + series + " series"'
+    quantity: 'month_hours() * int(table("shapes")[machine].split(" ")[1])'
+    times: "0.01"
+  - name: memory fee
+    service: Notebooks
+    class: ondemand
+    category: Compute
+    unit: GiB-Hours
+    when: 'runs && machine in table("shapes") && series in table("workbench_core_fee")'
+    where_starts:
+      description: 'table("workbench_ram_fee")[series]'
+    unsold: '"Workbench fee for memory of the " + series + " series"'
+    quantity: 'month_hours() * int(table("shapes")[machine].split(" ")[1])'
+    times: "0.01"
+  - name: gpu
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'runs && gpus > 0 && gpu in table("gpu_sku") && gpu in table("workbench_gpu_fee")'
+    where_starts:
+      description: 'table("gpu_sku")[gpu] + " running in"'
+    unsold: 'gpu'
+    quantity: 'month_hours() * gpus'
+  - name: gpu fee
+    service: Notebooks
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'runs && gpus > 0 && gpu in table("gpu_sku") && gpu in table("workbench_gpu_fee")'
+    where_starts:
+      description: 'table("workbench_gpu_fee")[gpu]'
+    unsold: '"Workbench fee for " + gpu'
+    quantity: 'month_hours() * gpus'
+  - name: boot disk
+    service: Compute Engine
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'known("gce_setup[0].boot_disk[0].disk_type") && attr("gce_setup[0].boot_disk[0].disk_type").replace("_", "-").lowerAscii() in table("workbench_disk_fee")'
+    where_starts:
+      description: 'table("disk_sku")[attr("gce_setup[0].boot_disk[0].disk_type").replace("_", "-").lowerAscii()]'
+    unsold: '"disk of type " + attr("gce_setup[0].boot_disk[0].disk_type").replace("_", "-").lowerAscii()'
+    quantity: 'int(attr("gce_setup[0].boot_disk[0].disk_size_gb", "150", "Google makes a boot disk of 150 GB when the plan names no size"))'
+  - name: boot disk fee
+    service: Notebooks
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'known("gce_setup[0].boot_disk[0].disk_type") && attr("gce_setup[0].boot_disk[0].disk_type").replace("_", "-").lowerAscii() in table("workbench_disk_fee")'
+    where_starts:
+      description: 'table("workbench_disk_fee")[attr("gce_setup[0].boot_disk[0].disk_type").replace("_", "-").lowerAscii()]'
+    unsold: '"disk of type " + attr("gce_setup[0].boot_disk[0].disk_type").replace("_", "-").lowerAscii()'
+    quantity: 'int(attr("gce_setup[0].boot_disk[0].disk_size_gb", "150", "Google makes a boot disk of 150 GB when the plan names no size"))'
+  - name: data disk
+    service: Compute Engine
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'known("gce_setup[0].data_disks[0].disk_type") && attr("gce_setup[0].data_disks[0].disk_type").replace("_", "-").lowerAscii() in table("workbench_disk_fee")'
+    where_starts:
+      description: 'table("disk_sku")[attr("gce_setup[0].data_disks[0].disk_type").replace("_", "-").lowerAscii()]'
+    unsold: '"disk of type " + attr("gce_setup[0].data_disks[0].disk_type").replace("_", "-").lowerAscii()'
+    quantity: 'int(attr("gce_setup[0].data_disks[0].disk_size_gb", "100", "Google makes a data disk of 100 GB when the plan names no size"))'
+  - name: data disk fee
+    service: Notebooks
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'known("gce_setup[0].data_disks[0].disk_type") && attr("gce_setup[0].data_disks[0].disk_type").replace("_", "-").lowerAscii() in table("workbench_disk_fee")'
+    where_starts:
+      description: 'table("workbench_disk_fee")[attr("gce_setup[0].data_disks[0].disk_type").replace("_", "-").lowerAscii()]'
+    unsold: '"disk of type " + attr("gce_setup[0].data_disks[0].disk_type").replace("_", "-").lowerAscii()'
+    quantity: 'int(attr("gce_setup[0].data_disks[0].disk_size_gb", "100", "Google makes a data disk of 100 GB when the plan names no size"))'
+  - name: external ip address
+    service: Compute Engine
+    class: ondemand
+    category: Networking
+    unit: Hours
+    location: '"global"'
+    when: 'runs && !(known("gce_setup[0].disable_public_ip") && attr("gce_setup[0].disable_public_ip"))'
+    where_starts:
+      description: '"External IP Charge on a Standard VM"'
+    quantity: month_hours()
+tables:
+  workbench_core_fee:
+    description: The start of the description of the SKU of the management fee for a vCPU, by series.
+    values:
+      n1: Workbench Instances CPU for GCE management fee - N1 Instance Cores in
+      n2: Workbench Instances CPU for GCE management fee - N2 Instance Cores in
+      n2d: Workbench Instances CPU for GCE management fee - N2D AMD Instance Cores in
+      e2: Workbench Instances CPU for GCE management fee - E2 Instance Cores in
+      a2: Workbench Instances CPU for GCE management fee - A2 Instance Cores in
+      g2: Workbench Instances CPU for GCE management fee - G2 Instance Cores in
+      n4: Workbench Instances CPU for GCE management fee - N4 Instance Core
+  workbench_ram_fee:
+    description: The start of the description of the SKU of the management fee for a GiB of memory, by series.
+    values:
+      n1: Workbench Instances RAM for GCE management fee - N1 Instance RAM in
+      n2: Workbench Instances RAM for GCE management fee - N2 Instance RAM in
+      n2d: Workbench Instances RAM for GCE management fee - N2D AMD Instance RAM in
+      e2: Workbench Instances RAM for GCE management fee - E2 Instance RAM in
+      a2: Workbench Instances RAM for GCE management fee - A2 Instance RAM in
+      g2: Workbench Instances RAM for GCE management fee - G2 Instance RAM in
+      n4: Workbench Instances RAM for GCE management fee - N4 Instance Ram
+  workbench_gpu_fee:
+    description: The start of the description of the SKU of the management fee for a GPU, by accelerator type.
+    values:
+      nvidia-tesla-t4: Workbench Instances GPU for GCE management fee - T4 in
+      nvidia-tesla-p4: Workbench Instances GPU for GCE management fee - P4 in
+      nvidia-tesla-p100: Workbench Instances GPU for GCE management fee - P100 in
+      nvidia-tesla-v100: Workbench Instances GPU for GCE management fee - V100 in
+      nvidia-l4: Workbench Instances GPU for GCE management fee - L4 in
+      nvidia-tesla-a100: Workbench Instances GPU for GCE management fee - A100(40 GB) in
+      nvidia-a100-80gb: Workbench Instances GPU for GCE management fee - A100(80 GB) in
+  workbench_disk_fee:
+    description: The start of the description of the SKU of the management fee for a GiB of a disk, by disk type.
+    values:
+      pd-standard: Workbench Instances Storage for GCE management fee - Standard Persistent Disk in
+      pd-balanced: Workbench Instances Storage for GCE management fee - Balanced Persistent Disk in
+      pd-ssd: Workbench Instances Storage for GCE management fee - SSD Persistent Disk in
+      pd-extreme: Workbench Instances Storage for GCE management fee - Extreme Persistent Disk in
+      hyperdisk-balanced: Workbench Instances Storage for GCE management fee - Hyperdisk Balanced Persistent Disk in
+      hyperdisk-extreme: Workbench Instances Storage for GCE management fee - Hyperdisk Extreme Persistent Disk in
+      hyperdisk-throughput: Workbench Instances Storage for GCE management fee - Hyperdisk Throughput Persistent Disk in
+      hyperdisk-ml: Workbench Instances Storage for GCE management fee - Hyperdisk ML Persistent Disk in

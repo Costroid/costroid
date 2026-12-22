@@ -21,6 +21,7 @@ groups:
       - google_iam_workload_identity_pool
       - google_iam_workload_identity_pool_provider
       - google_organization_iam_custom_role
+      - google_project_default_service_accounts
       - google_project_iam_custom_role
       - google_service_account
       - google_service_account_iam_binding
@@ -159,7 +160,7 @@ groups:
   - source:
       url: https://cloud.google.com/kms/pricing
       retrieved: 2026-12-21
-      for: the charges are for the versions of a key and the operations with them, so a key ring, and a policy on it or on a key, has none
+      for: the charges are for the versions of a key and the operations with them, so a key ring, a setting of a project or a folder, and a policy on a ring or on a key, has none
       quote: "Cloud KMS pricing is based on the number of active key versions, the protection level on the key versions, and a usage rate for key operations."
     part_of: google_kms_crypto_key
     types:
@@ -167,6 +168,7 @@ groups:
       - google_kms_crypto_key_iam_member
       - google_kms_crypto_key_iam_policy
       - google_kms_key_ring
+      - google_kms_autokey_config
       - google_kms_key_ring_iam_binding
       - google_kms_key_ring_iam_member
       - google_kms_key_ring_iam_policy
@@ -827,14 +829,18 @@ groups:
   - source:
       url: https://cloud.google.com/resource-manager/pricing
       retrieved: 2026-12-22
-      for: a tag, a lien and a policy on an organization, a folder or a project are free; a tag put on a bucket is not, and that is another type
+      for: a tag, a boundary, a lien and a policy on an organization, a folder or a project are free; a tag put on a bucket is not, and that is another type
       quote: "All use of the Cloud Resource Manager API and Cloud Asset API are free of charge. However, using tags with other Google Cloud services could be subject to charges."
     types:
       - google_org_policy_custom_constraint
       - google_org_policy_policy
       - google_project_iam_member_remove
+      - google_resource_manager_boundary
+      - google_resource_manager_boundary_config
+      - google_resource_manager_capability_config
       - google_resource_manager_lien
       - google_tags_tag_key
+      - google_tags_tag_binding
       - google_tags_tag_value
   - source:
       url: https://cloud.google.com/asset-inventory/pricing
@@ -1190,11 +1196,13 @@ groups:
   - source:
       url: https://cloud.google.com/firewall/pricing
       retrieved: 2026-12-22
-      for: an endpoint is charged by the hour, whatever networks it is associated with
+      for: an endpoint is charged by the hour, whatever networks it is associated with and whatever profiles it applies
       quote: "You are charged on an hourly basis for each firewall endpoint that is deployed in your organization."
     part_of: google_network_security_firewall_endpoint
     types:
       - google_network_security_firewall_endpoint_association
+      - google_network_security_security_profile
+      - google_network_security_security_profile_group
   # The settings of a Composer environment.
   - source:
       url: https://cloud.google.com/products/managed-service-for-apache-airflow/pricing
@@ -1236,3 +1244,36 @@ groups:
     types:
       - google_compute_interconnect_attachment_group
       - google_compute_interconnect_group
+  # What an App Engine application holds beside its versions.
+  - source:
+      url: https://cloud.google.com/appengine/pricing
+      retrieved: 2026-12-22
+      for: an app is charged for the instances of its versions and what they use
+      quote: "The billing rate depends on the instance class you specify for your app. [...] These virtual machine resources are billed on a per-second basis with a 1 minute minimum usage cost."
+    part_of: google_app_engine_standard_app_version
+    types:
+      - google_app_engine_application
+      - google_app_engine_application_url_dispatch_rules
+      - google_app_engine_domain_mapping
+      - google_app_engine_firewall_rule
+      - google_app_engine_service_network_settings
+      - google_app_engine_service_split_traffic
+  - source:
+      url: https://cloud.google.com/secret-manager/pricing
+      retrieved: 2026-12-22
+      for: a rotation makes a new version of the secret, and the versions are charged
+      quote: "Secret Manager bills monthly for the number of active secret versions per location."
+    part_of: google_secret_manager_regional_secret
+    types:
+      - google_secret_manager_regional_secret_managed_rotation
+  # An audit configuration says which reads and writes are logged.
+  - source:
+      url: https://cloud.google.com/products/observability/pricing
+      retrieved: 2026-12-22
+      for: the configuration is free, and the logs it turns on are charged by the gigabyte in the bucket that keeps them
+      quote: "Logging charges for the volume of log data that is stored in the _Default log bucket and in user-defined log buckets."
+    part_of: google_logging_project_bucket_config
+    types:
+      - google_folder_iam_audit_config
+      - google_organization_iam_audit_config
+      - google_project_iam_audit_config

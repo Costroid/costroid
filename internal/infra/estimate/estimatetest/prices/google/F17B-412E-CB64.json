@@ -1,0 +1,7 @@
+{"serviceId": "F17B-412E-CB64", "displayName": "App Engine", "skus": [
+    {"id": "2C94-14B4-5D1C", "description": "Frontend Instances Frankfurt", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0"], ["28", "0.083"]], "family": "ApplicationServices", "group": "AppEngine"},
+    {"id": "7199-96A7-F547", "description": "Backend Instances Frankfurt", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0"], ["9", "0.087"]], "family": "ApplicationServices", "group": "AppEngine"},
+    {"id": "6E20-A729-E841", "description": "Out Bandwidth Frankfurt", "place": "europe-west3", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0"], ["1", "0.187"]], "family": "ApplicationServices", "group": "AppEngine"},
+    {"id": "D1DC-6511-154D", "description": "Flex Instance Core Hours Frankfurt", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0917"]], "family": "ApplicationServices", "group": "AppEngine"},
+    {"id": "929C-E07C-EBD3", "description": "Flex Instance RAM Frankfurt", "place": "europe-west3", "unit": "GiBy.h", "usageType": "OnDemand", "tiers": [["0", "0.0129"]], "family": "ApplicationServices", "group": "AppEngine"}
+]}

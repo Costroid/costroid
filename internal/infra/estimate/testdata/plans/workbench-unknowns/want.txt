@@ -1,0 +1,42 @@
+month 2026-12, 744 hours; before 0, after 252.3752
+google_workbench_instance.boot
+  after vcpus: 2976 Hours x 0.027 USD = 80.352 USD, C921-088E-792A0 in europe-west3, complete
+  after vcpus fee: 2976 Hours x 0.0083 USD = 24.7008 USD, E746-5440-503F0 in europe-west3, complete
+  after memory: 11904 GiB-Hours x 0.0036 USD = 42.8544 USD, 7D80-F9E4-6A440 in europe-west3, complete
+  after memory fee: 11904 GiB-Hours x 0.0011 USD = 13.0944 USD, 5699-1469-2B5C0 in europe-west3, complete
+  after data disk: 100 GiB-Months x 0.125 USD = 12.5 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: gce_setup[0].data_disks[0].disk_size_gb defaulted to 100: Google makes a data disk of 100 GB when the plan names no size
+  after data disk fee: 100 GiB-Months x 0.0378 USD = 3.78 USD, 0FDD-EE03-7FF90 in europe-west3, defaulted_attribute: gce_setup[0].data_disks[0].disk_size_gb defaulted to 100: Google makes a data disk of 100 GB when the plan names no size
+  left out disk type: A disk of the instance is of a type this release does not price here.
+  left out disk performance: The IOPS and throughput a disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
+  left out queries and data transfer: What the notebooks use is charged by its own service, as BigQuery is by the query. Data sent to another region or to the internet is charged by the GiB. Neither is priced here.
+google_workbench_instance.data
+  after boot disk: 150 GiB-Months x 0.125 USD = 18.75 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: gce_setup[0].boot_disk[0].disk_size_gb defaulted to 150: Google makes a boot disk of 150 GB when the plan names no size
+  after boot disk fee: 150 GiB-Months x 0.0378 USD = 5.67 USD, 0FDD-EE03-7FF90 in europe-west3, defaulted_attribute: gce_setup[0].boot_disk[0].disk_size_gb defaulted to 150: Google makes a boot disk of 150 GB when the plan names no size
+  note on stopped: The plan keeps the instance stopped, so its machine and its GPUs are not charged. Its disks are.
+  left out disk type: A disk of the instance is of a type this release does not price here.
+  left out disk performance: The IOPS and throughput a disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
+  left out queries and data transfer: What the notebooks use is charged by its own service, as BigQuery is by the query. Data sent to another region or to the internet is charged by the GiB. Neither is priced here.
+google_workbench_instance.later
+  after boot disk: 150 GiB-Months x 0.125 USD = 18.75 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: gce_setup[0].boot_disk[0].disk_size_gb defaulted to 150: Google makes a boot disk of 150 GB when the plan names no size
+  after boot disk fee: 150 GiB-Months x 0.0378 USD = 5.67 USD, 0FDD-EE03-7FF90 in europe-west3, defaulted_attribute: gce_setup[0].boot_disk[0].disk_size_gb defaulted to 150: Google makes a boot disk of 150 GB when the plan names no size
+  after external ip address: 744 Hours x 0.0047 USD = 3.4968 USD, C054-7F72-A02E0 in global, complete
+  left out vcpus: gce_setup[0].machine_type is not known until apply, and the mapping gives no default
+  left out vcpus fee: gce_setup[0].machine_type is not known until apply, and the mapping gives no default
+  left out memory: gce_setup[0].machine_type is not known until apply, and the mapping gives no default
+  left out memory fee: gce_setup[0].machine_type is not known until apply, and the mapping gives no default
+  left out gpu: gce_setup[0].machine_type is not known until apply, and the mapping gives no default
+  left out gpu fee: gce_setup[0].machine_type is not known until apply, and the mapping gives no default
+  left out data disk: The plan does not state the type of a data disk, and Google's documentation names no default. Set disk_type in data_disks to have one priced.
+  left out queries and data transfer: What the notebooks use is charged by its own service, as BigQuery is by the query. Data sent to another region or to the internet is charged by the GiB. Neither is priced here.
+google_workbench_instance.series
+  after boot disk: 150 GiB-Months x 0.098 USD = 14.7 USD, 3AEC-A178-88B20 in europe-west3, defaulted_attribute: gce_setup[0].boot_disk[0].disk_size_gb defaulted to 150: Google makes a boot disk of 150 GB when the plan names no size
+  after boot disk fee: 150 GiB-Months x 0.0304 USD = 4.56 USD, F6A3-F9D7-53C90 in europe-west3, defaulted_attribute: gce_setup[0].boot_disk[0].disk_size_gb defaulted to 150: Google makes a boot disk of 150 GB when the plan names no size
+  after external ip address: 744 Hours x 0.0047 USD = 3.4968 USD, C054-7F72-A02E0 in global, complete
+  left out machine type: The machine type is not one this release prices for a Workbench instance. It prices the predefined types of the N1, N2, N2D, E2, N4, A2 and G2 series.
+  left out gpu: The GPU is not priced. This release prices the NVIDIA T4, L4, P4, P100, V100, A100 and A100 80GB.
+  left out disk type: A disk of the instance is of a type this release does not price here.
+  left out disk performance: The IOPS and throughput a disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
+  left out confidential vm: A Confidential VM carries a charge for each vCPU and GiB of memory on top of the VM's price, which is not priced yet.
+  left out queries and data transfer: What the notebooks use is charged by its own service, as BigQuery is by the query. Data sent to another region or to the internet is charged by the GiB. Neither is priced here.
+terraform_data.machine
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

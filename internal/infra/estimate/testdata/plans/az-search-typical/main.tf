@@ -35,6 +35,7 @@ resource "azurerm_search_service" "large" {
   resource_group_name = azurerm_resource_group.main.name
   location            = azurerm_resource_group.main.location
   sku                 = "standard2"
+  semantic_search_sku = "standard"
 }
 
 resource "azurerm_search_service" "dense" {

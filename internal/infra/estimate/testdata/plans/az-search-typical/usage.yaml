@@ -1,0 +1,7 @@
+version: 1
+resources:
+  # The first 1,000 queries of a month are free.
+  azurerm_search_service.main:
+    semantic_queries: 45500
+  azurerm_search_service.large:
+    semantic_queries: 1000

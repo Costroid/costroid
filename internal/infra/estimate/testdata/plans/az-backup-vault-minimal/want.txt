@@ -17,13 +17,13 @@ azurerm_data_protection_backup_instance_disk.main
   unsupported: snapshots: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0573 per unit GB-Months
   left out snapshots: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0573 per unit GB-Months
 azurerm_data_protection_backup_instance_kubernetes_cluster.main
-  unsupported: snapshots: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0573 per unit GB-Months; backup storage: backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0523 per unit GB-Months; namespaces: Azure charges for each namespace it backs up, and its price list has two prices that could be this one
+  unsupported: namespaces: namespaces is not set in the usage file, so the quantity is not known; the price is USD 9.7 per unit Units; snapshots: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0573 per unit GB-Months; backup storage: backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0523 per unit GB-Months
+  left out namespaces: namespaces is not set in the usage file, so the quantity is not known; the price is USD 9.7 per unit Units
   left out snapshots: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0573 per unit GB-Months
   left out backup storage: backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0523 per unit GB-Months
-  left out namespaces: Azure charges for each namespace it backs up, and its price list has two prices that could be this one.
 azurerm_data_protection_backup_instance_postgresql_flexible_server.main
-  unsupported: protected instance: protected_gb is not set in the usage file, so the quantity is not known; the price is USD 7.3 per unit Months; backup storage: backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0523 per unit GB-Months
-  left out protected instance: protected_gb is not set in the usage file, so the quantity is not known; the price is USD 7.3 per unit Months
+  unsupported: protected instance: protected_gb is not set in the usage file, so the quantity is not known; the price is USD 8.9 per unit Months; backup storage: backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0523 per unit GB-Months
+  left out protected instance: protected_gb is not set in the usage file, so the quantity is not known; the price is USD 8.9 per unit Months
   left out backup storage: backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0523 per unit GB-Months
 azurerm_data_protection_backup_vault.main
   free: https://azure.microsoft.com/en-us/pricing/details/backup/ azurerm_data_protection_backup_instance_blob_storage

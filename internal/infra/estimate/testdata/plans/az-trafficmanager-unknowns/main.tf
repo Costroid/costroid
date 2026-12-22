@@ -83,12 +83,47 @@ resource "azurerm_traffic_manager_profile" "plain" {
   }
 }
 
+resource "azurerm_traffic_manager_profile" "fast" {
+  name                   = "example-fast"
+  resource_group_name    = azurerm_resource_group.main.name
+  traffic_routing_method = "Weighted"
+
+  dns_config {
+    relative_name = "example-fast"
+    ttl           = 60
+  }
+
+  monitor_config {
+    protocol            = "HTTPS"
+    port                = 443
+    path                = "/"
+    interval_in_seconds = 10
+    timeout_in_seconds  = 5
+  }
+}
+
 resource "azurerm_traffic_manager_azure_endpoint" "switch" {
   name                 = "switch"
-  profile_id           = azurerm_traffic_manager_profile.plain.id
+  profile_id           = azurerm_traffic_manager_profile.fast.id
   target_resource_id   = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example/providers/Microsoft.Web/sites/switch"
   enabled              = local.later == "x"
   always_serve_enabled = local.later == "x"
+}
+
+resource "azurerm_traffic_manager_external_endpoint" "switch" {
+  name                 = "switch"
+  profile_id           = azurerm_traffic_manager_profile.fast.id
+  target               = "www.example.net"
+  enabled              = local.later == "x"
+  always_serve_enabled = local.later == "x"
+}
+
+resource "azurerm_traffic_manager_nested_endpoint" "switch" {
+  name                    = "switch"
+  profile_id              = azurerm_traffic_manager_profile.fast.id
+  target_resource_id      = azurerm_traffic_manager_profile.plain.id
+  minimum_child_endpoints = 1
+  enabled                 = local.later == "x"
 }
 
 resource "azurerm_traffic_manager_external_endpoint" "later" {

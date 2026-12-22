@@ -1,0 +1,55 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_bigquery_bi_reservation
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/bigquery/pricing
+    retrieved: 2026-12-22
+    for: BI Engine is charged by the memory a reservation holds
+    quote: "The amount of data stored is constrained by the amount of capacity you purchase. To purchase BI Engine capacity, create a BI Engine reservation in the project where queries will be run."
+  - url: https://cloud.google.com/bigquery/pricing
+    retrieved: 2026-12-22
+    for: slots a commitment covers bring some capacity at no cost
+    quote: "When you are using BigQuery capacity compute pricing with BigQuery editions commitments, you are eligible to receive a limited amount of BI Engine capacity as part of your editions price, at no extra cost"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'BigQuery BI Engine "BigQuery BI Engine for Frankfurt", "BigQuery BI Engine for EU"'
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/bigquery_bi_reservation.html.markdown
+    retrieved: 2026-12-22
+    for: the size is stated in bytes
+    quote: "Size of a reservation, in bytes."
+location: 'here'
+let:
+  here: 'attr("location").lowerAscii()'
+  one_region: 'here.matches("^[a-z]+-[a-z]+[0-9]+$")'
+not_priced:
+  - name: several regions
+    when: '!known_later("location") && !one_region'
+    reason: The reservation is not in a single Google Cloud region, and the prices of a multi-region such as US and EU are not read yet. Its memory is not priced.
+  - name: size
+    note: true
+    when: '!configured("size")'
+    reason: The reservation sets no size, so it holds no memory and costs nothing.
+  - name: capacity that comes with commitments
+    note: true
+    when: 'one_region'
+    reason: Slot commitments of a BigQuery edition bring some BI Engine memory at no cost. The estimate does not take it off.
+components:
+  - name: memory
+    service: BigQuery BI Engine
+    class: ondemand
+    category: Databases
+    unit: GiB-Hours
+    when: 'one_region'
+    where_starts:
+      description: '"BigQuery BI Engine for "'
+    unsold: '"BI Engine memory"'
+    # In thousandths of a GiB, so a part of one counts.
+    quantity: '(known_later("size") ? attr("size") : attr("size", 0, "a reservation holds no memory until its size is set")) / 1048576 * month_hours()'
+    per: "1024"

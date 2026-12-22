@@ -1,23 +1,24 @@
-month 2026-12, 744 hours; before 0, after 23113.848
+month 2026-12, 744 hours; before 0, after 23174.813
 azurerm_resource_group.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
 azurerm_search_service.archive
   after search units: 1488 Hours x 4.423 USD = 6581.424 USD, e4878469-1253-4f18-8f83-56e41777c3fb/DZH318Z0BQKZ/007L/Storage Optimized L1 Unit/Consumption/0 in westeurope, complete
-  left out features: Semantic ranking past the free 1,000 queries a month, agentic retrieval, and the images and entities an indexer takes out of documents are charged by use, and are not priced.
+  left out features: Agentic retrieval, and the images and entities an indexer takes out of documents, are charged by use and are not priced.
 azurerm_search_service.deep
   after search units: 744 Hours x 8.847 USD = 6582.168 USD, 4ae8fbb9-0468-41f7-9ca8-45b1cd1d4774/DZH318Z0BQKZ/007C/Storage Optimized L2 Unit/Consumption/0 in westeurope, complete
-  left out features: Semantic ranking past the free 1,000 queries a month, agentic retrieval, and the images and entities an indexer takes out of documents are charged by use, and are not priced.
+  left out features: Agentic retrieval, and the images and entities an indexer takes out of documents, are charged by use and are not priced.
 azurerm_search_service.dense
   after search units: 2232 Hours x 3.093 USD = 6903.576 USD, a329232f-c89b-433f-abba-2fc810762aaf/DZH318Z0BQKZ/000M/Standard S3 Unit/Consumption/0 in westeurope, complete
-  left out features: Semantic ranking past the free 1,000 queries a month, agentic retrieval, and the images and entities an indexer takes out of documents are charged by use, and are not priced.
+  left out features: Agentic retrieval, and the images and entities an indexer takes out of documents, are charged by use and are not priced.
 azurerm_search_service.large
   after search units: 744 Hours x 1.547 USD = 1150.968 USD, 99f367c4-70a5-4595-a7f0-fb38478c9cff/DZH318Z0BQKZ/002J/Standard S2 Unit/Consumption/0 in westeurope, complete
-  left out features: Semantic ranking past the free 1,000 queries a month, agentic retrieval, and the images and entities an indexer takes out of documents are charged by use, and are not priced.
+  left out features: Agentic retrieval, and the images and entities an indexer takes out of documents, are charged by use and are not priced.
 azurerm_search_service.main
   after search units: 4464 Hours x 0.387 USD = 1727.568 USD, 412d6928-652a-44ec-8bbb-d1dea652b7a6/DZH318Z0BQKZ/001G/Standard S1 Unit/Consumption/0 in westeurope, complete
-  left out features: Semantic ranking past the free 1,000 queries a month, agentic retrieval, and the images and entities an indexer takes out of documents are charged by use, and are not priced.
+  after semantic ranker: 44.5 1000 Units x 1.37 USD = 60.965 USD, a81c3b90-25bf-56aa-b392-f388b05b3b65/DZH318Z0BQKZ/00QX/Semantic Ranker queries/Consumption/0 in westeurope, assumed_usage: semantic_queries is 45500, from the usage file's azurerm_search_service.main
+  left out features: Agentic retrieval, and the images and entities an indexer takes out of documents, are charged by use and are not priced.
 azurerm_search_service.north
   after search units: 1488 Hours x 0.113 USD = 168.144 USD, 0c873ca2-4113-4997-8cf6-ad5df5775599/DZH318Z0BQKZ/0016/Basic Unit/Consumption/0 in northeurope, complete
-  left out features: Semantic ranking past the free 1,000 queries a month, agentic retrieval, and the images and entities an indexer takes out of documents are charged by use, and are not priced.
+  left out features: Agentic retrieval, and the images and entities an indexer takes out of documents, are charged by use and are not priced.
 azurerm_search_service.trial
   note on search units: A service of the Free tier costs nothing.

@@ -1,0 +1,123 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_app_engine_flexible_app_version
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/appengine/pricing
+    retrieved: 2026-12-22
+    for: the VMs of the flexible environment are charged by their vCPUs, memory and disks, with no free tier
+    quote: 'App Engine does not provide free tier in the flexible environment. [...] Persistent disk Priced as Compute Engine persistent disk, which is called `Storage PD Capacity` on your bill.'
+  - url: https://cloud.google.com/appengine/pricing
+    retrieved: 2026-12-22
+    for: the runtime needs memory of its own
+    quote: 'Billing for the memory resource includes the memory your app uses plus the memory that the runtime itself needs to run your app. This means your memory usage and costs can be higher than the maximum memory you request for your app.'
+  - url: https://raw.githubusercontent.com/googleapis/googleapis/master/google/appengine/v1/version.proto
+    retrieved: 2026-12-22
+    for: the instances a version always runs
+    quote: "Minimum number of running instances that should be maintained for this version."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/app_engine_flexible_app_version.html.markdown
+    retrieved: 2026-12-22
+    for: a stopped version is not charged
+    quote: "Only the versions with a SERVING status create instances and can be billed."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'App Engine "Flex Instance Core Hours Frankfurt", "Flex Instance RAM Frankfurt"'
+location: 'place'
+usage:
+  instance_hours:
+    kind: number
+    unit: hours
+    description: The instance hours a month past those of the instances the plan keeps running, a whole number.
+let:
+  # The application sets the region of every version, and Google has two old
+  # names for one.
+  apps: 'plan_values("google_app_engine_application", "location_id", {"project": known("project") ? attr("project") : ""})'
+  place: 'apps.size() != 1 ? region() : apps[0] == "us-central" ? "us-central1" : apps[0] == "europe-west" ? "europe-west1" : string(apps[0])'
+  serves: 'attr("serving_status", "SERVING") != "STOPPED"'
+  sized: 'attr("resources", []).size() > 0 && !(!configured("resources") && !known("resources[0].cpu"))'
+  manual: 'attr("manual_scaling", []).size() > 0'
+  floored: 'manual || attr("automatic_scaling", []).size() > 0 && (known("automatic_scaling[0].min_total_instances") && attr("automatic_scaling[0].min_total_instances", 0) > 0 || known_later("automatic_scaling[0].min_total_instances"))'
+  floor: 'manual ? attr("manual_scaling[0].instances") : attr("automatic_scaling[0].min_total_instances")'
+  cores: 'quantities("resources[].cpu", "0", "m")'
+  memory: 'quantities("resources[].memory_gb", "0", "m")'
+not_priced:
+  - name: region
+    note: true
+    when: 'apps.size() != 1'
+    reason: The region of an App Engine version is that of the project's google_app_engine_application, which this plan does not hold. The estimate takes the provider's region.
+  - name: stopped
+    note: true
+    when: '!serves'
+    reason: The version is stopped, so it runs no instance and is not charged.
+  - name: instances
+    when: 'serves && !floored'
+    reason: The plan does not state how many instances the version always runs, and Google picks the number. Set min_total_instances to have them priced.
+  - name: resources
+    when: 'serves && !sized'
+    reason: The plan does not state the vCPUs, memory and disk of an instance, and Google picks them. Set resources to have them priced.
+  - name: rest of the resources
+    when: 'serves && sized && (!known("resources[0].cpu") && !known_later("resources[0].cpu") || !known("resources[0].memory_gb") && !known_later("resources[0].memory_gb") || !known("resources[0].disk_gb") && !known_later("resources[0].disk_gb"))'
+    reason: The plan leaves out the vCPUs, the memory or the disk of an instance, and Google picks it. Set cpu, memory_gb and disk_gb to have all three priced.
+  - name: memory of the runtime
+    note: true
+    when: 'serves && sized'
+    reason: Google also charges the memory the runtime needs beside the application's, which the plan does not state.
+  - name: data out
+    when: 'serves'
+    reason: Data the instances send to the internet or to another region is charged by the GiB and is not priced here.
+components:
+  - name: vcpus
+    service: App Engine
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'serves && floored && sized && cores > 0'
+    where_starts:
+      description: '"Flex Instance Core Hours"'
+    quantity: 'month_hours() * floor * cores'
+    per: "1000"
+  - name: memory
+    service: App Engine
+    class: ondemand
+    category: Compute
+    unit: GiB-Hours
+    when: 'serves && floored && sized && memory > 0'
+    where_starts:
+      description: '"Flex Instance RAM"'
+    quantity: 'month_hours() * floor * memory'
+    per: "1000"
+  - name: disks
+    service: Compute Engine
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'serves && floored && sized && known("resources[0].disk_gb") && attr("resources[0].disk_gb") > 0'
+    where_starts:
+      description: '"Storage PD Capacity"'
+    quantity: 'floor * attr("resources[0].disk_gb")'
+  - name: vcpus under load
+    service: App Engine
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'serves && sized && usage_stated("instance_hours")'
+    where_starts:
+      description: '"Flex Instance Core Hours"'
+    quantity: 'usage("instance_hours") * cores'
+    per: "1000"
+  - name: memory under load
+    service: App Engine
+    class: ondemand
+    category: Compute
+    unit: GiB-Hours
+    when: 'serves && sized && usage_stated("instance_hours")'
+    where_starts:
+      description: '"Flex Instance RAM"'
+    quantity: 'usage("instance_hours") * memory'
+    per: "1000"

@@ -1,0 +1,6 @@
+version: 1
+resources:
+  google_secret_manager_regional_secret.main:
+    active_versions: 4
+    access_operations: 250000
+    rotations: 2

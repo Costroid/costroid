@@ -88,6 +88,8 @@ resource "azurerm_mssql_managed_instance" "fast" {
   sku_name                     = "GP_Gen8IM"
   vcores                       = 8
   storage_size_in_gb           = 64
+  zone_redundant_enabled       = true
+  storage_account_type         = "ZRS"
 }
 
 resource "azurerm_mssql_managed_instance" "memory" {

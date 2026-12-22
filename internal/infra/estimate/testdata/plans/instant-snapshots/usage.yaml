@@ -1,0 +1,6 @@
+version: 1
+resources:
+  google_compute_instant_snapshot.data:
+    changed_gb: 12.5
+  google_compute_region_instant_snapshot.pair:
+    changed_gb: 20

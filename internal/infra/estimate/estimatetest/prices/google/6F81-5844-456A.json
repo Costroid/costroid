@@ -150,5 +150,9 @@
     {"id": "0AE6-BD74-64FB", "description": "Cloud Interconnect - 5Gbps VLAN attachment via Google partner", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "1.65"]], "family": "Network", "group": "Interconnect"},
     {"id": "6A44-D6EC-8F8A", "description": "Cloud Interconnect - 10Gbps VLAN attachment via Google partner", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "3.11"]], "family": "Network", "group": "Interconnect"},
     {"id": "99A2-0F14-57E2", "description": "Cloud Interconnect - 20Gbps VLAN attachment via Google partner", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "4.77"]], "family": "Network", "group": "Interconnect"},
-    {"id": "6F08-1176-5C43", "description": "Cloud Interconnect - 50Gbps VLAN attachment via Google partner", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "11.9"]], "family": "Network", "group": "Interconnect"}
+    {"id": "6F08-1176-5C43", "description": "Cloud Interconnect - 50Gbps VLAN attachment via Google partner", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "11.9"]], "family": "Network", "group": "Interconnect"},
+    {"id": "3BA8-9AD9-37FB", "description": "Balanced PD Instant Snapshot data storage in Frankfurt", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.167"]], "family": "Storage", "group": "PDSnapshot"},
+    {"id": "EB84-044E-941D", "description": "Regional SSD PD Instant Snapshot data storage in Frankfurt", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.61"]], "family": "Storage", "group": "PDSnapshot"},
+    {"id": "3073-FFFD-2A90", "description": "Standard PD Instant Snapshot data storage in Frankfurt", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.071"]], "family": "Storage", "group": "PDSnapshot"},
+    {"id": "8BAA-68CE-54C1", "description": "Instant Snapshot operations in all regions", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.07"]], "family": "Storage", "group": "PDSnapshot"}
 ]}

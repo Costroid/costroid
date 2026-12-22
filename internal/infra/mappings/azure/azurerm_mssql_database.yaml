@@ -13,9 +13,9 @@ sources:
     for: the names that pick a database's prices, read from the API; General Purpose and Business Critical state a price for each size, Hyperscale and serverless a price for one vCore, and a DTU objective a price a day
     quote: 'productName "SQL Database Single/Elastic Pool General Purpose - Compute Gen5", skuName "2 vCore" and "2 vCore Zone Redundancy", meterName "vCore" and "Zone Redundancy vCore"; productName "SQL Database SingleDB/Elastic Pool Hyperscale - Compute Gen5", skuName "1 vCore"; productName "SQL Database General Purpose - Serverless - Compute Gen5", skuName "1 vCore"; productName "SQL Database Single Standard", skuName "S0" and "S4", unitOfMeasure "1/Day"; productName "SQL Database Single/Elastic Pool General Purpose - Storage", meterName "General Purpose Data Stored"; productName "SQL Database Single/Elastic Pool PITR Backup Storage", skuName "Backup RA-GRS"; productName "SQL Database - LTR Backup Storage"'
   - url: https://azure.microsoft.com/en-us/pricing/details/azure-sql-database/single/
-    retrieved: 2026-12-16
-    for: General Purpose zone redundancy costs more
-    quote: "Zone redundancy in General Purpose incurs an additional cost"
+    retrieved: 2026-12-22
+    for: General Purpose zone redundancy costs more, and the page's price of a zone redundant size is that of its compute, its licence and the vCore Zone Redundancy together
+    quote: "For the general purpose tier, this option incurs an additional cost."
   - url: https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tier-hyperscale
     retrieved: 2026-12-16
     for: Hyperscale is billed for each vCore of each replica, and for storage as allocated
@@ -168,7 +168,7 @@ components:
       productName: table("compute")["GP"]
       skuName: attr("sku_name").split("_")[2] + " vCore Zone Redundancy"
       meterName: '"Zone Redundancy vCore"'
-    left_out: Microsoft says zone redundancy in General Purpose costs more, and whether this price is the whole compute or what it adds is not settled
+    quantity: month_hours()
   - name: serverless zone redundancy
     service: SQL Database
     class: ondemand
@@ -179,7 +179,7 @@ components:
       productName: '"SQL Database General Purpose - Serverless - Compute Gen5"'
       skuName: '"1 vCore Zone Redundancy"'
       meterName: '"Zone Redundancy vCore"'
-    left_out: Microsoft says zone redundancy in General Purpose costs more, for each vCore-hour of a serverless database, and whether this price is the whole compute or what it adds is not settled
+    quantity: 'attr("auto_pause_delay_in_minutes", 60) == -1 ? usage("vcore_hours", attr("min_capacity") * month_hours(), "auto-pause is off, so the database runs all month at no fewer vCores than its minimum") : usage("vcore_hours")'
   - name: hyperscale compute
     service: SQL Database
     class: ondemand

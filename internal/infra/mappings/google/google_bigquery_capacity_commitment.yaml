@@ -1,0 +1,64 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_bigquery_capacity_commitment
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/bigquery/pricing
+    retrieved: 2026-12-22
+    for: a commitment is charged for its slots, at a discount for its term
+    quote: 'offers pay-as-you-go pricing (with autoscaling) and optional one year and three year commitments that provide discounted prices.'
+  - url: https://cloud.google.com/bigquery/pricing
+    retrieved: 2026-12-22
+    for: which editions have commitments
+    quote: 'are available for one or three year periods. are available in Enterprise and Enterprise Plus editions.'
+  - url: https://cloud.google.com/skus/sku-groups/bigquery-enterprise-edition-payg
+    retrieved: 2026-12-22
+    for: the description of the SKUs, which name the edition and the region
+    quote: 'BigQuery Reservation API "BigQuery Enterprise Edition for Frankfurt (europe-west3)"'
+location: 'here'
+let:
+  here: 'attr("location", "US").lowerAscii()'
+  one_region: 'here.matches("^[a-z]+-[a-z]+[0-9]+$")'
+  edition: 'attr("edition")'
+  editioned: 'known("edition") && edition in table("editions")'
+  reserved: 'sum(plan_values("google_bigquery_reservation", "slot_capacity", {"location": here, "edition": edition}))'
+  committed: 'sum(plan_values("google_bigquery_capacity_commitment", "slot_count", {"location": here, "edition": edition}))'
+not_priced:
+  - name: several regions
+    when: '!known_later("location") && !one_region'
+    reason: The commitment is not in a single Google Cloud region, and the prices of a multi-region such as US and EU are not read yet. Its slots are not priced.
+  - name: flat rate
+    when: '!known_later("edition") && !editioned'
+    reason: A commitment without the Enterprise or Enterprise Plus edition is one of the flat rate Google no longer sells. It is not priced.
+  - name: discount of the term
+    note: true
+    when: 'one_region && editioned'
+    reason: A commitment costs less than pay as you go, by its term of one or three years. The estimate states the price of pay as you go, so the slots cost at most this.
+  - name: slots of reservations
+    elsewhere: true
+    when: 'one_region && editioned && reserved > 0'
+    reason: The slots a google_bigquery_reservation of this plan holds in the same place and edition are priced there. The commitment is priced for the slots past them.
+components:
+  - name: slots at most
+    service: BigQuery Reservation API
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: 'one_region && editioned && committed > reserved'
+    where_starts:
+      description: 'table("editions")[edition]'
+    where_ending:
+      description: '" (" + here + ")"'
+    unsold: '"slots of the " + edition + " edition"'
+    quantity: 'attr("slot_count") * month_hours() * (committed - reserved) / committed'
+tables:
+  editions:
+    description: How the SKUs of each edition's slots begin.
+    values:
+      ENTERPRISE: "BigQuery Enterprise Edition for "
+      ENTERPRISE_PLUS: "BigQuery Enterprise Plus Edition for "

@@ -21279,7 +21279,7 @@
   "meterName": "Global Static Public IP",
   "productId": "DZH318Z0BZ5X",
   "productName": "Public IP Prefix",
-  "retailPrice": 0.01171,
+  "retailPrice": 0.0137,
   "serviceFamily": "Networking",
   "serviceId": "DZH314HC0WV9",
   "serviceName": "Virtual Network",
@@ -21288,7 +21288,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.01171
+  "unitPrice": 0.0137
  },
  {
   "armRegionName": "westeurope",
@@ -22005,7 +22005,7 @@
   "meterName": "vCore",
   "productId": "DZH318Z0BQK3",
   "productName": "SQL Managed Instance Business Critical - Compute Gen5",
-  "retailPrice": 0.3277,
+  "retailPrice": 0.2917,
   "serviceFamily": "Databases",
   "serviceId": "DZH318XWNZTN",
   "serviceName": "SQL Managed Instance",
@@ -22014,7 +22014,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.3277
+  "unitPrice": 0.2917
  },
  {
   "armRegionName": "westeurope",
@@ -22357,7 +22357,7 @@
   "meterName": "LTR Backup LRS Data Stored",
   "productId": "DZH318Z094PB",
   "productName": "SQL Managed Instance - LTR Backup Storage",
-  "retailPrice": 0.0287,
+  "retailPrice": 0.0253,
   "serviceFamily": "Databases",
   "serviceId": "DZH318XWNZTN",
   "serviceName": "SQL Managed Instance",
@@ -22366,7 +22366,7 @@
   "tierMinimumUnits": 0.0,
   "type": "Consumption",
   "unitOfMeasure": "1 GB/Month",
-  "unitPrice": 0.0287
+  "unitPrice": 0.0253
  },
  {
   "armRegionName": "westeurope",
@@ -22709,7 +22709,7 @@
   "meterName": "PostgreSQL Protected Instance",
   "productId": "DZH318Z0BP05",
   "productName": "Backup",
-  "retailPrice": 7.3,
+  "retailPrice": 8.9,
   "serviceFamily": "Storage",
   "serviceId": "DZH3155G7B5D",
   "serviceName": "Backup",
@@ -22718,7 +22718,7 @@
   "tierMinimumUnits": 0.0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 7.3
+  "unitPrice": 8.9
  },
  {
   "armRegionName": "westeurope",
@@ -22785,5 +22785,71 @@
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
   "unitPrice": 27.7
+ },
+ {
+  "armRegionName": "westeurope",
+  "armSkuName": "",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU West",
+  "meterId": "a81c3b90-25bf-56aa-b392-f388b05b3b65",
+  "meterName": "Semantic Ranker queries",
+  "productId": "DZH318Z0BQKZ",
+  "productName": "Azure AI Search",
+  "retailPrice": 1.37,
+  "serviceFamily": "Web",
+  "serviceId": "DZH318X5DGJB",
+  "serviceName": "Azure Cognitive Search",
+  "skuId": "DZH318Z0BQKZ/00QX",
+  "skuName": "Semantic Ranker",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1K",
+  "unitPrice": 1.37
+ },
+ {
+  "armRegionName": "westeurope",
+  "armSkuName": "",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU West",
+  "meterId": "0783c167-d814-5e70-abc7-d27a1970b5c9",
+  "meterName": "AKS Namespace",
+  "productId": "DZH318Z0BP05",
+  "productName": "Backup",
+  "retailPrice": 9.7,
+  "serviceFamily": "Storage",
+  "serviceId": "DZH3155G7B5D",
+  "serviceName": "Backup",
+  "skuId": "DZH318Z0BP05/014T",
+  "skuName": "AKS",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1 Count",
+  "unitPrice": 9.7
+ },
+ {
+  "armRegionName": "westeurope",
+  "armSkuName": "1 vCore",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU West",
+  "meterId": "d8a5b3a7-7b55-5bb1-ae70-576079a2a0b3",
+  "meterName": "Zone Redundancy vCore",
+  "productId": "DZH318Z0B17K",
+  "productName": "SQL Managed Instance General Purpose - Premium Series Compute",
+  "retailPrice": 0.0977,
+  "serviceFamily": "Databases",
+  "serviceId": "DZH318XWNZTN",
+  "serviceName": "SQL Managed Instance",
+  "skuId": "DZH318Z0B17K/0124",
+  "skuName": "1 vCore Zone Redundancy",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 0.0977
  }
 ]

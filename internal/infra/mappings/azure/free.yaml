@@ -997,3 +997,11 @@ groups:
     types:
       - azurerm_site_recovery_vmware_replication_policy
       - azurerm_site_recovery_vmware_replication_policy_association
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/managed-disks/
+      retrieved: 2026-12-22
+      for: a disk is billed by its size, whatever machine it is attached to
+      quote: "Azure Managed Disks are priced to the closest tier that accommodates the specific disk size"
+    part_of: azurerm_managed_disk
+    types:
+      - azurerm_virtual_machine_data_disk_attachment

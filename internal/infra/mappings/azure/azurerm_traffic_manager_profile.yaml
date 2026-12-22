@@ -17,7 +17,6 @@ sources:
     for: what a profile is charged for besides its endpoints
     quote: "Traffic Manager billing is based on the number of DNS queries received, with a discount for services receiving more than 1 billion monthly queries. [...] Traffic View needs to be enabled by the customer. [...] Currently, the only data point types used are the queries received by Azure Traffic Manager service."
 location: '"Global"'
-by_use: true
 usage:
   queries:
     kind: number

@@ -1,0 +1,106 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_compute_reservation
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/products/compute/pricing
+    retrieved: 2026-12-22
+    for: a reservation is charged for the time it exists, whether a VM uses it or not
+    quote: 'In the case of reservations, instance uptime is measured as the number of seconds between when you create a reservation and when you delete that reservation. Reserved resources are billed at standard rates, whether they are started or not.'
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/compute_reservation.html.markdown
+    retrieved: 2026-12-22
+    for: any VM of the project that fits runs in an open reservation, and only those that name a specific one run in it
+    quote: 'When set to true, only VMs that target this reservation by name can consume this reservation. Otherwise, it can be consumed by VMs with affinity for any reservation.'
+  - url: https://cloud.google.com/skus/sku-groups/on-demand-vms
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Compute Engine "N2 Instance Core running in Frankfurt", "N2 Instance Ram running in Frankfurt"'
+location: region()
+let:
+  machine: 'attr("specific_reservation[0].instance_properties[0].machine_type")'
+  told: 'known("specific_reservation[0].instance_properties[0].machine_type")'
+  series: 'machine.split("-")[0]'
+  type_sold: 'machine in table("shapes")'
+  count: 'attr("specific_reservation[0].count")'
+  specific: 'attr("specific_reservation_required", false)'
+  chosen: 'attr("specific_reservation[0].instance_properties[0].guest_accelerators", []).size() > 0'
+  gpu: 'machine in table("machine_gpus") ? table("machine_gpus")[machine].split(" ")[0] : chosen ? attr("specific_reservation[0].instance_properties[0].guest_accelerators[0].accelerator_type") : ""'
+  gpus: 'machine in table("machine_gpus") ? int(table("machine_gpus")[machine].split(" ")[1]) : chosen ? attr("specific_reservation[0].instance_properties[0].guest_accelerators[0].accelerator_count") : 0'
+  ssds: 'attr("specific_reservation[0].instance_properties[0].local_ssds", []).size()'
+  # The VMs of the plan that run in the reservation: those that name a specific
+  # one, or those of its zone, machine type and GPU that name none.
+  open: 'plan_values("google_compute_instance", "machine_type", {"zone": attr("zone"), "machine_type": machine, "guest_accelerator[0].type": chosen ? gpu : "", "reservation_affinity[0].type": ""}).size() + plan_values("google_compute_instance", "machine_type", {"zone": attr("zone"), "machine_type": machine, "guest_accelerator[0].type": chosen ? gpu : "", "reservation_affinity[0].type": "ANY_RESERVATION"}).size()'
+  named: 'plan_values("google_compute_instance", "machine_type", {"zone": attr("zone"), "machine_type": machine, "reservation_affinity[0].specific_reservation[0].values[0]": attr("name")}).size()'
+  # The places of every reservation those VMs may run in.
+  reserved: 'specific ? count : sum(plan_values("google_compute_reservation", "specific_reservation[0].count", {"zone": attr("zone"), "specific_reservation[0].instance_properties[0].machine_type": machine, "specific_reservation_required": "false"}))'
+  spare: 'cel.bind(used, specific ? named : open, used < reserved ? reserved - used : 0)'
+not_priced:
+  - name: instance template
+    when: 'configured("specific_reservation") && known("specific_reservation[0].source_instance_template")'
+    reason: The reservation takes its machine type from an instance template, which is not read here. Its capacity is not priced.
+  - name: machine type
+    when: 'told && !type_sold'
+    reason: The machine type is not one this release prices for a reservation. It prices the predefined types of the N1, N2, N2D, E2, C2, C2D, T2D, C3 and N4 series, and the A2 and G2 series.
+  - name: gpu
+    when: 'told && gpus > 0 && !(gpu in table("gpu_sku"))'
+    reason: The GPU is not priced. This release prices the NVIDIA T4, L4, P4, P100, V100, A100 and A100 80GB.
+  - name: machines in use
+    elsewhere: true
+    when: 'told && (specific ? named : open) > 0'
+    reason: A VM that runs in the reservation is charged once, on its own google_compute_instance. The reservation is priced for the machines no VM of this plan uses.
+  - name: machines outside the plan
+    note: true
+    when: 'told && type_sold'
+    reason: A VM that runs in the reservation is charged once, as the VM. The estimate counts the VMs of this plan, and not those of an instance group or of another plan. Each of those lowers what the reservation adds.
+  - name: discounts
+    note: true
+    when: 'told && type_sold'
+    reason: Sustained use and committed use discounts can lower the price of the capacity. The estimate states the list price.
+components:
+  - name: vcpus
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'type_sold && spare > 0'
+    where_starts:
+      description: 'table("core_sku")[series]'
+    unsold: '"vCPU of the " + series + " series"'
+    quantity: 'month_hours() * int(table("shapes")[machine].split(" ")[0]) * count * spare / reserved'
+    times: "0.01"
+  - name: memory
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: GiB-Hours
+    when: 'type_sold && spare > 0'
+    where_starts:
+      description: 'table("ram_sku")[series]'
+    unsold: '"memory of the " + series + " series"'
+    quantity: 'month_hours() * int(table("shapes")[machine].split(" ")[1]) * count * spare / reserved'
+    times: "0.01"
+  - name: gpu
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'spare > 0 && gpus > 0 && gpu in table("gpu_sku")'
+    where_starts:
+      description: 'table("gpu_sku")[gpu] + " running in"'
+    unsold: 'gpu'
+    quantity: 'month_hours() * gpus * count * spare / reserved'
+  - name: local ssd
+    service: Compute Engine
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'type_sold && spare > 0 && ssds > 0'
+    where_starts:
+      description: '"SSD backed Local Storage in"'
+    unsold: '"local SSD"'
+    quantity: 'sum(values("specific_reservation[].instance_properties[].local_ssds[].disk_size_gb")) * count * spare / reserved'

@@ -1,0 +1,60 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_compute_region_instant_snapshot
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/compute/disks-image-pricing
+    retrieved: 2026-12-22
+    for: an instant snapshot is charged when it is made, and for the data that changed on the disk since
+    quote: "A per-operation charge to create an instant snapshot. [...] A per-GiB storage charge for differential data that has changed on the disk since the snapshot was taken."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Compute Engine "Regional Balanced PD Instant Snapshot data storage in Frankfurt", "Instant Snapshot operations in all regions"'
+location: region()
+by_use: "true"
+usage:
+  changed_gb:
+    kind: number
+    unit: GiB
+    description: The data that changed on the disk since the snapshot was taken, on average over the month.
+let:
+  disk: 'ref_attr("source_disk", "google_compute_region_disk", "type", "pd-standard")'
+not_priced:
+  - name: disk type
+    when: '!(disk in table("instant_sku"))'
+    reason: Google's price list has no instant snapshot of a disk of this type.
+components:
+  - name: creation
+    service: Compute Engine
+    class: ondemand
+    category: Storage
+    unit: Units
+    location: '"global"'
+    when: 'disk in table("instant_sku")'
+    where:
+      description: '"Instant Snapshot operations in all regions"'
+    quantity: "1"
+  - name: changed data
+    service: Compute Engine
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'disk in table("instant_sku")'
+    where_starts:
+      description: 'table("instant_sku")[disk]'
+    unsold: '"instant snapshot of a disk of type " + disk'
+    quantity: 'usage("changed_gb")'
+tables:
+  instant_sku:
+    description: The start of the description of the SKU that prices a GiB of an instant snapshot, by the type of the disk.
+    values:
+      pd-standard: Regional Standard PD Instant Snapshot data storage in
+      pd-balanced: Regional Balanced PD Instant Snapshot data storage in
+      pd-ssd: Regional SSD PD Instant Snapshot data storage in
+      hyperdisk-balanced-high-availability: Hyperdisk Balanced High Availability Instant Snapshot data storage in

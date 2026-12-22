@@ -3,4 +3,4 @@ azurerm_resource_group.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
 azurerm_search_service.main
   after search units: 744 Hours x 0.117 USD = 87.048 USD, 0c873ca2-4113-4997-8cf6-ad5df5775599/DZH318Z0BQKZ/0015/Basic Unit/Consumption/0 in westeurope, complete
-  left out features: Semantic ranking past the free 1,000 queries a month, agentic retrieval, and the images and entities an indexer takes out of documents are charged by use, and are not priced.
+  left out features: Agentic retrieval, and the images and entities an indexer takes out of documents, are charged by use and are not priced.

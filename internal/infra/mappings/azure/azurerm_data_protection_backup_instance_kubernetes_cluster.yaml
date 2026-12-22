@@ -11,10 +11,10 @@ sources:
   - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Backup%27
     retrieved: 2026-12-21
     for: the names that pick the prices, read from the API
-    quote: 'productName "Backup"; skuName "Standard"; meterName "Standard LRS Data Stored", with ZRS, GRS and RA-GRS in the place of LRS, by 1 GB/Month'
+    quote: 'productName "Backup"; skuName "Standard"; meterName "Standard LRS Data Stored", with ZRS, GRS and RA-GRS in the place of LRS, by 1 GB/Month; skuName "AKS"; meterName "AKS Namespace", by 1 Count'
   - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/backup/azure-kubernetes-service-backup-overview.md
     retrieved: 2026-12-22
-    for: the fee is one for each namespace
+    for: the fee is one for each namespace and month
     quote: "Azure Backup for AKS charges a *protected instance fee* per namespace per month."
   - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/backup/azure-kubernetes-service-backup-overview.md
     retrieved: 2026-12-22
@@ -22,6 +22,10 @@ sources:
     quote: "These snapshots incur standard snapshot storage charges."
 location: 'ref_attr("vault_id", "azurerm_data_protection_backup_vault", "location").lowerAscii().replace(" ", "")'
 usage:
+  namespaces:
+    kind: number
+    unit: namespaces
+    description: The namespaces of the cluster that are backed up.
   snapshot_gb:
     kind: number
     unit: GB
@@ -39,10 +43,17 @@ tables:
       "GeoRedundant": "GRS"
 let:
   copies: 'ref_attr("vault_id", "azurerm_data_protection_backup_vault", "cross_region_restore_enabled", false) ? "RA-GRS" : table("redundancy")[ref_attr("vault_id", "azurerm_data_protection_backup_vault", "redundancy")]'
-not_priced:
-  - name: namespaces
-    reason: Azure charges for each namespace it backs up, and its price list has two prices that could be this one.
 components:
+  - name: namespaces
+    service: Backup
+    class: ondemand
+    category: Storage
+    unit: Units
+    where:
+      productName: '"Backup"'
+      skuName: '"AKS"'
+      meterName: '"AKS Namespace"'
+    quantity: 'usage("namespaces")'
   - name: snapshots
     service: Storage
     class: ondemand

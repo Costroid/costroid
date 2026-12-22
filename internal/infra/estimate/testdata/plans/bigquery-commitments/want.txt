@@ -1,0 +1,27 @@
+month 2026-12, 744 hours; before 0, after 42698.16
+google_bigquery_capacity_commitment.flat
+  unsupported: flat rate: A commitment without the Enterprise or Enterprise Plus edition is one of the flat rate Google no longer sells. It is not priced
+  left out flat rate: A commitment without the Enterprise or Enterprise Plus edition is one of the flat rate Google no longer sells. It is not priced.
+google_bigquery_capacity_commitment.plus
+  note on discount of the term: A commitment costs less than pay as you go, by its term of one or three years. The estimate states the price of pay as you go, so the slots cost at most this.
+  priced elsewhere slots of reservations: The slots a google_bigquery_reservation of this plan holds in the same place and edition are priced there. The commitment is priced for the slots past them.
+google_bigquery_capacity_commitment.several
+  unsupported: several regions: The commitment is not in a single Google Cloud region, and the prices of a multi-region such as US and EU are not read yet. Its slots are not priced
+  left out several regions: The commitment is not in a single Google Cloud region, and the prices of a multi-region such as US and EU are not read yet. Its slots are not priced.
+google_bigquery_capacity_commitment.year
+  after slots at most: 139500 Hours x 0.1013 USD = 14131.35 USD, 2952-8A6F-700C0 in europe-west3, complete
+  note on discount of the term: A commitment costs less than pay as you go, by its term of one or three years. The estimate states the price of pay as you go, so the slots cost at most this.
+  priced elsewhere slots of reservations: The slots a google_bigquery_reservation of this plan holds in the same place and edition are priced there. The commitment is priced for the slots past them.
+google_bigquery_capacity_commitment.years
+  after slots at most: 46500 Hours x 0.1013 USD = 4710.45 USD, 2952-8A6F-700C0 in europe-west3, complete
+  note on discount of the term: A commitment costs less than pay as you go, by its term of one or three years. The estimate states the price of pay as you go, so the slots cost at most this.
+  priced elsewhere slots of reservations: The slots a google_bigquery_reservation of this plan holds in the same place and edition are priced there. The commitment is priced for the slots past them.
+google_bigquery_reservation.etl
+  after slots: 74400 Hours x 0.1013 USD = 7536.72 USD, 2952-8A6F-700C0 in europe-west3, complete
+  note on commitments: Slots that a capacity commitment covers are charged at the commitment's lower price. The estimate states the price of pay as you go.
+google_bigquery_reservation.plus
+  after slots: 74400 Hours x 0.1687 USD = 12551.28 USD, 0E66-644F-861F0 in europe-west3, complete
+  note on commitments: Slots that a capacity commitment covers are charged at the commitment's lower price. The estimate states the price of pay as you go.
+google_bigquery_reservation.reports
+  after slots: 37200 Hours x 0.1013 USD = 3768.36 USD, 2952-8A6F-700C0 in europe-west3, complete
+  note on commitments: Slots that a capacity commitment covers are charged at the commitment's lower price. The estimate states the price of pay as you go.

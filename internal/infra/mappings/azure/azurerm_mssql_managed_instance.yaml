@@ -14,7 +14,7 @@ sources:
     quote: 'productName "SQL Managed Instance General Purpose - Compute Gen5", "SQL Managed Instance Business Critical - Premium Series Compute" and "SQL Managed Instance General Purpose - Premium Series Memory Optimized Compute", skuName "1 vCore", meterName "vCore"; productName "SQL Managed Instance General Purpose - SQL License", skuName "vCore", armRegionName "Global"; productName "SQL Managed Instance General Purpose - Storage", meterName "General Purpose Data Stored", "General Purpose Zone Redundancy Data Stored" and "Additional IOPS"; productName "SQL Managed Instance PITR Backup Storage", meterName "RA-GRS Data Stored"'
   - url: https://azure.microsoft.com/en-us/pricing/details/azure-sql-managed-instance/single/
     retrieved: 2026-12-22
-    for: the first 32 GB of storage are part of the price, the backups as large as the storage are too, and zone redundancy costs more
+    for: the first 32 GB of storage are part of the price, the backups as large as the storage are too, and the page's price of a zone redundant size in General Purpose is that of its vCores, their licence and the Zone Redundancy vCore together
     quote: "First 32 GB/month [...] Included [...] The backup storage amount equal to the database size is provided at no extra charge. [...] For the general purpose tier, this option incurs an additional cost."
   - url: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/managed-instance/service-tiers-managed-instance-vcore.md
     retrieved: 2026-12-22
@@ -96,12 +96,23 @@ components:
     class: ondemand
     category: Databases
     unit: Hours
-    when: 'zones && sold'
+    when: 'zones && sold && tier == "General Purpose"'
     where:
       productName: '"SQL Managed Instance " + tier + " - " + table("hardware")[machine]'
       skuName: '"1 vCore Zone Redundancy"'
       meterName: '"Zone Redundancy vCore"'
-    left_out: Microsoft says zone redundancy costs more, and whether this price is the whole compute or what it adds is not settled
+    quantity: 'month_hours() * attr("vcores")'
+  - name: business critical zone redundancy
+    service: SQL Managed Instance
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: 'zones && sold && tier == "Business Critical"'
+    where:
+      productName: '"SQL Managed Instance " + tier + " - " + table("hardware")[machine]'
+      skuName: '"1 vCore Zone Redundancy"'
+      meterName: '"Zone Redundancy vCore"'
+    left_out: Microsoft says that zone redundancy costs more in General Purpose, and does not say so of Business Critical, which has this price in the list too
   - name: sql licence
     service: SQL Managed Instance
     class: ondemand

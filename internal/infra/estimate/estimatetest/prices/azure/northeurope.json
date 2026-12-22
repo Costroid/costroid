@@ -17099,7 +17099,7 @@
   "meterName": "vCore",
   "productId": "DZH318Z0BQKP",
   "productName": "SQL Managed Instance General Purpose - Compute Gen5",
-  "retailPrice": 0.1193,
+  "retailPrice": 0.1403,
   "serviceFamily": "Databases",
   "serviceId": "DZH318XWNZTN",
   "serviceName": "SQL Managed Instance",
@@ -17108,7 +17108,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.1193
+  "unitPrice": 0.1403
  },
  {
   "armRegionName": "northeurope",
@@ -17121,7 +17121,7 @@
   "meterName": "RA-GRS Data Stored",
   "productId": "DZH318Z0BXWR",
   "productName": "SQL Managed Instance PITR Backup Storage",
-  "retailPrice": 0.2147,
+  "retailPrice": 0.1863,
   "serviceFamily": "Databases",
   "serviceId": "DZH318XWNZTN",
   "serviceName": "SQL Managed Instance",
@@ -17130,7 +17130,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 GB/Month",
-  "unitPrice": 0.2147
+  "unitPrice": 0.1863
  },
  {
   "armRegionName": "northeurope",
@@ -17143,7 +17143,7 @@
   "meterName": "LTR Backup RA-GRS Data Stored",
   "productId": "DZH318Z094PB",
   "productName": "SQL Managed Instance - LTR Backup Storage",
-  "retailPrice": 0.0543,
+  "retailPrice": 0.0467,
   "serviceFamily": "Databases",
   "serviceId": "DZH318XWNZTN",
   "serviceName": "SQL Managed Instance",
@@ -17152,7 +17152,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 GB/Month",
-  "unitPrice": 0.0543
+  "unitPrice": 0.0467
  },
  {
   "armRegionName": "northeurope",
@@ -17329,5 +17329,27 @@
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
   "unitPrice": 26.9
+ },
+ {
+  "armRegionName": "northeurope",
+  "armSkuName": "",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU North",
+  "meterId": "409c6d2d-b2e1-5513-864d-b78680e8b2b2",
+  "meterName": "AKS Namespace",
+  "productId": "DZH318Z0BP05",
+  "productName": "Backup",
+  "retailPrice": 9.7,
+  "serviceFamily": "Storage",
+  "serviceId": "DZH3155G7B5D",
+  "serviceName": "Backup",
+  "skuId": "DZH318Z0BP05/0157",
+  "skuName": "AKS",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1 Count",
+  "unitPrice": 9.7
  }
 ]

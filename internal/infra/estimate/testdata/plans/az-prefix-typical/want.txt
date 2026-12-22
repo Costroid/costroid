@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 150.33264
+month 2026-12, 744 hours; before 0, after 153.29376
 azurerm_public_ip.alone
   after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
 azurerm_public_ip.from_prefix
@@ -6,7 +6,7 @@ azurerm_public_ip.from_prefix
 azurerm_public_ip_prefix.brought
   note on own addresses: Microsoft charges nothing for a prefix cut from a range of addresses the customer brought to Azure.
 azurerm_public_ip_prefix.global
-  after addresses: 1488 Hours x 0.01171 USD = 17.42448 USD, 0a7d1409-14b2-5b83-9205-f71f13301e95/DZH318Z0BZ5X/006G/Global Static Public IP/Consumption/0 in westeurope, complete
+  after addresses: 1488 Hours x 0.0137 USD = 20.3856 USD, 0a7d1409-14b2-5b83-9205-f71f13301e95/DZH318Z0BZ5X/006G/Global Static Public IP/Consumption/0 in westeurope, complete
 azurerm_public_ip_prefix.main
   after addresses: 11904 Hours x 0.00713 USD = 84.87552 USD, b6b67fad-0336-4b8d-a2cd-969736dedf7a/DZH318Z0BZ5X/000N/Standard Static IP Addresses/Consumption/0 in westeurope, complete
 azurerm_public_ip_prefix.second

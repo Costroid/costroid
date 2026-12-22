@@ -17,9 +17,13 @@ sources:
     for: a Hyperscale pool pays each high availability replica and a management charge for each vCore
     quote: "shared resource management charge per vCore-hour"
   - url: https://azure.microsoft.com/en-us/pricing/details/azure-sql-database/single/
-    retrieved: 2026-12-16
-    for: General Purpose zone redundancy costs more
-    quote: "Zone redundancy in General Purpose incurs an additional cost"
+    retrieved: 2026-12-22
+    for: General Purpose zone redundancy costs more, and the page's price of a zone redundant size is that of its compute, its licence and the vCore Zone Redundancy together
+    quote: "For the general purpose tier, this option incurs an additional cost."
+  - url: https://azure.microsoft.com/en-us/pricing/details/azure-sql-database/single/
+    retrieved: 2026-12-22
+    for: the storage of a Hyperscale database is charged by what it allocates
+    quote: "In the Hyperscale tier, you are charged for storage for your database based on actual allocation."
   - url: https://learn.microsoft.com/en-us/answers/questions/1304200/azure-retail-prices-api-azure-sql-database
     retrieved: 2026-12-20
     for: a vCore compute price is the hardware alone, and the SQL Server licence is billed on a meter of its own
@@ -55,6 +59,9 @@ tables:
       BasicPool: SQL Database Elastic Pool - Basic
       StandardPool: SQL Database Elastic Pool - Standard
       PremiumPool: SQL Database Elastic Pool - Premium
+let:
+  # General Purpose keeps the storage of a zone redundant pool in every zone.
+  stored: 'table("storage")[attr("sku[0].name")] + (attr("sku[0].name") == "GP_Gen5" && attr("zone_redundant", false) ? " Zone Redundancy" : "")'
 not_priced:
   - name: hardware not priced
     when: '!(attr("sku[0].name") in table("compute") || attr("sku[0].name") in table("edtu") || attr("sku[0].name") == "HS_Gen5")'
@@ -65,6 +72,9 @@ not_priced:
   - name: sql licence
     when: attr("sku[0].name") in table("licence") && attr("license_type", "LicenseIncluded") == "BasePrice"
     reason: With Azure Hybrid Benefit the customer's own SQL Server licence covers the pool, so Azure bills its compute without the licence.
+  - name: hyperscale storage
+    when: attr("sku[0].name") == "HS_Gen5"
+    reason: Azure charges the storage each database of a Hyperscale pool allocates, which the plan does not state. It is not priced.
   - name: hybrid benefit
     when: attr("sku[0].name") == "HS_Gen5" && attr("license_type", "LicenseIncluded") == "BasePrice"
     reason: Hyperscale has had no SQL Server licence fee since December 2023, and a new Hyperscale pool cannot use Azure Hybrid Benefit, so its compute is priced as it is.
@@ -102,7 +112,7 @@ components:
       productName: table("compute")["GP_Gen5"]
       skuName: string(attr("sku[0].capacity")) + " vCore Zone Redundancy"
       meterName: '"Zone Redundancy vCore"'
-    left_out: Microsoft says zone redundancy in General Purpose costs more, and whether this price is the whole compute or what it adds is not settled
+    quantity: month_hours()
   - name: storage
     service: SQL Database
     class: ondemand
@@ -111,8 +121,8 @@ components:
     when: attr("sku[0].name") in table("storage")
     where:
       productName: '"SQL Database Single/Elastic Pool " + table("storage")[attr("sku[0].name")] + " - Storage"'
-      skuName: table("storage")[attr("sku[0].name")]
-      meterName: table("storage")[attr("sku[0].name")] + " Data Stored"
+      skuName: 'stored'
+      meterName: 'stored + " Data Stored"'
     quantity: attr("max_size_gb")
   - name: hyperscale compute
     service: SQL Database

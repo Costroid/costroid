@@ -374,14 +374,17 @@ func TestAVCorePoolPaysItsLicence(t *testing.T) {
 	}
 }
 
-// TestAZoneRedundantServerlessDatabaseNamesItsZoneRedundancy names a
-// serverless database's zone redundancy with its unit price.
-func TestAZoneRedundantServerlessDatabaseNamesItsZoneRedundancy(t *testing.T) {
-	_, left := azurePriced(t, "az-sql-typical", sqlEdit("azurerm_mssql_database.reports", map[string]any{"zone_redundant": true}))
-	if reason := left["azurerm_mssql_database.reports serverless zone redundancy"]; !strings.Contains(reason, "the price is USD") || !strings.Contains(reason, "per unit Hours") {
-		t.Errorf("serverless zone redundancy named %q", reason)
+// TestAZoneRedundantServerlessDatabasePaysForItsZoneRedundancy prices what
+// zone redundancy adds to each vCore-hour of a serverless database.
+func TestAZoneRedundantServerlessDatabasePaysForItsZoneRedundancy(t *testing.T) {
+	priced, _ := azurePriced(t, "az-sql-typical", nil)
+	if part, ok := priced["azurerm_mssql_database.reports serverless zone redundancy"]; !ok || part.Quantity.String() != "744" {
+		t.Errorf("serverless zone redundancy %+v", part)
 	}
-	_, left = azurePriced(t, "az-sql-typical", nil)
+	priced, left := azurePriced(t, "az-sql-typical", sqlEdit("azurerm_mssql_database.reports", map[string]any{"zone_redundant": false}))
+	if part, ok := priced["azurerm_mssql_database.reports serverless zone redundancy"]; ok {
+		t.Errorf("priced without zone redundancy: %+v", part)
+	}
 	if reason, ok := left["azurerm_mssql_database.reports serverless zone redundancy"]; ok {
 		t.Errorf("named without zone redundancy: %q", reason)
 	}

@@ -435,6 +435,9 @@ func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Obje
 		Referrers: func(resourceType, path string) ([]plan.Object, bool) {
 			return p.Referrers(resource, resourceType, path, after)
 		},
+		OfType: func(resourceType string) []mapping.Other {
+			return ofType(p, resource, resourceType, after)
+		},
 		RefReferrers: func(path, resourceType, other, otherPath string) ([]plan.Object, bool) {
 			return p.ReferencedReferrers(resource, path, resourceType, other, otherPath, after)
 		},
@@ -589,6 +592,23 @@ func (r *Result) rank(p *plan.Plan, resource plan.Resource, region string, after
 		return 0, ""
 	}
 	return n + 1, addresses[0]
+}
+
+// ofType answers the plan's resources of a type of the provider of resource,
+// as they are on one side of the change.
+func ofType(p *plan.Plan, resource plan.Resource, resourceType string, after bool) []mapping.Other {
+	var found []mapping.Other
+	for _, other := range p.Resources {
+		if other.Type != resourceType || providers[other.Provider] != providers[resource.Provider] || after && other.Deletes() || !after && other.Creates() {
+			continue
+		}
+		object := other.Before
+		if after {
+			object = other.After
+		}
+		found = append(found, mapping.Other{Object: object, Configured: func(name string) bool { return p.Configured(other, name) }})
+	}
+	return found
 }
 
 // knownText answers a top-level text attribute the plan knows, or "".

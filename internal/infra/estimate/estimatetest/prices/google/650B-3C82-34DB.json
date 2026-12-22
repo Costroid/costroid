@@ -1,0 +1,3 @@
+{"serviceId": "650B-3C82-34DB", "displayName": "BigQuery BI Engine", "skus": [
+    {"id": "5D67-43D5-4676", "description": "BigQuery BI Engine for Frankfurt", "place": "europe-west3", "unit": "GiBy.h", "usageType": "OnDemand", "tiers": [["0", "0.0672"]], "family": "ApplicationServices", "group": "BigQuery"}
+]}

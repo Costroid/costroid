@@ -21,6 +21,22 @@ resources:
     protected_gb: 99
     write_operations: 40000
     backup_gb: 130
+  azurerm_data_protection_backup_instance_data_lake_storage.step_a:
+    protected_gb: 9
+    write_operations: 10000
+    backup_gb: 11
+  azurerm_data_protection_backup_instance_data_lake_storage.step_b:
+    protected_gb: 10
+    write_operations: 10000
+    backup_gb: 12
+  azurerm_data_protection_backup_instance_data_lake_storage.step_c:
+    protected_gb: 100
+    write_operations: 10000
+    backup_gb: 120
+  azurerm_data_protection_backup_instance_data_lake_storage.step_d:
+    protected_gb: 1024
+    write_operations: 10000
+    backup_gb: 1300
   azurerm_data_protection_backup_instance_data_lake_storage.raw:
     protected_gb: 2000
     write_operations: 900000
@@ -47,6 +63,7 @@ resources:
   azurerm_data_protection_backup_instance_disk.data:
     snapshot_gb: 140
   azurerm_data_protection_backup_instance_kubernetes_cluster.shop:
+    namespaces: 3
     snapshot_gb: 60
     backup_gb: 75
   azurerm_snapshot.data:

@@ -48,7 +48,7 @@ resource "azurerm_mssql_database" "ledger" {
   license_type   = "LicenseIncluded"
 }
 
-# Zone-redundant General Purpose: its zone redundancy is named with its price.
+# Zone-redundant General Purpose pays for its zone redundancy beside its compute.
 resource "azurerm_mssql_database" "catalog" {
   name                 = "catalog"
   server_id            = azurerm_mssql_server.main.id
@@ -79,6 +79,7 @@ resource "azurerm_mssql_database" "reports" {
   min_capacity                = 1
   auto_pause_delay_in_minutes = -1
   max_size_gb                 = 32
+  zone_redundant              = true
 }
 
 # S3 with 500 GB: 250 GB past what S3 includes.
@@ -96,6 +97,7 @@ resource "azurerm_mssql_elasticpool" "tenants" {
   server_name         = azurerm_mssql_server.main.name
   max_size_gb         = 256
   license_type        = "LicenseIncluded"
+  zone_redundant      = true
 
   sku {
     name     = "GP_Gen5"
@@ -134,5 +136,70 @@ resource "azurerm_mssql_elasticpool" "shared" {
   per_database_settings {
     min_capacity = 0
     max_capacity = 100
+  }
+}
+
+# Hyperscale pays each replica. A Business Critical pool pays nothing more
+# for zone redundancy.
+resource "azurerm_mssql_elasticpool" "hyperscale" {
+  name                            = "hyperscale"
+  resource_group_name             = azurerm_resource_group.main.name
+  location                        = azurerm_resource_group.main.location
+  server_name                     = azurerm_mssql_server.main.name
+  high_availability_replica_count = 2
+
+  sku {
+    name     = "HS_Gen5"
+    tier     = "Hyperscale"
+    family   = "Gen5"
+    capacity = 4
+  }
+
+  per_database_settings {
+    min_capacity = 0
+    max_capacity = 4
+  }
+}
+
+resource "azurerm_mssql_elasticpool" "critical" {
+  name                = "critical"
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+  server_name         = azurerm_mssql_server.main.name
+  max_size_gb         = 100
+  license_type        = "BasePrice"
+  zone_redundant      = true
+
+  sku {
+    name     = "BC_Gen5"
+    tier     = "BusinessCritical"
+    family   = "Gen5"
+    capacity = 4
+  }
+
+  per_database_settings {
+    min_capacity = 0
+    max_capacity = 4
+  }
+}
+
+# One General Purpose pool in one zone.
+resource "azurerm_mssql_elasticpool" "single_zone" {
+  name                = "single-zone"
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+  server_name         = azurerm_mssql_server.main.name
+  max_size_gb         = 50
+
+  sku {
+    name     = "GP_Gen5"
+    tier     = "GeneralPurpose"
+    family   = "Gen5"
+    capacity = 4
+  }
+
+  per_database_settings {
+    min_capacity = 0
+    max_capacity = 4
   }
 }

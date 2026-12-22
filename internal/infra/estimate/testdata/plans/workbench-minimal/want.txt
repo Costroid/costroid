@@ -1,0 +1,12 @@
+month 2026-12, 744 hours; before 0, after 3.4968
+google_workbench_instance.main
+  after external ip address: 744 Hours x 0.0047 USD = 3.4968 USD, C054-7F72-A02E0 in global, complete
+  left out vcpus: gce_setup[0].machine_type is not known until apply, and the mapping gives no default
+  left out vcpus fee: gce_setup[0].machine_type is not known until apply, and the mapping gives no default
+  left out memory: gce_setup[0].machine_type is not known until apply, and the mapping gives no default
+  left out memory fee: gce_setup[0].machine_type is not known until apply, and the mapping gives no default
+  left out gpu: gce_setup[0].machine_type is not known until apply, and the mapping gives no default
+  left out gpu fee: gce_setup[0].machine_type is not known until apply, and the mapping gives no default
+  left out boot disk: The plan does not state the type of the boot disk, and Google's documentation names no default. Set disk_type to have it priced.
+  left out data disk: The plan does not state the type of a data disk, and Google's documentation names no default. Set disk_type in data_disks to have one priced.
+  left out queries and data transfer: What the notebooks use is charged by its own service, as BigQuery is by the query. Data sent to another region or to the internet is charged by the GiB. Neither is priced here.

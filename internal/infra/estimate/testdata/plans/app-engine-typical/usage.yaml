@@ -1,0 +1,11 @@
+version: 1
+resources:
+  google_app_engine_standard_app_version.web:
+    instance_hours: 300
+    internet_egress_gb: 40
+  google_app_engine_standard_app_version.jobs:
+    instance_hours: 10
+  google_app_engine_standard_app_version.api:
+    instance_hours: 900
+  google_app_engine_flexible_app_version.flex:
+    instance_hours: 120

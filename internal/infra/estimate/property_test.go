@@ -241,30 +241,33 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 // node pools, a key vault and its keys, a Container Apps environment and its
 // apps and jobs, a Cosmos DB account and its databases, an API Management
 // instance and its gateways, whose region they read, a load balancer and its
-// rules and gateway chains, which it counts, a storage account and its shares, and a SQL
-// server and its databases and pools, whose region and settings they read, and
-// a scale set, VM or App Service plan and the autoscale settings and disk
-// attachments that refer to it, as a private endpoint does to such an
+// rules and gateway chains, which it counts, a storage account and its shares,
+// and a SQL server and its databases and pools, whose region and settings they
+// read, and a scale set, VM or App Service plan and the autoscale settings and
+// disk attachments that refer to it, as a private endpoint does to such an
 // environment, an Event Hubs namespace and its event hubs, one of which may
 // turn its capture on, Service Bus's Standard namespaces, the first of which
-// carries the base charge, a firewall and its policy, which is charged when
-// two use it, a gateway and its connections, which it counts, a cache and its
+// carries the base charge, a firewall and its policy, which is charged when two
+// use it, a gateway and its connections, which it counts, a cache and its
 // links, and a storage account and the diagnostic settings that send logs to
-// it, at its region. Google's forwarding rules, which are priced by their
-// place among the plan's rules, stay together with the addresses and VMs whose
-// use of an address prices it, as do a node group and its template, a GKE
-// cluster and its node pools, an instance group and its template, a NAT
-// gateway and the addresses it counts, a key or a secret and the versions that
-// read its settings, the uptime checks of a project, which share its free
-// million runs, and its certificates, which share the free hundred, a private
-// certificate authority and its pool, OpenSearch's collections, the first of which pays the
-// least compute, a Kinesis stream and its consumers, which read its shards, a
-// network firewall and its policy, which says whether it inspects TLS, and a
-// web ACL and its rule groups, whose rules count in each web ACL that has
-// them. In a plan with an Elastic IP address, so do AWS's instances, NAT
-// gateways and load balancers, whose use of the address prices it, and the
-// health checks, which are priced by what they check. An instance stays with
-// the launch templates, one of which may ask for the Spot market.
+// it, at its region. Google's forwarding rules, which are priced by their place
+// among the plan's rules, stay together with the addresses and VMs whose use of
+// an address prices it, as do a node group and its template, a GKE cluster and
+// its node pools, an instance group and its template, a NAT gateway and the
+// addresses it counts, a key or a secret and the versions that read its
+// settings, an App Engine application and its versions, whose region it sets,
+// BigQuery's reservations and the commitments that cover them, a reservation of
+// VMs and the VMs that use it, a disk and its instant snapshots, the uptime
+// checks of a project, which share its free million runs, and its certificates,
+// which share the free hundred, a private certificate authority and its pool,
+// OpenSearch's collections, the first of which pays the least compute, a
+// Kinesis stream and its consumers, which read its shards, a network firewall
+// and its policy, which says whether it inspects TLS, and a web ACL and its
+// rule groups, whose rules count in each web ACL that has them. In a plan with
+// an Elastic IP address, so do AWS's instances, NAT gateways and load
+// balancers, whose use of the address prices it, and the health checks, which
+// are priced by what they check. An instance stays with the launch templates,
+// one of which may ask for the Spot market.
 func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 	f := newFixture(t)
 	eachGolden(t, func(t *testing.T, dir string) {
@@ -368,16 +371,23 @@ func together(kind string) bool {
 		"azurerm_web_pubsub",
 		"azurerm_route_map",
 		"google_alloydb_",
+		"google_app_engine_",
+		"google_bigquery_",
 		"google_compute_address",
+		"google_compute_disk",
 		"google_compute_forwarding_rule",
 		"google_compute_global_address",
 		"google_compute_global_forwarding_rule",
 		"google_compute_instance",
+		"google_compute_instant_snapshot",
 		"google_compute_node_",
+		"google_compute_region_disk",
 		"google_compute_region_instance_group_manager",
 		"google_compute_region_instance_template",
+		"google_compute_region_instant_snapshot",
 		"google_compute_region_security_policy",
 		"google_compute_region_target_",
+		"google_compute_reservation",
 		"google_compute_router_nat",
 		"google_compute_subnetwork",
 		"google_compute_target_",
@@ -522,13 +532,14 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 	"google_certificate_manager_certificate connections with large keys": true, "google_certificate_manager_trust_config": true,
 	"google_filestore_backup": true,
 	"google_eventarc_channel": true, "google_eventarc_message_bus": true, "google_eventarc_pipeline messages": true, "google_eventarc_trigger events delivered": true,
-	"google_workflows_workflow":                      true,
-	"google_cloudfunctions2_function requests":       true,
-	"google_dns_managed_zone":                        true,
-	"google_pubsub_subscription backlog":             true,
-	"google_secret_manager_secret access operations": true,
-	"google_redis_cluster backups":                   true,
-	"google_compute_firewall_policy":                 true, "google_compute_firewall_policy_with_rules policy coverage": true, "google_network_security_firewall_endpoint": true,
+	"google_workflows_workflow":                             true,
+	"google_cloudfunctions2_function requests":              true,
+	"google_dns_managed_zone":                               true,
+	"google_pubsub_subscription backlog":                    true,
+	"google_secret_manager_secret access operations":        true,
+	"google_secret_manager_regional_secret active versions": true, "google_secret_manager_regional_secret access operations": true, "google_secret_manager_regional_secret_version": true,
+	"google_redis_cluster backups":   true,
+	"google_compute_firewall_policy": true, "google_compute_firewall_policy_with_rules policy coverage": true, "google_network_security_firewall_endpoint": true,
 }
 
 // chosenByConfiguration names the types whose prices are chosen by what

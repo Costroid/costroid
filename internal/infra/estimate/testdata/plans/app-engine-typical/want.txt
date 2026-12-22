@@ -1,0 +1,39 @@
+month 2026-12, 744 hours; before 0, after 1229.5844
+google_app_engine_application.app
+  free: https://cloud.google.com/appengine/pricing google_app_engine_standard_app_version
+google_app_engine_firewall_rule.office
+  free: https://cloud.google.com/appengine/pricing google_app_engine_standard_app_version
+google_app_engine_flexible_app_version.flex
+  after vcpus: 2976 Hours x 0.0917 USD = 272.8992 USD, D1DC-6511-154D0 in europe-west3, complete
+  after memory: 5208 GiB-Hours x 0.0129 USD = 67.1832 USD, 929C-E07C-EBD30 in europe-west3, complete
+  after disks: 40 GiB-Months x 0.052 USD = 2.08 USD, 7A7B-EA46-28970 in europe-west3, complete
+  after vcpus under load: 240 Hours x 0.0917 USD = 22.008 USD, D1DC-6511-154D0 in europe-west3, assumed_usage: instance_hours is 120, from the usage file's google_app_engine_flexible_app_version.flex
+  after memory under load: 420 GiB-Hours x 0.0129 USD = 5.418 USD, 929C-E07C-EBD30 in europe-west3, assumed_usage: instance_hours is 120, from the usage file's google_app_engine_flexible_app_version.flex
+  note on memory of the runtime: Google also charges the memory the runtime needs beside the application's, which the plan does not state.
+  left out data out: Data the instances send to the internet or to another region is charged by the GiB and is not priced here.
+google_app_engine_flexible_app_version.worker
+  after vcpus: 744 Hours x 0.0917 USD = 68.2248 USD, D1DC-6511-154D0 in europe-west3, complete
+  after memory: 1488 GiB-Hours x 0.0129 USD = 19.1952 USD, 929C-E07C-EBD30 in europe-west3, complete
+  left out rest of the resources: The plan leaves out the vCPUs, the memory or the disk of an instance, and Google picks it. Set cpu, memory_gb and disk_gb to have all three priced.
+  note on memory of the runtime: Google also charges the memory the runtime needs beside the application's, which the plan does not state.
+  left out data out: Data the instances send to the internet or to another region is charged by the GiB and is not priced here.
+google_app_engine_standard_app_version.api
+  after frontend instances under load: 900 Hours x 0.083 USD = 74.7 USD, 2C94-14B4-5D1C28 in europe-west3, defaulted_attribute: instance_class defaulted to F1: Google picks the class when the configuration names none, by the kind of scaling, instance_hours is 900, from the usage file's google_app_engine_standard_app_version.api
+  left out data out: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.187 per unit GiB
+  note on free hours: Google takes the first 28 hours of F instances, 9 hours of B instances and 1 GiB of data out of each day off the bill of a project. The estimate states the price without it.
+google_app_engine_standard_app_version.batch
+  no fixed monthly charge
+  left out backend instances under load: instance_hours is not set in the usage file, so the quantity is not known; the price is USD 0.087 per unit Hours
+  left out data out: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.187 per unit GiB
+  note on free hours: Google takes the first 28 hours of F instances, 9 hours of B instances and 1 GiB of data out of each day off the bill of a project. The estimate states the price without it.
+google_app_engine_standard_app_version.jobs
+  after backend instances: 4464 Hours x 0.087 USD = 388.368 USD, 7199-96A7-F5479 in europe-west3, complete
+  after backend instances under load: 60 Hours x 0.087 USD = 5.22 USD, 7199-96A7-F5479 in europe-west3, assumed_usage: instance_hours is 10, from the usage file's google_app_engine_standard_app_version.jobs
+  left out data out: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.187 per unit GiB
+  note on free hours: Google takes the first 28 hours of F instances, 9 hours of B instances and 1 GiB of data out of each day off the bill of a project. The estimate states the price without it.
+google_app_engine_standard_app_version.web
+  after frontend instances: 2976 Hours x 0.083 USD = 247.008 USD, 2C94-14B4-5D1C28 in europe-west3, complete
+  after frontend instances under load: 600 Hours x 0.083 USD = 49.8 USD, 2C94-14B4-5D1C28 in europe-west3, assumed_usage: instance_hours is 300, from the usage file's google_app_engine_standard_app_version.web
+  after data out: 40 GiB x 0.187 USD = 7.48 USD, 6E20-A729-E8411 in europe-west3, assumed_usage: internet_egress_gb is 40, from the usage file's google_app_engine_standard_app_version.web
+  note on free hours: Google takes the first 28 hours of F instances, 9 hours of B instances and 1 GiB of data out of each day off the bill of a project. The estimate states the price without it.
+  left out idle instances: App Engine keeps the idle instances of min_idle_instances ready for a service's default version. State their hours in instance_hours of the usage file.

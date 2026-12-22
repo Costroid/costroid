@@ -20,7 +20,16 @@ sources:
     retrieved: 2026-12-22
     for: a service that names no number has one replica of one partition, and one that names no semantic_search_sku has no semantic ranker
     quote: "semanticSearchSku := services.SearchSemanticSearchDisabled"
+  - url: https://azure.microsoft.com/en-us/pricing/details/search/
+    retrieved: 2026-12-22
+    for: the semantic ranker is paid past the free queries of a month, on the standard plan
+    quote: "Semantic ranker [...] 1k requests [...] First 1k requests free per month"
 location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  semantic_queries:
+    kind: number
+    unit: requests
+    description: The queries a month that the semantic ranker ranks, a whole number, the first 1,000 included.
 tables:
   tiers:
     description: The name Azure prices each sku under.
@@ -40,7 +49,7 @@ not_priced:
     reason: A service of the Free tier costs nothing.
   - name: features
     when: '!free'
-    reason: Semantic ranking past the free 1,000 queries a month, agentic retrieval, and the images and entities an indexer takes out of documents are charged by use, and are not priced.
+    reason: Agentic retrieval, and the images and entities an indexer takes out of documents, are charged by use and are not priced.
 components:
   - name: search units
     service: Azure Cognitive Search
@@ -53,3 +62,15 @@ components:
       skuName: 'table("tiers")[attr("sku")]'
       meterName: 'table("tiers")[attr("sku")] + " Unit"'
     quantity: 'month_hours() * attr("replica_count", 1) * attr("partition_count", 1)'
+  - name: semantic ranker
+    service: Azure Cognitive Search
+    class: ondemand
+    category: Analytics
+    unit: 1000 Units
+    when: '!free && attr("semantic_search_sku", "") == "standard"'
+    where:
+      productName: '"Azure AI Search"'
+      skuName: '"Semantic Ranker"'
+      meterName: '"Semantic Ranker queries"'
+    quantity: 'usage("semantic_queries") > 1000 ? usage("semantic_queries") - 1000 : 0'
+    per: "1000"

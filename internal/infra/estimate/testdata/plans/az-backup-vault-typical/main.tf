@@ -96,6 +96,42 @@ resource "azurerm_data_protection_backup_instance_data_lake_storage" "raw" {
   storage_container_names = ["raw"]
 }
 
+resource "azurerm_data_protection_backup_instance_data_lake_storage" "step_a" {
+  name     = "example-step-a"
+  location = azurerm_resource_group.main.location
+  data_protection_backup_vault_id = azurerm_data_protection_backup_vault.main.id
+  storage_account_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example/providers/Microsoft.Storage/storageAccounts/examplelakestep_a"
+  backup_policy_data_lake_storage_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example/providers/Microsoft.DataProtection/backupVaults/example/backupPolicies/lakes"
+  storage_container_names = ["raw"]
+}
+
+resource "azurerm_data_protection_backup_instance_data_lake_storage" "step_b" {
+  name     = "example-step-b"
+  location = azurerm_resource_group.main.location
+  data_protection_backup_vault_id = azurerm_data_protection_backup_vault.main.id
+  storage_account_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example/providers/Microsoft.Storage/storageAccounts/examplelakestep_b"
+  backup_policy_data_lake_storage_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example/providers/Microsoft.DataProtection/backupVaults/example/backupPolicies/lakes"
+  storage_container_names = ["raw"]
+}
+
+resource "azurerm_data_protection_backup_instance_data_lake_storage" "step_c" {
+  name     = "example-step-c"
+  location = azurerm_resource_group.main.location
+  data_protection_backup_vault_id = azurerm_data_protection_backup_vault.main.id
+  storage_account_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example/providers/Microsoft.Storage/storageAccounts/examplelakestep_c"
+  backup_policy_data_lake_storage_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example/providers/Microsoft.DataProtection/backupVaults/example/backupPolicies/lakes"
+  storage_container_names = ["raw"]
+}
+
+resource "azurerm_data_protection_backup_instance_data_lake_storage" "step_d" {
+  name     = "example-step-d"
+  location = azurerm_resource_group.main.location
+  data_protection_backup_vault_id = azurerm_data_protection_backup_vault.main.id
+  storage_account_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example/providers/Microsoft.Storage/storageAccounts/examplelakestep_d"
+  backup_policy_data_lake_storage_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example/providers/Microsoft.DataProtection/backupVaults/example/backupPolicies/lakes"
+  storage_container_names = ["raw"]
+}
+
 resource "azurerm_data_protection_backup_instance_postgresql_flexible_server" "orders" {
   name     = "example-orders"
   location = azurerm_resource_group.main.location

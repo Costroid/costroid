@@ -1,0 +1,10 @@
+month 2026-12, 744 hours; before 0, after 124.992
+google_bigquery_bi_reservation.empty
+  note on size: The reservation sets no size, so it holds no memory and costs nothing.
+  note on capacity that comes with commitments: Slot commitments of a BigQuery edition bring some BI Engine memory at no cost. The estimate does not take it off.
+google_bigquery_bi_reservation.main
+  after memory: 1860 GiB-Hours x 0.0672 USD = 124.992 USD, 5D67-43D5-46760 in europe-west3, complete
+  note on capacity that comes with commitments: Slot commitments of a BigQuery edition bring some BI Engine memory at no cost. The estimate does not take it off.
+google_bigquery_bi_reservation.several
+  unsupported: several regions: The reservation is not in a single Google Cloud region, and the prices of a multi-region such as US and EU are not read yet. Its memory is not priced
+  left out several regions: The reservation is not in a single Google Cloud region, and the prices of a multi-region such as US and EU are not read yet. Its memory is not priced.

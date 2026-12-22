@@ -1,0 +1,109 @@
+month 2026-12, 744 hours; before 0, after 2999.52724
+google_compute_instance.apart
+  after vcpus: 2976 Hours x 0.039 USD = 116.064 USD, 53BB-FF1B-0C910 in europe-west3, complete
+  after memory: 11904 GiB-Hours x 0.0051 USD = 60.7104 USD, A5A6-3EDC-7F3C0 in europe-west3, complete
+  after boot disk: 10 GiB-Months x 0.052 USD = 0.52 USD, 7A7B-EA46-28970 in europe-west3, defaulted_attribute: boot_disk[0].initialize_params[0].type defaulted to pd-standard: Google makes a boot disk of type pd-standard when the plan names none
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.107 per unit GiB
+  note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
+google_compute_instance.app
+  after vcpus: 2976 Hours x 0.039 USD = 116.064 USD, 53BB-FF1B-0C910 in europe-west3, complete
+  after memory: 11904 GiB-Hours x 0.0051 USD = 60.7104 USD, A5A6-3EDC-7F3C0 in europe-west3, complete
+  after boot disk: 10 GiB-Months x 0.052 USD = 0.52 USD, 7A7B-EA46-28970 in europe-west3, defaulted_attribute: boot_disk[0].initialize_params[0].type defaulted to pd-standard: Google makes a boot disk of type pd-standard when the plan names none
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.107 per unit GiB
+  note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
+google_compute_instance.later
+  after boot disk: 10 GiB-Months x 0.052 USD = 0.52 USD, 7A7B-EA46-28970 in europe-west3, defaulted_attribute: boot_disk[0].initialize_params[0].type defaulted to pd-standard: Google makes a boot disk of type pd-standard when the plan names none
+  left out vcpus: machine_type is not known until apply, and the mapping gives no default
+  left out memory: machine_type is not known until apply, and the mapping gives no default
+  left out shared core instance: machine_type is not known until apply, and the mapping gives no default
+  left out custom vcpus: machine_type is not known until apply, and the mapping gives no default
+  left out custom memory: machine_type is not known until apply, and the mapping gives no default
+  left out extended memory: machine_type is not known until apply, and the mapping gives no default
+  left out local ssd: machine_type is not known until apply, and the mapping gives no default
+  left out gpu: machine_type is not known until apply, and the mapping gives no default
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.107 per unit GiB
+  note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  left out machine type: The machine type is not one this release prices yet. It prices the predefined and custom types of the N1, N2, N2D, E2, C2, C2D, T2D, C3 and N4 series, the A2 and G2 series, and f1-micro and g1-small.
+  left out extended memory: The memory above the custom type's maximum per vCPU is priced as extended memory, which this release does not price for the series.
+  left out extended memory limit: The pages read do not state how much memory a custom type of this series holds before extended memory is charged. All its memory is priced at the custom rate, and any part above that limit may cost more.
+  left out gpu: The GPU is not priced. This release prices one kind of GPU on a VM, of the NVIDIA T4, L4, P4, P100, V100, A100 and A100 80GB.
+  left out gpu count: The configuration sets a GPU and the plan states none, which is how the provider plans a count of 0 and a count it does not know until apply. A GPU the VM does get is not in the figure.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
+google_compute_instance.one
+  after vcpus: 2976 Hours x 0.027 USD = 80.352 USD, C921-088E-792A0 in europe-west3, complete
+  after memory: 11904 GiB-Hours x 0.0036 USD = 42.8544 USD, 7D80-F9E4-6A440 in europe-west3, complete
+  after boot disk: 10 GiB-Months x 0.052 USD = 0.52 USD, 7A7B-EA46-28970 in europe-west3, defaulted_attribute: boot_disk[0].initialize_params[0].type defaulted to pd-standard: Google makes a boot disk of type pd-standard when the plan names none
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.107 per unit GiB
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
+google_compute_instance.plain
+  after vcpus: 2976 Hours x 0.041 USD = 122.016 USD, A9C0-BADB-1C340 in europe-west3, complete
+  after memory: 11160 GiB-Hours x 0.0052 USD = 58.032 USD, 5C8C-3C2D-B3310 in europe-west3, complete
+  after boot disk: 10 GiB-Months x 0.052 USD = 0.52 USD, 7A7B-EA46-28970 in europe-west3, defaulted_attribute: boot_disk[0].initialize_params[0].type defaulted to pd-standard: Google makes a boot disk of type pd-standard when the plan names none
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.107 per unit GiB
+  note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
+google_compute_instance.trainer
+  after vcpus: 2976 Hours x 0.041 USD = 122.016 USD, A9C0-BADB-1C340 in europe-west3, complete
+  after memory: 11160 GiB-Hours x 0.0052 USD = 58.032 USD, 5C8C-3C2D-B3310 in europe-west3, complete
+  after boot disk: 10 GiB-Months x 0.052 USD = 0.52 USD, 7A7B-EA46-28970 in europe-west3, defaulted_attribute: boot_disk[0].initialize_params[0].type defaulted to pd-standard: Google makes a boot disk of type pd-standard when the plan names none
+  after gpu: 744 Hours x 0.41 USD = 305.04 USD, 9D8C-EC5C-97140 in europe-west3, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.107 per unit GiB
+  note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  note on gpu sustained use discount: Google takes a discount off a GPU on an N1 VM when it runs for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
+google_compute_instance.two
+  after vcpus: 2976 Hours x 0.027 USD = 80.352 USD, C921-088E-792A0 in europe-west3, complete
+  after memory: 11904 GiB-Hours x 0.0036 USD = 42.8544 USD, 7D80-F9E4-6A440 in europe-west3, complete
+  after boot disk: 10 GiB-Months x 0.052 USD = 0.52 USD, 7A7B-EA46-28970 in europe-west3, defaulted_attribute: boot_disk[0].initialize_params[0].type defaulted to pd-standard: Google makes a boot disk of type pd-standard when the plan names none
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.107 per unit GiB
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
+google_compute_reservation.beside
+  after vcpus: 1488 Hours x 0.027 USD = 40.176 USD, C921-088E-792A0 in europe-west3, defaulted_attribute: machine_type of one google_compute_instance is not known until apply, so it is not counted
+  after memory: 5952 GiB-Hours x 0.0036 USD = 21.4272 USD, 7D80-F9E4-6A440 in europe-west3, defaulted_attribute: machine_type of one google_compute_instance is not known until apply, so it is not counted
+  note on machines outside the plan: A VM that runs in the reservation is charged once, as the VM. The estimate counts the VMs of this plan, and not those of an instance group or of another plan. Each of those lowers what the reservation adds.
+  note on discounts: Sustained use and committed use discounts can lower the price of the capacity. The estimate states the list price.
+google_compute_reservation.custom
+  unsupported: machine type: The machine type is not one this release prices for a reservation. It prices the predefined types of the N1, N2, N2D, E2, C2, C2D, T2D, C3 and N4 series, and the A2 and G2 series; gpu: The GPU is not priced. This release prices the NVIDIA T4, L4, P4, P100, V100, A100 and A100 80GB
+  left out machine type: The machine type is not one this release prices for a reservation. It prices the predefined types of the N1, N2, N2D, E2, C2, C2D, T2D, C3 and N4 series, and the A2 and G2 series.
+  left out gpu: The GPU is not priced. This release prices the NVIDIA T4, L4, P4, P100, V100, A100 and A100 80GB.
+google_compute_reservation.g2
+  after vcpus: 2976 Hours x 0.0311 USD = 92.5536 USD, AFF4-6DF9-A7740 in europe-west3, complete
+  after memory: 11904 GiB-Hours x 0.00371 USD = 44.16384 USD, 10AA-7064-F09F0 in europe-west3, complete
+  after gpu: 744 Hours x 0.691 USD = 514.104 USD, D8F8-12AA-CE070 in europe-west3, complete
+  note on machines outside the plan: A VM that runs in the reservation is charged once, as the VM. The estimate counts the VMs of this plan, and not those of an instance group or of another plan. Each of those lowers what the reservation adds.
+  note on discounts: Sustained use and committed use discounts can lower the price of the capacity. The estimate states the list price.
+google_compute_reservation.gpu
+  after vcpus: 2976 Hours x 0.041 USD = 122.016 USD, A9C0-BADB-1C340 in europe-west3, complete
+  after memory: 11160 GiB-Hours x 0.0052 USD = 58.032 USD, 5C8C-3C2D-B3310 in europe-west3, complete
+  after gpu: 744 Hours x 0.41 USD = 305.04 USD, 9D8C-EC5C-97140 in europe-west3, complete
+  after local ssd: 750 GiB-Months x 0.105 USD = 78.75 USD, 0D18-A9AA-6DB30 in europe-west3, complete
+  priced elsewhere machines in use: A VM that runs in the reservation is charged once, on its own google_compute_instance. The reservation is priced for the machines no VM of this plan uses.
+  note on machines outside the plan: A VM that runs in the reservation is charged once, as the VM. The estimate counts the VMs of this plan, and not those of an instance group or of another plan. Each of those lowers what the reservation adds.
+  note on discounts: Sustained use and committed use discounts can lower the price of the capacity. The estimate states the list price.
+google_compute_reservation.held
+  after vcpus: 1488 Hours x 0.027 USD = 40.176 USD, C921-088E-792A0 in europe-west3, complete
+  after memory: 5952 GiB-Hours x 0.0036 USD = 21.4272 USD, 7D80-F9E4-6A440 in europe-west3, complete
+  after local ssd: 375 GiB-Months x 0.105 USD = 39.375 USD, 0D18-A9AA-6DB30 in europe-west3, complete
+  note on machines outside the plan: A VM that runs in the reservation is charged once, as the VM. The estimate counts the VMs of this plan, and not those of an instance group or of another plan. Each of those lowers what the reservation adds.
+  note on discounts: Sustained use and committed use discounts can lower the price of the capacity. The estimate states the list price.
+google_compute_reservation.named
+  priced elsewhere machines in use: A VM that runs in the reservation is charged once, on its own google_compute_instance. The reservation is priced for the machines no VM of this plan uses.
+  note on machines outside the plan: A VM that runs in the reservation is charged once, as the VM. The estimate counts the VMs of this plan, and not those of an instance group or of another plan. Each of those lowers what the reservation adds.
+  note on discounts: Sustained use and committed use discounts can lower the price of the capacity. The estimate states the list price.
+google_compute_reservation.open
+  after vcpus: 5952 Hours x 0.039 USD = 232.128 USD, 53BB-FF1B-0C910 in europe-west3, complete
+  after memory: 23808 GiB-Hours x 0.0051 USD = 121.4208 USD, A5A6-3EDC-7F3C0 in europe-west3, complete
+  priced elsewhere machines in use: A VM that runs in the reservation is charged once, on its own google_compute_instance. The reservation is priced for the machines no VM of this plan uses.
+  note on machines outside the plan: A VM that runs in the reservation is charged once, as the VM. The estimate counts the VMs of this plan, and not those of an instance group or of another plan. Each of those lowers what the reservation adds.
+  note on discounts: Sustained use and committed use discounts can lower the price of the capacity. The estimate states the list price.
+google_compute_reservation.template
+  unsupported: vcpus: specific_reservation[0].instance_properties[0].machine_type is not known until apply, and the mapping gives no default; memory: specific_reservation[0].instance_properties[0].machine_type is not known until apply, and the mapping gives no default; gpu: specific_reservation[0].instance_properties[0].machine_type is not known until apply, and the mapping gives no default; local ssd: specific_reservation[0].instance_properties[0].machine_type is not known until apply, and the mapping gives no default; instance template: The reservation takes its machine type from an instance template, which is not read here. Its capacity is not priced
+  left out vcpus: specific_reservation[0].instance_properties[0].machine_type is not known until apply, and the mapping gives no default
+  left out memory: specific_reservation[0].instance_properties[0].machine_type is not known until apply, and the mapping gives no default
+  left out gpu: specific_reservation[0].instance_properties[0].machine_type is not known until apply, and the mapping gives no default
+  left out local ssd: specific_reservation[0].instance_properties[0].machine_type is not known until apply, and the mapping gives no default
+  left out instance template: The reservation takes its machine type from an instance template, which is not read here. Its capacity is not priced.
+terraform_data.machine
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

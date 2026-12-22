@@ -35,7 +35,12 @@
 // several, or a reference the plan does not resolve gives the default, at
 // defaulted_attribute. any_referrer(type, path, attribute) says whether one of
 // them holds true at the attribute, as an event hub with capture does for its
-// namespace. month_days() is the days of the month priced, for a
+// namespace. plan_values(type, attribute, {path: text}) lists what the
+// attribute states in each of the plan's resources of the type that states
+// each text at its path, whether or not they refer to this one, as the
+// virtual machines of the kind a reservation holds: one whose path is not
+// known until apply is left out, at defaulted_attribute.
+// month_days() is the days of the month priced, for a
 // price stated a day, as month_hours() is its hours. rank_in_region() is the
 // resource's place among the plan's resources of its type in its region,
 // counted from 1 in address order, for a price the first few share, or with a
@@ -1002,8 +1007,12 @@ const (
 	// hub of a namespace that has its capture enabled.
 	anyReferrerFunction = "any_referrer"
 	anyReferrerTrue     = "any_referrer_true"
-	refReferrers        = "ref_referrers"
-	refReferrersTexts   = "ref_referrers_texts"
+	// plan_values(type, attribute, {path: text}) lists the attribute of the
+	// plan's resources of the type that state each text at its path.
+	planValuesFunction = "plan_values"
+	planValuesList     = "plan_values_list"
+	refReferrers       = "ref_referrers"
+	refReferrersTexts  = "ref_referrers_texts"
 	// sku_attr(component, column) is a number the price an earlier
 	// component picked states.
 	skuAttrFunction = "sku_attr"
@@ -1083,6 +1092,7 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.GlobalMacro(referrerAttrFunction, 4, referrerAttrMacro(schema)),
 			cel.GlobalMacro(anyReferrerFunction, 3, anyReferrerMacro(schema)),
 			cel.GlobalMacro(refReferrers, 5, refReferrersMacro(schema, paths)),
+			cel.GlobalMacro(planValuesFunction, 3, planValuesMacro(schema)),
 			cel.GlobalMacro(skuAttrFunction, 2, skuAttrMacro(declared)),
 			cel.GlobalMacro(tableFunction, 1, tableMacro(tables)),
 			cel.GlobalMacro(firstLastingFunction, 3, firstLastingMacro(tables)),
@@ -1167,6 +1177,8 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.Overload("sum_list", []*cel.Type{cel.ListType(cel.DynType)}, cel.IntType, cel.UnaryBinding(sum))),
 		cel.Function(refReferrersTexts,
 			cel.Overload("ref_referrers_texts_path_type_other_path_attribute", []*cel.Type{cel.StringType, cel.StringType, cel.StringType, cel.StringType, cel.StringType}, cel.ListType(cel.StringType), cel.LateFunctionBinding())),
+		cel.Function(planValuesList,
+			cel.Overload("plan_values_list_type_attribute_texts", []*cel.Type{cel.StringType, cel.StringType, cel.MapType(cel.StringType, cel.StringType)}, cel.ListType(cel.DynType), cel.LateFunctionBinding())),
 		cel.Function(anyReferrerTrue,
 			cel.Overload("any_referrer_true_type_path_attribute", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
 		cel.Function(referrerText,
@@ -1644,6 +1656,46 @@ func anyReferrerMacro(schema schemaFile) cel.MacroFactory {
 	}
 }
 
+// planValuesMacro checks that plan_values(type, attribute, {path: text})
+// reads a text or a number of a type schema.json holds, and that each path it
+// chooses the resources by is a text, or true or false, of the type.
+func planValuesMacro(schema schemaFile) cel.MacroFactory {
+	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
+		other, err := literal(eh, planValuesFunction, args)
+		if err != nil {
+			return nil, err
+		}
+		resource, ok := schema.Types[other]
+		if !ok {
+			return nil, eh.NewError(args[0].ID(), fmt.Sprintf("schema.json holds no type %s: add it to scripts/infra-schema.sh", other))
+		}
+		attribute, err := literal(eh, planValuesFunction, args[1:])
+		if err != nil {
+			return nil, err
+		}
+		if kind := resource.Paths[indexes.ReplaceAllString(attribute, "[]")]; kind != "string" && kind != "number" {
+			return nil, eh.NewError(args[1].ID(), fmt.Sprintf("the provider's schema defines no text or number attribute %s of %s", attribute, other))
+		}
+		if args[2].Kind() != ast.MapKind || args[2].AsMap().Size() == 0 {
+			return nil, eh.NewError(args[2].ID(), planValuesFunction+" takes a map of paths and texts as its third argument")
+		}
+		for _, entry := range args[2].AsMap().Entries() {
+			path, err := literal(eh, planValuesFunction, []ast.Expr{entry.AsMapEntry().Key()})
+			if err != nil {
+				return nil, err
+			}
+			// A path that ends in a place is one of a list of texts, as the first
+			// of a reservation affinity's values.
+			whole := indexes.ReplaceAllString(path, "[]")
+			list, isList := strings.CutSuffix(whole, "[]")
+			if kind := resource.Paths[whole]; kind != "string" && kind != "bool" && !(isList && resource.Paths[list] == "list") {
+				return nil, eh.NewError(args[2].ID(), fmt.Sprintf("the provider's schema defines no text, true or false attribute %s of %s", path, other))
+			}
+		}
+		return eh.NewCall(planValuesList, args...), nil
+	}
+}
+
 // refReferrersMacro turns ref_referrers(path, type, other, other_path,
 // attribute) into the texts the attribute holds, checking that path and
 // other_path are text attributes that refer to a resource and the attribute
@@ -1989,6 +2041,14 @@ func (c *compiler) usageAlone(checked *cel.Ast) string {
 	return ""
 }
 
+// Other is another resource of the plan.
+type Other struct {
+	// Object is the resource on the side priced.
+	Object plan.Object
+	// Configured says whether its configuration sets an attribute.
+	Configured func(name string) bool
+}
+
 // Input is what one resource's evaluation reads.
 type Input struct {
 	Address, Type string
@@ -2048,6 +2108,9 @@ type Input struct {
 	// refers to this one, on the side priced, and whether the plan tells
 	// each reference.
 	Referrers func(resourceType, path string) ([]plan.Object, bool)
+	// OfType answers the plan's resources of a type of the same provider, on
+	// the side priced.
+	OfType func(resourceType string) []Other
 	// RefReferrers answers the resources of the type other whose attribute
 	// at otherPath refers to the resource of resourceType that the attribute
 	// at path refers to, as Referrers does for this one.
@@ -2300,6 +2363,7 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 		referrerNumber:    e.referrerAttr,
 		anyReferrerTrue:   e.anyReferrer,
 		refReferrersTexts: e.refReferrers,
+		planValuesList:    e.planValues,
 		atFunction: func(string, ...ref.Val) ref.Val {
 			return types.Timestamp{Time: e.in.At}
 		},
@@ -2806,6 +2870,70 @@ func (e *evaluation) refReferrers(_ string, args ...ref.Val) ref.Val {
 		texts[i] = text
 	}
 	return types.NewStringList(types.DefaultTypeAdapter, texts)
+}
+
+// planValues answers what an attribute states in each of the plan's resources
+// of a type that states the texts at their paths. A resource with a path the
+// plan does not know until apply is left out, and lowers the part's quality,
+// because it may be one of them. One that leaves a path out states no text there.
+func (e *evaluation) planValues(_ string, args ...ref.Val) ref.Val {
+	other, attribute := string(args[0].(types.String)), string(args[1].(types.String))
+	texts := map[string]string{}
+	for it := args[2].(traits.Mapper).Iterator(); it.HasNext() == types.True; {
+		key := it.Next()
+		texts[string(key.(types.String))] = string(args[2].(traits.Mapper).Get(key).(types.String))
+	}
+	list := []ref.Val{}
+	if e.in.OfType == nil {
+		return types.NewRefValList(types.DefaultTypeAdapter, list)
+	}
+	paths := slices.Sorted(maps.Keys(texts))
+next:
+	for _, of := range e.in.OfType(other) {
+		// A value the provider picks, which the configuration leaves out, is
+		// not one the plan withholds.
+		withheld := func(path string, value plan.Value) bool {
+			name, _, _ := strings.Cut(path, "[")
+			return value.State == plan.Unknown && of.Configured(name)
+		}
+		later := ""
+		for _, path := range paths {
+			value, err := of.Object.Get(path)
+			if err != nil {
+				e.failed = err.Error()
+				return errStop
+			}
+			if withheld(path, value) {
+				later = path
+				continue
+			}
+			text, _ := value.Raw.(string)
+			if holds, ok := value.Raw.(bool); ok {
+				text = strconv.FormatBool(holds)
+			}
+			if !strings.EqualFold(text, texts[path]) {
+				continue next
+			}
+			e.sensitive = e.sensitive || value.Sensitive
+		}
+		value, err := of.Object.Get(attribute)
+		if err != nil {
+			e.failed = err.Error()
+			return errStop
+		}
+		if later == "" && withheld(attribute, value) {
+			later = attribute
+		}
+		if later != "" {
+			e.degrade(DefaultedAttribute, fmt.Sprintf("%s of one %s is not known until apply, so it is not counted", later, other))
+			continue
+		}
+		if value.State == plan.Known {
+			e.sensitive = e.sensitive || value.Sensitive
+			list = append(list, native(value.Raw))
+		}
+	}
+	return types.NewRefValList(types.DefaultTypeAdapter, list)
 }
 
 // skuAttr answers a whole number a column of the price an earlier part
