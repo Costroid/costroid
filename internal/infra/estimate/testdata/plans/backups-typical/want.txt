@@ -1,0 +1,45 @@
+month 2026-12, 744 hours; before 0, after 724.835
+aws_backup_framework.audit
+  after evaluations: 12000 Units x 0.0017 USD = 20.4 USD, BKSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: evaluations is 12000, from the usage file's aws_backup_framework.audit
+  left out configuration items: AWS Config bills the changes it records of the resources the framework looks at. The plan does not state them.
+aws_backup_framework.idle
+  unsupported: evaluations: evaluations is not set in the usage file, so the quantity is not known; the price is USD 0.0017 per unit Units; configuration items: AWS Config bills the changes it records of the resources the framework looks at. The plan does not state them
+  left out evaluations: evaluations is not set in the usage file, so the quantity is not known; the price is USD 0.0017 per unit Units
+  left out configuration items: AWS Config bills the changes it records of the resources the framework looks at. The plan does not state them.
+aws_backup_logically_air_gapped_vault.empty
+  unsupported: backups: The plan does not state what the vault keeps. The usage file can, for each service it backs up
+  left out backups: The plan does not state what the vault keeps. The usage file can, for each service it backs up.
+  note on restores: AWS bills the data it restores from a vault and a backup deleted from cold storage before its 90 days, which the plan does not state.
+aws_backup_logically_air_gapped_vault.safe
+  after ebs backups: 2000 GB-Months x 0.078 USD = 156 USD, BKSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ebs_backup_gb is 2000, from the usage file's aws_backup_logically_air_gapped_vault.safe
+  after rds backups: 300 GB-Months x 0.144 USD = 43.2 USD, BKSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: rds_backup_gb is 300, from the usage file's aws_backup_logically_air_gapped_vault.safe
+  after aurora backups: 100 GB-Months x 0.036 USD = 3.6 USD, BKSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: aurora_backup_gb is 100, from the usage file's aws_backup_logically_air_gapped_vault.safe
+  after efs backups: 500 GB-Months x 0.084 USD = 42 USD, BKSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: efs_backup_gb is 500, from the usage file's aws_backup_logically_air_gapped_vault.safe
+  after efs cold backups: 3000 GB-Months x 0.024 USD = 72 USD, BKSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: efs_cold_backup_gb is 3000, from the usage file's aws_backup_logically_air_gapped_vault.safe
+  after s3 backups: 800 GB-Months x 0.096 USD = 76.8 USD, BKSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: s3_backup_gb is 800, from the usage file's aws_backup_logically_air_gapped_vault.safe
+  after dynamodb backups: 40 GB-Months x 0.18 USD = 7.2 USD, BKSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: dynamodb_backup_gb is 40, from the usage file's aws_backup_logically_air_gapped_vault.safe
+  after dynamodb cold backups: 200 GB-Months x 0.048 USD = 9.6 USD, BKSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: dynamodb_cold_backup_gb is 200, from the usage file's aws_backup_logically_air_gapped_vault.safe
+  note on restores: AWS bills the data it restores from a vault and a backup deleted from cold storage before its 90 days, which the plan does not state.
+aws_backup_plan.nightly
+  priced elsewhere backups: A backup plan costs nothing by itself. The backups it makes are billed in the vault that keeps them.
+  left out copies: A copy sent to another Region is billed for its data on the way and for its storage in the vault it goes to. The plan does not state how much that is.
+aws_backup_restore_testing_plan.weekly
+  after tested backups: 20 Units x 1.75 USD = 35 USD, BKSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: tested_backups is 20, from the usage file's aws_backup_restore_testing_plan.weekly
+  left out restored resources: A test pays for the data it restores and for each resource it makes until AWS Backup deletes it. The plan does not state them.
+aws_backup_selection.tagged
+  free: https://aws.amazon.com/backup/pricing/ aws_backup_vault
+aws_backup_vault.main
+  after ebs snapshots: 2000 GB-Months x 0.04 USD = 80 USD, EUC1SKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ebs_backup_gb is 2000, from the usage file's aws_backup_vault.main
+  after efs backups: 500.5 GB-Months x 0.07 USD = 35.035 USD, BKSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: efs_backup_gb is 500.5, from the usage file's aws_backup_vault.main
+  after efs cold backups: 3000 GB-Months x 0.02 USD = 60 USD, BKSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: efs_cold_backup_gb is 3000, from the usage file's aws_backup_vault.main
+  after s3 backups: 800 GB-Months x 0.08 USD = 64 USD, BKSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: s3_backup_gb is 800, from the usage file's aws_backup_vault.main
+  after dynamodb backups: 40 GB-Months x 0.15 USD = 6 USD, BKSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: dynamodb_backup_gb is 40, from the usage file's aws_backup_vault.main
+  after dynamodb cold backups: 200 GB-Months x 0.04 USD = 8 USD, BKSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: dynamodb_cold_backup_gb is 200, from the usage file's aws_backup_vault.main
+  note on backups of databases and fsx: RDS, Aurora, DocumentDB, Neptune, Redshift and FSx bill the backups of their own resources, also those a vault keeps.
+  note on restores: AWS bills the data it restores from a vault and a backup deleted from cold storage before its 90 days, which the plan does not state.
+aws_backup_vault.volumes
+  after ebs snapshots: 150 GB-Months x 0.04 USD = 6 USD, EUC1SKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ebs_backup_gb is 150, from the usage file's aws_backup_vault.volumes
+  note on backups of databases and fsx: RDS, Aurora, DocumentDB, Neptune, Redshift and FSx bill the backups of their own resources, also those a vault keeps.
+  note on restores: AWS bills the data it restores from a vault and a backup deleted from cold storage before its 90 days, which the plan does not state.
+aws_backup_vault_lock_configuration.main
+  free: https://aws.amazon.com/backup/pricing/ aws_backup_vault

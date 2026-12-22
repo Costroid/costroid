@@ -1,0 +1,21 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AWSBackup
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,StorageType,usageType,operation,Region Code
+BKSKU0000,JRTCKXETXF,BKSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Warm backup storage EFS, invented",2026-11-01,0,Inf,GB-month,0.0700000000,USD,AWS Backup Storage,AWSBackup,EU (Frankfurt),AWS Region,Warm,EUC1-WarmStorage-ByteHrs-EFS,Storage,eu-central-1
+BKSKU0001,JRTCKXETXF,BKSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Cold backup storage EFS, invented",2026-11-01,0,Inf,GB-month,0.0200000000,USD,AWS Backup Storage,AWSBackup,EU (Frankfurt),AWS Region,Cold,EUC1-ColdStorage-ByteHrs-EFS,Storage,eu-central-1
+BKSKU0002,JRTCKXETXF,BKSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Warm backup storage EFS-LAGV, invented",2026-11-01,0,Inf,GB-month,0.0840000000,USD,AWS Backup Storage,AWSBackup,EU (Frankfurt),AWS Region,Warm,EUC1-WarmStorage-ByteHrs-EFS-LAGV,Storage,eu-central-1
+BKSKU0003,JRTCKXETXF,BKSKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Cold backup storage EFS-LAGV, invented",2026-11-01,0,Inf,GB-month,0.0240000000,USD,AWS Backup Storage,AWSBackup,EU (Frankfurt),AWS Region,Cold,EUC1-ColdStorage-ByteHrs-EFS-LAGV,Storage,eu-central-1
+BKSKU0004,JRTCKXETXF,BKSKU0004.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Warm backup storage S3, invented",2026-11-01,0,Inf,GB-month,0.0800000000,USD,AWS Backup Storage,AWSBackup,EU (Frankfurt),AWS Region,Warm,EUC1-WarmStorage-ByteHrs-S3,Storage,eu-central-1
+BKSKU0005,JRTCKXETXF,BKSKU0005.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Warm backup storage S3-LAGV, invented",2026-11-01,0,Inf,GB-month,0.0960000000,USD,AWS Backup Storage,AWSBackup,EU (Frankfurt),AWS Region,Warm,EUC1-WarmStorage-ByteHrs-S3-LAGV,Storage,eu-central-1
+BKSKU0006,JRTCKXETXF,BKSKU0006.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Warm backup storage DynamoDB, invented",2026-11-01,0,Inf,GB-month,0.1500000000,USD,AWS Backup Storage,AWSBackup,EU (Frankfurt),AWS Region,Warm,EUC1-WarmStorage-ByteHrs-DynamoDB,Storage,eu-central-1
+BKSKU0007,JRTCKXETXF,BKSKU0007.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Cold backup storage DynamoDB, invented",2026-11-01,0,Inf,GB-month,0.0400000000,USD,AWS Backup Storage,AWSBackup,EU (Frankfurt),AWS Region,Cold,EUC1-ColdStorage-ByteHrs-DynamoDB,Storage,eu-central-1
+BKSKU0008,JRTCKXETXF,BKSKU0008.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Warm backup storage DynamoDB-LAGV, invented",2026-11-01,0,Inf,GB-month,0.1800000000,USD,AWS Backup Storage,AWSBackup,EU (Frankfurt),AWS Region,Warm,EUC1-WarmStorage-ByteHrs-DynamoDB-LAGV,Storage,eu-central-1
+BKSKU0009,JRTCKXETXF,BKSKU0009.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Cold backup storage DynamoDB-LAGV, invented",2026-11-01,0,Inf,GB-month,0.0480000000,USD,AWS Backup Storage,AWSBackup,EU (Frankfurt),AWS Region,Cold,EUC1-ColdStorage-ByteHrs-DynamoDB-LAGV,Storage,eu-central-1
+BKSKU0010,JRTCKXETXF,BKSKU0010.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Warm backup storage EBS-LAGV, invented",2026-11-01,0,Inf,GB-month,0.0780000000,USD,AWS Backup Storage,AWSBackup,EU (Frankfurt),AWS Region,Warm,EUC1-WarmStorage-ByteHrs-EBS-LAGV,Storage,eu-central-1
+BKSKU0011,JRTCKXETXF,BKSKU0011.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Warm backup storage RDS-LAGV, invented",2026-11-01,0,Inf,GB-month,0.1440000000,USD,AWS Backup Storage,AWSBackup,EU (Frankfurt),AWS Region,Warm,EUC1-WarmStorage-ByteHrs-RDS-LAGV,Storage,eu-central-1
+BKSKU0012,JRTCKXETXF,BKSKU0012.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Warm backup storage Aurora-LAGV, invented",2026-11-01,0,Inf,GB-month,0.0360000000,USD,AWS Backup Storage,AWSBackup,EU (Frankfurt),AWS Region,Warm,EUC1-WarmStorage-ByteHrs-Aurora-LAGV,Storage,eu-central-1
+BKSKU0013,JRTCKXETXF,BKSKU0013.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Backup evaluation, invented",2026-11-01,0,Inf,Count,0.0017000000,USD,AWS Backup Storage,AWSBackup,EU (Frankfurt),AWS Region,,EUC1-BackupEvaluations-Count,BackupEvaluations,eu-central-1
+BKSKU0014,JRTCKXETXF,BKSKU0014.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Tested recovery point, invented",2026-11-01,0,Inf,Count,1.7500000000,USD,AWS Backup Restore Data Size,AWSBackup,EU (Frankfurt),AWS Region,,EUC1-RT-RecoveryPoint-FixedFee,RestoreTestingEvaluation,eu-central-1

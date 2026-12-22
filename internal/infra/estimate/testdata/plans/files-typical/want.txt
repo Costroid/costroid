@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 18427.24445
+month 2026-12, 744 hours; before 0, after 18458.77945
 aws_efs_backup_policy.shared
   free: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEFS/20261210175503/eu-central-1/index.csv aws_efs_file_system
 aws_efs_file_system.archive
@@ -17,7 +17,7 @@ aws_efs_file_system.shared
   after moves to infrequent access: 60 GB x 0.034 USD = 2.04 USD, EFSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: infrequent_access_moved_gb is 60, from the usage file's aws_efs_file_system.shared
   after reads of archive: 5 GB x 0.0363 USD = 0.1815 USD, EFSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: archive_read_gb is 5, from the usage file's aws_efs_file_system.shared
   after moves to archive: 70 GB x 0.0386 USD = 2.702 USD, EFSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: archive_moved_gb is 70, from the usage file's aws_efs_file_system.shared
-  left out backups: AWS Backup keeps backups of this file system and bills for what they hold, which is not priced yet.
+  after backups: 450.5 GB-Months x 0.07 USD = 31.535 USD, BKSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: backup_gb is 450.5, from the usage file's aws_efs_file_system.shared
 aws_efs_file_system.zonal
   after standard storage: 90 GB-Months x 0.0156 USD = 1.404 USD, EFSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 90, from the usage file's aws_efs_file_system.zonal
   after infrequent access storage: 40 GB-Months x 0.0225 USD = 0.9 USD, EFSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: infrequent_access_gb is 40, from the usage file's aws_efs_file_system.zonal

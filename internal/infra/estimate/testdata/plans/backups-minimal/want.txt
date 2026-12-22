@@ -1,0 +1,10 @@
+month 2026-12, 744 hours; before 0, after 0
+aws_backup_plan.nightly
+  priced elsewhere backups: A backup plan costs nothing by itself. The backups it makes are billed in the vault that keeps them.
+aws_backup_selection.tagged
+  free: https://aws.amazon.com/backup/pricing/ aws_backup_vault
+aws_backup_vault.main
+  unsupported: backups: The plan does not state what the vault keeps. The usage file can, for each service it backs up
+  left out backups: The plan does not state what the vault keeps. The usage file can, for each service it backs up.
+  note on backups of databases and fsx: RDS, Aurora, DocumentDB, Neptune, Redshift and FSx bill the backups of their own resources, also those a vault keeps.
+  note on restores: AWS bills the data it restores from a vault and a backup deleted from cold storage before its 90 days, which the plan does not state.

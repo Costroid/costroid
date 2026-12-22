@@ -639,3 +639,30 @@ groups:
     types:
       - aws_sfn_activity
       - aws_sfn_alias
+  - source:
+      url: https://aws.amazon.com/backup/pricing/
+      retrieved: 2026-12-22
+      for: what a plan backs up, and a vault's policy, lock and notifications, store nothing by themselves
+      quote: "With AWS Backup, pay only for the backup storage you use, backup data transferred between AWS Regions"
+    part_of: aws_backup_vault
+    types:
+      - aws_backup_selection
+      - aws_backup_vault_lock_configuration
+      - aws_backup_vault_notifications
+      - aws_backup_vault_policy
+  - source:
+      url: https://aws.amazon.com/backup/pricing/
+      retrieved: 2026-12-22
+      for: the settings of an account and a Region are not among what is billed
+      quote: "There is no minimum fee and there are no setup charges."
+    types:
+      - aws_backup_global_settings
+      - aws_backup_region_settings
+  - source:
+      url: https://aws.amazon.com/backup/pricing/
+      retrieved: 2026-12-22
+      for: which recovery points a plan tests; the plan pays for each one
+      quote: "Restore testing evaluation charges are incurred for each backup or recovery point"
+    part_of: aws_backup_restore_testing_plan
+    types:
+      - aws_backup_restore_testing_selection

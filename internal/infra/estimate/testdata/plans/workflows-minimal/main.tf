@@ -24,8 +24,8 @@ resource "terraform_data" "definition" {
 }
 
 resource "aws_sfn_state_machine" "orders" {
-  name     = "orders"
-  role_arn = "arn:aws:iam::123456789012:role/workflow"
+  name       = "orders"
+  role_arn   = "arn:aws:iam::123456789012:role/workflow"
 
   definition = terraform_data.definition.output
 }

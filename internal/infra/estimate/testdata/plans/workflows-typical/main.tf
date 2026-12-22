@@ -24,16 +24,16 @@ resource "terraform_data" "definition" {
 }
 
 resource "aws_sfn_state_machine" "orders" {
-  name     = "orders"
-  role_arn = "arn:aws:iam::123456789012:role/workflow"
-  type     = "STANDARD"
+  name       = "orders"
+  role_arn   = "arn:aws:iam::123456789012:role/workflow"
+  type       = "STANDARD"
 
   definition = terraform_data.definition.output
 }
 
 resource "aws_sfn_state_machine" "traced" {
-  name     = "traced"
-  role_arn = "arn:aws:iam::123456789012:role/workflow"
+  name       = "traced"
+  role_arn   = "arn:aws:iam::123456789012:role/workflow"
 
   tracing_configuration {
     enabled = true
@@ -43,25 +43,25 @@ resource "aws_sfn_state_machine" "traced" {
 }
 
 resource "aws_sfn_state_machine" "events" {
-  name     = "events"
-  role_arn = "arn:aws:iam::123456789012:role/workflow"
-  type     = "EXPRESS"
+  name       = "events"
+  role_arn   = "arn:aws:iam::123456789012:role/workflow"
+  type       = "EXPRESS"
 
   definition = terraform_data.definition.output
 }
 
 resource "aws_sfn_state_machine" "odd" {
-  name     = "odd"
-  role_arn = "arn:aws:iam::123456789012:role/workflow"
-  type     = "EXPRESS"
+  name       = "odd"
+  role_arn   = "arn:aws:iam::123456789012:role/workflow"
+  type       = "EXPRESS"
 
   definition = terraform_data.definition.output
 }
 
 resource "aws_sfn_state_machine" "busy" {
-  name     = "busy"
-  role_arn = "arn:aws:iam::123456789012:role/workflow"
-  type     = "EXPRESS"
+  name       = "busy"
+  role_arn   = "arn:aws:iam::123456789012:role/workflow"
+  type       = "EXPRESS"
 
   tracing_configuration {
     enabled = true
@@ -71,9 +71,9 @@ resource "aws_sfn_state_machine" "busy" {
 }
 
 resource "aws_sfn_state_machine" "quiet" {
-  name     = "quiet"
-  role_arn = "arn:aws:iam::123456789012:role/workflow"
-  type     = "EXPRESS"
+  name       = "quiet"
+  role_arn   = "arn:aws:iam::123456789012:role/workflow"
+  type       = "EXPRESS"
 
   tracing_configuration {
     enabled = false

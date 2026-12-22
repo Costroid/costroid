@@ -113,7 +113,7 @@ var (
 var units = map[string]string{
 	"Hrs": "Hours", "Hours": "Hours", "hours": "Hours", "Hour": "Hours", "hour": "Hours", "Hourly": "Hours",
 	"minutes": "Minutes", "Month": "Months", "Mo": "Months",
-	"Quantity": "Units", "Units": "Units",
+	"Count": "Units", "Quantity": "Units", "Units": "Units",
 	"GB": "GB", "GigaBytes": "GB",
 	"GB-Mo": "GB-Months", "GB-months": "GB-Months", "GB-month": "GB-Months", "GB-Month": "GB-Months", "GigaBytesMonth": "GB-Months",
 	"GB-Hours": "GB-Hours", "GB-Seconds": "GB-Seconds", "Lambda-GB-Second": "GB-Seconds",
