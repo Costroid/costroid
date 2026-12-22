@@ -220,8 +220,9 @@ func TestTheTypesOfAzapiAreChecked(t *testing.T) {
 		{head + "    settings: {sku: {from: a, items: {name: {}}}}\n", "sku: name needs one of from and parent"},
 		{head + "    settings: {sku: {from: a, to: [azurerm_b, azurerm_c]}, tier: {from: b, to: azurerm_b}}\n", ""},
 		{head + "    kinds: [{as: azurerm_b, when: {a: stated}}]\n", "needs one of as and kinds"},
-		{kinds + "[{as: azurerm_b, when: {a: stated, b: not stated, c: [d]}}, {when: {a: stated}}]\n", ""},
+		{kinds + "[{as: azurerm_b, when: {a: stated, b: not stated, c: [d]}}, {when: {a: stated}, reason: It is not told.}]\n", ""},
 		{kinds + "[{as: azurerm_b}]\n", "a kind needs what a body states"},
+		{kinds + "[{as: azurerm_b, when: {a: stated}}, {when: {b: stated}}]\n", "and a type or a reason"},
 		{kinds + "[{as: b, when: {a: stated}}]\n", "needs the form of an Azure type"},
 		{kinds + "[{as: azurerm_b, when: {a: b}}]\n", "is not stated, not stated or a list of texts"},
 		{head + "    unread: [{name: disks, from: disks, reason: They are not read.}, {when: {a: stated}, reason: It is not read.}]\n", ""},
@@ -349,6 +350,28 @@ types:
 		}
 		if at := a.Property("disk[0].kind"); strings.Contains(c.body, "sku") && at != "body.properties.disks[0].sku.name" {
 			t.Errorf("the kind of the first disk is at %q", at)
+		}
+	}
+}
+
+// TestAFlexibleScaleSetTellsItsSystem reads the kind of a scale set by its
+// orchestration mode first, and gives the reason of a kind that has one.
+func TestAFlexibleScaleSetTellsItsSystem(t *testing.T) {
+	profile := func(inner string) string {
+		return `{"properties": {"orchestrationMode": "Flexible", "virtualMachineProfile": ` + inner + `}}`
+	}
+	const flexible = "azurerm_orchestrated_virtual_machine_scale_set"
+	for _, c := range []struct{ body, kind, untold string }{
+		{profile("null"), flexible, ""},
+		{profile(`{"osProfile": {"windowsConfiguration": {}}}`), flexible, ""},
+		{profile(`{"storageProfile": {"osDisk": {"osType": "Linux"}}}`), flexible, ""},
+		{profile(`{"storageProfile": {"osDisk": {"osType": "Windows"}}}`), flexible, "the body does not tell the system of the VMs by a linuxConfiguration or a windowsConfiguration, and the price depends on it"},
+		{`{"properties": {"orchestrationMode": "Uniform", "virtualMachineProfile": {"storageProfile": {"osDisk": {"osType": "Windows"}}}}}`, "azurerm_windows_virtual_machine_scale_set", ""},
+		{`{"properties": {"virtualMachineProfile": {"osProfile": {"linuxConfiguration": {}}}}}`, "azurerm_linux_virtual_machine_scale_set", ""},
+	} {
+		r := azapiPlan(t, "{}", [4]string{"a", "Microsoft.Compute/virtualMachineScaleSets@2024-07-01", c.body, "{}"}).Resources[0]
+		if r.Type != c.kind || r.Azure.UntoldAfter != c.untold {
+			t.Errorf("%s is a %s, %q, want %s, %q", c.body, r.Type, r.Azure.UntoldAfter, c.kind, c.untold)
 		}
 	}
 }

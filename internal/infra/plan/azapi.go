@@ -107,11 +107,12 @@ type azapiType struct {
 	Unread  []azapiUnread     `yaml:"unread"`
 }
 
-// azapiKind is an azurerm type and what a body states that makes one. With no
-// type the body does not say which it is.
+// azapiKind is an azurerm type and what a body states that makes one, or the
+// reason such a body does not say which type it is.
 type azapiKind struct {
-	As   string    `yaml:"as"`
-	When azapiWhen `yaml:"when"`
+	As     string    `yaml:"as"`
+	When   azapiWhen `yaml:"when"`
+	Reason string    `yaml:"reason"`
 }
 
 // azapiWhen are properties of a body, each with what it says.
@@ -243,8 +244,8 @@ func readAzapi(text []byte) (map[string]azapiType, error) {
 			if kind.As != "" {
 				kinds = append(kinds, kind.As)
 			}
-			if len(kind.When) == 0 {
-				return nil, fail("a kind needs what a body states that makes one")
+			if len(kind.When) == 0 || (kind.As == "") == (kind.Reason == "") {
+				return nil, fail("a kind needs what a body states that makes one, and a type or a reason")
 			}
 		}
 		if len(kinds) == 0 {
@@ -378,11 +379,8 @@ func (t azapiType) kind(body Object) (as, untold string) {
 		if waits != "" {
 			return all[0], waits + " is not known until the apply, and the price depends on it"
 		}
-		if holds && kind.As != "" {
-			return kind.As, ""
-		}
 		if holds {
-			break
+			return cmp.Or(kind.As, all[0]), kind.Reason
 		}
 	}
 	return all[0], "the body does not say which of " + strings.Join(all, " and ") + " it is, and the price depends on it"
