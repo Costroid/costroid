@@ -72,11 +72,23 @@ sources:
     retrieved: 2026-12-16
     for: retention past 7 days is billed for each vCPU and hour, at a price the RDS price list does not hold
     quote: "Up to 7 days of detailed database and per-query metrics retention is included at no additional cost."
+  - url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_Monitoring.OS.overview.html
+    retrieved: 2026-12-21
+    for: Enhanced Monitoring is billed as the log data it sends to CloudWatch Logs
+    quote: "Charges are based on CloudWatch Logs data transfer and storage rates."
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/20261217171758/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the usage type of log data sent to CloudWatch Logs
+    sha256: 261b1984fc7d866cbc13d3fcfa64e9294efac0f2b7c07361c7fe66f54950288b
 usage:
   backup_storage_gb:
     kind: number
     unit: GB-Months
     description: The backup storage billed a month, past the free amount, which is the storage provisioned across the whole account and Region.
+  enhanced_monitoring_gb:
+    kind: number
+    unit: GB
+    description: The log data Enhanced Monitoring sends to CloudWatch Logs in a month. A shorter monitoring_interval sends more.
   cpu_credit_vcpu_hours:
     kind: number
     unit: vCPU-Hours
@@ -221,9 +233,9 @@ not_priced:
   - name: database insights advanced
     when: attr("database_insights_mode", "standard") == "advanced"
     reason: CloudWatch Database Insights in advanced mode has a price of its own, which is not priced yet.
-  - name: enhanced monitoring
-    when: attr("monitoring_interval", 0) > 0
-    reason: Enhanced Monitoring is billed as log data sent to CloudWatch Logs, whose size the plan does not state.
+  - name: enhanced monitoring storage
+    when: attr("monitoring_interval", 0) > 0 && usage_stated("enhanced_monitoring_gb")
+    reason: The log data Enhanced Monitoring sends is also billed for as long as CloudWatch Logs keeps it. It is not priced here.
   - name: blue green deployment
     when: attr("blue_green_update", []).size() > 0 && attr("blue_green_update[0].enabled", false)
     reason: A blue/green update runs a second copy of the instance only while it switches over, for a time the plan does not state.
@@ -325,6 +337,18 @@ components:
     where_ends:
       usageType: '"CPUCredits:" + attr("instance_class").split(".")[0] + "." + attr("instance_class").split(".")[1]'
     quantity: usage("cpu_credit_vcpu_hours")
+  - name: enhanced monitoring
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: GB
+    when: attr("monitoring_interval", 0) > 0
+    location: region()
+    where:
+      Region Code: region()
+    where_ending:
+      usageType: '"DataProcessing-Bytes"'
+    quantity: usage("enhanced_monitoring_gb")
   - name: extended support
     service: AmazonRDS
     class: ondemand

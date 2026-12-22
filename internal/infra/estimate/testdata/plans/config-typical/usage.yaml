@@ -1,0 +1,4 @@
+version: 1
+resources:
+  aws_autoscaling_group.web:
+    detailed_monitoring_metrics: 12

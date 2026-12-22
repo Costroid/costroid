@@ -1,0 +1,27 @@
+version: 1
+resources:
+  aws_instance.counted:
+    detailed_monitoring_metrics: 14
+  aws_instance.t3:
+    cpu_credit_vcpu_hours: 40.5
+  aws_instance.t3_windows:
+    operating_system: Windows
+    cpu_credit_vcpu_hours: 12
+  aws_instance.t2_unlimited:
+    cpu_credit_vcpu_hours: 7
+  aws_autoscaling_group.burst:
+    cpu_credit_vcpu_hours: 300
+    detailed_monitoring_metrics: 600
+  aws_autoscaling_group.windows:
+    operating_system: Windows
+    cpu_credit_vcpu_hours: 9
+  aws_eks_node_group.burst:
+    cpu_credit_vcpu_hours: 20
+  aws_eks_node_group.windows:
+    cpu_credit_vcpu_hours: 8
+  aws_db_instance.orders:
+    enhanced_monitoring_gb: 3.25
+  aws_rds_cluster_instance.app:
+    enhanced_monitoring_gb: 1
+  aws_rds_cluster_instance.small:
+    cpu_credit_vcpu_hours: 6

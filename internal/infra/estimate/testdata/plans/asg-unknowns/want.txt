@@ -1,12 +1,12 @@
-month 2026-12, 744 hours; before 0, after 92.928
+month 2026-12, 744 hours; before 0, after 121.548
 aws_autoscaling_group.auto
   after compute: 1488 Hours x 0.05 USD = 74.4 USD, EUC1SKU0027.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, instances defaulted to 2: AWS starts a group with no desired capacity at its minimum size
+  after detailed monitoring: 14 Metrics x 0.33 USD = 4.62 USD, CWSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: detailed_monitoring_metrics defaulted to 7: AWS counts 7 metrics for an instance in its own example, and the number depends on the instance type, instances defaulted to 2: AWS starts a group with no desired capacity at its minimum size
   after public ipv4 addresses: 1488 Hours x 0.006 USD = 8.928 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: instances defaulted to 2: AWS starts a group with no desired capacity at its minimum size
   left out volume: block_device_mappings[0].ebs[0].volume_type of the aws_launch_template that launch_template[].id refers to is not known until apply, and the mapping gives no default
+  left out cpu credits: cpu_credit_vcpu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.053 per unit vCPU-Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
-  left out unlimited cpu credits: A burstable instance in unlimited mode is billed for CPU credits past its baseline, which depend on load the plan does not state.
-  left out detailed monitoring: Detailed monitoring is billed as CloudWatch metrics, which are not priced yet.
 aws_autoscaling_group.elsewhere
   unsupported: compute: the plan does not tell the aws_launch_template that launch_template[].id refers to, and the mapping gives no default; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet
   left out compute: the plan does not tell the aws_launch_template that launch_template[].id refers to, and the mapping gives no default
@@ -19,10 +19,10 @@ aws_autoscaling_group.mixed
   left out other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
 aws_autoscaling_group.spot
   after volume: 120 GB-Months x 0.08 USD = 9.6 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after volume 2: 600 GB-Months x 0.04 USD = 24 USD, EUC1SKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out spot instances: Spot instances are billed at Spot prices, which move with AWS's spare capacity and are not in the price list.
-  left out block devices past the first: Only the template's first block device mapping is priced, as each instance's volume. The others are not priced yet.
   left out other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
 aws_launch_template.auto
   priced on aws_autoscaling_group.auto, instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the aws_autoscaling_group or aws_eks_node_group that names it, by the group's size.

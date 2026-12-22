@@ -1,0 +1,54 @@
+month 2026-12, 744 hours; before 0, after 604.8
+aws_autoscaling_group.group["api"]
+  after compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: launch_template[].id is read as aws_launch_template.group["api"], which has the same key, operating_system defaulted to Linux
+  after volume: 40 GB-Months x 0.08 USD = 3.2 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: launch_template[].id is read as aws_launch_template.group["api"], which has the same key
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_autoscaling_group.group["jobs"]
+  after compute: 2232 Hours x 0.08 USD = 178.56 USD, EUC1SKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: launch_template[].id is read as aws_launch_template.group["jobs"], which has the same key, operating_system defaulted to Linux
+  after volume: 60 GB-Months x 0.08 USD = 4.8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: launch_template[].id is read as aws_launch_template.group["jobs"], which has the same key
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_autoscaling_group.old[0]
+  after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: launch_configuration is read as aws_launch_configuration.old[0], which has the same key, operating_system defaulted to Linux
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out root volume: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_autoscaling_group.old[1]
+  after compute: 744 Hours x 0.08 USD = 59.52 USD, EUC1SKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: launch_configuration is read as aws_launch_configuration.old[1], which has the same key, operating_system defaulted to Linux
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out root volume: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_autoscaling_group.renamed["blue"]
+  unsupported: compute: the plan does not tell the aws_launch_template that launch_template[].id refers to, and the mapping gives no default; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet
+  left out compute: the plan does not tell the aws_launch_template that launch_template[].id refers to, and the mapping gives no default
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_launch_configuration.old[0]
+  free: https://raw.githubusercontent.com/awsdocs/amazon-ec2-auto-scaling-user-guide/master/doc_source/what-is-amazon-ec2-auto-scaling.md aws_autoscaling_group
+aws_launch_configuration.old[1]
+  free: https://raw.githubusercontent.com/awsdocs/amazon-ec2-auto-scaling-user-guide/master/doc_source/what-is-amazon-ec2-auto-scaling.md aws_autoscaling_group
+aws_launch_template.group["api"]
+  priced elsewhere instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the aws_autoscaling_group or aws_eks_node_group that names it, by the group's size.
+aws_launch_template.group["jobs"]
+  priced elsewhere instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the aws_autoscaling_group or aws_eks_node_group that names it, by the group's size.
+aws_subnet.app
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
+module.pool["other"].aws_autoscaling_group.own
+  after compute: 744 Hours x 0.08 USD = 59.52 USD, EUC1SKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
+  after volume: 10 GB-Months x 0.08 USD = 0.8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+module.pool["other"].aws_launch_template.own
+  priced elsewhere instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the aws_autoscaling_group or aws_eks_node_group that names it, by the group's size.
+module.pool["small"].aws_autoscaling_group.own
+  after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
+  after volume: 10 GB-Months x 0.08 USD = 0.8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+module.pool["small"].aws_launch_template.own
+  priced elsewhere instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the aws_autoscaling_group or aws_eks_node_group that names it, by the group's size.

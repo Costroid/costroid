@@ -1,0 +1,20 @@
+month 2026-12, 744 hours; before 0, after 153.42
+aws_autoscaling_group.auto
+  after compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
+  after detailed monitoring: 14 Metrics x 0.33 USD = 4.62 USD, CWSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: detailed_monitoring_metrics defaulted to 7: AWS counts 7 metrics for an instance in its own example, and the number depends on the instance type
+  left out root volume: root_block_device[0].volume_type of the aws_launch_configuration that launch_configuration refers to is not known until apply, and the mapping gives no default
+  left out volume: ebs_block_device[0].volume_type of the aws_launch_configuration that launch_configuration refers to is not known until apply, and the mapping gives no default
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_autoscaling_group.elsewhere
+  unsupported: compute: the plan does not tell the aws_launch_configuration that launch_configuration refers to, and the mapping gives no default; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet
+  left out compute: the plan does not tell the aws_launch_configuration that launch_configuration refers to, and the mapping gives no default
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_launch_configuration.auto
+  free: https://raw.githubusercontent.com/awsdocs/amazon-ec2-auto-scaling-user-guide/master/doc_source/what-is-amazon-ec2-auto-scaling.md aws_autoscaling_group
+aws_launch_configuration.unused
+  free: https://raw.githubusercontent.com/awsdocs/amazon-ec2-auto-scaling-user-guide/master/doc_source/what-is-amazon-ec2-auto-scaling.md aws_autoscaling_group
+aws_subnet.app
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md

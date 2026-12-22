@@ -40,11 +40,23 @@ sources:
     retrieved: 2026-12-16
     for: the days Extended Support's year 1 and year 3 pricing start and the day it ends, for Aurora MySQL versions 2 and 3; version 3 has no year 3 price
     quote: "RDS start of Extended Support year 3 pricing date"
+  - url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_Monitoring.OS.overview.html
+    retrieved: 2026-12-21
+    for: Enhanced Monitoring is billed as the log data it sends to CloudWatch Logs
+    quote: "Charges are based on CloudWatch Logs data transfer and storage rates."
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/20261217171758/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the usage type of log data sent to CloudWatch Logs
+    sha256: 261b1984fc7d866cbc13d3fcfa64e9294efac0f2b7c07361c7fe66f54950288b
 usage:
   acu_hours:
     kind: number
     unit: ACU-Hours
     description: The Aurora capacity unit hours a Serverless v2 instance uses in a month.
+  enhanced_monitoring_gb:
+    kind: number
+    unit: GB
+    description: The log data Enhanced Monitoring sends to CloudWatch Logs in a month. A shorter monitoring_interval sends more.
   cpu_credit_vcpu_hours:
     kind: number
     unit: vCPU-Hours
@@ -120,9 +132,9 @@ not_priced:
   - name: performance insights retention
     when: attr("performance_insights_enabled", false) && attr("performance_insights_retention_period", 7) > 7
     reason: Performance Insights retention past 7 days is billed for each vCPU and hour, at a price the RDS price list does not hold. It is not priced yet.
-  - name: enhanced monitoring
-    when: attr("monitoring_interval", 0) > 0
-    reason: Enhanced Monitoring is billed as log data sent to CloudWatch Logs, whose size the plan does not state.
+  - name: enhanced monitoring storage
+    when: attr("monitoring_interval", 0) > 0 && usage_stated("enhanced_monitoring_gb")
+    reason: The log data Enhanced Monitoring sends is also billed for as long as CloudWatch Logs keeps it. It is not priced here.
   - name: data transfer
     reason: Data transfer depends on traffic the plan does not state.
 components:
@@ -162,6 +174,18 @@ components:
     where_ends:
       usageType: '"CPUCredits:" + attr("instance_class").split(".")[0] + "." + attr("instance_class").split(".")[1]'
     quantity: usage("cpu_credit_vcpu_hours")
+  - name: enhanced monitoring
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: GB
+    when: attr("monitoring_interval", 0) > 0
+    location: region()
+    where:
+      Region Code: region()
+    where_ending:
+      usageType: '"DataProcessing-Bytes"'
+    quantity: usage("enhanced_monitoring_gb")
   - name: extended support
     service: AmazonRDS
     class: ondemand

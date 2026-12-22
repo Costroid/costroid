@@ -56,6 +56,30 @@ sources:
     retrieved: 2026-12-21
     for: the tiers count the data of all of an account's resources together, so one resource reaches a cheaper tier later here than on a bill
     quote: "Rate tiers take into account your aggregate usage for Data Transfer Out to the Internet across Amazon EC2, Amazon S3,"
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-performance-instances-unlimited-mode-concepts.html
+    retrieved: 2026-12-21
+    for: a burstable instance newer than T2 starts in unlimited mode unless it is told otherwise, and what it spends past its credits is billed by the vCPU-hour
+    quote: "T9g, T8i, T4g, T3a, and T3 instances never receive launch credits because they launch in Unlimited mode by default"
+  - url: https://aws.amazon.com/ec2/pricing/on-demand/
+    retrieved: 2026-12-21
+    for: CPU credits have one price for Linux, RHEL and SLES and another for Windows
+    quote: "per vCPU-Hour for Linux, RHEL and SLES"
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-21
+    for: detailed monitoring is billed as custom metrics, 7 for an instance in AWS's example
+    quote: "The number of metrics sent by your EC2 instance as detailed monitoring is dependent on the EC2 instance type."
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/20261217171758/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the usage type of a custom metric and its tiers from 10,000, 250,000 and 1,000,000 metrics
+    sha256: 261b1984fc7d866cbc13d3fcfa64e9294efac0f2b7c07361c7fe66f54950288b
+  - url: https://docs.aws.amazon.com/autoscaling/ec2/APIReference/API_CreateLaunchConfiguration.html
+    retrieved: 2026-12-21
+    for: a launch configuration turns detailed monitoring on unless it is told otherwise
+    quote: "The default value is `true` (enabled)."
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-performance-instances-how-to.html
+    retrieved: 2026-12-05
+    for: a burstable instance a launch configuration starts bills no CPU credits
+    quote: "A launch configuration does not support launching instances as `unlimited`."
 usage:
   instances:
     kind: number
@@ -64,56 +88,73 @@ usage:
   public_ipv4_addresses:
     kind: number
     unit: addresses
-    description: The public IPv4 addresses the group's instances have in all, on average in a month, when the launch template does not say whether each gets one and their subnets decide.
+    description: The public IPv4 addresses the group's instances have in all, on average in a month, when neither the launch template nor the launch configuration says whether each gets one and their subnets decide.
   operating_system:
     kind: text
     values: [Linux, Windows, RHEL, SUSE, Red Hat Enterprise Linux with HA, Ubuntu Pro]
-    description: The operating system the launch template's AMI runs, as the price list names it. A plan names the AMI and not its operating system.
+    description: The operating system the AMI runs, as the price list names it. A plan names the AMI and not its operating system.
   internet_egress_gb:
     kind: number
     unit: GB
     description: The data the group's instances send out to the internet in a month. What they send through a NAT gateway or a load balancer belongs on that resource.
+  cpu_credit_vcpu_hours:
+    kind: number
+    unit: vCPU-Hours
+    description: The vCPU-hours of CPU credits the group's instances spend past the baseline in a month, billed in unlimited mode.
+  detailed_monitoring_metrics:
+    kind: number
+    unit: metrics
+    description: The metrics each instance sends to CloudWatch with detailed monitoring on. Their number depends on the instance type.
 let:
   # A group names its launch template by id or by name.
   by_name: 'ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved"'
-  one_template: '!configured("launch_configuration") && !configured("mixed_instances_policy")'
+  # A group made from a launch configuration names it in one attribute.
+  from_config: 'configured("launch_configuration")'
+  config_known: 'from_config && ref_state("launch_configuration", "aws_launch_configuration", "name") != "unresolved"'
+  one_template: '!from_config && !configured("mixed_instances_policy")'
   template_known: 'one_template && (by_name ? ref_state("launch_template[].name", "aws_launch_template", "name") : ref_state("launch_template[].id", "aws_launch_template", "name")) != "unresolved"'
-  market: '(by_name ? ref_state("launch_template[].name", "aws_launch_template", "instance_market_options[0].market_type") : ref_state("launch_template[].id", "aws_launch_template", "instance_market_options[0].market_type")) == "unset" ? "" : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "instance_market_options[0].market_type") : ref_attr("launch_template[].id", "aws_launch_template", "instance_market_options[0].market_type")'
-  tenancy: '(by_name ? ref_state("launch_template[].name", "aws_launch_template", "placement[0].tenancy") : ref_state("launch_template[].id", "aws_launch_template", "placement[0].tenancy")) == "unset" ? "default" : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "placement[0].tenancy") : ref_attr("launch_template[].id", "aws_launch_template", "placement[0].tenancy")'
-  type_or_none: '(by_name ? ref_state("launch_template[].name", "aws_launch_template", "instance_type") : ref_state("launch_template[].id", "aws_launch_template", "instance_type")) == "unset" ? "" : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "instance_type") : ref_attr("launch_template[].id", "aws_launch_template", "instance_type")'
-  instance_type: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "instance_type") : ref_attr("launch_template[].id", "aws_launch_template", "instance_type")'
-  cpu_credits: '(by_name ? ref_state("launch_template[].name", "aws_launch_template", "credit_specification[0].cpu_credits") : ref_state("launch_template[].id", "aws_launch_template", "credit_specification[0].cpu_credits")) == "unset" ? "unlimited" : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "credit_specification[0].cpu_credits") : ref_attr("launch_template[].id", "aws_launch_template", "credit_specification[0].cpu_credits")'
-  monitored: '(by_name ? ref_state("launch_template[].name", "aws_launch_template", "monitoring[0].enabled") : ref_state("launch_template[].id", "aws_launch_template", "monitoring[0].enabled")) == "unset" ? false : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "monitoring[0].enabled") : ref_attr("launch_template[].id", "aws_launch_template", "monitoring[0].enabled")'
-  devices: '(by_name ? ref_state("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_state("launch_template[].id", "aws_launch_template", "block_device_mappings")) == "unset" ? [] : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings")'
-  mapped_volume: 'template_known && devices.size() > 0 ? (by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type", "") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type", "")) : ""'
-  volume_type: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type")'
-  volume_size: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_size") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_size")'
-  iops_or_included: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].iops", 3000) : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].iops", 3000)'
-  iops: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].iops") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].iops")'
-  throughput_or_included: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].throughput", 125) : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].throughput", 125)'
-  throughput: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].throughput") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].throughput")'
-  public_address: '(by_name ? ref_state("launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") : ref_state("launch_template[].id", "aws_launch_template", "network_interfaces[0].associate_public_ip_address")) == "unset" ? "" : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") : ref_attr("launch_template[].id", "aws_launch_template", "network_interfaces[0].associate_public_ip_address")'
+  source_known: 'config_known || template_known'
+  market: 'from_config ? (ref_state("launch_configuration", "aws_launch_configuration", "spot_price") in ["known", "unknown"] ? "spot" : "") : (by_name ? ref_state("launch_template[].name", "aws_launch_template", "instance_market_options[0].market_type") : ref_state("launch_template[].id", "aws_launch_template", "instance_market_options[0].market_type")) == "unset" ? "" : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "instance_market_options[0].market_type") : ref_attr("launch_template[].id", "aws_launch_template", "instance_market_options[0].market_type")'
+  tenancy: 'from_config ? (ref_state("launch_configuration", "aws_launch_configuration", "placement_tenancy") == "unset" ? "default" : ref_attr("launch_configuration", "aws_launch_configuration", "placement_tenancy")) : (by_name ? ref_state("launch_template[].name", "aws_launch_template", "placement[0].tenancy") : ref_state("launch_template[].id", "aws_launch_template", "placement[0].tenancy")) == "unset" ? "default" : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "placement[0].tenancy") : ref_attr("launch_template[].id", "aws_launch_template", "placement[0].tenancy")'
+  type_or_none: 'from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "instance_type") : (by_name ? ref_state("launch_template[].name", "aws_launch_template", "instance_type") : ref_state("launch_template[].id", "aws_launch_template", "instance_type")) == "unset" ? "" : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "instance_type") : ref_attr("launch_template[].id", "aws_launch_template", "instance_type")'
+  instance_type: 'from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "instance_type") : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "instance_type") : ref_attr("launch_template[].id", "aws_launch_template", "instance_type")'
+  cpu_credits: 'from_config ? "standard" : (by_name ? ref_state("launch_template[].name", "aws_launch_template", "credit_specification[0].cpu_credits") : ref_state("launch_template[].id", "aws_launch_template", "credit_specification[0].cpu_credits")) == "unset" ? (type_or_none.startsWith("t2.") ? "standard" : "unlimited") : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "credit_specification[0].cpu_credits") : ref_attr("launch_template[].id", "aws_launch_template", "credit_specification[0].cpu_credits")'
+  monitored: 'from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "enable_monitoring") : (by_name ? ref_state("launch_template[].name", "aws_launch_template", "monitoring[0].enabled") : ref_state("launch_template[].id", "aws_launch_template", "monitoring[0].enabled")) == "unset" ? false : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "monitoring[0].enabled") : ref_attr("launch_template[].id", "aws_launch_template", "monitoring[0].enabled")'
+  devices: 'from_config ? (ref_state("launch_configuration", "aws_launch_configuration", "ebs_block_device") == "unset" ? [] : ref_attr("launch_configuration", "aws_launch_configuration", "ebs_block_device")) : (by_name ? ref_state("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_state("launch_template[].id", "aws_launch_template", "block_device_mappings")) == "unset" ? [] : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings")'
+  disks: 'source_known ? devices.size() : 0'
+  is_disk: 'from_config ? !(ref_state("launch_configuration", "aws_launch_configuration", "ebs_block_device[each].no_device") == "known" && ref_attr("launch_configuration", "aws_launch_configuration", "ebs_block_device[each].no_device")) : (by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs")).size() > 0'
+  volume_type: 'from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "ebs_block_device[each].volume_type") : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type")'
+  volume_mapped: 'is_disk ? (from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "ebs_block_device[each].volume_type", "") : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type", "") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type", "")) : ""'
+  volume_size: 'from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "ebs_block_device[each].volume_size") : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_size") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_size")'
+  volume_iops_or_included: 'from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "ebs_block_device[each].iops", 3000) : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops", 3000) : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].iops", 3000)'
+  volume_iops: 'from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "ebs_block_device[each].iops") : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].iops")'
+  volume_throughput_or_included: 'from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "ebs_block_device[each].throughput", 125) : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput", 125) : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput", 125)'
+  volume_throughput: 'from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "ebs_block_device[each].throughput") : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput")'
+  # A launch configuration states its root volume apart from the others.
+  config_root: 'config_known && ref_state("launch_configuration", "aws_launch_configuration", "root_block_device") != "unset"'
+  root_type: 'ref_attr("launch_configuration", "aws_launch_configuration", "root_block_device[0].volume_type")'
+  root_mapped: 'config_root ? ref_attr("launch_configuration", "aws_launch_configuration", "root_block_device[0].volume_type", "") : ""'
+  root_size: 'ref_attr("launch_configuration", "aws_launch_configuration", "root_block_device[0].volume_size")'
+  root_iops_or_included: 'ref_attr("launch_configuration", "aws_launch_configuration", "root_block_device[0].iops", 3000)'
+  root_iops: 'ref_attr("launch_configuration", "aws_launch_configuration", "root_block_device[0].iops")'
+  root_throughput_or_included: 'ref_attr("launch_configuration", "aws_launch_configuration", "root_block_device[0].throughput", 125)'
+  root_throughput: 'ref_attr("launch_configuration", "aws_launch_configuration", "root_block_device[0].throughput")'
+  public_address: 'from_config ? (ref_state("launch_configuration", "aws_launch_configuration", "associate_public_ip_address") == "unset" ? "" : string(ref_attr("launch_configuration", "aws_launch_configuration", "associate_public_ip_address"))) : (by_name ? ref_state("launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") : ref_state("launch_template[].id", "aws_launch_template", "network_interfaces[0].associate_public_ip_address")) == "unset" ? "" : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") : ref_attr("launch_template[].id", "aws_launch_template", "network_interfaces[0].associate_public_ip_address")'
   instances: 'known("desired_capacity") ? attr("desired_capacity") : usage("instances", attr("min_size"), "AWS starts a group with no desired capacity at its minimum size")'
 location: location_of_subnets("vpc_zone_identifier")
 not_priced:
-  - name: launch configuration
-    when: 'configured("launch_configuration")'
-    reason: A group made from a launch configuration is not priced yet. A group made from a launch template is.
   - name: mixed instances policy
     when: 'configured("mixed_instances_policy")'
     reason: A mixed instances policy lets AWS choose among several instance types and between Spot and On-Demand, and the plan does not say how it splits, so the group's instances are not priced.
   - name: spot instances
-    when: 'template_known && market == "spot"'
+    when: 'source_known && market == "spot"'
     reason: Spot instances are billed at Spot prices, which move with AWS's spare capacity and are not in the price list.
   - name: root volume
-    when: 'template_known && devices.size() == 0'
-    reason: The launch template maps no block device, so each instance's root volume is the AMI's, whose type and size the plan does not state.
-  - name: block devices past the first
-    when: 'template_known && devices.size() > 1'
-    reason: Only the template's first block device mapping is priced, as each instance's volume. The others are not priced yet.
+    when: 'config_known ? !config_root : template_known && devices.size() == 0'
+    reason: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state.
   - name: magnetic volume requests
-    when: 'mapped_volume == "standard"'
-    reason: Each instance's volume is of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
+    when: 'root_mapped == "standard" || source_known && (from_config ? devices.exists(d, has(d.volume_type) && d.volume_type == "standard") : devices.exists(d, has(d.ebs) && d.ebs.size() > 0 && has(d.ebs[0].volume_type) && d.ebs[0].volume_type == "standard"))'
+    reason: Each instance has a volume of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
   - name: warm pool
     when: 'configured("warm_pool")'
     reason: Instances in a warm pool are billed for their volumes while stopped and for their hours while running, which the plan does not state.
@@ -124,24 +165,18 @@ not_priced:
   - name: other data transfer
     reason: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
   - name: dedicated host
-    when: 'template_known && tenancy == "host"'
+    when: 'source_known && tenancy == "host"'
     reason: An instance on a Dedicated Host is billed through the host, which is not priced yet. AWS states the instance's own price as 0.
   - name: dedicated region fee
-    when: 'template_known && tenancy == "dedicated"'
+    when: 'source_known && tenancy == "dedicated"'
     reason: Dedicated Instances also carry a fee by the hour for each Region that runs any, which is not priced yet.
-  - name: unlimited cpu credits
-    when: 'template_known && type_or_none.startsWith("t") && cpu_credits == "unlimited"'
-    reason: A burstable instance in unlimited mode is billed for CPU credits past its baseline, which depend on load the plan does not state.
-  - name: detailed monitoring
-    when: 'template_known && monitored'
-    reason: Detailed monitoring is billed as CloudWatch metrics, which are not priced yet.
 components:
   - name: compute
     service: AmazonEC2
     class: ondemand
     category: Compute
     unit: Hours
-    when: 'one_template && market != "spot"'
+    when: '(from_config || one_template) && market != "spot"'
     where:
       Instance Type: instance_type
       Operating System: 'usage("operating_system", "Linux")'
@@ -151,12 +186,94 @@ components:
       License Model: '"No License required"'
       MarketOption: '"OnDemand"'
     quantity: 'instances * month_hours()'
+  - name: root volume
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'config_root'
+    where:
+      Product Family: '"Storage"'
+      Volume API Name: root_type
+    where_ends:
+      usageType: 'cel.bind(t, root_type, t == "standard" ? "EBS:VolumeUsage" : "EBS:VolumeUsage." + (t == "io1" ? "piops" : t))'
+    quantity: 'root_size * instances'
+  - name: root volume gp3 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: 'root_mapped == "gp3" && root_iops_or_included > 3000'
+    where:
+      Volume API Name: '"gp3"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.gp3"'
+    quantity: '(root_iops - 3000) * instances'
+  - name: root volume gp3 throughput
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GiBps-Months
+    when: 'root_mapped == "gp3" && root_throughput_or_included > 125'
+    where:
+      Volume API Name: '"gp3"'
+    where_ends:
+      usageType: '"EBS:VolumeP-Throughput.gp3"'
+    quantity: '(root_throughput - 125) * instances'
+    times: "0.0009765625"
+  - name: root volume io1 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: 'root_mapped == "io1"'
+    where:
+      Volume API Name: '"io1"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.piops"'
+    quantity: 'root_iops * instances'
+  - name: root volume io2 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: 'root_mapped == "io2"'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2"'
+    quantity: 'math.least(root_iops, 32000) * instances'
+  - name: root volume io2 iops tier 2
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: 'root_mapped == "io2" && root_iops > 32000'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2.tier2"'
+    quantity: 'math.least(root_iops - 32000, 32000) * instances'
+  - name: root volume io2 iops tier 3
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: 'root_mapped == "io2" && root_iops > 64000'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2.tier3"'
+    quantity: '(root_iops - 64000) * instances'
   - name: volume
     service: AmazonEC2
     class: ondemand
     category: Storage
     unit: GB-Months
-    when: 'template_known && devices.size() > 0'
+    each:
+      name: volume
+      blocks: disks
+    when: 'is_disk'
     where:
       Product Family: '"Storage"'
       Volume API Name: volume_type
@@ -168,74 +285,121 @@ components:
     class: ondemand
     category: Storage
     unit: IOPS-Months
-    when: 'mapped_volume == "gp3" && iops_or_included > 3000'
+    each:
+      name: volume
+      blocks: disks
+    when: 'volume_mapped == "gp3" && volume_iops_or_included > 3000'
     where:
       Volume API Name: '"gp3"'
     where_ends:
       usageType: '"EBS:VolumeP-IOPS.gp3"'
-    quantity: '(iops - 3000) * instances'
+    quantity: '(volume_iops - 3000) * instances'
   - name: volume gp3 throughput
     service: AmazonEC2
     class: ondemand
     category: Storage
     unit: GiBps-Months
-    when: 'mapped_volume == "gp3" && throughput_or_included > 125'
+    each:
+      name: volume
+      blocks: disks
+    when: 'volume_mapped == "gp3" && volume_throughput_or_included > 125'
     where:
       Volume API Name: '"gp3"'
     where_ends:
       usageType: '"EBS:VolumeP-Throughput.gp3"'
-    quantity: '(throughput - 125) * instances'
+    quantity: '(volume_throughput - 125) * instances'
     times: "0.0009765625"
   - name: volume io1 iops
     service: AmazonEC2
     class: ondemand
     category: Storage
     unit: IOPS-Months
-    when: 'mapped_volume == "io1"'
+    each:
+      name: volume
+      blocks: disks
+    when: 'volume_mapped == "io1"'
     where:
       Volume API Name: '"io1"'
     where_ends:
       usageType: '"EBS:VolumeP-IOPS.piops"'
-    quantity: 'iops * instances'
+    quantity: 'volume_iops * instances'
   - name: volume io2 iops
     service: AmazonEC2
     class: ondemand
     category: Storage
     unit: IOPS-Months
-    when: 'mapped_volume == "io2"'
+    each:
+      name: volume
+      blocks: disks
+    when: 'volume_mapped == "io2"'
     where:
       Volume API Name: '"io2"'
     where_ends:
       usageType: '"EBS:VolumeP-IOPS.io2"'
-    quantity: 'math.least(iops, 32000) * instances'
+    quantity: 'math.least(volume_iops, 32000) * instances'
   - name: volume io2 iops tier 2
     service: AmazonEC2
     class: ondemand
     category: Storage
     unit: IOPS-Months
-    when: 'mapped_volume == "io2" && iops > 32000'
+    each:
+      name: volume
+      blocks: disks
+    when: 'volume_mapped == "io2" && volume_iops > 32000'
     where:
       Volume API Name: '"io2"'
     where_ends:
       usageType: '"EBS:VolumeP-IOPS.io2.tier2"'
-    quantity: 'math.least(iops - 32000, 32000) * instances'
+    quantity: 'math.least(volume_iops - 32000, 32000) * instances'
   - name: volume io2 iops tier 3
     service: AmazonEC2
     class: ondemand
     category: Storage
     unit: IOPS-Months
-    when: 'mapped_volume == "io2" && iops > 64000'
+    each:
+      name: volume
+      blocks: disks
+    when: 'volume_mapped == "io2" && volume_iops > 64000'
     where:
       Volume API Name: '"io2"'
     where_ends:
       usageType: '"EBS:VolumeP-IOPS.io2.tier3"'
-    quantity: '(iops - 64000) * instances'
+    quantity: '(volume_iops - 64000) * instances'
+  - name: cpu credits
+    service: AmazonEC2
+    class: ondemand
+    category: Compute
+    unit: vCPU-Hours
+    when: 'source_known && type_or_none.startsWith("t") && cpu_credits == "unlimited"'
+    where:
+      Product Family: '"CPU Credits"'
+      Operating System: 'usage("operating_system", "Linux") == "Windows" ? "Windows" : "Linux"'
+    where_ends:
+      usageType: '"CPUCredits:" + instance_type.split(".")[0]'
+    quantity: usage("cpu_credit_vcpu_hours")
+  - name: detailed monitoring
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: Metrics
+    when: 'source_known && monitored'
+    location: region()
+    where:
+      Region Code: region()
+    where_ending:
+      usageType: '"CW:MetricMonitorUsage"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "10000", name: detailed monitoring next 240000}
+      - {from: "250000", name: detailed monitoring next 750000}
+      - {from: "1000000", name: detailed monitoring over 1000000}
+    quantity: 'usage("detailed_monitoring_metrics", 7, "AWS counts 7 metrics for an instance in its own example, and the number depends on the instance type") * instances'
   - name: public ipv4 addresses
     service: AmazonVPC
     class: ondemand
     category: Networking
     unit: Hours
-    when: 'template_known && public_address != "false"'
+    when: 'source_known && public_address != "false"'
     where:
       Group: '"VPCPublicIPv4Address"'
     where_ends:

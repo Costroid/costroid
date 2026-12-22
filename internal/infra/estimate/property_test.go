@@ -285,7 +285,7 @@ func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 // attributes, or another's price is counted from it, so that a half holds
 // them all or none.
 func together(kind string) bool {
-	for _, prefix := range []string{"aws_autoscaling_group", "aws_ecs_", "aws_eks_node_group", "aws_kms_", "aws_lambda_", "aws_launch_template", "aws_rds_cluster",
+	for _, prefix := range []string{"aws_autoscaling_group", "aws_ecs_", "aws_eks_node_group", "aws_kms_", "aws_lambda_", "aws_launch_", "aws_rds_cluster",
 		"azurerm_kubernetes_cluster", "azurerm_lb", "azurerm_network_interface",
 		"azurerm_storage_", "azurerm_mssql_", "azurerm_monitor_autoscale_setting", "azurerm_service_plan", "google_compute_forwarding_rule",
 		"google_compute_global_forwarding_rule", "google_compute_address", "google_compute_global_address", "google_compute_instance",
