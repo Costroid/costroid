@@ -24,7 +24,7 @@ aws_ecs_service.stopped
   left out task volumes: An EBS volume the service attaches to each task is billed as a volume, which is not priced here yet.
   left out other data transfer: Data the service's tasks send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
 aws_ecs_task_definition.web
-  unsupported: no mapping prices aws_ecs_task_definition of hashicorp/aws yet
+  free: https://aws.amazon.com/ecs/pricing/
 aws_eks_fargate_profile.jobs
   no fixed monthly charge
   left out pod vcpu: fargate_vcpu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.051 per unit Hours
