@@ -1,0 +1,13 @@
+version: 1
+resources:
+  azurerm_eventhub_namespace.clicks:
+    ingress_events: 5200000000
+  azurerm_eventhub_namespace.orders:
+    ingress_events: 340000000
+    throughput_units: 5
+  azurerm_eventhub_namespace.metrics:
+    ingress_events: 61000000
+  azurerm_eventhub_namespace.payments:
+    extended_retention_gb: 750
+  azurerm_eventhub_cluster.shared:
+    extended_retention_gb: 1300.5

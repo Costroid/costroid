@@ -1,0 +1,126 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_eventhub_namespace
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Event%20Hubs%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Event Hubs"; meterName "Basic Throughput Unit", "Standard Throughput Unit", "Standard Capture", "Premium Processing Unit" and "Dedicated Capacity Unit" by 1 Hour, "Basic Ingress Events" and "Standard Ingress Events" by 1M, "Premium Extended Retention" and "Dedicated Extended Retention" by 1 GB/Month'
+  - url: https://azure.microsoft.com/en-us/pricing/details/event-hubs/
+    retrieved: 2026-12-21
+    for: a Basic or Standard namespace is charged by the throughput unit and the event, a Premium one by the processing unit
+    quote: "Capacity $-/hour per Throughput Unit*** $-/hour per Throughput Unit*** $-/hour per Processing Unit (PU) $-/hour per Capacity Unit (CU) Ingress events $- per million events $- per million events Included Included"
+  - url: https://azure.microsoft.com/en-us/pricing/details/event-hubs/
+    retrieved: 2026-12-21
+    for: capture is charged for the whole namespace when one event hub uses it
+    quote: "Event Hubs capture is enabled when any event hub in the namespace has the capture feature enabled. Capture is billed hourly per purchased throughput unit."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/event-hubs/event-hubs-capture-overview.md
+    retrieved: 2026-12-21
+    for: the Premium and Dedicated tiers include capture
+    quote: "The Event Hubs Premium and Dedicated tiers include the Capture feature at no extra charge."
+  - url: https://azure.microsoft.com/en-us/pricing/details/event-hubs/
+    retrieved: 2026-12-21
+    for: a Premium namespace keeps 1 TB for each processing unit, and pays for more
+    quote: "$-/GB/month (1 TB included per PU)"
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/event-hubs/event-hubs-auto-inflate.md
+    retrieved: 2026-12-21
+    for: auto-inflate is charged by the units in use, not by its upper limit
+    quote: "The upper limit for inflation doesn't immediately affect pricing, which depends on the number of TUs used per hour."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/v5.16.0/website/docs/r/eventhub_namespace.html.markdown
+    retrieved: 2026-12-21
+    for: a namespace in a dedicated cluster names it
+    quote: "`dedicated_cluster_id` - (Optional) Specifies the ID of the EventHub Dedicated Cluster where this Namespace should created."
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  ingress_events:
+    kind: number
+    unit: events
+    description: The events sent to the namespace in a month. An event past 64 KB counts one for each 64 KB.
+  throughput_units:
+    kind: number
+    unit: units
+    description: The throughput units an auto-inflated namespace holds on average over the month.
+  extended_retention_gb:
+    kind: number
+    unit: GB
+    description: What a Premium namespace keeps past the 1 TB each processing unit includes, on average over the month.
+let:
+  tier: 'attr("sku")'
+  by_unit: 'known("sku") && !dedicated && tier != "Premium"'
+  premium: 'known("sku") && !dedicated && tier == "Premium"'
+  dedicated: 'configured("dedicated_cluster_id")'
+  units: 'attr("auto_inflate_enabled", false) ? usage("throughput_units", attr("capacity"), "the units it starts with") : attr("capacity")'
+not_priced:
+  - name: tier
+    when: '!dedicated && known_later("sku")'
+    reason: The tier chooses every price of the namespace, and it is not known until apply.
+  - name: capacity
+    elsewhere: true
+    when: 'dedicated'
+    reason: The namespace runs on the capacity units of its azurerm_eventhub_cluster, which are priced there.
+  - name: connections and storage
+    when: 'by_unit'
+    reason: Azure also charges for AMQP connections past the included ones, and for events kept past 84 GB for each throughput unit. They are not priced.
+components:
+  - name: throughput units
+    service: Event Hubs
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'by_unit'
+    where:
+      productName: '"Event Hubs"'
+      skuName: 'tier'
+      meterName: 'tier + " Throughput Unit"'
+    quantity: 'month_hours() * units'
+  - name: processing units
+    service: Event Hubs
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'premium'
+    where:
+      productName: '"Event Hubs"'
+      skuName: '"Premium"'
+      meterName: '"Premium Processing Unit"'
+    quantity: 'month_hours() * attr("capacity")'
+  - name: capture
+    service: Event Hubs
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'by_unit && tier == "Standard" && any_referrer("azurerm_eventhub", "namespace_id", "capture_description[0].enabled")'
+    where:
+      productName: '"Event Hubs"'
+      skuName: '"Standard"'
+      meterName: '"Standard Capture"'
+    quantity: 'month_hours() * units'
+  - name: ingress events
+    service: Event Hubs
+    class: ondemand
+    category: Analytics
+    unit: 1000000 Units
+    when: 'by_unit'
+    where:
+      productName: '"Event Hubs"'
+      skuName: 'tier'
+      meterName: 'tier + " Ingress Events"'
+    times: "0.000001"
+    quantity: usage("ingress_events")
+  - name: extended retention
+    service: Event Hubs
+    class: ondemand
+    category: Analytics
+    unit: GB-Months
+    when: 'premium'
+    where:
+      productName: '"Event Hubs"'
+      skuName: '"Premium"'
+      meterName: '"Premium Extended Retention"'
+    quantity: usage("extended_retention_gb")

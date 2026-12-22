@@ -1,0 +1,10 @@
+month 2026-12, 744 hours; before 0, after 13.9128
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_servicebus_namespace.orders
+  after base: 744 Hours x 0.0187 USD = 13.9128 USD, 9d0c5c5c-f0ff-48c2-8c68-9ee7ffd306af/DZH318Z0BQN0/0052/Standard Base Unit/Consumption/0 in westeurope, complete
+  left out operations: operations is not set in the usage file, so the quantity is not known; the price is USD 1.13 per unit 1000000 Units
+  left out connections: brokered_connections is not set in the usage file, so the quantity is not known; the price is USD 0.041 per unit Units
+  note on base charge: Azure charges the base once for each subscription, with 13 million operations and 1,000 connections a month. A subscription that has a Standard namespace already pays it.
+azurerm_servicebus_queue.orders
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/service-bus-messaging/service-bus-faq.yml azurerm_servicebus_namespace

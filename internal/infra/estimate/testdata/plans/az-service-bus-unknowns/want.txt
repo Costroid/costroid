@@ -1,0 +1,18 @@
+month 2026-12, 744 hours; before 0, after 13.9128
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_servicebus_namespace.allowed
+  after base: 744 Hours x 0.0187 USD = 13.9128 USD, 9d0c5c5c-f0ff-48c2-8c68-9ee7ffd306af/DZH318Z0BQN0/0052/Standard Base Unit/Consumption/0 in westeurope, complete
+  note on base charge: Azure charges the base once for each subscription, with 13 million operations and 1,000 connections a month. A subscription that has a Standard namespace already pays it.
+azurerm_servicebus_namespace.placeless
+  left out operations: location is not known until apply, and the mapping gives no default
+  left out connections: location is not known until apply, and the mapping gives no default
+  priced on azurerm_servicebus_namespace.allowed, shared base charge: Azure charges the base of the Standard tier once for each subscription. The estimate puts it on the first Standard namespace of the plan.
+azurerm_servicebus_namespace.tierless
+  unsupported: tier: The tier chooses every price of the namespace, and it is not known until apply
+  left out tier: The tier chooses every price of the namespace, and it is not known until apply.
+azurerm_servicebus_namespace.unsized
+  unsupported: messaging units: capacity is not known until apply, and the mapping gives no default
+  left out messaging units: capacity is not known until apply, and the mapping gives no default
+terraform_data.input
+  unsupported: no mapping prices terraform_data of builtin/terraform yet
