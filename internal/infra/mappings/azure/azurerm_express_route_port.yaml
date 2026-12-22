@@ -1,0 +1,53 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_express_route_port
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27ExpressRoute%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'armRegionName "Zone 1"; productName "ExpressRoute Direct"; skuName "10 Gbps" with meterName "Port 10 Gbps Port" or "Port Unlimited 10 Gbps Port", and "Metro 10 Gbps" with "Port Metro 10 Gbps Port", by 1/Month'
+  - url: https://azure.microsoft.com/en-us/pricing/details/expressroute/
+    retrieved: 2026-12-22
+    for: a pair of ports has a fee for the month, by its speed, its zone and its plan, and a pair across two places another
+    quote: "ExpressRoute Direct and ExpressRoute Metro Direct include a monthly port fee. [...] Port Type Port pair speed Zone 1 price per month Zone 2 price per month Zone 3 price per month Zone 4 price per month [...] Unlimited Data Plan contains a single fixed monthly port fee that includes all outbound and inbound data transfer charges."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/expressroute/how-to-expressroute-direct-portal.md
+    retrieved: 2026-12-22
+    for: a port names its place by its building, which Microsoft's list of price zones does not hold
+    quote: "PeeringLocation            : Equinix-Seattle-SE2"
+location: '"Zone " + zone'
+usage:
+  zone:
+    kind: number
+    unit: zone
+    description: The price zone of the peering location, 1 to 4.
+let:
+  zone: 'usage_stated("zone") ? string(int(usage("zone"))) : ""'
+  size: 'string(int(attr("bandwidth_in_gbps"))) + " Gbps"'
+  metro: 'attr("peering_location").contains("Metro")'
+  plan: 'attr("billing_type") == "UnlimitedData" ? "Unlimited " : ""'
+not_priced:
+  - name: price zone
+    when: '!usage_stated("zone")'
+    reason: The price depends on the zone of the peering location, and the plan does not tell it. State it in the usage file as zone, 1 to 4.
+  - name: metro
+    note: true
+    when: 'known("peering_location") && !metro'
+    reason: A pair of ports across two places, ExpressRoute Metro Direct, has another price. The estimate takes a pair in one place unless the name of the place holds Metro.
+components:
+  - name: port pair
+    service: ExpressRoute
+    class: ondemand
+    category: Networking
+    unit: Months
+    when: 'usage_stated("zone")'
+    where:
+      productName: '"ExpressRoute Direct"'
+      skuName: '(metro ? "Metro " : "") + size'
+      meterName: '"Port " + (metro ? "Metro " : "") + plan + size + " Port"'
+    quantity: 1

@@ -1,0 +1,84 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_express_route_circuit
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27ExpressRoute%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'armRegionName "Zone 1"; productName "ExpressRoute" or "ExpressRoute Direct"; skuName "50 Mbps Metered Data" or "1 Gbps Unlimited Data"; meterName "Standard Metered Data 50 Mbps Circuit" or "Local Unlimited Data 1 Gbps Circuit", by 1/Month, and "Metered Data - Data Transfer Out", by 1 GB'
+  - url: https://azure.microsoft.com/en-us/pricing/details/expressroute/
+    retrieved: 2026-12-22
+    for: a circuit has a fixed fee for the month, by its zone, its bandwidth, its tier and its plan
+    quote: "ExpressRoute Circuits are deployed in peering locations or meet-me-locations and are mapped to different zones. [...] Users are also charged a fixed monthly port fee (based on High Availability dual ports)."
+  - url: https://azure.microsoft.com/en-us/pricing/details/expressroute/
+    retrieved: 2026-12-22
+    for: the metered plan charges the data that leaves Azure, the unlimited plan and a Local circuit do not
+    quote: "All inbound data transfer is free of charge, and all outbound data transfer is charged based on a pre-determined rate [...] Unlimited Data Plan All inbound and outbound data transfer is free of charge. [...] Outbound data transfer charges apply to Standard and Premium circuits and do not apply to Local circuits."
+  - url: https://azure.microsoft.com/en-us/pricing/details/expressroute/
+    retrieved: 2026-12-22
+    for: the fee of a port of ExpressRoute Direct holds its Local and Standard circuits, and a Premium circuit adds its own
+    quote: "Local and Standard Circuits fee is included in the port fee and for ExpressRoute Premium circuits, a premium circuit fee is applicable."
+  - url: https://azure.microsoft.com/en-us/pricing/details/expressroute/
+    retrieved: 2026-12-22
+    for: Global Reach is a charge of its own
+    quote: "The add-on fee enables the Global Reach feature on an individual ExpressRoute Circuit."
+location: '"Zone " + zone'
+usage:
+  zone:
+    kind: number
+    unit: zone
+    description: The price zone of the peering location, 1 to 4, when Microsoft's list does not name the location or the circuit is on a port.
+  outbound_gb:
+    kind: number
+    unit: GB
+    description: The data a month the circuit takes out of Azure, for a circuit with the metered plan.
+let:
+  direct: 'configured("express_route_port_id")'
+  listed: '!direct && attr("peering_location") in table("expressroute_zone")'
+  placed: 'usage_stated("zone") || listed'
+  zone: 'usage_stated("zone") ? string(int(usage("zone"))) : table("expressroute_zone")[attr("peering_location")]'
+  size: 'direct ? string(int(attr("bandwidth_in_gbps"))) + " Gbps" : int(attr("bandwidth_in_mbps")) < 1000 ? string(int(attr("bandwidth_in_mbps"))) + " Mbps" : string(int(attr("bandwidth_in_mbps")) / 1000) + " Gbps"'
+  tier: 'attr("sku[0].tier")'
+  metered: 'attr("sku[0].family") == "MeteredData"'
+  plan: 'metered ? "Metered Data" : "Unlimited Data"'
+not_priced:
+  - name: circuit of a port
+    note: true
+    when: 'direct && known("sku[0].tier") && tier != "Premium"'
+    reason: The fee of the ExpressRoute Direct port holds its Local and Standard circuits.
+  - name: price zone
+    when: '!placed && (!direct || tier == "Premium" || metered && tier != "Local")'
+    reason: The price depends on the zone of the peering location, and the plan does not tell it. State it in the usage file as zone, 1 to 4.
+  - name: provider
+    note: true
+    when: '!direct'
+    reason: The connectivity provider charges for its own service. That is no part of the Azure bill.
+components:
+  - name: circuit
+    service: ExpressRoute
+    class: ondemand
+    category: Networking
+    unit: Months
+    when: 'placed && (!direct || tier == "Premium")'
+    where:
+      productName: 'direct ? "ExpressRoute Direct" : "ExpressRoute"'
+      skuName: size + " " + plan
+      meterName: tier + " " + plan + " " + size + " Circuit"
+    quantity: 1
+  - name: data out
+    service: ExpressRoute
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'placed && metered && tier != "Local"'
+    where:
+      productName: 'direct ? "ExpressRoute Direct" : "ExpressRoute"'
+      skuName: size + " Metered Data"
+      meterName: '"Metered Data - Data Transfer Out"'
+    quantity: usage("outbound_gb")

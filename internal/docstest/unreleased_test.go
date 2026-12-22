@@ -180,6 +180,10 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `processed_gb`         | `azurerm_virtual_hub"},
 	{"infrastructure.md", "| `received_gb`, `sent_gb`"},
 	{"infrastructure.md", "| `p2s_connections`      | `azurerm_point"},
+	{"infrastructure.md", "| `azurerm_express_route_circuit` | The fee"},
+	{"infrastructure.md", "| `azurerm_express_route_port`"},
+	{"infrastructure.md", "| `outbound_gb`          | `azurerm_express"},
+	{"infrastructure.md", "| `zone`                 | `azurerm_express"},
 }
 
 // latestRelease is the version of the first release CHANGELOG.md describes.

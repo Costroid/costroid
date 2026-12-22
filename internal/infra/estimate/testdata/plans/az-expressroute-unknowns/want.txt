@@ -1,0 +1,40 @@
+month 2026-12, 744 hours; before 0, after 0
+azurerm_express_route_circuit.family
+  unsupported: circuit: sku[0].family is not known until apply, and the mapping gives no default; data out: sku[0].family is not known until apply, and the mapping gives no default
+  left out circuit: sku[0].family is not known until apply, and the mapping gives no default
+  left out data out: sku[0].family is not known until apply, and the mapping gives no default
+  note on provider: The connectivity provider charges for its own service. That is no part of the Azure bill.
+azurerm_express_route_circuit.place
+  unsupported: circuit: peering_location is not known until apply, and the mapping gives no default; data out: peering_location is not known until apply, and the mapping gives no default; price zone: The price depends on the zone of the peering location, and the plan does not tell it. State it in the usage file as zone, 1 to 4
+  left out circuit: peering_location is not known until apply, and the mapping gives no default
+  left out data out: peering_location is not known until apply, and the mapping gives no default
+  left out price zone: The price depends on the zone of the peering location, and the plan does not tell it. State it in the usage file as zone, 1 to 4.
+  note on provider: The connectivity provider charges for its own service. That is no part of the Azure bill.
+azurerm_express_route_circuit.port
+  unsupported: circuit: sku[0].tier is not known until apply, and the mapping gives no default
+  left out circuit: sku[0].tier is not known until apply, and the mapping gives no default
+azurerm_express_route_circuit.size
+  unsupported: circuit: bandwidth_in_mbps is not known until apply, and the mapping gives no default; data out: bandwidth_in_mbps is not known until apply, and the mapping gives no default
+  left out circuit: bandwidth_in_mbps is not known until apply, and the mapping gives no default
+  left out data out: bandwidth_in_mbps is not known until apply, and the mapping gives no default
+  note on provider: The connectivity provider charges for its own service. That is no part of the Azure bill.
+azurerm_express_route_circuit.tier
+  unsupported: circuit: sku[0].tier is not known until apply, and the mapping gives no default; data out: sku[0].tier is not known until apply, and the mapping gives no default
+  left out circuit: sku[0].tier is not known until apply, and the mapping gives no default
+  left out data out: sku[0].tier is not known until apply, and the mapping gives no default
+  note on provider: The connectivity provider charges for its own service. That is no part of the Azure bill.
+azurerm_express_route_port.port_place
+  unsupported: port pair: peering_location is not known until apply, and the mapping gives no default
+  left out port pair: peering_location is not known until apply, and the mapping gives no default
+azurerm_express_route_port.port_plan
+  unsupported: port pair: billing_type is not known until apply, and the mapping gives no default
+  left out port pair: billing_type is not known until apply, and the mapping gives no default
+  note on metro: A pair of ports across two places, ExpressRoute Metro Direct, has another price. The estimate takes a pair in one place unless the name of the place holds Metro.
+azurerm_express_route_port.port_size
+  unsupported: port pair: bandwidth_in_gbps is not known until apply, and the mapping gives no default
+  left out port pair: bandwidth_in_gbps is not known until apply, and the mapping gives no default
+  note on metro: A pair of ports across two places, ExpressRoute Metro Direct, has another price. The estimate takes a pair in one place unless the name of the place holds Metro.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_virtual_network.seed
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md

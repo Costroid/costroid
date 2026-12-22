@@ -1,0 +1,56 @@
+month 2026-12, 744 hours; before 0, after 448461.23385
+azurerm_express_route_circuit.dubai
+  after circuit: 1 Months x 2071 USD = 2071 USD, 48c5e1c5-2278-40ec-858f-d94c3d01f2af/DZH318Z0BP53/01WT/Premium Metered Data 500 Mbps Circuit/Consumption/0 in Zone 3, complete
+  after data out: 300 GB x 0.0602 USD = 18.06 USD, 391d4fb3-98bd-45c1-a81e-13d17fb0587a/DZH318Z0BP53/01NH/Metered Data - Data Transfer Out/Consumption/0 in Zone 3, assumed_usage: outbound_gb is 300, from the usage file's azurerm_express_route_circuit.dubai
+  note on provider: The connectivity provider charges for its own service. That is no part of the Azure bill.
+azurerm_express_route_circuit.elsewhere
+  after circuit: 1 Months x 2071 USD = 2071 USD, 48c5e1c5-2278-40ec-858f-d94c3d01f2af/DZH318Z0BP53/01WT/Premium Metered Data 500 Mbps Circuit/Consumption/0 in Zone 3, assumed_usage: zone is 3, from the usage file's azurerm_express_route_circuit.elsewhere
+  after data out: 40 GB x 0.0602 USD = 2.408 USD, 391d4fb3-98bd-45c1-a81e-13d17fb0587a/DZH318Z0BP53/01NH/Metered Data - Data Transfer Out/Consumption/0 in Zone 3, assumed_usage: zone is 3, from the usage file's azurerm_express_route_circuit.elsewhere, outbound_gb is 40, from the usage file's azurerm_express_route_circuit.elsewhere
+  note on provider: The connectivity provider charges for its own service. That is no part of the Azure bill.
+azurerm_express_route_circuit.included
+  after data out: 900 GB x 0.0319 USD = 28.71 USD, 391d4fb3-98bd-45c1-a81e-13d17fb0587a/DZH318Z0BZHP/000Z/Metered Data - Data Transfer Out/Consumption/0 in Zone 1, assumed_usage: zone is 1, from the usage file's azurerm_express_route_circuit.included, outbound_gb is 900, from the usage file's azurerm_express_route_circuit.included
+  note on circuit of a port: The fee of the ExpressRoute Direct port holds its Local and Standard circuits.
+azurerm_express_route_circuit.local
+  note on circuit of a port: The fee of the ExpressRoute Direct port holds its Local and Standard circuits.
+azurerm_express_route_circuit.metered
+  unsupported: price zone: The price depends on the zone of the peering location, and the plan does not tell it. State it in the usage file as zone, 1 to 4
+  note on circuit of a port: The fee of the ExpressRoute Direct port holds its Local and Standard circuits.
+  left out price zone: The price depends on the zone of the peering location, and the plan does not tell it. State it in the usage file as zone, 1 to 4.
+azurerm_express_route_circuit.near
+  after circuit: 1 Months x 1370 USD = 1370 USD, 7c591db9-97d9-40e2-a9c5-3d241e02727b/DZH318Z0BP53/0229/Local Unlimited Data 2 Gbps Circuit/Consumption/0 in Zone 1, complete
+  note on provider: The connectivity provider charges for its own service. That is no part of the Azure bill.
+azurerm_express_route_circuit.nowhere
+  unsupported: price zone: The price depends on the zone of the peering location, and the plan does not tell it. State it in the usage file as zone, 1 to 4
+  left out price zone: The price depends on the zone of the peering location, and the plan does not tell it. State it in the usage file as zone, 1 to 4.
+  note on provider: The connectivity provider charges for its own service. That is no part of the Azure bill.
+azurerm_express_route_circuit.office
+  after circuit: 1 Months x 61 USD = 61 USD, 16336d11-4cef-4d26-a3f5-43b7ffa896d8/DZH318Z0BP53/01NS/Standard Metered Data 50 Mbps Circuit/Consumption/0 in Zone 1, complete
+  after data out: 1200.5 GB x 0.0317 USD = 38.05585 USD, 391d4fb3-98bd-45c1-a81e-13d17fb0587a/DZH318Z0BP53/01NS/Metered Data - Data Transfer Out/Consumption/0 in Zone 1, assumed_usage: outbound_gb is 1200.5, from the usage file's azurerm_express_route_circuit.office
+  note on provider: The connectivity provider charges for its own service. That is no part of the Azure bill.
+azurerm_express_route_circuit.premium
+  after circuit: 1 Months x 2170 USD = 2170 USD, 9b825c96-e03d-458f-a4c6-c48d4f004fe2/DZH318Z0BZHP/001V/Premium Metered Data 5 Gbps Circuit/Consumption/0 in Zone 1, assumed_usage: zone is 1, from the usage file's azurerm_express_route_circuit.premium
+  left out data out: outbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0319 per unit GB
+azurerm_express_route_circuit.quiet
+  after circuit: 1 Months x 61 USD = 61 USD, 16336d11-4cef-4d26-a3f5-43b7ffa896d8/DZH318Z0BP53/01NS/Standard Metered Data 50 Mbps Circuit/Consumption/0 in Zone 1, complete
+  left out data out: outbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0317 per unit GB
+  note on provider: The connectivity provider charges for its own service. That is no part of the Azure bill.
+azurerm_express_route_circuit.unplaced
+  unsupported: price zone: The price depends on the zone of the peering location, and the plan does not tell it. State it in the usage file as zone, 1 to 4
+  left out price zone: The price depends on the zone of the peering location, and the plan does not tell it. State it in the usage file as zone, 1 to 4.
+azurerm_express_route_circuit.world
+  after circuit: 1 Months x 7130 USD = 7130 USD, 7e32ad83-9839-46c5-9d90-19399bbab832/DZH318Z0BP53/020S/Premium Unlimited Data 1 Gbps Circuit/Consumption/0 in Zone 1, complete
+  note on provider: The connectivity provider charges for its own service. That is no part of the Azure bill.
+azurerm_express_route_port.main
+  after port pair: 1 Months x 7310 USD = 7310 USD, f3c57c8d-8b81-4aab-8ea2-59d86f3e81a6/DZH318Z0BZHP/006L/Port 10 Gbps Port/Consumption/0 in Zone 1, assumed_usage: zone is 1, from the usage file's azurerm_express_route_port.main
+  note on metro: A pair of ports across two places, ExpressRoute Metro Direct, has another price. The estimate takes a pair in one place unless the name of the place holds Metro.
+azurerm_express_route_port.metro
+  after port pair: 1 Months x 9130 USD = 9130 USD, aedf1277-b521-5826-99f0-cb868585d565/DZH318Z0BZHP/00FC/Port Metro 10 Gbps Port/Consumption/0 in Zone 1, assumed_usage: zone is 1, from the usage file's azurerm_express_route_port.metro
+azurerm_express_route_port.unlimited
+  after port pair: 1 Months x 417000 USD = 417000 USD, 54501788-b403-5cf9-a9de-3cc2be67934b/DZH318Z0BZHP/00BL/Port Unlimited 100 Gbps Port/Consumption/0 in Zone 3, assumed_usage: zone is 3, from the usage file's azurerm_express_route_port.unlimited
+  note on metro: A pair of ports across two places, ExpressRoute Metro Direct, has another price. The estimate takes a pair in one place unless the name of the place holds Metro.
+azurerm_express_route_port.unplaced
+  unsupported: price zone: The price depends on the zone of the peering location, and the plan does not tell it. State it in the usage file as zone, 1 to 4
+  left out price zone: The price depends on the zone of the peering location, and the plan does not tell it. State it in the usage file as zone, 1 to 4.
+  note on metro: A pair of ports across two places, ExpressRoute Metro Direct, has another price. The estimate takes a pair in one place unless the name of the place holds Metro.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

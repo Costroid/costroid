@@ -1,0 +1,20 @@
+version: 1
+resources:
+  azurerm_express_route_circuit.office:
+    outbound_gb: 1200.5
+  azurerm_express_route_circuit.dubai:
+    outbound_gb: 300
+  azurerm_express_route_circuit.elsewhere:
+    zone: 3
+    outbound_gb: 40
+  azurerm_express_route_circuit.included:
+    zone: 1
+    outbound_gb: 900
+  azurerm_express_route_circuit.premium:
+    zone: 1
+  azurerm_express_route_port.main:
+    zone: 1
+  azurerm_express_route_port.metro:
+    zone: 1
+  azurerm_express_route_port.unlimited:
+    zone: 3

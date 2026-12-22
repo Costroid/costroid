@@ -1,0 +1,10 @@
+version: 1
+resources:
+  azurerm_express_route_port.port_place:
+    zone: 1
+  azurerm_express_route_port.port_size:
+    zone: 1
+  azurerm_express_route_port.port_plan:
+    zone: 1
+  azurerm_express_route_circuit.port:
+    zone: 1
