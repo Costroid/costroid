@@ -1,0 +1,75 @@
+month 2026-12, 744 hours; before 0, after 14414.2555
+aws_customer_gateway.office
+  free: https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html aws_vpn_connection
+aws_ec2_client_vpn_endpoint.auto
+  after association hours: 1488 Hours x 0.12 USD = 178.56 USD, VPCSKU0037.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: transit_gateway_configuration[0].availability_zone_ids defaulted to []
+  left out connection hours: connection_hours is not set in the usage file, so the quantity is not known; the price is USD 0.06 per unit Hours
+  left out transit gateway data: The transit gateway bills the data that clients send through it, and the price list does not state which of its prices that data has.
+aws_ec2_client_vpn_endpoint.hub
+  after connection hours: 100 Hours x 0.06 USD = 6 USD, VPCSKU0036.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: connection_hours is 100, from the usage file's aws_ec2_client_vpn_endpoint.hub
+  after association hours: 2232 Hours x 0.12 USD = 267.84 USD, VPCSKU0037.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out transit gateway data: The transit gateway bills the data that clients send through it, and the price list does not state which of its prices that data has.
+aws_ec2_client_vpn_endpoint.ids
+  after association hours: 744 Hours x 0.12 USD = 89.28 USD, VPCSKU0037.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out connection hours: connection_hours is not set in the usage file, so the quantity is not known; the price is USD 0.06 per unit Hours
+  left out transit gateway data: The transit gateway bills the data that clients send through it, and the price list does not state which of its prices that data has.
+aws_ec2_client_vpn_endpoint.one
+  after association hours: 744 Hours x 0.12 USD = 89.28 USD, VPCSKU0037.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out connection hours: connection_hours is not set in the usage file, so the quantity is not known; the price is USD 0.06 per unit Hours
+  left out transit gateway data: The transit gateway bills the data that clients send through it, and the price list does not state which of its prices that data has.
+aws_ec2_client_vpn_endpoint.staff
+  after connection hours: 1760 Hours x 0.06 USD = 105.6 USD, VPCSKU0036.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: connection_hours is 1760, from the usage file's aws_ec2_client_vpn_endpoint.staff
+aws_ec2_client_vpn_network_association.first
+  after association hours: 744 Hours x 0.12 USD = 89.28 USD, VPCSKU0037.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out public ipv4 addresses: Where the VPC has an internet gateway, AWS gives the association public IPv4 addresses, each billed by the hour. How many it gives is not stated.
+aws_ec2_client_vpn_network_association.second
+  after association hours: 744 Hours x 0.12 USD = 89.28 USD, VPCSKU0037.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out public ipv4 addresses: Where the VPC has an internet gateway, AWS gives the association public IPv4 addresses, each billed by the hour. How many it gives is not stated.
+aws_ec2_transit_gateway.hub
+  priced elsewhere attachments: A transit gateway costs nothing by itself. Each attachment to it is billed by the hour and for the data it sends, and is priced on its own resource.
+aws_vpn_concentrator.shops
+  after concentrator hours: 744 Hours x 2.5 USD = 1860 USD, VPCSKU0033.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after attachment hours: 744 Hours x 0.09 USD = 66.96 USD, VPCSKU0034.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data processed: 900 GB x 0.03 USD = 27 USD, VPCSKU0035.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_processed_gb is 900, from the usage file's aws_vpn_concentrator.shops
+aws_vpn_connection.fast
+  after connection hours: 744 Hours x 0.07 USD = 52.08 USD, VPCSKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after attachment hours: 744 Hours x 0.08 USD = 59.52 USD, VPCSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data processed: 50 GB x 0.035 USD = 1.75 USD, VPCSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_processed_gb is 50, from the usage file's aws_vpn_connection.fast
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out accelerators: AWS creates two accelerators of Global Accelerator for an accelerated connection. Their hours, their public IPv4 addresses and the premium on their data are not in the price files the estimate reads.
+aws_vpn_connection.hub
+  after connection hours: 744 Hours x 0.07 USD = 52.08 USD, VPCSKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after attachment hours: 744 Hours x 0.08 USD = 59.52 USD, VPCSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data processed: 400.5 GB x 0.035 USD = 14.0175 USD, VPCSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_processed_gb is 400.5, from the usage file's aws_vpn_connection.hub
+  after public ipv4 addresses: 1488 Hours x 0.006 USD = 8.928 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after internet egress: 300 GB x 0.08 USD = 24 USD, DTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: internet_egress_gb is 300, from the usage file's aws_vpn_connection.hub
+  note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
+aws_vpn_connection.large
+  after connection hours: 744 Hours x 0.9 USD = 669.6 USD, VPCSKU0031.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after attachment hours: 744 Hours x 0.08 USD = 59.52 USD, VPCSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after public ipv4 addresses: 1488 Hours x 0.006 USD = 8.928 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.035 per unit GB
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+aws_vpn_connection.office
+  after connection hours: 744 Hours x 0.07 USD = 52.08 USD, VPCSKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after public ipv4 addresses: 1488 Hours x 0.006 USD = 8.928 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after internet egress: 10240 GB x 0.08 USD = 819.2 USD, DTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: internet_egress_gb is 160000, from the usage file's aws_vpn_connection.office
+  after internet egress next 40 tb: 40960 GB x 0.075 USD = 3072 USD, DTSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: internet_egress_gb is 160000, from the usage file's aws_vpn_connection.office
+  after internet egress next 100 tb: 102400 GB x 0.06 USD = 6144 USD, DTSKU0000.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: internet_egress_gb is 160000, from the usage file's aws_vpn_connection.office
+  after internet egress over 150 tb: 6400 GB x 0.04 USD = 256 USD, DTSKU0000.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: internet_egress_gb is 160000, from the usage file's aws_vpn_connection.office
+  note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
+aws_vpn_connection.private
+  after connection hours: 744 Hours x 0.07 USD = 52.08 USD, VPCSKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after attachment hours: 744 Hours x 0.08 USD = 59.52 USD, VPCSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_vpn_connection.shops[0]
+  after connection hours: 744 Hours x 0.02 USD = 14.88 USD, VPCSKU0032.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after public ipv4 addresses: 1488 Hours x 0.006 USD = 8.928 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+aws_vpn_connection.shops[1]
+  after connection hours: 744 Hours x 0.02 USD = 14.88 USD, VPCSKU0032.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after public ipv4 addresses: 1488 Hours x 0.006 USD = 8.928 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+aws_vpn_connection.shops[2]
+  after connection hours: 744 Hours x 0.02 USD = 14.88 USD, VPCSKU0032.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after public ipv4 addresses: 1488 Hours x 0.006 USD = 8.928 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB

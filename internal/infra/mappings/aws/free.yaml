@@ -609,3 +609,24 @@ groups:
       - aws_wafv2_regex_pattern_set
       - aws_wafv2_web_acl_association
       - aws_wafv2_web_acl_logging_configuration
+  - source:
+      url: https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html
+      retrieved: 2026-12-22
+      for: a gateway at either end, a route and an attachment are priced through the connection between them
+      quote: "You are charged for each VPN connection hour that your VPN connection is provisioned and available."
+    part_of: aws_vpn_connection
+    types:
+      - aws_customer_gateway
+      - aws_vpn_connection_route
+      - aws_vpn_gateway
+      - aws_vpn_gateway_attachment
+      - aws_vpn_gateway_route_propagation
+  - source:
+      url: https://docs.aws.amazon.com/vpn/latest/clientvpn-admin/what-is.html
+      retrieved: 2026-12-22
+      for: who may connect and where a client's traffic goes are neither of the two things that are billed
+      quote: "You are charged for each endpoint association and each VPN connection on an hourly basis."
+    part_of: aws_ec2_client_vpn_endpoint
+    types:
+      - aws_ec2_client_vpn_authorization_rule
+      - aws_ec2_client_vpn_route

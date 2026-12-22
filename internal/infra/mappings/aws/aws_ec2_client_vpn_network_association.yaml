@@ -1,0 +1,38 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_ec2_client_vpn_network_association
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261214171413/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of an association's hours
+    sha256: 69b75750481cddfa3f593fd63a64e7aa2620d40b787fc35b235ef6db17d7a77b
+  - url: https://docs.aws.amazon.com/vpn/latest/clientvpn-admin/what-is.html
+    retrieved: 2026-12-22
+    for: each association is billed by the hour
+    quote: "You are charged for each endpoint association and each VPN connection on an hourly basis."
+  - url: https://docs.aws.amazon.com/vpn/latest/clientvpn-admin/what-is.html
+    retrieved: 2026-12-22
+    for: in a VPC with an internet gateway its public addresses are billed too
+    quote: "These Elastic IP addresses are charged as in-use public IPv4 addresses."
+location: region()
+not_priced:
+  - name: public ipv4 addresses
+    reason: Where the VPC has an internet gateway, AWS gives the association public IPv4 addresses, each billed by the hour. How many it gives is not stated.
+components:
+  - name: association hours
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: Hours
+    where:
+      Group: '"AWSClientVPN"'
+      operation: '"ClientVPNEndpoints"'
+    where_ends:
+      usageType: '"ClientVPN-EndpointHours"'
+    quantity: 'month_hours()'

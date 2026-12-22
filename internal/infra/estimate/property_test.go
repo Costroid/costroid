@@ -390,12 +390,14 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // storage, the logs of AWS services and the decompression of any delivery
 // stream, what an EFS file system archives, the backups of a Lustre or
 // ONTAP file system, the calls of a REST API, what an HTTP or WebSocket API
-// sends to the internet, and the data of a network firewall have one price. The price of
+// sends to the internet, and the data of a network firewall have one price. A
+// VPN concentrator and what is billed for a Client VPN endpoint have one price
+// for each of their parts. The price of
 // data between zones or regions is chosen by the region alone, which is the
 // provider's when the configuration sets no zone; the traffic-unknowns golden
 // holds a zone it sets and the plan does not know.
 var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "aws_ec2_transit_gateway_vpc_attachment": true, "aws_ec2_transit_gateway_peering_attachment": true,
-	"aws_ec2_transit_gateway_connect": true, "aws_eks_fargate_profile": true, "aws_s3_bucket": true,
+	"aws_ec2_transit_gateway_connect": true, "aws_ec2_client_vpn_endpoint connection hours": true, "aws_ec2_client_vpn_network_association": true, "aws_vpn_concentrator": true, "aws_eks_fargate_profile": true, "aws_s3_bucket": true,
 	"aws_cloudfront_distribution": true, "aws_cloudfront_function": true, "aws_ecr_repository": true, "aws_kms_external_key": true, "aws_kms_key": true, "aws_kms_replica_external_key": true, "aws_kms_replica_key": true,
 	"aws_route53_zone": true, "aws_secretsmanager_secret": true, "aws_opensearchserverless_collection": true, "aws_opensearch_domain managed storage": true, "aws_elasticsearch_domain managed storage": true,
 	"aws_api_gateway_rest_api requests": true, "aws_api_gateway_rest_api requests next 667 million": true, "aws_api_gateway_rest_api requests next 19 billion": true, "aws_api_gateway_rest_api requests over 20 billion": true, "aws_apigatewayv2_api internet egress": true, "aws_apigatewayv2_api internet egress next 40 tb": true, "aws_apigatewayv2_api internet egress next 100 tb": true, "aws_apigatewayv2_api internet egress over 150 tb": true,
@@ -417,7 +419,7 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 // unpriced: the unknowns goldens hold each type to that. A name with a
 // component is of that part alone.
 var chosenByConfiguration = map[string]bool{"aws_ebs_snapshot": true, "aws_ebs_snapshot_copy": true, "aws_eip": true, "aws_lambda_function": true,
-	"aws_cloudwatch_metric_alarm": true, "aws_cloudwatch_log_group": true, "aws_dynamodb_global_secondary_index": true, "aws_dynamodb_table_replica": true, "aws_elasticache_cluster backup storage": true, "aws_efs_file_system standard storage": true, "aws_efs_file_system infrequent access storage": true, "aws_kinesis_stream payload units": true, "aws_kinesis_stream_consumer consumer hours": true, "aws_kinesis_stream_consumer data read": true, "aws_memorydb_cluster data to other regions": true, "google_kms_crypto_key": true, "google_kms_crypto_key_version": true}
+	"aws_cloudwatch_metric_alarm": true, "aws_cloudwatch_log_group": true, "aws_dynamodb_global_secondary_index": true, "aws_dynamodb_table_replica": true, "aws_elasticache_cluster backup storage": true, "aws_efs_file_system standard storage": true, "aws_efs_file_system infrequent access storage": true, "aws_kinesis_stream payload units": true, "aws_kinesis_stream_consumer consumer hours": true, "aws_kinesis_stream_consumer data read": true, "aws_memorydb_cluster data to other regions": true, "aws_vpn_connection": true, "google_kms_crypto_key": true, "google_kms_crypto_key_version": true}
 
 // TestAValueThePlanDoesNotKnowIsNeverComplete makes every attribute of every
 // golden resource unknown until apply: each part is then priced on a default

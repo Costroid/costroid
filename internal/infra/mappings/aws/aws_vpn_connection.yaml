@@ -1,0 +1,148 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_vpn_connection
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261214171413/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the hours of a connection of each kind, of its attachment to a transit gateway and of its public IPv4 addresses
+    sha256: 69b75750481cddfa3f593fd63a64e7aa2620d40b787fc35b235ef6db17d7a77b
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261216201215/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the price of data sent out to the internet, its quantity tiers from 10,240, 51,200 and 153,600 GB, and that the free amount is stated under Global
+    sha256: 98fb8b3e5a0e34fe34679dbf85a2d24e789a3c90f9bf2b65552428f98b2a101d
+  - url: https://aws.amazon.com/ec2/pricing/on-demand/
+    retrieved: 2026-12-21
+    for: the free amount is the account's, not one resource's, so it is said beside the price and not taken off
+    quote: "AWS customers receive 100 GB of free data transfer out to the internet free each month"
+  - url: https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html
+    retrieved: 2026-12-22
+    for: a connection is billed by the hour
+    quote: "You are charged for each VPN connection hour that your VPN connection is provisioned and available."
+  - url: https://aws.amazon.com/vpn/pricing/
+    retrieved: 2026-12-22
+    for: a connection of a concentrator has a price of its own, and the concentrator another
+    quote: "you are charged for each VPN Concentrator-hour that your VPN Concentrator is provisioned and available"
+  - url: https://docs.aws.amazon.com/vpn/latest/s2svpn/VPNTunnels.html
+    retrieved: 2026-12-22
+    for: the large bandwidth has a price of its own
+    quote: "Up to 5 Gbps per tunnel"
+  - url: https://aws.amazon.com/transit-gateway/pricing/
+    retrieved: 2026-12-22
+    for: the attachment to a transit gateway is billed by the hour on top
+    quote: "AWS Site-to-Site VPN connection pricing still applies in addition to AWS Transit Gateway VPN attachment pricing."
+  - url: https://aws.amazon.com/transit-gateway/pricing/
+    retrieved: 2026-12-22
+    for: and so is the data the connection sends to it
+    quote: "Data processing charges apply for each gigabyte sent from a VPC, Direct Connect or VPN"
+  - url: https://aws.amazon.com/transit-gateway/pricing/
+    retrieved: 2026-12-22
+    for: a private connection adds nothing for its data
+    quote: "a Private IP VPN attachment other than those applied to the underlying Direct Connect attachment"
+  - url: https://docs.aws.amazon.com/vpn/latest/s2svpn/VPNTunnels.html
+    retrieved: 2026-12-22
+    for: a connection has two public addresses
+    quote: "Each Site-to-Site VPN connection has two tunnels, with each tunnel using a unique public IP address."
+  - url: https://aws.amazon.com/vpc/pricing/
+    retrieved: 2026-12-22
+    for: which are billed by the hour as addresses in use
+    quote: "public IPv4 addresses assigned to AWS Global Accelerator and AWS Site-to-Site VPN tunnel endpoints"
+  - url: https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html
+    retrieved: 2026-12-22
+    for: an accelerated connection pays for two accelerators as well
+    quote: "You are charged an hourly rate and data transfer costs for each accelerator."
+  - url: https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html
+    retrieved: 2026-12-22
+    for: the data sent to the other end is data out to the internet
+    quote: "You are charged for data transfer out from Amazon EC2 to the internet."
+usage:
+  data_processed_gb:
+    kind: number
+    unit: GB
+    description: The data the connection sends to its transit gateway in a month. The data it receives is not billed to it.
+  internet_egress_gb:
+    kind: number
+    unit: GB
+    description: The data AWS sends over the connection to the other end in a month.
+let:
+  attached: 'configured("transit_gateway_id") && !configured("vpn_concentrator_id")'
+  private: 'configured("outside_ip_address_type") && attr("outside_ip_address_type") == "PrivateIpv4"'
+  accelerated: 'configured("enable_acceleration") && attr("enable_acceleration")'
+  kind: 'configured("vpn_concentrator_id") ? "VPN-concentrator-site" : (configured("tunnel_bandwidth") && attr("tunnel_bandwidth") == "large" ? "VPN-large" : "VPN")'
+location: region()
+not_priced:
+  - name: accelerators
+    when: 'accelerated'
+    reason: AWS creates two accelerators of Global Accelerator for an accelerated connection. Their hours, their public IPv4 addresses and the premium on their data are not in the price files the estimate reads.
+  - name: free data transfer
+    note: true
+    when: '!private && usage_stated("internet_egress_gb")'
+    reason: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
+components:
+  - name: connection hours
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: Hours
+    where:
+      operation: '"CreateVpnConnection"'
+    where_ends:
+      usageType: 'kind + "-Usage-Hours:ipsec.1"'
+    quantity: 'month_hours()'
+  - name: attachment hours
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'attached'
+    where:
+      Group: '"AWSTransitGateway"'
+      operation: '"TransitGatewayVPN"'
+    where_ends:
+      usageType: '"TransitGateway-Hours"'
+    quantity: 'month_hours()'
+  - name: data processed
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'attached && !private'
+    where:
+      Group: '"AWSTransitGateway"'
+      operation: '"TransitGatewayVPN"'
+    where_ends:
+      usageType: '"TransitGateway-Bytes"'
+    quantity: 'usage("data_processed_gb")'
+  - name: public ipv4 addresses
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: '!private && !accelerated'
+    where:
+      Group: '"VPCPublicIPv4Address"'
+    where_ends:
+      usageType: '"PublicIPv4:InUseAddress"'
+    quantity: '2 * month_hours()'
+  - name: internet egress
+    service: AWSDataTransfer
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: '!private'
+    where:
+      Transfer Type: '"AWS Outbound"'
+      To Location: '"External"'
+    where_not_ending:
+      From Location: '"Global"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "10240", name: internet egress next 40 tb}
+      - {from: "51200", name: internet egress next 100 tb}
+      - {from: "153600", name: internet egress over 150 tb}
+    quantity: 'usage("internet_egress_gb")'

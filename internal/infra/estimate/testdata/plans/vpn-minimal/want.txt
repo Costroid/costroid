@@ -1,0 +1,17 @@
+month 2026-12, 744 hours; before 0, after 150.288
+aws_customer_gateway.office
+  free: https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html aws_vpn_connection
+aws_ec2_client_vpn_endpoint.staff
+  unsupported: connection hours: connection_hours is not set in the usage file, so the quantity is not known; the price is USD 0.06 per unit Hours
+  left out connection hours: connection_hours is not set in the usage file, so the quantity is not known; the price is USD 0.06 per unit Hours
+aws_ec2_client_vpn_network_association.staff
+  after association hours: 744 Hours x 0.12 USD = 89.28 USD, VPCSKU0037.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out public ipv4 addresses: Where the VPC has an internet gateway, AWS gives the association public IPv4 addresses, each billed by the hour. How many it gives is not stated.
+aws_vpn_connection.office
+  after connection hours: 744 Hours x 0.07 USD = 52.08 USD, VPCSKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after public ipv4 addresses: 1488 Hours x 0.006 USD = 8.928 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+aws_vpn_connection_route.office
+  free: https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html aws_vpn_connection
+aws_vpn_gateway.main
+  free: https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html aws_vpn_connection
