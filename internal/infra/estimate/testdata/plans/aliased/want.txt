@@ -4,15 +4,15 @@ aws_instance.primary
   after root volume: 30 GB-Months x 0.08 USD = 2.4 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out other data transfer: Data the instance sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 module.replica.aws_instance.replica
   after compute: 744 Hours x 0.09 USD = 66.96 USD, USE1SKU0000.JRTCKXETXF.6YS6EN2CT7 in us-east-1, defaulted_attribute: operating_system defaulted to Linux, tenancy defaulted to default
   after root volume: 30 GB-Months x 0.07 USD = 2.1 USD, USE1SKU0007.JRTCKXETXF.6YS6EN2CT7 in us-east-1, complete
   left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.0055 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.078 per unit GB
-  left out other data transfer: Data the instance sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 module.replica.aws_nat_gateway.replica
   after hours: 744 Hours x 0.035 USD = 26.04 USD, USE1SKU0020.JRTCKXETXF.6YS6EN2CT7 in us-east-1, defaulted_attribute: availability_mode defaulted to zonal
   left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.035 per unit GB
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.078 per unit GB
-  left out other data transfer: Data the gateway sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the gateway sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.

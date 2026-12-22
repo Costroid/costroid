@@ -1,0 +1,14 @@
+version: 1
+resources:
+  aws_instance.nowhere:
+    cross_region_gb: 250
+  aws_instance.home:
+    cross_region_gb: 250
+    cross_region_to: eu-central-1
+  aws_instance.elsewhere:
+    cross_region_gb: 250
+    cross_region_to: eu-west-9
+  aws_instance.later:
+    cross_zone_gb: 40
+  aws_lb.kind:
+    cross_zone_gb: 700

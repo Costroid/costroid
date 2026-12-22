@@ -32,6 +32,10 @@ sources:
     retrieved: 2026-12-21
     for: the tiers count the data of all of an account's resources together, so one resource reaches a cheaper tier later here than on a bill
     quote: "Rate tiers take into account your aggregate usage for Data Transfer Out to the Internet across Amazon EC2, Amazon S3,"
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261216201215/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the prices of data to each other Region, by its code
+    sha256: 98fb8b3e5a0e34fe34679dbf85a2d24e789a3c90f9bf2b65552428f98b2a101d
 usage:
   storage_gb:
     kind: number
@@ -49,6 +53,13 @@ usage:
     kind: number
     unit: GB
     description: The images pulled from the repository over the internet in a month. A pull from the same Region costs nothing.
+  cross_region_gb:
+    kind: number
+    unit: GB
+    description: The data the repository sends to another Region in a month.
+  cross_region_to:
+    kind: text
+    description: The Region that data goes to, by its code.
 location: region()
 by_use: "true"
 not_priced:
@@ -57,7 +68,14 @@ not_priced:
     when: usage_stated("internet_egress_gb")
     reason: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
   - name: other data transfer
-    reason: Images pulled from or copied to another Region are billed at prices of their own, which are not priced yet.
+    when: '!usage_stated("cross_region_gb")'
+    reason: Data the repository sends to another Region is priced once the usage file states cross_region_gb and cross_region_to.
+  - name: data to a region not named
+    when: 'usage_stated("cross_region_gb") && !usage_stated("cross_region_to")'
+    reason: The usage file states cross_region_gb without cross_region_to, the Region the data goes to. The price depends on both Regions.
+  - name: data to its own region
+    when: 'usage_stated("cross_region_to") && usage("cross_region_to") == region()'
+    reason: cross_region_to names the Region the data leaves from.
 components:
   - name: storage
     service: AmazonECR
@@ -101,3 +119,16 @@ components:
       - {from: "51200", name: internet egress next 100 tb}
       - {from: "153600", name: internet egress over 150 tb}
     quantity: usage("internet_egress_gb")
+  - name: data to another region
+    service: AWSDataTransfer
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'usage_stated("cross_region_to") && usage("cross_region_to") != region()'
+    where:
+      Transfer Type: '"InterRegion Outbound"'
+      To Region Code: 'usage("cross_region_to")'
+    where_ending:
+      usageType: '"-AWS-Out-Bytes"'
+    unsold: '"data transfer from there to " + usage("cross_region_to")'
+    quantity: 'usage("cross_region_gb")'

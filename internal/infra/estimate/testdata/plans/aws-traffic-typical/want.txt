@@ -1,0 +1,82 @@
+month 2026-12, 744 hours; before 0, after 930.938
+aws_alb.old
+  after hours: 744 Hours x 0.031 USD = 23.064 USD, ELBSKU0103.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  after data to other zones: 1420 GB x 0.011 USD = 15.62 USD, DTSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, cross_zone_gb is 710, from the usage file's aws_alb.old
+  after data to another region: 10 GB x 0.023 USD = 0.23 USD, DTSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: cross_region_to is eu-west-1, from the usage file's aws_alb.old, the zone of the subnets defaulted to eu-central-1, cross_region_gb is 10, from the usage file's aws_alb.old
+  left out capacity units: capacity_unit_hours is not set in the usage file, so the quantity is not known; the price is USD 0.007 per unit LCU-Hours
+aws_autoscaling_group.web
+  after compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, operating_system defaulted to Linux, instances defaulted to 2: AWS starts a group with no desired capacity at its minimum size
+  after data to other zones: 3600 GB x 0.011 USD = 39.6 USD, DTSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, cross_zone_gb is 1800, from the usage file's aws_autoscaling_group.web
+  after data to another region: 60 GB x 0.024 USD = 1.44 USD, DTSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: cross_region_to is us-east-1, from the usage file's aws_autoscaling_group.web, the zone of the subnets defaulted to eu-central-1, cross_region_gb is 60, from the usage file's aws_autoscaling_group.web
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out root volume: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state.
+aws_ecr_repository.app
+  after data to another region: 14 GB x 0.024 USD = 0.336 USD, DTSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: cross_region_to is us-east-1, from the usage file's aws_ecr_repository.app, cross_region_gb is 14, from the usage file's aws_ecr_repository.app
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.12 per unit GB-Months
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+aws_ecs_service.app
+  after vcpu: 372 Hours x 0.05 USD = 18.6 USD, ECSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after memory: 744 Hours x 0.006 USD = 4.464 USD, ECSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data to other zones: 88 GB x 0.011 USD = 0.968 USD, DTSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: cross_zone_gb is 44, from the usage file's aws_ecs_service.app
+  after data to another region: 5 GB x 0.023 USD = 0.115 USD, DTSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: cross_region_to is eu-west-1, from the usage file's aws_ecs_service.app, cross_region_gb is 5, from the usage file's aws_ecs_service.app
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+aws_ecs_task_definition.app
+  free: https://aws.amazon.com/ecs/pricing/
+aws_ecs_task_set.green
+  after data to other zones: 90 GB x 0.011 USD = 0.99 USD, DTSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: cross_zone_gb is 45, from the usage file's aws_ecs_task_set.green
+  after data to another region: 6 GB x 0.023 USD = 0.138 USD, DTSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: cross_region_to is eu-west-1, from the usage file's aws_ecs_task_set.green, cross_region_gb is 6, from the usage file's aws_ecs_task_set.green
+  left out vcpu: fargate_tasks is not set in the usage file, so the quantity is not known; the price is USD 0.05 per unit Hours
+  left out memory: fargate_tasks is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+aws_eks_node_group.main
+  after compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, operating_system defaulted to Linux
+  after data to other zones: 620 GB x 0.011 USD = 6.82 USD, DTSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, cross_zone_gb is 310, from the usage file's aws_eks_node_group.main
+  after data to another region: 20 GB x 0.024 USD = 0.48 USD, DTSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: cross_region_to is us-east-1, from the usage file's aws_eks_node_group.main, the zone of the subnets defaulted to eu-central-1, cross_region_gb is 20, from the usage file's aws_eks_node_group.main
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out node volume: Each node has a volume of the group's disk_size, whose type AWS's pages do not state. The usage file's node_volume_type prices it.
+aws_elb.classic
+  after hours: 744 Hours x 0.035 USD = 26.04 USD, ELBSKU0112.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  after data to another region: 11 GB x 0.023 USD = 0.253 USD, DTSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: cross_region_to is eu-west-1, from the usage file's aws_elb.classic, the zone of the subnets defaulted to eu-central-1, cross_region_gb is 11, from the usage file's aws_elb.classic
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.009 per unit GB
+aws_instance.api
+  after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, tenancy defaulted to default
+  after root volume: 20 GB-Months x 0.08 USD = 1.6 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data to other zones: 1800 GB x 0.011 USD = 19.8 USD, DTSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: cross_zone_gb is 900, from the usage file's aws_instance.api
+  after data to another region: 250 GB x 0.023 USD = 5.75 USD, DTSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: cross_region_to is eu-west-1, from the usage file's aws_instance.api, cross_region_gb is 250, from the usage file's aws_instance.api
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+aws_instance.istanbul
+  after compute: 744 Hours x 0.13 USD = 96.72 USD, IST1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, defaulted_attribute: operating_system defaulted to Linux, tenancy defaulted to default
+  after root volume: 20 GB-Months x 0.104 USD = 2.08 USD, IST1SKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, complete
+  after data to other zones: 60 GB x 0.011 USD = 0.66 USD, DTSKU0102.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, assumed_usage: cross_zone_gb is 30, from the usage file's aws_instance.istanbul
+  after data to another region: 12.5 GB x 0.066 USD = 0.825 USD, DTSKU0105.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, assumed_usage: cross_region_to is eu-west-1, from the usage file's aws_instance.istanbul, cross_region_gb is 12.5, from the usage file's aws_instance.istanbul
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB
+aws_instance.quiet
+  after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, tenancy defaulted to default
+  after root volume: 20 GB-Months x 0.08 USD = 1.6 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_launch_template.web
+  priced on aws_autoscaling_group.web, instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the aws_autoscaling_group or aws_eks_node_group that names it, by the group's size.
+aws_lb.inner
+  after hours: 744 Hours x 0.031 USD = 23.064 USD, ELBSKU0103.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  after data to other zones: 1400 GB x 0.011 USD = 15.4 USD, DTSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, cross_zone_gb is 700, from the usage file's aws_lb.inner
+  after data to another region: 8 GB x 0.023 USD = 0.184 USD, DTSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: cross_region_to is eu-west-1, from the usage file's aws_lb.inner, the zone of the subnets defaulted to eu-central-1, cross_region_gb is 8, from the usage file's aws_lb.inner
+  left out capacity units: capacity_unit_hours is not set in the usage file, so the quantity is not known; the price is USD 0.007 per unit LCU-Hours
+aws_lb.site
+  after hours: 744 Hours x 0.03 USD = 22.32 USD, ELBSKU0100.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  after data to another region: 9 GB x 0.023 USD = 0.207 USD, DTSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: cross_region_to is eu-west-1, from the usage file's aws_lb.site, the zone of the subnets defaulted to eu-central-1, cross_region_gb is 9, from the usage file's aws_lb.site
+  left out capacity units: capacity_unit_hours is not set in the usage file, so the quantity is not known; the price is USD 0.01 per unit LCU-Hours
+  left out data between zones: Data between zones is priced for a Network Load Balancer alone. AWS charges nothing for it between an Application Load Balancer and its targets.
+aws_nat_gateway.main
+  after hours: 744 Hours x 0.04 USD = 29.76 USD, EUC1SKU0020.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_mode defaulted to zonal, the zone of the subnets defaulted to eu-central-1
+  after data to other zones: 800 GB x 0.011 USD = 8.8 USD, DTSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_mode defaulted to zonal, the zone of the subnets defaulted to eu-central-1, cross_zone_gb is 400, from the usage file's aws_nat_gateway.main
+  after data to another region: 70 GB x 0.023 USD = 1.61 USD, DTSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: cross_region_to is eu-west-1, from the usage file's aws_nat_gateway.main, availability_mode defaulted to zonal, the zone of the subnets defaulted to eu-central-1, cross_region_gb is 70, from the usage file's aws_nat_gateway.main
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.04 per unit GB
+aws_s3_bucket.backups
+  after data to another region: 5000 GB x 0.023 USD = 115 USD, DTSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: cross_region_to is eu-west-1, from the usage file's aws_s3_bucket.backups, cross_region_gb is 5000, from the usage file's aws_s3_bucket.backups
+  left out standard storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.025 per unit GB-Months
+  left out put requests: put_requests is not set in the usage file, so the quantity is not known; the price is USD 0.000006 per unit Requests
+  left out get requests: get_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000005 per unit Requests
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB

@@ -1,0 +1,7 @@
+month 2026-12, 744 hours; before 0, after 95.8
+aws_instance.api
+  after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, tenancy defaulted to default
+  after root volume: 20 GB-Months x 0.08 USD = 1.6 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data to other zones: 1800 GB x 0.011 USD = 19.8 USD, DTSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: cross_zone_gb is 900, from the usage file's aws_instance.api
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.

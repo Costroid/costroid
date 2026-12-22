@@ -5,14 +5,14 @@ aws_s3_bucket.apart
   left out put requests: put_requests is not set in the usage file, so the quantity is not known; the price is USD 0.000006 per unit Requests
   left out get requests: get_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000005 per unit Requests
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out other data transfer: Data the bucket sends to another Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the bucket sends to another Region is priced once the usage file states cross_region_gb and cross_region_to.
 aws_s3_bucket.cooling
   after standard storage: 100 GB-Months x 0.025 USD = 2.5 USD, S3SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 100, from the usage file's aws_s3_bucket.cooling
   after put requests: 1000 Requests x 0.000006 USD = 0.006 USD, S3SKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: put_requests is 1000, from the usage file's aws_s3_bucket.cooling
   left out get requests: get_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000005 per unit Requests
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out storage in other classes: The bucket has lifecycle rules, which can move objects to a cheaper storage class, and the usage file states no storage in one.
-  left out other data transfer: Data the bucket sends to another Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the bucket sends to another Region is priced once the usage file states cross_region_gb and cross_region_to.
 aws_s3_bucket.inline
   no fixed monthly charge
   left out standard storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.025 per unit GB-Months
@@ -20,7 +20,7 @@ aws_s3_bucket.inline
   left out get requests: get_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000005 per unit Requests
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out storage in other classes: The bucket has lifecycle rules, which can move objects to a cheaper storage class, and the usage file states no storage in one.
-  left out other data transfer: Data the bucket sends to another Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the bucket sends to another Region is priced once the usage file states cross_region_gb and cross_region_to.
 aws_s3_bucket_lifecycle_configuration.cooling
   free: https://raw.githubusercontent.com/awsdocs/amazon-s3-userguide/main/doc_source/creating-bucket.md aws_s3_bucket
 aws_s3_bucket_lifecycle_configuration.unknown

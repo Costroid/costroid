@@ -72,6 +72,14 @@ sources:
     retrieved: 2026-12-22
     for: a task set runs its share of the service's tasks
     quote: "This is calculated by multiplying the service's `desiredCount` by the task set's `scale` percentage. The result is always rounded up."
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261216201215/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the prices of data between zones, of which the free amount is stated under Global, and of data to each other Region, by its code
+    sha256: 98fb8b3e5a0e34fe34679dbf85a2d24e789a3c90f9bf2b65552428f98b2a101d
+  - url: https://aws.amazon.com/blogs/networking-and-content-delivery/exploring-data-transfer-costs-for-aws-network-load-balancers/
+    retrieved: 2026-12-22
+    for: data between zones is billed to the one that sends it and to the one that receives it
+    quote: "in each direction"
 usage:
   fargate_tasks:
     kind: number
@@ -81,6 +89,17 @@ usage:
     kind: number
     unit: GB
     description: The data the task set's Fargate tasks send out to the internet in a month. What they send through a NAT gateway or a load balancer belongs on that resource.
+  cross_zone_gb:
+    kind: number
+    unit: GB
+    description: The data the task set's tasks send to other Availability Zones of its own Region in a month. AWS bills it at both ends, so the estimate counts each GB twice.
+  cross_region_gb:
+    kind: number
+    unit: GB
+    description: The data the task set's tasks send to another Region in a month.
+  cross_region_to:
+    kind: text
+    description: The Region that data goes to, by its code.
 let:
   # The FARGATE provider is On-Demand and FARGATE_SPOT is Spot. Every other
   # provider is the cluster's own instances.
@@ -116,8 +135,14 @@ not_priced:
     when: on_fargate && usage_stated("internet_egress_gb")
     reason: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
   - name: other data transfer
-    when: on_fargate
-    reason: Data the task set's tasks send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+    when: 'on_fargate && !(usage_stated("cross_zone_gb") && usage_stated("cross_region_gb"))'
+    reason: Data the task set's tasks send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+  - name: data to a region not named
+    when: 'on_fargate && usage_stated("cross_region_gb") && !usage_stated("cross_region_to")'
+    reason: The usage file states cross_region_gb without cross_region_to, the Region the data goes to. The price depends on both Regions.
+  - name: data to its own region
+    when: 'on_fargate && usage_stated("cross_region_to") && usage("cross_region_to") == region()'
+    reason: cross_region_to names the Region the data leaves from. Data to another zone of that Region is stated as cross_zone_gb.
 components:
   - name: vcpu
     service: AmazonECS
@@ -186,3 +211,28 @@ components:
       - {from: "51200", name: internet egress next 100 tb}
       - {from: "153600", name: internet egress over 150 tb}
     quantity: usage("internet_egress_gb")
+  - name: data to other zones
+    service: AWSDataTransfer
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'on_fargate && usage_stated("cross_zone_gb")'
+    where:
+      Transfer Type: '"IntraRegion"'
+    where_not_ending:
+      From Location: '"Global"'
+    unsold: '"data transfer between zones"'
+    quantity: '2 * usage("cross_zone_gb")'
+  - name: data to another region
+    service: AWSDataTransfer
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'on_fargate && usage_stated("cross_region_to") && usage("cross_region_to") != region()'
+    where:
+      Transfer Type: '"InterRegion Outbound"'
+      To Region Code: 'usage("cross_region_to")'
+    where_ending:
+      usageType: '"-AWS-Out-Bytes"'
+    unsold: '"data transfer from there to " + usage("cross_region_to")'
+    quantity: 'usage("cross_region_gb")'
