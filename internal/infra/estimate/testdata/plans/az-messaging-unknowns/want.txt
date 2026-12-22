@@ -14,4 +14,4 @@ azurerm_web_pubsub_socketio.tier
   left out units: sku[0].name is not known until apply, and the mapping gives no default
   left out messages: sku[0].name is not known until apply, and the mapping gives no default
 terraform_data.known_later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

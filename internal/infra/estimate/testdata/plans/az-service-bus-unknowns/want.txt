@@ -15,4 +15,4 @@ azurerm_servicebus_namespace.unsized
   unsupported: messaging units: capacity is not known until apply, and the mapping gives no default
   left out messaging units: capacity is not known until apply, and the mapping gives no default
 terraform_data.input
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

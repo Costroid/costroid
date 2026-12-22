@@ -70,4 +70,4 @@ aws_vpc_peering_connection.unstated
   left out data sent between zones: cross_zone_gb is not set in the usage file, so the quantity is not known; the price is USD 0.3677 per unit GB
   left out data received between zones: cross_zone_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2907 per unit GB
 terraform_data.later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

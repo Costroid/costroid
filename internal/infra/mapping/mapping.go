@@ -437,9 +437,12 @@ type Component struct {
 
 // Set is the mappings, by provider and type.
 type Set struct {
+	files  fs.FS
 	byType map[string]*Mapping
 	// free are the types with no charge of their own, by the same key.
 	free map[string]Free
+	// logical are the providers of LogicalProviders.
+	logical map[string]Free
 }
 
 // Lookup answers the mapping of a provider's resource type. Google's beta
@@ -453,7 +456,7 @@ func (s *Set) Lookup(provider, resourceType string) (*Mapping, bool) {
 	if ok && m.location == nil {
 		// A caller that asks for a type it did not name to Load would
 		// otherwise read a price of nothing.
-		panic("mapping: " + m.file + " was read, and not compiled: name its type to Load")
+		panic("mapping: " + m.file + " was not compiled: name its type to Load")
 	}
 	return m, ok
 }
@@ -477,7 +480,7 @@ type shared struct {
 func (s *Set) Declared(resourceType, key string) (known, mapped bool) {
 	for _, m := range s.byType {
 		if m.Type == resourceType {
-			_, known = m.Usage[key]
+			_, known = s.usage(m)[key]
 			return known, true
 		}
 	}
@@ -487,11 +490,27 @@ func (s *Set) Declared(resourceType, key string) (known, mapped bool) {
 // Reads says whether any mapping reads the usage key.
 func (s *Set) Reads(key string) bool {
 	for _, m := range s.byType {
-		if _, ok := m.Usage[key]; ok {
+		if _, ok := s.usage(m)[key]; ok {
 			return true
 		}
 	}
 	return false
+}
+
+// usage answers the usage keys of a mapping, and reads its file for them when
+// Load did not. A plan with no usage file never needs them, and to read every
+// file takes most of the time a small plan's estimate does.
+func (s *Set) usage(m *Mapping) map[string]UsageKey {
+	if m.location == nil && m.Schema == "" {
+		read, err := read(s.files, m.file)
+		if err != nil {
+			// The mappings are part of the program, and its tests load every
+			// one of them.
+			panic("mapping: " + err.Error())
+		}
+		*m = *read
+	}
+	return m.Usage
 }
 
 // schemaFile is what scripts/infra-schema writes of a provider's schema.
@@ -514,14 +533,18 @@ var (
 	unitKinds   = []string{"number", "text"}
 )
 
-// Load reads every mapping of files, each provider's shared tables first, and
-// makes those of the resource types named ready to price, or every one where
+// Load reads the mappings of the resource types named, each provider's shared
+// tables first, and makes them ready to price, or every mapping of files where
 // types is nil. The set knows every type and usage key either way, and Lookup
-// answers only for a type made ready: to compile the expressions of hundreds
-// of mappings takes longer than to price a plan that uses ten of them.
+// answers only for a type made ready: to read hundreds of mappings and compile
+// their expressions takes longer than to price a plan that uses ten of them. A
+// mapping's file is named after its type.
 func Load(files fs.FS, types []string) (*Set, error) {
 	compiled := func(resourceType string) bool { return types == nil || slices.Contains(types, resourceType) }
-	set := &Set{byType: map[string]*Mapping{}, free: map[string]Free{}}
+	set := &Set{files: files, byType: map[string]*Mapping{}, free: map[string]Free{}, logical: map[string]Free{}}
+	if err := set.readLogical(files); err != nil {
+		return nil, err
+	}
 	providers, err := fs.ReadDir(files, ".")
 	if err != nil {
 		return nil, err
@@ -550,19 +573,19 @@ func Load(files fs.FS, types []string) (*Set, error) {
 			if base := path.Base(name); base == SharedTables || base == FreeTypes {
 				continue
 			}
-			text, err := fs.ReadFile(files, name)
+			m := &Mapping{
+				file: name, Provider: strings.TrimPrefix(schema.Provider, "registry.terraform.io/"),
+				Type: strings.TrimSuffix(path.Base(name), ".yaml"),
+			}
+			set.byType[m.Provider+" "+m.Type] = m
+			if !compiled(m.Type) {
+				continue
+			}
+			ready, err := parse(files, name, schema, common)
 			if err != nil {
 				return nil, err
 			}
-			m, err := parse(name, text, schema, common, compiled)
-			if err != nil {
-				return nil, err
-			}
-			key := m.Provider + " " + m.Type
-			if _, twice := set.byType[key]; twice {
-				return nil, fmt.Errorf("%s: a second mapping of %s", name, m.Type)
-			}
-			set.byType[key] = m
+			*m = *ready
 		}
 		if err := set.readFree(files, dir.Name(), schema); err != nil {
 			return nil, err
@@ -618,17 +641,30 @@ func validTable(name string, table Table) bool {
 	return usageName.MatchString(name) && table.Description != "" && len(table.Values) > 0 && !slices.Contains(slices.Collect(maps.Values(table.Values)), "")
 }
 
-// parse reads one mapping, and checks and compiles it when compiled says so
-// of its type.
-func parse(file string, text []byte, schema schemaFile, common map[string]Table, compiled func(resourceType string) bool) (*Mapping, error) {
+// read reads one mapping's file, and checks no more than that its keys are a
+// mapping's and that it is named after its type.
+func read(files fs.FS, file string) (*Mapping, error) {
+	text, err := fs.ReadFile(files, file)
+	if err != nil {
+		return nil, err
+	}
 	decoder := yaml.NewDecoder(bytes.NewReader(text))
 	decoder.KnownFields(true)
 	m := &Mapping{file: file}
 	if err := decoder.Decode(m); err != nil {
 		return nil, fmt.Errorf("%s: %w", file, err)
 	}
-	if !compiled(m.Type) {
-		return m, nil
+	if path.Base(file) != m.Type+".yaml" {
+		return nil, fmt.Errorf("%s: is the mapping of %q, and is not named after it", file, m.Type)
+	}
+	return m, nil
+}
+
+// parse reads one mapping, checks it and compiles it.
+func parse(files fs.FS, file string, schema schemaFile, common map[string]Table) (*Mapping, error) {
+	m, err := read(files, file)
+	if err != nil {
+		return nil, err
 	}
 	fail := func(format string, args ...any) error {
 		return fmt.Errorf("%s: %s", file, fmt.Sprintf(format, args...))

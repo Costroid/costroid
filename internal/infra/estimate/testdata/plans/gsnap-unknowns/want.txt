@@ -24,4 +24,4 @@ google_compute_snapshot.nearest
   unsupported: storage location: The plan does not say where the snapshot is kept, and Google's price depends on it. Set storage_locations to a region to have it priced
   left out storage location: The plan does not say where the snapshot is kept, and Google's price depends on it. Set storage_locations to a region to have it priced.
 terraform_data.known_later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

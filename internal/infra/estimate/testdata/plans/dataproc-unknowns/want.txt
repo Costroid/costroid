@@ -79,4 +79,4 @@ google_dataproc_cluster.type
   left out external ip addresses: A node with an external address pays for it by the hour, which is not priced here. Dataproc gives each node one unless the cluster or its image version keeps the nodes to internal addresses.
   left out data transfer: Data the nodes send to another zone or region or to the internet is charged by the GiB and is not priced.
 terraform_data.known_later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

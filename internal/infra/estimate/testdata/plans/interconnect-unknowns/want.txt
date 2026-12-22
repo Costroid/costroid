@@ -26,4 +26,4 @@ google_compute_interconnect_attachment.too-large
   left out attachment: The price page states no price for an attachment of this type and capacity.
   left out data transfer: Data sent out through the attachment is charged by the GiB, at a price that depends on where the connection is. It is not priced.
 terraform_data.known_later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

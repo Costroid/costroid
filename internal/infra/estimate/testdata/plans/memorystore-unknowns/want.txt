@@ -22,4 +22,4 @@ google_redis_instance.tier_later
   left out capacity: tier decides, and is not known until apply
   left out data transfer: Data to a client in another region is charged by the GiB and is not priced.
 terraform_data.input
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

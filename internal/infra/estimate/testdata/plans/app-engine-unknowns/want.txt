@@ -53,8 +53,8 @@ google_app_engine_standard_app_version.services_later
   note on free hours: Google takes the first 28 hours of F instances, 9 hours of B instances and 1 GiB of data out of each day off the bill of a project. The estimate states the price without it.
   left out bundled services: What the version uses of App Engine's bundled services, such as dedicated memcache, search and the blobstore, is charged on its own and is not priced.
 terraform_data.bundled
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data
 terraform_data.class
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data
 terraform_data.size
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

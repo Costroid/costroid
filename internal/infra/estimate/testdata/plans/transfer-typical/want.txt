@@ -44,4 +44,4 @@ aws_transfer_workflow.decrypt
 aws_transfer_workflow.delete
   note on steps that decrypt nothing: AWS's price list has a price for the data a workflow decrypts and none for its other steps.
 terraform_data.word
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

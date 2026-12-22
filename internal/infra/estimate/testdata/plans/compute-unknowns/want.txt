@@ -149,4 +149,4 @@ aws_spot_fleet_request.type
   left out volumes: Each instance also has its volumes, which are not priced yet for a fleet.
   left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
 terraform_data.late
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

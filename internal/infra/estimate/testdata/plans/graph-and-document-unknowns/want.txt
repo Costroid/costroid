@@ -54,6 +54,6 @@ aws_neptune_cluster_instance.unsold
 aws_neptune_global_cluster.world
   free: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonNeptune/20261127021623/eu-central-1/index.csv aws_neptune_cluster
 terraform_data.docdb
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data
 terraform_data.neptune
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

@@ -12,6 +12,6 @@ aws_dms_replication_instance.plain
   after instance hours: 744 Hours x 0.379 USD = 281.976 USD, DMSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: multi_az defaulted to false
   left out data transfer: Data to a database in another zone, another Region or outside AWS depends on traffic the plan does not state.
 terraform_data.size
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data
 terraform_data.zones
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

@@ -53,4 +53,4 @@ aws_msk_cluster.untold
   left out storage, data written and express storage: broker_node_group_info[0].instance_type decides, and is not known until apply
   left out clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
 terraform_data.later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

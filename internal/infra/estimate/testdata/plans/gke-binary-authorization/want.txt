@@ -26,4 +26,4 @@ google_container_cluster.on
   left out autopilot pod storage and other pods: The ephemeral storage Autopilot pods request is not priced. Neither are pods on Spot, on the Balanced, Scale-Out or Performance compute classes or on accelerators, which have prices of their own.
   left out data transfer: Data transfer depends on traffic the plan does not state.
 terraform_data.known_later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

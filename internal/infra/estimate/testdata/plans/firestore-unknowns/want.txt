@@ -23,4 +23,4 @@ google_firestore_database.recovery
   left out data transfer: Data sent out of the region, restored backups and clones are charged by the GiB and are not priced.
   note on free quota: One database of each project has a free quota for each day. State the use past it in the usage file.
 terraform_data.known_later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

@@ -5,4 +5,4 @@ google_gke_backup_backup_plan.names
   left out backups: backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.061 per unit GiB-Months
   left out data transfer: Backups kept in another region than the cluster's are charged for the data sent there, which the plan does not state. It is not priced.
 terraform_data.known_later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

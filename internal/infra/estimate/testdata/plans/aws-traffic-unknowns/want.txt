@@ -30,4 +30,4 @@ aws_lb.kind
   left out other data transfer: Data the load balancer sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
   left out data between zones: Data between zones is priced for a Network Load Balancer alone. AWS charges nothing for it between an Application Load Balancer and its targets.
 terraform_data.choice
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

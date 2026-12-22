@@ -15,4 +15,4 @@ azurerm_site_recovery_replicated_vm.main
 azurerm_site_recovery_replication_policy.main
   free: https://azure.microsoft.com/en-us/pricing/details/site-recovery/ azurerm_site_recovery_replicated_vm
 terraform_data.later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

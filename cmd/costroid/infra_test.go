@@ -66,8 +66,9 @@ func TestInfraEstimatePrintsATableWithoutOut(t *testing.T) {
 	// A resource with no priced part has one line, and the last line counts it
 	// apart from the parts.
 	code, stdout, stderr = execute(t, "infra", "estimate", "--plan", notPriced, "--prices", bundle, "--at", "2026-12-15T12:00:00Z")
-	if code != 0 || !strings.Contains(stdout, "terraform_data.tier") || !strings.Contains(stdout, "5 resources and 9 parts are left out, and") ||
-		!strings.Contains(stderr, "costroid: terraform_data.tier is not priced: no mapping prices terraform_data of builtin/terraform yet\n") {
+	if code != 0 || !strings.Contains(stdout, "aws_ebs_snapshot.outpost") || !strings.Contains(stdout, "4 resources and 9 parts are left out, and") ||
+		!strings.Contains(stderr, "costroid: aws_ebs_snapshot.outpost is not priced: snapshot on an outpost: ") ||
+		!strings.Contains(stderr, "costroid: 1 resource is free by the provider's own pages: 1 terraform_data\n") {
 		t.Errorf("exit %d, and a resource with no priced part is not named so:\n%s%s", code, stdout, stderr)
 	}
 }

@@ -28,4 +28,4 @@ google_compute_security_policy_rule.priority_untold
   unsupported: rule: priority is not known until apply, and the mapping gives no default
   left out rule: priority is not known until apply, and the mapping gives no default
 terraform_data.settings
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

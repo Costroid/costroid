@@ -18,4 +18,4 @@ google_cloud_run_v2_worker_pool.gpu
   left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
   note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
 terraform_data.known_later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

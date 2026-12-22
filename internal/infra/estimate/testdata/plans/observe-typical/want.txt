@@ -64,4 +64,4 @@ aws_synthetics_canary.uncounted
   left out canary runs: runs is not set in the usage file, so the quantity is not known; the price is USD 0.0021 per unit Runs
   left out what a run uses: A run also uses a Lambda function, CloudWatch logs and metrics, and storage in S3, which AWS makes for the canary and the plan does not hold.
 terraform_data.word
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

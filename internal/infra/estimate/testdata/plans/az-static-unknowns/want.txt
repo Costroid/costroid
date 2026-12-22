@@ -10,4 +10,4 @@ azurerm_static_web_app.tier
   left out app: sku_tier is not known until apply, and the mapping gives no default
   left out data past the free part: sku_tier is not known until apply, and the mapping gives no default
 terraform_data.later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

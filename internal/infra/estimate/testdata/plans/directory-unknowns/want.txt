@@ -14,4 +14,4 @@ aws_directory_service_shared_directory.elsewhere
   unsupported: edition: The directory is not in the plan, so whether it is of the Standard or the Enterprise edition is not known
   left out edition: The directory is not in the plan, so whether it is of the Standard or the Enterprise edition is not known.
 terraform_data.edition
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

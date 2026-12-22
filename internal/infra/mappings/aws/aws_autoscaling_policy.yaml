@@ -46,6 +46,10 @@ not_priced:
     note: true
     when: '!fast'
     reason: AWS gives each account 10 alarm metrics a month free, shared by all its alarms. The estimate states the list price and takes nothing off for it.
+  - name: switched off
+    note: true
+    when: '!known_later("enabled") && !attr("enabled", true)'
+    reason: The policy is switched off with enabled = false. AWS does not state whether its alarms stay, so the estimate prices them as those of a policy that is on.
 components:
   - name: alarms of the policy
     service: AmazonCloudWatch

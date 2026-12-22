@@ -39,4 +39,4 @@ google_cloudfunctions2_function.unused
   left out data transfer and builds: Data the function sends out is charged by the GiB, and Cloud Build and Artifact Registry charge for its image. They are not priced.
   note on free tier: Google takes the first use of each month off the bill of a billing account, for all its functions together. The estimate states the price without it.
 terraform_data.input
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

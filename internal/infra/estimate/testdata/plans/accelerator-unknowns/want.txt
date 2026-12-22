@@ -8,4 +8,4 @@ aws_globalaccelerator_accelerator.mexico
   left out public ipv4 addresses: bundle fixture-bundle holds no prices of aws AmazonVPC in mx-central-1: build them with costroid prices build --provider aws --service AmazonVPC --region mx-central-1
   left out endpoint location: The premium depends on where the endpoints run, which this Region does not tell. State it as endpoint_location in the usage file.
 terraform_data.address
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

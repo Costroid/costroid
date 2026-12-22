@@ -607,6 +607,8 @@ costroid: 3 resources are free by the provider's own pages: 1 google_project_ser
 costroid: 1 resource is billed as part of another: 1 google_storage_bucket_iam_member of google_storage_bucket
 ```
 
+A resource that exists only in Terraform's state, or on the machine that runs it, costs nothing and is counted with the free ones: a `random_id`, `null_resource`, `time_sleep`, `tls_private_key`, `local_file` or `terraform_data`. [`logical.yaml`](../internal/infra/mappings/logical.yaml) lists their providers. A resource of Azure's `azapi` provider has no mapping yet, and the reason names its Azure type, such as `Microsoft.Compute/disks`. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
 Some of these types have a setting that turns a charge on, such as the `log_config` of a `google_compute_subnetwork`, whose flow logs Google bills by the gigabyte, the private authority of an `aws_acm_certificate`, or Container Insights on an `aws_ecs_cluster`. With the setting, the resource is named as not priced.
 
 Some types are free until a setting asks for a charge, and are priced from then on. An `aws_ssm_parameter` is free in the standard tier and priced in the advanced one, an `aws_lambda_event_source_mapping` is free until it has a `provisioned_poller_config`, and an `aws_ecr_registry_scanning_configuration` until its `scan_type` is `ENHANCED`. In no release yet: this is on `main`, after 1.0.0-alpha.49.

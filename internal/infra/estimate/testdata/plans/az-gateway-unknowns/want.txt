@@ -26,4 +26,4 @@ azurerm_virtual_network_gateway.skuless
   unsupported: vpn gateway: sku decides, and is not known until apply
   left out vpn gateway: sku decides, and is not known until apply
 terraform_data.input
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

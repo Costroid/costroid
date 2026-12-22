@@ -78,4 +78,4 @@ google_network_connectivity_spoke.vpn_d
   after spoke hours: 744 Hours x 0.107 USD = 79.608 USD, A418-CFE7-634E0 in global, complete
   left out site to site data: Data sent from one site to another over Google's network is charged by the GiB, by the places it goes from and to, and is not priced.
 terraform_data.later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

@@ -43,4 +43,4 @@ google_composer_environment.version
   left out second database: A highly resilient environment keeps a second database. The price page does not say whether its storage is charged on its own, and it is not priced.
   left out bucket and data transfer: The bucket Google makes for the environment and the data the environment sends out are charged by use, and are not priced.
 terraform_data.known_later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

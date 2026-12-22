@@ -71,4 +71,4 @@ google_container_node_pool.main
   left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
   left out data to its own region: cross_region_to names the region the data leaves from. Data to another zone of that region is stated as cross_zone_gb.
 terraform_data.place
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

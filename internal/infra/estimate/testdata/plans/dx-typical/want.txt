@@ -53,4 +53,4 @@ aws_dx_transit_virtual_interface.quiet
   no fixed monthly charge
   left out data out: sent_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2116 per unit GB
 terraform_data.word
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

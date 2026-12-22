@@ -18,4 +18,4 @@ aws_vpc_ipam_pool_cidr.source
   unsupported: public ipv4 addresses: public_ip_source of the aws_vpc_ipam_pool that ipam_pool_id refers to decides, and is not known until apply
   left out public ipv4 addresses: public_ip_source of the aws_vpc_ipam_pool that ipam_pool_id refers to decides, and is not known until apply
 terraform_data.late
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

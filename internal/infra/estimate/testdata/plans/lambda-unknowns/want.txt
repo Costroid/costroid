@@ -47,4 +47,4 @@ aws_lambda_provisioned_concurrency_config.sized
   left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000003 per unit Requests
   left out duration: requests is not set in the usage file, so the quantity is not known; the price is USD 0.000011 per unit GB-Seconds
 terraform_data.sizing
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

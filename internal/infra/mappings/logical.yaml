@@ -1,0 +1,53 @@
+# The providers whose resources exist in Terraform's own state or on the
+# machine that runs it, and in no cloud: nothing bills them. Each has the
+# words of its own page that say what it does.
+schema: costroid.mapping/v1
+providers:
+  - provider: builtin/terraform
+    source:
+      url: https://developer.hashicorp.com/terraform/language/resources/terraform-data
+      retrieved: 2026-12-22
+      for: terraform_data, the one resource type built into Terraform, makes nothing outside its state
+      quote: "implements the standard resource lifecycle, but does not directly take any other actions."
+  - provider: hashicorp/archive
+    source:
+      url: https://github.com/hashicorp/terraform-provider-archive/blob/v2.8.1/docs/index.md
+      retrieved: 2026-12-22
+      for: an archive is a file on the machine that runs Terraform
+      quote: "The Archive provider is used to manage archive files."
+  - provider: hashicorp/cloudinit
+    source:
+      url: https://github.com/hashicorp/terraform-provider-cloudinit/blob/v2.4.1/docs/index.md
+      retrieved: 2026-12-22
+      for: a cloud-init configuration is a text in the state
+      quote: "which renders a multipart MIME configuration"
+  - provider: hashicorp/local
+    source:
+      url: https://github.com/hashicorp/terraform-provider-local/blob/v2.9.1/docs/index.md
+      retrieved: 2026-12-22
+      for: a local file is on the machine that runs Terraform
+      quote: "The Local provider is used to manage local resources, such as files."
+  - provider: hashicorp/null
+    source:
+      url: https://github.com/hashicorp/terraform-provider-null/blob/v3.3.2/docs/index.md
+      retrieved: 2026-12-22
+      for: a null_resource makes nothing
+      quote: "The null provider provides no-op constructs that can be useful helpers in tricky cases."
+  - provider: hashicorp/random
+    source:
+      url: https://github.com/hashicorp/terraform-provider-random/blob/v3.9.1/docs/index.md
+      retrieved: 2026-12-22
+      for: a random value is kept in the state
+      quote: "it works entirely within Terraform's logic, and doesn't interact with any other services."
+  - provider: hashicorp/time
+    source:
+      url: https://github.com/hashicorp/terraform-provider-time/blob/v0.14.2/docs/index.md
+      retrieved: 2026-12-22
+      for: a time or a wait is kept in the state
+      quote: "Saves base timestamp into Terraform state only when created."
+  - provider: hashicorp/tls
+    source:
+      url: https://github.com/hashicorp/terraform-provider-tls/blob/v4.4.2/docs/index.md
+      retrieved: 2026-12-22
+      for: a key or a certificate is made where Terraform runs, and kept in the state
+      quote: "It provides resources that allow private keys, certificates and certificate requests to be created as part of a Terraform deployment."

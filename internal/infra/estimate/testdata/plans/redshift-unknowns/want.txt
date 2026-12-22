@@ -20,6 +20,6 @@ aws_redshiftserverless_workgroup.adhoc
   note on storage: The data and the snapshots are billed on the namespace, which aws_redshiftserverless_namespace prices.
   left out data transfer: Data to other Regions and to the internet depends on traffic the plan does not state.
 terraform_data.nodes
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data
 terraform_data.zones
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

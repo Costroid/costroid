@@ -178,6 +178,7 @@ func TestTheGuideCountsNoMoreTypesThanThereAre(t *testing.T) {
 	}
 	priced, others := 0, 0
 	for key, m := range set.byType {
+		set.usage(m)
 		if strings.HasPrefix(key, "hashicorp/aws ") && len(m.Components) > 0 {
 			priced++
 		}
@@ -196,4 +197,44 @@ func TestTheGuideCountsNoMoreTypesThanThereAre(t *testing.T) {
 		}
 	}
 	t.Logf("%d types of AWS have a price and %d others have none of their own", priced, others)
+}
+
+// TestAProviderOfNoCloudIsFreeInEveryType reads the shipped list of the
+// providers that make nothing in a cloud, and refuses one that leaves out what
+// makes its claim checkable.
+func TestAProviderOfNoCloudIsFreeInEveryType(t *testing.T) {
+	set, err := Load(mappings.Files, []string{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range [][2]string{{"hashicorp/random", "random_id"}, {"hashicorp/null", "null_resource"}, {"hashicorp/time", "time_sleep"}, {"builtin/terraform", "terraform_data"}} {
+		if free, ok := set.Free(c[0], c[1]); !ok || free.Source.Quote == "" || free.PartOf != "" {
+			t.Errorf("%s of %s: %+v, %v", c[1], c[0], free, ok)
+		}
+	}
+	for _, c := range [][2]string{{"hashicorp/aws", "aws_no_such_type"}, {"hashicorp/helm", "helm_release"}, {"example/random", "random_id"}} {
+		if _, ok := set.Free(c[0], c[1]); ok {
+			t.Errorf("%s of %s is free", c[1], c[0])
+		}
+	}
+	text, err := mappings.Files.ReadFile(LogicalProviders)
+	if err != nil {
+		t.Fatal(err)
+	}
+	list := string(text)
+	for name, c := range map[string][3]string{
+		"another schema":  {"schema: " + Schema, "schema: costroid.mapping/v9", "this release reads"},
+		"no quote":        {`      quote: "The null provider`, `      sha256: "The null provider`, "hashicorp/null needs an https url"},
+		"no page":         {"url: https://github.com/hashicorp/terraform-provider-null", "url: github.com/hashicorp/terraform-provider-null", "hashicorp/null needs an https url"},
+		"twice":           {"provider: hashicorp/null", "provider: hashicorp/random", "lists hashicorp/random twice"},
+		"no provider":     {"provider: hashicorp/null", "provider: null_resource", `"null_resource" is not a provider`},
+		"a key not known": {"providers:", "groups: []\nproviders:", "field groups not found"},
+	} {
+		if strings.Count(list, c[0]) != 1 {
+			t.Fatalf("%s: the list holds %q %d times", name, c[0], strings.Count(list, c[0]))
+		}
+		if _, err := Load(fstest.MapFS{LogicalProviders: {Data: []byte(strings.Replace(list, c[0], c[1], 1))}}, nil); err == nil || !strings.Contains(err.Error(), c[2]) {
+			t.Errorf("%s: %v, want %q", name, err, c[2])
+		}
+	}
 }

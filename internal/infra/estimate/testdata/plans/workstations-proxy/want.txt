@@ -72,4 +72,4 @@ google_workstations_workstation_config.unstated
   left out machine type: The configuration names no machine type, or one this release does not price. Set machine_type to a predefined type to have the workstations priced.
   left out disks: Each workstation made from this configuration keeps a disk for its persistent directory, charged for the whole month, and has a boot disk while it runs. Google's pages differ on whether the first is priced as a regional disk, so neither is priced.
 terraform_data.later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

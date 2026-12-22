@@ -60,4 +60,4 @@ azurerm_synapse_workspace.quiet
   left out data flows: data_flow_vcore_hours is not set in the usage file, so the quantity is not known; the price is USD 0.451 per unit Hours
   note on pipeline operations: Azure also charges for reading, changing and monitoring pipelines, by the 50,000 operations past the first million of a month. They are not priced.
 terraform_data.later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

@@ -33,4 +33,4 @@ aws_fsx_openzfs_file_system.cache
   left out write requests: write_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000084 per unit Requests
   left out read cache size: The read cache follows the file system's throughput, and the plan does not state its size.
 terraform_data.later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data
