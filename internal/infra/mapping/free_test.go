@@ -150,8 +150,10 @@ func TestTheBetaProvidersFreeTypesAreGoogles(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, provider := range []string{"hashicorp/google", "hashicorp/google-beta"} {
-		if _, ok := set.Free(provider, "google_service_account"); !ok {
-			t.Errorf("%s: a service account is not free", provider)
+		for _, resourceType := range []string{"google_service_account", "google_project_service_identity"} {
+			if _, ok := set.Free(provider, resourceType); !ok {
+				t.Errorf("%s: a %s is not free", provider, resourceType)
+			}
 		}
 	}
 }

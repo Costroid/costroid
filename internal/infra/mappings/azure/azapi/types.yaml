@@ -25,6 +25,10 @@ sources:
     retrieved: 2026-12-22
     for: the SKU of a NAT gateway does not change its price
     quote: "Standard and StandardV2 NAT gateways are the same price."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/operationalinsights/resource-manager/Microsoft.OperationalInsights/OperationalInsights/stable/2026-03-01/openapi.json
+    retrieved: 2026-12-22
+    for: a table whose retention is -1 states none
+    quote: "Setting this property to -1 will default to the workspace retention. [...] Setting this property to -1 will default to retentionInDays."
 types:
   Microsoft.ApiManagement/service/apis:
     as: azurerm_api_management_api
@@ -142,6 +146,10 @@ types:
       log_analytics_workspace_id: {from: properties.workspaceId}
       partner_solution_id: {from: properties.marketplacePartnerId}
       storage_account_id: {from: properties.storageAccountId, to: azurerm_storage_account}
+  Microsoft.Insights/privateLinkScopes:
+    as: azurerm_monitor_private_link_scope
+  Microsoft.Insights/privateLinkScopes/scopedResources:
+    as: azurerm_monitor_private_link_scoped_service
   Microsoft.Insights/workbooks:
     as: azurerm_application_insights_workbook
   Microsoft.KeyVault/vaults:
@@ -240,6 +248,14 @@ types:
     as: azurerm_network_security_group
   Microsoft.Network/networkSecurityGroups/securityRules:
     as: azurerm_network_security_rule
+  Microsoft.Network/networkSecurityPerimeters:
+    as: azurerm_network_security_perimeter
+  Microsoft.Network/networkSecurityPerimeters/profiles:
+    as: azurerm_network_security_perimeter_profile
+  Microsoft.Network/networkSecurityPerimeters/profiles/accessRules:
+    as: azurerm_network_security_perimeter_access_rule
+  Microsoft.Network/networkSecurityPerimeters/resourceAssociations:
+    as: azurerm_network_security_perimeter_association
   Microsoft.Network/networkWatchers:
     as: azurerm_network_watcher
   Microsoft.Network/privateDnsZones:
@@ -300,12 +316,23 @@ types:
       reservation_capacity_in_gb_per_day: {from: properties.sku.capacityReservationLevel}
       retention_in_days: {from: properties.retentionInDays}
       sku: {from: properties.sku.name, words: [CapacityReservation, Free, LACluster, PerGB2018, PerNode, Premium, Standalone, Standard]}
+  Microsoft.OperationalInsights/workspaces/dataExports:
+    as: azurerm_log_analytics_data_export_rule
+    settings:
+      workspace_resource_id: {parent: true}
   Microsoft.OperationalInsights/workspaces/linkedServices:
     as: azurerm_log_analytics_linked_service
   Microsoft.OperationalInsights/workspaces/linkedStorageAccounts:
     as: azurerm_log_analytics_linked_storage_account
   Microsoft.OperationalInsights/workspaces/savedSearches:
     as: azurerm_log_analytics_saved_search
+  Microsoft.OperationalInsights/workspaces/tables:
+    as: azurerm_log_analytics_workspace_table
+    settings:
+      plan: {from: properties.plan, words: [Analytics, Basic]}
+      retention_in_days: {from: properties.retentionInDays, unset: -1}
+      total_retention_in_days: {from: properties.totalRetentionInDays, unset: -1}
+      workspace_id: {parent: true}
   Microsoft.OperationsManagement/solutions:
     as: azurerm_log_analytics_solution
     settings:

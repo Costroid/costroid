@@ -1,0 +1,13 @@
+# The types with no charge of their own that only Google's beta provider has.
+# ../free.yaml lists the others, which read the same for both providers.
+schema: costroid.mapping/v1
+provider: hashicorp/google-beta
+provider_version: 8.12.0
+groups:
+  - source:
+      url: https://cloud.google.com/iam/pricing
+      retrieved: 2026-12-21
+      for: the identity of a service is a service account Google makes and manages
+      quote: "All use of Identity and Access Management API is free of charge."
+    types:
+      - google_project_service_identity

@@ -151,6 +151,24 @@ groups:
     types:
       - azurerm_private_link_service
   - source:
+      url: https://learn.microsoft.com/en-us/azure/azure-monitor/fundamentals/private-link-security
+      retrieved: 2026-12-22
+      for: a private link scope is a list of other resources, and what is charged is the private endpoint that reaches it
+      quote: "The AMPLS is a set of Azure Monitor resources that define the boundaries of your monitoring network. [...] For pricing details, see Azure Private Link pricing."
+    types:
+      - azurerm_monitor_private_link_scope
+      - azurerm_monitor_private_link_scoped_service
+  - source:
+      url: https://learn.microsoft.com/en-us/answers/questions/5644683/how-much-does-it-cost-azure-network-security-perim
+      retrieved: 2026-12-22
+      for: a network security perimeter, by the accepted answer of Microsoft's support, as no price page names it
+      quote: "Azure Network Security Perimeter (NSP) does not incur any additional cost even though the feature is now Generally Available. [...] Adding resources to an NSP does not currently introduce a separate billing line item."
+    types:
+      - azurerm_network_security_perimeter
+      - azurerm_network_security_perimeter_access_rule
+      - azurerm_network_security_perimeter_association
+      - azurerm_network_security_perimeter_profile
+  - source:
       url: https://azure.microsoft.com/en-us/pricing/details/dns/
       retrieved: 2026-12-22
       for: a public zone is charged with its queries, whatever records it holds

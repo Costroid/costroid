@@ -190,6 +190,9 @@ type freeTypes struct {
 // azurerm makes, as the azapi provider writes them.
 const AzapiFree = "azure/azapi/free.yaml"
 
+// BetaFree is the list of the free types that only Google's beta provider has.
+const BetaFree = "google/beta/free.yaml"
+
 // azapiName is a type of Azure's API, or one of the azapi provider's own.
 var azapiName = regexp.MustCompile(`^(Microsoft\.[A-Za-z0-9.]+(/[A-Za-z0-9]+)+|azapi_[a-z_]+)$`)
 

@@ -594,8 +594,13 @@ func Load(files fs.FS, types []string) (*Set, error) {
 			return nil, err
 		}
 	}
-	if err := set.readFree(files, freeTypes{file: AzapiFree, provider: plan.Azapi, payer: "hashicorp/azurerm", form: azapiName}); err != nil {
-		return nil, err
+	for _, of := range []freeTypes{
+		{file: AzapiFree, provider: plan.Azapi, payer: "hashicorp/azurerm", form: azapiName},
+		{file: BetaFree, provider: betaProvider, payer: "hashicorp/google", form: typeName},
+	} {
+		if err := set.readFree(files, of); err != nil {
+			return nil, err
+		}
 	}
 	return set, nil
 }
