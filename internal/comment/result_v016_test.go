@@ -105,8 +105,8 @@ func TestAnObjectWithAnInfrastructureBudgetIsWrittenAsV016(t *testing.T) {
 	schema := compileSchemaFile(t, resultV016SchemaPath)
 	held := 0
 	for name, input := range infrastructureBudgetStates(t) {
-		if holdsInfrastructureIncrease(input) {
-			// It is result/v0.20, which its own test holds.
+		if holdsInfrastructureIncrease(input) || readsAChangeSet(input) {
+			// It is result/v0.20 or result/v0.21, which its own test holds.
 			continue
 		}
 		budget := holdsInfrastructureBudget(input)

@@ -112,8 +112,9 @@ var documentedBlocks = map[place]held{
 	{"docs/infrastructure.md", "Savings opportunities", "markdown"}:                 {test: thisTest, in: "internal/comment"},
 	{"docs/agents.md", "Savings opportunities", "json"}:                             {test: thisTest, in: "internal/comment"},
 
-	{"docs/infrastructure.md", "Make a key that cannot deploy", "json"}:               {shows: "an IAM policy to copy"},
-	{"docs/infrastructure.md", "Estimate a CloudFormation, SAM or CDK stack", "text"}: {test: "TestTheStackOfTheDocsIsWhatTheCommandPrints", in: thisPackage},
+	{"docs/infrastructure.md", "Price a CloudFormation stack on each pull request", "markdown"}: {test: thisTest, in: "internal/comment"},
+	{"docs/infrastructure.md", "Make a key that cannot deploy", "json"}:                         {shows: "an IAM policy to copy"},
+	{"docs/infrastructure.md", "Estimate a CloudFormation, SAM or CDK stack", "text"}:           {test: "TestTheStackOfTheDocsIsWhatTheCommandPrints", in: thisPackage},
 }
 
 // printedHere runs, for each block this test holds, the command that prints

@@ -59,6 +59,7 @@ func (b telling) noAgent(said cut) string {
 	if month, one := first.month(); one {
 		figure += " for " + month.String()
 	}
+	figure += onlyChanges(first.Covers == coversChanges)
 	if more := len(figures) - 1 + b.EstimatesOmitted; more > 0 {
 		figure += fmt.Sprintf(", and %d more %s", more, plural(more, "figure", "figures"))
 	}

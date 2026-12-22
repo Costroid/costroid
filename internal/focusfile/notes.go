@@ -27,6 +27,7 @@ const (
 	unmatchedNote      = "unmatched resources "
 	leftOutNote        = "components left out "
 	currencyStatedNote = "currency stated by the workflow"
+	changesOnlyNote    = "estimate of the resources that change alone"
 )
 
 // pricesAge is the note of an estimate whose prices are older than its
@@ -73,6 +74,9 @@ type Notes struct {
 	// CurrencyStated says the estimate names no currency, and the workflow
 	// stated it.
 	CurrencyStated bool
+	// ChangesOnly says the estimate holds only the resources that change,
+	// so that its month is not that of everything the change is part of.
+	ChangesOnly bool
 	// PricesAge is the days by which the prices are older than the plan,
 	// when that is more than StaleWarning, and 0 otherwise.
 	PricesAge int
@@ -143,6 +147,9 @@ func (n Notes) describe(resource string) string {
 	if n.CurrencyStated {
 		notes = append(notes, currencyStatedNote)
 	}
+	if n.ChangesOnly {
+		notes = append(notes, changesOnlyNote)
+	}
 	if n.PricesAge > StaleWarning {
 		notes = append(notes, fmt.Sprintf("prices %d days older than the plan", n.PricesAge))
 	}
@@ -161,6 +168,8 @@ func ReadNotes(description string) Notes {
 		switch {
 		case note == currencyStatedNote:
 			notes.CurrencyStated = true
+		case note == changesOnlyNote:
+			notes.ChangesOnly = true
 		case strings.HasPrefix(note, priorNote):
 			prior = readSigned(strings.TrimPrefix(note, priorNote), false)
 		case strings.HasPrefix(note, changeNote):

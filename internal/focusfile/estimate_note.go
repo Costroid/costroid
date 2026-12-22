@@ -39,6 +39,8 @@ const (
 	ReasonPricesNotBuilt = "prices_not_built"
 	ReasonPriceKeyNotSet = "price_key_not_set"
 	ReasonNothingPriced  = "nothing_priced"
+	// ReasonUnchanged is no fault: the change set holds no change.
+	ReasonUnchanged = "infrastructure_unchanged"
 )
 
 // reasonSentences are the reasons a note can state, each with the words the
@@ -55,6 +57,7 @@ var reasonSentences = map[string]string{
 	ReasonPricesNotBuilt: "the prices the plan needs could not be built, as the job log says, and the cache kept none",
 	ReasonPriceKeyNotSet: "the plan's Google Cloud resources need an API key to be priced, and the step had none, as on a fork's pull request that gets no secret",
 	ReasonNothingPriced:  "each resource of the plan is free or is one Costroid does not price yet, as the job log says",
+	ReasonUnchanged:      "the template changes nothing in the stack, so there is nothing to price",
 }
 
 // Reason says whether a reason is on the closed list.

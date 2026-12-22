@@ -311,11 +311,12 @@ A resource is called by its stack and its logical ID, as `shop/Web`, one of a ne
 | `Import`, `SyncWithActual` | The month's cost. The change adds nothing |
 | A replacement that keeps the old resource | Both: the new one, and the old one as `shop/Data (kept)` |
 
-- **A change set lists the resources that change.** The month's cost is theirs. The estimate leaves out what stays as it is, and says so on standard error. What the change adds is not affected.
+- **A change set lists the resources that change.** The month's cost is theirs. The estimate leaves out what stays as it is, and says so on standard error, in its total and in the comment. What the change adds is not affected. A budget for the month can fail on such an estimate and [never pass on it](#the-policy). A new stack changes in every resource, so its estimate is whole.
 - **A value only the deployment knows**, such as an instance type from the Parameter Store, is named. It never counts as zero.
 - **A nested stack** has a change set of its own. Describe it too and write it to the same file. One that is not in the file is named.
 - **Several stacks** go in one file, one after the other. One that has no change beside others that do is left out.
-- **A change set that failed**, or that holds no change, is refused, and the command exits 125. AWS's reason can quote your parameters, so Costroid does not repeat it.
+- **A change set that holds no change** has nothing to price. The command says so and exits 0.
+- **A change set that failed** is refused, and the command exits 125. AWS's reason can quote your parameters, so Costroid does not repeat it.
 - **SAM's resources, macros and modules** are priced as what AWS makes of them, since a change set lists that.
 - **A custom resource** has no charge of its own. What its function makes is not in the change set.
 
@@ -1859,6 +1860,8 @@ Each figure of the infrastructure section for a whole calendar month in that cur
 
 The figure held is the whole month's cost of every resource in the plan, not what the pull request adds to it. A budget of USD 500 on an environment that already costs USD 700 warns on each pull request, however small its change. Set the amount to the most the environment may cost. The second rule holds [what a change adds](#hold-what-a-change-adds).
 
+A CloudFormation change set lists only the resources that change, so their month is less than the stack's. When it is over the budget by itself, the check fails. When it is not, the comment says that the whole month could not be judged, and never that it is within the budget. To hold what each pull request adds, set the second rule. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
 An estimate with no agent rows beside it, as when the agent stopped before it reported usage, is held to the budget too. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
 Over a USD 150 budget, the HCP Terraform estimate below gives the check the title `Over budget: an infrastructure estimate is USD 164.27 for 2026-12, over the USD 150.00 infrastructure budget.` [The infrastructure budget](policy.md#the-infrastructure-budget) in `docs/policy.md` says what the rule concludes in each case.
@@ -2141,7 +2144,16 @@ To sign in with no stored password, give the job `id-token: write`, put `azure/l
 
 The check, the comment and [the policy](#the-policy) then work as they do [for a Terraform plan](#price-a-plan-with-no-agent), and [the same pull requests get no estimate](#what-gets-no-estimate). The key stands in the change set step alone. Costroid's step after it reads the change set from the runner's temp directory and a public price list. The change set is kept in no artifact.
 
-- **The template changes nothing in the stack.** The job passes, its log says so, and the comment says there is no estimate.
+The month's cost is that of the resources in the change set, and the comment says so:
+
+```markdown
+**Infrastructure, estimated: USD 164.27 for 2026-12, for the resources that change. The change adds USD 45.85 a month.**
+```
+
+For a new stack that is every resource, and the comment does not say it. Set [`policy.infrastructure_increase`](#hold-what-a-change-adds) to hold what each pull request adds. [A budget for the whole month](#the-policy) can fail on these resources alone, and never pass on them.
+
+
+- **The template changes nothing in the stack.** The job passes, and the comment says that there is nothing to price.
 - **AWS refuses the template.** The `plan` job fails with AWS's reason in its log, and the comment says there is no estimate.
 - **The stack runs.** It keeps the parameters it has. To price other values, add `--parameter-overrides Size=large` to the `aws cloudformation deploy` command.
 - **The stack is new.** Give each parameter with no default a value in the same way. AWS keeps an empty stack of that name, in the status `REVIEW_IN_PROGRESS`, which costs nothing. The same `aws cloudformation deploy` creates it for real once you merge.

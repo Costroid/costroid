@@ -31,22 +31,29 @@ func TestAChangeSetIsEstimatedAsAPlanIs(t *testing.T) {
 			t.Errorf("standard error lacks %q:\n%s", want, stderr)
 		}
 	}
-	for _, want := range []string{"site/Server", "site/Jobs/Worker", "site/Data (kept)"} {
+	for _, want := range []string{"site/Server", "site/Jobs/Worker", "site/Data (kept)", " a month for 2026-12 (744 hours) for the resources that change, "} {
 		if !strings.Contains(stdout, want) {
-			t.Errorf("the table lacks %s:\n%s", want, stdout)
+			t.Errorf("standard output lacks %s:\n%s", want, stdout)
 		}
 	}
 	if code != 0 || strings.Contains(stderr, "has no template") {
 		t.Errorf("exit %d:\n%s", code, stderr)
 	}
 
-	rows := agentRows(t)
-	if code, _, stderr = execute(t, append([]string{"infra", "estimate", "--plan", shop, "--out", rows}, at...)...); code != 0 || !strings.Contains(stderr, rest) {
-		t.Errorf("exit %d:\n%s", code, stderr)
-	}
-	code, stdout, stderr = execute(t, "report", "--rows", rows, "--preview")
-	if code != 0 || !strings.Contains(stdout, "shop/Database") || strings.Contains(stdout+stderr, "123456789012") {
-		t.Errorf("exit %d:\n%s%s", code, stdout, stderr)
+	// The stack shop is new, so its estimate leaves none of it out.
+	const only = "for 2026-12, for the resources that change"
+	for _, c := range []struct {
+		plan, names string
+		whole       bool
+	}{{changes, "site/Server", false}, {shop, "shop/Database", true}} {
+		rows := agentRows(t)
+		if code, _, stderr = execute(t, append([]string{"infra", "estimate", "--plan", c.plan, "--out", rows}, at...)...); code != 0 || strings.Contains(stderr, rest) == c.whole {
+			t.Errorf("exit %d:\n%s", code, stderr)
+		}
+		code, stdout, stderr = execute(t, "report", "--rows", rows, "--preview")
+		if code != 0 || !strings.Contains(stdout, c.names) || strings.Contains(stdout, only) == c.whole || strings.Contains(stdout+stderr, "123456789012") {
+			t.Errorf("exit %d, whole %t:\n%s%s", code, c.whole, stdout, stderr)
+		}
 	}
 
 	// The change set alone: the template after it is left out.
@@ -97,28 +104,67 @@ func TestCloudFormationsOwnTypesAreKeysOfTheUsageFile(t *testing.T) {
 }
 
 // TestAChangeSetThatFailedIsRefused gives each command that reads a plan a
-// change set that failed, and one with no change: none says what AWS said,
-// which may quote a value of the template.
+// change set that failed: none says what AWS said, which may quote a value of
+// the template.
 func TestAChangeSetThatFailedIsRefused(t *testing.T) {
 	inPullRequest(t)
-	for reason, want := range map[string]string{
-		"Parameter Password: Hunter2 is too short":                  "failed, so it does not say what the stack becomes",
-		"The submitted information didn't contain changes. Hunter2": "the change set holds no change, so it has nothing to price",
+	file := failedChangeSet(t, "Parameter Password: Hunter2 is too short")
+	for _, args := range [][]string{
+		{"infra", "estimate", "--plan", file},
+		{"infra", "usage", "--plan", file},
+		{"prices", "build", "--for-plan", file, "--out", t.TempDir()},
 	} {
-		file := filepath.Join(t.TempDir(), "changes.json")
-		text := `{"Changes": [], "ChangeSetId": "arn:aws:cloudformation:eu-central-1:123456789012:changeSet/a/1", "StackId": "arn:aws:cloudformation:eu-central-1:123456789012:stack/shop/1", "StackName": "shop", "Status": "FAILED", "StatusReason": "` + reason + `"}`
-		if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
-			t.Fatal(err)
+		code, stdout, stderr := execute(t, args...)
+		if code != 125 || !strings.Contains(stderr, "failed, so it does not say what the stack becomes") || strings.Contains(stdout+stderr, "Hunter2") {
+			t.Errorf("%s: exit %d:\n%s%s", strings.Join(args[:2], " "), code, stdout, stderr)
 		}
-		for _, args := range [][]string{
-			{"infra", "estimate", "--plan", file},
-			{"infra", "usage", "--plan", file},
-			{"prices", "build", "--for-plan", file, "--out", t.TempDir()},
-		} {
-			code, stdout, stderr := execute(t, args...)
-			if code == 0 || !strings.Contains(stderr, want) || strings.Contains(stdout+stderr, "Hunter2") {
-				t.Errorf("%s: exit %d, want %q:\n%s%s", strings.Join(args[:2], " "), code, want, stdout, stderr)
-			}
+	}
+}
+
+// failedChangeSet writes what AWS answers for a change set that it could not
+// make for the reason given, and returns its path.
+func failedChangeSet(t *testing.T, reason string) string {
+	t.Helper()
+	file := filepath.Join(t.TempDir(), "changes.json")
+	text := `{"Changes": [], "ChangeSetId": "arn:aws:cloudformation:eu-central-1:123456789012:changeSet/a/1", "StackId": "arn:aws:cloudformation:eu-central-1:123456789012:stack/shop/1", "StackName": "shop", "Status": "FAILED", "StatusReason": "` + reason + `"}`
+	if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return file
+}
+
+// TestAChangeSetWithNoChangeIsNoFault gives the commands what AWS answers for
+// a template that changes nothing, and what the recipe writes when the AWS CLI
+// makes no change set. There is nothing to price, and the comment says why.
+func TestAChangeSetWithNoChangeIsNoFault(t *testing.T) {
+	inPullRequest(t)
+	const nothing = "the template changes nothing in the stack, so there is nothing to price"
+	written := filepath.Join(t.TempDir(), "unchanged.json")
+	if err := os.WriteFile(written, []byte("{\"Changes\": []}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range []string{failedChangeSet(t, "The submitted information didn't contain changes. Hunter2"), written} {
+		code, stdout, stderr := execute(t, "infra", "estimate", "--plan", file)
+		if want := "The change set " + file + " holds no change: " + nothing + ".\n"; code != 0 || stdout != want || stderr != "" {
+			t.Errorf("exit %d, want %q:\n%s%s", code, want, stdout, stderr)
+		}
+		bundle := filepath.Join(t.TempDir(), "prices")
+		code, stdout, stderr = execute(t, "prices", "build", "--for-plan", file, "--out", bundle)
+		if _, err := os.Stat(bundle); code != 0 || !strings.Contains(stderr, "holds no change, so no prices were built") || !os.IsNotExist(err) {
+			t.Errorf("exit %d, %v:\n%s%s", code, err, stdout, stderr)
+		}
+		if code, stdout, stderr = execute(t, "infra", "usage", "--plan", file); code != 125 || !strings.Contains(stderr, "the change set holds no change, so it has nothing to price") {
+			t.Errorf("infra usage: exit %d:\n%s%s", code, stdout, stderr)
+		}
+		rows := agentRows(t)
+		before := readFile(t, rows)
+		code, stdout, stderr = execute(t, "infra", "estimate", "--plan", file, "--out", rows)
+		if want := "costroid: there is no infrastructure estimate: " + nothing + ". No rows were added to " + rows + "\n"; code != 0 || stderr != want || readFile(t, rows) != before {
+			t.Errorf("exit %d, want %q:\n%s%s", code, want, stdout, stderr)
+		}
+		code, stdout, stderr = execute(t, "report", "--rows", rows, "--preview")
+		if code != 0 || !strings.Contains(stdout, "Infrastructure estimate: none, because "+nothing+".") || strings.Contains(stdout+stderr, "Hunter2") {
+			t.Errorf("the report: exit %d:\n%s%s", code, stdout, stderr)
 		}
 	}
 }

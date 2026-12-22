@@ -32,6 +32,7 @@ var shownParts = []struct {
 	{docstest.Place{Page: "docs/infrastructure.md", Heading: "Hold what a change adds", Language: "markdown"}, []string{"infrastructure-increase-over"}, nil},
 	{docstest.Place{Page: "docs/infrastructure.md", Heading: "Price a plan with no agent", Language: "markdown"}, []string{"no-agent"}, nil},
 	{docstest.Place{Page: "docs/infrastructure.md", Heading: "What gets no estimate", Language: "markdown"}, []string{"no-agent-plan-failed"}, nil},
+	{docstest.Place{Page: "docs/infrastructure.md", Heading: "Price a CloudFormation stack on each pull request", Language: "markdown"}, []string{"changes-only"}, nil},
 	{docstest.Place{Page: "docs/infrastructure.md", Heading: "Savings opportunities", Language: "markdown"}, []string{"opportunity-offer", "opportunity-acts"}, nil},
 	{docstest.Place{Page: "docs/agents.md", Heading: "Savings opportunities", Language: "json"}, []string{"opportunity-offer"}, field("opportunities")},
 	{docstest.Place{Page: "docs/agents.md", Heading: "Prompt cache", Language: "json"}, []string{"prompt-cache-measured"}, first("cache")},

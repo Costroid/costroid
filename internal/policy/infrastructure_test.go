@@ -268,6 +268,7 @@ func TestTheInfrastructureIncreaseHoldsWhatTheChangeAdds(t *testing.T) {
 		"two estimators are not added":            {usd(adds("4850", "150")) + other, "200", TokenVerified, Pass, ReasonWithinLimit, "150", 0},
 		"a part priced on one side":               {usd(adds("4700", "300") + "; change priced on one side 250; changed parts with no price 1"), "200", TokenVerified, Pass, ReasonWithinLimit, "50", 1},
 		"over beside parts with no price":         {usd(adds("4700", "300") + "; changed parts with no price 4"), "200", Unverified, Fail, ReasonOverLimit, "300", 4},
+		"only the resources that change":          {usd(adds("4850", "150") + "; estimate of the resources that change alone"), "200", TokenVerified, Pass, ReasonWithinLimit, "150", 0},
 		"no cost before the change":               {estimateRowsIn(t, "USD", "5000", december, january), "200", TokenVerified, Unproven, ReasonNoPriorCost, "", 0},
 		"one row of an estimate states no change": {usd(adds("4700", "300")) + estimateRowsIn(t, "USD", "1", december, january), "200", TokenVerified, Unproven, ReasonNoPriorCost, "", 0},
 		"in another currency":                     {changeRowsIn(t, "EUR", "5000", adds("0", "5000")), "200", TokenVerified, Unproven, ReasonOtherCurrency, "", 0},
@@ -308,5 +309,37 @@ func TestTheTwoInfrastructureRulesStandTogether(t *testing.T) {
 	budget, increase := result(t, verdict, RuleInfrastructureBudget), result(t, verdict, RuleInfrastructureIncrease)
 	if budget.Reason != ReasonUnverifiedRows || budget.IncreaseAmount != "" || increase.Outcome != Fail || increase.LimitAmount != "200" || verdict.Conclusion != Failure {
 		t.Errorf("the budget %+v, the increase %+v, the check %s", budget, increase, verdict.Conclusion)
+	}
+}
+
+// TestABudgetIsNotHeldByTheResourcesThatChange holds an estimate of only the
+// resources that change to a budget. Over it by themselves they fail it. Up to
+// it, on checked rows too, they never pass it, alone or beside an estimate of
+// every resource. In another currency or for a week that reason comes first.
+func TestABudgetIsNotHeldByTheResourcesThatChange(t *testing.T) {
+	const january, week = "2027-01-01T00:00:00Z", "2026-12-08T00:00:00Z"
+	only := func(currency, cost string) string {
+		return changeRowsIn(t, currency, cost, "prior monthly cost 0; monthly change "+cost+"; estimate of the resources that change alone")
+	}
+	for name, tc := range map[string]struct {
+		rows            string
+		trust           Trust
+		outcome, reason string
+	}{
+		"over the budget":                {only("USD", "500.01"), Unverified, Fail, ReasonOverLimit},
+		"at the budget":                  {only("USD", "500"), TokenVerified, Unproven, ReasonChangesOnly},
+		"on rows the job wrote":          {only("USD", "1"), Unverified, Unproven, ReasonChangesOnly},
+		"beside one of every resource":   {only("USD", "1") + strings.ReplaceAll(changeRowsIn(t, "USD", "2", "prior monthly cost 0; monthly change 2"), `"infrastructure"`, `"other"`), TokenVerified, Unproven, ReasonChangesOnly},
+		"beside one in another currency": {only("USD", "1") + only("EUR", "900"), TokenVerified, Unproven, ReasonOtherCurrency},
+		"for a week":                     {strings.ReplaceAll(only("USD", "1"), january, week), TokenVerified, Unproven, ReasonOtherPeriod},
+	} {
+		usage, err := ReadUsage(strings.NewReader(tc.rows))
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := result(t, evaluate(t, Request{Usage: usage, Trust: tc.trust, Config: config(usdBudget500 + "  enforce: true\n")}), RuleInfrastructureBudget)
+		if got.Outcome != tc.outcome || got.Reason != tc.reason {
+			t.Errorf("%s: concluded %+v, want %s for %s", name, got, tc.outcome, tc.reason)
+		}
 	}
 }

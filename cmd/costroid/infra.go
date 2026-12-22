@@ -243,6 +243,10 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 		return err
 	}
 	p, err := parsePlan(*planPath, data)
+	if errors.Is(err, plan.ErrUnchanged) {
+		sayUnchanged(*planPath, flags, stdout, stderr)
+		return nil
+	}
 	if err != nil {
 		return err
 	}
@@ -390,7 +394,9 @@ func sayStacks(stderr io.Writer, p *plan.Plan) {
 	if p.Stacks == nil {
 		return
 	}
-	cli.Say(stderr, "costroid: note: a change set lists the resources that change, so the estimate leaves out the rest of the stack\n")
+	if !p.Stacks.Whole {
+		cli.Say(stderr, "costroid: note: a change set lists the resources that change, so the estimate leaves out the rest of the stack\n")
+	}
 	for _, stack := range p.Stacks.Untold {
 		cli.Say(stderr, "costroid: note: the file has no template for stack %s, so what its new resources name is not known. Write the output of aws cloudformation get-template for the same change set after it\n", stack)
 	}
@@ -408,6 +414,18 @@ func parsePlan(path string, data []byte) (*plan.Plan, error) {
 		return nil, fmt.Errorf("plan %s ended in an error and names no resource, so it has nothing to price: run terraform plan again until it ends without one, and write its JSON from that plan", path)
 	}
 	return p, nil
+}
+
+// sayUnchanged says that a change set holds no change, which is no fault, and
+// leaves the note of it for the report.
+func sayUnchanged(planPath string, flags ingestRunFlags, stdout, stderr io.Writer) {
+	note := focusfile.NotAvailableFor(flags.estimate.source, focusfile.ReasonUnchanged)
+	if flags.out == "" {
+		fmt.Fprintf(stdout, "The change set %s holds no change: %s.\n", planPath, note.Sentence())
+		return
+	}
+	cli.Say(stderr, "costroid: there is no infrastructure estimate: %s. No rows were added to %s\n", note.Sentence(), flags.out)
+	writeEstimateNote(flags, note, stderr)
 }
 
 // estimateWithoutPrices says what each resource is of a plan that needs no
@@ -817,8 +835,12 @@ func printEstimate(stdout io.Writer, r *estimate.Result) {
 		// A figure of zero would read as a plan that costs nothing.
 		fmt.Fprintf(stdout, "\nNo monthly figure for %s: no resource of the plan is priced.\n", r.Start.Format("2006-01"))
 	} else {
-		fmt.Fprintf(stdout, "\n%s a month for %s (%d hours), %s before the change, from price bundle %s.\n",
-			comment.Money("USD", after.String()), r.Start.Format("2006-01"), r.Hours, comment.Money("USD", before.String()), r.BundleID)
+		only := ""
+		if r.ChangesOnly {
+			only = " for the resources that change"
+		}
+		fmt.Fprintf(stdout, "\n%s a month for %s (%d hours)%s, %s before the change, from price bundle %s.\n",
+			comment.Money("USD", after.String()), r.Start.Format("2006-01"), r.Hours, only, comment.Money("USD", before.String()), r.BundleID)
 	}
 	sayNoCharge(stdout, r)
 	if unmatched, left := countLeftOut(r); unmatched+left > 0 {

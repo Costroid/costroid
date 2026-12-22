@@ -138,6 +138,10 @@ const (
 	// ReasonNoPriorCost is the infrastructure increase beside an estimate
 	// that does not state the cost before the change.
 	ReasonNoPriorCost = "no_prior_cost"
+	// ReasonChangesOnly is the infrastructure budget beside an estimate of
+	// only the resources that change, which is within it and does not say
+	// what the others cost.
+	ReasonChangesOnly = "changes_only"
 )
 
 var outcomes = []string{Pass, Warn, Fail, Unproven}
@@ -148,7 +152,7 @@ var reasons = []string{
 	ReasonOverBaseline, ReasonNoBaseline, ReasonNoLifetime, ReasonRepeatPossible,
 	ReasonNoLedger, ReasonOutsideAllowlist, ReasonUnreadableModel, ReasonOnAllowlist,
 	ReasonUnmeasuredSpend, ReasonNoRunRows, ReasonNoEstimate, ReasonOtherPeriod,
-	ReasonNoPriorCost,
+	ReasonNoPriorCost, ReasonChangesOnly,
 }
 
 // Request is everything one evaluation reads. The pack reads no clock, so At

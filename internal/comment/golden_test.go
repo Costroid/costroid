@@ -517,6 +517,7 @@ func goldenStates(t *testing.T) map[string]Input {
 	}
 	maps.Copy(states, increaseStates(t))
 	maps.Copy(states, noAgentStates(t))
+	maps.Copy(states, changesStates(t))
 
 	for name, input := range opportunityStates(t, neutral) {
 		states[name] = input

@@ -2,6 +2,7 @@ package plan
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -475,5 +476,57 @@ func TestASentenceNamesCloudFormationsOwnNames(t *testing.T) {
 		if says := p.Resources[0].Words(c.said); says != c.wants {
 			t.Errorf("%q is said as\n%q, want\n%q", c.said, says, c.wants)
 		}
+	}
+}
+
+// TestAChangeSetIsWholeOnlyWhenItListsEveryResourceOfItsTemplate tells the
+// change set of a new stack, whose month is the stack's, from one of a stack
+// that runs. Where the file cannot tell, it is not whole.
+func TestAChangeSetIsWholeOnlyWhenItListsEveryResourceOfItsTemplate(t *testing.T) {
+	server := added("Server", "AWS::EC2::Instance", anInstance)
+	jobs := added("Jobs", "AWS::CloudFormation::Stack", `{"TemplateURL":"https://example.com/jobs.yaml"}`)
+	set := changeSetOf(t, "shop", nil, server)
+	const both = "Resources:\n  Server: {Type: AWS::EC2::Instance}\n  Data: {Type: AWS::S3::Bucket}"
+	for name, c := range map[string]struct {
+		parts []string
+		whole bool
+	}{
+		"every resource":            {[]string{set, templateJSON(t, "Resources:\n  Server: {Type: AWS::EC2::Instance}")}, true},
+		"one that stays as it is":   {[]string{set, templateJSON(t, both)}, false},
+		"every resource, of two":    {[]string{changeSetOf(t, "shop", nil, server, added("Data", "AWS::S3::Bucket", `{"BucketName":"a"}`)), templateJSON(t, both)}, true},
+		"no template":               {[]string{set}, false},
+		"what a macro makes":        {[]string{set, templateJSON(t, "Transform: AWS::Serverless-2016-10-31\nResources:\n  Server: {Type: AWS::EC2::Instance}")}, false},
+		"a nested stack untold":     {[]string{changeSetOf(t, "shop", nil, server, jobs), templateJSON(t, "Resources:\n  Server: {Type: AWS::EC2::Instance}\n  Jobs: {Type: AWS::CloudFormation::Stack}")}, false},
+		"beside one that is not":    {[]string{set, templateJSON(t, "Resources:\n  Server: {Type: AWS::EC2::Instance}"), changeSetOf(t, "site", nil, server)}, false},
+		"a template of no resource": {[]string{set, templateJSON(t, "Resources: {}")}, false},
+	} {
+		if p := parsed(t, c.parts...); p.Stacks == nil || p.Stacks.Whole != c.whole {
+			t.Errorf("%s: %+v, want whole %t", name, p.Stacks, c.whole)
+		}
+	}
+}
+
+// TestAChangeSetWithNoChangeIsToldFromOneThatFailed reads what AWS and SAM say
+// of a template that changes nothing, and what a workflow writes when the AWS
+// CLI made no change set. Beside a change set that changes something, the
+// latter is left out.
+func TestAChangeSetWithNoChangeIsToldFromOneThatFailed(t *testing.T) {
+	const written = `{"Changes": [ ]}`
+	failed := func(reason string) string {
+		return changeSetOf(t, "shop", map[string]any{"Status": "FAILED", "StatusReason": reason})
+	}
+	for _, file := range []string{written, written + "\n" + written, changeSetOf(t, "shop", nil), failed("No updates are to be performed."),
+		failed("The submitted information didn't contain changes. Submit different information to create a change set.")} {
+		if _, err := Parse([]byte(file)); !errors.Is(err, ErrUnchanged) {
+			t.Errorf("%s: %v", file, err)
+		}
+	}
+	for _, file := range []string{failed("Parameter Size: big is not allowed"), `{"Changes": {}}`, `{"Changes": [], "StackName": "shop"}`} {
+		if _, err := Parse([]byte(file)); err == nil || errors.Is(err, ErrUnchanged) {
+			t.Errorf("%s: %v", file, err)
+		}
+	}
+	if p := parsed(t, written, changeSetOf(t, "shop", nil, added("Server", "AWS::EC2::Instance", anInstance))); len(p.Resources) != 1 {
+		t.Errorf("beside one that changes a server: %d resources", len(p.Resources))
 	}
 }

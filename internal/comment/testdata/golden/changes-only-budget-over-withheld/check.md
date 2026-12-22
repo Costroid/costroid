@@ -1,0 +1,106 @@
+# Title
+
+Over budget: an infrastructure estimate is over the infrastructure budget. Amounts are withheld here.
+
+# Summary
+
+**Over budget: an infrastructure estimate is over the infrastructure budget. Amounts are withheld here.**
+
+[The approval page](https://docs.costroid.com/approval) says how a reviewer approves a failed check.
+
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
+
+<details>
+<summary>Infrastructure figures</summary>
+
+Infrastructure, estimated, in USD for 2026-12, for the resources that change, from `hcp-terraform`.
+
+The estimate states no currency, so USD is the currency the workflow stated. 1 of 9 resources is unmatched, and no figure here holds its cost.
+
+The rows carry their amounts, and so does the check run's machine block.
+
+<details>
+<summary>Infrastructure rows</summary>
+
+| Resource | Service | Period |
+| --- | --- | --- |
+| `ce-W4qN7rTzK2pXv8Lc` | `HCP Terraform cost estimation` | 2026-12 |
+
+</details>
+
+</details>
+
+# Text
+
+```json
+{
+  "schema": "costroid.result/0.21",
+  "conclusion": "failure",
+  "state": "no_rows",
+  "reason": "no_agent",
+  "agent_error": null,
+  "agent_skipped": null,
+  "head_sha": "9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d",
+  "ci_run": null,
+  "rows_sha256": null,
+  "rows_file_sha256": null,
+  "amounts": "shown",
+  "rows": 0,
+  "run_identity": "unverified",
+  "figures": [],
+  "figures_omitted": 0,
+  "cap": null,
+  "data": {
+    "agents": [],
+    "models": [],
+    "models_omitted": 0,
+    "catalog_versions": [],
+    "fallback_models": [],
+    "fallback_models_omitted": 0,
+    "fallback_price_ids": [],
+    "fallback_price_ids_omitted": 0
+  },
+  "lifetime": null,
+  "agent_stated": null,
+  "recorded": null,
+  "estimates": [
+    {
+      "source": "hcp-terraform",
+      "currency": "USD",
+      "charge_period_start": "2026-12-01T00:00:00Z",
+      "charge_period_end": "2027-01-01T00:00:00Z",
+      "cost_basis": "estimate",
+      "list_cost": "164.27",
+      "covers": "changes",
+      "rows": 1
+    }
+  ],
+  "estimates_omitted": 0,
+  "policy": {
+    "conclusion": "failure",
+    "trust": "unverified",
+    "pack_sha256": "520c0b27f5905115aecb93f552149e59effe4d186e91b7e4068222f0fe2c1a1d",
+    "config_sha256": "7629f5a5ad0e0859893aed0dc6a45f73279276502d22f55c74d1a8ae8736162c",
+    "config_ref": "1111111111111111111111111111111111111111",
+    "config": "found",
+    "config_from_base": true,
+    "evaluated_at": "2026-11-12T09:00:00Z",
+    "warn_only": {
+      "active": false,
+      "reason": "ended",
+      "started": "2026-11-02T09:00:00Z",
+      "ends": "2026-11-09T09:00:00Z"
+    },
+    "results": [
+      {
+        "rule": "infrastructure_budget",
+        "outcome": "fail",
+        "reason": "over_limit",
+        "limit_amount": "150",
+        "limit_currency": "USD"
+      }
+    ],
+    "joinable_rows": 0
+  }
+}
+```

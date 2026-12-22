@@ -68,9 +68,14 @@ jobs:
             --template-file "$TEMPLATE_FILE" \
             --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM CAPABILITY_AUTO_EXPAND >"$RUNNER_TEMP/made.txt"
           change_set=$(sed -n 's|.*\(arn:[^ ]*:changeSet/[^ ]*\).*|\1|p' "$RUNNER_TEMP/made.txt")
-          if [ -z "$change_set" ]; then
-            echo "The template changes nothing in $STACK_NAME, so there is no estimate."
+          if grep -q '^No changes to deploy' "$RUNNER_TEMP/made.txt"; then
+            echo "The template changes nothing in $STACK_NAME, and the comment says so."
+            echo '{"Changes": []}' >"$RUNNER_TEMP/change-set.json"
             exit 0
+          fi
+          if [ -z "$change_set" ]; then
+            echo "::error::The AWS CLI names no change set, so there is nothing to price."
+            exit 1
           fi
           trap 'aws cloudformation delete-change-set --change-set-name "$change_set"' EXIT
           aws cloudformation describe-change-set --change-set-name "$change_set" --include-property-values --output json >"$RUNNER_TEMP/answer.json"

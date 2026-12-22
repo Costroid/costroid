@@ -219,8 +219,9 @@ esac
 // TestTheChangeSetStepKeepsAChangeSetOnlyOnceItHasAllOfIt runs the step of the
 // CloudFormation recipe against a stand-in for aws. The change set and its
 // template go to the file the estimate reads. One that cannot be made or read
-// fails the step and leaves no such file, and a template that changes nothing
-// leaves none and passes. A change set that was made is deleted in each case.
+// fails the step and leaves no such file, and so does an answer that names no
+// change set. A template that changes nothing passes and leaves a change set
+// with no change. A change set that was made is deleted in each case.
 // No line the step prints holds the number of the account.
 func TestTheChangeSetStepKeepsAChangeSetOnlyOnceItHasAllOfIt(t *testing.T) {
 	script := planScript(t, stackRecipe, "Change set")
@@ -231,21 +232,23 @@ printf '%s\n' "$*" >>"$RUNNER_TEMP/asked"
 case "$2" in
 deploy)
 	printf '\nWaiting for changeset to be created..\n'
-	if [ -n "$EMPTY" ]; then echo "No changes to deploy. Stack shop is up to date"; exit 0; fi
+	[ -z "$SAYS" ] || { printf '\n%s\n' "$SAYS"; exit 0; }
 	printf 'Changeset created successfully. Run the following command to review changes:\naws cloudformation describe-change-set --change-set-name %s\n' "$MADE" ;;
 describe-change-set) echo '{"ChangeSetName":"a"}' ;;
 get-template) echo '{"TemplateBody":{}}' ;;
 esac
 `
+	const whole, unchanged = "{\"ChangeSetName\":\"a\"}\n{\"TemplateBody\":{}}\n", "{\"Changes\": []}\n"
 	for _, c := range []struct {
-		fails, empty          string
-		passes, kept, deleted bool
+		fails, says, kept string
+		passes, deleted   bool
 	}{
-		{"", "", true, true, true},
-		{"", "yes", true, false, false},
-		{"deploy", "", false, false, false},
-		{"describe-change-set", "", false, false, true},
-		{"get-template", "", false, false, true},
+		{"", "", whole, true, true},
+		{"", "No changes to deploy. Stack shop is up to date", unchanged, true, false},
+		{"", "Something else", "", false, false},
+		{"deploy", "", "", false, false},
+		{"describe-change-set", "", "", false, true},
+		{"get-template", "", "", false, true},
 	} {
 		bin, temp := t.TempDir(), t.TempDir()
 		if err := os.WriteFile(filepath.Join(bin, "aws"), []byte(aws), 0o755); err != nil {
@@ -253,23 +256,23 @@ esac
 		}
 		command := exec.Command("bash", "-e", "-c", script)
 		command.Env = []string{
-			"PATH=" + bin + ":" + os.Getenv("PATH"), "RUNNER_TEMP=" + temp, "FAILS=" + c.fails, "EMPTY=" + c.empty, "MADE=" + made,
+			"PATH=" + bin + ":" + os.Getenv("PATH"), "RUNNER_TEMP=" + temp, "FAILS=" + c.fails, "SAYS=" + c.says, "MADE=" + made,
 			"STACK_NAME=shop", "TEMPLATE_FILE=infra/my template.yaml",
 		}
 		printed, err := command.CombinedOutput()
 		kept, unread := os.ReadFile(filepath.Join(temp, "change-set.json"))
-		if (err == nil) != c.passes || (unread == nil) != c.kept || c.kept && string(kept) != "{\"ChangeSetName\":\"a\"}\n{\"TemplateBody\":{}}\n" {
-			t.Errorf("aws %q fails, empty %q: %v, the file %q, %v\n%s", c.fails, c.empty, err, kept, unread, printed)
+		if (err == nil) != c.passes || (unread == nil) != (c.kept != "") || string(kept) != c.kept {
+			t.Errorf("aws %q fails, says %q: %v, the file %q, %v\n%s", c.fails, c.says, err, kept, unread, printed)
 		}
 		if strings.Contains(string(printed), "111122223333") {
 			t.Errorf("aws %q fails: the step prints the account:\n%s", c.fails, printed)
 		}
 		asked := read(t, filepath.Join(temp, "asked"))
 		if strings.Contains(asked, "cloudformation delete-change-set --change-set-name "+made+"\n") != c.deleted {
-			t.Errorf("aws %q fails, empty %q: aws was asked\n%s", c.fails, c.empty, asked)
+			t.Errorf("aws %q fails, says %q: aws was asked\n%s", c.fails, c.says, asked)
 		}
 		wants := []string{"cloudformation deploy --no-execute-changeset --no-fail-on-empty-changeset --stack-name shop --template-file infra/my template.yaml "}
-		if c.kept {
+		if c.kept == whole {
 			wants = append(wants, "describe-change-set --change-set-name "+made+" --include-property-values", "get-template --change-set-name "+made+" --template-stage Processed")
 		}
 		for _, want := range wants {

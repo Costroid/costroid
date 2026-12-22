@@ -160,10 +160,11 @@ func packInput(request Request, settings Settings, warnOnly bool) map[string]any
 	estimates := make([]map[string]any, 0, len(request.Usage.Estimates))
 	for _, estimate := range request.Usage.Estimates {
 		entry := map[string]any{
-			"currency":  estimate.Currency,
-			"list_cost": estimate.ListCost.String(),
-			"source":    estimate.Source,
-			"monthly":   estimate.Monthly(),
+			"currency":     estimate.Currency,
+			"list_cost":    estimate.ListCost.String(),
+			"source":       estimate.Source,
+			"monthly":      estimate.Monthly(),
+			"changes_only": estimate.ChangesOnly,
 		}
 		if estimate.Increase != nil {
 			entry["increase"] = estimate.Increase.String()

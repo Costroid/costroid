@@ -97,6 +97,7 @@ func (r *Result) Rows(o RowOptions) []focus.Row {
 	}
 	rows := make([]focus.Row, 0, len(entries))
 	for _, e := range entries {
+		e.notes.ChangesOnly = r.ChangesOnly
 		rows = append(rows, r.row(o, standIn, e.address, e.part, e.notes))
 	}
 	return rows

@@ -44,6 +44,9 @@ type Result struct {
 	Hours      int
 	// Partial says the plan is not the whole change.
 	Partial bool
+	// ChangesOnly says the figures hold only the resources that change,
+	// because the plan is of change sets that list no others.
+	ChangesOnly bool
 	// BundleID and ManifestSHA256 name the prices, and Unsigned, when set,
 	// says the bundle's signature was not checked, and why.
 	BundleID, ManifestSHA256, Unsigned string
@@ -312,7 +315,8 @@ func Run(o Options) (*Result, error) {
 	start, end := monthOf(o.At)
 	r := &Result{
 		Start: start, End: end, Hours: int(end.Sub(start) / time.Hour), Partial: o.Plan.Partial,
-		BundleID: o.Bundle.Manifest.BundleID, ManifestSHA256: o.Bundle.ManifestSHA256,
+		ChangesOnly: o.Plan.Stacks != nil && !o.Plan.Stacks.Whole,
+		BundleID:    o.Bundle.Manifest.BundleID, ManifestSHA256: o.Bundle.ManifestSHA256,
 	}
 	switch {
 	case !o.Bundle.Signed():

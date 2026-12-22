@@ -63,6 +63,8 @@ type StatedNotes struct {
 	// CurrencyStated says a row's estimate named no currency, and the
 	// workflow stated it.
 	CurrencyStated bool
+	// ChangesOnly says a row's estimate holds only the resources that change.
+	ChangesOnly bool
 	// PricesAge is the most days by which a row's prices are older than its
 	// plan, when a row states it.
 	PricesAge int
@@ -82,6 +84,7 @@ func (s *StatedNotes) add(notes focusfile.Notes, quality string) {
 		s.Qualities[quality]++
 	}
 	s.CurrencyStated = s.CurrencyStated || notes.CurrencyStated
+	s.ChangesOnly = s.ChangesOnly || notes.ChangesOnly
 	s.PricesAge = max(s.PricesAge, notes.PricesAge)
 	s.OneSided = s.OneSided.Add(notes.OneSided)
 	switch added := notes.Increase(); {
@@ -498,13 +501,23 @@ func (i Infrastructure) openLines(shown, titled bool) []string {
 	return lines
 }
 
-// line names the figure's basis, amount, period and source, and the currency
-// in place of the amount when amounts are withheld.
+// line names the figure's basis, amount, period and source, what it holds when
+// that is not every resource, and the currency in place of the amount when
+// amounts are withheld.
 func (f InfrastructureFigure) line(shown bool) string {
 	if !shown {
-		return fmt.Sprintf("Infrastructure, %s, in %s for %s, from %s.", basisWords[f.Basis], f.Currency, f.Period, f.Source.Code())
+		return fmt.Sprintf("Infrastructure, %s, in %s for %s%s, from %s.", basisWords[f.Basis], f.Currency, f.Period, onlyChanges(f.Stated.ChangesOnly), f.Source.Code())
 	}
-	return fmt.Sprintf("Infrastructure, %s: %s for %s, from %s.", basisWords[f.Basis], Money(f.Currency, f.Cost.String()), f.Period, f.Source.Code())
+	return fmt.Sprintf("Infrastructure, %s: %s for %s%s, from %s.", basisWords[f.Basis], Money(f.Currency, f.Cost.String()), f.Period, onlyChanges(f.Stated.ChangesOnly), f.Source.Code())
+}
+
+// onlyChanges says after a figure's month that the figure holds only the
+// resources that change, and nothing of one that holds them all.
+func onlyChanges(only bool) string {
+	if !only {
+		return ""
+	}
+	return ", for the resources that change"
 }
 
 // changeSentence says what the change moves in the figure, empty when the rows
@@ -670,6 +683,10 @@ func (i Input) estimateUnavailable() string {
 		return ""
 	}
 	line := "Infrastructure estimate: not available (" + i.EstimateNote.Sentence() + ")."
+	if i.EstimateNote.Reason == focusfile.ReasonUnchanged {
+		// Nothing failed, so no word says that something is missing.
+		line = "Infrastructure estimate: none, because " + i.EstimateNote.Sentence() + "."
+	}
 	if known := i.EstimateNote.NoCharge(); known != "" {
 		line += " " + known
 	}

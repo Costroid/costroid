@@ -111,7 +111,7 @@ Costroid's own test, not this run: this build of Costroid holds no day of it. [T
   "policy": {
     "conclusion": "neutral",
     "trust": "unverified",
-    "pack_sha256": "5b185852cb25dad460c7b79fb1688e6dd06d52e656847913ed48110724616289",
+    "pack_sha256": "520c0b27f5905115aecb93f552149e59effe4d186e91b7e4068222f0fe2c1a1d",
     "config_sha256": "d3cbc6bf0befd44c89f0089e36ad6998cc03013cd13de8e31bf49846be83d364",
     "config_ref": "1111111111111111111111111111111111111111",
     "config": "found",

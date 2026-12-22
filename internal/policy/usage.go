@@ -69,6 +69,9 @@ type EstimateFigure struct {
 	// UnpricedChanges counts the parts the change adds or changes that have
 	// no price, or a price on one side only, which Increase leaves out.
 	UnpricedChanges int
+	// ChangesOnly says a row holds only the resources that change, so
+	// ListCost is less than the month costs.
+	ChangesOnly bool
 	// Start and End are the charge period, the end exclusive.
 	Start, End time.Time
 }
@@ -371,6 +374,7 @@ func addEstimate(estimates map[estimateKey]*EstimateFigure, row usageRow, cost d
 	figure.ListCost = figure.ListCost.Add(cost)
 	notes := focusfile.ReadNotes(row.ChargeDescription)
 	figure.UnpricedChanges += notes.UnpricedChanges
+	figure.ChangesOnly = figure.ChangesOnly || notes.ChangesOnly
 	if added := notes.Increase(); added == nil || figure.Increase == nil {
 		figure.Increase = nil
 	} else {

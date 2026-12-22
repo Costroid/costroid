@@ -57,7 +57,7 @@ func (b telling) infrastructureAgainst(result policy.Result, over bool) (figure,
 	if !shown || !found {
 		return "an infrastructure estimate is " + standingWord(over) + " the " + infrastructureLimit(result, shown), ""
 	}
-	return "an infrastructure estimate is " + Money(estimate.Currency, estimate.ListCost) + " for " + period.String(), ", " + standingWord(over) + " the " + infrastructureLimit(result, true)
+	return "an infrastructure estimate is " + Money(estimate.Currency, estimate.ListCost) + " for " + period.String() + onlyChanges(estimate.Covers == coversChanges), ", " + standingWord(over) + " the " + infrastructureLimit(result, true)
 }
 
 // increaseAgainst is the verdict sentence's figure for the infrastructure
@@ -179,6 +179,8 @@ func infrastructureSentence(result policy.Result, shown bool) string {
 		return "an estimate is not in " + result.LimitCurrency + ", and Costroid converts none, so the rule cannot pass."
 	case policy.ReasonOtherPeriod:
 		return "an estimate is not for one calendar month, so the rule cannot pass."
+	case policy.ReasonChangesOnly:
+		return "an estimate holds only the resources that change, so whether the whole month is within " + limit + " could not be judged."
 	case policy.ReasonNoPriorCost:
 		return "an estimate does not state the cost before the change, so the rule cannot pass."
 	}

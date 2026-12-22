@@ -21,6 +21,7 @@ import (
 	"github.com/Costroid/costroid/internal/infra/estimate"
 	"github.com/Costroid/costroid/internal/infra/mapping"
 	"github.com/Costroid/costroid/internal/infra/mappings"
+	"github.com/Costroid/costroid/internal/infra/plan"
 	"github.com/Costroid/costroid/internal/prices"
 	"github.com/Costroid/costroid/internal/prices/aws"
 	"github.com/Costroid/costroid/internal/prices/azure"
@@ -866,6 +867,10 @@ func planNeeds(planPath, usagePath, at string, now func() time.Time, stderr io.W
 		return nil, fmt.Errorf("--for-plan: %w", err)
 	}
 	p, err := parsePlan(planPath, data)
+	if errors.Is(err, plan.ErrUnchanged) {
+		cli.Say(stderr, "costroid: the change set %s holds no change, so no prices were built\n", planPath)
+		return nil, nil
+	}
 	if err != nil {
 		return nil, err
 	}

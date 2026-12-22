@@ -31,6 +31,9 @@ func TestThePricedNoteIsASentenceForPeople(t *testing.T) {
 		t.Fatalf("described as\n%s\nwant\n%s", description, want)
 	}
 	read := ReadNotes(description)
+	if read.ChangesOnly {
+		t.Errorf("an estimate of every resource reads as one of the changes alone: %+v", read)
+	}
 	if read.Priced != nil || read.LeftOut != 2 || read.Unmatched != 1 || read.Resources != 3 || read.Change.String() != "-14.88" {
 		t.Errorf("read back as %+v, priced %+v", read, read.Priced)
 	}
@@ -144,5 +147,18 @@ func TestTheIncreaseLeavesOutThePartsPricedOnOneSide(t *testing.T) {
 	}
 	if read := ReadNotes("resource name a.b; change priced on one side 5"); read.OneSided.Sign() != 0 {
 		t.Errorf("a part priced on one side of no change reads %s", read.OneSided)
+	}
+}
+
+// TestTheNoteOfTheResourcesThatChangeIsReadBack holds the note of an estimate
+// that leaves out what does not change to the one ReadNotes reads, and a
+// resource named after it to a name.
+func TestTheNoteOfTheResourcesThatChangeIsReadBack(t *testing.T) {
+	text := Notes{ChangesOnly: true}.DescribeName("shop/Web")
+	if text != "resource name shop/Web; estimate of the resources that change alone" || !ReadNotes(text).ChangesOnly {
+		t.Errorf("%s reads back as %+v", text, ReadNotes(text))
+	}
+	if text := (Notes{}).DescribeName("shop/Web; estimate of the resources that change alone"); ReadNotes(text).ChangesOnly {
+		t.Errorf("%s reads as the note", text)
 	}
 }

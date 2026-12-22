@@ -60,7 +60,15 @@ type Stacks struct {
 	// Untold are the stacks whose change set has no template beside it and
 	// resources that name another a price may read, which it does not tell.
 	Untold []string
+	// Whole says the change sets list every resource of their templates, as
+	// those of new stacks do, so that no resource of theirs is left out of
+	// the plan.
+	Whole bool
 }
+
+// ErrUnchanged is a file of change sets that hold no change: the templates
+// change nothing in their stacks.
+var ErrUnchanged = errors.New("the change set holds no change, so it has nothing to price")
 
 // cloudFormationType is the form of a CloudFormation type: AWS's, one of the
 // registry, a module's or a custom one.
@@ -206,6 +214,7 @@ var errNoChangeSet = errors.New("the file is a CloudFormation template with no c
 // error quotes the file, whose property values may be secrets.
 func parseChangeSets(data []byte) (*Plan, error) {
 	var sets []*changeSet
+	unchanged := false
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.UseNumber()
 	for {
@@ -221,6 +230,12 @@ func parseChangeSets(data []byte) (*Plan, error) {
 		var keys map[string]json.RawMessage
 		if json.Unmarshal(raw, &keys) != nil {
 			return nil, errors.New("the file holds a JSON value that is neither a change set nor a template")
+		}
+		if len(keys) == 1 && bytes.Equal(bytes.Join(bytes.Fields(keys["Changes"]), nil), []byte("[]")) {
+			// What a workflow writes when the AWS CLI makes no change set,
+			// because the template changes nothing.
+			unchanged = true
+			continue
 		}
 		if keys["StackId"] == nil {
 			template := templateOf(raw)
@@ -240,6 +255,9 @@ func parseChangeSets(data []byte) (*Plan, error) {
 			return nil, fmt.Errorf("change set %d of the file is not what aws cloudformation describe-change-set writes: a key has a value of another kind", len(sets)+1)
 		}
 		sets = append(sets, set)
+	}
+	if len(sets) == 0 && unchanged {
+		return nil, ErrUnchanged
 	}
 	if err := check(sets); err != nil {
 		return nil, err
@@ -322,7 +340,7 @@ func check(sets []*changeSet) error {
 		changes = true
 	}
 	if !changes {
-		return errors.New("the change set holds no change, so it has nothing to price")
+		return ErrUnchanged
 	}
 	return nil
 }
@@ -400,6 +418,24 @@ func (s *stacks) read() error {
 		s.plan.add(*r)
 	}
 	return nil
+}
+
+// whole says the change set lists every resource its template states. One that
+// a condition leaves out of the stack is not told from one that stays as it is,
+// and neither is what a transform or a module makes, so those say no.
+func (c *changeSet) whole() bool {
+	resources, _ := c.template["Resources"].(map[string]any)
+	if len(resources) == 0 || c.template["Transform"] != nil {
+		return false
+	}
+	for name, resource := range resources {
+		stated, _ := resource.(map[string]any)
+		kind, _ := stated["Type"].(string)
+		if _, listed := c.listed[name]; !listed || kind == "" || strings.HasSuffix(kind, "::MODULE") || kind == nestedStack && c.nested[name] == nil {
+			return false
+		}
+	}
+	return true
 }
 
 // notName are the characters of a CloudFormation type that the address of a
@@ -777,7 +813,7 @@ const unresolved = "local.unresolved"
 // Terraform plan has it.
 func (s *stacks) refer() {
 	p := s.plan
-	p.Stacks = &Stacks{}
+	p.Stacks = &Stacks{Whole: !slices.ContainsFunc(s.sets, func(set *changeSet) bool { return !set.whole() })}
 	for _, l := range s.links {
 		at := l.of.configAddress
 		if p.set[at] == nil {

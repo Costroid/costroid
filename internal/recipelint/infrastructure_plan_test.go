@@ -452,6 +452,21 @@ func TestActionRefusesAPlanItCannotReadEachWithItsSentence(t *testing.T) {
 			t.Errorf("a plan with nothing to price, prices %s: exit %d, outputs %v:\n%s", prices, code, outputs, output)
 		}
 	}
+	// Neither is a change set with no change, and its note says that nothing
+	// changes, not that something has no price.
+	unchanged := filepath.Join(s.root, "unchanged.json")
+	write(t, unchanged, `{"Changes": []}`)
+	for _, prices := range []string{"build", filepath.Join(s.root, "no-prices")} {
+		note := filepath.Join(s.root, "costroid-rows.infrastructure.json")
+		os.Remove(note)
+		run := newPlanRun(t, s, unchanged, prices)
+		code, output, outputs := run.both("", "")
+		if code != 0 || outputs["plan.cache-key"] != "" || outputs["plan.unavailable"] != "" || estimateRows(t, filepath.Join(s.root, "costroid-rows.jsonl")) != 0 ||
+			!strings.Contains(output, "costroid: there is no infrastructure estimate: the template changes nothing in the stack, so there is nothing to price.") ||
+			!strings.Contains(read(t, note), `"reason":"infrastructure_unchanged"`) {
+			t.Errorf("a change set with no change, prices %s: exit %d, outputs %v:\n%s", prices, code, outputs, output)
+		}
+	}
 }
 
 // TestAFailedPriceBuildLeavesNoPartialBundle has the estimate step build

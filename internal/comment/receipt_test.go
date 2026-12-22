@@ -449,6 +449,7 @@ func TestEveryVersionAReleasePostsIsRead(t *testing.T) {
 		schemaV012: states["pack-rule-warns"], schemaV013: states["receipt"], schemaV014: states["demoted-run-budget"],
 		schemaV016: states["infrastructure-budget-over"], schemaV017: states["prompt-cache-measured"], schemaV018: keyless,
 		schemaV019: states["opportunity-offer"], schemaV020: states["infrastructure-increase-over"],
+		schemaV021: states["changes-only"],
 	}
 	for _, version := range PostedSchemas() {
 		input, known := examples[version]

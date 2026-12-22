@@ -1,6 +1,6 @@
 # Read a result from an agent
 
-Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.20`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.20). An object states its own version in `schema`.
+Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.21`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.21). An object states its own version in `schema`.
 
 ## Where the object is
 
@@ -57,6 +57,8 @@ Amounts and token counts are decimal strings. `reasoning_output` and `cached_inp
 `cache` says how well the prompt cache worked, one entry per agent, model, currency and basis whose rows hold input tokens. [`prompt-cache.md`](prompt-cache.md) defines both figures. An object holds `cache` and `cache_omitted` only when there is an entry, and is then `costroid.result/0.17`.
 
 An object is `costroid.result/0.18`, whatever else it holds, when an entry of `estimates` says the infrastructure estimate is not available with the reason `price_key_not_set`, the plan's Google Cloud resources need an API key to be priced and the step had none, or `prices_not_built`, the prices the plan needs could not be built and the cache kept none. Version 0.17 named the second reason for AWS's price list; version 0.18 states it for any provider.
+
+An object is [`costroid.result/0.21`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.21) when it is about a CloudFormation change set of a stack that runs. An entry of `estimates` then states `covers` as `changes`: its amount is of the resources that change, not of the whole stack. Or its reason is `infrastructure_unchanged`: the template changes nothing in the stack, which is no fault. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
 ```json
 {

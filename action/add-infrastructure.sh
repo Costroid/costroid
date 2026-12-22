@@ -127,9 +127,10 @@ estimate() {
   fi
   if [[ $prices == build && -f $json ]]; then
     if [[ -z ${COSTROID_PRICES_KEY:-} ]]; then
-      # No resource a mapping prices: the build says so and names each.
-      costroid prices build --for-plan "$json" --cache-key >/dev/null
-      unavailable nothing_priced
+      # Nothing needs a price: no resource is one a mapping prices, or a
+      # change set holds no change. The estimate says which, names each
+      # resource and leaves the note, and reads no price list.
+      costroid infra estimate --plan "$json" --out "$COSTROID_ROWS" "${source[@]}"
       return
     fi
     [[ -z ${COSTROID_PRICE_LIST:-} ]] || mirror=(--price-list "$COSTROID_PRICE_LIST")
