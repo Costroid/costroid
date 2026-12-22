@@ -4,11 +4,11 @@ Every `costroid` command ends in one of the ways below, and each way has one exi
 
 | Code | How the command ended | For example |
 | ---- | --------------------- | ----------- |
-| 0 | It did its work, and a verdict is `success` or `neutral` | `costroid policy` on a run within its budget |
+| 0 | It did its work, and a verdict is `success` or `neutral` | `costroid policy` on a run within its budget, `costroid infra estimate` on a plan that needs no price, with or without a bundle |
 | 1 | It did its work, and the answer is a failure | A `failure` verdict of `costroid policy`, a finding of `costroid lint` or `costroid validate`, a miss of `costroid reconcile`, a failed check of `costroid doctor` |
 | 2 | The command line is wrong | No command, a command or a subcommand that does not exist, a flag the command does not have, a flag that stands before the command or after an argument, a flag without its value, a value of the wrong form such as a `--repo` that is no OWNER/NAME or a `--budget-usd` of 0, a required flag or argument left out such as `--history` without `--baseline` where a rule reads a baseline, a flag the `costroid.yml` given cannot take such as `--pack` beside a file that names no pack, an argument too many |
 | 124 | `costroid run` stopped the agent at the cap | A run whose cost reached `--budget-usd` |
-| 125 | Costroid could not do its work | A file that is not there or cannot be read, a file in the way, such as the key `costroid gateway request` would write, a host or a service that did not answer, a directory that is no repository, a command that needs a CI job and has none, `costroid receipt` in one |
+| 125 | Costroid could not do its work | A file that is not there or cannot be read, such as the bundle `costroid infra estimate` needs for the plan, a file in the way, such as the key `costroid gateway request` would write, a host or a service that did not answer, a directory that is no repository, a command that needs a CI job and has none, `costroid receipt` in one |
 
 A command that exits 2 or 125 says why on standard error. `costroid` with no command prints its usage there and exits 2; `costroid help` prints the same usage on standard output and exits 0. Every other such command's first line opens with `costroid:` and says what is wrong. Where a line follows it, the last one says what to do next: it names a command, a file or a page of this documentation. [`troubleshooting.md`](troubleshooting.md) lists the lines.
 

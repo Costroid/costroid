@@ -226,6 +226,20 @@ type Bundle struct {
 	answers map[string]memo
 }
 
+// Empty is a bundle that holds no price, for a plan that needs none.
+func Empty() *Bundle { return &Bundle{Manifest: &Manifest{}} }
+
+// Holds says whether dir holds a bundle, or names one in CURRENT. A build for
+// a plan that needs no price writes none, so its directory may not be there.
+func Holds(dir string) bool {
+	for _, name := range []string{ManifestFile, CurrentFile} {
+		if _, err := os.Stat(filepath.Join(dir, name)); !errors.Is(err, fs.ErrNotExist) {
+			return true
+		}
+	}
+	return false
+}
+
 // SignatureMismatch is a bundle the trust key does not vouch for: unsigned,
 // signed by another key, or holding a signature that does not match.
 type SignatureMismatch struct {

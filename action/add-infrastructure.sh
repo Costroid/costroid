@@ -73,9 +73,6 @@ read_plan() {
     fail "name infrastructure-file or infrastructure-plan, not both: each is an estimate of the same change"
   local plan=$COSTROID_INFRASTRUCTURE_PLAN prices=${COSTROID_INFRASTRUCTURE_PRICES:-build} start key
   rm -f "$COSTROID_PLAN_JSON"
-  if [[ $prices != build && ! -f $prices/CURRENT && ! -f $prices/manifest.json ]]; then
-    refuse "infrastructure-prices names $prices, which holds no price bundle" no_price_bundle
-  fi
   [[ -f $plan ]] || refuse "infrastructure-plan names $plan, which does not exist" no_file
   # A saved plan is a zip, which starts with PK; JSON starts with a brace.
   start=$(LC_ALL=C head -c 64 -- "$plan" | LC_ALL=C tr -d '\000 \t\r\n' | LC_ALL=C head -c 2) || true
@@ -88,6 +85,11 @@ read_plan() {
   # is refused here, with costroid's own line above.
   key=$(costroid prices build --for-plan "$COSTROID_PLAN_JSON" --cache-key) ||
     refuse "costroid cannot read infrastructure-plan $plan or its usage file, as the line above says" plan_unreadable
+  # The key is empty when no resource of the plan needs a price: a build for
+  # that plan wrote no bundle, and the estimate reads none.
+  if [[ $prices != build && -n $key && ! -f $prices/CURRENT && ! -f $prices/manifest.json ]]; then
+    refuse "infrastructure-prices names $prices, which holds no price bundle" no_price_bundle
+  fi
   if [[ $prices == build && -n $key ]]; then
     # The restore key drops the day, so a bundle the cache kept on an earlier
     # day stands in when AWS's price list does not answer.

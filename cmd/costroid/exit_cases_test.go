@@ -90,6 +90,23 @@ func TestEachCaseExitsAsTheExitCodesPageSays(t *testing.T) {
 			t.Errorf("exit %d, want 125:\n%s", code, stderr)
 		}
 	})
+	t.Run("infra estimate with no bundle", func(t *testing.T) {
+		free := writeTemp(t, "plan.json", `{"format_version":"1.2","terraform_version":"1.17.3","resource_changes":[{"address":"azurerm_resource_group.main","mode":"managed","type":"azurerm_resource_group","provider_name":"registry.terraform.io/hashicorp/azurerm","change":{"actions":["create"],"before":null,"after":{"location":"westeurope"},"after_unknown":{}}}]}`)
+		for _, c := range []struct {
+			plan, words string
+			code        int
+		}{
+			{free, "`costroid infra estimate` on a plan that needs no price, with or without a bundle", 0},
+			{goldenPlan(t, "minimal"), "such as the bundle `costroid infra estimate` needs for the plan", 125},
+		} {
+			if row := codeRow(t, page, c.code); !strings.Contains(row, c.words) {
+				t.Errorf("the page's row for %d does not say %q:\n%s", c.code, c.words, row)
+			}
+			if code, _, stderr := execute(t, "infra", "estimate", "--plan", c.plan, "--prices", filepath.Join(root, "no-prices")); code != c.code {
+				t.Errorf("exit %d, want %d:\n%s", code, c.code, stderr)
+			}
+		}
+	})
 	t.Run("run ended by SIGTERM", func(t *testing.T) {
 		const section = "exits with the agent's code: 143 when the agent ended on that SIGTERM"
 		if !strings.Contains(page, section) {

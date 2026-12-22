@@ -19,6 +19,7 @@ import (
 	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
 	"github.com/Costroid/costroid/internal/policy"
+	"github.com/Costroid/costroid/internal/prices"
 )
 
 // goldenPlan is a plan scripts/infra-goldens.sh wrote, by its directory's
@@ -385,6 +386,53 @@ func TestAPlanOfFreeAndPayPerUseResourcesSaysSoInFewLines(t *testing.T) {
 	}
 	if _, _, rows, note = run(free...); rows != "" || note.Reason != focusfile.ReasonNothingPriced {
 		t.Errorf("a plan of free resources: note %+v, rows:\n%s", note, rows)
+	}
+}
+
+// TestAPlanThatNeedsNoPriceIsEstimatedWithoutABundle runs the two commands
+// docs/infrastructure.md pairs on a plan of a free resource and one no
+// mapping prices: the build writes no bundle, and the estimate says so and
+// exits 0, whether the directory is absent or empty. A plan that needs prices
+// still ends with 125, and so does a directory whose CURRENT names a bundle
+// that is not there.
+func TestAPlanThatNeedsNoPriceIsEstimatedWithoutABundle(t *testing.T) {
+	plan := writeTemp(t, "plan.json", `{"format_version":"1.2","terraform_version":"1.17.3","resource_changes":[`+
+		`{"address":"azurerm_resource_group.main","mode":"managed","type":"azurerm_resource_group","provider_name":"registry.terraform.io/hashicorp/azurerm","change":{"actions":["create"],"before":null,"after":{"location":"westeurope"},"after_unknown":{}}},`+
+		`{"address":"aws_mq_broker.logs","mode":"managed","type":"aws_mq_broker","provider_name":"registry.terraform.io/hashicorp/aws","change":{"actions":["create"],"before":null,"after":{},"after_unknown":{}}}]}`)
+	dir := t.TempDir()
+	built, empty, broken := filepath.Join(dir, "prices"), filepath.Join(dir, "empty"), filepath.Join(dir, "broken")
+	for _, made := range []string{empty, broken} {
+		if err := os.Mkdir(made, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(broken, prices.CurrentFile), []byte("0123456789abcdef\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, stderr := execute(t, "prices", "build", "--for-plan", plan, "--out", built); code != 0 {
+		t.Fatalf("the build: exit %d: %s", code, stderr)
+	}
+	for _, bundle := range []string{built, empty} {
+		code, stdout, stderr := execute(t, "infra", "estimate", "--plan", plan, "--prices", bundle)
+		if code != 0 || stdout != "No resource of plan "+plan+" needs a price, so there is no monthly figure.\n" ||
+			!strings.Contains(stderr, "costroid: 1 resource is free by the provider's own pages: 1 azurerm_resource_group\n") ||
+			!strings.Contains(stderr, "costroid: aws_mq_broker.logs is not priced: no mapping prices aws_mq_broker of hashicorp/aws yet\n") || strings.Contains(stderr, "unsigned") {
+			t.Errorf("%s: exit %d, stdout %q, stderr:\n%s", bundle, code, stdout, stderr)
+		}
+		out := filepath.Join(t.TempDir(), "rows.jsonl")
+		code, stdout, stderr = execute(t, "infra", "estimate", "--plan", plan, "--prices", bundle, "--out", out)
+		note, err := focusfile.ParseEstimateNote([]byte(readFile(t, estimateNotePath(out))))
+		if code != 0 || stdout != "" || err != nil || note.Reason != focusfile.ReasonNothingPriced || !strings.Contains(stderr, note.Sentence()+". No rows were added to "+out+"\n") {
+			t.Errorf("%s with --out: exit %d, note %+v, %v, stderr:\n%s", bundle, code, note, err, stderr)
+		}
+		if _, err := os.Stat(out); !os.IsNotExist(err) {
+			t.Errorf("%s: rows were written: %v", bundle, err)
+		}
+	}
+	for _, c := range [][2]string{{plan, broken}, {goldenPlan(t, "minimal"), built}, {goldenPlan(t, "minimal"), empty}} {
+		if code, stdout, stderr := execute(t, "infra", "estimate", "--plan", c[0], "--prices", c[1]); code != 125 || stdout != "" || !strings.Contains(stderr, "costroid: prices "+c[1]+": ") {
+			t.Errorf("%s with %s: exit %d, stdout %q, stderr:\n%s", c[0], c[1], code, stdout, stderr)
+		}
 	}
 }
 
