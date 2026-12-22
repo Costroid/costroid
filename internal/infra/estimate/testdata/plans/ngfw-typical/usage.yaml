@@ -1,0 +1,21 @@
+version: 1
+resources:
+  google_compute_firewall_policy.organization:
+    virtual_machines: 40
+  google_compute_firewall_policy_rule.countries:
+    inspected_gb: 250
+  google_compute_firewall_policy_with_rules.large:
+    virtual_machines: 12
+    rule_attributes: 640
+    standard_gb: 80
+    inspected_gb: 300
+  google_compute_network_firewall_policy_rule.threats:
+    inspected_gb: 900
+  google_compute_network_firewall_policy_rule.inspect:
+    inspected_gb: 1500
+  google_compute_region_network_firewall_policy_rule.names:
+    inspected_gb: 60
+  google_compute_network_firewall_policy_with_rules.spoke:
+    standard_gb: 35
+  google_compute_region_network_firewall_policy_with_rules.inspected:
+    inspected_gb: 70

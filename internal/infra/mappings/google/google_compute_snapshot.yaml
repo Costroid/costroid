@@ -1,0 +1,57 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_compute_snapshot
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/compute/disks-image-pricing
+    retrieved: 2026-12-22
+    for: a snapshot is charged by its compressed size, for as long as it is kept
+    quote: "Standard Snapshot Storage: Compressed and Incremental: Standard snapshots are incremental. You are billed based on the compressed size of the data that has changed since the previous snapshot."
+  - url: https://cloud.google.com/compute/disks-image-pricing
+    retrieved: 2026-12-22
+    for: an archive snapshot has a price of its own, a least time and a charge to read it
+    quote: "Archive snapshots are billed for a minimum of 90 days of storage, and also billed for retrieval charges when used to create a disk."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Compute Engine "Storage PD Snapshot in Frankfurt", "Regional Archive Snapshot Data Storage in Frankfurt"'
+location: 'place'
+by_use: "true"
+usage:
+  stored_gb:
+    kind: number
+    unit: GiB
+    description: The compressed size of the snapshot, on average over the month.
+let:
+  place: 'known("storage_locations") && attr("storage_locations", []).size() > 0 ? attr("storage_locations", [])[0].lowerAscii() : ""'
+  archive: 'attr("snapshot_type", "STANDARD") == "ARCHIVE"'
+not_priced:
+  - name: storage location
+    when: 'place == ""'
+    reason: The plan does not say where the snapshot is kept, and Google's price depends on it. Set storage_locations to a region to have it priced.
+  - name: multi region
+    when: 'place != "" && !place.contains("-")'
+    reason: The snapshot is kept in a multi-region, whose prices are not read yet. It is not priced.
+  - name: retrieval
+    when: 'archive'
+    reason: An archive snapshot is charged by the GiB when a disk is made from it, and for at least 90 days. Neither is priced.
+  - name: data transfer
+    note: true
+    when: 'place != ""'
+    reason: A snapshot kept outside the region of its disk is also charged for the data sent there, by the GiB.
+components:
+  - name: stored data
+    service: Compute Engine
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'place.contains("-")'
+    where_starts:
+      description: 'archive ? "Regional Archive Snapshot Data Storage in " : "Storage PD Snapshot in "'
+    unsold: '"snapshot storage"'
+    quantity: 'usage("stored_gb")'

@@ -1,0 +1,26 @@
+month 2026-12, 744 hours; before 0, after 2.5801
+google_firestore_database.edition
+  no fixed monthly charge
+  left out storage: stored_gb is not set in the usage file, so the quantity is not known; the price is USD 0.247 per unit GiB-Months
+  left out document reads: document_reads is not set in the usage file, so the quantity is not known; the price is USD 0.00000043 per unit Units
+  left out document writes: document_writes is not set in the usage file, so the quantity is not known; the price is USD 0.00000131 per unit Units
+  left out document deletes: document_deletes is not set in the usage file, so the quantity is not known; the price is USD 0.00000016 per unit Units
+  left out read units, write units and database type: database_edition decides, and is not known until apply
+  left out data transfer: Data sent out of the region, restored backups and clones are charged by the GiB and are not priced.
+  note on free quota: One database of each project has a free quota for each day. State the use past it in the usage file.
+google_firestore_database.entities
+  unsupported: datastore mode: Google bills a database in Datastore mode under SKUs of another service, which are not read yet. Its storage and operations are not priced
+  left out datastore mode: Google bills a database in Datastore mode under SKUs of another service, which are not read yet. Its storage and operations are not priced.
+google_firestore_database.europe
+  unsupported: multi region: The database is in a multi-region such as eur3 or nam5, whose prices are not read yet. Its storage and operations are not priced
+  left out multi region: The database is in a multi-region such as eur3 or nam5, whose prices are not read yet. Its storage and operations are not priced.
+google_firestore_database.recovery
+  after storage: 10 GiB-Months x 0.247 USD = 2.47 USD, 27D4-5259-93CF0 in europe-west3, defaulted_attribute: database_edition defaulted to STANDARD: a database is of the Standard edition when the plan names none, stored_gb is 10, from the usage file's google_firestore_database.recovery
+  after document reads: 100000 Units x 0.00000043 USD = 0.043 USD, C73B-A24B-4F7D0 in europe-west3, defaulted_attribute: database_edition defaulted to STANDARD: a database is of the Standard edition when the plan names none, document_reads is 100000, from the usage file's google_firestore_database.recovery
+  after document writes: 50000 Units x 0.00000131 USD = 0.0655 USD, 6B45-E8C0-1B740 in europe-west3, defaulted_attribute: database_edition defaulted to STANDARD: a database is of the Standard edition when the plan names none, document_writes is 50000, from the usage file's google_firestore_database.recovery
+  after document deletes: 10000 Units x 0.00000016 USD = 0.0016 USD, 29A6-E651-3DF70 in europe-west3, defaulted_attribute: database_edition defaulted to STANDARD: a database is of the Standard edition when the plan names none, document_deletes is 10000, from the usage file's google_firestore_database.recovery
+  left out point in time recovery: point_in_time_recovery_enablement decides, and is not known until apply
+  left out data transfer: Data sent out of the region, restored backups and clones are charged by the GiB and are not priced.
+  note on free quota: One database of each project has a free quota for each day. State the use past it in the usage file.
+terraform_data.known_later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

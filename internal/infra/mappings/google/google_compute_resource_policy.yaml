@@ -1,0 +1,58 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_compute_resource_policy
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/compute/disks-image-pricing
+    retrieved: 2026-12-22
+    for: a snapshot is charged by its compressed size, for as long as it is kept
+    quote: "Standard Snapshot Storage: Compressed and Incremental: Standard snapshots are incremental. You are billed based on the compressed size of the data that has changed since the previous snapshot."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/compute_resource_policy.html.markdown
+    retrieved: 2026-12-22
+    for: what the policies of each kind do
+    quote: "A policy that can be attached to a resource to specify or schedule actions on that resource."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Compute Engine "Storage PD Snapshot in Frankfurt", "Regional Archive Snapshot Data Storage in Frankfurt"'
+location: 'place'
+by_use: 'schedule'
+usage:
+  stored_gb:
+    kind: number
+    unit: GiB
+    description: The compressed size of all snapshots the schedule keeps, on average over the month. For every disk the policy is attached to.
+let:
+  schedule: 'attr("snapshot_schedule_policy", []).size() > 0'
+  place: 'known("snapshot_schedule_policy[0].snapshot_properties[0].storage_locations") && attr("snapshot_schedule_policy[0].snapshot_properties[0].storage_locations", []).size() > 0 ? attr("snapshot_schedule_policy[0].snapshot_properties[0].storage_locations", [])[0].lowerAscii() : ""'
+not_priced:
+  - name: policy
+    note: true
+    when: '!schedule'
+    reason: Google charges nothing for a placement policy, a schedule of VM starts and stops, or another policy that makes no snapshots.
+  - name: storage location
+    when: 'schedule && place == ""'
+    reason: The plan does not say where the snapshots are kept, and Google's price depends on it. Set storage_locations to a region to have them priced.
+  - name: multi region
+    when: 'schedule && place != "" && !place.contains("-")'
+    reason: The snapshots are kept in a multi-region, whose prices are not read yet. They are not priced.
+  - name: data transfer
+    note: true
+    when: 'schedule && place != ""'
+    reason: Snapshots kept outside the region of their disk are also charged for the data sent there, by the GiB.
+components:
+  - name: stored snapshots
+    service: Compute Engine
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'schedule && place.contains("-")'
+    where_starts:
+      description: '"Storage PD Snapshot in "'
+    unsold: '"snapshot storage"'
+    quantity: 'usage("stored_gb")'

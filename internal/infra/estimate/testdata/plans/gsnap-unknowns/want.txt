@@ -1,0 +1,27 @@
+month 2026-12, 744 hours; before 0, after 0
+google_compute_image.europe
+  unsupported: multi region: The image is kept in a multi-region, whose prices are not read yet. It is not priced
+  left out multi region: The image is kept in a multi-region, whose prices are not read yet. It is not priced.
+google_compute_image.nearest
+  unsupported: storage location: The plan does not say where the image is kept, and Google's price depends on it. Set storage_locations to a region to have it priced
+  left out storage location: The plan does not say where the image is kept, and Google's price depends on it. Set storage_locations to a region to have it priced.
+google_compute_resource_policy.daily
+  unsupported: storage location: The plan does not say where the snapshots are kept, and Google's price depends on it. Set storage_locations to a region to have them priced
+  left out storage location: The plan does not say where the snapshots are kept, and Google's price depends on it. Set storage_locations to a region to have them priced.
+google_compute_resource_policy.europe
+  unsupported: multi region: The snapshots are kept in a multi-region, whose prices are not read yet. They are not priced
+  left out multi region: The snapshots are kept in a multi-region, whose prices are not read yet. They are not priced.
+  note on data transfer: Snapshots kept outside the region of their disk are also charged for the data sent there, by the GiB.
+google_compute_snapshot.europe
+  unsupported: multi region: The snapshot is kept in a multi-region, whose prices are not read yet. It is not priced
+  left out multi region: The snapshot is kept in a multi-region, whose prices are not read yet. It is not priced.
+  note on data transfer: A snapshot kept outside the region of its disk is also charged for the data sent there, by the GiB.
+google_compute_snapshot.later
+  unsupported: stored data: storage_locations decides, and is not known until apply; storage location: The plan does not say where the snapshot is kept, and Google's price depends on it. Set storage_locations to a region to have it priced
+  left out stored data: storage_locations decides, and is not known until apply
+  left out storage location: The plan does not say where the snapshot is kept, and Google's price depends on it. Set storage_locations to a region to have it priced.
+google_compute_snapshot.nearest
+  unsupported: storage location: The plan does not say where the snapshot is kept, and Google's price depends on it. Set storage_locations to a region to have it priced
+  left out storage location: The plan does not say where the snapshot is kept, and Google's price depends on it. Set storage_locations to a region to have it priced.
+terraform_data.known_later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

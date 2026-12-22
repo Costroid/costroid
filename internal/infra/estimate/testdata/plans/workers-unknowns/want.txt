@@ -1,0 +1,21 @@
+month 2026-12, 744 hours; before 0, after 349.946352
+google_cloud_run_v2_worker_pool.automatic
+  no fixed monthly charge
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0000193 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000207 per unit GiB-Seconds
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_worker_pool.count
+  after cpu: 2678400 Seconds x 0.0000193 USD = 51.69312 USD, 98D7-CBB0-FC340 in europe-west3, assumed_usage: instance_seconds is 2678400, from the usage file's google_cloud_run_v2_worker_pool.count
+  after memory: 1339200 GiB-Seconds x 0.00000207 USD = 2.772144 USD, FC30-9A40-BF7B0 in europe-west3, assumed_usage: instance_seconds is 2678400, from the usage file's google_cloud_run_v2_worker_pool.count
+  left out instances cpu and instances memory: scaling[0].manual_instance_count decides, and is not known until apply
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_worker_pool.gpu
+  after instances cpu: 10713600 Seconds x 0.0000193 USD = 206.77248 USD, 98D7-CBB0-FC340 in europe-west3, complete
+  after instances memory: 42854400 GiB-Seconds x 0.00000207 USD = 88.708608 USD, FC30-9A40-BF7B0 in europe-west3, complete
+  left out gpu: The GPU is charged by the second an instance runs, and is not priced yet.
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+terraform_data.known_later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

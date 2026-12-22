@@ -15,5 +15,7 @@
     {"id": "D4F7-17D2-2A99", "description": "Services Memory (Instance-based billing) in me-west1", "place": "me-west1", "unit": "GiBy.s", "usageType": "OnDemand", "tiers": [["0", "0.0000033"]], "family": "ApplicationServices", "group": "Compute"},
     {"id": "D500-9728-D3A5", "description": "Jobs CPU in me-west1", "place": "me-west1", "unit": "s", "usageType": "OnDemand", "tiers": [["0", "0.0000241"]], "family": "ApplicationServices", "group": "Compute"},
     {"id": "8ECB-737F-8A2E", "description": "Jobs Memory in me-west1", "place": "me-west1", "unit": "GiBy.s", "usageType": "OnDemand", "tiers": [["0", "0.0000035"]], "family": "ApplicationServices", "group": "Compute"},
-    {"id": "BF01-19BE-212E", "description": "Requests", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.00000061"]], "family": "ApplicationServices", "group": "Requests"}
+    {"id": "BF01-19BE-212E", "description": "Requests", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.00000061"]], "family": "ApplicationServices", "group": "Requests"},
+    {"id": "98D7-CBB0-FC34", "description": "Worker Pools CPU in europe-west3", "place": "europe-west3", "unit": "s", "usageType": "OnDemand", "tiers": [["0", "0.0000193"]], "family": "Compute", "group": "CPU"},
+    {"id": "FC30-9A40-BF7B", "description": "Worker Pools Memory in europe-west3", "place": "europe-west3", "unit": "GiBy.s", "usageType": "OnDemand", "tiers": [["0", "0.00000207"]], "family": "Compute", "group": "RAM"}
 ]}

@@ -1,0 +1,4 @@
+month 2026-12, 744 hours; before 0, after 0
+google_compute_firewall_policy.organization
+  no fixed monthly charge
+  left out policy coverage: virtual_machines is not set in the usage file, so the quantity is not known; the price is USD 0.00179 per unit Hours

@@ -1,0 +1,9 @@
+month 2026-12, 744 hours; before 0, after 0
+google_firestore_database.main
+  no fixed monthly charge
+  left out storage: stored_gb is not set in the usage file, so the quantity is not known; the price is USD 0.247 per unit GiB-Months
+  left out document reads: document_reads is not set in the usage file, so the quantity is not known; the price is USD 0.00000043 per unit Units
+  left out document writes: document_writes is not set in the usage file, so the quantity is not known; the price is USD 0.00000131 per unit Units
+  left out document deletes: document_deletes is not set in the usage file, so the quantity is not known; the price is USD 0.00000016 per unit Units
+  left out data transfer: Data sent out of the region, restored backups and clones are charged by the GiB and are not priced.
+  note on free quota: One database of each project has a free quota for each day. State the use past it in the usage file.

@@ -1,0 +1,224 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_firestore_database
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/firestore/pricing
+    retrieved: 2026-12-22
+    for: what a database of the Standard edition is charged for
+    quote: "The number of documents you read, write, and delete. [...] The amount of storage that your database uses, including overhead for metadata and indexes."
+  - url: https://cloud.google.com/firestore/pricing
+    retrieved: 2026-12-22
+    for: one database of a project has a free quota
+    quote: "Firestore allows exactly one free database per project. [...] There's no additional cost to you for creating or deleting the named databases, but those databases do not qualify for the free quota."
+  - url: https://cloud.google.com/firestore/pricing
+    retrieved: 2026-12-22
+    for: point-in-time recovery is charged for as much as the database stores
+    quote: "For example, if the average size of your database during a month is 1 GiB and PITR is enabled for the whole month, then the billable PITR data size is 1 GiB as well."
+  - url: https://cloud.google.com/firestore/pricing
+    retrieved: 2026-12-22
+    for: backups are charged by their size and the time they are kept
+    quote: "If you enable backups, you are charged for the storage of your database backups. The storage size for a backup is equal to the storage size of the database when the backup was taken."
+  - url: https://cloud.google.com/firestore/enterprise/pricing
+    retrieved: 2026-12-22
+    for: what a database of the Enterprise edition is charged for
+    quote: "Read Units, representing the data processed (documents or indexes) when you read data from your database, calculated in 4 KiB tranches. [...] Write Units, representing the data processed when you write data into your database, calculated in 1 KiB tranches."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/firestore_database.html.markdown
+    retrieved: 2026-12-22
+    for: point-in-time recovery is off when the plan does not say
+    quote: "Default value is `POINT_IN_TIME_RECOVERY_DISABLED`."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Cloud Firestore "Cloud Firestore Storage Frankfurt", "Cloud Firestore Read Ops Frankfurt", "Cloud Firestore Entity Writes Frankfurt", "Cloud Firestore Enterprise Read Units Frankfurt"'
+location: 'place'
+by_use: "true"
+usage:
+  stored_gb:
+    kind: number
+    unit: GiB
+    description: The data the database stores with its indexes, on average over the month, past the free 1 GiB if this is the one free database of the project.
+  document_reads:
+    kind: number
+    unit: documents
+    description: The documents and index entries read a month, past the free ones of each day. For the Standard edition.
+  document_writes:
+    kind: number
+    unit: documents
+    description: The documents written a month, past the free ones of each day. For the Standard edition.
+  document_deletes:
+    kind: number
+    unit: documents
+    description: The documents deleted a month, past the free ones of each day. For the Standard edition.
+  ttl_deletes:
+    kind: number
+    unit: documents
+    description: The documents a month that a time-to-live policy deletes. For the Standard edition.
+  read_units:
+    kind: number
+    unit: units
+    description: The read units a month, past the free ones of each day. For the Enterprise edition.
+  write_units:
+    kind: number
+    unit: units
+    description: The write units a month, past the free ones of each day. For the Enterprise edition.
+  realtime_units:
+    kind: number
+    unit: units
+    description: The units of real-time updates a month, past the free ones. For the Enterprise edition.
+  backup_gb:
+    kind: number
+    unit: GiB
+    description: The backups kept, on average over the month.
+let:
+  place: 'attr("location_id").lowerAscii()'
+  # An edition the plan does not name is known after apply.
+  edition: 'known("database_edition") ? attr("database_edition") : attr("database_edition", "STANDARD", "a database is of the Standard edition when the plan names none")'
+  priced: 'place.contains("-") && attr("type") == "FIRESTORE_NATIVE" && edition in ["STANDARD", "ENTERPRISE"]'
+  standard: 'priced && edition == "STANDARD"'
+  enterprise: 'priced && edition == "ENTERPRISE"'
+  sku: 'enterprise ? "Cloud Firestore Enterprise " : "Cloud Firestore "'
+  recovery: 'attr("point_in_time_recovery_enablement", "POINT_IN_TIME_RECOVERY_DISABLED") == "POINT_IN_TIME_RECOVERY_ENABLED"'
+not_priced:
+  - name: multi region
+    when: '!place.contains("-")'
+    reason: The database is in a multi-region such as eur3 or nam5, whose prices are not read yet. Its storage and operations are not priced.
+  - name: datastore mode
+    when: 'attr("type") == "DATASTORE_MODE"'
+    reason: Google bills a database in Datastore mode under SKUs of another service, which are not read yet. Its storage and operations are not priced.
+  - name: database type
+    when: '!(attr("type") in ["FIRESTORE_NATIVE", "DATASTORE_MODE"]) || !(edition in ["STANDARD", "ENTERPRISE"])'
+    reason: This release knows no price for this type or edition of database, so nothing is priced.
+  - name: data transfer
+    when: 'priced'
+    reason: Data sent out of the region, restored backups and clones are charged by the GiB and are not priced.
+  - name: free quota
+    note: true
+    when: 'priced'
+    reason: One database of each project has a free quota for each day. State the use past it in the usage file.
+components:
+  - name: storage
+    service: Cloud Firestore
+    class: ondemand
+    category: Databases
+    unit: GiB-Months
+    when: 'priced'
+    where_starts:
+      description: 'sku + "Storage "'
+    where_not_ending:
+      description: '"(with free tier)"'
+    unsold: '"storage"'
+    quantity: 'usage("stored_gb")'
+  - name: document reads
+    service: Cloud Firestore
+    class: ondemand
+    category: Databases
+    unit: Units
+    when: 'standard'
+    where_starts:
+      description: '"Cloud Firestore Read Ops "'
+    where_not_ending:
+      description: '"(with free tier)"'
+    unsold: '"document reads"'
+    quantity: 'usage("document_reads")'
+  - name: document writes
+    service: Cloud Firestore
+    class: ondemand
+    category: Databases
+    unit: Units
+    when: 'standard'
+    where_starts:
+      description: '"Cloud Firestore Entity Writes "'
+    where_not_ending:
+      description: '"(with free tier)"'
+    unsold: '"document writes"'
+    quantity: 'usage("document_writes")'
+  - name: document deletes
+    service: Cloud Firestore
+    class: ondemand
+    category: Databases
+    unit: Units
+    when: 'standard'
+    where_starts:
+      description: '"Cloud Firestore Entity Deletes "'
+    where_not_ending:
+      description: '"(with free tier)"'
+    unsold: '"document deletes"'
+    quantity: 'usage("document_deletes")'
+  - name: time to live deletes
+    service: Cloud Firestore
+    class: ondemand
+    category: Databases
+    unit: Units
+    when: 'standard && usage_stated("ttl_deletes")'
+    where_starts:
+      description: '"Cloud Firestore TTL Deletes "'
+    where_not_ending:
+      description: '"(with free tier)"'
+    unsold: '"time to live deletes"'
+    quantity: 'usage("ttl_deletes")'
+  - name: read units
+    service: Cloud Firestore
+    class: ondemand
+    category: Databases
+    unit: Units
+    when: 'enterprise'
+    where_starts:
+      description: '"Cloud Firestore Enterprise Read Units "'
+    where_not_ending:
+      description: '"(with free tier)"'
+    unsold: '"read units"'
+    quantity: 'usage("read_units")'
+  - name: write units
+    service: Cloud Firestore
+    class: ondemand
+    category: Databases
+    unit: Units
+    when: 'enterprise'
+    where_starts:
+      description: '"Cloud Firestore Enterprise Write Units "'
+    where_not_ending:
+      description: '"(with free tier)"'
+    unsold: '"write units"'
+    quantity: 'usage("write_units")'
+  - name: real time updates
+    service: Cloud Firestore
+    class: ondemand
+    category: Databases
+    unit: Units
+    when: 'enterprise && usage_stated("realtime_units")'
+    where_starts:
+      description: '"Cloud Firestore Enterprise Real-time Update Units "'
+    where_not_ending:
+      description: '"(with free tier)"'
+    unsold: '"real time updates"'
+    quantity: 'usage("realtime_units")'
+  - name: point in time recovery
+    service: Cloud Firestore
+    class: ondemand
+    category: Databases
+    unit: GiB-Months
+    when: 'priced && recovery'
+    where_starts:
+      description: 'enterprise ? "Cloud Firestore Enterprise PITR Storage " : "Cloud Firestore Point-in-time Recovery Storage "'
+    where_not_ending:
+      description: '"(with free tier)"'
+    unsold: '"point in time recovery"'
+    quantity: 'usage("stored_gb")'
+  - name: backups
+    service: Cloud Firestore
+    class: ondemand
+    category: Databases
+    unit: GiB-Months
+    when: 'priced && usage_stated("backup_gb")'
+    where_starts:
+      description: 'sku + "Zonal Backup Storage "'
+    where_not_ending:
+      description: '"(with free tier)"'
+    unsold: '"backups"'
+    quantity: 'usage("backup_gb")'

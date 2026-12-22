@@ -117,5 +117,8 @@
   {"id": "3F3F-E6AB-11A0", "description": "Network Inter Region Data Transfer Out from Israel to Frankfurt", "place": "me-west1", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0.1379"]], "family": "Network", "group": "InterregionEgress"},
   {"id": "F963-5AF2-08E3", "description": "Network Inter Region Data Transfer Out from Sao Paulo to Virginia", "place": "southamerica-east1", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0.1793"]], "family": "Network", "group": "InterregionEgress"},
     {"id": "7E41-A09B-5D26", "description": "Licensing Fee for Google Cloud Dataproc (CPU cost)", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0137"]], "family": "License", "group": "Google"},
-    {"id": "C3B8-14F7-92AE", "description": "Licensing Fee (Lightning Engine Add-On) for Google Cloud Dataproc on VM (CPU cost) ", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0034"]], "family": "License", "group": "Google"}
+    {"id": "C3B8-14F7-92AE", "description": "Licensing Fee (Lightning Engine Add-On) for Google Cloud Dataproc on VM (CPU cost) ", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0034"]], "family": "License", "group": "Google"},
+    {"id": "780F-567E-C788", "description": "Storage PD Snapshot in Frankfurt", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.0719"]], "family": "Storage", "group": "StorageSnapshot"},
+    {"id": "4B2E-61D2-1713", "description": "Regional Archive Snapshot Data Storage in Frankfurt", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.0277"]], "family": "Storage", "group": "StorageSnapshot"},
+    {"id": "F7A0-F856-51C0", "description": "Storage Image in Frankfurt", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.0731"]], "family": "Storage", "group": "StorageImage"}
 ]}

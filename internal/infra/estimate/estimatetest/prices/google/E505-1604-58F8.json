@@ -48,5 +48,8 @@
   {"id": "F2A9-3645-5FE3", "description": "Networking Cloud Armor Rule Regional", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0021"]], "family": "Network", "group": "Security"},
   {"id": "3A53-BA45-D93E", "description": "Networking Cloud Armor Requests", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.00000097"]], "family": "Network", "group": "Security"},
   {"id": "6F01-8BE3-EC82", "description": "Networking Cloud Armor Requests Regional", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.00000081"]], "family": "Network", "group": "Security"},
-  {"id": "E7A3-41D9-0C6B", "description": "LB connections using large TLS keys", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.00000062"]], "family": "Network", "group": "Security"}
+  {"id": "E7A3-41D9-0C6B", "description": "LB connections using large TLS keys", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.00000062"]], "family": "Network", "group": "Security"},
+    {"id": "2EDC-B191-5032", "description": "Cloud NGFW Standard Rules: Data Processing Fee", "place": "global", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0.0261"]], "family": "Network", "group": "Firewall"},
+    {"id": "E382-00ED-65AA", "description": "Firewall Policy coverage for regular Firewall Policies (with less or equal to 500 attributes)", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.00179"]], "family": "Network", "group": "Firewall"},
+    {"id": "D17E-A769-B9D7", "description": "Firewall Policy coverage charge for large Firewall Policies (with more than 500 attributes)", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.00287"]], "family": "Network", "group": "Firewall"}
 ]}

@@ -1,0 +1,10 @@
+version: 1
+resources:
+  google_compute_resource_policy.daily:
+    stored_gb: 350
+  google_compute_snapshot.release:
+    stored_gb: 120
+  google_compute_snapshot.yearly:
+    stored_gb: 90
+  google_compute_image.base:
+    stored_gb: 8

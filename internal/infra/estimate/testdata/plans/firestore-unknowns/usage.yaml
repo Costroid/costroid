@@ -1,0 +1,7 @@
+version: 1
+resources:
+  google_firestore_database.recovery:
+    stored_gb: 10
+    document_reads: 100000
+    document_writes: 50000
+    document_deletes: 10000
