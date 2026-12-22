@@ -1,0 +1,12 @@
+version: 1
+resources:
+  aws_memorydb_cluster.ledger:
+    data_written_gb: 14000
+    backup_storage_gb: 60
+  aws_memorydb_cluster.sessions:
+    data_written_gb: 350
+    backup_storage_gb: 20
+  aws_memorydb_cluster.profiles:
+    nodes: 4
+    data_written_gb: 800
+    replicated_gb: 800

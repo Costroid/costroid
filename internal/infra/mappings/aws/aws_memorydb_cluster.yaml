@@ -1,0 +1,113 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_memorydb_cluster
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonMemoryDB/20260911124452/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types that pick the price of a node, of the data written, of snapshots and of what a multi-Region cluster sends to other Regions, by engine
+    sha256: 94f983923a5921668795faa56b1866ef40574730ed12995b9c65b80a3c7f5c73
+  - url: https://aws.amazon.com/memorydb/pricing/
+    retrieved: 2026-12-22
+    for: the snapshots of a cluster that keeps them for a day are free
+    quote: "There is no additional charge for snapshot storage if your snapshot retention period is 1 day."
+  - url: https://aws.amazon.com/memorydb/pricing/
+    retrieved: 2026-12-22
+    for: a multi-Region cluster is billed for what it sends to other Regions
+    quote: "MemoryDB charges for data transfer across AWS Regions when using Multi-Region."
+  - url: https://aws.amazon.com/memorydb/pricing/
+    retrieved: 2026-12-22
+    for: snapshots are free up to the storage of the clusters, so one cluster cannot tell what is billed
+    quote: "There is no additional charge for snapshot storage of up to 100% of your total MemoryDB cluster storage for a region."
+usage:
+  nodes:
+    kind: number
+    unit: nodes
+    description: The nodes the cluster runs on average in a month, over all its shards, for a cluster that scales.
+  data_written_gb:
+    kind: number
+    unit: GB
+    description: The data written to the cluster in a month.
+  backup_storage_gb:
+    kind: number
+    unit: GB-Months
+    description: The snapshots billed on average in a month, past what AWS keeps free, which is the storage of all the account's clusters in the Region.
+  replicated_gb:
+    kind: number
+    unit: GB
+    description: The data a multi-Region cluster sends to its clusters in other Regions in a month.
+let:
+  engine: 'attr("engine", "redis")'
+  valkey: 'engine == "valkey"'
+  suffix: 'valkey ? ":Valkey" : ""'
+  nodes: 'usage_stated("nodes") ? usage("nodes") : attr("num_shards", 1) * (attr("num_replicas_per_shard", 1) + 1)'
+location: region()
+not_priced:
+  - name: free data written
+    note: true
+    when: 'valkey && usage_stated("data_written_gb")'
+    reason: AWS counts the first 10 TB a month, which are free on Valkey, over all of an account's clusters in a Region. The estimate counts them for each cluster alone, so several clusters can cost more on a bill than here.
+components:
+  - name: nodes
+    service: AmazonMemoryDB
+    class: ondemand
+    category: Databases
+    unit: Hours
+    where:
+      operation: '"CreateCluster"'
+    where_ends:
+      usageType: '"NodeUsage:" + attr("node_type") + suffix'
+    quantity: 'nodes * month_hours()'
+  - name: data written
+    service: AmazonMemoryDB
+    class: ondemand
+    category: Databases
+    unit: GB
+    when: '!valkey'
+    where:
+      operation: '"CreateCluster"'
+      Engine: '"Redis"'
+      Type: '"Data Written"'
+      Region Code: 'region()'
+    quantity: 'usage("data_written_gb")'
+  - name: data written to valkey
+    service: AmazonMemoryDB
+    class: ondemand
+    category: Databases
+    unit: GB-Months
+    when: 'valkey'
+    where:
+      operation: '"CreateCluster"'
+    where_ends:
+      usageType: '"DataWritten:Valkey"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "10000", name: data written past the free amount}
+    quantity: 'usage("data_written_gb")'
+  - name: snapshot storage
+    service: AmazonMemoryDB
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'usage_stated("backup_storage_gb") || attr("snapshot_retention_limit", 0) > 1'
+    where:
+      operation: '"CreateSnapshot"'
+    where_ends:
+      usageType: '"SnapshotUsage" + suffix'
+    quantity: 'usage("backup_storage_gb")'
+  - name: data to other regions
+    service: AmazonMemoryDB
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'configured("multi_region_cluster_name")'
+    where:
+      operation: '"MultiRegion"'
+    where_ends:
+      usageType: '"MemoryDB-Out-Bytes:Valkey"'
+    quantity: 'usage("replicated_gb")'

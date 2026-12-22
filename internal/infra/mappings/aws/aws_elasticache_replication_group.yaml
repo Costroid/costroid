@@ -1,0 +1,163 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_elasticache_replication_group
+provider_version: 6.75.0
+schema_version: 3
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonElastiCache/20261210175511/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types and operations that pick a node's, its synchronous writes', its Extended Support's, its backups' and a Global Datastore's price
+    sha256: 8df32271472d6b4da3d2db04e92dc17345a797c21ab4da7b17c753451cfbaeb3
+  - url: https://aws.amazon.com/elasticache/pricing/
+    retrieved: 2026-12-22
+    for: nodes are billed by the hour
+    quote: "Each partial node-hour consumed will be billed as a full hour."
+  - url: https://aws.amazon.com/elasticache/pricing/
+    retrieved: 2026-12-22
+    for: synchronous writes are billed on top of the node
+    quote: "Synchronous writes are priced at 18% on top of the standard node-hour price for node-based ElastiCache clusters."
+  - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-elasticache-replicationgroup.html
+    retrieved: 2026-12-22
+    for: the number of shards when the group states none
+    quote: "Default: 1"
+  - url: https://aws.amazon.com/elasticache/pricing/
+    retrieved: 2026-12-22
+    for: a backup costs its storage and nothing else
+    quote: "There are no data transfer fees for creating a backup or for restoring data from a backup to a cache."
+  - url: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/extended-support-charges.html
+    retrieved: 2026-12-22
+    for: the day Extended Support starts to be charged
+    quote: "You will incur charges for all engines enrolled in ElastiCache Extended Support beginning the day after the end of standard support."
+  - url: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/extended-support-versions.html
+    retrieved: 2026-12-22
+    for: the days standard and Extended Support end, for Redis OSS 4, 5 and 6
+    quote: "Start of Extended Support Y3 Premium"
+usage:
+  nodes:
+    kind: number
+    unit: nodes
+    description: The nodes the group runs on average in a month, over all its shards, for a group that scales.
+  backup_storage_gb:
+    kind: number
+    unit: GB-Months
+    description: The backups kept on average in a month.
+  global_datastore_gb:
+    kind: number
+    unit: GB
+    description: The data the group sends to the other Regions of its Global Datastore in a month.
+let:
+  engine: 'attr("engine", "redis")'
+  operation: 'engine == "valkey" ? "CreateCacheCluster:Valkey" : "CreateCacheCluster:0002"'
+  node_type: 'attr("node_type")'
+  copied: 'configured("global_replication_group_id")'
+  typed: '!copied || known("node_type")'
+  replicas: 'values("node_group_configuration[].replica_count")'
+  nodes: 'usage_stated("nodes") ? usage("nodes") : configured("num_cache_clusters") ? attr("num_cache_clusters") : configured("node_group_configuration") && replicas.size() == attr("node_group_configuration", []).size() ? replicas.size() + sum(replicas) : attr("num_node_groups", 1) * (attr("replicas_per_node_group", 0) + 1)'
+  redis: 'engine == "redis"'
+  version_known: 'redis && known("engine_version")'
+  version_unknown: 'redis && configured("engine_version") && !known("engine_version")'
+  major: 'attr("engine_version").split(".")[0]'
+  old: 'version_known && major in table("extended_support_starts")'
+  global_store: 'copied || referred_by("aws_elasticache_global_replication_group", "primary_replication_group_id", 0) > 0'
+tables:
+  extended_support_starts:
+    description: The moment each Redis OSS major version's Extended Support starts on ElastiCache, the day after its standard support ends, in UTC.
+    values:
+      "4": "2026-02-01T00:00:00Z"
+      "5": "2026-02-01T00:00:00Z"
+      "6": "2027-02-01T00:00:00Z"
+  year_three_starts:
+    description: The moment the price of the third year of Extended Support starts, in UTC.
+    values:
+      "4": "2028-02-01T00:00:00Z"
+      "5": "2028-02-01T00:00:00Z"
+      "6": "2029-02-01T00:00:00Z"
+  extended_support_ends:
+    description: The moment each version's Extended Support has ended, in UTC.
+    values:
+      "4": "2029-02-01T00:00:00Z"
+      "5": "2029-02-01T00:00:00Z"
+      "6": "2030-02-01T00:00:00Z"
+location: region()
+not_priced:
+  - name: nodes
+    when: '!typed'
+    reason: A group that joins a Global Datastore takes its node type from the primary group, which the plan does not state.
+  - name: extended support version
+    when: 'typed && version_known && !old && major != "7"'
+    reason: The version is not in the table of support dates this release holds, so whether the cache pays for Extended Support is not known.
+  - name: extended support of an unknown version
+    when: 'typed && version_unknown'
+    reason: The version is not known until apply, so whether the cache pays for Extended Support is not known.
+  - name: support after extended support
+    when: 'typed && old && month_hours_from(timestamp(table("extended_support_ends")[major])) > 0'
+    reason: The version's Extended Support has ended, and AWS moves such a cache to a version it supports, whose price the plan does not state.
+components:
+  - name: nodes
+    service: AmazonElastiCache
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: 'typed'
+    where:
+      Instance Type: 'node_type'
+      operation: 'operation'
+    where_ends:
+      usageType: '"NodeUsage:" + node_type'
+    quantity: 'nodes * month_hours()'
+  - name: synchronous writes
+    service: AmazonElastiCache
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: 'typed && configured("durability") && attr("durability") == "sync"'
+    where:
+      operation: 'operation'
+    where_ends:
+      usageType: '"SyncDurability-NodeUsage:" + node_type'
+    quantity: 'nodes * month_hours()'
+  - name: extended support
+    service: AmazonElastiCache
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: 'typed && old && month_hours_from(timestamp(table("extended_support_starts")[major])) > month_hours_from(timestamp(table("year_three_starts")[major]))'
+    where:
+      operation: 'operation'
+    where_ends:
+      usageType: '"ExtendedSupportYr1_Yr2-NodeUsage:" + node_type'
+    quantity: 'nodes * (month_hours_from(timestamp(table("extended_support_starts")[major])) - month_hours_from(timestamp(table("year_three_starts")[major])))'
+  - name: extended support year 3
+    service: AmazonElastiCache
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: 'typed && old && month_hours_from(timestamp(table("year_three_starts")[major])) > month_hours_from(timestamp(table("extended_support_ends")[major]))'
+    where:
+      operation: 'operation'
+    where_ends:
+      usageType: '"ExtendedSupportYr3-NodeUsage:" + node_type'
+    quantity: 'nodes * (month_hours_from(timestamp(table("year_three_starts")[major])) - month_hours_from(timestamp(table("extended_support_ends")[major])))'
+  - name: backup storage
+    service: AmazonElastiCache
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'usage_stated("backup_storage_gb") || attr("snapshot_retention_limit", 0) > 0'
+    where:
+      operation: '"CreateCacheSnapshot"'
+      Cache Engine: 'engine == "valkey" ? "Valkey" : "Redis"'
+    quantity: 'usage("backup_storage_gb")'
+  - name: global datastore transfer
+    service: AmazonElastiCache
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'global_store'
+    where:
+      operation: 'engine == "valkey" ? "GlobalDatastore:Valkey" : "GlobalDatastore:Redis"'
+    quantity: 'usage("global_datastore_gb")'

@@ -1,0 +1,125 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_elasticache_cluster
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonElastiCache/20261210175511/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types and operations that pick a node's, its Extended Support's and its backups' price, and the price of a node on Outposts
+    sha256: 8df32271472d6b4da3d2db04e92dc17345a797c21ab4da7b17c753451cfbaeb3
+  - url: https://aws.amazon.com/elasticache/pricing/
+    retrieved: 2026-12-22
+    for: nodes are billed by the hour
+    quote: "Each partial node-hour consumed will be billed as a full hour."
+  - url: https://aws.amazon.com/elasticache/pricing/
+    retrieved: 2026-12-22
+    for: a backup costs its storage and nothing else
+    quote: "There are no data transfer fees for creating a backup or for restoring data from a backup to a cache."
+  - url: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/extended-support-charges.html
+    retrieved: 2026-12-22
+    for: the day Extended Support starts to be charged
+    quote: "You will incur charges for all engines enrolled in ElastiCache Extended Support beginning the day after the end of standard support."
+  - url: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/extended-support-versions.html
+    retrieved: 2026-12-22
+    for: the days standard and Extended Support end, for Redis OSS 4, 5 and 6
+    quote: "Start of Extended Support Y3 Premium"
+usage:
+  backup_storage_gb:
+    kind: number
+    unit: GB-Months
+    description: The backups kept on average in a month.
+let:
+  member: 'configured("replication_group_id")'
+  group_known: '!member || ref_state("replication_group_id", "aws_elasticache_replication_group", "node_type") != "unresolved"'
+  node_type: 'member ? ref_attr("replication_group_id", "aws_elasticache_replication_group", "node_type") : attr("node_type")'
+  engine: 'member ? ref_attr("replication_group_id", "aws_elasticache_replication_group", "engine", "redis") : attr("engine")'
+  operation: 'engine == "memcached" ? "CreateCacheCluster:0001" : engine == "valkey" ? "CreateCacheCluster:Valkey" : "CreateCacheCluster:0002"'
+  nodes: 'member || engine != "memcached" ? 1 : attr("num_cache_nodes", 1)'
+  redis: 'engine == "redis"'
+  version_known: 'redis && (member ? ref_state("replication_group_id", "aws_elasticache_replication_group", "engine_version") == "known" : known("engine_version"))'
+  version_unknown: 'redis && !version_known && (member ? ref_state("replication_group_id", "aws_elasticache_replication_group", "engine_version") == "unknown" : configured("engine_version"))'
+  major: '(member ? ref_attr("replication_group_id", "aws_elasticache_replication_group", "engine_version") : attr("engine_version")).split(".")[0]'
+  old: 'version_known && major in table("extended_support_starts")'
+tables:
+  extended_support_starts:
+    description: The moment each Redis OSS major version's Extended Support starts on ElastiCache, the day after its standard support ends, in UTC.
+    values:
+      "4": "2026-02-01T00:00:00Z"
+      "5": "2026-02-01T00:00:00Z"
+      "6": "2027-02-01T00:00:00Z"
+  year_three_starts:
+    description: The moment the price of the third year of Extended Support starts, in UTC.
+    values:
+      "4": "2028-02-01T00:00:00Z"
+      "5": "2028-02-01T00:00:00Z"
+      "6": "2029-02-01T00:00:00Z"
+  extended_support_ends:
+    description: The moment each version's Extended Support has ended, in UTC.
+    values:
+      "4": "2029-02-01T00:00:00Z"
+      "5": "2029-02-01T00:00:00Z"
+      "6": "2030-02-01T00:00:00Z"
+location: region()
+not_priced:
+  - name: node
+    when: '!group_known'
+    reason: The plan does not hold the cluster's replication group, whose node type and engine it takes.
+  - name: extended support version
+    when: 'group_known && version_known && !old && major != "7"'
+    reason: The version is not in the table of support dates this release holds, so whether the cache pays for Extended Support is not known.
+  - name: extended support of an unknown version
+    when: 'group_known && version_unknown'
+    reason: The version is not known until apply, so whether the cache pays for Extended Support is not known.
+  - name: support after extended support
+    when: 'group_known && old && month_hours_from(timestamp(table("extended_support_ends")[major])) > 0'
+    reason: The version's Extended Support has ended, and AWS moves such a cache to a version it supports, whose price the plan does not state.
+components:
+  - name: nodes
+    service: AmazonElastiCache
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: 'group_known'
+    where:
+      Instance Type: 'node_type'
+      operation: 'operation'
+    where_ends:
+      usageType: '(configured("outpost_mode") ? "Outpost-NodeUsage:" : "NodeUsage:") + node_type'
+    quantity: 'nodes * month_hours()'
+  - name: extended support
+    service: AmazonElastiCache
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: 'group_known && old && month_hours_from(timestamp(table("extended_support_starts")[major])) > month_hours_from(timestamp(table("year_three_starts")[major]))'
+    where:
+      operation: 'operation'
+    where_ends:
+      usageType: '"ExtendedSupportYr1_Yr2-NodeUsage:" + node_type'
+    quantity: 'nodes * (month_hours_from(timestamp(table("extended_support_starts")[major])) - month_hours_from(timestamp(table("year_three_starts")[major])))'
+  - name: extended support year 3
+    service: AmazonElastiCache
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: 'group_known && old && month_hours_from(timestamp(table("year_three_starts")[major])) > month_hours_from(timestamp(table("extended_support_ends")[major]))'
+    where:
+      operation: 'operation'
+    where_ends:
+      usageType: '"ExtendedSupportYr3-NodeUsage:" + node_type'
+    quantity: 'nodes * (month_hours_from(timestamp(table("year_three_starts")[major])) - month_hours_from(timestamp(table("extended_support_ends")[major])))'
+  - name: backup storage
+    service: AmazonElastiCache
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: '!member && (usage_stated("backup_storage_gb") || attr("snapshot_retention_limit", 0) > 0)'
+    where:
+      operation: '"CreateCacheSnapshot"'
+      Cache Engine: '"Redis"'
+    quantity: 'usage("backup_storage_gb")'

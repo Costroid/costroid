@@ -1,0 +1,24 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_dax_cluster
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonDAX/20261029174424/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type that picks a node's price
+    sha256: f4e8f8c255e6009c7bd42ff17dd72e157c723aa85bfeff18d4965ab8e700f39f
+location: region()
+components:
+  - name: nodes
+    service: AmazonDAX
+    class: ondemand
+    category: Databases
+    unit: Hours
+    where_ends:
+      usageType: '"NodeUsage:" + attr("node_type")'
+    quantity: 'attr("replication_factor") * month_hours()'
