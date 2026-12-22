@@ -61,12 +61,12 @@ func TestKeysSaysWhatEachKeyIsWorth(t *testing.T) {
 	}{
 		// availability_zones takes the place of the plan's own zones.
 		{"typical", "aws_instance.web", []string{
+			"operating_system, taken as Linux",
 			"public_ipv4_addresses, left out, 4.464",
 			"internet_egress_gb, left out, 0.08",
 			"cross_zone_gb, left out, 0.022",
-			"cross_region_to, left out",
-			"operating_system, taken as Linux",
 			"cross_region_gb, left out",
+			"cross_region_to, left out",
 		}, 1},
 		// A duration is asked for once the requests are stated.
 		{"lambda-typical", "aws_lambda_function.hook", []string{
@@ -75,23 +75,40 @@ func TestKeysSaysWhatEachKeyIsWorth(t *testing.T) {
 		}, 0},
 		// The group's size is not in the plan, which states the least of it.
 		{"asg-typical", "aws_autoscaling_group.batch", []string{
+			"operating_system, taken as Linux",
 			"instances, taken as 0, 2505.77",
 			"public_ipv4_addresses, left out, 4.464",
 			"internet_egress_gb, left out, 0.08",
 			"cross_zone_gb, left out, 0.022",
-			"cross_region_to, left out",
-			"operating_system, taken as Linux",
 			"cross_region_gb, left out",
+			"cross_region_to, left out",
 		}, 1},
 		// The volume type picks a price once it is stated, and no word stands
 		// in for it.
 		{"nodes-typical", "aws_eks_node_group.general", []string{
+			"node_volume_type, left out",
 			"public_ipv4_addresses, left out, 4.464",
 			"internet_egress_gb, left out, 0.08",
 			"cross_zone_gb, left out, 0.022",
-			"cross_region_to, left out",
-			"node_volume_type, left out",
 			"cross_region_gb, left out",
+			"cross_region_to, left out",
+		}, 0},
+		// Two words serve one number.
+		{"accelerator-minimal", "aws_globalaccelerator_accelerator.api", []string{
+			"accelerated_gb, left out, 0.019",
+			"client_location, taken as NA, beside others",
+			"endpoint_location, taken as EU, beside others",
+		}, 0},
+		// The data waits for the tasks, whose launch type the plan does not
+		// know, and its Region still stands below it.
+		{"ecs-unknowns", "aws_ecs_service.default", []string{
+			"fargate_spot_tasks, not counted, 11.532",
+			"fargate_tasks, not counted, 11.532",
+			"spot_price_percent, taken as 100, beside others, 0.11532 with others",
+			"internet_egress_gb, left out, beside others, 0.08 with others",
+			"cross_zone_gb, left out, beside others, 0.022 with others",
+			"cross_region_gb, left out, beside others",
+			"cross_region_to, left out, beside others",
 		}, 0},
 	} {
 		doc := readDocument(t, filepath.Join("testdata/plans", tc.golden))
@@ -185,7 +202,7 @@ func TestAWrittenUsageFileChangesNoFigure(t *testing.T) {
 		}
 		file := parsed(text)
 		same(estimateOf(t, f, data, file), estimateOf(t, f, data, &usage.File{}))
-		if more := blocksOf(keysOf(t, f, data, file), file); len(more) > 0 {
+		if more := blocksOf(keys, file); len(more) > 0 {
 			t.Errorf("%s: the file lacks %v", dir, more)
 		}
 		written.Add(1)

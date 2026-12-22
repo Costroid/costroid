@@ -28,9 +28,10 @@ func TestInfraUsageWritesTheKeysThePlanAsksFor(t *testing.T) {
 		"# What the plan does not state, for costroid infra estimate.",
 		"# The prices are those of bundle ", "built on 2026-12-15",
 		"\nversion: 1\nresources:\n  # Priced without these keys: compute, root volume.\n  aws_instance.web:\n",
+		"Ubuntu Pro. Empty: taken as Linux.\n    operating_system:\n",
 		"In addresses, at USD 4.464 a month for one more. Empty:\n    # left out of the figure.\n    public_ipv4_addresses:\n",
 		"    internet_egress_gb:\n",
-		"Ubuntu Pro. Empty: taken as Linux.\n    operating_system:\n",
+		"    cross_region_gb:\n    # The Region that data goes to, by its code. Empty: left out of the figure.\n    cross_region_to:\n",
 		"  # Priced without these keys: hours.\n  aws_nat_gateway.main:\n",
 		"# As for aws_instance.web.\n",
 		"\n# A key that only takes the place of a value the plan states",
@@ -108,6 +109,28 @@ func TestInfraUsageWritesOneEntryForABlock(t *testing.T) {
 			t.Fatalf("%s: exit %d: %s%s", golden, code, stdout, stderr)
 		}
 		inOrder(t, readFile(t, golden+".yaml"), want...)
+	}
+}
+
+// TestInfraUsageExplainsAKeyOnce holds an entry whose keys are all explained
+// at an earlier one to a single line that says where, also when its keys join
+// an entry the file has. One that shares only some says so at each of them.
+func TestInfraUsageExplainsAKeyOnce(t *testing.T) {
+	plan := goldenPlan(t, "instances")
+	t.Chdir(t.TempDir())
+	started := "version: 1\nresources:\n  aws_instance.windows:\n    detailed_monitoring_metrics: 7\n"
+	if err := os.WriteFile("started.yaml", []byte(started), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	bare := "    # These keys are explained at aws_instance.dedicated.\n    operating_system:\n    cross_region_gb:\n    cross_region_to:\n    cross_zone_gb:\n    internet_egress_gb:\n    public_ipv4_addresses:\n"
+	for file, want := range map[string][]string{
+		"new.yaml":     {"  aws_instance.gp3_root:\n" + bare, "  aws_instance.windows:\n" + bare, "    cross_region_gb:\n    # As for aws_instance.dedicated.\n    cross_region_to:\n"},
+		"started.yaml": {"  aws_instance.windows:\n" + bare + "    detailed_monitoring_metrics: 7\n"},
+	} {
+		if code, stdout, stderr := execute(t, "infra", "usage", "--plan", plan, "--usage", file); code != 0 {
+			t.Fatalf("%s: exit %d: %s%s", file, code, stdout, stderr)
+		}
+		inOrder(t, readFile(t, file), want...)
 	}
 }
 

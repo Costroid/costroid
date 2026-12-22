@@ -237,7 +237,9 @@ func (w usageWriter) block(key string, group []estimate.ResourceKeys) usagefile.
 	if len(priced) > 0 {
 		block.Comment = append(block.Comment, wrapped("Priced without these keys: "+strings.Join(priced, ", ")+".")...)
 	}
-	for _, key := range first.Keys {
+	// from is the entry that explains every key so far, empty when no one does.
+	from := ""
+	for n, key := range first.Keys {
 		low, high := key, key
 		for _, r := range group[1:] {
 			other := r.Keys[slices.IndexFunc(r.Keys, func(k estimate.Key) bool { return k.Name == key.Name })]
@@ -249,12 +251,24 @@ func (w usageWriter) block(key string, group []estimate.ResourceKeys) usagefile.
 			}
 		}
 		about := w.about(key, low, high)
-		if where, told := w.told[about]; told {
+		where, told := w.told[about]
+		if told {
 			about = "As for " + where + "."
 		} else {
 			w.told[about] = block.Key
 		}
+		if n == 0 {
+			from = where
+		} else if where != from {
+			from = ""
+		}
 		block.Lines = append(block.Lines, usagefile.Line{Name: key.Name, Comment: wrapped(about)})
+	}
+	if from != "" && len(block.Lines) > 1 {
+		for n := range block.Lines {
+			block.Lines[n].Comment = nil
+		}
+		block.Lines[0].Comment = wrapped("These keys are explained at " + from + ".")
 	}
 	return block
 }

@@ -52,7 +52,7 @@ resources:
 
 Fill in the keys you know and run `infra estimate` again, which reads the file when it is in the working directory. An empty key states nothing: the estimate still names its part as left out, or says what it assumes. Commit the file, and the action reads it too.
 
-The keys whose next unit costs the most come first, and the first line the command prints names the top three. The prices beside the keys are those of the bundle on the day the file was written. They only put the keys in order: the estimate reads its own bundle. Without `--prices`, the file states no price.
+In an entry, the words that pick a price of the whole resource come first, such as the operating system, then the numbers whose next unit costs the most. A word that only serves one number, such as the Region its data goes to, stands below that number. An entry whose keys are all explained at an earlier one says so once. The first line the command prints names the three keys that cost the most. The prices beside the keys are those of the bundle on the day the file was written. They only put the keys in order: the estimate reads its own bundle. Without `--prices`, the file states no price.
 
 Run the command again when the plan changes. It adds the keys that are new and changes no line that is there, so your values and comments stay. On stderr, it names each entry and key the plan no longer asks for, which you can remove. It adds no line to a file whose entries are written in braces, such as `{data_processed_gb: 500}`, and says so.
 
