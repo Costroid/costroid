@@ -4,9 +4,10 @@ azurerm_monitor_autoscale_setting.scaled
 azurerm_resource_group.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
 azurerm_service_plan.consumption
-  unsupported: internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB; consumption plan: A Consumption or Flex Consumption plan bills the executions of its function apps and the memory they use, which depend on their load. It is not priced yet; other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it
+  no fixed monthly charge
+  left out execution time: execution_gb_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0000191 per unit GB-Seconds
+  left out executions: executions is not set in the usage file, so the quantity is not known; the price is USD 0.0000023 per unit 10 Units
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
-  left out consumption plan: A Consumption or Flex Consumption plan bills the executions of its function apps and the memory they use, which depend on their load. It is not priced yet.
   left out other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
 azurerm_service_plan.containers
   unsupported: internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB; windows containers: The pages read do not say which price a plan for Windows containers pays, so it is not priced; other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it

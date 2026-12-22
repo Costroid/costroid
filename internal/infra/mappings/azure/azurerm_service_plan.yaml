@@ -40,8 +40,29 @@ sources:
     retrieved: 2026-12-21
     for: the Microsoft global network is the default
     quote: "By default, the routing preference for public IP address is set to the Microsoft global network for all Azure services and can be associated with any Azure service."
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Functions%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices of a Consumption and a Flex Consumption plan, whose free amounts are tiers that start at 0
+    quote: 'productName "Functions", meterName "Standard Execution Time" by 1 GB Second from 400,000 and "Standard Total Executions" by 10 from 100,000; productName "Flex Consumption", meterName "On Demand Execution Time" from 100,000 and "On Demand Total Executions" from 25,000'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/azure-functions/functions-scale.md
+    retrieved: 2026-12-22
+    for: a Consumption plan has no fixed charge
+    quote: "Pay only for the time your functions run. Billing is based on number of executions, execution time, and memory used."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/includes/functions-flex-consumption-billing-table.md
+    retrieved: 2026-12-22
+    for: a Flex Consumption plan has none either, but for its apps' always ready instances
+    quote: "When running in _on demand_ mode, you are billed only for the amount of time your function code is executing on your available instances. In on demand mode, no minimum instance count is required."
 location: attr("location").lowerAscii().replace(" ", "")
+by_use: 'attr("sku_name") in ["Y1", "FC1"]'
 usage:
+  executions:
+    kind: number
+    unit: executions
+    description: The executions a month of the functions on a Consumption or Flex Consumption plan, on demand.
+  execution_gb_seconds:
+    kind: number
+    unit: GB-seconds
+    description: The memory of those executions for the time they run, such as 100000 for 200,000 seconds at 512 MB.
   internet_egress_gb:
     kind: number
     unit: GB
@@ -144,19 +165,20 @@ tables:
       WS3: "4"
 not_priced:
   - name: shared plan
-    when: 'attr("sku_name") in ["D1", "SHARED"]'
+    when: 'known("sku_name") && attr("sku_name") in ["D1", "SHARED"]'
     reason: A Shared plan is charged by the hour for each app in it, which its apps' own resources state. It is not priced.
-  - name: consumption plan
-    when: 'attr("sku_name") in ["Y1", "FC1"]'
-    reason: A Consumption or Flex Consumption plan bills the executions of its function apps and the memory they use, which depend on their load. It is not priced yet.
+  - name: free executions
+    note: true
+    when: '(usage_stated("executions") || usage_stated("execution_gb_seconds")) && attr("sku_name") in ["Y1", "FC1"]'
+    reason: Azure takes a free amount of executions and GB-seconds of each month off the bill of a subscription. The estimate states the price without it.
   - name: windows containers
     when: 'attr("os_type") == "WindowsContainer"'
     reason: The pages read do not say which price a plan for Windows containers pays, so it is not priced.
   - name: size
-    when: '!(attr("sku_name") in table("sizes")) && !(attr("sku_name") in table("cores")) && !(attr("sku_name") in ["D1", "SHARED", "Y1", "FC1", "F1"])'
+    when: 'known("sku_name") && !(attr("sku_name") in table("sizes")) && !(attr("sku_name") in table("cores")) && !(attr("sku_name") in ["D1", "SHARED", "Y1", "FC1", "F1"])'
     reason: The size is not one this release prices. It prices Basic, Standard, Premium v2, v3 and v4, Isolated v2, Elastic Premium and Workflow Standard.
   - name: dedicated hosts
-    when: 'attr("sku_name").startsWith("I") && attr("sku_name") in table("sizes")'
+    when: 'known("sku_name") && attr("sku_name").startsWith("I") && attr("sku_name") in table("sizes")'
     reason: An App Service Environment on dedicated hosts pays for its hosts, and another rate for its instances. The plan is priced as one in an environment without them.
   - name: other data transfer
     reason: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
@@ -229,6 +251,52 @@ components:
     unsold: '"Workflow Standard memory"'
     quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", attr("worker_count", 1, "Azure runs one instance when the plan states no count")), "an autoscale setting keeps the plan at no fewer instances than its first profile minimum") : attr("sku_name").startsWith("EP") || attr("sku_name").startsWith("WS") || attr("premium_plan_auto_scale_enabled", false) ? usage("instances", attr("worker_count", 1, "Azure runs one instance when the plan states no count"), "the plan adds instances with its load, and bills at least those it holds without any") : attr("worker_count", 1, "Azure runs one instance when the plan states no count")) * int(table("cores")[attr("sku_name")]) * 35 * month_hours()'
     times: "0.1"
+  - name: execution time
+    service: Functions
+    class: ondemand
+    category: Compute
+    unit: GB-Seconds
+    when: 'attr("sku_name") == "Y1"'
+    where:
+      productName: '"Functions"'
+      meterName: '"Standard Execution Time"'
+    tier_minimum: "400000"
+    quantity: usage("execution_gb_seconds")
+  - name: executions
+    service: Functions
+    class: ondemand
+    category: Compute
+    unit: 10 Units
+    when: 'attr("sku_name") == "Y1"'
+    where:
+      productName: '"Functions"'
+      meterName: '"Standard Total Executions"'
+    tier_minimum: "100000"
+    times: "0.1"
+    quantity: usage("executions")
+  - name: flex execution time
+    service: Functions
+    class: ondemand
+    category: Compute
+    unit: GB-Seconds
+    when: 'attr("sku_name") == "FC1"'
+    where:
+      productName: '"Flex Consumption"'
+      meterName: '"On Demand Execution Time"'
+    tier_minimum: "100000"
+    quantity: usage("execution_gb_seconds")
+  - name: flex executions
+    service: Functions
+    class: ondemand
+    category: Compute
+    unit: 10 Units
+    when: 'attr("sku_name") == "FC1"'
+    where:
+      productName: '"Flex Consumption"'
+      meterName: '"On Demand Total Executions"'
+    tier_minimum: "25000"
+    times: "0.1"
+    quantity: usage("executions")
   - name: internet data transfer
     service: Bandwidth
     class: ondemand
