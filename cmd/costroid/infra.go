@@ -212,9 +212,9 @@ func infraEstimate(args []string, now func() time.Time, stdout, stderr io.Writer
 	case err != nil:
 		return err
 	}
-	p, err := plan.Parse(data)
+	p, err := parsePlan(*planPath, data)
 	if err != nil {
-		return fmt.Errorf("plan %s: %w", *planPath, err)
+		return err
 	}
 	mappingSet, err := mapping.Load(mappings.Files, p.Types())
 	if err != nil {
@@ -323,6 +323,20 @@ func infraEstimate(args []string, now func() time.Time, stdout, stderr io.Writer
 	return nil
 }
 
+// parsePlan reads the plan at path. Terraform saves a plan that ended in an
+// error, as one does with no credentials for the provider, and its JSON then
+// names no resource: read as a plan, it would say that nothing costs money.
+func parsePlan(path string, data []byte) (*plan.Plan, error) {
+	p, err := plan.Parse(data)
+	if err != nil {
+		return nil, fmt.Errorf("plan %s: %w", path, err)
+	}
+	if p.Errored && len(p.Resources) == 0 {
+		return nil, fmt.Errorf("plan %s ended in an error and names no resource, so it has nothing to price: run terraform plan again until it ends without one, and write its JSON from that plan", path)
+	}
+	return p, nil
+}
+
 // estimateWithoutPrices says what each resource is of a plan that needs no
 // price, whose build therefore wrote no bundle, and leaves the note that
 // none is priced.
@@ -349,6 +363,14 @@ func pricedAny(r *estimate.Result) bool {
 	return slices.ContainsFunc(r.Resources, func(resource estimate.Resource) bool {
 		return len(resource.Before) > 0 || len(resource.After) > 0
 	})
+}
+
+// nonePriced says the plan has a resource with a charge Costroid does not
+// price, and none it does: no part of one is priced, and none costs only what
+// its use adds.
+func nonePriced(r *estimate.Result) bool {
+	unmatched, _ := countLeftOut(r)
+	return unmatched > 0 && !pricedAny(r) && !slices.ContainsFunc(r.Resources, func(resource estimate.Resource) bool { return resource.ByUse })
 }
 
 // missingParts are the parts left out for want of a usage key's value, each
@@ -509,7 +531,7 @@ func printEstimate(stdout io.Writer, r *estimate.Result) {
 	fmt.Fprintln(w, "RESOURCE\tPART\tQUANTITY\tUNIT PRICE\tMONTHLY\tQUALITY")
 	for _, resource := range r.Sorted() {
 		if resource.Unsupported != "" {
-			fmt.Fprintf(w, "%s\t\t\t\tnot priced\n", resource.Address)
+			fmt.Fprintf(w, "%s\t\t\t\t\tnot priced\n", resource.Address)
 			continue
 		}
 		if resource.ByUse {
@@ -532,16 +554,20 @@ func printEstimate(stdout io.Writer, r *estimate.Result) {
 			case left.Note:
 				state = "note"
 			}
-			fmt.Fprintf(w, "%s\t%s\t\t\t%s\n", resource.Address, left.Component, state)
+			fmt.Fprintf(w, "%s\t%s\t\t\t\t%s\n", resource.Address, left.Component, state)
 		}
 		if resource.Deleted && len(resource.Before) > 0 {
 			fmt.Fprintf(w, "%s\tremoved\t\t\t%s\t%s\n", resource.Address, comment.Money("USD", "0"), resource.Before[0].Quality)
 		}
 	}
 	w.Flush()
-	before, after := r.Totals()
-	fmt.Fprintf(stdout, "\n%s a month for %s (%d hours), %s before the change, from price bundle %s.\n",
-		comment.Money("USD", after.String()), r.Start.Format("2006-01"), r.Hours, comment.Money("USD", before.String()), r.BundleID)
+	if before, after := r.Totals(); nonePriced(r) {
+		// A figure of zero would read as a plan that costs nothing.
+		fmt.Fprintf(stdout, "\nNo monthly figure for %s: no resource of the plan is priced.\n", r.Start.Format("2006-01"))
+	} else {
+		fmt.Fprintf(stdout, "\n%s a month for %s (%d hours), %s before the change, from price bundle %s.\n",
+			comment.Money("USD", after.String()), r.Start.Format("2006-01"), r.Hours, comment.Money("USD", before.String()), r.BundleID)
+	}
 	sayNoCharge(stdout, r)
 	if unmatched, left := countLeftOut(r); unmatched+left > 0 {
 		var counts []string

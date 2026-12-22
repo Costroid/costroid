@@ -33,6 +33,8 @@ type Plan struct {
 	// Partial says the plan is not the whole change: Terraform stated it
 	// incomplete or errored, or deferred some of its changes.
 	Partial bool
+	// Errored says Terraform stated that the plan ended in an error.
+	Errored bool
 	// Timestamp is when the plan was made, zero when it states none or a
 	// time that does not read.
 	Timestamp time.Time
@@ -213,6 +215,7 @@ func Parse(data []byte) (*Plan, error) {
 	p := &Plan{
 		FormatVersion: doc.FormatVersion,
 		Version:       doc.TerraformVersion,
+		Errored:       doc.Errored,
 		Partial:       doc.Complete != nil && !*doc.Complete || doc.Errored || len(doc.DeferredChanges) > 0,
 		providers:     map[string]provider{},
 		variables:     map[string]any{},

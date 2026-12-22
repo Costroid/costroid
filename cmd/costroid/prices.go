@@ -21,7 +21,6 @@ import (
 	"github.com/Costroid/costroid/internal/infra/estimate"
 	"github.com/Costroid/costroid/internal/infra/mapping"
 	"github.com/Costroid/costroid/internal/infra/mappings"
-	"github.com/Costroid/costroid/internal/infra/plan"
 	"github.com/Costroid/costroid/internal/prices"
 	"github.com/Costroid/costroid/internal/prices/aws"
 	"github.com/Costroid/costroid/internal/prices/azure"
@@ -394,6 +393,9 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 				Endpoint: mirrors[b.provider], Now: now, Regions: b.regions, Services: b.services, Classes: b.classes, Only: b.only, Narrow: b.narrow,
 				Reading: func(service, region string) {
 					cli.Say(stderr, "costroid: reading %s %s, a page a second\n", service, region)
+				},
+				Waiting: func(reason string, wait time.Duration) {
+					cli.Say(stderr, "costroid: the Azure Retail Prices API did not give a page (%s), so it is asked again in %s\n", reason, waitText(wait))
 				},
 			}, builder)
 			built = result.Sources
@@ -811,6 +813,15 @@ func writePrivate(name string, data []byte) error {
 	return err
 }
 
+// waitText is a wait as a person reads it: whole minutes as 1 minute or 4
+// minutes, and any other in seconds.
+func waitText(wait time.Duration) string {
+	if wait >= time.Minute && wait%time.Minute == 0 {
+		return count(int(wait/time.Minute), "minute", "minutes")
+	}
+	return count(int(wait/time.Second), "second", "seconds")
+}
+
 // planNeeds answers the groups of prices an estimate of the plan reads. A
 // plan that needs none is said so, with each resource no mapping prices.
 func planNeeds(planPath, usagePath, at string, now func() time.Time, stderr io.Writer) ([]estimate.Need, error) {
@@ -825,9 +836,9 @@ func planNeeds(planPath, usagePath, at string, now func() time.Time, stderr io.W
 	if err != nil {
 		return nil, fmt.Errorf("--for-plan: %w", err)
 	}
-	p, err := plan.Parse(data)
+	p, err := parsePlan(planPath, data)
 	if err != nil {
-		return nil, fmt.Errorf("plan %s: %w", planPath, err)
+		return nil, err
 	}
 	set, err := mapping.Load(mappings.Files, p.Types())
 	if err != nil {

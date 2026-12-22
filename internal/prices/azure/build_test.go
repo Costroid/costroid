@@ -147,6 +147,42 @@ func TestAPageThatFailsIsAskedAgainAndOneThatKeepsFailingStopsTheBuild(t *testin
 	}
 }
 
+func TestAWaitIsToldWithItsReason(t *testing.T) {
+	parts := map[[2]string][]map[string]any{{"Invented Service", "northeurope"}: items("Invented Service", "northeurope", 10)}
+	listening := httptest.NewServer(&azuretest.Server{Parts: parts, Fail: map[int]int{0: 1}})
+	refused := httptest.NewServer(nil)
+	refused.Close()
+	t.Cleanup(listening.Close)
+	for name, tc := range map[string]struct {
+		endpoint, reason string
+		waits            int
+	}{
+		"a server error": {listening.URL, "503", 1},
+		"no connection":  {refused.URL, "connection refused", 3},
+	} {
+		builder, err := prices.NewBuilder(t.TempDir())
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer builder.Abort()
+		var reasons []string
+		var told, slept []time.Duration
+		_, err = Build(context.Background(), Options{
+			Endpoint: tc.endpoint + "/api/retail/prices", Services: []string{"Invented Service"}, Regions: []string{"northeurope"}, Classes: prices.Classes,
+			Sleep:   func(_ context.Context, d time.Duration) error { slept = append(slept, d); return nil },
+			Waiting: func(reason string, wait time.Duration) { reasons, told = append(reasons, reason), append(told, wait) },
+		}, builder)
+		if (err != nil) != (tc.waits == 3) || len(told) != tc.waits || !slices.Equal(told, waits(slept)) {
+			t.Errorf("%s: %v, told of the waits %v, slept %v", name, err, told, slept)
+		}
+		for _, reason := range reasons {
+			if !strings.Contains(reason, tc.reason) || strings.Contains(reason, "http://") {
+				t.Errorf("%s: a wait's reason reads %q", name, reason)
+			}
+		}
+	}
+}
+
 func TestAPageThatRepeatsOrALastPageThatIsShortStopsTheBuild(t *testing.T) {
 	parts := map[[2]string][]map[string]any{{"Invented Service", "westeurope"}: items("Invented Service", "westeurope", 3200)}
 	_, _, _, err := run(t, &azuretest.Server{Parts: parts, Repeat: 2000}, []string{"Invented Service"}, []string{"westeurope"})

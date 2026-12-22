@@ -10,10 +10,12 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/docstest"
 	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/focusfile"
@@ -43,7 +45,7 @@ func TestInfraEstimatePrintsATableWithoutOut(t *testing.T) {
 	for _, want := range []string{
 		"aws_ebs_volume.data   io2 iops             4000 IOPS-Months  USD 0.065   USD 260.00  complete\n",
 		"aws_eip.nat           address in use       744 Hours         USD 0.006   USD 4.464   complete\n",
-		"aws_instance.web      public ipv4 address                                left out\n",
+		"aws_instance.web      public ipv4 address                                            left out\n",
 		"USD 383.524 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle ",
 		"6 parts are left out, and no figure here holds their cost: stderr names each.",
 	} {
@@ -70,6 +72,15 @@ func TestInfraEstimatePrintsATableWithoutOut(t *testing.T) {
 	}
 }
 
+func TestAPlanWithNoPricedResourceStatesNoMonthlyFigure(t *testing.T) {
+	bundle, plan := estimatetest.Bundle(t), goldenPlan(t, "minimal")
+	t.Chdir(t.TempDir())
+	code, stdout, stderr := execute(t, "infra", "estimate", "--plan", plan, "--prices", bundle, "--at", "2026-10-15T00:00:00Z")
+	if code != 0 || !strings.Contains(stdout, "\nNo monthly figure for 2026-10: no resource of the plan is priced.\n") || strings.Contains(stdout, "USD") {
+		t.Errorf("exit %d, and a plan with no priced resource reads:\n%s%s", code, stdout, stderr)
+	}
+}
+
 func TestAMomentBeforeTheBundlesPricesIsSaidOnce(t *testing.T) {
 	bundle, plan := estimatetest.Bundle(t), goldenPlan(t, "minimal")
 	t.Chdir(t.TempDir())
@@ -85,6 +96,90 @@ func TestAMomentBeforeTheBundlesPricesIsSaidOnce(t *testing.T) {
 	if code != 0 || strings.Contains(stderr, "is before") {
 		t.Errorf("exit %d, and a moment the prices hold at is said to be before them:\n%s", code, stderr)
 	}
+}
+
+// unitPriceAndMonth are the two amounts of a priced line of the table.
+var unitPriceAndMonth = regexp.MustCompile(`  +USD ([0-9.]+) +USD ([0-9.]+) +`)
+
+// TestTheFirstFigureOfTheDocsIsWhatTheCommandsPrint holds the first figure of
+// docs/infrastructure.md, and the end of it the README shows, to the estimate
+// of the page's own configuration. The page shows AWS's prices of a day and
+// the tests price from an invented bundle, so the parts, the quantities and
+// the qualities are compared, and the page's amounts are added up here.
+func TestTheFirstFigureOfTheDocsIsWhatTheCommandsPrint(t *testing.T) {
+	page := func(language string) []string {
+		return docstest.At(t, repositoryRoot, docstest.Place{Page: "docs/infrastructure.md", Heading: "A first figure", Language: language})
+	}
+	configurations, usages, texts := page("hcl"), page("yaml"), page("text")
+	readme := docstest.At(t, repositoryRoot, docstest.Place{Page: "README.md", Heading: "Price a Terraform plan", Language: "text"})
+	if len(configurations) != 1 || len(usages) != 1 || len(texts) != 3 || len(readme) != 1 {
+		t.Fatalf("the first figure shows %d configurations, %d usage files and %d outputs, and the README %d", len(configurations), len(usages), len(texts), len(readme))
+	}
+	plan := goldenPlan(t, "first-figure")
+	usage := filepath.Join(filepath.Dir(plan), "usage.yaml")
+	if got := configurations[0]; got+"\n" != readFile(t, filepath.Join(filepath.Dir(plan), "main.tf")) {
+		t.Errorf("the page's main.tf is not the configuration of the first-figure plan:\n%s", got)
+	}
+	if got := usages[0]; got+"\n" != readFile(t, usage) {
+		t.Errorf("the page's usage file is not the one of the first-figure plan:\n%s", got)
+	}
+	if !strings.HasSuffix(texts[0], "\n"+readme[0]) {
+		t.Errorf("the README's figure is not the end of the page's:\n%s", readme[0])
+	}
+
+	bundle := estimatetest.Bundle(t)
+	t.Chdir(t.TempDir())
+	_, before, stderr := execute(t, "infra", "estimate", "--plan", plan, "--prices", bundle, "--at", "2026-12-15T12:00:00Z")
+	if got, want := unpriced(texts[0]), unpriced(strings.TrimSuffix(before, "\n")); got != want {
+		t.Errorf("the page shows\n%s\nand the command prints\n%s", got, want)
+	}
+	if got, want := unpriced(texts[1]), unpriced(stderr); !strings.Contains(want, got) {
+		t.Errorf("the page shows the line\n%s\nand stderr reads\n%s", got, want)
+	}
+	_, after, _ := execute(t, "infra", "estimate", "--plan", plan, "--prices", bundle, "--usage", usage, "--at", "2026-12-15T12:00:00Z")
+	added, total, _ := strings.Cut(texts[2], "\n")
+	for _, line := range []string{added, total} {
+		if !strings.Contains(unpriced(after), unpriced(line)) {
+			t.Errorf("the page shows the line\n%s\nand the command prints\n%s", line, after)
+		}
+	}
+
+	sum := addUp(t, texts[0])
+	if !strings.Contains(texts[0], "\nUSD "+sum.String()+" a month for ") {
+		t.Errorf("the page's lines add up to USD %s", sum)
+	}
+	if sum = sum.Add(addUp(t, added)); !strings.HasPrefix(total, "USD "+sum.String()+" a month for ") {
+		t.Errorf("with the usage file, the page's lines add up to USD %s", sum)
+	}
+}
+
+// unpriced is text with every amount, the bundle's id and the width of the
+// columns taken out.
+func unpriced(text string) string {
+	text = regexp.MustCompile(`USD [0-9.]+[0-9]`).ReplaceAllString(text, "USD")
+	text = regexp.MustCompile(`price bundle [0-9a-f]{16}`).ReplaceAllString(text, "price bundle")
+	return regexp.MustCompile(`  +`).ReplaceAllString(text, "  ")
+}
+
+// addUp adds up the month of each priced line of a table, and holds each to
+// its quantity times its unit price.
+func addUp(t *testing.T, table string) decimal.Decimal {
+	t.Helper()
+	var sum decimal.Decimal
+	for line := range strings.SplitSeq(table, "\n") {
+		amounts := unitPriceAndMonth.FindStringSubmatchIndex(line)
+		if amounts == nil {
+			continue
+		}
+		unit, month := decimal.MustParse(line[amounts[2]:amounts[3]]), decimal.MustParse(line[amounts[4]:amounts[5]])
+		columns := regexp.MustCompile(`  +`).Split(line[:amounts[0]], -1)
+		quantity, _, _ := strings.Cut(columns[len(columns)-1], " ")
+		if decimal.MustParse(quantity).Mul(unit).Cmp(month) != 0 {
+			t.Errorf("%s times USD %s is not USD %s: %s", quantity, unit, month, line)
+		}
+		sum = sum.Add(month)
+	}
+	return sum
 }
 
 // TestAPlanReachesTheCommentAndTheInfrastructureBudget is the whole path: a
@@ -145,6 +240,52 @@ func TestAPlanReachesTheCommentAndTheInfrastructureBudget(t *testing.T) {
 		}
 		if !found {
 			t.Errorf("a budget of USD %s: no infrastructure_budget result in %s", budget, stdout)
+		}
+	}
+}
+
+// TestTheInfrastructureBudgetHoldsARunWithNoAgentRows reports a plan's rows on
+// their own, as when the agent stopped before it wrote one: the budget judges
+// them as it does beside an agent's rows, and a rows file with no estimate in
+// it says that the rule did not run.
+func TestTheInfrastructureBudgetHoldsARunWithNoAgentRows(t *testing.T) {
+	inPullRequest(t)
+	bundle, plan := estimatetest.Bundle(t), goldenPlan(t, "typical")
+	dir := t.TempDir()
+	t.Chdir(dir)
+	if code, _, stderr := execute(t, "infra", "estimate", "--plan", plan, "--prices", bundle, "--at", "2026-12-15T12:00:00Z", "--out", "rows.jsonl"); code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	if err := os.WriteFile("empty.jsonl", nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ rows, budget, want string }{
+		{"rows.jsonl", "300", "**Over budget: an infrastructure estimate is USD 383.524 for 2026-12, over the USD 300.00 infrastructure budget"},
+		{"rows.jsonl", "400", "\nInfrastructure budget: an estimate a workflow step wrote cannot satisfy a budget. Every estimate is within the USD 400.00 budget.\n"},
+		{"empty.jsonl", "300", "\nInfrastructure budget: the rows hold no infrastructure estimate, so the rule did not run.\n"},
+	} {
+		config := "policy:\n  infrastructure_budget:\n    amount: " + tc.budget + "\n    currency: USD\n  enforce: true\n"
+		if err := os.WriteFile("costroid.yml", []byte(config), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if code, body, stderr := execute(t, "report", "--rows", tc.rows, "--preview"); code != 0 || !strings.Contains(body, tc.want) {
+			t.Errorf("%s under a budget of USD %s: exit %d, no %q in:\n%s%s", tc.rows, tc.budget, code, tc.want, body, stderr)
+		}
+	}
+}
+
+// TestAPlanThatEndedInAnErrorIsRefused gives estimate and build the JSON
+// Terraform writes for a plan that failed before it read a resource.
+func TestAPlanThatEndedInAnErrorIsRefused(t *testing.T) {
+	failed := writeTemp(t, "plan.json", `{"format_version":"1.2","terraform_version":"1.17.3","errored":true,"resource_changes":[]}`)
+	want := "costroid: plan " + failed + " ended in an error and names no resource, so it has nothing to price: run terraform plan again until it ends without one, and write its JSON from that plan\n"
+	for _, args := range [][]string{
+		{"infra", "estimate", "--plan", failed, "--prices", t.TempDir()},
+		{"prices", "build", "--for-plan", failed, "--out", filepath.Join(t.TempDir(), "prices")},
+		{"prices", "build", "--for-plan", failed, "--cache-key"},
+	} {
+		if code, stdout, stderr := execute(t, args...); code != 125 || stdout != "" || !strings.HasPrefix(stderr, want) {
+			t.Errorf("%s: exit %d, stdout %q, stderr %q", args[:2], code, stdout, stderr)
 		}
 	}
 }
@@ -485,7 +626,7 @@ func TestTheInfrastructurePageUsageFileAndCommandsHold(t *testing.T) {
 			}
 		}
 	}
-	if usages != 3 || lines == 0 {
+	if usages != 4 || lines == 0 {
 		t.Errorf("docs/infrastructure.md shows %d usage files and %d infra estimate lines", usages, lines)
 	}
 }
