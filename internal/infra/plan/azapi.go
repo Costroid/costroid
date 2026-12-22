@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io/fs"
 	"maps"
+	"math/big"
 	"regexp"
 	"slices"
 	"strings"
@@ -65,8 +66,17 @@ type Azure struct {
 	// later are the attributes whose value the body gives and only the apply
 	// tells, and given those the body gives any value.
 	later, given map[string]bool
+	// before and after count, by azurerm type, what each side's body holds
+	// that azurerm makes as resources of their own.
+	before, after map[string]held
 	// at is the property of the body that states each attribute.
 	at map[string]string
+}
+
+// held is a count that is not known when only the apply tells its list.
+type held struct {
+	count   int
+	unknown bool
 }
 
 // Property is the place in the body of the property that states an attribute
@@ -105,6 +115,10 @@ type azapiType struct {
 	// out, each with the reason.
 	Ignores map[string]string `yaml:"ignores"`
 	Unread  []azapiUnread     `yaml:"unread"`
+	// Holds are the lists of the body whose items azurerm makes as resources
+	// of their own, which refer to this one, as the rules of a load balancer:
+	// by the type of those, the property.
+	Holds map[string]string `yaml:"holds"`
 }
 
 // azapiKind is an azurerm type and what a body states that makes one, or the
@@ -181,21 +195,42 @@ type azapiSetting struct {
 	// Words are the texts the property takes, as the mapping writes them.
 	// Azure reads them in any case.
 	Words []string `yaml:"words"`
-	// Means are the texts the property takes and what the mapping writes for
-	// each. Azure reads them in any case.
+	// Prefix and Suffix are properties whose texts an underscore joins to
+	// this one.
+	Prefix *azapiPart `yaml:"prefix"`
+	Suffix *azapiPart `yaml:"suffix"`
+	// Means are the texts the property takes, or a yes and a no, and what the
+	// mapping writes for each. Azure reads them in any case. Rest says a text
+	// it leaves out stays as it is.
 	Means map[string]string `yaml:"means"`
+	Rest  bool              `yaml:"rest"`
+	// Times and Per multiply and divide a number, to change its unit.
+	Times int64 `yaml:"times"`
+	Per   int64 `yaml:"per"`
 	// Number says the property is the text of a number.
 	Number bool `yaml:"number"`
 	// On is the text that turns on what the attribute says with true.
 	On string `yaml:"on"`
-	// Unset is the number that says the same as to leave the property out.
-	Unset json.Number `yaml:"unset"`
+	// Unset is the number or the text that says the same as to leave the
+	// property out.
+	Unset string `yaml:"unset"`
 	// Default is what Azure takes when the body does not state the property,
 	// and Needs says that no price is told without it.
 	Default any  `yaml:"default"`
 	Needs   bool `yaml:"needs"`
 
 	match *regexp.Regexp
+}
+
+// azapiPart is a property joined to another's text.
+type azapiPart struct {
+	From string `yaml:"from"`
+	// To is an expression: a text it does not match is whole without From.
+	To string `yaml:"to"`
+	// Means are the texts to join, by the property's, when those are others.
+	Means map[string]string `yaml:"means"`
+
+	to *regexp.Regexp
 }
 
 // oneOrMore is a text, or a list of them.
@@ -290,6 +325,19 @@ func checkSettings(settings map[string]azapiSetting) error {
 		if n, isNumber := setting.Default.(int); isNumber {
 			setting.Default = json.Number(fmt.Sprint(n))
 		}
+		for _, part := range []*azapiPart{setting.Prefix, setting.Suffix} {
+			if part == nil {
+				continue
+			}
+			to, err := regexp.Compile(part.To)
+			if err != nil || part.From == "" {
+				return fmt.Errorf("%s: a prefix or a suffix needs a from, and an expression in to", attribute)
+			}
+			part.to = to
+		}
+		if setting.Times < 0 || setting.Per < 0 {
+			return fmt.Errorf("%s: times and per need a number over 0", attribute)
+		}
 		if err := checkSettings(setting.Items); err != nil {
 			return fmt.Errorf("%s: %w", attribute, err)
 		}
@@ -340,6 +388,7 @@ func (r *Resource) fromAzapi() error {
 	}
 	if !r.Creates() {
 		before := r.Before
+		r.Azure.before = of.holds(bodyOf(before))
 		was, unkindBefore := of.kind(bodyOf(before))
 		if unkindBefore == "" && unkind == "" && was != r.Azure.As {
 			unkindBefore = fmt.Sprintf("it was a %s before the change and is a %s after it, which are not compared yet", was, r.Azure.As)
@@ -351,6 +400,7 @@ func (r *Resource) fromAzapi() error {
 	if !r.Deletes() {
 		clear(r.Azure.later)
 		clear(r.Azure.given)
+		r.Azure.after = of.holds(bodyOf(object))
 		r.After, r.Azure.UntoldAfter = r.Azure.translate(r.After, of)
 		r.Azure.UntoldAfter = cmp.Or(unkind, r.Azure.UntoldAfter)
 		r.Azure.UnreadAfter, _ = of.parts(bodyOf(object))
@@ -400,6 +450,18 @@ func (w azapiWhen) holds(body Object) (holds bool, waits string) {
 		}
 	}
 	return waits == "", waits
+}
+
+// holds counts what the body holds that azurerm makes as resources of their
+// own.
+func (t azapiType) holds(body Object) map[string]held {
+	counts := map[string]held{}
+	for kind, path := range t.Holds {
+		v, _ := body.property(path)
+		items, _ := v.Raw.([]any)
+		counts[kind] = held{count: len(items), unknown: v.State == Unknown}
+	}
+	return counts
 }
 
 // stated says a body gives the property something: a list with no item and an
@@ -464,20 +526,32 @@ func updates(object Object) bool {
 // the apply tells it.
 func changedBy(object Object, of azapiType) []string {
 	body := bodyOf(object)
-	var sets []string
+	var paths, sets []string
 	for _, attribute := range slices.Sorted(maps.Keys(of.Settings)) {
 		setting := of.Settings[attribute]
 		if setting.From == "" {
 			continue
 		}
-		for _, property := range append([]string{setting.From}, setting.Or...) {
-			value, above := body.property(property)
-			switch {
-			case above != "":
-				return []string{above}
-			case value.State != Null && !slices.Contains(sets, "body."+property):
-				sets = append(sets, "body."+property)
+		paths = append(append(paths, setting.From), setting.Or...)
+		for _, part := range []*azapiPart{setting.Prefix, setting.Suffix} {
+			if part != nil {
+				paths = append(paths, part.From)
 			}
+		}
+	}
+	paths = append(paths, slices.Sorted(maps.Values(of.Holds))...)
+	for _, unread := range of.Unread {
+		if unread.Name == "" {
+			paths = append(paths, slices.Sorted(maps.Keys(unread.When))...)
+		}
+	}
+	for _, path := range paths {
+		value, above := body.property(path)
+		switch {
+		case above != "":
+			return []string{above}
+		case value.State != Null && !slices.Contains(sets, "body."+path):
+			sets = append(sets, "body."+path)
 		}
 	}
 	return sets
@@ -664,12 +738,14 @@ func (s sides) fill(from Object, path string, settings map[string]azapiSetting, 
 			untold = cmp.Or(untold, s.block(name, block, under("body."+property), setting.Items, note))
 			continue
 		}
-		if err := setting.read(&v, under("body."+property)); err != nil {
+		if err := setting.read(&v, at, under, property); err != nil {
 			tell("%v", err)
 			continue
 		}
 		note(name, under("body."+property), v)
-		if v.State == Unknown && setting.Needs {
+		// Such a value says whether the block is there.
+		there := setting.Unset != "" && strings.Contains(name, "[0].")
+		if v.State == Unknown && (setting.Needs || there) {
 			tell("%s is not known until the apply, and the price depends on it", under("body."+property))
 		}
 		if v.State == Null {
@@ -795,15 +871,33 @@ func (a *Azure) mark(name string, v Value) {
 // wholeNumber is a number a property states as a text.
 var wholeNumber = regexp.MustCompile(`^(0|[1-9][0-9]{0,17})$`)
 
-// read turns the value of the property at path into the attribute's.
-func (s azapiSetting) read(v *Value, path string) error {
-	if n, isNumber := v.Raw.(json.Number); isNumber && s.Unset != "" && n == s.Unset {
+// read turns the value of a property of an object of the body into the
+// attribute's. under names the place of a part of the object in the body.
+func (s azapiSetting) read(v *Value, of Object, under func(string) string, property string) error {
+	text, plain := plainOf(*v)
+	if !plain {
+		return nil
+	}
+	path, stated := under("body."+property), text
+	if s.Unset != "" && strings.EqualFold(text, s.Unset) {
 		*v = Value{State: Null}
 		return nil
 	}
-	text, isText := v.Raw.(string)
-	if v.State != Known || !isText {
+	switch raw := v.Raw.(type) {
+	case json.Number:
+		if s.Times == 0 && s.Per == 0 {
+			return nil
+		}
+		number, exact := scaled(raw, max(s.Times, 1), max(s.Per, 1))
+		if !exact {
+			return unread(*v, text, path)
+		}
+		v.Raw = number
 		return nil
+	case bool:
+		if s.Means == nil {
+			return nil
+		}
 	}
 	if s.On != "" {
 		v.Raw = strings.EqualFold(text, s.On)
@@ -816,15 +910,6 @@ func (s azapiSetting) read(v *Value, path string) error {
 		v.Raw = json.Number(text)
 		return nil
 	}
-	if len(s.Means) > 0 {
-		for _, word := range slices.Sorted(maps.Keys(s.Means)) {
-			if strings.EqualFold(word, text) {
-				v.Raw = s.Means[word]
-				return nil
-			}
-		}
-		return unread(*v, text, path)
-	}
 	if len(s.Words) > 0 {
 		n := slices.IndexFunc(s.Words, func(word string) bool { return strings.EqualFold(word, text) })
 		if n < 0 {
@@ -832,13 +917,34 @@ func (s azapiSetting) read(v *Value, path string) error {
 		}
 		text = s.Words[n]
 	}
+	prefix, err := s.Prefix.of(text, of, under, v)
+	if err != nil {
+		return err
+	}
+	suffix, err := s.Suffix.of(text, of, under, v)
+	if err != nil {
+		return err
+	}
+	if prefix != "" {
+		text = prefix + "_" + text
+	}
+	if suffix != "" {
+		text += "_" + suffix
+	}
+	if len(s.Means) > 0 {
+		meant, listed := meaning(s.Means, text)
+		if !listed && !s.Rest {
+			return unread(*v, stated, path)
+		}
+		text = cmp.Or(meant, text)
+	}
 	if s.match != nil {
 		found := s.match.FindStringSubmatch(text)
 		switch {
 		case found != nil && found[1] != "":
 			text = found[1]
 		case s.Needs:
-			return unread(*v, text, path)
+			return unread(*v, stated, path)
 		default:
 			*v = Value{State: Null}
 			return nil
@@ -846,6 +952,69 @@ func (s azapiSetting) read(v *Value, path string) error {
 	}
 	v.Raw = text
 	return nil
+}
+
+// of answers the text to join to another, empty when that one is whole. The
+// value of the two is sensitive when either is.
+func (p *azapiPart) of(text string, object Object, under func(string) string, whole *Value) (string, error) {
+	if p == nil || !p.to.MatchString(text) {
+		return "", nil
+	}
+	path := under("body." + p.From)
+	v, above := object.property(p.From)
+	switch v.State {
+	case Unknown:
+		if above != "" {
+			path = under(above)
+		}
+		return "", fmt.Errorf("%s is not known until the apply, and the price depends on it", path)
+	case Null:
+		return "", fmt.Errorf("%s is not stated, and the price depends on it", path)
+	case Known:
+	}
+	whole.Sensitive = whole.Sensitive || v.Sensitive
+	stated, plain := plainOf(v)
+	joined := stated
+	if plain && p.Means != nil {
+		joined, plain = meaning(p.Means, stated)
+	}
+	if !plain {
+		return "", unread(v, stated, path)
+	}
+	return joined, nil
+}
+
+// plainOf is the text of a known text, number, yes or no.
+func plainOf(v Value) (string, bool) {
+	switch raw := v.Raw.(type) {
+	case string:
+		return raw, v.State == Known
+	case json.Number, bool:
+		return fmt.Sprint(raw), v.State == Known
+	}
+	return "", false
+}
+
+// meaning is what a text means, which Azure reads in any case.
+func meaning(means map[string]string, text string) (string, bool) {
+	for _, word := range slices.Sorted(maps.Keys(means)) {
+		if strings.EqualFold(word, text) {
+			return means[word], true
+		}
+	}
+	return "", false
+}
+
+// scaled is a number times one whole number and divided by another, when
+// that is a decimal.
+func scaled(n json.Number, times, per int64) (json.Number, bool) {
+	number, ok := new(big.Rat).SetString(n.String())
+	if !ok {
+		return "", false
+	}
+	number.Mul(number, big.NewRat(times, per))
+	digits, exact := number.FloatPrec()
+	return json.Number(number.FloatString(digits)), exact
 }
 
 // unread says the property has a text this release does not know, and which

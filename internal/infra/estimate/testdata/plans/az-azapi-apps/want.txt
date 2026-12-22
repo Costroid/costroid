@@ -1,0 +1,22 @@
+month 2026-12, 744 hours; before 0, after 522.7808
+azapi_resource.edge
+  after rules: 744 Hours x 0.04208 USD = 31.30752 USD, 12e9b7f9-70b5-45cd-88ca-f43f35cf238e/DZH050728719/655E/Standard Included LB Rules and Outbound Rules/Consumption/0 in Global, complete
+  after rules past five: 744 Hours x 0.01712 USD = 12.73728 USD, b027c6a5-3837-481a-8761-f18598c9d6f3/DZH4FF0C84A4/AE90/Standard Overage LB Rules and Outbound Rules/Consumption/0 in Global, complete
+  after data processed: 900 GB x 0.00848 USD = 7.632 USD, c0754bb0-1f2c-405c-8c7b-a6dfca42ff27/DZH8D6445513/4AEC/Standard Data Processed/Consumption/0 in Global, assumed_usage: data_processed_gb is 900, from the usage file's azapi_resource.edge
+  left out data transfer: Data sent to the internet through the load balancer is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here. Data to another availability zone or region is not priced.
+azapi_resource.images
+  after registry: 31 Days x 0.77 USD = 23.87 USD, 984c39d8-2499-4233-8a97-fb002a809f8f/DZH318Z0BQV5/002H/Standard Registry Unit/Consumption/0 in westeurope, complete
+  after storage: 30 GB-Months x 0.127 USD = 3.81 USD, 6331e61c-1b44-4a10-9fb1-e9c0b470c4d5/DZH318Z0BQV5/002H/Data Stored/Consumption/0 in westeurope, assumed_usage: storage_gb is 130, from the usage file's azapi_resource.images
+  left out task time: task_vcpu_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.000127 per unit Seconds
+azapi_resource.jobs
+  after instance hours: 744 Hours x 0.107 USD = 79.608 USD, 505db374-df8a-44df-9d8c-13c14b61dee1/DZH318Z0BQJJ/003Q/S1 App/Consumption/0 in westeurope, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+azapi_resource.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azapi_resource.site
+  after instance hours: 2232 Hours x 0.163 USD = 363.816 USD, cc659186-8327-58c4-beb4-1900b2b64af2/DZH318Z0DCR6/000X/P1 v3 App/Consumption/0 in westeurope, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+azapi_resource.web
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/app-service/overview-hosting-plans.md azurerm_service_plan

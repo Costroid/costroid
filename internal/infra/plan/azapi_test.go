@@ -3,6 +3,7 @@ package plan
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -32,7 +33,10 @@ func azapiPlan(t *testing.T, configuration string, changes ...[4]string) *Plan {
 // TestABodyReadsAsTheAttributesOfAzurerm reads bodies in each form a plan
 // holds them, and holds the attributes to what the azurerm provider writes.
 func TestABodyReadsAsTheAttributesOfAzurerm(t *testing.T) {
-	const address = "Microsoft.Network/publicIPAddresses@2024-05-01"
+	const (
+		address = "Microsoft.Network/publicIPAddresses@2024-05-01"
+		plan    = "Microsoft.Web/serverfarms@2024-11-01"
+	)
 	for _, c := range []struct {
 		name, of, body, unknown, kind, attributes, untold string
 	}{
@@ -70,6 +74,14 @@ func TestABodyReadsAsTheAttributesOfAzurerm(t *testing.T) {
 			`{"location":"westeurope","name":"a","total_retention_in_days":365}`, ""},
 		{"a block", "Microsoft.EventHub/namespaces/eventhubs@2024-01-01", `{"properties": {"captureDescription": {"enabled": true}}}`, "{}", "azurerm_eventhub",
 			`{"capture_description":[{"enabled":true}],"location":"westeurope","name":"a"}`, ""},
+		{"a yes for a text", plan, `{"sku": {"name": "p1V3", "capacity": 2}, "properties": {"reserved": true, "hyperV": false}}`, "{}", "azurerm_service_plan",
+			`{"location":"westeurope","name":"a","os_type":"Linux","sku_name":"P1v3","worker_count":2}`, ""},
+		{"a price azurerm has no attribute for", plan, `{"sku": {"name": "P1v3"}, "properties": {"isSpot": true}}`, "{}", "azurerm_service_plan",
+			`{"location":"westeurope","name":"a","os_type":"Windows","sku_name":"P1v3"}`, "The plan owns spot instances, which have a price of their own that is not read yet."},
+		{"an object for a value", plan, `{"sku": {"name": "P1v3"}, "properties": {"kubeEnvironmentProfile": {"id": "a"}}}`, "{}", "azurerm_service_plan",
+			`{"location":"westeurope","name":"a","os_type":"Windows","sku_name":"P1v3"}`, "The plan runs on a Kubernetes cluster of the customer's, whose machines pay for it."},
+		{"such a property that waits", plan, `{"sku": {"name": "P1v3"}}`, `{"properties": {"isSpot": true}}`, "azurerm_service_plan",
+			`{"location":"westeurope","name":"a","os_type":"Windows","sku_name":"P1v3"}`, "body.properties.isSpot is not known until the apply. The plan owns spot instances, which have a price of their own that is not read yet."},
 	} {
 		r := azapiPlan(t, "{}", [4]string{"a", c.of, c.body, c.unknown}).Resources[0]
 		attributes, err := json.Marshal(r.After.value)
@@ -173,6 +185,41 @@ func TestEachItemOfAListThatRefersToAResourceCounts(t *testing.T) {
 	}
 }
 
+// TestTheRulesALoadBalancerHoldsCount counts the rules in the body of a load
+// balancer beside those that are resources of their own, on each side of a
+// change, and none for sure when the list waits for the apply.
+func TestTheRulesALoadBalancerHoldsCount(t *testing.T) {
+	const two = `{"properties": {"loadBalancingRules": [{"name": "a"}, {"name": "b"}]}}`
+	for _, c := range []struct {
+		name, before, after, unknown string
+		was, is                      int
+		known                        bool
+	}{
+		{"none", `{"properties": {}}`, `null`, "{}", 0, 1, true},
+		{"two more", `{"properties": {"loadBalancingRules": []}}`, two, "{}", 0, 3, true},
+		{"two fewer", two, `{"properties": {}}`, "{}", 2, 1, true},
+		{"a list that waits", two, `{"properties": {}}`, `{"properties": {"loadBalancingRules": true}}`, 2, 0, false},
+		{"rules that wait in part", two, two, `{"properties": {"loadBalancingRules": [{"id": true}, {}]}}`, 2, 3, true},
+	} {
+		const kind = `"type": "Microsoft.Network/loadBalancers@2024-05-01"`
+		p, err := Parse([]byte(`{"format_version": "1.2", "configuration": {"root_module": {"resources": [{"address": "azapi_resource.edge", "expressions": {}},
+			{"address": "azurerm_lb_rule.apart", "expressions": {"loadbalancer_id": {"references": ["azapi_resource.edge.id", "azapi_resource.edge"]}}}]}},
+			"resource_changes": [{"address": "azurerm_lb_rule.apart", "mode": "managed", "type": "azurerm_lb_rule", "provider_name": "registry.terraform.io/hashicorp/azurerm",
+			"change": {"actions": ["create"], "before": null, "after": {}, "after_unknown": {"loadbalancer_id": true}}}, {"address": "azapi_resource.edge", "mode": "managed", "type": "azapi_resource",
+			"provider_name": "registry.terraform.io/azure/azapi", "change": {"actions": ["update"], "before": {` + kind + `, "body": ` + c.before + `},
+			"after": {` + kind + `, "body": ` + c.after + `}, "after_unknown": {"body": ` + c.unknown + `}}}]}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		edge := p.Resources[slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Type == "azurerm_lb" })]
+		was, wasKnown := p.Referring(edge, "azurerm_lb_rule", "loadbalancer_id", false)
+		is, known := p.Referring(edge, "azurerm_lb_rule", "loadbalancer_id", true)
+		if was != c.was || !wasKnown || is != c.is || known != c.known {
+			t.Errorf("%s: %d before, known %v, and %d after, known %v", c.name, was, wasKnown, is, known)
+		}
+	}
+}
+
 // TestAResourceThatChangesAnotherSaysWhatItSets names the properties a price
 // reads, and an action that is no update.
 func TestAResourceThatChangesAnotherSaysWhatItSets(t *testing.T) {
@@ -198,6 +245,25 @@ func TestAResourceThatChangesAnotherSaysWhatItSets(t *testing.T) {
 		r := p.Resources[0]
 		if r.Type != c.kind || r.Provider != Azapi || strings.Join(r.Azure.Sets, " ") != c.sets || r.Azure.Acts != c.acts {
 			t.Errorf("%s with %s: %s of %s sets %q, acts %v", c.kind, c.attributes, r.Type, r.Provider, r.Azure.Sets, r.Azure.Acts)
+		}
+	}
+}
+
+// TestAnUpdateNamesEveryPropertyThatSetsAPrice names those that make up a
+// SKU's name, those a load balancer holds and those azurerm has no attribute
+// for.
+func TestAnUpdateNamesEveryPropertyThatSetsAPrice(t *testing.T) {
+	for _, c := range []struct{ kind, body, sets string }{
+		{"Microsoft.Network/loadBalancers", `{"properties": {"outboundRules": [], "probes": []}}`, "body.properties.outboundRules"},
+	} {
+		p, err := Parse([]byte(`{"format_version": "1.2", "resource_changes": [{"address": "azapi_update_resource.a", "mode": "managed", "type": "azapi_update_resource",
+			"provider_name": "registry.terraform.io/Azure/azapi", "change": {"actions": ["create"], "before": null,
+			"after": {"type": "` + c.kind + `@2024-01-01", "body": ` + c.body + `}, "after_unknown": {}}}]}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if sets := strings.Join(p.Resources[0].Azure.Sets, " "); sets != c.sets {
+			t.Errorf("an update of %s sets %q, want %q", c.kind, sets, c.sets)
 		}
 	}
 }
@@ -229,6 +295,9 @@ func TestTheTypesOfAzapiAreChecked(t *testing.T) {
 		{head + "    unread: [{name: disks, from: disks}]\n", "a part that is not read needs a reason"},
 		{head + "    unread: [{name: disks, reason: They are not read.}]\n", "a part that is not read needs a reason"},
 		{head + "    unread: [{from: disks, reason: They are not read.}]\n", "a part that is not read needs a reason"},
+		{head + "    settings: {sku: {from: a, prefix: {to: '^a'}}}\n", "needs a from"},
+		{head + "    settings: {sku: {from: a, suffix: {from: b, to: '('}}}\n", "needs a from"},
+		{head + "    settings: {sku: {from: a, per: -1}}\n", "need a number over 0"},
 	} {
 		_, err := readAzapi([]byte(c.file))
 		if (err == nil) != (c.want == "") || err != nil && !strings.Contains(err.Error(), c.want) {

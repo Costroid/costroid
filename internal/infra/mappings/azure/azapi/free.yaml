@@ -39,6 +39,21 @@ groups:
     types:
       - Microsoft.Storage/storageAccounts/blobServices
   - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/app-service/overview-hosting-plans.md
+      retrieved: 2026-12-22
+      for: the plan's instances are charged, not the web and function apps that share them, nor their slots and settings
+      quote: "The App Service plan defines the number of VM instances that the apps are scaled to, so *each VM instance* is charged."
+    part_of: azurerm_service_plan
+    # Such an app runs in a Container Apps environment, not on a plan.
+    unless: [body.properties.managedEnvironmentId]
+    types:
+      - Microsoft.Web/sites
+      - Microsoft.Web/sites/basicPublishingCredentialsPolicies
+      - Microsoft.Web/sites/config
+      - Microsoft.Web/sites/functions
+      - Microsoft.Web/sites/slots
+      - Microsoft.Web/sites/slots/config
+  - source:
       url: https://raw.githubusercontent.com/Azure/terraform-provider-azapi/main/docs/resources/update_resource.md
       retrieved: 2026-12-22
       for: an update makes no resource, so the one it changes pays, when it sets nothing a price reads

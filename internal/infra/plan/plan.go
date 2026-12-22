@@ -840,6 +840,23 @@ func (p *Plan) refer(asked question) *answer {
 	found := &answer{referrers: map[string][]Resource{}, read: map[string]reading{}}
 	key := strings.ReplaceAll(asked.path, "[].", ".")
 	list, isList := strings.CutSuffix(asked.path, "[]")
+	for _, r := range p.ofType[asked.to] {
+		// The body of a resource of azapi may hold what azurerm makes as
+		// resources of their own. It then stands for each of them.
+		if r.Azure == nil || asked.after && r.Deletes() || !asked.after && r.Creates() {
+			continue
+		}
+		inside := r.Azure.before
+		if asked.after {
+			inside = r.Azure.after
+		}
+		if inside[asked.from].unknown {
+			return nil
+		}
+		for range inside[asked.from].count {
+			found.add(r, r, false)
+		}
+	}
 	for _, other := range p.ofType[asked.from] {
 		if asked.after && other.Deletes() || !asked.after && other.Creates() {
 			continue

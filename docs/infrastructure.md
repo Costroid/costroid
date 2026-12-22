@@ -674,6 +674,7 @@ This one is priced as an `azurerm_managed_disk`. The API version after the `@` m
 | `Microsoft.Compute/disks` | `azurerm_managed_disk` |
 | `Microsoft.Compute/virtualMachineScaleSets` | `azurerm_orchestrated_virtual_machine_scale_set`, `azurerm_windows_virtual_machine_scale_set` or `azurerm_linux_virtual_machine_scale_set` |
 | `Microsoft.Compute/virtualMachines` | `azurerm_windows_virtual_machine` or `azurerm_linux_virtual_machine` |
+| `Microsoft.ContainerRegistry/registries` | `azurerm_container_registry` |
 | `Microsoft.Insights/diagnosticSettings` | `azurerm_monitor_diagnostic_setting` |
 | `Microsoft.KeyVault/vaults` | `azurerm_key_vault` |
 | `Microsoft.Network/azureFirewalls` | `azurerm_firewall` |
@@ -683,15 +684,18 @@ This one is priced as an `azurerm_managed_disk`. The API version after the `@` m
 | `Microsoft.Network/dnsResolvers/inboundEndpoints` | `azurerm_private_dns_resolver_inbound_endpoint` |
 | `Microsoft.Network/dnsResolvers/outboundEndpoints` | `azurerm_private_dns_resolver_outbound_endpoint` |
 | `Microsoft.Network/firewallPolicies` | `azurerm_firewall_policy` |
+| `Microsoft.Network/loadBalancers` | `azurerm_lb` |
 | `Microsoft.Network/natGateways` | `azurerm_nat_gateway` |
 | `Microsoft.Network/privateDnsZones` | `azurerm_private_dns_zone` |
 | `Microsoft.Network/privateEndpoints` | `azurerm_private_endpoint` |
 | `Microsoft.Network/publicIPAddresses` | `azurerm_public_ip` |
 | `Microsoft.Network/virtualNetworks/virtualNetworkPeerings` | `azurerm_virtual_network_peering` |
-| `Microsoft.OperationalInsights/workspaces` | `azurerm_log_analytics_workspace` |
 | `Microsoft.OperationalInsights/workspaces/dataExports` | `azurerm_log_analytics_data_export_rule` |
 | `Microsoft.OperationalInsights/workspaces/tables` | `azurerm_log_analytics_workspace_table` |
+| `Microsoft.OperationalInsights/workspaces` | `azurerm_log_analytics_workspace` |
 | `Microsoft.Storage/storageAccounts` | `azurerm_storage_account` |
+| `Microsoft.Web/serverfarms` | `azurerm_service_plan` |
+| `Microsoft.Web/sites/hostNameBindings` | `azurerm_app_service_custom_hostname_binding` |
 
 More than 110 others have no charge of their own or are billed as part of another resource, such as virtual networks, subnets, role assignments, locks and blob containers. [`azapi/types.yaml`](../internal/infra/mappings/azure/azapi/types.yaml) lists every type the estimate reads, with the properties a price needs. Any other type is named by its Azure type, such as `Microsoft.Search/searchServices`.
 
@@ -703,7 +707,10 @@ A resource is named, with the reason, and not priced when:
 
 - its `body`, or the property a price depends on, is known only after the apply: `body.sku.name is not known until the apply, and the price depends on it`;
 - the body leaves out a property the price depends on, such as the SKU of an address, or does not tell the system of a VM;
-- the property has a value this release does not read.
+- the property has a value this release does not read;
+- the body sets something that changes the price and that `azurerm` has no attribute for, such as an App Service plan of spot instances.
+
+The rules of a load balancer count where Azure's API takes them, in the body of the load balancer, as well as where they are `azurerm` resources of their own. A replication of a container registry is a resource of its own in Azure's API, and no price is read for it yet: it is named.
 
 An `azapi_update_resource`, and an `azapi_resource_action` that writes with `PATCH` or `PUT`, changes a resource that something else makes. One that sets nothing a price reads, such as an encryption key, costs nothing by itself. One that sets a SKU or a size is named with the properties it sets, because the estimate does not price the change. An action of another kind, such as one that starts a machine, is named too.
 

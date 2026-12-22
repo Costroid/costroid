@@ -46,6 +46,14 @@ sources:
     retrieved: 2026-12-22
     for: a table whose retention is -1 states none
     quote: "Setting this property to -1 will default to the workspace retention. [...] Setting this property to -1 will default to retentionInDays."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/network/resource-manager/Microsoft.Network/Network/stable/2024-05-01/loadBalancer.json
+    retrieved: 2026-12-22
+    for: a load balancer holds its own rules, which azurerm makes as resources
+    quote: "Object collection representing the load balancing rules Gets the provisioning. [...] The outbound rules."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/web/resource-manager/Microsoft.Web/AppService/stable/2024-11-01/CommonDefinitions.json
+    retrieved: 2026-12-22
+    for: a plan is of Linux when its body says it is reserved, and of Windows otherwise
+    quote: "If Linux app service plan <code>true</code>, <code>false</code> otherwise. [...] If Hyper-V container app service plan <code>true</code>, <code>false</code> otherwise. [...] If <code>true</code>, this App Service Plan owns spot instances."
 types:
   Microsoft.ApiManagement/service/apis:
     as: azurerm_api_management_api
@@ -213,6 +221,12 @@ types:
         reason: A VM that can take Ultra Disks pays a reservation charge for each vCPU while no Ultra Disk is attached, and whether an attached disk is an Ultra Disk is not read yet. It is not priced.
   Microsoft.Compute/virtualMachines/extensions:
     as: azurerm_virtual_machine_extension
+  Microsoft.ContainerRegistry/registries:
+    as: azurerm_container_registry
+    settings:
+      sku: {from: sku.name, words: [Basic, Premium, Standard], needs: true}
+    ignores:
+      georeplications: a replication is a resource of its own in Azure's API
   Microsoft.ContainerRegistry/registries/cacheRules:
     as: azurerm_container_registry_cache_rule
   Microsoft.ContainerRegistry/registries/credentialSets:
@@ -357,6 +371,15 @@ types:
     as: azurerm_firewall_policy_rule_collection_group
   Microsoft.Network/ipGroups:
     as: azurerm_ip_group
+  Microsoft.Network/loadBalancers:
+    as: azurerm_lb
+    settings:
+      frontend_ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id: {from: 'properties.frontendIPConfigurations[].properties.gatewayLoadBalancer.id', to: azurerm_lb}
+      sku: {from: sku.name, words: [Basic, Gateway, Standard], needs: true}
+      sku_tier: {from: sku.tier, words: [Global, Regional]}
+    holds:
+      azurerm_lb_outbound_rule: properties.outboundRules
+      azurerm_lb_rule: properties.loadBalancingRules
   Microsoft.Network/loadBalancers/backendAddressPools:
     as: azurerm_lb_backend_address_pool
   Microsoft.Network/loadBalancers/inboundNatRules:
@@ -519,3 +542,27 @@ types:
     as: azurerm_storage_account_table_properties
   Microsoft.Web/certificates:
     as: azurerm_app_service_certificate
+  Microsoft.Web/serverfarms:
+    as: azurerm_service_plan
+    settings:
+      app_service_environment_id: {from: properties.hostingEnvironmentProfile.id, to: azurerm_app_service_environment_v3}
+      os_type: {from: properties.reserved, means: {"false": Windows, "true": Linux}, default: Windows}
+      premium_plan_auto_scale_enabled: {from: properties.elasticScaleEnabled}
+      sku_name:
+        from: sku.name
+        words: [B1, B2, B3, D1, EP1, EP2, EP3, F1, FC1, I1mv2, I1v2, I2mv2, I2v2, I3mv2, I3v2, I4mv2, I4v2, I5mv2, I5v2, I6v2, P0v3, P0v4, P1mv3, P1mv4, P1v2, P1v3, P1v4, P2mv3, P2mv4, P2v2, P2v3, P2v4, P3mv3, P3mv4, P3v2, P3v3, P3v4, P4mv3, P4mv4, P5mv3, P5mv4, S1, S2, S3, WS1, WS2, WS3, Y1]
+        needs: true
+      worker_count: {from: sku.capacity}
+    unread:
+      - when: {properties.hyperV: ["true"]}
+        reason: The plan runs Windows containers, which have a price of their own that is not read yet.
+      - when: {properties.isXenon: ["true"]}
+        reason: The plan runs Windows containers, which have a price of their own that is not read yet.
+      - when: {properties.isSpot: ["true"]}
+        reason: The plan owns spot instances, which have a price of their own that is not read yet.
+      - when: {properties.kubeEnvironmentProfile: stated}
+        reason: The plan runs on a Kubernetes cluster of the customer's, whose machines pay for it.
+  Microsoft.Web/sites/hostNameBindings:
+    as: azurerm_app_service_custom_hostname_binding
+    settings:
+      ssl_state: {from: properties.sslState, words: [Disabled, IpBasedEnabled, SniEnabled]}

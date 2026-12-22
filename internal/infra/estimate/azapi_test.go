@@ -2,6 +2,7 @@ package estimate
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -10,6 +11,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -27,9 +29,18 @@ type azapiSetting struct {
 	From   string                  `yaml:"from"`
 	Parent bool                    `yaml:"parent"`
 	On     string                  `yaml:"on"`
-	Means  map[string]string       `yaml:"means"`
 	Number bool                    `yaml:"number"`
 	Items  map[string]azapiSetting `yaml:"items"`
+	Prefix *azapiPart              `yaml:"prefix"`
+	Suffix *azapiPart              `yaml:"suffix"`
+	Means  map[string]string       `yaml:"means"`
+	Times  int64                   `yaml:"times"`
+	Per    int64                   `yaml:"per"`
+}
+
+type azapiPart struct {
+	From  string            `yaml:"from"`
+	Means map[string]string `yaml:"means"`
 }
 
 type azapiType struct {
@@ -154,7 +165,8 @@ func TestEveryAttributeAPriceReadsHasItsPlaceInTheBody(t *testing.T) {
 				t.Errorf("%s is %s, which nothing prices or lists as free", name, as)
 			}
 			for path := range reads[as] {
-				if placed(of.Settings, path) == (of.Ignores[path] != "") {
+				top, _, _ := strings.Cut(path, "[")
+				if placed(of.Settings, path) == (cmp.Or(of.Ignores[path], of.Ignores[top]) != "") {
 					t.Errorf("%s: a price reads %s of %s: give its property of the body, or the reason there is none", name, path, as)
 				}
 				delete(unread, path)
@@ -186,7 +198,7 @@ func TestAPlanOfAzapiCostsWhatTheSamePlanOfAzurermDoes(t *testing.T) {
 		if err != nil {
 			stated = []byte("version: 1\n")
 		}
-		written, renamed := asAzapi(t, data, types)
+		written, renamed, ignores := asAzapi(t, data, types)
 		if len(renamed) == 0 {
 			return
 		}
@@ -228,6 +240,9 @@ func TestAPlanOfAzapiCostsWhatTheSamePlanOfAzurermDoes(t *testing.T) {
 				mu.Lock()
 				compared[before.Type]++
 				mu.Unlock()
+			}
+			if again != address && ignores[address] {
+				continue
 			}
 			if a, b := costsOf(before), costsOf(after); a != b || (before.Free != "") != (after.Free != "") {
 				t.Errorf("%s: %s as azurerm:\n%s\nas azapi:\n%s%s%v", dir, address, a, b, after.Unsupported, after.LeftOut)
@@ -308,9 +323,10 @@ func costsOf(r Resource) string {
 }
 
 // asAzapi writes a plan's resources of the azurerm types that types names as
-// the azapi provider would, and answers the new address of each. An attribute
-// the configuration does not give is not in the body, as Azure fills it in.
-func asAzapi(t *testing.T, data []byte, types map[string]azapiType) ([]byte, map[string]string) {
+// the azapi provider would, and answers the new address of each, and which
+// ones state what the body has no place for. An attribute the configuration
+// does not give is not in the body, as Azure fills it in.
+func asAzapi(t *testing.T, data []byte, types map[string]azapiType) (text []byte, renamed map[string]string, ignores map[string]bool) {
 	t.Helper()
 	names := map[string]string{}
 	for name, of := range types {
@@ -322,7 +338,7 @@ func asAzapi(t *testing.T, data []byte, types map[string]azapiType) ([]byte, map
 	if err := json.Unmarshal(data, &doc); err != nil {
 		t.Fatal(err)
 	}
-	renamed := map[string]string{}
+	renamed, ignores = map[string]string{}, map[string]bool{}
 	configs := map[string]map[string]any{}
 	var walk func(prefix string, module map[string]any)
 	walk = func(prefix string, module map[string]any) {
@@ -348,6 +364,9 @@ func asAzapi(t *testing.T, data []byte, types map[string]azapiType) ([]byte, map
 		at := indexed.ReplaceAllString(regexp.MustCompile(`\["[^"]*"\]`).ReplaceAllString(change["address"].(string), ""), "")
 		config := configs[at]
 		given := object(config["expressions"])
+		for attribute := range of.Ignores {
+			ignores[change["address"].(string)] = ignores[change["address"].(string)] || given[attribute] != nil
+		}
 		of.write(name, kind, object(change["change"]), given)
 		if config == nil || written[at] {
 			continue
@@ -365,7 +384,7 @@ func asAzapi(t *testing.T, data []byte, types map[string]azapiType) ([]byte, map
 	for _, from := range slices.SortedFunc(maps.Keys(renamed), func(a, b string) int { return len(b) - len(a) }) {
 		text = regexp.MustCompile(`\b`+regexp.QuoteMeta(from)+`\b`).ReplaceAll(text, []byte(renamed[from]))
 	}
-	return text, renamed
+	return text, renamed, ignores
 }
 
 // write turns a change of the azurerm type into one of azapi's.
@@ -414,11 +433,7 @@ func writeSettings(as string, settings map[string]azapiSetting, values, unknown,
 			blocks, laters := list(values[top]), list(unknown[top])
 			if !strings.Contains(setting.From, "[].") {
 				if len(blocks) > 0 && blocks[0][inner] != nil {
-					value := blocks[0][inner]
-					if setting.Number {
-						value = fmt.Sprint(value)
-					}
-					place(body, setting.From, value)
+					setting.state(body, blocks[0][inner])
 				}
 				continue
 			}
@@ -442,16 +457,13 @@ func writeSettings(as string, settings map[string]azapiSetting, values, unknown,
 				place(bodyLater, setting.From, true)
 			}
 		case setting.On != "":
-			if values[top] == true {
-				place(body, setting.From, setting.On)
+			if values[top] == true || values[top] == false && configured {
+				setting.state(body, values[top])
 			}
+		case top == "os_type" && values[top] == "WindowsContainer":
+			place(body, "properties.hyperV", true)
 		case values[top] != nil && values[top] != "":
 			value := values[top]
-			for text, means := range setting.Means {
-				if value == means {
-					value = text
-				}
-			}
 			if setting.From == "sku.name" && as == "azurerm_storage_account" {
 				version := ""
 				if values["provisioned_billing_model_version"] == "V2" {
@@ -466,7 +478,7 @@ func writeSettings(as string, settings map[string]azapiSetting, values, unknown,
 				}
 				value = tier + version + "_" + replication
 			}
-			place(body, setting.From, value)
+			setting.state(body, value)
 		}
 	}
 }
@@ -543,6 +555,55 @@ func stated(body map[string]any, path string) any {
 		body = object(body[name])
 	}
 	return body[names[len(names)-1]]
+}
+
+// sized is a text that ends in a number, as a SKU's name in its size.
+var sized = regexp.MustCompile(`^(.+)_([0-9]+)$`)
+
+// state writes the property of a body that gives the attribute its value.
+func (s azapiSetting) state(body map[string]any, value any) {
+	if on, isBool := value.(bool); isBool && s.On != "" {
+		value = s.On
+		if !on {
+			value = "Not" + s.On
+		}
+	}
+	if number, ok := value.(float64); ok && (s.Times > 0 || s.Per > 0) {
+		value = number * float64(max(s.Per, 1)) / float64(max(s.Times, 1))
+	}
+	text, _ := value.(string)
+	if s.Prefix != nil {
+		var tier string
+		tier, text, _ = strings.Cut(text, "_")
+		value = text
+		place(body, s.Prefix.From, stands(s.Prefix.Means, tier))
+	}
+	if s.Means != nil && text != "" {
+		text = stands(s.Means, text)
+		value = text
+		if text == "true" || text == "false" {
+			value = text == "true"
+		}
+	}
+	if parts := sized.FindStringSubmatch(text); s.Suffix != nil && parts != nil {
+		value = parts[1]
+		capacity, _ := strconv.Atoi(parts[2])
+		place(body, s.Suffix.From, capacity)
+	}
+	if s.Number {
+		value = fmt.Sprint(value)
+	}
+	place(body, s.From, value)
+}
+
+// stands is the first text that means another, or that one.
+func stands(means map[string]string, text string) string {
+	for _, key := range slices.Sorted(maps.Keys(means)) {
+		if means[key] == text {
+			return key
+		}
+	}
+	return text
 }
 
 // expressions writes the configuration's expressions as azapi's: what the
