@@ -7,6 +7,8 @@ resources:
     internet_egress_gb: 300
   aws_vpn_connection.fast:
     data_processed_gb: 50
+    accelerated_gb: 300
+    client_location: NA
   aws_vpn_concentrator.shops:
     data_processed_gb: 900
   aws_ec2_client_vpn_endpoint.staff:

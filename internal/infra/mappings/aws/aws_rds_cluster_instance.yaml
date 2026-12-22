@@ -136,7 +136,7 @@ not_priced:
     when: attr("monitoring_interval", 0) > 0 && usage_stated("enhanced_monitoring_gb")
     reason: The log data Enhanced Monitoring sends is also billed for as long as CloudWatch Logs keeps it. It is not priced here.
   - name: data transfer
-    reason: Data transfer depends on traffic the plan does not state.
+    reason: Data transfer depends on traffic the plan does not state. Data between zones is stated on the cluster, as client_cross_zone_gb.
 components:
   - name: instance hours
     service: AmazonRDS

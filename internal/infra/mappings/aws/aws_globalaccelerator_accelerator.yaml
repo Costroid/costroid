@@ -1,0 +1,136 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_globalaccelerator_accelerator
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSGlobalAccelerator/20260911124552/aws-other/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the hourly fee and of the data transfer premium by where the endpoints and the clients are, which AWS states once for every Region, under aws-other, and that the premium is the same in both directions and nothing in the one that carries less
+    sha256: 20b1708a09c2569c01ef7b5cfbcd841b7b070f7ed3f5200ab3239239ed347574
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261214171413/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of a public IPv4 address in use
+    sha256: 69b75750481cddfa3f593fd63a64e7aa2620d40b787fc35b235ef6db17d7a77b
+  - url: https://aws.amazon.com/global-accelerator/pricing/
+    retrieved: 2026-12-22
+    for: an accelerator that is turned off is billed as any other
+    quote: "For every accelerator that is provisioned (both enabled and disabled), you are charged a fixed hourly fee"
+  - url: https://aws.amazon.com/global-accelerator/pricing/
+    retrieved: 2026-12-22
+    for: only the direction that carries more data pays the premium
+    quote: "You will only be charged DT-Premium in the dominant data transfer direction."
+  - url: https://aws.amazon.com/global-accelerator/pricing/
+    retrieved: 2026-12-22
+    for: data sent out is also billed where the endpoints run
+    quote: "The DT-Premium fee is in addition to normal EC2 Data Transfer Out fees charged for your application endpoints"
+  - url: https://aws.amazon.com/global-accelerator/pricing/
+    retrieved: 2026-12-22
+    for: the addresses are billed as any public IPv4 address
+    quote: "You will incur standard public IPv4 address charges for IPv4 addresses used with your accelerators."
+  - url: https://docs.aws.amazon.com/global-accelerator/latest/dg/introduction-components.html
+    retrieved: 2026-12-22
+    for: an accelerator has two
+    quote: "For IPv4, Global Accelerator provides two static IPv4 addresses."
+  - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-globalaccelerator-accelerator.html
+    retrieved: 2026-12-22
+    for: an address of the customer's own takes the place of one of them
+    quote: "If you specify only one IP address from your IP address range, Global Accelerator assigns a second static IP address for the accelerator from the AWS IP address pool."
+  - url: https://aws.amazon.com/vpc/pricing/
+    retrieved: 2026-12-22
+    for: an address brought to AWS has no charge
+    quote: "These public IPv4 addresses are not charged."
+usage:
+  accelerated_gb:
+    kind: number
+    unit: GB
+    description: The data that passes through the accelerator in a month, in the direction that carries more of it. AWS bills the premium on that direction alone.
+  endpoint_location:
+    kind: text
+    values: [NA, EU, AP, AU, IN, KR, ME, SA, ZA]
+    description: Where the endpoints run, as the price list names it. NA is the United States and Canada, EU is Europe and Israel, and AP is Asia Pacific without Australia, India and South Korea. The Region of the resource says it when this is not set.
+  client_location:
+    kind: text
+    values: [NA, EU, AP, AU, IN, KR, ME, SA, ZA]
+    description: Where most clients are, by the same names. Where the endpoints run when it is not set.
+tables:
+  locations:
+    description: Where each Region is, as the price list names it. A Region whose place AWS does not state is not here.
+    values:
+      us-east-1: NA
+      us-east-2: NA
+      us-west-1: NA
+      us-west-2: NA
+      ca-central-1: NA
+      ca-west-1: NA
+      eu-central-1: EU
+      eu-central-2: EU
+      eu-north-1: EU
+      eu-south-1: EU
+      eu-south-2: EU
+      eu-west-1: EU
+      eu-west-2: EU
+      eu-west-3: EU
+      il-central-1: EU
+      ap-east-1: AP
+      ap-northeast-1: AP
+      ap-northeast-3: AP
+      ap-southeast-1: AP
+      ap-southeast-3: AP
+      ap-southeast-5: AP
+      ap-southeast-2: AU
+      ap-southeast-4: AU
+      ap-south-1: IN
+      ap-south-2: IN
+      ap-northeast-2: KR
+      me-central-1: ME
+      me-south-1: ME
+      sa-east-1: SA
+      af-south-1: ZA
+let:
+  placed: 'usage_stated("endpoint_location") || region() in table("locations")'
+  endpoints: 'usage("endpoint_location", region() in table("locations") ? table("locations")[region()] : "", "the endpoints are taken to run in the Region of the resource")'
+  clients: 'usage("client_location", endpoints, "the clients are taken to be where the endpoints run")'
+location: '"aws-other"'
+not_priced:
+  - name: data transfer premium
+    when: '!usage_stated("accelerated_gb")'
+    reason: Data through the accelerator is billed a premium for each GB, which is priced once the usage file states accelerated_gb.
+  - name: endpoint location
+    when: 'usage_stated("accelerated_gb") && !placed'
+    reason: The premium depends on where the endpoints run, which this Region does not tell. State it as endpoint_location in the usage file.
+components:
+  - name: accelerator hours
+    service: AWSGlobalAccelerator
+    class: ondemand
+    category: Networking
+    unit: Hours
+    where:
+      usageType: '"Global-Accelerator-fixed-fee"'
+    quantity: month_hours()
+  - name: public ipv4 addresses
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'attr("ip_addresses", []).size() < 2'
+    location: region()
+    where:
+      Group: '"VPCPublicIPv4Address"'
+    where_ends:
+      usageType: '"PublicIPv4:InUseAddress"'
+    quantity: '(2 - attr("ip_addresses", []).size()) * month_hours()'
+  - name: data transfer premium
+    service: AWSGlobalAccelerator
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'usage_stated("accelerated_gb") && placed'
+    where:
+      usageType: 'endpoints + "-" + clients + "-OUT-Bytes-Internet"'
+      operation: '"Dominant"'
+    quantity: usage("accelerated_gb")

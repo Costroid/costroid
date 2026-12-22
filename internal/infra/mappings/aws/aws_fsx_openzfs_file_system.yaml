@@ -32,7 +32,7 @@ usage:
   backup_storage_gb:
     kind: number
     unit: GB-Months
-    description: The backups of the file system kept on average in a month.
+    description: The backups of the file system kept on average in a month. Leave out those of an aws_fsx_backup, which takes its own size.
   frequent_access_gb:
     kind: number
     unit: GB-Months

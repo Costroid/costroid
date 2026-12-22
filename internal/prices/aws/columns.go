@@ -111,7 +111,7 @@ var (
 // price per MiBps its description states. RDS prices it in MBPS-Mo, and the
 // description says the price is per MiBps-month.
 var units = map[string]string{
-	"Hrs": "Hours", "Hours": "Hours", "hours": "Hours", "Hour": "Hours", "hour": "Hours", "Hourly": "Hours",
+	"Hrs": "Hours", "Accelerator-Hours": "Hours", "Hours": "Hours", "hours": "Hours", "Hour": "Hours", "hour": "Hours", "Hourly": "Hours",
 	"minutes": "Minutes", "Month": "Months", "Mo": "Months",
 	"Count": "Units", "Quantity": "Units", "Units": "Units",
 	"GB": "GB", "GigaBytes": "GB",

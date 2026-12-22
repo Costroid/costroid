@@ -8,6 +8,7 @@ aws_kinesis_stream.clicks
 aws_msk_cluster.events
   after broker hours: 2232 Hours x 0.06 USD = 133.92 USD, MKSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after storage: 30 GB-Months x 0.13 USD = 3.9 USD, MKSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
 aws_msk_serverless_cluster.events
   after cluster hours: 744 Hours x 0.8 USD = 595.2 USD, MKSKU0017.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out partition hours: partitions is not set in the usage file, so the quantity is not known; the price is USD 0.002 per unit Hours

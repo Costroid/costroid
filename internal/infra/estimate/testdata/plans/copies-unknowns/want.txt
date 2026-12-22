@@ -1,0 +1,24 @@
+month 2026-12, 744 hours; before 0, after 80.19
+aws_efs_file_system.later
+  unsupported: standard storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0133 per unit GB-Months; provisioned throughput, data read and data written: throughput_mode decides, and is not known until apply
+  left out standard storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0133 per unit GB-Months
+  left out provisioned throughput, data read and data written: throughput_mode decides, and is not known until apply
+aws_efs_replication_configuration.later
+  unsupported: replica storage: destination[0].region is not known until apply, and the mapping gives no default; data to another region: destination[0].region is not known until apply, and the mapping gives no default; reads and writes of the replication: With elastic throughput the replication also reads from the source and writes to the replica, which is not priced yet; provisioned throughput of the replica: A source with provisioned throughput gives a new replica the same, which the replica pays for as well and is not priced yet; data between zones: A replication within the Region pays for the data it sends to another Availability Zone, and the plan does not say how much of it crosses zones
+  left out replica storage: destination[0].region is not known until apply, and the mapping gives no default
+  left out data to another region: destination[0].region is not known until apply, and the mapping gives no default
+  left out reads and writes of the replication: With elastic throughput the replication also reads from the source and writes to the replica, which is not priced yet.
+  left out provisioned throughput of the replica: A source with provisioned throughput gives a new replica the same, which the replica pays for as well and is not priced yet.
+  left out data between zones: A replication within the Region pays for the data it sends to another Availability Zone, and the plan does not say how much of it crosses zones.
+aws_fsx_backup.later
+  unsupported: backup storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0525 per unit GB-Months
+  left out backup storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0525 per unit GB-Months
+aws_fsx_backup.other
+  unsupported: backup storage: The plan does not hold the file system, whose kind decides the price of its backups
+  left out backup storage: The plan does not hold the file system, whose kind decides the price of its backups.
+aws_fsx_windows_file_system.later
+  after storage: 300 GB-Months x 0.0433 USD = 12.99 USD, FXSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: deployment_type defaulted to SINGLE_AZ_1
+  after throughput: 32 MiBps-Months x 2.1 USD = 67.2 USD, FXSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: deployment_type defaulted to SINGLE_AZ_1
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0525 per unit GB-Months
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

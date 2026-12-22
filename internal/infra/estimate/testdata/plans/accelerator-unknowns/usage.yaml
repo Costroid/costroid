@@ -1,0 +1,4 @@
+version: 1
+resources:
+  aws_globalaccelerator_accelerator.mexico:
+    accelerated_gb: 100

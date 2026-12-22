@@ -57,6 +57,14 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `emails`, `web_hooks` "},
 	{"infrastructure.md", "| `exported_gb` "},
 	{"infrastructure.md", "A priced part whose condition waits for a value"},
+	{"infrastructure.md", "| `aws_fsx_backup` |"},
+	{"infrastructure.md", "| `aws_efs_replication_configuration` |"},
+	{"infrastructure.md", "| `aws_globalaccelerator_accelerator`,"},
+	{"infrastructure.md", "| `client_cross_zone_gb` |"},
+	{"infrastructure.md", "| `storage_gb` | `aws_fsx_backup` |"},
+	{"infrastructure.md", "| `storage_gb`, `replicated_gb` | `aws_efs_replication_configuration` |"},
+	{"infrastructure.md", "| `accelerated_gb` |"},
+	{"infrastructure.md", "| `endpoint_location`, `client_location` |"},
 	{"troubleshooting.md", "| `costroid: <address>, <parts>, are left out: <path> decides, and is not known until apply`"},
 }
 
