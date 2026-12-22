@@ -1,0 +1,86 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_spanner_instance_partition
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/spanner/pricing
+    retrieved: 2026-12-22
+    for: a node is three replicas, and each has a price
+    quote: "You are billed for the number of replicas, which are the physical representation of the node, multiplied by the hourly rate: Each node in a base regional instance configuration has three replicas."
+  - url: https://cloud.google.com/spanner/pricing
+    retrieved: 2026-12-22
+    for: a processing unit is a thousandth of a node
+    quote: "Spanner offers granular instances where an instance's compute capacity can be smaller than 1 node (1000 processing units)."
+  - url: https://cloud.google.com/spanner/pricing
+    retrieved: 2026-12-22
+    for: storage is charged for each replica
+    quote: "You are billed for the amount of data in your read-write and read-only replicas multiplied by the monthly rate."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/spanner_instance_partition.html.markdown
+    retrieved: 2026-12-22
+    for: a partition has a capacity of its own, stated in one of three ways
+    quote: "A Cloud Spanner instance partition is a unit of Cloud Spanner database capacity that can be used to partition data and processing capacity within an instance. [...] Exactly one of either node_count, processing_units, or autoscaling_config must be present."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Cloud Spanner "Read-Write Replica for Enterprise Plus Edition in Frankfurt (europe-west3)", "SSD Storage for Replica in Frankfurt (europe-west3)"'
+# The configuration of a single region is named after it: regional-europe-west3.
+location: 'attr("config").substring(attr("config").lastIndexOf("/") + 1).replace("regional-", "")'
+tables:
+  editions:
+    description: The name Google's price list gives each edition.
+    values:
+      ENTERPRISE: Enterprise
+      ENTERPRISE_PLUS: Enterprise Plus
+      STANDARD: Standard
+usage:
+  processing_units:
+    kind: number
+    unit: processing units
+    description: The processing units the partition runs on average over the month, when it scales by itself. A node is 1,000.
+  storage_gb:
+    kind: number
+    unit: GiB
+    description: The data kept in the partition on SSD, on average over the month, counted once.
+let:
+  regional: 'attr("config").contains("regional-")'
+  state: 'ref_state("instance", "google_spanner_instance", "edition")'
+  edition: 'state in ["known", "unknown"] ? ref_attr("instance", "google_spanner_instance", "edition") : ""'
+  told: 'edition in table("editions")'
+  scaled: 'attr("autoscaling_config", []).size() > 0'
+  least: 'known("autoscaling_config[0].autoscaling_limits[0].min_processing_units") || known_later("autoscaling_config[0].autoscaling_limits[0].min_processing_units") ? attr("autoscaling_config[0].autoscaling_limits[0].min_processing_units") : attr("autoscaling_config[0].autoscaling_limits[0].min_nodes") * 1000'
+  units: 'scaled ? usage("processing_units", least, "the fewest its autoscaling keeps") : configured("processing_units") ? attr("processing_units") : attr("node_count") * 1000'
+not_priced:
+  - name: several regions
+    when: 'known("config") && !regional'
+    reason: The configuration is not of a single region. Each of its replicas has a price of its own, and Google's price list does not say where they are, so the partition is not priced.
+  - name: edition
+    when: 'regional && state != "unknown" && !told'
+    reason: The plan does not state the edition of the instance, so the compute capacity of the partition is not priced.
+components:
+  - name: compute capacity
+    service: Cloud Spanner
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: 'regional && told'
+    where_starts:
+      description: '"Read-Write Replica for " + table("editions")[edition] + " Edition in "'
+    unsold: 'edition'
+    quantity: 'month_hours() * 3 * units'
+    times: "0.001"
+  - name: ssd storage
+    service: Cloud Spanner
+    class: ondemand
+    category: Databases
+    unit: GiB-Months
+    when: regional
+    where_starts:
+      description: '"SSD Storage for Replica in "'
+    unsold: '"SSD storage"'
+    quantity: usage("storage_gb")
+    times: "3"

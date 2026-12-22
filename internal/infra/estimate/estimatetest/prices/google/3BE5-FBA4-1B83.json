@@ -1,0 +1,3 @@
+{"serviceId": "3BE5-FBA4-1B83", "displayName": "Application Integration", "skus": [
+    {"id": "85CB-7AF5-15DA", "description": "Application Integration flow execution", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0"], ["400", "0.000713"]], "family": "ApplicationServices", "group": "Integration"}
+]}

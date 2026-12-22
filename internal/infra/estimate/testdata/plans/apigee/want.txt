@@ -1,0 +1,94 @@
+month 2026-12, 744 hours; before 0, after 41501.676
+google_apigee_addons_config.connect
+  unsupported: more features: Google's price page names no price of its own for the other add-ons this turns on, so they are not priced
+  note on security off: Advanced API Security is off, so it costs nothing.
+  left out more features: Google's price page names no price of its own for the other add-ons this turns on, so they are not priced.
+google_apigee_addons_config.flows
+  unsupported: more features: Google's price page names no price of its own for the other add-ons this turns on, so they are not priced
+  note on security off: Advanced API Security is off, so it costs nothing.
+  left out more features: Google's price page names no price of its own for the other add-ons this turns on, so they are not priced.
+google_apigee_addons_config.main
+  after api security: 2000000 Units x 0.000491 USD = 982 USD, 4452-3AC4-71B60 in global, assumed_usage: security_calls is 2000000, from the usage file's google_apigee_addons_config.main
+  left out more features: Google's price page names no price of its own for the other add-ons this turns on, so they are not priced.
+google_apigee_addons_config.off
+  note on security off: Advanced API Security is off, so it costs nothing.
+google_apigee_addons_config.ops
+  unsupported: more features: Google's price page names no price of its own for the other add-ons this turns on, so they are not priced
+  note on security off: Advanced API Security is off, so it costs nothing.
+  left out more features: Google's price page names no price of its own for the other add-ons this turns on, so they are not priced.
+google_apigee_envgroup.main
+  free: https://cloud.google.com/apigee/pricing google_apigee_environment
+google_apigee_environment.busy
+  after environment: 1488 Hours x 6.37 USD = 9478.56 USD, E256-04C8-D6950 in global, assumed_usage: regions is 2, from the usage file's google_apigee_environment.busy
+  after extra deployments: 22320 Hours x 0.0573 USD = 1278.936 USD, 356C-275F-57100 in global, assumed_usage: regions is 2, from the usage file's google_apigee_environment.busy, extra_deployments is 15, from the usage file's google_apigee_environment.busy
+google_apigee_environment.contract
+  unsupported: subscription: An Apigee subscription is a contract with Google, and its price is not public
+  left out subscription: An Apigee subscription is a contract with Google, and its price is not public.
+google_apigee_environment.hybrid
+  unsupported: subscription: An Apigee subscription is a contract with Google, and its price is not public
+  left out subscription: An Apigee subscription is a contract with Google, and its price is not public.
+google_apigee_environment.later
+  unsupported: environment: type decides, and is not known until apply
+  left out environment: type decides, and is not known until apply
+google_apigee_environment.live
+  after environment: 1488 Hours x 6.37 USD = 9478.56 USD, E256-04C8-D6950 in global, complete
+  note on more deployments: The price holds 100 deployed proxies and shared flows in each region. State the ones past them as extra_deployments.
+google_apigee_environment.outside
+  after environment: 744 Hours x 0.71 USD = 528.24 USD, 6802-3231-C1B80 in global, defaulted_attribute: regions defaulted to 1: an environment runs in at least one region
+  note on billing type: The plan does not say how the organization is billed, so these are the pay-as-you-go prices.
+google_apigee_environment.remote
+  after environment: 744 Hours x 2.83 USD = 2105.52 USD, 16D1-ECBE-D2060 in global, defaulted_attribute: regions defaulted to 1: an environment runs in at least one region
+  note on billing type: The plan does not say how the organization is billed, so these are the pay-as-you-go prices.
+google_apigee_environment.stage
+  after environment: 744 Hours x 2.83 USD = 2105.52 USD, 16D1-ECBE-D2060 in global, complete
+google_apigee_environment.test
+  after environment: 744 Hours x 0.71 USD = 528.24 USD, 6802-3231-C1B80 in global, defaulted_attribute: regions defaulted to 1: an environment runs in at least one region
+google_apigee_environment.trial
+  note on evaluation: An evaluation organization costs nothing for 60 days.
+google_apigee_environment.undecided
+  unsupported: environment: billing_type of the google_apigee_organization that org_id refers to is not known until apply, and the mapping gives no default
+  left out environment: billing_type of the google_apigee_organization that org_id refers to is not known until apply, and the mapping gives no default
+google_apigee_environment.untyped
+  unsupported: environment type: The plan does not say which type of environment this is. Set type to have its hours priced
+  left out environment type: The plan does not say which type of environment this is. Set type to have its hours priced.
+google_apigee_environment_addons_config.live
+  after api analytics: 3000000 Units x 0.0000287 USD = 86.1 USD, 2C76-F958-5CDA0 in global, assumed_usage: analytics_calls is 3000000, from the usage file's google_apigee_environment_addons_config.live
+google_apigee_environment_addons_config.stage
+  note on analytics off: API Analytics is off in this environment, so it costs nothing.
+google_apigee_environment_addons_config.test
+  note on analytics off: API Analytics is off in this environment, so it costs nothing.
+google_apigee_instance.frankfurt
+  free: https://cloud.google.com/apigee/pricing google_apigee_environment
+google_apigee_instance.zurich
+  free: https://cloud.google.com/apigee/pricing google_apigee_environment
+google_apigee_instance_attachment.live_a
+  free: https://cloud.google.com/apigee/pricing google_apigee_environment
+google_apigee_instance_attachment.live_b
+  free: https://cloud.google.com/apigee/pricing google_apigee_environment
+google_apigee_instance_attachment.stage
+  free: https://cloud.google.com/apigee/pricing google_apigee_environment
+google_apigee_organization.contract
+  unsupported: subscription: An Apigee subscription is a contract with Google, and its price is not public
+  left out subscription: An Apigee subscription is a contract with Google, and its price is not public.
+google_apigee_organization.hybrid
+  unsupported: subscription: An Apigee subscription is a contract with Google, and its price is not public
+  left out subscription: An Apigee subscription is a contract with Google, and its price is not public.
+google_apigee_organization.later
+  unsupported: standard api calls: billing_type is not known until apply, and the mapping gives no default; extensible api calls: billing_type is not known until apply, and the mapping gives no default
+  left out standard api calls: billing_type is not known until apply, and the mapping gives no default
+  left out extensible api calls: billing_type is not known until apply, and the mapping gives no default
+google_apigee_organization.main
+  after standard api calls: 50000000 Units x 0.0000271 USD = 1355 USD, 51F5-3835-DC570 in global, assumed_usage: standard_calls is 620000000, from the usage file's google_apigee_organization.main
+  after second tier standard api calls: 450000000 Units x 0.0000219 USD = 9855 USD, 51F5-3835-DC5750000000 in global, assumed_usage: standard_calls is 620000000, from the usage file's google_apigee_organization.main
+  after third tier standard api calls: 120000000 Units x 0.0000173 USD = 2076 USD, 51F5-3835-DC57500000000 in global, assumed_usage: standard_calls is 620000000, from the usage file's google_apigee_organization.main
+  after extensible api calls: 12000000 Units x 0.000137 USD = 1644 USD, 996D-CFBC-27C20 in global, assumed_usage: extensible_calls is 12000000, from the usage file's google_apigee_organization.main
+  left out data transfer: The addresses, forwarding rules and data that Apigee uses on the network are charged, and are not priced here.
+google_apigee_organization.trial
+  note on evaluation: An evaluation organization costs nothing for 60 days.
+google_apigee_organization.unstated
+  unsupported: standard api calls: standard_calls is not set in the usage file, so the quantity is not known; the price is USD 0.0000271 per unit Units; extensible api calls: extensible_calls is not set in the usage file, so the quantity is not known; the price is USD 0.000137 per unit Units; data transfer: The addresses, forwarding rules and data that Apigee uses on the network are charged, and are not priced here
+  left out standard api calls: standard_calls is not set in the usage file, so the quantity is not known; the price is USD 0.0000271 per unit Units
+  left out extensible api calls: extensible_calls is not set in the usage file, so the quantity is not known; the price is USD 0.000137 per unit Units
+  left out data transfer: The addresses, forwarding rules and data that Apigee uses on the network are charged, and are not priced here.
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

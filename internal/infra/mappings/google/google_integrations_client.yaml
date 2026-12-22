@@ -1,0 +1,39 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_integrations_client
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/application-integration/pricing
+    retrieved: 2026-12-22
+    for: Application Integration is charged by the execution, past the first 400
+    quote: "Up to 400 integration executions [...] Number of integrations processed, whether they are successful or not. $- for every 1,000 executions"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Application Integration "Application Integration flow execution"'
+location: '"global"'
+by_use: "true"
+usage:
+  executions:
+    kind: number
+    unit: executions
+    description: The integrations run in a month, over all of the region.
+not_priced:
+  - name: free executions
+    note: true
+    reason: Google takes the first 400 executions of each month off the bill of a billing account. The estimate states the price without it.
+components:
+  - name: executions
+    service: Application Integration
+    class: ondemand
+    category: Integration
+    unit: Units
+    where:
+      description: '"Application Integration flow execution"'
+    tier_minimum: "400"
+    quantity: usage("executions")

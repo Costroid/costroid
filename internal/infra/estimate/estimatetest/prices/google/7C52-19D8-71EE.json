@@ -1,0 +1,7 @@
+{"serviceId": "7C52-19D8-71EE", "displayName": "Cloud Healthcare", "skus": [
+    {"id": "DFE8-8D47-6CDA", "description": "Structured Storage (Frankfurt)", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0"], ["1", "0.473"], ["1024", "0.371"]], "family": "ApplicationServices", "group": "Healthcare"},
+    {"id": "41ED-F82D-11F7", "description": "Blob Storage (Frankfurt)", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.0371"]], "family": "ApplicationServices", "group": "Healthcare"},
+    {"id": "49FE-F762-92A8", "description": "Standard Requests", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0"], ["25000", "0.00000571"], ["1000000000", "0.00000417"]], "family": "ApplicationServices", "group": "Healthcare"},
+    {"id": "8170-E1D2-90C1", "description": "Complex Requests", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0"], ["25000", "0.00000973"], ["1000000000", "0.00000817"]], "family": "ApplicationServices", "group": "Healthcare"},
+    {"id": "4006-77CA-9F2F", "description": "Multi-operation Requests", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0"], ["25000", "0.00000563"], ["1000000000", "0.00000411"]], "family": "ApplicationServices", "group": "Healthcare"}
+]}

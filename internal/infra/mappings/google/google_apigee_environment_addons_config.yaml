@@ -1,0 +1,42 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_apigee_environment_addons_config
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/apigee/pricing
+    retrieved: 2026-12-22
+    for: the analytics add-on is charged by the API call
+    quote: "API Analytics provides built-in or custom dashboards [...] Available for purchase in Intermediate or Comprehensive environments only. $- per 1M API calls"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Apigee "Apigee API Analytics Add-on: number of API requests processed by Apigee Analytics services"'
+location: '"global"'
+by_use: 'enabled'
+usage:
+  analytics_calls:
+    kind: number
+    unit: calls
+    description: The API calls a month that API Analytics reads in this environment.
+let:
+  enabled: 'attr("analytics_enabled", false)'
+not_priced:
+  - name: analytics off
+    note: true
+    when: '!enabled'
+    reason: API Analytics is off in this environment, so it costs nothing.
+components:
+  - name: api analytics
+    service: Apigee
+    class: ondemand
+    category: Integration
+    unit: Units
+    when: enabled
+    where:
+      description: '"Apigee API Analytics Add-on: number of API requests processed by Apigee Analytics services"'
+    quantity: usage("analytics_calls")

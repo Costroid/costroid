@@ -1,0 +1,27 @@
+version: 1
+resources:
+  google_integration_connectors_connection.pubsub:
+    nodes: 5
+    data_processed_gb: 80
+  google_integrations_client.main:
+    executions: 90000
+  google_healthcare_fhir_store.charts:
+    storage_gb: 600
+    requests: 4000000
+    complex_requests: 700000
+    multi_operation_requests: 60000
+  google_healthcare_hl7_v2_store.messages:
+    storage_gb: 40
+    requests: 900000
+    complex_requests: 30000
+    multi_operation_requests: 250000
+  google_healthcare_dicom_store.images:
+    storage_gb: 25
+    image_storage_gb: 9000
+    requests: 300000
+    complex_requests: 45000
+    multi_operation_requests: 500000
+  google_spanner_instance_partition.nodes:
+    storage_gb: 700
+  google_spanner_instance_partition.scaled:
+    processing_units: 1800

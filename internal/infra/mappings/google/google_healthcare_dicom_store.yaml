@@ -1,0 +1,107 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_healthcare_dicom_store
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/healthcare-api/pricing
+    retrieved: 2026-12-22
+    for: the data of a store is charged by the GiB, at the price of its region
+    quote: "By default, all storage charges are in the Structured Storage category. Storage volume is based on bytes of data ingested plus indexing overhead (as measured by indexed bytes) and backup bytes."
+  - url: https://cloud.google.com/healthcare-api/pricing
+    retrieved: 2026-12-22
+    for: the files of a DICOM store have a price of their own
+    quote: "Stored, raw DICOM data in all regions uses Blob Storage. Searchable metadata from ingested DICOM images (such as DICOM tags) are persisted and charged as part of Structured Storage."
+  - url: https://cloud.google.com/healthcare-api/pricing
+    retrieved: 2026-12-22
+    for: every request is charged, past the first 25,000 of a month
+    quote: "Your first 25,000 requests are free. After the free tier is exhausted, the next tiers are priced per 100,000 requests per month."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Cloud Healthcare "Structured Storage (Frankfurt)", "Blob Storage (Frankfurt)", "Standard Requests", "Complex Requests", "Multi-operation Requests"'
+location: 'ref_state("dataset", "google_healthcare_dataset", "location") != "unresolved" ? ref_attr("dataset", "google_healthcare_dataset", "location") : attr("dataset").split("/")[3]'
+by_use: "true"
+usage:
+  storage_gb:
+    kind: number
+    unit: GiB
+    description: The searchable metadata of the DICOM files, on average over the month.
+  image_storage_gb:
+    kind: number
+    unit: GiB
+    description: The DICOM files the store keeps in the Standard class, on average over the month.
+  requests:
+    kind: number
+    unit: requests
+    description: The standard requests to the store in a month.
+  complex_requests:
+    kind: number
+    unit: requests
+    description: The complex requests in a month, as searches and validations.
+  multi_operation_requests:
+    kind: number
+    unit: requests
+    description: The multi-operation requests in a month, counted once for each message or file.
+not_priced:
+  - name: notifications and exports
+    reason: Notifications, exports and de-identification are charged by use, and are not priced.
+  - name: free use
+    note: true
+    reason: Google takes the first GiB and the first 25,000 requests of each month off the bill of a billing account, for all its stores together. The estimate states the price without it.
+components:
+  - name: storage
+    service: Cloud Healthcare
+    class: ondemand
+    category: Databases
+    unit: GiB-Months
+    where_starts:
+      description: '"Structured Storage ("'
+    unsold: '"the storage of Cloud Healthcare"'
+    tier_minimum: "1"
+    quantity: usage("storage_gb")
+  - name: dicom files
+    service: Cloud Healthcare
+    class: ondemand
+    category: Databases
+    unit: GiB-Months
+    where_starts:
+      description: '"Blob Storage ("'
+    unsold: '"the DICOM files of Cloud Healthcare"'
+    quantity: usage("image_storage_gb")
+  - name: requests
+    service: Cloud Healthcare
+    class: ondemand
+    category: Databases
+    unit: Units
+    location: '"global"'
+    where:
+      description: '"Standard Requests"'
+    tier_minimum: "25000"
+    quantity: usage("requests")
+  - name: complex requests
+    service: Cloud Healthcare
+    class: ondemand
+    category: Databases
+    unit: Units
+    location: '"global"'
+    when: 'usage_stated("complex_requests")'
+    where:
+      description: '"Complex Requests"'
+    tier_minimum: "25000"
+    quantity: usage("complex_requests")
+  - name: bulk requests
+    service: Cloud Healthcare
+    class: ondemand
+    category: Databases
+    unit: Units
+    location: '"global"'
+    when: 'usage_stated("multi_operation_requests")'
+    where:
+      description: '"Multi-operation Requests"'
+    tier_minimum: "25000"
+    quantity: usage("multi_operation_requests")

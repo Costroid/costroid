@@ -1,0 +1,87 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_apigee_organization
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/apigee/pricing
+    retrieved: 2026-12-22
+    for: the calls of an organization are charged by the kind of proxy that takes them, at lower prices past 50 and 500 million
+    quote: "Volume of API calls processed by your API proxies. You are charged differently for the API calls based on the type of API proxy that processes the call. [...] $- (up to 50M API calls) $- (from 50M to 500M API calls) $- (above 500M API calls)"
+  - url: https://cloud.google.com/apigee/pricing
+    retrieved: 2026-12-22
+    for: an evaluation costs nothing for its 60 days
+    quote: "Evaluate Apigee in your own sandbox at no cost for 60 days"
+  - url: https://cloud.google.com/apigee/pricing
+    retrieved: 2026-12-22
+    for: a subscription has no public price
+    quote: "Explore Apigee's multiple subscription tiers tailored to your use case Contact us"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/apigee_organization.html.markdown
+    retrieved: 2026-12-22
+    for: an organization that runs on clusters of its own belongs to a subscription
+    quote: "Runtime type of the Apigee organization based on the Apigee subscription purchased. [...] Possible values are: `CLOUD`, `HYBRID`."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Apigee "Apigee Standard API Calls: number of API calls processed by Apigee Standard API Proxy", "Apigee Extensible API Calls: number of API calls processed by Apigee Extensible API Proxy"'
+location: '"global"'
+by_use: 'payg'
+usage:
+  standard_calls:
+    kind: number
+    unit: calls
+    description: The API calls a month that a Standard proxy takes, over all environments of the organization.
+  extensible_calls:
+    kind: number
+    unit: calls
+    description: The API calls a month that an Extensible proxy takes, over all environments of the organization.
+let:
+  hybrid: 'attr("runtime_type", "CLOUD") == "HYBRID"'
+  billing: 'hybrid ? "SUBSCRIPTION" : configured("billing_type") ? attr("billing_type") : attr("billing_type", "PAYG", "the plan states no billing type, and pay-as-you-go is the one with public prices")'
+  payg: 'billing == "PAYG"'
+not_priced:
+  - name: evaluation
+    note: true
+    when: '!known_later("billing_type") && billing == "EVALUATION"'
+    reason: An evaluation organization costs nothing for 60 days.
+  - name: subscription
+    when: '!known_later("billing_type") && billing == "SUBSCRIPTION"'
+    reason: An Apigee subscription is a contract with Google, and its price is not public.
+  - name: data transfer
+    when: '!known_later("billing_type") && payg'
+    reason: The addresses, forwarding rules and data that Apigee uses on the network are charged, and are not priced here.
+components:
+  - name: standard api calls
+    service: Apigee
+    class: ondemand
+    category: Integration
+    unit: Units
+    when: payg
+    where:
+      description: '"Apigee Standard API Calls: number of API calls processed by Apigee Standard API Proxy"'
+    quantity: usage("standard_calls")
+    tier_minimum: "0"
+    tiers:
+      - from: "50000000"
+        name: second tier standard api calls
+      - from: "500000000"
+        name: third tier standard api calls
+  - name: extensible api calls
+    service: Apigee
+    class: ondemand
+    category: Integration
+    unit: Units
+    when: payg
+    where:
+      description: '"Apigee Extensible API Calls: number of API calls processed by Apigee Extensible API Proxy"'
+    quantity: usage("extensible_calls")
+    tier_minimum: "0"
+    tiers:
+      - from: "50000000"
+        name: second tier extensible api calls
+      - from: "500000000"
+        name: third tier extensible api calls
