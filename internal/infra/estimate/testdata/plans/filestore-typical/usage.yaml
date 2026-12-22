@@ -1,0 +1,4 @@
+version: 1
+resources:
+  google_filestore_backup.home:
+    storage_gb: 412.5

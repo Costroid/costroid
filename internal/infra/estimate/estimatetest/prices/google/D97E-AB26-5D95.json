@@ -1,0 +1,14 @@
+{"serviceId": "D97E-AB26-5D95", "displayName": "Cloud Filestore", "skus": [
+    {"id": "A15C-27E9-3B40", "description": "Filestore Capacity Basic HDD (Standard) Frankfurt", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.37"]], "family": "Storage", "group": "Filestore"},
+    {"id": "D803-6BF1-95E2", "description": "Filestore Small Instance Provisioning Fee Frankfurt", "place": "europe-west3", "unit": "mo", "usageType": "OnDemand", "tiers": [["0", "61"]], "family": "Storage", "group": "Filestore"},
+    {"id": "3F72-C0A8-1D6B", "description": "Filestore Capacity Basic SSD (Premium) Tel Aviv", "place": "me-west1", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.59"]], "family": "Storage", "group": "Filestore"},
+    {"id": "60B9-E41D-7C35", "description": "Filestore Capacity Zonal and High Scale Frankfurt", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.53"]], "family": "Storage", "group": "Filestore"},
+    {"id": "F5A7-1382-C09E", "description": "Filestore Capacity Regional and Enterprise Frankfurt", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.91"]], "family": "Storage", "group": "Filestore"},
+    {"id": "27D4-B90F-68A1", "description": "Filestore Instance Count Regional Frankfurt", "place": "europe-west3", "unit": "mo", "usageType": "OnDemand", "tiers": [["0", "74"]], "family": "Storage", "group": "Filestore"},
+    {"id": "8E1B-53C6-F2D7", "description": "Filestore Instance Capacity Regional Frankfurt", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.44"]], "family": "Storage", "group": "Filestore"},
+    {"id": "B46F-0D8A-E713", "description": "Filestore Instance IOPS Regional Frankfurt", "place": "europe-west3", "unit": "mo", "usageType": "OnDemand", "tiers": [["0", "0.057"]], "family": "Storage", "group": "Filestore"},
+    {"id": "09C2-A7E5-4F18", "description": "Filestore Instance Count Zonal Frankfurt", "place": "europe-west3", "unit": "mo", "usageType": "OnDemand", "tiers": [["0", "38"]], "family": "Storage", "group": "Filestore"},
+    {"id": "75E0-F81B-2A9C", "description": "Filestore Instance Capacity Zonal Frankfurt", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.23"]], "family": "Storage", "group": "Filestore"},
+    {"id": "C3D8-496A-B05F", "description": "Filestore Instance IOPS Zonal Frankfurt", "place": "europe-west3", "unit": "mo", "usageType": "OnDemand", "tiers": [["0", "0.031"]], "family": "Storage", "group": "Filestore"},
+    {"id": "1AF6-E720-8D4B", "description": "Filestore Backup Usage Frankfurt", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.17"]], "family": "Storage", "group": "Filestore"}
+]}

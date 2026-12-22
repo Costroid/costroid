@@ -1,0 +1,53 @@
+month 2026-12, 744 hours; before 0, after 18119.8320375
+google_filestore_backup.home
+  after backup storage: 412.5 GiB-Months x 0.17 USD = 70.125 USD, 1AF6-E720-8D4B0 in europe-west3, assumed_usage: storage_gb is 412.5, from the usage file's google_filestore_backup.home
+  left out data transfer: A backup kept in another region than its instance is charged for the data sent there. It is not priced.
+google_filestore_instance.enterprise
+  after capacity: 1280 GiB-Months x 0.91 USD = 1164.8 USD, F5A7-1382-C09E0 in europe-west3, complete
+  left out data transfer: Data the instance sends to a client in another zone is charged by the GiB and is not priced.
+google_filestore_instance.fast
+  after capacity: 2560 GiB-Months x 0.59 USD = 1510.4 USD, 3F72-C0A8-1D6B0 in me-west1, complete
+  left out data transfer: Data the instance sends to a client in another zone is charged by the GiB and is not priced.
+google_filestore_instance.fixed
+  after instance: 1 Months x 38 USD = 38 USD, 09C2-A7E5-4F180 in europe-west3, complete
+  after custom performance capacity: 1200 GiB-Months x 0.23 USD = 276 USD, 75E0-F81B-2A9C0 in europe-west3, complete
+  after iops: 9000 Months x 0.031 USD = 279 USD, C3D8-496A-B05F0 in europe-west3, complete
+  left out data transfer: Data the instance sends to a client in another zone is charged by the GiB and is not priced.
+google_filestore_instance.home
+  after capacity: 2048 GiB-Months x 0.37 USD = 757.76 USD, A15C-27E9-3B400 in europe-west3, complete
+  left out data transfer: Data the instance sends to a client in another zone is charged by the GiB and is not priced.
+google_filestore_instance.old
+  after capacity: 1500 GiB-Months x 0.37 USD = 555 USD, A15C-27E9-3B400 in europe-west3, complete
+  left out data transfer: Data the instance sends to a client in another zone is charged by the GiB and is not priced.
+google_filestore_instance.premium
+  after capacity: 3000 GiB-Months x 0.59 USD = 1770 USD, 3F72-C0A8-1D6B0 in me-west1, complete
+  left out data transfer: Data the instance sends to a client in another zone is charged by the GiB and is not priced.
+google_filestore_instance.regional
+  after capacity: 1536 GiB-Months x 0.91 USD = 1397.76 USD, F5A7-1382-C09E0 in europe-west3, complete
+  left out data transfer: Data the instance sends to a client in another zone is charged by the GiB and is not priced.
+google_filestore_instance.scale
+  after capacity: 10240 GiB-Months x 0.53 USD = 5427.2 USD, 60B9-E41D-7C350 in europe-west3, complete
+  left out data transfer: Data the instance sends to a client in another zone is charged by the GiB and is not priced.
+google_filestore_instance.small
+  after capacity: 1023 GiB-Months x 0.37 USD = 378.51 USD, A15C-27E9-3B400 in europe-west3, complete
+  after small instance fee: 1 Months x 61 USD = 61 USD, D803-6BF1-95E20 in europe-west3, complete
+  left out data transfer: Data the instance sends to a client in another zone is charged by the GiB and is not priced.
+google_filestore_instance.tuned
+  after instance: 1 Months x 74 USD = 74 USD, 27D4-B90F-68A10 in europe-west3, complete
+  after custom performance capacity: 1536 GiB-Months x 0.44 USD = 675.84 USD, 8E1B-53C6-F2D70 in europe-west3, complete
+  after iops: 5000 Months x 0.057 USD = 285 USD, B46F-0D8A-E7130 in europe-west3, complete
+  left out data transfer: Data the instance sends to a client in another zone is charged by the GiB and is not priced.
+google_filestore_instance.zonal
+  after capacity: 1024 GiB-Months x 0.53 USD = 542.72 USD, 60B9-E41D-7C350 in europe-west3, complete
+  left out data transfer: Data the instance sends to a client in another zone is charged by the GiB and is not priced.
+google_filestore_snapshot.tuned
+  free: https://cloud.google.com/filestore/pricing google_filestore_instance
+google_memcache_instance.large
+  after vcpus: 11904 Hours x 0.087 USD = 1035.648 USD, 4D9A-1FC3-E8600 in europe-west3, complete
+  after memory: 74400 GiB-Hours x 0.0152 USD = 1130.88 USD, 53F1-D26B-0A8E0 in europe-west3, complete
+google_memcache_instance.odd
+  after vcpus: 1488 Hours x 0.091 USD = 135.408 USD, 96A4-3E0C-F7B80 in me-west1, complete
+  after memory: 7265.625 GiB-Hours x 0.0159 USD = 115.5234375 USD, 0E8D-C5B7-41A20 in me-west1, complete
+google_memcache_instance.small
+  after vcpus: 4464 Hours x 0.083 USD = 370.512 USD, E2B5-70D9-6A1F0 in europe-west3, complete
+  after memory: 8928 GiB-Hours x 0.0077 USD = 68.7456 USD, BC07-85E4-29F10 in europe-west3, complete

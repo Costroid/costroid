@@ -472,6 +472,7 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 	"google_cloud_scheduler_job":                                          true, "google_cloud_tasks_queue": true,
 	"google_logging_billing_account_bucket_config logs stored": true, "google_logging_folder_bucket_config logs stored": true, "google_logging_organization_bucket_config logs stored": true, "google_logging_project_bucket_config logs stored": true,
 	"google_certificate_manager_certificate connections with large keys": true, "google_certificate_manager_trust_config": true,
+	"google_filestore_backup": true,
 	"google_eventarc_channel": true, "google_eventarc_message_bus": true, "google_eventarc_pipeline messages": true, "google_eventarc_trigger events delivered": true,
 	"google_workflows_workflow":                      true,
 	"google_cloudfunctions2_function requests":       true,

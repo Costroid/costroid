@@ -1115,3 +1115,11 @@ groups:
       - google_clouddeploy_custom_target_type
       - google_clouddeploy_deploy_policy
       - google_clouddeploy_target
+  - source:
+      url: https://cloud.google.com/filestore/pricing
+      retrieved: 2026-12-22
+      for: a snapshot takes room in its instance, whose whole capacity is charged
+      quote: "You are charged based on the provisioned capacity, not based on the capacity used."
+    part_of: google_filestore_instance
+    types:
+      - google_filestore_snapshot

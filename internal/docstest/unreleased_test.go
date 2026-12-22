@@ -156,6 +156,10 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `google_cloudbuild_worker_pool` "},
 	{"infrastructure.md", "| `google_clouddeploy_delivery_pipeline` "},
 	{"infrastructure.md", "| `build_minutes` "},
+	{"infrastructure.md", "| `google_filestore_instance` "},
+	{"infrastructure.md", "| `google_filestore_backup` "},
+	{"infrastructure.md", "| `google_memcache_instance` "},
+	{"infrastructure.md", "| `storage_gb`           | `google_filestore"},
 }
 
 // latestRelease is the version of the first release CHANGELOG.md describes.
