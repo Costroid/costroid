@@ -1,0 +1,68 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_mq_broker
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonMQ/20260911124456/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of a broker by its engine and deployment, and of its storage. The price of a RabbitMQ cluster is three times that of one instance, so it is the price of the whole cluster
+    sha256: 76f9ef74702af01034b63685e7ba5517aadd72fe9ac9174fc247f8f2b77e6c60
+  - url: https://aws.amazon.com/amazon-mq/pricing/
+    retrieved: 2026-12-22
+    for: a broker is billed by the second
+    quote: "billed at one second resolution"
+  - url: https://aws.amazon.com/amazon-mq/pricing/
+    retrieved: 2026-12-22
+    for: ActiveMQ keeps its messages in EFS or in EBS
+    quote: "durability optimized using Amazon Elastic File System (Amazon EFS)"
+  - url: https://aws.amazon.com/amazon-mq/pricing/
+    retrieved: 2026-12-22
+    for: RabbitMQ keeps its messages in EBS
+    quote: "Amazon MQ for RabbitMQ brokers all use Amazon EBS."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/v6.75.0/website/docs/r/mq_broker.html.markdown
+    retrieved: 2026-12-22
+    for: a broker that states no deployment is one instance, and one of ActiveMQ that states no storage keeps it in EFS
+    quote: "(AWS-default is `efs`)"
+usage:
+  storage_gb:
+    kind: number
+    unit: GB-Months
+    description: The messages the broker keeps on average in a month. For a RabbitMQ cluster, the storage of its three volumes together.
+let:
+  engine: 'attr("engine_type").lowerAscii()'
+  mode: 'attr("deployment_mode", "SINGLE_INSTANCE")'
+  rabbit: 'engine == "rabbitmq"'
+  ebs: 'attr("storage_type", "efs").lowerAscii() == "ebs"'
+location: region()
+not_priced:
+  - name: data between zones
+    reason: Data between brokers and clients in different zones is billed each way, and depends on traffic the plan does not state.
+  - name: replication to another region
+    when: 'attr("data_replication_mode", "NONE") == "CRDR"'
+    reason: A broker that replicates to another Region is billed for each hour, and for the data it sends. Neither is priced yet.
+components:
+  - name: broker hours
+    service: AmazonMQ
+    class: ondemand
+    category: Integration
+    unit: Hours
+    where:
+      Broker Engine: 'rabbit ? "RabbitMQ" : "ActiveMQ"'
+      Instance Type: 'attr("host_instance_type").replace("mq.", "")'
+    where_starts:
+      usageType: '(rabbit ? (mode == "CLUSTER_MULTI_AZ" ? "RabbitMQ-3-InstanceUsage:" : "RabbitMQ-Single-InstanceUsage:") : mode == "ACTIVE_STANDBY_MULTI_AZ" ? "Multi-AZUsage:" : "Single-AZUsage:")'
+    unsold: 'attr("engine_type") + " broker of type " + attr("host_instance_type") + " as " + mode'
+    quantity: 'month_hours()'
+  - name: storage
+    service: AmazonMQ
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where_ends:
+      usageType: 'rabbit ? "TimedStorage-RabbitMQ-ByteHrs" : ebs ? "TimedStorage-EBS-ByteHrs" : "TimedStorage-ByteHrs"'
+    quantity: 'usage("storage_gb")'

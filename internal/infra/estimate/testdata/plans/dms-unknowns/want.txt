@@ -1,0 +1,17 @@
+month 2026-12, 744 hours; before 0, after 1892.736
+aws_dms_replication_instance.later
+  after instance hours: 744 Hours x 0.308 USD = 229.152 USD, DMSSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: multi_az defaulted to false
+  left out storage: allocated_storage is not known until apply, and the mapping gives no default
+  left out cpu credits: cpu_credit_vcpu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.2447 per unit vCPU-Hours
+  left out data transfer: Data to a database in another zone, another Region or outside AWS depends on traffic the plan does not state.
+aws_dms_replication_instance.newer
+  after instance hours: 744 Hours x 1.857 USD = 1381.608 USD, DMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: multi_az defaulted to false
+  left out storage: AWS does not state how much storage an instance of this family includes, so what allocated_storage adds to it is not known.
+  left out data transfer: Data to a database in another zone, another Region or outside AWS depends on traffic the plan does not state.
+aws_dms_replication_instance.plain
+  after instance hours: 744 Hours x 0.379 USD = 281.976 USD, DMSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: multi_az defaulted to false
+  left out data transfer: Data to a database in another zone, another Region or outside AWS depends on traffic the plan does not state.
+terraform_data.size
+  unsupported: no mapping prices terraform_data of builtin/terraform yet
+terraform_data.zones
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

@@ -1,0 +1,4 @@
+version: 1
+resources:
+  aws_mq_broker:
+    storage_gb: 20

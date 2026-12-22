@@ -1,0 +1,15 @@
+version: 1
+resources:
+  aws_redshift_cluster:
+    storage_gb: 4000
+    snapshot_gb: 60000
+  aws_redshift_cluster.main:
+    concurrency_scaling_seconds: 7200
+    spectrum_scanned_tb: 3.5
+  aws_redshift_cluster.archive:
+    snapshot_gb: 700000
+  aws_redshiftserverless_namespace:
+    storage_gb: 500
+    snapshot_gb: 80
+  aws_redshiftserverless_workgroup:
+    rpu_hours: 640

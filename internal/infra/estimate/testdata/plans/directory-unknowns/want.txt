@@ -1,0 +1,17 @@
+month 2026-12, 744 hours; before 0, after 2169.504
+aws_directory_service_directory.later
+  unsupported: domain controllers: edition is not known until apply, and the mapping gives no default; data transfer: Data that the domain controllers send to other Regions depends on traffic the plan does not state
+  left out domain controllers: edition is not known until apply, and the mapping gives no default
+  left out data transfer: Data that the domain controllers send to other Regions depends on traffic the plan does not state.
+aws_directory_service_region.elsewhere
+  unsupported: edition: The directory is not in the plan, so whether its domain controllers are of the Standard or the Enterprise edition is not known; data transfer: Data that the domain controllers send to other Regions depends on traffic the plan does not state
+  left out edition: The directory is not in the plan, so whether its domain controllers are of the Standard or the Enterprise edition is not known.
+  left out data transfer: Data that the domain controllers send to other Regions depends on traffic the plan does not state.
+aws_directory_service_region.later
+  after domain controllers: 1488 Hours x 1.458 USD = 2169.504 USD, DIRSKU0104.JRTCKXETXF.6YS6EN2CT7 in us-east-1, defaulted_attribute: edition of the aws_directory_service_directory that directory_id refers to is not known until apply, so edition defaulted to Enterprise
+  left out data transfer: Data that the domain controllers send to other Regions depends on traffic the plan does not state.
+aws_directory_service_shared_directory.elsewhere
+  unsupported: edition: The directory is not in the plan, so whether it is of the Standard or the Enterprise edition is not known
+  left out edition: The directory is not in the plan, so whether it is of the Standard or the Enterprise edition is not known.
+terraform_data.edition
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

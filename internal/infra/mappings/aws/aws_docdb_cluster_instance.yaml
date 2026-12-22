@@ -1,0 +1,116 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_docdb_cluster_instance
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonDocDB/20261221164713/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of a DocumentDB instance on Standard and on I/O-Optimized storage, of serverless capacity and of CPU credits and Extended Support
+    sha256: b0b5b5965befd4a1cf85402a84c2d5efba33dfd2e03f7106d48ad5c27fb6b506
+  - url: https://aws.amazon.com/documentdb/pricing/
+    retrieved: 2026-12-22
+    for: the hours of every instance are billed
+    quote: "Partial instance hours are billed in one-second increments, with a 10-minute minimum charge"
+  - url: https://aws.amazon.com/documentdb/pricing/
+    retrieved: 2026-12-22
+    for: serverless capacity is billed by use
+    quote: "Capacity is measured in DocumentDB Capacity Units (DCUs) billed per second."
+  - url: https://aws.amazon.com/documentdb/pricing/
+    retrieved: 2026-12-22
+    for: T3 and T4g instances bill CPU credits past their baseline, at one price for all sizes
+    quote: "The CPU Credit pricing is the same for all T3 and T4 instance sizes across all regions."
+  - url: https://aws.amazon.com/blogs/database/announcing-extended-support-for-amazon-documentdb-with-mongodb-compatibility-version-3-6/
+    retrieved: 2026-12-22
+    for: the day Extended Support of version 3.6 starts, the day its third year starts and the day it ends
+    quote: "will incur Extended Support charges"
+usage:
+  dcu_hours:
+    kind: number
+    unit: DCU-Hours
+    description: The DocumentDB capacity unit hours a serverless instance uses in a month.
+  cpu_credit_vcpu_hours:
+    kind: number
+    unit: vCPU-Hours
+    description: The vCPU-hours of CPU credits a burstable instance spends past its baseline in a month.
+let:
+  optimized: 'ref_attr("cluster_identifier", "aws_docdb_cluster", "storage_type", "standard") == "iopt1"'
+  class: 'attr("instance_class")'
+  serverless: 'class == "db.serverless"'
+  old: '!serverless && ref_attr("cluster_identifier", "aws_docdb_cluster", "engine_version", "latest").startsWith("3.6")'
+  starts: 'month_hours_from(timestamp("2026-03-31T00:00:00Z"))'
+  third: 'month_hours_from(timestamp("2028-03-31T00:00:00Z"))'
+  ends: 'month_hours_from(timestamp("2029-03-31T00:00:00Z"))'
+location: region()
+not_priced:
+  - name: extended support of an unknown version
+    when: '!serverless && ref_state("cluster_identifier", "aws_docdb_cluster", "engine_version") == "unresolved"'
+    reason: The cluster the instance belongs to is not in the plan, so whether the instance pays for Extended Support is not known.
+  - name: support after extended support
+    when: 'old && ends > 0'
+    reason: Extended Support of version 3.6 has ended, and AWS moves such a cluster to a version it supports, whose price the plan does not state.
+  - name: data transfer
+    reason: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+components:
+  - name: instance hours
+    service: AmazonDocDB
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: '!serverless'
+    where:
+      operation: '"CreateDBInstance:0023"'
+      Instance Type: 'class'
+    where_starts:
+      usageType: 'optimized ? "InstanceUsageIOOptimized:" : "InstanceUsage:"'
+    unsold: '(optimized ? "I/O-Optimized " : "") + "DocumentDB instance of class " + class'
+    quantity: 'month_hours()'
+  - name: serverless capacity
+    service: AmazonDocDB
+    class: ondemand
+    category: Databases
+    unit: DCU-Hours
+    when: 'serverless'
+    where:
+      operation: '"CreateDBInstance:0023"'
+    where_ends:
+      usageType: 'optimized ? "DocumentDB:ServerlessIOOptimizedUsage" : "DocumentDB:ServerlessUsage"'
+    unsold: '"serverless capacity of DocumentDB"'
+    quantity: 'usage("dcu_hours")'
+  - name: cpu credits
+    service: AmazonDocDB
+    class: ondemand
+    category: Compute
+    unit: vCPU-Hours
+    when: 'class.startsWith("db.t3.") || class.startsWith("db.t4g.")'
+    where:
+      operation: '"CreateDBInstance:0023"'
+    where_ends:
+      usageType: '"CPUCredits:" + class.split(".")[0] + "." + class.split(".")[1]'
+    quantity: 'usage("cpu_credit_vcpu_hours")'
+  - name: extended support
+    service: AmazonDocDB
+    class: ondemand
+    category: Databases
+    unit: vCPU-Hours
+    when: 'old && starts > third'
+    where:
+      operation: '"CreateDBInstance:0023"'
+    where_ends:
+      usageType: '"ExtendedSupport:Yr1-Yr2:DocumentDB3.6:" + class.split(".")[1]'
+    quantity: 'sku_attr("instance hours", "vCPU") * (starts - third)'
+  - name: extended support year 3
+    service: AmazonDocDB
+    class: ondemand
+    category: Databases
+    unit: vCPU-Hours
+    when: 'old && third > ends'
+    where:
+      operation: '"CreateDBInstance:0023"'
+    where_ends:
+      usageType: '"ExtendedSupport:Yr3:DocumentDB3.6:" + class.split(".")[1]'
+    quantity: 'sku_attr("instance hours", "vCPU") * (third - ends)'

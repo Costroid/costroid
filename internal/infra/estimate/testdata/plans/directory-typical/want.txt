@@ -1,0 +1,23 @@
+month 2026-12, 744 hours; before 0, after 13773.672
+aws_directory_service_directory.connector
+  after directory hours: 744 Hours x 0.498 USD = 370.512 USD, DIRSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on use by workspaces: A Simple AD or an AD Connector that enough users of WorkSpaces, WorkMail or WorkDocs sign in through is free, which the plan does not state. The estimate states the list price.
+aws_directory_service_directory.managed
+  after domain controllers: 1488 Hours x 1.642 USD = 2443.296 USD, DIRSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data transfer: Data that the domain controllers send to other Regions depends on traffic the plan does not state.
+aws_directory_service_directory.simple
+  after directory hours: 744 Hours x 0.619 USD = 460.536 USD, DIRSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on use by workspaces: A Simple AD or an AD Connector that enough users of WorkSpaces, WorkMail or WorkDocs sign in through is free, which the plan does not state. The estimate states the list price.
+aws_directory_service_directory.small
+  after directory hours: 744 Hours x 0.498 USD = 370.512 USD, DIRSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on use by workspaces: A Simple AD or an AD Connector that enough users of WorkSpaces, WorkMail or WorkDocs sign in through is free, which the plan does not state. The estimate states the list price.
+aws_directory_service_directory.wide
+  after domain controllers: 2976 Hours x 1.951 USD = 5806.176 USD, DIRSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data transfer: Data that the domain controllers send to other Regions depends on traffic the plan does not state.
+aws_directory_service_region.abroad
+  after domain controllers: 1488 Hours x 1.458 USD = 2169.504 USD, DIRSKU0104.JRTCKXETXF.6YS6EN2CT7 in us-east-1, defaulted_attribute: edition of the aws_directory_service_directory that directory_id refers to is not known until apply, so edition defaulted to Enterprise
+  left out data transfer: Data that the domain controllers send to other Regions depends on traffic the plan does not state.
+aws_directory_service_shared_directory.partner
+  after shared directory: 744 Hours x 0.903 USD = 671.832 USD, DIRSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_directory_service_shared_directory.sister
+  after shared directory: 744 Hours x 1.991 USD = 1481.304 USD, DIRSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: edition of the aws_directory_service_directory that directory_id refers to is not known until apply, so edition defaulted to Enterprise

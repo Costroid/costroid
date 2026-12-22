@@ -1,0 +1,21 @@
+month 2026-12, 744 hours; before 0, after 5043.576
+aws_mq_broker.copy
+  after broker hours: 744 Hours x 2.739 USD = 2037.816 USD, MQSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0922 per unit GB-Months
+  left out data between zones: Data between brokers and clients in different zones is billed each way, and depends on traffic the plan does not state.
+  left out replication to another region: A broker that replicates to another Region is billed for each hour, and for the data it sends. Neither is priced yet.
+aws_mq_broker.later
+  after broker hours: 744 Hours x 2.508 USD = 1865.952 USD, MQSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: deployment_mode defaulted to SINGLE_INSTANCE
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0922 per unit GB-Months
+  left out data between zones: Data between brokers and clients in different zones is billed each way, and depends on traffic the plan does not state.
+aws_mq_broker.unsold
+  unsupported: broker hours: eu-central-1 sells no RabbitMQ broker of type mq.t3.micro as CLUSTER_MULTI_AZ; storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.3558 per unit GB-Months; data between zones: Data between brokers and clients in different zones is billed each way, and depends on traffic the plan does not state
+  left out broker hours: eu-central-1 sells no RabbitMQ broker of type mq.t3.micro as CLUSTER_MULTI_AZ
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.3558 per unit GB-Months
+  left out data between zones: Data between brokers and clients in different zones is billed each way, and depends on traffic the plan does not state.
+aws_mq_broker.unstated
+  after broker hours: 744 Hours x 1.532 USD = 1139.808 USD, MQSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.3558 per unit GB-Months
+  left out data between zones: Data between brokers and clients in different zones is billed each way, and depends on traffic the plan does not state.
+terraform_data.mode
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

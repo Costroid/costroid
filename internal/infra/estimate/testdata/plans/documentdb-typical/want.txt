@@ -1,0 +1,43 @@
+month 2026-12, 744 hours; before 0, after 13162.3668
+aws_docdb_cluster.app
+  after storage: 200 GB-Months x 0.2528 USD = 50.56 USD, DOCSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 200, from the usage file's aws_docdb_cluster
+  after io requests: 5000000 Requests x 0.0000039 USD = 19.5 USD, DOCSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: io_requests is 5000000, from the usage file's aws_docdb_cluster
+  after backup storage: 40 GB-Months x 0.193 USD = 7.72 USD, DOCSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: backup_storage_gb is 40, from the usage file's aws_docdb_cluster
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_docdb_cluster.busy
+  after storage: 200 GB-Months x 0.0818 USD = 16.36 USD, DOCSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 200, from the usage file's aws_docdb_cluster
+  after backup storage: 40 GB-Months x 0.193 USD = 7.72 USD, DOCSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: backup_storage_gb is 40, from the usage file's aws_docdb_cluster
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_docdb_cluster.old
+  after storage: 200 GB-Months x 0.2528 USD = 50.56 USD, DOCSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 200, from the usage file's aws_docdb_cluster
+  after io requests: 5000000 Requests x 0.0000039 USD = 19.5 USD, DOCSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: io_requests is 5000000, from the usage file's aws_docdb_cluster
+  after backup storage: 40 GB-Months x 0.193 USD = 7.72 USD, DOCSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: backup_storage_gb is 40, from the usage file's aws_docdb_cluster
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_docdb_cluster_instance.app[0]
+  after instance hours: 744 Hours x 2.036 USD = 1514.784 USD, DOCSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: storage_type of the aws_docdb_cluster that cluster_identifier refers to is not set, so storage_type defaulted to standard
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_docdb_cluster_instance.app[1]
+  after instance hours: 744 Hours x 2.036 USD = 1514.784 USD, DOCSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: storage_type of the aws_docdb_cluster that cluster_identifier refers to is not set, so storage_type defaulted to standard
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_docdb_cluster_instance.busy
+  after instance hours: 744 Hours x 2.833 USD = 2107.752 USD, DOCSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_docdb_cluster_instance.elastic
+  after serverless capacity: 1460 DCU-Hours x 0.1044 USD = 152.424 USD, DOCSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: dcu_hours is 1460, from the usage file's aws_docdb_cluster_instance
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_docdb_cluster_instance.old
+  after instance hours: 744 Hours x 2.779 USD = 2067.576 USD, DOCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: storage_type of the aws_docdb_cluster that cluster_identifier refers to is not set, so storage_type defaulted to standard
+  after extended support: 5952 vCPU-Hours x 0.2537 USD = 1510.0224 USD, DOCSKU0016.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_docdb_cluster_instance.old_small
+  after instance hours: 744 Hours x 2.675 USD = 1990.2 USD, DOCSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: storage_type of the aws_docdb_cluster that cluster_identifier refers to is not set, so storage_type defaulted to standard
+  after cpu credits: 12 vCPU-Hours x 0.1824 USD = 2.1888 USD, DOCSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: cpu_credit_vcpu_hours is 12, from the usage file's aws_docdb_cluster_instance
+  after extended support: 1488 vCPU-Hours x 0.1836 USD = 273.1968 USD, DOCSKU0017.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_docdb_cluster_instance.plain
+  after serverless capacity: 1460 DCU-Hours x 0.2217 USD = 323.682 USD, DOCSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: storage_type of the aws_docdb_cluster that cluster_identifier refers to is not set, so storage_type defaulted to standard, dcu_hours is 1460, from the usage file's aws_docdb_cluster_instance
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_docdb_cluster_instance.small
+  after instance hours: 744 Hours x 2.047 USD = 1522.968 USD, DOCSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: storage_type of the aws_docdb_cluster that cluster_identifier refers to is not set, so storage_type defaulted to standard
+  after cpu credits: 12 vCPU-Hours x 0.2624 USD = 3.1488 USD, DOCSKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: cpu_credit_vcpu_hours is 12, from the usage file's aws_docdb_cluster_instance
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.

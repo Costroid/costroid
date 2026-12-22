@@ -1,0 +1,42 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_directory_service_region
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDirectoryService/20261203175812/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the kind and the size of a domain controller
+    sha256: 5cb4df8dd3f43fdbfaa73c8df477ea938f3462c690ce9057bb28019931131870
+  - url: https://aws.amazon.com/directoryservice/pricing/
+    retrieved: 2026-12-22
+    for: a managed directory has two domain controllers unless it asks for more
+    quote: "AWS creates the minimum two domain controllers automatically to provide high availability."
+  - url: https://aws.amazon.com/directoryservice/pricing/
+    retrieved: 2026-12-22
+    for: each domain controller is billed
+    quote: "your AWS bill lists each domain controller as an individual line item."
+let:
+  edition: 'ref_attr("directory_id", "aws_directory_service_directory", "edition", "Enterprise")'
+location: 'attr("region_name")'
+not_priced:
+  - name: edition
+    when: 'ref_state("directory_id", "aws_directory_service_directory", "edition") == "unresolved"'
+    reason: The directory is not in the plan, so whether its domain controllers are of the Standard or the Enterprise edition is not known.
+  - name: data transfer
+    reason: Data that the domain controllers send to other Regions depends on traffic the plan does not state.
+components:
+  - name: domain controllers
+    service: AWSDirectoryService
+    class: ondemand
+    category: Identity
+    unit: Hours
+    when: 'ref_state("directory_id", "aws_directory_service_directory", "edition") != "unresolved"'
+    where:
+      Directory Type: '"Microsoft AD"'
+      Directory Size: 'edition'
+    quantity: '(configured("desired_number_of_domain_controllers") ? attr("desired_number_of_domain_controllers") : 2) * month_hours()'

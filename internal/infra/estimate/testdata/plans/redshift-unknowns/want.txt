@@ -1,0 +1,25 @@
+month 2026-12, 744 hours; before 0, after 2390.472
+aws_redshift_cluster.bare
+  after nodes: 744 Hours x 0.575 USD = 427.8 USD, REDSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: cluster_type defaulted to single-node
+  left out managed storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1863 per unit GB-Months
+  left out snapshots: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1686 per unit GB-Months
+  left out data transfer: Copies of snapshots to another Region, data shared with one and data to the internet depend on traffic the plan does not state.
+aws_redshift_cluster.later
+  after nodes: 744 Hours x 2.638 USD = 1962.672 USD, REDSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: number_of_nodes defaulted to 1, multi_az defaulted to false
+  left out managed storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0351 per unit GB-Months
+  left out snapshots: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1686 per unit GB-Months
+  left out data transfer: Copies of snapshots to another Region, data shared with one and data to the internet depend on traffic the plan does not state.
+aws_redshift_cluster.unsold
+  unsupported: nodes: EU (Frankfurt), eu-central-1, sells no Redshift node of type ds2.xlarge; snapshots: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1686 per unit GB-Months; data transfer: Copies of snapshots to another Region, data shared with one and data to the internet depend on traffic the plan does not state
+  left out nodes: EU (Frankfurt), eu-central-1, sells no Redshift node of type ds2.xlarge
+  left out snapshots: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1686 per unit GB-Months
+  left out data transfer: Copies of snapshots to another Region, data shared with one and data to the internet depend on traffic the plan does not state.
+aws_redshiftserverless_workgroup.adhoc
+  no fixed monthly charge
+  left out capacity: rpu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.0837 per unit RPU-Hours
+  note on storage: The data and the snapshots are billed on the namespace, which aws_redshiftserverless_namespace prices.
+  left out data transfer: Data to other Regions and to the internet depends on traffic the plan does not state.
+terraform_data.nodes
+  unsupported: no mapping prices terraform_data of builtin/terraform yet
+terraform_data.zones
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

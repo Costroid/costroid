@@ -1,0 +1,80 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_neptune_cluster
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonNeptune/20261127021623/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the storage, the I/O and the backups of a Neptune cluster
+    sha256: df714b2b19f3b1546dd405f8ae20f2159fada334c5d45c940894540adb343a63
+  - url: https://aws.amazon.com/neptune/pricing/
+    retrieved: 2026-12-22
+    for: the I/O is billed by use
+    quote: "I/Os consumed are billed in per million request increments"
+  - url: https://aws.amazon.com/neptune/pricing/
+    retrieved: 2026-12-22
+    for: backups are billed past the size of the cluster
+    quote: "There is no additional charge for backup storage of up to 100% of your total Neptune storage for each Neptune cluster."
+  - url: https://aws.amazon.com/neptune/pricing/
+    retrieved: 2026-12-22
+    for: a global cluster is billed for what it copies
+    quote: "You pay for replicated write I/Os between the primary Region and each secondary Region."
+usage:
+  storage_gb:
+    kind: number
+    unit: GB-Months
+    description: The data the cluster stores on average in a month. Neptune bills it once, whatever the number of instances.
+  io_requests:
+    kind: number
+    unit: Requests
+    description: The reads and writes the cluster's Standard storage serves in a month. I/O-Optimized storage does not bill them.
+  backup_storage_gb:
+    kind: number
+    unit: GB-Months
+    description: The backups kept on average in a month, past the size of the cluster, which is free.
+location: region()
+by_use: "true"
+not_priced:
+  - name: global cluster
+    when: 'attr("global_cluster_identifier", "") != ""'
+    reason: A global cluster is billed for the write I/O it copies to its other Regions, which depends on writes the plan does not state.
+  - name: data transfer
+    reason: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+components:
+  - name: storage
+    service: AmazonNeptune
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where:
+      operation: '"CreateDBInstance:0022"'
+    where_ends:
+      usageType: 'attr("storage_type", "standard") == "iopt1" ? "IO-OptimizedStorageUsage" : "StorageUsage"'
+    unsold: '(attr("storage_type", "standard") == "iopt1" ? "I/O-Optimized " : "") + "storage of Neptune"'
+    quantity: 'usage("storage_gb")'
+  - name: io requests
+    service: AmazonNeptune
+    class: ondemand
+    category: Storage
+    unit: Requests
+    when: '!(attr("storage_type", "standard") == "iopt1")'
+    where:
+      operation: '"CreateDBInstance:0022"'
+    where_ends:
+      usageType: '"StorageIOUsage"'
+    quantity: 'usage("io_requests")'
+  - name: backup storage
+    service: AmazonNeptune
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where:
+      operation: '"CreateDBInstance:0022"'
+    where_ends:
+      usageType: '"BackupUsage"'
+    quantity: 'usage("backup_storage_gb")'

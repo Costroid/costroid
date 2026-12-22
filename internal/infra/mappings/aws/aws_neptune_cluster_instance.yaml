@@ -1,0 +1,80 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_neptune_cluster_instance
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonNeptune/20261127021623/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of a Neptune instance on Standard and on I/O-Optimized storage, of serverless capacity and of CPU credits
+    sha256: df714b2b19f3b1546dd405f8ae20f2159fada334c5d45c940894540adb343a63
+  - url: https://aws.amazon.com/neptune/pricing/
+    retrieved: 2026-12-22
+    for: every instance is billed, a replica as the primary
+    quote: "Instance pricing applies to both primary instances used for read-write workloads, and to Neptune replicas"
+  - url: https://aws.amazon.com/neptune/pricing/
+    retrieved: 2026-12-22
+    for: a capacity unit
+    quote: "1 NCU has approximately two GB of memory with corresponding CPU and networking"
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonNeptune/20261127021623/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: T3 and T4g instances bill CPU credits past their baseline
+    sha256: df714b2b19f3b1546dd405f8ae20f2159fada334c5d45c940894540adb343a63
+usage:
+  ncu_hours:
+    kind: number
+    unit: NCU-Hours
+    description: The Neptune capacity unit hours a serverless instance uses in a month.
+  cpu_credit_vcpu_hours:
+    kind: number
+    unit: vCPU-Hours
+    description: The vCPU-hours of CPU credits a burstable instance spends past its baseline in a month.
+let:
+  optimized: 'ref_attr("cluster_identifier", "aws_neptune_cluster", "storage_type", "standard") == "iopt1"'
+  class: 'attr("instance_class")'
+  serverless: 'class == "db.serverless"'
+location: region()
+not_priced:
+  - name: data transfer
+    reason: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+components:
+  - name: instance hours
+    service: AmazonNeptune
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: '!serverless'
+    where:
+      operation: '"CreateDBInstance:0022"'
+      Instance Type: 'class'
+    where_starts:
+      usageType: 'optimized ? "InstanceUsageIOOptimized:" : "InstanceUsage:"'
+    unsold: '(optimized ? "I/O-Optimized " : "") + "Neptune instance of class " + class'
+    quantity: 'month_hours()'
+  - name: serverless capacity
+    service: AmazonNeptune
+    class: ondemand
+    category: Databases
+    unit: NCU-Hours
+    when: 'serverless'
+    where:
+      operation: '"CreateDBInstance:0022"'
+    where_ends:
+      usageType: 'optimized ? "Neptune:ServerlessIOOptimizedUsage" : "Neptune:ServerlessUsage"'
+    unsold: '"serverless capacity of Neptune"'
+    quantity: 'usage("ncu_hours")'
+  - name: cpu credits
+    service: AmazonNeptune
+    class: ondemand
+    category: Compute
+    unit: vCPU-Hours
+    when: 'class.startsWith("db.t3.") || class.startsWith("db.t4g.")'
+    where:
+      operation: '"CreateDBInstance:0022"'
+    where_ends:
+      usageType: '"CPUCredits:" + class.split(".")[0] + "." + class.split(".")[1]'
+    quantity: 'usage("cpu_credit_vcpu_hours")'

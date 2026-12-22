@@ -1001,3 +1001,100 @@ groups:
       quote: "This is provided at no additional charge."
     types:
       - aws_accessanalyzer_archive_rule
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonDocDB/20261221164713/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the product families of DocumentDB's price list, none of which is a subnet group, a parameter group or a subscription; what a global cluster copies is billed to its clusters
+      quote: "CPU Credits [...] Database Instance [...] Database Storage [...] Serverless [...] Storage Snapshot [...] System Operation"
+    part_of: aws_docdb_cluster
+    types:
+      - aws_docdb_cluster_parameter_group
+      - aws_docdb_event_subscription
+      - aws_docdb_global_cluster
+      - aws_docdb_subnet_group
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonNeptune/20261127021623/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the product families of Neptune's price list, none of which is an endpoint, a subnet group, a parameter group or a subscription; what a global cluster copies is billed to its clusters
+      quote: "CPU Credits [...] Database Instance [...] Database Storage [...] Neptune ReplicatedWrite [...] Serverless [...] Storage Snapshot [...] System Operation"
+    part_of: aws_neptune_cluster
+    types:
+      - aws_neptune_cluster_endpoint
+      - aws_neptune_cluster_parameter_group
+      - aws_neptune_event_subscription
+      - aws_neptune_global_cluster
+      - aws_neptune_parameter_group
+      - aws_neptune_subnet_group
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRedshift/20261211183604/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the product families of Redshift's price list, none of which is a setting, a schedule, a limit or a permission of a cluster; what a scheduled action resizes is billed on the cluster
+      quote: "Compute Instance [...] Redshift Concurrency Scaling [...] Redshift Data Scan [...] Redshift Managed Storage [...] Serverless [...] Storage Snapshot"
+    part_of: aws_redshift_cluster
+    types:
+      - aws_redshift_authentication_profile
+      - aws_redshift_cluster_iam_roles
+      - aws_redshift_data_share_authorization
+      - aws_redshift_data_share_consumer_association
+      - aws_redshift_endpoint_authorization
+      - aws_redshift_event_subscription
+      - aws_redshift_hsm_client_certificate
+      - aws_redshift_hsm_configuration
+      - aws_redshift_idc_application
+      - aws_redshift_logging
+      - aws_redshift_namespace_registration
+      - aws_redshift_parameter_group
+      - aws_redshift_partner
+      - aws_redshift_resource_policy
+      - aws_redshift_scheduled_action
+      - aws_redshift_snapshot_copy_grant
+      - aws_redshift_snapshot_schedule
+      - aws_redshift_snapshot_schedule_association
+      - aws_redshift_subnet_group
+      - aws_redshift_usage_limit
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRedshift/20261211183604/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the product families of Redshift's price list, none of which is a domain name, a policy or a limit of a workgroup
+      quote: "Redshift Managed Storage [...] Serverless [...] Storage Snapshot"
+    part_of: aws_redshiftserverless_workgroup
+    types:
+      - aws_redshiftserverless_custom_domain_association
+      - aws_redshiftserverless_resource_policy
+      - aws_redshiftserverless_usage_limit
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonMQ/20260911124456/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the product families of Amazon MQ's price list, none of which is a configuration
+      quote: "Broker Instances [...] Broker Storage [...] Data Transfer"
+    part_of: aws_mq_broker
+    types:
+      - aws_mq_configuration
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDirectoryService/20261203175812/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the one product family of Directory Service's price list, the hours of a directory; the logs a subscription forwards are billed on their log group
+      quote: "AWS Directory Service"
+    part_of: aws_directory_service_directory
+    types:
+      - aws_directory_service_conditional_forwarder
+      - aws_directory_service_directory_setting
+      - aws_directory_service_ip_route
+      - aws_directory_service_ip_routes_exclusive
+      - aws_directory_service_log_subscription
+      - aws_directory_service_radius_settings
+      - aws_directory_service_shared_directory_accepter
+      - aws_directory_service_trust
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDatabaseMigrationSvc/20261210175405/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the product families of the Database Migration Service's price list, none of which is a task, an endpoint, a certificate, a subnet group or a subscription
+      quote: "Replication Server [...] Replication Storage"
+    part_of: aws_dms_replication_instance
+    types:
+      - aws_dms_certificate
+      - aws_dms_endpoint
+      - aws_dms_event_subscription
+      - aws_dms_replication_subnet_group
+      - aws_dms_replication_task
+      - aws_dms_s3_endpoint

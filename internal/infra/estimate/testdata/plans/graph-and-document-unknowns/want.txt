@@ -1,0 +1,59 @@
+month 2026-12, 744 hours; before 0, after 6266.712
+aws_docdb_cluster.later
+  no fixed monthly charge
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2528 per unit GB-Months
+  left out io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000039 per unit Requests
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.193 per unit GB-Months
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_docdb_cluster.world
+  no fixed monthly charge
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2528 per unit GB-Months
+  left out io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000039 per unit Requests
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.193 per unit GB-Months
+  left out global cluster: global_cluster_identifier decides, and is not known until apply
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_docdb_cluster_instance.elsewhere
+  after instance hours: 744 Hours x 2.036 USD = 1514.784 USD, DOCSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the plan does not tell the aws_docdb_cluster that cluster_identifier refers to, so storage_type defaulted to standard
+  left out extended support of an unknown version: The cluster the instance belongs to is not in the plan, so whether the instance pays for Extended Support is not known.
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_docdb_cluster_instance.later
+  after instance hours: 744 Hours x 2.675 USD = 1990.2 USD, DOCSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: storage_type of the aws_docdb_cluster that cluster_identifier refers to is not set, so storage_type defaulted to standard
+  left out cpu credits: cpu_credit_vcpu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.1824 per unit vCPU-Hours
+  left out extended support: engine_version of the aws_docdb_cluster that cluster_identifier refers to decides, and is not known until apply
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_docdb_cluster_instance.unsold
+  unsupported: instance hours: EU (Frankfurt), eu-central-1, sells no DocumentDB instance of class db.r6g.96xlarge; data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state
+  left out instance hours: EU (Frankfurt), eu-central-1, sells no DocumentDB instance of class db.r6g.96xlarge
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_docdb_global_cluster.world
+  free: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonDocDB/20261221164713/eu-central-1/index.csv aws_docdb_cluster
+aws_neptune_cluster.later
+  no fixed monthly charge
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.106 per unit GB-Months
+  left out io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000664 per unit Requests
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2959 per unit GB-Months
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_neptune_cluster.world
+  no fixed monthly charge
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.106 per unit GB-Months
+  left out io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000664 per unit Requests
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2959 per unit GB-Months
+  left out global cluster: global_cluster_identifier decides, and is not known until apply
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_neptune_cluster_instance.elsewhere
+  after instance hours: 744 Hours x 1.287 USD = 957.528 USD, NEPSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the plan does not tell the aws_neptune_cluster that cluster_identifier refers to, so storage_type defaulted to standard
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_neptune_cluster_instance.later
+  after instance hours: 744 Hours x 2.425 USD = 1804.2 USD, NEPSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: storage_type of the aws_neptune_cluster that cluster_identifier refers to is not known until apply, so storage_type defaulted to standard
+  left out cpu credits: cpu_credit_vcpu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.2042 per unit vCPU-Hours
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_neptune_cluster_instance.unsold
+  unsupported: instance hours: EU (Frankfurt), eu-central-1, sells no Neptune instance of class db.r6g.96xlarge; data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state
+  left out instance hours: EU (Frankfurt), eu-central-1, sells no Neptune instance of class db.r6g.96xlarge
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_neptune_global_cluster.world
+  free: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonNeptune/20261127021623/eu-central-1/index.csv aws_neptune_cluster
+terraform_data.docdb
+  unsupported: no mapping prices terraform_data of builtin/terraform yet
+terraform_data.neptune
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

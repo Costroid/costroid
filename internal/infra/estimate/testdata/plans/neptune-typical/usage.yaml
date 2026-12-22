@@ -1,0 +1,9 @@
+version: 1
+resources:
+  aws_neptune_cluster:
+    storage_gb: 200
+    io_requests: 5000000
+    backup_storage_gb: 40
+  aws_neptune_cluster_instance:
+    ncu_hours: 1460
+    cpu_credit_vcpu_hours: 12

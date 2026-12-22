@@ -1,0 +1,36 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_directory_service_shared_directory
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDirectoryService/20261203175812/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the price of a directory shared with an account, by its edition
+    sha256: 5cb4df8dd3f43fdbfaa73c8df477ea938f3462c690ce9057bb28019931131870
+  - url: https://aws.amazon.com/directoryservice/pricing/
+    retrieved: 2026-12-22
+    for: each account a directory is shared with is billed
+    quote: "There is an hourly sharing charge for each additional account to which you share a directory."
+let:
+  edition: 'ref_attr("directory_id", "aws_directory_service_directory", "edition", "Enterprise")'
+location: region()
+not_priced:
+  - name: edition
+    when: 'ref_state("directory_id", "aws_directory_service_directory", "edition") == "unresolved"'
+    reason: The directory is not in the plan, so whether it is of the Standard or the Enterprise edition is not known.
+components:
+  - name: shared directory
+    service: AWSDirectoryService
+    class: ondemand
+    category: Identity
+    unit: Hours
+    when: 'ref_state("directory_id", "aws_directory_service_directory", "edition") != "unresolved"'
+    where:
+      Directory Type: '"Shared Microsoft AD"'
+      Directory Size: 'edition'
+    quantity: 'month_hours()'
