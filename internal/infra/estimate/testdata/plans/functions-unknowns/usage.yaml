@@ -1,0 +1,17 @@
+version: 1
+resources:
+  google_cloudfunctions2_function.placeless:
+    instance_seconds: 1000
+    requests: 1000
+  google_cloudfunctions2_function.cpu_later:
+    instance_seconds: 1000
+    requests: 1000
+  google_cloudfunctions2_function.memory_later:
+    instance_seconds: 1000
+    requests: 1000
+  google_cloudfunctions2_function.kept_later:
+    instance_seconds: 1000
+    requests: 1000
+  google_cloudfunctions2_function.elsewhere:
+    instance_seconds: 1000
+    requests: 1000

@@ -240,3 +240,33 @@ groups:
     part_of: google_bigquery_reservation
     types:
       - google_bigquery_reservation_assignment
+  - source:
+      url: https://cloud.google.com/products/observability/pricing
+      retrieved: 2026-12-22
+      for: an alert policy is free until Google starts to charge for it, which this date puts in 2027
+      quote: "Starting no sooner than September 1, 2027, Cloud Monitoring will begin charging for alerting."
+    types:
+      - google_monitoring_alert_policy
+  - source:
+      url: https://cloud.google.com/products/observability/pricing
+      retrieved: 2026-12-22
+      for: the page lists what Cloud Monitoring charges for, and these are not in the list
+      quote: "Monitoring charges for the following: Metrics measured by bytes ingested, when the ingested metric data exceeds the free monthly metric allotment. [...] Cloud Monitoring API read calls that exceed the free monthly API allotment. [...] Execution of uptime checks. Execution of synthetic monitors. Alerting policy metric references active over each month. Points returned by the query of an alerting policy condition."
+    types:
+      - google_monitoring_custom_service
+      - google_monitoring_dashboard
+      - google_monitoring_group
+      - google_monitoring_monitored_project
+      - google_monitoring_notification_channel
+      - google_monitoring_service
+      - google_monitoring_slo
+  - source:
+      url: https://cloud.google.com/run/pricing
+      retrieved: 2026-12-22
+      for: a function is charged for its instances' time and its requests, whoever may call it
+      quote: "functions operate as Cloud Run services and are billed accordingly based on the conditions above."
+    part_of: google_cloudfunctions2_function
+    types:
+      - google_cloudfunctions2_function_iam_binding
+      - google_cloudfunctions2_function_iam_member
+      - google_cloudfunctions2_function_iam_policy

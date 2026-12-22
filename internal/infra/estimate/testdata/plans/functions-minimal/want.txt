@@ -1,0 +1,7 @@
+month 2026-12, 744 hours; before 0, after 19.302
+google_cloudfunctions2_function.resize
+  after cpu: 400000 Seconds x 0.00004237 USD = 16.948 USD, E2DB-F98E-256D0 in europe-west3, assumed_usage: instance_seconds is 400000, from the usage file's google_cloudfunctions2_function.resize
+  after memory: 200000 GiB-Seconds x 0.00000547 USD = 1.094 USD, E021-7AAB-0BEE0 in europe-west3, assumed_usage: instance_seconds is 400000, from the usage file's google_cloudfunctions2_function.resize
+  after requests: 2000000 Units x 0.00000063 USD = 1.26 USD, A60B-67B3-BB4C0 in global, assumed_usage: requests is 2000000, from the usage file's google_cloudfunctions2_function.resize
+  left out data transfer and builds: Data the function sends out is charged by the GiB, and Cloud Build and Artifact Registry charge for its image. They are not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its functions together. The estimate states the price without it.

@@ -394,7 +394,8 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // storage, the logs of AWS services and the decompression of any delivery
 // stream, what an EFS file system archives, the backups of a Lustre or
 // ONTAP file system, the calls of a REST API, what an HTTP or WebSocket API
-// sends to the internet, and the data of a network firewall have one price. A
+// sends to the internet, a request to any 2nd generation Google function, and
+// the data of a network firewall have one price. A
 // VPN concentrator and what is billed for a Client VPN endpoint have one price
 // for each of their parts, and so do a backup vault, a backup framework, a
 // restore test and the backups of an EFS file system. The price of
@@ -413,7 +414,7 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 	"aws_msk_replicator": true, "aws_msk_serverless_cluster": true, "aws_kinesis_firehose_delivery_stream decompression": true, "aws_kinesis_firehose_delivery_stream logs of aws services": true, "aws_kinesis_firehose_delivery_stream logs of aws services next 1536 tb": true, "aws_kinesis_firehose_delivery_stream logs of aws services over 2 pb": true,
 	"azurerm_dns_zone": true, "azurerm_nat_gateway": true, "azurerm_private_dns_zone": true,
 	"azurerm_private_endpoint": true, "google_compute_global_forwarding_rule": true,
-	"google_cloud_scheduler_job": true, "google_dns_managed_zone": true, "google_pubsub_subscription backlog": true, "google_secret_manager_secret access operations": true,
+	"google_cloud_scheduler_job": true, "google_cloudfunctions2_function requests": true, "google_dns_managed_zone": true, "google_pubsub_subscription backlog": true, "google_secret_manager_secret access operations": true,
 	"google_compute_instance data to other zones": true, "google_compute_instance data to another region": true,
 	"google_compute_instance_group_manager data to other zones": true, "google_compute_instance_group_manager data to another region": true,
 	"google_compute_region_instance_group_manager data to other zones": true, "google_compute_region_instance_group_manager data to another region": true}

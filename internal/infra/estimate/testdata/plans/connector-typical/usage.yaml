@@ -1,0 +1,4 @@
+version: 1
+resources:
+  google_vpc_access_connector.busy:
+    instances: 5

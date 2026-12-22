@@ -1,0 +1,74 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_vpc_access_connector
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/vpc/pricing
+    retrieved: 2026-12-22
+    for: a connector is charged as the VMs it runs on
+    quote: "Charged by the number of instances in your connector. Connector instances bill as Compute Engine VMs, but you cannot view or manage them as VMs in the Google Cloud console. [...] f1-micro: N1 shared-core machine types [...] e2-micro: E2 shared-core machine types [...] e2-standard-4: E2 standard machine types"
+  - url: https://cloud.google.com/vpc/pricing
+    retrieved: 2026-12-22
+    for: data sent through a connector is charged as a VM sends it
+    quote: "Charged at Compute Engine networking rates."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/main/website/docs/r/vpc_access_connector.html.markdown
+    retrieved: 2026-12-22
+    for: the machine type, and the instances of a connector that states them or its throughput
+    quote: "Machine type of VM Instance underlying connector. Default is e2-micro [...] Default and min is 200. Refers to the expected throughput when using an e2-micro machine type. Value must be a multiple of 100 from 200 through 900. [...] Minimum value of instances in autoscaling group underlying the connector. Value must be between 2 and 9, inclusive."
+location: region()
+usage:
+  instances:
+    kind: number
+    unit: instances
+    description: The instances the connector runs on average over the month, between its fewest and its most.
+let:
+  machine: 'attr("machine_type", "e2-micro")'
+  told: '!known_later("machine_type")'
+  # 200 Mbps, the least a connector can state, are the two instances it has at the least.
+  fewest: 'configured("min_instances") ? attr("min_instances") : configured("min_throughput") ? attr("min_throughput") / 100 : 2'
+  stated: '(!configured("min_instances") || known("min_instances")) && (!configured("min_throughput") || known("min_throughput"))'
+  count: 'stated ? usage("instances", fewest, "the fewest it runs") : usage("instances", 2, "the fewest it runs is not known until apply, and a connector runs two at the least")'
+not_priced:
+  - name: machine type
+    when: '!told || !(machine in ["e2-micro", "e2-standard-4", "f1-micro"])'
+    reason: The machine type is not known until apply, or is not one the pricing page names. The instances of the connector are not priced.
+  - name: data transfer
+    reason: Data sent through the connector is charged as a VM sends it, by where it goes. It is not priced.
+components:
+  - name: vcpus
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'told && machine in ["e2-micro", "e2-standard-4"]'
+    where_starts:
+      description: 'table("core_sku")["e2"]'
+    unsold: '"vCPU of the e2 series"'
+    quantity: 'month_hours() * count * int(table("shapes")[machine].split(" ")[0])'
+    times: "0.01"
+  - name: memory
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: GiB-Hours
+    when: 'told && machine in ["e2-micro", "e2-standard-4"]'
+    where_starts:
+      description: 'table("ram_sku")["e2"]'
+    unsold: '"memory of the e2 series"'
+    quantity: 'month_hours() * count * int(table("shapes")[machine].split(" ")[1])'
+    times: "0.01"
+  - name: shared core instances
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'told && machine == "f1-micro"'
+    where_starts:
+      description: '"Micro Instance with burstable CPU"'
+    unsold: 'machine'
+    quantity: 'month_hours() * count'

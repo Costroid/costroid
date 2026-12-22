@@ -1,0 +1,119 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_cloudfunctions2_function
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/skus/sku-groups/cloud-functions
+    retrieved: 2026-12-22
+    for: the description of the SKUs, one of each for a region, and one of the requests for all
+    quote: 'Cloud Run Functions "Cloud Run functions CPU (Request-based billing) in europe-west3", "Cloud Run functions Memory (Request-based billing) in europe-west3", "Cloud Run functions Min-Instance CPU (Request-based billing) in europe-west3", "Cloud Run functions Min-Instance Memory (Request-based billing) in europe-west3", "Cloud Run Functions Invocations"'
+  - url: https://cloud.google.com/run/pricing
+    retrieved: 2026-12-22
+    for: a function is charged as a Cloud Run service is, and its image is built and kept by services of their own
+    quote: "functions operate as Cloud Run services and are billed accordingly based on the conditions above. [...] The images are created in Cloud Build and stored in Artifact Registry."
+  - url: https://cloud.google.com/run/pricing
+    retrieved: 2026-12-22
+    for: an instance is charged while it handles requests, and a minimum instance at an idle rate the rest of the time
+    quote: "1 idle min instance refers to idle billable time for instances kept warm using minimum instances. Idle instances that are not minimum instances are not charged."
+  - url: https://cloud.google.com/run/pricing
+    retrieved: 2026-12-22
+    for: the free tier is a discount on the bill of an account and no price of its own
+    quote: "The free tier is applied as a spending based discount using Tier 1 pricing."
+  - url: https://raw.githubusercontent.com/googleapis/googleapis/master/google/cloud/functions/v2/functions.proto
+    retrieved: 2026-12-22
+    for: the memory of a function that states none, and the units it is written in
+    quote: "Defaults to 256M. Supported units are k, M, G, Mi, Gi."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/main/website/docs/r/cloudfunctions2_function.html.markdown
+    retrieved: 2026-12-22
+    for: the vCPUs of a function that states none
+    quote: "The number of CPUs used in a single container instance. Default value is calculated from available memory."
+location: attr("location").lowerAscii()
+by_use: '!kept_later'
+usage:
+  instance_seconds:
+    kind: number
+    unit: seconds
+    description: The seconds a month the instances handle requests, added up over all of them.
+  requests:
+    kind: number
+    unit: requests
+    description: The requests a month that reach the function.
+let:
+  region: 'attr("location").lowerAscii()'
+  least_instances: 'known("service_config[0].min_instance_count") ? attr("service_config[0].min_instance_count", 0) : 0'
+  kept_later: 'known_later("service_config[0].min_instance_count")'
+  least_seconds: 'month_hours() * 3600 * least_instances'
+  used_seconds: 'usage("instance_seconds")'
+  # The time a kept instance is busy is charged as use, and the rest as idle.
+  idle_seconds: 'usage_stated("instance_seconds") ? (used_seconds < least_seconds ? least_seconds - used_seconds : 0) : least_seconds'
+  cpu_stated: 'known("service_config[0].available_cpu")'
+  # In thousandths of a vCPU.
+  cpu: 'quantities("service_config[].available_cpu", "1", "m")'
+  # In KiB, 250000 for 256M. A part turns it into thousandths of a GiB, rounded up.
+  memory: 'attr("service_config", []).size() > 0 ? quantities("service_config[].available_memory", "256M", "Ki") : 250000'
+not_priced:
+  - name: kept instances
+    when: 'kept_later'
+    reason: The number of instances kept running is not known until apply, so their price is not in the estimate.
+  - name: vcpus
+    when: '!cpu_stated'
+    reason: The vCPUs are charged by the second. Google sets them from the memory when available_cpu is not stated, and they are priced only when it is.
+  - name: data transfer and builds
+    reason: Data the function sends out is charged by the GiB, and Cloud Build and Artifact Registry charge for its image. They are not priced.
+  - name: free tier
+    note: true
+    reason: Google takes the first use of each month off the bill of a billing account, for all its functions together. The estimate states the price without it.
+components:
+  - name: minimum instances cpu
+    service: Cloud Run Functions
+    class: ondemand
+    category: Compute
+    unit: Seconds
+    when: 'cpu_stated && least_instances > 0'
+    where:
+      description: '"Cloud Run functions Min-Instance CPU (Request-based billing) in " + region'
+    times: "0.001"
+    quantity: 'idle_seconds * cpu'
+  - name: minimum instances memory
+    service: Cloud Run Functions
+    class: ondemand
+    category: Compute
+    unit: GiB-Seconds
+    when: 'least_instances > 0'
+    where:
+      description: '"Cloud Run functions Min-Instance Memory (Request-based billing) in " + region'
+    times: "0.001"
+    quantity: '(idle_seconds * memory * 125 + 131071) / 131072'
+  - name: cpu
+    service: Cloud Run Functions
+    class: ondemand
+    category: Compute
+    unit: Seconds
+    when: 'cpu_stated'
+    where:
+      description: '"Cloud Run functions CPU (Request-based billing) in " + region'
+    times: "0.001"
+    quantity: 'used_seconds * cpu'
+  - name: memory
+    service: Cloud Run Functions
+    class: ondemand
+    category: Compute
+    unit: GiB-Seconds
+    where:
+      description: '"Cloud Run functions Memory (Request-based billing) in " + region'
+    times: "0.001"
+    quantity: '(used_seconds * memory * 125 + 131071) / 131072'
+  - name: requests
+    service: Cloud Run Functions
+    class: ondemand
+    category: Compute
+    unit: Units
+    location: '"global"'
+    where:
+      description: '"Cloud Run Functions Invocations"'
+    quantity: 'usage("requests")'

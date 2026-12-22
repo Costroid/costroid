@@ -1,0 +1,31 @@
+month 2026-12, 744 hours; before 0, after 19208.0967936
+google_redis_instance.archive
+  after capacity: 74400 GiB-Hours x 0.0313 USD = 2328.72 USD, 9CA8-A7AF-7C430 in europe-west3, complete
+  left out data transfer: Data to a client in another region is charged by the GiB and is not priced.
+google_redis_instance.catalog
+  after capacity: 7440 GiB-Hours x 0.082741 USD = 615.59304 USD, 6FE7-69DA-2D390 in me-west1, defaulted_attribute: read_replicas_mode defaulted to READ_REPLICAS_DISABLED
+  left out data transfer: Data to a client in another region is charged by the GiB and is not priced.
+google_redis_instance.events
+  after capacity: 75144 GiB-Hours x 0.0497 USD = 3734.6568 USD, B3D9-A6CF-32310 in europe-west3, defaulted_attribute: read_replicas_mode defaulted to READ_REPLICAS_DISABLED
+  left out data transfer: Data to a client in another region is charged by the GiB and is not priced.
+google_redis_instance.feed
+  after nodes: 104160 GiB-Hours x 0.038213 USD = 3980.26608 USD, 8CE3-00D2-B28C0 in europe-west3, complete
+  left out data transfer: Data to a client in another region is charged by the GiB and is not priced.
+google_redis_instance.jobs
+  after capacity: 3720 GiB-Hours x 0.0447 USD = 166.284 USD, D070-777B-F2410 in europe-west3, complete
+  left out data transfer: Data to a client in another region is charged by the GiB and is not priced.
+google_redis_instance.profiles
+  after nodes: 80352 GiB-Hours x 0.0312718 USD = 2512.7516736 USD, 435A-91B7-E9000 in me-west1, defaulted_attribute: replica_count defaulted to 2: Memorystore makes two read replicas when the plan names no number
+  left out data transfer: Data to a client in another region is charged by the GiB and is not priced.
+google_redis_instance.search
+  after capacity: 8184 GiB-Hours x 0.0719 USD = 588.4296 USD, 78C3-6291-3FAF0 in europe-west3, complete
+  left out data transfer: Data to a client in another region is charged by the GiB and is not priced.
+google_redis_instance.sessions
+  after capacity: 2976 GiB-Hours x 0.0713 USD = 212.1888 USD, DEC0-186D-CFCD0 in europe-west3, complete
+  left out data transfer: Data to a client in another region is charged by the GiB and is not priced.
+google_redis_instance.small
+  after nodes: 7440 GiB-Hours x 0.046041 USD = 342.54504 USD, 0B79-FFA8-C8FF0 in europe-west3, complete
+  left out data transfer: Data to a client in another region is charged by the GiB and is not priced.
+google_redis_instance.timeline
+  after nodes: 178560 GiB-Hours x 0.026471 USD = 4726.66176 USD, CB06-6D03-563C0 in europe-west3, complete
+  left out data transfer: Data to a client in another region is charged by the GiB and is not priced.

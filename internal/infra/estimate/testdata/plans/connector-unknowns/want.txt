@@ -1,0 +1,27 @@
+month 2026-12, 744 hours; before 0, after 77.004
+google_vpc_access_connector.count_later
+  after vcpus: 372 Hours x 0.027 USD = 10.044 USD, C921-088E-792A0 in europe-west3, defaulted_attribute: instances defaulted to 2: the fewest it runs is not known until apply, and a connector runs two at the least
+  after memory: 1488 GiB-Hours x 0.0036 USD = 5.3568 USD, 7D80-F9E4-6A440 in europe-west3, defaulted_attribute: instances defaulted to 2: the fewest it runs is not known until apply, and a connector runs two at the least
+  left out data transfer: Data sent through the connector is charged as a VM sends it, by where it goes. It is not priced.
+google_vpc_access_connector.machine_later
+  unsupported: machine type: The machine type is not known until apply, or is not one the pricing page names. The instances of the connector are not priced; data transfer: Data sent through the connector is charged as a VM sends it, by where it goes. It is not priced
+  left out machine type: The machine type is not known until apply, or is not one the pricing page names. The instances of the connector are not priced.
+  left out data transfer: Data sent through the connector is charged as a VM sends it, by where it goes. It is not priced.
+google_vpc_access_connector.other
+  unsupported: machine type: The machine type is not known until apply, or is not one the pricing page names. The instances of the connector are not priced; data transfer: Data sent through the connector is charged as a VM sends it, by where it goes. It is not priced
+  left out machine type: The machine type is not known until apply, or is not one the pricing page names. The instances of the connector are not priced.
+  left out data transfer: Data sent through the connector is charged as a VM sends it, by where it goes. It is not priced.
+google_vpc_access_connector.placeless
+  after vcpus: 372 Hours x 0.027 USD = 10.044 USD, C921-088E-792A0 in europe-west3, defaulted_attribute: region is not known until apply, so the region defaulted to europe-west3, the provider's, instances defaulted to 2: the fewest it runs
+  after memory: 1488 GiB-Hours x 0.0036 USD = 5.3568 USD, 7D80-F9E4-6A440 in europe-west3, defaulted_attribute: region is not known until apply, so the region defaulted to europe-west3, the provider's, instances defaulted to 2: the fewest it runs
+  left out data transfer: Data sent through the connector is charged as a VM sends it, by where it goes. It is not priced.
+google_vpc_access_connector.throughput_later
+  after vcpus: 372 Hours x 0.027 USD = 10.044 USD, C921-088E-792A0 in europe-west3, defaulted_attribute: instances defaulted to 2: the fewest it runs is not known until apply, and a connector runs two at the least
+  after memory: 1488 GiB-Hours x 0.0036 USD = 5.3568 USD, 7D80-F9E4-6A440 in europe-west3, defaulted_attribute: instances defaulted to 2: the fewest it runs is not known until apply, and a connector runs two at the least
+  left out data transfer: Data sent through the connector is charged as a VM sends it, by where it goes. It is not priced.
+google_vpc_access_connector.told
+  after vcpus: 744 Hours x 0.027 USD = 20.088 USD, C921-088E-792A0 in europe-west3, assumed_usage: instances is 4, from the usage file's google_vpc_access_connector.told
+  after memory: 2976 GiB-Hours x 0.0036 USD = 10.7136 USD, 7D80-F9E4-6A440 in europe-west3, assumed_usage: instances is 4, from the usage file's google_vpc_access_connector.told
+  left out data transfer: Data sent through the connector is charged as a VM sends it, by where it goes. It is not priced.
+terraform_data.input
+  unsupported: no mapping prices terraform_data of builtin/terraform yet
