@@ -346,7 +346,8 @@ func TestRepricingChangesNoFigureOfThePlan(t *testing.T) {
 			}
 		}
 	})
-	if remedied.Load() == 0 {
+	// The goldens held under the race detector may have none.
+	if remedied.Load() == 0 && raceSlowdown == 1 {
 		t.Error("no golden holds a remedy")
 	}
 }

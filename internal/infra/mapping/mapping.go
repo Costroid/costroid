@@ -2196,8 +2196,9 @@ func (e *evaluation) undecided(when cel.Program) (string, error) {
 }
 
 // errStop ends a program whose part cannot be priced; the evaluation holds
-// why.
-var errStop = types.NewErr("stop")
+// why. It names a node because CEL writes the node that failed into an error
+// that names none, and evaluations at the same time share this one.
+var errStop = types.NewErrWithNodeID(-1, "stop")
 
 // variables answers what the programs of one part read: the helpers, and the
 // file's let names, each read when a program first reaches it and kept for
