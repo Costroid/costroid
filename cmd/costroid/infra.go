@@ -35,7 +35,7 @@ const defaultUsageFile = "costroid-usage.yaml"
 
 var infraGroup = cli.Group{
 	Command: "infra",
-	Summary: "infra estimates what a Terraform or OpenTofu plan, a Bicep or ARM deployment, or a CloudFormation, SAM or CDK stack costs a month, from price shards built on your own machine.",
+	Summary: "infra estimates what a Terraform or OpenTofu plan, a Bicep or ARM deployment, a CloudFormation, SAM or CDK stack, or a Pulumi stack costs a month, from price shards built on your own machine.",
 	Subcommands: []cli.Row{
 		{"estimate", "price a plan's resources and write them as rows"},
 		{"usage", "write a usage file with each key the plan's resources ask for"},
@@ -61,7 +61,7 @@ var infraUsage = cli.Page{
 		"costroid infra usage --plan plan.json",
 	},
 	Flags: slices.Concat([]cli.Row{
-		{"--plan FILE", "the plan as terraform show -json or tofu show -json writes it, or the JSON of az deployment group what-if --no-pretty-print for a Bicep file or an ARM template, or of aws cloudformation describe-change-set --include-property-values for a stack"},
+		{"--plan FILE", "the plan as terraform show -json or tofu show -json writes it, or the JSON of az deployment group what-if --no-pretty-print for a Bicep file or an ARM template, or of aws cloudformation describe-change-set --include-property-values for a stack, or of pulumi preview --json --show-sames for one of Pulumi's"},
 		{"--prices DIR", "a bundle costroid prices build wrote, or the --out of a build; without it, estimate builds the prices the plan needs and keeps them for the day"},
 		{"--out FILE", "the rows file the estimate's rows are added to, as JSON lines; without it, a table goes to stdout"},
 		{"--usage FILE", "the quantities the plan does not state; " + defaultUsageFile + " in the working directory when it is there. infra usage writes this file"},
@@ -112,9 +112,10 @@ instance's operating system, a volume's I/O requests. Each key under resources
 is an address such as aws_nat_gateway.main, a pattern such as module.edge.*, or
 a resource type, and the most exact one that states a key wins. A resource of a
 what-if or of the azapi provider also takes its Azure type, such as
-Microsoft.Web/serverfarms, and one of a change set its CloudFormation type, such
-as AWS::EC2::NatGateway. A key with no value states nothing. A key no mapping
-reads is refused.`),
+Microsoft.Web/serverfarms, one of a change set its CloudFormation type, such as
+AWS::EC2::NatGateway, and one of a preview its Pulumi type, such as
+aws:ec2:NatGateway. A key with no value states nothing. A key no mapping reads
+is refused.`),
 			cli.Lines{
 				"  version: 1",
 				"  resources:",
@@ -282,7 +283,8 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 	}
 	sayWhatIf(stderr, p)
 	sayStacks(stderr, p)
-	if p.Partial && p.WhatIf == nil {
+	sayPreview(stderr, p)
+	if p.Partial && p.WhatIf == nil && p.Preview == nil {
 		fmt.Fprintf(stderr, "costroid: warning: the plan is not complete: it errored, defers changes, or does not plan every resource, so the estimate covers only what it plans\n")
 	}
 	if result.Unsigned != "" && *pricesDir != "" {
@@ -396,6 +398,20 @@ func sayStacks(stderr io.Writer, p *plan.Plan) {
 	}
 }
 
+// sayPreview says what a preview of Pulumi leaves out: what it did not reach
+// when it ended in an error, and the resources it only counts.
+func sayPreview(stderr io.Writer, p *plan.Plan) {
+	if p.Preview == nil {
+		return
+	}
+	if p.Partial {
+		fmt.Fprintf(stderr, "costroid: warning: the preview ended in an error, so the estimate covers only the resources it lists. The preview says why\n")
+	}
+	if n := p.Preview.Unlisted; n > 0 {
+		cli.Say(stderr, "costroid: note: %s in the preview by number alone, so not in the estimate. Run pulumi preview with --show-sames to list what stays as it is\n", count(n, "resource is", "resources are"))
+	}
+}
+
 // parsePlan reads the plan at path. Terraform saves a plan that ended in an
 // error, as one does with no credentials for the provider, and its JSON then
 // names no resource: read as a plan, it would say that nothing costs money.
@@ -404,10 +420,22 @@ func parsePlan(path string, data []byte) (*plan.Plan, error) {
 	if err != nil {
 		return nil, fmt.Errorf("plan %s: %w", path, err)
 	}
+	if err := failedPreview(path, p); err != nil {
+		return nil, err
+	}
 	if p.Errored && len(p.Resources) == 0 {
 		return nil, fmt.Errorf("plan %s ended in an error and names no resource, so it has nothing to price: run terraform plan again until it ends without one, and write its JSON from that plan", path)
 	}
 	return p, nil
+}
+
+// failedPreview refuses a preview of Pulumi that ended before its first
+// resource.
+func failedPreview(path string, p *plan.Plan) error {
+	if p.Preview == nil || !p.Errored || len(p.Resources) > 0 {
+		return nil
+	}
+	return fmt.Errorf("plan %s: the preview ended in an error and names no resource, so there is nothing to price. Pulumi's reason is in the file and is not repeated here. Run pulumi preview again until it succeeds", path)
 }
 
 // estimateWithoutPrices says what each resource is of a plan that needs no

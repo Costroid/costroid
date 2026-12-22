@@ -1,0 +1,5130 @@
+{
+ "schema": "costroid.pulumi/v1",
+ "package": "azure",
+ "version": "6.40.2",
+ "of": "hashicorp/azurerm",
+ "upstream": "4.81.0",
+ "missing": [
+  "azurerm_cognitive_account_project_connection_entra_id",
+  "azurerm_data_protection_backup_instance_cosmosdb_account",
+  "azurerm_data_protection_backup_policy_cosmosdb_account",
+  "azurerm_data_protection_backup_vault_resource_guard_association"
+ ],
+ "types": {
+  "azure:analysisservices/server:Server": {
+   "as": "azurerm_analysis_services_server",
+   "computed": [
+    "id",
+    "server_full_name"
+   ]
+  },
+  "azure:apimanagement/api:Api": {
+   "as": "azurerm_api_management_api"
+  },
+  "azure:apimanagement/apiDiagnostic:ApiDiagnostic": {
+   "as": "azurerm_api_management_api_diagnostic"
+  },
+  "azure:apimanagement/apiOperation:ApiOperation": {
+   "as": "azurerm_api_management_api_operation"
+  },
+  "azure:apimanagement/apiOperationPolicy:ApiOperationPolicy": {
+   "as": "azurerm_api_management_api_operation_policy"
+  },
+  "azure:apimanagement/apiOperationTag:ApiOperationTag": {
+   "as": "azurerm_api_management_api_operation_tag"
+  },
+  "azure:apimanagement/apiPolicy:ApiPolicy": {
+   "as": "azurerm_api_management_api_policy"
+  },
+  "azure:apimanagement/apiRelease:ApiRelease": {
+   "as": "azurerm_api_management_api_release"
+  },
+  "azure:apimanagement/apiSchema:ApiSchema": {
+   "as": "azurerm_api_management_api_schema"
+  },
+  "azure:apimanagement/apiTag:ApiTag": {
+   "as": "azurerm_api_management_api_tag"
+  },
+  "azure:apimanagement/apiTagDescription:ApiTagDescription": {
+   "as": "azurerm_api_management_api_tag_description"
+  },
+  "azure:apimanagement/apiVersionSet:ApiVersionSet": {
+   "as": "azurerm_api_management_api_version_set"
+  },
+  "azure:apimanagement/authorizationServer:AuthorizationServer": {
+   "as": "azurerm_api_management_authorization_server"
+  },
+  "azure:apimanagement/backend:Backend": {
+   "as": "azurerm_api_management_backend"
+  },
+  "azure:apimanagement/certificate:Certificate": {
+   "as": "azurerm_api_management_certificate"
+  },
+  "azure:apimanagement/customDomain:CustomDomain": {
+   "as": "azurerm_api_management_custom_domain"
+  },
+  "azure:apimanagement/diagnostic:Diagnostic": {
+   "as": "azurerm_api_management_diagnostic"
+  },
+  "azure:apimanagement/emailTemplate:EmailTemplate": {
+   "as": "azurerm_api_management_email_template"
+  },
+  "azure:apimanagement/gateway:Gateway": {
+   "as": "azurerm_api_management_gateway",
+   "one": [
+    "location_data"
+   ],
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:apimanagement/gatewayApi:GatewayApi": {
+   "as": "azurerm_api_management_gateway_api"
+  },
+  "azure:apimanagement/gatewayCertificateAuthority:GatewayCertificateAuthority": {
+   "as": "azurerm_api_management_gateway_certificate_authority"
+  },
+  "azure:apimanagement/gatewayHostNameConfiguration:GatewayHostNameConfiguration": {
+   "as": "azurerm_api_management_gateway_host_name_configuration"
+  },
+  "azure:apimanagement/globalSchema:GlobalSchema": {
+   "as": "azurerm_api_management_global_schema"
+  },
+  "azure:apimanagement/group:Group": {
+   "as": "azurerm_api_management_group"
+  },
+  "azure:apimanagement/groupUser:GroupUser": {
+   "as": "azurerm_api_management_group_user"
+  },
+  "azure:apimanagement/identityProviderAad:IdentityProviderAad": {
+   "as": "azurerm_api_management_identity_provider_aad"
+  },
+  "azure:apimanagement/identityProviderAadb2c:IdentityProviderAadb2c": {
+   "as": "azurerm_api_management_identity_provider_aadb2c"
+  },
+  "azure:apimanagement/identityProviderFacebook:IdentityProviderFacebook": {
+   "as": "azurerm_api_management_identity_provider_facebook"
+  },
+  "azure:apimanagement/identityProviderGoogle:IdentityProviderGoogle": {
+   "as": "azurerm_api_management_identity_provider_google"
+  },
+  "azure:apimanagement/identityProviderMicrosoft:IdentityProviderMicrosoft": {
+   "as": "azurerm_api_management_identity_provider_microsoft"
+  },
+  "azure:apimanagement/identityProviderTwitter:IdentityProviderTwitter": {
+   "as": "azurerm_api_management_identity_provider_twitter"
+  },
+  "azure:apimanagement/logger:Logger": {
+   "as": "azurerm_api_management_logger"
+  },
+  "azure:apimanagement/namedValue:NamedValue": {
+   "as": "azurerm_api_management_named_value"
+  },
+  "azure:apimanagement/notificationRecipientEmail:NotificationRecipientEmail": {
+   "as": "azurerm_api_management_notification_recipient_email"
+  },
+  "azure:apimanagement/notificationRecipientUser:NotificationRecipientUser": {
+   "as": "azurerm_api_management_notification_recipient_user"
+  },
+  "azure:apimanagement/openIdConnectProvider:OpenIdConnectProvider": {
+   "as": "azurerm_api_management_openid_connect_provider"
+  },
+  "azure:apimanagement/policy:Policy": {
+   "as": "azurerm_api_management_policy"
+  },
+  "azure:apimanagement/policyFragment:PolicyFragment": {
+   "as": "azurerm_api_management_policy_fragment"
+  },
+  "azure:apimanagement/product:Product": {
+   "as": "azurerm_api_management_product"
+  },
+  "azure:apimanagement/productApi:ProductApi": {
+   "as": "azurerm_api_management_product_api"
+  },
+  "azure:apimanagement/productGroup:ProductGroup": {
+   "as": "azurerm_api_management_product_group"
+  },
+  "azure:apimanagement/productPolicy:ProductPolicy": {
+   "as": "azurerm_api_management_product_policy"
+  },
+  "azure:apimanagement/productTag:ProductTag": {
+   "as": "azurerm_api_management_product_tag"
+  },
+  "azure:apimanagement/redisCache:RedisCache": {
+   "as": "azurerm_api_management_redis_cache"
+  },
+  "azure:apimanagement/service:Service": {
+   "as": "azurerm_api_management",
+   "one": [
+    "additional_location[].virtual_network_configuration",
+    "delegation",
+    "hostname_configuration",
+    "identity",
+    "protocols",
+    "security",
+    "sign_in",
+    "sign_up",
+    "sign_up[].terms_of_service",
+    "tenant_access",
+    "virtual_network_configuration"
+   ],
+   "computed": [
+    "additional_location[].capacity",
+    "additional_location[].gateway_regional_url",
+    "additional_location[].private_ip_addresses",
+    "additional_location[].public_ip_addresses",
+    "certificate[].expiry",
+    "certificate[].subject",
+    "certificate[].thumbprint",
+    "delegation",
+    "developer_portal_url",
+    "gateway_regional_url",
+    "gateway_url",
+    "hostname_configuration",
+    "hostname_configuration[].developer_portal[].certificate_source",
+    "hostname_configuration[].developer_portal[].certificate_status",
+    "hostname_configuration[].developer_portal[].expiry",
+    "hostname_configuration[].developer_portal[].subject",
+    "hostname_configuration[].developer_portal[].thumbprint",
+    "hostname_configuration[].management[].certificate_source",
+    "hostname_configuration[].management[].certificate_status",
+    "hostname_configuration[].management[].expiry",
+    "hostname_configuration[].management[].subject",
+    "hostname_configuration[].management[].thumbprint",
+    "hostname_configuration[].portal[].certificate_source",
+    "hostname_configuration[].portal[].certificate_status",
+    "hostname_configuration[].portal[].expiry",
+    "hostname_configuration[].portal[].subject",
+    "hostname_configuration[].portal[].thumbprint",
+    "hostname_configuration[].proxy[].certificate_source",
+    "hostname_configuration[].proxy[].certificate_status",
+    "hostname_configuration[].proxy[].default_ssl_binding",
+    "hostname_configuration[].proxy[].expiry",
+    "hostname_configuration[].proxy[].subject",
+    "hostname_configuration[].proxy[].thumbprint",
+    "hostname_configuration[].scm[].certificate_source",
+    "hostname_configuration[].scm[].certificate_status",
+    "hostname_configuration[].scm[].expiry",
+    "hostname_configuration[].scm[].subject",
+    "hostname_configuration[].scm[].thumbprint",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "management_api_url",
+    "notification_sender_email",
+    "portal_url",
+    "private_ip_addresses",
+    "protocols",
+    "public_ip_addresses",
+    "scm_url",
+    "security",
+    "sign_in",
+    "sign_up",
+    "tenant_access",
+    "tenant_access[].primary_key",
+    "tenant_access[].secondary_key",
+    "tenant_access[].tenant_id"
+   ]
+  },
+  "azure:apimanagement/standaloneGateway:StandaloneGateway": {
+   "as": "azurerm_api_management_standalone_gateway",
+   "one": [
+    "sku"
+   ],
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:apimanagement/subscription:Subscription": {
+   "as": "azurerm_api_management_subscription"
+  },
+  "azure:apimanagement/tag:Tag": {
+   "as": "azurerm_api_management_tag"
+  },
+  "azure:apimanagement/user:User": {
+   "as": "azurerm_api_management_user"
+  },
+  "azure:apimanagement/workspace:Workspace": {
+   "as": "azurerm_api_management_workspace",
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:apimanagement/workspaceApiVersionSet:WorkspaceApiVersionSet": {
+   "as": "azurerm_api_management_workspace_api_version_set"
+  },
+  "azure:apimanagement/workspaceCertificate:WorkspaceCertificate": {
+   "as": "azurerm_api_management_workspace_certificate"
+  },
+  "azure:apimanagement/workspaceNamedValue:WorkspaceNamedValue": {
+   "as": "azurerm_api_management_workspace_named_value"
+  },
+  "azure:apimanagement/workspacePolicy:WorkspacePolicy": {
+   "as": "azurerm_api_management_workspace_policy"
+  },
+  "azure:apimanagement/workspacePolicyFragment:WorkspacePolicyFragment": {
+   "as": "azurerm_api_management_workspace_policy_fragment"
+  },
+  "azure:appconfiguration/configurationFeature:ConfigurationFeature": {
+   "as": "azurerm_app_configuration_feature"
+  },
+  "azure:appconfiguration/configurationKey:ConfigurationKey": {
+   "as": "azurerm_app_configuration_key"
+  },
+  "azure:appconfiguration/configurationStore:ConfigurationStore": {
+   "as": "azurerm_app_configuration",
+   "one": [
+    "encryption",
+    "identity"
+   ],
+   "computed": [
+    "endpoint",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "primary_read_key",
+    "primary_write_key",
+    "replica[].endpoint",
+    "replica[].id",
+    "secondary_read_key",
+    "secondary_write_key"
+   ]
+  },
+  "azure:appconfiguration/licationLoadBalancer:LicationLoadBalancer": {
+   "as": "azurerm_application_load_balancer",
+   "computed": [
+    "id",
+    "primary_configuration_endpoint"
+   ]
+  },
+  "azure:appconfiguration/licationLoadBalancerFrontend:LicationLoadBalancerFrontend": {
+   "as": "azurerm_application_load_balancer_frontend",
+   "computed": [
+    "fully_qualified_domain_name",
+    "id"
+   ]
+  },
+  "azure:appconfiguration/licationLoadBalancerSecurityPolicy:LicationLoadBalancerSecurityPolicy": {
+   "as": "azurerm_application_load_balancer_security_policy",
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:appconfiguration/licationLoadBalancerSubnetAssociation:LicationLoadBalancerSubnetAssociation": {
+   "as": "azurerm_application_load_balancer_subnet_association",
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:appinsights/analyticsItem:AnalyticsItem": {
+   "as": "azurerm_application_insights_analytics_item"
+  },
+  "azure:appinsights/apiKey:ApiKey": {
+   "as": "azurerm_application_insights_api_key"
+  },
+  "azure:appinsights/insights:Insights": {
+   "as": "azurerm_application_insights"
+  },
+  "azure:appinsights/smartDetectionRule:SmartDetectionRule": {
+   "as": "azurerm_application_insights_smart_detection_rule"
+  },
+  "azure:appinsights/standardWebTest:StandardWebTest": {
+   "as": "azurerm_application_insights_standard_web_test",
+   "one": [
+    "request",
+    "validation_rules",
+    "validation_rules[].content"
+   ],
+   "computed": [
+    "id",
+    "synthetic_monitor_id"
+   ],
+   "absent": [
+    "validation_rules[].ignore_status_code"
+   ]
+  },
+  "azure:appinsights/webTest:WebTest": {
+   "as": "azurerm_application_insights_web_test",
+   "computed": [
+    "id",
+    "synthetic_monitor_id"
+   ]
+  },
+  "azure:appinsights/workbook:Workbook": {
+   "as": "azurerm_application_insights_workbook"
+  },
+  "azure:appinsights/workbookTemplate:WorkbookTemplate": {
+   "as": "azurerm_application_insights_workbook_template"
+  },
+  "azure:appplatform/springCloudConnection:SpringCloudConnection": {
+   "as": "azurerm_spring_cloud_connection"
+  },
+  "azure:appservice/appConnection:AppConnection": {
+   "as": "azurerm_function_app_connection"
+  },
+  "azure:appservice/appFlexConsumption:AppFlexConsumption": {
+   "as": "azurerm_function_app_flex_consumption",
+   "one": [
+    "auth_settings",
+    "auth_settings[].active_directory",
+    "auth_settings[].facebook",
+    "auth_settings[].github",
+    "auth_settings[].google",
+    "auth_settings[].microsoft",
+    "auth_settings[].twitter",
+    "auth_settings_v2",
+    "auth_settings_v2[].active_directory_v2",
+    "auth_settings_v2[].apple_v2",
+    "auth_settings_v2[].azure_static_web_app_v2",
+    "auth_settings_v2[].facebook_v2",
+    "auth_settings_v2[].github_v2",
+    "auth_settings_v2[].google_v2",
+    "auth_settings_v2[].login",
+    "auth_settings_v2[].microsoft_v2",
+    "auth_settings_v2[].twitter_v2",
+    "identity",
+    "site_config",
+    "site_config[].app_service_logs",
+    "site_config[].cors",
+    "site_config[].ip_restriction[].headers",
+    "site_config[].scm_ip_restriction[].headers",
+    "sticky_settings"
+   ],
+   "computed": [
+    "auth_settings[].allowed_external_redirect_urls",
+    "auth_settings[].default_provider",
+    "auth_settings[].runtime_version",
+    "auth_settings[].unauthenticated_client_action",
+    "auth_settings_v2[].apple_v2[].login_scopes",
+    "auth_settings_v2[].custom_oidc_v2[].authorisation_endpoint",
+    "auth_settings_v2[].custom_oidc_v2[].certification_uri",
+    "auth_settings_v2[].custom_oidc_v2[].client_credential_method",
+    "auth_settings_v2[].custom_oidc_v2[].client_secret_setting_name",
+    "auth_settings_v2[].custom_oidc_v2[].issuer_endpoint",
+    "auth_settings_v2[].custom_oidc_v2[].token_endpoint",
+    "auth_settings_v2[].facebook_v2[].graph_api_version",
+    "custom_domain_verification_id",
+    "default_hostname",
+    "hosting_environment_id",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "kind",
+    "outbound_ip_address_list",
+    "outbound_ip_addresses",
+    "possible_outbound_ip_address_list",
+    "possible_outbound_ip_addresses",
+    "site_config[].default_documents",
+    "site_config[].detailed_error_logging_enabled",
+    "site_config[].elastic_instance_minimum",
+    "site_config[].ip_restriction[].name",
+    "site_config[].remote_debugging_version",
+    "site_config[].scm_ip_restriction[].name",
+    "site_config[].scm_type",
+    "site_config[].worker_count",
+    "site_credential",
+    "zip_deploy_file"
+   ]
+  },
+  "azure:appservice/certificate:Certificate": {
+   "as": "azurerm_app_service_certificate"
+  },
+  "azure:appservice/certificateBinding:CertificateBinding": {
+   "as": "azurerm_app_service_certificate_binding",
+   "computed": [
+    "app_service_name",
+    "hostname",
+    "id",
+    "thumbprint"
+   ]
+  },
+  "azure:appservice/connection:Connection": {
+   "as": "azurerm_app_service_connection"
+  },
+  "azure:appservice/customHostnameBinding:CustomHostnameBinding": {
+   "as": "azurerm_app_service_custom_hostname_binding",
+   "computed": [
+    "id",
+    "ssl_state",
+    "thumbprint",
+    "virtual_ip"
+   ]
+  },
+  "azure:appservice/environmentV3:EnvironmentV3": {
+   "as": "azurerm_app_service_environment_v3",
+   "computed": [
+    "cluster_setting",
+    "dns_suffix",
+    "external_inbound_ip_addresses",
+    "id",
+    "inbound_network_dependencies",
+    "internal_inbound_ip_addresses",
+    "ip_ssl_address_count",
+    "linux_outbound_ip_addresses",
+    "location",
+    "pricing_tier",
+    "windows_outbound_ip_addresses"
+   ]
+  },
+  "azure:appservice/functionAppActiveSlot:FunctionAppActiveSlot": {
+   "as": "azurerm_function_app_active_slot"
+  },
+  "azure:appservice/functionAppFunction:FunctionAppFunction": {
+   "as": "azurerm_function_app_function"
+  },
+  "azure:appservice/functionAppHybridConnection:FunctionAppHybridConnection": {
+   "as": "azurerm_function_app_hybrid_connection"
+  },
+  "azure:appservice/linuxFunctionApp:LinuxFunctionApp": {
+   "as": "azurerm_linux_function_app"
+  },
+  "azure:appservice/linuxFunctionAppSlot:LinuxFunctionAppSlot": {
+   "as": "azurerm_linux_function_app_slot"
+  },
+  "azure:appservice/linuxWebApp:LinuxWebApp": {
+   "as": "azurerm_linux_web_app"
+  },
+  "azure:appservice/linuxWebAppSlot:LinuxWebAppSlot": {
+   "as": "azurerm_linux_web_app_slot"
+  },
+  "azure:appservice/managedCertificate:ManagedCertificate": {
+   "as": "azurerm_app_service_managed_certificate"
+  },
+  "azure:appservice/publicCertificate:PublicCertificate": {
+   "as": "azurerm_app_service_public_certificate"
+  },
+  "azure:appservice/servicePlan:ServicePlan": {
+   "as": "azurerm_service_plan",
+   "computed": [
+    "id",
+    "kind",
+    "maximum_elastic_worker_count",
+    "reserved",
+    "worker_count"
+   ]
+  },
+  "azure:appservice/slotCustomHostnameBinding:SlotCustomHostnameBinding": {
+   "as": "azurerm_app_service_slot_custom_hostname_binding",
+   "computed": [
+    "id",
+    "ssl_state",
+    "thumbprint",
+    "virtual_ip"
+   ]
+  },
+  "azure:appservice/slotVirtualNetworkSwiftConnection:SlotVirtualNetworkSwiftConnection": {
+   "as": "azurerm_app_service_slot_virtual_network_swift_connection"
+  },
+  "azure:appservice/sourceControl:SourceControl": {
+   "as": "azurerm_app_service_source_control"
+  },
+  "azure:appservice/sourceControlSlot:SourceControlSlot": {
+   "as": "azurerm_app_service_source_control_slot"
+  },
+  "azure:appservice/staticWebApp:StaticWebApp": {
+   "as": "azurerm_static_web_app",
+   "one": [
+    "basic_auth",
+    "identity"
+   ],
+   "computed": [
+    "api_key",
+    "default_host_name",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id"
+   ]
+  },
+  "azure:appservice/staticWebAppCustomDomain:StaticWebAppCustomDomain": {
+   "as": "azurerm_static_web_app_custom_domain"
+  },
+  "azure:appservice/staticWebAppFunctionAppRegistration:StaticWebAppFunctionAppRegistration": {
+   "as": "azurerm_static_web_app_function_app_registration"
+  },
+  "azure:appservice/virtualNetworkSwiftConnection:VirtualNetworkSwiftConnection": {
+   "as": "azurerm_app_service_virtual_network_swift_connection"
+  },
+  "azure:appservice/webAppActiveSlot:WebAppActiveSlot": {
+   "as": "azurerm_web_app_active_slot"
+  },
+  "azure:appservice/webAppHybridConnection:WebAppHybridConnection": {
+   "as": "azurerm_web_app_hybrid_connection"
+  },
+  "azure:appservice/windowsFunctionApp:WindowsFunctionApp": {
+   "as": "azurerm_windows_function_app"
+  },
+  "azure:appservice/windowsFunctionAppSlot:WindowsFunctionAppSlot": {
+   "as": "azurerm_windows_function_app_slot"
+  },
+  "azure:appservice/windowsWebApp:WindowsWebApp": {
+   "as": "azurerm_windows_web_app"
+  },
+  "azure:appservice/windowsWebAppSlot:WindowsWebAppSlot": {
+   "as": "azurerm_windows_web_app_slot"
+  },
+  "azure:arcmachine/arcMachine:ArcMachine": {
+   "as": "azurerm_arc_machine"
+  },
+  "azure:arcmachine/extension:Extension": {
+   "as": "azurerm_arc_machine_extension"
+  },
+  "azure:armmsi/federatedIdentityCredential:FederatedIdentityCredential": {
+   "as": "azurerm_federated_identity_credential"
+  },
+  "azure:authorization/assignment:Assignment": {
+   "as": "azurerm_role_assignment"
+  },
+  "azure:authorization/roleDefinition:RoleDefinition": {
+   "as": "azurerm_role_definition"
+  },
+  "azure:authorization/userAssignedIdentity:UserAssignedIdentity": {
+   "as": "azurerm_user_assigned_identity"
+  },
+  "azure:automation/account:Account": {
+   "as": "azurerm_automation_account",
+   "one": [
+    "identity"
+   ],
+   "computed": [
+    "dsc_primary_access_key",
+    "dsc_secondary_access_key",
+    "dsc_server_endpoint",
+    "hybrid_service_url",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "private_endpoint_connection"
+   ]
+  },
+  "azure:automation/boolVariable:BoolVariable": {
+   "as": "azurerm_automation_variable_bool"
+  },
+  "azure:automation/certificate:Certificate": {
+   "as": "azurerm_automation_certificate"
+  },
+  "azure:automation/connection:Connection": {
+   "as": "azurerm_automation_connection"
+  },
+  "azure:automation/connectionCertificate:ConnectionCertificate": {
+   "as": "azurerm_automation_connection_certificate"
+  },
+  "azure:automation/connectionClassicCertificate:ConnectionClassicCertificate": {
+   "as": "azurerm_automation_connection_classic_certificate"
+  },
+  "azure:automation/connectionServicePrincipal:ConnectionServicePrincipal": {
+   "as": "azurerm_automation_connection_service_principal"
+  },
+  "azure:automation/connectionType:ConnectionType": {
+   "as": "azurerm_automation_connection_type"
+  },
+  "azure:automation/credential:Credential": {
+   "as": "azurerm_automation_credential"
+  },
+  "azure:automation/dateTimeVariable:DateTimeVariable": {
+   "as": "azurerm_automation_variable_datetime"
+  },
+  "azure:automation/hybridRunbookWorker:HybridRunbookWorker": {
+   "as": "azurerm_automation_hybrid_runbook_worker"
+  },
+  "azure:automation/hybridRunbookWorkerGroup:HybridRunbookWorkerGroup": {
+   "as": "azurerm_automation_hybrid_runbook_worker_group"
+  },
+  "azure:automation/intVariable:IntVariable": {
+   "as": "azurerm_automation_variable_int"
+  },
+  "azure:automation/jobSchedule:JobSchedule": {
+   "as": "azurerm_automation_job_schedule"
+  },
+  "azure:automation/module:Module": {
+   "as": "azurerm_automation_module"
+  },
+  "azure:automation/powershell72Module:Powershell72Module": {
+   "as": "azurerm_automation_powershell72_module"
+  },
+  "azure:automation/python3Package:Python3Package": {
+   "as": "azurerm_automation_python3_package"
+  },
+  "azure:automation/runBook:RunBook": {
+   "as": "azurerm_automation_runbook"
+  },
+  "azure:automation/runtimeEnvironment:RuntimeEnvironment": {
+   "as": "azurerm_automation_runtime_environment"
+  },
+  "azure:automation/runtimeEnvironmentPackage:RuntimeEnvironmentPackage": {
+   "as": "azurerm_automation_runtime_environment_package"
+  },
+  "azure:automation/schedule:Schedule": {
+   "as": "azurerm_automation_schedule"
+  },
+  "azure:automation/sourceControl:SourceControl": {
+   "as": "azurerm_automation_source_control"
+  },
+  "azure:automation/stringVariable:StringVariable": {
+   "as": "azurerm_automation_variable_string"
+  },
+  "azure:automation/variableObject:VariableObject": {
+   "as": "azurerm_automation_variable_object"
+  },
+  "azure:automation/watcher:Watcher": {
+   "as": "azurerm_automation_watcher"
+  },
+  "azure:automation/webhook:Webhook": {
+   "as": "azurerm_automation_webhook"
+  },
+  "azure:backup/containerStorageAccount:ContainerStorageAccount": {
+   "as": "azurerm_backup_container_storage_account",
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:backup/policyFileShare:PolicyFileShare": {
+   "as": "azurerm_backup_policy_file_share"
+  },
+  "azure:backup/policyVM:PolicyVM": {
+   "as": "azurerm_backup_policy_vm"
+  },
+  "azure:backup/protectedFileShare:ProtectedFileShare": {
+   "as": "azurerm_backup_protected_file_share"
+  },
+  "azure:backup/protectedVM:ProtectedVM": {
+   "as": "azurerm_backup_protected_vm",
+   "computed": [
+    "id",
+    "protection_state",
+    "source_vm_id"
+   ]
+  },
+  "azure:batch/account:Account": {
+   "as": "azurerm_batch_account",
+   "one": [
+    "encryption",
+    "identity",
+    "key_vault_reference",
+    "network_profile",
+    "network_profile[].account_access",
+    "network_profile[].node_management_access"
+   ],
+   "computed": [
+    "account_endpoint",
+    "allowed_authentication_modes",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "primary_access_key",
+    "secondary_access_key"
+   ]
+  },
+  "azure:batch/application:Application": {
+   "as": "azurerm_batch_application"
+  },
+  "azure:batch/job:Job": {
+   "as": "azurerm_batch_job"
+  },
+  "azure:batch/pool:Pool": {
+   "as": "azurerm_batch_pool",
+   "one": [
+    "auto_scale",
+    "container_configuration",
+    "fixed_scale",
+    "identity",
+    "mount[].azure_blob_file_system",
+    "network_configuration",
+    "security_profile",
+    "start_task",
+    "start_task[].user_identity",
+    "start_task[].user_identity[].auto_user",
+    "storage_image_reference"
+   ],
+   "computed": [
+    "id",
+    "network_configuration[].endpoint_configuration[].network_security_group_rules[].source_port_ranges",
+    "task_scheduling_policy",
+    "task_scheduling_policy[].node_fill_type"
+   ]
+  },
+  "azure:billing/accountCostManagementExport:AccountCostManagementExport": {
+   "as": "azurerm_billing_account_cost_management_export"
+  },
+  "azure:bot/channelAlexa:ChannelAlexa": {
+   "as": "azurerm_bot_channel_alexa"
+  },
+  "azure:bot/channelDirectLine:ChannelDirectLine": {
+   "as": "azurerm_bot_channel_directline"
+  },
+  "azure:bot/channelEmail:ChannelEmail": {
+   "as": "azurerm_bot_channel_email"
+  },
+  "azure:bot/channelFacebook:ChannelFacebook": {
+   "as": "azurerm_bot_channel_facebook"
+  },
+  "azure:bot/channelLine:ChannelLine": {
+   "as": "azurerm_bot_channel_line"
+  },
+  "azure:bot/channelSlack:ChannelSlack": {
+   "as": "azurerm_bot_channel_slack"
+  },
+  "azure:bot/channelSms:ChannelSms": {
+   "as": "azurerm_bot_channel_sms"
+  },
+  "azure:bot/channelTeams:ChannelTeams": {
+   "as": "azurerm_bot_channel_ms_teams"
+  },
+  "azure:bot/channelWebChat:ChannelWebChat": {
+   "as": "azurerm_bot_channel_web_chat"
+  },
+  "azure:bot/channelsRegistration:ChannelsRegistration": {
+   "as": "azurerm_bot_channels_registration",
+   "computed": [
+    "display_name",
+    "id"
+   ]
+  },
+  "azure:bot/serviceAzureBot:ServiceAzureBot": {
+   "as": "azurerm_bot_service_azure_bot",
+   "computed": [
+    "display_name",
+    "id"
+   ]
+  },
+  "azure:bot/webApp:WebApp": {
+   "as": "azurerm_bot_web_app",
+   "computed": [
+    "display_name",
+    "id"
+   ]
+  },
+  "azure:cdn/frontdoorBatchRuleSet:FrontdoorBatchRuleSet": {
+   "as": "azurerm_cdn_frontdoor_batch_rule_set"
+  },
+  "azure:cdn/frontdoorCustomDomain:FrontdoorCustomDomain": {
+   "as": "azurerm_cdn_frontdoor_custom_domain"
+  },
+  "azure:cdn/frontdoorCustomDomainAssociation:FrontdoorCustomDomainAssociation": {
+   "as": "azurerm_cdn_frontdoor_custom_domain_association"
+  },
+  "azure:cdn/frontdoorEndpoint:FrontdoorEndpoint": {
+   "as": "azurerm_cdn_frontdoor_endpoint"
+  },
+  "azure:cdn/frontdoorFirewallPolicy:FrontdoorFirewallPolicy": {
+   "as": "azurerm_cdn_frontdoor_firewall_policy"
+  },
+  "azure:cdn/frontdoorOrigin:FrontdoorOrigin": {
+   "as": "azurerm_cdn_frontdoor_origin"
+  },
+  "azure:cdn/frontdoorOriginGroup:FrontdoorOriginGroup": {
+   "as": "azurerm_cdn_frontdoor_origin_group"
+  },
+  "azure:cdn/frontdoorProfile:FrontdoorProfile": {
+   "as": "azurerm_cdn_frontdoor_profile",
+   "one": [
+    "identity"
+   ],
+   "computed": [
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "resource_guid"
+   ]
+  },
+  "azure:cdn/frontdoorRoute:FrontdoorRoute": {
+   "as": "azurerm_cdn_frontdoor_route"
+  },
+  "azure:cdn/frontdoorRule:FrontdoorRule": {
+   "as": "azurerm_cdn_frontdoor_rule"
+  },
+  "azure:cdn/frontdoorRuleSet:FrontdoorRuleSet": {
+   "as": "azurerm_cdn_frontdoor_rule_set"
+  },
+  "azure:cdn/frontdoorSecret:FrontdoorSecret": {
+   "as": "azurerm_cdn_frontdoor_secret"
+  },
+  "azure:cdn/frontdoorSecurityPolicy:FrontdoorSecurityPolicy": {
+   "as": "azurerm_cdn_frontdoor_security_policy"
+  },
+  "azure:cognitive/account:Account": {
+   "as": "azurerm_cognitive_account",
+   "one": [
+    "customer_managed_key",
+    "identity",
+    "network_acls",
+    "network_injection"
+   ],
+   "computed": [
+    "endpoint",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "primary_access_key",
+    "secondary_access_key"
+   ]
+  },
+  "azure:cognitive/accountConnectionAccountKey:AccountConnectionAccountKey": {
+   "as": "azurerm_cognitive_account_connection_account_key"
+  },
+  "azure:cognitive/accountConnectionAccountManagedIdentity:AccountConnectionAccountManagedIdentity": {
+   "as": "azurerm_cognitive_account_connection_account_managed_identity"
+  },
+  "azure:cognitive/accountConnectionApiKey:AccountConnectionApiKey": {
+   "as": "azurerm_cognitive_account_connection_api_key"
+  },
+  "azure:cognitive/accountConnectionCustomKeys:AccountConnectionCustomKeys": {
+   "as": "azurerm_cognitive_account_connection_custom_keys"
+  },
+  "azure:cognitive/accountConnectionEntraId:AccountConnectionEntraId": {
+   "as": "azurerm_cognitive_account_connection_entra_id"
+  },
+  "azure:cognitive/accountCustomerManagedKey:AccountCustomerManagedKey": {
+   "as": "azurerm_cognitive_account_customer_managed_key"
+  },
+  "azure:cognitive/accountProject:AccountProject": {
+   "as": "azurerm_cognitive_account_project"
+  },
+  "azure:cognitive/accountRaiBlocklist:AccountRaiBlocklist": {
+   "as": "azurerm_cognitive_account_rai_blocklist"
+  },
+  "azure:cognitive/accountRaiPolicy:AccountRaiPolicy": {
+   "as": "azurerm_cognitive_account_rai_policy"
+  },
+  "azure:cognitive/deployment:Deployment": {
+   "as": "azurerm_cognitive_deployment",
+   "one": [
+    "model",
+    "sku"
+   ],
+   "computed": [
+    "id",
+    "rai_policy_name"
+   ],
+   "absent": [
+    "spillover_deployment_name"
+   ]
+  },
+  "azure:communication/emailService:EmailService": {
+   "as": "azurerm_email_communication_service"
+  },
+  "azure:communication/emailServiceDomain:EmailServiceDomain": {
+   "as": "azurerm_email_communication_service_domain"
+  },
+  "azure:communication/emailServiceDomainSenderUsername:EmailServiceDomainSenderUsername": {
+   "as": "azurerm_email_communication_service_domain_sender_username"
+  },
+  "azure:communication/service:Service": {
+   "as": "azurerm_communication_service",
+   "computed": [
+    "hostname",
+    "id",
+    "primary_connection_string",
+    "primary_key",
+    "secondary_connection_string",
+    "secondary_key"
+   ]
+  },
+  "azure:communication/serviceEmailDomainAssociation:ServiceEmailDomainAssociation": {
+   "as": "azurerm_communication_service_email_domain_association"
+  },
+  "azure:compute/availabilitySet:AvailabilitySet": {
+   "as": "azurerm_availability_set"
+  },
+  "azure:compute/bastionHost:BastionHost": {
+   "as": "azurerm_bastion_host",
+   "one": [
+    "ip_configuration"
+   ],
+   "computed": [
+    "dns_name",
+    "id",
+    "private_only_enabled"
+   ]
+  },
+  "azure:compute/dataDiskAttachment:DataDiskAttachment": {
+   "as": "azurerm_virtual_machine_data_disk_attachment",
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:compute/dedicatedHost:DedicatedHost": {
+   "as": "azurerm_dedicated_host",
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:compute/dedicatedHostGroup:DedicatedHostGroup": {
+   "as": "azurerm_dedicated_host_group",
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:compute/diskEncryptionSet:DiskEncryptionSet": {
+   "as": "azurerm_disk_encryption_set"
+  },
+  "azure:compute/extension:Extension": {
+   "as": "azurerm_virtual_machine_extension"
+  },
+  "azure:compute/galleryApplication:GalleryApplication": {
+   "as": "azurerm_gallery_application"
+  },
+  "azure:compute/image:Image": {
+   "as": "azurerm_image",
+   "one": [
+    "os_disk"
+   ],
+   "computed": [
+    "data_disk[].blob_uri",
+    "data_disk[].size_gb",
+    "id",
+    "os_disk[].blob_uri",
+    "os_disk[].managed_disk_id",
+    "os_disk[].size_gb"
+   ]
+  },
+  "azure:compute/linuxVirtualMachine:LinuxVirtualMachine": {
+   "as": "azurerm_linux_virtual_machine",
+   "one": [
+    "additional_capabilities",
+    "boot_diagnostics",
+    "identity",
+    "os_disk",
+    "os_disk[].diff_disk_settings",
+    "os_image_notification",
+    "plan",
+    "source_image_reference",
+    "termination_notification"
+   ],
+   "computed": [
+    "allow_extension_operations",
+    "computer_name",
+    "disable_password_authentication",
+    "disk_controller_type",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "os_disk[].disk_size_gb",
+    "os_disk[].id",
+    "os_disk[].name",
+    "os_disk[].storage_account_type",
+    "os_managed_disk_id",
+    "patch_assessment_mode",
+    "patch_mode",
+    "private_ip_address",
+    "private_ip_addresses",
+    "provision_vm_agent",
+    "public_ip_address",
+    "public_ip_addresses",
+    "termination_notification",
+    "virtual_machine_id",
+    "vm_agent_platform_updates_enabled"
+   ]
+  },
+  "azure:compute/linuxVirtualMachineScaleSet:LinuxVirtualMachineScaleSet": {
+   "as": "azurerm_linux_virtual_machine_scale_set",
+   "one": [
+    "additional_capabilities",
+    "automatic_instance_repair",
+    "automatic_os_upgrade_policy",
+    "boot_diagnostics",
+    "extension[].protected_settings_from_key_vault",
+    "identity",
+    "os_disk",
+    "os_disk[].diff_disk_settings",
+    "plan",
+    "rolling_upgrade_policy",
+    "scale_in",
+    "source_image_reference",
+    "spot_restore",
+    "termination_notification"
+   ],
+   "computed": [
+    "automatic_instance_repair",
+    "automatic_instance_repair[].action",
+    "automatic_instance_repair[].grace_period",
+    "computer_name_prefix",
+    "data_disk[].disk_iops_read_write",
+    "data_disk[].disk_mbps_read_write",
+    "extension",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "network_interface[].ip_configuration[].public_ip_address[].idle_timeout_in_minutes",
+    "os_disk[].disk_size_gb",
+    "platform_fault_domain_count",
+    "spot_restore",
+    "termination_notification",
+    "unique_id"
+   ],
+   "absent": [
+    "automatic_os_upgrade_policy[].automatic_os_upgrade_enabled",
+    "automatic_os_upgrade_policy[].automatic_rollback_enabled",
+    "automatic_zone_rebalancing_enabled",
+    "network_interface[].accelerated_networking_enabled",
+    "network_interface[].ip_forwarding_enabled"
+   ]
+  },
+  "azure:compute/managedDisk:ManagedDisk": {
+   "as": "azurerm_managed_disk",
+   "one": [
+    "encryption_settings",
+    "encryption_settings[].disk_encryption_key",
+    "encryption_settings[].key_encryption_key"
+   ],
+   "computed": [
+    "disk_iops_read_only",
+    "disk_iops_read_write",
+    "disk_mbps_read_only",
+    "disk_mbps_read_write",
+    "disk_size_gb",
+    "id",
+    "logical_sector_size",
+    "max_shares",
+    "source_uri",
+    "tier"
+   ]
+  },
+  "azure:compute/orchestratedVirtualMachineScaleSet:OrchestratedVirtualMachineScaleSet": {
+   "as": "azurerm_orchestrated_virtual_machine_scale_set",
+   "one": [
+    "additional_capabilities",
+    "automatic_instance_repair",
+    "boot_diagnostics",
+    "extension[].protected_settings_from_key_vault",
+    "identity",
+    "os_disk",
+    "os_disk[].diff_disk_settings",
+    "os_profile",
+    "os_profile[].linux_configuration",
+    "os_profile[].windows_configuration",
+    "plan",
+    "priority_mix",
+    "rolling_upgrade_policy",
+    "sku_profile",
+    "source_image_reference",
+    "termination_notification"
+   ],
+   "computed": [
+    "automatic_instance_repair",
+    "automatic_instance_repair[].action",
+    "automatic_instance_repair[].grace_period",
+    "data_disk[].disk_size_gb",
+    "data_disk[].lun",
+    "extension",
+    "id",
+    "instances",
+    "network_interface[].ip_configuration[].public_ip_address[].idle_timeout_in_minutes",
+    "os_disk[].disk_size_gb",
+    "os_profile[].linux_configuration[].computer_name_prefix",
+    "os_profile[].windows_configuration[].computer_name_prefix",
+    "single_placement_group",
+    "sku_profile[].virtual_machine_size",
+    "termination_notification",
+    "unique_id"
+   ],
+   "absent": [
+    "automatic_zone_rebalancing_enabled",
+    "data_disk[].disk_iops_read_write",
+    "data_disk[].disk_mbps_read_write",
+    "network_interface[].accelerated_networking_enabled",
+    "network_interface[].ip_forwarding_enabled",
+    "os_profile[].windows_configuration[].automatic_updates_enabled",
+    "resilient_virtual_machine_creation_enabled",
+    "resilient_virtual_machine_deletion_enabled"
+   ]
+  },
+  "azure:compute/runCommand:RunCommand": {
+   "as": "azurerm_virtual_machine_run_command"
+  },
+  "azure:compute/scaleSet:ScaleSet": {
+   "as": "azurerm_virtual_machine_scale_set",
+   "one": [
+    "boot_diagnostics",
+    "identity",
+    "network_profile[].dns_settings",
+    "network_profile[].ip_configuration[].public_ip_address_configuration",
+    "os_profile",
+    "os_profile_linux_config",
+    "os_profile_windows_config",
+    "plan",
+    "rolling_upgrade_policy",
+    "sku",
+    "storage_profile_image_reference",
+    "storage_profile_os_disk"
+   ],
+   "computed": [
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "license_type",
+    "network_profile[].ip_configuration[].load_balancer_inbound_nat_rules_ids",
+    "os_profile_linux_config",
+    "sku[].tier",
+    "storage_profile_data_disk[].caching",
+    "storage_profile_data_disk[].disk_size_gb",
+    "storage_profile_data_disk[].managed_disk_type",
+    "storage_profile_image_reference",
+    "storage_profile_os_disk[].caching",
+    "storage_profile_os_disk[].managed_disk_type"
+   ]
+  },
+  "azure:compute/sharedImage:SharedImage": {
+   "as": "azurerm_shared_image"
+  },
+  "azure:compute/sharedImageGallery:SharedImageGallery": {
+   "as": "azurerm_shared_image_gallery"
+  },
+  "azure:compute/sharedImageVersion:SharedImageVersion": {
+   "as": "azurerm_shared_image_version",
+   "computed": [
+    "id"
+   ],
+   "absent": [
+    "uefi"
+   ]
+  },
+  "azure:compute/snapshot:Snapshot": {
+   "as": "azurerm_snapshot",
+   "one": [
+    "encryption_settings",
+    "encryption_settings[].disk_encryption_key",
+    "encryption_settings[].key_encryption_key"
+   ],
+   "computed": [
+    "disk_size_gb",
+    "id",
+    "trusted_launch_enabled"
+   ]
+  },
+  "azure:compute/virtualMachine:VirtualMachine": {
+   "as": "azurerm_virtual_machine",
+   "one": [
+    "additional_capabilities",
+    "boot_diagnostics",
+    "identity",
+    "os_profile",
+    "os_profile_linux_config",
+    "os_profile_windows_config",
+    "plan",
+    "storage_image_reference",
+    "storage_os_disk",
+    "zones"
+   ],
+   "computed": [
+    "availability_set_id",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "license_type",
+    "os_profile[].custom_data",
+    "storage_data_disk",
+    "storage_data_disk[].caching",
+    "storage_data_disk[].disk_size_gb",
+    "storage_data_disk[].managed_disk_id",
+    "storage_data_disk[].managed_disk_type",
+    "storage_image_reference",
+    "storage_image_reference[].version",
+    "storage_os_disk[].caching",
+    "storage_os_disk[].disk_size_gb",
+    "storage_os_disk[].managed_disk_id",
+    "storage_os_disk[].managed_disk_type",
+    "storage_os_disk[].os_type"
+   ]
+  },
+  "azure:compute/virtualMachineScaleSetExtension:VirtualMachineScaleSetExtension": {
+   "as": "azurerm_virtual_machine_scale_set_extension"
+  },
+  "azure:compute/windowsVirtualMachine:WindowsVirtualMachine": {
+   "as": "azurerm_windows_virtual_machine",
+   "one": [
+    "additional_capabilities",
+    "boot_diagnostics",
+    "identity",
+    "os_disk",
+    "os_disk[].diff_disk_settings",
+    "os_image_notification",
+    "plan",
+    "source_image_reference",
+    "termination_notification"
+   ],
+   "computed": [
+    "allow_extension_operations",
+    "automatic_updates_enabled",
+    "computer_name",
+    "disk_controller_type",
+    "hotpatching_enabled",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "os_disk[].disk_size_gb",
+    "os_disk[].id",
+    "os_disk[].name",
+    "os_disk[].storage_account_type",
+    "os_managed_disk_id",
+    "patch_assessment_mode",
+    "patch_mode",
+    "private_ip_address",
+    "private_ip_addresses",
+    "provision_vm_agent",
+    "public_ip_address",
+    "public_ip_addresses",
+    "termination_notification",
+    "virtual_machine_id",
+    "vm_agent_platform_updates_enabled"
+   ]
+  },
+  "azure:compute/windowsVirtualMachineScaleSet:WindowsVirtualMachineScaleSet": {
+   "as": "azurerm_windows_virtual_machine_scale_set",
+   "one": [
+    "additional_capabilities",
+    "automatic_instance_repair",
+    "automatic_os_upgrade_policy",
+    "boot_diagnostics",
+    "extension[].protected_settings_from_key_vault",
+    "identity",
+    "os_disk",
+    "os_disk[].diff_disk_settings",
+    "plan",
+    "rolling_upgrade_policy",
+    "scale_in",
+    "source_image_reference",
+    "spot_restore",
+    "termination_notification"
+   ],
+   "computed": [
+    "automatic_instance_repair",
+    "automatic_instance_repair[].action",
+    "automatic_instance_repair[].grace_period",
+    "computer_name_prefix",
+    "data_disk[].disk_iops_read_write",
+    "data_disk[].disk_mbps_read_write",
+    "extension",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "network_interface[].ip_configuration[].public_ip_address[].idle_timeout_in_minutes",
+    "os_disk[].disk_size_gb",
+    "platform_fault_domain_count",
+    "spot_restore",
+    "termination_notification",
+    "unique_id"
+   ],
+   "absent": [
+    "automatic_os_upgrade_policy[].automatic_os_upgrade_enabled",
+    "automatic_os_upgrade_policy[].automatic_rollback_enabled",
+    "automatic_updates_enabled",
+    "automatic_zone_rebalancing_enabled",
+    "network_interface[].accelerated_networking_enabled",
+    "network_interface[].ip_forwarding_enabled"
+   ]
+  },
+  "azure:consumption/budgetManagementGroup:BudgetManagementGroup": {
+   "as": "azurerm_consumption_budget_management_group"
+  },
+  "azure:consumption/budgetResourceGroup:BudgetResourceGroup": {
+   "as": "azurerm_consumption_budget_resource_group"
+  },
+  "azure:consumption/budgetSubscription:BudgetSubscription": {
+   "as": "azurerm_consumption_budget_subscription"
+  },
+  "azure:containerapp/app:App": {
+   "as": "azurerm_container_app",
+   "one": [
+    "dapr",
+    "identity",
+    "ingress",
+    "ingress[].cors",
+    "template"
+   ],
+   "computed": [
+    "custom_domain_verification_id",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "ingress[].custom_domain",
+    "ingress[].fqdn",
+    "latest_revision_fqdn",
+    "latest_revision_name",
+    "location",
+    "outbound_ip_addresses",
+    "template[].container[].ephemeral_storage",
+    "template[].container[].liveness_probe[].path",
+    "template[].container[].readiness_probe[].path",
+    "template[].container[].startup_probe[].path",
+    "template[].init_container[].ephemeral_storage",
+    "template[].revision_suffix"
+   ],
+   "absent": [
+    "ingress[].session_affinity_enabled"
+   ]
+  },
+  "azure:containerapp/customDomain:CustomDomain": {
+   "as": "azurerm_container_app_custom_domain"
+  },
+  "azure:containerapp/environment:Environment": {
+   "as": "azurerm_container_app_environment",
+   "one": [
+    "identity"
+   ],
+   "computed": [
+    "custom_domain_verification_id",
+    "default_domain",
+    "docker_bridge_cidr",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "platform_reserved_cidr",
+    "platform_reserved_dns_ip_address",
+    "public_network_access",
+    "static_ip_address"
+   ]
+  },
+  "azure:containerapp/environmentCertificate:EnvironmentCertificate": {
+   "as": "azurerm_container_app_environment_certificate"
+  },
+  "azure:containerapp/environmentCustomDomain:EnvironmentCustomDomain": {
+   "as": "azurerm_container_app_environment_custom_domain"
+  },
+  "azure:containerapp/environmentDaprComponent:EnvironmentDaprComponent": {
+   "as": "azurerm_container_app_environment_dapr_component"
+  },
+  "azure:containerapp/environmentManagedCertificate:EnvironmentManagedCertificate": {
+   "as": "azurerm_container_app_environment_managed_certificate"
+  },
+  "azure:containerapp/environmentStorage:EnvironmentStorage": {
+   "as": "azurerm_container_app_environment_storage"
+  },
+  "azure:containerapp/job:Job": {
+   "as": "azurerm_container_app_job",
+   "one": [
+    "event_trigger_config",
+    "identity",
+    "manual_trigger_config",
+    "schedule_trigger_config",
+    "template"
+   ],
+   "computed": [
+    "event_stream_endpoint",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "outbound_ip_addresses",
+    "template[].container[].ephemeral_storage",
+    "template[].container[].liveness_probe[].path",
+    "template[].container[].readiness_probe[].path",
+    "template[].container[].startup_probe[].path",
+    "template[].init_container[].ephemeral_storage"
+   ]
+  },
+  "azure:containerservice/connectedRegistry:ConnectedRegistry": {
+   "as": "azurerm_container_connected_registry",
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:containerservice/group:Group": {
+   "as": "azurerm_container_group",
+   "one": [
+    "container[].liveness_probe",
+    "container[].readiness_probe",
+    "container[].volume[].git_repo",
+    "diagnostics",
+    "diagnostics[].log_analytics",
+    "dns_config",
+    "identity",
+    "init_container[].volume[].git_repo",
+    "subnet_ids"
+   ],
+   "computed": [
+    "container[].commands",
+    "exposed_port",
+    "fqdn",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "init_container[].commands",
+    "ip_address",
+    "network_profile_id"
+   ]
+  },
+  "azure:containerservice/kubernetesCluster:KubernetesCluster": {
+   "as": "azurerm_kubernetes_cluster",
+   "one": [
+    "aci_connector_linux",
+    "api_server_access_profile",
+    "auto_scaler_profile",
+    "azure_active_directory_role_based_access_control",
+    "bootstrap_profile",
+    "confidential_computing",
+    "default_node_pool",
+    "default_node_pool[].kubelet_config",
+    "default_node_pool[].linux_os_config",
+    "default_node_pool[].linux_os_config[].sysctl_config",
+    "default_node_pool[].node_network_profile",
+    "default_node_pool[].upgrade_settings",
+    "http_proxy_config",
+    "identity",
+    "ingress_application_gateway",
+    "key_management_service",
+    "key_vault_secrets_provider",
+    "kubelet_identity",
+    "linux_profile",
+    "linux_profile[].ssh_key",
+    "maintenance_window",
+    "maintenance_window_auto_upgrade",
+    "maintenance_window_node_os",
+    "microsoft_defender",
+    "monitor_metrics",
+    "network_profile",
+    "network_profile[].advanced_networking",
+    "network_profile[].load_balancer_profile",
+    "network_profile[].nat_gateway_profile",
+    "node_provisioning_profile",
+    "oms_agent",
+    "service_mesh_profile",
+    "service_mesh_profile[].certificate_authority",
+    "service_principal",
+    "storage_profile",
+    "upgrade_override",
+    "web_app_routing",
+    "windows_profile",
+    "windows_profile[].gmsa",
+    "workload_autoscaler_profile"
+   ],
+   "computed": [
+    "aci_connector_linux[].connector_identity",
+    "auto_scaler_profile",
+    "auto_scaler_profile[].empty_bulk_delete_max",
+    "auto_scaler_profile[].max_graceful_termination_sec",
+    "auto_scaler_profile[].new_pod_scale_up_delay",
+    "auto_scaler_profile[].scale_down_delay_after_add",
+    "auto_scaler_profile[].scale_down_delay_after_delete",
+    "auto_scaler_profile[].scale_down_delay_after_failure",
+    "auto_scaler_profile[].scale_down_unneeded",
+    "auto_scaler_profile[].scale_down_unready",
+    "auto_scaler_profile[].scale_down_utilization_threshold",
+    "auto_scaler_profile[].scan_interval",
+    "azure_active_directory_role_based_access_control[].tenant_id",
+    "bootstrap_profile",
+    "current_kubernetes_version",
+    "default_node_pool[].kubelet_disk_type",
+    "default_node_pool[].max_pods",
+    "default_node_pool[].node_count",
+    "default_node_pool[].node_labels",
+    "default_node_pool[].orchestrator_version",
+    "default_node_pool[].os_disk_size_gb",
+    "default_node_pool[].os_sku",
+    "default_node_pool[].vm_size",
+    "default_node_pool[].workload_runtime",
+    "fqdn",
+    "http_application_routing_zone_name",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "ingress_application_gateway[].effective_gateway_id",
+    "ingress_application_gateway[].ingress_application_gateway_identity",
+    "key_vault_secrets_provider[].secret_identity",
+    "kube_admin_config",
+    "kube_admin_config_raw",
+    "kube_config",
+    "kube_config_raw",
+    "kubelet_identity",
+    "kubelet_identity[].client_id",
+    "kubelet_identity[].object_id",
+    "kubelet_identity[].user_assigned_identity_id",
+    "kubernetes_version",
+    "maintenance_window_auto_upgrade[].start_date",
+    "maintenance_window_node_os[].start_date",
+    "network_profile",
+    "network_profile[].dns_service_ip",
+    "network_profile[].ip_versions",
+    "network_profile[].load_balancer_profile",
+    "network_profile[].load_balancer_profile[].effective_outbound_ips",
+    "network_profile[].load_balancer_profile[].managed_outbound_ip_count",
+    "network_profile[].load_balancer_profile[].managed_outbound_ipv6_count",
+    "network_profile[].nat_gateway_profile",
+    "network_profile[].nat_gateway_profile[].effective_outbound_ips",
+    "network_profile[].nat_gateway_profile[].managed_outbound_ip_count",
+    "network_profile[].network_mode",
+    "network_profile[].network_policy",
+    "network_profile[].pod_cidr",
+    "network_profile[].pod_cidrs",
+    "network_profile[].service_cidr",
+    "network_profile[].service_cidrs",
+    "node_provisioning_profile",
+    "node_resource_group",
+    "node_resource_group_id",
+    "oidc_issuer_url",
+    "oms_agent[].oms_agent_identity",
+    "portal_fqdn",
+    "private_dns_zone_id",
+    "private_fqdn",
+    "web_app_routing[].web_app_routing_identity",
+    "windows_profile"
+   ],
+   "absent": [
+    "default_node_pool[].security",
+    "key_management_service[].key_vault_id",
+    "oms_agent[].retina_flow_logs_enabled"
+   ]
+  },
+  "azure:containerservice/kubernetesClusterNodePool:KubernetesClusterNodePool": {
+   "as": "azurerm_kubernetes_cluster_node_pool",
+   "one": [
+    "kubelet_config",
+    "linux_os_config",
+    "linux_os_config[].sysctl_config",
+    "node_network_profile",
+    "upgrade_settings",
+    "windows_profile"
+   ],
+   "computed": [
+    "id",
+    "kubelet_disk_type",
+    "max_pods",
+    "node_count",
+    "node_image_version",
+    "node_labels",
+    "orchestrator_version",
+    "os_disk_size_gb",
+    "os_sku",
+    "vm_size"
+   ],
+   "absent": [
+    "security"
+   ]
+  },
+  "azure:containerservice/registry:Registry": {
+   "as": "azurerm_container_registry",
+   "one": [
+    "encryption",
+    "identity",
+    "network_rule_set"
+   ],
+   "computed": [
+    "admin_password",
+    "admin_username",
+    "data_endpoint_host_names",
+    "encryption",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "login_server",
+    "network_rule_set"
+   ],
+   "absent": [
+    "georeplications[].global_endpoint_routing_enabled"
+   ]
+  },
+  "azure:containerservice/registryCacheRule:RegistryCacheRule": {
+   "as": "azurerm_container_registry_cache_rule"
+  },
+  "azure:containerservice/registryCredentialSet:RegistryCredentialSet": {
+   "as": "azurerm_container_registry_credential_set"
+  },
+  "azure:containerservice/registryScopeMap:RegistryScopeMap": {
+   "as": "azurerm_container_registry_scope_map"
+  },
+  "azure:containerservice/registryTask:RegistryTask": {
+   "as": "azurerm_container_registry_task"
+  },
+  "azure:containerservice/registryTaskScheduleRunNow:RegistryTaskScheduleRunNow": {
+   "as": "azurerm_container_registry_task_schedule_run_now"
+  },
+  "azure:containerservice/registryToken:RegistryToken": {
+   "as": "azurerm_container_registry_token"
+  },
+  "azure:containerservice/registryWebhook:RegistryWebhook": {
+   "as": "azurerm_container_registry_webhook"
+  },
+  "azure:containerservice/tokenPassword:TokenPassword": {
+   "as": "azurerm_container_registry_token_password"
+  },
+  "azure:core/resourceGroup:ResourceGroup": {
+   "as": "azurerm_resource_group",
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:core/resourceGroupCostManagementExport:ResourceGroupCostManagementExport": {
+   "as": "azurerm_resource_group_cost_management_export"
+  },
+  "azure:core/resourceGroupCostManagementView:ResourceGroupCostManagementView": {
+   "as": "azurerm_resource_group_cost_management_view"
+  },
+  "azure:core/resourceGroupPolicyAssignment:ResourceGroupPolicyAssignment": {
+   "as": "azurerm_resource_group_policy_assignment"
+  },
+  "azure:core/resourceGroupPolicyExemption:ResourceGroupPolicyExemption": {
+   "as": "azurerm_resource_group_policy_exemption"
+  },
+  "azure:core/resourceGroupPolicyRemediation:ResourceGroupPolicyRemediation": {
+   "as": "azurerm_resource_group_policy_remediation"
+  },
+  "azure:core/resourcePolicyAssignment:ResourcePolicyAssignment": {
+   "as": "azurerm_resource_policy_assignment"
+  },
+  "azure:core/resourcePolicyExemption:ResourcePolicyExemption": {
+   "as": "azurerm_resource_policy_exemption"
+  },
+  "azure:core/resourcePolicyRemediation:ResourcePolicyRemediation": {
+   "as": "azurerm_resource_policy_remediation"
+  },
+  "azure:core/subscriptionCostManagementExport:SubscriptionCostManagementExport": {
+   "as": "azurerm_subscription_cost_management_export"
+  },
+  "azure:core/subscriptionCostManagementView:SubscriptionCostManagementView": {
+   "as": "azurerm_subscription_cost_management_view"
+  },
+  "azure:core/subscriptionPolicyAssignment:SubscriptionPolicyAssignment": {
+   "as": "azurerm_subscription_policy_assignment"
+  },
+  "azure:core/subscriptionPolicyExemption:SubscriptionPolicyExemption": {
+   "as": "azurerm_subscription_policy_exemption"
+  },
+  "azure:core/subscriptionPolicyRemediation:SubscriptionPolicyRemediation": {
+   "as": "azurerm_subscription_policy_remediation"
+  },
+  "azure:cosmosdb/account:Account": {
+   "as": "azurerm_cosmosdb_account",
+   "one": [
+    "analytical_storage",
+    "backup",
+    "capacity",
+    "consistency_policy",
+    "cors_rule",
+    "identity",
+    "restore"
+   ],
+   "computed": [
+    "analytical_storage",
+    "backup",
+    "backup[].interval_in_minutes",
+    "backup[].retention_in_hours",
+    "backup[].storage_redundancy",
+    "backup[].tier",
+    "capabilities",
+    "capacity",
+    "create_mode",
+    "endpoint",
+    "geo_location[].id",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "mongo_server_version",
+    "primary_key",
+    "primary_mongodb_connection_string",
+    "primary_readonly_key",
+    "primary_readonly_mongodb_connection_string",
+    "primary_readonly_sql_connection_string",
+    "primary_sql_connection_string",
+    "read_endpoints",
+    "secondary_key",
+    "secondary_mongodb_connection_string",
+    "secondary_readonly_key",
+    "secondary_readonly_mongodb_connection_string",
+    "secondary_readonly_sql_connection_string",
+    "secondary_sql_connection_string",
+    "write_endpoints"
+   ]
+  },
+  "azure:cosmosdb/cassandraKeyspace:CassandraKeyspace": {
+   "as": "azurerm_cosmosdb_cassandra_keyspace",
+   "one": [
+    "autoscale_settings"
+   ],
+   "computed": [
+    "autoscale_settings[].max_throughput",
+    "id",
+    "throughput"
+   ]
+  },
+  "azure:cosmosdb/gremlinDatabase:GremlinDatabase": {
+   "as": "azurerm_cosmosdb_gremlin_database",
+   "one": [
+    "autoscale_settings"
+   ],
+   "computed": [
+    "autoscale_settings[].max_throughput",
+    "id",
+    "throughput"
+   ]
+  },
+  "azure:cosmosdb/gremlinGraph:GremlinGraph": {
+   "as": "azurerm_cosmosdb_gremlin_graph",
+   "one": [
+    "autoscale_settings",
+    "conflict_resolution_policy",
+    "index_policy"
+   ],
+   "computed": [
+    "autoscale_settings[].max_throughput",
+    "conflict_resolution_policy",
+    "id",
+    "index_policy",
+    "index_policy[].excluded_paths",
+    "index_policy[].included_paths",
+    "throughput"
+   ],
+   "absent": [
+    "index_policy[].composite_index",
+    "index_policy[].spatial_index"
+   ]
+  },
+  "azure:cosmosdb/mongoCollection:MongoCollection": {
+   "as": "azurerm_cosmosdb_mongo_collection",
+   "one": [
+    "autoscale_settings"
+   ],
+   "computed": [
+    "autoscale_settings[].max_throughput",
+    "id",
+    "system_indexes",
+    "throughput"
+   ],
+   "absent": [
+    "index"
+   ]
+  },
+  "azure:cosmosdb/mongoDatabase:MongoDatabase": {
+   "as": "azurerm_cosmosdb_mongo_database",
+   "one": [
+    "autoscale_settings"
+   ],
+   "computed": [
+    "autoscale_settings[].max_throughput",
+    "id",
+    "throughput"
+   ]
+  },
+  "azure:cosmosdb/mongoRoleDefinition:MongoRoleDefinition": {
+   "as": "azurerm_cosmosdb_mongo_role_definition"
+  },
+  "azure:cosmosdb/mongoUserDefinition:MongoUserDefinition": {
+   "as": "azurerm_cosmosdb_mongo_user_definition"
+  },
+  "azure:cosmosdb/sqlContainer:SqlContainer": {
+   "as": "azurerm_cosmosdb_sql_container",
+   "one": [
+    "autoscale_settings",
+    "conflict_resolution_policy",
+    "indexing_policy"
+   ],
+   "computed": [
+    "autoscale_settings[].max_throughput",
+    "conflict_resolution_policy",
+    "id",
+    "indexing_policy",
+    "throughput"
+   ],
+   "absent": [
+    "indexing_policy[].composite_index",
+    "indexing_policy[].spatial_index"
+   ]
+  },
+  "azure:cosmosdb/sqlDatabase:SqlDatabase": {
+   "as": "azurerm_cosmosdb_sql_database",
+   "one": [
+    "autoscale_settings"
+   ],
+   "computed": [
+    "autoscale_settings[].max_throughput",
+    "id",
+    "throughput"
+   ]
+  },
+  "azure:cosmosdb/sqlDedicatedGateway:SqlDedicatedGateway": {
+   "as": "azurerm_cosmosdb_sql_dedicated_gateway",
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:cosmosdb/sqlFunction:SqlFunction": {
+   "as": "azurerm_cosmosdb_sql_function"
+  },
+  "azure:cosmosdb/sqlRoleAssignment:SqlRoleAssignment": {
+   "as": "azurerm_cosmosdb_sql_role_assignment"
+  },
+  "azure:cosmosdb/sqlRoleDefinition:SqlRoleDefinition": {
+   "as": "azurerm_cosmosdb_sql_role_definition"
+  },
+  "azure:cosmosdb/sqlStoredProcedure:SqlStoredProcedure": {
+   "as": "azurerm_cosmosdb_sql_stored_procedure"
+  },
+  "azure:cosmosdb/sqlTrigger:SqlTrigger": {
+   "as": "azurerm_cosmosdb_sql_trigger"
+  },
+  "azure:cosmosdb/table:Table": {
+   "as": "azurerm_cosmosdb_table",
+   "one": [
+    "autoscale_settings"
+   ],
+   "computed": [
+    "autoscale_settings[].max_throughput",
+    "id",
+    "throughput"
+   ]
+  },
+  "azure:costmanagement/anomalyAlert:AnomalyAlert": {
+   "as": "azurerm_cost_anomaly_alert"
+  },
+  "azure:costmanagement/scheduledAction:ScheduledAction": {
+   "as": "azurerm_cost_management_scheduled_action"
+  },
+  "azure:customip/prefix:Prefix": {
+   "as": "azurerm_custom_ip_prefix"
+  },
+  "azure:dashboard/grafana:Grafana": {
+   "as": "azurerm_dashboard_grafana",
+   "one": [
+    "identity",
+    "smtp"
+   ],
+   "computed": [
+    "endpoint",
+    "grafana_version",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "outbound_ip"
+   ]
+  },
+  "azure:databricks/accessConnector:AccessConnector": {
+   "as": "azurerm_databricks_access_connector"
+  },
+  "azure:databricks/workspace:Workspace": {
+   "as": "azurerm_databricks_workspace",
+   "one": [
+    "custom_parameters",
+    "enhanced_security_compliance"
+   ],
+   "computed": [
+    "custom_parameters",
+    "custom_parameters[].nat_gateway_name",
+    "custom_parameters[].public_ip_name",
+    "custom_parameters[].storage_account_name",
+    "custom_parameters[].storage_account_sku_name",
+    "custom_parameters[].vnet_address_prefix",
+    "disk_encryption_set_id",
+    "id",
+    "managed_disk_identity",
+    "managed_resource_group_id",
+    "managed_resource_group_name",
+    "storage_account_identity",
+    "workspace_id",
+    "workspace_url"
+   ]
+  },
+  "azure:databricks/workspaceRootDbfsCustomerManagedKey:WorkspaceRootDbfsCustomerManagedKey": {
+   "as": "azurerm_databricks_workspace_root_dbfs_customer_managed_key"
+  },
+  "azure:datafactory/credentialServicePrincipal:CredentialServicePrincipal": {
+   "as": "azurerm_data_factory_credential_service_principal"
+  },
+  "azure:datafactory/credentialUserManagedIdentity:CredentialUserManagedIdentity": {
+   "as": "azurerm_data_factory_credential_user_managed_identity"
+  },
+  "azure:datafactory/customDataset:CustomDataset": {
+   "as": "azurerm_data_factory_custom_dataset"
+  },
+  "azure:datafactory/customerManagedKey:CustomerManagedKey": {
+   "as": "azurerm_data_factory_customer_managed_key"
+  },
+  "azure:datafactory/dataFlow:DataFlow": {
+   "as": "azurerm_data_factory_data_flow"
+  },
+  "azure:datafactory/datasetAzureBlob:DatasetAzureBlob": {
+   "as": "azurerm_data_factory_dataset_azure_blob"
+  },
+  "azure:datafactory/datasetAzureSqlTable:DatasetAzureSqlTable": {
+   "as": "azurerm_data_factory_dataset_azure_sql_table"
+  },
+  "azure:datafactory/datasetBinary:DatasetBinary": {
+   "as": "azurerm_data_factory_dataset_binary"
+  },
+  "azure:datafactory/datasetCosmosDBApi:DatasetCosmosDBApi": {
+   "as": "azurerm_data_factory_dataset_cosmosdb_sqlapi"
+  },
+  "azure:datafactory/datasetDelimitedText:DatasetDelimitedText": {
+   "as": "azurerm_data_factory_dataset_delimited_text"
+  },
+  "azure:datafactory/datasetHttp:DatasetHttp": {
+   "as": "azurerm_data_factory_dataset_http"
+  },
+  "azure:datafactory/datasetJson:DatasetJson": {
+   "as": "azurerm_data_factory_dataset_json"
+  },
+  "azure:datafactory/datasetMysql:DatasetMysql": {
+   "as": "azurerm_data_factory_dataset_mysql"
+  },
+  "azure:datafactory/datasetParquet:DatasetParquet": {
+   "as": "azurerm_data_factory_dataset_parquet"
+  },
+  "azure:datafactory/datasetPostgresql:DatasetPostgresql": {
+   "as": "azurerm_data_factory_dataset_postgresql"
+  },
+  "azure:datafactory/datasetSnowflake:DatasetSnowflake": {
+   "as": "azurerm_data_factory_dataset_snowflake"
+  },
+  "azure:datafactory/datasetSqlServerTable:DatasetSqlServerTable": {
+   "as": "azurerm_data_factory_dataset_sql_server_table"
+  },
+  "azure:datafactory/factory:Factory": {
+   "as": "azurerm_data_factory",
+   "one": [
+    "github_configuration",
+    "identity",
+    "vsts_configuration"
+   ],
+   "computed": [
+    "customer_managed_key_id",
+    "customer_managed_key_identity_id",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id"
+   ],
+   "absent": [
+    "github_configuration[].last_commit_id"
+   ]
+  },
+  "azure:datafactory/flowletDataFlow:FlowletDataFlow": {
+   "as": "azurerm_data_factory_flowlet_data_flow"
+  },
+  "azure:datafactory/integrationRuntimeRule:IntegrationRuntimeRule": {
+   "as": "azurerm_data_factory_integration_runtime_azure",
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:datafactory/integrationRuntimeSelfHosted:IntegrationRuntimeSelfHosted": {
+   "as": "azurerm_data_factory_integration_runtime_self_hosted",
+   "computed": [
+    "id",
+    "primary_authorization_key",
+    "secondary_authorization_key"
+   ]
+  },
+  "azure:datafactory/integrationRuntimeSsis:IntegrationRuntimeSsis": {
+   "as": "azurerm_data_factory_integration_runtime_azure_ssis",
+   "one": [
+    "catalog_info",
+    "copy_compute_scale",
+    "custom_setup_script",
+    "express_custom_setup",
+    "express_custom_setup[].command_key[].key_vault_password",
+    "express_custom_setup[].component[].key_vault_license",
+    "express_vnet_integration",
+    "pipeline_external_compute_scale",
+    "proxy",
+    "vnet_integration"
+   ],
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:datafactory/linkedCustomService:LinkedCustomService": {
+   "as": "azurerm_data_factory_linked_custom_service"
+  },
+  "azure:datafactory/linkedServiceAzureBlobStorage:LinkedServiceAzureBlobStorage": {
+   "as": "azurerm_data_factory_linked_service_azure_blob_storage"
+  },
+  "azure:datafactory/linkedServiceAzureDatabricks:LinkedServiceAzureDatabricks": {
+   "as": "azurerm_data_factory_linked_service_azure_databricks"
+  },
+  "azure:datafactory/linkedServiceAzureFileStorage:LinkedServiceAzureFileStorage": {
+   "as": "azurerm_data_factory_linked_service_azure_file_storage"
+  },
+  "azure:datafactory/linkedServiceAzureFunction:LinkedServiceAzureFunction": {
+   "as": "azurerm_data_factory_linked_service_azure_function"
+  },
+  "azure:datafactory/linkedServiceAzureSearch:LinkedServiceAzureSearch": {
+   "as": "azurerm_data_factory_linked_service_azure_search"
+  },
+  "azure:datafactory/linkedServiceAzureSqlDatabase:LinkedServiceAzureSqlDatabase": {
+   "as": "azurerm_data_factory_linked_service_azure_sql_database"
+  },
+  "azure:datafactory/linkedServiceAzureTableStorage:LinkedServiceAzureTableStorage": {
+   "as": "azurerm_data_factory_linked_service_azure_table_storage"
+  },
+  "azure:datafactory/linkedServiceCosmosDb:LinkedServiceCosmosDb": {
+   "as": "azurerm_data_factory_linked_service_cosmosdb"
+  },
+  "azure:datafactory/linkedServiceCosmosDbMongoApi:LinkedServiceCosmosDbMongoApi": {
+   "as": "azurerm_data_factory_linked_service_cosmosdb_mongoapi"
+  },
+  "azure:datafactory/linkedServiceDataLakeStorageGen2:LinkedServiceDataLakeStorageGen2": {
+   "as": "azurerm_data_factory_linked_service_data_lake_storage_gen2"
+  },
+  "azure:datafactory/linkedServiceKeyVault:LinkedServiceKeyVault": {
+   "as": "azurerm_data_factory_linked_service_key_vault"
+  },
+  "azure:datafactory/linkedServiceKusto:LinkedServiceKusto": {
+   "as": "azurerm_data_factory_linked_service_kusto"
+  },
+  "azure:datafactory/linkedServiceMysql:LinkedServiceMysql": {
+   "as": "azurerm_data_factory_linked_service_mysql"
+  },
+  "azure:datafactory/linkedServiceOdata:LinkedServiceOdata": {
+   "as": "azurerm_data_factory_linked_service_odata"
+  },
+  "azure:datafactory/linkedServiceOdbc:LinkedServiceOdbc": {
+   "as": "azurerm_data_factory_linked_service_odbc"
+  },
+  "azure:datafactory/linkedServicePostgresql:LinkedServicePostgresql": {
+   "as": "azurerm_data_factory_linked_service_postgresql"
+  },
+  "azure:datafactory/linkedServiceSftp:LinkedServiceSftp": {
+   "as": "azurerm_data_factory_linked_service_sftp"
+  },
+  "azure:datafactory/linkedServiceSnowflake:LinkedServiceSnowflake": {
+   "as": "azurerm_data_factory_linked_service_snowflake"
+  },
+  "azure:datafactory/linkedServiceSqlManagedInstance:LinkedServiceSqlManagedInstance": {
+   "as": "azurerm_data_factory_linked_service_sql_managed_instance"
+  },
+  "azure:datafactory/linkedServiceSqlServer:LinkedServiceSqlServer": {
+   "as": "azurerm_data_factory_linked_service_sql_server"
+  },
+  "azure:datafactory/linkedServiceSynapse:LinkedServiceSynapse": {
+   "as": "azurerm_data_factory_linked_service_synapse"
+  },
+  "azure:datafactory/linkedServiceWeb:LinkedServiceWeb": {
+   "as": "azurerm_data_factory_linked_service_web"
+  },
+  "azure:datafactory/pipeline:Pipeline": {
+   "as": "azurerm_data_factory_pipeline"
+  },
+  "azure:datafactory/triggerBlobEvent:TriggerBlobEvent": {
+   "as": "azurerm_data_factory_trigger_blob_event"
+  },
+  "azure:datafactory/triggerCustomEvent:TriggerCustomEvent": {
+   "as": "azurerm_data_factory_trigger_custom_event"
+  },
+  "azure:datafactory/triggerSchedule:TriggerSchedule": {
+   "as": "azurerm_data_factory_trigger_schedule"
+  },
+  "azure:datafactory/triggerTumblingWindow:TriggerTumblingWindow": {
+   "as": "azurerm_data_factory_trigger_tumbling_window"
+  },
+  "azure:dataprotection/backupInstanceBlogStorage:BackupInstanceBlogStorage": {
+   "as": "azurerm_data_protection_backup_instance_blob_storage",
+   "computed": [
+    "id",
+    "protection_state"
+   ]
+  },
+  "azure:dataprotection/backupInstanceDataLakeStorage:BackupInstanceDataLakeStorage": {
+   "as": "azurerm_data_protection_backup_instance_data_lake_storage",
+   "computed": [
+    "id",
+    "protection_state"
+   ]
+  },
+  "azure:dataprotection/backupInstanceDisk:BackupInstanceDisk": {
+   "as": "azurerm_data_protection_backup_instance_disk",
+   "computed": [
+    "id",
+    "protection_state"
+   ]
+  },
+  "azure:dataprotection/backupInstanceKubernetesCluster:BackupInstanceKubernetesCluster": {
+   "as": "azurerm_data_protection_backup_instance_kubernetes_cluster",
+   "one": [
+    "backup_datasource_parameters"
+   ],
+   "computed": [
+    "id",
+    "protection_state"
+   ]
+  },
+  "azure:dataprotection/backupInstancePostgresqlFlexibleServer:BackupInstancePostgresqlFlexibleServer": {
+   "as": "azurerm_data_protection_backup_instance_postgresql_flexible_server",
+   "computed": [
+    "id",
+    "protection_state"
+   ]
+  },
+  "azure:dataprotection/backupPolicyBlobStorage:BackupPolicyBlobStorage": {
+   "as": "azurerm_data_protection_backup_policy_blob_storage"
+  },
+  "azure:dataprotection/backupPolicyDataLakeStorage:BackupPolicyDataLakeStorage": {
+   "as": "azurerm_data_protection_backup_policy_data_lake_storage"
+  },
+  "azure:dataprotection/backupPolicyDisk:BackupPolicyDisk": {
+   "as": "azurerm_data_protection_backup_policy_disk"
+  },
+  "azure:dataprotection/backupPolicyKubernetesCluster:BackupPolicyKubernetesCluster": {
+   "as": "azurerm_data_protection_backup_policy_kubernetes_cluster"
+  },
+  "azure:dataprotection/backupPolicyPostgresqlFlexibleServer:BackupPolicyPostgresqlFlexibleServer": {
+   "as": "azurerm_data_protection_backup_policy_postgresql_flexible_server"
+  },
+  "azure:dataprotection/backupVault:BackupVault": {
+   "as": "azurerm_data_protection_backup_vault",
+   "one": [
+    "identity"
+   ],
+   "computed": [
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id"
+   ],
+   "absent": [
+    "alerts_for_all_job_failures_enabled"
+   ]
+  },
+  "azure:dataprotection/backupVaultCustomerManagedKey:BackupVaultCustomerManagedKey": {
+   "as": "azurerm_data_protection_backup_vault_customer_managed_key"
+  },
+  "azure:desktopvirtualization/application:Application": {
+   "as": "azurerm_virtual_desktop_application"
+  },
+  "azure:desktopvirtualization/applicationGroup:ApplicationGroup": {
+   "as": "azurerm_virtual_desktop_application_group"
+  },
+  "azure:desktopvirtualization/getHostPoolRegistrationInfo:getHostPoolRegistrationInfo": {
+   "as": "azurerm_virtual_desktop_host_pool_registration_info"
+  },
+  "azure:desktopvirtualization/scalingPlan:ScalingPlan": {
+   "as": "azurerm_virtual_desktop_scaling_plan"
+  },
+  "azure:desktopvirtualization/scalingPlanHostPoolAssociation:ScalingPlanHostPoolAssociation": {
+   "as": "azurerm_virtual_desktop_scaling_plan_host_pool_association"
+  },
+  "azure:desktopvirtualization/workspace:Workspace": {
+   "as": "azurerm_virtual_desktop_workspace"
+  },
+  "azure:desktopvirtualization/workspaceApplicationGroupAssociation:WorkspaceApplicationGroupAssociation": {
+   "as": "azurerm_virtual_desktop_workspace_application_group_association"
+  },
+  "azure:digitaltwins/endpointEventGrid:EndpointEventGrid": {
+   "as": "azurerm_digital_twins_endpoint_eventgrid"
+  },
+  "azure:digitaltwins/endpointEventHub:EndpointEventHub": {
+   "as": "azurerm_digital_twins_endpoint_eventhub"
+  },
+  "azure:digitaltwins/endpointServicebus:EndpointServicebus": {
+   "as": "azurerm_digital_twins_endpoint_servicebus"
+  },
+  "azure:digitaltwins/instance:Instance": {
+   "as": "azurerm_digital_twins_instance",
+   "one": [
+    "identity"
+   ],
+   "computed": [
+    "host_name",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id"
+   ]
+  },
+  "azure:digitaltwins/timeSeriesDatabaseConnection:TimeSeriesDatabaseConnection": {
+   "as": "azurerm_digital_twins_time_series_database_connection"
+  },
+  "azure:dns/aRecord:ARecord": {
+   "as": "azurerm_dns_a_record"
+  },
+  "azure:dns/aaaaRecord:AaaaRecord": {
+   "as": "azurerm_dns_aaaa_record"
+  },
+  "azure:dns/cNameRecord:CNameRecord": {
+   "as": "azurerm_dns_cname_record"
+  },
+  "azure:dns/caaRecord:CaaRecord": {
+   "as": "azurerm_dns_caa_record"
+  },
+  "azure:dns/mxRecord:MxRecord": {
+   "as": "azurerm_dns_mx_record"
+  },
+  "azure:dns/nsRecord:NsRecord": {
+   "as": "azurerm_dns_ns_record"
+  },
+  "azure:dns/ptrRecord:PtrRecord": {
+   "as": "azurerm_dns_ptr_record"
+  },
+  "azure:dns/srvRecord:SrvRecord": {
+   "as": "azurerm_dns_srv_record"
+  },
+  "azure:dns/txtRecord:TxtRecord": {
+   "as": "azurerm_dns_txt_record"
+  },
+  "azure:dns/zone:Zone": {
+   "as": "azurerm_dns_zone",
+   "one": [
+    "soa_record"
+   ],
+   "computed": [
+    "id",
+    "max_number_of_record_sets",
+    "name_servers",
+    "number_of_record_sets",
+    "soa_record",
+    "soa_record[].fqdn",
+    "soa_record[].host_name"
+   ]
+  },
+  "azure:domainservices/replicaSet:ReplicaSet": {
+   "as": "azurerm_active_directory_domain_service_replica_set",
+   "computed": [
+    "domain_controller_ip_addresses",
+    "external_access_ip_address",
+    "id",
+    "service_status"
+   ]
+  },
+  "azure:domainservices/service:Service": {
+   "as": "azurerm_active_directory_domain_service",
+   "one": [
+    "initial_replica_set",
+    "notifications",
+    "secure_ldap",
+    "security"
+   ],
+   "computed": [
+    "deployment_id",
+    "id",
+    "initial_replica_set[].domain_controller_ip_addresses",
+    "initial_replica_set[].external_access_ip_address",
+    "initial_replica_set[].id",
+    "initial_replica_set[].location",
+    "initial_replica_set[].service_status",
+    "notifications",
+    "resource_id",
+    "secure_ldap",
+    "secure_ldap[].certificate_expiry",
+    "secure_ldap[].certificate_thumbprint",
+    "secure_ldap[].public_certificate",
+    "security",
+    "sync_owner",
+    "tenant_id",
+    "version"
+   ]
+  },
+  "azure:domainservices/serviceTrust:ServiceTrust": {
+   "as": "azurerm_active_directory_domain_service_trust"
+  },
+  "azure:elasticsan/elasticSan:ElasticSan": {
+   "as": "azurerm_elastic_san",
+   "one": [
+    "sku"
+   ],
+   "computed": [
+    "id",
+    "total_iops",
+    "total_mbps",
+    "total_size_in_tib",
+    "total_volume_size_in_gib",
+    "volume_group_count"
+   ]
+  },
+  "azure:elasticsan/volume:Volume": {
+   "as": "azurerm_elastic_san_volume"
+  },
+  "azure:elasticsan/volumeGroup:VolumeGroup": {
+   "as": "azurerm_elastic_san_volume_group"
+  },
+  "azure:eventgrid/domain:Domain": {
+   "as": "azurerm_eventgrid_domain",
+   "one": [
+    "identity",
+    "input_mapping_default_values",
+    "input_mapping_fields"
+   ],
+   "computed": [
+    "endpoint",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "primary_access_key",
+    "secondary_access_key"
+   ],
+   "absent": [
+    "data_residency_boundary",
+    "minimum_tls_version"
+   ]
+  },
+  "azure:eventgrid/domainTopic:DomainTopic": {
+   "as": "azurerm_eventgrid_domain_topic"
+  },
+  "azure:eventgrid/eventSubscription:EventSubscription": {
+   "as": "azurerm_eventgrid_event_subscription",
+   "one": [
+    "advanced_filter",
+    "azure_function_endpoint",
+    "dead_letter_identity",
+    "delivery_identity",
+    "retry_policy",
+    "storage_blob_dead_letter_destination",
+    "storage_queue_endpoint",
+    "subject_filter",
+    "webhook_endpoint"
+   ],
+   "computed": [
+    "id",
+    "included_event_types",
+    "retry_policy",
+    "webhook_endpoint[].base_url"
+   ],
+   "absent": [
+    "eventhub_id",
+    "hybrid_connection_id",
+    "service_bus_queue_id",
+    "service_bus_topic_id"
+   ]
+  },
+  "azure:eventgrid/namespace:Namespace": {
+   "as": "azurerm_eventgrid_namespace",
+   "one": [
+    "identity"
+   ],
+   "computed": [
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id"
+   ]
+  },
+  "azure:eventgrid/namespaceTopic:NamespaceTopic": {
+   "as": "azurerm_eventgrid_namespace_topic"
+  },
+  "azure:eventgrid/systemTopic:SystemTopic": {
+   "as": "azurerm_eventgrid_system_topic",
+   "one": [
+    "identity"
+   ],
+   "computed": [
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "metric_resource_id"
+   ]
+  },
+  "azure:eventgrid/systemTopicEventSubscription:SystemTopicEventSubscription": {
+   "as": "azurerm_eventgrid_system_topic_event_subscription"
+  },
+  "azure:eventgrid/topic:Topic": {
+   "as": "azurerm_eventgrid_topic",
+   "one": [
+    "identity",
+    "input_mapping_default_values",
+    "input_mapping_fields"
+   ],
+   "computed": [
+    "endpoint",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "primary_access_key",
+    "secondary_access_key"
+   ],
+   "absent": [
+    "data_residency_boundary",
+    "minimum_tls_version"
+   ]
+  },
+  "azure:eventhub/authorizationRule:AuthorizationRule": {
+   "as": "azurerm_eventhub_authorization_rule"
+  },
+  "azure:eventhub/cluster:Cluster": {
+   "as": "azurerm_eventhub_cluster",
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:eventhub/consumerGroup:ConsumerGroup": {
+   "as": "azurerm_eventhub_consumer_group"
+  },
+  "azure:eventhub/eventHub:EventHub": {
+   "as": "azurerm_eventhub",
+   "one": [
+    "capture_description",
+    "capture_description[].destination",
+    "retention_description"
+   ],
+   "computed": [
+    "id",
+    "message_retention",
+    "partition_ids",
+    "retention_description"
+   ]
+  },
+  "azure:eventhub/eventHubNamespace:EventHubNamespace": {
+   "as": "azurerm_eventhub_namespace",
+   "one": [
+    "identity",
+    "network_rulesets"
+   ],
+   "computed": [
+    "default_primary_connection_string",
+    "default_primary_connection_string_alias",
+    "default_primary_key",
+    "default_secondary_connection_string",
+    "default_secondary_connection_string_alias",
+    "default_secondary_key",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "network_rulesets"
+   ]
+  },
+  "azure:eventhub/eventHubNamespaceAuthorizationRule:EventHubNamespaceAuthorizationRule": {
+   "as": "azurerm_eventhub_namespace_authorization_rule"
+  },
+  "azure:eventhub/eventhubNamespaceDisasterRecoveryConfig:EventhubNamespaceDisasterRecoveryConfig": {
+   "as": "azurerm_eventhub_namespace_disaster_recovery_config"
+  },
+  "azure:eventhub/namespaceCustomerManagedKey:NamespaceCustomerManagedKey": {
+   "as": "azurerm_eventhub_namespace_customer_managed_key"
+  },
+  "azure:eventhub/namespaceSchemaGroup:NamespaceSchemaGroup": {
+   "as": "azurerm_eventhub_namespace_schema_group"
+  },
+  "azure:fabric/capacity:Capacity": {
+   "as": "azurerm_fabric_capacity",
+   "one": [
+    "sku"
+   ],
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:hdinsight/hBaseCluster:HBaseCluster": {
+   "as": "azurerm_hdinsight_hbase_cluster",
+   "one": [
+    "component_version",
+    "compute_isolation",
+    "extension",
+    "gateway",
+    "metastores",
+    "metastores[].ambari",
+    "metastores[].hive",
+    "metastores[].oozie",
+    "monitor",
+    "network",
+    "private_link_configuration",
+    "private_link_configuration[].ip_configuration",
+    "roles",
+    "roles[].head_node",
+    "roles[].worker_node",
+    "roles[].worker_node[].autoscale",
+    "roles[].worker_node[].autoscale[].recurrence",
+    "roles[].zookeeper_node",
+    "security_profile",
+    "storage_account_gen2"
+   ],
+   "computed": [
+    "https_endpoint",
+    "id",
+    "ssh_endpoint"
+   ],
+   "absent": [
+    "storage_account[].storage_account_id",
+    "storage_account[].storage_container_url",
+    "storage_account_gen2[].storage_account_id",
+    "storage_account_gen2[].user_assigned_identity_id"
+   ]
+  },
+  "azure:hdinsight/hadoopCluster:HadoopCluster": {
+   "as": "azurerm_hdinsight_hadoop_cluster",
+   "one": [
+    "component_version",
+    "compute_isolation",
+    "extension",
+    "gateway",
+    "metastores",
+    "metastores[].ambari",
+    "metastores[].hive",
+    "metastores[].oozie",
+    "monitor",
+    "network",
+    "private_link_configuration",
+    "private_link_configuration[].ip_configuration",
+    "roles",
+    "roles[].edge_node",
+    "roles[].head_node",
+    "roles[].worker_node",
+    "roles[].worker_node[].autoscale",
+    "roles[].worker_node[].autoscale[].capacity",
+    "roles[].worker_node[].autoscale[].recurrence",
+    "roles[].zookeeper_node",
+    "security_profile",
+    "storage_account_gen2"
+   ],
+   "computed": [
+    "https_endpoint",
+    "id",
+    "ssh_endpoint"
+   ],
+   "absent": [
+    "storage_account[].storage_account_id",
+    "storage_account[].storage_container_url",
+    "storage_account_gen2[].storage_account_id",
+    "storage_account_gen2[].user_assigned_identity_id"
+   ]
+  },
+  "azure:hdinsight/interactiveQueryCluster:InteractiveQueryCluster": {
+   "as": "azurerm_hdinsight_interactive_query_cluster",
+   "one": [
+    "component_version",
+    "compute_isolation",
+    "extension",
+    "gateway",
+    "metastores",
+    "metastores[].ambari",
+    "metastores[].hive",
+    "metastores[].oozie",
+    "monitor",
+    "network",
+    "private_link_configuration",
+    "private_link_configuration[].ip_configuration",
+    "roles",
+    "roles[].head_node",
+    "roles[].worker_node",
+    "roles[].worker_node[].autoscale",
+    "roles[].worker_node[].autoscale[].recurrence",
+    "roles[].zookeeper_node",
+    "security_profile",
+    "storage_account_gen2"
+   ],
+   "computed": [
+    "https_endpoint",
+    "id",
+    "ssh_endpoint"
+   ],
+   "absent": [
+    "storage_account[].storage_account_id",
+    "storage_account[].storage_container_url",
+    "storage_account_gen2[].storage_account_id",
+    "storage_account_gen2[].user_assigned_identity_id"
+   ]
+  },
+  "azure:hdinsight/kafkaCluster:KafkaCluster": {
+   "as": "azurerm_hdinsight_kafka_cluster",
+   "one": [
+    "component_version",
+    "compute_isolation",
+    "extension",
+    "gateway",
+    "metastores",
+    "metastores[].ambari",
+    "metastores[].hive",
+    "metastores[].oozie",
+    "monitor",
+    "network",
+    "private_link_configuration",
+    "private_link_configuration[].ip_configuration",
+    "rest_proxy",
+    "roles",
+    "roles[].head_node",
+    "roles[].kafka_management_node",
+    "roles[].worker_node",
+    "roles[].zookeeper_node",
+    "security_profile",
+    "storage_account_gen2"
+   ],
+   "computed": [
+    "https_endpoint",
+    "id",
+    "kafka_rest_proxy_endpoint",
+    "roles[].kafka_management_node[].username",
+    "ssh_endpoint"
+   ],
+   "absent": [
+    "storage_account[].storage_account_id",
+    "storage_account[].storage_container_url",
+    "storage_account_gen2[].storage_account_id",
+    "storage_account_gen2[].user_assigned_identity_id"
+   ]
+  },
+  "azure:hdinsight/sparkCluster:SparkCluster": {
+   "as": "azurerm_hdinsight_spark_cluster",
+   "one": [
+    "component_version",
+    "compute_isolation",
+    "extension",
+    "gateway",
+    "metastores",
+    "metastores[].ambari",
+    "metastores[].hive",
+    "metastores[].oozie",
+    "monitor",
+    "network",
+    "private_link_configuration",
+    "private_link_configuration[].ip_configuration",
+    "roles",
+    "roles[].head_node",
+    "roles[].worker_node",
+    "roles[].worker_node[].autoscale",
+    "roles[].worker_node[].autoscale[].capacity",
+    "roles[].worker_node[].autoscale[].recurrence",
+    "roles[].zookeeper_node",
+    "security_profile",
+    "storage_account_gen2"
+   ],
+   "computed": [
+    "https_endpoint",
+    "id",
+    "ssh_endpoint"
+   ],
+   "absent": [
+    "storage_account[].storage_account_id",
+    "storage_account[].storage_container_url",
+    "storage_account_gen2[].storage_account_id",
+    "storage_account_gen2[].user_assigned_identity_id"
+   ]
+  },
+  "azure:iot/certificate:Certificate": {
+   "as": "azurerm_iothub_certificate"
+  },
+  "azure:iot/consumerGroup:ConsumerGroup": {
+   "as": "azurerm_iothub_consumer_group"
+  },
+  "azure:iot/dpsSharedAccessPolicy:DpsSharedAccessPolicy": {
+   "as": "azurerm_iothub_dps_shared_access_policy"
+  },
+  "azure:iot/endpointCosmosdbAccount:EndpointCosmosdbAccount": {
+   "as": "azurerm_iothub_endpoint_cosmosdb_account"
+  },
+  "azure:iot/endpointEventhub:EndpointEventhub": {
+   "as": "azurerm_iothub_endpoint_eventhub"
+  },
+  "azure:iot/endpointServicebusQueue:EndpointServicebusQueue": {
+   "as": "azurerm_iothub_endpoint_servicebus_queue"
+  },
+  "azure:iot/endpointServicebusTopic:EndpointServicebusTopic": {
+   "as": "azurerm_iothub_endpoint_servicebus_topic"
+  },
+  "azure:iot/endpointStorageContainer:EndpointStorageContainer": {
+   "as": "azurerm_iothub_endpoint_storage_container"
+  },
+  "azure:iot/enrichment:Enrichment": {
+   "as": "azurerm_iothub_enrichment"
+  },
+  "azure:iot/fallbackRoute:FallbackRoute": {
+   "as": "azurerm_iothub_fallback_route"
+  },
+  "azure:iot/fileUpload:FileUpload": {
+   "as": "azurerm_iothub_file_upload"
+  },
+  "azure:iot/ioTHub:IoTHub": {
+   "as": "azurerm_iothub",
+   "one": [
+    "cloud_to_device",
+    "fallback_route",
+    "file_upload",
+    "identity",
+    "sku"
+   ],
+   "computed": [
+    "cloud_to_device",
+    "endpoint",
+    "enrichment",
+    "event_hub_events_endpoint",
+    "event_hub_events_namespace",
+    "event_hub_events_path",
+    "event_hub_operations_endpoint",
+    "event_hub_operations_path",
+    "fallback_route",
+    "fallback_route[].endpoint_names",
+    "hostname",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "route",
+    "shared_access_policy",
+    "type"
+   ]
+  },
+  "azure:iot/iotHubCertificate:IotHubCertificate": {
+   "as": "azurerm_iothub_dps_certificate"
+  },
+  "azure:iot/iotHubDps:IotHubDps": {
+   "as": "azurerm_iothub_dps",
+   "one": [
+    "sku"
+   ],
+   "computed": [
+    "device_provisioning_host_name",
+    "id",
+    "id_scope",
+    "linked_hub[].hostname",
+    "service_operations_host_name"
+   ]
+  },
+  "azure:iot/route:Route": {
+   "as": "azurerm_iothub_route"
+  },
+  "azure:iot/sharedAccessPolicy:SharedAccessPolicy": {
+   "as": "azurerm_iothub_shared_access_policy"
+  },
+  "azure:iotcentral/application:Application": {
+   "as": "azurerm_iotcentral_application",
+   "one": [
+    "identity"
+   ],
+   "computed": [
+    "display_name",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id"
+   ]
+  },
+  "azure:iotcentral/applicationNetworkRuleSet:ApplicationNetworkRuleSet": {
+   "as": "azurerm_iotcentral_application_network_rule_set"
+  },
+  "azure:iotcentral/organization:Organization": {
+   "as": "azurerm_iotcentral_organization"
+  },
+  "azure:keyvault/accessPolicy:AccessPolicy": {
+   "as": "azurerm_key_vault_access_policy"
+  },
+  "azure:keyvault/certificate:Certificate": {
+   "as": "azurerm_key_vault_certificate"
+  },
+  "azure:keyvault/certificateContacts:CertificateContacts": {
+   "as": "azurerm_key_vault_certificate_contacts"
+  },
+  "azure:keyvault/certificateIssuer:CertificateIssuer": {
+   "as": "azurerm_key_vault_certificate_issuer"
+  },
+  "azure:keyvault/key:Key": {
+   "as": "azurerm_key_vault_key",
+   "one": [
+    "release_policy",
+    "rotation_policy",
+    "rotation_policy[].automatic"
+   ],
+   "computed": [
+    "curve",
+    "e",
+    "id",
+    "n",
+    "public_key_openssh",
+    "public_key_pem",
+    "resource_id",
+    "resource_versionless_id",
+    "version",
+    "versionless_id",
+    "x",
+    "y"
+   ]
+  },
+  "azure:keyvault/keyVault:KeyVault": {
+   "as": "azurerm_key_vault",
+   "one": [
+    "network_acls"
+   ],
+   "computed": [
+    "access_policy",
+    "id",
+    "network_acls",
+    "vault_uri"
+   ]
+  },
+  "azure:keyvault/managedHardwareSecurityModule:ManagedHardwareSecurityModule": {
+   "as": "azurerm_key_vault_managed_hardware_security_module",
+   "one": [
+    "network_acls"
+   ],
+   "computed": [
+    "hsm_uri",
+    "id",
+    "network_acls",
+    "security_domain_encrypted_data"
+   ]
+  },
+  "azure:keyvault/managedHardwareSecurityModuleKey:ManagedHardwareSecurityModuleKey": {
+   "as": "azurerm_key_vault_managed_hardware_security_module_key"
+  },
+  "azure:keyvault/managedHardwareSecurityModuleKeyRotationPolicy:ManagedHardwareSecurityModuleKeyRotationPolicy": {
+   "as": "azurerm_key_vault_managed_hardware_security_module_key_rotation_policy"
+  },
+  "azure:keyvault/managedHardwareSecurityModuleRoleAssignment:ManagedHardwareSecurityModuleRoleAssignment": {
+   "as": "azurerm_key_vault_managed_hardware_security_module_role_assignment"
+  },
+  "azure:keyvault/managedHardwareSecurityModuleRoleDefinition:ManagedHardwareSecurityModuleRoleDefinition": {
+   "as": "azurerm_key_vault_managed_hardware_security_module_role_definition"
+  },
+  "azure:keyvault/secret:Secret": {
+   "as": "azurerm_key_vault_secret"
+  },
+  "azure:kusto/attachedDatabaseConfiguration:AttachedDatabaseConfiguration": {
+   "as": "azurerm_kusto_attached_database_configuration"
+  },
+  "azure:kusto/cluster:Cluster": {
+   "as": "azurerm_kusto_cluster",
+   "one": [
+    "identity",
+    "optimized_auto_scale",
+    "sku"
+   ],
+   "computed": [
+    "data_ingestion_uri",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "language_extension",
+    "sku[].capacity",
+    "trusted_external_tenants",
+    "uri"
+   ]
+  },
+  "azure:kusto/clusterCustomerManagedKey:ClusterCustomerManagedKey": {
+   "as": "azurerm_kusto_cluster_customer_managed_key"
+  },
+  "azure:kusto/clusterPrincipalAssignment:ClusterPrincipalAssignment": {
+   "as": "azurerm_kusto_cluster_principal_assignment"
+  },
+  "azure:kusto/cosmosdbDataConnection:CosmosdbDataConnection": {
+   "as": "azurerm_kusto_cosmosdb_data_connection"
+  },
+  "azure:kusto/database:Database": {
+   "as": "azurerm_kusto_database"
+  },
+  "azure:kusto/databasePrincipalAssignment:DatabasePrincipalAssignment": {
+   "as": "azurerm_kusto_database_principal_assignment"
+  },
+  "azure:kusto/eventGridDataConnection:EventGridDataConnection": {
+   "as": "azurerm_kusto_eventgrid_data_connection"
+  },
+  "azure:kusto/eventhubDataConnection:EventhubDataConnection": {
+   "as": "azurerm_kusto_eventhub_data_connection"
+  },
+  "azure:kusto/iotHubDataConnection:IotHubDataConnection": {
+   "as": "azurerm_kusto_iothub_data_connection"
+  },
+  "azure:kusto/script:Script": {
+   "as": "azurerm_kusto_script"
+  },
+  "azure:lb/backendAddressPool:BackendAddressPool": {
+   "as": "azurerm_lb_backend_address_pool"
+  },
+  "azure:lb/backendAddressPoolAddress:BackendAddressPoolAddress": {
+   "as": "azurerm_lb_backend_address_pool_address"
+  },
+  "azure:lb/loadBalancer:LoadBalancer": {
+   "as": "azurerm_lb",
+   "computed": [
+    "frontend_ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id",
+    "frontend_ip_configuration[].id",
+    "frontend_ip_configuration[].inbound_nat_rules",
+    "frontend_ip_configuration[].load_balancer_rules",
+    "frontend_ip_configuration[].outbound_rules",
+    "frontend_ip_configuration[].private_ip_address",
+    "frontend_ip_configuration[].private_ip_address_allocation",
+    "frontend_ip_configuration[].private_ip_address_version",
+    "frontend_ip_configuration[].public_ip_prefix_id",
+    "id",
+    "private_ip_address",
+    "private_ip_addresses"
+   ]
+  },
+  "azure:lb/natPool:NatPool": {
+   "as": "azurerm_lb_nat_pool"
+  },
+  "azure:lb/natRule:NatRule": {
+   "as": "azurerm_lb_nat_rule"
+  },
+  "azure:lb/outboundRule:OutboundRule": {
+   "as": "azurerm_lb_outbound_rule",
+   "computed": [
+    "frontend_ip_configuration[].id",
+    "id"
+   ]
+  },
+  "azure:lb/probe:Probe": {
+   "as": "azurerm_lb_probe"
+  },
+  "azure:lb/rule:Rule": {
+   "as": "azurerm_lb_rule",
+   "computed": [
+    "frontend_ip_configuration_id",
+    "id"
+   ]
+  },
+  "azure:loganalytics/cluster:Cluster": {
+   "as": "azurerm_log_analytics_cluster",
+   "one": [
+    "identity"
+   ],
+   "computed": [
+    "cluster_id",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id"
+   ]
+  },
+  "azure:loganalytics/clusterCustomerManagedKey:ClusterCustomerManagedKey": {
+   "as": "azurerm_log_analytics_cluster_customer_managed_key"
+  },
+  "azure:loganalytics/dataExportRule:DataExportRule": {
+   "as": "azurerm_log_analytics_data_export_rule",
+   "computed": [
+    "export_rule_id",
+    "id"
+   ]
+  },
+  "azure:loganalytics/dataSourceWindowsEvent:DataSourceWindowsEvent": {
+   "as": "azurerm_log_analytics_datasource_windows_event"
+  },
+  "azure:loganalytics/dataSourceWindowsPerformanceCounter:DataSourceWindowsPerformanceCounter": {
+   "as": "azurerm_log_analytics_datasource_windows_performance_counter"
+  },
+  "azure:loganalytics/linkedService:LinkedService": {
+   "as": "azurerm_log_analytics_linked_service"
+  },
+  "azure:loganalytics/linkedStorageAccount:LinkedStorageAccount": {
+   "as": "azurerm_log_analytics_linked_storage_account"
+  },
+  "azure:loganalytics/queryPack:QueryPack": {
+   "as": "azurerm_log_analytics_query_pack"
+  },
+  "azure:loganalytics/savedSearch:SavedSearch": {
+   "as": "azurerm_log_analytics_saved_search"
+  },
+  "azure:loganalytics/workspaceTable:WorkspaceTable": {
+   "as": "azurerm_log_analytics_workspace_table",
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:loganalytics/workspaceTableCustomLog:WorkspaceTableCustomLog": {
+   "as": "azurerm_log_analytics_workspace_table_custom_log",
+   "computed": [
+    "id",
+    "solutions",
+    "standard_column"
+   ]
+  },
+  "azure:loganalytics/workspaceTableMicrosoft:WorkspaceTableMicrosoft": {
+   "as": "azurerm_log_analytics_workspace_table_microsoft",
+   "computed": [
+    "id",
+    "solutions",
+    "standard_column"
+   ]
+  },
+  "azure:logicapps/actionCustom:ActionCustom": {
+   "as": "azurerm_logic_app_action_custom"
+  },
+  "azure:logicapps/actionHttp:ActionHttp": {
+   "as": "azurerm_logic_app_action_http"
+  },
+  "azure:logicapps/integrationAccount:IntegrationAccount": {
+   "as": "azurerm_logic_app_integration_account",
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:logicapps/integrationAccountAgreement:IntegrationAccountAgreement": {
+   "as": "azurerm_logic_app_integration_account_agreement"
+  },
+  "azure:logicapps/integrationAccountAssembly:IntegrationAccountAssembly": {
+   "as": "azurerm_logic_app_integration_account_assembly"
+  },
+  "azure:logicapps/integrationAccountBatchConfiguration:IntegrationAccountBatchConfiguration": {
+   "as": "azurerm_logic_app_integration_account_batch_configuration"
+  },
+  "azure:logicapps/integrationAccountCertificate:IntegrationAccountCertificate": {
+   "as": "azurerm_logic_app_integration_account_certificate"
+  },
+  "azure:logicapps/integrationAccountMap:IntegrationAccountMap": {
+   "as": "azurerm_logic_app_integration_account_map"
+  },
+  "azure:logicapps/integrationAccountPartner:IntegrationAccountPartner": {
+   "as": "azurerm_logic_app_integration_account_partner"
+  },
+  "azure:logicapps/integrationAccountSchema:IntegrationAccountSchema": {
+   "as": "azurerm_logic_app_integration_account_schema"
+  },
+  "azure:logicapps/integrationAccountSession:IntegrationAccountSession": {
+   "as": "azurerm_logic_app_integration_account_session"
+  },
+  "azure:logicapps/standard:Standard": {
+   "as": "azurerm_logic_app_standard",
+   "one": [
+    "identity",
+    "site_config",
+    "site_config[].cors",
+    "site_config[].ip_restriction[].headers",
+    "site_config[].scm_ip_restriction[].headers"
+   ],
+   "computed": [
+    "app_settings",
+    "client_affinity_enabled",
+    "connection_string",
+    "custom_domain_verification_id",
+    "default_hostname",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "kind",
+    "outbound_ip_addresses",
+    "possible_outbound_ip_addresses",
+    "site_config",
+    "site_config[].app_scale_limit",
+    "site_config[].auto_swap_slot_name",
+    "site_config[].elastic_instance_minimum",
+    "site_config[].ftps_state",
+    "site_config[].ip_restriction[].name",
+    "site_config[].linux_fx_version",
+    "site_config[].min_tls_version",
+    "site_config[].pre_warmed_instance_count",
+    "site_config[].scm_ip_restriction[].name",
+    "site_config[].scm_min_tls_version",
+    "site_config[].scm_type",
+    "site_config[].vnet_route_all_enabled",
+    "site_credential",
+    "storage_account_share_name"
+   ]
+  },
+  "azure:logicapps/triggerCustom:TriggerCustom": {
+   "as": "azurerm_logic_app_trigger_custom"
+  },
+  "azure:logicapps/triggerHttpRequest:TriggerHttpRequest": {
+   "as": "azurerm_logic_app_trigger_http_request"
+  },
+  "azure:logicapps/triggerRecurrence:TriggerRecurrence": {
+   "as": "azurerm_logic_app_trigger_recurrence"
+  },
+  "azure:logicapps/workflow:Workflow": {
+   "as": "azurerm_logic_app_workflow",
+   "one": [
+    "access_control",
+    "access_control[].action",
+    "access_control[].content",
+    "access_control[].trigger",
+    "access_control[].workflow_management",
+    "identity"
+   ],
+   "computed": [
+    "access_endpoint",
+    "connector_endpoint_ip_addresses",
+    "connector_outbound_ip_addresses",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "workflow_endpoint_ip_addresses",
+    "workflow_outbound_ip_addresses"
+   ]
+  },
+  "azure:machinelearning/computeCluster:ComputeCluster": {
+   "as": "azurerm_machine_learning_compute_cluster",
+   "one": [
+    "identity",
+    "scale_settings",
+    "ssh"
+   ],
+   "computed": [
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "subnet_resource_id"
+   ]
+  },
+  "azure:machinelearning/computeInstance:ComputeInstance": {
+   "as": "azurerm_machine_learning_compute_instance",
+   "one": [
+    "assign_to_user",
+    "identity",
+    "ssh"
+   ],
+   "computed": [
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "ssh[].port",
+    "ssh[].username"
+   ]
+  },
+  "azure:machinelearning/datastoreBlobstorage:DatastoreBlobstorage": {
+   "as": "azurerm_machine_learning_datastore_blobstorage"
+  },
+  "azure:machinelearning/datastoreDatalakeGen2:DatastoreDatalakeGen2": {
+   "as": "azurerm_machine_learning_datastore_datalake_gen2"
+  },
+  "azure:machinelearning/datastoreFileshare:DatastoreFileshare": {
+   "as": "azurerm_machine_learning_datastore_fileshare"
+  },
+  "azure:machinelearning/workspace:Workspace": {
+   "as": "azurerm_machine_learning_workspace",
+   "one": [
+    "encryption",
+    "feature_store",
+    "identity",
+    "managed_network",
+    "serverless_compute"
+   ],
+   "computed": [
+    "discovery_url",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "managed_network",
+    "managed_network[].isolation_mode",
+    "workspace_id"
+   ]
+  },
+  "azure:maintenance/assignmentDynamicScope:AssignmentDynamicScope": {
+   "as": "azurerm_maintenance_assignment_dynamic_scope"
+  },
+  "azure:maintenance/assignmentVirtualMachine:AssignmentVirtualMachine": {
+   "as": "azurerm_maintenance_assignment_virtual_machine"
+  },
+  "azure:maintenance/assignmentVirtualMachineScaleSet:AssignmentVirtualMachineScaleSet": {
+   "as": "azurerm_maintenance_assignment_virtual_machine_scale_set"
+  },
+  "azure:maintenance/configuration:Configuration": {
+   "as": "azurerm_maintenance_configuration"
+  },
+  "azure:managedlustre/fileSystem:FileSystem": {
+   "as": "azurerm_managed_lustre_file_system",
+   "one": [
+    "encryption_key",
+    "hsm_setting",
+    "identity",
+    "maintenance_window",
+    "root_squash"
+   ],
+   "computed": [
+    "id",
+    "mgs_address"
+   ]
+  },
+  "azure:managedredis/managedRedis:ManagedRedis": {
+   "as": "azurerm_managed_redis",
+   "one": [
+    "customer_managed_key",
+    "default_database",
+    "identity"
+   ],
+   "computed": [
+    "default_database[].id",
+    "default_database[].module[].version",
+    "default_database[].port",
+    "default_database[].primary_access_key",
+    "default_database[].secondary_access_key",
+    "hostname",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id"
+   ]
+  },
+  "azure:management/groupPolicyAssignment:GroupPolicyAssignment": {
+   "as": "azurerm_management_group_policy_assignment"
+  },
+  "azure:management/groupPolicyExemption:GroupPolicyExemption": {
+   "as": "azurerm_management_group_policy_exemption"
+  },
+  "azure:management/groupPolicyRemediation:GroupPolicyRemediation": {
+   "as": "azurerm_management_group_policy_remediation"
+  },
+  "azure:management/groupPolicySetDefinition:GroupPolicySetDefinition": {
+   "as": "azurerm_management_group_policy_set_definition"
+  },
+  "azure:management/lock:Lock": {
+   "as": "azurerm_management_lock"
+  },
+  "azure:monitoring/actionGroup:ActionGroup": {
+   "as": "azurerm_monitor_action_group",
+   "one": [
+    "webhook_receiver[].aad_auth"
+   ],
+   "computed": [
+    "event_hub_receiver[].subscription_id",
+    "event_hub_receiver[].tenant_id",
+    "id",
+    "webhook_receiver[].aad_auth[].identifier_uri",
+    "webhook_receiver[].aad_auth[].tenant_id"
+   ]
+  },
+  "azure:monitoring/activityLogAlert:ActivityLogAlert": {
+   "as": "azurerm_monitor_activity_log_alert"
+  },
+  "azure:monitoring/alertProcessingRuleActionGroup:AlertProcessingRuleActionGroup": {
+   "as": "azurerm_monitor_alert_processing_rule_action_group"
+  },
+  "azure:monitoring/alertProcessingRuleSuppression:AlertProcessingRuleSuppression": {
+   "as": "azurerm_monitor_alert_processing_rule_suppression"
+  },
+  "azure:monitoring/alertPrometheusRuleGroup:AlertPrometheusRuleGroup": {
+   "as": "azurerm_monitor_alert_prometheus_rule_group"
+  },
+  "azure:monitoring/autoscaleSetting:AutoscaleSetting": {
+   "as": "azurerm_monitor_autoscale_setting",
+   "one": [
+    "notification",
+    "notification[].email",
+    "predictive",
+    "profile[].capacity",
+    "profile[].fixed_date",
+    "profile[].recurrence",
+    "profile[].recurrence[].hours",
+    "profile[].recurrence[].minutes",
+    "profile[].rule[].metric_trigger",
+    "profile[].rule[].scale_action"
+   ],
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:monitoring/dataCollectionEndpoint:DataCollectionEndpoint": {
+   "as": "azurerm_monitor_data_collection_endpoint"
+  },
+  "azure:monitoring/dataCollectionRule:DataCollectionRule": {
+   "as": "azurerm_monitor_data_collection_rule"
+  },
+  "azure:monitoring/dataCollectionRuleAssociation:DataCollectionRuleAssociation": {
+   "as": "azurerm_monitor_data_collection_rule_association"
+  },
+  "azure:monitoring/diagnosticSetting:DiagnosticSetting": {
+   "as": "azurerm_monitor_diagnostic_setting",
+   "computed": [
+    "enabled_metric",
+    "id",
+    "log_analytics_destination_type"
+   ]
+  },
+  "azure:monitoring/metricAlert:MetricAlert": {
+   "as": "azurerm_monitor_metric_alert",
+   "one": [
+    "application_insights_web_test_location_availability_criteria",
+    "dynamic_criteria"
+   ],
+   "computed": [
+    "id",
+    "target_resource_location",
+    "target_resource_type"
+   ]
+  },
+  "azure:monitoring/privateLinkScope:PrivateLinkScope": {
+   "as": "azurerm_monitor_private_link_scope"
+  },
+  "azure:monitoring/privateLinkScopedService:PrivateLinkScopedService": {
+   "as": "azurerm_monitor_private_link_scoped_service"
+  },
+  "azure:monitoring/scheduledQueryRulesAlert:ScheduledQueryRulesAlert": {
+   "as": "azurerm_monitor_scheduled_query_rules_alert",
+   "one": [
+    "action",
+    "trigger",
+    "trigger[].metric_trigger"
+   ],
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:monitoring/scheduledQueryRulesAlertV2:ScheduledQueryRulesAlertV2": {
+   "as": "azurerm_monitor_scheduled_query_rules_alert_v2",
+   "one": [
+    "action",
+    "criteria[].failing_periods",
+    "identity",
+    "scopes"
+   ],
+   "computed": [
+    "created_with_api_version",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "is_a_legacy_log_analytics_rule",
+    "is_workspace_alerts_storage_configured"
+   ]
+  },
+  "azure:monitoring/workspace:Workspace": {
+   "as": "azurerm_monitor_workspace",
+   "computed": [
+    "default_data_collection_endpoint_id",
+    "default_data_collection_rule_id",
+    "id",
+    "query_endpoint"
+   ]
+  },
+  "azure:mssql/database:Database": {
+   "as": "azurerm_mssql_database",
+   "one": [
+    "identity",
+    "import",
+    "long_term_retention_policy",
+    "short_term_retention_policy",
+    "threat_detection_policy"
+   ],
+   "computed": [
+    "auto_pause_delay_in_minutes",
+    "collation",
+    "creation_source_database_id",
+    "id",
+    "ledger_enabled",
+    "license_type",
+    "long_term_retention_policy",
+    "long_term_retention_policy[].week_of_year",
+    "maintenance_configuration_name",
+    "max_size_gb",
+    "min_capacity",
+    "read_replica_count",
+    "read_scale",
+    "restore_point_in_time",
+    "sample_name",
+    "secondary_type",
+    "short_term_retention_policy",
+    "short_term_retention_policy[].backup_interval_in_hours",
+    "sku_name",
+    "threat_detection_policy",
+    "zone_redundant"
+   ],
+   "absent": [
+    "threat_detection_policy[].email_account_admins_enabled"
+   ]
+  },
+  "azure:mssql/databaseExtendedAuditingPolicy:DatabaseExtendedAuditingPolicy": {
+   "as": "azurerm_mssql_database_extended_auditing_policy"
+  },
+  "azure:mssql/elasticPool:ElasticPool": {
+   "as": "azurerm_mssql_elasticpool",
+   "one": [
+    "per_database_settings",
+    "sku"
+   ],
+   "computed": [
+    "high_availability_replica_count",
+    "id",
+    "license_type",
+    "max_size_bytes",
+    "max_size_gb"
+   ]
+  },
+  "azure:mssql/failoverGroup:FailoverGroup": {
+   "as": "azurerm_mssql_failover_group"
+  },
+  "azure:mssql/firewallRule:FirewallRule": {
+   "as": "azurerm_mssql_firewall_rule"
+  },
+  "azure:mssql/job:Job": {
+   "as": "azurerm_mssql_job"
+  },
+  "azure:mssql/jobAgent:JobAgent": {
+   "as": "azurerm_mssql_job_agent",
+   "one": [
+    "identity"
+   ],
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:mssql/jobCredential:JobCredential": {
+   "as": "azurerm_mssql_job_credential"
+  },
+  "azure:mssql/jobSchedule:JobSchedule": {
+   "as": "azurerm_mssql_job_schedule"
+  },
+  "azure:mssql/jobStep:JobStep": {
+   "as": "azurerm_mssql_job_step"
+  },
+  "azure:mssql/jobTargetGroup:JobTargetGroup": {
+   "as": "azurerm_mssql_job_target_group"
+  },
+  "azure:mssql/managedDatabase:ManagedDatabase": {
+   "as": "azurerm_mssql_managed_database"
+  },
+  "azure:mssql/managedInstance:ManagedInstance": {
+   "as": "azurerm_mssql_managed_instance",
+   "one": [
+    "azure_active_directory_administrator",
+    "identity"
+   ],
+   "computed": [
+    "administrator_login",
+    "dns_zone",
+    "fqdn",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "storage_iops"
+   ]
+  },
+  "azure:mssql/managedInstanceActiveDirectoryAdministrator:ManagedInstanceActiveDirectoryAdministrator": {
+   "as": "azurerm_mssql_managed_instance_active_directory_administrator"
+  },
+  "azure:mssql/managedInstanceFailoverGroup:ManagedInstanceFailoverGroup": {
+   "as": "azurerm_mssql_managed_instance_failover_group"
+  },
+  "azure:mssql/managedInstanceStartStopSchedule:ManagedInstanceStartStopSchedule": {
+   "as": "azurerm_mssql_managed_instance_start_stop_schedule",
+   "computed": [
+    "id",
+    "next_execution_time",
+    "next_run_action"
+   ]
+  },
+  "azure:mssql/managedInstanceTransparentDataEncryption:ManagedInstanceTransparentDataEncryption": {
+   "as": "azurerm_mssql_managed_instance_transparent_data_encryption"
+  },
+  "azure:mssql/outboundFirewallRule:OutboundFirewallRule": {
+   "as": "azurerm_mssql_outbound_firewall_rule"
+  },
+  "azure:mssql/server:Server": {
+   "as": "azurerm_mssql_server",
+   "one": [
+    "azuread_administrator",
+    "identity"
+   ],
+   "computed": [
+    "administrator_login",
+    "azuread_administrator[].azuread_authentication_only",
+    "azuread_administrator[].tenant_id",
+    "fully_qualified_domain_name",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "primary_user_assigned_identity_id",
+    "restorable_dropped_database_ids"
+   ],
+   "absent": [
+    "administrator_login_password_wo"
+   ]
+  },
+  "azure:mssql/serverDnsAlias:ServerDnsAlias": {
+   "as": "azurerm_mssql_server_dns_alias"
+  },
+  "azure:mssql/serverExtendedAuditingPolicy:ServerExtendedAuditingPolicy": {
+   "as": "azurerm_mssql_server_extended_auditing_policy"
+  },
+  "azure:mssql/serverMicrosoftSupportAuditingPolicy:ServerMicrosoftSupportAuditingPolicy": {
+   "as": "azurerm_mssql_server_microsoft_support_auditing_policy"
+  },
+  "azure:mssql/serverTransparentDataEncryption:ServerTransparentDataEncryption": {
+   "as": "azurerm_mssql_server_transparent_data_encryption"
+  },
+  "azure:mssql/virtualMachine:VirtualMachine": {
+   "as": "azurerm_mssql_virtual_machine",
+   "one": [
+    "assessment",
+    "assessment[].schedule",
+    "auto_backup",
+    "auto_backup[].manual_schedule",
+    "auto_patching",
+    "key_vault_credential",
+    "sql_instance",
+    "storage_configuration",
+    "storage_configuration[].data_settings",
+    "storage_configuration[].log_settings",
+    "storage_configuration[].temp_db_settings",
+    "wsfc_domain_credential"
+   ],
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:mssql/virtualNetworkRule:VirtualNetworkRule": {
+   "as": "azurerm_mssql_virtual_network_rule"
+  },
+  "azure:mysql/flexibleDatabase:FlexibleDatabase": {
+   "as": "azurerm_mysql_flexible_database"
+  },
+  "azure:mysql/flexibleServer:FlexibleServer": {
+   "as": "azurerm_mysql_flexible_server",
+   "one": [
+    "customer_managed_key",
+    "high_availability",
+    "identity",
+    "maintenance_window",
+    "storage"
+   ],
+   "computed": [
+    "administrator_login",
+    "fqdn",
+    "high_availability[].standby_availability_zone",
+    "id",
+    "public_network_access",
+    "replica_capacity",
+    "replication_role",
+    "sku_name",
+    "storage",
+    "storage[].iops",
+    "storage[].size_gb",
+    "version",
+    "zone"
+   ],
+   "absent": [
+    "administrator_password_wo"
+   ]
+  },
+  "azure:mysql/flexibleServerActiveDirectoryAdministratory:FlexibleServerActiveDirectoryAdministratory": {
+   "as": "azurerm_mysql_flexible_server_active_directory_administrator"
+  },
+  "azure:mysql/flexibleServerConfiguration:FlexibleServerConfiguration": {
+   "as": "azurerm_mysql_flexible_server_configuration"
+  },
+  "azure:mysql/flexibleServerFirewallRule:FlexibleServerFirewallRule": {
+   "as": "azurerm_mysql_flexible_server_firewall_rule"
+  },
+  "azure:netapp/account:Account": {
+   "as": "azurerm_netapp_account"
+  },
+  "azure:netapp/accountEncryption:AccountEncryption": {
+   "as": "azurerm_netapp_account_encryption"
+  },
+  "azure:netapp/backupPolicy:BackupPolicy": {
+   "as": "azurerm_netapp_backup_policy"
+  },
+  "azure:netapp/backupVault:BackupVault": {
+   "as": "azurerm_netapp_backup_vault"
+  },
+  "azure:netapp/pool:Pool": {
+   "as": "azurerm_netapp_pool",
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:netapp/snapshot:Snapshot": {
+   "as": "azurerm_netapp_snapshot"
+  },
+  "azure:netapp/snapshotPolicy:SnapshotPolicy": {
+   "as": "azurerm_netapp_snapshot_policy"
+  },
+  "azure:netapp/volume:Volume": {
+   "as": "azurerm_netapp_volume"
+  },
+  "azure:netapp/volumeBucket:VolumeBucket": {
+   "as": "azurerm_netapp_volume_bucket"
+  },
+  "azure:netapp/volumeBucketWithServer:VolumeBucketWithServer": {
+   "as": "azurerm_netapp_volume_bucket_with_server"
+  },
+  "azure:netapp/volumeGroupOracle:VolumeGroupOracle": {
+   "as": "azurerm_netapp_volume_group_oracle"
+  },
+  "azure:netapp/volumeGroupSapHana:VolumeGroupSapHana": {
+   "as": "azurerm_netapp_volume_group_sap_hana"
+  },
+  "azure:netapp/volumeQuotaRule:VolumeQuotaRule": {
+   "as": "azurerm_netapp_volume_quota_rule"
+  },
+  "azure:network/applicationGateway:ApplicationGateway": {
+   "as": "azurerm_application_gateway",
+   "one": [
+    "autoscale_configuration",
+    "backend_http_settings[].connection_draining",
+    "global",
+    "identity",
+    "probe[].match",
+    "rewrite_rule_set[].rewrite_rule[].url",
+    "sku",
+    "ssl_policy",
+    "ssl_profile[].ssl_policy",
+    "waf_configuration"
+   ],
+   "computed": [
+    "backend[].id",
+    "backend[].probe_id",
+    "backend_address_pool[].id",
+    "backend_http_settings[].id",
+    "backend_http_settings[].probe_id",
+    "custom_error_configuration[].id",
+    "frontend_ip_configuration[].id",
+    "frontend_ip_configuration[].private_ip_address",
+    "frontend_ip_configuration[].private_link_configuration_id",
+    "frontend_port[].id",
+    "gateway_ip_configuration[].id",
+    "http_listener[].custom_error_configuration[].id",
+    "http_listener[].frontend_ip_configuration_id",
+    "http_listener[].frontend_port_id",
+    "http_listener[].id",
+    "http_listener[].ssl_certificate_id",
+    "http_listener[].ssl_profile_id",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "listener[].frontend_ip_configuration_id",
+    "listener[].frontend_port_id",
+    "listener[].id",
+    "listener[].ssl_certificate_id",
+    "listener[].ssl_profile_id",
+    "private_endpoint_connection",
+    "private_link_configuration[].id",
+    "private_link_configuration[].ip_configuration[].private_ip_address",
+    "probe[].id",
+    "redirect_configuration[].id",
+    "redirect_configuration[].target_listener_id",
+    "request_routing_rule[].backend_address_pool_id",
+    "request_routing_rule[].backend_http_settings_id",
+    "request_routing_rule[].http_listener_id",
+    "request_routing_rule[].id",
+    "request_routing_rule[].redirect_configuration_id",
+    "request_routing_rule[].rewrite_rule_set_id",
+    "request_routing_rule[].url_path_map_id",
+    "rewrite_rule_set[].id",
+    "routing_rule[].backend_address_pool_id",
+    "routing_rule[].backend_id",
+    "routing_rule[].id",
+    "routing_rule[].listener_id",
+    "ssl_certificate[].id",
+    "ssl_certificate[].public_cert_data",
+    "ssl_policy",
+    "ssl_profile[].id",
+    "trusted_client_certificate[].id",
+    "trusted_root_certificate[].id",
+    "url_path_map[].default_backend_address_pool_id",
+    "url_path_map[].default_backend_http_settings_id",
+    "url_path_map[].default_redirect_configuration_id",
+    "url_path_map[].default_rewrite_rule_set_id",
+    "url_path_map[].id",
+    "url_path_map[].path_rule[].backend_address_pool_id",
+    "url_path_map[].path_rule[].backend_http_settings_id",
+    "url_path_map[].path_rule[].id",
+    "url_path_map[].path_rule[].redirect_configuration_id",
+    "url_path_map[].path_rule[].rewrite_rule_set_id"
+   ],
+   "absent": [
+    "ssl_profile[].client_authentication_mode"
+   ]
+  },
+  "azure:network/applicationSecurityGroup:ApplicationSecurityGroup": {
+   "as": "azurerm_application_security_group"
+  },
+  "azure:network/bgpConnection:BgpConnection": {
+   "as": "azurerm_virtual_hub_bgp_connection"
+  },
+  "azure:network/ddosProtectionPlan:DdosProtectionPlan": {
+   "as": "azurerm_network_ddos_protection_plan",
+   "computed": [
+    "id",
+    "virtual_network_ids"
+   ]
+  },
+  "azure:network/expressRouteCircuit:ExpressRouteCircuit": {
+   "as": "azurerm_express_route_circuit",
+   "one": [
+    "sku"
+   ],
+   "computed": [
+    "id",
+    "service_key",
+    "service_provider_provisioning_state"
+   ]
+  },
+  "azure:network/expressRouteCircuitAuthorization:ExpressRouteCircuitAuthorization": {
+   "as": "azurerm_express_route_circuit_authorization"
+  },
+  "azure:network/expressRouteCircuitPeering:ExpressRouteCircuitPeering": {
+   "as": "azurerm_express_route_circuit_peering"
+  },
+  "azure:network/expressRouteConnection:ExpressRouteConnection": {
+   "as": "azurerm_express_route_connection",
+   "one": [
+    "routing",
+    "routing[].propagated_route_table"
+   ],
+   "computed": [
+    "id",
+    "routing",
+    "routing[].associated_route_table_id",
+    "routing[].propagated_route_table",
+    "routing[].propagated_route_table[].labels",
+    "routing[].propagated_route_table[].route_table_ids"
+   ]
+  },
+  "azure:network/expressRouteGateway:ExpressRouteGateway": {
+   "as": "azurerm_express_route_gateway",
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:network/expressRoutePort:ExpressRoutePort": {
+   "as": "azurerm_express_route_port",
+   "one": [
+    "identity",
+    "link1",
+    "link2"
+   ],
+   "computed": [
+    "ethertype",
+    "guid",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "link1",
+    "link1[].connector_type",
+    "link1[].id",
+    "link1[].interface_name",
+    "link1[].patch_panel_id",
+    "link1[].rack_id",
+    "link1[].router_name",
+    "link2",
+    "link2[].connector_type",
+    "link2[].id",
+    "link2[].interface_name",
+    "link2[].patch_panel_id",
+    "link2[].rack_id",
+    "link2[].router_name",
+    "mtu"
+   ]
+  },
+  "azure:network/firewall:Firewall": {
+   "as": "azurerm_firewall",
+   "one": [
+    "management_ip_configuration",
+    "virtual_hub"
+   ],
+   "computed": [
+    "dns_proxy_enabled",
+    "id",
+    "ip_configuration[].private_ip_address",
+    "management_ip_configuration[].private_ip_address",
+    "threat_intel_mode",
+    "virtual_hub[].private_ip_address",
+    "virtual_hub[].public_ip_addresses"
+   ]
+  },
+  "azure:network/firewallApplicationRuleCollection:FirewallApplicationRuleCollection": {
+   "as": "azurerm_firewall_application_rule_collection"
+  },
+  "azure:network/firewallNatRuleCollection:FirewallNatRuleCollection": {
+   "as": "azurerm_firewall_nat_rule_collection"
+  },
+  "azure:network/firewallNetworkRuleCollection:FirewallNetworkRuleCollection": {
+   "as": "azurerm_firewall_network_rule_collection"
+  },
+  "azure:network/firewallPolicy:FirewallPolicy": {
+   "as": "azurerm_firewall_policy",
+   "one": [
+    "dns",
+    "explicit_proxy",
+    "identity",
+    "insights",
+    "intrusion_detection",
+    "threat_intelligence_allowlist",
+    "tls_certificate"
+   ],
+   "computed": [
+    "child_policies",
+    "firewalls",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "rule_collection_groups"
+   ]
+  },
+  "azure:network/firewallPolicyRuleCollectionGroup:FirewallPolicyRuleCollectionGroup": {
+   "as": "azurerm_firewall_policy_rule_collection_group"
+  },
+  "azure:network/iPGroup:IPGroup": {
+   "as": "azurerm_ip_group"
+  },
+  "azure:network/iPGroupCIDR:IPGroupCIDR": {
+   "as": "azurerm_ip_group_cidr"
+  },
+  "azure:network/localNetworkGateway:LocalNetworkGateway": {
+   "as": "azurerm_local_network_gateway"
+  },
+  "azure:network/natGateway:NatGateway": {
+   "as": "azurerm_nat_gateway",
+   "computed": [
+    "id",
+    "resource_guid"
+   ]
+  },
+  "azure:network/natGatewayPublicIpAssociation:NatGatewayPublicIpAssociation": {
+   "as": "azurerm_nat_gateway_public_ip_association"
+  },
+  "azure:network/natGatewayPublicIpPrefixAssociation:NatGatewayPublicIpPrefixAssociation": {
+   "as": "azurerm_nat_gateway_public_ip_prefix_association"
+  },
+  "azure:network/networkConnectionMonitor:NetworkConnectionMonitor": {
+   "as": "azurerm_network_connection_monitor",
+   "one": [
+    "endpoint[].filter",
+    "test_configuration[].http_configuration",
+    "test_configuration[].icmp_configuration",
+    "test_configuration[].success_threshold",
+    "test_configuration[].tcp_configuration"
+   ],
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:network/networkInterface:NetworkInterface": {
+   "as": "azurerm_network_interface",
+   "computed": [
+    "applied_dns_servers",
+    "id",
+    "internal_domain_name_suffix",
+    "ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id",
+    "ip_configuration[].primary",
+    "ip_configuration[].private_ip_address",
+    "mac_address",
+    "private_ip_address",
+    "private_ip_addresses",
+    "virtual_machine_id"
+   ]
+  },
+  "azure:network/networkInterfaceApplicationGatewayBackendAddressPoolAssociation:NetworkInterfaceApplicationGatewayBackendAddressPoolAssociation": {
+   "as": "azurerm_network_interface_application_gateway_backend_address_pool_association"
+  },
+  "azure:network/networkInterfaceApplicationSecurityGroupAssociation:NetworkInterfaceApplicationSecurityGroupAssociation": {
+   "as": "azurerm_network_interface_application_security_group_association"
+  },
+  "azure:network/networkInterfaceBackendAddressPoolAssociation:NetworkInterfaceBackendAddressPoolAssociation": {
+   "as": "azurerm_network_interface_backend_address_pool_association"
+  },
+  "azure:network/networkInterfaceNatRuleAssociation:NetworkInterfaceNatRuleAssociation": {
+   "as": "azurerm_network_interface_nat_rule_association"
+  },
+  "azure:network/networkInterfaceSecurityGroupAssociation:NetworkInterfaceSecurityGroupAssociation": {
+   "as": "azurerm_network_interface_security_group_association"
+  },
+  "azure:network/networkManager:NetworkManager": {
+   "as": "azurerm_network_manager",
+   "one": [
+    "scope"
+   ],
+   "computed": [
+    "cross_tenant_scopes",
+    "id"
+   ]
+  },
+  "azure:network/networkManagerAdminRule:NetworkManagerAdminRule": {
+   "as": "azurerm_network_manager_admin_rule"
+  },
+  "azure:network/networkManagerAdminRuleCollection:NetworkManagerAdminRuleCollection": {
+   "as": "azurerm_network_manager_admin_rule_collection"
+  },
+  "azure:network/networkManagerConnectivityConfiguration:NetworkManagerConnectivityConfiguration": {
+   "as": "azurerm_network_manager_connectivity_configuration"
+  },
+  "azure:network/networkManagerDeployment:NetworkManagerDeployment": {
+   "as": "azurerm_network_manager_deployment"
+  },
+  "azure:network/networkManagerIpamPool:NetworkManagerIpamPool": {
+   "as": "azurerm_network_manager_ipam_pool"
+  },
+  "azure:network/networkManagerIpamPoolStaticCidr:NetworkManagerIpamPoolStaticCidr": {
+   "as": "azurerm_network_manager_ipam_pool_static_cidr"
+  },
+  "azure:network/networkManagerManagementGroupConnection:NetworkManagerManagementGroupConnection": {
+   "as": "azurerm_network_manager_management_group_connection"
+  },
+  "azure:network/networkManagerNetworkGroup:NetworkManagerNetworkGroup": {
+   "as": "azurerm_network_manager_network_group"
+  },
+  "azure:network/networkManagerRoutingConfiguration:NetworkManagerRoutingConfiguration": {
+   "as": "azurerm_network_manager_routing_configuration"
+  },
+  "azure:network/networkManagerRoutingRule:NetworkManagerRoutingRule": {
+   "as": "azurerm_network_manager_routing_rule"
+  },
+  "azure:network/networkManagerRoutingRuleCollection:NetworkManagerRoutingRuleCollection": {
+   "as": "azurerm_network_manager_routing_rule_collection"
+  },
+  "azure:network/networkManagerScopeConnection:NetworkManagerScopeConnection": {
+   "as": "azurerm_network_manager_scope_connection"
+  },
+  "azure:network/networkManagerSecurityAdminConfiguration:NetworkManagerSecurityAdminConfiguration": {
+   "as": "azurerm_network_manager_security_admin_configuration"
+  },
+  "azure:network/networkManagerStaticMember:NetworkManagerStaticMember": {
+   "as": "azurerm_network_manager_static_member"
+  },
+  "azure:network/networkManagerSubscriptionConnection:NetworkManagerSubscriptionConnection": {
+   "as": "azurerm_network_manager_subscription_connection"
+  },
+  "azure:network/networkManagerVerifierWorkspace:NetworkManagerVerifierWorkspace": {
+   "as": "azurerm_network_manager_verifier_workspace"
+  },
+  "azure:network/networkManagerVerifierWorkspaceReachabilityAnalysisIntent:NetworkManagerVerifierWorkspaceReachabilityAnalysisIntent": {
+   "as": "azurerm_network_manager_verifier_workspace_reachability_analysis_intent"
+  },
+  "azure:network/networkSecurityGroup:NetworkSecurityGroup": {
+   "as": "azurerm_network_security_group"
+  },
+  "azure:network/networkSecurityPerimeter:NetworkSecurityPerimeter": {
+   "as": "azurerm_network_security_perimeter"
+  },
+  "azure:network/networkSecurityPerimeterAccessRule:NetworkSecurityPerimeterAccessRule": {
+   "as": "azurerm_network_security_perimeter_access_rule"
+  },
+  "azure:network/networkSecurityPerimeterAssociation:NetworkSecurityPerimeterAssociation": {
+   "as": "azurerm_network_security_perimeter_association"
+  },
+  "azure:network/networkSecurityPerimeterProfile:NetworkSecurityPerimeterProfile": {
+   "as": "azurerm_network_security_perimeter_profile"
+  },
+  "azure:network/networkSecurityRule:NetworkSecurityRule": {
+   "as": "azurerm_network_security_rule"
+  },
+  "azure:network/networkWatcher:NetworkWatcher": {
+   "as": "azurerm_network_watcher",
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:network/networkWatcherFlowLog:NetworkWatcherFlowLog": {
+   "as": "azurerm_network_watcher_flow_log",
+   "one": [
+    "retention_policy",
+    "traffic_analytics"
+   ],
+   "computed": [
+    "id",
+    "location"
+   ]
+  },
+  "azure:network/pointToPointVpnGateway:PointToPointVpnGateway": {
+   "as": "azurerm_point_to_site_vpn_gateway",
+   "one": [
+    "connection_configuration[].route",
+    "connection_configuration[].route[].propagated_route_table",
+    "connection_configuration[].vpn_client_address_pool"
+   ],
+   "computed": [
+    "connection_configuration[].route",
+    "id"
+   ]
+  },
+  "azure:network/publicIp:PublicIp": {
+   "as": "azurerm_public_ip",
+   "computed": [
+    "fqdn",
+    "id",
+    "ip_address"
+   ]
+  },
+  "azure:network/publicIpPrefix:PublicIpPrefix": {
+   "as": "azurerm_public_ip_prefix",
+   "computed": [
+    "id",
+    "ip_prefix"
+   ],
+   "absent": [
+    "edge_zone"
+   ]
+  },
+  "azure:network/route:Route": {
+   "as": "azurerm_route"
+  },
+  "azure:network/routeMap:RouteMap": {
+   "as": "azurerm_route_map",
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:network/routeServer:RouteServer": {
+   "as": "azurerm_route_server",
+   "computed": [
+    "id",
+    "routing_state",
+    "virtual_router_asn",
+    "virtual_router_ips"
+   ]
+  },
+  "azure:network/routeServerBgpConnection:RouteServerBgpConnection": {
+   "as": "azurerm_route_server_bgp_connection"
+  },
+  "azure:network/routeTable:RouteTable": {
+   "as": "azurerm_route_table"
+  },
+  "azure:network/routingIntent:RoutingIntent": {
+   "as": "azurerm_virtual_hub_routing_intent"
+  },
+  "azure:network/securityPartnerProvider:SecurityPartnerProvider": {
+   "as": "azurerm_virtual_hub_security_partner_provider",
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:network/subnet:Subnet": {
+   "as": "azurerm_subnet"
+  },
+  "azure:network/subnetNatGatewayAssociation:SubnetNatGatewayAssociation": {
+   "as": "azurerm_subnet_nat_gateway_association"
+  },
+  "azure:network/subnetNetworkSecurityGroupAssociation:SubnetNetworkSecurityGroupAssociation": {
+   "as": "azurerm_subnet_network_security_group_association"
+  },
+  "azure:network/subnetRouteTableAssociation:SubnetRouteTableAssociation": {
+   "as": "azurerm_subnet_route_table_association"
+  },
+  "azure:network/subnetServiceEndpointStoragePolicy:SubnetServiceEndpointStoragePolicy": {
+   "as": "azurerm_subnet_service_endpoint_storage_policy"
+  },
+  "azure:network/trafficManagerAzureEndpoint:TrafficManagerAzureEndpoint": {
+   "as": "azurerm_traffic_manager_azure_endpoint",
+   "computed": [
+    "id",
+    "priority"
+   ]
+  },
+  "azure:network/trafficManagerExternalEndpoint:TrafficManagerExternalEndpoint": {
+   "as": "azurerm_traffic_manager_external_endpoint",
+   "computed": [
+    "endpoint_location",
+    "id",
+    "priority"
+   ]
+  },
+  "azure:network/trafficManagerNestedEndpoint:TrafficManagerNestedEndpoint": {
+   "as": "azurerm_traffic_manager_nested_endpoint",
+   "computed": [
+    "endpoint_location",
+    "id",
+    "priority"
+   ]
+  },
+  "azure:network/trafficManagerProfile:TrafficManagerProfile": {
+   "as": "azurerm_traffic_manager_profile",
+   "one": [
+    "dns_config",
+    "monitor_config"
+   ],
+   "computed": [
+    "fqdn",
+    "id"
+   ]
+  },
+  "azure:network/virtualHub:VirtualHub": {
+   "as": "azurerm_virtual_hub",
+   "computed": [
+    "default_route_table_id",
+    "id",
+    "virtual_router_asn",
+    "virtual_router_ips"
+   ]
+  },
+  "azure:network/virtualHubConnection:VirtualHubConnection": {
+   "as": "azurerm_virtual_hub_connection",
+   "one": [
+    "routing",
+    "routing[].propagated_route_table"
+   ],
+   "computed": [
+    "id",
+    "routing",
+    "routing[].associated_route_table_id",
+    "routing[].propagated_route_table",
+    "routing[].propagated_route_table[].labels",
+    "routing[].propagated_route_table[].route_table_ids"
+   ]
+  },
+  "azure:network/virtualHubIp:VirtualHubIp": {
+   "as": "azurerm_virtual_hub_ip"
+  },
+  "azure:network/virtualHubRouteTable:VirtualHubRouteTable": {
+   "as": "azurerm_virtual_hub_route_table"
+  },
+  "azure:network/virtualHubRouteTableRoute:VirtualHubRouteTableRoute": {
+   "as": "azurerm_virtual_hub_route_table_route"
+  },
+  "azure:network/virtualNetwork:VirtualNetwork": {
+   "as": "azurerm_virtual_network",
+   "one": [
+    "ddos_protection_plan",
+    "encryption"
+   ],
+   "computed": [
+    "dns_servers",
+    "guid",
+    "id",
+    "ip_address_pool[].allocated_ip_address_prefixes",
+    "subnet"
+   ],
+   "absent": [
+    "advertised_gateway_prefixes"
+   ]
+  },
+  "azure:network/virtualNetworkDnsServers:VirtualNetworkDnsServers": {
+   "as": "azurerm_virtual_network_dns_servers"
+  },
+  "azure:network/virtualNetworkGateway:VirtualNetworkGateway": {
+   "as": "azurerm_virtual_network_gateway",
+   "one": [
+    "bgp_settings",
+    "custom_route",
+    "vpn_client_configuration",
+    "vpn_client_configuration[].ipsec_policy"
+   ],
+   "computed": [
+    "active_active",
+    "bgp_settings",
+    "bgp_settings[].peering_addresses",
+    "bgp_settings[].peering_addresses[].default_addresses",
+    "bgp_settings[].peering_addresses[].ip_configuration_name",
+    "bgp_settings[].peering_addresses[].tunnel_ip_addresses",
+    "generation",
+    "id",
+    "maximum_scale_unit",
+    "minimum_scale_unit",
+    "vpn_client_configuration[].vpn_auth_types",
+    "vpn_client_configuration[].vpn_client_protocols"
+   ]
+  },
+  "azure:network/virtualNetworkGatewayConnection:VirtualNetworkGatewayConnection": {
+   "as": "azurerm_virtual_network_gateway_connection",
+   "one": [
+    "custom_bgp_addresses",
+    "ipsec_policy",
+    "traffic_selector_policy"
+   ],
+   "computed": [
+    "connection_protocol",
+    "express_route_gateway_bypass",
+    "id",
+    "ipsec_policy[].sa_datasize",
+    "ipsec_policy[].sa_lifetime",
+    "routing_weight",
+    "shared_key",
+    "use_policy_based_traffic_selectors"
+   ]
+  },
+  "azure:network/virtualNetworkGatewayNatRule:VirtualNetworkGatewayNatRule": {
+   "as": "azurerm_virtual_network_gateway_nat_rule"
+  },
+  "azure:network/virtualNetworkPeering:VirtualNetworkPeering": {
+   "as": "azurerm_virtual_network_peering",
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:network/virtualWan:VirtualWan": {
+   "as": "azurerm_virtual_wan",
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:network/vnpGatewayNatRule:VnpGatewayNatRule": {
+   "as": "azurerm_vpn_gateway_nat_rule"
+  },
+  "azure:network/vpnGateway:VpnGateway": {
+   "as": "azurerm_vpn_gateway",
+   "one": [
+    "bgp_settings",
+    "bgp_settings[].instance_0_bgp_peering_address",
+    "bgp_settings[].instance_1_bgp_peering_address"
+   ],
+   "computed": [
+    "bgp_settings",
+    "bgp_settings[].bgp_peering_address",
+    "bgp_settings[].instance_0_bgp_peering_address",
+    "bgp_settings[].instance_0_bgp_peering_address[].default_ips",
+    "bgp_settings[].instance_0_bgp_peering_address[].ip_configuration_id",
+    "bgp_settings[].instance_0_bgp_peering_address[].tunnel_ips",
+    "bgp_settings[].instance_1_bgp_peering_address",
+    "bgp_settings[].instance_1_bgp_peering_address[].default_ips",
+    "bgp_settings[].instance_1_bgp_peering_address[].ip_configuration_id",
+    "bgp_settings[].instance_1_bgp_peering_address[].tunnel_ips",
+    "id",
+    "ip_configuration"
+   ]
+  },
+  "azure:network/vpnGatewayConnection:VpnGatewayConnection": {
+   "as": "azurerm_vpn_gateway_connection",
+   "one": [
+    "routing",
+    "routing[].propagated_route_table"
+   ],
+   "computed": [
+    "id",
+    "routing",
+    "routing[].propagated_route_table",
+    "vpn_link[].shared_key"
+   ]
+  },
+  "azure:network/vpnServerConfiguration:VpnServerConfiguration": {
+   "as": "azurerm_vpn_server_configuration"
+  },
+  "azure:network/vpnServerConfigurationPolicyGroup:VpnServerConfigurationPolicyGroup": {
+   "as": "azurerm_vpn_server_configuration_policy_group"
+  },
+  "azure:network/vpnSite:VpnSite": {
+   "as": "azurerm_vpn_site"
+  },
+  "azure:notificationhub/authorizationRule:AuthorizationRule": {
+   "as": "azurerm_notification_hub_authorization_rule"
+  },
+  "azure:notificationhub/hub:Hub": {
+   "as": "azurerm_notification_hub"
+  },
+  "azure:notificationhub/namespace:Namespace": {
+   "as": "azurerm_notification_hub_namespace",
+   "computed": [
+    "id",
+    "servicebus_endpoint"
+   ]
+  },
+  "azure:operationalinsights/analyticsSolution:AnalyticsSolution": {
+   "as": "azurerm_log_analytics_solution",
+   "kinds": {
+    "solution_name": "string"
+   }
+  },
+  "azure:operationalinsights/analyticsWorkspace:AnalyticsWorkspace": {
+   "as": "azurerm_log_analytics_workspace",
+   "one": [
+    "identity"
+   ],
+   "computed": [
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "primary_shared_key",
+    "retention_in_days",
+    "secondary_shared_key",
+    "sku",
+    "workspace_id"
+   ],
+   "absent": [
+    "internet_ingestion_access_type",
+    "internet_query_access_type"
+   ]
+  },
+  "azure:operationalinsights/queryPackQuery:QueryPackQuery": {
+   "as": "azurerm_log_analytics_query_pack_query"
+  },
+  "azure:policy/definition:Definition": {
+   "as": "azurerm_policy_definition"
+  },
+  "azure:policy/policySetDefinition:PolicySetDefinition": {
+   "as": "azurerm_policy_set_definition"
+  },
+  "azure:postgresql/flexibleServer:FlexibleServer": {
+   "as": "azurerm_postgresql_flexible_server",
+   "one": [
+    "authentication",
+    "cluster",
+    "customer_managed_key",
+    "high_availability",
+    "identity",
+    "maintenance_window"
+   ],
+   "computed": [
+    "administrator_login",
+    "authentication",
+    "backup_retention_days",
+    "fqdn",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "private_dns_zone_id",
+    "sku_name",
+    "storage_mb",
+    "storage_tier",
+    "version"
+   ],
+   "absent": [
+    "administrator_password_wo",
+    "storage_iops",
+    "storage_throughput",
+    "storage_type"
+   ]
+  },
+  "azure:postgresql/flexibleServerActiveDirectoryAdministrator:FlexibleServerActiveDirectoryAdministrator": {
+   "as": "azurerm_postgresql_flexible_server_active_directory_administrator"
+  },
+  "azure:postgresql/flexibleServerConfiguration:FlexibleServerConfiguration": {
+   "as": "azurerm_postgresql_flexible_server_configuration"
+  },
+  "azure:postgresql/flexibleServerDatabase:FlexibleServerDatabase": {
+   "as": "azurerm_postgresql_flexible_server_database"
+  },
+  "azure:postgresql/flexibleServerFirewallRule:FlexibleServerFirewallRule": {
+   "as": "azurerm_postgresql_flexible_server_firewall_rule"
+  },
+  "azure:postgresql/flexibleServerVirtualEndpoint:FlexibleServerVirtualEndpoint": {
+   "as": "azurerm_postgresql_flexible_server_virtual_endpoint"
+  },
+  "azure:powerbi/embedded:Embedded": {
+   "as": "azurerm_powerbi_embedded",
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:privatedns/aAAARecord:AAAARecord": {
+   "as": "azurerm_private_dns_aaaa_record"
+  },
+  "azure:privatedns/aRecord:ARecord": {
+   "as": "azurerm_private_dns_a_record"
+  },
+  "azure:privatedns/cnameRecord:CnameRecord": {
+   "as": "azurerm_private_dns_cname_record"
+  },
+  "azure:privatedns/linkService:LinkService": {
+   "as": "azurerm_private_link_service",
+   "kinds": {
+    "destination_ip_address": "string"
+   }
+  },
+  "azure:privatedns/mxRecord:MxRecord": {
+   "as": "azurerm_private_dns_mx_record"
+  },
+  "azure:privatedns/pTRRecord:PTRRecord": {
+   "as": "azurerm_private_dns_ptr_record"
+  },
+  "azure:privatedns/resolver:Resolver": {
+   "as": "azurerm_private_dns_resolver"
+  },
+  "azure:privatedns/resolverDnsForwardingRuleset:ResolverDnsForwardingRuleset": {
+   "as": "azurerm_private_dns_resolver_dns_forwarding_ruleset",
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:privatedns/resolverForwardingRule:ResolverForwardingRule": {
+   "as": "azurerm_private_dns_resolver_forwarding_rule"
+  },
+  "azure:privatedns/resolverInboundEndpoint:ResolverInboundEndpoint": {
+   "as": "azurerm_private_dns_resolver_inbound_endpoint",
+   "one": [
+    "ip_configurations"
+   ],
+   "computed": [
+    "id",
+    "ip_configurations[].private_ip_address"
+   ]
+  },
+  "azure:privatedns/resolverOutboundEndpoint:ResolverOutboundEndpoint": {
+   "as": "azurerm_private_dns_resolver_outbound_endpoint",
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:privatedns/resolverVirtualNetworkLink:ResolverVirtualNetworkLink": {
+   "as": "azurerm_private_dns_resolver_virtual_network_link"
+  },
+  "azure:privatedns/sRVRecord:SRVRecord": {
+   "as": "azurerm_private_dns_srv_record"
+  },
+  "azure:privatedns/txtRecord:TxtRecord": {
+   "as": "azurerm_private_dns_txt_record"
+  },
+  "azure:privatedns/zone:Zone": {
+   "as": "azurerm_private_dns_zone",
+   "one": [
+    "soa_record"
+   ],
+   "computed": [
+    "id",
+    "max_number_of_record_sets",
+    "max_number_of_virtual_network_links",
+    "max_number_of_virtual_network_links_with_registration",
+    "number_of_record_sets",
+    "soa_record",
+    "soa_record[].fqdn",
+    "soa_record[].host_name",
+    "soa_record[].serial_number"
+   ]
+  },
+  "azure:privatedns/zoneVirtualNetworkLink:ZoneVirtualNetworkLink": {
+   "as": "azurerm_private_dns_zone_virtual_network_link"
+  },
+  "azure:privatelink/applicationSecurityGroupAssociation:ApplicationSecurityGroupAssociation": {
+   "as": "azurerm_private_endpoint_application_security_group_association"
+  },
+  "azure:privatelink/endpoint:Endpoint": {
+   "as": "azurerm_private_endpoint",
+   "one": [
+    "private_dns_zone_group",
+    "private_service_connection"
+   ],
+   "computed": [
+    "custom_dns_configs",
+    "id",
+    "ip_configuration[].member_name",
+    "network_interface",
+    "private_dns_zone_configs",
+    "private_dns_zone_group[].id",
+    "private_service_connection[].private_ip_address"
+   ],
+   "absent": [
+    "ip_version_type",
+    "private_service_connection[].action_required",
+    "private_service_connection[].description",
+    "private_service_connection[].status"
+   ]
+  },
+  "azure:recoveryservices/vault:Vault": {
+   "as": "azurerm_recovery_services_vault",
+   "one": [
+    "encryption",
+    "identity",
+    "monitoring"
+   ],
+   "computed": [
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "immutability"
+   ]
+  },
+  "azure:recoveryservices/vaultResourceGuardAssociation:VaultResourceGuardAssociation": {
+   "as": "azurerm_recovery_services_vault_resource_guard_association"
+  },
+  "azure:redis/cache:Cache": {
+   "as": "azurerm_redis_cache",
+   "one": [
+    "identity",
+    "redis_configuration"
+   ],
+   "computed": [
+    "hostname",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "port",
+    "primary_access_key",
+    "primary_connection_string",
+    "private_static_ip_address",
+    "redis_configuration",
+    "redis_configuration[].maxclients",
+    "redis_configuration[].maxfragmentationmemory_reserved",
+    "redis_configuration[].maxmemory_delta",
+    "redis_configuration[].maxmemory_reserved",
+    "replicas_per_master",
+    "replicas_per_primary",
+    "secondary_access_key",
+    "secondary_connection_string",
+    "ssl_port"
+   ]
+  },
+  "azure:redis/cacheAccessPolicy:CacheAccessPolicy": {
+   "as": "azurerm_redis_cache_access_policy"
+  },
+  "azure:redis/cacheAccessPolicyAssignment:CacheAccessPolicyAssignment": {
+   "as": "azurerm_redis_cache_access_policy_assignment"
+  },
+  "azure:redis/firewallRule:FirewallRule": {
+   "as": "azurerm_redis_firewall_rule"
+  },
+  "azure:redis/linkedServer:LinkedServer": {
+   "as": "azurerm_redis_linked_server",
+   "computed": [
+    "geo_replicated_primary_host_name",
+    "id",
+    "name"
+   ]
+  },
+  "azure:relay/hybridConnection:HybridConnection": {
+   "as": "azurerm_relay_hybrid_connection",
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:relay/hybridConnectionAuthorizationRule:HybridConnectionAuthorizationRule": {
+   "as": "azurerm_relay_hybrid_connection_authorization_rule"
+  },
+  "azure:relay/namespace:Namespace": {
+   "as": "azurerm_relay_namespace",
+   "computed": [
+    "id",
+    "metric_id",
+    "primary_connection_string",
+    "primary_key",
+    "secondary_connection_string",
+    "secondary_key"
+   ]
+  },
+  "azure:relay/namespaceAuthorizationRule:NamespaceAuthorizationRule": {
+   "as": "azurerm_relay_namespace_authorization_rule"
+  },
+  "azure:search/service:Service": {
+   "as": "azurerm_search_service",
+   "one": [
+    "identity"
+   ],
+   "computed": [
+    "customer_managed_key_encryption_compliance_status",
+    "endpoint",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "primary_key",
+    "query_keys",
+    "secondary_key"
+   ]
+  },
+  "azure:servicebus/namespace:Namespace": {
+   "as": "azurerm_servicebus_namespace",
+   "one": [
+    "customer_managed_key",
+    "identity",
+    "network_rule_set"
+   ],
+   "computed": [
+    "default_primary_connection_string",
+    "default_primary_key",
+    "default_secondary_connection_string",
+    "default_secondary_key",
+    "endpoint",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "network_rule_set"
+   ]
+  },
+  "azure:servicebus/namespaceAuthorizationRule:NamespaceAuthorizationRule": {
+   "as": "azurerm_servicebus_namespace_authorization_rule"
+  },
+  "azure:servicebus/namespaceCustomerManagedKey:NamespaceCustomerManagedKey": {
+   "as": "azurerm_servicebus_namespace_customer_managed_key"
+  },
+  "azure:servicebus/namespaceDisasterRecoveryConfig:NamespaceDisasterRecoveryConfig": {
+   "as": "azurerm_servicebus_namespace_disaster_recovery_config"
+  },
+  "azure:servicebus/queue:Queue": {
+   "as": "azurerm_servicebus_queue"
+  },
+  "azure:servicebus/queueAuthorizationRule:QueueAuthorizationRule": {
+   "as": "azurerm_servicebus_queue_authorization_rule"
+  },
+  "azure:servicebus/subscription:Subscription": {
+   "as": "azurerm_servicebus_subscription"
+  },
+  "azure:servicebus/subscriptionRule:SubscriptionRule": {
+   "as": "azurerm_servicebus_subscription_rule"
+  },
+  "azure:servicebus/topic:Topic": {
+   "as": "azurerm_servicebus_topic"
+  },
+  "azure:servicebus/topicAuthorizationRule:TopicAuthorizationRule": {
+   "as": "azurerm_servicebus_topic_authorization_rule"
+  },
+  "azure:signalr/service:Service": {
+   "as": "azurerm_signalr_service",
+   "one": [
+    "identity",
+    "live_trace",
+    "sku"
+   ],
+   "computed": [
+    "cors",
+    "hostname",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "ip_address",
+    "primary_access_key",
+    "primary_connection_string",
+    "public_port",
+    "secondary_access_key",
+    "secondary_connection_string",
+    "server_port"
+   ]
+  },
+  "azure:signalr/serviceCustomCertificate:ServiceCustomCertificate": {
+   "as": "azurerm_signalr_service_custom_certificate"
+  },
+  "azure:signalr/serviceCustomDomain:ServiceCustomDomain": {
+   "as": "azurerm_signalr_service_custom_domain"
+  },
+  "azure:signalr/serviceNetworkAcl:ServiceNetworkAcl": {
+   "as": "azurerm_signalr_service_network_acl"
+  },
+  "azure:signalr/sharedPrivateLinkResource:SharedPrivateLinkResource": {
+   "as": "azurerm_signalr_shared_private_link_resource"
+  },
+  "azure:siterecovery/fabric:Fabric": {
+   "as": "azurerm_site_recovery_fabric"
+  },
+  "azure:siterecovery/networkMapping:NetworkMapping": {
+   "as": "azurerm_site_recovery_network_mapping"
+  },
+  "azure:siterecovery/protectionContainer:ProtectionContainer": {
+   "as": "azurerm_site_recovery_protection_container"
+  },
+  "azure:siterecovery/protectionContainerMapping:ProtectionContainerMapping": {
+   "as": "azurerm_site_recovery_protection_container_mapping"
+  },
+  "azure:siterecovery/replicatedVM:ReplicatedVM": {
+   "as": "azurerm_site_recovery_replicated_vm",
+   "computed": [
+    "id",
+    "managed_disk",
+    "network_interface",
+    "target_network_id",
+    "target_virtual_machine_size",
+    "test_network_id",
+    "unmanaged_disk"
+   ]
+  },
+  "azure:siterecovery/replicationPolicy:ReplicationPolicy": {
+   "as": "azurerm_site_recovery_replication_policy"
+  },
+  "azure:siterecovery/replicationRecoveryPlan:ReplicationRecoveryPlan": {
+   "as": "azurerm_site_recovery_replication_recovery_plan"
+  },
+  "azure:siterecovery/vMWareReplicationPolicy:VMWareReplicationPolicy": {
+   "as": "azurerm_site_recovery_vmware_replication_policy"
+  },
+  "azure:siterecovery/vmwareReplicatedVm:VmwareReplicatedVm": {
+   "as": "azurerm_site_recovery_vmware_replicated_vm",
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:siterecovery/vmwareReplicationPolicyAssociation:VmwareReplicationPolicyAssociation": {
+   "as": "azurerm_site_recovery_vmware_replication_policy_association"
+  },
+  "azure:storage/account:Account": {
+   "as": "azurerm_storage_account",
+   "one": [
+    "azure_files_authentication",
+    "azure_files_authentication[].active_directory",
+    "blob_properties",
+    "blob_properties[].container_delete_retention_policy",
+    "blob_properties[].delete_retention_policy",
+    "blob_properties[].restore_policy",
+    "custom_domain",
+    "customer_managed_key",
+    "identity",
+    "immutability_policy",
+    "network_rules",
+    "routing",
+    "sas_policy",
+    "share_properties",
+    "share_properties[].retention_policy",
+    "share_properties[].smb"
+   ],
+   "computed": [
+    "access_tier",
+    "azure_files_authentication[].active_directory",
+    "blob_properties",
+    "blob_properties[].default_service_version",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "large_file_share_enabled",
+    "network_rules",
+    "network_rules[].bypass",
+    "network_rules[].ip_rules",
+    "network_rules[].private_link_access[].endpoint_tenant_id",
+    "network_rules[].virtual_network_subnet_ids",
+    "primary_access_key",
+    "primary_blob_connection_string",
+    "primary_blob_endpoint",
+    "primary_blob_host",
+    "primary_blob_internet_endpoint",
+    "primary_blob_internet_host",
+    "primary_blob_microsoft_endpoint",
+    "primary_blob_microsoft_host",
+    "primary_connection_string",
+    "primary_dfs_endpoint",
+    "primary_dfs_host",
+    "primary_dfs_internet_endpoint",
+    "primary_dfs_internet_host",
+    "primary_dfs_microsoft_endpoint",
+    "primary_dfs_microsoft_host",
+    "primary_file_endpoint",
+    "primary_file_host",
+    "primary_file_internet_endpoint",
+    "primary_file_internet_host",
+    "primary_file_microsoft_endpoint",
+    "primary_file_microsoft_host",
+    "primary_location",
+    "primary_queue_endpoint",
+    "primary_queue_host",
+    "primary_queue_microsoft_endpoint",
+    "primary_queue_microsoft_host",
+    "primary_table_endpoint",
+    "primary_table_host",
+    "primary_table_microsoft_endpoint",
+    "primary_table_microsoft_host",
+    "primary_web_endpoint",
+    "primary_web_host",
+    "primary_web_internet_endpoint",
+    "primary_web_internet_host",
+    "primary_web_microsoft_endpoint",
+    "primary_web_microsoft_host",
+    "public_network_access_enabled",
+    "routing",
+    "secondary_access_key",
+    "secondary_blob_connection_string",
+    "secondary_blob_endpoint",
+    "secondary_blob_host",
+    "secondary_blob_internet_endpoint",
+    "secondary_blob_internet_host",
+    "secondary_blob_microsoft_endpoint",
+    "secondary_blob_microsoft_host",
+    "secondary_connection_string",
+    "secondary_dfs_endpoint",
+    "secondary_dfs_host",
+    "secondary_dfs_internet_endpoint",
+    "secondary_dfs_internet_host",
+    "secondary_dfs_microsoft_endpoint",
+    "secondary_dfs_microsoft_host",
+    "secondary_file_endpoint",
+    "secondary_file_host",
+    "secondary_file_internet_endpoint",
+    "secondary_file_internet_host",
+    "secondary_file_microsoft_endpoint",
+    "secondary_file_microsoft_host",
+    "secondary_location",
+    "secondary_queue_endpoint",
+    "secondary_queue_host",
+    "secondary_queue_microsoft_endpoint",
+    "secondary_queue_microsoft_host",
+    "secondary_table_endpoint",
+    "secondary_table_host",
+    "secondary_table_microsoft_endpoint",
+    "secondary_table_microsoft_host",
+    "secondary_web_endpoint",
+    "secondary_web_host",
+    "secondary_web_internet_endpoint",
+    "secondary_web_internet_host",
+    "secondary_web_microsoft_endpoint",
+    "secondary_web_microsoft_host",
+    "share_properties"
+   ],
+   "absent": [
+    "account_replication_type_migrating_to",
+    "account_replication_type_migration_in_progress",
+    "public_network_access",
+    "smb_oauth_enabled"
+   ]
+  },
+  "azure:storage/accountNetworkRules:AccountNetworkRules": {
+   "as": "azurerm_storage_account_network_rules"
+  },
+  "azure:storage/accountQueueProperties:AccountQueueProperties": {
+   "as": "azurerm_storage_account_queue_properties"
+  },
+  "azure:storage/accountStaticWebsite:AccountStaticWebsite": {
+   "as": "azurerm_storage_account_static_website"
+  },
+  "azure:storage/accountTableProperties:AccountTableProperties": {
+   "as": "azurerm_storage_account_table_properties"
+  },
+  "azure:storage/blob:Blob": {
+   "as": "azurerm_storage_blob"
+  },
+  "azure:storage/blobInventoryPolicy:BlobInventoryPolicy": {
+   "as": "azurerm_storage_blob_inventory_policy",
+   "one": [
+    "rules[].filter"
+   ],
+   "computed": [
+    "id"
+   ],
+   "absent": [
+    "rules[].filter[].created_within_days"
+   ]
+  },
+  "azure:storage/container:Container": {
+   "as": "azurerm_storage_container"
+  },
+  "azure:storage/containerImmutabilityPolicy:ContainerImmutabilityPolicy": {
+   "as": "azurerm_storage_container_immutability_policy"
+  },
+  "azure:storage/customerManagedKey:CustomerManagedKey": {
+   "as": "azurerm_storage_account_customer_managed_key"
+  },
+  "azure:storage/dataLakeGen2Filesystem:DataLakeGen2Filesystem": {
+   "as": "azurerm_storage_data_lake_gen2_filesystem"
+  },
+  "azure:storage/dataLakeGen2Path:DataLakeGen2Path": {
+   "as": "azurerm_storage_data_lake_gen2_path"
+  },
+  "azure:storage/encryptionScope:EncryptionScope": {
+   "as": "azurerm_storage_encryption_scope",
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:storage/localUser:LocalUser": {
+   "as": "azurerm_storage_account_local_user"
+  },
+  "azure:storage/managementPolicy:ManagementPolicy": {
+   "as": "azurerm_storage_management_policy"
+  },
+  "azure:storage/mover:Mover": {
+   "as": "azurerm_storage_mover"
+  },
+  "azure:storage/moverAgent:MoverAgent": {
+   "as": "azurerm_storage_mover_agent"
+  },
+  "azure:storage/moverJobDefinition:MoverJobDefinition": {
+   "as": "azurerm_storage_mover_job_definition"
+  },
+  "azure:storage/moverProject:MoverProject": {
+   "as": "azurerm_storage_mover_project"
+  },
+  "azure:storage/moverSourceEndpoint:MoverSourceEndpoint": {
+   "as": "azurerm_storage_mover_source_endpoint"
+  },
+  "azure:storage/moverTargetEndpoint:MoverTargetEndpoint": {
+   "as": "azurerm_storage_mover_target_endpoint"
+  },
+  "azure:storage/objectReplication:ObjectReplication": {
+   "as": "azurerm_storage_object_replication"
+  },
+  "azure:storage/queue:Queue": {
+   "as": "azurerm_storage_queue",
+   "computed": [
+    "id",
+    "url"
+   ]
+  },
+  "azure:storage/share:Share": {
+   "as": "azurerm_storage_share",
+   "computed": [
+    "access_tier",
+    "id",
+    "metadata",
+    "rbac_scope_id",
+    "url"
+   ]
+  },
+  "azure:storage/shareDirectory:ShareDirectory": {
+   "as": "azurerm_storage_share_directory"
+  },
+  "azure:storage/shareFile:ShareFile": {
+   "as": "azurerm_storage_share_file"
+  },
+  "azure:storage/sync:Sync": {
+   "as": "azurerm_storage_sync",
+   "computed": [
+    "id",
+    "registered_servers"
+   ]
+  },
+  "azure:storage/syncCloudEndpoint:SyncCloudEndpoint": {
+   "as": "azurerm_storage_sync_cloud_endpoint"
+  },
+  "azure:storage/syncGroup:SyncGroup": {
+   "as": "azurerm_storage_sync_group"
+  },
+  "azure:storage/syncServerEndpoint:SyncServerEndpoint": {
+   "as": "azurerm_storage_sync_server_endpoint"
+  },
+  "azure:storage/table:Table": {
+   "as": "azurerm_storage_table",
+   "computed": [
+    "id",
+    "resource_manager_id"
+   ]
+  },
+  "azure:storage/tableEntity:TableEntity": {
+   "as": "azurerm_storage_table_entity"
+  },
+  "azure:streamanalytics/cluster:Cluster": {
+   "as": "azurerm_stream_analytics_cluster",
+   "computed": [
+    "id"
+   ]
+  },
+  "azure:streamanalytics/functionJavaScriptUDF:FunctionJavaScriptUDF": {
+   "as": "azurerm_stream_analytics_function_javascript_udf"
+  },
+  "azure:streamanalytics/functionJavascriptUda:FunctionJavascriptUda": {
+   "as": "azurerm_stream_analytics_function_javascript_uda"
+  },
+  "azure:streamanalytics/job:Job": {
+   "as": "azurerm_stream_analytics_job",
+   "one": [
+    "identity"
+   ],
+   "computed": [
+    "compatibility_level",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "job_id"
+   ]
+  },
+  "azure:streamanalytics/jobSchedule:JobSchedule": {
+   "as": "azurerm_stream_analytics_job_schedule"
+  },
+  "azure:streamanalytics/jobStorageAccount:JobStorageAccount": {
+   "as": "azurerm_stream_analytics_job_storage_account"
+  },
+  "azure:streamanalytics/outputBlob:OutputBlob": {
+   "as": "azurerm_stream_analytics_output_blob"
+  },
+  "azure:streamanalytics/outputCosmosdb:OutputCosmosdb": {
+   "as": "azurerm_stream_analytics_output_cosmosdb"
+  },
+  "azure:streamanalytics/outputEventHub:OutputEventHub": {
+   "as": "azurerm_stream_analytics_output_eventhub"
+  },
+  "azure:streamanalytics/outputFunction:OutputFunction": {
+   "as": "azurerm_stream_analytics_output_function"
+  },
+  "azure:streamanalytics/outputMssql:OutputMssql": {
+   "as": "azurerm_stream_analytics_output_mssql"
+  },
+  "azure:streamanalytics/outputPowerbi:OutputPowerbi": {
+   "as": "azurerm_stream_analytics_output_powerbi"
+  },
+  "azure:streamanalytics/outputServiceBusQueue:OutputServiceBusQueue": {
+   "as": "azurerm_stream_analytics_output_servicebus_queue"
+  },
+  "azure:streamanalytics/outputServicebusTopic:OutputServicebusTopic": {
+   "as": "azurerm_stream_analytics_output_servicebus_topic"
+  },
+  "azure:streamanalytics/outputSynapse:OutputSynapse": {
+   "as": "azurerm_stream_analytics_output_synapse"
+  },
+  "azure:streamanalytics/outputTable:OutputTable": {
+   "as": "azurerm_stream_analytics_output_table"
+  },
+  "azure:streamanalytics/referenceInputBlob:ReferenceInputBlob": {
+   "as": "azurerm_stream_analytics_reference_input_blob"
+  },
+  "azure:streamanalytics/referenceInputMssql:ReferenceInputMssql": {
+   "as": "azurerm_stream_analytics_reference_input_mssql"
+  },
+  "azure:streamanalytics/streamInputBlob:StreamInputBlob": {
+   "as": "azurerm_stream_analytics_stream_input_blob"
+  },
+  "azure:streamanalytics/streamInputEventHub:StreamInputEventHub": {
+   "as": "azurerm_stream_analytics_stream_input_eventhub"
+  },
+  "azure:streamanalytics/streamInputEventHubV2:StreamInputEventHubV2": {
+   "as": "azurerm_stream_analytics_stream_input_eventhub_v2"
+  },
+  "azure:streamanalytics/streamInputIotHub:StreamInputIotHub": {
+   "as": "azurerm_stream_analytics_stream_input_iothub"
+  },
+  "azure:synapse/firewallRule:FirewallRule": {
+   "as": "azurerm_synapse_firewall_rule"
+  },
+  "azure:synapse/integrationRuntimeAzure:IntegrationRuntimeAzure": {
+   "as": "azurerm_synapse_integration_runtime_azure"
+  },
+  "azure:synapse/linkedService:LinkedService": {
+   "as": "azurerm_synapse_linked_service"
+  },
+  "azure:synapse/roleAssignment:RoleAssignment": {
+   "as": "azurerm_synapse_role_assignment"
+  },
+  "azure:synapse/sparkPool:SparkPool": {
+   "as": "azurerm_synapse_spark_pool",
+   "one": [
+    "auto_pause",
+    "auto_scale",
+    "library_requirement",
+    "spark_config"
+   ],
+   "computed": [
+    "id",
+    "node_count"
+   ]
+  },
+  "azure:synapse/sqlPool:SqlPool": {
+   "as": "azurerm_synapse_sql_pool",
+   "one": [
+    "restore"
+   ],
+   "computed": [
+    "collation",
+    "id"
+   ]
+  },
+  "azure:synapse/sqlPoolWorkloadClassifier:SqlPoolWorkloadClassifier": {
+   "as": "azurerm_synapse_sql_pool_workload_classifier"
+  },
+  "azure:synapse/sqlPoolWorkloadGroup:SqlPoolWorkloadGroup": {
+   "as": "azurerm_synapse_sql_pool_workload_group"
+  },
+  "azure:synapse/workspace:Workspace": {
+   "as": "azurerm_synapse_workspace",
+   "one": [
+    "azure_devops_repo",
+    "customer_managed_key",
+    "github_repo",
+    "identity"
+   ],
+   "computed": [
+    "azure_devops_repo[].tenant_id",
+    "connectivity_endpoints",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "managed_resource_group_name"
+   ]
+  },
+  "azure:synapse/workspaceAadAdmin:WorkspaceAadAdmin": {
+   "as": "azurerm_synapse_workspace_aad_admin"
+  },
+  "azure:synapse/workspaceKey:WorkspaceKey": {
+   "as": "azurerm_synapse_workspace_key"
+  },
+  "azure:synapse/workspaceSqlAadAdmin:WorkspaceSqlAadAdmin": {
+   "as": "azurerm_synapse_workspace_sql_aad_admin"
+  },
+  "azure:systemcenter/virtualMachineManagerAvailabilitySet:VirtualMachineManagerAvailabilitySet": {
+   "as": "azurerm_system_center_virtual_machine_manager_availability_set"
+  },
+  "azure:systemcenter/virtualMachineManagerCloud:VirtualMachineManagerCloud": {
+   "as": "azurerm_system_center_virtual_machine_manager_cloud"
+  },
+  "azure:systemcenter/virtualMachineManagerServer:VirtualMachineManagerServer": {
+   "as": "azurerm_system_center_virtual_machine_manager_server"
+  },
+  "azure:systemcenter/virtualMachineManagerVirtualMachineInstance:VirtualMachineManagerVirtualMachineInstance": {
+   "as": "azurerm_system_center_virtual_machine_manager_virtual_machine_instance"
+  },
+  "azure:systemcenter/virtualMachineManagerVirtualMachineInstanceGuestAgent:VirtualMachineManagerVirtualMachineInstanceGuestAgent": {
+   "as": "azurerm_system_center_virtual_machine_manager_virtual_machine_instance_guest_agent"
+  },
+  "azure:systemcenter/virtualMachineManagerVirtualMachineTemplate:VirtualMachineManagerVirtualMachineTemplate": {
+   "as": "azurerm_system_center_virtual_machine_manager_virtual_machine_template"
+  },
+  "azure:systemcenter/virtualMachineManagerVirtualNetwork:VirtualMachineManagerVirtualNetwork": {
+   "as": "azurerm_system_center_virtual_machine_manager_virtual_network"
+  },
+  "azure:waf/policy:Policy": {
+   "as": "azurerm_web_application_firewall_policy"
+  },
+  "azure:webpubsub/customCertificate:CustomCertificate": {
+   "as": "azurerm_web_pubsub_custom_certificate"
+  },
+  "azure:webpubsub/customDomain:CustomDomain": {
+   "as": "azurerm_web_pubsub_custom_domain"
+  },
+  "azure:webpubsub/hub:Hub": {
+   "as": "azurerm_web_pubsub_hub"
+  },
+  "azure:webpubsub/networkAcl:NetworkAcl": {
+   "as": "azurerm_web_pubsub_network_acl"
+  },
+  "azure:webpubsub/service:Service": {
+   "as": "azurerm_web_pubsub",
+   "one": [
+    "identity",
+    "live_trace"
+   ],
+   "computed": [
+    "external_ip",
+    "hostname",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "primary_access_key",
+    "primary_connection_string",
+    "public_port",
+    "secondary_access_key",
+    "secondary_connection_string",
+    "server_port",
+    "version"
+   ]
+  },
+  "azure:webpubsub/sharedPrivateLinkResource:SharedPrivateLinkResource": {
+   "as": "azurerm_web_pubsub_shared_private_link_resource"
+  },
+  "azure:webpubsub/socketio:Socketio": {
+   "as": "azurerm_web_pubsub_socketio",
+   "one": [
+    "identity",
+    "sku"
+   ],
+   "computed": [
+    "external_ip",
+    "hostname",
+    "id",
+    "identity[].principal_id",
+    "identity[].tenant_id",
+    "primary_access_key",
+    "primary_connection_string",
+    "public_port",
+    "secondary_access_key",
+    "secondary_connection_string",
+    "server_port"
+   ]
+  }
+ },
+ "before": {
+  "azure:mysql/flexibleServerActiveDirectoryAdministrator:FlexibleServerActiveDirectoryAdministrator": "azure:mysql/flexibleServerActiveDirectoryAdministratory:FlexibleServerActiveDirectoryAdministratory"
+ }
+}

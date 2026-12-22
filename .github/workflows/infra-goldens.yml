@@ -9,7 +9,8 @@ name: infra-goldens
 # an account. The same days, and on each pull request that changes a
 # mapping, the schema job reads the schemas of the pinned aws, azurerm and
 # google providers and fails when the attribute paths the mappings are
-# checked against differ from them. Only the weekly and manual runs check that
+# checked against differ from them, or when the tables of Pulumi's names differ
+# from what Pulumi's own files give. Only the weekly and manual runs check that
 # the dated tables are current, so a pull request never fails on the date. The
 # wrappers job runs the action's plan and estimate steps after
 # hashicorp/setup-terraform and opentofu/setup-opentofu, each with its wrapper,
@@ -23,6 +24,9 @@ on:
   pull_request:
     paths:
       - internal/infra/mappings/**
+      - internal/infra/pulumi/**
+      - scripts/infra-pulumi/**
+      - scripts/infra-pulumi.sh
       - scripts/infra-schema/**
       - scripts/infra-schema.sh
       - scripts/infra-token/**
@@ -107,6 +111,8 @@ jobs:
           echo "TF_CLI_CONFIG_FILE=$RUNNER_TEMP/terraformrc" >> "$GITHUB_ENV"
       - name: Compare the mappings' schema with the provider's
         run: scripts/infra-schema.sh check
+      - name: Compare the tables of Pulumi's names with Pulumi's files
+        run: scripts/infra-pulumi.sh check
       - name: Check the mappings' dated tables
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         env:

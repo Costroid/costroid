@@ -114,6 +114,7 @@ var documentedBlocks = map[place]held{
 
 	{"docs/infrastructure.md", "Make a key that cannot deploy", "json"}:               {shows: "an IAM policy to copy"},
 	{"docs/infrastructure.md", "Estimate a CloudFormation, SAM or CDK stack", "text"}: {test: "TestTheStackOfTheDocsIsWhatTheCommandPrints", in: thisPackage},
+	{"docs/infrastructure.md", "Estimate a Pulumi stack", "text"}:                     {test: "TestThePulumiStackOfTheDocsIsWhatTheCommandPrints", in: thisPackage},
 }
 
 // printedHere runs, for each block this test holds, the command that prints

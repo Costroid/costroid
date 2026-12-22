@@ -1,7 +1,8 @@
 // Package plan reads the JSON that `terraform show -json` and `tofu show
 // -json` write of a saved plan, that `az deployment group what-if
-// --no-pretty-print` writes for a Bicep file or an ARM template, and that
-// `aws cloudformation describe-change-set` writes: the resources it changes,
+// --no-pretty-print` writes for a Bicep file or an ARM template, that
+// `aws cloudformation describe-change-set` writes, and that `pulumi preview
+// --json` writes: the resources it changes,
 // each with its attributes before and after, and which of them are not known
 // until apply.
 package plan
@@ -44,6 +45,9 @@ type Plan struct {
 	// Stacks is set for the change sets of CloudFormation, whose plan names no
 	// version.
 	Stacks *Stacks
+	// Preview is set for the previews of Pulumi, whose plan names no version and
+	// no time.
+	Preview *Preview
 	// Timestamp is when the plan was made, zero when it states none or a
 	// time that does not read.
 	Timestamp time.Time
@@ -112,6 +116,9 @@ type Resource struct {
 	Untold string
 	// CloudFormation is set for a resource of a change set.
 	CloudFormation *CloudFormation
+	// Pulumi is set for a resource of a preview. One whose provider calls the
+	// cloud itself has Azure or CloudFormation set too.
+	Pulumi *Pulumi
 
 	// region is the Region of a resource whose plan states it beside it.
 	region        string
@@ -134,6 +141,8 @@ func (r Resource) Body() *Body {
 		return &r.CloudFormation.Body
 	case r.Azure != nil:
 		return &r.Azure.Body
+	case r.Pulumi != nil:
+		return &r.Pulumi.Body
 	}
 	return nil
 }
@@ -143,6 +152,8 @@ func (r Resource) Body() *Body {
 // empty for any other.
 func (r Resource) WrittenAs() string {
 	switch {
+	case r.Pulumi != nil:
+		return r.Pulumi.Type
 	case r.CloudFormation != nil:
 		return r.CloudFormation.Type
 	case r.Azure != nil:
@@ -247,6 +258,9 @@ func Parse(data []byte) (*Plan, error) {
 	if ofCloudFormation(data) {
 		return parseChangeSets(data)
 	}
+	if ofPulumi(data) {
+		return parsePreviews(data)
+	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.UseNumber()
 	var doc document
@@ -265,7 +279,7 @@ func Parse(data []byte) (*Plan, error) {
 			if p, err := whatIfOf(data); p != nil || err != nil {
 				return p, err
 			}
-			return nil, errors.New("the plan states no format_version: give the output of terraform show -json for a saved plan, of az deployment group what-if --no-pretty-print for a Bicep file or an ARM template, or of aws cloudformation describe-change-set --include-property-values for a CloudFormation, SAM or CDK stack")
+			return nil, errors.New("the plan states no format_version: give the output of terraform show -json for a saved plan, of az deployment group what-if --no-pretty-print for a Bicep file or an ARM template, of aws cloudformation describe-change-set --include-property-values for a CloudFormation, SAM or CDK stack, or of pulumi preview --json --show-sames for a Pulumi one")
 		}
 		return nil, fmt.Errorf("the plan's format_version is %q, and this release reads 1.x", doc.FormatVersion)
 	}
@@ -469,6 +483,9 @@ func (p *Plan) Region(r Resource) (string, error) {
 	if r.region != "" {
 		return r.region, nil
 	}
+	if p.Preview != nil {
+		return "", fmt.Errorf("the preview does not say which region %s is in: run pulumi preview with --show-sames, so that it lists the provider, or set the region in the stack's configuration", r.Address)
+	}
 	var candidates []provider
 	if key, ok := p.configured[r.configAddress]; ok {
 		if config, ok := p.providers[key]; ok {
@@ -510,6 +527,9 @@ type Object struct {
 	ofStack bool
 	// made says it is the whole of what the change makes new.
 	made bool
+	// flat says it is of a body of Azure's as Pulumi writes it: the names in the
+	// body's properties stand beside those of the body.
+	flat bool
 }
 
 // State says what a plan knows of an attribute.
@@ -689,6 +709,7 @@ func (p *Plan) SubnetZones(r Resource, object Object, paths ...string) (zones []
 		if !ok {
 			return nil, false
 		}
+		targets = p.among(targets, "aws_subnet")
 		ids, _ := subnetIDs(object, path)
 		for _, target := range targets {
 			named = true
@@ -959,7 +980,7 @@ func (p *Plan) refer(asked question) *answer {
 				switch {
 				case ok:
 					found.add(other, target, byKey)
-				case !p.resolves(other, refs):
+				case !p.resolves(other, refs, asked.to):
 					// The instance names a resource or a value the plan
 					// passes in that it does not resolve to one resource.
 					return nil
@@ -971,7 +992,7 @@ func (p *Plan) refer(asked question) *answer {
 		switch {
 		case ok:
 			found.add(other, target, byKey)
-		case p.names(other, asked.path) && !p.resolves(other, p.references[other.configAddress][key]):
+		case p.names(other, asked.path) && !p.resolves(other, p.references[other.configAddress][key], asked.to):
 			return nil
 		}
 	}
@@ -1033,10 +1054,28 @@ func (p *Plan) RefCount(r Resource, path, resourceType string) int {
 // resolves says refs, of an attribute of r, name one resource of the plan, of whatever type: an
 // attribute that may refer to several types, as an autoscale setting's
 // target_resource_id, refers to another resource than one of the type asked
-// for, and the plan knows it.
-func (p *Plan) resolves(r Resource, refs []string) bool {
+// for, and the plan knows it. resourceType is the type asked for.
+func (p *Plan) resolves(r Resource, refs []string, resourceType string) bool {
+	if targets, ok := p.follow("", refs, 0); p.Preview != nil && ok && len(refs) > 0 && len(p.among(targets, resourceType)) == 0 {
+		return true
+	}
 	_, _, ok := p.resolve(r, refs, "", true)
 	return ok
+}
+
+// among answers those of the targets that may be of a type. A preview of Pulumi
+// says of a property which resources its value comes from, and so of the
+// properties of a block all that the whole block names: the type a reader asks
+// for tells which is meant. Every target of another plan is its reference's
+// own.
+func (p *Plan) among(targets []target, resourceType string) []target {
+	if p.Preview == nil || resourceType == "" {
+		return targets
+	}
+	return slices.DeleteFunc(slices.Clone(targets), func(t target) bool {
+		of := p.configuredAt[t.address]
+		return len(of) > 0 && !slices.ContainsFunc(of, func(r Resource) bool { return readAs(r.Type) == readAs(resourceType) })
+	})
 }
 
 // Refers says whether the configuration of r gives the attribute at path a
@@ -1137,7 +1176,8 @@ func (p *Plan) referenced(r Resource, path, resourceType string, ownKey bool) (f
 			return found, byKey || picked, true
 		}
 		between, picked, ok := p.resolve(r, refs, "", ownKey)
-		ofParent := r.Azure != nil && r.Azure.ofParent[name]
+		ofParent := r.Azure != nil && r.Azure.ofParent[name] ||
+			p.Preview != nil && ok && len(p.references[between.configAddress][name]) > 0
 		if !ok || !ofParent && !slices.ContainsFunc(refs, func(ref string) bool {
 			return strings.HasPrefix(ref, configName(between.configAddress)) && strings.HasSuffix(ref, "."+name)
 		}) {
@@ -1170,7 +1210,7 @@ func (p *Plan) resolve(r Resource, refs []string, resourceType string, ownKey bo
 	// Terraform lists a reference with and without its attribute, as
 	// aws_rds_cluster.main[1].id and aws_rds_cluster.main[1]: one target.
 	slices.SortFunc(targets, func(a, b target) int { return cmp.Or(cmp.Compare(a.address, b.address), cmp.Compare(a.key, b.key)) })
-	targets = slices.Compact(targets)
+	targets = p.among(slices.Compact(targets), resourceType)
 	if !ok || len(targets) != 1 {
 		return Resource{}, false, false
 	}

@@ -89,8 +89,8 @@ const GoogleStale = 7
 type Resource struct {
 	Address, Type string
 	// WrittenAs is the type the plan writes where Type is the one a mapping
-	// prices: the Azure type of a resource of the azapi provider, or the
-	// CloudFormation type of one of a change set.
+	// prices: the Azure type of a resource of the azapi provider, the
+	// CloudFormation type of one of a change set, or Pulumi's of one of a preview.
 	WrittenAs string
 	// Deleted says the change removes the resource.
 	Deleted bool
@@ -435,15 +435,19 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 }
 
 // words gives a sentence about the resource the words of the tool that names
-// it: Azure's for one of azapi or of a what-if, and CloudFormation's for one of
-// a change set. No apply follows either of the last two.
+// it: Azure's for one of azapi or of a what-if, CloudFormation's for one of a
+// change set, and Pulumi's for one of a preview. No apply follows any of the
+// last three.
 func (o Options) words(resource plan.Resource) func(string) string {
 	return func(sentence string) string {
 		sentence = resource.Words(sentence)
 		if o.Plan.WhatIf != nil {
 			sentence = bodied.ReplaceAllString(sentence, "$1")
 		}
-		if o.Plan.WhatIf != nil || resource.CloudFormation != nil {
+		switch {
+		case o.Plan.Preview != nil:
+			sentence = updated.Replace(sentence)
+		case o.Plan.WhatIf != nil || resource.CloudFormation != nil:
 			sentence = deployed.Replace(sentence)
 		}
 		return sentence
@@ -459,6 +463,8 @@ var (
 	// deployed names what a what-if and a change set are followed by: a
 	// deployment, where a plan of Terraform is followed by an apply.
 	deployed = strings.NewReplacer("until the apply", "until the deployment", "until apply", "until the deployment")
+	// updated names what a preview is followed by, which Pulumi calls an update.
+	updated = strings.NewReplacer("until the apply", "until the update", "until apply", "until the update")
 	// bodied is a property as azapi writes it. Bicep has no body above it.
 	bodied = regexp.MustCompile(`\bbody\.([a-z])`)
 )

@@ -609,6 +609,12 @@ func (o Object) here(list, region string) Object {
 	}
 	without := func(properties any) any {
 		all, _ := properties.(map[string]any)
+		list := list
+		for name := range all {
+			if strings.EqualFold(name, list) {
+				list = name
+			}
+		}
 		items, _ := all[list].([]any)
 		if n >= len(items) {
 			return properties

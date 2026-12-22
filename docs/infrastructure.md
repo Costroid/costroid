@@ -5,6 +5,7 @@
 - [A first figure](#a-first-figure) goes from an empty directory to a month's cost.
 - [Estimate a Bicep or ARM deployment](#estimate-a-bicep-or-arm-deployment) does the same with no Terraform. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 - [Estimate a CloudFormation, SAM or CDK stack](#estimate-a-cloudformation-sam-or-cdk-stack) prices the change set of an AWS stack. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+- [Estimate a Pulumi stack](#estimate-a-pulumi-stack) prices what `pulumi preview` says. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 - [Price a plan with no agent](#price-a-plan-with-no-agent) puts the estimate on each pull request of a Terraform repository, with sections of their own for [Bicep](#price-a-bicep-deployment-on-each-pull-request) and [CloudFormation](#price-a-cloudformation-stack-on-each-pull-request), and [the policy](#the-policy) holds it to a budget.
 - [Price a plan in the action](#price-a-plan-in-the-action) puts it beside the cost of the agent your workflow runs.
 - [What it prices](#what-it-prices) lists each resource type and what is left out of it.
@@ -319,6 +320,110 @@ A resource is called by its stack and its logical ID, as `shop/Web`, one of a ne
 - **SAM's resources, macros and modules** are priced as what AWS makes of them, since a change set lists that.
 - **A custom resource** has no charge of its own. What its function makes is not in the change set.
 
+## Estimate a Pulumi stack
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+A team that writes its infrastructure in Pulumi needs no Terraform. `pulumi preview` runs the program, compares what it asks for with the stack, and changes nothing. The estimate reads the preview, so the language of the program makes no difference.
+
+You need Pulumi's command, `pulumi`, and credentials that can read your cloud. This first stack keeps its state in the directory you run it in, so it needs no Pulumi account. Save this as `Pulumi.yaml` in an empty directory. It is a server with its disk and its address, and a secret:
+
+```yaml
+name: shop
+runtime: yaml
+config:
+  aws:region:
+    value: eu-central-1
+resources:
+  web:
+    type: aws:ec2:Instance
+    properties:
+      instanceType: m7i.large
+      ami:
+        fn::invoke:
+          function: aws:ssm:getParameter
+          arguments:
+            name: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+          return: insecureValue
+      rootBlockDevice:
+        volumeType: gp3
+        volumeSize: 50
+  address:
+    type: aws:ec2:Eip
+    properties:
+      instance: ${web.id}
+  api-key:
+    type: aws:secretsmanager:Secret
+```
+
+```sh
+export PULUMI_BACKEND_URL="file://$PWD" PULUMI_CONFIG_PASSPHRASE=
+pulumi stack init dev
+pulumi preview --json --show-sames > preview.json
+costroid infra estimate --plan preview.json
+```
+
+`--show-sames` lists the resources that stay as they are. Without it the estimate has only those that change, and says how many it does not have. The estimate prints:
+
+```text
+RESOURCE                            PART                 QUANTITY      UNIT PRICE  MONTHLY    QUALITY
+aws:ec2:Eip::address                address in use       744 Hours     USD 0.006   USD 4.464  complete
+aws:ec2:Instance::web               compute              744 Hours     USD 0.10    USD 74.40  defaulted_attribute
+aws:ec2:Instance::web               root volume          50 GB-Months  USD 0.08    USD 4.00   defaulted_attribute
+aws:ec2:Instance::web               internet egress                                           left out
+aws:ec2:Instance::web               other data transfer                                       left out
+aws:secretsmanager:Secret::api-key  secret               1 Secrets     USD 0.50    USD 0.50   complete
+aws:secretsmanager:Secret::api-key  requests                                                  left out
+
+USD 83.364 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle d5b52efbd5b9d411.
+```
+
+The unit prices of this example are made up. Yours are the list prices of the day, in the region of the stack.
+
+In a project of your own, leave out the `export` line and the `init` line, and select the stack with `pulumi stack select`.
+
+### Before you share a preview
+
+The preview file holds the properties of every resource. Pulumi writes `[secret]` in place of a value your program or the provider marks as a secret. Anything else is in the file as it is: a password a program takes from `config.require`, or writes into a server's user data, stands there in plain text. So:
+
+- Do not commit the file, and do not upload it as an artifact of a build.
+- Never add `--show-secrets` to the command.
+- If you find a secret in the file, read it with `config.requireSecret`, or wrap it in `pulumi.secret`.
+
+Costroid prints no value of a property that it does not price by, and no message of the preview, which can hold what your program prints. A price that waits on a secret is named and left out.
+
+### What is read from a preview
+
+Costroid reads the five providers of Pulumi's below. Their types get the prices of the Terraform types that make the same thing, in [the table below](#what-it-prices), so an `aws:ec2:NatGateway` costs what an `aws_nat_gateway` does.
+
+| Provider | Version | Types with a price | Types with no charge of their own |
+| -------- | ------- | ------------------ | --------------------------------- |
+| `aws` | 7.58.0 | more than 260 | more than 750 |
+| `azure` | 6.40.2 | more than 170 | more than 600 |
+| `gcp` | 10.6.0 | more than 170 | more than 840 |
+| `azure-native` | 3.32.2 | more than 60 | more than 170 |
+| `aws-native` | 1.89.0 | more than 210 | more than 420 |
+
+The version is the one whose schema the names come from. Another version of the provider is read the same way, and a property it names otherwise counts as not stated. Resources of any other provider, such as `docker-build` or `kubernetes`, are named as not priced.
+
+A resource is called by its type and its name, as `aws:ec2:Instance::web`. The components around it stand in front where two would have the same name, and the project and the stack, as `shop/dev/`, where the file holds several stacks. [The usage file](#pulumis-own-types) takes the same name, and the resource's type.
+
+| Preview says | In the estimate |
+| ------------ | --------------- |
+| `create`, `update`, `same` | The month before the change and after it |
+| `delete` | A cost that goes away. With `retainOnDelete` it stays, and the estimate says so |
+| `replace` | The old cost before the change, the new one after. With `retainOnDelete`, both after it: the old one as `aws:ebs:Volume::data (kept)` |
+| `import` | The month's cost. The change adds nothing |
+| `read`, or a stack reference | Nothing: another stack or person owns it |
+
+- **A value only the update knows** is named. It never counts as zero.
+- **The region** comes from the resource, then from its provider, then from the configuration of the stack, as `aws:region`.
+- **A component** has no cost of its own. The resources in it do.
+- **A resource with `protect`** is priced as any other.
+- **Several stacks** go in one file, one preview after the other.
+- **A preview that ended in an error** is priced for what it lists, with a warning. One that lists nothing is refused, and the command exits 125.
+- **A saved plan or a stack export** is not a preview, and is refused by name.
+
 ## Estimate a Terraform plan
 
 ```sh
@@ -336,7 +441,7 @@ With `--prices`, `infra estimate` reads only the plan, the usage file and the bu
 
 | Flag                       | What it does                                                                                                     |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `--plan FILE`              | The plan, as `terraform show -json` or `tofu show -json` writes it, the answer of [a Bicep or ARM what-if](#estimate-a-bicep-or-arm-deployment), or [a CloudFormation change set](#estimate-a-cloudformation-sam-or-cdk-stack). In no release yet: this is on `main`, after 1.0.0-alpha.49. |
+| `--plan FILE`              | The plan, as `terraform show -json` or `tofu show -json` writes it, the answer of [a Bicep or ARM what-if](#estimate-a-bicep-or-arm-deployment), [a CloudFormation change set](#estimate-a-cloudformation-sam-or-cdk-stack), or [a Pulumi preview](#estimate-a-pulumi-stack). In no release yet: this is on `main`, after 1.0.0-alpha.49. |
 | `--prices DIR`             | A bundle `costroid prices build` wrote, or the `--out` of a build. [`docs/prices.md`](prices.md) describes it    |
 | `--out FILE`               | The rows file the rows are added to. Without it, a table goes to standard output                                |
 | `--usage FILE`             | The usage file. `costroid-usage.yaml` in the working directory when it is there                                  |
@@ -1179,6 +1284,25 @@ Here every App Service plan sends 300 GB a month to the internet, but for the on
 > In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
 A resource of [a change set](#estimate-a-cloudformation-sam-or-cdk-stack) takes its CloudFormation type as a key, such as `AWS::EC2::NatGateway`, or its own name, such as `shop/Web`. The `aws` provider's type is a key of such a resource too, and gives way to the CloudFormation type. The usage keys under a type are those of the `aws` provider's type in the table below, and `costroid infra usage` writes them for you.
+
+#### Pulumi's own types
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+A resource of [a preview](#estimate-a-pulumi-stack) takes its Pulumi type as a key, in the short form or in full, or its own name:
+
+```yaml
+version: 1
+resources:
+  aws:ec2:NatGateway:
+    data_processed_gb: 500
+  aws:ec2/instance:Instance:
+    internet_egress_gb: 10
+  aws:ec2:Instance::reports:
+    internet_egress_gb: 200
+```
+
+The usage keys under a type are those of the Terraform type in the table below that makes the same thing, and `costroid infra usage` writes them for you. That type is a key of such a resource too, and gives way to Pulumi's.
 
 #### Every key
 
@@ -2235,7 +2359,7 @@ On GitHub Actions, name the plan your job saved, and the action prices it:
 
 | Input                   | What it does |
 | ----------------------- | ------------ |
-| `infrastructure-plan`   | The saved plan, as `terraform plan -out` writes it, or its `terraform show -json` output. Or the answer of [a Bicep or ARM what-if](#estimate-a-bicep-or-arm-deployment), or [a CloudFormation change set](#estimate-a-cloudformation-sam-or-cdk-stack). In no release yet: this is on `main`, after 1.0.0-alpha.49. Empty reads none |
+| `infrastructure-plan`   | The saved plan, as `terraform plan -out` writes it, or its `terraform show -json` output. Or the answer of [a Bicep or ARM what-if](#estimate-a-bicep-or-arm-deployment), [a CloudFormation change set](#estimate-a-cloudformation-sam-or-cdk-stack), or [a Pulumi preview](#estimate-a-pulumi-stack). In no release yet: this is on `main`, after 1.0.0-alpha.49. Empty reads none |
 | `infrastructure-prices` | `build`, the default, or the path of a bundle `costroid prices build` wrote |
 
 If the job limits its egress, as the GitHub recipes do with `harden-runner`, add the hosts these steps reach to its `allowed-endpoints`. Otherwise the prices are not built, and the comment says so:
