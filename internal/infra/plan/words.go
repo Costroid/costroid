@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"sync"
+
+	"github.com/Costroid/costroid/internal/infra/pulumi"
 )
 
 // naming is what another form of infrastructure calls what a provider of
@@ -17,6 +19,17 @@ type naming struct {
 	types map[string]azapiType
 	// path is where that form states the properties of a resource.
 	path string
+	// bridge is the table of one of Pulumi's providers made from Terraform's, in
+	// place of types.
+	bridge *bridge
+}
+
+// name is what that form calls a type of Terraform, empty for one it lacks.
+func (n naming) name(as string) string {
+	if n.bridge != nil {
+		return n.bridge.tokens[as]
+	}
+	return n.types[as].name
 }
 
 var (
@@ -45,11 +58,11 @@ func namingOf(read func() (map[string]azapiType, error), path string) naming {
 }
 
 var (
-	// terraformType is a type of azurerm or of the aws provider in a sentence.
-	terraformType = regexp.MustCompile(`\b(?:azurerm|aws)_[a-z0-9_]+`)
+	// terraformType is a type of one of Terraform's providers in a sentence.
+	terraformType = regexp.MustCompile(`\b(?:azurerm|aws|google)_[a-z0-9_]+`)
 	// ofAnother is an attribute of a resource that another refers to, as the
 	// sentences of a mapping name it.
-	ofAnother = regexp.MustCompile(`([a-z][a-z0-9_.\[\]]*) of the ((?:azurerm|aws)_[a-z0-9_]+)`)
+	ofAnother = regexp.MustCompile(`([a-z][a-z0-9_.\[\]]*) of the ((?:azurerm|aws|google)_[a-z0-9_]+)`)
 	// referring is the attribute that refers to it.
 	referring = regexp.MustCompile(` that ([a-z][a-z0-9_.\[\]]*) refers to\b`)
 	// attribute is a word of a sentence only an attribute's name can be.
@@ -59,7 +72,7 @@ var (
 )
 
 // Words answers a sentence about the resource with the names of the form it
-// is written in, Azure's or CloudFormation's, in place of Terraform's: the
+// is written in, Azure's, CloudFormation's or Pulumi's, in place of Terraform's: the
 // types, and the properties that state the attributes. The mappings are
 // written for Terraform, whose names say nothing to a team that does not use
 // it. A name the file of types does not list stays, and so does a sentence
@@ -74,6 +87,9 @@ func (r Resource) Words(sentence string) string {
 		names, as = azureNaming(), r.Azure.As
 	case r.CloudFormation != nil:
 		names = awsNaming()
+	case r.Pulumi != nil && r.Pulumi.attributes != nil:
+		provider, _ := typeIn(r.Pulumi.Type)
+		names.bridge, _ = bridgeOf(provider)
 	default:
 		return sentence
 	}
@@ -100,9 +116,67 @@ func (r Resource) Words(sentence string) string {
 	sentence = attribute.ReplaceAllStringFunc(sentence, func(name string) string {
 		return cmp.Or(body.stating(name), name)
 	})
-	return terraformType.ReplaceAllStringFunc(sentence, func(as string) string {
-		return cmp.Or(names.types[as].name, as)
+	sentence = terraformType.ReplaceAllStringFunc(sentence, func(as string) string {
+		return cmp.Or(names.name(as), as)
 	})
+	if r.Pulumi != nil {
+		return r.Pulumi.words(sentence)
+	}
+	return sentence
+}
+
+var (
+	// inBody is a property of an Azure body or of a CloudFormation resource,
+	// which Pulumi writes without the names around it.
+	inBody = regexp.MustCompile(`\b(?:body|Properties)((?:\.[A-Za-z][A-Za-z0-9]*(?:\[[0-9]*\])?)+)`)
+	// cloudType is a type of Azure or of CloudFormation in a sentence.
+	cloudType = regexp.MustCompile(`\b(?:Microsoft\.[A-Za-z]+(?:/[A-Za-z]+)+|AWS(?:::[A-Za-z0-9]+)+)`)
+	// awaited is what a sentence says of a value the plan does not state.
+	awaited = `((?:[.\[][A-Za-z0-9.\[\]]*)?) is not known until (?:the )?apply`
+)
+
+// words gives a sentence the names Pulumi has for the cloud's own types and
+// properties, and says of a value that is a secret that it is one.
+func (p *Pulumi) words(sentence string) string {
+	sentence = inBody.ReplaceAllStringFunc(sentence, func(path string) string {
+		form, path, _ := strings.Cut(path, ".")
+		if form == "body" {
+			steps := strings.Split(path, ".")
+			return strings.Join(slices.DeleteFunc(steps, func(step string) bool { return step == "properties" }), ".")
+		}
+		return nativePath(path)
+	})
+	sentence = cloudType.ReplaceAllStringFunc(sentence, func(as string) string {
+		name := "azure-native"
+		if strings.HasPrefix(as, "AWS") {
+			name = "aws-native"
+		}
+		table, err := bridgeOf(name)
+		if err != nil {
+			return as
+		}
+		return cmp.Or(table.tokens[as], as)
+	})
+	for _, secret := range p.secrets {
+		if strings.Contains(sentence, secret) {
+			sentence = regexp.MustCompile(`(^|[^A-Za-z0-9.])`+regexp.QuoteMeta(secret)+awaited).
+				ReplaceAllString(sentence, "${1}"+strings.ReplaceAll(secret, "$", "$$")+"${2} is a secret, which a preview does not state")
+		}
+	}
+	return sentence
+}
+
+// nativePath is what Pulumi calls a property of CloudFormation's, by its path.
+func nativePath(path string) string {
+	steps := strings.Split(path, ".")
+	for n, step := range steps {
+		name, index, isItem := strings.Cut(step, "[")
+		steps[n] = pulumi.NativeName(name)
+		if isItem {
+			steps[n] += "[" + index
+		}
+	}
+	return strings.Join(steps, ".")
 }
 
 // stating is the property that states an attribute the sentence names in full
@@ -110,6 +184,9 @@ func (r Resource) Words(sentence string) string {
 func (b *Body) stating(name string) string {
 	if property := b.Property(name); property != "" {
 		return property
+	}
+	if b.attributes != nil {
+		return b.attributes.ending(name)
 	}
 	var stating []string
 	for attribute, property := range b.at {
@@ -126,6 +203,12 @@ func (b *Body) stating(name string) string {
 // property is the place of the property that states an attribute of the type,
 // with no instance of a list, and empty for one it does not state.
 func (n naming) property(of, attribute string) string {
+	if n.bridge != nil {
+		if node := n.bridge.made[of]; node != nil {
+			return node.shown(attribute)
+		}
+		return ""
+	}
 	path, settings := n.path, n.types[of].Settings
 	for _, name := range strings.Split(instance.ReplaceAllString(attribute, ""), ".") {
 		setting, ok := settings[name]
@@ -137,20 +220,28 @@ func (n naming) property(of, attribute string) string {
 	return path
 }
 
-// WrittenType answers the type of AzapiTypes or CloudFormationTypes that a key
-// of the usage file starts with, the longest one, and the types of Terraform
+// pulumiType is a type of Pulumi's at the start of a key of the usage file or
+// after the stack's name, as aws:ec2:Instance or aws:ec2/instance:Instance.
+var pulumiType = regexp.MustCompile(`^(?:[^:/]+/[^:/]+/)?([a-z][a-z0-9_-]*:[A-Za-z0-9_./-]*:[A-Za-z0-9_]+)(?:$|::|\*)`)
+
+// WrittenType answers the type of Pulumi, of AzapiTypes or of
+// CloudFormationTypes that a key of the usage file starts with, the longest one, and the types of Terraform
 // that make the same thing. The key is the type, or an address or a pattern with it in front, as
 // Microsoft.Web/serverfarms.plan or, with the resource's group before it,
 // shop/Microsoft.Web/serverfarms/shop-plan. A key with none gets an empty
 // name. The key's own spelling of the type is the name.
 func WrittenType(key string) (name string, as []string) {
-	if strings.Contains(key, "::") {
-		types, err := cloudFormationTypes()
-		if of, ok := types[strings.ToLower(key)]; ok && err == nil {
+	if types, err := cloudFormationTypes(); err == nil {
+		if of, ok := types[strings.ToLower(key)]; ok {
 			// A key of a bucket may be one of its transfer acceleration.
 			of.each(func(t azapiType) { as = append(as, t.makes()...) })
 			return key, as
 		}
+	}
+	if of := pulumiType.FindStringSubmatch(key); of != nil {
+		return of[1], makesOf(of[1])
+	}
+	if strings.Contains(key, "::") {
 		return "", nil
 	}
 	_, inGroup, slash := strings.Cut(key, "/")
@@ -169,4 +260,34 @@ func WrittenType(key string) (name string, as []string) {
 		}
 	}
 	return "", nil
+}
+
+// makesOf answers the types of Terraform that make what a type of Pulumi's
+// does.
+func makesOf(token string) []string {
+	name, kind := typeIn(token)
+	table, err := bridgeOf(name)
+	if err != nil || table == nil {
+		return []string{token}
+	}
+	as := table.as(kind)
+	if as == "" || !table.native() {
+		return []string{cmp.Or(as, token)}
+	}
+	types, err := azapiTypes()
+	if table.of == AWSCloudFormation {
+		types, err = cloudFormationTypes()
+	}
+	if err != nil {
+		return nil
+	}
+	var makes []string
+	several := byProperty.MatchString(as)
+	parent := strings.ToLower(byProperty.ReplaceAllString(as, ""))
+	for _, name := range slices.Sorted(maps.Keys(types)) {
+		if rest, inside := strings.CutPrefix(name, parent); name == strings.ToLower(as) || several && inside && !strings.Contains(rest, "/") {
+			types[name].each(func(t azapiType) { makes = append(makes, t.makes()...) })
+		}
+	}
+	return makes
 }

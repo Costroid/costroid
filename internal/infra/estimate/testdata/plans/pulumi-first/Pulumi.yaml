@@ -1,0 +1,25 @@
+name: shop
+runtime: yaml
+config:
+  aws:region:
+    value: eu-central-1
+resources:
+  web:
+    type: aws:ec2:Instance
+    properties:
+      instanceType: m7i.large
+      ami:
+        fn::invoke:
+          function: aws:ssm:getParameter
+          arguments:
+            name: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+          return: insecureValue
+      rootBlockDevice:
+        volumeType: gp3
+        volumeSize: 50
+  address:
+    type: aws:ec2:Eip
+    properties:
+      instance: ${web.id}
+  api-key:
+    type: aws:secretsmanager:Secret

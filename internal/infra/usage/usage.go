@@ -1,6 +1,7 @@
 // Package usage reads costroid-usage.yaml: the quantities a plan cannot
 // state, such as the gigabytes a NAT gateway will process, by resource
-// address, address pattern or resource type, Terraform's, Azure's or CloudFormation's.
+// address, address pattern or resource type, Terraform's, Azure's,
+// CloudFormation's or Pulumi's.
 package usage
 
 import (
@@ -16,6 +17,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/Costroid/costroid/internal/decimal"
+	"github.com/Costroid/costroid/internal/infra/pulumi"
 )
 
 // MaxBytes bounds the file a reader takes.
@@ -40,6 +42,9 @@ type File struct {
 
 type entry struct {
 	key string
+	// name is the key with a type of Pulumi's in its short form, as
+	// aws:ec2:NatGateway of aws:ec2/natGateway:NatGateway.
+	name string
 	// pattern matches the addresses a key with * names; nil for an address or
 	// a type.
 	pattern *regexp.Regexp
@@ -56,8 +61,8 @@ type Of struct {
 	Address, Type string
 	// Written is the type of a resource whose Type is Terraform's and that
 	// something else writes: Azure's own tools or the azapi provider, as
-	// Microsoft.Web/serverfarms, or CloudFormation, as AWS::EC2::NatGateway.
-	// Empty for any other.
+	// Microsoft.Web/serverfarms, CloudFormation, as AWS::EC2::NatGateway, or
+	// Pulumi, as aws:ec2:NatGateway. Empty for any other.
 	Written string
 }
 
@@ -80,9 +85,9 @@ func (e entry) names(of Of) int {
 		if e.pattern.MatchString(of.Address) {
 			return pattern
 		}
-	case e.key == of.Address:
+	case e.name == of.Address:
 		return address
-	case of.Written != "" && strings.EqualFold(e.key, of.Written):
+	case of.Written != "" && strings.EqualFold(e.name, of.Written):
 		return writtenType
 	case e.key == of.Type:
 		return resourceType
@@ -119,17 +124,17 @@ func Parse(data []byte) (*File, error) {
 	}
 	f := &File{}
 	for key, values := range doc.Resources {
-		e := entry{key: key, values: map[string]Value{}, empty: map[string]bool{}}
+		e := entry{key: key, name: short(key), values: map[string]Value{}, empty: map[string]bool{}}
 		switch {
 		case strings.Contains(key, "*"):
-			e.stars = strings.Count(key, "*")
-			e.prefix, _, _ = strings.Cut(key, "*")
-			parts := strings.Split(key, "*")
+			e.stars = strings.Count(e.name, "*")
+			e.prefix, _, _ = strings.Cut(e.name, "*")
+			parts := strings.Split(e.name, "*")
 			for n := range parts {
 				parts[n] = regexp.QuoteMeta(parts[n])
 			}
 			e.pattern = regexp.MustCompile("^" + strings.Join(parts, ".*") + "$")
-		case !typeName.MatchString(key) && !strings.ContainsAny(key, "./") && !strings.Contains(key, "::"):
+		case !typeName.MatchString(key) && !strings.ContainsAny(key, "./:"):
 			return nil, fmt.Errorf("the usage file's key %q is not a resource address, an address with *, or a resource type", key)
 		}
 		for name, node := range values {
@@ -155,6 +160,19 @@ func Parse(data []byte) (*File, error) {
 		return cmp.Or(cmp.Compare(a.stars, b.stars), cmp.Compare(len(b.prefix), len(a.prefix)), strings.Compare(a.key, b.key))
 	})
 	return f, nil
+}
+
+// fullType is a type of Pulumi's with the file of its code in it, at the start
+// of a key or after the name of a stack, as shop/prod/.
+var fullType = regexp.MustCompile(`^((?:[^:/]+/[^:/]+/)?)([a-z][a-z0-9_-]*:[A-Za-z0-9_./-]+:[A-Za-z0-9_]+)`)
+
+// short is a key with a type of Pulumi's as an address has it.
+func short(key string) string {
+	of := fullType.FindStringSubmatch(key)
+	if of == nil {
+		return key
+	}
+	return of[1] + pulumi.Short(of[2]) + key[len(of[0]):]
 }
 
 func read(node yaml.Node) (Value, error) {
@@ -202,7 +220,7 @@ func (e entry) keys() []string {
 
 // Types tells what a mapping set knows of the types a key can name.
 type Types struct {
-	// Written answers the type of Azure or CloudFormation a key starts with and
+	// Written answers the type of Azure, CloudFormation or Pulumi a key starts with and
 	// the types of Terraform it is priced as, and an empty type for a key that
 	// starts with none.
 	Written func(key string) (name string, as []string)

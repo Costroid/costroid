@@ -1,0 +1,77 @@
+month 2026-12, 744 hours; before 190.46, after 531.348
+aws:ebs:Volume::archive
+  before storage: 500 GB-Months x 0.08 USD = 40 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 500 GB-Months x 0.08 USD = 40 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on what stays: Its option retainOnDelete keeps it when the stack lets go of it, so it goes on costing the same.
+aws:ebs:Volume::data
+  after storage: 300 GB-Months x 0.08 USD = 24 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws:ebs:Volume::data (kept)
+  before storage: 200 GB-Months x 0.08 USD = 16 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 200 GB-Months x 0.08 USD = 16 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on what stays: Its option retainOnDelete keeps it when the stack lets go of it, so it goes on costing the same.
+aws:ebs:Volume::found
+  before storage: 50 GB-Months x 0.08 USD = 4 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 50 GB-Months x 0.08 USD = 4 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws:ebs:Volume::old (deleted)
+  before storage: 100 GB-Months x 0.08 USD = 8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws:ec2:Instance::far
+  unsupported: compute: bundle fixture-bundle holds no ondemand prices of aws AmazonEC2 in eu-west-1: build them with costroid prices build --provider aws --service AmazonEC2 --region eu-west-1; root volume: bundle fixture-bundle holds no prices of aws AmazonEC2 in eu-west-1: build them with costroid prices build --provider aws --service AmazonEC2 --region eu-west-1; detailed monitoring: bundle fixture-bundle holds no prices of aws AmazonCloudWatch in eu-west-1: build them with costroid prices build --provider aws --service AmazonCloudWatch --region eu-west-1; public ipv4 address: bundle fixture-bundle holds no prices of aws AmazonVPC in eu-west-1: build them with costroid prices build --provider aws --service AmazonVPC --region eu-west-1; internet egress: bundle fixture-bundle holds no prices of aws AWSDataTransfer in eu-west-1: build them with costroid prices build --provider aws --service AWSDataTransfer --region eu-west-1; other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to
+  left out compute: bundle fixture-bundle holds no ondemand prices of aws AmazonEC2 in eu-west-1: build them with costroid prices build --provider aws --service AmazonEC2 --region eu-west-1
+  left out root volume: bundle fixture-bundle holds no prices of aws AmazonEC2 in eu-west-1: build them with costroid prices build --provider aws --service AmazonEC2 --region eu-west-1
+  left out detailed monitoring: bundle fixture-bundle holds no prices of aws AmazonCloudWatch in eu-west-1: build them with costroid prices build --provider aws --service AmazonCloudWatch --region eu-west-1
+  left out public ipv4 address: bundle fixture-bundle holds no prices of aws AmazonVPC in eu-west-1: build them with costroid prices build --provider aws --service AmazonVPC --region eu-west-1
+  left out internet egress: bundle fixture-bundle holds no prices of aws AWSDataTransfer in eu-west-1: build them with costroid prices build --provider aws --service AWSDataTransfer --region eu-west-1
+  note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws:ec2:Instance::hidden
+  after root volume: 20 GB-Months x 0.08 USD = 1.6 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availabilityZone defaulted to eu-central-1
+  after internet egress: 10 GB x 0.08 USD = 0.8 USD, DTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availabilityZone defaulted to eu-central-1, internet_egress_gb is 10, from the usage file's aws:ec2:Instance
+  left out compute: instanceType is a secret, which a preview does not state, and the mapping gives no default
+  left out cpu credits: instanceType is a secret, which a preview does not state, and the mapping gives no default
+  left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws:ec2:Instance::server
+  after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availabilityZone defaulted to eu-central-1, operating_system defaulted to Linux, tenancy defaulted to default
+  after root volume: 20 GB-Months x 0.08 USD = 1.6 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availabilityZone defaulted to eu-central-1
+  after internet egress: 10 GB x 0.08 USD = 0.8 USD, DTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availabilityZone defaulted to eu-central-1, internet_egress_gb is 10, from the usage file's aws:ec2:Instance
+  left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws:ec2:Instance::spare
+  after root volume: 20 GB-Months x 0.08 USD = 1.6 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availabilityZone defaulted to eu-central-1
+  after internet egress: 10 GB x 0.08 USD = 0.8 USD, DTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availabilityZone defaulted to eu-central-1, internet_egress_gb is 10, from the usage file's aws:ec2:Instance
+  left out compute: instanceType is not known until the update, and the mapping gives no default
+  left out cpu credits: instanceType is not known until the update, and the mapping gives no default
+  left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws:ec2:NatGateway::out
+  before hours: 744 Hours x 0.04 USD = 29.76 USD, EUC1SKU0020.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  before data processed: 100 GB x 0.04 USD = 4 USD, EUC1SKU0021.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, data_processed_gb is 100, from the usage file's aws:ec2/natGateway:NatGateway
+  after hours: 744 Hours x 0.04 USD = 29.76 USD, EUC1SKU0020.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  after data processed: 100 GB x 0.04 USD = 4 USD, EUC1SKU0021.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, data_processed_gb is 100, from the usage file's aws:ec2/natGateway:NatGateway
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the gateway sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws:rds:Instance::orders
+  before storage: 100 GB-Months x 0.1 USD = 10 USD, RDSSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  before backup storage: 20 GB-Months x 0.095 USD = 1.9 USD, RDSSKU0039.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: backup_storage_gb is 20, from the usage file's aws:rds:Instance::orders
+  after instance hours: 744 Hours x 0.21 USD = 156.24 USD, RDSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 100 GB-Months x 0.1 USD = 10 USD, RDSSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after backup storage: 20 GB-Months x 0.095 USD = 1.9 USD, RDSSKU0039.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: backup_storage_gb is 20, from the usage file's aws:rds:Instance::orders
+  left out clients in other zones: Data between the database and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state, as replication to another Region does.
+docker-build:index:Image::image
+  unsupported: no mapping prices docker-build:index:Image of pulumi/docker-build yet
+random:index:RandomPet::name
+  free: https://github.com/hashicorp/terraform-provider-random/blob/v3.9.1/docs/index.md
+shop:web:Service$aws:ec2:Instance::server
+  before compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
+  before root volume: 20 GB-Months x 0.08 USD = 1.6 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  before internet egress: 10 GB x 0.08 USD = 0.8 USD, DTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: internet_egress_gb is 10, from the usage file's aws:ec2:Instance
+  after compute: 744 Hours x 0.217 USD = 161.448 USD, EUC1SKU0039.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
+  after root volume: 20 GB-Months x 0.08 USD = 1.6 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after internet egress: 10 GB x 0.08 USD = 0.8 USD, DTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: internet_egress_gb is 10, from the usage file's aws:ec2:Instance
+  left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.

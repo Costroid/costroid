@@ -89,6 +89,8 @@ type Body struct {
 	// say where one would be that it does not have.
 	at       map[string]string
 	settings map[string]azapiSetting
+	// attributes are those of a type of Pulumi's made from one of Terraform's.
+	attributes *attributeNode
 }
 
 // held is a count that is not known when only the apply tells its list.
@@ -100,6 +102,9 @@ type held struct {
 // Property is the place in the body of the property that states an attribute
 // a mapping reads, as body.sku.name, and empty for one it does not state.
 func (b *Body) Property(attribute string) string {
+	if b.attributes != nil {
+		return b.attributes.shown(attribute)
+	}
 	if at := b.at[attribute]; at != "" || b.settings == nil {
 		return at
 	}
@@ -682,7 +687,7 @@ func (o Object) others(unread azapiUnread) (other bool, waits string) {
 	}
 	items, _ := list.value.([]any)
 	for index := unread.After; index < len(items); index++ {
-		item := Object{value: items[index], unknown: descend(list.unknown, step{index: index})}
+		item := Object{value: items[index], unknown: descend(list.unknown, step{index: index}), flat: o.flat}
 		if v, _ := item.property(unread.Unless); unread.Unless == "" || !v.stated() {
 			return true, ""
 		}
@@ -738,7 +743,7 @@ func changedBy(object Object, of azapiType) []string {
 func bodyOf(object Object) Object {
 	body := Object{
 		value: descend(object.value, step{key: "body"}), unknown: descend(object.unknown, step{key: "body"}),
-		sensitive: descend(object.sensitive, step{key: "body"}),
+		sensitive: descend(object.sensitive, step{key: "body"}), flat: object.flat,
 	}
 	if text, isText := body.value.(string); isText {
 		decoder := json.NewDecoder(strings.NewReader(text))
@@ -794,15 +799,21 @@ func (o Object) part(path string) (at Object, above string) {
 			if member(o.value, dotted) != nil || member(o.unknown, dotted) != nil {
 				name = dotted
 				n++
+			} else if joined := name + steps[n+1]; o.flat && member(o.value, name) == nil && member(o.value, joined) != nil {
+				name = joined
+				n++
 			}
 		}
+		if o.flat && name == "properties" && member(o.value, name) == nil && member(o.unknown, name) == nil {
+			continue
+		}
 		hidden := o.sensitive == true
-		o = Object{value: member(o.value, name), unknown: member(o.unknown, name), sensitive: member(o.sensitive, name), ofStack: o.ofStack}
+		o = Object{value: member(o.value, name), unknown: member(o.unknown, name), sensitive: member(o.sensitive, name), ofStack: o.ofStack, flat: o.flat}
 		if hidden {
 			o.sensitive = true
 		}
 		if isFirst && o.unknown != true {
-			o = Object{value: descend(o.value, step{}), unknown: descend(o.unknown, step{}), sensitive: o.sensitive, ofStack: o.ofStack}
+			o = Object{value: descend(o.value, step{}), unknown: descend(o.unknown, step{}), sensitive: o.sensitive, ofStack: o.ofStack, flat: o.flat}
 		}
 	}
 	return o, ""
@@ -1015,7 +1026,7 @@ func (s sides) block(name string, from Object, path string, setting azapiSetting
 		of, at := from, path
 		if isList {
 			next := step{index: index}
-			of = Object{value: descend(from.value, next), unknown: descend(from.unknown, next), sensitive: descend(from.sensitive, next), ofStack: from.ofStack}
+			of = Object{value: descend(from.value, next), unknown: descend(from.unknown, next), sensitive: descend(from.sensitive, next), ofStack: from.ofStack, flat: from.flat}
 			at = fmt.Sprintf("%s[%d]", path, index)
 		}
 		holds, waits := setting.Where.holds(of)
@@ -1056,7 +1067,7 @@ func (o Object) byKey() Object {
 		}
 		return list
 	}
-	return Object{value: listed(o.value), unknown: listed(o.unknown), sensitive: listed(o.sensitive), ofStack: o.ofStack}
+	return Object{value: listed(o.value), unknown: listed(o.unknown), sensitive: listed(o.sensitive), ofStack: o.ofStack, flat: o.flat}
 }
 
 // place sets an attribute, which may be one of the first instance of a block,
@@ -1086,14 +1097,11 @@ func (o Object) items(path string) int {
 	if whole.State == Unknown || above != "" {
 		return 1
 	}
-	list := o
-	for _, name := range strings.Split(at, ".") {
-		list = Object{value: member(list.value, name), unknown: member(list.unknown, name)}
-	}
+	list, _ := o.part(at)
 	n := 0
 	values, _ := list.value.([]any)
 	for index := range values {
-		item := Object{value: values[index], unknown: descend(list.unknown, step{index: index})}
+		item := Object{value: values[index], unknown: descend(list.unknown, step{index: index}), flat: o.flat}
 		if v, _ := item.property(inner); v.State != Null {
 			n++
 		}

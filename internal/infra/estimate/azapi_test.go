@@ -127,8 +127,12 @@ var (
 	ownPath = regexp.MustCompile(`\b(?:attr|known|known_later|configured|values|quantities|thousandths)\("([^"]+)"`)
 	// otherPaths are the texts a mapping writes after another type, among
 	// them the attributes it reads of a resource of that type.
-	otherPaths = regexp.MustCompile(`"((?:azurerm|aws)_[a-z0-9_]+)"((?:, "[^"]*")+)`)
+	otherPaths = regexp.MustCompile(`"((?:azurerm|aws|google)_[a-z0-9_]+)"((?:, "[^"]*")+)`)
 )
+
+// directories are those of a mapping's file before its type, which may be one of
+// Azure's and have a / of its own.
+var directories = regexp.MustCompile(`^(?:aws/|azure/(?:azapi/)?|google/)`)
 
 // attributesRead answers, by the type of Terraform, the attributes that the
 // mappings of a provider read, of their own resource or of one it refers to.
@@ -158,7 +162,7 @@ func attributesRead(t *testing.T, provider string, own ...string) map[string]map
 		if err != nil {
 			t.Fatal(err)
 		}
-		kind := strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(strings.TrimPrefix(file, "aws/"), "azure/"), "azapi/"), ".yaml")
+		kind := strings.TrimSuffix(directories.ReplaceAllString(file, ""), ".yaml")
 		for _, match := range ownPath.FindAllStringSubmatch(string(text), -1) {
 			read(kind, match[1])
 		}
