@@ -1,0 +1,11 @@
+version: 1
+resources:
+  azurerm_virtual_network_peering:
+    received_gb: 200
+    sent_gb: 150
+  azapi_resource.edge:
+    data_processed_gb: 5400.5
+  azapi_resource.kept:
+    storage_gb: 600
+  azapi_resource.logs:
+    ingested_gb: 42

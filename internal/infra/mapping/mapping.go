@@ -587,9 +587,15 @@ func Load(files fs.FS, types []string) (*Set, error) {
 			}
 			*m = *ready
 		}
-		if err := set.readFree(files, dir.Name(), schema); err != nil {
+		provider := strings.TrimPrefix(schema.Provider, "registry.terraform.io/")
+		if err := set.readFree(files, freeTypes{
+			file: path.Join(dir.Name(), FreeTypes), provider: provider, version: schema.Version, payer: provider, form: typeName,
+		}); err != nil {
 			return nil, err
 		}
+	}
+	if err := set.readFree(files, freeTypes{file: AzapiFree, provider: plan.Azapi, payer: "hashicorp/azurerm", form: azapiName}); err != nil {
+		return nil, err
 	}
 	return set, nil
 }

@@ -1,0 +1,84 @@
+month 2026-12, 744 hours; before 0, after 1990.93855
+azapi_resource.data
+  after disk: 1 Months x 58.672 USD = 58.672 USD, ab37da61-b5d3-438d-8e9c-0dfa22e9f167/DZH9146BAC62/FDE6/P15 LRS Disk/Consumption/0 in westeurope, complete
+azapi_resource.edge
+  after deployment: 744 Hours x 1.43 USD = 1063.92 USD, e90604a4-719b-454b-879d-b85523882c92/DZH318Z0BZ06/000P/Standard Deployment/Consumption/0 in westeurope, complete
+  after data processed: 5400.5 GB x 0.0187 USD = 100.98935 USD, 5f492263-6ee9-488d-9b66-02332b889b03/DZH318Z0BZ06/000P/Standard Data Processed/Consumption/0 in westeurope, assumed_usage: data_processed_gb is 5400.5, from the usage file's azapi_resource.edge
+azapi_resource.egress
+  after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
+azapi_resource.firewall
+  after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
+azapi_resource.hub
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azapi_resource.hub_to_north
+  after received data across regions: 200 GB x 0.043 USD = 8.6 USD, a0267d01-4ed0-4864-8c7f-8b5f57af50e6/DZH318Z0BNXQ/0014/Inter-Region Ingress/Consumption/0 in westeurope, assumed_usage: received_gb is 200, from the usage file's azurerm_virtual_network_peering
+  after sent data across regions: 150 GB x 0.047 USD = 7.05 USD, 6e7b8c6a-46af-441d-b6e3-49e5f7424f75/DZH318Z0BNXQ/0014/Inter-Region Egress/Consumption/0 in westeurope, assumed_usage: sent_gb is 150, from the usage file's azurerm_virtual_network_peering
+azapi_resource.hub_to_spoke
+  after received data: 200 GB x 0.0131 USD = 2.62 USD, 59bc01e3-9d3e-4b9f-baef-35e696aad6c4/DZH318Z0BNVV/0004/Intra-Region Ingress/Consumption/0 in Global, assumed_usage: received_gb is 200, from the usage file's azurerm_virtual_network_peering
+  after sent data: 150 GB x 0.0137 USD = 2.055 USD, bbe2e768-80fd-44f3-b76c-dc4a13bb4e64/DZH318Z0BNVV/0004/Intra-Region Egress/Consumption/0 in Global, assumed_usage: sent_gb is 150, from the usage file's azurerm_virtual_network_peering
+azapi_resource.jump
+  after host: 744 Hours x 0.391 USD = 290.904 USD, 4836590f-078a-5184-b23a-63ad1c7979cc/DZH318Z0CB56/005D/Standard Gateway/Consumption/0 in westeurope, complete
+  after further instances: 1488 Hours x 0.177 USD = 263.376 USD, bd08452f-cf67-539c-baa1-1ef7d6fb13d0/DZH318Z0CB56/005D/Standard Additional Gateway/Consumption/0 in westeurope, complete
+  left out data out: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1117 per unit GB
+azapi_resource.kept
+  after capacity: 600 GB-Months x 0.0202 USD = 12.12 USD, 9854ef68-bffa-4861-8ab9-111487c5d811/DZH52C8342BE/BB5E/Cool ZRS Data Stored/Consumption/0 in westeurope, assumed_usage: storage_gb is 600, from the usage file's azapi_resource.kept
+  left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.2026 per unit 10000 Units
+  left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0202 per unit 10000 Units
+  left out data retrieval: data_retrieval_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0202 per unit GB
+  left out list operations not stated: The price list states no price of list operations under the account's tier and redundancy. Azure states some prices under one sku only and bills the others at them, as it states none of list operations under Cool LRS, and the price list does not tie the two, so this part is not priced.
+  left out other operations not stated: The price list states no price of other operations under the account's tier and redundancy. Azure states some prices under one sku only and bills the others at them, as it states none of list operations under Cool LRS, and the price list does not tie the two, so this part is not priced.
+  left out early deletion: A blob moved or deleted before the tier's minimum period is billed for the rest of the period, which depends on how long blobs stay. It is not priced.
+azapi_resource.kept_blobs
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage/blobs/soft-delete-blob-overview.md azurerm_storage_account
+azapi_resource.logs
+  after data ingested: 42 GB x 2.47 USD = 103.74 USD, e5626349-2f1f-4563-babc-dc9219884716/DZH318Z0BQD2/003J/Analytics Logs Data Ingestion/Consumption/5 in westeurope, assumed_usage: ingested_gb is 42, from the usage file's azapi_resource.logs
+  left out data retained: retained_gb is not set in the usage file, so the quantity is not known; the price is USD 0.143 per unit GB-Months
+  note on free data: Azure takes the first 5 GB of each month off the bill of a billing account. The estimate states the price without it.
+  note on tables: A table on the Basic plan and long-term retention are priced on the resource of the table. Search jobs and restored data are charged when someone runs them.
+azapi_resource.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azapi_resource.nat
+  after hours: 744 Hours x 0.06896 USD = 51.30624 USD, dcd78e3d-b099-4b1f-8f83-bdf8538419dd/DZHAF33A1F79/AD5F/Standard Gateway/Consumption/0 in Global, complete
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.06928 per unit GB
+  left out data transfer: Data sent to the internet through the gateway is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here. Data to another availability zone or region is not priced.
+azapi_resource.north
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azapi_resource.policy
+  note on one firewall: Azure charges nothing for a policy that one firewall uses, or none.
+azapi_resource.private
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azapi_resource.secrets
+  no fixed monthly charge
+  left out operations: operations is not set in the usage file, so the quantity is not known; the price is USD 0.0412 per unit 10000 Units
+  left out advanced key operations: advanced_key_operations is not set in the usage file, so the quantity is not known; the price is USD 0.187 per unit 10000 Units
+  left out certificate renewals: certificate_renewals is not set in the usage file, so the quantity is not known; the price is USD 3.7 per unit Units
+  left out key rotations: key_rotations is not set in the usage file, so the quantity is not known; the price is USD 1.31 per unit Units
+azapi_resource.secrets_audit
+  no fixed monthly charge
+  left out exported logs: exported_gb is not set in the usage file, so the quantity is not known; the price is USD 0.293 per unit GB
+  note on workspace: The logs sent to a Log Analytics workspace are charged with the data the workspace takes in.
+azapi_resource.secrets_lock
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azapi_resource.secrets_private
+  after hours: 744 Hours x 0.0123 USD = 9.1512 USD, e6ab7238-e433-4fe0-a2b2-2b2564df2cdb/DZH318Z0C0XP/0001/Standard Private Endpoint/Consumption/0 in Global, complete
+  left out data in: data_in_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0137 per unit GB
+  left out data out: data_out_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0133 per unit GB
+azapi_resource.secrets_reader
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/role-based-access-control/includes/license-free.md
+azapi_resource.spoke
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azapi_resource.spoke_to_hub
+  after received data: 200 GB x 0.0131 USD = 2.62 USD, 59bc01e3-9d3e-4b9f-baef-35e696aad6c4/DZH318Z0BNVV/0004/Intra-Region Ingress/Consumption/0 in Global, assumed_usage: received_gb is 200, from the usage file's azurerm_virtual_network_peering
+  after sent data: 150 GB x 0.0137 USD = 2.055 USD, bbe2e768-80fd-44f3-b76c-dc4a13bb4e64/DZH318Z0BNVV/0004/Intra-Region Egress/Consumption/0 in Global, assumed_usage: sent_gb is 150, from the usage file's azurerm_virtual_network_peering
+azapi_resource.use
+  free: https://raw.githubusercontent.com/Azure/Azure-Verified-Modules/main/docs/content/help-support/telemetry.md
+azapi_resource.zone
+  after zone: 1 Units x 0.57 USD = 0.57 USD, 0b608a26-f611-4232-8192-ce81b6b57194/DZH318Z0BNX0/001L/Private Zone/Consumption/0 in Zone 1, complete
+  left out queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.46 per unit 1000000 Units
+  note on zone count: Azure counts all the DNS zones of a subscription together, and a zone past the 25th costs less. The estimate states the price of the first 25.
+azapi_resource.zone_group
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/private-link/private-endpoint-dns-integration.md azurerm_private_endpoint
+azapi_resource.zone_link
+  free: https://azure.microsoft.com/en-us/pricing/details/dns/ azurerm_private_dns_zone
+azapi_update_resource.kept_encryption
+  free: https://raw.githubusercontent.com/Azure/terraform-provider-azapi/main/docs/resources/update_resource.md azurerm_storage_account

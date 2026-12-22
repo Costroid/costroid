@@ -1,0 +1,11 @@
+month 2026-12, 744 hours; before 409.41088, after 510.65888
+azapi_resource.address
+  before address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
+  after address: 744 Hours x 0.01552 USD = 11.54688 USD, 35245858-156b-4e95-89ba-a38cf0ee0969/DZHAEFE34E42/4745/Global IPv4 Static Public IP/Consumption/0 in westeurope, complete
+azapi_resource.data
+  before disk: 1 Months x 112.912 USD = 112.912 USD, ae28df93-1c6e-4fb8-88e2-7b021ce8ded6/DZHF695778DC/2EFD/P20 LRS Disk/Consumption/0 in westeurope, complete
+  after disk: 1 Months x 208.208 USD = 208.208 USD, 2eb0f417-0fbf-4419-8dd7-1ce6da8492a1/DZHC8E2B9C80/A058/P30 LRS Disk/Consumption/0 in westeurope, complete
+azapi_resource.jump
+  before host: 744 Hours x 0.391 USD = 290.904 USD, 4836590f-078a-5184-b23a-63ad1c7979cc/DZH318Z0CB56/005D/Standard Gateway/Consumption/0 in westeurope, complete
+  after host: 744 Hours x 0.391 USD = 290.904 USD, 4836590f-078a-5184-b23a-63ad1c7979cc/DZH318Z0CB56/005D/Standard Gateway/Consumption/0 in westeurope, complete
+  left out data out: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1117 per unit GB

@@ -158,6 +158,34 @@ func TestTheBetaProvidersFreeTypesAreGoogles(t *testing.T) {
 	}
 }
 
+// TestADeploymentIsFreeUntilItMakesAResource reads the shipped list of the
+// types of the azapi provider alone, in any case, and tells the empty
+// deployment a module counts its use with from one that makes something.
+func TestADeploymentIsFreeUntilItMakesAResource(t *testing.T) {
+	set, err := Load(mappings.Files, []string{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	free, ok := set.Free("azure/azapi", "microsoft.resources/Deployments")
+	if !ok {
+		t.Fatal("a deployment is not in the list")
+	}
+	for _, c := range []struct{ body, want string }{
+		{`{"properties": {"mode": "Incremental", "template": {"resources": [], "outputs": {}}}}`, ""},
+		{`{"properties": {"mode": "Incremental", "template": {"resources": {}}}}`, ""},
+		{`{"properties": {"template": {"resources": [{"type": "Microsoft.Compute/disks"}]}}}`, "body.properties.template.resources is set"},
+		{`{"properties": {"template": {"resources": {"data": {"type": "Microsoft.Compute/disks"}}}}}`, "body.properties.template.resources is set"},
+		{`{"properties": {"templateLink": {"uri": "https://example.com/a.json"}}}`, "body.properties.templateLink is set"},
+	} {
+		if got := free.Charged(object(t, `{"body": `+c.body+`}`, `{}`)); got != c.want {
+			t.Errorf("%s: %q, want %q", c.body, got, c.want)
+		}
+	}
+	if _, ok := set.Free("hashicorp/azurerm", "Microsoft.Resources/deployments"); ok {
+		t.Error("a type of the azapi provider is one of azurerm")
+	}
+}
+
 // guideCount is how docs/infrastructure.md counts the resource types of AWS.
 var guideCount = regexp.MustCompile(`Version ([0-9.]+) of the AWS provider has [0-9,]+ resource types\. Costroid prices more than ([0-9]+) of them, and knows that more than ([0-9]+) others `)
 

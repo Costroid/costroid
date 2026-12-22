@@ -513,7 +513,7 @@ func noCharge(r *estimate.Result, partOf bool) (n int, types string) {
 			continue
 		}
 		n++
-		name := resource.Type
+		name := cmp.Or(resource.Azure, resource.Type)
 		if partOf {
 			name += " of " + resource.PartOf
 		}

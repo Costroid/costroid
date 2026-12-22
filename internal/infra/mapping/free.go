@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"path"
 	"regexp"
 	"strings"
 
@@ -106,6 +105,10 @@ func (f Free) Charged(object plan.Object) string {
 			if len(raw) == 0 {
 				continue
 			}
+		case map[string]any:
+			if len(raw) == 0 {
+				continue
+			}
 		}
 		return path + " is set"
 	}
@@ -133,13 +136,9 @@ func (f Free) Waits(object plan.Object, refers func(path string) bool) string {
 var typeName = regexp.MustCompile(`^[a-z][a-z0-9]*(_[a-z0-9]+)+$`)
 
 // Free answers why a resource type has no charge of its own, and whether it
-// has none, as every type of a provider that makes nothing in a cloud. Google's
-// beta provider reads as Google's.
+// has none, as every type of a provider that makes nothing in a cloud.
 func (s *Set) Free(provider, resourceType string) (Free, bool) {
-	if provider == betaProvider {
-		provider = "hashicorp/google"
-	}
-	if free, ok := s.free[provider+" "+resourceType]; ok {
+	if free, ok := s.free[freeKey(provider, resourceType)]; ok {
 		return free, true
 	}
 	free, ok := s.logical[provider]
@@ -180,11 +179,26 @@ func (s *Set) readLogical(files fs.FS) error {
 	return nil
 }
 
-// readFree adds the free types of a provider's directory to the set, when it
-// has a FreeTypes file. A type is listed once, with a page and the words
-// that say so.
-func (s *Set) readFree(files fs.FS, dir string, schema schemaFile) error {
-	name := path.Join(dir, FreeTypes)
+// freeTypes says whose types a list of free types holds.
+type freeTypes struct {
+	file, provider, version string
+	// payer is the provider of the types that part_of names.
+	payer string
+	// form is how the provider writes a type.
+	form *regexp.Regexp
+}
+
+// AzapiFree is the list of the free types of Azure's API that no type of
+// azurerm makes, as the azapi provider writes them.
+const AzapiFree = "azure/azapi/free.yaml"
+
+// azapiName is a type of Azure's API, or one of the azapi provider's own.
+var azapiName = regexp.MustCompile(`^(Microsoft\.[A-Za-z0-9.]+(/[A-Za-z0-9]+)+|azapi_[a-z_]+)$`)
+
+// readFree adds the types of a list of free types to the set, when files has
+// it. A type is listed once, with a page and the words that say so.
+func (s *Set) readFree(files fs.FS, of freeTypes) error {
+	name := of.file
 	text, err := fs.ReadFile(files, name)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
@@ -201,8 +215,8 @@ func (s *Set) readFree(files fs.FS, dir string, schema schemaFile) error {
 	switch {
 	case file.Schema != Schema:
 		return fmt.Errorf("%s: schema is %q, and this release reads %s", name, file.Schema, Schema)
-	case "registry.terraform.io/"+file.Provider != schema.Provider || file.ProviderVersion != schema.Version:
-		return fmt.Errorf("%s: %s %s is not the provider of schema.json, %s %s", name, file.Provider, file.ProviderVersion, schema.Provider, schema.Version)
+	case file.Provider != of.provider || of.version != "" && file.ProviderVersion != of.version:
+		return fmt.Errorf("%s: %s %s is not the provider of schema.json, %s %s", name, file.Provider, file.ProviderVersion, of.provider, of.version)
 	case len(file.Groups) == 0:
 		return fmt.Errorf("%s: lists no type", name)
 	}
@@ -216,12 +230,12 @@ func (s *Set) readFree(files fs.FS, dir string, schema schemaFile) error {
 		if len(group.Types) == 0 {
 			return fmt.Errorf("%s: source %s lists no type", name, group.Source.URL)
 		}
-		if _, mapped := s.byType[file.Provider+" "+group.PartOf]; group.PartOf != "" && !mapped {
+		if _, mapped := s.byType[of.payer+" "+group.PartOf]; group.PartOf != "" && !mapped {
 			return fmt.Errorf("%s: no mapping prices %s, which types are part of", name, group.PartOf)
 		}
 		for _, resourceType := range group.Types {
-			key := file.Provider + " " + resourceType
-			if !typeName.MatchString(resourceType) {
+			key := freeKey(file.Provider, resourceType)
+			if !of.form.MatchString(resourceType) {
 				return fmt.Errorf("%s: %q is not a resource type", name, resourceType)
 			}
 			if _, twice := s.free[key]; twice {
@@ -234,4 +248,16 @@ func (s *Set) readFree(files fs.FS, dir string, schema schemaFile) error {
 		}
 	}
 	return nil
+}
+
+// freeKey is the key of a type in the set's free types. Google's beta provider
+// reads as Google's, and Azure reads the name of a type in any case.
+func freeKey(provider, resourceType string) string {
+	switch provider {
+	case betaProvider:
+		provider = "hashicorp/google"
+	case plan.Azapi:
+		resourceType = strings.ToLower(resourceType)
+	}
+	return provider + " " + resourceType
 }

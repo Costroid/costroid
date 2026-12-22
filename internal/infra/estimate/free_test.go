@@ -197,13 +197,13 @@ func TestOnlyAResourceWhoseEveryPriceIsFoundCostsByUseAlone(t *testing.T) {
 // and counts one of a provider that makes nothing in a cloud as free.
 func TestAnUnpricedAzapiResourceIsNamedByItsAzureType(t *testing.T) {
 	f := newFixture(t)
-	const disk = `{"type": "Microsoft.Compute/disks@2024-03-02"}`
+	const search = `{"type": "Microsoft.Search/searchServices@2023-11-01"}`
 	for _, c := range []struct{ kind, provider, action, before, after, unknown, unsupported string }{
-		{"azapi_resource", "azure/azapi", "create", "null", disk, "{}", "no mapping prices Microsoft.Compute/disks as azapi_resource of azure/azapi yet"},
-		{"azapi_resource", "Azure/azapi", "delete", disk, "null", "{}", "no mapping prices Microsoft.Compute/disks as azapi_resource of Azure/azapi yet"},
+		{"azapi_resource", "azure/azapi", "create", "null", search, "{}", "no mapping prices Microsoft.Search/searchServices of azure/azapi yet"},
+		{"azapi_resource", "Azure/azapi", "delete", search, "null", "{}", "no mapping prices Microsoft.Search/searchServices of azure/azapi yet"},
 		{"azapi_resource", "azure/azapi", "create", "null", `{"type": "a text\nof two lines"}`, "{}", "no mapping prices azapi_resource of azure/azapi yet"},
 		{"azapi_resource", "azure/azapi", "create", "null", "{}", `{"type": true}`, "no mapping prices azapi_resource of azure/azapi yet"},
-		{"example_disk", "example/cloud", "create", "null", disk, "{}", "no mapping prices example_disk of example/cloud yet"},
+		{"example_disk", "example/cloud", "create", "null", search, "{}", "no mapping prices example_disk of example/cloud yet"},
 		{"random_id", "hashicorp/random", "create", "null", `{"byte_length": 4}`, "{}", ""},
 	} {
 		p, err := plan.Parse([]byte(`{"format_version": "1.2", "timestamp": "2026-12-15T12:00:00Z", "resource_changes": [{"address": "` + c.kind + `.a", "mode": "managed",

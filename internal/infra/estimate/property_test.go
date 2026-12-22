@@ -267,7 +267,8 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 // an Elastic IP address, so do AWS's instances, NAT gateways and load
 // balancers, whose use of the address prices it, and the health checks, which
 // are priced by what they check. An instance stays with the launch templates,
-// one of which may ask for the Spot market.
+// one of which may ask for the Spot market. The resources of the azapi
+// provider, which are one type whatever they make, stay together.
 func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 	f := newFixture(t)
 	eachGolden(t, func(t *testing.T, dir string) {
@@ -311,6 +312,7 @@ func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 // them all or none.
 func together(kind string) bool {
 	for _, prefix := range []string{
+		"azapi_",
 		"aws_autoscaling_group",
 		"aws_bedrock_",
 		"aws_cloudwatch_log_group",
