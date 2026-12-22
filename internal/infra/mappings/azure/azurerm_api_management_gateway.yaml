@@ -1,0 +1,42 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_api_management_gateway
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27API%20Management%27
+    retrieved: 2026-12-22
+    for: the names that pick the price, read from the API
+    quote: 'productName "API Management"; skuName "Gateway"; meterName "Gateway Unit"'
+  - url: https://azure.microsoft.com/en-us/pricing/details/api-management/
+    retrieved: 2026-12-22
+    for: a self-hosted gateway is charged by the deployment in the Premium tier, however many replicas it runs, and is free in the Developer tier
+    quote: "In the Developer tier, the self-hosted gateway feature is available at no additional cost. [...] In the Premium tier, the self-hosted gateway feature is available at an additional cost (see below). The number of gateway replicas (instances) in each deployment is not limited."
+location: ref_attr("api_management_id", "azurerm_api_management", "location").lowerAscii().replace(" ", "")
+let:
+  developer: 'ref_attr("api_management_id", "azurerm_api_management", "sku_name").startsWith("Developer_")'
+not_priced:
+  - name: free gateway
+    note: true
+    when: 'developer'
+    reason: A self-hosted gateway of a Developer instance is free.
+  - name: further deployments
+    note: true
+    when: '!developer'
+    reason: The estimate counts one deployment of the gateway, whatever replicas it runs.
+components:
+  - name: gateway
+    service: API Management
+    class: ondemand
+    category: Integration
+    unit: Hours
+    when: '!developer'
+    where:
+      productName: '"API Management"'
+      skuName: '"Gateway"'
+      meterName: '"Gateway Unit"'
+    quantity: month_hours()

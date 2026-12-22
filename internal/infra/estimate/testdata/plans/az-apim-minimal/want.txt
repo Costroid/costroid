@@ -1,0 +1,10 @@
+month 2026-12, 744 hours; before 0, after 61.752
+azurerm_api_management.events
+  no fixed monthly charge
+  left out api requests: api_requests is not set in the usage file, so the quantity is not known; the price is USD 0.055 per unit 10000 Units
+azurerm_api_management.main
+  after units: 744 Hours x 0.083 USD = 61.752 USD, 17c7c650-0e4a-4a4f-99d8-412d1ebcb892/DZH318Z0BQCM/001K/Developer Unit/Consumption/0 in westeurope, complete
+azurerm_api_management_api.orders
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/api-management/plan-manage-costs.md azurerm_api_management
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

@@ -1,0 +1,35 @@
+month 2026-12, 744 hours; before 0, after 5066.64
+azurerm_api_management.later
+  unsupported: units: sku_name is not known until apply, and the mapping gives no default; further units: sku_name is not known until apply, and the mapping gives no default; api requests: sku_name is not known until apply, and the mapping gives no default; basic v2 requests: sku_name is not known until apply, and the mapping gives no default; standard v2 requests: sku_name is not known until apply, and the mapping gives no default
+  left out units: sku_name is not known until apply, and the mapping gives no default
+  left out further units: sku_name is not known until apply, and the mapping gives no default
+  left out api requests: sku_name is not known until apply, and the mapping gives no default
+  left out basic v2 requests: sku_name is not known until apply, and the mapping gives no default
+  left out standard v2 requests: sku_name is not known until apply, and the mapping gives no default
+  note on free requests: Azure gives each subscription its first million operations a month free on the Consumption tier. The estimate states the price without it.
+azurerm_api_management.missing
+  unsupported: units: in the prices of API Management in italynorth, no price states meterName=Premium v2 Unit, so the price list sells no such part there
+  left out units: in the prices of API Management in italynorth, no price states meterName=Premium v2 Unit, so the price list sells no such part there
+azurerm_api_management.regions
+  after units: 744 Hours x 4.6 USD = 3422.4 USD, 15ebd8a7-aeb0-4623-ac0f-d434504f9474/DZH318Z0BQCM/003D/Premium Unit/Consumption/0 in westeurope, complete
+  left out region: additional_location[0].capacity is not known until apply, and the mapping gives no default
+azurerm_api_management.requests
+  after units: 744 Hours x 0.27 USD = 200.88 USD, d0c46650-6f0a-5ecc-a861-8fc5a4cce17d/DZH318Z0BQCM/00QT/Basic v2 Unit/Consumption/0 in westeurope, complete
+  after further units: 744 Hours x 0.24 USD = 178.56 USD, 0213351e-59d6-57b0-93d9-5c39b101d9c3/DZH318Z0BQCM/00QT/Basic v2 Secondary Unit/Consumption/0 in westeurope, complete
+  left out basic v2 requests: api_requests is not set in the usage file, so the quantity is not known; the price is USD 0.037 per unit 10000 Units
+azurerm_api_management_gateway.later
+  unsupported: gateway: sku_name of the azurerm_api_management that api_management_id refers to is not known until apply, and the mapping gives no default
+  left out gateway: sku_name of the azurerm_api_management that api_management_id refers to is not known until apply, and the mapping gives no default
+  note on free gateway: A self-hosted gateway of a Developer instance is free.
+  note on further deployments: The estimate counts one deployment of the gateway, whatever replicas it runs.
+azurerm_api_management_standalone_gateway.later
+  after units: 744 Hours x 1.7 USD = 1264.8 USD, e67adeed-ba70-58d0-bd2c-39986154007b/DZH318Z0BQCM/0152/Workspace Gateway Premium Unit/Consumption/0 in westeurope, defaulted_attribute: sku[0].capacity defaulted to 1
+  note on further workspaces: The price includes five workspaces. Azure charges the others by the pack. The configuration does not say which workspaces use the gateway, so they are not priced.
+azurerm_api_management_workspace.requests[0]
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/api-management/plan-manage-costs.md azurerm_api_management
+azurerm_api_management_workspace.requests[1]
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/api-management/plan-manage-costs.md azurerm_api_management
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_virtual_network.seed
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
