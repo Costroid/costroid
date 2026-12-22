@@ -95,6 +95,8 @@ type Resource struct {
 	Before, After Object
 
 	configAddress string
+	// steps are the modules and the resource its address goes through.
+	steps []addressStep
 }
 
 // Deletes says the change leaves the resource gone: deleted, or forgotten,
@@ -246,6 +248,7 @@ func Parse(data []byte) (*Plan, error) {
 			Before:        Object{value: change.Change.Before, sensitive: change.Change.BeforeSensitive},
 			After:         Object{value: change.Change.After, unknown: change.Change.AfterUnknown, sensitive: change.Change.AfterSensitive},
 			configAddress: configAddress(change.Address),
+			steps:         stepsOf(change.Address),
 		}
 		p.Resources = append(p.Resources, r)
 		p.ofType[r.Type] = append(p.ofType[r.Type], r)
@@ -592,7 +595,7 @@ func (p *Plan) SubnetZones(r Resource, object Object, paths ...string) (zones []
 		ids, _ := subnetIDs(object, path)
 		for _, target := range targets {
 			named = true
-			zone, ok := p.targetZones(target)
+			zone, ok := p.targetZones(r, target)
 			if !ok {
 				return nil, false
 			}
@@ -624,12 +627,27 @@ func (p *Plan) SubnetZones(r Resource, object Object, paths ...string) (zones []
 // type that the plan holds: a literal identifier, a data source, a module's
 // output or a list of several is not resolved, so the caller never guesses
 // which one is meant.
+//
+// A reference that picks one instance of several with each.key or
+// count.index is read as the instance with r's own key. The plan states that
+// the expression reads the key and not what it makes of it, so this is a
+// reading: ReadByKey answers whether one was made.
 func (p *Plan) Referenced(r Resource, path, resourceType string) (Object, bool) {
-	other, ok := p.referenced(r, path, resourceType)
+	other, _, ok := p.referenced(r, path, resourceType, true)
 	if !ok {
 		return Object{}, false
 	}
 	return other.side(), true
+}
+
+// ReadByKey answers the address of the resource Referenced answers when it
+// was picked by r's own key among several, and is empty otherwise.
+func (p *Plan) ReadByKey(r Resource, path, resourceType string) string {
+	other, byKey, ok := p.referenced(r, path, resourceType, true)
+	if !ok || !byKey {
+		return ""
+	}
+	return other.Address
 }
 
 // SubnetZonesVia answers SubnetZones of the resource the hops reach from r,
@@ -642,7 +660,7 @@ func (p *Plan) SubnetZonesVia(r Resource, hops []Hop, paths ...string) (zones []
 		return nil, false
 	}
 	for _, hop := range hops {
-		next, ok := p.referenced(r, hop.Path, hop.Type)
+		next, _, ok := p.referenced(r, hop.Path, hop.Type, false)
 		if !ok {
 			return nil, false
 		}
@@ -731,7 +749,7 @@ func (p *Plan) refer(asked question) map[string][]Resource {
 				// replaces it, and is no second resource.
 				named := map[string]bool{}
 				for _, r := range p.configuredAt[t.address] {
-					if t.names(r) && !named[r.Address] {
+					if t.names(r, other) && !named[r.Address] {
 						named[r.Address] = true
 						answer[r.Address] = append(answer[r.Address], other)
 					}
@@ -740,13 +758,12 @@ func (p *Plan) refer(asked question) map[string][]Resource {
 			continue
 		}
 		if strings.Contains(key, ".") {
-			prefix := strings.TrimSuffix(other.configAddress, configName(other.configAddress))
 			for _, refs := range p.blocks[other.configAddress][key] {
-				target, ok := p.resolve(prefix, refs, asked.to)
+				target, _, ok := p.resolve(other, refs, asked.to, false)
 				switch {
 				case ok:
 					answer[target.Address] = append(answer[target.Address], other)
-				case !p.resolves(prefix, refs):
+				case !p.resolves(other, refs):
 					// The instance names a resource or a value the plan
 					// passes in that it does not resolve to one resource.
 					return nil
@@ -754,11 +771,11 @@ func (p *Plan) refer(asked question) map[string][]Resource {
 			}
 			continue
 		}
-		target, ok := p.referenced(other, asked.path, asked.to)
+		target, _, ok := p.referenced(other, asked.path, asked.to, false)
 		switch {
 		case ok:
 			answer[target.Address] = append(answer[target.Address], other)
-		case p.names(other, asked.path) && !p.resolves(strings.TrimSuffix(other.configAddress, configName(other.configAddress)), p.references[other.configAddress][key]):
+		case p.names(other, asked.path) && !p.resolves(other, p.references[other.configAddress][key]):
 			return nil
 		}
 	}
@@ -778,10 +795,13 @@ func (p *Plan) targets(r Resource, path string) ([]target, bool) {
 	return slices.Compact(found), true
 }
 
-// names says the target is r: its resource, and its instance when the
-// target picks one.
-func (t target) names(r Resource) bool {
-	return r.configAddress == t.address && (t.key == "" || r.Address == t.address+t.key)
+// names says the target, of a reference of from, is r: its resource, and its
+// instance when the target picks one. r is then in the module instance from
+// is in, or in one that calls it.
+func (t target) names(r, from Resource) bool {
+	modules := r.steps[:len(r.steps)-1]
+	return r.configAddress == t.address && (t.key == "" || r.key() == t.key) &&
+		len(modules) < len(from.steps) && slices.Equal(modules, from.steps[:len(modules)])
 }
 
 // RefCount counts the plan's resources of resourceType that the
@@ -796,7 +816,7 @@ func (p *Plan) RefCount(r Resource, path, resourceType string) int {
 	count := 0
 	for _, t := range found {
 		for _, other := range p.ofType[resourceType] {
-			if t.names(other) {
+			if t.names(other, r) {
 				count++
 			}
 		}
@@ -804,12 +824,12 @@ func (p *Plan) RefCount(r Resource, path, resourceType string) int {
 	return count
 }
 
-// resolves says refs name one resource of the plan, of whatever type: an
+// resolves says refs, of an attribute of r, name one resource of the plan, of whatever type: an
 // attribute that may refer to several types, as an autoscale setting's
 // target_resource_id, refers to another resource than one of the type asked
 // for, and the plan knows it.
-func (p *Plan) resolves(prefix string, refs []string) bool {
-	_, ok := p.resolve(prefix, refs, "")
+func (p *Plan) resolves(r Resource, refs []string) bool {
+	_, _, ok := p.resolve(r, refs, "", false)
 	return ok
 }
 
@@ -849,56 +869,92 @@ func (p *Plan) Configured(r Resource, name string) bool {
 // resourceType that the attribute at path of r refers to sets the attribute
 // name. It is false when the reference is not resolved.
 func (p *Plan) ReferencedConfigured(r Resource, path, resourceType, name string) bool {
-	other, ok := p.referenced(r, path, resourceType)
+	other, _, ok := p.referenced(r, path, resourceType, true)
 	return ok && p.Configured(other, name)
 }
 
 // referenced answers the one resource of resourceType the attribute at path
 // of r refers to. A reference to the same attribute of another resource is
 // that resource's own: a function_name of aws_lambda_alias.live.function_name
-// is the name of the function the alias is for.
-func (p *Plan) referenced(r Resource, path, resourceType string) (Resource, bool) {
+// is the name of the function the alias is for. With ownKey, an instance
+// each.key or count.index picks is read as resolve says, and byKey tells of
+// it.
+func (p *Plan) referenced(r Resource, path, resourceType string, ownKey bool) (found Resource, byKey, ok bool) {
 	name := strings.ReplaceAll(path, "[].", ".")
 	for range maxInputDepth {
-		prefix := strings.TrimSuffix(r.configAddress, configName(r.configAddress))
 		refs := p.references[r.configAddress][name]
-		if found, ok := p.resolve(prefix, refs, resourceType); ok {
-			return found, true
+		if found, picked, ok := p.resolve(r, refs, resourceType, ownKey); ok {
+			return found, byKey || picked, true
 		}
-		between, ok := p.resolve(prefix, refs, "")
+		between, picked, ok := p.resolve(r, refs, "", ownKey)
 		if !ok || !slices.ContainsFunc(refs, func(ref string) bool {
 			return strings.HasPrefix(ref, configName(between.configAddress)) && strings.HasSuffix(ref, "."+name)
 		}) {
 			break
 		}
-		r = between
+		r, byKey = between, byKey || picked
 	}
-	return Resource{}, false
+	return Resource{}, false, false
 }
 
 // resolve answers the one resource instance of resourceType that refs, the
-// references of one expression in the module at prefix, name; of any type
-// when resourceType is empty.
-func (p *Plan) resolve(prefix string, refs []string, resourceType string) (Resource, bool) {
-	targets, ok := p.follow(prefix, refs, 0)
+// references of one expression of r, name; of any type when resourceType is
+// empty. An instance of a module refers to its own resources and to those of
+// the modules that call it, never to another instance's. With ownKey, a
+// reference that picks its instance with each.key or count.index is read as
+// the one with the key of r, or of the module call the expression is in, and
+// byKey says so; one with no such instance is not resolved.
+func (p *Plan) resolve(r Resource, refs []string, resourceType string, ownKey bool) (one Resource, byKey, ok bool) {
+	targets, ok := p.follow(strings.TrimSuffix(r.configAddress, configName(r.configAddress)), refs, 0)
 	// Terraform lists a reference with and without its attribute, as
 	// aws_rds_cluster.main[1].id and aws_rds_cluster.main[1]: one target.
 	slices.SortFunc(targets, func(a, b target) int { return cmp.Or(cmp.Compare(a.address, b.address), cmp.Compare(a.key, b.key)) })
 	targets = slices.Compact(targets)
 	if !ok || len(targets) != 1 {
-		return Resource{}, false
+		return Resource{}, false, false
 	}
 	t := targets[0]
 	var found []Resource
 	for _, other := range p.configuredAt[t.address] {
-		if (resourceType == "" || other.Type == resourceType) && (t.key == "" || other.Address == t.address+t.key) {
+		if (resourceType == "" || other.Type == resourceType) && t.names(other, r) {
 			found = append(found, other)
 		}
 	}
-	if len(found) != 1 {
-		return Resource{}, false
+	if len(found) > 1 && t.ownKey && ownKey {
+		// The expression is of the step after the modules the target is
+		// in: r itself, or the call of a module r is in.
+		key := r.steps[len(found[0].steps)-1].key
+		found = slices.DeleteFunc(found, func(other Resource) bool { return key == "" || other.key() != key })
+		byKey = true
 	}
-	return found[0], true
+	if len(found) != 1 {
+		return Resource{}, false, false
+	}
+	return found[0], byKey, true
+}
+
+// addressStep is one step of an instance's address: a module call or the
+// resource, as module.edge or aws_lb.web, and its instance key with its
+// brackets, empty when it has none.
+type addressStep struct {
+	name, key string
+}
+
+// key is the instance key of the resource, with its brackets.
+func (r Resource) key() string { return r.steps[len(r.steps)-1].key }
+
+var addressSteps = regexp.MustCompile(`(module\.[A-Za-z_][A-Za-z0-9_-]*|(?:data\.)?[a-z][a-z0-9_]*\.[A-Za-z_][A-Za-z0-9_-]*)(\[(?:[0-9]+|"(?:[^"\\]|\\.)*")\])?(?:\.|$)`)
+
+// stepsOf answers the steps of a resource's address, the resource last.
+func stepsOf(address string) []addressStep {
+	var steps []addressStep
+	for _, match := range addressSteps.FindAllStringSubmatch(address, -1) {
+		steps = append(steps, addressStep{name: match[1], key: match[2]})
+	}
+	if len(steps) == 0 {
+		return []addressStep{{name: address}}
+	}
+	return steps
 }
 
 // side is a resource's attributes after the change, or before one that
@@ -924,9 +980,11 @@ func configName(address string) string {
 }
 
 // target is a resource a reference names: its address in the module, and
-// the instance key when the reference picks one.
+// the instance key when the reference picks one. ownKey says the reference
+// picks it with each.key or count.index, and reads nothing else of either.
 type target struct {
 	address, key string
+	ownKey       bool
 }
 
 // follow answers the resources refs name, in the module at prefix, through
@@ -936,8 +994,15 @@ func (p *Plan) follow(prefix string, refs []string, depth int) ([]target, bool) 
 	if depth > maxInputDepth {
 		return nil, false
 	}
-	keyed := map[string][]string{}
+	keyed, byKey := map[string][]string{}, map[string]bool{}
 	var bases []string
+	var picks []string
+	for _, ref := range refs {
+		if strings.HasPrefix(ref, "each.") || strings.HasPrefix(ref, "count.") {
+			picks = append(picks, ref)
+		}
+	}
+	ownKey := len(slices.Compact(picks)) == 1 && (picks[0] == "each.key" || picks[0] == "count.index")
 	for _, ref := range refs {
 		if slices.ContainsFunc(neutral, func(n string) bool { return strings.HasPrefix(ref, n) }) {
 			continue
@@ -962,6 +1027,7 @@ func (p *Plan) follow(prefix string, refs []string, depth int) ([]target, bool) 
 				if t.key != "" {
 					keyed[t.address] = append(keyed[t.address], t.key)
 				}
+				byKey[t.address] = t.ownKey
 			}
 			continue
 		}
@@ -972,6 +1038,7 @@ func (p *Plan) follow(prefix string, refs []string, depth int) ([]target, bool) 
 		base := prefix + match[1]
 		if !slices.Contains(bases, base) {
 			bases = append(bases, base)
+			byKey[base] = ownKey
 		}
 		if match[2] != "" {
 			keyed[base] = append(keyed[base], match[2])
@@ -985,7 +1052,7 @@ func (p *Plan) follow(prefix string, refs []string, depth int) ([]target, bool) 
 			}
 			continue
 		}
-		out = append(out, target{address: base})
+		out = append(out, target{address: base, ownKey: byKey[base]})
 	}
 	return out, true
 }
@@ -993,7 +1060,7 @@ func (p *Plan) follow(prefix string, refs []string, depth int) ([]target, bool) 
 // targetZones answers the zones of the subnets a target names: every
 // instance, or the one its key picks. ok is false when it names no subnet
 // the plan holds, or a zone is not known until apply.
-func (p *Plan) targetZones(t target) ([]string, bool) {
+func (p *Plan) targetZones(from Resource, t target) ([]string, bool) {
 	var zones []string
 	if strings.Contains(t.address, "data.") {
 		for _, read := range p.read {
@@ -1009,7 +1076,7 @@ func (p *Plan) targetZones(t target) ([]string, bool) {
 		return zones, len(zones) > 0
 	}
 	for _, r := range p.configuredAt[t.address] {
-		if r.Type != "aws_subnet" || t.key != "" && r.Address != t.address+t.key {
+		if r.Type != "aws_subnet" || !t.names(r, from) {
 			continue
 		}
 		zone, ok := subnetZone(r)

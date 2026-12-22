@@ -57,7 +57,9 @@
 // estimate prices, which the person names: no program reads the clock.
 // tier_minimum, a decimal and no program, picks the price of a part the
 // price list states in quantity tiers, and tiers splits one quantity over
-// them. The tags are ordered: complete, assumed_usage, defaulted_attribute, then
+// them. each prices a part once for every block of a list, and a path then
+// writes [each] for the block's place, as
+// ebs_block_device[each].volume_size. The tags are ordered: complete, assumed_usage, defaulted_attribute, then
 // unsupported, and a resource takes the worst of its parts.
 //
 // let states an expression once, under a name every other expression of the
@@ -291,6 +293,18 @@ type Tier struct {
 	from decimal.Decimal
 }
 
+// Each is the blocks a component is priced once for.
+type Each struct {
+	// Blocks is a CEL int: how many there are.
+	Blocks string `yaml:"blocks"`
+	// Name is what one block is, the words the component's name starts with.
+	// The second block's parts say its number after them, as "volume 2 gp3
+	// iops" beside "volume gp3 iops".
+	Name string `yaml:"name"`
+
+	blocks cel.Program
+}
+
 // Component is one part of a resource's cost: one price, picked by its
 // attributes, times a quantity a month.
 type Component struct {
@@ -349,6 +363,8 @@ type Component struct {
 	// what is below the first. A quantity not known has the component's own
 	// part alone.
 	Tiers []Tier `yaml:"tiers"`
+	// Each, when set, prices the part once for every block of a list.
+	Each *Each `yaml:"each"`
 	// LeftOut, when set, says why the part is left out of the total even
 	// though its price is known: the estimate states the price and this
 	// reason, and no quantity.
@@ -440,7 +456,7 @@ var (
 	// patternText is the characters a report may state a pattern in.
 	patternText = regexp.MustCompile(`^[A-Za-z0-9 .,:;()'=_/+?-]{1,128}$`)
 	usageName   = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
-	indexes     = regexp.MustCompile(`\[[0-9]+\]`)
+	indexes     = regexp.MustCompile(`\[(?:[0-9]+|each)\]`)
 	classNames  = []string{"ondemand"}
 	unitKinds   = []string{"number", "text"}
 )
@@ -671,6 +687,15 @@ func parse(file string, text []byte, schema schemaFile, common map[string]Table)
 		}
 		names[c.Name] = true
 		what := func(field string) string { return fmt.Sprintf("component %s, %s", c.Name, field) }
+		if c.Each != nil {
+			if c.Each.blocks, err = programs.compile(c.Each.Blocks, cel.IntType); err != nil {
+				return nil, fail("%s: %v", what("each"), err)
+			}
+			if c.Each.Name == "" || !strings.HasPrefix(c.Name+" ", c.Each.Name+" ") {
+				return nil, fail("%s: the component's name does not start with %q", what("each"), c.Each.Name)
+			}
+		}
+		programs.each, programs.placed = c.Each != nil, false
 		if c.LeftOut != "" {
 			c.Quantity = "0"
 		}
@@ -698,6 +723,9 @@ func parse(file string, text []byte, schema schemaFile, common map[string]Table)
 				return nil, fail("%s: %q is not a name of its own, in lower-case words", what("tiers"), tier.Name)
 			}
 			names[tier.Name] = true
+			if c.Each != nil && !strings.HasPrefix(tier.Name, c.Each.Name+" ") {
+				return nil, fail("%s: %q does not start with %q, which each names", what("tiers"), tier.Name, c.Each.Name)
+			}
 			if tier.from, err = decimal.Parse(tier.From); err != nil || tier.from.Sign() <= 0 || i > 0 && tier.from.Cmp(c.Tiers[i-1].from) <= 0 {
 				return nil, fail("%s: %q is not a decimal above the tier before it", what("tiers"), tier.From)
 			}
@@ -744,9 +772,16 @@ func parse(file string, text []byte, schema schemaFile, common map[string]Table)
 				return nil, fail("%s: %v", what("unsold"), err)
 			}
 		}
+		if c.Each != nil {
+			if !programs.placed {
+				return nil, fail("%s: no expression reads a path with %s", what("each"), eachPlace)
+			}
+			continue
+		}
 		// A later component's sku_attr may read this one's price.
 		declared = append(declared, c.Name)
 	}
+	programs.each = false
 	for _, name := range slices.Sorted(maps.Keys(m.Remedies)) {
 		remedy := m.Remedies[name]
 		switch {
@@ -1647,13 +1682,23 @@ type compiler struct {
 	let   map[string]cel.Program
 	alone map[string]string
 	read  map[string]bool
+	// places are the let names that read a path with [each], by themselves
+	// or through another name. each says the expression compiled is of a
+	// component that states each, and placed that one of its expressions
+	// read such a path.
+	places       map[string]bool
+	each, placed bool
 }
+
+// eachPlace stands in a path for the place of the block a component with
+// each is priced for.
+const eachPlace = "[each]"
 
 // newCompiler makes the program of each let name, a name after those it
 // reads, and declares each to the environment as the kind its expression
 // answers.
 func newCompiler(env *cel.Env, let map[string]string) (*compiler, error) {
-	c := &compiler{env: env, let: map[string]cel.Program{}, alone: map[string]string{}, read: map[string]bool{}}
+	c := &compiler{env: env, let: map[string]cel.Program{}, alone: map[string]string{}, read: map[string]bool{}, places: map[string]bool{}}
 	reads := map[string][]string{}
 	for _, name := range slices.Sorted(maps.Keys(let)) {
 		if !usageName.MatchString(name) {
@@ -1700,8 +1745,10 @@ func newCompiler(env *cel.Env, let map[string]string) (*compiler, error) {
 			return fmt.Errorf("let %s: %w", name, err)
 		}
 		c.let[name], c.alone[name] = program, c.usageAlone(checked)
+		c.places[name] = strings.Contains(let[name], eachPlace)
 		for _, other := range reads[name] {
 			c.read[other] = true
+			c.places[name] = c.places[name] || c.places[other]
 		}
 		return nil
 	}
@@ -1763,9 +1810,15 @@ func (c *compiler) check(expression string, want *cel.Type) (*cel.Ast, error) {
 	if err != nil {
 		return nil, err
 	}
+	placed := strings.Contains(expression, eachPlace)
 	for _, name := range names {
 		c.read[name] = true
+		placed = placed || c.places[name]
 	}
+	if placed && !c.each {
+		return nil, fmt.Errorf("%q reads a path with %s, and only a component that states each has a block to read", expression, eachPlace)
+	}
+	c.placed = c.placed || placed
 	return checked, nil
 }
 
@@ -1822,6 +1875,11 @@ type Input struct {
 	// Referenced answers the resource of the type that the attribute at
 	// path refers to, and whether the plan resolves the reference to one.
 	Referenced func(path, resourceType string) (plan.Object, bool)
+	// ReadByKey answers the address of the resource Referenced answers when
+	// the reference picks one of several with each.key or count.index, and
+	// the plan reads it as the one with the resource's own key; empty when
+	// it did not.
+	ReadByKey func(path, resourceType string) string
 	// SkuAttr answers a column of the price a part picks, as a text.
 	SkuAttr func(part Part, column string) (string, error)
 	// Configured says whether the resource's configuration sets a top-level
@@ -1912,6 +1970,14 @@ type evaluation struct {
 	// done are the resource's parts evaluated before this one, which
 	// sku_attr reads.
 	done []Part
+	// block is the place of the block the part is priced for, which a path
+	// writes as [each].
+	block int
+}
+
+// at writes the block's place into a path.
+func (e *evaluation) at(path ref.Val) string {
+	return strings.ReplaceAll(string(path.(types.String)), eachPlace, "["+strconv.Itoa(e.block)+"]")
 }
 
 func (e *evaluation) degrade(q Quality, reason string) {
@@ -1960,7 +2026,7 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			return types.String(e.in.Region)
 		},
 		zoneKnown: func(_ string, args ...ref.Val) ref.Val {
-			value, err := e.get(string(args[0].(types.String)))
+			value, err := e.get(e.at(args[0]))
 			return types.Bool(err == nil && value.State == plan.Known && value.Raw != nil)
 		},
 		laterPath: func(_ string, args ...ref.Val) ref.Val {
@@ -2063,11 +2129,8 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			return errStop
 		},
 		refStateText: func(_ string, args ...ref.Val) ref.Val {
-			path, other, attribute := string(args[0].(types.String)), string(args[1].(types.String)), string(args[2].(types.String))
-			if e.in.Referenced == nil {
-				return types.String("unresolved")
-			}
-			object, ok := e.in.Referenced(path, other)
+			path, other, attribute := e.at(args[0]), string(args[1].(types.String)), e.at(args[2])
+			object, ok := e.referenced(path, other)
 			if !ok {
 				return types.String("unresolved")
 			}
@@ -2237,7 +2300,7 @@ func cutLast(text, separator string) (before, after string, found bool) {
 }
 
 func (e *evaluation) attr(_ string, args ...ref.Val) ref.Val {
-	path := string(args[0].(types.String))
+	path := e.at(args[0])
 	value, err := e.get(path)
 	if err != nil {
 		e.failed = err.Error()
@@ -2263,17 +2326,30 @@ func (e *evaluation) attr(_ string, args ...ref.Val) ref.Val {
 	return args[1]
 }
 
+// referenced answers the resource a path refers to. One read by the
+// resource's own key lowers the quality, and the reason names it.
+func (e *evaluation) referenced(path, other string) (plan.Object, bool) {
+	if e.in.Referenced == nil {
+		return plan.Object{}, false
+	}
+	object, ok := e.in.Referenced(path, other)
+	if ok && e.in.ReadByKey != nil {
+		if address := e.in.ReadByKey(path, other); address != "" {
+			e.degrade(DefaultedAttribute, fmt.Sprintf("%s is read as %s, which has the same key", path, address))
+		}
+	}
+	return object, ok
+}
+
 // refAttr answers an attribute of the resource a path refers to. A
 // reference the plan does not resolve to one resource of the type, or an
 // attribute that resource does not know, gives the default, at
 // defaulted_attribute, and with no default leaves the part unpriced: never a
 // guess.
 func (e *evaluation) refAttr(function string, args ...ref.Val) ref.Val {
-	path, other, attribute := string(args[0].(types.String)), string(args[1].(types.String)), string(args[2].(types.String))
+	path, other, attribute := e.at(args[0]), string(args[1].(types.String)), e.at(args[2])
 	var why string
-	if e.in.Referenced == nil {
-		why = fmt.Sprintf("the plan does not tell the %s that %s refers to", other, path)
-	} else if object, ok := e.in.Referenced(path, other); !ok {
+	if object, ok := e.referenced(path, other); !ok {
 		why = fmt.Sprintf("the plan does not tell the %s that %s refers to", other, path)
 	} else {
 		value, err := object.Get(attribute)
@@ -2607,132 +2683,167 @@ func written(v ref.Val) string {
 func (m *Mapping) Evaluate(in Input) ([]Part, error) {
 	var parts []Part
 	for _, c := range m.Components {
-		e := &evaluation{in: in, m: m}
-		vars, err := e.variables()
-		if err != nil {
-			return nil, err
-		}
-		eval := func(program cel.Program, vars cel.FunctionActivation) (ref.Val, bool, error) {
-			out, _, err := program.Eval(vars)
-			switch {
-			case e.failed != "" || e.notSet != "":
-				return nil, false, nil
-			case err != nil:
-				// The plan's values reached a case the mapping does not
-				// hold, or the expression ran past its cost: the part is
-				// named, and the rest of the plan is priced.
-				e.failed = fmt.Sprintf("the mapping %s could not evaluate it: %v", m.file, err)
-				return nil, false, nil
-			}
-			return out, true, nil
-		}
-		run := func(program cel.Program) (ref.Val, bool, error) { return eval(program, vars) }
-		e.done = parts
-		part := Part{Component: c.Name, Service: c.Service, Class: c.Class, Category: c.Category, Unit: c.Unit, TierMinimum: c.TierMinimum, Where: map[string]string{}, WhereEnds: map[string]string{}, WhereStarts: map[string]string{}, WhereEnding: map[string]string{}, WhereNotEnding: map[string]string{}, Withheld: c.LeftOut}
-		finish := func() {
-			part.Quality, part.Reasons, part.Sensitive = e.quality, e.reasons, e.sensitive
-			switch {
-			case e.failed != "":
-				part.Quality, part.Unsupported = Unsupported, e.failed
-			case e.notSet != "":
-				part.NotSet = e.notSet
-			}
-			parts = append(parts, part)
-		}
-		if c.when != nil {
-			out, ok, err := run(c.when)
+		if c.Each == nil {
+			priced, err := m.price(c, &evaluation{in: in, m: m, done: parts})
 			if err != nil {
 				return nil, err
 			}
-			if !ok {
-				finish()
-				continue
-			}
-			if out != types.True {
-				continue
-			}
-		}
-		location := m.location
-		if c.location != nil {
-			location = c.location
-		}
-		out, ok, err := run(location)
-		if err != nil {
-			return nil, err
-		}
-		if !ok {
-			finish()
+			parts = append(parts, priced...)
 			continue
 		}
-		part.Location = string(out.(types.String))
-		stopped := false
-		for _, field := range []struct {
-			programs map[string]cel.Program
-			into     map[string]string
-		}{{c.where, part.Where}, {c.whereEnds, part.WhereEnds}, {c.whereStarts, part.WhereStarts}, {c.whereEnding, part.WhereEnding}, {c.whereNotEnding, part.WhereNotEnding}} {
-			for _, attribute := range slices.Sorted(keysOf(field.programs)) {
-				out, ok, err := run(field.programs[attribute])
-				if err != nil {
-					return nil, err
-				}
-				if !ok {
-					stopped = true
-					break
-				}
-				text, isText := out.(types.String)
-				if !isText {
-					e.failed = fmt.Sprintf("where %s is not a text", attribute)
-					stopped = true
-					break
-				}
-				field.into[attribute] = string(text)
-			}
-			if stopped {
-				break
-			}
+		counted := &evaluation{in: in, m: m}
+		vars, err := counted.variables()
+		if err != nil {
+			return nil, err
 		}
-		if !stopped && c.unsold != nil {
-			// The name of what the part is only words a sentence: it
-			// changes no quality, and one that cannot be read is left out.
-			// It reads the let names for itself: one it read first would
-			// not count for the quantity.
-			own, err := e.variables()
+		blocks, ok := counted.run(c.Each.blocks, vars)
+		if !ok {
+			// How many there are is not known, so the part is named once.
+			part := c.part()
+			counted.finish(&part)
+			parts = append(parts, part)
+			continue
+		}
+		for block := range int(blocks.(types.Int)) {
+			// What lowered the quality of the count lowers each part's.
+			priced, err := m.price(c, &evaluation{in: in, m: m, done: parts, block: block,
+				quality: counted.quality, reasons: slices.Clone(counted.reasons), sensitive: counted.sensitive})
 			if err != nil {
 				return nil, err
 			}
-			saved := *e
-			out, ok, err := eval(c.unsold, own)
-			*e = saved
-			if text, isText := out.(types.String); ok && err == nil && isText {
-				part.Unsold = string(text)
-			}
-		}
-		if !stopped {
-			// Only the quantity reads a usage number with a fraction, and
-			// only when it is that number alone.
-			e.alone = c.alone
-			out, ok, err := run(c.quantity)
-			if err != nil {
-				return nil, err
-			}
-			if ok {
-				if part.Quantity, err = quantity(out); err != nil {
-					e.failed = err.Error()
-				}
-				if e.exact != nil {
-					part.Quantity = *e.exact
-				}
-				if c.times != nil {
-					part.Quantity = part.Quantity.Mul(*c.times)
+			for n := range priced {
+				if block > 0 {
+					priced[n].Component = fmt.Sprintf("%s %d%s", c.Each.Name, block+1, strings.TrimPrefix(priced[n].Component, c.Each.Name))
 				}
 			}
-		}
-		finish()
-		if e.failed == "" && e.notSet == "" {
-			parts = append(parts[:len(parts)-1], inTiers(part, c.Tiers)...)
+			parts = append(parts, priced...)
 		}
 	}
 	return parts, nil
+}
+
+// run evaluates a program. It is false when the program stopped, and the
+// evaluation then holds why.
+func (e *evaluation) run(program cel.Program, vars cel.FunctionActivation) (ref.Val, bool) {
+	out, _, err := program.Eval(vars)
+	switch {
+	case e.failed != "" || e.notSet != "":
+		return nil, false
+	case err != nil:
+		// The plan's values reached a case the mapping does not hold, or
+		// the expression ran past its cost: the part is named, and the
+		// rest of the plan is priced.
+		e.failed = fmt.Sprintf("the mapping %s could not evaluate it: %v", e.m.file, err)
+		return nil, false
+	}
+	return out, true
+}
+
+// finish states the evaluation's quality in the part, and why it has no
+// price when it stopped.
+func (e *evaluation) finish(part *Part) {
+	part.Quality, part.Reasons, part.Sensitive = e.quality, e.reasons, e.sensitive
+	switch {
+	case e.failed != "":
+		part.Quality, part.Unsupported = Unsupported, e.failed
+	case e.notSet != "":
+		part.NotSet = e.notSet
+	}
+}
+
+// part is the component's part before its programs ran.
+func (c Component) part() Part {
+	return Part{Component: c.Name, Service: c.Service, Class: c.Class, Category: c.Category, Unit: c.Unit, TierMinimum: c.TierMinimum, Where: map[string]string{}, WhereEnds: map[string]string{}, WhereStarts: map[string]string{}, WhereEnding: map[string]string{}, WhereNotEnding: map[string]string{}, Withheld: c.LeftOut}
+}
+
+// price prices one component of a resource, for the block at the
+// evaluation's place when it is priced once for each.
+func (m *Mapping) price(c Component, e *evaluation) ([]Part, error) {
+	vars, err := e.variables()
+	if err != nil {
+		return nil, err
+	}
+	part := c.part()
+	if c.when != nil {
+		out, ok := e.run(c.when, vars)
+		if !ok {
+			e.finish(&part)
+			return []Part{part}, nil
+		}
+		if out != types.True {
+			return nil, nil
+		}
+	}
+	location := m.location
+	if c.location != nil {
+		location = c.location
+	}
+	out, ok := e.run(location, vars)
+	if !ok {
+		e.finish(&part)
+		return []Part{part}, nil
+	}
+	part.Location = string(out.(types.String))
+	stopped := false
+	for _, field := range []struct {
+		programs map[string]cel.Program
+		into     map[string]string
+	}{{c.where, part.Where}, {c.whereEnds, part.WhereEnds}, {c.whereStarts, part.WhereStarts}, {c.whereEnding, part.WhereEnding}, {c.whereNotEnding, part.WhereNotEnding}} {
+		for _, attribute := range slices.Sorted(keysOf(field.programs)) {
+			out, ok := e.run(field.programs[attribute], vars)
+			if !ok {
+				stopped = true
+				break
+			}
+			text, isText := out.(types.String)
+			if !isText {
+				e.failed = fmt.Sprintf("where %s is not a text", attribute)
+				stopped = true
+				break
+			}
+			field.into[attribute] = string(text)
+		}
+		if stopped {
+			break
+		}
+	}
+	if !stopped && c.unsold != nil {
+		// The name of what the part is only words a sentence: it
+		// changes no quality, and one that cannot be read is left out.
+		// It reads the let names for itself: one it read first would
+		// not count for the quantity.
+		own, err := e.variables()
+		if err != nil {
+			return nil, err
+		}
+		saved := *e
+		out, ok := e.run(c.unsold, own)
+		*e = saved
+		if text, isText := out.(types.String); ok && isText {
+			part.Unsold = string(text)
+		}
+	}
+	if !stopped {
+		// Only the quantity reads a usage number with a fraction, and
+		// only when it is that number alone.
+		e.alone = c.alone
+		if out, ok := e.run(c.quantity, vars); ok {
+			if part.Quantity, err = quantity(out); err != nil {
+				e.failed = err.Error()
+			}
+			if e.exact != nil {
+				part.Quantity = *e.exact
+			}
+			if c.times != nil {
+				part.Quantity = part.Quantity.Mul(*c.times)
+			}
+		}
+	}
+	e.finish(&part)
+	if e.failed == "" && e.notSet == "" {
+		return inTiers(part, c.Tiers), nil
+	}
+	return []Part{part}, nil
 }
 
 // inTiers splits a part's quantity over the tiers it reaches.
