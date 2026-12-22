@@ -57,6 +57,7 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `emails`, `web_hooks` "},
 	{"infrastructure.md", "| `exported_gb` "},
 	{"infrastructure.md", "Azure's Spot VMs, scale sets and node pools"},
+	{"infrastructure.md", "An Azure public IP address with `ddos_protection_mode`"},
 	{"infrastructure.md", "A priced part whose condition waits for a value"},
 	{"infrastructure.md", "On AWS the list also holds AWS Organizations"},
 	{"infrastructure.md", "On Azure and Google Cloud the list also holds budgets"},
@@ -223,6 +224,10 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `azurerm_bastion_host`"},
 	{"infrastructure.md", "| `azurerm_private_dns_resolver_inbound"},
 	{"infrastructure.md", "| `azurerm_route_server`"},
+	{"infrastructure.md", "| `azurerm_network_ddos_protection_plan`"},
+	{"infrastructure.md", "| `azurerm_static_web_app`"},
+	{"infrastructure.md", "| `protected_ips`     "},
+	{"infrastructure.md", "| `bandwidth_overage_gb`"},
 	{"infrastructure.md", "| `internet_egress_gb`   | `azurerm_bastion"},
 }
 

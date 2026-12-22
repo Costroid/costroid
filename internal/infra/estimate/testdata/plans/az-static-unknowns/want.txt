@@ -1,0 +1,13 @@
+month 2026-12, 744 hours; before 0, after 0
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_static_web_app.place
+  unsupported: app: location is not known until apply, and the mapping gives no default; data past the free part: location is not known until apply, and the mapping gives no default
+  left out app: location is not known until apply, and the mapping gives no default
+  left out data past the free part: location is not known until apply, and the mapping gives no default
+azurerm_static_web_app.tier
+  unsupported: app: sku_tier is not known until apply, and the mapping gives no default; data past the free part: sku_tier is not known until apply, and the mapping gives no default
+  left out app: sku_tier is not known until apply, and the mapping gives no default
+  left out data past the free part: sku_tier is not known until apply, and the mapping gives no default
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

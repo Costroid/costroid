@@ -1,0 +1,4 @@
+version: 1
+resources:
+  azurerm_static_web_app.site:
+    bandwidth_overage_gb: 40.5

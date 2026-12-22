@@ -1,0 +1,8 @@
+month 2026-12, 744 hours; before 0, after 2326.488
+azurerm_network_ddos_protection_plan.main
+  after plan: 744 Hours x 3.127 USD = 2326.488 USD, d381825c-589c-47c4-9e49-9fca676cb9f8/DZH318Z0BNX1/0010/Network Protection Plan/Consumption/0 in westeurope, complete
+  left out addresses past 100: protected_ips is not set in the usage file, so the quantity is not known; the price is USD 0.0523 per unit Hours
+  note on shared plan: One plan serves every network and subscription of the tenant. If the tenant has one already, this plan is a second charge.
+  note on application gateways: An Application Gateway with a web application firewall pays the lower price of one without, while the plan protects its network. The estimate does not take that off.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

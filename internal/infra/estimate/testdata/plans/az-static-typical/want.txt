@@ -1,0 +1,13 @@
+month 2026-12, 744 hours; before 0, after 21.24985
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_static_web_app.free
+  note on free plan: Microsoft charges nothing for an app on the Free plan.
+azurerm_static_web_app.quiet
+  after app: 1 Months x 7.31 USD = 7.31 USD, 56c80fab-f20c-5e41-951d-667dc9503604/DZH318Z08W5K/0002/Standard App/Consumption/0 in westeurope, complete
+  left out data past the free part: bandwidth_overage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1637 per unit GB
+azurerm_static_web_app.site
+  after app: 1 Months x 7.31 USD = 7.31 USD, 56c80fab-f20c-5e41-951d-667dc9503604/DZH318Z08W5K/0002/Standard App/Consumption/0 in westeurope, complete
+  after data past the free part: 40.5 GB x 0.1637 USD = 6.62985 USD, 0ecf6c02-a907-5918-8591-4f912eb59a31/DZH318Z08W5K/0002/Standard Bandwidth Usage/Consumption/100 in westeurope, assumed_usage: bandwidth_overage_gb is 40.5, from the usage file's azurerm_static_web_app.site
+azurerm_static_web_app_custom_domain.www
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/static-web-apps/plans.md azurerm_static_web_app

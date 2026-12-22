@@ -1,0 +1,26 @@
+month 2026-12, 744 hours; before 0, after 8328.32112
+azurerm_network_ddos_protection_plan.full
+  after plan: 744 Hours x 3.127 USD = 2326.488 USD, d381825c-589c-47c4-9e49-9fca676cb9f8/DZH318Z0BNX1/0010/Network Protection Plan/Consumption/0 in westeurope, complete
+  note on shared plan: One plan serves every network and subscription of the tenant. If the tenant has one already, this plan is a second charge.
+  note on application gateways: An Application Gateway with a web application firewall pays the lower price of one without, while the plan protects its network. The estimate does not take that off.
+azurerm_network_ddos_protection_plan.main
+  after plan: 744 Hours x 3.127 USD = 2326.488 USD, d381825c-589c-47c4-9e49-9fca676cb9f8/DZH318Z0BNX1/0010/Network Protection Plan/Consumption/0 in westeurope, complete
+  after addresses past 100: 22320 Hours x 0.0523 USD = 1167.336 USD, cc47c78b-3fe1-4c36-bc4e-c585b4fb918b/DZH318Z0BNX1/0010/Network Protection Resource/Consumption/0 in westeurope, assumed_usage: protected_ips is 130, from the usage file's azurerm_network_ddos_protection_plan.main
+  note on shared plan: One plan serves every network and subscription of the tenant. If the tenant has one already, this plan is a second charge.
+  note on application gateways: An Application Gateway with a web application firewall pays the lower price of one without, while the plan protects its network. The estimate does not take that off.
+azurerm_network_ddos_protection_plan.quiet
+  after plan: 744 Hours x 3.127 USD = 2326.488 USD, d381825c-589c-47c4-9e49-9fca676cb9f8/DZH318Z0BNX1/0010/Network Protection Plan/Consumption/0 in westeurope, complete
+  left out addresses past 100: protected_ips is not set in the usage file, so the quantity is not known; the price is USD 0.0523 per unit Hours
+  note on shared plan: One plan serves every network and subscription of the tenant. If the tenant has one already, this plan is a second charge.
+  note on application gateways: An Application Gateway with a web application firewall pays the lower price of one without, while the plan protects its network. The estimate does not take that off.
+azurerm_public_ip.inherited
+  after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
+azurerm_public_ip.off
+  after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
+azurerm_public_ip.own
+  after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
+  after ddos protection: 744 Hours x 0.2139 USD = 159.1416 USD, 9e74ce40-d935-55c8-97da-8bf001f1d49b/DZH318Z0BNX1/003R/IP Protection Resource/Consumption/0 in westeurope, complete
+azurerm_public_ip.planned
+  after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

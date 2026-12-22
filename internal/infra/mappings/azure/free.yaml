@@ -684,3 +684,12 @@ groups:
     part_of: azurerm_route_server
     types:
       - azurerm_route_server_bgp_connection
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/static-web-apps/plans.md
+      retrieved: 2026-12-22
+      for: custom domains and an app's own functions are part of its plan
+      quote: "Custom domains | 2 per app | 5 per app [...] APIs via Azure Functions | Managed | Managed or Bring your own Functions app"
+    part_of: azurerm_static_web_app
+    types:
+      - azurerm_static_web_app_custom_domain
+      - azurerm_static_web_app_function_app_registration

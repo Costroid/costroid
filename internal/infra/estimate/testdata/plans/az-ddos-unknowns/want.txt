@@ -1,0 +1,14 @@
+month 2026-12, 744 hours; before 0, after 5.59488
+azurerm_network_ddos_protection_plan.place
+  unsupported: plan: location is not known until apply, and the mapping gives no default; addresses past 100: location is not known until apply, and the mapping gives no default
+  left out plan: location is not known until apply, and the mapping gives no default
+  left out addresses past 100: location is not known until apply, and the mapping gives no default
+  note on shared plan: One plan serves every network and subscription of the tenant. If the tenant has one already, this plan is a second charge.
+  note on application gateways: An Application Gateway with a web application firewall pays the lower price of one without, while the plan protects its network. The estimate does not take that off.
+azurerm_public_ip.mode
+  after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
+  left out ddos protection: ddos_protection_mode is not known until apply, and the mapping gives no default
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

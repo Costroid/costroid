@@ -1,0 +1,6 @@
+version: 1
+resources:
+  azurerm_network_ddos_protection_plan.main:
+    protected_ips: 130
+  azurerm_network_ddos_protection_plan.full:
+    protected_ips: 100

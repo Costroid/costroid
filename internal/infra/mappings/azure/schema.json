@@ -3487,6 +3487,22 @@
         "zones": "list"
       }
     },
+    "azurerm_network_ddos_protection_plan": {
+      "schema_version": 0,
+      "paths": {
+        "id": "string",
+        "location": "string",
+        "name": "string",
+        "resource_group_name": "string",
+        "tags": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string",
+        "virtual_network_ids": "list"
+      }
+    },
     "azurerm_network_interface": {
       "schema_version": 0,
       "paths": {
@@ -4138,6 +4154,40 @@
         "public_network_access_enabled": "bool",
         "resource_group_name": "string",
         "sku": "string",
+        "tags": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string"
+      }
+    },
+    "azurerm_static_web_app": {
+      "schema_version": 0,
+      "paths": {
+        "api_key": "string",
+        "app_settings": "map",
+        "basic_auth": "list",
+        "basic_auth[].environments": "string",
+        "basic_auth[].password": "string",
+        "configuration_file_changes_enabled": "bool",
+        "default_host_name": "string",
+        "id": "string",
+        "identity": "list",
+        "identity[].identity_ids": "list",
+        "identity[].principal_id": "string",
+        "identity[].tenant_id": "string",
+        "identity[].type": "string",
+        "location": "string",
+        "name": "string",
+        "preview_environments_enabled": "bool",
+        "public_network_access_enabled": "bool",
+        "repository_branch": "string",
+        "repository_token": "string",
+        "repository_url": "string",
+        "resource_group_name": "string",
+        "sku_size": "string",
+        "sku_tier": "string",
         "tags": "map",
         "timeouts": "object",
         "timeouts.create": "string",

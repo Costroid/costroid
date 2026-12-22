@@ -1,0 +1,59 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_static_web_app
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20App%20Service%27%20and%20productName%20eq%20%27Static%20Web%20Apps%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Static Web Apps"; skuName "Standard"; meterName "Standard App", by 1/Month, and "Standard Bandwidth Usage", by 1 GB in tiers that start at 0 and at 100'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/static-web-apps/quotas.md
+    retrieved: 2026-12-22
+    for: the first 100 GB a month are part of either plan, for the subscription, and data past them has a price on the Standard plan
+    quote: "Subscription limits [...] Included bandwidth (per month) | 100 GB | 100 GB [...] Overage bandwidth | Unavailable | $- per GB"
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/static-web-apps/plans.md
+    retrieved: 2026-12-22
+    for: the two plans
+    quote: "Azure Static Web Apps is available through two different plans, Free and Standard."
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  bandwidth_overage_gb:
+    kind: number
+    unit: GB
+    description: The data a month the app sends past the 100 GB its subscription has free.
+let:
+  standard: 'attr("sku_tier") == "Standard"'
+not_priced:
+  - name: free plan
+    note: true
+    when: 'known("sku_tier") && !standard'
+    reason: Microsoft charges nothing for an app on the Free plan.
+components:
+  - name: app
+    service: Azure App Service
+    class: ondemand
+    category: Web
+    unit: Months
+    when: 'standard'
+    where:
+      productName: '"Static Web Apps"'
+      skuName: '"Standard"'
+      meterName: '"Standard App"'
+    quantity: "1"
+  - name: data past the free part
+    service: Azure App Service
+    class: ondemand
+    category: Web
+    unit: GB
+    when: 'standard'
+    where:
+      productName: '"Static Web Apps"'
+      skuName: '"Standard"'
+      meterName: '"Standard Bandwidth Usage"'
+    tier_minimum: "100"
+    quantity: usage("bandwidth_overage_gb")
