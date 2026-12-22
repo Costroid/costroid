@@ -60,14 +60,23 @@ func TestAFreeResourceIsNoMissingPrice(t *testing.T) {
 		[3]string{"aws_appautoscaling_policy", "create", `{"target_tracking_scaling_policy_configuration": []}`},
 		[3]string{"aws_accessanalyzer_analyzer", "create", `{"type": "ACCOUNT"}`},
 		[3]string{"aws_codedeploy_deployment_group", "create", `{"on_premises_instance_tag_filter": []}`},
-		[3]string{"aws_cloudwatch_log_stream", "create", `{"log_group_name": "example"}`})
+		[3]string{"aws_cloudwatch_log_stream", "create", `{"log_group_name": "example"}`},
+		[3]string{"azurerm_monitor_autoscale_setting", "create", `{"enabled": true}`},
+		[3]string{"azurerm_storage_management_policy", "create", `{}`},
+		[3]string{"google_billing_budget", "create", `{}`},
+		[3]string{"google_spanner_database_iam_member", "create", `{"role": "roles/spanner.databaseReader"}`},
+		[3]string{"google_storage_notification", "create", `{"payload_format": "JSON_API_V1"}`},
+		[3]string{"google_compute_resource_policy", "create", `{"group_placement_policy": [{"collocation": "COLLOCATED"}]}`},
+		[3]string{"google_dns_policy", "create", `{"enable_logging": false}`},
+		[3]string{"google_compute_network_firewall_policy_rule", "create", `{"action": "allow", "enable_logging": false, "match": [{"src_ip_ranges": ["10.0.0.0/8"], "dest_fqdns": [], "src_region_codes": null}]}`})
 	result, err := Run(Options{Plan: p, Mappings: f.mappings, Usage: &usage.File{}, Bundle: f.bundle, At: estimatetest.At})
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, r := range result.Resources {
 		if partOf := map[string]string{"google_sql_user": "google_sql_database_instance", "aws_lb_listener": "aws_lb",
-			"aws_kms_alias": "aws_kms_key", "aws_sns_topic_subscription": "aws_sns_topic", "aws_cloudwatch_log_stream": "aws_cloudwatch_log_group"}[r.Type]; r.Unsupported != "" || r.Free == "" || r.PartOf != partOf || r.ByUse {
+			"aws_kms_alias": "aws_kms_key", "aws_sns_topic_subscription": "aws_sns_topic", "aws_cloudwatch_log_stream": "aws_cloudwatch_log_group",
+			"azurerm_storage_management_policy": "azurerm_storage_account", "google_storage_notification": "google_storage_bucket"}[r.Type]; r.Unsupported != "" || r.Free == "" || r.PartOf != partOf || r.ByUse {
 			t.Errorf("%s: %+v", r.Address, r)
 		}
 	}
@@ -91,13 +100,19 @@ func TestAFreeResourceIsNoMissingPrice(t *testing.T) {
 		[3]string{"aws_appautoscaling_policy", "create", `{"target_tracking_scaling_policy_configuration": [{"target_value": 50}]}`},
 		[3]string{"aws_accessanalyzer_analyzer", "create", `{"type": "ORGANIZATION_UNUSED_ACCESS"}`},
 		[3]string{"aws_accessanalyzer_analyzer", "create", `{"type": "ACCOUNT_INTERNAL_ACCESS"}`},
-		[3]string{"aws_codedeploy_deployment_group", "create", `{"on_premises_instance_tag_filter": [{"key": "role", "type": "KEY_ONLY"}]}`})
+		[3]string{"aws_codedeploy_deployment_group", "create", `{"on_premises_instance_tag_filter": [{"key": "role", "type": "KEY_ONLY"}]}`},
+		[3]string{"google_compute_resource_policy", "create", `{"snapshot_schedule_policy": [{"schedule": [{}]}]}`},
+		[3]string{"google_dns_policy", "create", `{"enable_logging": true}`},
+		[3]string{"google_compute_network_firewall_policy_rule", "create", `{"action": "apply_security_profile_group", "match": [{"src_ip_ranges": ["10.0.0.0/8"]}]}`},
+		[3]string{"google_compute_region_network_firewall_policy_rule", "create", `{"action": "deny", "match": [{"src_region_codes": ["AQ"]}]}`},
+		[3]string{"google_compute_network_firewall_policy_rule", "create", `{"action": "deny", "enable_logging": true, "match": [{"src_ip_ranges": ["10.0.0.0/8"]}]}`})
 	if result, err = Run(Options{Plan: charged, Mappings: f.mappings, Usage: &usage.File{}, Bundle: f.bundle, At: estimatetest.At}); err != nil {
 		t.Fatal(err)
 	}
 	for i, charged := range []string{"log_config is set", "log_config is set", "auxiliary_sku is set", "options[0].export is ENABLED", "certificate_authority_arn is set", "target_tracking_configuration is set",
 		"setting[0].value is enhanced", "setting[0].value is enabled", "filter_policy_scope is MessageBody",
-		"target_tracking_scaling_policy_configuration is set", "type is ORGANIZATION_UNUSED_ACCESS", "type is ACCOUNT_INTERNAL_ACCESS", "on_premises_instance_tag_filter is set"} {
+		"target_tracking_scaling_policy_configuration is set", "type is ORGANIZATION_UNUSED_ACCESS", "type is ACCOUNT_INTERNAL_ACCESS", "on_premises_instance_tag_filter is set",
+		"snapshot_schedule_policy is set", "enable_logging is set", "action is apply_security_profile_group", "match[0].src_region_codes is set", "enable_logging is set"} {
 		if r := result.Resources[i]; r.Free != "" || r.Unsupported != charged+", which has a charge Costroid does not price yet" {
 			t.Errorf("%s: %+v", r.Address, r)
 		}

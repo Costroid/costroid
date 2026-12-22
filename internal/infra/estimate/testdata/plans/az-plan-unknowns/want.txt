@@ -1,6 +1,6 @@
 month 2026-12, 744 hours; before 0, after 805.8636
 azurerm_monitor_autoscale_setting.scaled
-  unsupported: no mapping prices azurerm_monitor_autoscale_setting of hashicorp/azurerm yet
+  free: https://azure.microsoft.com/en-us/pricing/details/virtual-machines/red-hat/
 azurerm_resource_group.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
 azurerm_service_plan.consumption

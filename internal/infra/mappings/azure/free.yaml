@@ -21,15 +21,19 @@ groups:
     types:
       - azurerm_management_group_policy_assignment
       - azurerm_management_group_policy_exemption
+      - azurerm_management_group_policy_remediation
       - azurerm_management_group_policy_set_definition
       - azurerm_policy_definition
       - azurerm_policy_set_definition
       - azurerm_resource_group_policy_assignment
       - azurerm_resource_group_policy_exemption
+      - azurerm_resource_group_policy_remediation
       - azurerm_resource_policy_assignment
       - azurerm_resource_policy_exemption
+      - azurerm_resource_policy_remediation
       - azurerm_subscription_policy_assignment
       - azurerm_subscription_policy_exemption
+      - azurerm_subscription_policy_remediation
   - source:
       url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
       retrieved: 2026-12-21
@@ -122,8 +126,10 @@ groups:
       quote: "The App Service plan defines the number of VM instances that the apps are scaled to, so *each VM instance* is charged. [...] You aren't charged for using the App Service features that are available to you. These features include configuring custom domains, TLS/SSL certificates, deployment slots, and backups."
     part_of: azurerm_service_plan
     types:
+      - azurerm_app_service_certificate
       - azurerm_app_service_custom_hostname_binding
       - azurerm_app_service_managed_certificate
+      - azurerm_app_service_public_certificate
       - azurerm_app_service_slot_custom_hostname_binding
       - azurerm_app_service_source_control
       - azurerm_app_service_source_control_slot
@@ -192,10 +198,12 @@ groups:
   - source:
       url: https://learn.microsoft.com/en-us/azure/container-registry/container-registry-skus
       retrieved: 2026-12-22
-      for: tokens, scope maps and webhooks are features of a registry's tier
-      quote: "Webhooks | 2 | 10 | 500 [...] Repository-scoped permissions with non-Microsoft Entra tokens and scope maps | Supported | Supported | Supported"
+      for: tokens, scope maps, webhooks and cache rules are features of a registry's tier
+      quote: "Webhooks | 2 | 10 | 500 [...] Repository-scoped permissions with non-Microsoft Entra tokens and scope maps | Supported | Supported | Supported [...] Artifact cache rules | N/A | Supported | Supported"
     part_of: azurerm_container_registry
     types:
+      - azurerm_container_registry_cache_rule
+      - azurerm_container_registry_credential_set
       - azurerm_container_registry_scope_map
       - azurerm_container_registry_token
       - azurerm_container_registry_token_password
@@ -208,6 +216,11 @@ groups:
     part_of: azurerm_log_analytics_workspace
     types:
       - azurerm_application_insights
+      - azurerm_application_insights_analytics_item
+      - azurerm_application_insights_api_key
+      - azurerm_application_insights_smart_detection_rule
+      - azurerm_application_insights_workbook
+      - azurerm_application_insights_workbook_template
   - source:
       url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/container-apps/billing.md
       retrieved: 2026-12-22
@@ -386,6 +399,8 @@ groups:
       - azurerm_firewall_nat_rule_collection
       - azurerm_firewall_network_rule_collection
       - azurerm_firewall_policy_rule_collection_group
+      - azurerm_ip_group
+      - azurerm_ip_group_cidr
   - source:
       url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-about-vpngateways.md
       retrieved: 2026-12-22
@@ -403,3 +418,233 @@ groups:
       quote: "There is no charge for Activity Log alert rules or other alert rules when they are disabled. [...] Activity log, service health and resource health alert rules continue to be available at no charge."
     types:
       - azurerm_monitor_activity_log_alert
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/cost-management-billing/understand/analyze-unexpected-charges.md
+      retrieved: 2026-12-22
+      for: budgets, alerts and views are features of Cost Management, which is free
+      quote: "There's no charge to use Cost Management and Billing features for your Azure subscriptions."
+    types:
+      - azurerm_consumption_budget_management_group
+      - azurerm_consumption_budget_resource_group
+      - azurerm_consumption_budget_subscription
+      - azurerm_cost_anomaly_alert
+      - azurerm_cost_management_scheduled_action
+      - azurerm_resource_group_cost_management_view
+      - azurerm_subscription_cost_management_view
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/cost-management-billing/cost-management-billing-faq.yml
+      retrieved: 2026-12-22
+      for: an export is free, and the storage account it writes to is charged as its own resource
+      quote: "The Exports feature is free to use, but you pay for the storage account that you use to store the exported data."
+    types:
+      - azurerm_billing_account_cost_management_export
+      - azurerm_resource_group_cost_management_export
+      - azurerm_subscription_cost_management_export
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-network-service-endpoint-policies-overview.md
+      retrieved: 2026-12-22
+      for: a service endpoint policy is free
+      quote: "There's no extra charge for using service endpoint policies."
+    types:
+      - azurerm_subnet_service_endpoint_storage_policy
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/ip-services/custom-ip-address-prefix.md
+      retrieved: 2026-12-22
+      for: a range of addresses of your own is free
+      quote: "There's no charge to provision or use custom IP prefixes."
+    types:
+      - azurerm_custom_ip_prefix
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/network-watcher/network-watcher-overview.md
+      retrieved: 2026-12-22
+      for: Network Watcher is free to turn on; its flow logs and its connection monitors are other types
+      quote: "There's no impact on your resources or associated charge for automatically enabling Network Watcher."
+    types:
+      - azurerm_network_watcher
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/update-manager/update-manager-faq.md
+      retrieved: 2026-12-22
+      for: patching the VMs of Azure on a schedule is free; a server outside Azure is charged by the month, and no resource of a plan says it is patched
+      quote: "Update Manager is available at no extra charge for managing Azure VMs"
+    types:
+      - azurerm_maintenance_assignment_dynamic_scope
+      - azurerm_maintenance_assignment_virtual_machine
+      - azurerm_maintenance_assignment_virtual_machine_scale_set
+      - azurerm_maintenance_configuration
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/virtual-machines/red-hat/
+      retrieved: 2026-12-22
+      for: scaling is free, and what it adds is charged through its own type
+      quote: "All current generation Virtual Machines include load balancing and auto-scaling at no cost."
+    types:
+      - azurerm_monitor_autoscale_setting
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/monitor/
+      retrieved: 2026-12-22
+      for: what a rule collects is charged where it is kept, and the one charge of a rule itself is for exporting platform metrics, which the provider cannot turn on
+      quote: "The cost for exporting metrics through Data Collection Rules is based on the total number of metrics samples processed. Currently, only platform metrics are exportable with this service."
+    types:
+      - azurerm_monitor_data_collection_endpoint
+      - azurerm_monitor_data_collection_rule
+      - azurerm_monitor_data_collection_rule_association
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/monitor/
+      retrieved: 2026-12-22
+      for: alert rules and the notifications they send are charged, not the rules on which of them are sent
+      quote: "An alert rule is charged based on the type and number of signals it monitors. [...] You are billed based on the type and number of notifications you choose to send."
+    types:
+      - azurerm_monitor_alert_processing_rule_action_group
+      - azurerm_monitor_alert_processing_rule_suppression
+  - source:
+      url: https://learn.microsoft.com/en-us/azure/azure-monitor/logs/cost-logs
+      retrieved: 2026-12-22
+      for: a workspace is charged for the data it takes in and keeps, not for the searches saved in it or the counters it asks for
+      quote: "The default pricing for Log Analytics is a pay-as-you-go model that's based on ingested data volume and data retention."
+    part_of: azurerm_log_analytics_workspace
+    types:
+      - azurerm_log_analytics_datasource_windows_event
+      - azurerm_log_analytics_datasource_windows_performance_counter
+      - azurerm_log_analytics_linked_service
+      - azurerm_log_analytics_linked_storage_account
+      - azurerm_log_analytics_query_pack
+      - azurerm_log_analytics_query_pack_query
+      - azurerm_log_analytics_saved_search
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage/queues/storage-performance-checklist.md
+      retrieved: 2026-12-22
+      for: an account is charged for its data and its operations, not for its settings or for the parts that hold the data
+      quote: "Storage accounts themselves have no cost other than your usage in terms of data stored, transactions made, or data transferred."
+    part_of: azurerm_storage_account
+    types:
+      - azurerm_storage_account_customer_managed_key
+      - azurerm_storage_account_network_rules
+      - azurerm_storage_container_immutability_policy
+      - azurerm_storage_data_lake_gen2_filesystem
+      - azurerm_storage_data_lake_gen2_path
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage/blobs/lifecycle-management-overview.md
+      retrieved: 2026-12-22
+      for: a policy is free, and the operations it makes on the blobs are among those of the account
+      quote: "Lifecycle management policies are free of charge. Customers are billed for standard operation costs"
+    part_of: azurerm_storage_account
+    types:
+      - azurerm_storage_management_policy
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage/blobs/storage-blob-static-website.md
+      retrieved: 2026-12-22
+      for: a static website is free, and what it holds is data of the account
+      quote: "You can enable static website hosting free of charge."
+    part_of: azurerm_storage_account
+    types:
+      - azurerm_storage_account_static_website
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage/files/understanding-billing.md
+      retrieved: 2026-12-22
+      for: a share is charged for its size and its transactions, whatever directories and files it holds
+      quote: "In the pay-as-you-go model, you're billed for how much storage you use, not how much you provision. At a high level, you pay a cost for the amount of logical data stored, and you're also charged for transactions based on your usage of that data."
+    part_of: azurerm_storage_share
+    types:
+      - azurerm_storage_share_directory
+      - azurerm_storage_share_file
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/database/cost-management.md
+      retrieved: 2026-12-22
+      for: the meters a database is billed by, none of which is a name, a key, a firewall rule or an audit; the storage an audit writes to is charged as its own resource, and so is each database of a failover group
+      quote: "The following table shows the most common billing meters and their possible SKUs for **single databases** [...] Backup [...] Compute [...] License [...] Storage"
+    part_of: azurerm_mssql_database
+    types:
+      - azurerm_mssql_database_extended_auditing_policy
+      - azurerm_mssql_failover_group
+      - azurerm_mssql_outbound_firewall_rule
+      - azurerm_mssql_server_dns_alias
+      - azurerm_mssql_server_extended_auditing_policy
+      - azurerm_mssql_server_microsoft_support_auditing_policy
+      - azurerm_mssql_server_transparent_data_encryption
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/postgresql/flexible-server/
+      retrieved: 2026-12-22
+      for: a server is charged for its compute, its storage and its backups, not for the databases in it, its parameters, its firewall or its administrators
+      quote: "You are billed for the provisioned compute and storage for both the primary and secondary replica. [...] If you have configured the backup storage to be geo-redundant (GRS), the price will be 2x this price."
+    part_of: azurerm_postgresql_flexible_server
+    types:
+      - azurerm_postgresql_flexible_server_active_directory_administrator
+      - azurerm_postgresql_flexible_server_configuration
+      - azurerm_postgresql_flexible_server_database
+      - azurerm_postgresql_flexible_server_firewall_rule
+      - azurerm_postgresql_flexible_server_virtual_endpoint
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/mysql/flexible-server/
+      retrieved: 2026-12-22
+      for: a server is charged for its compute, its storage and its backups, not for the databases in it, its parameters, its firewall or its administrators
+      quote: "You are billed for the provisioned compute and storage for both the primary and secondary replica [...] If you have configured the backup storage to be geo-redundant (GRS), the price will be 2x this price."
+    part_of: azurerm_mysql_flexible_server
+    types:
+      - azurerm_mysql_flexible_database
+      - azurerm_mysql_flexible_server_active_directory_administrator
+      - azurerm_mysql_flexible_server_configuration
+      - azurerm_mysql_flexible_server_firewall_rule
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/azure-nat-gateway/
+      retrieved: 2026-12-22
+      for: a NAT gateway costs the same whatever addresses it has, and each address is charged as its own resource
+      quote: "The hourly rate will be charged regardless of NAT gateway having subnets or public IPs attached."
+    part_of: azurerm_nat_gateway
+    types:
+      - azurerm_nat_gateway_public_ip_association
+      - azurerm_nat_gateway_public_ip_prefix_association
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/private-link/
+      retrieved: 2026-12-22
+      for: an endpoint is charged by the hour and by its data, whatever security group it is in
+      quote: "e.g. if you are writing to a Storage account through Private Endpoint you will pay for Outbound Data Processed."
+    part_of: azurerm_private_endpoint
+    types:
+      - azurerm_private_endpoint_application_security_group_association
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/app-service/overview-vnet-integration.md
+      retrieved: 2026-12-22
+      for: joining an app to a virtual network is free beyond its plan
+      quote: "The virtual network integration feature has no extra charge for use beyond the App Service plan pricing tier charges."
+    part_of: azurerm_service_plan
+    types:
+      - azurerm_app_service_slot_virtual_network_swift_connection
+      - azurerm_app_service_virtual_network_swift_connection
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/application-gateway/understanding-pricing.md
+      retrieved: 2026-12-22
+      for: a gateway pays for its firewall in the price of its WAF_v2 tier, whatever policies it has
+      quote: "V2 SKUs are billed based on the consumption and constitute of two parts"
+    part_of: azurerm_application_gateway
+    types:
+      - azurerm_web_application_firewall_policy
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/automation/overview.md
+      retrieved: 2026-12-22
+      for: an account is charged for the time its runbooks run, not for what they read, which modules they load or when they start
+      quote: "You create Automation accounts with a Basic SKU, where the first 500 job run time minutes are free per subscription. You pay only for minutes or hours that exceed the 500 free included units."
+    types:
+      - azurerm_automation_certificate
+      - azurerm_automation_connection
+      - azurerm_automation_connection_certificate
+      - azurerm_automation_connection_classic_certificate
+      - azurerm_automation_connection_service_principal
+      - azurerm_automation_connection_type
+      - azurerm_automation_credential
+      - azurerm_automation_job_schedule
+      - azurerm_automation_module
+      - azurerm_automation_powershell72_module
+      - azurerm_automation_python3_package
+      - azurerm_automation_schedule
+      - azurerm_automation_variable_bool
+      - azurerm_automation_variable_datetime
+      - azurerm_automation_variable_int
+      - azurerm_automation_variable_object
+      - azurerm_automation_variable_string
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/expressroute/
+      retrieved: 2026-12-22
+      for: a circuit is charged for its port and its data, not for its peerings or who may connect to it
+      quote: "All inbound data transfer is free of charge, and all outbound data transfer is charged based on a pre-determined rate (listed below). Users are also charged a fixed monthly port fee (based on High Availability dual ports)."
+    types:
+      - azurerm_express_route_circuit_authorization
+      - azurerm_express_route_circuit_peering

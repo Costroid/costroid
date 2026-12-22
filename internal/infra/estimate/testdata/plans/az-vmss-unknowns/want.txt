@@ -17,7 +17,7 @@ azurerm_linux_virtual_machine_scale_set.scaled
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
   left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
 azurerm_monitor_autoscale_setting.scaled
-  unsupported: no mapping prices azurerm_monitor_autoscale_setting of hashicorp/azurerm yet
+  free: https://azure.microsoft.com/en-us/pricing/details/virtual-machines/red-hat/
 azurerm_orchestrated_virtual_machine_scale_set.mixed
   after os disk: 4 Months x 15.776 USD = 63.104 USD, a2e06767-516e-4456-8a55-2c2222e6c84d/DZH4A0C557A6/B746/P6 LRS Disk/Consumption/0 in westeurope, defaulted_attribute: the plan does not tell whether each azurerm_monitor_autoscale_setting refers to it through target_resource_id, so the count defaulted to 0
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB

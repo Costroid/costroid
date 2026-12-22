@@ -412,3 +412,632 @@ groups:
       quote: "Events from Google sources | $0 per million events published"
     types:
       - google_eventarc_google_channel_config
+  - source:
+      url: https://cloud.google.com/iam/pricing
+      retrieved: 2026-12-22
+      for: workforce pools, OAuth clients, deny policies and access boundaries are resources of the IAM API
+      quote: "All use of Identity and Access Management API is free of charge."
+    types:
+      - google_iam_access_boundary_policy
+      - google_iam_deny_policy
+      - google_iam_folder_access_policy
+      - google_iam_folders_policy_binding
+      - google_iam_oauth_client
+      - google_iam_oauth_client_credential
+      - google_iam_organization_access_policy
+      - google_iam_organizations_policy_binding
+      - google_iam_principal_access_boundary_policy
+      - google_iam_project_access_policy
+      - google_iam_projects_policy_binding
+      - google_iam_workforce_pool
+      - google_iam_workforce_pool_provider
+      - google_iam_workforce_pool_provider_key
+      - google_iam_workforce_pool_provider_scim_tenant
+      - google_iam_workforce_pool_provider_scim_token
+      - google_iam_workload_identity_pool_managed_identity
+      - google_iam_workload_identity_pool_namespace
+  - source:
+      url: https://cloud.google.com/products/iam
+      retrieved: 2026-12-22
+      for: saying who may use a resource is free, and the resource is charged through its own type
+      quote: "All use of Identity and Access Management API is free of charge [...] No additional cost per user or identity"
+    types:
+      - google_access_context_manager_access_policy_iam_binding
+      - google_access_context_manager_access_policy_iam_member
+      - google_access_context_manager_access_policy_iam_policy
+      - google_agent_identity_auth_provider_iam_binding
+      - google_agent_identity_auth_provider_iam_member
+      - google_agent_identity_auth_provider_iam_policy
+      - google_apigee_environment_iam_binding
+      - google_apigee_environment_iam_member
+      - google_apigee_environment_iam_policy
+      - google_beyondcorp_security_gateway_application_iam_binding
+      - google_beyondcorp_security_gateway_application_iam_member
+      - google_beyondcorp_security_gateway_application_iam_policy
+      - google_beyondcorp_security_gateway_iam_binding
+      - google_beyondcorp_security_gateway_iam_member
+      - google_beyondcorp_security_gateway_iam_policy
+      - google_biglake_hive_catalog_iam_binding
+      - google_biglake_hive_catalog_iam_member
+      - google_biglake_hive_catalog_iam_policy
+      - google_biglake_hive_database_iam_binding
+      - google_biglake_hive_database_iam_member
+      - google_biglake_hive_database_iam_policy
+      - google_biglake_hive_table_iam_binding
+      - google_biglake_hive_table_iam_member
+      - google_biglake_hive_table_iam_policy
+      - google_biglake_iceberg_catalog_iam_binding
+      - google_biglake_iceberg_catalog_iam_member
+      - google_biglake_iceberg_catalog_iam_policy
+      - google_biglake_iceberg_namespace_iam_binding
+      - google_biglake_iceberg_namespace_iam_member
+      - google_biglake_iceberg_namespace_iam_policy
+      - google_biglake_iceberg_table_iam_binding
+      - google_biglake_iceberg_table_iam_member
+      - google_biglake_iceberg_table_iam_policy
+      - google_bigquery_analytics_hub_data_exchange_iam_binding
+      - google_bigquery_analytics_hub_data_exchange_iam_member
+      - google_bigquery_analytics_hub_data_exchange_iam_policy
+      - google_bigquery_analytics_hub_listing_iam_binding
+      - google_bigquery_analytics_hub_listing_iam_member
+      - google_bigquery_analytics_hub_listing_iam_policy
+      - google_bigquery_connection_iam_binding
+      - google_bigquery_connection_iam_member
+      - google_bigquery_connection_iam_policy
+      - google_bigquery_datapolicy_data_policy_iam_binding
+      - google_bigquery_datapolicy_data_policy_iam_member
+      - google_bigquery_datapolicy_data_policy_iam_policy
+      - google_bigquery_datapolicyv2_data_policy_iam_binding
+      - google_bigquery_datapolicyv2_data_policy_iam_member
+      - google_bigquery_datapolicyv2_data_policy_iam_policy
+      - google_bigtable_instance_iam_binding
+      - google_bigtable_instance_iam_member
+      - google_bigtable_instance_iam_policy
+      - google_bigtable_table_iam_binding
+      - google_bigtable_table_iam_member
+      - google_bigtable_table_iam_policy
+      - google_billing_account_iam_binding
+      - google_billing_account_iam_member
+      - google_billing_account_iam_policy
+      - google_binary_authorization_attestor_iam_binding
+      - google_binary_authorization_attestor_iam_member
+      - google_binary_authorization_attestor_iam_policy
+      - google_cloud_run_v2_instance_iam_binding
+      - google_cloud_run_v2_instance_iam_member
+      - google_cloud_run_v2_instance_iam_policy
+      - google_cloud_run_v2_worker_pool_iam_binding
+      - google_cloud_run_v2_worker_pool_iam_member
+      - google_cloud_run_v2_worker_pool_iam_policy
+      - google_cloudbuildv2_connection_iam_binding
+      - google_cloudbuildv2_connection_iam_member
+      - google_cloudbuildv2_connection_iam_policy
+      - google_clouddeploy_custom_target_type_iam_binding
+      - google_clouddeploy_custom_target_type_iam_member
+      - google_clouddeploy_custom_target_type_iam_policy
+      - google_clouddeploy_delivery_pipeline_iam_binding
+      - google_clouddeploy_delivery_pipeline_iam_member
+      - google_clouddeploy_delivery_pipeline_iam_policy
+      - google_clouddeploy_target_iam_binding
+      - google_clouddeploy_target_iam_member
+      - google_clouddeploy_target_iam_policy
+      - google_cloudfunctions_function_iam_binding
+      - google_cloudfunctions_function_iam_member
+      - google_cloudfunctions_function_iam_policy
+      - google_colab_runtime_template_iam_binding
+      - google_colab_runtime_template_iam_member
+      - google_colab_runtime_template_iam_policy
+      - google_compute_disk_iam_binding
+      - google_compute_disk_iam_member
+      - google_compute_disk_iam_policy
+      - google_compute_firewall_policy_iam_binding
+      - google_compute_firewall_policy_iam_member
+      - google_compute_firewall_policy_iam_policy
+      - google_compute_image_iam_binding
+      - google_compute_image_iam_member
+      - google_compute_image_iam_policy
+      - google_compute_instance_iam_binding
+      - google_compute_instance_iam_member
+      - google_compute_instance_iam_policy
+      - google_compute_instance_template_iam_binding
+      - google_compute_instance_template_iam_member
+      - google_compute_instance_template_iam_policy
+      - google_compute_instant_snapshot_iam_binding
+      - google_compute_instant_snapshot_iam_member
+      - google_compute_instant_snapshot_iam_policy
+      - google_compute_network_firewall_policy_iam_binding
+      - google_compute_network_firewall_policy_iam_member
+      - google_compute_network_firewall_policy_iam_policy
+      - google_compute_region_disk_iam_binding
+      - google_compute_region_disk_iam_member
+      - google_compute_region_disk_iam_policy
+      - google_compute_region_instant_snapshot_iam_binding
+      - google_compute_region_instant_snapshot_iam_member
+      - google_compute_region_instant_snapshot_iam_policy
+      - google_compute_region_network_firewall_policy_iam_binding
+      - google_compute_region_network_firewall_policy_iam_member
+      - google_compute_region_network_firewall_policy_iam_policy
+      - google_compute_snapshot_iam_binding
+      - google_compute_snapshot_iam_member
+      - google_compute_snapshot_iam_policy
+      - google_compute_storage_pool_iam_binding
+      - google_compute_storage_pool_iam_member
+      - google_compute_storage_pool_iam_policy
+      - google_container_analysis_note_iam_binding
+      - google_container_analysis_note_iam_member
+      - google_container_analysis_note_iam_policy
+      - google_data_catalog_entry_group_iam_binding
+      - google_data_catalog_entry_group_iam_member
+      - google_data_catalog_entry_group_iam_policy
+      - google_data_catalog_policy_tag_iam_binding
+      - google_data_catalog_policy_tag_iam_member
+      - google_data_catalog_policy_tag_iam_policy
+      - google_data_catalog_tag_template_iam_binding
+      - google_data_catalog_tag_template_iam_member
+      - google_data_catalog_tag_template_iam_policy
+      - google_data_catalog_taxonomy_iam_binding
+      - google_data_catalog_taxonomy_iam_member
+      - google_data_catalog_taxonomy_iam_policy
+      - google_data_fusion_instance_iam_binding
+      - google_data_fusion_instance_iam_member
+      - google_data_fusion_instance_iam_policy
+      - google_dataform_repository_iam_binding
+      - google_dataform_repository_iam_member
+      - google_dataform_repository_iam_policy
+      - google_dataplex_aspect_type_iam_binding
+      - google_dataplex_aspect_type_iam_member
+      - google_dataplex_aspect_type_iam_policy
+      - google_dataplex_asset_iam_binding
+      - google_dataplex_asset_iam_member
+      - google_dataplex_asset_iam_policy
+      - google_dataplex_data_product_iam_binding
+      - google_dataplex_data_product_iam_member
+      - google_dataplex_data_product_iam_policy
+      - google_dataplex_datascan_iam_binding
+      - google_dataplex_datascan_iam_member
+      - google_dataplex_datascan_iam_policy
+      - google_dataplex_entry_group_iam_binding
+      - google_dataplex_entry_group_iam_member
+      - google_dataplex_entry_group_iam_policy
+      - google_dataplex_entry_type_iam_binding
+      - google_dataplex_entry_type_iam_member
+      - google_dataplex_entry_type_iam_policy
+      - google_dataplex_glossary_iam_binding
+      - google_dataplex_glossary_iam_member
+      - google_dataplex_glossary_iam_policy
+      - google_dataplex_lake_iam_binding
+      - google_dataplex_lake_iam_member
+      - google_dataplex_lake_iam_policy
+      - google_dataplex_task_iam_binding
+      - google_dataplex_task_iam_member
+      - google_dataplex_task_iam_policy
+      - google_dataplex_zone_iam_binding
+      - google_dataplex_zone_iam_member
+      - google_dataplex_zone_iam_policy
+      - google_dataproc_autoscaling_policy_iam_binding
+      - google_dataproc_autoscaling_policy_iam_member
+      - google_dataproc_autoscaling_policy_iam_policy
+      - google_dataproc_cluster_iam_binding
+      - google_dataproc_cluster_iam_member
+      - google_dataproc_cluster_iam_policy
+      - google_dataproc_job_iam_binding
+      - google_dataproc_job_iam_member
+      - google_dataproc_job_iam_policy
+      - google_dataproc_metastore_database_iam_binding
+      - google_dataproc_metastore_database_iam_member
+      - google_dataproc_metastore_database_iam_policy
+      - google_dataproc_metastore_federation_iam_binding
+      - google_dataproc_metastore_federation_iam_member
+      - google_dataproc_metastore_federation_iam_policy
+      - google_dataproc_metastore_service_iam_binding
+      - google_dataproc_metastore_service_iam_member
+      - google_dataproc_metastore_service_iam_policy
+      - google_dataproc_metastore_table_iam_binding
+      - google_dataproc_metastore_table_iam_member
+      - google_dataproc_metastore_table_iam_policy
+      - google_design_center_space_iam_binding
+      - google_design_center_space_iam_member
+      - google_design_center_space_iam_policy
+      - google_discovery_engine_search_engine_iam_binding
+      - google_discovery_engine_search_engine_iam_member
+      - google_discovery_engine_search_engine_iam_policy
+      - google_endpoints_service_consumers_iam_binding
+      - google_endpoints_service_consumers_iam_member
+      - google_endpoints_service_consumers_iam_policy
+      - google_endpoints_service_iam_binding
+      - google_endpoints_service_iam_member
+      - google_endpoints_service_iam_policy
+      - google_gemini_data_analytics_data_agent_iam_binding
+      - google_gemini_data_analytics_data_agent_iam_member
+      - google_gemini_data_analytics_data_agent_iam_policy
+      - google_gemini_repository_group_iam_binding
+      - google_gemini_repository_group_iam_member
+      - google_gemini_repository_group_iam_policy
+      - google_gke_backup_backup_plan_iam_binding
+      - google_gke_backup_backup_plan_iam_member
+      - google_gke_backup_backup_plan_iam_policy
+      - google_gke_backup_restore_plan_iam_binding
+      - google_gke_backup_restore_plan_iam_member
+      - google_gke_backup_restore_plan_iam_policy
+      - google_gke_hub_feature_iam_binding
+      - google_gke_hub_feature_iam_member
+      - google_gke_hub_feature_iam_policy
+      - google_gke_hub_membership_iam_binding
+      - google_gke_hub_membership_iam_member
+      - google_gke_hub_membership_iam_policy
+      - google_gke_hub_scope_iam_binding
+      - google_gke_hub_scope_iam_member
+      - google_gke_hub_scope_iam_policy
+      - google_healthcare_consent_store_iam_binding
+      - google_healthcare_consent_store_iam_member
+      - google_healthcare_consent_store_iam_policy
+      - google_healthcare_dataset_iam_binding
+      - google_healthcare_dataset_iam_member
+      - google_healthcare_dataset_iam_policy
+      - google_healthcare_dicom_store_iam_binding
+      - google_healthcare_dicom_store_iam_member
+      - google_healthcare_dicom_store_iam_policy
+      - google_healthcare_fhir_store_iam_binding
+      - google_healthcare_fhir_store_iam_member
+      - google_healthcare_fhir_store_iam_policy
+      - google_healthcare_hl7_v2_store_iam_binding
+      - google_healthcare_hl7_v2_store_iam_member
+      - google_healthcare_hl7_v2_store_iam_policy
+      - google_iam_workforce_pool_iam_binding
+      - google_iam_workforce_pool_iam_member
+      - google_iam_workforce_pool_iam_policy
+      - google_iam_workload_identity_pool_iam_binding
+      - google_iam_workload_identity_pool_iam_member
+      - google_iam_workload_identity_pool_iam_policy
+      - google_iap_agent_registry_agent_iam_binding
+      - google_iap_agent_registry_agent_iam_member
+      - google_iap_agent_registry_agent_iam_policy
+      - google_iap_agent_registry_endpoint_iam_binding
+      - google_iap_agent_registry_endpoint_iam_member
+      - google_iap_agent_registry_endpoint_iam_policy
+      - google_iap_agent_registry_iam_binding
+      - google_iap_agent_registry_iam_member
+      - google_iap_agent_registry_iam_policy
+      - google_iap_agent_registry_mcp_server_iam_binding
+      - google_iap_agent_registry_mcp_server_iam_member
+      - google_iap_agent_registry_mcp_server_iam_policy
+      - google_iap_app_engine_service_iam_binding
+      - google_iap_app_engine_service_iam_member
+      - google_iap_app_engine_service_iam_policy
+      - google_iap_app_engine_version_iam_binding
+      - google_iap_app_engine_version_iam_member
+      - google_iap_app_engine_version_iam_policy
+      - google_iap_location_web_iam_binding
+      - google_iap_location_web_iam_member
+      - google_iap_location_web_iam_policy
+      - google_iap_tunnel_dest_group_iam_binding
+      - google_iap_tunnel_dest_group_iam_member
+      - google_iap_tunnel_dest_group_iam_policy
+      - google_iap_tunnel_iam_binding
+      - google_iap_tunnel_iam_member
+      - google_iap_tunnel_iam_policy
+      - google_iap_tunnel_instance_iam_binding
+      - google_iap_tunnel_instance_iam_member
+      - google_iap_tunnel_instance_iam_policy
+      - google_iap_web_backend_service_iam_binding
+      - google_iap_web_backend_service_iam_member
+      - google_iap_web_backend_service_iam_policy
+      - google_iap_web_cloud_run_service_iam_binding
+      - google_iap_web_cloud_run_service_iam_member
+      - google_iap_web_cloud_run_service_iam_policy
+      - google_iap_web_forwarding_rule_service_iam_binding
+      - google_iap_web_forwarding_rule_service_iam_member
+      - google_iap_web_forwarding_rule_service_iam_policy
+      - google_iap_web_iam_binding
+      - google_iap_web_iam_member
+      - google_iap_web_iam_policy
+      - google_iap_web_region_backend_service_iam_binding
+      - google_iap_web_region_backend_service_iam_member
+      - google_iap_web_region_backend_service_iam_policy
+      - google_iap_web_region_forwarding_rule_service_iam_binding
+      - google_iap_web_region_forwarding_rule_service_iam_member
+      - google_iap_web_region_forwarding_rule_service_iam_policy
+      - google_iap_web_type_app_engine_iam_binding
+      - google_iap_web_type_app_engine_iam_member
+      - google_iap_web_type_app_engine_iam_policy
+      - google_iap_web_type_compute_iam_binding
+      - google_iap_web_type_compute_iam_member
+      - google_iap_web_type_compute_iam_policy
+      - google_network_connectivity_hub_iam_binding
+      - google_network_connectivity_hub_iam_member
+      - google_network_connectivity_hub_iam_policy
+      - google_network_security_address_group_iam_binding
+      - google_network_security_address_group_iam_member
+      - google_network_security_address_group_iam_policy
+      - google_privateca_ca_pool_iam_binding
+      - google_privateca_ca_pool_iam_member
+      - google_privateca_ca_pool_iam_policy
+      - google_privateca_certificate_template_iam_binding
+      - google_privateca_certificate_template_iam_member
+      - google_privateca_certificate_template_iam_policy
+      - google_scc_source_iam_binding
+      - google_scc_source_iam_member
+      - google_scc_source_iam_policy
+      - google_scc_v2_organization_source_iam_binding
+      - google_scc_v2_organization_source_iam_member
+      - google_scc_v2_organization_source_iam_policy
+      - google_secret_manager_regional_secret_iam_binding
+      - google_secret_manager_regional_secret_iam_member
+      - google_secret_manager_regional_secret_iam_policy
+      - google_secure_source_manager_instance_iam_binding
+      - google_secure_source_manager_instance_iam_member
+      - google_secure_source_manager_instance_iam_policy
+      - google_secure_source_manager_repository_iam_binding
+      - google_secure_source_manager_repository_iam_member
+      - google_secure_source_manager_repository_iam_policy
+      - google_service_directory_namespace_iam_binding
+      - google_service_directory_namespace_iam_member
+      - google_service_directory_namespace_iam_policy
+      - google_service_directory_service_iam_binding
+      - google_service_directory_service_iam_member
+      - google_service_directory_service_iam_policy
+      - google_sourcerepo_repository_iam_binding
+      - google_sourcerepo_repository_iam_member
+      - google_sourcerepo_repository_iam_policy
+      - google_spanner_database_iam_binding
+      - google_spanner_database_iam_member
+      - google_spanner_database_iam_policy
+      - google_spanner_instance_iam_binding
+      - google_spanner_instance_iam_member
+      - google_spanner_instance_iam_policy
+      - google_tags_tag_key_iam_binding
+      - google_tags_tag_key_iam_member
+      - google_tags_tag_key_iam_policy
+      - google_tags_tag_value_iam_binding
+      - google_tags_tag_value_iam_member
+      - google_tags_tag_value_iam_policy
+      - google_vertex_ai_reasoning_engine_iam_binding
+      - google_vertex_ai_reasoning_engine_iam_member
+      - google_vertex_ai_reasoning_engine_iam_policy
+      - google_workbench_instance_iam_binding
+      - google_workbench_instance_iam_member
+      - google_workbench_instance_iam_policy
+      - google_workstations_workstation_config_iam_binding
+      - google_workstations_workstation_config_iam_member
+      - google_workstations_workstation_config_iam_policy
+      - google_workstations_workstation_iam_binding
+      - google_workstations_workstation_iam_member
+      - google_workstations_workstation_iam_policy
+  - source:
+      url: https://cloud.google.com/access-context-manager/pricing
+      retrieved: 2026-12-22
+      for: access levels and the perimeters of VPC Service Controls are resources of Access Context Manager
+      quote: "There is no cost for using Access Context Manager."
+    types:
+      - google_access_context_manager_access_level
+      - google_access_context_manager_access_level_condition
+      - google_access_context_manager_access_levels
+      - google_access_context_manager_access_policy
+      - google_access_context_manager_authorized_orgs_desc
+      - google_access_context_manager_egress_policy
+      - google_access_context_manager_gcp_user_access_binding
+      - google_access_context_manager_ingress_policy
+      - google_access_context_manager_service_perimeter
+      - google_access_context_manager_service_perimeter_dry_run_egress_policy
+      - google_access_context_manager_service_perimeter_dry_run_ingress_policy
+      - google_access_context_manager_service_perimeter_dry_run_resource
+      - google_access_context_manager_service_perimeter_egress_policy
+      - google_access_context_manager_service_perimeter_ingress_policy
+      - google_access_context_manager_service_perimeter_resource
+      - google_access_context_manager_service_perimeters
+  - source:
+      url: https://cloud.google.com/resource-manager/pricing
+      retrieved: 2026-12-22
+      for: a tag, a lien and a policy on an organization, a folder or a project are free; a tag put on a bucket is not, and that is another type
+      quote: "All use of the Cloud Resource Manager API and Cloud Asset API are free of charge. However, using tags with other Google Cloud services could be subject to charges."
+    types:
+      - google_org_policy_custom_constraint
+      - google_org_policy_policy
+      - google_project_iam_member_remove
+      - google_resource_manager_lien
+      - google_tags_tag_key
+      - google_tags_tag_value
+  - source:
+      url: https://cloud.google.com/asset-inventory/pricing
+      retrieved: 2026-12-22
+      for: a feed of changes is free, and the topic it publishes to is charged as its own resource
+      quote: "All use of Cloud Asset Inventory is free of charge."
+    types:
+      - google_cloud_asset_folder_feed
+      - google_cloud_asset_organization_feed
+      - google_cloud_asset_project_feed
+  - source:
+      url: https://cloud.google.com/api-keys/pricing
+      retrieved: 2026-12-22
+      for: an API key is free
+      quote: "API Keys is free of charge."
+    types:
+      - google_apikeys_key
+  - source:
+      url: https://cloud.google.com/cost-management
+      retrieved: 2026-12-22
+      for: a budget and its alerts are free
+      quote: "Cost Management tools and 24/7 billing support are offered at no additional charge for Google Cloud customers."
+    types:
+      - google_billing_budget
+  - source:
+      url: https://cloud.google.com/identity/pricing
+      retrieved: 2026-12-22
+      for: a group and its members need no more than the free edition
+      quote: "Cloud Identity offers a free edition and a premium edition. The premium edition is not required to use Google Cloud"
+    types:
+      - google_cloud_identity_group
+      - google_cloud_identity_group_membership
+  - source:
+      url: https://cloud.google.com/app-hub/pricing
+      retrieved: 2026-12-22
+      for: an application and what is registered in it are free
+      quote: "Performing the tasks to create applications is available to customers at no additional charge."
+    types:
+      - google_apphub_application
+      - google_apphub_service
+      - google_apphub_service_project_attachment
+      - google_apphub_workload
+  - source:
+      url: https://cloud.google.com/dataform/pricing
+      retrieved: 2026-12-22
+      for: Dataform is free, and BigQuery charges for the queries it runs
+      quote: "Dataform is a free service."
+    types:
+      - google_dataform_config
+      - google_dataform_folder
+      - google_dataform_repository
+      - google_dataform_repository_release_config
+      - google_dataform_repository_workflow_config
+      - google_dataform_team_folder
+  - source:
+      url: https://cloud.google.com/firewall/pricing
+      retrieved: 2026-12-22
+      for: a policy of a network is free, and a rule in it is charged by what it reads; a policy of a folder or an organization has a charge of its own and is another type
+      quote: "Pricing for hierarchical firewall policies is based on the total number of rule attributes within a policy [...] You are billed based on the features that you use in your firewall policies."
+    types:
+      - google_compute_network_firewall_policy
+      - google_compute_network_firewall_policy_association
+      - google_compute_region_network_firewall_policy
+      - google_compute_region_network_firewall_policy_association
+  - source:
+      url: https://cloud.google.com/firewall/pricing
+      retrieved: 2026-12-22
+      for: a rule of the Essentials tier is free; one that reads domain names, countries or lists of threats, or inspects the traffic, is charged by the gigabyte, and so are the logs of one
+      quote: "When you use Cloud NGFW Essentials rules in your firewall policies, you don’t incur any charges."
+    unless: [action=apply_security_profile_group, enable_logging, "match[0].dest_fqdns", "match[0].src_fqdns", "match[0].dest_region_codes", "match[0].src_region_codes", "match[0].dest_threat_intelligences", "match[0].src_threat_intelligences"]
+    types:
+      - google_compute_network_firewall_policy_rule
+      - google_compute_region_network_firewall_policy_rule
+  - source:
+      url: https://cloud.google.com/kubernetes-engine/pricing
+      retrieved: 2026-12-22
+      for: a fleet, its teams and the clusters in it cost nothing beyond the clusters; a feature turned on for a fleet is another type
+      quote: "multi-cluster management features, like Fleets, Teams, Config Management, Policy Controller, and Fleet dashboard, at no extra cost."
+    types:
+      - google_gke_hub_fleet
+      - google_gke_hub_membership
+      - google_gke_hub_membership_binding
+      - google_gke_hub_namespace
+      - google_gke_hub_scope
+      - google_gke_hub_scope_rbac_role_binding
+  - source:
+      url: https://cloud.google.com/storage/pricing
+      retrieved: 2026-12-22
+      for: who may read a bucket, its folders and what it notifies are set by operations on it, and store nothing
+      quote: "Data storage: the amount of data stored in your buckets. [...] storage.*AccessControls.list [...] storage.notifications.list [...] storage.managedFolders.insert"
+    part_of: google_storage_bucket
+    types:
+      - google_storage_bucket_access_control
+      - google_storage_bucket_acl
+      - google_storage_default_object_access_control
+      - google_storage_default_object_acl
+      - google_storage_folder
+      - google_storage_managed_folder
+      - google_storage_managed_folder_iam_binding
+      - google_storage_managed_folder_iam_member
+      - google_storage_managed_folder_iam_policy
+      - google_storage_notification
+      - google_storage_object_access_control
+      - google_storage_object_acl
+  - source:
+      url: https://cloud.google.com/storage/pricing
+      retrieved: 2026-12-22
+      for: a key is made by an operation on a project, and stores nothing
+      quote: "storage.projects.hmacKeys.create"
+    types:
+      - google_storage_hmac_key
+  - source:
+      url: https://cloud.google.com/sql/pricing
+      retrieved: 2026-12-22
+      for: the charges are the instance's, and a client certificate has none
+      quote: "Cloud SQL pricing is composed of the following charges: CPU and memory pricing, Storage and networking pricing, Instance pricing, Cloud DNS pricing, Extended support pricing"
+    part_of: google_sql_database_instance
+    types:
+      - google_sql_ssl_cert
+  - source:
+      url: https://cloud.google.com/dns/pricing
+      retrieved: 2026-12-22
+      for: a zone and its queries are charged, and a policy on how a network resolves names is neither
+      quote: "With Cloud DNS pricing, the charge is per zone per month (regardless of whether you use your zone), and you also pay for queries against your zones."
+    types:
+      - google_dns_response_policy
+      - google_dns_response_policy_rule
+  - source:
+      url: https://cloud.google.com/dns/pricing
+      retrieved: 2026-12-22
+      for: a zone and its queries are charged, and a policy on how a network resolves names is neither; the logs of the queries are charged by the gigabyte
+      quote: "With Cloud DNS pricing, the charge is per zone per month (regardless of whether you use your zone), and you also pay for queries against your zones."
+    unless: [enable_logging]
+    types:
+      - google_dns_policy
+  - source:
+      url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+      retrieved: 2026-12-22
+      for: what Google lists as SKUs of Compute Engine, its machines, disks, images, snapshots and addresses; none is a group of instances, an autoscaler, a schedule, a key, or an entry of a project's metadata
+      quote: "E2 Instance Core running in Americas [...] Storage PD Capacity [...] Storage Image [...] Storage PD Snapshot [...] Static Ip Charge"
+    types:
+      - google_compute_attached_disk
+      - google_compute_autoscaler
+      - google_compute_disk_resource_policy_attachment
+      - google_compute_instance_group
+      - google_compute_instance_group_membership
+      - google_compute_instance_group_named_port
+      - google_compute_instance_settings
+      - google_compute_per_instance_config
+      - google_compute_project_default_network_tier
+      - google_compute_project_metadata
+      - google_compute_project_metadata_item
+      - google_compute_region_autoscaler
+      - google_compute_region_disk_resource_policy_attachment
+      - google_compute_region_per_instance_config
+      - google_compute_resource_policy_attachment
+      - google_compute_snapshot_settings
+      - google_os_login_ssh_public_key
+  - source:
+      url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+      retrieved: 2026-12-22
+      for: the same SKUs, none of which is a schedule or a placement; the snapshots a schedule makes are charged by the gigabyte
+      quote: "Storage PD Snapshot"
+    unless: [snapshot_schedule_policy]
+    types:
+      - google_compute_resource_policy
+  - source:
+      url: https://cloud.google.com/vpc/network-pricing
+      retrieved: 2026-12-22
+      for: an address of a gateway is charged as the address it names
+      quote: "You are charged for static and ephemeral external IP addresses according to the following table."
+    types:
+      - google_compute_router_nat_address
+  - source:
+      url: https://cloud.google.com/vpc/network-pricing
+      retrieved: 2026-12-22
+      for: a policy and a named set are parts of a Cloud Router, which is free
+      quote: "Cloud Router is provided free of charge."
+    types:
+      - google_compute_router_named_set
+      - google_compute_router_route_policy
+  - source:
+      url: https://cloud.google.com/artifact-registry/pricing
+      retrieved: 2026-12-22
+      for: the page prices what a repository stores and sends, and lists no charge for a rule on it
+      quote: "Vulnerability scanning, if it is enabled and supported by the repository"
+    part_of: google_artifact_registry_repository
+    types:
+      - google_artifact_registry_rule
+  - source:
+      url: https://cloud.google.com/network-connectivity/pricing
+      retrieved: 2026-12-22
+      for: a hub and its groups cost nothing by themselves; a spoke is charged by the hour, and is another type
+      quote: "Spoke hours refers to the number of hours within a month that a spoke is active . [...] Charges are attributed to the spoke project that originates the traffic."
+    types:
+      - google_network_connectivity_group
+      - google_network_connectivity_hub
+  - source:
+      url: https://cloud.google.com/bigquery/pricing
+      retrieved: 2026-12-22
+      for: a policy on who reads which rows or columns stores nothing, and a query pays for the data it reads
+      quote: "you are charged for the number of bytes processed by each query."
+    types:
+      - google_bigquery_datapolicy_data_policy
+      - google_bigquery_datapolicyv2_data_policy
+      - google_bigquery_row_access_policy
