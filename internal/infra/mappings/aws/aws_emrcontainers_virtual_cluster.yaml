@@ -1,0 +1,90 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_emrcontainers_virtual_cluster
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/ElasticMapReduce/20261210175549/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the vCPU and memory of jobs on EKS, on EC2 nodes and on Fargate
+    sha256: 34058de71ba1f9a9d1bd8172c1ea3001a365359972cdd60fac0c9f236b5847b9
+  - url: https://aws.amazon.com/emr/pricing/
+    retrieved: 2026-12-22
+    for: EMR's price comes on top of the price of EKS
+    quote: "The Amazon EMR price is added to the Amazon EKS"
+  - url: https://aws.amazon.com/emr/pricing/
+    retrieved: 2026-12-22
+    for: a job is billed for its vCPU and memory
+    quote: "Amazon EMR pricing on Amazon EKS is calculated based on the vCPU and memory resources used"
+usage:
+  vcpu_hours:
+    kind: number
+    unit: vCPU-Hours
+    description: The vCPU-hours of the jobs of the virtual cluster on EC2 nodes in a month.
+  memory_gb_hours:
+    kind: number
+    unit: GB-Hours
+    description: The GB-hours of memory of those jobs in a month.
+  fargate_vcpu_hours:
+    kind: number
+    unit: vCPU-Hours
+    description: The vCPU-hours of its jobs on Fargate in a month. Not priced unless stated.
+  fargate_memory_gb_hours:
+    kind: number
+    unit: GB-Hours
+    description: The GB-hours of memory of its jobs on Fargate in a month. Not priced unless stated.
+location: region()
+by_use: 'true'
+not_priced:
+  - name: nodes and pods
+    note: true
+    reason: The nodes and the Fargate pods the jobs run on are priced on the resources of EKS.
+components:
+  - name: vcpu
+    service: ElasticMapReduce
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'usage_stated("vcpu_hours") || !usage_stated("fargate_vcpu_hours")'
+    where:
+      operation: '"StartJobRun"'
+    where_ends:
+      usageType: '"EMR-EKS-EC2-vCPUHours"'
+    quantity: 'usage("vcpu_hours")'
+  - name: memory
+    service: ElasticMapReduce
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'usage_stated("memory_gb_hours") || !usage_stated("fargate_memory_gb_hours")'
+    where:
+      operation: '"StartJobRun"'
+    where_ends:
+      usageType: '"EMR-EKS-EC2-GBHours"'
+    quantity: 'usage("memory_gb_hours")'
+  - name: fargate vcpu
+    service: ElasticMapReduce
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'usage_stated("fargate_vcpu_hours")'
+    where:
+      operation: '"StartJobRun"'
+    where_ends:
+      usageType: '"EMR-EKS-FARGATE-vCPUHours"'
+    quantity: 'usage("fargate_vcpu_hours")'
+  - name: fargate memory
+    service: ElasticMapReduce
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'usage_stated("fargate_memory_gb_hours")'
+    where:
+      operation: '"StartJobRun"'
+    where_ends:
+      usageType: '"EMR-EKS-FARGATE-GBHours"'
+    quantity: 'usage("fargate_memory_gb_hours")'

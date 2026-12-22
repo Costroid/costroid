@@ -1,0 +1,153 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_emr_instance_fleet
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/ElasticMapReduce/20261210175549/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of EMR's own price by instance type
+    sha256: 34058de71ba1f9a9d1bd8172c1ea3001a365359972cdd60fac0c9f236b5847b9
+  - url: https://aws.amazon.com/emr/pricing/
+    retrieved: 2026-12-22
+    for: EMR's price comes on top of the price of the instances
+    quote: "The Amazon EMR price is added to the Amazon EC2 price (the price for the underlying servers)"
+  - url: https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-custom-ami-root-volume-size.html
+    retrieved: 2026-12-22
+    for: the volumes are billed for the hours the cluster runs
+    quote: "The cost of the EBS root device volume is pro-rated by the hour, based on the monthly EBS charges for that volume type in the Region where the cluster runs. The same is true of storage volumes."
+  - url: https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-custom-ami-root-volume-size.html
+    retrieved: 2026-12-22
+    for: the size of a root volume the plan does not state
+    quote: "The default root volume size is 15 GiB in Amazon EMR 6.10.0 and higher. Earlier releases have a default root volume size of 10 GiB."
+  - url: https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-custom-ami-root-volume-size.html
+    retrieved: 2026-12-22
+    for: the kind of the root volume
+    quote: "With Amazon EMR releases 6.15.0 and higher, Amazon EMR attaches General Purpose SSD (gp3) as the root device volume type."
+  - url: https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-plan-storage.html
+    retrieved: 2026-12-22
+    for: an instance type with no storage of its own gets volumes the plan does not state
+    quote: "For EC2 instances that have EBS-only storage, Amazon EMR allocates Amazon EBS gp2 or gp3 storage volumes to instances."
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-requests.html
+    retrieved: 2026-12-22
+    for: the On-Demand price is the most a Spot instance costs
+    quote: "The price will never exceed the On-Demand price."
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261214215958/eu-central-1/index.csv
+    retrieved: 2026-12-15
+    for: the attribute names and values that pick an instance's and a volume's price
+    sha256: 0e9d3568d1229a1a8d392bb53f167ffe231a93aa30b8838d85e5503da2ded0ab
+usage:
+  running_hours:
+    kind: number
+    unit: hours
+    description: The hours the cluster runs in a month. Without it, every hour, also for a cluster that ends when its work is done.
+  spot_price_percent:
+    kind: number
+    unit: percent
+    description: What the Spot instances are expected to cost, in percent of the On-Demand price, a whole number such as 40. AWS's price list holds no Spot price, so without it the estimate takes 100, the most they can cost.
+  instance_type:
+    kind: text
+    description: The type of the instances, such as m7i.xlarge, for a fleet that lists several.
+let:
+  hours: 'usage_stated("running_hours") ? usage("running_hours") : month_hours()'
+  cluster_known: 'ref_state("cluster_id", "aws_emr_cluster", "release_label") != "unresolved"'
+  release: 'cluster_known ? (ref_attr("cluster_id", "aws_emr_cluster", "release_label").matches("^emr-[0-9]+[.][0-9]+") ? int(ref_attr("cluster_id", "aws_emr_cluster", "release_label").substring(4).split(".")[0]) * 100 + int(ref_attr("cluster_id", "aws_emr_cluster", "release_label").substring(4).split(".")[1]) : 9999) : 9999'
+  node_types: 'attr("instance_type_configs", [])'
+  node_type: '(node_types.size() == 1 ? attr("instance_type_configs[0].instance_type") : usage("instance_type"))'
+  node_weights: 'node_types.filter(t, has(t.instance_type) && t.instance_type == node_type && has(t.weighted_capacity) && t.weighted_capacity != null && t.weighted_capacity > 0).map(t, int(t.weighted_capacity))'
+  node_weight: 'node_weights.size() > 0 ? node_weights[0] : 1'
+  node_on_demand_capacity: 'attr("target_on_demand_capacity", 0)'
+  node_spot_capacity: 'attr("target_spot_capacity", 0)'
+  node_on_demand: '(node_on_demand_capacity + node_weight - 1) / node_weight'
+  node_spot: '(node_spot_capacity + node_weight - 1) / node_weight'
+  disks: 'node_types.size() == 1 ? attr("instance_type_configs[0].ebs_config", []) : []'
+  listed_disks: 'node_types.size() > 1 && node_types.exists(t, has(t.ebs_config) && t.ebs_config != null && t.ebs_config.size() > 0)'
+location: region()
+not_priced:
+  - name: root volumes
+    when: '!cluster_known'
+    reason: The plan does not hold the cluster, whose release decides the kind and size of the root volumes.
+  - name: spot prices
+    note: true
+    when: 'node_spot_capacity > 0'
+    reason: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  - name: stated maximum spot price
+    note: true
+    when: '!usage_stated("spot_price_percent") && node_types.exists(t, has(t.bid_price) && t.bid_price != null && t.bid_price != "" || has(t.bid_price_as_percentage_of_on_demand_price) && t.bid_price_as_percentage_of_on_demand_price != null && t.bid_price_as_percentage_of_on_demand_price < 100) && node_spot_capacity > 0'
+    reason: The plan states the most it pays for an hour of a Spot instance. Where that is below the On-Demand price, the Spot part costs less than the estimate says. State it as spot_price_percent in the usage file to count it.
+  - name: default volumes
+    when: 'disks.size() == 0 && !listed_disks'
+    reason: Amazon EMR gives an instance type that has no storage of its own volumes the plan does not state, by the size of the type. The plan does not say whether the type has storage.
+  - name: volumes of a fleet of several types
+    when: 'listed_disks'
+    reason: The types the fleet lists have volumes of their own, and the plan does not say how many instances of each type run.
+  - name: iops and throughput
+    when: 'disks.exists(v, has(v.type) && (v.type == "io1" || v.type == "gp3" && has(v.iops) && v.iops != null && v.iops > 3000))'
+    reason: A volume states IOPS or throughput that EBS bills beside its size. The estimate prices the size alone.
+components:
+  - name: emr fee
+    service: ElasticMapReduce
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'node_on_demand_capacity + node_spot_capacity > 0'
+    where_ends:
+      usageType: '"BoxUsage:" + node_type'
+    quantity: '(node_on_demand + node_spot) * hours'
+  - name: compute
+    service: AmazonEC2
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'node_on_demand_capacity > 0'
+    where:
+      Instance Type: 'node_type'
+      Operating System: '"Linux"'
+      Tenancy: '"Shared"'
+      CapacityStatus: '"Used"'
+      Pre Installed S/W: '"NA"'
+      License Model: '"No License required"'
+      MarketOption: '"OnDemand"'
+    quantity: 'node_on_demand * hours'
+  - name: spot compute
+    service: AmazonEC2
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'node_spot_capacity > 0'
+    where:
+      Instance Type: 'node_type'
+      Operating System: '"Linux"'
+      Tenancy: '"Shared"'
+      CapacityStatus: '"Used"'
+      Pre Installed S/W: '"NA"'
+      License Model: '"No License required"'
+      MarketOption: '"OnDemand"'
+    quantity: 'node_spot * hours * usage("spot_price_percent", 100, "the On-Demand price is the most a Spot instance can cost")'
+    times: "0.01"
+  - name: volumes
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    each:
+      name: volumes
+      blocks: disks.size()
+    where_ends:
+      usageType: '{"gp3": "EBS:VolumeUsage.gp3", "gp2": "EBS:VolumeUsage.gp2", "io1": "EBS:VolumeUsage.piops", "st1": "EBS:VolumeUsage.st1", "sc1": "EBS:VolumeUsage.sc1", "standard": "EBS:VolumeUsage"}[attr("instance_type_configs[0].ebs_config[each].type")]'
+    quantity: 'attr("instance_type_configs[0].ebs_config[each].size") * attr("instance_type_configs[0].ebs_config[each].volumes_per_instance", 1) * (node_on_demand + node_spot) * hours * 1000000 / month_hours()'
+    times: "0.000001"
+  - name: root volumes
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'cluster_known'
+    where_ends:
+      usageType: 'release >= 615 ? "EBS:VolumeUsage.gp3" : "EBS:VolumeUsage.gp2"'
+    quantity: '(ref_state("cluster_id", "aws_emr_cluster", "ebs_root_volume_size") == "unset" ? (release >= 610 ? 15 : 10) : ref_attr("cluster_id", "aws_emr_cluster", "ebs_root_volume_size")) * (node_on_demand + node_spot) * hours * 1000000 / month_hours()'
+    times: "0.000001"

@@ -37,12 +37,14 @@ aws_instance.from_template
   after root volume: 20 GB-Months x 0.08 USD = 1.6 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   note on spot prices: AWS's price list holds no Spot price. The Spot instance is priced at the On-Demand price, the most it can cost, or at the share of it that the usage file's spot_price_percent states.
+  note on stated maximum spot price: The plan states the most it pays for an hour of a Spot instance. Where that is below the On-Demand price, the Spot part costs less than the estimate says. State it as spot_price_percent in the usage file to count it.
   left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_instance.own
   after spot compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, operating_system defaulted to Linux, tenancy defaulted to default, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
   after root volume: 20 GB-Months x 0.08 USD = 1.6 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   note on spot prices: AWS's price list holds no Spot price. The Spot instance is priced at the On-Demand price, the most it can cost, or at the share of it that the usage file's spot_price_percent states.
+  note on stated maximum spot price: The plan states the most it pays for an hour of a Spot instance. Where that is below the On-Demand price, the Spot part costs less than the estimate says. State it as spot_price_percent in the usage file to count it.
   left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_instance.plain
   after compute: 744 Hours x 0.08 USD = 59.52 USD, EUC1SKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, operating_system defaulted to Linux, tenancy defaulted to default

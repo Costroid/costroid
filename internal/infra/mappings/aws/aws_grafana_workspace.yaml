@@ -1,0 +1,54 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_grafana_workspace
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonGrafana/20260911124432/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of an editor and a viewer
+    sha256: f542df7478c5cff960967a2b1b280a1c4b07b0ca325b5975dac6c600304c353d
+  - url: https://aws.amazon.com/grafana/pricing/
+    retrieved: 2026-12-22
+    for: a workspace is billed by its active users
+    quote: "You pay only for what you use, based on an active user license per workspace."
+  - url: https://aws.amazon.com/grafana/pricing/
+    retrieved: 2026-12-22
+    for: the least a workspace costs
+    quote: "Each workspace requires a minimum of one Amazon Managed Grafana Editor license"
+  - url: https://aws.amazon.com/grafana/pricing/
+    retrieved: 2026-12-22
+    for: a service account counts as a user
+    quote: "Each Service account is billed as an Amazon Manager Grafana user."
+usage:
+  editors:
+    kind: number
+    unit: users
+    description: The administrators and editors who sign in to the workspace in a month, with the service accounts and API keys of those roles.
+  viewers:
+    kind: number
+    unit: users
+    description: The users who sign in to the workspace in a month and can only view. Not priced unless stated.
+location: region()
+components:
+  - name: editors
+    service: AmazonGrafana
+    class: ondemand
+    category: Management and Governance
+    unit: Users
+    where_ends:
+      usageType: '"Grafana:EditorUser"'
+    quantity: 'usage("editors", 1, "AWS bills at least one editor for each workspace")'
+  - name: viewers
+    service: AmazonGrafana
+    class: ondemand
+    category: Management and Governance
+    unit: Users
+    when: 'usage_stated("viewers")'
+    where_ends:
+      usageType: '"Grafana:ViewerUser"'
+    quantity: 'usage("viewers")'

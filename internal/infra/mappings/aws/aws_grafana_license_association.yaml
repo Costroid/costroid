@@ -1,0 +1,39 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_grafana_license_association
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonGrafana/20260911124432/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of a user of the Enterprise plugins
+    sha256: f542df7478c5cff960967a2b1b280a1c4b07b0ca325b5975dac6c600304c353d
+  - url: https://aws.amazon.com/grafana/pricing/
+    retrieved: 2026-12-22
+    for: the plugins cost more for each user
+    quote: "per active user per workspace."
+usage:
+  users:
+    kind: number
+    unit: users
+    description: The active users of the workspace in a month, each of whom pays for the Enterprise plugins.
+location: region()
+not_priced:
+  - name: free trial
+    note: true
+    when: 'attr("license_type") == "ENTERPRISE_FREE_TRIAL"'
+    reason: The Enterprise plugins are on their free trial, which has no charge.
+components:
+  - name: enterprise plugins
+    service: AmazonGrafana
+    class: ondemand
+    category: Management and Governance
+    unit: Users
+    when: 'attr("license_type") == "ENTERPRISE"'
+    where_ends:
+      usageType: '"Grafana:EnterprisePluginsUser"'
+    quantity: 'usage("users")'

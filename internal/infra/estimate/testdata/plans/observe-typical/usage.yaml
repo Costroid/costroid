@@ -1,0 +1,15 @@
+version: 1
+resources:
+  aws_grafana_workspace.busy:
+    editors: 6
+    viewers: 40
+  aws_grafana_license_association.paid:
+    users: 46
+  aws_prometheus_workspace.large:
+    samples_ingested: 260000000000
+    storage_gb: 300
+    query_samples: 900000000000
+  aws_prometheus_scraper.cluster:
+    samples_collected: 5000000000
+  aws_synthetics_canary.cron:
+    runs: 330

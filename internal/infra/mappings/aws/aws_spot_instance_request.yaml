@@ -147,6 +147,10 @@ not_priced:
     note: true
     when: "true"
     reason: AWS's price list holds no Spot price. The Spot instance is priced at the On-Demand price, the most it can cost, or at the share of it that the usage file's spot_price_percent states.
+  - name: stated maximum spot price
+    note: true
+    when: '!usage_stated("spot_price_percent") && configured("spot_price")'
+    reason: The plan states the most it pays for an hour of a Spot instance. Where that is below the On-Demand price, the Spot part costs less than the estimate says. State it as spot_price_percent in the usage file to count it.
   - name: magnetic root volume requests
     when: 'attr("root_block_device[0].volume_type", "") == "standard"'
     reason: The root volume is of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.

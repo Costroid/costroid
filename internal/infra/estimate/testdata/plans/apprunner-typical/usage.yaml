@@ -1,0 +1,12 @@
+version: 1
+resources:
+  aws_apprunner_service.ready:
+    active_instance_hours: 1500
+    added_instance_hours: 260
+  aws_apprunner_service.elsewhere:
+    active_instance_hours: 40
+  aws_apprunner_service.plain:
+    active_instance_hours: 90
+  aws_apprunner_service.source:
+    active_instance_hours: 100
+    build_minutes: 75

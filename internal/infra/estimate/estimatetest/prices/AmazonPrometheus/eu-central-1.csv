@@ -1,0 +1,17 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AmazonPrometheus
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,usageType,operation,Region Code,Group
+AMPSKU0000,JRTCKXETXF,AMPSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-AMP:CollectorHours, invented",2026-11-01,0,Inf,Collector Hours,0.0926000000,USD,Metric,AmazonPrometheus,EU (Frankfurt),AWS Region,EUC1-AMP:CollectorHours,,eu-central-1,Collector
+AMPSKU0001,JRTCKXETXF,AMPSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-AMP:MetricSampleCount, invented",2026-11-01,0,40000000,Metric Datapoints,0.0000000000,USD,Metric,AmazonPrometheus,EU (Frankfurt),AWS Region,EUC1-AMP:MetricSampleCount,,eu-central-1,Ingest-SampleCount
+AMPSKU0001,JRTCKXETXF,AMPSKU0001.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"EUC1-AMP:MetricSampleCount, invented",2026-11-01,40000000,2000000000,Metric Datapoints,0.0000079600,USD,Metric,AmazonPrometheus,EU (Frankfurt),AWS Region,EUC1-AMP:MetricSampleCount,,eu-central-1,Ingest-SampleCount
+AMPSKU0001,JRTCKXETXF,AMPSKU0001.JRTCKXETXF.D42MF2PVJS,OnDemand,"EUC1-AMP:MetricSampleCount, invented",2026-11-01,2000000000,252000000000,Metric Datapoints,0.0000062100,USD,Metric,AmazonPrometheus,EU (Frankfurt),AWS Region,EUC1-AMP:MetricSampleCount,,eu-central-1,Ingest-SampleCount
+AMPSKU0001,JRTCKXETXF,AMPSKU0001.JRTCKXETXF.VF6T3GAUKQ,OnDemand,"EUC1-AMP:MetricSampleCount, invented",2026-11-01,252000000000,Inf,Metric Datapoints,0.0000011600,USD,Metric,AmazonPrometheus,EU (Frankfurt),AWS Region,EUC1-AMP:MetricSampleCount,,eu-central-1,Ingest-SampleCount
+AMPSKU0002,JRTCKXETXF,AMPSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-AMP:MetricSamplesCollected, invented",2026-11-01,0,Inf,Metric Datapoints,0.0000060300,USD,Metric,AmazonPrometheus,EU (Frankfurt),AWS Region,EUC1-AMP:MetricSamplesCollected,,eu-central-1,Collected-SampleCount
+AMPSKU0003,JRTCKXETXF,AMPSKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-AMP:MetricStorageByteHrs, invented",2026-11-01,0,10,GB-Mo,0.0000000000,USD,Storage,AmazonPrometheus,EU (Frankfurt),AWS Region,EUC1-AMP:MetricStorageByteHrs,,eu-central-1,Storage
+AMPSKU0003,JRTCKXETXF,AMPSKU0003.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"EUC1-AMP:MetricStorageByteHrs, invented",2026-11-01,10,Inf,GB-Mo,0.1675000000,USD,Storage,AmazonPrometheus,EU (Frankfurt),AWS Region,EUC1-AMP:MetricStorageByteHrs,,eu-central-1,Storage
+AMPSKU0004,JRTCKXETXF,AMPSKU0004.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-AMP:QuerySamplesProcessed, invented",2026-11-01,0,Inf,Metric Datapoints,0.0000027600,USD,API Request,AmazonPrometheus,EU (Frankfurt),AWS Region,EUC1-AMP:QuerySamplesProcessed,,eu-central-1,Query
+AMPSKU0005,JRTCKXETXF,AMPSKU0005.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-CloudWatch:CollectorHours, invented",2026-11-01,0,Inf,Collector Hours,0.0825000000,USD,Metric,AmazonPrometheus,EU (Frankfurt),AWS Region,EUC1-CloudWatch:CollectorHours,,eu-central-1,
+AMPSKU0006,JRTCKXETXF,AMPSKU0006.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Global-AMP:QuerySamplesProcessed, invented",2026-11-01,0,200000000000,Metric Datapoints,0.0000000000,USD,API Request,AmazonPrometheus,Any,AWS Region,Global-AMP:QuerySamplesProcessed,,,Query

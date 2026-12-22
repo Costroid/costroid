@@ -1,0 +1,67 @@
+month 2026-12, 744 hours; before 0, after 4091754.0336
+aws_grafana_license_association.paid
+  after enterprise plugins: 46 Users x 0.2689 USD = 12.3694 USD, GRFSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: users is 46, from the usage file's aws_grafana_license_association.paid
+aws_grafana_license_association.trial
+  note on free trial: The Enterprise plugins are on their free trial, which has no charge.
+aws_grafana_workspace.busy
+  after editors: 6 Users x 0.2358 USD = 1.4148 USD, GRFSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: editors is 6, from the usage file's aws_grafana_workspace.busy
+  after viewers: 40 Users x 0.214 USD = 8.56 USD, GRFSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: viewers is 40, from the usage file's aws_grafana_workspace.busy
+aws_grafana_workspace.least
+  after editors: 1 Users x 0.2358 USD = 0.2358 USD, GRFSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: editors defaulted to 1: AWS bills at least one editor for each workspace
+aws_grafana_workspace_service_account.deploy
+  free: https://aws.amazon.com/grafana/pricing/ aws_grafana_workspace
+aws_prometheus_rule_group_namespace.alerts
+  free: https://docs.aws.amazon.com/prometheus/latest/userguide/AMP-costs.html aws_prometheus_workspace
+aws_prometheus_scraper.cloudwatch
+  after collector hours: 744 Hours x 0.0825 USD = 61.38 USD, AMPSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out metrics in cloudwatch: What CloudWatch bills for the metrics the scraper sends to it is not in the estimate.
+aws_prometheus_scraper.cluster
+  after collector hours: 744 Hours x 0.0926 USD = 68.8944 USD, AMPSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after samples collected: 5000000000 Samples x 0.00000603 USD = 30150 USD, AMPSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: samples_collected is 5000000000, from the usage file's aws_prometheus_scraper.cluster
+aws_prometheus_workspace.large
+  after samples taken in: 40000000 Samples x 0 USD = 0 USD, AMPSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: samples_ingested is 260000000000, from the usage file's aws_prometheus_workspace.large
+  after samples taken in next 1960 million: 1960000000 Samples x 0.00000796 USD = 15601.6 USD, AMPSKU0001.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: samples_ingested is 260000000000, from the usage file's aws_prometheus_workspace.large
+  after samples taken in next 250 billion: 250000000000 Samples x 0.00000621 USD = 1552500 USD, AMPSKU0001.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: samples_ingested is 260000000000, from the usage file's aws_prometheus_workspace.large
+  after samples taken in over 252 billion: 8000000000 Samples x 0.00000116 USD = 9280 USD, AMPSKU0001.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: samples_ingested is 260000000000, from the usage file's aws_prometheus_workspace.large
+  after storage: 10 GB-Months x 0 USD = 0 USD, AMPSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 300, from the usage file's aws_prometheus_workspace.large
+  after storage over 10 gb: 290 GB-Months x 0.1675 USD = 48.575 USD, AMPSKU0003.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: storage_gb is 300, from the usage file's aws_prometheus_workspace.large
+  after query samples: 900000000000 Samples x 0.00000276 USD = 2484000 USD, AMPSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: query_samples is 900000000000, from the usage file's aws_prometheus_workspace.large
+  note on free query samples: The first 200 billion query samples a month are free for an account. The estimate prices each at its list price.
+aws_prometheus_workspace.quiet
+  no fixed monthly charge
+  left out samples taken in: samples_ingested is not set in the usage file, so the quantity is not known; the price is USD 0 per unit Samples
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0 per unit GB-Months
+  left out query samples: query_samples is not set in the usage file, so the quantity is not known; the price is USD 0.00000276 per unit Samples
+aws_synthetics_canary.cron
+  after canary runs: 330 Runs x 0.0021 USD = 0.693 USD, CANSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: runs is 330, from the usage file's aws_synthetics_canary.cron
+  left out what a run uses: A run also uses a Lambda function, CloudWatch logs and metrics, and storage in S3, which AWS makes for the canary and the plan does not hold.
+  note on free runs: The first 100 canary runs a month are free for an account. The estimate prices each run at its list price.
+aws_synthetics_canary.ending
+  unsupported: canary runs: runs is not set in the usage file, so the quantity is not known; the price is USD 0.0021 per unit Runs; what a run uses: A run also uses a Lambda function, CloudWatch logs and metrics, and storage in S3, which AWS makes for the canary and the plan does not hold
+  left out canary runs: runs is not set in the usage file, so the quantity is not known; the price is USD 0.0021 per unit Runs
+  left out what a run uses: A run also uses a Lambda function, CloudWatch logs and metrics, and storage in S3, which AWS makes for the canary and the plan does not hold.
+aws_synthetics_canary.hourly
+  after canary runs: 744 Runs x 0.0021 USD = 1.5624 USD, CANSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out what a run uses: A run also uses a Lambda function, CloudWatch logs and metrics, and storage in S3, which AWS makes for the canary and the plan does not hold.
+  note on free runs: The first 100 canary runs a month are free for an account. The estimate prices each run at its list price.
+aws_synthetics_canary.later
+  unsupported: canary runs: schedule[0].expression is not known until apply, and the mapping gives no default; what a run uses: A run also uses a Lambda function, CloudWatch logs and metrics, and storage in S3, which AWS makes for the canary and the plan does not hold
+  left out canary runs: schedule[0].expression is not known until apply, and the mapping gives no default
+  left out what a run uses: A run also uses a Lambda function, CloudWatch logs and metrics, and storage in S3, which AWS makes for the canary and the plan does not hold.
+  note on free runs: The first 100 canary runs a month are free for an account. The estimate prices each run at its list price.
+aws_synthetics_canary.often
+  after canary runs: 8928 Runs x 0.0021 USD = 18.7488 USD, CANSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out what a run uses: A run also uses a Lambda function, CloudWatch logs and metrics, and storage in S3, which AWS makes for the canary and the plan does not hold.
+  note on free runs: The first 100 canary runs a month are free for an account. The estimate prices each run at its list price.
+aws_synthetics_canary.once
+  unsupported: canary runs: runs is not set in the usage file, so the quantity is not known; the price is USD 0.0021 per unit Runs; what a run uses: A run also uses a Lambda function, CloudWatch logs and metrics, and storage in S3, which AWS makes for the canary and the plan does not hold
+  left out canary runs: runs is not set in the usage file, so the quantity is not known; the price is USD 0.0021 per unit Runs
+  left out what a run uses: A run also uses a Lambda function, CloudWatch logs and metrics, and storage in S3, which AWS makes for the canary and the plan does not hold.
+aws_synthetics_canary.stopped
+  note on a canary that is not started: The plan does not start the canary, so the estimate counts no run until the usage file states some.
+aws_synthetics_canary.uncounted
+  unsupported: canary runs: runs is not set in the usage file, so the quantity is not known; the price is USD 0.0021 per unit Runs; what a run uses: A run also uses a Lambda function, CloudWatch logs and metrics, and storage in S3, which AWS makes for the canary and the plan does not hold
+  left out canary runs: runs is not set in the usage file, so the quantity is not known; the price is USD 0.0021 per unit Runs
+  left out what a run uses: A run also uses a Lambda function, CloudWatch logs and metrics, and storage in S3, which AWS makes for the canary and the plan does not hold.
+terraform_data.word
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

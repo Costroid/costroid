@@ -1,0 +1,86 @@
+month 2026-12, 744 hours; before 0, after 41100.01492464
+aws_emr_cluster.fleets
+  after primary emr fee: 744 Hours x 1.272 USD = 946.368 USD, EMRSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after primary compute: 744 Hours x 0.163 USD = 121.272 USD, EUC1SKU0040.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after core emr fee: 3720 Hours x 1.858 USD = 6911.76 USD, EMRSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after core compute: 2232 Hours x 0.217 USD = 484.344 USD, EUC1SKU0039.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after core spot compute: 1488 Hours x 0.217 USD = 322.896 USD, EUC1SKU0039.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  after primary volumes: 80 GB-Months x 0.08 USD = 6.4 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after core volumes: 1200 GB-Months x 0.1 USD = 120 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after root volumes: 90 GB-Months x 0.08 USD = 7.2 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  note on stated maximum spot price: The plan states the most it pays for an hour of a Spot instance. Where that is below the On-Demand price, the Spot part costs less than the estimate says. State it as spot_price_percent in the usage file to count it.
+  left out iops and throughput: A volume states IOPS or throughput that EBS bills beside its size. The estimate prices the size alone.
+aws_emr_cluster.idle
+  after primary emr fee: 744 Hours x 1.272 USD = 946.368 USD, EMRSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after primary compute: 744 Hours x 0.163 USD = 121.272 USD, EUC1SKU0040.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after primary volumes: 100 GB-Months x 0.12 USD = 12 USD, EUC1SKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after root volumes: 40 GB-Months x 0.08 USD = 3.2 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on hours of a cluster that ends: The plan says that the cluster ends when its work is done or when it is idle. The estimate counts every hour of the month until running_hours in the usage file says how many it runs.
+  left out iops and throughput: A volume states IOPS or throughput that EBS bills beside its size. The estimate prices the size alone.
+aws_emr_cluster.nightly
+  after primary emr fee: 120 Hours x 1.219 USD = 146.28 USD, EMRSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: running_hours is 120, from the usage file's aws_emr_cluster.nightly
+  after primary spot compute: 48 Hours x 0.189 USD = 9.072 USD, EUC1SKU0041.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: running_hours is 120, from the usage file's aws_emr_cluster.nightly, spot_price_percent is 40, from the usage file's aws_emr_cluster.nightly
+  after core emr fee: 720 Hours x 1.858 USD = 1337.76 USD, EMRSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: core_instances is 6, from the usage file's aws_emr_cluster.nightly, running_hours is 120, from the usage file's aws_emr_cluster.nightly
+  after core spot compute: 288 Hours x 0.217 USD = 62.496 USD, EUC1SKU0039.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: core_instances is 6, from the usage file's aws_emr_cluster.nightly, running_hours is 120, from the usage file's aws_emr_cluster.nightly, spot_price_percent is 40, from the usage file's aws_emr_cluster.nightly
+  after root volumes: 16.935483 GB-Months x 0.08 USD = 1.35483864 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: core_instances is 6, from the usage file's aws_emr_cluster.nightly, running_hours is 120, from the usage file's aws_emr_cluster.nightly
+  note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  left out default volumes: Amazon EMR gives an instance type that has no storage of its own volumes the plan does not state, by the size of the type. The plan does not say whether the type has storage.
+aws_emr_cluster.old
+  after primary emr fee: 744 Hours x 1.858 USD = 1382.352 USD, EMRSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after primary compute: 744 Hours x 0.217 USD = 161.448 USD, EUC1SKU0039.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after root volumes: 10 GB-Months x 0.1 USD = 1 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out default volumes: Amazon EMR gives an instance type that has no storage of its own volumes the plan does not state, by the size of the type. The plan does not say whether the type has storage.
+aws_emr_cluster.several
+  after primary emr fee: 744 Hours x 1.219 USD = 906.936 USD, EMRSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: primary_instance_type is c7i.xlarge, from the usage file's aws_emr_cluster.several
+  after primary compute: 744 Hours x 0.189 USD = 140.616 USD, EUC1SKU0041.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: primary_instance_type is c7i.xlarge, from the usage file's aws_emr_cluster.several
+  after core emr fee: 2976 Hours x 1.219 USD = 3627.744 USD, EMRSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: core_instance_type is c7i.xlarge, from the usage file's aws_emr_cluster.several
+  after core compute: 2976 Hours x 0.189 USD = 562.464 USD, EUC1SKU0041.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: core_instance_type is c7i.xlarge, from the usage file's aws_emr_cluster.several
+  after root volumes: 75 GB-Months x 0.1 USD = 7.5 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: primary_instance_type is c7i.xlarge, from the usage file's aws_emr_cluster.several, core_instance_type is c7i.xlarge, from the usage file's aws_emr_cluster.several
+  left out default volumes: Amazon EMR gives an instance type that has no storage of its own volumes the plan does not state, by the size of the type. The plan does not say whether the type has storage.
+  left out volumes of a fleet of several types: The types the fleet lists have volumes of their own, and the plan does not say how many instances of each type run.
+aws_emr_cluster.steady
+  after primary emr fee: 2232 Hours x 1.272 USD = 2839.104 USD, EMRSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after primary compute: 2232 Hours x 0.163 USD = 363.816 USD, EUC1SKU0040.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after core emr fee: 2976 Hours x 1.858 USD = 5529.408 USD, EMRSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after core compute: 2976 Hours x 0.217 USD = 645.792 USD, EUC1SKU0039.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after primary volumes: 150 GB-Months x 0.08 USD = 12 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after core volumes: 800 GB-Months x 0.08 USD = 64 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after root volumes: 105 GB-Months x 0.08 USD = 8.4 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out iops and throughput: A volume states IOPS or throughput that EBS bills beside its size. The estimate prices the size alone.
+aws_emr_instance_fleet.extra
+  after emr fee: 3720 Hours x 1.858 USD = 6911.76 USD, EMRSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after compute: 1488 Hours x 0.217 USD = 322.896 USD, EUC1SKU0039.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after spot compute: 2232 Hours x 0.217 USD = 484.344 USD, EUC1SKU0039.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  after volumes: 250 GB-Months x 0.12 USD = 30 USD, EUC1SKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after volumes 2: 1000 GB-Months x 0.04 USD = 40 USD, EUC1SKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after root volumes: 200 GB-Months x 0.08 USD = 16 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  note on stated maximum spot price: The plan states the most it pays for an hour of a Spot instance. Where that is below the On-Demand price, the Spot part costs less than the estimate says. State it as spot_price_percent in the usage file to count it.
+  left out iops and throughput: A volume states IOPS or throughput that EBS bills beside its size. The estimate prices the size alone.
+aws_emr_instance_fleet.plain
+  after emr fee: 744 Hours x 1.219 USD = 906.936 USD, EMRSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after compute: 744 Hours x 0.189 USD = 140.616 USD, EUC1SKU0041.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after root volumes: 10 GB-Months x 0.1 USD = 1 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out default volumes: Amazon EMR gives an instance type that has no storage of its own volumes the plan does not state, by the size of the type. The plan does not say whether the type has storage.
+aws_emr_instance_group.cheap
+  after emr fee: 1000 Hours x 1.219 USD = 1219 USD, EMRSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instances is 5, from the usage file's aws_emr_instance_group.cheap, running_hours is 200, from the usage file's aws_emr_instance_group.cheap
+  after spot compute: 300 Hours x 0.189 USD = 56.7 USD, EUC1SKU0041.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instances is 5, from the usage file's aws_emr_instance_group.cheap, running_hours is 200, from the usage file's aws_emr_instance_group.cheap, spot_price_percent is 30, from the usage file's aws_emr_instance_group.cheap
+  after root volumes: 13.44086 GB-Months x 0.1 USD = 1.344086 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instances is 5, from the usage file's aws_emr_instance_group.cheap, running_hours is 200, from the usage file's aws_emr_instance_group.cheap
+  note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  left out default volumes: Amazon EMR gives an instance type that has no storage of its own volumes the plan does not state, by the size of the type. The plan does not say whether the type has storage.
+aws_emr_instance_group.spot
+  after emr fee: 744 Hours x 1.219 USD = 906.936 USD, EMRSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after spot compute: 744 Hours x 0.189 USD = 140.616 USD, EUC1SKU0041.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  after root volumes: 15 GB-Months x 0.1 USD = 1.5 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  note on stated maximum spot price: The plan states the most it pays for an hour of a Spot instance. Where that is below the On-Demand price, the Spot part costs less than the estimate says. State it as spot_price_percent in the usage file to count it.
+  left out default volumes: Amazon EMR gives an instance type that has no storage of its own volumes the plan does not state, by the size of the type. The plan does not say whether the type has storage.
+aws_emr_instance_group.tasks
+  after emr fee: 1488 Hours x 1.219 USD = 1813.872 USD, EMRSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after compute: 1488 Hours x 0.189 USD = 281.232 USD, EUC1SKU0041.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after volumes: 128 GB-Months x 0.08 USD = 10.24 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after root volumes: 30 GB-Months x 0.08 USD = 2.4 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out iops and throughput: A volume states IOPS or throughput that EBS bills beside its size. The estimate prices the size alone.
+aws_emr_managed_scaling_policy.nightly
+  free: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/ElasticMapReduce/20261210175549/eu-central-1/index.csv

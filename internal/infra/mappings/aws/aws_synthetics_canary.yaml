@@ -1,0 +1,66 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_synthetics_canary
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/20261217171758/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of a run of a canary
+    sha256: 261b1984fc7d866cbc13d3fcfa64e9294efac0f2b7c07361c7fe66f54950288b
+  - url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/cloudwatch_billing.html
+    retrieved: 2026-12-22
+    for: the usage type of a run
+    quote: "`Canary-runs`"
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-22
+    for: a run also pays for the function it runs
+    quote: "Each canary run also runs an AWS Lambda function"
+  - url: https://docs.aws.amazon.com/AmazonSynthetics/latest/APIReference/API_CanaryScheduleInput.html
+    retrieved: 2026-12-22
+    for: how often a canary runs
+    quote: "`rate(10 minutes)` runs it once every 10 minutes, and `rate(1 hour)` runs it once every hour."
+  - url: https://docs.aws.amazon.com/AmazonSynthetics/latest/APIReference/API_CanaryScheduleInput.html
+    retrieved: 2026-12-22
+    for: a canary that runs once
+    quote: "Specifying `rate(0 minute)` or `rate(0 hour)` is a special value that causes the canary to run only once when it is started."
+usage:
+  runs:
+    kind: number
+    unit: runs
+    description: The runs of the canary in a month. Without it, those its rate gives, when the plan starts it and its schedule does not end.
+let:
+  expression: 'attr("schedule[0].expression").trim()'
+  rated: 'expression.matches("^rate[(][0-9]+ (minute|minutes|hour|hours)[)]$")'
+  every: 'rated ? int(expression.substring(5, expression.indexOf(" "))) * (expression.contains("hour") ? 60 : 1) : 0'
+  started: 'attr("start_canary", false)'
+  steady: 'started && every > 0 && attr("schedule[0].duration_in_seconds", 0) == 0'
+location: region()
+not_priced:
+  - name: a canary that is not started
+    note: true
+    when: '!usage_stated("runs") && !started'
+    reason: The plan does not start the canary, so the estimate counts no run until the usage file states some.
+  - name: what a run uses
+    when: 'usage_stated("runs") || started'
+    reason: A run also uses a Lambda function, CloudWatch logs and metrics, and storage in S3, which AWS makes for the canary and the plan does not hold.
+  - name: free runs
+    note: true
+    when: 'usage_stated("runs") || steady'
+    reason: The first 100 canary runs a month are free for an account. The estimate prices each run at its list price.
+components:
+  - name: canary runs
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: Runs
+    when: 'usage_stated("runs") || started'
+    where:
+      Region Code: region()
+    where_ending:
+      usageType: '"CW:Canary-runs"'
+    quantity: 'usage_stated("runs") ? usage("runs") : steady ? month_hours() * 60 / every : usage("runs")'

@@ -1,0 +1,70 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_emrserverless_application
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/ElasticMapReduce/20261210175549/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the vCPU, memory and storage of its workers
+    sha256: 34058de71ba1f9a9d1bd8172c1ea3001a365359972cdd60fac0c9f236b5847b9
+  - url: https://aws.amazon.com/emr/pricing/
+    retrieved: 2026-12-22
+    for: an application is billed for what its workers use
+    quote: "You pay for the amount of vCPU, memory, and storage resources consumed by your applications."
+  - url: https://aws.amazon.com/emr/pricing/
+    retrieved: 2026-12-22
+    for: the storage each worker has free
+    quote: "The first 20 GB of ephemeral storage is available for all workers by default,"
+usage:
+  vcpu_hours:
+    kind: number
+    unit: vCPU-Hours
+    description: The vCPU-hours the workers of the application run in a month, those kept ready by initial_capacity among them.
+  memory_gb_hours:
+    kind: number
+    unit: GB-Hours
+    description: The GB-hours of memory of those workers in a month.
+  storage_gb_hours:
+    kind: number
+    unit: GB-Hours
+    description: The GB-hours of storage of those workers in a month past the 20 GB each has free. Not priced unless stated.
+let:
+  arm: 'attr("architecture", "X86_64") == "ARM64"'
+location: region()
+by_use: 'true'
+not_priced:
+  - name: workers kept ready
+    note: true
+    when: 'attr("initial_capacity", []).size() > 0'
+    reason: AWS bills the workers of initial_capacity from the start of the application to its stop, also while they wait. Count their hours in vcpu_hours and memory_gb_hours.
+components:
+  - name: vcpu
+    service: ElasticMapReduce
+    class: ondemand
+    category: Analytics
+    unit: vCPU-Hours
+    where_ends:
+      usageType: 'arm ? "EMR-SERVERLESS-ARM-vCPUHours" : "EMR-SERVERLESS-vCPUHours"'
+    quantity: 'usage("vcpu_hours")'
+  - name: memory
+    service: ElasticMapReduce
+    class: ondemand
+    category: Analytics
+    unit: GB-Hours
+    where_ends:
+      usageType: 'arm ? "EMR-SERVERLESS-ARM-MemoryGBHours" : "EMR-SERVERLESS-MemoryGBHours"'
+    quantity: 'usage("memory_gb_hours")'
+  - name: storage past 20 gb
+    service: ElasticMapReduce
+    class: ondemand
+    category: Analytics
+    unit: GB-Hours
+    when: 'usage_stated("storage_gb_hours")'
+    where_ends:
+      usageType: '"EMR-SERVERLESS-StorageGBHours"'
+    quantity: 'usage("storage_gb_hours")'
