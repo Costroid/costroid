@@ -1,0 +1,44 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_ecrpublic_repository
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonECRPublic/20261130050441/us-east-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of a GB-month and its tier from 50 GB
+    sha256: cc0a40cd4321c28bd9888f66678548f628c2d695685f4171784d1a974f0b9799
+  - url: https://aws.amazon.com/ecr/pricing/
+    retrieved: 2026-12-22
+    for: the first 50 GB a month of an account are free
+    quote: "Both new and existing customers get 50 GB per month of always-free storage for their public repositories."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/v6.75.0/website/docs/r/ecrpublic_repository.html.markdown
+    retrieved: 2026-12-22
+    for: public repositories are managed in one Region
+    quote: "This resource can only be used in the `us-east-1` region."
+usage:
+  storage_gb:
+    kind: number
+    unit: GB-Months
+    description: The images the repository keeps over the month, on average.
+location: '"us-east-1"'
+not_priced:
+  - name: images pulled
+    note: true
+    reason: AWS bills the data pulled from public repositories past a free amount each month. The estimate leaves it out.
+components:
+  - name: storage
+    service: AmazonECRPublic
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where_ends:
+      usageType: '"TimedStorage-ByteHrs"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "50", name: storage over 50 gb}
+    quantity: 'usage("storage_gb")'

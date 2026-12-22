@@ -1234,3 +1234,183 @@ groups:
       - aws_acmpca_certificate_authority_certificate
       - aws_acmpca_permission
       - aws_acmpca_policy
+  - source:
+      url: https://aws.amazon.com/lambda/pricing/
+      retrieved: 2026-12-22
+      for: a mapping has a charge only for provisioned pollers; without them the function bills the calls it makes
+      quote: "Pricing is based on the provisioned minimum event pollers, and the event pollers consumed during autoscaling."
+    part_of: aws_lambda_function
+    unless: [provisioned_poller_config]
+    types:
+      - aws_lambda_event_source_mapping
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEKS/20261215231041/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the usage types of the EKS price list, none of which is an add-on; the nodes pay for what it runs, and one of another vendor, as those with an underscore in their name are, can be charged for on AWS Marketplace
+      quote: "AmazonEKS-Hours:perCluster [...] AmazonEKSCapabilities-ACK-Hours:perCapability [...] AmazonEKSHybridNodes-Hours:pervCPU"
+    unless: [addon_name~_, addon_name=instana-agent, addon_name=upwind]
+    types:
+      - aws_eks_addon
+  - source:
+      url: https://aws.amazon.com/ecs/pricing/
+      retrieved: 2026-12-22
+      for: a provider on a scaling group has no charge; one of managed instances has a fee for each of them
+      quote: "There is no additional charge for Amazon EC2 compute."
+    part_of: aws_autoscaling_group
+    unless: [managed_instances_provider]
+    types:
+      - aws_ecs_capacity_provider
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonECS/20261210175500/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the product families of the ECS price list, none of which is a setting or a tag
+      quote: "Compute [...] Compute Metering"
+    types:
+      - aws_ecs_account_setting_default
+      - aws_ecs_tag
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSES/20261218182116/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the product families of SES's price list, emails and addresses, none of which is how an identity is proved or who may use it
+      quote: "Bundle [...] Email Management [...] Receiving Email [...] Sending Attachments [...] Sending Email"
+    part_of: aws_sesv2_email_identity
+    types:
+      - aws_ses_active_receipt_rule_set
+      - aws_ses_domain_dkim
+      - aws_ses_domain_identity_verification
+      - aws_ses_domain_mail_from
+      - aws_ses_identity_notification_topic
+      - aws_ses_identity_policy
+      - aws_ses_receipt_filter
+      - aws_ses_receipt_rule_set
+      - aws_ses_template
+      - aws_sesv2_account_suppression_attributes
+      - aws_sesv2_contact_list
+      - aws_sesv2_email_identity_feedback_attributes
+      - aws_sesv2_email_identity_mail_from_attributes
+      - aws_sesv2_email_identity_policy
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSES/20261218182116/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the product families of SES's price list, none of which is a configuration set; its reputation metrics are charged for as custom metrics of CloudWatch
+      quote: "Bundle [...] Email Management [...] Receiving Email [...] Sending Attachments [...] Sending Email"
+    part_of: aws_sesv2_email_identity
+    unless: [reputation_metrics_enabled]
+    types:
+      - aws_ses_configuration_set
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSES/20261218182116/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the product families of SES's price list, none of which is a configuration set; its reputation metrics are charged for as custom metrics of CloudWatch
+      quote: "Bundle [...] Email Management [...] Receiving Email [...] Sending Attachments [...] Sending Email"
+    part_of: aws_sesv2_email_identity
+    unless: ["reputation_options[0].reputation_metrics_enabled"]
+    types:
+      - aws_sesv2_configuration_set
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSES/20261218182116/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the product families of SES's price list, none of which is an event destination; the metrics it makes in CloudWatch are charged for as custom metrics
+      quote: "Bundle [...] Email Management [...] Receiving Email [...] Sending Attachments [...] Sending Email"
+    part_of: aws_sesv2_email_identity
+    unless: [cloudwatch_destination]
+    types:
+      - aws_ses_event_destination
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSES/20261218182116/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the product families of SES's price list, none of which is an event destination; the metrics it makes in CloudWatch are charged for as custom metrics
+      quote: "Bundle [...] Email Management [...] Receiving Email [...] Sending Attachments [...] Sending Email"
+    part_of: aws_sesv2_email_identity
+    unless: ["event_destination[0].cloud_watch_destination"]
+    types:
+      - aws_sesv2_configuration_set_event_destination
+  - source:
+      url: https://docs.aws.amazon.com/ses/latest/dg/tenants.html
+      retrieved: 2026-12-22
+      for: a tenant is charged for, and not what it may send from
+      quote: "There's an additional charge per tenant per month based on the number of emails."
+    part_of: aws_sesv2_tenant
+    types:
+      - aws_sesv2_tenant_resource_association
+  - source:
+      url: https://docs.aws.amazon.com/ses/latest/dg/dedicated-ip.html
+      retrieved: 2026-12-22
+      for: a standard pool groups addresses that are each charged for; a managed pool is charged for itself
+      quote: "Dedicated IP addresses (standard)—are available for an additional monthly fee per IP address that you lease."
+    part_of: aws_sesv2_dedicated_ip_assignment
+    unless: [scaling_mode=MANAGED]
+    types:
+      - aws_sesv2_dedicated_ip_pool
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSES/20261218182116/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the product families of SES's price list, where Virtual Deliverability Manager is charged for by the email once it is on
+      quote: "Bundle [...] Email Management [...] Receiving Email [...] Sending Attachments [...] Sending Email"
+    part_of: aws_sesv2_email_identity
+    unless: [vdm_enabled=ENABLED]
+    types:
+      - aws_sesv2_account_vdm_attributes
+  - source:
+      url: https://aws.amazon.com/ecr/pricing/
+      retrieved: 2026-12-22
+      for: ECR is charged for by what the repositories keep and send, and not for the settings of a registry
+      quote: "You pay only for the amount of data you store in your public or private repositories"
+    part_of: aws_ecr_repository
+    types:
+      - aws_ecr_account_setting
+      - aws_ecr_pull_through_cache_rule
+      - aws_ecr_pull_time_update_exclusion
+      - aws_ecr_registry_policy
+      - aws_ecr_repository_creation_template
+  - source:
+      url: https://aws.amazon.com/ecr/pricing/
+      retrieved: 2026-12-22
+      for: ECR is charged for by what the repositories keep and send, and not for a policy
+      quote: "You pay only for the amount of data you store in your public or private repositories"
+    part_of: aws_ecrpublic_repository
+    types:
+      - aws_ecrpublic_repository_policy
+  - source:
+      url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-scanning-enhanced.html
+      retrieved: 2026-12-22
+      for: the scanning of a registry has no charge of ECR; Inspector charges for enhanced scanning
+      quote: "There is no additional cost from Amazon ECR to use this feature, however there is a cost from Amazon Inspector to scan your images."
+    unless: [scan_type=ENHANCED]
+    types:
+      - aws_ecr_registry_scanning_configuration
+  - source:
+      url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage_lens.html
+      retrieved: 2026-12-22
+      for: a dashboard of the free tier has no charge, and one of the advanced tier has
+      quote: "S3 Storage Lens offers free tier metrics and advanced tier metrics, which you can upgrade to for an additional charge."
+    unless: ["storage_lens_configuration[0].account_level[0].activity_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].advanced_cost_optimization_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].advanced_data_protection_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].advanced_performance_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].detailed_status_code_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].bucket_level[0].activity_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].bucket_level[0].advanced_cost_optimization_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].bucket_level[0].advanced_data_protection_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].bucket_level[0].advanced_performance_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].bucket_level[0].detailed_status_code_metrics[0].enabled", "storage_lens_configuration[0].account_level[0].bucket_level[0].prefix_level[0].storage_metrics[0].enabled", "storage_lens_configuration[0].data_export[0].cloud_watch_metrics[0].enabled"]
+    types:
+      - aws_s3control_storage_lens_configuration
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261216201215/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: accelerated transfer is charged for by the GB, so a bucket where it is off has no charge for it
+      quote: "Amazon S3 accelerated data transfer in"
+    part_of: aws_s3_bucket
+    unless: [status=Enabled]
+    types:
+      - aws_s3_bucket_accelerate_configuration
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/20261214230727/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the requests to S3 Access Grants in S3's price list, which are priced on the instance
+      quote: "Access Grants Requests-GetAGDataAccess"
+    part_of: aws_s3control_access_grants_instance
+    types:
+      - aws_s3control_access_grant
+      - aws_s3control_access_grants_instance_resource_policy
+      - aws_s3control_access_grants_location
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/20261214230727/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the monitoring of S3 Intelligent-Tiering in S3's price list, charged for by the object in the bucket and not by the archive tiers it may use
+      quote: "Monitoring-Automation-INT"
+    part_of: aws_s3_bucket
+    types:
+      - aws_s3_bucket_intelligent_tiering_configuration

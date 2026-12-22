@@ -1,0 +1,8 @@
+version: 1
+resources:
+  aws_lambda_event_source_mapping.own_kafka:
+    event_poller_units: 4
+  aws_eks_capability.deploy:
+    custom_resources: 30
+  aws_eks_capability.controllers:
+    custom_resources: 12

@@ -1,0 +1,62 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_sesv2_dedicated_ip_pool
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSES/20261218182116/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of managed addresses, by the month and for each recipient, with their tiers from 10, 50 and 100 million
+    sha256: 56f8c2117b8878cede2511b6940d5f946278e11d3a59fec407edf19f4c766933
+  - url: https://docs.aws.amazon.com/ses/latest/dg/dedicated-ip.html
+    retrieved: 2026-12-22
+    for: managed addresses have a fee by the month and one for each email
+    quote: "Dedicated IP addresses (managed)—are available for a standard monthly fee (regardless of the amount of IPs needed) and a per message usage charge."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/v6.75.0/website/docs/r/sesv2_dedicated_ip_pool.html.markdown
+    retrieved: 2026-12-22
+    for: a pool that states no scaling mode is a standard one
+    quote: "If omitted, the AWS API will default to a standard pool."
+usage:
+  emails:
+    kind: number
+    unit: Emails
+    description: The emails sent through the managed addresses in a month, counted once for each recipient.
+let:
+  managed: 'configured("scaling_mode") && attr("scaling_mode") == "MANAGED"'
+location: region()
+not_priced:
+  - name: several pools
+    note: true
+    when: 'managed'
+    reason: AWS bills the monthly fee once for the account in a Region. With more managed pools than one, the estimate counts it for each.
+  - name: emails sent
+    when: 'managed && !usage_stated("emails")'
+    reason: AWS also bills each email that goes through the managed addresses. State emails to price them.
+components:
+  - name: managed addresses
+    service: AmazonSES
+    class: ondemand
+    category: Integration
+    unit: Months
+    when: 'managed'
+    where_ends:
+      usageType: '"DIP-Managed-Acc-Sub-Hours"'
+    quantity: '1'
+  - name: emails through managed addresses
+    service: AmazonSES
+    class: ondemand
+    category: Integration
+    unit: Units
+    when: 'managed && usage_stated("emails")'
+    where_ends:
+      usageType: '"Recipients-DIP-Managed"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "10000000", name: emails next 40 million}
+      - {from: "50000000", name: emails next 50 million}
+      - {from: "100000000", name: emails over 100 million}
+    quantity: 'usage("emails")'

@@ -1,0 +1,48 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_s3_bucket_metric
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/20261217171758/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of a custom metric, at the first of its four price tiers
+    sha256: 261b1984fc7d866cbc13d3fcfa64e9294efac0f2b7c07361c7fe66f54950288b
+  - url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/cloudwatch-monitoring.html
+    retrieved: 2026-12-22
+    for: request metrics cost what custom metrics do
+    quote: "These CloudWatch metrics are billed at the same rate as the Amazon CloudWatch custom metrics."
+  - url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/metrics-dimensions.html
+    retrieved: 2026-12-22
+    for: the 16 request metrics that a filter can make
+    quote: "Amazon S3 request metrics in CloudWatch"
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-22
+    for: part of a month is billed by the hour
+    quote: "All custom metrics and Detailed Monitoring charges are prorated by the hour."
+usage:
+  metrics:
+    kind: number
+    unit: metrics
+    description: The request metrics the filter sends, 16 at most. One is sent only while there are requests of its kind.
+location: region()
+not_priced:
+  - name: free metrics
+    note: true
+    reason: AWS gives each account ten custom metrics free. The estimate states the list price and takes nothing off for them.
+components:
+  - name: request metrics
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: Metrics
+    where:
+      Region Code: 'region()'
+    where_ending:
+      usageType: '"CW:MetricMonitorUsage"'
+    tier_minimum: "0"
+    quantity: 'usage("metrics", 16, "the filter is taken to send all 16 request metrics in every hour of the month")'

@@ -243,14 +243,14 @@ func (l LeftOut) isOf(component string) bool {
 }
 
 // freeOf says whether a resource is of a type with no charge of its own, and
-// which attribute turns a charge on for it, empty when none does. A resource
-// with such a charge, before the change or after it, or with one that waits
-// for the apply, is not free when a mapping prices its type.
+// what turns a charge on for it, empty when nothing does. A resource with such
+// a charge, before the change or after it, or with one that waits for the
+// apply, is not free when a mapping prices its type.
 func freeOf(p *plan.Plan, mappings *mapping.Set, resource plan.Resource) (free mapping.Free, charged string, ok bool) {
 	if free, ok = mappings.Free(resource.Provider, resource.Type); !ok {
 		return free, "", false
 	}
-	waits, was := false, ""
+	waits, was := "", ""
 	if !resource.Creates() {
 		was = free.Charged(resource.Before)
 		charged = was
@@ -259,8 +259,14 @@ func freeOf(p *plan.Plan, mappings *mapping.Set, resource plan.Resource) (free m
 		charged = free.Charged(resource.After)
 		waits = free.Waits(resource.After, func(path string) bool { return p.Refers(resource, path) })
 	}
-	if _, mapped := mappings.Lookup(resource.Provider, resource.Type); mapped && (was != "" || charged != "" || waits) {
+	if _, mapped := mappings.Lookup(resource.Provider, resource.Type); mapped && (was != "" || charged != "" || waits != "") {
 		return free, "", false
+	}
+	switch {
+	case charged != "":
+		charged += ", which has a charge Costroid does not price yet"
+	case waits != "":
+		charged = waits + " can turn a charge on, and is not known until apply"
 	}
 	return free, charged, true
 }
@@ -271,7 +277,7 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 	provider, known := providers[resource.Provider]
 	if free, charged, ok := freeOf(o.Plan, o.Mappings, resource); ok {
 		if charged != "" {
-			out.Unsupported = charged + ", which has a charge Costroid does not price yet"
+			out.Unsupported = charged
 			return out, nil
 		}
 		out.Free, out.PartOf = free.Source.URL, free.PartOf

@@ -1,0 +1,56 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_ses_receipt_rule
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSES/20261218182116/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of an email received and of the chunks it is made of
+    sha256: 56f8c2117b8878cede2511b6940d5f946278e11d3a59fec407edf19f4c766933
+  - url: https://aws.amazon.com/ses/pricing/
+    retrieved: 2026-12-22
+    for: large emails are also billed by the chunk
+    quote: "a chunk is 256 kilobytes (KB) of incoming data"
+usage:
+  emails_received:
+    kind: number
+    unit: Emails
+    description: The emails the rule receives in a month. An email that several rules act on is billed once, so state it on one of them.
+  mail_chunks:
+    kind: number
+    unit: Chunks
+    description: The full chunks of 256 KB in those emails, in a month.
+location: region()
+by_use: 'true'
+not_priced:
+  - name: actions
+    note: true
+    reason: The bucket, function or topic a rule passes an email to is billed on its own resource.
+components:
+  - name: emails received
+    service: AmazonSES
+    class: ondemand
+    category: Integration
+    unit: Units
+    when: 'attr("enabled", true)'
+    where:
+      operation: '"Receive"'
+    where_ends:
+      usageType: '"Message"'
+    quantity: 'usage("emails_received")'
+  - name: mail chunks
+    service: AmazonSES
+    class: ondemand
+    category: Integration
+    unit: Chunks
+    when: 'attr("enabled", true) && usage_stated("mail_chunks")'
+    where:
+      operation: '"Receive"'
+    where_ends:
+      usageType: '"ReceivedChunk"'
+    quantity: 'usage("mail_chunks")'

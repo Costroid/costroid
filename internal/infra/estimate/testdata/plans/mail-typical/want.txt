@@ -1,0 +1,62 @@
+month 2026-12, 744 hours; before 0, after 1065.64757
+aws_ses_domain_dkim.news
+  free: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSES/20261218182116/eu-central-1/index.csv aws_sesv2_email_identity
+aws_ses_domain_identity.news
+  after emails: 800000 Units x 0.00000734 USD = 5.872 USD, SESSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: emails is 800000, from the usage file's aws_ses_domain_identity.news
+  after attachments: 3 GB x 0.0368 USD = 0.1104 USD, SESSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: attachment_gb is 3, from the usage file's aws_ses_domain_identity.news
+  note on pricing plans: An account on an SES pricing plan pays for these emails at the price of its plan. The estimate states the price without one.
+aws_ses_email_identity.person
+  no fixed monthly charge
+  left out emails: emails is not set in the usage file, so the quantity is not known; the price is USD 0.00000734 per unit Units
+  note on pricing plans: An account on an SES pricing plan pays for these emails at the price of its plan. The estimate states the price without one.
+aws_ses_email_identity.team
+  after emails: 20000 Units x 0.00000734 USD = 0.1468 USD, SESSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: emails is 20000, from the usage file's aws_ses_email_identity.team
+  after attachments: 5 GB x 0.0368 USD = 0.184 USD, SESSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: attachment_gb is 5, from the usage file's aws_ses_email_identity.team
+  note on pricing plans: An account on an SES pricing plan pays for these emails at the price of its plan. The estimate states the price without one.
+aws_ses_receipt_rule.inbox
+  after emails received: 45000 Units x 0.00000337 USD = 0.15165 USD, SESSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: emails_received is 45000, from the usage file's aws_ses_receipt_rule
+  after mail chunks: 7000 Chunks x 0.00000136 USD = 0.00952 USD, SESSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: mail_chunks is 7000, from the usage file's aws_ses_receipt_rule
+  note on actions: The bucket, function or topic a rule passes an email to is billed on its own resource.
+aws_ses_receipt_rule.off
+  note on actions: The bucket, function or topic a rule passes an email to is billed on its own resource.
+aws_sesv2_account_vdm_attributes.all
+  after emails watched: 10000000 Units x 0.00000474 USD = 47.4 USD, SESSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: emails is 150000000, from the usage file's aws_sesv2_account_vdm_attributes.all
+  after emails watched next 90 million: 90000000 Units x 0.00000518 USD = 466.2 USD, SESSKU0013.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: emails is 150000000, from the usage file's aws_sesv2_account_vdm_attributes.all
+  after emails watched over 100 million: 50000000 Units x 0.00000232 USD = 116 USD, SESSKU0013.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: emails is 150000000, from the usage file's aws_sesv2_account_vdm_attributes.all
+  note on pricing plans: An account on an SES pricing plan pays for these emails at the price of its plan. The estimate states the price without one.
+  note on questions: AWS bills the questions asked on the dashboard past a free number each month. The estimate leaves them out.
+aws_sesv2_configuration_set.shop
+  free: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSES/20261218182116/eu-central-1/index.csv aws_sesv2_email_identity
+aws_sesv2_configuration_set.watched
+  unsupported: reputation_options[0].reputation_metrics_enabled is set, which has a charge Costroid does not price yet
+aws_sesv2_configuration_set_event_destination.bounces
+  free: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSES/20261218182116/eu-central-1/index.csv aws_sesv2_email_identity
+aws_sesv2_dedicated_ip_assignment.first
+  after dedicated address: 1 Months x 0.2322 USD = 0.2322 USD, SESSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_sesv2_dedicated_ip_pool.managed
+  after managed addresses: 1 Months x 0.0466 USD = 0.0466 USD, SESSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after emails through managed addresses: 10000000 Units x 0.00000297 USD = 29.7 USD, SESSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: emails is 120000000, from the usage file's aws_sesv2_dedicated_ip_pool.managed
+  after emails next 40 million: 40000000 Units x 0.00000568 USD = 227.2 USD, SESSKU0010.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: emails is 120000000, from the usage file's aws_sesv2_dedicated_ip_pool.managed
+  after emails next 50 million: 50000000 Units x 0.00000134 USD = 67 USD, SESSKU0010.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: emails is 120000000, from the usage file's aws_sesv2_dedicated_ip_pool.managed
+  after emails over 100 million: 20000000 Units x 0.00000412 USD = 82.4 USD, SESSKU0010.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: emails is 120000000, from the usage file's aws_sesv2_dedicated_ip_pool.managed
+  note on several pools: AWS bills the monthly fee once for the account in a Region. With more managed pools than one, the estimate counts it for each.
+aws_sesv2_dedicated_ip_pool.quiet
+  after managed addresses: 1 Months x 0.0466 USD = 0.0466 USD, SESSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on several pools: AWS bills the monthly fee once for the account in a Region. With more managed pools than one, the estimate counts it for each.
+  left out emails sent: AWS also bills each email that goes through the managed addresses. State emails to price them.
+aws_sesv2_dedicated_ip_pool.standard
+  free: https://docs.aws.amazon.com/ses/latest/dg/dedicated-ip.html aws_sesv2_dedicated_ip_assignment
+aws_sesv2_email_identity.shop
+  after emails: 2500000 Units x 0.00000734 USD = 18.35 USD, SESSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: emails is 2500000, from the usage file's aws_sesv2_email_identity.shop
+  after attachments: 40 GB x 0.0368 USD = 1.472 USD, SESSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: attachment_gb is 40, from the usage file's aws_sesv2_email_identity.shop
+  note on pricing plans: An account on an SES pricing plan pays for these emails at the price of its plan. The estimate states the price without one.
+aws_sesv2_multi_region_endpoint.both
+  after emails through the endpoint: 300000 Units x 0.00000747 USD = 2.241 USD, SESSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: emails is 300000, from the usage file's aws_sesv2_multi_region_endpoint.both
+aws_sesv2_tenant.one
+  after tenant: 1 Months x 0.2543 USD = 0.2543 USD, SESSKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after emails of the tenant: 90000 Units x 0.00000418 USD = 0.3762 USD, SESSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: emails is 90000, from the usage file's aws_sesv2_tenant.one
+  note on pricing plans: An account on an SES pricing plan pays for these emails at the price of its plan. The estimate states the price without one.
+aws_sesv2_tenant.two
+  after tenant: 1 Months x 0.2543 USD = 0.2543 USD, SESSKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on pricing plans: An account on an SES pricing plan pays for these emails at the price of its plan. The estimate states the price without one.
+  left out emails sent: AWS adds a charge to each email a tenant sends. State emails to price it.

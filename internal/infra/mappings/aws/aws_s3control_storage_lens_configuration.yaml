@@ -1,0 +1,47 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_s3control_storage_lens_configuration
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/20261214230727/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of an object that the advanced tier watches, with its tiers from 25 and 100 billion
+    sha256: 8d17d325e3449e33b9a0bba3bfcb6ef909b1718ffe25fe63d60aede66c68d488
+  - url: https://aws.amazon.com/s3/pricing/?trk=0bc0b9c3-3804-45d1-9dfd-aa6b019f5ff2
+    retrieved: 2026-12-22
+    for: the advanced tier is billed by the object
+    quote: "For S3 Storage Lens advanced metrics and recommendations, you pay object monitoring charges"
+  - url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage_lens.html
+    retrieved: 2026-12-22
+    for: the free tier has no charge
+    quote: "S3 Storage Lens offers free tier metrics and advanced tier metrics, which you can upgrade to for an additional charge."
+usage:
+  objects_monitored:
+    kind: number
+    unit: Objects
+    description: The objects the dashboard watches over the month.
+let:
+  advanced: 'attr("storage_lens_configuration[0].enabled") && (attr("storage_lens_configuration[0].account_level[0].activity_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].advanced_cost_optimization_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].advanced_data_protection_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].advanced_performance_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].detailed_status_code_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].bucket_level[0].activity_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].bucket_level[0].advanced_cost_optimization_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].bucket_level[0].advanced_data_protection_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].bucket_level[0].advanced_performance_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].bucket_level[0].detailed_status_code_metrics[0].enabled", false) || attr("storage_lens_configuration[0].account_level[0].bucket_level[0].prefix_level[0].storage_metrics[0].enabled", false) || attr("storage_lens_configuration[0].data_export[0].cloud_watch_metrics[0].enabled", false))'
+location: region()
+by_use: 'true'
+components:
+  - name: objects watched
+    service: AmazonS3
+    class: ondemand
+    category: Storage
+    unit: Objects
+    when: 'advanced'
+    where:
+      operation: '"StorageLens"'
+    where_ends:
+      usageType: '"StorageLens-ObjCount"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "25000000000", name: objects watched next 75 billion}
+      - {from: "100000000000", name: objects watched over 100 billion}
+    quantity: 'usage("objects_monitored")'
