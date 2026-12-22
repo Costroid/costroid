@@ -177,6 +177,8 @@ groups:
     part_of: aws_eip
     types:
       - aws_eip_association
+      - aws_eip_domain_name
+      - aws_nat_gateway_eip_association
   - source:
       url: https://aws.amazon.com/elasticloadbalancing/pricing/
       retrieved: 2026-12-15
@@ -218,11 +220,19 @@ groups:
     types:
       - aws_ec2_transit_gateway_default_route_table_association
       - aws_ec2_transit_gateway_default_route_table_propagation
+      - aws_ec2_transit_gateway_multicast_domain
+      - aws_ec2_transit_gateway_multicast_domain_association
+      - aws_ec2_transit_gateway_multicast_group_member
+      - aws_ec2_transit_gateway_multicast_group_source
+      - aws_ec2_transit_gateway_policy_table
+      - aws_ec2_transit_gateway_policy_table_association
+      - aws_ec2_transit_gateway_policy_table_entry
       - aws_ec2_transit_gateway_prefix_list_reference
       - aws_ec2_transit_gateway_route
       - aws_ec2_transit_gateway_route_table
       - aws_ec2_transit_gateway_route_table_association
       - aws_ec2_transit_gateway_route_table_propagation
+      - aws_ec2_transit_gateway_vpc_attachment_accepter
   - source:
       url: https://aws.amazon.com/privatelink/pricing/
       retrieved: 2026-12-21
@@ -252,7 +262,9 @@ groups:
       quote: "Amazon RDS instances are billed based on the following components: [...] DB instance hours (per hour) [...] Storage (per GiB per month) [...] Input/output (I/O) requests (per 1 million requests) [...] Provisioned IOPS (per IOPS per month) [...] Backup storage (per GiB per month) [...] Data transfer (per GB)"
     part_of: aws_db_instance
     types:
+      - aws_db_event_subscription
       - aws_db_instance_role_association
+      - aws_db_option_group
       - aws_db_parameter_group
       - aws_db_subnet_group
   - source:
@@ -262,6 +274,7 @@ groups:
       quote: "Amazon RDS instances are billed based on the following components: [...] DB instance hours (per hour) [...] Storage (per GiB per month) [...] Input/output (I/O) requests (per 1 million requests) [...] Provisioned IOPS (per IOPS per month) [...] Backup storage (per GiB per month) [...] Data transfer (per GB)"
     part_of: aws_rds_cluster
     types:
+      - aws_rds_cluster_endpoint
       - aws_rds_cluster_parameter_group
       - aws_rds_cluster_role_association
   - source:
@@ -271,7 +284,9 @@ groups:
       quote: "You are not charged for creating a bucket. You are charged only for storing objects in the bucket and for transferring objects in and out of the bucket."
     part_of: aws_s3_bucket
     types:
+      - aws_s3_access_point
       - aws_s3_account_public_access_block
+      - aws_s3_bucket_abac
       - aws_s3_bucket_acl
       - aws_s3_bucket_cors_configuration
       - aws_s3_bucket_lifecycle_configuration
@@ -287,6 +302,7 @@ groups:
       - aws_s3_bucket_versioning
       - aws_s3_bucket_website_configuration
       - aws_s3_object
+      - aws_s3control_access_point_policy
   - source:
       url: https://aws.amazon.com/lambda/pricing/
       retrieved: 2026-12-21
@@ -295,7 +311,12 @@ groups:
     part_of: aws_lambda_function
     types:
       - aws_lambda_alias
+      - aws_lambda_code_signing_config
       - aws_lambda_function_event_invoke_config
+      - aws_lambda_function_recursion_config
+      - aws_lambda_function_url
+      - aws_lambda_layer_version
+      - aws_lambda_layer_version_permission
       - aws_lambda_permission
       - aws_lambda_resource_policy
       - aws_lambda_runtime_management_config
@@ -397,12 +418,14 @@ groups:
     part_of: aws_cloudfront_distribution
     types:
       - aws_cloudfront_cache_policy
+      - aws_cloudfront_continuous_deployment_policy
       - aws_cloudfront_key_group
       - aws_cloudfront_origin_access_control
       - aws_cloudfront_origin_access_identity
       - aws_cloudfront_origin_request_policy
       - aws_cloudfront_public_key
       - aws_cloudfront_response_headers_policy
+      - aws_cloudfront_vpc_origin
   - source:
       url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonElastiCache/20261210175511/eu-central-1/index.csv
       retrieved: 2026-12-22
@@ -685,3 +708,296 @@ groups:
     part_of: aws_backup_restore_testing_plan
     types:
       - aws_backup_restore_testing_selection
+  - source:
+      url: https://docs.aws.amazon.com/organizations/latest/userguide/pricing.html
+      retrieved: 2026-12-22
+      for: AWS Organizations is free; what an account holds is charged through its own resources
+      quote: "AWS Organizations is offered at no additional charge."
+    types:
+      - aws_organizations_account
+      - aws_organizations_aws_service_access
+      - aws_organizations_delegated_administrator
+      - aws_organizations_organization
+      - aws_organizations_organizational_unit
+      - aws_organizations_policy
+      - aws_organizations_policy_attachment
+      - aws_organizations_resource_policy
+      - aws_organizations_tag
+  - source:
+      url: https://aws.amazon.com/compare/iam-and-iam-identity-center/
+      retrieved: 2026-12-22
+      for: IAM Identity Center is free, with its permission sets, assignments, applications, users and groups; the page says so in the pricing row of its table
+      quote: "No additional charge."
+    types:
+      - aws_identitystore_group
+      - aws_identitystore_group_membership
+      - aws_identitystore_user
+      - aws_ssoadmin_account_assignment
+      - aws_ssoadmin_application
+      - aws_ssoadmin_application_access_scope
+      - aws_ssoadmin_application_assignment
+      - aws_ssoadmin_application_assignment_configuration
+      - aws_ssoadmin_customer_managed_policy_attachment
+      - aws_ssoadmin_customer_managed_policy_attachments_exclusive
+      - aws_ssoadmin_instance_access_control_attributes
+      - aws_ssoadmin_managed_policy_attachment
+      - aws_ssoadmin_managed_policy_attachments_exclusive
+      - aws_ssoadmin_permission_set
+      - aws_ssoadmin_permission_set_inline_policy
+      - aws_ssoadmin_permissions_boundary_attachment
+      - aws_ssoadmin_trusted_token_issuer
+  - source:
+      url: https://docs.aws.amazon.com/ram/latest/userguide/what-is.html
+      retrieved: 2026-12-22
+      for: sharing a resource with another account is free; the resource is charged through its own type
+      quote: "There are no additional charges for using AWS RAM or for creating resource shares and sharing your resources across accounts."
+    types:
+      - aws_ram_permission
+      - aws_ram_principal_association
+      - aws_ram_resource_association
+      - aws_ram_resource_share
+      - aws_ram_resource_share_accepter
+      - aws_ram_resource_share_associations_exclusive
+      - aws_ram_sharing_with_organization
+  - source:
+      url: https://aws.amazon.com/autoscaling/pricing/
+      retrieved: 2026-12-22
+      for: scaling a service, a table or a database is free, and what it scales is charged through its own type
+      quote: "There is no additional charge for AWS Auto Scaling. You pay only for the AWS resources needed to run your applications and Amazon CloudWatch monitoring fees."
+    types:
+      - aws_appautoscaling_scheduled_action
+      - aws_appautoscaling_target
+  - source:
+      url: https://aws.amazon.com/autoscaling/pricing/
+      retrieved: 2026-12-22
+      for: scaling is free, but the CloudWatch alarms of a target tracking policy, which AWS makes for it, are not
+      quote: "There is no additional charge for AWS Auto Scaling. You pay only for the AWS resources needed to run your applications and Amazon CloudWatch monitoring fees."
+    unless: [target_tracking_scaling_policy_configuration]
+    types:
+      - aws_appautoscaling_policy
+  - source:
+      url: https://aws.amazon.com/batch/pricing/
+      retrieved: 2026-12-22
+      for: a job definition, a queue and a scheduling policy are free; the jobs are charged for what they run on
+      quote: "There is no additional charge for AWS Batch."
+    types:
+      - aws_batch_job_definition
+      - aws_batch_job_queue
+      - aws_batch_scheduling_policy
+  - source:
+      url: https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/
+      retrieved: 2026-12-22
+      for: a budget and its notifications are free; a budget with an action is another type
+      quote: "You can monitor and receive notifications on your budgets free of charge."
+    types:
+      - aws_budgets_budget
+  - source:
+      url: https://raw.githubusercontent.com/awsdocs/amazon-cloudwatch-user-guide/master/doc_source/cloudwatch_billing.md
+      retrieved: 2026-12-22
+      for: a report is free; the bucket that keeps it is charged for its objects
+      quote: "There is no charge for using AWS Cost and Usage Reports."
+    types:
+      - aws_cur_report_definition
+  - source:
+      url: https://aws.amazon.com/elasticbeanstalk/pricing/
+      retrieved: 2026-12-22
+      for: an application, a version and a saved configuration run nothing; an environment is charged for the resources it makes
+      quote: "There is no additional charge for AWS Elastic Beanstalk."
+    types:
+      - aws_elastic_beanstalk_application
+      - aws_elastic_beanstalk_application_version
+      - aws_elastic_beanstalk_configuration_template
+  - source:
+      url: https://aws.amazon.com/about-aws/whats-new/2023/06/amazon-ec2-instance-connect-ssh-rdp-public-ip-address/
+      retrieved: 2026-12-22
+      for: an EC2 Instance Connect Endpoint is free
+      quote: "There is no additional cost for using EIC endpoints."
+    types:
+      - aws_ec2_instance_connect_endpoint
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261219005551/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the same families, none of which is a tag, a list of addresses, a permission on a snapshot or a default of the account
+      quote: "Compute Instance [...] Dedicated Host [...] Data Transfer [...] NAT Gateway [...] Storage [...] CPU Credits [...] System Operation [...] Storage Snapshot [...] Provisioned Throughput [...] Load Balancer [...] Fast Snapshot Restore"
+    types:
+      - aws_ebs_default_kms_key
+      - aws_ebs_encryption_by_default
+      - aws_ebs_snapshot_block_public_access
+      - aws_ec2_allowed_images_settings
+      - aws_ec2_availability_zone_group
+      - aws_ec2_default_credit_specification
+      - aws_ec2_image_block_public_access
+      - aws_ec2_instance_metadata_defaults
+      - aws_ec2_managed_prefix_list
+      - aws_ec2_managed_prefix_list_entry
+      - aws_ec2_serial_console_access
+      - aws_ec2_tag
+      - aws_snapshot_create_volume_permission
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261214171413/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the groups of fees in the VPC's price list, none of which is an egress-only internet gateway or a block on public access; the data that leaves through the gateway is charged on the resource that sends it
+      quote: "AWSClientVPN [...] AWSReachabilityAnalyzer [...] AWSTrafficMirroring [...] AWSTransitGateway [...] AWSVPCAccessAnalyzer [...] AWSVPCIPAddressManager [...] AWSVerifiedAccess [...] VPCPublicIPv4Address [...] VpcLattice"
+    types:
+      - aws_egress_only_internet_gateway
+      - aws_vpc_block_public_access_exclusion
+      - aws_vpc_block_public_access_options
+  - source:
+      url: https://aws.amazon.com/systems-manager/pricing/
+      retrieved: 2026-12-22
+      for: State Manager and maintenance windows are free, with what each says to run and where; a run on a server outside AWS, and one of an automation, is charged when it happens
+      quote: "No additional charges."
+    types:
+      - aws_ssm_association
+      - aws_ssm_document
+      - aws_ssm_maintenance_window
+      - aws_ssm_maintenance_window_target
+      - aws_ssm_maintenance_window_task
+  - source:
+      url: https://aws.amazon.com/systems-manager/pricing/
+      retrieved: 2026-12-22
+      for: patching an instance of EC2 is free, with the baselines and groups that say how
+      quote: "No additional charges for usage on Amazon EC2 instances."
+    types:
+      - aws_ssm_default_patch_baseline
+      - aws_ssm_patch_baseline
+      - aws_ssm_patch_group
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSCodeDeploy/20261210175354/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the one usage type of CodeDeploy's price list, an update of a server outside AWS
+      quote: "On-Premises-Instance"
+    types:
+      - aws_codedeploy_app
+      - aws_codedeploy_deployment_config
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSCodeDeploy/20261210175354/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the one usage type of CodeDeploy's price list, an update of a server outside AWS, which the group can hold
+      quote: "On-Premises-Instance"
+    unless: [on_premises_instance_tag_filter]
+    types:
+      - aws_codedeploy_deployment_group
+  - source:
+      url: https://aws.amazon.com/eventbridge/pricing/
+      retrieved: 2026-12-22
+      for: an event bus takes in the events of AWS services for free, and a rule on it, who may send to it and a global endpoint have no fee; events of your own are charged on the bus
+      quote: "AWS management events are ingested by the event bus for free. [...] There is no additional charge for global endpoints."
+    types:
+      - aws_cloudwatch_event_bus_policy
+      - aws_cloudwatch_event_endpoint
+      - aws_cloudwatch_event_permission
+      - aws_cloudwatch_event_rule
+  - source:
+      url: https://aws.amazon.com/eventbridge/pricing/
+      retrieved: 2026-12-22
+      for: the registry of schemas is free; the discovery of schemas is another type
+      quote: "Usage of the Schema Registry for AWS and custom schemas is free."
+    types:
+      - aws_schemas_registry
+      - aws_schemas_registry_policy
+      - aws_schemas_schema
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/20261217171758/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: what CloudWatch's price list charges for a log group, the data it takes in, keeps and is asked for, not its streams, its indexes or who may write to it
+      quote: "Ingested Logs [...] Storage Snapshot"
+    part_of: aws_cloudwatch_log_group
+    types:
+      - aws_cloudwatch_log_destination
+      - aws_cloudwatch_log_destination_policy
+      - aws_cloudwatch_log_index_policy
+      - aws_cloudwatch_log_resource_policy
+      - aws_cloudwatch_log_stream
+      - aws_cloudwatch_log_subscription_filter
+      - aws_cloudwatch_query_definition
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRoute53/20261210175529/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: what the Resolver is charged for in Route 53's price list, the network interfaces of an endpoint and the queries it answers, not a rule, a setting or the choice of what is logged
+      quote: "ResolverNetworkInterface [...] DNS-Queries"
+    types:
+      - aws_route53_resolver_config
+      - aws_route53_resolver_dnssec_config
+      - aws_route53_resolver_firewall_config
+      - aws_route53_resolver_query_log_config
+      - aws_route53_resolver_query_log_config_association
+      - aws_route53_resolver_rule
+      - aws_route53_resolver_rule_association
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRoute53/20261210175529/aws-other/index.csv
+      retrieved: 2026-12-22
+      for: the usage types of Route 53's price list, none of which is a set of name servers, a signature or a traffic policy without a record; the KMS key of a signature is charged as a key
+      quote: "HostedZone [...] Global-RRSets [...] DNS-Queries [...] Traffic-Flow-Policy-Records"
+    types:
+      - aws_route53_delegation_set
+      - aws_route53_hosted_zone_dnssec
+      - aws_route53_key_signing_key
+      - aws_route53_traffic_policy
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSXRay/20261210175442/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the groups of X-Ray's price list, the traces that are stored and read, none of which is a rule, a group or a setting
+      quote: "Traces Accessed [...] Traces Retrieved [...] Traces Scanned [...] Traces Stored"
+    types:
+      - aws_xray_encryption_config
+      - aws_xray_group
+      - aws_xray_resource_policy
+      - aws_xray_sampling_rule
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSGlue/20261215191914/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the first million databases, tables, partitions and other objects of an account's Data Catalog are free, and few accounts hold more
+      quote: "AWS Glue Data Catalog storage under the free tier"
+    types:
+      - aws_glue_catalog_database
+      - aws_glue_catalog_table
+      - aws_glue_partition
+      - aws_glue_user_defined_function
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSGlue/20261215191914/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the groups of Glue's price list, none of which is a connection, a classifier, a policy, a trigger or a schema; the jobs and crawlers they serve are charged when they run
+      quote: "Data catalog crawler run [...] Data catalog requests [...] Data catalog storage [...] ETL Job run"
+    types:
+      - aws_glue_classifier
+      - aws_glue_connection
+      - aws_glue_data_catalog_encryption_settings
+      - aws_glue_partition_index
+      - aws_glue_registry
+      - aws_glue_resource_policy
+      - aws_glue_schema
+      - aws_glue_security_configuration
+      - aws_glue_trigger
+      - aws_glue_workflow
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSLakeFormation/20260911124601/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the groups of Lake Formation's price list, which are charged for the data and the calls of a query, not for who may read what
+      quote: "Filtering [...] LF-API-requests [...] LF-metadata-objects [...] Storage-Optimizer-data-processing"
+    types:
+      - aws_lakeformation_data_cells_filter
+      - aws_lakeformation_data_lake_settings
+      - aws_lakeformation_identity_center_configuration
+      - aws_lakeformation_lf_tag
+      - aws_lakeformation_lf_tag_expression
+      - aws_lakeformation_opt_in
+      - aws_lakeformation_permissions
+      - aws_lakeformation_resource
+      - aws_lakeformation_resource_lf_tag
+      - aws_lakeformation_resource_lf_tags
+  - source:
+      url: https://aws.amazon.com/iam/access-analyzer/pricing/
+      retrieved: 2026-12-22
+      for: an analyzer of access from outside is free; one of unused or of internal access is not
+      quote: "This is provided at no additional charge."
+    unless: [type=ACCOUNT_UNUSED_ACCESS, type=ORGANIZATION_UNUSED_ACCESS, type=ACCOUNT_INTERNAL_ACCESS, type=ORGANIZATION_INTERNAL_ACCESS]
+    types:
+      - aws_accessanalyzer_analyzer
+  - source:
+      url: https://aws.amazon.com/iam/access-analyzer/pricing/
+      retrieved: 2026-12-22
+      for: which findings an analyzer archives is a setting of the analyzer
+      quote: "This is provided at no additional charge."
+    types:
+      - aws_accessanalyzer_archive_rule

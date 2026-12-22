@@ -55,14 +55,19 @@ func TestAFreeResourceIsNoMissingPrice(t *testing.T) {
 		[3]string{"aws_lb_listener", "create", `{"port": 443}`},
 		[3]string{"aws_ecs_cluster", "create", `{"setting": [{"name": "containerInsights", "value": "disabled"}]}`},
 		[3]string{"aws_kms_alias", "create", `{"name": "alias/example"}`},
-		[3]string{"aws_sns_topic_subscription", "create", `{"protocol": "sqs", "filter_policy_scope": "MessageAttributes"}`})
+		[3]string{"aws_sns_topic_subscription", "create", `{"protocol": "sqs", "filter_policy_scope": "MessageAttributes"}`},
+		[3]string{"aws_organizations_account", "create", `{"name": "example"}`},
+		[3]string{"aws_appautoscaling_policy", "create", `{"target_tracking_scaling_policy_configuration": []}`},
+		[3]string{"aws_accessanalyzer_analyzer", "create", `{"type": "ACCOUNT"}`},
+		[3]string{"aws_codedeploy_deployment_group", "create", `{"on_premises_instance_tag_filter": []}`},
+		[3]string{"aws_cloudwatch_log_stream", "create", `{"log_group_name": "example"}`})
 	result, err := Run(Options{Plan: p, Mappings: f.mappings, Usage: &usage.File{}, Bundle: f.bundle, At: estimatetest.At})
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, r := range result.Resources {
 		if partOf := map[string]string{"google_sql_user": "google_sql_database_instance", "aws_lb_listener": "aws_lb",
-			"aws_kms_alias": "aws_kms_key", "aws_sns_topic_subscription": "aws_sns_topic"}[r.Type]; r.Unsupported != "" || r.Free == "" || r.PartOf != partOf || r.ByUse {
+			"aws_kms_alias": "aws_kms_key", "aws_sns_topic_subscription": "aws_sns_topic", "aws_cloudwatch_log_stream": "aws_cloudwatch_log_group"}[r.Type]; r.Unsupported != "" || r.Free == "" || r.PartOf != partOf || r.ByUse {
 			t.Errorf("%s: %+v", r.Address, r)
 		}
 	}
@@ -82,12 +87,17 @@ func TestAFreeResourceIsNoMissingPrice(t *testing.T) {
 		[3]string{"aws_autoscaling_policy", "create", `{"target_tracking_configuration": [{"target_value": 50}]}`},
 		[3]string{"aws_ecs_cluster", "create", `{"setting": [{"name": "containerInsights", "value": "enhanced"}]}`},
 		[3]string{"aws_ecs_cluster", "create", `{"setting": [{"name": "containerInsights", "value": "enabled"}]}`},
-		[3]string{"aws_sns_topic_subscription", "create", `{"protocol": "sqs", "filter_policy_scope": "MessageBody"}`})
+		[3]string{"aws_sns_topic_subscription", "create", `{"protocol": "sqs", "filter_policy_scope": "MessageBody"}`},
+		[3]string{"aws_appautoscaling_policy", "create", `{"target_tracking_scaling_policy_configuration": [{"target_value": 50}]}`},
+		[3]string{"aws_accessanalyzer_analyzer", "create", `{"type": "ORGANIZATION_UNUSED_ACCESS"}`},
+		[3]string{"aws_accessanalyzer_analyzer", "create", `{"type": "ACCOUNT_INTERNAL_ACCESS"}`},
+		[3]string{"aws_codedeploy_deployment_group", "create", `{"on_premises_instance_tag_filter": [{"key": "role", "type": "KEY_ONLY"}]}`})
 	if result, err = Run(Options{Plan: charged, Mappings: f.mappings, Usage: &usage.File{}, Bundle: f.bundle, At: estimatetest.At}); err != nil {
 		t.Fatal(err)
 	}
 	for i, charged := range []string{"log_config is set", "log_config is set", "auxiliary_sku is set", "options[0].export is ENABLED", "certificate_authority_arn is set", "target_tracking_configuration is set",
-		"setting[0].value is enhanced", "setting[0].value is enabled", "filter_policy_scope is MessageBody"} {
+		"setting[0].value is enhanced", "setting[0].value is enabled", "filter_policy_scope is MessageBody",
+		"target_tracking_scaling_policy_configuration is set", "type is ORGANIZATION_UNUSED_ACCESS", "type is ACCOUNT_INTERNAL_ACCESS", "on_premises_instance_tag_filter is set"} {
 		if r := result.Resources[i]; r.Free != "" || r.Unsupported != charged+", which has a charge Costroid does not price yet" {
 			t.Errorf("%s: %+v", r.Address, r)
 		}

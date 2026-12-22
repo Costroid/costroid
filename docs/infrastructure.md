@@ -217,6 +217,8 @@ Each `attr()` and `usage()` has the kind the provider's schema or the usage key 
 
 A resource type with no mapping is not priced: the command names it, and the comment counts it as unmatched. A part whose quantity no one gave is left out and named with its unit price, so you can weigh it. Neither is ever priced at zero.
 
+On AWS the list also holds AWS Organizations, IAM Identity Center, Resource Access Manager, AWS Budgets, scaling targets and schedules, EventBridge rules, Systems Manager documents and maintenance windows, CodeDeploy, AWS Batch queues and job definitions, Lake Formation permissions, and the databases and tables of the Glue Data Catalog. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
 A resource type the provider charges nothing for is not counted as unmatched. Costroid lists such types with the provider's page that says so, in [`aws/free.yaml`](../internal/infra/mappings/aws/free.yaml), [`azure/free.yaml`](../internal/infra/mappings/azure/free.yaml) and [`google/free.yaml`](../internal/infra/mappings/google/free.yaml): IAM roles and policies, VPCs, subnets, route tables, internet gateways, security groups, public certificates and ECS task definitions on AWS; resource groups, role assignments, policies, virtual networks and their security groups on Azure; and enabled services, service accounts, IAM bindings and firewall rules on Google Cloud. The same files list the types billed as part of another resource, such as a load balancer's listeners, which count towards the price of the `aws_lb`, or web and function apps, whose `azurerm_service_plan` is what Azure charges. The command counts both by type, on one line each:
 
 ```text
