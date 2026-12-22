@@ -1,0 +1,4 @@
+month 2026-12, 744 hours; before 0, after 53.0472
+google_memorystore_instance.main
+  after nodes: 744 Hours x 0.0713 USD = 53.0472 USD, 2797-E112-0E0C0 in europe-west3, defaulted_attribute: replica_count defaulted to 0: Memorystore makes no replicas when the plan names no number
+  left out data transfer: Data between a client and an instance in another zone or region is charged by the GiB and is not priced.

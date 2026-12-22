@@ -1,0 +1,11 @@
+{"serviceId": "A2B5-E0F1-B0F3", "displayName": "Cloud Memorystore", "skus": [
+    {"id": "2797-E112-0E0C", "description": "Shared Core Nano Node Frankfurt", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0713"]], "family": "ApplicationServices", "group": "Memorystore"},
+    {"id": "5CD9-D1FF-44B2", "description": "Custom Mini Node Frankfurt", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.2171"]], "family": "ApplicationServices", "group": "Memorystore"},
+    {"id": "9C8A-7E2C-2961", "description": "Standard Small Node Frankfurt", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.3117"]], "family": "ApplicationServices", "group": "Memorystore"},
+    {"id": "36BB-6721-6C93", "description": "Highmem Medium Node Frankfurt", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.4391"]], "family": "ApplicationServices", "group": "Memorystore"},
+    {"id": "8BED-6AE3-1F4B", "description": "Highmem XLarge Node Frankfurt", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "1.9173"]], "family": "ApplicationServices", "group": "Memorystore"},
+    {"id": "7B7D-D563-969C", "description": "Highmem 2xlarge Node Frankfurt", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "3.6191"]], "family": "ApplicationServices", "group": "Memorystore"},
+    {"id": "1953-AD1F-A39A", "description": "Memorystore for Valkey: AOF Storage Frankfurt", "place": "europe-west3", "unit": "GiBy.h", "usageType": "OnDemand", "tiers": [["0", "0.0013171"]], "family": "ApplicationServices", "group": "Memorystore"},
+    {"id": "5573-2D1C-0022", "description": "Memorystore for Valkey: Backups in Frankfurt", "place": "europe-west3", "unit": "GiBy.h", "usageType": "OnDemand", "tiers": [["0", "0.00027191"]], "family": "ApplicationServices", "group": "Memorystore"},
+    {"id": "B6C1-752E-03DC", "description": "Standard Small Node Sao Paulo", "place": "southamerica-east1", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.4937"]], "family": "ApplicationServices", "group": "Memorystore"}
+]}
