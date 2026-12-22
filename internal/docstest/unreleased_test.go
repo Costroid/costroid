@@ -416,6 +416,7 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `virtual_machines`     | "},
 	{"infrastructure.md", "| `rule_attributes`      | "},
 	{"infrastructure.md", "| `instance_seconds`     | `google_cloud_run_v2_worker_pool`"},
+	{"infrastructure.md", "| `load_balancer_rules` "},
 	{"infrastructure.md", "| `google_composer_environment` "},
 	{"infrastructure.md", "| `google_netapp_storage_pool` "},
 	{"infrastructure.md", "| `google_netapp_volume`, `google_netapp_backup` | A"},

@@ -2,3 +2,5 @@ version: 1
 resources:
   azurerm_kubernetes_cluster.prod:
     nodes: 4
+    load_balancer_rules: 8
+    data_processed_gb: 900

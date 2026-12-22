@@ -62,7 +62,8 @@ func azurePriced(t *testing.T, golden string, edit func(change map[string]any)) 
 // cluster's egress, two as the plan sets, and a managed OS disk for each
 // node, sized by the node size's vCPUs unless the plan sets a size, both at
 // defaulted_attribute. An ephemeral disk and a size that cannot use Premium
-// SSD are named, and so are the egress load balancer's rules.
+// SSD are named. The first five rules of the egress load balancer are priced,
+// and those past them from the usage file.
 func TestAnAKSClusterPaysForItsEgressAddressesAndItsNodesManagedOSDisks(t *testing.T) {
 	priced, left := azureParts(t, "az-aks-typical", nil)
 	for key, want := range map[string]string{
@@ -71,6 +72,8 @@ func TestAnAKSClusterPaysForItsEgressAddressesAndItsNodesManagedOSDisks(t *testi
 		"azurerm_kubernetes_cluster_node_pool.memory os disks":          "1 Months defaulted_attribute",
 		"azurerm_kubernetes_cluster_node_pool.windows os disks":         "2 Months defaulted_attribute",
 		"azurerm_kubernetes_cluster.lts egress public ip":               "744 Hours defaulted_attribute",
+		"azurerm_kubernetes_cluster.prod load balancer rules":           "744 Hours complete",
+		"azurerm_kubernetes_cluster.prod load balancer rules past five": "2232 Hours assumed_usage",
 		"azurerm_kubernetes_cluster_node_pool.local os disks":           "",
 		"azurerm_kubernetes_cluster_node_pool.plain os disks":           "",
 		"azurerm_kubernetes_cluster_node_pool.local ephemeral os disks": "",
@@ -80,7 +83,6 @@ func TestAnAKSClusterPaysForItsEgressAddressesAndItsNodesManagedOSDisks(t *testi
 		}
 	}
 	for _, key := range []string{
-		"azurerm_kubernetes_cluster.prod egress load balancer rules",
 		"azurerm_kubernetes_cluster_node_pool.local ephemeral os disks",
 		"azurerm_kubernetes_cluster_node_pool.plain os disks",
 	} {

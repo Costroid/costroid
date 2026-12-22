@@ -70,3 +70,57 @@ resource "azurerm_kubernetes_cluster_node_pool" "orphan" {
   vm_size               = "Standard_D2s_v5"
   node_count            = 1
 }
+
+# Its egress goes through a route of its own, so no load balancer is certain.
+resource "azurerm_kubernetes_cluster" "routed" {
+  name                = "routed"
+  location            = azurerm_resource_group.main.location
+  resource_group_name = azurerm_resource_group.main.name
+  dns_prefix          = "routed"
+
+  default_node_pool {
+    name       = "system"
+    vm_size    = "Standard_D2s_v5"
+    node_count = 1
+  }
+
+  identity {
+    type = "SystemAssigned"
+  }
+
+  node_provisioning_profile {
+    mode = "Manual"
+  }
+
+  network_profile {
+    network_plugin = "azure"
+    outbound_type  = "userDefinedRouting"
+  }
+}
+
+# A Basic load balancer has no price.
+resource "azurerm_kubernetes_cluster" "basic" {
+  name                = "basic"
+  location            = azurerm_resource_group.main.location
+  resource_group_name = azurerm_resource_group.main.name
+  dns_prefix          = "basic"
+
+  default_node_pool {
+    name       = "system"
+    vm_size    = "Standard_D2s_v5"
+    node_count = 1
+  }
+
+  identity {
+    type = "SystemAssigned"
+  }
+
+  node_provisioning_profile {
+    mode = "Manual"
+  }
+
+  network_profile {
+    network_plugin    = "azure"
+    load_balancer_sku = "basic"
+  }
+}

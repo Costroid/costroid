@@ -48,6 +48,14 @@ sources:
     retrieved: 2026-12-16
     for: AKS creates one public IP for egress unless the plan names addresses, a prefix or a count
     quote: "By default, one public IP is automatically created in the same resource group as the AKS cluster if no public IP, public IP prefix, or number of IPs is specified."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/load-balancer/outbound-rules.md
+    retrieved: 2026-12-22
+    for: a cluster that egresses through its load balancer has a rule there, as nodes reach the internet through a Standard load balancer by a rule alone
+    quote: "Your virtual machine won't have outbound connectivity if you set this parameter to true and don't have an outbound rule to define outbound connectivity."
+  - url: https://azure.microsoft.com/en-us/pricing/details/load-balancer/
+    retrieved: 2026-12-16
+    for: a Standard load balancer pays one hourly price for its first 5 rules, one for each rule past them, and for the data it processes
+    quote: "First 5 rules | $-/hour | $-/hour; Additional rules | $-/rule/hour | $-/rule/hour"
   - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Bandwidth%27%20and%20armRegionName%20eq%20%27westeurope%27
     retrieved: 2026-12-21
     for: the names that pick the price of data out to the internet, whose tiers start at 0, 100 and 10,335 GB a month
@@ -70,6 +78,14 @@ sources:
     quote: "You pay a nominal fee for ingress and egress traffic that uses a virtual network peering connection."
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
+  load_balancer_rules:
+    kind: number
+    unit: rules
+    description: The rules of the cluster's load balancer, the outbound rule of its egress and those of its Kubernetes services of type LoadBalancer together.
+  data_processed_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes the cluster's load balancer processes in a month, inbound and outbound.
   internet_egress_gb:
     kind: number
     unit: GB
@@ -109,6 +125,7 @@ tables:
       "16384": "70"
       "32767": "80"
 let:
+  balanced: 'attr("network_profile[0].outbound_type", "loadBalancer") == "loadBalancer" && attr("network_profile[0].load_balancer_sku", "standard") == "standard"'
   here: 'attr("location").lowerAscii().replace(" ", "")'
   one_continent: 'table("continent")[here] == table("continent")[usage("cross_region_to")]'
 not_priced:
@@ -118,9 +135,9 @@ not_priced:
   - name: ephemeral default pool os disks
     when: attr("default_node_pool[0].os_disk_type", "Managed") == "Ephemeral"
     reason: An ephemeral OS disk is kept on the node's own storage and is not billed as a managed disk.
-  - name: egress load balancer rules
-    when: 'attr("network_profile[0].outbound_type", "loadBalancer") == "loadBalancer"'
-    reason: AKS creates a Standard load balancer with an outbound rule for the cluster's egress, and adds a rule for each Kubernetes service of type LoadBalancer. It is billed by its rules, which the plan does not state, so it is not priced.
+  - name: load balancer of services
+    when: '!balanced'
+    reason: The plan does not hold the cluster's Kubernetes services. One of type LoadBalancer makes a load balancer beside the cluster, and a Standard one is billed by its rules and by the data it processes.
   - name: other data transfer
     reason: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
   - name: data to a region not named
@@ -183,6 +200,39 @@ components:
       productName: '"IP Addresses"'
       meterName: '"Standard IPv4 Static Public IP"'
     quantity: 'month_hours() * usage("egress_public_ips", cel.bind(p, attr("network_profile[0].load_balancer_profile", []), p.size() == 0 ? 1 : attr("network_profile[0].load_balancer_profile[0].managed_outbound_ip_count", 1)), "AKS creates the public IPs of the cluster''s egress, one unless the plan sets a count")'
+  - name: load balancer rules
+    service: Load Balancer
+    class: ondemand
+    category: Networking
+    unit: Hours
+    location: '"Global"'
+    when: balanced
+    where:
+      productName: '"Load Balancer"'
+      meterName: '"Standard Included LB Rules and Outbound Rules"'
+    quantity: month_hours()
+  - name: load balancer rules past five
+    service: Load Balancer
+    class: ondemand
+    category: Networking
+    unit: Hours
+    location: '"Global"'
+    when: 'balanced && (!usage_stated("load_balancer_rules") || usage("load_balancer_rules") > 5)'
+    where:
+      productName: '"Load Balancer"'
+      meterName: '"Standard Overage LB Rules and Outbound Rules"'
+    quantity: 'month_hours() * (usage("load_balancer_rules") - 5)'
+  - name: load balancer data processed
+    service: Load Balancer
+    class: ondemand
+    category: Networking
+    unit: GB
+    location: '"Global"'
+    when: balanced
+    where:
+      productName: '"Load Balancer"'
+      meterName: '"Standard Data Processed"'
+    quantity: usage("data_processed_gb")
   - name: internet data transfer
     service: Bandwidth
     class: ondemand
