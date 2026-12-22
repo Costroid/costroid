@@ -1,0 +1,134 @@
+# Prices what a pull request changes in a Pulumi stack, then states on the pull
+# request what the month will cost and what the change adds. It runs no coding
+# agent and reads no model key. Copy to .github/workflows/costroid.yml, then set
+# PULUMI_DIRECTORY and PULUMI_STACK to your own, and the three secrets of the
+# preview step.
+#
+# Read this first: pulumi preview runs the program of the pull request's branch,
+# and the preview step holds your credentials while it does. Whoever can push a
+# branch to this repository can use them. Give it a cloud key that can only read,
+# and a Pulumi token that can only preview this stack. Only that step gets them:
+# Costroid's step does not. A pull request from a fork gets no secret, so it gets
+# no preview and no comment.
+# https://docs.costroid.com/infrastructure#price-a-pulumi-stack-on-each-pull-request
+# says how to make both, and what to change for another cloud or language.
+name: costroid
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions: {}
+
+env:
+  # The directory of Pulumi.yaml, from the repository's root, and the stack.
+  PULUMI_DIRECTORY: .
+  PULUMI_STACK: my-organization/my-project/my-stack
+
+concurrency:
+  group: costroid-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    # Same-repository branches only: a preview runs the program of the branch,
+    # and the job holds your cloud's credential.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      # Block mode: the job reaches only these hosts. A program in TypeScript
+      # installs from registry.npmjs.org. For Python, put pypi.org and
+      # files.pythonhosted.org there. The last one is AWS's API and its price
+      # list.
+      - uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        with:
+          egress-policy: block
+          disable-telemetry: true
+          allowed-endpoints: >-
+            github.com:443
+            results-receiver.actions.githubusercontent.com:443
+            productionresultssa*.blob.core.windows.net:443
+            release-assets.githubusercontent.com:443
+            tuf-repo-cdn.sigstore.dev:443
+            api.github.com:443
+            get.pulumi.com:443
+            api.pulumi.com:443
+            registry.npmjs.org:443
+            *.amazonaws.com:443
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Installs the program's packages and the providers it names. Their install
+      # scripts run here, with no credential.
+      - name: Install
+        working-directory: ${{ env.PULUMI_DIRECTORY }}
+        run: pulumi install
+      # A preview holds the resources before the change and after it, and changes
+      # nothing. This step alone gets the credentials. Its file can hold values of
+      # your resources, so the log shows none of it and nothing uploads it. A
+      # preview that fails leaves no file.
+      - name: Preview
+        working-directory: ${{ env.PULUMI_DIRECTORY }}
+        env:
+          PULUMI_ACCESS_TOKEN: ${{ secrets.PULUMI_ACCESS_TOKEN }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        run: |
+          umask 077
+          if ! pulumi preview --stack "$PULUMI_STACK" --json --show-sames --non-interactive >"$RUNNER_TEMP/answer.json"; then
+            echo "The preview of $PULUMI_STACK failed. Its reason can hold values of your program, so this log leaves it out. Run pulumi preview on your machine to read it."
+            exit 1
+          fi
+          mv "$RUNNER_TEMP/answer.json" "$RUNNER_TEMP/preview.json"
+      # Builds the prices the change needs from AWS's public price list and
+      # prices it. The preview stays on the runner. When it cannot be priced, the
+      # comment says why.
+      - name: Estimate
+        if: always()
+        uses: Costroid/costroid/action@67752874099d10a972b777877f13bafcbb6a5167 # v1.0.0-alpha.49
+        with:
+          stage: estimate
+          infrastructure-plan: ${{ runner.temp }}/preview.json
+          infrastructure-optional: "true"
+          billing-account: ${{ github.repository_owner }}
+
+  ingest:
+    needs: plan
+    # Sends to a ledger when COSTROID_INGEST_URL is set, and to Costroid
+    # Platform when COSTROID_PLATFORM_URL is. https://docs.costroid.com/export says how.
+    if: >-
+      always() && needs.plan.result != 'skipped'
+      && (vars.COSTROID_INGEST_URL != '' || vars.COSTROID_PLATFORM_URL != '')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    steps:
+      - uses: Costroid/costroid/action@67752874099d10a972b777877f13bafcbb6a5167 # v1.0.0-alpha.49
+        with:
+          stage: ingest
+          ingest-url: ${{ vars.COSTROID_INGEST_URL }}
+          ingest-audience: ${{ vars.COSTROID_INGEST_AUDIENCE }}
+          platform-url: ${{ vars.COSTROID_PLATFORM_URL }}
+          installation-id: github-owner:${{ github.repository_owner_id }}
+          platform-token: ${{ secrets.COSTROID_PLATFORM_TOKEN }}
+
+  # The report job in one call: Costroid's report workflow, pinned to the same
+  # commit as the estimate step, so it runs the release that kept the rows.
+  report:
+    needs: plan
+    # Posts when the preview failed too, and then says that there is no estimate.
+    if: always() && needs.plan.result != 'skipped'
+    permissions:
+      checks: write
+      # Reads costroid.yml at the base commit. Without it a private repository
+      # answers 403 and comment.show_cost cannot be read.
+      contents: read
+      pull-requests: write
+    uses: Costroid/costroid/.github/workflows/report.yml@67752874099d10a972b777877f13bafcbb6a5167 # v1.0.0-alpha.49
+    with:
+      # No agent runs here, so the report names none.
+      agent-result: none
