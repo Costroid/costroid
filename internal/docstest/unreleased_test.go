@@ -258,6 +258,7 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `virtual_machines`     | "},
 	{"infrastructure.md", "| `rule_attributes`      | "},
 	{"infrastructure.md", "| `instance_seconds`     | `google_cloud_run_v2_worker_pool`"},
+	{"infrastructure.md", "| `google_compute_region_instance_template` "},
 	{"infrastructure.md", "| `backup_storage_gb`    | `google_memorystore"},
 	{"infrastructure.md", "| `google_alloydb_instance` "},
 	{"infrastructure.md", "| `google_alloydb_cluster` "},
