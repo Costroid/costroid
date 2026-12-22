@@ -68,6 +68,9 @@ type Free struct {
 	unless []string
 }
 
+// Always says no attribute turns a charge on for the type.
+func (f Free) Always() bool { return len(f.unless) == 0 }
+
 // Charged says which attribute turns a charge on for a resource with these
 // attributes, as "log_config is set", "tier is Advanced" when only one value
 // does, or "arn holds :event-bus/". It answers "" when none does. One known only after apply is one

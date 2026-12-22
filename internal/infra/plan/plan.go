@@ -1,6 +1,8 @@
 // Package plan reads the JSON that `terraform show -json` and `tofu show
-// -json` write of a saved plan: the resources it changes, each with its
-// attributes before and after, and which of them are not known until apply.
+// -json` write of a saved plan, and that `az deployment group what-if
+// --no-pretty-print` writes for a Bicep file or an ARM template: the resources
+// it changes, each with its attributes before and after, and which of them are
+// not known until apply.
 package plan
 
 import (
@@ -35,6 +37,9 @@ type Plan struct {
 	Partial bool
 	// Errored says Terraform stated that the plan ended in an error.
 	Errored bool
+	// WhatIf is set for the result of Azure's what-if, whose plan names no
+	// version and no time.
+	WhatIf *WhatIf
 	// Timestamp is when the plan was made, zero when it states none or a
 	// time that does not read.
 	Timestamp time.Time
@@ -98,6 +103,9 @@ type Resource struct {
 	// Azure is set for a resource of the azapi provider whose Azure type the
 	// plan states.
 	Azure *Azure
+	// Untold, when set, says why the plan does not tell what the resource is
+	// after the change, or was before it.
+	Untold string
 
 	configAddress string
 	// steps are the modules and the resource its address goes through.
@@ -203,6 +211,9 @@ func Parse(data []byte) (*Plan, error) {
 	decoder.UseNumber()
 	var doc document
 	if err := decoder.Decode(&doc); err != nil {
+		if errors.Is(err, io.EOF) {
+			return nil, errors.New("the file is empty: the command that writes it failed, or wrote nothing")
+		}
 		return nil, fmt.Errorf("the plan is not the JSON of terraform show -json: %w", err)
 	}
 	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
@@ -211,26 +222,16 @@ func Parse(data []byte) (*Plan, error) {
 	major, _, _ := strings.Cut(doc.FormatVersion, ".")
 	if major != "1" {
 		if doc.FormatVersion == "" {
-			return nil, errors.New("the plan states no format_version: give the output of terraform show -json for a saved plan")
+			if p, err := whatIfOf(data); p != nil || err != nil {
+				return p, err
+			}
+			return nil, errors.New("the plan states no format_version: give the output of terraform show -json for a saved plan, or of az deployment group what-if --no-pretty-print for a Bicep file or an ARM template")
 		}
 		return nil, fmt.Errorf("the plan's format_version is %q, and this release reads 1.x", doc.FormatVersion)
 	}
-	p := &Plan{
-		FormatVersion: doc.FormatVersion,
-		Version:       doc.TerraformVersion,
-		Errored:       doc.Errored,
-		Partial:       doc.Complete != nil && !*doc.Complete || doc.Errored || len(doc.DeferredChanges) > 0,
-		providers:     map[string]provider{},
-		variables:     map[string]any{},
-		configured:    map[string]string{},
-		references:    map[string]map[string][]string{},
-		blocks:        map[string]map[string][][]string{},
-		set:           map[string]map[string]bool{},
-		inputs:        map[string]map[string][]string{},
-		ofType:        map[string][]Resource{},
-		configuredAt:  map[string][]Resource{},
-		answers:       map[question]*answer{},
-	}
+	p := newPlan()
+	p.FormatVersion, p.Version, p.Errored = doc.FormatVersion, doc.TerraformVersion, doc.Errored
+	p.Partial = doc.Complete != nil && !*doc.Complete || doc.Errored || len(doc.DeferredChanges) > 0
 	for key, config := range doc.Configuration.ProviderConfig {
 		p.providers[key] = provider{fullName: config.FullName, region: config.Expressions.Region}
 	}
@@ -273,6 +274,21 @@ func Parse(data []byte) (*Plan, error) {
 		}
 	}
 	return p, nil
+}
+
+func newPlan() *Plan {
+	return &Plan{
+		providers:    map[string]provider{},
+		variables:    map[string]any{},
+		configured:   map[string]string{},
+		references:   map[string]map[string][]string{},
+		blocks:       map[string]map[string][][]string{},
+		set:          map[string]map[string]bool{},
+		inputs:       map[string]map[string][]string{},
+		ofType:       map[string][]Resource{},
+		configuredAt: map[string][]Resource{},
+		answers:      map[question]*answer{},
+	}
 }
 
 // maxModuleDepth bounds the module calls configure follows.
