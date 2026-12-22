@@ -236,8 +236,9 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 // type it reads, an ECS service and the task definition whose size it reads, a
 // read replica and its source, whose engine it reads, an Azure cluster and its
 // node pools, a key vault and its keys, a Container Apps environment and its
-// apps and jobs, whose region they read, a load balancer and its rules and
-// gateway chains, which it counts, a storage account and its shares, and a SQL
+// apps and jobs, a Cosmos DB account and its databases, an API Management
+// instance and its gateways, whose region they read, a load balancer and its
+// rules and gateway chains, which it counts, a storage account and its shares, and a SQL
 // server and its databases and pools, whose region and settings they read, and
 // a scale set, VM or App Service plan and the autoscale settings and disk
 // attachments that refer to it, as a private endpoint does to such an
@@ -299,6 +300,7 @@ func together(kind string) bool {
 		"aws_rds_cluster",
 		"azurerm_api_management",
 		"azurerm_container_app",
+		"azurerm_cosmosdb_",
 		"azurerm_key_vault",
 		"azurerm_kubernetes_cluster",
 		"azurerm_lb",

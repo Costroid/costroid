@@ -1,0 +1,79 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_cosmosdb_gremlin_database
+provider_version: 5.16.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Cosmos%20DB%27
+    retrieved: 2026-12-22
+    for: the names that pick the price, read from the API
+    quote: 'productName "Azure Cosmos DB"; skuName "RUs" and "mRUs"; meterName "100 RU/s" and "100 Multi-master RU/s", unitOfMeasure "1/Hour"'
+  - url: https://azure.microsoft.com/en-us/pricing/details/cosmos-db/standard-provisioned/
+    retrieved: 2026-12-22
+    for: throughput stated by hand is charged by the hour and the 100 RU/s in every region, a quarter more in a region with availability zones, and at a price of its own in an account that writes in several regions
+    quote: "(100 RU/s x N regions without AZ) + (100 RU/s x 1.25 x Y regions with AZ) $- Business Critical account with N regions* (with or without availability zones)** 100 RU/s x N regions $-"
+  - url: https://learn.microsoft.com/en-us/azure/cosmos-db/autoscale-faq
+    retrieved: 2026-12-22
+    for: autoscale is charged by the highest RU/s of each hour, and never less than a tenth of the maximum
+    quote: "Each hour, you're billed for the highest throughput T the system scaled to within that hour. If your resource had no requests during the hour or didn't scale beyond 0.1 × Tmax, you're billed for the minimum of 0.1 × Tmax."
+  - url: https://learn.microsoft.com/en-us/azure/cosmos-db/autoscale-faq
+    retrieved: 2026-12-22
+    for: the price autoscale is charged at
+    quote: "In single-write region accounts, the autoscale rate per 100 RU/s is 1.5 times the rate of standard (manual) provisioned throughput. Your bill shows the existing standard provisioned throughput meter. The quantity of this meter is multiplied by 1.5. [...] In accounts that have multiple-write regions, the autoscale rate per 100 RU/s is the same as the rate for standard (manual) provisioned multiple-write region throughput."
+location: ref_attr("account_name", "azurerm_cosmosdb_account", "location").lowerAscii().replace(" ", "")
+usage:
+  autoscale_ru_per_second:
+    kind: number
+    unit: RU/s
+    description: The highest RU/s of each hour, on average over the hours of the month. Azure charges each hour for at least a tenth of the maximum.
+let:
+  regions: 'ref_attr("account_name", "azurerm_cosmosdb_account", "geo_location")'
+  writes_everywhere: 'ref_attr("account_name", "azurerm_cosmosdb_account", "multiple_write_locations_enabled", false)'
+  scaled: 'attr("autoscale_settings", []).size() > 0'
+  stated: 'scaled || known("throughput") || known_later("throughput")'
+  # The RU/s autoscale is charged for when the database is idle.
+  least: 'attr("autoscale_settings[0].max_throughput") / 10'
+  # The part of the price of 100 RU/s a region is charged.
+  percent: 'writes_everywhere ? 100 : scaled ? 150 : ref_attr("account_name", "azurerm_cosmosdb_account", "geo_location[each].zone_redundant", false) ? 125 : 100'
+not_priced:
+  - name: no throughput
+    note: true
+    when: '!stated'
+    reason: The database states no throughput of its own. What it holds has its own, or its account charges by the request.
+components:
+  - name: region throughput
+    service: Azure Cosmos DB
+    class: ondemand
+    category: Databases
+    unit: Hours
+    each:
+      name: region
+      blocks: 'regions.size()'
+    location: 'ref_attr("account_name", "azurerm_cosmosdb_account", "geo_location[each].location").lowerAscii().replace(" ", "")'
+    when: 'stated'
+    where:
+      productName: '"Azure Cosmos DB"'
+      skuName: 'writes_everywhere ? "mRUs" : "RUs"'
+      meterName: 'writes_everywhere ? "100 Multi-master RU/s" : "100 RU/s"'
+    times: "0.0001"
+    quantity: 'month_hours() * percent * (scaled ? least : attr("throughput"))'
+  - name: region autoscale throughput
+    service: Azure Cosmos DB
+    class: ondemand
+    category: Databases
+    unit: Hours
+    each:
+      name: region
+      blocks: 'regions.size()'
+    location: 'ref_attr("account_name", "azurerm_cosmosdb_account", "geo_location[each].location").lowerAscii().replace(" ", "")'
+    when: 'scaled && (!usage_stated("autoscale_ru_per_second") || usage("autoscale_ru_per_second") > least)'
+    where:
+      productName: '"Azure Cosmos DB"'
+      skuName: 'writes_everywhere ? "mRUs" : "RUs"'
+      meterName: 'writes_everywhere ? "100 Multi-master RU/s" : "100 RU/s"'
+    times: "0.0001"
+    quantity: 'month_hours() * percent * (usage("autoscale_ru_per_second") - least)'

@@ -1,0 +1,93 @@
+month 2026-12, 744 hours; before 0, after 6253.113712
+azurerm_cosmosdb_account.graph
+  no fixed monthly charge
+  left out region storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.31 per unit GB-Months
+  note on free tier: Azure takes the first 1,000 RU/s and 25 GB of the account off the bill. The estimate states the prices without it.
+azurerm_cosmosdb_account.keys
+  no fixed monthly charge
+  left out region storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.31 per unit GB-Months
+azurerm_cosmosdb_account.lists
+  after region storage: 5 GB-Months x 0.3224 USD = 1.612 USD, dd6cbd58-9b16-40e3-98e2-fe593cbe9f65/DZH318Z0BPJH/002M/Data Stored/Consumption/0 in northeurope, assumed_usage: storage_gb is 5, from the usage file's azurerm_cosmosdb_account.lists
+  after region request units: 112.5 1000000 Units x 0.3744 USD = 42.12 USD, de9e21bb-5b22-5df0-a56e-9a939a985c6f/DZH318Z0D20N/001G/1M RUs/Consumption/0 in northeurope, assumed_usage: request_units is 90000000, from the usage file's azurerm_cosmosdb_account.lists
+azurerm_cosmosdb_account.main
+  after region storage: 250 GB-Months x 0.31 USD = 77.5 USD, aa57abaf-ec18-4387-9348-07b177eab8db/DZH318Z0BPJH/0028/Data Stored/Consumption/0 in westeurope, assumed_usage: storage_gb is 250, from the usage file's azurerm_cosmosdb_account.main
+  after region 2 storage: 250 GB-Months x 0.3224 USD = 80.6 USD, dd6cbd58-9b16-40e3-98e2-fe593cbe9f65/DZH318Z0BPJH/002M/Data Stored/Consumption/0 in northeurope, assumed_usage: storage_gb is 250, from the usage file's azurerm_cosmosdb_account.main
+  after region continuous backup: 250 GB x 0.24 USD = 60 USD, 42c04ba3-d241-4475-b670-29dc3669c537/DZH318Z0BX2J/000N/Cont 30D Bckp Continuous Backup/Consumption/0 in westeurope, assumed_usage: storage_gb is 250, from the usage file's azurerm_cosmosdb_account.main
+  after region 2 continuous backup: 250 GB x 0.2496 USD = 62.4 USD, 67f00c69-424e-4618-bfe7-822dd7923233/DZH318Z0BX2J/0009/Cont 30D Bckp Continuous Backup/Consumption/0 in northeurope, assumed_usage: storage_gb is 250, from the usage file's azurerm_cosmosdb_account.main
+  left out copies between regions: Azure charges for the data it copies between the regions of the account. It is not priced.
+azurerm_cosmosdb_account.mongo
+  no fixed monthly charge
+  left out region storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.31 per unit GB-Months
+  left out analytical storage: What the analytical store keeps, and the operations on it, are not priced.
+  left out further backups: The first two periodic backups are free. The account keeps more, and they are not priced.
+azurerm_cosmosdb_account.requests
+  no fixed monthly charge
+  left out region storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.31 per unit GB-Months
+  left out region continuous backup: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.24 per unit GB
+  left out region request units: request_units is not set in the usage file, so the quantity is not known; the price is USD 0.36 per unit 1000000 Units
+azurerm_cosmosdb_account.wide
+  no fixed monthly charge
+  left out region storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.31 per unit GB-Months
+azurerm_cosmosdb_account.world
+  after region storage: 40 GB-Months x 0.32 USD = 12.8 USD, aa57abaf-ec18-4387-9348-07b177eab8db/DZH318Z0BPJH/00DN/Data Stored/Consumption/0 in westeurope, assumed_usage: storage_gb is 40, from the usage file's azurerm_cosmosdb_account.world
+  after region 2 storage: 40 GB-Months x 0.352 USD = 14.08 USD, a3e15b4a-463f-52b0-ab89-b3503649ffdd/DZH318Z0BPJH/012Q/Data Stored/Consumption/0 in italynorth, assumed_usage: storage_gb is 40, from the usage file's azurerm_cosmosdb_account.world
+  left out copies between regions: Azure charges for the data it copies between the regions of the account. It is not priced.
+azurerm_cosmosdb_cassandra_keyspace.metrics
+  after region throughput: 6696 Hours x 0.0094 USD = 62.9424 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, complete
+azurerm_cosmosdb_gremlin_database.people
+  after region throughput: 5208 Hours x 0.0094 USD = 48.9552 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, complete
+azurerm_cosmosdb_gremlin_graph.friends
+  after region throughput: 5952 Hours x 0.0094 USD = 55.9488 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, complete
+azurerm_cosmosdb_mongo_collection.users
+  after region throughput: 4464 Hours x 0.0094 USD = 41.9616 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, complete
+azurerm_cosmosdb_mongo_database.app
+  after region throughput: 3720 Hours x 0.0094 USD = 34.968 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, complete
+azurerm_cosmosdb_sql_container.bare
+  unsupported: own throughput: Neither the container nor its database states a throughput, and the account is not serverless, so the throughput Azure gives the container is not known
+  left out own throughput: Neither the container nor its database states a throughput, and the account is not serverless, so the throughput Azure gives the container is not known.
+azurerm_cosmosdb_sql_container.events
+  after region throughput: 11160 Hours x 0.0094 USD = 104.904 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, complete
+  after region 2 throughput: 11160 Hours x 0.009776 USD = 109.10016 USD, 5bef5b01-8fc6-444e-ad53-fc6f04eadc6b/DZH318Z0BPJH/002M/100 RU/s/Consumption/0 in northeurope, complete
+  after region autoscale throughput: 27900 Hours x 0.0094 USD = 262.26 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, assumed_usage: autoscale_ru_per_second is 3500, from the usage file's azurerm_cosmosdb_sql_container.events
+  after region 2 autoscale throughput: 27900 Hours x 0.009776 USD = 272.7504 USD, 5bef5b01-8fc6-444e-ad53-fc6f04eadc6b/DZH318Z0BPJH/002M/100 RU/s/Consumption/0 in northeurope, assumed_usage: autoscale_ru_per_second is 3500, from the usage file's azurerm_cosmosdb_sql_container.events
+azurerm_cosmosdb_sql_container.items
+  note on shared throughput: The container states no throughput. It uses its database's, or its account charges by the request.
+azurerm_cosmosdb_sql_container.orders
+  after region throughput: 11160 Hours x 0.0094 USD = 104.904 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, complete
+  after region 2 throughput: 8928 Hours x 0.009776 USD = 87.280128 USD, 5bef5b01-8fc6-444e-ad53-fc6f04eadc6b/DZH318Z0BPJH/002M/100 RU/s/Consumption/0 in northeurope, complete
+azurerm_cosmosdb_sql_container.quiet
+  after region throughput: 4464 Hours x 0.0094 USD = 41.9616 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, complete
+  after region 2 throughput: 4464 Hours x 0.009776 USD = 43.640064 USD, 5bef5b01-8fc6-444e-ad53-fc6f04eadc6b/DZH318Z0BPJH/002M/100 RU/s/Consumption/0 in northeurope, complete
+azurerm_cosmosdb_sql_container.sharing
+  note on shared throughput: The container states no throughput. It uses its database's, or its account charges by the request.
+azurerm_cosmosdb_sql_container.visits
+  after region throughput: 14880 Hours x 0.0187 USD = 278.256 USD, 91170dff-02ab-414c-aa61-e22aa815dcfe/DZH318Z0BPJH/00DN/100 Multi-master RU/s/Consumption/0 in westeurope, complete
+  after region 2 throughput: 14880 Hours x 0.02057 USD = 306.0816 USD, 449baf3d-692a-559b-a06d-25599ab4952b/DZH318Z0BPJH/012Q/100 Multi-master RU/s/Consumption/0 in italynorth, complete
+  after region autoscale throughput: 4464 Hours x 0.0187 USD = 83.4768 USD, 91170dff-02ab-414c-aa61-e22aa815dcfe/DZH318Z0BPJH/00DN/100 Multi-master RU/s/Consumption/0 in westeurope, assumed_usage: autoscale_ru_per_second is 2600, from the usage file's azurerm_cosmosdb_sql_container.visits
+  after region 2 autoscale throughput: 4464 Hours x 0.02057 USD = 91.82448 USD, 449baf3d-692a-559b-a06d-25599ab4952b/DZH318Z0BPJH/012Q/100 Multi-master RU/s/Consumption/0 in italynorth, assumed_usage: autoscale_ru_per_second is 2600, from the usage file's azurerm_cosmosdb_sql_container.visits
+azurerm_cosmosdb_sql_database.bare
+  note on no throughput: The database states no throughput of its own. What it holds has its own, or its account charges by the request.
+azurerm_cosmosdb_sql_database.elastic
+  after region throughput: 744 Hours x 0.0187 USD = 13.9128 USD, 91170dff-02ab-414c-aa61-e22aa815dcfe/DZH318Z0BPJH/00DN/100 Multi-master RU/s/Consumption/0 in westeurope, complete
+  after region 2 throughput: 744 Hours x 0.02057 USD = 15.30408 USD, 449baf3d-692a-559b-a06d-25599ab4952b/DZH318Z0BPJH/012Q/100 Multi-master RU/s/Consumption/0 in italynorth, complete
+  left out region autoscale throughput: autoscale_ru_per_second is not set in the usage file, so the quantity is not known; the price is USD 0.0187 per unit Hours
+  left out region 2 autoscale throughput: autoscale_ru_per_second is not set in the usage file, so the quantity is not known; the price is USD 0.02057 per unit Hours
+azurerm_cosmosdb_sql_database.lists
+  note on no throughput: The database states no throughput of its own. What it holds has its own, or its account charges by the request.
+azurerm_cosmosdb_sql_database.shop
+  note on no throughput: The database states no throughput of its own. What it holds has its own, or its account charges by the request.
+azurerm_cosmosdb_sql_database.world
+  after region throughput: 14880 Hours x 0.0187 USD = 278.256 USD, 91170dff-02ab-414c-aa61-e22aa815dcfe/DZH318Z0BPJH/00DN/100 Multi-master RU/s/Consumption/0 in westeurope, complete
+  after region 2 throughput: 14880 Hours x 0.02057 USD = 306.0816 USD, 449baf3d-692a-559b-a06d-25599ab4952b/DZH318Z0BPJH/012Q/100 Multi-master RU/s/Consumption/0 in italynorth, complete
+azurerm_cosmosdb_sql_dedicated_gateway.main
+  after region gateway: 1488 Hours x 1.05 USD = 1562.4 USD, 92186709-c756-4ea8-8d25-2524a25318e7/DZH318Z0CCGK/006N/D8s/Consumption/0 in westeurope, complete
+  after region 2 gateway: 1488 Hours x 1.092 USD = 1624.896 USD, 5d52a7bf-722e-41ce-afaa-030d71a56ad6/DZH318Z0CCGK/0004/D8s/Consumption/0 in northeurope, complete
+azurerm_cosmosdb_table.requests
+  note on charged by the request: The account is serverless, so the table is charged by the request.
+azurerm_cosmosdb_table.settings
+  after region throughput: 7440 Hours x 0.0094 USD = 69.936 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, complete
+azurerm_cosmosdb_table.unstated
+  unsupported: own throughput: The table states no throughput, and the account is not serverless, so the throughput Azure gives the table is not known
+  left out own throughput: The table states no throughput, and the account is not serverless, so the throughput Azure gives the table is not known.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

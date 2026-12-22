@@ -1,0 +1,32 @@
+month 2026-12, 744 hours; before 0, after 55.9488
+azurerm_cosmosdb_account.main
+  unsupported: region storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.31 per unit GB-Months; region 2 storage: geo_location[1].location is not known until apply, and the mapping gives no default; copies between regions: Azure charges for the data it copies between the regions of the account. It is not priced
+  left out region storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.31 per unit GB-Months
+  left out region 2 storage: geo_location[1].location is not known until apply, and the mapping gives no default
+  left out copies between regions: Azure charges for the data it copies between the regions of the account. It is not priced.
+azurerm_cosmosdb_account.zones
+  no fixed monthly charge
+  left out region storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.31 per unit GB-Months
+azurerm_cosmosdb_sql_container.fixed
+  after region throughput: 2976 Hours x 0.0094 USD = 27.9744 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, complete
+  left out region 2 throughput: geo_location[1].location of the azurerm_cosmosdb_account that account_name refers to is not known until apply, and the mapping gives no default
+azurerm_cosmosdb_sql_container.scaled
+  unsupported: region throughput: autoscale_settings[0].max_throughput is not known until apply, and the mapping gives no default; region 2 throughput: geo_location[1].location of the azurerm_cosmosdb_account that account_name refers to is not known until apply, and the mapping gives no default; region autoscale throughput: autoscale_ru_per_second is not set in the usage file, so the quantity is not known; the price is USD 0.0094 per unit Hours; region 2 autoscale throughput: geo_location[1].location of the azurerm_cosmosdb_account that account_name refers to is not known until apply, and the mapping gives no default
+  left out region throughput: autoscale_settings[0].max_throughput is not known until apply, and the mapping gives no default
+  left out region 2 throughput: geo_location[1].location of the azurerm_cosmosdb_account that account_name refers to is not known until apply, and the mapping gives no default
+  left out region autoscale throughput: autoscale_ru_per_second is not set in the usage file, so the quantity is not known; the price is USD 0.0094 per unit Hours
+  left out region 2 autoscale throughput: geo_location[1].location of the azurerm_cosmosdb_account that account_name refers to is not known until apply, and the mapping gives no default
+azurerm_cosmosdb_sql_database.elsewhere
+  unsupported: region throughput: the plan does not tell the azurerm_cosmosdb_account that account_name refers to, and the mapping gives no default; region autoscale throughput: the plan does not tell the azurerm_cosmosdb_account that account_name refers to, and the mapping gives no default
+  left out region throughput: the plan does not tell the azurerm_cosmosdb_account that account_name refers to, and the mapping gives no default
+  left out region autoscale throughput: the plan does not tell the azurerm_cosmosdb_account that account_name refers to, and the mapping gives no default
+azurerm_cosmosdb_sql_database.later
+  unsupported: region throughput: throughput is not known until apply, and the mapping gives no default; region 2 throughput: geo_location[1].location of the azurerm_cosmosdb_account that account_name refers to is not known until apply, and the mapping gives no default
+  left out region throughput: throughput is not known until apply, and the mapping gives no default
+  left out region 2 throughput: geo_location[1].location of the azurerm_cosmosdb_account that account_name refers to is not known until apply, and the mapping gives no default
+azurerm_cosmosdb_table.zoned
+  after region throughput: 2976 Hours x 0.0094 USD = 27.9744 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: geo_location[0].zone_redundant of the azurerm_cosmosdb_account that account_name refers to is not known until apply, so geo_location[0].zone_redundant defaulted to false
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_virtual_network.seed
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
