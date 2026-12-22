@@ -204,10 +204,7 @@ components:
     when: 'true'
     where:
       armSkuName: attr("vm_size")
-    where_ending:
-      productName: '(known("storage_os_disk[0].os_type") && attr("storage_os_disk[0].os_type") == "Windows" || attr("os_profile_windows_config", []).size() > 0) && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? " Windows" : ""'
-    where_not_ending:
-      productName: '(known("storage_os_disk[0].os_type") && attr("storage_os_disk[0].os_type") == "Windows" || attr("os_profile_windows_config", []).size() > 0) && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? "" : " Windows"'
+    vm_system: '(known("storage_os_disk[0].os_type") && attr("storage_os_disk[0].os_type") == "Windows" || attr("os_profile_windows_config", []).size() > 0) && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? "Windows" : "Linux"'
     unsold: '"VM of size " + attr("vm_size") + ((known("storage_os_disk[0].os_type") && attr("storage_os_disk[0].os_type") == "Windows" || attr("os_profile_windows_config", []).size() > 0) && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? " with Windows" : "")'
     quantity: month_hours()
   - name: red hat licence

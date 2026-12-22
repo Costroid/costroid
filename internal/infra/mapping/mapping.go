@@ -361,6 +361,11 @@ type Component struct {
 	// but for " (Early Delete)" at the end.
 	WhereEnding    map[string]string `yaml:"where_ending"`
 	WhereNotEnding map[string]string `yaml:"where_not_ending"`
+	// VMSystem is a CEL text, Linux or Windows, for a part that is the hours
+	// of an Azure VM: among the products that sell the size, the price is
+	// that of the VM with this system. azure.VMSystem reads the products'
+	// names, for every mapping alike.
+	VMSystem string `yaml:"vm_system"`
 	// Quantity is a CEL int: how many units a month. A usage number with a
 	// fraction can be a quantity only on its own, as usage("data_gb"): CEL
 	// has no decimal, so the engine reads that one value exactly itself.
@@ -404,6 +409,7 @@ type Component struct {
 	when, quantity, unsold, location cel.Program
 	where, whereEnds, whereStarts    map[string]cel.Program
 	whereEnding, whereNotEnding      map[string]cel.Program
+	vmSystem                         cel.Program
 	// alone is the usage key the quantity is on its own, empty when the
 	// quantity is any other expression.
 	alone      string
@@ -814,6 +820,14 @@ func parse(file string, text []byte, schema schemaFile, common map[string]Table,
 		for attribute, expression := range c.WhereNotEnding {
 			if c.whereNotEnding[attribute], err = programs.compile(expression, cel.StringType); err != nil {
 				return nil, fail("%s: %v", what("where_not_ending "+attribute), err)
+			}
+		}
+		if c.VMSystem != "" {
+			if c.Service != "Virtual Machines" {
+				return nil, fail("%s: %s sells no VM, whose service is Virtual Machines", what("vm_system"), c.Service)
+			}
+			if c.vmSystem, err = programs.compile(c.VMSystem, cel.StringType); err != nil {
+				return nil, fail("%s: %v", what("vm_system"), err)
 			}
 		}
 		if c.Unsold != "" {
@@ -2144,7 +2158,10 @@ type Part struct {
 	// WhereEnding and WhereNotEnding are texts an attribute's value must end
 	// with, or must not; an empty text asks nothing.
 	WhereEnding, WhereNotEnding map[string]string
-	Quantity                    decimal.Decimal
+	// VMSystem is the system of the Azure VM the part is the hours of, Linux
+	// or Windows, and empty for any other part.
+	VMSystem string
+	Quantity decimal.Decimal
 	// Divided says the quantity is a quotient, rounded, which may be rounded
 	// further so that its cost holds no more digits than a row does.
 	Divided bool
@@ -3313,6 +3330,18 @@ func (m *Mapping) price(c Component, e *evaluation) ([]Part, error) {
 			}
 			field.into[attribute] = string(text)
 		}
+	}
+	if c.vmSystem != nil {
+		out, ok := e.run(c.vmSystem, vars)
+		if system, _ := out.(types.String); ok && system != "Linux" && system != "Windows" {
+			e.failed = fmt.Sprintf("vm_system is %q, neither Linux nor Windows", string(system))
+			ok = false
+		}
+		if !ok {
+			e.unpicked(&part)
+			return []Part{part}, nil
+		}
+		part.VMSystem = string(out.(types.String))
 	}
 	if c.unsold != nil {
 		// The name of what the part is only words a sentence: it

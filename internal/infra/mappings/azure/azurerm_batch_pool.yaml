@@ -57,9 +57,6 @@ components:
     unit: Hours
     where:
       armSkuName: 'size'
-    where_ending:
-      productName: 'windows ? " Windows" : ""'
-    where_not_ending:
-      productName: 'windows ? "" : " Windows"'
+    vm_system: 'windows ? "Windows" : "Linux"'
     unsold: '"VM of size " + size + (windows ? " with Windows" : "")'
     quantity: 'kept == 0 ? usage("node_hours") : usage("node_hours", month_hours() * kept)'

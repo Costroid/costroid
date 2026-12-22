@@ -158,10 +158,7 @@ components:
     when: '!(attr("priority", "Regular") == "Spot")'
     where:
       armSkuName: attr("size")
-    where_ending:
-      productName: 'true && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? " Windows" : ""'
-    where_not_ending:
-      productName: 'true && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? "" : " Windows"'
+    vm_system: 'true && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? "Windows" : "Linux"'
     unsold: '"VM of size " + attr("size") + (true && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? " with Windows" : "")'
     quantity: month_hours()
   - name: spot compute
@@ -173,10 +170,8 @@ components:
     where:
       armSkuName: attr("size")
     where_ending:
-      productName: 'true && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? " Windows" : ""'
       meterName: '" Spot"'
-    where_not_ending:
-      productName: 'true && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? "" : " Windows"'
+    vm_system: 'true && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? "Windows" : "Linux"'
     unsold: '"Spot VM of size " + attr("size") + (true && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? " with Windows" : "")'
     quantity: month_hours()
   - name: os disk

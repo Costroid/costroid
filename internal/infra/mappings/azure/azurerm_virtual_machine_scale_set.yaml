@@ -145,10 +145,7 @@ components:
     when: '!low'
     where:
       armSkuName: 'attr("sku[0].name")'
-    where_ending:
-      productName: 'charged ? " Windows" : ""'
-    where_not_ending:
-      productName: 'charged ? "" : " Windows"'
+    vm_system: 'charged ? "Windows" : "Linux"'
     unsold: '"VM of size " + attr("sku[0].name") + (charged ? " with Windows" : "")'
     quantity: 'vms * month_hours()'
   - name: data disks

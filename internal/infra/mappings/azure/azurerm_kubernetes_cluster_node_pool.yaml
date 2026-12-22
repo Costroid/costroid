@@ -72,10 +72,7 @@ components:
     when: attr("priority", "Regular") != "Spot"
     where:
       armSkuName: attr("vm_size")
-    where_ending:
-      productName: 'attr("os_type", "Linux") == "Windows" ? " Windows" : ""'
-    where_not_ending:
-      productName: 'attr("os_type", "Linux") == "Windows" ? "" : " Windows"'
+    vm_system: 'attr("os_type", "Linux") == "Windows" ? "Windows" : "Linux"'
     unsold: '"VM of size " + attr("vm_size")'
     quantity: 'month_hours() * (attr("auto_scaling_enabled", false) ? usage("nodes", attr("min_count"), "the pool scales from min_count to max_count; priced at min_count") : attr("node_count"))'
   - name: spot nodes
@@ -87,10 +84,8 @@ components:
     where:
       armSkuName: attr("vm_size")
     where_ending:
-      productName: 'attr("os_type", "Linux") == "Windows" ? " Windows" : ""'
       meterName: '" Spot"'
-    where_not_ending:
-      productName: 'attr("os_type", "Linux") == "Windows" ? "" : " Windows"'
+    vm_system: 'attr("os_type", "Linux") == "Windows" ? "Windows" : "Linux"'
     unsold: '"Spot VM of size " + attr("vm_size")'
     quantity: 'month_hours() * (attr("auto_scaling_enabled", false) ? usage("nodes", attr("min_count"), "the pool scales from min_count to max_count; priced at min_count") : attr("node_count"))'
   - name: os disks

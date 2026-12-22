@@ -160,8 +160,7 @@ components:
     unit: Hours
     where:
       armSkuName: attr("default_node_pool[0].vm_size")
-    where_not_ending:
-      productName: '" Windows"'
+    vm_system: '"Linux"'
     unsold: '"VM of size " + attr("default_node_pool[0].vm_size")'
     quantity: 'month_hours() * (attr("default_node_pool[0].auto_scaling_enabled", false) ? usage("nodes", attr("default_node_pool[0].min_count"), "the pool scales from min_count to max_count; priced at min_count") : attr("default_node_pool[0].node_count"))'
   - name: default pool os disks

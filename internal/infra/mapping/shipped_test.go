@@ -98,6 +98,46 @@ func TestEveryShippedProgramCostsUnderATenthOfTheLimit(t *testing.T) {
 	}
 }
 
+// TestEveryVMSizeIsPricedByItsSystem reads the shipped mappings of Azure: a
+// part that asks for a VM size by its armSkuName says which system it runs,
+// as Azure sells one size under several products.
+func TestEveryVMSizeIsPricedByItsSystem(t *testing.T) {
+	names, err := fs.Glob(mappings.Files, "azure/azurerm_*.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	asked := 0
+	for _, name := range names {
+		text, err := fs.ReadFile(mappings.Files, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var m struct {
+			Components []struct {
+				Name     string            `yaml:"name"`
+				Service  string            `yaml:"service"`
+				Where    map[string]string `yaml:"where"`
+				VMSystem string            `yaml:"vm_system"`
+			} `yaml:"components"`
+		}
+		if err := yaml.Unmarshal(text, &m); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		for _, c := range m.Components {
+			if c.Service != "Virtual Machines" || c.Where["armSkuName"] == "" {
+				continue
+			}
+			asked++
+			if c.VMSystem == "" {
+				t.Errorf("%s: %s asks for a VM size and states no vm_system", name, c.Name)
+			}
+		}
+	}
+	if asked == 0 {
+		t.Error("no mapping asks for a VM size")
+	}
+}
+
 // TestAnALBIsAnLB holds aws_alb's mapping to aws_lb's: the provider names one
 // resource type twice, and the two files differ only in the type.
 func TestAnALBIsAnLB(t *testing.T) {

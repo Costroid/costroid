@@ -245,10 +245,7 @@ components:
     when: 'attr("sku_name", "") != "" && attr("sku_name", "") != "Mix" && attr("sku_profile", []).size() == 0 && attr("priority_mix", []).size() == 0 && !(attr("priority", "Regular") == "Spot")'
     where:
       armSkuName: attr("sku_name")
-    where_ending:
-      productName: '(attr("os_profile", []).size() > 0 && attr("os_profile[0].windows_configuration", []).size() > 0) && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? " Windows" : ""'
-    where_not_ending:
-      productName: '(attr("os_profile", []).size() > 0 && attr("os_profile[0].windows_configuration", []).size() > 0) && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? "" : " Windows"'
+    vm_system: '(attr("os_profile", []).size() > 0 && attr("os_profile[0].windows_configuration", []).size() > 0) && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? "Windows" : "Linux"'
     unsold: '"VM of size " + attr("sku_name") + ((attr("os_profile", []).size() > 0 && attr("os_profile[0].windows_configuration", []).size() > 0) && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? " with Windows" : "")'
     quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", (configured("instances") ? attr("instances") : 0)), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : (configured("instances") ? attr("instances") : 0)) * month_hours()'
   - name: spot compute
@@ -260,10 +257,8 @@ components:
     where:
       armSkuName: attr("sku_name")
     where_ending:
-      productName: '(attr("os_profile", []).size() > 0 && attr("os_profile[0].windows_configuration", []).size() > 0) && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? " Windows" : ""'
       meterName: '" Spot"'
-    where_not_ending:
-      productName: '(attr("os_profile", []).size() > 0 && attr("os_profile[0].windows_configuration", []).size() > 0) && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? "" : " Windows"'
+    vm_system: '(attr("os_profile", []).size() > 0 && attr("os_profile[0].windows_configuration", []).size() > 0) && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? "Windows" : "Linux"'
     unsold: '"Spot VM of size " + attr("sku_name") + ((attr("os_profile", []).size() > 0 && attr("os_profile[0].windows_configuration", []).size() > 0) && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? " with Windows" : "")'
     quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", (configured("instances") ? attr("instances") : 0)), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : (configured("instances") ? attr("instances") : 0)) * month_hours()'
   - name: red hat licence

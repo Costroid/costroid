@@ -194,10 +194,7 @@ components:
     when: '!(attr("priority", "Regular") == "Spot")'
     where:
       armSkuName: attr("size")
-    where_ending:
-      productName: 'false && !(false) ? " Windows" : ""'
-    where_not_ending:
-      productName: 'false && !(false) ? "" : " Windows"'
+    vm_system: '"Linux"'
     unsold: '"VM of size " + attr("size")'
     quantity: month_hours()
   - name: spot compute
@@ -209,10 +206,8 @@ components:
     where:
       armSkuName: attr("size")
     where_ending:
-      productName: 'false && !(false) ? " Windows" : ""'
       meterName: '" Spot"'
-    where_not_ending:
-      productName: 'false && !(false) ? "" : " Windows"'
+    vm_system: '"Linux"'
     unsold: '"Spot VM of size " + attr("size")'
     quantity: month_hours()
   - name: red hat licence

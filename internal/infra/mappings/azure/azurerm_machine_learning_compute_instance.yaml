@@ -33,7 +33,6 @@ components:
     unit: Hours
     where:
       armSkuName: 'attr("virtual_machine_size")'
-    where_not_ending:
-      productName: '" Windows"'
+    vm_system: '"Linux"'
     unsold: '"VM of size " + attr("virtual_machine_size")'
     quantity: 'usage("running_hours", month_hours())'

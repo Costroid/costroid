@@ -46,7 +46,6 @@ components:
     when: 'dedicated'
     where:
       armSkuName: 'attr("vm_size")'
-    where_not_ending:
-      productName: '" Windows"'
+    vm_system: '"Linux"'
     unsold: '"VM of size " + attr("vm_size")'
     quantity: 'kept == 0 ? usage("node_hours") : usage("node_hours", month_hours() * kept)'

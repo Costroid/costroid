@@ -223,10 +223,7 @@ components:
     when: 'true && !(attr("priority", "Regular") == "Spot")'
     where:
       armSkuName: attr("sku")
-    where_ending:
-      productName: 'false && !(false) ? " Windows" : ""'
-    where_not_ending:
-      productName: 'false && !(false) ? "" : " Windows"'
+    vm_system: '"Linux"'
     unsold: '"VM of size " + attr("sku")'
     quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", attr("instances")), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : attr("instances")) * month_hours()'
   - name: spot compute
@@ -238,10 +235,8 @@ components:
     where:
       armSkuName: attr("sku")
     where_ending:
-      productName: 'false && !(false) ? " Windows" : ""'
       meterName: '" Spot"'
-    where_not_ending:
-      productName: 'false && !(false) ? "" : " Windows"'
+    vm_system: '"Linux"'
     unsold: '"Spot VM of size " + attr("sku")'
     quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", attr("instances")), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : attr("instances")) * month_hours()'
   - name: red hat licence

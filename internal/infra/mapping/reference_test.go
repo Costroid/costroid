@@ -490,6 +490,29 @@ func TestWhereEndingReachesThePart(t *testing.T) {
 	}
 }
 
+// TestTheSystemOfAVMReachesThePart writes Linux or Windows into the part,
+// leaves out a part whose system is neither, and refuses the key on a service
+// that sells no VM.
+func TestTheSystemOfAVMReachesThePart(t *testing.T) {
+	vm := strings.Replace(testMapping(`where: {Kind: '"x"'}`, `vm_system: 'attr("kind") == "win" ? "Windows" : attr("kind") == "linux" ? "Linux" : "BSD"'`, `quantity: "1"`), "service: ExampleDisk", "service: Virtual Machines", 1)
+	set, err := load(t, vm)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, _ := set.Lookup("example/cloud", "example_disk")
+	for kind, want := range map[string]string{"win": "Windows", "linux": "Linux"} {
+		if part := evaluate(t, m, `{"kind": "`+kind+`"}`, `{}`, nil); part.VMSystem != want || part.Unsupported != "" {
+			t.Errorf("%s: %q %q, want %q", kind, part.VMSystem, part.Unsupported, want)
+		}
+	}
+	if part := evaluate(t, m, `{"kind": "bsd"}`, `{}`, nil); !strings.Contains(part.Unsupported, `vm_system is "BSD", neither Linux nor Windows`) {
+		t.Errorf("a system that is neither: %q", part.Unsupported)
+	}
+	if _, err := load(t, testMapping(`where: {Kind: '"x"'}`, `vm_system: '"Linux"'`, `quantity: "1"`)); err == nil || !strings.Contains(err.Error(), "sells no VM") {
+		t.Errorf("a disk with a vm_system: %v", err)
+	}
+}
+
 // TestAPartOnlyWhenTheUsageFileStatesIt gives a part its quantity, with a
 // fraction, when the usage file states the key, and no part when it does
 // not.

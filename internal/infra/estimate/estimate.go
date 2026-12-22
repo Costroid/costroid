@@ -798,6 +798,44 @@ func queryOf(o Options, provider, location string, part mapping.Part) (prices.Qu
 		}
 		query.Attributes[key] = matches[0]
 	}
+	if part.VMSystem != "" {
+		const key = "productName"
+		values, err := o.Bundle.ValuesWhere(provider, part.Service, location, key, query.Attributes)
+		var refusal *prices.Refusal
+		if errors.As(err, &refusal) && refusal.Kind == prices.NoShard {
+			return query, noShard(o, refusal, provider, part.Service, location)
+		}
+		if errors.As(err, &refusal) && part.Unsold != "" {
+			return query, unsold(o, provider, location, part)
+		}
+		if errors.As(err, &refusal) {
+			return query, fmt.Sprintf("the prices of %s in %s state no price of %s, so the price list sells no such part there", part.Service, location, describeWhere(query.Attributes))
+		}
+		if err != nil {
+			return query, err.Error()
+		}
+		matches := slices.DeleteFunc(values, func(v string) bool { return azure.VMSystem(v) != part.VMSystem })
+		if len(matches) > 1 {
+			// Azure sells a reservation of ten years on some sizes under a
+			// product that states no other price, as "Virtual Machines
+			// Dadsv5 Series v8" beside "Virtual Machines Dadsv5 Series".
+			matches = slices.DeleteFunc(matches, func(v string) bool {
+				of := query
+				of.Attributes = maps.Clone(query.Attributes)
+				of.Attributes[key] = v
+				_, err := o.Bundle.Lookup(of)
+				var refusal *prices.Refusal
+				return errors.As(err, &refusal) && refusal.Kind == prices.NoMatch
+			})
+		}
+		if len(matches) == 0 && part.Unsold != "" {
+			return query, unsold(o, provider, location, part)
+		}
+		if len(matches) != 1 {
+			return query, fmt.Sprintf("the prices of %s in %s state %d products of a %s VM for %s, and one is needed", part.Service, location, len(matches), part.VMSystem, describeWhere(query.Attributes))
+		}
+		query.Attributes[key] = matches[0]
+	}
 	for _, key := range slices.Sorted(maps.Keys(endingKeys(part))) {
 		values, err := o.Bundle.ValuesWhere(provider, part.Service, location, key, query.Attributes)
 		var refusal *prices.Refusal

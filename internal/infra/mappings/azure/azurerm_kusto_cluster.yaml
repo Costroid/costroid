@@ -187,8 +187,7 @@ components:
     when: 'sized'
     where:
       armSkuName: 'table("vms")[attr("sku[0].name")]'
-    where_not_ending:
-      productName: '" Windows"'
+    vm_system: '"Linux"'
     unsold: '"VM of size " + table("vms")[attr("sku[0].name")]'
     quantity: 'usage("running_hours", month_hours()) * instances'
   - name: markup
