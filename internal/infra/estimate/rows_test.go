@@ -1,12 +1,18 @@
 package estimate
 
 import (
+	"encoding/json"
 	"io/fs"
+	"maps"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
 	"unicode/utf8"
 
+	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/infra/mapping"
 	"github.com/Costroid/costroid/internal/infra/mappings"
@@ -128,5 +134,120 @@ func TestAPriceInAnotherUnitThanTheMappingsIsLeftOut(t *testing.T) {
 	resource := result.Resources[0]
 	if len(resource.After) != 0 || len(resource.LeftOut) == 0 || !strings.Contains(resource.LeftOut[0].Reason, "states the unit Hours, and the mapping prices Days") {
 		t.Errorf("a part in another unit gave %+v", resource)
+	}
+}
+
+// changedPlan is the update golden's plan with text of its resource changes
+// replaced, each old text by the new one after it.
+func changedPlan(t *testing.T, replace ...string) []byte {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("testdata", "plans", "update", "plan.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var document map[string]json.RawMessage
+	if err := json.Unmarshal(data, &document); err != nil {
+		t.Fatal(err)
+	}
+	changes := string(document["resource_changes"])
+	for n := 0; n < len(replace); n += 2 {
+		if !strings.Contains(changes, replace[n]) {
+			t.Fatalf("the plan does not hold %s", replace[n])
+		}
+		changes = strings.ReplaceAll(changes, replace[n], replace[n+1])
+	}
+	document["resource_changes"] = json.RawMessage(changes)
+	if data, err = json.Marshal(document); err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+// TestAPartPricedOnOneSideIsLeftOutOfTheIncreaseAndNamed changes the type of
+// an instance to one the prices do not hold, from one, and the type of a
+// resource to one no mapping prices: what the change adds is then not known.
+func TestAPartPricedOnOneSideIsLeftOutOfTheIncreaseAndNamed(t *testing.T) {
+	f := newFixture(t)
+	usage := usageOf(t, filepath.Join("testdata", "plans", "update"))
+	for name, tc := range map[string]struct {
+		replace   []string
+		increase  string
+		unpriced  map[string][]string
+		afterOnly []string
+	}{
+		"a price on both sides": {nil, "-18.88", nil, nil},
+		"no price after the change": {
+			[]string{`"instance_type":"c7i.large"`, `"instance_type":"m7zz.large"`}, "-4",
+			map[string][]string{"aws_instance.app": {"compute"}}, nil,
+		},
+		"no price before the change": {
+			[]string{`"instance_type":"m7i.large"`, `"instance_type":"m7zz.large"`}, "-4",
+			map[string][]string{"aws_instance.app": {"compute"}}, []string{"compute"},
+		},
+		"no price on either side": {
+			[]string{`"instance_type":"m7i.large"`, `"instance_type":"m7zz.large"`, `"instance_type":"c7i.large"`, `"instance_type":"c7zz.large"`}, "-4",
+			nil, nil,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			data := changedPlan(t, tc.replace...)
+			result := estimateOf(t, f, data, usage)
+			unpriced := map[string][]string{}
+			for _, resource := range result.Resources {
+				if len(resource.Unpriced) > 0 {
+					unpriced[resource.Address] = resource.Unpriced
+				}
+				if resource.Address == "aws_instance.app" && !slices.Equal(resource.PricedAfterOnly(), tc.afterOnly) {
+					t.Errorf("%s has a price after the change alone, want %s", resource.PricedAfterOnly(), tc.afterOnly)
+				}
+			}
+			if !maps.EqualFunc(unpriced, tc.unpriced, slices.Equal) {
+				t.Errorf("the parts with no price are %v, want %v", unpriced, tc.unpriced)
+			}
+			increase, count, listed, prior := decimal.Decimal{}, 0, decimal.Decimal{}, decimal.Decimal{}
+			for _, row := range result.Rows(RowOptions{Source: "infrastructure", Plan: data}) {
+				notes := focusfile.ReadNotes(row.ChargeDescription)
+				increase, count = increase.Add(*notes.Increase()), count+notes.UnpricedChanges
+				listed, prior = listed.Add(row.ListCost), prior.Add(notes.Prior.Add(*notes.Change))
+			}
+			if increase.String() != tc.increase || count != len(tc.unpriced) {
+				t.Errorf("the rows state an increase of %s and %d parts with no price, want %s and %d", increase, count, tc.increase, len(tc.unpriced))
+			}
+			if listed.Cmp(prior) != 0 {
+				t.Errorf("the rows add up to %s, and what they state before the change and of it to %s", listed, prior)
+			}
+		})
+	}
+}
+
+// TestThePartsTheChangeAddsWithNoPriceAreNamed adds resources to a plan: a
+// type no mapping prices is named when the change creates it, and not when it
+// was there before the change with no price too, nor when the change removes
+// it. A resource of a provider that bills nothing is never named.
+func TestThePartsTheChangeAddsWithNoPriceAreNamed(t *testing.T) {
+	f := newFixture(t)
+	change := func(address, provider, actions, before, after string) string {
+		kind, name, _ := strings.Cut(address, ".")
+		return `{"address":"` + address + `","mode":"managed","type":"` + kind + `","name":"` + name + `","provider_name":"` + provider +
+			`","change":{"actions":[` + actions + `],"before":` + before + `,"after":` + after + `,"after_unknown":{},"before_sensitive":{},"after_sensitive":{}}},`
+	}
+	const aws, local = "registry.terraform.io/hashicorp/aws", "terraform.io/builtin/terraform"
+	data := changedPlan(t)
+	added := change("aws_no_such_type.new", aws, `"create"`, "null", "{}") +
+		change("aws_no_such_type.kept", aws, `"update"`, "{}", "{}") +
+		change("aws_no_such_type.gone", aws, `"delete"`, "{}", "null") +
+		change("terraform_data.new", local, `"create"`, "null", "{}")
+	text := strings.Replace(string(data), `"resource_changes":[`, `"resource_changes":[`+added, 1)
+	if text == string(data) {
+		t.Fatal("the plan lists no resource changes")
+	}
+	result := estimateOf(t, f, []byte(text), usageOf(t, filepath.Join("testdata", "plans", "update")))
+	for _, resource := range result.Resources {
+		if named := len(resource.Unpriced) > 0; named != (resource.Address == "aws_no_such_type.new") {
+			t.Errorf("%s: parts with no price %q", resource.Address, resource.Unpriced)
+		}
+	}
+	if len(result.Resources) < 4 {
+		t.Fatalf("%d resources", len(result.Resources))
 	}
 }

@@ -62,6 +62,7 @@ not_priced:
     when: attr("vpc_endpoint_type", "Gateway") == "ServiceNetwork"
     reason: An endpoint for a VPC Lattice service network is billed through the network and the resources it reaches, which are not priced yet.
   - name: data transfer between regions
+    charge: use
     when: 'attr("vpc_endpoint_type", "Gateway") == "Interface" && configured("service_region")'
     reason: The endpoint names the Region of its service, and an endpoint for a service in another Region pays for the data transferred between the two, which is not priced yet.
 components:

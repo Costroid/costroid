@@ -60,12 +60,14 @@ not_priced:
     when: configured("capacity_provider_config")
     reason: A function on Lambda Managed Instances pays for the EC2 instances of its capacity provider and a fee for managing them, which are not priced yet.
   - name: snapstart
+    charge: use
     when: 'attr("snap_start", []).size() > 0 && attr("snap_start[0].apply_on", "") != "None" && !attr("runtime", "").startsWith("java")'
     reason: SnapStart is billed for the snapshot it keeps and for each time it restores one, on every runtime but Java, which depends on traffic. It is not priced yet.
   - name: durable execution
     when: attr("durable_config", []).size() > 0
     reason: A durable function pays for its operations and for the data it writes and keeps, which depend on what it does.
   - name: tenant isolation
+    charge: use
     when: attr("tenancy_config", []).size() > 0
     reason: A function that isolates its tenants pays for each environment it makes for one, which depends on its traffic.
   - name: free tier

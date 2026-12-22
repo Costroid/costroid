@@ -25,6 +25,7 @@ location: region()
 by_use: 'true'
 not_priced:
   - name: data from another region
+    charge: use
     when: 'attr("source_ami_region") != region()'
     reason: A copy from another Region pays for the data sent between the two, by the size of the image, which is not priced yet.
   - name: image on an outpost

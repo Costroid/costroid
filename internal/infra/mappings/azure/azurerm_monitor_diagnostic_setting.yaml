@@ -29,6 +29,7 @@ not_priced:
     when: 'configured("log_analytics_workspace_id")'
     reason: The logs sent to a Log Analytics workspace are charged with the data the workspace takes in.
   - name: event hub and partners
+    charge: use
     when: 'configured("eventhub_authorization_rule_id") || configured("partner_solution_id")'
     reason: Logs sent to an event hub or a partner are charged by the GB, at the price of the region of the resource they come from, which the setting does not state. They are not priced.
 components:

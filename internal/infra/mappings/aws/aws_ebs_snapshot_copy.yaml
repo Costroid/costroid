@@ -40,9 +40,11 @@ usage:
 location: region()
 not_priced:
   - name: timed copy
+    charge: use
     when: configured("completion_duration_minutes")
     reason: A copy that must complete within a set time is billed for each GB copied, at a price that depends on the time and size, which is not priced yet.
   - name: data transfer
+    charge: use
     when: attr("source_region") != region()
     reason: A copy from another Region pays for the data transferred between the two, which depends on the size of the snapshot and is not priced yet.
 components:

@@ -157,9 +157,11 @@ not_priced:
     when: 'market == "capacity-block"'
     reason: An instance in a Capacity Block for ML is paid for up front with the block, whose price is not in the price list.
   - name: magnetic root volume requests
+    charge: use
     when: 'attr("root_block_device[0].volume_type", "") == "standard"'
     reason: The root volume is of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
   - name: magnetic volume requests
+    charge: use
     when: 'configured("ebs_block_device") && attr("ebs_block_device").exists(d, has(d.volume_type) && d.volume_type == "standard")'
     reason: A volume of ebs_block_device is of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
   - name: free data transfer

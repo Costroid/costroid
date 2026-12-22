@@ -152,9 +152,11 @@ not_priced:
     when: '!usage_stated("spot_price_percent") && configured("spot_price")'
     reason: The plan states the most it pays for an hour of a Spot instance. Where that is below the On-Demand price, the Spot part costs less than the estimate says. State it as spot_price_percent in the usage file to count it.
   - name: magnetic root volume requests
+    charge: use
     when: 'attr("root_block_device[0].volume_type", "") == "standard"'
     reason: The root volume is of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
   - name: magnetic volume requests
+    charge: use
     when: 'configured("ebs_block_device") && attr("ebs_block_device").exists(d, has(d.volume_type) && d.volume_type == "standard")'
     reason: A volume of ebs_block_device is of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
   - name: free data transfer

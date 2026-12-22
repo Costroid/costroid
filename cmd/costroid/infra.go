@@ -334,8 +334,8 @@ func infraEstimate(args []string, now func() time.Time, stdout, stderr io.Writer
 		return err
 	}
 	summarizeEstimate(stderr, *planPath, *out, readEstimate{rows: written, from: "price bundle " + result.BundleID}, rows.Bytes())
-	if missing, byUse := missingParts(result); len(missing)+byUse+free+partOf > 0 {
-		writeEstimateNote(flags, focusfile.LeftOut(*source, missing, byUse).WithoutCharge(free, partOf), stderr)
+	if missing, byUse, unpriced := missingParts(result); len(missing)+byUse+free+partOf+len(unpriced) > 0 {
+		writeEstimateNote(flags, focusfile.LeftOut(*source, missing, byUse).WithoutCharge(free, partOf).WithUnpriced(unpriced), stderr)
 	}
 	if err := writeOpportunityNote(*out, options, result, namesOpportunities(ci, stderr)); err != nil {
 		// The rows stand without it: the report then reads no opportunity.
@@ -398,7 +398,7 @@ func nonePriced(r *estimate.Result) bool {
 // with its unit price, for the comment's list. A plan with several resources
 // that cost only what their use adds counts them, and their parts are not
 // in the list, so it stays short.
-func missingParts(r *estimate.Result) (parts []focusfile.MissingPart, byUse int) {
+func missingParts(r *estimate.Result) (parts []focusfile.MissingPart, byUse int, unpriced []focusfile.UnpricedPart) {
 	for _, resource := range r.Resources {
 		if resource.ByUse {
 			byUse++
@@ -408,6 +408,9 @@ func missingParts(r *estimate.Result) (parts []focusfile.MissingPart, byUse int)
 		byUse = 0
 	}
 	for _, resource := range r.Sorted() {
+		for _, part := range resource.Unpriced {
+			unpriced = append(unpriced, focusfile.UnpricedPart{Resource: estimate.RowAddress(resource.Address), Part: part})
+		}
 		if resource.ByUse && byUse > 0 {
 			continue
 		}
@@ -421,7 +424,7 @@ func missingParts(r *estimate.Result) (parts []focusfile.MissingPart, byUse int)
 			})
 		}
 	}
-	return parts, byUse
+	return parts, byUse, unpriced
 }
 
 // usageAdvice names the command that writes the usage file, when a part waits
@@ -543,6 +546,9 @@ func sayLeftOut(stderr io.Writer, r *estimate.Result) {
 		if resource.Unsupported != "" {
 			cli.Say(stderr, "costroid: %s is not priced: %s\n", resource.Address, resource.Unsupported)
 			continue
+		}
+		if parts := resource.PricedAfterOnly(); len(parts) > 0 {
+			cli.Say(stderr, "costroid: %s, %s: priced after the change and not before it, so what the change adds is not known, and an increase leaves it out\n", resource.Address, strings.Join(parts, ", "))
 		}
 		if resource.ByUse {
 			cli.Say(stderr, "costroid: %s has no fixed monthly charge, and its use adds what the usage file states: %s\n", resource.Address, strings.Join(usageAdds(resource), ", "))

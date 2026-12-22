@@ -226,6 +226,7 @@ not_priced:
     when: 'config_known ? !config_root : template_known && devices.size() == 0'
     reason: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state.
   - name: magnetic volume requests
+    charge: use
     when: 'root_mapped == "standard" || source_known && (from_config ? devices.exists(d, has(d.volume_type) && d.volume_type == "standard") : devices.exists(d, has(d.ebs) && d.ebs.size() > 0 && has(d.ebs[0].volume_type) && d.ebs[0].volume_type == "standard"))'
     reason: Each instance has a volume of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
   - name: warm pool

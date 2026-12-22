@@ -38,6 +38,7 @@ not_priced:
     when: 'place != "" && !place.contains("-")'
     reason: The snapshot is kept in a multi-region, whose prices are not read yet. It is not priced.
   - name: retrieval
+    charge: use
     when: 'archive'
     reason: An archive snapshot is charged by the GiB when a disk is made from it, and for at least 90 days. Neither is priced.
   - name: data transfer

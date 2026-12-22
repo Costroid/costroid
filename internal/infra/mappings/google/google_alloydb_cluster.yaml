@@ -43,6 +43,7 @@ not_priced:
     when: 'known("subscription_type") && trial'
     reason: A free trial cluster costs nothing for 30 days.
   - name: transaction logs
+    charge: use
     when: 'known_later("subscription_type") || !trial'
     reason: Transaction logs kept past seven days are charged by the GiB and are not priced.
 components:

@@ -26,6 +26,7 @@ let:
   kind: 'ref_state("domain_service_id", "azurerm_active_directory_domain_service", "domain_configuration_type") == "unset" ? "FullySynced" : ref_attr("domain_service_id", "azurerm_active_directory_domain_service", "domain_configuration_type")'
 not_priced:
   - name: network
+    charge: fixed
     reason: Domain Services makes a public IP address and a load balancer for each replica set in the virtual network. They are not priced.
 components:
   - name: replica set

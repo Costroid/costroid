@@ -24,6 +24,7 @@ usage:
     description: The hours a month the instance is not stopped. Every hour of the month, when it is not stated.
 not_priced:
   - name: disks and network
+    charge: fixed
     reason: The disk of each VM and the load balancer Azure makes for them are charged as well. They are not priced.
 components:
   - name: compute

@@ -201,9 +201,11 @@ not_priced:
     when: 'attr("engine").startsWith("aurora-") && attr("backtrack_window", 0) > 0'
     reason: Backtrack is billed for the change records it keeps, which depend on writes the plan does not state.
   - name: global database
+    charge: use
     when: 'attr("engine").startsWith("aurora-") && attr("global_cluster_identifier", "") != ""'
     reason: A global database is billed for the write I/O it replicates to other Regions, which depends on writes the plan does not state.
   - name: data api
+    charge: use
     when: attr("enable_http_endpoint", false)
     reason: Requests through the Data API depend on traffic the plan does not state.
   - name: extended support version

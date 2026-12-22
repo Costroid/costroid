@@ -48,6 +48,7 @@ not_priced:
     when: '!known_later("sku") && free'
     reason: A service of the Free tier costs nothing.
   - name: features
+    charge: use
     when: '!free'
     reason: Agentic retrieval, and the images and entities an indexer takes out of documents, are charged by use and are not priced.
 components:

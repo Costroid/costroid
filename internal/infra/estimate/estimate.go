@@ -107,9 +107,67 @@ type Resource struct {
 	// such as data transfer.
 	LeftOut []LeftOut
 
+	// Unpriced are the parts the change adds or changes that have no price,
+	// or a price on one side of it only, by name. An empty name is the whole
+	// resource. A part with no price on both sides is not among them, nor is
+	// one that waits for its use.
+	Unpriced []string
+	// OneSided is what the parts with a price on one side only add to the
+	// difference of After and Before, though nobody knows what the change
+	// does to their cost.
+	OneSided decimal.Decimal
+
 	// unpricedBefore names its parts before the change that no price
-	// answered.
-	unpricedBefore []string
+	// answered, and notPricedBefore those its mapping does not price.
+	unpricedBefore, notPricedBefore []string
+}
+
+// compare finds the parts whose cost the change moves by an amount no price
+// tells. A resource or a part that is not there on one side costs nothing
+// there, which is known.
+func (r *Resource) compare(creates bool) {
+	if r.Deleted {
+		return
+	}
+	if r.Unsupported != "" {
+		// Nothing of it is priced after the change. Where nothing was
+		// before it either, no figure moves, and one that only waits for
+		// its use is new as a matter of course.
+		waits := len(r.LeftOut) > 0 && !slices.ContainsFunc(r.LeftOut, func(left LeftOut) bool { return !left.ByUse && !left.Note && !left.Elsewhere })
+		if creates && !waits || len(r.Before) > 0 {
+			r.Unpriced = []string{""}
+		}
+		return
+	}
+	add := func(name string) {
+		if !slices.Contains(r.Unpriced, name) {
+			r.Unpriced = append(r.Unpriced, name)
+		}
+	}
+	for _, part := range r.After {
+		if r.hadNoPrice(part.Component) {
+			add(part.Component)
+			r.OneSided = r.OneSided.Add(part.Cost)
+		}
+	}
+	for _, left := range r.LeftOut {
+		names, before := slices.Clone(left.Parts), false
+		if names == nil {
+			names = []string{left.Component}
+		}
+		if names = slices.DeleteFunc(names, r.hadNoPrice); left.Elsewhere || left.Note || len(names) == 0 {
+			continue
+		}
+		for _, part := range r.Before {
+			if slices.Contains(names, part.Component) {
+				before = true
+				r.OneSided = r.OneSided.Sub(part.Cost)
+			}
+		}
+		if before || !left.ByUse {
+			add(partsInWords(names))
+		}
+	}
 }
 
 // Missed counts the parts left out of the resource's figure, leaving aside
@@ -122,6 +180,34 @@ func (r Resource) Missed() int {
 		}
 	}
 	return n
+}
+
+// hadNoPrice says the resource had the part before the change, with no price.
+func (r Resource) hadNoPrice(part string) bool {
+	return slices.Contains(r.unpricedBefore, part) || slices.Contains(r.notPricedBefore, part)
+}
+
+// PricedAfterOnly names the parts with a price after the change and none
+// before it.
+func (r Resource) PricedAfterOnly() []string {
+	var names []string
+	for _, part := range r.After {
+		if !r.Deleted && r.hadNoPrice(part.Component) && !slices.Contains(names, part.Component) {
+			names = append(names, part.Component)
+		}
+	}
+	return names
+}
+
+// partsInWords names the parts one value decides on in a few words.
+func partsInWords(names []string) string {
+	switch len(names) {
+	case 1:
+		return names[0]
+	case 2:
+		return names[0] + " and " + names[1]
+	}
+	return fmt.Sprintf("%s and %d more parts", names[0], len(names)-1)
 }
 
 // leaveUndecided leaves out a part that may be there, for a reason that names
@@ -174,6 +260,9 @@ type LeftOut struct {
 	// Missing, for a part whose quantity no one gave, is the usage key that
 	// would give it and the part's unit price.
 	Missing *Missing
+	// ByUse says the part is charged for its use, which the plan does not
+	// state, so a resource the change adds has it as a matter of course.
+	ByUse bool
 	// Elsewhere says another resource of the plan prices the part, as the
 	// node group prices the nodes of its node template.
 	Elsewhere bool
@@ -201,6 +290,14 @@ type Missing struct {
 // Google's beta provider prices as its provider does: it is the same
 // provider with more attributes.
 var providers = map[string]string{"hashicorp/aws": "aws", "hashicorp/azurerm": "azure", "hashicorp/google": "google", "hashicorp/google-beta": "google"}
+
+// local are the providers that make nothing at a provider that bills: values,
+// files and waits on the machine that applies the plan. No change to one of
+// their resources is a change of cost.
+var local = []string{
+	"builtin/terraform", "hashicorp/archive", "hashicorp/cloudinit", "hashicorp/external", "hashicorp/http",
+	"hashicorp/local", "hashicorp/null", "hashicorp/random", "hashicorp/time", "hashicorp/tls",
+}
 
 // Run prices every resource of the plan.
 func Run(o Options) (*Result, error) {
@@ -280,6 +377,15 @@ func freeOf(p *plan.Plan, mappings *mapping.Set, resource plan.Resource) (free m
 }
 
 func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
+	out, err := r.sides(o, resource)
+	if err == nil && !slices.Contains(local, resource.Provider) {
+		out.compare(resource.Creates())
+	}
+	return out, err
+}
+
+// sides prices the resource before the change and after it.
+func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 	out := Resource{Address: resource.Address, Type: resource.Type, Deleted: resource.Deletes()}
 	m, mapped := o.Mappings.Lookup(resource.Provider, resource.Type)
 	provider, known := providers[resource.Provider]
@@ -353,19 +459,26 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 				*side.into = append(*side.into, priced)
 			}
 		}
-		if side.after {
-			// The parts the mapping names and does not price are left out
-			// too, each with its reason, so the person sees every one.
-			unpriced, err := m.Unpriced(in)
-			if err != nil {
-				return Resource{}, err
+		// The parts the mapping names and does not price are left out too,
+		// each with its reason, so the person sees every one.
+		unpriced, err := m.Unpriced(in)
+		if err != nil {
+			return Resource{}, err
+		}
+		if !side.after {
+			for _, u := range unpriced {
+				if !u.Elsewhere && !u.Note {
+					out.notPricedBefore = append(out.notPricedBefore, u.Name)
+				}
 			}
+		}
+		if side.after {
 			for _, u := range unpriced {
 				if u.Undecided {
 					out.leaveUndecided(u.Name, u.Reason)
 					continue
 				}
-				out.LeftOut = append(out.LeftOut, LeftOut{Component: u.Name, Reason: u.Reason, Elsewhere: u.Elsewhere, Note: u.Note, On: u.On})
+				out.LeftOut = append(out.LeftOut, LeftOut{Component: u.Name, Reason: u.Reason, ByUse: u.ByUse, Elsewhere: u.Elsewhere, Note: u.Note, On: u.On})
 			}
 			if byUse, err = m.OnlyByUse(in); err != nil {
 				return Resource{}, err
@@ -695,12 +808,14 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 		return leave(fmt.Sprintf("price %s: %v", row.SkuPriceId, err))
 	}
 	if part.Withheld != "" {
-		return leave(fmt.Sprintf("%s; the price is %s %s per unit %s", part.Withheld, currency, unitPrice, row.PricingUnit))
+		_, left := leave(fmt.Sprintf("%s; the price is %s %s per unit %s", part.Withheld, currency, unitPrice, row.PricingUnit))
+		left.ByUse = true
+		return Priced{}, left
 	}
 	if part.NotSet != "" {
 		_, left := leave(fmt.Sprintf("%s is not set in the usage file, so the quantity is not known; the price is %s %s per unit %s", part.NotSet, currency, unitPrice, row.PricingUnit))
 		left.Provider, left.Service, left.Category, left.Region = row.ServiceProviderName, part.Service, part.Category, location
-		left.Missing = &Missing{Key: part.NotSet, Currency: currency, Unit: row.PricingUnit, UnitPrice: unitPrice}
+		left.ByUse, left.Missing = true, &Missing{Key: part.NotSet, Currency: currency, Unit: row.PricingUnit, UnitPrice: unitPrice}
 		return Priced{}, left
 	}
 	if part.Divided {

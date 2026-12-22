@@ -59,6 +59,7 @@ not_priced:
     when: 'named && !usage_stated("storage_gb")'
     reason: The replica is a file system with an id already. State its storage on that file system if the plan holds it, and as storage_gb here if the replication made it.
   - name: data between zones
+    charge: use
     when: 'to == region()'
     reason: A replication within the Region pays for the data it sends to another Availability Zone, and the plan does not say how much of it crosses zones.
 components:

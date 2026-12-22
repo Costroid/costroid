@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"sync"
 
 	"github.com/open-policy-agent/opa/v1/ast"
@@ -86,6 +87,11 @@ func amount(term *ast.Term) (decimal.Decimal, error) {
 	if !ok {
 		return decimal.Decimal{}, errors.New("policy: costroid.compare_decimal takes decimal strings")
 	}
+	// What a change adds to an estimate is negative when it takes cost off.
+	if off, negative := strings.CutPrefix(string(text), "-"); negative {
+		number, err := decimal.Parse(off)
+		return decimal.Decimal{}.Sub(number), err
+	}
 	return decimal.Parse(string(text))
 }
 
@@ -153,17 +159,22 @@ func packInput(request Request, settings Settings, warnOnly bool) map[string]any
 	}
 	estimates := make([]map[string]any, 0, len(request.Usage.Estimates))
 	for _, estimate := range request.Usage.Estimates {
-		estimates = append(estimates, map[string]any{
+		entry := map[string]any{
 			"currency":  estimate.Currency,
 			"list_cost": estimate.ListCost.String(),
 			"source":    estimate.Source,
 			"monthly":   estimate.Monthly(),
-		})
+		}
+		if estimate.Increase != nil {
+			entry["increase"] = estimate.Increase.String()
+		}
+		estimates = append(estimates, entry)
 	}
-	if budget := settings.Infrastructure; budget != nil {
-		limits[keyInfrastructure] = map[string]any{
-			keyBudgetAmount:   budget.Amount.String(),
-			keyBudgetCurrency: budget.Currency,
+	for key, limit := range map[string]*InfrastructureLimit{
+		keyInfrastructure: settings.Infrastructure, keyInfrastructureIncrease: settings.InfrastructureIncrease,
+	} {
+		if limit != nil {
+			limits[key] = map[string]any{keyBudgetAmount: limit.Amount.String(), keyBudgetCurrency: limit.Currency}
 		}
 	}
 	input := map[string]any{

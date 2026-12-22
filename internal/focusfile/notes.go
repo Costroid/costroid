@@ -22,6 +22,8 @@ const NotStated = notStated
 const (
 	priorNote          = "prior monthly cost "
 	changeNote         = "monthly change "
+	oneSidedNote       = "change priced on one side "
+	unpricedNote       = "changed parts with no price "
 	unmatchedNote      = "unmatched resources "
 	leftOutNote        = "components left out "
 	currencyStatedNote = "currency stated by the workflow"
@@ -55,6 +57,13 @@ var (
 type Notes struct {
 	// Prior and Change are nil when the estimate states neither.
 	Prior, Change *decimal.Decimal
+	// OneSided is how much of Change comes from parts with a price on one
+	// side of the change only, so that nobody knows what the change does to
+	// their cost.
+	OneSided decimal.Decimal
+	// UnpricedChanges counts the parts the change adds or changes that have
+	// no price, or a price on one side only.
+	UnpricedChanges int
 	// Resources counts the resources the estimate looked at, and Unmatched
 	// those it matched to no price. Both 0 when it states no count.
 	Resources, Unmatched int
@@ -118,6 +127,12 @@ func (n Notes) describe(resource string) string {
 	}
 	if n.Prior != nil && n.Change != nil {
 		notes = append(notes, priorNote+n.Prior.String(), changeNote+n.Change.String())
+		if n.OneSided.Sign() != 0 {
+			notes = append(notes, oneSidedNote+n.OneSided.String())
+		}
+	}
+	if n.UnpricedChanges > 0 {
+		notes = append(notes, fmt.Sprintf("%s%d", unpricedNote, n.UnpricedChanges))
 	}
 	if n.Resources > 0 {
 		notes = append(notes, fmt.Sprintf("%s%d of %d", unmatchedNote, n.Unmatched, n.Resources))
@@ -141,7 +156,7 @@ func (n Notes) describe(resource string) string {
 // read in its one form is left out, as text of the estimate's own.
 func ReadNotes(description string) Notes {
 	var notes Notes
-	var prior, change *decimal.Decimal
+	var prior, change, oneSided *decimal.Decimal
 	for _, note := range strings.Split(description, noteSeparator) {
 		switch {
 		case note == currencyStatedNote:
@@ -150,6 +165,10 @@ func ReadNotes(description string) Notes {
 			prior = readSigned(strings.TrimPrefix(note, priorNote), false)
 		case strings.HasPrefix(note, changeNote):
 			change = readSigned(strings.TrimPrefix(note, changeNote), true)
+		case strings.HasPrefix(note, oneSidedNote):
+			oneSided = readSigned(strings.TrimPrefix(note, oneSidedNote), true)
+		case strings.HasPrefix(note, unpricedNote) && countPattern.MatchString(strings.TrimPrefix(note, unpricedNote)):
+			notes.UnpricedChanges, _ = strconv.Atoi(strings.TrimPrefix(note, unpricedNote))
 		case strings.HasPrefix(note, unmatchedNote):
 			notes.Unmatched, notes.Resources = readUnmatched(strings.TrimPrefix(note, unmatchedNote))
 		case strings.HasPrefix(note, leftOutNote) && countPattern.MatchString(strings.TrimPrefix(note, leftOutNote)):
@@ -166,8 +185,21 @@ func ReadNotes(description string) Notes {
 	}
 	if prior != nil && change != nil {
 		notes.Prior, notes.Change = prior, change
+		if oneSided != nil {
+			notes.OneSided = *oneSided
+		}
 	}
 	return notes
+}
+
+// Increase is what the change adds over the parts with a price on both sides
+// of it, nil when the notes state no change.
+func (n Notes) Increase() *decimal.Decimal {
+	if n.Prior == nil || n.Change == nil {
+		return nil
+	}
+	increase := n.Change.Sub(n.OneSided)
+	return &increase
 }
 
 // oneNote writes a name or an id as one note: a semicolon in it becomes a

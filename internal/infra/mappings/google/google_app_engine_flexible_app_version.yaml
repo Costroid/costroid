@@ -69,6 +69,7 @@ not_priced:
     when: 'serves && sized'
     reason: Google also charges the memory the runtime needs beside the application's, which the plan does not state.
   - name: data out
+    charge: use
     when: 'serves'
     reason: Data the instances send to the internet or to another region is charged by the GiB and is not priced here.
 components:

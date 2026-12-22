@@ -29,6 +29,7 @@ var shownParts = []struct {
 	{docstest.Place{Page: "docs/infrastructure.md", Heading: "A fork's pull request", Language: "markdown"}, []string{"infrastructure-not-available"}, nil},
 	{docstest.Place{Page: "docs/infrastructure.md", Heading: "What the comment adds", Language: "markdown"}, []string{"infrastructure-hcp-terraform", "infrastructure-hcp-terraform"}, nil},
 	{docstest.Place{Page: "docs/receipt.md", Heading: "What the line says", Language: "text"}, []string{"receipt", "receipt-none"}, nil},
+	{docstest.Place{Page: "docs/infrastructure.md", Heading: "Hold what a change adds", Language: "markdown"}, []string{"infrastructure-increase-over"}, nil},
 	{docstest.Place{Page: "docs/infrastructure.md", Heading: "Savings opportunities", Language: "markdown"}, []string{"opportunity-offer", "opportunity-acts"}, nil},
 	{docstest.Place{Page: "docs/agents.md", Heading: "Savings opportunities", Language: "json"}, []string{"opportunity-offer"}, field("opportunities")},
 	{docstest.Place{Page: "docs/agents.md", Heading: "Prompt cache", Language: "json"}, []string{"prompt-cache-measured"}, first("cache")},

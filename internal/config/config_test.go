@@ -710,44 +710,47 @@ func TestPolicyPackRefusesTheFormsThePolicyRefuses(t *testing.T) {
 	}
 }
 
-// TestTheInfrastructureBudgetIsValidatedAsThePolicyReadsIt holds validate
-// to the policy's reading of policy.infrastructure_budget: a file the policy
-// reads is valid, and one it refuses names a problem. An amount the schema
-// would read from its JSON value, such as 1e3, is named in the policy's own
-// sentence at the amount's path.
-func TestTheInfrastructureBudgetIsValidatedAsThePolicyReadsIt(t *testing.T) {
-	for _, body := range []string{
-		"policy:\n  infrastructure_budget:\n    amount: 500\n    currency: USD\n",
-		"policy:\n  infrastructure_budget:\n    amount: \"2.50\"\n    currency: EUR\n",
-	} {
-		if problems, err := Validate([]byte(body)); err != nil || len(problems) != 0 {
-			t.Errorf("%q: %v, %v", body, problems, err)
+// TestTheInfrastructureSettingsAreValidatedAsThePolicyReadsThem holds validate
+// to the policy's reading of policy.infrastructure_budget and of
+// policy.infrastructure_increase: a file the policy reads is valid, and one it
+// refuses names a problem. An amount the schema would read from its JSON
+// value, such as 1e3, is named in the policy's own sentence at the amount's
+// path.
+func TestTheInfrastructureSettingsAreValidatedAsThePolicyReadsThem(t *testing.T) {
+	for _, key := range []string{"infrastructure_budget", "infrastructure_increase"} {
+		for _, body := range []string{
+			"policy:\n  " + key + ":\n    amount: 500\n    currency: USD\n",
+			"policy:\n  " + key + ":\n    amount: \"2.50\"\n    currency: EUR\n",
+		} {
+			if problems, err := Validate([]byte(body)); err != nil || len(problems) != 0 {
+				t.Errorf("%q: %v, %v", body, problems, err)
+			}
+			if _, err := policy.ParseSettings([]byte(body)); err != nil {
+				t.Errorf("%q: the policy refuses it: %v", body, err)
+			}
 		}
-		if _, err := policy.ParseSettings([]byte(body)); err != nil {
-			t.Errorf("%q: the policy refuses it: %v", body, err)
+		for _, body := range []string{
+			"policy:\n  " + key + ":\n    amount: 1e3\n    currency: USD\n",
+			"policy:\n  " + key + ":\n    amount: 0x10\n    currency: USD\n",
+			"policy:\n  " + key + ":\n    amount: \"500\"\n    currency: usd\n",
+			"policy:\n  " + key + ":\n    amount: \"500\"\n",
+			"policy:\n  " + key + ":\n    currency: USD\n",
+			"policy:\n  " + key + ":\n    amount: \"500\"\n    currency: USD\n    period: month\n",
+			"policy:\n  " + key + ": \"500\"\n",
+		} {
+			problems, err := Validate([]byte(body))
+			if err != nil || len(problems) == 0 {
+				t.Errorf("%q: %v, %v, want a problem", body, problems, err)
+			}
+			if _, refused := policy.ParseSettings([]byte(body)); refused == nil {
+				t.Errorf("%q: the policy reads it", body)
+			}
 		}
-	}
-	for _, body := range []string{
-		"policy:\n  infrastructure_budget:\n    amount: 1e3\n    currency: USD\n",
-		"policy:\n  infrastructure_budget:\n    amount: 0x10\n    currency: USD\n",
-		"policy:\n  infrastructure_budget:\n    amount: \"500\"\n    currency: usd\n",
-		"policy:\n  infrastructure_budget:\n    amount: \"500\"\n",
-		"policy:\n  infrastructure_budget:\n    currency: USD\n",
-		"policy:\n  infrastructure_budget:\n    amount: \"500\"\n    currency: USD\n    period: month\n",
-		"policy:\n  infrastructure_budget: \"500\"\n",
-	} {
-		problems, err := Validate([]byte(body))
-		if err != nil || len(problems) == 0 {
-			t.Errorf("%q: %v, %v, want a problem", body, problems, err)
+		problems, err := Validate([]byte("policy:\n  " + key + ":\n    amount: 1e3\n    currency: USD\n"))
+		_, refused := policy.ParseSettings([]byte("policy:\n  " + key + ":\n    amount: 1e3\n    currency: USD\n"))
+		want := Problem{Path: "/policy/" + key + "/amount", Message: strings.TrimPrefix(refused.Error(), "policy: ")}
+		if err != nil || len(problems) != 1 || problems[0] != want {
+			t.Errorf("1e3: %v, %v, want %v", problems, err, want)
 		}
-		if _, refused := policy.ParseSettings([]byte(body)); refused == nil {
-			t.Errorf("%q: the policy reads it", body)
-		}
-	}
-	problems, err := Validate([]byte("policy:\n  infrastructure_budget:\n    amount: 1e3\n    currency: USD\n"))
-	_, refused := policy.ParseSettings([]byte("policy:\n  infrastructure_budget:\n    amount: 1e3\n    currency: USD\n"))
-	want := Problem{Path: "/policy/infrastructure_budget/amount", Message: strings.TrimPrefix(refused.Error(), "policy: ")}
-	if err != nil || len(problems) != 1 || problems[0] != want {
-		t.Errorf("1e3: %v, %v, want %v", problems, err, want)
 	}
 }

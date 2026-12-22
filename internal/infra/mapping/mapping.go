@@ -298,9 +298,24 @@ type NotPriced struct {
 	// so the estimate names it. An empty text, or one the plan cannot
 	// tell, leaves the reason to say it.
 	PricedOn string `yaml:"priced_on"`
+	// Charge says what brings the charge: use, as with data transfer, which
+	// no plan states, or fixed, as with the volumes of a fleet's instances.
+	// Without it, an entry every resource of the type has, or whose when
+	// reads the usage file, is charged for its use, and any other is fixed.
+	Charge string `yaml:"charge"`
 
 	when, pricedOn cel.Program
+	byUse          bool
 }
+
+// The values of a not_priced entry's charge.
+const (
+	chargeUse   = "use"
+	chargeFixed = "fixed"
+)
+
+// usageCall is a call that reads the usage file in an expression.
+var usageCall = regexp.MustCompile(`\busage(_stated)?\(`)
 
 // Tier is one quantity tier of a component's price past its first.
 type Tier struct {
@@ -703,6 +718,17 @@ func parse(file string, text []byte, schema schemaFile, common map[string]Table,
 			return nil, fail("not_priced %q needs a name of its own, in lower-case words, and a reason", entry.Name)
 		}
 		notPriced[entry.Name] = true
+		switch entry.Charge {
+		case "":
+			entry.byUse = !entry.Note && !entry.Elsewhere && (entry.When == "" || usageCall.MatchString(entry.When))
+		case chargeUse, chargeFixed:
+			if entry.Note || entry.Elsewhere {
+				return nil, fail("not_priced %s states a charge, which a note and a part priced elsewhere do not have", entry.Name)
+			}
+			entry.byUse = entry.Charge == chargeUse
+		default:
+			return nil, fail("not_priced %s: charge %q is not use or fixed", entry.Name, entry.Charge)
+		}
 		if entry.Note && entry.Elsewhere {
 			return nil, fail("not_priced %s is a note, and a note is not priced elsewhere", entry.Name)
 		}
@@ -3448,6 +3474,8 @@ type Unpriced struct {
 	// Undecided says the reason is a value that only the apply tells, which
 	// decides whether the resource has the part.
 	Undecided bool
+	// ByUse says the part is charged for its use, which no plan states.
+	ByUse bool
 	// On is the address of the resource that prices a part priced
 	// elsewhere, when the mapping and the plan tell it.
 	On string
@@ -3480,7 +3508,7 @@ func (m *Mapping) Unpriced(in Input) ([]Unpriced, error) {
 				reason, undecided = why, true
 			}
 		}
-		u := Unpriced{Name: entry.Name, Reason: reason, Undecided: undecided, Elsewhere: entry.Elsewhere, Note: entry.Note}
+		u := Unpriced{Name: entry.Name, Reason: reason, Undecided: undecided, ByUse: entry.byUse, Elsewhere: entry.Elsewhere, Note: entry.Note}
 		if entry.pricedOn != nil {
 			e := &evaluation{in: in, m: m}
 			vars, err := e.variables()

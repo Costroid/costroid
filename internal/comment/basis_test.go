@@ -59,7 +59,7 @@ func basisForms() []basisForm {
 		form("baseline", `\bAMOUNT at list (?:P95 of this agent's latest [0-9]+ runs|median of earlier runs)`),
 		// An amount a person set, named by what it is: a budget, a limit or a
 		// cap. It is no cost, so it has no cost basis.
-		form("set", `\bAMOUNT (?:(?:run|pull request|merge request|monthly|infrastructure) budget|run cost limit|budget|limit|cap)\b`),
+		form("set", `\bAMOUNT (?:(?:run|pull request|merge request|monthly|infrastructure) budget|run cost limit|infrastructure increase limit|budget|limit|cap)\b`),
 		form("set", `\bCap: AMOUNT`),
 		form("set", `\b(?:Run budget|Run cost limit): AMOUNT, from `),
 		form("set", `\b(?:at most|more than) AMOUNT over the `),
@@ -68,8 +68,11 @@ func basisForms() []basisForm {
 		// An estimate's monthly cost before the change, and what the change
 		// moves it by: the estimate is their basis.
 		form("infrastructure", `\bthe estimate was AMOUNT a month\b`),
+		form("infrastructure", `^The rest of the difference, AMOUNT a month, is of parts\b`),
 		// The estimate the infrastructure budget's verdict names.
 		form("infrastructure", `\ban infrastructure estimate is AMOUNT for `),
+		// What the change adds to it, which the infrastructure increase's names.
+		form("infrastructure", `\ban infrastructure estimate (?:adds AMOUNT a month|takes AMOUNT a month off) for `),
 		form("infrastructure", `\bThe change (?:adds AMOUNT a month to|takes AMOUNT a month off) the estimate\b`),
 		// What a setting an opportunity's offer names would take off.
 		form("offer", `\bwould cost AMOUNT a month less at list price \(estimated `),

@@ -43,6 +43,7 @@ not_priced:
     when: 'usage_stated("sent_gb")'
     reason: The estimate takes the price of data from the Region of the virtual interface. Data from another Region, through a Direct Connect gateway, has a price of its own.
   - name: data over sitelink
+    charge: use
     when: 'on_site_link'
     reason: Data between two locations over SiteLink is billed by the gigabyte, by the two locations, which the plan does not state.
 components:

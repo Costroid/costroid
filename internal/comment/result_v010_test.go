@@ -204,7 +204,7 @@ func TestResultWithoutAnEstimateIsWhatItWas(t *testing.T) {
 			stated++
 			continue
 		}
-		if holdsP95(input) || holdsPack(input) || holdsReceipt(input) || holdsDemotion(input) || readsARecording(input) || holdsInfrastructureBudget(input) || holdsCache(input) || input.Opportunities != nil {
+		if holdsP95(input) || holdsPack(input) || holdsReceipt(input) || holdsDemotion(input) || readsARecording(input) || holdsInfrastructureBudget(input) || holdsInfrastructureIncrease(input) || holdsCache(input) || input.Opportunities != nil {
 			continue
 		}
 		for file, object := range machineBlocks(t, input) {
@@ -223,8 +223,8 @@ func TestResultWithoutAnEstimateIsWhatItWas(t *testing.T) {
 			}
 		}
 	}
-	if stated != 12 {
-		t.Errorf("%d golden states state an estimate, want the 12 infrastructure states", stated)
+	if stated != 19 {
+		t.Errorf("%d golden states state an estimate, want the 19 infrastructure states", stated)
 	}
 }
 

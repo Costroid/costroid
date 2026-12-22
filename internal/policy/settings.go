@@ -41,13 +41,16 @@ type Settings struct {
 	// names none.
 	Pack string
 	// Infrastructure is policy.infrastructure_budget, nil when it is not set.
-	Infrastructure *InfrastructureBudget
+	Infrastructure *InfrastructureLimit
+	// InfrastructureIncrease is policy.infrastructure_increase, nil when it
+	// is not set.
+	InfrastructureIncrease *InfrastructureLimit
 }
 
-// InfrastructureBudget is what one month's infrastructure estimate may come
-// to, in the one currency it states. An estimate in another currency is never
-// compared with it.
-type InfrastructureBudget struct {
+// InfrastructureLimit is what one month's infrastructure estimate may come
+// to, or what the change may add to it, in the one currency it states. An
+// estimate in another currency is never compared with it.
+type InfrastructureLimit struct {
 	Amount   decimal.Decimal
 	Currency string
 }
@@ -71,19 +74,20 @@ var modelEntryPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/+-]*\*?$`)
 
 // The keys under policy.
 const (
-	keyRunBudget          = "run_budget_usd"
-	keyMaxRunCost         = "max_run_cost_usd"
-	keyMaxIncrease        = "max_increase_usd"
-	keyMaxIncreasePercent = "max_increase_percent"
-	keyPullRequestBudget  = "pr_budget_usd"
-	keyMonthlyBudget      = "monthly_budget_usd"
-	keyMaxP95Factor       = "max_p95_factor"
-	keyModels             = "models"
-	keyInfrastructure     = "infrastructure_budget"
-	keyBudgetAmount       = "amount"
-	keyBudgetCurrency     = "currency"
-	keyEnforce            = "enforce"
-	keyAutoDemote         = "auto_demote"
+	keyRunBudget              = "run_budget_usd"
+	keyMaxRunCost             = "max_run_cost_usd"
+	keyMaxIncrease            = "max_increase_usd"
+	keyMaxIncreasePercent     = "max_increase_percent"
+	keyPullRequestBudget      = "pr_budget_usd"
+	keyMonthlyBudget          = "monthly_budget_usd"
+	keyMaxP95Factor           = "max_p95_factor"
+	keyModels                 = "models"
+	keyInfrastructure         = "infrastructure_budget"
+	keyInfrastructureIncrease = "infrastructure_increase"
+	keyBudgetAmount           = "amount"
+	keyBudgetCurrency         = "currency"
+	keyEnforce                = "enforce"
+	keyAutoDemote             = "auto_demote"
 )
 
 // amountKeys are the keys that hold an amount, each stated the same way in the
@@ -95,7 +99,7 @@ var amountKeys = []string{
 
 // Keys are the keys under policy that ParseSettings reads, sorted.
 func Keys() []string {
-	keys := append([]string{keyModels, keyEnforce, keyAutoDemote, keyMaxP95Factor, keyInfrastructure}, amountKeys...)
+	keys := append([]string{keyModels, keyEnforce, keyAutoDemote, keyMaxP95Factor, keyInfrastructure, keyInfrastructureIncrease}, amountKeys...)
 	slices.Sort(keys)
 	return keys
 }
@@ -137,12 +141,16 @@ func ParseSettings(data []byte) (Settings, error) {
 				return Settings{}, err
 			}
 			settings.Amounts[key] = factor
-		case key == keyInfrastructure:
-			budget, err := readInfrastructureBudget(value)
+		case key == keyInfrastructure || key == keyInfrastructureIncrease:
+			limit, err := readInfrastructureLimit(key, value)
 			if err != nil {
 				return Settings{}, err
 			}
-			settings.Infrastructure = budget
+			if key == keyInfrastructure {
+				settings.Infrastructure = limit
+			} else {
+				settings.InfrastructureIncrease = limit
+			}
 		case key == keyModels:
 			models, err := parseModels(value)
 			if err != nil {
@@ -327,38 +335,35 @@ func readAmount(key string, value *yaml.Node) (decimal.Decimal, error) {
 	return readDecimal(value, amountPattern, refused)
 }
 
-// errInfrastructureBudget refuses a policy.infrastructure_budget that is not
-// an amount and a currency.
-var errInfrastructureBudget = fmt.Errorf("policy: policy.infrastructure_budget must hold amount, a plain decimal of at most %d fractional digits such as 500 or \"500.00\", and currency, an ISO 4217 code such as USD, and nothing else", focus.MaxScale)
-
-// readInfrastructureBudget reads policy.infrastructure_budget: a mapping of
-// amount, read from its text as every amount is, and currency, three
-// upper-case letters.
-func readInfrastructureBudget(value *yaml.Node) (*InfrastructureBudget, error) {
+// readInfrastructureLimit reads policy.infrastructure_budget or
+// policy.infrastructure_increase: a mapping of amount, read from its text as
+// every amount is, and currency, three upper-case letters.
+func readInfrastructureLimit(key string, value *yaml.Node) (*InfrastructureLimit, error) {
+	refused := fmt.Errorf("policy: policy.%s must hold amount, a plain decimal of at most %d fractional digits such as 500 or \"500.00\", and currency, an ISO 4217 code such as USD, and nothing else", key, focus.MaxScale)
 	if value.Kind != yaml.MappingNode {
-		return nil, errInfrastructureBudget
+		return nil, refused
 	}
-	var budget InfrastructureBudget
+	var limit InfrastructureLimit
 	var amount, currency bool
 	for i := 0; i+1 < len(value.Content); i += 2 {
 		key, entry := resolved(value.Content[i]).Value, resolved(value.Content[i+1])
 		switch {
 		case key == keyBudgetAmount && !amount:
-			number, err := readDecimal(entry, amountPattern, errInfrastructureBudget)
+			number, err := readDecimal(entry, amountPattern, refused)
 			if err != nil {
 				return nil, err
 			}
-			budget.Amount, amount = number, true
+			limit.Amount, amount = number, true
 		case key == keyBudgetCurrency && !currency && entry.Kind == yaml.ScalarNode && entry.Tag == "!!str" && currencyPattern.MatchString(entry.Value):
-			budget.Currency, currency = entry.Value, true
+			limit.Currency, currency = entry.Value, true
 		default:
-			return nil, errInfrastructureBudget
+			return nil, refused
 		}
 	}
 	if !amount || !currency {
-		return nil, errInfrastructureBudget
+		return nil, refused
 	}
-	return &budget, nil
+	return &limit, nil
 }
 
 // readFactor reads policy.max_p95_factor from its source text as an amount is

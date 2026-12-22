@@ -85,6 +85,7 @@ not_priced:
     when: 'known("status") && !on'
     reason: The plan turns the protection off, and AWS bills nothing for it.
   - name: data risk of databases
+    charge: use
     when: 'known("name") && name == "RDS_LOGIN_EVENTS" && on && attr("additional_configuration", []).exists(c, has(c.name) && c.name == "RDS_DATA_RISK" && (!has(c.status) || c.status == "ENABLED"))'
     reason: GuardDuty bills the watch over the data in a database at a price of its own, which is not priced yet.
   - name: ai analyst

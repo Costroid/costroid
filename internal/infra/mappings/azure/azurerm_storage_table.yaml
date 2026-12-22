@@ -71,6 +71,7 @@ let:
   sku: '(key == "" ? "Standard " : key) + copies'
 not_priced:
   - name: geo replication data transfer
+    charge: use
     when: 'copies in ["GRS", "RA-GRS", "GZRS", "RA-GZRS"]'
     reason: Data copied to the secondary region is charged by the GB as well, and is not priced.
   - name: writes

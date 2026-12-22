@@ -57,6 +57,7 @@ not_priced:
     when: 'manual && stated && always == 0'
     reason: The pool is set to run no instances, so nothing is charged.
   - name: data transfer
+    charge: use
     when: '!(manual && stated && always == 0)'
     reason: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
   - name: free tier

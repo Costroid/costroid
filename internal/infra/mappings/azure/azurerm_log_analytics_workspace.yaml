@@ -57,6 +57,7 @@ not_priced:
     when: 'usage_stated("ingested_gb") && told && tier == "PerGB2018"'
     reason: Azure takes the first 5 GB of each month off the bill of a billing account. The estimate states the price without it.
   - name: data past the commitment
+    charge: use
     when: 'committed'
     reason: Data past the commitment of a day is charged at the price for each GB that the commitment comes to, and is not priced.
   - name: tables

@@ -39,9 +39,11 @@ not_priced:
     when: '!stores'
     reason: A virtual repository stores nothing. What it serves is stored, and priced, in the repositories behind it.
   - name: scanning
+    charge: use
     when: 'stores && attr("format").upperAscii() == "DOCKER" && attr("vulnerability_scanning_config", []).filter(c, c.enablement_config == "DISABLED").size() == 0'
     reason: When the Container Scanning API is on in the project, each image pushed is scanned for a charge. The plan does not state it, and it is not priced.
   - name: data transfer
+    charge: use
     when: 'stores'
     reason: Artifacts pulled from another region or from the internet are charged by the GiB, which the plan does not state. It is not priced.
   - name: free tier

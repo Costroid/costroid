@@ -69,6 +69,7 @@ not_priced:
     when: '!usage_stated("spot_price_percent") && configured("spot_price")'
     reason: The plan states the most it pays for an hour of a Spot instance. Where that is below the On-Demand price, the Spot part costs less than the estimate says. State it as spot_price_percent in the usage file to count it.
   - name: volumes
+    charge: fixed
     reason: Each instance also has its volumes, which are not priced yet for a fleet.
   - name: data and addresses
     reason: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.

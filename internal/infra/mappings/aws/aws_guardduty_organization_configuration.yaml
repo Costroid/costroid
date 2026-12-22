@@ -39,6 +39,7 @@ not_priced:
     when: 'known("auto_enable_organization_members") && !on'
     reason: The organization turns GuardDuty on for no account by itself, and the setting costs nothing.
   - name: data sources
+    charge: use
     when: 'known("auto_enable_organization_members") && on && configured("datasources")'
     reason: The data sources that the deprecated block turns on are billed for what they read. State them on aws_guardduty_organization_configuration_feature, which has a price for each.
   - name: volume

@@ -41,7 +41,8 @@ const (
 // and every other row states zero for both, so the rows add up to the
 // plan's. A resource that costs only what its use adds has no row, but a
 // plan with no other row gets one at zero for the first of them. The first
-// row of all counts the resources no price matched and the parts left out.
+// row of all counts the resources no price matched, the parts left out, and
+// the parts the change adds or changes that have no price.
 func (r *Result) Rows(o RowOptions) []focus.Row {
 	digest := sha256.Sum256(o.Plan)
 	standIn := strings.Join([]string{o.Source, o.Tags[focus.TagCommitSHA], o.Tags[focus.TagWorkflowRunID], hex.EncodeToString(digest[:]), r.BundleID}, ":")
@@ -51,8 +52,9 @@ func (r *Result) Rows(o RowOptions) []focus.Row {
 		notes   focusfile.Notes
 	}
 	var entries []entry
-	unmatched, leftOut := 0, 0
+	unmatched, leftOut, unpriced := 0, 0, 0
 	for _, resource := range r.Sorted() {
+		unpriced += len(resource.Unpriced)
 		if resource.Unsupported != "" {
 			unmatched++
 			continue
@@ -73,11 +75,11 @@ func (r *Result) Rows(o RowOptions) []focus.Row {
 			parts = []Priced{ended(resource)}
 		}
 		for n, part := range parts {
-			prior, change := decimal.Decimal{}, decimal.Decimal{}
+			prior, change, oneSided := decimal.Decimal{}, decimal.Decimal{}, decimal.Decimal{}
 			if n == 0 {
-				prior, change = before, after.Sub(before)
+				prior, change, oneSided = before, after.Sub(before), resource.OneSided
 			}
-			entries = append(entries, entry{resource.Address, part, focusfile.Notes{Prior: &prior, Change: &change}})
+			entries = append(entries, entry{resource.Address, part, focusfile.Notes{Prior: &prior, Change: &change, OneSided: oneSided}})
 		}
 	}
 	if len(entries) == 0 {
@@ -88,6 +90,7 @@ func (r *Result) Rows(o RowOptions) []focus.Row {
 	}
 	if len(entries) > 0 {
 		entries[0].notes.Resources, entries[0].notes.Unmatched, entries[0].notes.LeftOut = len(r.Resources), unmatched, leftOut
+		entries[0].notes.UnpricedChanges = unpriced
 		if r.PricesAge > focusfile.StaleWarning {
 			entries[0].notes.PricesAge = r.PricesAge
 		}

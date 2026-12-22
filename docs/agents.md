@@ -1,6 +1,6 @@
 # Read a result from an agent
 
-Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.19`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.19). An object states its own version in `schema`.
+Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.20`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.20). An object states its own version in `schema`.
 
 ## Where the object is
 
@@ -162,7 +162,7 @@ This is a recorded Codex run, stopped at a 0.001 USD cap after its first request
 
 `cost` and the fields after it are null when the figures in USD span more than one basis, because no single figure compares with the cap.
 
-The cap is not the policy's budget. The policy reads its budget from `policy.run_budget_usd` in `costroid.yml`, and `policy.results` states it as `limit_usd` beside the rule `run_budget`. An infrastructure budget states its own currency, so its result carries `limit_amount` and `limit_currency` in place of `limit_usd`. No rule reads the cap. Either can be present without the other, and the comment names them apart: `Cap:` for the one, `Run budget:` for the other.
+The cap is not the policy's budget. The policy reads its budget from `policy.run_budget_usd` in `costroid.yml`, and `policy.results` states it as `limit_usd` beside the rule `run_budget`. An infrastructure budget states its own currency, so its result carries `limit_amount` and `limit_currency` in place of `limit_usd`. So does the result of `infrastructure_increase`, which adds `increase_amount`, what the change adds to the month's estimate, and `unpriced_changes`, how many parts of the change that amount leaves out because they have no price. An object with that result is [`costroid.result/0.20`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.20), whatever else it holds. No rule reads the cap. Either can be present without the other, and the comment names them apart: `Cap:` for the one, `Run budget:` for the other.
 
 ## Name the rows
 

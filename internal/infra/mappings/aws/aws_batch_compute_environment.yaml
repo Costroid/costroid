@@ -78,6 +78,7 @@ not_priced:
     when: 'on_fargate'
     reason: The jobs are priced on x86 and Linux. On Arm they cost less, and on Windows more.
   - name: data and addresses
+    charge: use
     when: 'managed'
     reason: What the jobs send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
 components:

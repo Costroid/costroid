@@ -113,7 +113,7 @@ func TestParseResultRefusesNewerValuesInAnOlderVersion(t *testing.T) {
 // period's reason. It reads the constants from the source, so a reason added
 // later is held too.
 func TestEveryRunReasonIsInTheSchema(t *testing.T) {
-	data, err := os.ReadFile(resultV016SchemaPath)
+	data, err := os.ReadFile(resultV020SchemaPath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -161,7 +161,7 @@ func TestEveryRunReasonIsInTheSchema(t *testing.T) {
 		}
 		for _, reason := range list.written {
 			if !slices.Contains(list.enum, reason) {
-				t.Errorf("%s: the source can write %q, which result/v0.16 does not list", list.name, reason)
+				t.Errorf("%s: the source can write %q, which result/v0.20 does not list", list.name, reason)
 			}
 		}
 	}

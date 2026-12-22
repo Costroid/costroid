@@ -511,6 +511,7 @@ func goldenStates(t *testing.T) map[string]Input {
 		states["infrastructure-budget-"+name] = held
 		states["infrastructure-budget-"+name+"-withheld"] = withheld(held)
 	}
+	maps.Copy(states, increaseStates(t))
 
 	for name, input := range opportunityStates(t, neutral) {
 		states[name] = input

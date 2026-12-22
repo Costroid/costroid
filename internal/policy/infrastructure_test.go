@@ -3,6 +3,7 @@ package policy
 import (
 	"bytes"
 	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -226,5 +227,86 @@ func TestAWithheldVerdictDropsTheInfrastructureBudgetsAmountAndKeepsItsCurrency(
 	withheld := evaluate(t, Request{Usage: usage, Trust: Unverified, Config: config(usdBudget500)}).WithoutAmounts()
 	if got := result(t, withheld, RuleInfrastructureBudget); got.LimitAmount != "" || got.LimitCurrency != "USD" {
 		t.Errorf("withheld: %+v", got)
+	}
+}
+
+// changeRowsIn are the rows of an estimate of one resource at amount in
+// currency for December, whose description ends with the notes given.
+func changeRowsIn(t *testing.T, currency, amount, notes string) string {
+	t.Helper()
+	rows := estimateRowsIn(t, currency, amount, december, january)
+	noted := strings.Replace(rows, "aws_instance.web", "aws_instance.web; "+notes, 1)
+	if noted == rows {
+		t.Fatal("the row names no resource")
+	}
+	return noted
+}
+
+// TestTheInfrastructureIncreaseHoldsWhatTheChangeAdds holds the change of
+// each estimate to policy.infrastructure_increase, whatever the estimate
+// itself comes to: after minus before, over the parts priced on both sides,
+// per currency, source and month. Only checked rows pass, and an estimate
+// that states no cost before the change never does.
+func TestTheInfrastructureIncreaseHoldsWhatTheChangeAdds(t *testing.T) {
+	adds := func(prior, change string) string { return "prior monthly cost " + prior + "; monthly change " + change }
+	usd := func(notes string) string { return changeRowsIn(t, "USD", "5000", notes) }
+	other := strings.Replace(usd(adds("4850", "150")), `"hcp-terraform"`, `"another-estimator"`, 1)
+	for name, tc := range map[string]struct {
+		rows, limit     string
+		trust           Trust
+		outcome, reason string
+		increase        string
+		unpriced        int
+	}{
+		"over by the least there is":              {usd(adds("4799", "200.000000000001")), "200", Unverified, Fail, ReasonOverLimit, "200.000000000001", 0},
+		"at the limit, on rows the job wrote":     {usd(adds("4800", "200")), "200", Unverified, Unproven, ReasonUnverifiedRows, "200", 0},
+		"at the limit, on checked rows":           {usd(adds("4800", "200")), "200", TokenVerified, Pass, ReasonWithinLimit, "200", 0},
+		"takes cost off, under a limit of 0":      {usd(adds("5012", "-12")), "0", TokenVerified, Pass, ReasonWithinLimit, "-12", 0},
+		"adds nothing, under a limit of 0":        {usd(adds("5000", "0")), "0", TokenVerified, Pass, ReasonWithinLimit, "0", 0},
+		"adds anything, under a limit of 0":       {usd(adds("4999.99", "0.01")), "0", Unverified, Fail, ReasonOverLimit, "0.01", 0},
+		"one resource up, one down":               {usd(adds("0", "300")) + usd(adds("5250", "-250")), "200", TokenVerified, Pass, ReasonWithinLimit, "50", 0},
+		"two estimators are not added":            {usd(adds("4850", "150")) + other, "200", TokenVerified, Pass, ReasonWithinLimit, "150", 0},
+		"a part priced on one side":               {usd(adds("4700", "300") + "; change priced on one side 250; changed parts with no price 1"), "200", TokenVerified, Pass, ReasonWithinLimit, "50", 1},
+		"over beside parts with no price":         {usd(adds("4700", "300") + "; changed parts with no price 4"), "200", Unverified, Fail, ReasonOverLimit, "300", 4},
+		"no cost before the change":               {estimateRowsIn(t, "USD", "5000", december, january), "200", TokenVerified, Unproven, ReasonNoPriorCost, "", 0},
+		"one row of an estimate states no change": {usd(adds("4700", "300")) + estimateRowsIn(t, "USD", "1", december, january), "200", TokenVerified, Unproven, ReasonNoPriorCost, "", 0},
+		"in another currency":                     {changeRowsIn(t, "EUR", "5000", adds("0", "5000")), "200", TokenVerified, Unproven, ReasonOtherCurrency, "", 0},
+		"over beside another currency":            {usd(adds("4700", "300")) + changeRowsIn(t, "EUR", "1", adds("1", "0")), "200", Unverified, Fail, ReasonOverLimit, "300", 0},
+		"no estimate":                             {"", "200", TokenVerified, Unproven, ReasonNoEstimate, "", 0},
+		"for a week":                              {strings.ReplaceAll(usd(adds("0", "5000")), january, "2026-12-08T00:00:00Z"), "200", TokenVerified, Unproven, ReasonOtherPeriod, "", 0},
+	} {
+		t.Run(name, func(t *testing.T) {
+			usage, err := ReadUsage(strings.NewReader(tc.rows))
+			if err != nil {
+				t.Fatal(err)
+			}
+			settings := "policy:\n  infrastructure_increase:\n    amount: \"" + tc.limit + "\"\n    currency: USD\n"
+			got := result(t, evaluate(t, Request{Usage: usage, Trust: tc.trust, Config: config(settings + "  enforce: true\n")}), RuleInfrastructureIncrease)
+			want := Result{Rule: RuleInfrastructureIncrease, Outcome: tc.outcome, Reason: tc.reason, LimitAmount: tc.limit, LimitCurrency: "USD", IncreaseAmount: tc.increase, UnpricedChanges: tc.unpriced}
+			if !reflect.DeepEqual(got, want) {
+				t.Errorf("concluded %+v, want %+v", got, want)
+			}
+			held := evaluate(t, Request{Usage: usage, Trust: tc.trust, Config: config(settings)})
+			if got := result(t, held, RuleInfrastructureIncrease); (got.Outcome == Warn && got.HeldByWarnOnly) != (tc.outcome == Fail) {
+				t.Errorf("in the warn-only period: %+v", got)
+			}
+			if got := result(t, held.WithoutAmounts(), RuleInfrastructureIncrease); got.LimitAmount != "" || got.IncreaseAmount != "" || got.LimitCurrency != "USD" || got.UnpricedChanges != tc.unpriced {
+				t.Errorf("withheld: %+v", got)
+			}
+		})
+	}
+}
+
+// TestTheTwoInfrastructureRulesStandTogether holds one estimate to a budget it
+// is within and to an increase it is over: each rule gives its own result.
+func TestTheTwoInfrastructureRulesStandTogether(t *testing.T) {
+	usage, err := ReadUsage(strings.NewReader(changeRowsIn(t, "USD", "400", "prior monthly cost 100; monthly change 300")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	verdict := evaluate(t, Request{Usage: usage, Trust: Unverified, Config: config(usdBudget500 + "  infrastructure_increase:\n    amount: 200\n    currency: USD\n")})
+	budget, increase := result(t, verdict, RuleInfrastructureBudget), result(t, verdict, RuleInfrastructureIncrease)
+	if budget.Reason != ReasonUnverifiedRows || budget.IncreaseAmount != "" || increase.Outcome != Fail || increase.LimitAmount != "200" || verdict.Conclusion != Failure {
+		t.Errorf("the budget %+v, the increase %+v, the check %s", budget, increase, verdict.Conclusion)
 	}
 }

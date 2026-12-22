@@ -44,6 +44,7 @@ not_priced:
     when: '!reads && !inspects'
     reason: Google charges nothing for a rule that is off, or that reads only addresses, ports, protocols and tags.
   - name: logs
+    charge: use
     when: '!switched_off && attr("enable_logging", false)'
     reason: The logs of the rule are charged by the gigabyte, which the plan does not state. They are not priced.
   - name: endpoint

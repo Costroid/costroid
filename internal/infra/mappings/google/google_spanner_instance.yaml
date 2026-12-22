@@ -74,6 +74,7 @@ not_priced:
     when: 'known("edition") && !(attr("edition") in table("editions"))'
     reason: The edition is not one the pricing page names, so the compute capacity is not priced.
   - name: backups
+    charge: use
     when: 'paid'
     reason: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region.
 components:

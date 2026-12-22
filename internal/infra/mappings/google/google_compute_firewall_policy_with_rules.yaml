@@ -58,6 +58,7 @@ let:
   reads: 'rules.exists(r, r.action != "apply_security_profile_group" && r.match.exists(m, has(m.dest_fqdns) && m.dest_fqdns != null && m.dest_fqdns.size() > 0 || has(m.src_fqdns) && m.src_fqdns != null && m.src_fqdns.size() > 0 || has(m.dest_region_codes) && m.dest_region_codes != null && m.dest_region_codes.size() > 0 || has(m.src_region_codes) && m.src_region_codes != null && m.src_region_codes.size() > 0 || has(m.dest_threat_intelligences) && m.dest_threat_intelligences != null && m.dest_threat_intelligences.size() > 0 || has(m.src_threat_intelligences) && m.src_threat_intelligences != null && m.src_threat_intelligences.size() > 0))'
 not_priced:
   - name: logs
+    charge: use
     when: 'rules.exists(r, has(r.enable_logging) && r.enable_logging == true)'
     reason: The logs of the rule are charged by the gigabyte, which the plan does not state. They are not priced.
   - name: endpoint

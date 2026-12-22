@@ -14,12 +14,13 @@ The `costroid` check concludes `success`, `neutral` or `failure` from a policy. 
 | `pr_budget`            | `policy.pr_budget_usd`        | The pull request's total at list, in USD, over every basis, this run included, against the budget |
 | `monthly_budget`       | `policy.monthly_budget_usd`   | The repository's month to date, in USD, against the budget. It reads a ledger only |
 | `infrastructure_budget` | `policy.infrastructure_budget` | Each infrastructure estimate for a calendar month, in the currency the setting states, against its amount. It reads estimate rows alone, never the agent's |
+| `infrastructure_increase` | `policy.infrastructure_increase` | What the change adds to each of those estimates, against its amount. In no release yet: this is on `main`, after 1.0.0-alpha.49. |
 | `model_allowlist`      | `policy.models`               | Each row's `costroid/model` tag against the list |
 | `attribution`          | none                          | Rows that are `unattributed`, yet name a credential, a pull request and a head commit. A ledger that checked them against the job's OIDC token would grade them `windowed`, or `exact` when the credential is a gateway key a run of the protected default branch attested for their run and their head |
 
 A rule without its setting does not run. With no `costroid.yml`, only `attribution` runs. `attribution` warns, or says nothing. It never fails and never passes.
 
-The budget rules compare USD amounts as exact decimals. A row in another currency is never converted, and never compared with a USD limit. `infrastructure_budget` states its own currency, and holds it the same way: [The infrastructure budget](#the-infrastructure-budget) says how.
+The budget rules compare USD amounts as exact decimals. A row in another currency is never converted, and never compared with a USD limit. `infrastructure_budget` and `infrastructure_increase` each state their own currency, and hold it the same way: [The infrastructure budget](#the-infrastructure-budget) says how.
 
 No rule reads a row that carries `costroid/origin`, whatever else the row states: a receipt of your own sessions, which [`docs/receipt.md`](receipt.md) describes, never raises, satisfies or fails a budget, a limit or the model list, and neither does such a row in a rows file. One value of the tag is read, on your own machine alone: `recording`, which marks the rows `costroid demo --out` writes. `costroid policy` and `costroid report --preview` hold those rows to your settings and say they are the demo's recorded run. A report in a job refuses them, so no check reads one.
 
@@ -92,6 +93,29 @@ policy:
 - No override record demotes the rule, since no ledger records its failures.
 
 The result names the budget as `limit_amount` and `limit_currency`, never as `limit_usd`, and states no estimate's amount: the object's `estimates` states each one.
+
+## The infrastructure increase
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+`infrastructure_increase` holds what a pull request adds to the month's estimate. The budget above holds the whole month, so an environment that already costs more than its budget warns on every pull request. This rule warns on the ones that add cost.
+
+```yaml
+policy:
+  infrastructure_increase:
+    amount: 200
+    currency: USD
+```
+
+- `amount` and `currency` are read as the budget's are. An `amount` of `0` lets no pull request add cost. Both rules can be set, and each is held alone.
+- The increase is the cost after the change minus the cost before it, for each source and month. A new resource counts in full, a removed one takes its cost off, and a replaced one counts by the difference. What a change saves on one resource offsets what it adds on another.
+- Only what has a price on both sides of the change counts. A resource that the change creates cost nothing before it, and one it removes costs nothing after it, so both sides of those are known. When a part has a price on one side alone, as when an instance moves to a type the prices do not hold, it is left out of the increase on both sides.
+- The comment names what the increase leaves out, beside the verdict and never folded, as [`docs/infrastructure.md`](infrastructure.md#hold-what-a-change-adds) shows. The line counts two kinds: parts the change adds that have no price, and parts it changes that have a price on one side only. A part with no price before the change and none after it is not counted. Neither is a part charged only for its use, such as data transfer, for which the usage file states no quantity: the `Infrastructure figures` section lists those. The line names at most 5 parts, and the estimate's log names every one.
+- An increase over the amount fails the rule, or warns during the warn-only period. Parts with no price do not change the outcome: a change within the limit stays within it, and the line stands beside it.
+- An estimate in another currency, one for a period that is not a calendar month, and rows with no estimate conclude `unproven`, as under the budget. An estimate that does not state the cost before the change concludes `unproven` with reason `no_prior_cost`. `costroid infra estimate` and an HCP Terraform estimate state it, and a file you make yourself does not.
+- A workflow step writes the estimate, so within the limit the rule concludes `unproven` with reason `unverified_rows`, and the check is `neutral`. No override record demotes the rule.
+
+The result names the limit as `limit_amount` and `limit_currency`. `increase_amount` is the largest increase the rule compared, below zero when the change takes cost off, and `unpriced_changes` counts the parts left out.
 
 ## A repository's own pack
 
@@ -173,7 +197,7 @@ In the warn-only period a pack's `fail` warns, as Costroid's own rules do. The v
 | `input.lifetime` | `trust`, `total_usd`, `may_repeat` and `other_currency`, when the pull request's earlier runs were read |
 | `input.results` | Costroid's own results: `rule`, `outcome` and `reason`, so a pack can fail a run whose budget could not pass |
 
-A pack sees no estimate row and no `infrastructure_budget` setting. Costroid's `infrastructure_budget` result reaches it in `input.results`.
+A pack sees no estimate row and neither infrastructure setting. The results of `infrastructure_budget` and `infrastructure_increase` reach it in `input.results`.
 
 A pack never sees a row or a tag, a path, a branch, a commit, the pull request's number, title or author, a reviewer, a credential, the head's `costroid.yml`, whether the warn-only period runs, or the time.
 
@@ -360,7 +384,7 @@ The check run's machine block carries the verdict under `policy`. It records eac
 }
 ```
 
-A result can carry `limit_usd`, `cost_usd`, `baseline_usd` and `p95_usd`, which are amounts, `limit_percent`, `limit_factor`, `baseline_runs`, and `models`, the models off the list. `cost_usd` is the run's cost, except under `pr_budget`, where it is the pull request's total. `p95_usd`, `limit_factor` and `baseline_runs` are `run_p95`'s alone. `limit_amount` and `limit_currency` are `infrastructure_budget`'s alone, an amount and the currency it is in. The comment's copy of the block drops `limit_usd`, `cost_usd`, `baseline_usd`, `p95_usd` and `limit_amount` when it withholds amounts, and keeps `limit_currency`. The check run's block keeps them. A block whose verdict holds a pack, under `policy.pack`, is `costroid.result/0.12`, and its `policy.results` can hold Costroid's `customer_pack` result with `line`. Any other block whose verdict holds a `run_p95` result is `costroid.result/0.11`. Every other block is `costroid.result/0.10` when it states an estimate and `costroid.result/0.9` when it does not, as before. A block that holds a receipt, under `receipts`, is `costroid.result/0.13`, unless it holds a demoted result. A block whose verdict holds a result with `demoted` is `costroid.result/0.14`, whatever else it holds, and only a ledger's verdict holds one. A block whose rows are the demo's recorded run states `rows_origin` `"recording"` and is `costroid.result/0.15`. Only `costroid report --preview` prints one, and no check run carries it. A block whose verdict holds an `infrastructure_budget` result is `costroid.result/0.16`, whatever else it holds, and states `rows_origin` only for a recording. A block that states prompt-cache figures, under `cache`, is `costroid.result/0.17`, whatever else it holds, and most reports state them. A block whose estimates say the infrastructure estimate is not available for want of a price key, or because its prices could not be built, is `costroid.result/0.18`, whatever else it holds. The action's `conclusion` output carries the check's conclusion, and its `result` output the whole object.
+A result can carry `limit_usd`, `cost_usd`, `baseline_usd` and `p95_usd`, which are amounts, `limit_percent`, `limit_factor`, `baseline_runs`, and `models`, the models off the list. `cost_usd` is the run's cost, except under `pr_budget`, where it is the pull request's total. `p95_usd`, `limit_factor` and `baseline_runs` are `run_p95`'s alone. `limit_amount` and `limit_currency` are those of `infrastructure_budget` and `infrastructure_increase` alone, an amount and the currency it is in. `increase_amount`, in that currency, and `unpriced_changes`, a count, are `infrastructure_increase`'s alone. The comment's copy of the block drops `limit_usd`, `cost_usd`, `baseline_usd`, `p95_usd`, `limit_amount` and `increase_amount` when it withholds amounts, and keeps `limit_currency` and `unpriced_changes`. The check run's block keeps them. A block whose verdict holds a pack, under `policy.pack`, is `costroid.result/0.12`, and its `policy.results` can hold Costroid's `customer_pack` result with `line`. Any other block whose verdict holds a `run_p95` result is `costroid.result/0.11`. Every other block is `costroid.result/0.10` when it states an estimate and `costroid.result/0.9` when it does not, as before. A block that holds a receipt, under `receipts`, is `costroid.result/0.13`, unless it holds a demoted result. A block whose verdict holds a result with `demoted` is `costroid.result/0.14`, whatever else it holds, and only a ledger's verdict holds one. A block whose rows are the demo's recorded run states `rows_origin` `"recording"` and is `costroid.result/0.15`. Only `costroid report --preview` prints one, and no check run carries it. A block whose verdict holds an `infrastructure_budget` result is `costroid.result/0.16`, whatever else it holds, and states `rows_origin` only for a recording. A block that states prompt-cache figures, under `cache`, is `costroid.result/0.17`, whatever else it holds, and most reports state them. A block whose estimates say the infrastructure estimate is not available for want of a price key, or because its prices could not be built, is `costroid.result/0.18`, whatever else it holds. A block whose verdict holds an `infrastructure_increase` result is `costroid.result/0.20`, whatever else it holds. The action's `conclusion` output carries the check's conclusion, and its `result` output the whole object.
 
 ## The engine
 

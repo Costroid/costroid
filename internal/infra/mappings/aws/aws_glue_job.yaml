@@ -63,6 +63,7 @@ location: region()
 by_use: 'true'
 not_priced:
   - name: ray jobs
+    charge: use
     when: 'ray'
     reason: A job on Ray is billed by M-DPUs of another kind, which are not priced yet.
   - name: scaling

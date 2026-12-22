@@ -213,28 +213,33 @@ func amountForms(root *yaml.Node) ([]Problem, error) {
 			problems = append(problems, Problem{Path: "/policy/" + key, Message: fmt.Sprintf(form.sentence, key, focus.MaxScale)})
 		}
 	}
-	budget, err := budgetAmountForm(valueOf(mapping, budgetKey))
-	if err != nil || budget == nil {
-		return problems, err
+	for _, key := range limitKeys {
+		limit, err := limitAmountForm(key, valueOf(mapping, key))
+		if err != nil {
+			return problems, err
+		}
+		if limit != nil {
+			problems = append(problems, *limit)
+		}
 	}
-	return append(problems, *budget), nil
+	return problems, nil
 }
 
-// budgetKey is the policy key that holds an amount and its currency, and
-// budgetSentence the policy's own refusal of it, with the scale to fill in.
-const (
-	budgetKey      = "infrastructure_budget"
-	budgetSentence = `policy.infrastructure_budget must hold amount, a plain decimal of at most %d fractional digits such as 500 or "500.00", and currency, an ISO 4217 code such as USD, and nothing else`
-)
+// limitKeys are the policy keys that hold an amount and its currency, and
+// limitSentence the policy's own refusal of one, with the key and the scale
+// to fill in.
+var limitKeys = []string{"infrastructure_budget", "infrastructure_increase"}
 
-// budgetAmountForm holds policy.infrastructure_budget's amount to the
-// schema's pattern and length for it, as amountForms holds a key of its own,
-// and answers the problem it finds, nil for none.
-func budgetAmountForm(budget *yaml.Node) (*Problem, error) {
-	if budget == nil || budget.Kind != yaml.MappingNode {
+const limitSentence = `policy.%s must hold amount, a plain decimal of at most %d fractional digits such as 500 or "500.00", and currency, an ISO 4217 code such as USD, and nothing else`
+
+// limitAmountForm holds the amount under one of limitKeys to the schema's
+// pattern and length for it, as amountForms holds a key of its own, and
+// answers the problem it finds, nil for none.
+func limitAmountForm(key string, limit *yaml.Node) (*Problem, error) {
+	if limit == nil || limit.Kind != yaml.MappingNode {
 		return nil, nil
 	}
-	value := valueOf(budget, "amount")
+	value := valueOf(limit, "amount")
 	if value == nil || value.Kind != yaml.ScalarNode || value.Tag == "!!null" {
 		return nil, nil
 	}
@@ -253,15 +258,15 @@ func budgetAmountForm(budget *yaml.Node) (*Problem, error) {
 	if err := json.Unmarshal(costroid.ConfigSchema, &document); err != nil {
 		return nil, fmt.Errorf("config: read the schema: %w", err)
 	}
-	property := document.Properties.Policy.Properties[budgetKey].Properties["amount"]
+	property := document.Properties.Policy.Properties[key].Properties["amount"]
 	pattern, err := regexp.Compile(property.Pattern)
 	if err != nil || property.Pattern == "" || property.MaxLength == 0 {
-		return nil, fmt.Errorf("config: the schema states policy.%s.amount with no usable pattern and length", budgetKey)
+		return nil, fmt.Errorf("config: the schema states policy.%s.amount with no usable pattern and length", key)
 	}
 	if slices.Contains(amountTags, value.Tag) && len(value.Value) <= property.MaxLength && pattern.MatchString(value.Value) {
 		return nil, nil
 	}
-	return &Problem{Path: "/policy/" + budgetKey + "/amount", Message: fmt.Sprintf(budgetSentence, focus.MaxScale)}, nil
+	return &Problem{Path: "/policy/" + key + "/amount", Message: fmt.Sprintf(limitSentence, key, focus.MaxScale)}, nil
 }
 
 // textForm is how the schema states a value's text: an amount, or an entry
