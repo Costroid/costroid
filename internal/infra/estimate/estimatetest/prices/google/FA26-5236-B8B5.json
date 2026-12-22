@@ -1,0 +1,4 @@
+{"serviceId": "FA26-5236-B8B5", "displayName": "Cloud DNS", "skus": [
+    {"id": "92B1-97BE-F2A5", "description": "ManagedZone", "place": "global", "unit": "mo", "usageType": "OnDemand", "tiers": [["0", "0.271"], ["25", "0.137"], ["10000", "0.043"]], "family": "ApplicationServices", "group": "DNS"},
+    {"id": "E4CA-FCDA-CBCA", "description": "DNS Query (port 53)", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.00000053"], ["1000000000", "0.00000027"]], "family": "ApplicationServices", "group": "DNS"}
+]}

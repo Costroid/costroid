@@ -332,11 +332,12 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // place among the project's global rules, which its address sets, and by no
 // attribute. A bucket's prices follow the storage classes and requests the
 // usage file states, a transit gateway attachment's its kind alone, and a
-// composite alarm has one price. A name with a component is of that part
-// alone: a read of any secret has one price.
+// composite alarm has one price. Google prices every kind of DNS zone alike. A
+// name with a component is of that part alone: the backlog of any Pub/Sub
+// subscription, and a read of any secret, have one price.
 var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "aws_ec2_transit_gateway_vpc_attachment": true, "aws_ec2_transit_gateway_peering_attachment": true,
 	"aws_ec2_transit_gateway_connect": true, "aws_s3_bucket": true, "azurerm_nat_gateway": true, "google_compute_global_forwarding_rule": true,
-	"google_secret_manager_secret access operations": true}
+	"google_dns_managed_zone": true, "google_pubsub_subscription backlog": true, "google_secret_manager_secret access operations": true}
 
 // chosenByConfiguration names the types whose prices are chosen by what
 // their configuration sets, read with configured(), or by the resources that

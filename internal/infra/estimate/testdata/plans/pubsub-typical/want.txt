@@ -1,0 +1,22 @@
+month 2026-12, 744 hours; before 0, after 835.5485625
+google_pubsub_subscription.archive
+  after messages written: 2 TiB x 72 USD = 144 USD, E9DF-32E2-E28C0 in global, assumed_usage: delivered_gb is 2048, from the usage file's google_pubsub_subscription.archive
+  left out data transfer: Messages that cross a region, or leave Google Cloud, are charged by the GiB, which the plan does not state. It is not priced.
+google_pubsub_subscription.warehouse
+  after messages written: 2 TiB x 68.8 USD = 137.6 USD, 4718-B2BD-90EC0 in global, assumed_usage: delivered_gb is 2048, from the usage file's google_pubsub_subscription.warehouse
+  left out data transfer: Messages that cross a region, or leave Google Cloud, are charged by the GiB, which the plan does not state. It is not priced.
+google_pubsub_subscription.worker
+  after messages delivered: 1.50048828125 TiB x 54.4 USD = 81.6265625 USD, B9A0-E2BA-22890.009765625 in global, assumed_usage: delivered_gb is 1536.5, from the usage file's google_pubsub_subscription.worker
+  after retained messages: 460 GiB-Months x 0.367 USD = 168.82 USD, 29BD-BF06-DDB70 in global, assumed_usage: retained_acked_gb is 460, from the usage file's google_pubsub_subscription.worker
+  after backlog: 12 GiB-Months x 0.373 USD = 4.476 USD, 2FD0-92B9-37990 in global, assumed_usage: backlog_gb is 12, from the usage file's google_pubsub_subscription.worker
+  left out data transfer: Messages that cross a region, or leave Google Cloud, are charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first 10 GiB of each month off the bill of a billing account, for all its topics and subscriptions together. The estimate states the price without it.
+google_pubsub_topic.events
+  after messages published: 2 TiB x 54.4 USD = 108.8 USD, B9A0-E2BA-22890.009765625 in global, assumed_usage: published_gb is 2048, from the usage file's google_pubsub_topic.events
+  after retained messages: 66 GiB-Months x 0.361 USD = 23.826 USD, 586D-47DF-1AB70 in global, assumed_usage: retained_gb is 66, from the usage file's google_pubsub_topic.events
+  after functions: 2 TiB x 56 USD = 112 USD, DD5C-4451-323B0 in global, assumed_usage: transformed_gb is 2048, from the usage file's google_pubsub_topic.events
+  left out data transfer: Messages that cross a region, or leave Google Cloud, are charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first 10 GiB of each month off the bill of a billing account, for all its topics and subscriptions together. The estimate states the price without it.
+google_pubsub_topic.files
+  after messages imported: 0.5 TiB x 108.8 USD = 54.4 USD, C0F5-4D17-DC8D0 in global, assumed_usage: published_gb is 512, from the usage file's google_pubsub_topic.files
+  left out data transfer: Messages that cross a region, or leave Google Cloud, are charged by the GiB, which the plan does not state. It is not priced.

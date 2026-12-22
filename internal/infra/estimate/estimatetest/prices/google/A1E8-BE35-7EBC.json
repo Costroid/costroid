@@ -1,0 +1,15 @@
+{"serviceId": "A1E8-BE35-7EBC", "displayName": "Cloud Pub/Sub", "skus": [
+    {"id": "B9A0-E2BA-2289", "description": "Message Delivery Basic", "place": "global", "unit": "TiBy", "usageType": "OnDemand", "tiers": [["0", "0"], ["0.009765625", "54.4"]], "family": "ApplicationServices", "group": "Throughput"},
+    {"id": "B259-9B41-41D5", "description": "Message Delivery From Kinesis Data Streams", "place": "global", "unit": "TiBy", "usageType": "OnDemand", "tiers": [["0", "67.2"]], "family": "ApplicationServices", "group": "Throughput"},
+    {"id": "C0F5-4D17-DC8D", "description": "Message Delivery From Google Cloud Storage", "place": "global", "unit": "TiBy", "usageType": "OnDemand", "tiers": [["0", "108.8"]], "family": "ApplicationServices", "group": "Throughput"},
+    {"id": "2C12-7BEC-B088", "description": "Message Delivery From Azure Event Hubs", "place": "global", "unit": "TiBy", "usageType": "OnDemand", "tiers": [["0", "110.4"]], "family": "ApplicationServices", "group": "Throughput"},
+    {"id": "72EA-A1FD-26AA", "description": "Message Delivery From AWS MSK", "place": "global", "unit": "TiBy", "usageType": "OnDemand", "tiers": [["0", "112"]], "family": "ApplicationServices", "group": "Throughput"},
+    {"id": "773A-C889-4BDE", "description": "Message Delivery From Confluent Cloud", "place": "global", "unit": "TiBy", "usageType": "OnDemand", "tiers": [["0", "113.6"]], "family": "ApplicationServices", "group": "Throughput"},
+    {"id": "4718-B2BD-90EC", "description": "Message Delivery to BigQuery", "place": "global", "unit": "TiBy", "usageType": "OnDemand", "tiers": [["0", "68.8"]], "family": "ApplicationServices", "group": "Throughput"},
+    {"id": "2EFB-46BB-2AF4", "description": "Message Delivery to Bigtable", "place": "global", "unit": "TiBy", "usageType": "OnDemand", "tiers": [["0", "70.4"]], "family": "ApplicationServices", "group": "Throughput"},
+    {"id": "E9DF-32E2-E28C", "description": "Message Delivery to Google Cloud Storage", "place": "global", "unit": "TiBy", "usageType": "OnDemand", "tiers": [["0", "72"]], "family": "ApplicationServices", "group": "Throughput"},
+    {"id": "DD5C-4451-323B", "description": "Message Transform Data Processing", "place": "global", "unit": "TiBy", "usageType": "OnDemand", "tiers": [["0", "56"]], "family": "ApplicationServices", "group": "Throughput"},
+    {"id": "586D-47DF-1AB7", "description": "Topics message backlog", "place": "global", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.361"]], "family": "ApplicationServices", "group": "Backlog"},
+    {"id": "29BD-BF06-DDB7", "description": "Subscriptions retained acknowledged messages", "place": "global", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.367"]], "family": "ApplicationServices", "group": "Backlog"},
+    {"id": "2FD0-92B9-3799", "description": "Subscriptions message backlog", "place": "global", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.373"]], "family": "ApplicationServices", "group": "Backlog"}
+]}

@@ -1,0 +1,27 @@
+month 2026-12, 744 hours; before 0, after 0
+google_compute_network.seed
+  free: https://cloud.google.com/vpc/pricing
+google_pubsub_subscription.enriched
+  no fixed monthly charge
+  left out messages delivered: delivered_gb is not set in the usage file, so the quantity is not known; the price is USD 54.4 per unit TiB
+  left out backlog: backlog_gb is not set in the usage file, so the quantity is not known; the price is USD 0.373 per unit GiB-Months
+  left out ai inference: A transform that asks a model is charged by the data and by the use of the model, which the plan does not state. It is not priced.
+  left out data transfer: Messages that cross a region, or leave Google Cloud, are charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first 10 GiB of each month off the bill of a billing account, for all its topics and subscriptions together. The estimate states the price without it.
+google_pubsub_subscription.table
+  no fixed monthly charge
+  left out messages written: delivered_gb is not set in the usage file, so the quantity is not known; the price is USD 70.4 per unit TiB
+  left out backlog: backlog_gb is not set in the usage file, so the quantity is not known; the price is USD 0.373 per unit GiB-Months
+  left out functions: transformed_gb is not set in the usage file, so the quantity is not known; the price is USD 56 per unit TiB
+  left out data transfer: Messages that cross a region, or leave Google Cloud, are charged by the GiB, which the plan does not state. It is not priced.
+google_pubsub_topic.later
+  no fixed monthly charge
+  left out messages published: published_gb is not set in the usage file, so the quantity is not known; the price is USD 54.4 per unit TiB
+  left out retained messages: retained_gb is not set in the usage file, so the quantity is not known; the price is USD 0.361 per unit GiB-Months
+  left out data transfer: Messages that cross a region, or leave Google Cloud, are charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first 10 GiB of each month off the bill of a billing account, for all its topics and subscriptions together. The estimate states the price without it.
+google_pubsub_topic.stream
+  no fixed monthly charge
+  left out messages imported: published_gb is not set in the usage file, so the quantity is not known; the price is USD 67.2 per unit TiB
+  left out retained messages: retained_gb is not set in the usage file, so the quantity is not known; the price is USD 0.361 per unit GiB-Months
+  left out data transfer: Messages that cross a region, or leave Google Cloud, are charged by the GiB, which the plan does not state. It is not priced.

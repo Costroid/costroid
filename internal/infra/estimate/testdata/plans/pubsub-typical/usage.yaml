@@ -1,0 +1,18 @@
+version: 1
+resources:
+  google_pubsub_topic.events:
+    published_gb: 2048
+    retained_gb: 66
+    transformed_gb: 2048
+  google_pubsub_topic.files:
+    published_gb: 512
+  google_pubsub_subscription.worker:
+    delivered_gb: 1536.5
+    retained_acked_gb: 460
+    backlog_gb: 12
+  google_pubsub_subscription.warehouse:
+    delivered_gb: 2048
+    backlog_gb: 0
+  google_pubsub_subscription.archive:
+    delivered_gb: 2048
+    backlog_gb: 0

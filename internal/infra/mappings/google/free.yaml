@@ -170,3 +170,46 @@ groups:
       - google_kms_key_ring_iam_binding
       - google_kms_key_ring_iam_member
       - google_kms_key_ring_iam_policy
+  - source:
+      url: https://cloud.google.com/pubsub/pricing
+      retrieved: 2026-12-21
+      for: the charges are for the data of the messages, and a schema or a policy holds none
+      quote: "Pub/Sub service charges are based on usage (the number of published, delivered, or stored bytes)."
+    part_of: google_pubsub_topic
+    types:
+      - google_pubsub_schema
+      - google_pubsub_schema_iam_binding
+      - google_pubsub_schema_iam_member
+      - google_pubsub_schema_iam_policy
+      - google_pubsub_topic_iam_binding
+      - google_pubsub_topic_iam_member
+      - google_pubsub_topic_iam_policy
+  - source:
+      url: https://cloud.google.com/pubsub/pricing
+      retrieved: 2026-12-21
+      for: the charges are for the data of the messages, and a schema or a policy holds none
+      quote: "Pub/Sub service charges are based on usage (the number of published, delivered, or stored bytes)."
+    part_of: google_pubsub_subscription
+    types:
+      - google_pubsub_subscription_iam_binding
+      - google_pubsub_subscription_iam_member
+      - google_pubsub_subscription_iam_policy
+  - source:
+      url: https://cloud.google.com/dns/pricing
+      retrieved: 2026-12-21
+      for: the charges are for a zone and its queries, so a record has none, and queries to a record with a routing policy have a price of their own
+      quote: "With Cloud DNS pricing, the charge is per zone per month (regardless of whether you use your zone), and you also pay for queries against your zones. [...] Routing policy queries"
+    part_of: google_dns_managed_zone
+    unless: [routing_policy]
+    types:
+      - google_dns_record_set
+  - source:
+      url: https://cloud.google.com/dns/pricing
+      retrieved: 2026-12-21
+      for: a policy on a zone has no charge of its own
+      quote: "With Cloud DNS pricing, the charge is per zone per month (regardless of whether you use your zone), and you also pay for queries against your zones."
+    part_of: google_dns_managed_zone
+    types:
+      - google_dns_managed_zone_iam_binding
+      - google_dns_managed_zone_iam_member
+      - google_dns_managed_zone_iam_policy
