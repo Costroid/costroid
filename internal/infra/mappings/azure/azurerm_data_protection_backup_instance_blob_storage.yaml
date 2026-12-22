@@ -1,0 +1,91 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_data_protection_backup_instance_blob_storage
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Backup%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Backup"; skuName "Azure Blob" and "Standard"; meterName "Azure Blob Protected Instance", by 1/Month, "Azure Blob LRS Write Operations", by 10K, and "Standard LRS Data Stored", by 1 GB/Month, both with ZRS, GRS and RA-GRS in the place of LRS'
+  - url: https://azure.microsoft.com/en-us/pricing/details/backup/
+    retrieved: 2026-12-22
+    for: the fee of a storage account, by the size of the data backed up in it
+    quote: "<10 GB [...] 10% of Azure Blob protected instance per month [...] 10-100 GB [...] 30% of Azure Blob protected instance per month [...] 100 GB-1 TB [...] 60% of Azure Blob protected instance per month"
+  - url: https://azure.microsoft.com/en-us/pricing/details/backup/
+    retrieved: 2026-12-22
+    for: the writes to the vault are charged, and so are the backups it keeps
+    quote: "You will incur a protected instance fee and charges for write transactions and backup storage."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/backup/blob-backup-overview.md
+    retrieved: 2026-12-22
+    for: a backup that stays in the storage account has no fee
+    quote: "You won't incur any management charges or instance fee when using operational backup for blobs."
+location: 'ref_attr("vault_id", "azurerm_data_protection_backup_vault", "location").lowerAscii().replace(" ", "")'
+usage:
+  protected_gb:
+    kind: number
+    unit: GB
+    description: The data of the account that is backed up, a whole number.
+  write_operations:
+    kind: number
+    unit: operations
+    description: The writes a month Azure Backup makes to the vault, a whole number.
+  backup_gb:
+    kind: number
+    unit: GB
+    description: The backups the vault keeps on average in a month.
+tables:
+  redundancy:
+    description: What the names of Azure's prices call the redundancy of a vault.
+    values:
+      "LocallyRedundant": "LRS"
+      "ZoneRedundant": "ZRS"
+      "GeoRedundant": "GRS"
+let:
+  copies: 'ref_attr("vault_id", "azurerm_data_protection_backup_vault", "cross_region_restore_enabled", false) ? "RA-GRS" : table("redundancy")[ref_attr("vault_id", "azurerm_data_protection_backup_vault", "redundancy")]'
+  vaulted: 'size(attr("storage_account_container_names", [])) > 0'
+not_priced:
+  - name: operational backup
+    note: true
+    when: '!known_later("storage_account_container_names") && !vaulted'
+    reason: A backup that stays in the storage account has no fee of its own. The versions, the change feed and the deleted blobs it keeps are charged with the account.
+components:
+  - name: protected instance
+    service: Backup
+    class: ondemand
+    category: Storage
+    unit: Months
+    when: 'vaulted'
+    where:
+      productName: '"Backup"'
+      skuName: '"Azure Blob"'
+      meterName: '"Azure Blob Protected Instance"'
+    quantity: 'usage("protected_gb") < 10 ? 1 : usage("protected_gb") < 100 ? 3 : usage("protected_gb") < 1024 ? 6 : 10'
+    per: "10"
+  - name: writes
+    service: Backup
+    class: ondemand
+    category: Storage
+    unit: 10000 Units
+    when: 'vaulted'
+    where:
+      productName: '"Backup"'
+      skuName: '"Azure Blob"'
+      meterName: '"Azure Blob " + copies + " Write Operations"'
+    quantity: 'usage("write_operations")'
+    per: "10000"
+  - name: backup storage
+    service: Backup
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'vaulted'
+    where:
+      productName: '"Backup"'
+      skuName: '"Standard"'
+      meterName: '"Standard " + copies + " Data Stored"'
+    quantity: 'usage("backup_gb")'

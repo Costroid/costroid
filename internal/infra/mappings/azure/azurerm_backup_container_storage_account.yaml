@@ -1,0 +1,94 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_backup_container_storage_account
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Backup%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Backup"; skuName "Azure Files" and "Azure Files Vaulted"; meterName "Azure Files Protected Instance" and "Azure Files Vaulted Protected Instance", by 1/Month, and "Azure Files Vaulted LRS Data Stored", with ZRS, GRS and RA-GRS in the place of LRS, by 1 GB/Month'
+  - url: https://azure.microsoft.com/en-us/pricing/details/backup/
+    retrieved: 2026-12-22
+    for: the fee is one for each storage account, by the size of the shares backed up in it
+    quote: "An Azure Files Protected instance is defined as the Storage Account that holds backed up Azure Files shares. The combined size of all backed-up Azure File Shares in a Storage Account determines the instance size"
+  - url: https://azure.microsoft.com/en-us/pricing/details/backup/
+    retrieved: 2026-12-22
+    for: an account of 250 GB or less pays 60% of the fee, and a larger one pays it for each 500 GB
+    quote: "Instance < or = 250 GB [...] 60% of Azure Files Protected Instances price per month [...] You would be charged $- for two 500 GB increments and $- for the remaining 200 GB data."
+  - url: https://azure.microsoft.com/en-us/pricing/details/backup/
+    retrieved: 2026-12-22
+    for: what an account pays whose shares are backed up into the vault
+    quote: "<10 GB [...] 10% of 1 protected instance per month [...] 10-100 GB [...] 30% of 1 protected instance per month [...] 100 GB-1 TB [...] 60% of 1 protected instance per month"
+location: 'ref_attr("recovery_vault_name", "azurerm_recovery_services_vault", "location").lowerAscii().replace(" ", "")'
+usage:
+  protected_gb:
+    kind: number
+    unit: GB
+    description: The size of the shares of the account that are backed up by snapshots alone, a whole number.
+  vaulted_gb:
+    kind: number
+    unit: GB
+    description: The size of the shares of the account that are backed up into the vault, a whole number.
+  backup_gb:
+    kind: number
+    unit: GB
+    description: The backups of the shares the vault keeps on average in a month.
+tables:
+  redundancy:
+    description: What the names of Azure's prices call the redundancy of a vault.
+    values:
+      "LocallyRedundant": "LRS"
+      "ZoneRedundant": "ZRS"
+      "GeoRedundant": "GRS"
+let:
+  across: 'ref_attr("recovery_vault_name", "azurerm_recovery_services_vault", "cross_region_restore_enabled", false)'
+  copies: 'across ? "RA-GRS" : table("redundancy")[ref_attr("recovery_vault_name", "azurerm_recovery_services_vault", "storage_mode_type", "GeoRedundant")]'
+not_priced:
+  - name: vaulted backups
+    note: true
+    when: '!usage_stated("vaulted_gb")'
+    reason: Shares backed up into the vault pay a fee by their size and the storage of their backups. The keys vaulted_gb and backup_gb of the usage file state them.
+  - name: snapshots
+    note: true
+    reason: The snapshots of a share are charged with the share.
+components:
+  - name: protected instance
+    service: Backup
+    class: ondemand
+    category: Storage
+    unit: Months
+    when: 'usage_stated("protected_gb") || !usage_stated("vaulted_gb")'
+    where:
+      productName: '"Backup"'
+      skuName: '"Azure Files"'
+      meterName: '"Azure Files Protected Instance"'
+    quantity: 'usage("protected_gb") <= 250 ? 6 : (usage("protected_gb") + 499) / 500 * 10'
+    per: "10"
+  - name: vaulted instance
+    service: Backup
+    class: ondemand
+    category: Storage
+    unit: Months
+    when: 'usage_stated("vaulted_gb")'
+    where:
+      productName: '"Backup"'
+      skuName: '"Azure Files Vaulted"'
+      meterName: '"Azure Files Vaulted Protected Instance"'
+    quantity: 'usage("vaulted_gb") < 10 ? 1 : usage("vaulted_gb") < 100 ? 3 : usage("vaulted_gb") < 1024 ? 6 : 10'
+    per: "10"
+  - name: backup storage
+    service: Backup
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'usage_stated("vaulted_gb")'
+    where:
+      productName: '"Backup"'
+      skuName: '"Azure Files Vaulted"'
+      meterName: '"Azure Files Vaulted " + copies + " Data Stored"'
+    quantity: 'usage("backup_gb")'

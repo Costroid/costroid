@@ -1,0 +1,25 @@
+month 2026-12, 744 hours; before 0, after 14.47
+azurerm_data_protection_backup_instance_blob_storage.kind
+  after protected instance: 0.3 Months x 23.9 USD = 7.17 USD, 1cb5ae8b-b5b0-5425-adf9-4fda99388792/DZH318Z0BP05/010G/Azure Blob Protected Instance/Consumption/0.0 in westeurope, assumed_usage: protected_gb is 40, from the usage file's azurerm_data_protection_backup_instance_blob_storage.kind
+  left out writes: redundancy of the azurerm_data_protection_backup_vault that vault_id refers to is not known until apply, and the mapping gives no default
+  left out backup storage: redundancy of the azurerm_data_protection_backup_vault that vault_id refers to is not known until apply, and the mapping gives no default
+azurerm_data_protection_backup_instance_blob_storage.names
+  unsupported: protected instance, writes and backup storage: storage_account_container_names decides, and is not known until apply
+  left out protected instance, writes and backup storage: storage_account_container_names decides, and is not known until apply
+azurerm_data_protection_backup_instance_cosmosdb_account.place
+  unsupported: protected instance: location of the azurerm_data_protection_backup_vault that data_protection_backup_vault_id refers to is not known until apply, and the mapping gives no default; backup storage: location of the azurerm_data_protection_backup_vault that data_protection_backup_vault_id refers to is not known until apply, and the mapping gives no default
+  left out protected instance: location of the azurerm_data_protection_backup_vault that data_protection_backup_vault_id refers to is not known until apply, and the mapping gives no default
+  left out backup storage: location of the azurerm_data_protection_backup_vault that data_protection_backup_vault_id refers to is not known until apply, and the mapping gives no default
+azurerm_data_protection_backup_instance_postgresql_flexible_server.kind
+  after protected instance: 1 Months x 7.3 USD = 7.3 USD, 09ab893b-87ac-5dac-aecf-1fbe13207f7d/DZH318Z0BP05/00L3/PostgreSQL Protected Instance/Consumption/0.0 in westeurope, assumed_usage: protected_gb is 40, from the usage file's azurerm_data_protection_backup_instance_postgresql_flexible_server.kind
+  left out backup storage: redundancy of the azurerm_data_protection_backup_vault that vault_id refers to is not known until apply, and the mapping gives no default
+azurerm_data_protection_backup_vault.kind
+  free: https://azure.microsoft.com/en-us/pricing/details/backup/ azurerm_data_protection_backup_instance_blob_storage
+azurerm_data_protection_backup_vault.main
+  free: https://azure.microsoft.com/en-us/pricing/details/backup/ azurerm_data_protection_backup_instance_blob_storage
+azurerm_data_protection_backup_vault.place
+  free: https://azure.microsoft.com/en-us/pricing/details/backup/ azurerm_data_protection_backup_instance_blob_storage
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

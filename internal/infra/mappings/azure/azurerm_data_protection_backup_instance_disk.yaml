@@ -1,0 +1,39 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_data_protection_backup_instance_disk
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Storage%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Standard HDD Managed Disks"; skuName "Snapshots LRS"; meterName "LRS Snapshots", by 1 GB/Month'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/backup/disk-backup-overview.md
+    retrieved: 2026-12-22
+    for: a snapshot is charged for the space it takes, at the price of standard storage
+    quote: "Incremental snapshots are always stored on standard storage, irrespective of the storage type of parent-managed disks, and are charged based on  the pricing of standard storage."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/backup/disk-backup-overview.md
+    retrieved: 2026-12-22
+    for: the backup of a disk has no fee
+    quote: "Because the snapshots aren't copied to the Backup Vault, Azure Backup doesn't charge a Protected Instance fee and Backup Storage cost doesn't apply."
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  snapshot_gb:
+    kind: number
+    unit: GB
+    description: The snapshots of the disk kept on average in a month.
+components:
+  - name: snapshots
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where:
+      productName: '"Standard HDD Managed Disks"'
+      skuName: '"Snapshots LRS"'
+      meterName: '"LRS Snapshots"'
+    quantity: 'usage("snapshot_gb")'

@@ -1,0 +1,21 @@
+month 2026-12, 744 hours; before 0, after 0
+azurerm_backup_container_storage_account.main
+  unsupported: protected instance: protected_gb is not set in the usage file, so the quantity is not known; the price is USD 6.1 per unit Months
+  left out protected instance: protected_gb is not set in the usage file, so the quantity is not known; the price is USD 6.1 per unit Months
+  note on vaulted backups: Shares backed up into the vault pay a fee by their size and the storage of their backups. The keys vaulted_gb and backup_gb of the usage file state them.
+  note on snapshots: The snapshots of a share are charged with the share.
+azurerm_backup_policy_file_share.main
+  free: https://azure.microsoft.com/en-us/pricing/details/backup/ azurerm_backup_container_storage_account
+azurerm_backup_policy_vm.main
+  free: https://azure.microsoft.com/en-us/pricing/details/backup/ azurerm_backup_protected_vm
+azurerm_backup_protected_file_share.main
+  free: https://azure.microsoft.com/en-us/pricing/details/backup/ azurerm_backup_container_storage_account
+azurerm_backup_protected_vm.main
+  unsupported: protected instance: protected_gb is not set in the usage file, so the quantity is not known; the price is USD 11.7 per unit Months; backup storage: backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0523 per unit GB-Months; snapshots: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0573 per unit GB-Months
+  left out protected instance: protected_gb is not set in the usage file, so the quantity is not known; the price is USD 11.7 per unit Months
+  left out backup storage: backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0523 per unit GB-Months
+  left out snapshots: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0573 per unit GB-Months
+azurerm_recovery_services_vault.main
+  free: https://azure.microsoft.com/en-us/pricing/details/backup/ azurerm_backup_protected_vm
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

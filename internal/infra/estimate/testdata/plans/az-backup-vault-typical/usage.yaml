@@ -1,0 +1,53 @@
+version: 1
+resources:
+  azurerm_data_protection_backup_instance_blob_storage.step_a:
+    protected_gb: 9
+    write_operations: 250000
+    backup_gb: 11
+  azurerm_data_protection_backup_instance_blob_storage.step_b:
+    protected_gb: 10
+    write_operations: 15000
+    backup_gb: 12.5
+  azurerm_data_protection_backup_instance_blob_storage.step_c:
+    protected_gb: 100
+    backup_gb: 120
+  azurerm_data_protection_backup_instance_blob_storage.step_d:
+    protected_gb: 1023
+    backup_gb: 1200
+  azurerm_data_protection_backup_instance_blob_storage.full:
+    protected_gb: 1024
+    backup_gb: 1300
+  azurerm_data_protection_backup_instance_blob_storage.one:
+    protected_gb: 99
+    write_operations: 40000
+    backup_gb: 130
+  azurerm_data_protection_backup_instance_data_lake_storage.raw:
+    protected_gb: 2000
+    write_operations: 900000
+    backup_gb: 2400
+  azurerm_data_protection_backup_instance_data_lake_storage.zones:
+    protected_gb: 600
+    write_operations: 70000
+    backup_gb: 800
+  azurerm_data_protection_backup_instance_postgresql_flexible_server.orders:
+    protected_gb: 250
+    backup_gb: 400
+  azurerm_data_protection_backup_instance_postgresql_flexible_server.ledger:
+    protected_gb: 251
+    backup_gb: 410
+  azurerm_data_protection_backup_instance_postgresql_flexible_server.across:
+    protected_gb: 100
+    backup_gb: 170
+  azurerm_data_protection_backup_instance_cosmosdb_account.carts:
+    protected_gb: 500
+    backup_gb: 650
+  azurerm_data_protection_backup_instance_cosmosdb_account.events:
+    protected_gb: 501
+    backup_gb: 660
+  azurerm_data_protection_backup_instance_disk.data:
+    snapshot_gb: 140
+  azurerm_data_protection_backup_instance_kubernetes_cluster.shop:
+    snapshot_gb: 60
+    backup_gb: 75
+  azurerm_snapshot.data:
+    snapshot_gb: 100.5

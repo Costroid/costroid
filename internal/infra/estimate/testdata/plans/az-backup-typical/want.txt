@@ -1,0 +1,95 @@
+month 2026-12, 744 hours; before 0, after 646.7787
+azurerm_backup_container_storage_account.both
+  after protected instance: 0.6 Months x 5.9 USD = 3.54 USD, 0c6d21ca-386e-5d70-b867-f1aaf79230ee/DZH318Z0BP05/00D6/Azure Files Protected Instance/Consumption/0.0 in northeurope, assumed_usage: protected_gb is 100, from the usage file's azurerm_backup_container_storage_account.both
+  after vaulted instance: 0.6 Months x 26.7 USD = 16.02 USD, dd4f2c04-816f-568a-b734-9bf32af7dd96/DZH318Z0BP05/01SS/Azure Files Vaulted Protected Instance/Consumption/0.0 in northeurope, assumed_usage: vaulted_gb is 400, from the usage file's azurerm_backup_container_storage_account.both
+  after backup storage: 600 GB-Months x 0.1013 USD = 60.78 USD, 94f9a731-8aba-58ea-b832-64d12466827d/DZH318Z0BP05/01SS/Azure Files Vaulted RA-GRS Data Stored/Consumption/0.0 in northeurope, assumed_usage: backup_gb is 600, from the usage file's azurerm_backup_container_storage_account.both
+  note on snapshots: The snapshots of a share are charged with the share.
+azurerm_backup_container_storage_account.edge
+  after protected instance: 0.6 Months x 6.1 USD = 3.66 USD, c595eaf5-8145-558e-8fd3-9677e0b47a75/DZH318Z0BP05/00D3/Azure Files Protected Instance/Consumption/0.0 in westeurope, assumed_usage: protected_gb is 250, from the usage file's azurerm_backup_container_storage_account.edge
+  note on vaulted backups: Shares backed up into the vault pay a fee by their size and the storage of their backups. The keys vaulted_gb and backup_gb of the usage file state them.
+  note on snapshots: The snapshots of a share are charged with the share.
+azurerm_backup_container_storage_account.exact
+  after protected instance: 1 Months x 6.1 USD = 6.1 USD, c595eaf5-8145-558e-8fd3-9677e0b47a75/DZH318Z0BP05/00D3/Azure Files Protected Instance/Consumption/0.0 in westeurope, assumed_usage: protected_gb is 500, from the usage file's azurerm_backup_container_storage_account.exact
+  note on vaulted backups: Shares backed up into the vault pay a fee by their size and the storage of their backups. The keys vaulted_gb and backup_gb of the usage file state them.
+  note on snapshots: The snapshots of a share are charged with the share.
+azurerm_backup_container_storage_account.full
+  after vaulted instance: 1 Months x 27.3 USD = 27.3 USD, 3b33975f-b8d6-5330-b168-e547fb7f03e8/DZH318Z0BP05/01T4/Azure Files Vaulted Protected Instance/Consumption/0.0 in westeurope, assumed_usage: vaulted_gb is 1024, from the usage file's azurerm_backup_container_storage_account.full
+  after backup storage: 1500 GB-Months x 0.0837 USD = 125.55 USD, 9ca8b5ea-986e-524b-b8f6-3cef1cb1e254/DZH318Z0BP05/01T4/Azure Files Vaulted GRS Data Stored/Consumption/0.0 in westeurope, assumed_usage: backup_gb is 1500, from the usage file's azurerm_backup_container_storage_account.full
+  note on snapshots: The snapshots of a share are charged with the share.
+azurerm_backup_container_storage_account.main
+  after protected instance: 3 Months x 6.1 USD = 18.3 USD, c595eaf5-8145-558e-8fd3-9677e0b47a75/DZH318Z0BP05/00D3/Azure Files Protected Instance/Consumption/0.0 in westeurope, assumed_usage: protected_gb is 1001, from the usage file's azurerm_backup_container_storage_account.main
+  note on vaulted backups: Shares backed up into the vault pay a fee by their size and the storage of their backups. The keys vaulted_gb and backup_gb of the usage file state them.
+  note on snapshots: The snapshots of a share are charged with the share.
+azurerm_backup_container_storage_account.more
+  after protected instance: 1 Months x 6.1 USD = 6.1 USD, c595eaf5-8145-558e-8fd3-9677e0b47a75/DZH318Z0BP05/00D3/Azure Files Protected Instance/Consumption/0.0 in westeurope, assumed_usage: protected_gb is 251, from the usage file's azurerm_backup_container_storage_account.more
+  note on vaulted backups: Shares backed up into the vault pay a fee by their size and the storage of their backups. The keys vaulted_gb and backup_gb of the usage file state them.
+  note on snapshots: The snapshots of a share are charged with the share.
+azurerm_backup_container_storage_account.small
+  after vaulted instance: 0.1 Months x 27.3 USD = 2.73 USD, 3b33975f-b8d6-5330-b168-e547fb7f03e8/DZH318Z0BP05/01T4/Azure Files Vaulted Protected Instance/Consumption/0.0 in westeurope, assumed_usage: vaulted_gb is 9, from the usage file's azurerm_backup_container_storage_account.small
+  after backup storage: 9.5 GB-Months x 0.0837 USD = 0.79515 USD, 9ca8b5ea-986e-524b-b8f6-3cef1cb1e254/DZH318Z0BP05/01T4/Azure Files Vaulted GRS Data Stored/Consumption/0.0 in westeurope, assumed_usage: backup_gb is 9.5, from the usage file's azurerm_backup_container_storage_account.small
+  note on snapshots: The snapshots of a share are charged with the share.
+azurerm_backup_container_storage_account.step_a
+  after vaulted instance: 0.3 Months x 27.3 USD = 8.19 USD, 3b33975f-b8d6-5330-b168-e547fb7f03e8/DZH318Z0BP05/01T4/Azure Files Vaulted Protected Instance/Consumption/0.0 in westeurope, assumed_usage: vaulted_gb is 10, from the usage file's azurerm_backup_container_storage_account.step_a
+  after backup storage: 12 GB-Months x 0.0837 USD = 1.0044 USD, 9ca8b5ea-986e-524b-b8f6-3cef1cb1e254/DZH318Z0BP05/01T4/Azure Files Vaulted GRS Data Stored/Consumption/0.0 in westeurope, assumed_usage: backup_gb is 12, from the usage file's azurerm_backup_container_storage_account.step_a
+  note on snapshots: The snapshots of a share are charged with the share.
+azurerm_backup_container_storage_account.step_b
+  after vaulted instance: 0.6 Months x 27.3 USD = 16.38 USD, 3b33975f-b8d6-5330-b168-e547fb7f03e8/DZH318Z0BP05/01T4/Azure Files Vaulted Protected Instance/Consumption/0.0 in westeurope, assumed_usage: vaulted_gb is 100, from the usage file's azurerm_backup_container_storage_account.step_b
+  after backup storage: 140 GB-Months x 0.0837 USD = 11.718 USD, 9ca8b5ea-986e-524b-b8f6-3cef1cb1e254/DZH318Z0BP05/01T4/Azure Files Vaulted GRS Data Stored/Consumption/0.0 in westeurope, assumed_usage: backup_gb is 140, from the usage file's azurerm_backup_container_storage_account.step_b
+  note on snapshots: The snapshots of a share are charged with the share.
+azurerm_backup_container_storage_account.step_c
+  after vaulted instance: 0.6 Months x 27.3 USD = 16.38 USD, 3b33975f-b8d6-5330-b168-e547fb7f03e8/DZH318Z0BP05/01T4/Azure Files Vaulted Protected Instance/Consumption/0.0 in westeurope, assumed_usage: vaulted_gb is 1023, from the usage file's azurerm_backup_container_storage_account.step_c
+  left out backup storage: backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0837 per unit GB-Months
+  note on snapshots: The snapshots of a share are charged with the share.
+azurerm_backup_policy_file_share.main
+  free: https://azure.microsoft.com/en-us/pricing/details/backup/ azurerm_backup_container_storage_account
+azurerm_backup_policy_vm.main
+  free: https://azure.microsoft.com/en-us/pricing/details/backup/ azurerm_backup_protected_vm
+azurerm_backup_protected_file_share.main
+  free: https://azure.microsoft.com/en-us/pricing/details/backup/ azurerm_backup_container_storage_account
+azurerm_backup_protected_vm.across
+  after protected instance: 1 Months x 11.3 USD = 11.3 USD, 40660a6c-45d0-50dc-ab95-02f356510112/DZH318Z0BP05/0031/Azure VM Protected Instance/Consumption/0.0 in northeurope, assumed_usage: protected_gb is 80, from the usage file's azurerm_backup_protected_vm.across
+  after backup storage: 90 GB-Months x 0.0649 USD = 5.841 USD, 6fddc1e9-6edc-590a-b255-3ad86727b76d/DZH318Z0BP05/0075/Standard RA-GRS Data Stored/Consumption/0.0 in northeurope, assumed_usage: backup_gb is 90, from the usage file's azurerm_backup_protected_vm.across
+  left out snapshots: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0567 per unit GB-Months
+azurerm_backup_protected_vm.edge
+  after protected instance: 1 Months x 11.7 USD = 11.7 USD, a14b7b5a-80db-5a5d-8fa3-9e907ef888ea/DZH318Z0BP05/0030/Azure VM Protected Instance/Consumption/0.0 in westeurope, assumed_usage: protected_gb is 500, from the usage file's azurerm_backup_protected_vm.edge
+  after backup storage: 700 GB-Months x 0.0523 USD = 36.61 USD, f79f171e-10a7-550e-858c-f935751076c3/DZH318Z0BP05/0074/Standard GRS Data Stored/Consumption/0.0 in westeurope, assumed_usage: backup_gb is 700, from the usage file's azurerm_backup_protected_vm.edge
+  left out snapshots: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0573 per unit GB-Months
+azurerm_backup_protected_vm.large
+  after protected instance: 3 Months x 11.7 USD = 35.1 USD, a14b7b5a-80db-5a5d-8fa3-9e907ef888ea/DZH318Z0BP05/0030/Azure VM Protected Instance/Consumption/0.0 in westeurope, assumed_usage: protected_gb is 1001, from the usage file's azurerm_backup_protected_vm.large
+  after backup storage: 2600 GB-Months x 0.0523 USD = 135.98 USD, f79f171e-10a7-550e-858c-f935751076c3/DZH318Z0BP05/0074/Standard GRS Data Stored/Consumption/0.0 in westeurope, assumed_usage: backup_gb is 2600, from the usage file's azurerm_backup_protected_vm.large
+  left out snapshots: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0573 per unit GB-Months
+azurerm_backup_protected_vm.least
+  after protected instance: 1 Months x 11.7 USD = 11.7 USD, a14b7b5a-80db-5a5d-8fa3-9e907ef888ea/DZH318Z0BP05/0030/Azure VM Protected Instance/Consumption/0.0 in westeurope, assumed_usage: protected_gb is 51, from the usage file's azurerm_backup_protected_vm.least
+  after backup storage: 60 GB-Months x 0.0523 USD = 3.138 USD, f79f171e-10a7-550e-858c-f935751076c3/DZH318Z0BP05/0074/Standard GRS Data Stored/Consumption/0.0 in westeurope, assumed_usage: backup_gb is 60, from the usage file's azurerm_backup_protected_vm.least
+  left out snapshots: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0573 per unit GB-Months
+azurerm_backup_protected_vm.silent
+  unsupported: protected instance: protected_gb is not set in the usage file, so the quantity is not known; the price is USD 11.7 per unit Months; backup storage: backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0523 per unit GB-Months; snapshots: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0573 per unit GB-Months
+  left out protected instance: protected_gb is not set in the usage file, so the quantity is not known; the price is USD 11.7 per unit Months
+  left out backup storage: backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0523 per unit GB-Months
+  left out snapshots: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0573 per unit GB-Months
+azurerm_backup_protected_vm.test
+  after protected instance: 2 Months x 11.7 USD = 23.4 USD, a14b7b5a-80db-5a5d-8fa3-9e907ef888ea/DZH318Z0BP05/0030/Azure VM Protected Instance/Consumption/0.0 in westeurope, assumed_usage: protected_gb is 501, from the usage file's azurerm_backup_protected_vm.test
+  after backup storage: 90 GB-Months x 0.0261 USD = 2.349 USD, 5a65b15a-ba36-56f2-8468-31bf2aa0d50d/DZH318Z0BP05/0074/Standard LRS Data Stored/Consumption/0.0 in westeurope, assumed_usage: backup_gb is 90, from the usage file's azurerm_backup_protected_vm.test
+  left out snapshots: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0573 per unit GB-Months
+azurerm_backup_protected_vm.tiny
+  after backup storage: 60 GB-Months x 0.0523 USD = 3.138 USD, f79f171e-10a7-550e-858c-f935751076c3/DZH318Z0BP05/0074/Standard GRS Data Stored/Consumption/0.0 in westeurope, assumed_usage: backup_gb is 60, from the usage file's azurerm_backup_protected_vm.tiny
+  left out snapshots: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0573 per unit GB-Months
+  left out small instance: A virtual machine that uses 50 GB or less pays a lower price, which Azure's price list does not state on its own.
+azurerm_backup_protected_vm.web
+  after protected instance: 1 Months x 11.7 USD = 11.7 USD, a14b7b5a-80db-5a5d-8fa3-9e907ef888ea/DZH318Z0BP05/0030/Azure VM Protected Instance/Consumption/0.0 in westeurope, assumed_usage: protected_gb is 120, from the usage file's azurerm_backup_protected_vm.web
+  after backup storage: 260 GB-Months x 0.0523 USD = 13.598 USD, f79f171e-10a7-550e-858c-f935751076c3/DZH318Z0BP05/0074/Standard GRS Data Stored/Consumption/0.0 in westeurope, assumed_usage: backup_gb is 260, from the usage file's azurerm_backup_protected_vm.web
+  after snapshots: 35.5 GB-Months x 0.0573 USD = 2.03415 USD, 78dd126f-f855-4670-8038-fd66cf0f43b9/DZH318Z0BP0L/01DK/LRS Snapshots/Consumption/0.0 in westeurope, assumed_usage: snapshot_gb is 35.5, from the usage file's azurerm_backup_protected_vm.web
+azurerm_backup_protected_vm.zones
+  after protected instance: 1 Months x 11.7 USD = 11.7 USD, a14b7b5a-80db-5a5d-8fa3-9e907ef888ea/DZH318Z0BP05/0030/Azure VM Protected Instance/Consumption/0.0 in westeurope, assumed_usage: protected_gb is 80, from the usage file's azurerm_backup_protected_vm.zones
+  after backup storage: 90 GB-Months x 0.0327 USD = 2.943 USD, ee01a847-b2d8-5839-86bc-8f031277d50a/DZH318Z0BP05/0074/Standard ZRS Data Stored/Consumption/0.0 in westeurope, assumed_usage: backup_gb is 90, from the usage file's azurerm_backup_protected_vm.zones
+  left out snapshots: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0573 per unit GB-Months
+azurerm_recovery_services_vault.across
+  free: https://azure.microsoft.com/en-us/pricing/details/backup/ azurerm_backup_protected_vm
+azurerm_recovery_services_vault.main
+  free: https://azure.microsoft.com/en-us/pricing/details/backup/ azurerm_backup_protected_vm
+azurerm_recovery_services_vault.test
+  free: https://azure.microsoft.com/en-us/pricing/details/backup/ azurerm_backup_protected_vm
+azurerm_recovery_services_vault.zones
+  free: https://azure.microsoft.com/en-us/pricing/details/backup/ azurerm_backup_protected_vm
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

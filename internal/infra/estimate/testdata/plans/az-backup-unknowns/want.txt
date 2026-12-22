@@ -1,0 +1,40 @@
+month 2026-12, 744 hours; before 0, after 78.098
+azurerm_backup_container_storage_account.across
+  after vaulted instance: 0.3 Months x 27.3 USD = 8.19 USD, 3b33975f-b8d6-5330-b168-e547fb7f03e8/DZH318Z0BP05/01T4/Azure Files Vaulted Protected Instance/Consumption/0.0 in westeurope, assumed_usage: vaulted_gb is 20, from the usage file's azurerm_backup_container_storage_account.across
+  after backup storage: 30 GB-Months x 0.0837 USD = 2.511 USD, 9ca8b5ea-986e-524b-b8f6-3cef1cb1e254/DZH318Z0BP05/01T4/Azure Files Vaulted GRS Data Stored/Consumption/0.0 in westeurope, defaulted_attribute: cross_region_restore_enabled of the azurerm_recovery_services_vault that recovery_vault_name refers to is not known until apply, so cross_region_restore_enabled defaulted to false, backup_gb is 30, from the usage file's azurerm_backup_container_storage_account.across
+  note on snapshots: The snapshots of a share are charged with the share.
+azurerm_backup_container_storage_account.mode
+  after protected instance: 1 Months x 6.1 USD = 6.1 USD, c595eaf5-8145-558e-8fd3-9677e0b47a75/DZH318Z0BP05/00D3/Azure Files Protected Instance/Consumption/0.0 in westeurope, assumed_usage: protected_gb is 300, from the usage file's azurerm_backup_container_storage_account.mode
+  after vaulted instance: 0.3 Months x 27.3 USD = 8.19 USD, 3b33975f-b8d6-5330-b168-e547fb7f03e8/DZH318Z0BP05/01T4/Azure Files Vaulted Protected Instance/Consumption/0.0 in westeurope, assumed_usage: vaulted_gb is 20, from the usage file's azurerm_backup_container_storage_account.mode
+  after backup storage: 30 GB-Months x 0.0837 USD = 2.511 USD, 9ca8b5ea-986e-524b-b8f6-3cef1cb1e254/DZH318Z0BP05/01T4/Azure Files Vaulted GRS Data Stored/Consumption/0.0 in westeurope, defaulted_attribute: storage_mode_type of the azurerm_recovery_services_vault that recovery_vault_name refers to is not known until apply, so storage_mode_type defaulted to GeoRedundant, backup_gb is 30, from the usage file's azurerm_backup_container_storage_account.mode
+  note on snapshots: The snapshots of a share are charged with the share.
+azurerm_backup_policy_vm.main
+  free: https://azure.microsoft.com/en-us/pricing/details/backup/ azurerm_backup_protected_vm
+azurerm_backup_protected_vm.across
+  after protected instance: 1 Months x 11.7 USD = 11.7 USD, a14b7b5a-80db-5a5d-8fa3-9e907ef888ea/DZH318Z0BP05/0030/Azure VM Protected Instance/Consumption/0.0 in westeurope, assumed_usage: protected_gb is 120, from the usage file's azurerm_backup_protected_vm.across
+  after backup storage: 260 GB-Months x 0.0523 USD = 13.598 USD, f79f171e-10a7-550e-858c-f935751076c3/DZH318Z0BP05/0074/Standard GRS Data Stored/Consumption/0.0 in westeurope, defaulted_attribute: cross_region_restore_enabled of the azurerm_recovery_services_vault that recovery_vault_name refers to is not known until apply, so cross_region_restore_enabled defaulted to false, backup_gb is 260, from the usage file's azurerm_backup_protected_vm.across
+  left out snapshots: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0573 per unit GB-Months
+azurerm_backup_protected_vm.elsewhere
+  unsupported: protected instance: the plan does not tell the azurerm_recovery_services_vault that recovery_vault_name refers to, and the mapping gives no default; backup storage: the plan does not tell the azurerm_recovery_services_vault that recovery_vault_name refers to, and the mapping gives no default; snapshots: the plan does not tell the azurerm_recovery_services_vault that recovery_vault_name refers to, and the mapping gives no default
+  left out protected instance: the plan does not tell the azurerm_recovery_services_vault that recovery_vault_name refers to, and the mapping gives no default
+  left out backup storage: the plan does not tell the azurerm_recovery_services_vault that recovery_vault_name refers to, and the mapping gives no default
+  left out snapshots: the plan does not tell the azurerm_recovery_services_vault that recovery_vault_name refers to, and the mapping gives no default
+azurerm_backup_protected_vm.mode
+  after protected instance: 1 Months x 11.7 USD = 11.7 USD, a14b7b5a-80db-5a5d-8fa3-9e907ef888ea/DZH318Z0BP05/0030/Azure VM Protected Instance/Consumption/0.0 in westeurope, assumed_usage: protected_gb is 120, from the usage file's azurerm_backup_protected_vm.mode
+  after backup storage: 260 GB-Months x 0.0523 USD = 13.598 USD, f79f171e-10a7-550e-858c-f935751076c3/DZH318Z0BP05/0074/Standard GRS Data Stored/Consumption/0.0 in westeurope, defaulted_attribute: storage_mode_type of the azurerm_recovery_services_vault that recovery_vault_name refers to is not known until apply, so storage_mode_type defaulted to GeoRedundant, backup_gb is 260, from the usage file's azurerm_backup_protected_vm.mode
+  left out snapshots: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0573 per unit GB-Months
+azurerm_backup_protected_vm.place
+  unsupported: protected instance: location of the azurerm_recovery_services_vault that recovery_vault_name refers to is not known until apply, and the mapping gives no default; backup storage: location of the azurerm_recovery_services_vault that recovery_vault_name refers to is not known until apply, and the mapping gives no default; snapshots: location of the azurerm_recovery_services_vault that recovery_vault_name refers to is not known until apply, and the mapping gives no default
+  left out protected instance: location of the azurerm_recovery_services_vault that recovery_vault_name refers to is not known until apply, and the mapping gives no default
+  left out backup storage: location of the azurerm_recovery_services_vault that recovery_vault_name refers to is not known until apply, and the mapping gives no default
+  left out snapshots: location of the azurerm_recovery_services_vault that recovery_vault_name refers to is not known until apply, and the mapping gives no default
+azurerm_recovery_services_vault.across
+  free: https://azure.microsoft.com/en-us/pricing/details/backup/ azurerm_backup_protected_vm
+azurerm_recovery_services_vault.mode
+  free: https://azure.microsoft.com/en-us/pricing/details/backup/ azurerm_backup_protected_vm
+azurerm_recovery_services_vault.place
+  free: https://azure.microsoft.com/en-us/pricing/details/backup/ azurerm_backup_protected_vm
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

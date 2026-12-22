@@ -1,0 +1,65 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_data_protection_backup_instance_kubernetes_cluster
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Backup%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Backup"; skuName "Standard"; meterName "Standard LRS Data Stored", with ZRS, GRS and RA-GRS in the place of LRS, by 1 GB/Month'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/backup/azure-kubernetes-service-backup-overview.md
+    retrieved: 2026-12-22
+    for: the fee is one for each namespace
+    quote: "Azure Backup for AKS charges a *protected instance fee* per namespace per month."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/backup/azure-kubernetes-service-backup-overview.md
+    retrieved: 2026-12-22
+    for: the snapshots of the volumes are charged, and so are the backups in the vault
+    quote: "These snapshots incur standard snapshot storage charges."
+location: 'ref_attr("vault_id", "azurerm_data_protection_backup_vault", "location").lowerAscii().replace(" ", "")'
+usage:
+  snapshot_gb:
+    kind: number
+    unit: GB
+    description: The snapshots of the volumes of the cluster kept on average in a month.
+  backup_gb:
+    kind: number
+    unit: GB
+    description: The backups the vault keeps on average in a month.
+tables:
+  redundancy:
+    description: What the names of Azure's prices call the redundancy of a vault.
+    values:
+      "LocallyRedundant": "LRS"
+      "ZoneRedundant": "ZRS"
+      "GeoRedundant": "GRS"
+let:
+  copies: 'ref_attr("vault_id", "azurerm_data_protection_backup_vault", "cross_region_restore_enabled", false) ? "RA-GRS" : table("redundancy")[ref_attr("vault_id", "azurerm_data_protection_backup_vault", "redundancy")]'
+not_priced:
+  - name: namespaces
+    reason: Azure charges for each namespace it backs up, and its price list has two prices that could be this one.
+components:
+  - name: snapshots
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where:
+      productName: '"Standard HDD Managed Disks"'
+      skuName: '"Snapshots LRS"'
+      meterName: '"LRS Snapshots"'
+    quantity: 'usage("snapshot_gb")'
+  - name: backup storage
+    service: Backup
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where:
+      productName: '"Backup"'
+      skuName: '"Standard"'
+      meterName: '"Standard " + copies + " Data Stored"'
+    quantity: 'usage("backup_gb")'

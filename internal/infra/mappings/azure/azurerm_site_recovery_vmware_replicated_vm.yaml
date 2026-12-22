@@ -1,0 +1,40 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_site_recovery_vmware_replicated_vm
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Site%20Recovery%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Azure Site Recovery"; skuName "Azure"; meterName "VM Replicated to Azure", by 1/Month'
+  - url: https://azure.microsoft.com/en-us/pricing/details/site-recovery/
+    retrieved: 2026-12-22
+    for: each machine is charged by the month, and is free for its first 31 days
+    quote: "Azure Site Recovery is billed based on number of instances protected. Every instance that is protected with Azure Site Recovery is free for the first 31 days"
+  - url: https://azure.microsoft.com/en-us/pricing/details/site-recovery/
+    retrieved: 2026-12-22
+    for: the copy has costs of its own
+    quote: "Storage cost is incurred for the Site Recovery replica of storage in the target location."
+location: 'ref_attr("recovery_vault_id", "azurerm_recovery_services_vault", "location").lowerAscii().replace(" ", "")'
+not_priced:
+  - name: first month
+    note: true
+    reason: Each machine is free for its first 31 days. The estimate states a month after them.
+  - name: replica disks
+    reason: The disks that hold the copy, their snapshots, and the data sent to the other region are charged as well. The estimate does not price them.
+components:
+  - name: protected machine
+    service: Azure Site Recovery
+    class: ondemand
+    category: Management and Governance
+    unit: Months
+    where:
+      productName: '"Azure Site Recovery"'
+      skuName: '"Azure"'
+      meterName: '"VM Replicated to Azure"'
+    quantity: '1'

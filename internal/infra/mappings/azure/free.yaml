@@ -905,3 +905,95 @@ groups:
       - azurerm_mssql_managed_instance_failover_group
       - azurerm_mssql_managed_instance_start_stop_schedule
       - azurerm_mssql_managed_instance_transparent_data_encryption
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/backup/
+      retrieved: 2026-12-22
+      for: Azure Backup charges for each machine it protects and for the backups it keeps, not for the vault or the policy
+      quote: "Charges for storage are separate from the cost of Azure Backup Protected Instances."
+    part_of: azurerm_backup_protected_vm
+    types:
+      - azurerm_backup_policy_vm
+      - azurerm_recovery_services_vault
+      - azurerm_recovery_services_vault_resource_guard_association
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/backup/
+      retrieved: 2026-12-22
+      for: the fee of the backups of Azure Files is one for each storage account
+      quote: "An Azure Files Protected instance is defined as the Storage Account that holds backed up Azure Files shares."
+    part_of: azurerm_backup_container_storage_account
+    types:
+      - azurerm_backup_policy_file_share
+      - azurerm_backup_protected_file_share
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/backup/
+      retrieved: 2026-12-22
+      for: Azure Backup charges for what it protects and for the backups it keeps, not for the vault
+      quote: "Charges for storage are separate from the cost of Azure Backup Protected Instances."
+    part_of: azurerm_data_protection_backup_instance_blob_storage
+    types:
+      - azurerm_data_protection_backup_policy_blob_storage
+      - azurerm_data_protection_backup_vault
+      - azurerm_data_protection_backup_vault_customer_managed_key
+      - azurerm_data_protection_backup_vault_resource_guard_association
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/backup/
+      retrieved: 2026-12-22
+      for: the charge is on what is backed up, not on the policy
+      quote: "You will incur a protected instance fee and charges for write transactions and back-up storage."
+    part_of: azurerm_data_protection_backup_instance_data_lake_storage
+    types:
+      - azurerm_data_protection_backup_policy_data_lake_storage
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/backup/
+      retrieved: 2026-12-22
+      for: the charge is on what is backed up, not on the policy
+      quote: "Charges for storage are separate from the cost of Azure Backup Protected Instances."
+    part_of: azurerm_data_protection_backup_instance_postgresql_flexible_server
+    types:
+      - azurerm_data_protection_backup_policy_postgresql_flexible_server
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/backup/
+      retrieved: 2026-12-22
+      for: the charge is on what is backed up, not on the policy
+      quote: "You will incur a protected item fee, charges for storing the backup data and restore operations"
+    part_of: azurerm_data_protection_backup_instance_cosmosdb_account
+    types:
+      - azurerm_data_protection_backup_policy_cosmosdb_account
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/backup/
+      retrieved: 2026-12-22
+      for: the charge is on what is backed up, not on the policy
+      quote: "The snapshots created by Azure Backup are stored in the resource group within your Azure subscription and incur Snapshot Storage charges."
+    part_of: azurerm_data_protection_backup_instance_disk
+    types:
+      - azurerm_data_protection_backup_policy_disk
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/backup/
+      retrieved: 2026-12-22
+      for: the charge is on what is backed up, not on the policy
+      quote: "The protected instance fees is determined by number of Namespaces within AKS cluster"
+    part_of: azurerm_data_protection_backup_instance_kubernetes_cluster
+    types:
+      - azurerm_data_protection_backup_policy_kubernetes_cluster
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/site-recovery/
+      retrieved: 2026-12-22
+      for: Site Recovery charges for each machine it protects, not for how the vault is set up for it
+      quote: "Azure Site Recovery is billed based on number of instances protected."
+    part_of: azurerm_site_recovery_replicated_vm
+    types:
+      - azurerm_site_recovery_fabric
+      - azurerm_site_recovery_network_mapping
+      - azurerm_site_recovery_protection_container
+      - azurerm_site_recovery_protection_container_mapping
+      - azurerm_site_recovery_replication_policy
+      - azurerm_site_recovery_replication_recovery_plan
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/site-recovery/
+      retrieved: 2026-12-22
+      for: Site Recovery charges for each machine it protects, not for how the vault is set up for it
+      quote: "Azure Site Recovery is billed based on number of instances protected."
+    part_of: azurerm_site_recovery_vmware_replicated_vm
+    types:
+      - azurerm_site_recovery_vmware_replication_policy
+      - azurerm_site_recovery_vmware_replication_policy_association
