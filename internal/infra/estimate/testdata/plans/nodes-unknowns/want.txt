@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 37.2
+month 2026-12, 744 hours; before 0, after 260.4
 aws_eks_node_group.custom
   after compute: 744 Hours x 0.05 USD = 37.2 USD, EUC1SKU0027.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, operating_system defaulted to Linux
   left out cpu credits: cpu_credit_vcpu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.053 per unit vCPU-Hours
@@ -21,14 +21,15 @@ aws_eks_node_group.later
   left out node volume: Each node has a volume of the group's disk_size, whose type AWS's pages do not state. The usage file's node_volume_type prices it.
   left out other data transfer: Data the group's nodes send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_eks_node_group.spot
-  unsupported: public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; spot nodes: Spot instances are billed at Spot prices, which move with AWS's spare capacity and are not in the price list; node volume: Each node has a volume of the group's disk_size, whose type AWS's pages do not state. The usage file's node_volume_type prices it; other data transfer: Data the group's nodes send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to
+  after spot compute: 2232 Hours x 0.1 USD = 223.2 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
   left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out spot nodes: Spot instances are billed at Spot prices, which move with AWS's spare capacity and are not in the price list.
+  note on spot prices: AWS's price list holds no Spot price. The Spot nodes are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  note on instance types past the first: The nodes are priced as the first type of the list, which EKS launches On-Demand nodes as while AWS has it to give. The others, launched when it has not, or for Spot nodes where AWS has more to spare, may cost more or less.
   left out node volume: Each node has a volume of the group's disk_size, whose type AWS's pages do not state. The usage file's node_volume_type prices it.
   left out other data transfer: Data the group's nodes send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_launch_template.custom
-  priced on aws_eks_node_group.custom, instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the aws_autoscaling_group or aws_eks_node_group that names it, by the group's size.
+  priced on aws_eks_node_group.custom, instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the aws_autoscaling_group, aws_eks_node_group or aws_instance that names it.
 aws_subnet.app[0]
   free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
 aws_subnet.app[1]

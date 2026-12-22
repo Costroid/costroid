@@ -92,7 +92,15 @@ sources:
     retrieved: 2026-12-22
     for: data between zones is billed to the one that sends it and to the one that receives it
     quote: "in each direction"
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-requests.html
+    retrieved: 2026-12-22
+    for: the On-Demand price is the most a Spot instance costs
+    quote: "The price will never exceed the On-Demand price."
 usage:
+  spot_price_percent:
+    kind: number
+    unit: percent
+    description: What the group's Spot nodes are expected to cost, in percent of the On-Demand price, a whole number such as 40. AWS's price list holds no Spot price, so without it the estimate takes 100, the most they can cost.
   public_ipv4_addresses:
     kind: number
     unit: addresses
@@ -152,16 +160,17 @@ let:
   nodes: 'attr("scaling_config[0].desired_size")'
 location: location_of_subnets("subnet_ids")
 not_priced:
-  - name: spot nodes
+  - name: spot prices
+    note: true
     when: 'capacity_type == "SPOT"'
-    reason: Spot instances are billed at Spot prices, which move with AWS's spare capacity and are not in the price list.
+    reason: AWS's price list holds no Spot price. The Spot nodes are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
   - name: capacity block nodes
     when: 'capacity_type == "CAPACITY_BLOCK"'
     reason: Nodes in a Capacity Block for ML are paid for up front with the block, whose price is not in the price list.
   - name: instance types past the first
     note: true
-    when: 'configured("instance_types") && attr("instance_types").size() > 1 && capacity_type == "ON_DEMAND"'
-    reason: The nodes are priced as the first type of the list, which EKS launches On-Demand nodes as while AWS has it to give. The others, launched when it has not, may cost more or less.
+    when: 'configured("instance_types") && attr("instance_types").size() > 1 && capacity_type in ["ON_DEMAND", "SPOT"]'
+    reason: The nodes are priced as the first type of the list, which EKS launches On-Demand nodes as while AWS has it to give. The others, launched when it has not, or for Spot nodes where AWS has more to spare, may cost more or less.
   - name: node volume
     when: '!configured("launch_template") && usage("node_volume_type", "") == ""'
     reason: Each node has a volume of the group's disk_size, whose type AWS's pages do not state. The usage file's node_volume_type prices it.
@@ -203,6 +212,22 @@ components:
       License Model: '"No License required"'
       MarketOption: '"OnDemand"'
     quantity: 'nodes * month_hours()'
+  - name: spot compute
+    service: AmazonEC2
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'capacity_type == "SPOT"'
+    where:
+      Instance Type: node_type
+      Operating System: node_system
+      Tenancy: '"Shared"'
+      CapacityStatus: '"Used"'
+      Pre Installed S/W: '"NA"'
+      License Model: '"No License required"'
+      MarketOption: '"OnDemand"'
+    quantity: 'nodes * month_hours() * usage("spot_price_percent", 100, "the On-Demand price is the most a Spot instance can cost")'
+    times: "0.01"
   - name: node volume
     service: AmazonEC2
     class: ondemand

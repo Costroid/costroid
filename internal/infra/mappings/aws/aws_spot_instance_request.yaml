@@ -1,0 +1,448 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_spot_instance_request
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261214215958/eu-central-1/index.csv
+    retrieved: 2026-12-15
+    for: the attribute names and values that pick an instance's and a volume's price
+    sha256: 0e9d3568d1229a1a8d392bb53f167ffe231a93aa30b8838d85e5503da2ded0ab
+  - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-resource-ec2-vpc.html
+    retrieved: 2026-12-15
+    for: tenancy defaults to shared hardware
+    quote: "default: An instance launched into the VPC runs on shared hardware by default, unless you explicitly specify a different tenancy during instance launch."
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/RootDeviceStorage.html
+    retrieved: 2026-12-15
+    for: a root volume is an EBS volume, so its storage, IOPS and throughput are priced as aws_ebs_volume's are
+    quote: "Instances that use Amazon EBS for the root volume automatically have an Amazon EBS volume attached."
+  - url: https://aws.amazon.com/ebs/pricing/
+    retrieved: 2026-12-15
+    for: gp3 includes 3,000 IOPS and 125 MB/s
+    quote: "All gp3 volumes include a free baseline performance of 3,000 provisioned IOPS"
+  - url: https://aws.amazon.com/ebs/pricing/
+    retrieved: 2026-12-15
+    for: io2 IOPS are priced in three tiers, the third above 64,000
+    quote: "per provisioned IOPS-month for the first 32,000 IOPS and ... per provisioned IOPS from 32,001 to 64,000 IOPS"
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_Placement.html
+    retrieved: 2026-12-15
+    for: the tenancy values
+    quote: "Valid Values: default | dedicated | host"
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261214171413/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the usage type of the hour of a public IPv4 address in use
+    sha256: 69b75750481cddfa3f593fd63a64e7aa2620d40b787fc35b235ef6db17d7a77b
+  - url: https://aws.amazon.com/vpc/pricing/
+    retrieved: 2026-12-21
+    for: a public IPv4 address of a resource in a VPC is billed by the hour as one in use
+    quote: "Any public IPv4 address associated with a resource launched in an Amazon VPC"
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-instance-addressing.html
+    retrieved: 2026-12-21
+    for: an instance that does not say takes its subnet's setting
+    quote: "the subnet has an attribute that determines whether instances launched into that subnet receive a public IP address"
+  - url: https://docs.aws.amazon.com/vpc/latest/userguide/subnet-public-ip.html
+    retrieved: 2026-12-21
+    for: a subnet the plan makes without the setting gives its instances none
+    quote: "By default, nondefault subnets have the IPv4 public addressing attribute set to `false`"
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/elastic-ip-addresses-eip.html
+    retrieved: 2026-12-21
+    for: an instance with an Elastic IP address keeps no other public address, so the aws_eip is what is billed
+    quote: "that public IPv4 address is released back into Amazon's pool"
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261216201215/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the price of data sent out to the internet, its quantity tiers from 10,240, 51,200 and 153,600 GB, and that the free amount is stated under Global
+    sha256: 98fb8b3e5a0e34fe34679dbf85a2d24e789a3c90f9bf2b65552428f98b2a101d
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261216201215/eu-central-1-ist-1/index.csv
+    retrieved: 2026-12-21
+    for: data sent out from Istanbul has a price of its own
+    sha256: 087e2ca27b70db9118271aaec3d8e8f0c044ce71dc0bd758edfc74150d8385a8
+  - url: https://aws.amazon.com/ec2/pricing/on-demand/
+    retrieved: 2026-12-21
+    for: the free amount is the account's, not one resource's, so it is said beside the price and not taken off
+    quote: "AWS customers receive 100 GB of free data transfer out to the internet free each month"
+  - url: https://aws.amazon.com/ec2/pricing/on-demand/
+    retrieved: 2026-12-21
+    for: the tiers count the data of all of an account's resources together, so one resource reaches a cheaper tier later here than on a bill
+    quote: "Rate tiers take into account your aggregate usage for Data Transfer Out to the Internet across Amazon EC2, Amazon S3,"
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-performance-instances-unlimited-mode-concepts.html
+    retrieved: 2026-12-21
+    for: a burstable instance newer than T2 starts in unlimited mode unless it is told otherwise, and what it spends past its credits is billed by the vCPU-hour
+    quote: "T9g, T8i, T4g, T3a, and T3 instances never receive launch credits because they launch in Unlimited mode by default"
+  - url: https://aws.amazon.com/ec2/pricing/on-demand/
+    retrieved: 2026-12-21
+    for: CPU credits have one price for Linux, RHEL and SLES and another for Windows
+    quote: "per vCPU-Hour for Linux, RHEL and SLES"
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-21
+    for: detailed monitoring is billed as custom metrics, 7 for an instance in AWS's example
+    quote: "The number of metrics sent by your EC2 instance as detailed monitoring is dependent on the EC2 instance type."
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/20261217171758/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the usage type of a custom metric and its tiers from 10,000, 250,000 and 1,000,000 metrics
+    sha256: 261b1984fc7d866cbc13d3fcfa64e9294efac0f2b7c07361c7fe66f54950288b
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261216201215/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the prices of data between zones, of which the free amount is stated under Global, and of data to each other Region, by its code
+    sha256: 98fb8b3e5a0e34fe34679dbf85a2d24e789a3c90f9bf2b65552428f98b2a101d
+  - url: https://aws.amazon.com/blogs/networking-and-content-delivery/exploring-data-transfer-costs-for-aws-network-load-balancers/
+    retrieved: 2026-12-22
+    for: data between zones is billed to the one that sends it and to the one that receives it
+    quote: "in each direction"
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-requests.html
+    retrieved: 2026-12-22
+    for: the On-Demand price is the most a Spot instance costs
+    quote: "The price will never exceed the On-Demand price."
+usage:
+  spot_price_percent:
+    kind: number
+    unit: percent
+    description: What the instance is expected to cost, in percent of the On-Demand price, a whole number such as 40. AWS's price list holds no Spot price, so without it the estimate takes 100, the most it can cost.
+  public_ipv4_addresses:
+    kind: number
+    unit: addresses
+    description: The public IPv4 addresses the instance has, 1 or 0, when neither it nor its subnet in the plan says whether AWS gives it one.
+  operating_system:
+    kind: text
+    values: [Linux, Windows, RHEL, SUSE, Red Hat Enterprise Linux with HA, Ubuntu Pro]
+    description: The operating system the AMI runs, as the price list names it. A plan names the AMI and not its operating system.
+  internet_egress_gb:
+    kind: number
+    unit: GB
+    description: The data the instance sends out to the internet in a month. What it sends through a NAT gateway or a load balancer belongs on that resource.
+  cross_zone_gb:
+    kind: number
+    unit: GB
+    description: The data the instance sends to other Availability Zones of its own Region in a month. AWS bills it at both ends, so the estimate counts each GB twice.
+  cross_region_gb:
+    kind: number
+    unit: GB
+    description: The data the instance sends to another Region in a month.
+  cross_region_to:
+    kind: text
+    description: The Region that data goes to, by its code.
+  cpu_credit_vcpu_hours:
+    kind: number
+    unit: vCPU-Hours
+    description: The vCPU-hours of CPU credits the instance spends past the baseline in a month, billed in unlimited mode.
+  detailed_monitoring_metrics:
+    kind: number
+    unit: metrics
+    description: The metrics each instance sends to CloudWatch with detailed monitoring on. Their number depends on the instance type.
+let:
+  disks: 'configured("ebs_block_device") ? attr("ebs_block_device").size() : 0'
+  volume_type: 'attr("ebs_block_device[each].volume_type")'
+  volume_mapped: 'attr("ebs_block_device[each].volume_type", "")'
+  volume_size: 'attr("ebs_block_device[each].volume_size")'
+  volume_iops_or_included: 'attr("ebs_block_device[each].iops", 3000)'
+  volume_iops: 'attr("ebs_block_device[each].iops")'
+  volume_throughput_or_included: 'attr("ebs_block_device[each].throughput", 125)'
+  volume_throughput: 'attr("ebs_block_device[each].throughput")'
+location: location("availability_zone")
+not_priced:
+  - name: spot prices
+    note: true
+    when: "true"
+    reason: AWS's price list holds no Spot price. The Spot instance is priced at the On-Demand price, the most it can cost, or at the share of it that the usage file's spot_price_percent states.
+  - name: magnetic root volume requests
+    when: 'attr("root_block_device[0].volume_type", "") == "standard"'
+    reason: The root volume is of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
+  - name: magnetic volume requests
+    when: 'configured("ebs_block_device") && attr("ebs_block_device").exists(d, has(d.volume_type) && d.volume_type == "standard")'
+    reason: A volume of ebs_block_device is of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
+  - name: free data transfer
+    note: true
+    when: usage_stated("internet_egress_gb")
+    reason: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
+  - name: other data transfer
+    when: '!(usage_stated("cross_zone_gb") && usage_stated("cross_region_gb"))'
+    reason: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+  - name: data to a region not named
+    when: 'usage_stated("cross_region_gb") && !usage_stated("cross_region_to")'
+    reason: The usage file states cross_region_gb without cross_region_to, the Region the data goes to. The price depends on both Regions.
+  - name: data to its own region
+    when: 'usage_stated("cross_region_to") && usage("cross_region_to") == region()'
+    reason: cross_region_to names the Region the data leaves from. Data to another zone of that Region is stated as cross_zone_gb.
+  - name: dedicated host
+    when: attr("tenancy", "default") == "host"
+    reason: An instance on a Dedicated Host is billed through the host, which is not priced yet. AWS states the instance's own price as 0.
+  - name: dedicated region fee
+    when: attr("tenancy", "default") == "dedicated"
+    reason: Dedicated Instances also carry a fee by the hour for each Region that runs any, which is not priced yet.
+components:
+  - name: spot compute
+    service: AmazonEC2
+    class: ondemand
+    category: Compute
+    unit: Hours
+    where:
+      Instance Type: attr("instance_type")
+      Operating System: usage("operating_system", "Linux")
+      Tenancy: '{"default": "Shared", "dedicated": "Dedicated", "host": "Host"}[attr("tenancy", "default")]'
+      CapacityStatus: '"Used"'
+      Pre Installed S/W: '"NA"'
+      License Model: '"No License required"'
+      MarketOption: '"OnDemand"'
+    quantity: 'month_hours() * usage("spot_price_percent", 100, "the On-Demand price is the most a Spot instance can cost")'
+    times: "0.01"
+  - name: root volume
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where:
+      Product Family: '"Storage"'
+      Volume API Name: attr("root_block_device[0].volume_type")
+    where_ends:
+      usageType: 'attr("root_block_device[0].volume_type") == "standard" ? "EBS:VolumeUsage" : "EBS:VolumeUsage." + (attr("root_block_device[0].volume_type") == "io1" ? "piops" : attr("root_block_device[0].volume_type"))'
+    quantity: attr("root_block_device[0].volume_size")
+  - name: root volume gp3 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: 'attr("root_block_device[0].volume_type", "") == "gp3" && attr("root_block_device[0].iops", 3000) > 3000'
+    where:
+      Volume API Name: '"gp3"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.gp3"'
+    quantity: attr("root_block_device[0].iops") - 3000
+  - name: root volume gp3 throughput
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GiBps-Months
+    when: 'attr("root_block_device[0].volume_type", "") == "gp3" && attr("root_block_device[0].throughput", 125) > 125'
+    where:
+      Volume API Name: '"gp3"'
+    where_ends:
+      usageType: '"EBS:VolumeP-Throughput.gp3"'
+    quantity: attr("root_block_device[0].throughput") - 125
+    times: "0.0009765625"
+  - name: root volume io1 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: 'attr("root_block_device[0].volume_type", "") == "io1"'
+    where:
+      Volume API Name: '"io1"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.piops"'
+    quantity: attr("root_block_device[0].iops")
+  - name: root volume io2 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: 'attr("root_block_device[0].volume_type", "") == "io2"'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2"'
+    quantity: math.least(attr("root_block_device[0].iops"), 32000)
+  - name: root volume io2 iops tier 2
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: 'attr("root_block_device[0].volume_type", "") == "io2" && attr("root_block_device[0].iops") > 32000'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2.tier2"'
+    quantity: math.least(attr("root_block_device[0].iops") - 32000, 32000)
+  - name: root volume io2 iops tier 3
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: 'attr("root_block_device[0].volume_type", "") == "io2" && attr("root_block_device[0].iops") > 64000'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2.tier3"'
+    quantity: attr("root_block_device[0].iops") - 64000
+  - name: volume
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    each:
+      name: volume
+      blocks: disks
+    where:
+      Product Family: '"Storage"'
+      Volume API Name: volume_type
+    where_ends:
+      usageType: 'cel.bind(t, volume_type, t == "standard" ? "EBS:VolumeUsage" : "EBS:VolumeUsage." + (t == "io1" ? "piops" : t))'
+    quantity: 'volume_size'
+  - name: volume gp3 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    each:
+      name: volume
+      blocks: disks
+    when: 'volume_mapped == "gp3" && volume_iops_or_included > 3000'
+    where:
+      Volume API Name: '"gp3"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.gp3"'
+    quantity: 'volume_iops - 3000'
+  - name: volume gp3 throughput
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GiBps-Months
+    each:
+      name: volume
+      blocks: disks
+    when: 'volume_mapped == "gp3" && volume_throughput_or_included > 125'
+    where:
+      Volume API Name: '"gp3"'
+    where_ends:
+      usageType: '"EBS:VolumeP-Throughput.gp3"'
+    quantity: 'volume_throughput - 125'
+    times: "0.0009765625"
+  - name: volume io1 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    each:
+      name: volume
+      blocks: disks
+    when: 'volume_mapped == "io1"'
+    where:
+      Volume API Name: '"io1"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.piops"'
+    quantity: 'volume_iops'
+  - name: volume io2 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    each:
+      name: volume
+      blocks: disks
+    when: 'volume_mapped == "io2"'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2"'
+    quantity: 'math.least(volume_iops, 32000)'
+  - name: volume io2 iops tier 2
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    each:
+      name: volume
+      blocks: disks
+    when: 'volume_mapped == "io2" && volume_iops > 32000'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2.tier2"'
+    quantity: 'math.least(volume_iops - 32000, 32000)'
+  - name: volume io2 iops tier 3
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    each:
+      name: volume
+      blocks: disks
+    when: 'volume_mapped == "io2" && volume_iops > 64000'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2.tier3"'
+    quantity: 'volume_iops - 64000'
+  - name: cpu credits
+    service: AmazonEC2
+    class: ondemand
+    category: Compute
+    unit: vCPU-Hours
+    when: 'attr("instance_type").startsWith("t") && attr("credit_specification[0].cpu_credits", attr("instance_type").startsWith("t2.") ? "standard" : "unlimited") == "unlimited"'
+    where:
+      Product Family: '"CPU Credits"'
+      Operating System: 'usage("operating_system", "Linux") == "Windows" ? "Windows" : "Linux"'
+    where_ends:
+      usageType: '"CPUCredits:" + attr("instance_type").split(".")[0]'
+    quantity: usage("cpu_credit_vcpu_hours")
+  - name: detailed monitoring
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: Metrics
+    when: 'attr("monitoring", false)'
+    location: region()
+    where:
+      Region Code: region()
+    where_ending:
+      usageType: '"CW:MetricMonitorUsage"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "10000", name: detailed monitoring next 240000}
+      - {from: "250000", name: detailed monitoring next 750000}
+      - {from: "1000000", name: detailed monitoring over 1000000}
+    quantity: 'usage("detailed_monitoring_metrics", 7, "AWS counts 7 metrics for an instance in its own example, and the number depends on the instance type")'
+  - name: public ipv4 address
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: '(known("associate_public_ip_address") ? attr("associate_public_ip_address") : configured("launch_template") ? true : ref_state("subnet_id", "aws_subnet", "map_public_ip_on_launch") == "unset" ? false : ref_state("subnet_id", "aws_subnet", "map_public_ip_on_launch") == "known" ? ref_attr("subnet_id", "aws_subnet", "map_public_ip_on_launch") : !configured("network_interface") && !configured("primary_network_interface")) && referred_by("aws_eip", "instance", 0) + referred_by("aws_eip_association", "instance_id", 0) == 0'
+    where:
+      Group: '"VPCPublicIPv4Address"'
+    where_ends:
+      usageType: '"PublicIPv4:InUseAddress"'
+    quantity: 'month_hours() * ((known("associate_public_ip_address") || ref_state("subnet_id", "aws_subnet", "map_public_ip_on_launch") == "known" && !configured("launch_template")) ? 1 : usage("public_ipv4_addresses"))'
+  - name: internet egress
+    service: AWSDataTransfer
+    class: ondemand
+    category: Networking
+    unit: GB
+    where:
+      Transfer Type: '"AWS Outbound"'
+      To Location: '"External"'
+    where_not_ending:
+      From Location: '"Global"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "10240", name: internet egress next 40 tb}
+      - {from: "51200", name: internet egress next 100 tb}
+      - {from: "153600", name: internet egress over 150 tb}
+    quantity: usage("internet_egress_gb")
+  - name: data to other zones
+    service: AWSDataTransfer
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'usage_stated("cross_zone_gb")'
+    where:
+      Transfer Type: '"IntraRegion"'
+    where_not_ending:
+      From Location: '"Global"'
+    unsold: '"data transfer between zones"'
+    quantity: '2 * usage("cross_zone_gb")'
+  - name: data to another region
+    service: AWSDataTransfer
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'usage_stated("cross_region_to") && usage("cross_region_to") != region()'
+    where:
+      Transfer Type: '"InterRegion Outbound"'
+      To Region Code: 'usage("cross_region_to")'
+    where_ending:
+      usageType: '"-AWS-Out-Bytes"'
+    unsold: '"data transfer from there to " + usage("cross_region_to")'
+    quantity: 'usage("cross_region_gb")'
