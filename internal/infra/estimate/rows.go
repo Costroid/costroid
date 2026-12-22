@@ -134,8 +134,8 @@ func (r *Result) unused() (Priced, string, bool) {
 
 func (r *Result) row(o RowOptions, standIn, address string, part Priced, notes focusfile.Notes) focus.Row {
 	notes.Priced = &focusfile.Priced{BundleID: r.BundleID, ManifestSHA256: r.ManifestSHA256, Quality: part.Quality.String()}
-	if part.Spot && !r.GoogleFrom.IsZero() {
-		notes.SpotRead = r.GoogleFrom.Format(time.DateOnly)
+	if !part.SpotRead.IsZero() {
+		notes.SpotRead = part.SpotRead.Format(time.DateOnly)
 	}
 	row := focusfile.Estimate{
 		Figure: part.Cost, Currency: currency, Start: r.Start, End: r.End,

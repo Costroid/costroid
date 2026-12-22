@@ -147,8 +147,10 @@ type Priced struct {
 	Quality                   mapping.Quality
 	Reasons                   []string
 	// Spot says the price is a Spot price, which the provider may change on
-	// any day.
-	Spot bool
+	// any day, and SpotRead when the oldest prices of that provider were read,
+	// zero when the bundle does not say.
+	Spot     bool
+	SpotRead time.Time
 }
 
 // LeftOut is a part of a resource's cost left out of the total.
@@ -222,7 +224,7 @@ func Run(o Options) (*Result, error) {
 		google = google || providers[resource.Provider] == "google" && len(priced.Before)+len(priced.After) > 0
 	}
 	if google {
-		r.GoogleFrom, r.GoogleRegions, r.GoogleServices = googleRead(o.Bundle.Manifest)
+		r.GoogleFrom, r.GoogleRegions, r.GoogleServices = readOf(o.Bundle.Manifest, "google")
 		r.GoogleWithOthers = strings.Contains(o.Bundle.Manifest.Request.Provider, ",")
 		if !r.GoogleFrom.IsZero() && planned.After(r.GoogleFrom) {
 			r.GoogleAge = int(planned.Sub(r.GoogleFrom) / (24 * time.Hour))
@@ -456,12 +458,12 @@ func published(m *prices.Manifest) time.Time {
 	return oldest
 }
 
-// googleRead answers when the manifest's oldest Google prices were read, and
+// readOf answers when the manifest's oldest prices of a provider were read, and
 // the regions and services they are of. A region leaves out global and the
 // multi-regions, which a build for a region reads with it.
-func googleRead(m *prices.Manifest) (oldest time.Time, regions, services []string) {
+func readOf(m *prices.Manifest, provider string) (oldest time.Time, regions, services []string) {
 	for _, source := range m.Sources {
-		if cmp.Or(source.Provider, m.Request.Provider) != "google" {
+		if cmp.Or(source.Provider, m.Request.Provider) != provider {
 			continue
 		}
 		if stamp, err := prices.ParseTime(source.RetrievedAt); err == nil && (oldest.IsZero() || stamp.Before(oldest)) {
@@ -678,22 +680,32 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 	if part.Quantity.Scale() > maxScale || cost.Scale() > maxScale {
 		return leave(fmt.Sprintf("the quantity %s times the price %s has more than %d digits after the point", part.Quantity, unitPrice, maxScale))
 	}
-	return Priced{
+	priced := Priced{
 		Component: part.Component, Service: part.Service, Category: part.Category, Region: location,
 		SkuID: row.SkuId, SkuPriceID: row.SkuPriceId, Unit: row.PricingUnit, Provider: row.ServiceProviderName,
 		UnitPrice: unitPrice, Quantity: part.Quantity, Cost: cost,
 		Quality: part.Quality, Reasons: part.Reasons, Spot: spot(provider, row),
-	}, nil
+	}
+	if priced.Spot {
+		priced.SpotRead, _, _ = readOf(o.Bundle.Manifest, provider)
+	}
+	return priced, nil
 }
 
-// spot says a price is a Spot price: one of Google's whose usage type is
-// Preemptible, which Google may change on any day.
+// spot says a price is a Spot price, which the provider may change on any
+// day: one of Google's whose usage type is Preemptible, or one of Azure's
+// whose meter's name ends in Spot.
 func spot(provider string, row prices.Row) bool {
-	if provider != "google" {
+	attributes, key := row.SkuAttributes, "meterName"
+	if provider == "google" {
+		attributes, key = row.TermAttributes, "usageType"
+	}
+	var stated map[string]any
+	if json.Unmarshal([]byte(attributes), &stated) != nil {
 		return false
 	}
-	var terms map[string]any
-	return json.Unmarshal([]byte(row.TermAttributes), &terms) == nil && terms["usageType"] == "Preemptible"
+	name, _ := stated[key].(string)
+	return provider == "google" && name == "Preemptible" || provider == "azure" && strings.HasSuffix(name, " Spot")
 }
 
 // queryOf is the query that asks for a part's price, or why none can be

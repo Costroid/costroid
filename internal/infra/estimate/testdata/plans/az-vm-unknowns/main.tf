@@ -29,7 +29,7 @@ resource "azurerm_resource_group" "later" {
   location = "westeurope"
 }
 
-# A Spot VM: its price is named and not counted.
+# A Spot VM, at the Spot price of its size.
 resource "azurerm_linux_virtual_machine" "batch" {
   name                  = "batch"
   location              = azurerm_resource_group.main.location

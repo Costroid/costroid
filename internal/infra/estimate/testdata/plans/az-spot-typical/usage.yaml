@@ -1,0 +1,4 @@
+version: 1
+resources:
+  azurerm_kubernetes_cluster_node_pool.scaled:
+    nodes: 4

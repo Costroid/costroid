@@ -84,6 +84,10 @@ sources:
     retrieved: 2026-12-22
     for: data over a virtual network peering has a charge of its own
     quote: "You pay a nominal fee for ingress and egress traffic that uses a virtual network peering connection."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/cyclecloud/how-to/use-spot-instances.md
+    retrieved: 2026-12-22
+    for: a Spot VM's price is one of its own, which changes, and Azure can evict the VM
+    quote: "Azure might evict them to manage capacity and as the Spot price changes. [...] Since the Spot price adjusts periodically and varies significantly between regions and SKUs"
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   internet_egress_gb:
@@ -209,32 +213,20 @@ components:
       meterName: '" Spot"'
     where_not_ending:
       productName: 'false && !(false) ? "" : " Windows"'
-    left_out: A Spot VM's price moves with Azure's spare capacity, and Azure can evict it, so the price named is today's and is not counted
     unsold: '"Spot VM of size " + attr("size")'
+    quantity: month_hours()
   - name: red hat licence
     service: Virtual Machines Licenses
     class: ondemand
     category: Compute
     unit: Hours
     location: '"no-region"'
-    when: '!(attr("priority", "Regular") == "Spot") && red_hat && !unstated_vcpus'
+    when: 'red_hat && !unstated_vcpus'
     where:
       productName: '"Red Hat Enterprise Linux"'
       skuName: 'vcpus + " vCPU VM"'
     unsold: '"Red Hat Enterprise Linux for " + vcpus + " vCPUs"'
     quantity: month_hours()
-  - name: spot red hat licence
-    service: Virtual Machines Licenses
-    class: ondemand
-    category: Compute
-    unit: Hours
-    location: '"no-region"'
-    when: 'attr("priority", "Regular") == "Spot" && red_hat && !unstated_vcpus'
-    where:
-      productName: '"Red Hat Enterprise Linux"'
-      skuName: 'vcpus + " vCPU VM"'
-    left_out: A Spot VM pays for Red Hat's licence only while it runs, and Azure can evict it, so the price named is not counted
-    unsold: '"Red Hat Enterprise Linux for " + vcpus + " vCPUs"'
   - name: os disk
     service: Storage
     class: ondemand

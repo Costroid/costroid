@@ -34,7 +34,7 @@ resource "azurerm_resource_group" "later" {
   location = "westeurope"
 }
 
-# Spot VMs: their price is named and not counted.
+# Spot VMs, at the Spot price of their size.
 resource "azurerm_linux_virtual_machine_scale_set" "batch" {
   name                = "batch"
   resource_group_name = azurerm_resource_group.main.name

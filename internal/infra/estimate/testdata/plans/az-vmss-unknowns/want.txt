@@ -1,7 +1,7 @@
-month 2026-12, 744 hours; before 0, after 320.31936
+month 2026-12, 744 hours; before 0, after 395.67168
 azurerm_linux_virtual_machine_scale_set.batch
+  after spot compute: 2232 Hours x 0.03376 USD = 75.35232 USD, 07f44edf-1486-4540-8c6b-3991ea1e2bf4/DZHBEE3BE6DD/90C8/D2s v5 Spot/Consumption/0 in westeurope, defaulted_attribute: the plan does not tell whether each azurerm_monitor_autoscale_setting refers to it through target_resource_id, so the count defaulted to 0
   after os disk: 3 Months x 2.448 USD = 7.344 USD, 157aae33-688c-43d9-83fb-e577493318b1/DZHF7231A816/4FD5/S4 LRS Disk/Consumption/0 in westeurope, defaulted_attribute: the plan does not tell whether each azurerm_monitor_autoscale_setting refers to it through target_resource_id, so the count defaulted to 0
-  left out spot compute: A Spot VM's price moves with Azure's spare capacity, and Azure can evict it, so the price named is today's and is not counted; the price is USD 0.03376 per unit Hours
   left out os disk transactions: os_disk_transactions is not set in the usage file, so the quantity is not known; the price is USD 0.00096 per unit 10000 Units
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
   left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.

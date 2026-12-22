@@ -170,7 +170,7 @@ resource "azurerm_linux_virtual_machine" "brought" {
   }
 }
 
-# A Spot VM: the prices are named and not counted.
+# A Spot VM pays for the licence as any other does.
 resource "azurerm_linux_virtual_machine" "spot" {
   name                            = "spot"
   location                        = azurerm_resource_group.main.location

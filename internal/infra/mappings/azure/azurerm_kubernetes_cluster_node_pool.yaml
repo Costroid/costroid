@@ -28,6 +28,10 @@ sources:
     retrieved: 2026-12-16
     for: the additive feature s, which a node's managed OS disk on a Premium SSD tier needs
     quote: "s = compatible with any Premium SSD type"
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/cyclecloud/how-to/use-spot-instances.md
+    retrieved: 2026-12-22
+    for: a Spot VM's price is one of its own, which changes, and Azure can evict the VM
+    quote: "Azure might evict them to manage capacity and as the Spot price changes. [...] Since the Spot price adjusts periodically and varies significantly between regions and SKUs"
 location: ref_attr("kubernetes_cluster_id", "azurerm_kubernetes_cluster", "location").lowerAscii().replace(" ", "")
 usage:
   nodes:
@@ -87,8 +91,8 @@ components:
       meterName: '" Spot"'
     where_not_ending:
       productName: 'attr("os_type", "Linux") == "Windows" ? "" : " Windows"'
-    left_out: A Spot node's price moves with Azure's spare capacity, and Azure can evict it, so the price named is today's and is not counted
     unsold: '"Spot VM of size " + attr("vm_size")'
+    quantity: 'month_hours() * (attr("auto_scaling_enabled", false) ? usage("nodes", attr("min_count"), "the pool scales from min_count to max_count; priced at min_count") : attr("node_count"))'
   - name: os disks
     service: Storage
     class: ondemand

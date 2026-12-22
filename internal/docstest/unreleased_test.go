@@ -56,6 +56,7 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `time_series` "},
 	{"infrastructure.md", "| `emails`, `web_hooks` "},
 	{"infrastructure.md", "| `exported_gb` "},
+	{"infrastructure.md", "Azure's Spot VMs, scale sets and node pools"},
 	{"infrastructure.md", "A priced part whose condition waits for a value"},
 	{"infrastructure.md", "On AWS the list also holds AWS Organizations"},
 	{"infrastructure.md", "On Azure and Google Cloud the list also holds budgets"},

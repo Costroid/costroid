@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 733.88928
+month 2026-12, 744 hours; before 0, after 809.2416
 azurerm_kubernetes_cluster.shared
   after default pool nodes: 744 Hours x 0.14672 USD = 109.15968 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, complete
   after default pool os disks: 1 Months x 30.416 USD = 30.416 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, defaulted_attribute: default_node_pool[0].os_disk_size_gb defaulted to 128: AKS sizes a node's managed OS disk by the vCPUs of its size
@@ -14,7 +14,7 @@ azurerm_kubernetes_cluster_node_pool.orphan
   left out nodes: the plan does not tell the azurerm_kubernetes_cluster that kubernetes_cluster_id refers to, and the mapping gives no default
   left out os disks: the plan does not tell the azurerm_kubernetes_cluster that kubernetes_cluster_id refers to, and the mapping gives no default
 azurerm_kubernetes_cluster_node_pool.spot
+  after spot nodes: 2232 Hours x 0.03376 USD = 75.35232 USD, 07f44edf-1486-4540-8c6b-3991ea1e2bf4/DZHBEE3BE6DD/90C8/D2s v5 Spot/Consumption/0 in westeurope, complete
   after os disks: 3 Months x 30.416 USD = 91.248 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, defaulted_attribute: os_disk_size_gb defaulted to 128: AKS sizes a node's managed OS disk by the vCPUs of its size
-  left out spot nodes: A Spot node's price moves with Azure's spare capacity, and Azure can evict it, so the price named is today's and is not counted; the price is USD 0.03376 per unit Hours
 azurerm_resource_group.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

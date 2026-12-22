@@ -224,12 +224,13 @@ func TestANoteIsNoReasonAResourceIsNotPriced(t *testing.T) {
 }
 
 // TestASpotPriceIsDynamic writes the rows of gce-typical and gpu-typical,
-// which each run VMs on Spot, the second with GPUs. Each Spot row states
+// which each run VMs on Spot, the second with GPUs, and of az-spot-typical,
+// whose VMs, scale sets and node pools run on Azure's. Each Spot row states
 // PricingCategory Dynamic, as FOCUS requires of a price the provider varies,
 // and keeps the day its price was read; every other row states Standard.
 func TestASpotPriceIsDynamic(t *testing.T) {
 	f := newFixture(t)
-	for dir, want := range map[string]int{"testdata/plans/gce-typical": 3, "testdata/plans/gpu-typical": 4} {
+	for dir, want := range map[string]int{"testdata/plans/gce-typical": 3, "testdata/plans/gpu-typical": 4, "testdata/plans/az-spot-typical": 12} {
 		result, data := f.run(t, dir)
 		dynamic := 0
 		for _, row := range result.Rows(RowOptions{Source: "infrastructure", Plan: data}) {

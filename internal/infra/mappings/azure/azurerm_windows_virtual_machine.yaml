@@ -64,6 +64,10 @@ sources:
     retrieved: 2026-12-22
     for: data over a virtual network peering has a charge of its own
     quote: "You pay a nominal fee for ingress and egress traffic that uses a virtual network peering connection."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/cyclecloud/how-to/use-spot-instances.md
+    retrieved: 2026-12-22
+    for: a Spot VM's price is one of its own, which changes, and Azure can evict the VM
+    quote: "Azure might evict them to manage capacity and as the Spot price changes. [...] Since the Spot price adjusts periodically and varies significantly between regions and SKUs"
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   internet_egress_gb:
@@ -166,8 +170,8 @@ components:
       meterName: '" Spot"'
     where_not_ending:
       productName: 'true && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? "" : " Windows"'
-    left_out: A Spot VM's price moves with Azure's spare capacity, and Azure can evict it, so the price named is today's and is not counted
-    unsold: '"Spot VM of size " + attr("size")'
+    unsold: '"Spot VM of size " + attr("size") + (true && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? " with Windows" : "")'
+    quantity: month_hours()
   - name: os disk
     service: Storage
     class: ondemand
