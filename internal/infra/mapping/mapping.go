@@ -77,6 +77,11 @@
 // vault that pays for its operations alone. One whose usage no one stated is
 // then named with what its use adds, and is not counted as unsupported.
 //
+// rank_by, a CEL text, says which of the plan's resources of the type
+// rank_in_region() and first_in_region() count together: those that answer the
+// same text, as Google counts the forwarding rules of each kind of load
+// balancer apart. It reads no rank itself.
+//
 // remedies names, for a kind of waste, the one setting that ends it: the
 // waste's pattern, the components that are its cost, the attribute to
 // change and, as a CEL text, the value to give it. An empty text says no
@@ -184,6 +189,9 @@ type Mapping struct {
 	// left wait for the usage file is not priced, as a fixed charge may be
 	// among what the file does not price.
 	ByUse string `yaml:"by_use"`
+	// RankBy, a CEL text, says which resources of the type
+	// rank_in_region() counts together: those that answer the same.
+	RankBy string `yaml:"rank_by"`
 	// NotPriced names the parts of the type's cost the file does not price.
 	NotPriced  []NotPriced `yaml:"not_priced"`
 	Components []Component `yaml:"components"`
@@ -196,6 +204,7 @@ type Mapping struct {
 	location cel.Program
 	let      map[string]cel.Program
 	byUse    cel.Program
+	rankBy   cel.Program
 	tables   map[string]ref.Val
 }
 
@@ -653,6 +662,11 @@ func parse(file string, text []byte, schema schemaFile, common map[string]Table)
 			return nil, fail("by_use: %v", err)
 		}
 	}
+	if m.RankBy != "" {
+		if m.rankBy, err = programs.compile(m.RankBy, cel.StringType); err != nil {
+			return nil, fail("rank_by: %v", err)
+		}
+	}
 	notPriced := map[string]bool{}
 	for n := range m.NotPriced {
 		entry := &m.NotPriced[n]
@@ -843,7 +857,8 @@ const (
 	// rank_in_region() is the place of the resource among the plan's
 	// resources of its type in its region, counted from 1 in address order,
 	// for a price the first few of a project share, as Google prices up to
-	// five forwarding rules of a region as one. rank_in_region(path) counts
+	// five forwarding rules of a region as one. A mapping's rank_by says which
+	// of them count together. rank_in_region(path) counts
 	// only the resources whose attribute at the path holds the text this
 	// one's does, as the Standard namespaces of a Service Bus. An Azure
 	// resource is counted among the whole plan's.
@@ -3054,6 +3069,26 @@ func (m *Mapping) OnlyByUse(in Input) (bool, error) {
 	}
 	holds, _, err := m.byUse.Eval(vars)
 	return err == nil && e.failed == "" && e.notSet == "" && e.quality < DefaultedAttribute && holds == types.True, nil
+}
+
+// RankGroup is the text the mapping's rank_by answers for a resource:
+// rank_in_region() counts those of one text together. It is empty when the
+// mapping states no rank_by, or the plan does not tell what it reads.
+func (m *Mapping) RankGroup(in Input) string {
+	if m.rankBy == nil {
+		return ""
+	}
+	e := &evaluation{in: in, m: m}
+	vars, err := e.variables()
+	if err != nil {
+		return ""
+	}
+	group, _, err := m.rankBy.Eval(vars)
+	text, ok := group.(types.String)
+	if err != nil || !ok || e.failed != "" || e.notSet != "" {
+		return ""
+	}
+	return string(text)
 }
 
 // Answer is the value a remedy gives its setting. Until, when set, is the

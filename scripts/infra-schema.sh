@@ -85,6 +85,7 @@ EOF
 schema aws hashicorp/aws 6.75.0 aws_db_subnet_group aws_ecs_task_definition aws_efs_backup_policy aws_eip_association aws_elasticache_global_replication_group aws_launch_configuration aws_networkfirewall_firewall_policy aws_s3_bucket_lifecycle_configuration aws_subnet
 schema azure hashicorp/azurerm 5.16.0 azurerm_api_management_workspace azurerm_eventhub azurerm_firewall azurerm_lb_outbound_rule azurerm_lb_rule azurerm_monitor_autoscale_setting azurerm_mssql_server azurerm_network_interface azurerm_redis_linked_server azurerm_virtual_machine_data_disk_attachment azurerm_virtual_network_gateway_connection
 # A node pool reads its cluster's location and a node group its node
-# template's node type; both are mapped, so none is named here.
-schema google hashicorp/google 8.12.0
+# template's node type, which are mapped. A forwarding rule tells its load
+# balancer by its target, and reads the region of its subnet.
+schema google hashicorp/google 8.12.0 google_compute_region_target_http_proxy google_compute_region_target_https_proxy google_compute_region_target_tcp_proxy google_compute_subnetwork google_compute_target_grpc_proxy google_compute_target_http_proxy google_compute_target_https_proxy google_compute_target_instance google_compute_target_pool google_compute_target_ssl_proxy google_compute_target_tcp_proxy google_compute_vpn_gateway
 exit $status

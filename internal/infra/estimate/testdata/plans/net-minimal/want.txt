@@ -1,8 +1,9 @@
-month 2026-12, 744 hours; before 0, after 31.992
+month 2026-12, 744 hours; before 0, after 38.0184
 google_compute_address.lb
 google_compute_address.spare
   after unused static address: 744 Hours x 0.012 USD = 8.928 USD, DC8F-9C09-0D8C0 in europe-west3, complete
   left out unused address: Whether the plan's other resources use the address is read from the references it states. An address a resource outside the plan uses is billed at the rate of one in use.
 google_compute_forwarding_rule.web
-  after first five rules: 744 Hours x 0.031 USD = 23.064 USD, C68C-D380-ED830 in europe-west3, complete
-  left out data processing: A load balancer bills the data it processes by the GiB, which depends on traffic the plan does not state.
+  after first five rules: 744 Hours x 0.0391 USD = 29.0904 USD, C68C-D380-ED830 in europe-west3, complete
+  left out inbound data: inbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0129 per unit GiB
+  left out outbound data: outbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.013 per unit GiB

@@ -73,6 +73,8 @@ type Result struct {
 
 	// ranks keeps the sorted addresses of each group rank counts among.
 	ranks map[rankKey][]string
+	// groups keeps what each resource's mapping answers rank_by with.
+	groups map[groupKey]string
 }
 
 // GoogleStale is the days by which a bundle's Google prices may be older than
@@ -254,8 +256,9 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 			return out, nil
 		}
 		in := input(o.Plan, o.Usage, resource, side.object, side.after, region, r.Hours, o.At)
-		in.Rank, in.First = r.rank(o.Plan, resource, region, side.after, "")
-		in.RankAmong = func(name string) (int, string) { return r.rank(o.Plan, resource, region, side.after, name) }
+		group := func(of plan.Resource, object plan.Object) string { return r.rankGroup(o, m, of, object, side.after) }
+		in.Rank, in.First = r.rank(o.Plan, resource, region, side.after, "", group)
+		in.RankAmong = func(name string) (int, string) { return r.rank(o.Plan, resource, region, side.after, name, group) }
 		in.HasLocalZone = func(region string) bool { return hasLocalZone(o.Bundle, provider, region) }
 		in.SkuAttr = func(part mapping.Part, column string) (string, error) {
 			return skuAttr(o, provider, part, column)
@@ -446,11 +449,36 @@ func regionOf(p *plan.Plan, resource plan.Resource, object plan.Object) (string,
 
 // rankKey names the resources rank counts among: one type of one provider
 // in one region, on one side of the change, and those whose attribute of the
-// name holds the text, when a mapping names one.
+// name holds the text, when a mapping names one, among those the mapping's
+// rank_by answers the same for.
 type rankKey struct {
 	kind, provider, region string
 	after                  bool
-	name, text             string
+	name, text, group      string
+}
+
+// groupKey names one resource on one side of the change.
+type groupKey struct {
+	address string
+	after   bool
+}
+
+// rankGroup answers what the mapping's rank_by says of a resource, which is
+// asked once for each side.
+func (r *Result) rankGroup(o Options, m *mapping.Mapping, resource plan.Resource, object plan.Object, after bool) string {
+	if m.RankBy == "" {
+		return ""
+	}
+	key := groupKey{resource.Address, after}
+	group, found := r.groups[key]
+	if !found {
+		group = m.RankGroup(input(o.Plan, o.Usage, resource, object, after, "", r.Hours, o.At))
+		if r.groups == nil {
+			r.groups = map[groupKey]string{}
+		}
+		r.groups[key] = group
+	}
+	return group
 }
 
 // rank answers the place of a resource among the plan's resources of its
@@ -458,8 +486,10 @@ type rankKey struct {
 // in address order. The addresses of each such group are found once and
 // kept, so a plan of thousands of resources of one type is read once for
 // them, not once for each. With a name it counts the resources whose
-// attribute of that name holds the text this one's does.
-func (r *Result) rank(p *plan.Plan, resource plan.Resource, region string, after bool, name string) (int, string) {
+// attribute of that name holds the text this one's does. Group answers the
+// text of the mapping's rank_by, and only the resources of one text count
+// together.
+func (r *Result) rank(p *plan.Plan, resource plan.Resource, region string, after bool, name string, group func(plan.Resource, plan.Object) string) (int, string) {
 	stated := func(of plan.Resource) (plan.Object, string) {
 		object := of.Before
 		if after {
@@ -470,8 +500,8 @@ func (r *Result) rank(p *plan.Plan, resource plan.Resource, region string, after
 		}
 		return object, knownText(object, name)
 	}
-	_, text := stated(resource)
-	key := rankKey{resource.Type, providers[resource.Provider], region, after, name, text}
+	own, text := stated(resource)
+	key := rankKey{resource.Type, providers[resource.Provider], region, after, name, text, group(resource, own)}
 	addresses, found := r.ranks[key]
 	if !found {
 		for _, other := range p.Resources {
@@ -479,7 +509,7 @@ func (r *Result) rank(p *plan.Plan, resource plan.Resource, region string, after
 				continue
 			}
 			object, holds := stated(other)
-			if place, err := regionOf(p, other, object); err == nil && place == region && holds == text {
+			if place, err := regionOf(p, other, object); err == nil && place == region && holds == text && group(other, object) == key.group {
 				addresses = append(addresses, other.Address)
 			}
 		}

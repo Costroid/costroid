@@ -1,0 +1,67 @@
+month 2026-12, 744 hours; before 0, after 399.528
+google_compute_backend_bucket.site
+  unsupported: enable_cdn is set, which has a charge Costroid does not price yet
+google_compute_global_forwarding_rule.apis
+  after service endpoint: 744 Hours x 0.0147 USD = 10.9368 USD, 161B-1E10-678B0 in global, complete
+google_compute_global_forwarding_rule.apis_perimeter
+  after service endpoint: 744 Hours x 0.0147 USD = 10.9368 USD, 161B-1E10-678B0 in global, complete
+google_compute_global_forwarding_rule.apis_plain
+  after service endpoint: 744 Hours x 0.0147 USD = 10.9368 USD, 161B-1E10-678B0 in global, complete
+google_compute_global_forwarding_rule.internal_frankfurt
+  after proxy instances: 4464 Hours x 0.0359 USD = 160.2576 USD, 8B89-E6CE-F94B0 in europe-west3, assumed_usage: proxy_instances is 6, from the usage file's google_compute_global_forwarding_rule.internal_frankfurt
+  left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
+google_compute_global_forwarding_rule.internal_tel_aviv
+  after proxy instances: 2232 Hours x 0.0361 USD = 80.5752 USD, B5F3-DB9F-0B1C0 in me-west1, defaulted_attribute: proxy_instances defaulted to 3: Google runs three proxies for a rule at the least
+  left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
+google_compute_global_forwarding_rule.queue[0]
+  after first five internal rules: 744 Hours x 0.0411 USD = 30.5784 USD, D0A5-9FB5-3CA00 in europe-west3, complete
+  left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
+google_compute_global_forwarding_rule.queue[1]
+  priced on google_compute_global_forwarding_rule.queue[0], shared minimum: Google prices up to five global forwarding rules of a project as one, and up to five of an internal proxy network load balancer in each region. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
+  left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
+google_compute_global_forwarding_rule.queue[2]
+  priced on google_compute_global_forwarding_rule.queue[0], shared minimum: Google prices up to five global forwarding rules of a project as one, and up to five of an internal proxy network load balancer in each region. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
+  left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
+google_compute_global_forwarding_rule.queue[3]
+  priced on google_compute_global_forwarding_rule.queue[0], shared minimum: Google prices up to five global forwarding rules of a project as one, and up to five of an internal proxy network load balancer in each region. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
+  left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
+google_compute_global_forwarding_rule.queue[4]
+  priced on google_compute_global_forwarding_rule.queue[0], shared minimum: Google prices up to five global forwarding rules of a project as one, and up to five of an internal proxy network load balancer in each region. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
+  left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
+google_compute_global_forwarding_rule.queue[5]
+  after additional internal rule: 744 Hours x 0.0173 USD = 12.8712 USD, 7ABA-A7E3-D6290 in europe-west3, complete
+  left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
+google_compute_global_forwarding_rule.queue[6]
+  after additional internal rule: 744 Hours x 0.0173 USD = 12.8712 USD, 7ABA-A7E3-D6290 in europe-west3, complete
+  left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
+google_compute_global_forwarding_rule.queue_tel_aviv
+  after first five internal rules: 744 Hours x 0.0413 USD = 30.7272 USD, 7168-72B9-1DB30 in me-west1, complete
+  left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
+google_compute_global_forwarding_rule.site[0]
+  after first five rules: 744 Hours x 0.0371 USD = 27.6024 USD, DEE3-C42E-3E4D0 in global, complete
+  left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
+google_compute_global_forwarding_rule.site[1]
+  priced on google_compute_global_forwarding_rule.site[0], shared minimum: Google prices up to five global forwarding rules of a project as one, and up to five of an internal proxy network load balancer in each region. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
+  left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
+google_compute_global_forwarding_rule.site[2]
+  priced on google_compute_global_forwarding_rule.site[0], shared minimum: Google prices up to five global forwarding rules of a project as one, and up to five of an internal proxy network load balancer in each region. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
+  left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
+google_compute_global_forwarding_rule.site[3]
+  priced on google_compute_global_forwarding_rule.site[0], shared minimum: Google prices up to five global forwarding rules of a project as one, and up to five of an internal proxy network load balancer in each region. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
+  left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
+google_compute_global_forwarding_rule.site[4]
+  priced on google_compute_global_forwarding_rule.site[0], shared minimum: Google prices up to five global forwarding rules of a project as one, and up to five of an internal proxy network load balancer in each region. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
+  left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
+google_compute_global_forwarding_rule.site[5]
+  after additional rule: 744 Hours x 0.0151 USD = 11.2344 USD, 1211-928B-AF920 in global, complete
+  left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
+google_compute_subnetwork.frankfurt
+  free: https://cloud.google.com/vpc/pricing
+google_compute_target_http_proxy.site
+  free: https://cloud.google.com/load-balancing/pricing
+google_compute_target_https_proxy.site
+  free: https://cloud.google.com/load-balancing/pricing
+google_compute_target_tcp_proxy.queue
+  free: https://cloud.google.com/load-balancing/pricing
+google_compute_url_map.site
+  free: https://cloud.google.com/load-balancing/pricing

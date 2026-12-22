@@ -112,7 +112,7 @@ func TestARankCountsOnlyTheResourcesOfItsRegion(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got, first := r.rank(p, resource, region, c.after, ""); got != c.want || first != c.first {
+		if got, first := r.rank(p, resource, region, c.after, "", asOne); got != c.want || first != c.first {
 			t.Errorf("%s in %s ranks %d after %s, want %d after %s", resource.Address, region, got, first, c.want, c.first)
 		}
 	}
@@ -137,13 +137,41 @@ func TestARankByANameCountsOnlyTheResourcesThatStateTheSame(t *testing.T) {
 	}
 	r := &Result{}
 	for n, want := range []string{"1 a", "1 b", "1 c", "2 c"} {
-		rank, first := r.rank(p, p.Resources[n], "", true, "sku")
+		rank, first := r.rank(p, p.Resources[n], "", true, "sku", asOne)
 		if got := fmt.Sprintf("%d %s", rank, strings.TrimPrefix(first, "azurerm_servicebus_namespace.")); got != want {
 			t.Errorf("%s ranks %s, want %s", p.Resources[n].Address, got, want)
 		}
 	}
-	if rank, first := r.rank(p, p.Resources[3], "", true, ""); rank != 4 || first != "azurerm_servicebus_namespace.a" {
+	if rank, first := r.rank(p, p.Resources[3], "", true, "", asOne); rank != 4 || first != "azurerm_servicebus_namespace.a" {
 		t.Errorf("without a name it ranks %d after %s", rank, first)
+	}
+}
+
+// asOne is what a mapping with no rank_by says of every resource.
+func asOne(plan.Resource, plan.Object) string { return "" }
+
+// TestARankCountsOnlyTheResourcesOfItsGroup ranks four forwarding rules of one
+// region, in two groups a mapping's rank_by names: each rule's place and the
+// first are its own group's.
+func TestARankCountsOnlyTheResourcesOfItsGroup(t *testing.T) {
+	rule := func(name, scheme string) string {
+		return `{"address": "google_compute_forwarding_rule.` + name + `", "mode": "managed", "type": "google_compute_forwarding_rule",
+  "provider_name": "registry.terraform.io/hashicorp/google",
+  "change": {"actions": ["create"], "before": null, "after": {"region": "europe-west3", "load_balancing_scheme": "` + scheme + `"}, "after_unknown": {}}}`
+	}
+	p, err := plan.Parse([]byte(`{"format_version": "1.2", "resource_changes": [` + strings.Join([]string{
+		rule("a", "INTERNAL"), rule("b", "EXTERNAL"), rule("c", "INTERNAL"), rule("d", "EXTERNAL"),
+	}, ",") + `]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := &Result{}
+	scheme := func(_ plan.Resource, object plan.Object) string { return knownText(object, "load_balancing_scheme") }
+	for n, want := range []string{"1 a", "1 b", "2 a", "2 b"} {
+		rank, first := r.rank(p, p.Resources[n], "europe-west3", true, "", scheme)
+		if got := fmt.Sprintf("%d %s", rank, strings.TrimPrefix(first, "google_compute_forwarding_rule.")); got != want {
+			t.Errorf("%s ranks %s, want %s", p.Resources[n].Address, got, want)
+		}
 	}
 }
 

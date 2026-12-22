@@ -1,0 +1,35 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_compute_vpn_tunnel
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/skus/sku-groups/cloud-vpn
+    retrieved: 2026-12-22
+    for: the description of the SKU, which ends in the region
+    quote: 'Networking "Networking Cloud VPN Tunnel Europewest3"'
+  - url: https://cloud.google.com/vpn/pricing
+    retrieved: 2026-12-22
+    for: a gateway is charged by the hour for each of its tunnels, classic and HA alike
+    quote: "Hourly charge for each tunnel attached to the gateway. [...] Except where otherwise noted, all details apply to both Classic VPN and HA VPN."
+  - url: https://cloud.google.com/vpn/pricing
+    retrieved: 2026-12-22
+    for: the data it sends is charged as data to another region or to the internet
+    quote: "If the Cloud VPN tunnel connects to another Cloud VPN gateway, you are charged data transfer pricing as described in VM-VM data transfer pricing within Google Cloud. [...] If the Cloud VPN tunnel connects to a VPN gateway outside of Google Cloud, you are charged as described in Internet data transfer out rates."
+location: region()
+not_priced:
+  - name: data transfer
+    reason: Data sent through the tunnel is charged by the GiB, at the prices of data to another region or to the internet. It is not priced.
+components:
+  - name: tunnel
+    service: Networking
+    class: ondemand
+    category: Networking
+    unit: Hours
+    where_starts:
+      description: '"Networking Cloud VPN Tunnel"'
+    quantity: 'month_hours()'

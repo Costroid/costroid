@@ -1,0 +1,4 @@
+version: 1
+resources:
+  google_compute_global_forwarding_rule.internal_frankfurt:
+    proxy_instances: 6

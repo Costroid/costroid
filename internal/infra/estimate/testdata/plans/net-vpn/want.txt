@@ -1,0 +1,30 @@
+month 2026-12, 744 hours; before 0, after 217.7688
+google_compute_external_vpn_gateway.office
+  free: https://cloud.google.com/vpn/pricing google_compute_vpn_tunnel
+google_compute_forwarding_rule.branch["esp"]
+  note on vpn gateway: Google does not charge for a forwarding rule that sends traffic to a VPN gateway. The gateway's tunnels are priced.
+google_compute_forwarding_rule.branch["udp4500"]
+  note on vpn gateway: Google does not charge for a forwarding rule that sends traffic to a VPN gateway. The gateway's tunnels are priced.
+google_compute_forwarding_rule.branch["udp500"]
+  note on vpn gateway: Google does not charge for a forwarding rule that sends traffic to a VPN gateway. The gateway's tunnels are priced.
+google_compute_ha_vpn_gateway.office
+  free: https://cloud.google.com/vpn/pricing google_compute_vpn_tunnel
+google_compute_route.branch
+  free: https://cloud.google.com/vpc/pricing
+google_compute_router.office
+  free: https://cloud.google.com/vpc/network-pricing
+google_compute_router_interface.office
+  free: https://cloud.google.com/vpc/network-pricing
+google_compute_router_peer.office
+  free: https://cloud.google.com/vpc/network-pricing
+google_compute_vpn_gateway.branch
+  free: https://cloud.google.com/vpn/pricing google_compute_vpn_tunnel
+google_compute_vpn_tunnel.branch
+  after tunnel: 744 Hours x 0.0981 USD = 72.9864 USD, 880A-6025-D2680 in me-west1, complete
+  left out data transfer: Data sent through the tunnel is charged by the GiB, at the prices of data to another region or to the internet. It is not priced.
+google_compute_vpn_tunnel.office[0]
+  after tunnel: 744 Hours x 0.0973 USD = 72.3912 USD, 9F2A-CDAB-CDA20 in europe-west3, complete
+  left out data transfer: Data sent through the tunnel is charged by the GiB, at the prices of data to another region or to the internet. It is not priced.
+google_compute_vpn_tunnel.office[1]
+  after tunnel: 744 Hours x 0.0973 USD = 72.3912 USD, 9F2A-CDAB-CDA20 in europe-west3, complete
+  left out data transfer: Data sent through the tunnel is charged by the GiB, at the prices of data to another region or to the internet. It is not priced.

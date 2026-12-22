@@ -56,6 +56,9 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `time_series` "},
 	{"infrastructure.md", "| `emails`, `web_hooks` "},
 	{"infrastructure.md", "| `exported_gb` "},
+	{"infrastructure.md", "| `google_compute_vpn_tunnel` "},
+	{"infrastructure.md", "| `inbound_gb`, `outbound_gb` "},
+	{"infrastructure.md", "| `proxy_instances` "},
 }
 
 // latestRelease is the version of the first release CHANGELOG.md describes.
