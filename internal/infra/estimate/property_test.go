@@ -403,6 +403,7 @@ func together(kind string) bool {
 		"azurerm_route_map",
 		"google_alloydb_",
 		"google_app_engine_",
+		"google_backup_dr_backup_plan_association",
 		"google_bigquery_",
 		"google_compute_address",
 		"google_compute_disk",
@@ -430,6 +431,7 @@ func together(kind string) bool {
 		"google_kms_",
 		"google_monitoring_uptime_check_config",
 		"google_netapp_",
+		"google_network_connectivity_spoke",
 		"google_privateca_",
 		"google_secret_manager_",
 	} {
