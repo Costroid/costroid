@@ -1,0 +1,7 @@
+month 2026-12, 744 hours; before 0, after 0.58
+azurerm_dns_zone.main
+  after zone: 1 Units x 0.58 USD = 0.58 USD, 8f967c58-b144-4bd7-8882-8bf02767c839/DZH318Z0BNX0/001M/Public Zone/Consumption/0 in Zone 1, complete
+  left out queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.45 per unit 1000000 Units
+  note on zone count: Azure counts all the DNS zones of a subscription together, and a zone past the 25th costs less. The estimate states the price of the first 25.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
