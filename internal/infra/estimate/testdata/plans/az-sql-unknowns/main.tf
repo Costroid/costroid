@@ -71,3 +71,10 @@ resource "azurerm_mssql_database" "elsewhere" {
   server_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example/providers/Microsoft.Sql/servers/elsewhere"
   sku_name  = "Basic"
 }
+
+# A data warehouse, which is no database the prices of vCores and DTUs hold.
+resource "azurerm_mssql_database" "warehouse" {
+  name      = "warehouse"
+  server_id = azurerm_mssql_server.main.id
+  sku_name  = "DW100c"
+}

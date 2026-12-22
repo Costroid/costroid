@@ -33,7 +33,9 @@ azurerm_mssql_database.reports
   after log storage: 9.6 GB-Months x 0.23008 USD = 2.208768 USD, c65b8e85-c6c6-4b2a-84cc-64e8e2b40bc4/DZHCD1EEB891/9045/General Purpose Zone Redundancy Data Stored/Consumption/0 in westeurope, complete
   after backup storage: 5 GB-Months x 0.32016 USD = 1.6008 USD, a163fe89-1d64-479a-89b0-53b605537eb9/DZH1B69F8F0E/ECA0/RA-GRS Data Stored/Consumption/0 in westeurope, assumed_usage: backup_storage_gb is 5, from the usage file's azurerm_mssql_database.reports
 azurerm_mssql_database.tenant[0]
+  priced elsewhere elastic pool: The database runs in an elastic pool, whose compute and storage are priced on its azurerm_mssql_elasticpool.
 azurerm_mssql_database.tenant[1]
+  priced elsewhere elastic pool: The database runs in an elastic pool, whose compute and storage are priced on its azurerm_mssql_elasticpool.
 azurerm_mssql_elasticpool.critical
   after compute: 744 Hours x 4.35584 USD = 3240.74496 USD, 5c76b007-f0a3-4e64-869d-c26ff022898e/DZHD9DB07FBC/7E20/vCore/Consumption/0 in westeurope, complete
   after storage: 100 GB-Months x 0.40016 USD = 40.016 USD, 33bb129b-314c-4f10-86be-60860e19ff4f/DZH52C4FF6A6/E4F3/Business Critical Data Stored/Consumption/0 in westeurope, complete

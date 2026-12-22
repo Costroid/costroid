@@ -11,10 +11,14 @@ azurerm_mssql_database.elsewhere
   unsupported: dtu: the plan does not tell the azurerm_mssql_server that server_id refers to, and the mapping gives no default
   left out dtu: the plan does not tell the azurerm_mssql_server that server_id refers to, and the mapping gives no default
 azurerm_mssql_database.pooled
+  priced elsewhere elastic pool: The database runs in an elastic pool, whose compute and storage are priced on its azurerm_mssql_elasticpool.
 azurerm_mssql_database.premium_series
   unsupported: hardware not priced: Only standard-series (Gen5) hardware is priced yet. Other hardware, as premium-series or DC-series, has products of its own; hyperscale backup: Hyperscale backups are billed by a method of their own, which is not read yet
   left out hardware not priced: Only standard-series (Gen5) hardware is priced yet. Other hardware, as premium-series or DC-series, has products of its own.
   left out hyperscale backup: Hyperscale backups are billed by a method of their own, which is not read yet.
+azurerm_mssql_database.warehouse
+  unsupported: sku not priced: Only the vCore and the DTU objectives of a database are priced. Another, as the DW100c of a data warehouse, is not
+  left out sku not priced: Only the vCore and the DTU objectives of a database are priced. Another, as the DW100c of a data warehouse, is not.
 azurerm_mssql_server.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/database/logical-servers.md azurerm_mssql_database
 azurerm_resource_group.later

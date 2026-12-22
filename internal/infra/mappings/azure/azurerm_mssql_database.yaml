@@ -117,6 +117,13 @@ tables:
       Local: LRS
       Zone: ZRS
 not_priced:
+  - name: elastic pool
+    elsewhere: true
+    when: configured("elastic_pool_id")
+    reason: The database runs in an elastic pool, whose compute and storage are priced on its azurerm_mssql_elasticpool.
+  - name: sku not priced
+    when: '!configured("elastic_pool_id") && known("sku_name") && !(attr("sku_name") in table("dtu_included")) && attr("sku_name") != "ElasticPool" && !attr("sku_name").matches("^(GP|BC|HS)_(S_)?[A-Za-z0-9]+_[0-9]+$")'
+    reason: Only the vCore and the DTU objectives of a database are priced. Another, as the DW100c of a data warehouse, is not.
   - name: sku not known
     when: '!configured("elastic_pool_id") && !known("sku_name") && !known_later("sku_name")'
     reason: The database's sku_name is left to Azure, and it decides every part of the price. It is not priced.
