@@ -51,5 +51,9 @@
   {"id": "E7A3-41D9-0C6B", "description": "LB connections using large TLS keys", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.00000062"]], "family": "Network", "group": "Security"},
     {"id": "2EDC-B191-5032", "description": "Cloud NGFW Standard Rules: Data Processing Fee", "place": "global", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0.0261"]], "family": "Network", "group": "Firewall"},
     {"id": "E382-00ED-65AA", "description": "Firewall Policy coverage for regular Firewall Policies (with less or equal to 500 attributes)", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.00179"]], "family": "Network", "group": "Firewall"},
-    {"id": "D17E-A769-B9D7", "description": "Firewall Policy coverage charge for large Firewall Policies (with more than 500 attributes)", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.00287"]], "family": "Network", "group": "Firewall"}
+    {"id": "D17E-A769-B9D7", "description": "Firewall Policy coverage charge for large Firewall Policies (with more than 500 attributes)", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.00287"]], "family": "Network", "group": "Firewall"},
+    {"id": "54BC-0777-18F0", "description": "Networking Cloud SWP Standard Gateway", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "1.63"]], "family": "Network", "group": "SecureWebProxy"},
+    {"id": "99E3-5FE0-F31E", "description": "Networking Cloud SWP Standard Data Processing", "place": "global", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0.0257"]], "family": "Network", "group": "SecureWebProxy"},
+    {"id": "EE19-358B-2DF6", "description": "Networking Service Directory Registered Resource", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.000189"]], "family": "Network", "group": "ServiceDirectory"},
+    {"id": "1476-0BD5-FCBB", "description": "Networking Service Directory API Calls", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.0000014"]], "family": "Network", "group": "ServiceDirectory"}
 ]}

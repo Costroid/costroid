@@ -1,0 +1,100 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_dataproc_metastore_service
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/dataproc-metastore/pricing
+    retrieved: 2026-12-22
+    for: a service with a scaling factor is charged for the factor, by the hour
+    quote: "The price of a Dataproc Metastore 2 is determined by the following calculation: Scaling factor * Edition (price per hour) * Number of hours running"
+  - url: https://cloud.google.com/dataproc-metastore/pricing
+    retrieved: 2026-12-22
+    for: a service with a tier is charged for the tier, by the hour
+    quote: "With service tier pricing, you are charged each hour for each of your Dataproc Metastore service. The rate for each service depends on the type of service tier used for the service."
+  - url: https://raw.githubusercontent.com/googleapis/googleapis/master/google/cloud/metastore/v1/metastore.proto
+    retrieved: 2026-12-22
+    for: the scaling factor of each instance size
+    quote: "Extra small instance size, maps to a scaling factor of 0.1. [...] Small instance size, maps to a scaling factor of 0.5. [...] Medium instance size, maps to a scaling factor of 1.0. [...] Large instance size, maps to a scaling factor of 3.0. [...] Extra large instance size, maps to a scaling factor of 6.0."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/dataproc_metastore_service.html.markdown
+    retrieved: 2026-12-22
+    for: the least a service scales to by itself
+    quote: "The minimum scaling factor that the service will autoscale to. The default value is 0.1."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Dataproc Metastore "Dataproc Metastore Service Enterprise Unit", "Dataproc Metastore Service Enterprise Plus Unit", "Dataproc Metastore Service Developer Tier Hours", "Dataproc Metastore Service Enterprise Tier Hours"'
+location: '"global"'
+tables:
+  sizes:
+    description: The scaling factor of each instance size, in thousandths.
+    values:
+      EXTRA_SMALL: "100"
+      SMALL: "500"
+      MEDIUM: "1000"
+      LARGE: "3000"
+      EXTRA_LARGE: "6000"
+  tiers:
+    description: The name Google's price list gives each service tier.
+    values:
+      DEVELOPER: Dataproc Metastore Service Developer Tier Hours
+      ENTERPRISE: Dataproc Metastore Service Enterprise Tier Hours
+usage:
+  scaled_unit_hours:
+    kind: number
+    unit: hours
+    description: The hours of a scaling factor of 1 the service runs above its least in a month, when it scales by itself. A service at a factor of 3 for 10 hours, whose least is 1, has 20.
+let:
+  scaling: 'attr("scaling_config", []).size() > 0'
+  one_region: 'attr("location", "global").matches("^[a-z]+-[a-z]+[0-9]+$")'
+  scaled: 'attr("scaling_config[0].autoscaling_config", []).size() > 0 && attr("scaling_config[0].autoscaling_config[0].autoscaling_enabled", false)'
+  sized: '(known("scaling_config[0].instance_size") || known_later("scaling_config[0].instance_size"))'
+  size: 'attr("scaling_config[0].instance_size", "")'
+  # In thousandths of a scaling factor of 1.
+  factor: 'scaled ? (known("scaling_config[0].autoscaling_config[0].limit_config") || known_later("scaling_config[0].autoscaling_config[0].limit_config") ? quantities("scaling_config[0].autoscaling_config[0].limit_config[].min_scaling_factor", "100m", "m") : 100) : sized ? int(table("sizes")[size]) : quantities("scaling_config[].scaling_factor", "0", "m")'
+not_priced:
+  - name: capacity
+    when: '!scaling && !configured("tier")'
+    reason: The configuration states neither a scaling_config nor a tier, and Google sets the service's capacity. Set one of them to have the service priced.
+  - name: instance size
+    when: 'known("scaling_config[0].instance_size") && !scaled && !(size in table("sizes"))'
+    reason: The instance size is not one Google's documentation names, so the service is not priced.
+  - name: scaling factor
+    when: 'scaling && !scaled && !sized && !(known("scaling_config[0].scaling_factor") || known_later("scaling_config[0].scaling_factor"))'
+    reason: The scaling_config turns autoscaling off and states neither an instance_size nor a scaling_factor, so the service is not priced.
+  - name: several regions
+    when: 'scaling && !one_region'
+    reason: The service is not in a single region. Google has an Enterprise Plus price beside the Enterprise one, and the pages read do not say which services it is for, so the service is not priced.
+components:
+  - name: capacity
+    service: Dataproc Metastore
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'scaling && one_region && (scaled || (sized ? size in table("sizes") : (known("scaling_config[0].scaling_factor") || known_later("scaling_config[0].scaling_factor"))))'
+    where:
+      description: '"Dataproc Metastore Service Enterprise Unit"'
+    quantity: 'month_hours() * factor'
+    times: "0.001"
+  - name: added capacity
+    service: Dataproc Metastore
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'scaling && one_region && scaled'
+    where:
+      description: '"Dataproc Metastore Service Enterprise Unit"'
+    quantity: usage("scaled_unit_hours")
+  - name: service tier
+    service: Dataproc Metastore
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: '!scaling && configured("tier") && attr("tier") in table("tiers")'
+    where:
+      description: 'table("tiers")[attr("tier")]'
+    quantity: month_hours()

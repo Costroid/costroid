@@ -1,0 +1,6 @@
+{"serviceId": "5BA9-8DD4-D85C", "displayName": "Dataproc Metastore", "skus": [
+    {"id": "AE34-537C-F5D8", "description": "Dataproc Metastore Service Enterprise Unit", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "4.41"]], "family": "ApplicationServices", "group": "DataprocMetastore"},
+    {"id": "7638-2FC6-1756", "description": "Dataproc Metastore Service Enterprise Plus Unit", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "9.13"]], "family": "ApplicationServices", "group": "DataprocMetastore"},
+    {"id": "DBC3-32B9-75D4", "description": "Dataproc Metastore Service Developer Tier Hours", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.45"]], "family": "ApplicationServices", "group": "DataprocMetastore"},
+    {"id": "59CB-3C44-5035", "description": "Dataproc Metastore Service Enterprise Tier Hours", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "4.57"]], "family": "ApplicationServices", "group": "DataprocMetastore"}
+]}

@@ -1,0 +1,7 @@
+version: 1
+resources:
+  google_dataproc_metastore_service.busy:
+    scaled_unit_hours: 120.5
+  google_managed_kafka_cluster.orders:
+    long_term_storage_gb: 400
+    replicated_gb: 1300

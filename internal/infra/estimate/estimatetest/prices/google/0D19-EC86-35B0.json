@@ -1,0 +1,5 @@
+{"serviceId": "0D19-EC86-35B0", "displayName": "Cloud Data Fusion", "skus": [
+    {"id": "FCE0-6120-2E9A", "description": "Data Fusion Developer", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.47"]], "family": "ApplicationServices", "group": "DataFusion"},
+    {"id": "6E14-F470-4DDF", "description": "Data Fusion Basic", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "2.31"]], "family": "ApplicationServices", "group": "DataFusion"},
+    {"id": "C4BB-30EB-5462", "description": "Data Fusion Enterprise", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "5.37"]], "family": "ApplicationServices", "group": "DataFusion"}
+]}

@@ -1,0 +1,54 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_data_fusion_instance
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/data-fusion/pricing
+    retrieved: 2026-12-22
+    for: an instance is charged for every hour from its creation to its deletion, by its edition
+    quote: "usage is measured as the length of time, in minutes, between the time a Cloud Data Fusion instance is created to the time it is deleted."
+  - url: https://cloud.google.com/data-fusion/pricing
+    retrieved: 2026-12-22
+    for: the hours of the Basic edition a billing account has free
+    quote: "The Basic edition offers the first 120 hours per month per account free."
+  - url: https://cloud.google.com/data-fusion/pricing
+    retrieved: 2026-12-22
+    for: the pipelines run on clusters that are charged on their own
+    quote: "For pipeline execution, you are charged for the Managed Service for Apache Spark clusters that Cloud Data Fusion creates to run your pipelines"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Cloud Data Fusion "Data Fusion Basic", "Data Fusion Developer", "Data Fusion Enterprise"'
+location: '"global"'
+tables:
+  editions:
+    description: The name Google's price list gives each edition.
+    values:
+      BASIC: Data Fusion Basic
+      DEVELOPER: Data Fusion Developer
+      ENTERPRISE: Data Fusion Enterprise
+not_priced:
+  - name: edition
+    when: 'known("type") && !(attr("type") in table("editions"))'
+    reason: The type is not one of the three editions the pricing page names, so the instance is not priced.
+  - name: free hours
+    note: true
+    when: 'known("type") && attr("type") == "BASIC"'
+    reason: The first 120 hours a month of the Basic edition are free for a billing account, for all its instances together. The estimate states the price without them.
+  - name: pipelines
+    reason: A pipeline runs on a Dataproc cluster that Data Fusion creates for it, charged for its vCPUs and disks by the time it runs. The plan does not state how often. It is not priced.
+components:
+  - name: instance
+    service: Cloud Data Fusion
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'attr("type") in table("editions")'
+    where:
+      description: 'table("editions")[attr("type")]'
+    quantity: month_hours()

@@ -1,0 +1,4 @@
+{"serviceId": "4528-FDD0-A2A0", "displayName": "Cloud Workstations", "skus": [
+    {"id": "C3A1-66A9-D74F", "description": "Cloud Workstations control plane fee (europe-west3)", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.27"]], "family": "ApplicationServices", "group": "Workstations"},
+    {"id": "1661-2300-10C0", "description": "Cloud Workstations instance VM (vCPU) management fee (europe-west3)", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.067"]], "family": "ApplicationServices", "group": "Workstations"}
+]}

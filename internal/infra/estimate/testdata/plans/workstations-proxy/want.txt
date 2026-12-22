@@ -1,0 +1,75 @@
+month 2026-12, 744 hours; before 0, after 4047.07453
+google_network_services_gateway.egress
+  after gateway: 744 Hours x 1.63 USD = 1212.72 USD, 54BC-0777-18F00 in global, complete
+  after data processed: 850.5 GiB x 0.0257 USD = 21.85785 USD, 99E3-5FE0-F31E0 in global, assumed_usage: processed_gb is 850.5, from the usage file's google_network_services_gateway.egress
+google_network_services_gateway.mesh
+  unsupported: service mesh: The gateway sets up the proxies of Cloud Service Mesh, which has a price of its own. It is not priced here
+  left out service mesh: The gateway sets up the proxies of Cloud Service Mesh, which has a price of its own. It is not priced here.
+google_network_services_gateway.quiet
+  after gateway: 744 Hours x 1.63 USD = 1212.72 USD, 54BC-0777-18F00 in global, complete
+  left out data processed: processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0257 per unit GiB
+google_network_services_gateway.type_later
+  unsupported: gateway: type is not known until apply, and the mapping gives no default; data processed: type is not known until apply, and the mapping gives no default
+  left out gateway: type is not known until apply, and the mapping gives no default
+  left out data processed: type is not known until apply, and the mapping gives no default
+google_service_directory_endpoint.orders[0]
+  after registered endpoint: 744 Hours x 0.000189 USD = 0.140616 USD, EE19-358B-2DF60 in global, complete
+google_service_directory_endpoint.orders[1]
+  after registered endpoint: 744 Hours x 0.000189 USD = 0.140616 USD, EE19-358B-2DF60 in global, complete
+google_service_directory_namespace.quiet
+  after registered namespace: 744 Hours x 0.000189 USD = 0.140616 USD, EE19-358B-2DF60 in global, complete
+  left out api calls: api_calls is not set in the usage file, so the quantity is not known; the price is USD 0.0000014 per unit Units
+google_service_directory_namespace.shop
+  after registered namespace: 744 Hours x 0.000189 USD = 0.140616 USD, EE19-358B-2DF60 in global, complete
+  after api calls: 25000000 Units x 0.0000014 USD = 35 USD, 1476-0BD5-FCBB0 in global, assumed_usage: api_calls is 25000000, from the usage file's google_service_directory_namespace.shop
+google_service_directory_service.orders
+  after registered service: 744 Hours x 0.000189 USD = 0.140616 USD, EE19-358B-2DF60 in global, complete
+google_workstations_workstation_cluster.developers
+  after control plane: 744 Hours x 0.27 USD = 200.88 USD, C3A1-66A9-D74F0 in europe-west3, complete
+google_workstations_workstation_config.backend
+  after pool vcpus: 5952 Hours x 0.0386 USD = 229.7472 USD, C921-088E-792A0 in europe-west3, complete
+  after pool memory: 23808 GiB-Hours x 0.00515 USD = 122.6112 USD, 7D80-F9E4-6A440 in europe-west3, complete
+  after vcpus: 3840 Hours x 0.0386 USD = 148.224 USD, C921-088E-792A0 in europe-west3, assumed_usage: workstation_hours is 960, from the usage file's google_workstations_workstation_config.backend
+  after memory: 15360 GiB-Hours x 0.00515 USD = 79.104 USD, 7D80-F9E4-6A440 in europe-west3, assumed_usage: workstation_hours is 960, from the usage file's google_workstations_workstation_config.backend
+  after management fee: 3840 Hours x 0.067 USD = 257.28 USD, 1661-2300-10C00 in europe-west3, assumed_usage: workstation_hours is 960, from the usage file's google_workstations_workstation_config.backend
+  left out disks: Each workstation made from this configuration keeps a disk for its persistent directory, charged for the whole month, and has a boot disk while it runs. Google's pages differ on whether the first is priced as a regional disk, so neither is priced.
+google_workstations_workstation_config.boosted
+  after vcpus: 320 Hours x 0.0586 USD = 18.752 USD, A9C0-BADB-1C340 in europe-west3, assumed_usage: workstation_hours is 40, from the usage file's google_workstations_workstation_config.boosted
+  after memory: 1200 GiB-Hours x 0.00744 USD = 8.928 USD, 5C8C-3C2D-B3310 in europe-west3, assumed_usage: workstation_hours is 40, from the usage file's google_workstations_workstation_config.boosted
+  after management fee: 320 Hours x 0.067 USD = 21.44 USD, 1661-2300-10C00 in europe-west3, assumed_usage: workstation_hours is 40, from the usage file's google_workstations_workstation_config.boosted
+  left out gpu: The GPUs of a workstation are charged for each hour it runs, on top of the VM. They are not priced here.
+  left out boost configurations: A workstation started with a boost configuration runs on that configuration's machine type, which has a price of its own. It is not priced here.
+  left out confidential vm: A Confidential VM carries a charge for each vCPU and GiB of memory on top of the VM's price, which is not priced yet.
+  left out disks: Each workstation made from this configuration keeps a disk for its persistent directory, charged for the whole month, and has a boot disk while it runs. Google's pages differ on whether the first is priced as a regional disk, so neither is priced.
+google_workstations_workstation_config.custom
+  unsupported: machine type: The configuration names no machine type, or one this release does not price. Set machine_type to a predefined type to have the workstations priced; disks: Each workstation made from this configuration keeps a disk for its persistent directory, charged for the whole month, and has a boot disk while it runs. Google's pages differ on whether the first is priced as a regional disk, so neither is priced
+  left out machine type: The configuration names no machine type, or one this release does not price. Set machine_type to a predefined type to have the workstations priced.
+  left out disks: Each workstation made from this configuration keeps a disk for its persistent directory, charged for the whole month, and has a boot disk while it runs. Google's pages differ on whether the first is priced as a regional disk, so neither is priced.
+google_workstations_workstation_config.frontend
+  after vcpus: 2560 Hours x 0.0558 USD = 142.848 USD, 53BB-FF1B-0C910 in europe-west3, assumed_usage: workstation_hours is 320, from the usage file's google_workstations_workstation_config.frontend
+  after memory: 10240 GiB-Hours x 0.00729 USD = 74.6496 USD, A5A6-3EDC-7F3C0 in europe-west3, assumed_usage: workstation_hours is 320, from the usage file's google_workstations_workstation_config.frontend
+  after management fee: 2560 Hours x 0.067 USD = 171.52 USD, 1661-2300-10C00 in europe-west3, assumed_usage: workstation_hours is 320, from the usage file's google_workstations_workstation_config.frontend
+  left out disks: Each workstation made from this configuration keeps a disk for its persistent directory, charged for the whole month, and has a boot disk while it runs. Google's pages differ on whether the first is priced as a regional disk, so neither is priced.
+google_workstations_workstation_config.machine_later
+  unsupported: vcpus, memory and management fee: host[0].gce_instance[0].machine_type decides, and is not known until apply; disks: Each workstation made from this configuration keeps a disk for its persistent directory, charged for the whole month, and has a boot disk while it runs. Google's pages differ on whether the first is priced as a regional disk, so neither is priced
+  left out vcpus, memory and management fee: host[0].gce_instance[0].machine_type decides, and is not known until apply
+  left out disks: Each workstation made from this configuration keeps a disk for its persistent directory, charged for the whole month, and has a boot disk while it runs. Google's pages differ on whether the first is priced as a regional disk, so neither is priced.
+google_workstations_workstation_config.no_hours
+  no fixed monthly charge
+  left out vcpus: workstation_hours is not set in the usage file, so the quantity is not known; the price is USD 0.0386 per unit Hours
+  left out memory: workstation_hours is not set in the usage file, so the quantity is not known; the price is USD 0.00515 per unit GiB-Hours
+  left out management fee: workstation_hours is not set in the usage file, so the quantity is not known; the price is USD 0.067 per unit Hours
+  left out disks: Each workstation made from this configuration keeps a disk for its persistent directory, charged for the whole month, and has a boot disk while it runs. Google's pages differ on whether the first is priced as a regional disk, so neither is priced.
+google_workstations_workstation_config.pooled
+  after pool vcpus: 1488 Hours x 0.0386 USD = 57.4368 USD, C921-088E-792A0 in europe-west3, complete
+  after pool memory: 5952 GiB-Hours x 0.00515 USD = 30.6528 USD, 7D80-F9E4-6A440 in europe-west3, complete
+  left out vcpus: workstation_hours is not set in the usage file, so the quantity is not known; the price is USD 0.0386 per unit Hours
+  left out memory: workstation_hours is not set in the usage file, so the quantity is not known; the price is USD 0.00515 per unit GiB-Hours
+  left out management fee: workstation_hours is not set in the usage file, so the quantity is not known; the price is USD 0.067 per unit Hours
+  left out disks: Each workstation made from this configuration keeps a disk for its persistent directory, charged for the whole month, and has a boot disk while it runs. Google's pages differ on whether the first is priced as a regional disk, so neither is priced.
+google_workstations_workstation_config.unstated
+  unsupported: machine type: The configuration names no machine type, or one this release does not price. Set machine_type to a predefined type to have the workstations priced; disks: Each workstation made from this configuration keeps a disk for its persistent directory, charged for the whole month, and has a boot disk while it runs. Google's pages differ on whether the first is priced as a regional disk, so neither is priced
+  left out machine type: The configuration names no machine type, or one this release does not price. Set machine_type to a predefined type to have the workstations priced.
+  left out disks: Each workstation made from this configuration keeps a disk for its persistent directory, charged for the whole month, and has a boot disk while it runs. Google's pages differ on whether the first is priced as a regional disk, so neither is priced.
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

@@ -1,0 +1,18 @@
+version: 1
+resources:
+  google_workstations_workstation_config.backend:
+    workstation_hours: 960
+  google_workstations_workstation_config.frontend:
+    workstation_hours: 320
+  google_workstations_workstation_config.unstated:
+    workstation_hours: 160
+  google_workstations_workstation_config.custom:
+    workstation_hours: 160
+  google_workstations_workstation_config.boosted:
+    workstation_hours: 40
+  google_workstations_workstation_config.machine_later:
+    workstation_hours: 160
+  google_network_services_gateway.egress:
+    processed_gb: 850.5
+  google_service_directory_namespace.shop:
+    api_calls: 25000000

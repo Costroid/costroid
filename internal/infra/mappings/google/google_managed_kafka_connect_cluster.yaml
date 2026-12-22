@@ -1,0 +1,42 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_managed_kafka_connect_cluster
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/managed-service-for-apache-kafka/pricing
+    retrieved: 2026-12-22
+    for: vCPUs and memory are charged as Data Compute Units
+    quote: "The vCPU and RAM usage is reported in terms of abstract units called Data Compute Units (DCUs). A simple way to think about this unit is that a single vCPU with 4 GiB of RAM corresponds to 1 DCU. [...] 1 vCPU 0.6 [...] 1 GiB RAM 0.1"
+  - url: https://cloud.google.com/managed-service-for-apache-kafka/pricing
+    retrieved: 2026-12-22
+    for: a Connect cluster has no storage of its own
+    quote: "Connect clusters do not incur storage costs because connectors are stateless."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKU
+    quote: 'Managed Service for Apache Kafka "Managed Kafka Connect Data Compute Units in europe-west3"'
+location: attr("location")
+let:
+  vcpus: 'int(attr("capacity_config[0].vcpu_count"))'
+  # In KiB. The part turns it into GiB.
+  memory: 'quantities("capacity_config[].memory_bytes", "0", "Ki")'
+not_priced:
+  - name: data transfer
+    reason: Data a connector reads from or writes to another region is charged by the GiB. It is not priced.
+components:
+  - name: compute
+    service: Managed Service for Apache Kafka
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    where:
+      description: '"Managed Kafka Connect Data Compute Units in " + attr("location")'
+    unsold: '"Managed Kafka Connect compute"'
+    # Tenths of a DCU: 6 for a vCPU and 1 for a GiB of memory, each in 1,048,576ths.
+    quantity: 'month_hours() * (vcpus * 6291456 + memory)'
+    per: "10485760"
