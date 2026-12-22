@@ -1,0 +1,58 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_datastream_stream
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/datastream/pricing
+    retrieved: 2026-12-22
+    for: a stream is charged by the data it processes, and an idle one costs nothing
+    quote: "There are no additional costs for running streams other than data processed, and an idle stream does not incur any cost."
+  - url: https://cloud.google.com/datastream/pricing
+    retrieved: 2026-12-22
+    for: the price falls with the data of a month, and the first backfill is free
+    quote: "The reduced price applies only to usage within the tier (GBs processed in lower tiers will still be charged based on the cost for that tier). Backfill uses a flat rate, but the first 500 GB each month is free."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Datastream "CDC Bytes Processed Frankfurt", "Backfill Bytes Processed Frankfurt"'
+location: attr("location")
+by_use: "true"
+usage:
+  cdc_gb:
+    kind: number
+    unit: GiB
+    description: The data of the changes the stream captures in a month, as Datastream counts it, which can be 2 to 5 times the size at the source.
+  backfill_gb:
+    kind: number
+    unit: GiB
+    description: The data of the tables the stream copies whole in a month, as Datastream counts it.
+not_priced:
+  - name: tiers
+    note: true
+    reason: The lower prices past 2,500 GiB of changes a month and the free first 500 GiB of backfill are for all the streams of a billing account together. The estimate states the price without them.
+components:
+  - name: changes
+    service: Datastream
+    class: ondemand
+    category: Databases
+    unit: GiB
+    where_starts:
+      description: '"CDC Bytes Processed "'
+    unsold: '"Datastream"'
+    tier_minimum: "0"
+    quantity: usage("cdc_gb")
+  - name: backfill
+    service: Datastream
+    class: ondemand
+    category: Databases
+    unit: GiB
+    where_starts:
+      description: '"Backfill Bytes Processed "'
+    unsold: '"Datastream backfill"'
+    tier_minimum: "500"
+    quantity: usage("backfill_gb")

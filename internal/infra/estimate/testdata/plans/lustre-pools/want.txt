@@ -1,0 +1,48 @@
+month 2026-12, 744 hours; before 0, after 98541.94608
+google_compute_disk.in_pool
+  priced elsewhere storage pool: The disk is made in a Hyperdisk Storage Pool, which pays for its capacity, IOPS and throughput. google_compute_storage_pool prices the pool.
+google_compute_instance.in_pool
+  after vcpus: 2976 Hours x 0.0658 USD = 195.8208 USD, E894-F9B8-3B410 in europe-west3, complete
+  after memory: 11904 GiB-Hours x 0.00872 USD = 103.80288 USD, 30F0-45DF-F7890 in europe-west3, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
+  priced elsewhere boot disk in a storage pool: The boot disk is made in a Hyperdisk Storage Pool, which pays for its capacity, IOPS and throughput. google_compute_storage_pool prices the pool.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
+google_compute_storage_pool.advanced
+  after capacity: 20480 GiB-Months x 0.247 USD = 5058.56 USD, 8468-0C92-97930 in europe-west3, complete
+  after advanced iops: 20000 GiB-Months x 0.0161 USD = 322 USD, 69C5-1799-EA4D0 in europe-west3, complete
+  after throughput: 2048 Months x 0.137 USD = 280.576 USD, D1CD-02D7-BF1D0 in europe-west3, complete
+google_compute_storage_pool.iops_unstated
+  after capacity: 10240 GiB-Months x 0.143 USD = 1464.32 USD, 47C2-8F58-2A6F0 in europe-west3, complete
+  after throughput: 1024 Months x 0.0713 USD = 73.0112 USD, C14D-B049-10430 in europe-west3, complete
+  left out iops: The plan does not state the IOPS of the pool, so they are not priced.
+google_compute_storage_pool.kind_unstated
+  after capacity: 10240 GiB-Months x 0.0163 USD = 166.912 USD, 43D8-743A-592C0 in europe-west3, defaulted_attribute: capacity_provisioning_type defaulted to ADVANCED: the plan does not say if the capacity is Standard or Advanced; Advanced, the dearer one, is assumed
+  after throughput: 180 Months x 0.85 USD = 153 USD, AA8D-AA40-EC290 in europe-west3, defaulted_attribute: performance_provisioning_type defaulted to ADVANCED: the plan does not say if the performance is Standard or Advanced; Advanced, the dearer one, is assumed
+google_compute_storage_pool.mixed
+  after capacity: 10240 GiB-Months x 0.0163 USD = 166.912 USD, 43D8-743A-592C0 in europe-west3, complete
+  after throughput: 100 Months x 0.447 USD = 44.7 USD, 5140-4B22-64FB0 in europe-west3, complete
+google_compute_storage_pool.other_type
+  unsupported: pool type: The type of the pool is not one the pricing page names, so the pool is not priced
+  left out pool type: The type of the pool is not one the pricing page names, so the pool is not priced.
+google_compute_storage_pool.standard
+  after capacity: 10240 GiB-Months x 0.143 USD = 1464.32 USD, 47C2-8F58-2A6F0 in europe-west3, complete
+  after iops: 10000 Months x 0.0089 USD = 89 USD, 0F6B-7A79-A5270 in europe-west3, complete
+  after throughput: 1024 Months x 0.0713 USD = 73.0112 USD, C14D-B049-10430 in europe-west3, complete
+google_lustre_instance.dynamic
+  after capacity: 472000 GiB-Months x 0.113 USD = 53336 USD, E7C9-A5D5-23C30 in europe-west3, complete
+google_lustre_instance.tier_1000
+  after capacity: 9000 GiB-Months x 1.24 USD = 11160 USD, 010E-1081-1DB30 in europe-west3, complete
+google_lustre_instance.tier_125
+  after capacity: 36000 GiB-Months x 0.29 USD = 10440 USD, 46D0-74BF-06C40 in europe-west3, complete
+google_lustre_instance.tier_250
+  after capacity: 18000 GiB-Months x 0.43 USD = 7740 USD, E6B5-3FB3-86650 in europe-west3, complete
+google_lustre_instance.tier_500
+  after capacity: 9000 GiB-Months x 0.69 USD = 6210 USD, 9B4E-5977-56DB0 in europe-west3, complete
+google_lustre_instance.tier_later
+  unsupported: capacity: per_unit_storage_throughput decides, and is not known until apply
+  left out capacity: per_unit_storage_throughput decides, and is not known until apply
+google_lustre_instance.tier_unstated
+  unsupported: performance tier: The plan names no throughput the pricing page has, so the instance is not priced
+  left out performance tier: The plan names no throughput the pricing page has, so the instance is not priced.
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

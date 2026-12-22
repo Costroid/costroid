@@ -55,5 +55,6 @@
     {"id": "54BC-0777-18F0", "description": "Networking Cloud SWP Standard Gateway", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "1.63"]], "family": "Network", "group": "SecureWebProxy"},
     {"id": "99E3-5FE0-F31E", "description": "Networking Cloud SWP Standard Data Processing", "place": "global", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0.0257"]], "family": "Network", "group": "SecureWebProxy"},
     {"id": "EE19-358B-2DF6", "description": "Networking Service Directory Registered Resource", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.000189"]], "family": "Network", "group": "ServiceDirectory"},
-    {"id": "1476-0BD5-FCBB", "description": "Networking Service Directory API Calls", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.0000014"]], "family": "Network", "group": "ServiceDirectory"}
+    {"id": "1476-0BD5-FCBB", "description": "Networking Service Directory API Calls", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.0000014"]], "family": "Network", "group": "ServiceDirectory"},
+  {"id": "B185-DBDE-810B", "description": "Network Intelligence Center Connectivity Tests Runs", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0"], ["21", "0.21"]], "family": "Network", "group": "NetworkIntelligence"}
 ]}

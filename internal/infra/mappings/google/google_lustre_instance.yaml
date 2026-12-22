@@ -1,0 +1,46 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_lustre_instance
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/products/managed-lustre/pricing
+    retrieved: 2026-12-22
+    for: an instance is charged for the capacity it is given, whether data fills it or not
+    quote: "You are charged based on the provisioned capacity, not based on the capacity used."
+  - url: https://cloud.google.com/products/managed-lustre/pricing
+    retrieved: 2026-12-22
+    for: the price is by the performance tier
+    quote: "1000 MB/s/TB ... 500 MB/s/TB ... 250 MB/s/TB ... 125 MB/s/TB ... Dynamic (25 MB/s/TB)"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/lustre_instance.html.markdown
+    retrieved: 2026-12-22
+    for: the throughputs an instance can have, and its dynamic tier
+    quote: "The throughput of the instance in MBps per TiB. Valid values are 125, 250, 500, 1000. [...] The dynamic tier mode of the instance. Possible values: DISABLED DEFAULT_CACHE"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Managed Lustre "Managed Lustre Capacity 125-Perf Frankfurt", "Managed Lustre Capacity Dynamic-Perf Frankfurt"'
+location: region()
+let:
+  dynamic: 'attr("dynamic_tier_options", []).size() > 0 && attr("dynamic_tier_options[0].mode") != "DISABLED"'
+  # A string in the plan.
+  tier: 'dynamic ? "Dynamic" : attr("per_unit_storage_throughput", "")'
+not_priced:
+  - name: performance tier
+    when: '!known_later("per_unit_storage_throughput") && !(tier in ["125", "250", "500", "1000", "Dynamic"])'
+    reason: The plan names no throughput the pricing page has, so the instance is not priced.
+components:
+  - name: capacity
+    service: Managed Lustre
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'tier in ["125", "250", "500", "1000", "Dynamic"]'
+    where_starts:
+      description: '"Managed Lustre Capacity " + tier + "-Perf "'
+    unsold: '"capacity at the tier " + tier'
+    quantity: 'int(attr("capacity_gib"))'

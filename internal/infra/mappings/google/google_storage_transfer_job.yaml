@@ -1,0 +1,51 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_storage_transfer_job
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/storage-transfer/pricing
+    retrieved: 2026-12-22
+    for: only a transfer to or from a file system, or over the private network from S3, has a price
+    quote: "Agentless transfers No charges Agent-based transfers to or from file systems $- / 1 gibibyte Agent-based transfers from S3-compatible storage No charges Agent-based transfers from HDFS No charges Transfers from S3 over managed private network within Canada $- / 1 gibibyte"
+  - url: https://cloud.google.com/storage-transfer/pricing
+    retrieved: 2026-12-22
+    for: only the data that arrives is charged
+    quote: "Storage Transfer Service generates charges only for bytes transferred to the destination successfully."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Transfer Service "Transfer Service On-Premises data moved"'
+location: '"global"'
+by_use: files
+usage:
+  transferred_gb:
+    kind: number
+    unit: GiB
+    description: The data the job moves to or from a file system in a month. Files that did not change are not moved again.
+let:
+  files: 'attr("transfer_spec", []).size() > 0 && (attr("transfer_spec[0].posix_data_source", []).size() > 0 || attr("transfer_spec[0].posix_data_sink", []).size() > 0)'
+  private: 'attr("transfer_spec", []).size() > 0 && attr("transfer_spec[0].aws_s3_data_source", []).size() > 0 && attr("transfer_spec[0].aws_s3_data_source[0].managed_private_network", false)'
+not_priced:
+  - name: transfer
+    elsewhere: true
+    when: '!files && !private'
+    reason: Google has no charge for this transfer itself. The requests and the data are charged on the buckets, and by the provider it reads from.
+  - name: private network
+    when: private
+    charge: use
+    reason: The data from S3 crosses a private network of Google, charged by the GiB at the price of the continent of the bucket. It is not priced.
+components:
+  - name: data moved
+    service: Transfer Service
+    class: ondemand
+    category: Storage
+    unit: GiB
+    when: files
+    where:
+      description: '"Transfer Service On-Premises data moved"'
+    quantity: usage("transferred_gb")

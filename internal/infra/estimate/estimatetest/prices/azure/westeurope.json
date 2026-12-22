@@ -24359,7 +24359,7 @@
   "meterName": "Provisioned Managed Regional Unit",
   "productId": "DZH318Z0HHG7",
   "productName": "Azure OpenAI",
-  "retailPrice": 2.71,
+  "retailPrice": 3.31,
   "serviceFamily": "AI + Machine Learning",
   "serviceId": "DZH31600VF1F",
   "serviceName": "Foundry Models",
@@ -24368,7 +24368,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Hour",
-  "unitPrice": 2.71
+  "unitPrice": 3.31
  },
  {
   "armRegionName": "westeurope",
@@ -25085,7 +25085,7 @@
   "meterName": "Premium LRS Provisioned Base Unit",
   "productId": "DZH318Z0B598",
   "productName": "Azure Elastic SAN",
-  "retailPrice": 0.091,
+  "retailPrice": 0.113,
   "serviceFamily": "Storage",
   "serviceId": "DZH317F1HKN0",
   "serviceName": "Storage",
@@ -25094,7 +25094,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 GiB/Month",
-  "unitPrice": 0.091
+  "unitPrice": 0.113
  },
  {
   "armRegionName": "westeurope",
@@ -25129,7 +25129,7 @@
   "meterName": "Premium ZRS Provisioned Base Unit",
   "productId": "DZH318Z0B598",
   "productName": "Azure Elastic SAN",
-  "retailPrice": 0.137,
+  "retailPrice": 0.171,
   "serviceFamily": "Storage",
   "serviceId": "DZH317F1HKN0",
   "serviceName": "Storage",
@@ -25138,7 +25138,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 GiB/Month",
-  "unitPrice": 0.137
+  "unitPrice": 0.171
  },
  {
   "armRegionName": "westeurope",
@@ -25151,7 +25151,7 @@
   "meterName": "Premium ZRS Provisioned Capacity Unit",
   "productId": "DZH318Z0B598",
   "productName": "Azure Elastic SAN",
-  "retailPrice": 0.103,
+  "retailPrice": 0.127,
   "serviceFamily": "Storage",
   "serviceId": "DZH317F1HKN0",
   "serviceName": "Storage",
@@ -25160,7 +25160,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 GiB/Month",
-  "unitPrice": 0.103
+  "unitPrice": 0.127
  },
  {
   "armRegionName": "westeurope",
@@ -25943,7 +25943,7 @@
   "meterName": "A2 v2",
   "productId": "DZH318Z0CHJ1",
   "productName": "HDInsight ID Broker",
-  "retailPrice": 0.193,
+  "retailPrice": 0.241,
   "serviceFamily": "Analytics",
   "serviceId": "DZH317LH6RM4",
   "serviceName": "HDInsight",
@@ -25952,7 +25952,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.193
+  "unitPrice": 0.241
  },
  {
   "armRegionName": "westeurope",
@@ -26207,7 +26207,7 @@
   "meterName": "Standard AGC",
   "productId": "DZH318Z0KGFZ",
   "productName": "Application Gateway for Containers",
-  "retailPrice": 0.0231,
+  "retailPrice": 0.0313,
   "serviceFamily": "Networking",
   "serviceId": "DZH319QDM5ZN",
   "serviceName": "Application Gateway",
@@ -26216,7 +26216,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0231
+  "unitPrice": 0.0313
  },
  {
   "armRegionName": "westeurope",
@@ -26251,7 +26251,7 @@
   "meterName": "Standard Association",
   "productId": "DZH318Z0KGFZ",
   "productName": "Application Gateway for Containers",
-  "retailPrice": 0.157,
+  "retailPrice": 0.193,
   "serviceFamily": "Networking",
   "serviceId": "DZH319QDM5ZN",
   "serviceName": "Application Gateway",
@@ -26260,7 +26260,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.157
+  "unitPrice": 0.193
  },
  {
   "armRegionName": "westeurope",
@@ -26295,7 +26295,7 @@
   "meterName": "Standard AGC",
   "productId": "DZH318Z0RP9J",
   "productName": "Application Gateway for Containers WAF",
-  "retailPrice": 0.03927,
+  "retailPrice": 0.0519,
   "serviceFamily": "Networking",
   "serviceId": "DZH319QDM5ZN",
   "serviceName": "Application Gateway",
@@ -26304,7 +26304,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.03927
+  "unitPrice": 0.0519
  },
  {
   "armRegionName": "westeurope",
@@ -26317,7 +26317,7 @@
   "meterName": "Standard Frontend",
   "productId": "DZH318Z0RP9J",
   "productName": "Application Gateway for Containers WAF",
-  "retailPrice": 0.02329,
+  "retailPrice": 0.0307,
   "serviceFamily": "Networking",
   "serviceId": "DZH319QDM5ZN",
   "serviceName": "Application Gateway",
@@ -26326,7 +26326,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.02329
+  "unitPrice": 0.0307
  },
  {
   "armRegionName": "westeurope",
@@ -26361,7 +26361,7 @@
   "meterName": "Standard Capacity Units",
   "productId": "DZH318Z0RP9J",
   "productName": "Application Gateway for Containers WAF",
-  "retailPrice": 0.01921,
+  "retailPrice": 0.0257,
   "serviceFamily": "Networking",
   "serviceId": "DZH319QDM5ZN",
   "serviceName": "Application Gateway",
@@ -26370,7 +26370,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Hour",
-  "unitPrice": 0.01921
+  "unitPrice": 0.0257
  },
  {
   "armRegionName": "westeurope",

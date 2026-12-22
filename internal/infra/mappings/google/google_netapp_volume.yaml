@@ -1,0 +1,60 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_netapp_volume
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/netapp_storage_pool.html.markdown
+    retrieved: 2026-12-22
+    for: the pool pays for the capacity its volumes take
+    quote: "Storage pools are a billable component of NetApp Volumes. Billing is based on the location, service level, and capacity allocated to a pool independent of consumption at the volume level."
+  - url: https://cloud.google.com/netapp/volumes/pricing
+    retrieved: 2026-12-22
+    for: a volume with backups is charged for its capacity, and the backups for their size
+    quote: "Backup usage charges : When a source volume has any backup created there will be a usage charge of $- per GiB per month of volume capacity. Backup storage charges : The amount of data being backed up (baseline and incremental)."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'NetApp Volumes "NetApp Volumes Backup Usage Charge", "NetApp Volumes Backup Storage Charge Frankfurt"'
+location: region()
+usage:
+  backup_storage_gb:
+    kind: number
+    unit: GiB
+    description: The data the volume's scheduled backups keep on average over the month, the first copy and the changes after it.
+let:
+  scheduled: 'attr("backup_config", []).size() > 0 && attr("backup_config[0].scheduled_backup_enabled", false)'
+  vault: 'scheduled ? ref_attr("backup_config[0].backup_vault", "google_netapp_backup_vault", "backup_vault_type", "IN_REGION") : ""'
+not_priced:
+  - name: capacity
+    elsewhere: true
+    reason: A volume takes its capacity from its storage pool, which is charged for it whether volumes use it or not.
+  - name: backups in another region
+    when: 'vault == "CROSS_REGION"'
+    charge: use
+    reason: The backups are kept in another region, at its price and with a charge for the data sent there. They are priced here as kept in the region of the volume.
+components:
+  - name: backup usage
+    service: NetApp Volumes
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    location: '"global"'
+    when: 'scheduled || referred_by("google_netapp_backup", "source_volume", 0) > 0'
+    where:
+      description: '"NetApp Volumes Backup Usage Charge"'
+    quantity: 'int(attr("capacity_gib"))'
+  - name: backup storage
+    service: NetApp Volumes
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: scheduled
+    where_starts:
+      description: '"NetApp Volumes Backup Storage Charge "'
+    unsold: '"backup storage"'
+    quantity: usage("backup_storage_gb")

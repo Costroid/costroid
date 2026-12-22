@@ -1,0 +1,43 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_recaptcha_enterprise_key
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/security/products/recaptcha
+    retrieved: 2026-12-22
+    for: what an assessment costs
+    quote: "1-10,000 assessments: Free 10,001-100,000 assessments: $- flat fee More than 100,000 assessments: $- per 1,000 assessments"
+  - url: https://cloud.google.com/security/products/recaptcha
+    retrieved: 2026-12-22
+    for: the free assessments are for the organization
+    quote: "The free 10,000 assessments are per organization. The limit aggregates use across all accounts and all sites."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'reCAPTCHA Enterprise "reCAPTCHA Create Assessment Requests"'
+location: '"global"'
+by_use: "true"
+usage:
+  assessments:
+    kind: number
+    unit: assessments
+    description: The assessments made with the key in a month, past the first 100,000 of the organization.
+not_priced:
+  - name: first assessments
+    note: true
+    reason: The first 10,000 assessments of an organization in a month are free, and those up to 100,000 cost one flat fee. The estimate states the price of an assessment past them.
+components:
+  - name: assessments
+    service: reCAPTCHA Enterprise
+    class: ondemand
+    category: Security
+    unit: Units
+    where:
+      description: '"reCAPTCHA Create Assessment Requests"'
+    tier_minimum: "100000"
+    quantity: usage("assessments")

@@ -1,0 +1,11 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AmazonCloudWatch
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,usageType,operation,Region Code,Group,Group Description
+CWVSKU0000,JRTCKXETXF,CWVSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"CW:MetricMonitorUsage, invented",2026-11-01,0,10000,Metrics,0.2699000000,USD,Metric,AmazonCloudWatch,US East (N. Virginia),AWS Region,CW:MetricMonitorUsage,,us-east-1,Metric,CloudWatch Custom Metrics
+CWVSKU0000,JRTCKXETXF,CWVSKU0000.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"CW:MetricMonitorUsage, invented",2026-11-01,10000,250000,Metrics,0.0839000000,USD,Metric,AmazonCloudWatch,US East (N. Virginia),AWS Region,CW:MetricMonitorUsage,,us-east-1,Metric,CloudWatch Custom Metrics
+CWVSKU0000,JRTCKXETXF,CWVSKU0000.JRTCKXETXF.D42MF2PVJS,OnDemand,"CW:MetricMonitorUsage, invented",2026-11-01,250000,1000000,Metrics,0.1837000000,USD,Metric,AmazonCloudWatch,US East (N. Virginia),AWS Region,CW:MetricMonitorUsage,,us-east-1,Metric,CloudWatch Custom Metrics
+CWVSKU0000,JRTCKXETXF,CWVSKU0000.JRTCKXETXF.VF6T3GAUKQ,OnDemand,"CW:MetricMonitorUsage, invented",2026-11-01,1000000,Inf,Metrics,0.1871000000,USD,Metric,AmazonCloudWatch,US East (N. Virginia),AWS Region,CW:MetricMonitorUsage,,us-east-1,Metric,CloudWatch Custom Metrics
+CWVSKU0001,JRTCKXETXF,CWVSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Global-CW:MetricMonitorUsage, invented",2026-11-01,0,10,Metrics,0.0000000000,USD,Bundle,AmazonCloudWatch,Any,AWS Region,Global-CW:MetricMonitorUsage,,,CW-MonthlyFree-Metric,Monthly free usage of metrics

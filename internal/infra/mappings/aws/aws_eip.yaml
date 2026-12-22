@@ -43,8 +43,12 @@ sources:
 location: 'configured("network_border_group") ? attr("network_border_group") : region()'
 not_priced:
   - name: address from an ipam pool
-    when: configured("ipam_pool_id")
+    when: 'configured("ipam_pool_id") && ref_state("ipam_pool_id", "aws_vpc_ipam_pool", "public_ip_source") != "known"'
     reason: An IPAM pool holds either addresses the customer brought, which cost nothing, or a contiguous block from Amazon, which has a price of its own, and the plan does not say which.
+  - name: address from a pool of the plan
+    elsewhere: true
+    when: 'configured("ipam_pool_id") && ref_state("ipam_pool_id", "aws_vpc_ipam_pool", "public_ip_source") == "known"'
+    reason: The addresses of a pool cost nothing when the customer brought them, and are billed on the pool's aws_vpc_ipam_pool_cidr when Amazon provides them.
 components:
   - name: address in use
     service: AmazonVPC

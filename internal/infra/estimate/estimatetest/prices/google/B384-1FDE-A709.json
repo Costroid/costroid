@@ -1,0 +1,7 @@
+{"serviceId": "B384-1FDE-A709", "displayName": "Managed Lustre", "skus": [
+    {"id": "46D0-74BF-06C4", "description": "Managed Lustre Capacity 125-Perf Frankfurt", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.29"]], "family": "ApplicationServices", "group": "ManagedLustre"},
+    {"id": "E6B5-3FB3-8665", "description": "Managed Lustre Capacity 250-Perf Frankfurt", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.43"]], "family": "ApplicationServices", "group": "ManagedLustre"},
+    {"id": "9B4E-5977-56DB", "description": "Managed Lustre Capacity 500-Perf Frankfurt", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.69"]], "family": "ApplicationServices", "group": "ManagedLustre"},
+    {"id": "010E-1081-1DB3", "description": "Managed Lustre Capacity 1000-Perf Frankfurt", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "1.24"]], "family": "ApplicationServices", "group": "ManagedLustre"},
+    {"id": "E7C9-A5D5-23C3", "description": "Managed Lustre Capacity Dynamic-Perf Frankfurt", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.113"]], "family": "ApplicationServices", "group": "ManagedLustre"}
+]}

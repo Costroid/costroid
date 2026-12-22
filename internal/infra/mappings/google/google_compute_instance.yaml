@@ -64,6 +64,10 @@ sources:
     retrieved: 2026-12-22
     for: the SKUs of data between zones, with one of its own in Sao Paulo, and between two regions
     quote: 'Compute Engine "Network Inter Zone Data Transfer Out", "Network Inter Zone Data Transfer Out in Sao Paulo", "Network Inter Region Data Transfer Out from Frankfurt to Virginia"'
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/compute_storage_pool.html.markdown
+    retrieved: 2026-12-22
+    for: the disks of a pool draw on what the pool has
+    quote: "A Hyperdisk Storage Pool is a pre-purchased collection of capacity, throughput, and IOPS which you can then provision to your applications as needed."
 location: region()
 usage:
   internet_egress_gb:
@@ -90,6 +94,8 @@ usage:
     kind: number
     unit: GiB
     description: The size of the boot disk, when the plan does not state it. A disk made from an image takes the image's size, which the plan does not know until apply.
+let:
+  pooled: 'attr("boot_disk[0].initialize_params", []).size() > 0 && (known("boot_disk[0].initialize_params[0].storage_pool") || known_later("boot_disk[0].initialize_params[0].storage_pool"))'
 not_priced:
   - name: sole tenant node
     when: 'known("scheduling[0].node_affinities") && attr("scheduling[0].node_affinities", []).size() > 0'
@@ -141,8 +147,12 @@ not_priced:
     when: attr("confidential_instance_config", []).size() > 0
     reason: A Confidential VM carries a charge for each vCPU and GiB of memory on top of the VM's price, which is not priced yet.
   - name: boot disk performance
-    when: 'cel.bind(d, attr("boot_disk[0].initialize_params[0].type", ""), d in table("iops_sku") || d in table("throughput_sku"))'
+    when: '!pooled && cel.bind(d, attr("boot_disk[0].initialize_params[0].type", ""), d in table("iops_sku") || d in table("throughput_sku"))'
     reason: The IOPS and throughput a boot disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
+  - name: boot disk in a storage pool
+    elsewhere: true
+    when: pooled
+    reason: The boot disk is made in a Hyperdisk Storage Pool, which pays for its capacity, IOPS and throughput. google_compute_storage_pool prices the pool.
   - name: attached disks
     elsewhere: true
     when: attr("attached_disk", []).size() > 0
@@ -225,7 +235,7 @@ components:
     class: ondemand
     category: Storage
     unit: GiB-Months
-    when: 'attr("boot_disk[0].initialize_params", []).size() > 0'
+    when: '!pooled && attr("boot_disk[0].initialize_params", []).size() > 0'
     where_starts:
       description: 'table("disk_sku")[attr("boot_disk[0].initialize_params[0].type", "pd-standard", "Google makes a boot disk of type pd-standard when the plan names none")]'
     unsold: '"disk of type " + attr("boot_disk[0].initialize_params[0].type", "pd-standard")'

@@ -1,0 +1,101 @@
+month 2026-12, 744 hours; before 0, after 4100.35116
+google_data_loss_prevention_discovery_config.tables
+  after data profiled: 3000 GiB x 0.041 USD = 123 USD, BA67-4DB8-00630 in global, assumed_usage: profiled_gb is 3000, from the usage file's google_data_loss_prevention_discovery_config.tables
+  note on subscription: An organization with a discovery subscription pays for the subscription and not for the data. State 0 then.
+google_data_loss_prevention_job_trigger.hybrid
+  after data inspected: 20 GiB x 4.1 USD = 82 USD, FB7A-6E9E-D71B1 in global, assumed_usage: inspected_gb is 20, from the usage file's google_data_loss_prevention_job_trigger.hybrid
+  note on tiers: The free first GiB and the lower prices past 50 TiB, or past 1 TiB of a hybrid job, are for all the jobs of a billing account together. The estimate states the first price.
+google_data_loss_prevention_job_trigger.inspect_only
+  no fixed monthly charge
+  left out data inspected: inspected_gb is not set in the usage file, so the quantity is not known; the price is USD 1.37 per unit GiB
+  note on tiers: The free first GiB and the lower prices past 50 TiB, or past 1 TiB of a hybrid job, are for all the jobs of a billing account together. The estimate states the first price.
+google_data_loss_prevention_job_trigger.nightly
+  after data inspected: 250 GiB x 1.37 USD = 342.5 USD, F5D4-D997-29581 in global, assumed_usage: inspected_gb is 250, from the usage file's google_data_loss_prevention_job_trigger.nightly
+  after data transformed: 250 GiB x 1.41 USD = 352.5 USD, 5E7D-8841-73801 in global, assumed_usage: transformed_gb is 250, from the usage file's google_data_loss_prevention_job_trigger.nightly
+  note on tiers: The free first GiB and the lower prices past 50 TiB, or past 1 TiB of a hybrid job, are for all the jobs of a billing account together. The estimate states the first price.
+google_database_migration_service_connection_profile.mysql
+  free: https://cloud.google.com/database-migration/pricing
+google_database_migration_service_connection_profile.oracle
+  free: https://cloud.google.com/database-migration/pricing
+google_database_migration_service_connection_profile.target
+  unsupported: cloudsql is set, which has a charge Costroid does not price yet
+google_database_migration_service_migration_job.from_elsewhere
+  unsupported: source outside the plan: The plan does not hold the source of the migration. One from a database of another kind, such as Oracle, is charged by the data it moves, and one between databases of the same kind is free
+  left out source outside the plan: The plan does not hold the source of the migration. One from a database of another kind, such as Oracle, is charged by the data it moves, and one between databases of the same kind is free.
+google_database_migration_service_migration_job.from_mysql
+  priced elsewhere migration: Google charges nothing for a migration from MySQL or PostgreSQL to a database of the same kind.
+google_database_migration_service_migration_job.from_oracle
+  after changes: 40 GiB x 3.23 USD = 129.2 USD, 27F1-68AC-3B4A0 in europe-west3, assumed_usage: cdc_gb is 40, from the usage file's google_database_migration_service_migration_job.from_oracle
+  after backfill: 1200 GiB x 0.69 USD = 828 USD, 6550-2E67-D9C7500 in europe-west3, assumed_usage: backfill_gb is 1200, from the usage file's google_database_migration_service_migration_job.from_oracle
+  note on tiers: The lower prices past 2,500 GiB of changes a month and the free first 500 GiB of backfill are for a billing account. The estimate states the price without them.
+google_dataflow_flex_template_job.flex
+  after vcpus: 50 Hours x 0.0773 USD = 3.865 USD, 3AA0-C90D-FCC60 in europe-west3, defaulted_attribute: job_type defaulted to batch: the plan does not say if the job is a batch or a streaming one, vcpu_hours is 50, from the usage file's google_dataflow_flex_template_job.flex
+  after memory: 200 GiB-Hours x 0.00491 USD = 0.982 USD, 56E5-01EC-00010 in europe-west3, defaulted_attribute: job_type defaulted to batch: the plan does not say if the job is a batch or a streaming one, memory_gb_hours is 200, from the usage file's google_dataflow_flex_template_job.flex
+  left out disks: disk_gb_hours is not set in the usage file, so the quantity is not known; the price is USD 0.000084 per unit GiB-Hours
+  left out shuffle: shuffle_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0191 per unit GiB
+  left out accelerators: GPUs, the workers of FlexRS, of Dataflow Prime and of Confidential VMs, and SSD disks have prices of their own, which are not used here.
+  left out launcher: The VM that starts a Flex Template runs for some minutes at the price of Compute Engine. It is not priced.
+google_dataflow_job.batch
+  after vcpus: 200 Hours x 0.0773 USD = 15.46 USD, 3AA0-C90D-FCC60 in europe-west3, defaulted_attribute: job_type defaulted to batch: the plan does not say if the job is a batch or a streaming one, vcpu_hours is 200, from the usage file's google_dataflow_job.batch
+  after memory: 750 GiB-Hours x 0.00491 USD = 3.6825 USD, 56E5-01EC-00010 in europe-west3, defaulted_attribute: job_type defaulted to batch: the plan does not say if the job is a batch or a streaming one, memory_gb_hours is 750, from the usage file's google_dataflow_job.batch
+  after disks: 12500 GiB-Hours x 0.000084 USD = 1.05 USD, 9C99-9B7B-68430 in europe-west3, assumed_usage: disk_gb_hours is 12500, from the usage file's google_dataflow_job.batch
+  after shuffle: 400 GiB x 0.0191 USD = 7.64 USD, 76E6-44FA-DFE10 in europe-west3, defaulted_attribute: job_type defaulted to batch: the plan does not say if the job is a batch or a streaming one, shuffle_gb is 400, from the usage file's google_dataflow_job.batch
+  left out accelerators: GPUs, the workers of FlexRS, of Dataflow Prime and of Confidential VMs, and SSD disks have prices of their own, which are not used here.
+google_dataflow_job.by_data
+  after vcpus: 744 Hours x 0.1031 USD = 76.7064 USD, 8D28-0FBC-A0340 in europe-west3, assumed_usage: vcpu_hours is 744, from the usage file's google_dataflow_job.by_data
+  after streaming engine data: 5000 GiB x 0.0287 USD = 143.5 USD, A491-404C-429F0 in europe-west3, assumed_usage: streaming_gb is 5000, from the usage file's google_dataflow_job.by_data
+  left out memory: memory_gb_hours is not set in the usage file, so the quantity is not known; the price is USD 0.0061 per unit GiB-Hours
+  left out disks: disk_gb_hours is not set in the usage file, so the quantity is not known; the price is USD 0.000084 per unit GiB-Hours
+  left out accelerators: GPUs, the workers of FlexRS, of Dataflow Prime and of Confidential VMs, and SSD disks have prices of their own, which are not used here.
+google_dataflow_job.elsewhere
+  unsupported: shuffle: bundle fixture-bundle holds no prices of google Cloud Dataflow in mars-west1: build them with costroid prices build --provider google --service Cloud Dataflow --region mars-west1; region: Google's price list has no Dataflow workers in the region, so they are not priced; accelerators: GPUs, the workers of FlexRS, of Dataflow Prime and of Confidential VMs, and SSD disks have prices of their own, which are not used here
+  left out shuffle: bundle fixture-bundle holds no prices of google Cloud Dataflow in mars-west1: build them with costroid prices build --provider google --service Cloud Dataflow --region mars-west1
+  left out region: Google's price list has no Dataflow workers in the region, so they are not priced.
+  left out accelerators: GPUs, the workers of FlexRS, of Dataflow Prime and of Confidential VMs, and SSD disks have prices of their own, which are not used here.
+google_dataflow_job.engine_later
+  after vcpus: 10 Hours x 0.0773 USD = 0.773 USD, 3AA0-C90D-FCC60 in europe-west3, defaulted_attribute: job_type defaulted to batch: the plan does not say if the job is a batch or a streaming one, vcpu_hours is 10, from the usage file's google_dataflow_job.engine_later
+  left out memory: memory_gb_hours is not set in the usage file, so the quantity is not known; the price is USD 0.00491 per unit GiB-Hours
+  left out disks: disk_gb_hours is not set in the usage file, so the quantity is not known; the price is USD 0.000084 per unit GiB-Hours
+  left out shuffle: shuffle_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0191 per unit GiB
+  left out streaming engine data: enable_streaming_engine decides, and is not known until apply
+  left out accelerators: GPUs, the workers of FlexRS, of Dataflow Prime and of Confidential VMs, and SSD disks have prices of their own, which are not used here.
+google_dataflow_job.nothing_stated
+  no fixed monthly charge
+  left out vcpus: vcpu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.0773 per unit Hours
+  left out memory: memory_gb_hours is not set in the usage file, so the quantity is not known; the price is USD 0.00491 per unit GiB-Hours
+  left out disks: disk_gb_hours is not set in the usage file, so the quantity is not known; the price is USD 0.000084 per unit GiB-Hours
+  left out shuffle: shuffle_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0191 per unit GiB
+  left out accelerators: GPUs, the workers of FlexRS, of Dataflow Prime and of Confidential VMs, and SSD disks have prices of their own, which are not used here.
+google_dataflow_job.streaming
+  after vcpus: 1488 Hours x 0.1031 USD = 153.4128 USD, 8D28-0FBC-A0340 in europe-west3, assumed_usage: vcpu_hours is 1488, from the usage file's google_dataflow_job.streaming
+  after memory: 5952 GiB-Hours x 0.0061 USD = 36.3072 USD, 6901-2A43-76270 in europe-west3, assumed_usage: memory_gb_hours is 5952, from the usage file's google_dataflow_job.streaming
+  after disks: 44640 GiB-Hours x 0.000084 USD = 3.74976 USD, 9C99-9B7B-68430 in europe-west3, assumed_usage: disk_gb_hours is 44640, from the usage file's google_dataflow_job.streaming
+  after streaming engine units: 900 Units x 0.139 USD = 125.1 USD, EB74-12B7-453C0 in europe-west3, assumed_usage: streaming_compute_units is 900, from the usage file's google_dataflow_job.streaming
+  left out accelerators: GPUs, the workers of FlexRS, of Dataflow Prime and of Confidential VMs, and SSD disks have prices of their own, which are not used here.
+google_dataflow_job.workers
+  after vcpus: 100 Hours x 0.1031 USD = 10.31 USD, 8D28-0FBC-A0340 in europe-west3, assumed_usage: job_type is streaming, from the usage file's google_dataflow_job.workers, vcpu_hours is 100, from the usage file's google_dataflow_job.workers
+  after memory: 375 GiB-Hours x 0.0061 USD = 2.2875 USD, 6901-2A43-76270 in europe-west3, assumed_usage: job_type is streaming, from the usage file's google_dataflow_job.workers, memory_gb_hours is 375, from the usage file's google_dataflow_job.workers
+  left out disks: disk_gb_hours is not set in the usage file, so the quantity is not known; the price is USD 0.000084 per unit GiB-Hours
+  left out accelerators: GPUs, the workers of FlexRS, of Dataflow Prime and of Confidential VMs, and SSD disks have prices of their own, which are not used here.
+google_datastream_stream.orders
+  after changes: 300 GiB x 3.19 USD = 957 USD, A255-16C1-7E4B0 in europe-west3, assumed_usage: cdc_gb is 300, from the usage file's google_datastream_stream.orders
+  after backfill: 900 GiB x 0.67 USD = 603 USD, 532C-A465-C457500 in europe-west3, assumed_usage: backfill_gb is 900, from the usage file's google_datastream_stream.orders
+  note on tiers: The lower prices past 2,500 GiB of changes a month and the free first 500 GiB of backfill are for all the streams of a billing account together. The estimate states the price without them.
+google_datastream_stream.unstated
+  no fixed monthly charge
+  left out changes: cdc_gb is not set in the usage file, so the quantity is not known; the price is USD 3.19 per unit GiB
+  left out backfill: backfill_gb is not set in the usage file, so the quantity is not known; the price is USD 0.67 per unit GiB
+  note on tiers: The lower prices past 2,500 GiB of changes a month and the free first 500 GiB of backfill are for all the streams of a billing account together. The estimate states the price without them.
+google_storage_transfer_job.buckets
+  priced elsewhere transfer: Google has no charge for this transfer itself. The requests and the data are charged on the buckets, and by the provider it reads from.
+google_storage_transfer_job.from_files
+  after data moved: 5000 GiB x 0.0171 USD = 85.5 USD, 119A-5DCB-A9650 in global, assumed_usage: transferred_gb is 5000, from the usage file's google_storage_transfer_job.from_files
+google_storage_transfer_job.private_s3
+  unsupported: private network: The data from S3 crosses a private network of Google, charged by the GiB at the price of the continent of the bucket. It is not priced
+  left out private network: The data from S3 crosses a private network of Google, charged by the GiB at the price of the continent of the bucket. It is not priced.
+google_storage_transfer_job.public_s3
+  priced elsewhere transfer: Google has no charge for this transfer itself. The requests and the data are charged on the buckets, and by the provider it reads from.
+google_storage_transfer_job.to_files
+  after data moved: 750 GiB x 0.0171 USD = 12.825 USD, 119A-5DCB-A9650 in global, assumed_usage: transferred_gb is 750, from the usage file's google_storage_transfer_job.to_files
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

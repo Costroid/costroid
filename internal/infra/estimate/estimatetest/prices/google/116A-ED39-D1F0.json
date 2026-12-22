@@ -1,0 +1,4 @@
+{"serviceId": "116A-ED39-D1F0", "displayName": "Database Migration", "skus": [
+    {"id": "27F1-68AC-3B4A", "description": "Database migration service CDC bytes copied in Frankfurt", "place": "europe-west3", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "3.23"], ["2500", "2.45"], ["5000", "1.97"], ["10000", "1.33"]], "family": "ApplicationServices", "group": "DMS"},
+    {"id": "6550-2E67-D9C7", "description": "Database migration service full dump bytes copied in Frankfurt", "place": "europe-west3", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0"], ["500", "0.69"]], "family": "ApplicationServices", "group": "DMS"}
+]}

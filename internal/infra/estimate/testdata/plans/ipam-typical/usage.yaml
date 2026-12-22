@@ -1,0 +1,4 @@
+version: 1
+resources:
+  aws_vpc_ipam.main:
+    active_ip_addresses: 1200

@@ -1,15 +1,15 @@
-month 2026-12, 744 hours; before 0, after 7137.551424
+month 2026-12, 744 hours; before 0, after 7287.055424
 azurerm_elastic_san.extended_later
-  after base capacity: 1024 GiB-Months x 0.091 USD = 93.184 USD, 5fbefe54-6e1e-524c-a7ac-dd063b6cf385/DZH318Z0B598/0026/Premium LRS Provisioned Base Unit/Consumption/0 in westeurope, complete
+  after base capacity: 1024 GiB-Months x 0.113 USD = 115.712 USD, 5fbefe54-6e1e-524c-a7ac-dd063b6cf385/DZH318Z0B598/0026/Premium LRS Provisioned Base Unit/Consumption/0 in westeurope, complete
   left out additional capacity: extended_size_in_tib decides, and is not known until apply
 azurerm_elastic_san.main
-  after base capacity: 1024 GiB-Months x 0.091 USD = 93.184 USD, 5fbefe54-6e1e-524c-a7ac-dd063b6cf385/DZH318Z0B598/0026/Premium LRS Provisioned Base Unit/Consumption/0 in westeurope, complete
+  after base capacity: 1024 GiB-Months x 0.113 USD = 115.712 USD, 5fbefe54-6e1e-524c-a7ac-dd063b6cf385/DZH318Z0B598/0026/Premium LRS Provisioned Base Unit/Consumption/0 in westeurope, complete
   after additional capacity: 1024 GiB-Months x 0.067 USD = 68.608 USD, 41f90a9e-f3c5-583b-ab6c-c7648073c757/DZH318Z0B598/0026/Premium LRS Provisioned Capacity Unit/Consumption/0 in westeurope, complete
 azurerm_elastic_san.sku_later
   unsupported: base capacity: sku[0].name is not known until apply, and the mapping gives no default
   left out base capacity: sku[0].name is not known until apply, and the mapping gives no default
 azurerm_elastic_san.zones
-  after base capacity: 3072 GiB-Months x 0.137 USD = 420.864 USD, a9a417d4-fab7-55b6-b7ee-c0e9cd693497/DZH318Z0B598/0027/Premium ZRS Provisioned Base Unit/Consumption/0 in westeurope, complete
+  after base capacity: 3072 GiB-Months x 0.171 USD = 525.312 USD, a9a417d4-fab7-55b6-b7ee-c0e9cd693497/DZH318Z0B598/0027/Premium ZRS Provisioned Base Unit/Consumption/0 in westeurope, complete
 azurerm_elastic_san_volume_group.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage/elastic-san/elastic-san-introduction.md azurerm_elastic_san
 azurerm_netapp_account.main

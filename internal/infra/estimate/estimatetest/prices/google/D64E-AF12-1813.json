@@ -1,0 +1,6 @@
+{"serviceId": "D64E-AF12-1813", "displayName": "Cloud Data Loss Prevention", "skus": [
+    {"id": "F5D4-D997-2958", "description": "Storage Bytes Inspected", "place": "global", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0"], ["1", "1.37"], ["51200", "1.03"], ["512000", "0.83"]], "family": "ApplicationServices", "group": "DLP"},
+    {"id": "5E7D-8841-7380", "description": "Storage Bytes Transformed", "place": "global", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0"], ["1", "1.41"], ["51200", "1.07"], ["512000", "0.87"]], "family": "ApplicationServices", "group": "DLP"},
+    {"id": "FB7A-6E9E-D71B", "description": "Hybrid Content Bytes Inspected", "place": "global", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0"], ["1", "4.1"], ["1024", "2.9"]], "family": "ApplicationServices", "group": "DLP"},
+    {"id": "BA67-4DB8-0063", "description": "Storage Bytes Profiled", "place": "global", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0.041"]], "family": "ApplicationServices", "group": "DLP"}
+]}

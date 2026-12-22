@@ -283,6 +283,59 @@ groups:
       - google_compute_ha_vpn_gateway
       - google_compute_vpn_gateway
   - source:
+      url: https://cloud.google.com/identity-platform/pricing
+      retrieved: 2026-12-22
+      for: Identity Platform is charged for the users who sign in
+      quote: "Identity Platform charges per Monthly Active User (MAU) for most sign-in methods."
+    part_of: google_identity_platform_config
+    types:
+      - google_identity_platform_default_supported_idp_config
+      - google_identity_platform_inbound_saml_config
+      - google_identity_platform_oauth_idp_config
+      - google_identity_platform_tenant
+      - google_identity_platform_tenant_default_supported_idp_config
+      - google_identity_platform_tenant_inbound_saml_config
+      - google_identity_platform_tenant_oauth_idp_config
+  - source:
+      url: https://cloud.google.com/sensitive-data-protection/pricing
+      retrieved: 2026-12-22
+      for: Sensitive Data Protection is charged for the data it handles
+      quote: "Across these scenarios, you pay only for what you use, with no upfront commitments."
+    part_of: google_data_loss_prevention_job_trigger
+    types:
+      - google_data_loss_prevention_deidentify_template
+      - google_data_loss_prevention_inspect_template
+      - google_data_loss_prevention_stored_info_type
+  - source:
+      url: https://cloud.google.com/storage-transfer/pricing
+      retrieved: 2026-12-22
+      for: a transfer is charged for the data it moves
+      quote: "Storage Transfer Service generates charges only for bytes transferred to the destination successfully."
+    part_of: google_storage_transfer_job
+    types:
+      - google_storage_transfer_agent_pool
+  - source:
+      url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/netapp_storage_pool.html.markdown
+      retrieved: 2026-12-22
+      for: the storage pool is what NetApp Volumes charges for
+      quote: "Storage pools are a billable component of NetApp Volumes. Billing is based on the location, service level, and capacity allocated to a pool independent of consumption at the volume level."
+    part_of: google_netapp_storage_pool
+    types:
+      - google_netapp_active_directory
+      - google_netapp_host_group
+      - google_netapp_kmsconfig
+      - google_netapp_volume_quota_rule
+      - google_netapp_volume_snapshot
+  - source:
+      url: https://cloud.google.com/netapp/volumes/pricing
+      retrieved: 2026-12-22
+      for: backups are charged by the volume and by their size
+      quote: "Backup usage charges : When a source volume has any backup created there will be a usage charge of $- per GiB per month of volume capacity. Backup storage charges : The amount of data being backed up (baseline and incremental)."
+    part_of: google_netapp_volume
+    types:
+      - google_netapp_backup_policy
+      - google_netapp_backup_vault
+  - source:
       url: https://cloud.google.com/vpc/network-pricing
       retrieved: 2026-12-22
       for: an interface and a peer are parts of a Cloud Router, which is free

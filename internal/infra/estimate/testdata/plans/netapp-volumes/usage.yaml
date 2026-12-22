@@ -1,0 +1,12 @@
+version: 1
+resources:
+  google_netapp_storage_pool.extreme_tiered:
+    cold_tier_gb: 6000
+  google_netapp_storage_pool.mostly_cold:
+    cold_tier_gb: 2500
+  google_netapp_volume.backed_up:
+    backup_storage_gb: 740.5
+  google_netapp_volume_replication.hourly:
+    replicated_gb: 120
+  google_netapp_volume_replication.often:
+    replicated_gb: 35.25

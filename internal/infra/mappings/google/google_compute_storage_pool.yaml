@@ -1,0 +1,83 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_compute_storage_pool
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/compute/disks-image-pricing
+    retrieved: 2026-12-22
+    for: a pool is charged for its space and its throughput, and a Hyperdisk Balanced pool for its IOPS
+    quote: "Hyperdisk Storage Pool Throughput provisioned space standard ... Hyperdisk Storage Pool Throughput provisioned throughput advanced ... Hyperdisk Storage Pool Balanced provisioned space standard ... Hyperdisk Storage Pool Balanced provisioned IOPS advanced ... Hyperdisk Storage Pool Balanced provisioned throughput advanced"
+  - url: https://cloud.google.com/compute/disks-image-pricing
+    retrieved: 2026-12-22
+    for: the IOPS of an Advanced pool are listed by the GiB and month
+    quote: "Hyperdisk Storage Pool Balanced provisioned IOPS advanced $- / 1 gibibyte month"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/compute_storage_pool.html.markdown
+    retrieved: 2026-12-22
+    for: the disks of a pool draw on what the pool has
+    quote: "A Hyperdisk Storage Pool is a pre-purchased collection of capacity, throughput, and IOPS which you can then provision to your applications as needed."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Compute Engine "Hyperdisk Balanced Storage Pools Standard Capacity - Frankfurt", "Hyperdisk Balanced Storage Pools Advanced IOPS - Frankfurt", "Hyperdisk Throughput Storage Pools Standard Throughput - Frankfurt"'
+location: region()
+let:
+  # A name, or the address of the type in a zone.
+  balanced: 'attr("storage_pool_type").endsWith("hyperdisk-balanced")'
+  sold: 'balanced || attr("storage_pool_type").endsWith("hyperdisk-throughput")'
+  family: 'balanced ? "Hyperdisk Balanced" : "Hyperdisk Throughput"'
+  space: 'attr("capacity_provisioning_type", "ADVANCED", "the plan does not say if the capacity is Standard or Advanced; Advanced, the dearer one, is assumed") == "STANDARD" ? "Standard" : "Advanced"'
+  speed: 'attr("performance_provisioning_type", "ADVANCED", "the plan does not say if the performance is Standard or Advanced; Advanced, the dearer one, is assumed") == "STANDARD" ? "Standard" : "Advanced"'
+  iops: 'balanced && known("pool_provisioned_iops") && int(attr("pool_provisioned_iops")) > 0'
+not_priced:
+  - name: pool type
+    when: 'known("storage_pool_type") && !sold'
+    reason: The type of the pool is not one the pricing page names, so the pool is not priced.
+  - name: iops
+    when: 'known("storage_pool_type") && balanced && !known("pool_provisioned_iops")'
+    reason: The plan does not state the IOPS of the pool, so they are not priced.
+components:
+  - name: capacity
+    service: Compute Engine
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'sold'
+    where_starts:
+      description: 'family + " Storage Pools " + space + " Capacity - "'
+    unsold: 'family + " Storage Pool capacity"'
+    quantity: 'int(attr("pool_provisioned_capacity_gb"))'
+  - name: iops
+    service: Compute Engine
+    class: ondemand
+    category: Storage
+    unit: Months
+    when: 'iops && speed == "Standard"'
+    where_starts:
+      description: 'family + " Storage Pools " + "Standard" + " IOPS - "'
+    unsold: 'family + " Storage Pool iops"'
+    quantity: 'int(attr("pool_provisioned_iops"))'
+  - name: advanced iops
+    service: Compute Engine
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'iops && speed == "Advanced"'
+    where_starts:
+      description: 'family + " Storage Pools " + "Advanced" + " IOPS - "'
+    unsold: 'family + " Storage Pool iops"'
+    quantity: 'int(attr("pool_provisioned_iops"))'
+  - name: throughput
+    service: Compute Engine
+    class: ondemand
+    category: Storage
+    unit: Months
+    when: 'sold'
+    where_starts:
+      description: 'family + " Storage Pools " + speed + " Throughput - "'
+    unsold: 'family + " Storage Pool throughput"'
+    quantity: 'int(attr("pool_provisioned_throughput"))'

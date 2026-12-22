@@ -1,0 +1,4 @@
+{"serviceId": "CAE2-A537-4A95", "displayName": "Source Repository", "skus": [
+    {"id": "083F-9477-24F0", "description": "Storage", "place": "global", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0"], ["50", "0.14"]], "family": "ApplicationServices", "group": "SourceRepository"},
+    {"id": "B924-677D-6122", "description": "Egress", "place": "global", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0"], ["50", "0.13"]], "family": "ApplicationServices", "group": "SourceRepository"}
+]}

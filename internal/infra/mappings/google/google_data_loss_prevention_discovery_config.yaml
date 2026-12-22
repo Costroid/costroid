@@ -1,0 +1,38 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_data_loss_prevention_discovery_config
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/sensitive-data-protection/pricing
+    retrieved: 2026-12-22
+    for: discovery is charged by the data it profiles, unless a subscription pays for it
+    quote: "In consumption pricing mode, you are charged for the number of bytes of data profiled. Subscription pricing mode . In subscription mode, you choose how much compute capacity to reserve for discovery"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Cloud Data Loss Prevention "Storage Bytes Profiled"'
+location: '"global"'
+by_use: "true"
+usage:
+  profiled_gb:
+    kind: number
+    unit: GiB
+    description: The data the configuration profiles in a month. A table or a bucket counts for 3 TB at the most, and a BigLake table always for 300 GB.
+not_priced:
+  - name: subscription
+    note: true
+    reason: An organization with a discovery subscription pays for the subscription and not for the data. State 0 then.
+components:
+  - name: data profiled
+    service: Cloud Data Loss Prevention
+    class: ondemand
+    category: Security
+    unit: GiB
+    where:
+      description: '"Storage Bytes Profiled"'
+    quantity: usage("profiled_gb")

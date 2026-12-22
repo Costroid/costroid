@@ -1,0 +1,41 @@
+version: 1
+resources:
+  google_dataflow_job.batch:
+    vcpu_hours: 200
+    memory_gb_hours: 750
+    disk_gb_hours: 12500
+    shuffle_gb: 400
+  google_dataflow_job.streaming:
+    vcpu_hours: 1488
+    memory_gb_hours: 5952
+    disk_gb_hours: 44640
+    streaming_compute_units: 900
+  google_dataflow_job.by_data:
+    vcpu_hours: 744
+    streaming_gb: 5000
+  google_dataflow_job.workers:
+    job_type: streaming
+    vcpu_hours: 100
+    memory_gb_hours: 375
+  google_dataflow_job.engine_later:
+    vcpu_hours: 10
+  google_dataflow_flex_template_job.flex:
+    vcpu_hours: 50
+    memory_gb_hours: 200
+  google_datastream_stream.orders:
+    cdc_gb: 300
+    backfill_gb: 900
+  google_database_migration_service_migration_job.from_oracle:
+    cdc_gb: 40
+    backfill_gb: 1200
+  google_storage_transfer_job.from_files:
+    transferred_gb: 5000
+  google_storage_transfer_job.to_files:
+    transferred_gb: 750
+  google_data_loss_prevention_job_trigger.nightly:
+    inspected_gb: 250
+    transformed_gb: 250
+  google_data_loss_prevention_job_trigger.hybrid:
+    inspected_gb: 20
+  google_data_loss_prevention_discovery_config.tables:
+    profiled_gb: 3000

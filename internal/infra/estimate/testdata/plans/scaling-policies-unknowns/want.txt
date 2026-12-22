@@ -1,0 +1,18 @@
+month 2026-12, 744 hours; before 0, after 0
+aws_appautoscaling_policy.metric
+  unsupported: alarms of the policy: target_tracking_scaling_policy_configuration[0].predefined_metric_specification[0].predefined_metric_type is not known until apply, and the mapping gives no default
+  left out alarms of the policy: target_tracking_scaling_policy_configuration[0].predefined_metric_specification[0].predefined_metric_type is not known until apply, and the mapping gives no default
+  note on alarms made by aws: AWS makes the CloudWatch alarms of this policy and bills them, and the plan does not show them. AWS states two of them, one to scale out and one to scale in, for a policy of an ECS service that reads one metric and scales both ways. For any other, it states no count.
+  note on free tier: AWS gives each account 10 alarm metrics a month free, shared by all its alarms. The estimate states the list price and takes nothing off for it.
+aws_autoscaling_policy.period
+  unsupported: alarms of the policy: target_tracking_configuration[0].customized_metric_specification[0].period is not known until apply, and the mapping gives no default
+  left out alarms of the policy: target_tracking_configuration[0].customized_metric_specification[0].period is not known until apply, and the mapping gives no default
+  note on alarms made by aws: AWS makes the CloudWatch alarms of this policy and bills them, and the plan does not show them. AWS states two of them, one to scale out and one to scale in, for a policy of an Auto Scaling group that reads one metric and scales both ways. For any other, it states no count.
+  note on free tier: AWS gives each account 10 alarm metrics a month free, shared by all its alarms. The estimate states the list price and takes nothing off for it.
+aws_autoscaling_policy.scale_in
+  unsupported: alarms of the policy: target_tracking_configuration[0].disable_scale_in is not known until apply, and the mapping gives no default
+  left out alarms of the policy: target_tracking_configuration[0].disable_scale_in is not known until apply, and the mapping gives no default
+  note on alarms made by aws: AWS makes the CloudWatch alarms of this policy and bills them, and the plan does not show them. AWS states two of them, one to scale out and one to scale in, for a policy of an Auto Scaling group that reads one metric and scales both ways. For any other, it states no count.
+  note on free tier: AWS gives each account 10 alarm metrics a month free, shared by all its alarms. The estimate states the list price and takes nothing off for it.
+terraform_data.late
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

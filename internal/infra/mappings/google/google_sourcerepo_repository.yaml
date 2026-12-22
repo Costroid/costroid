@@ -1,0 +1,54 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_sourcerepo_repository
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/source-repositories/pricing
+    retrieved: 2026-12-22
+    for: what is charged, and what is free
+    quote: "Cloud Source Repositories does not charge based on the number of repositories you create [...] free for up to 50 GB of storage per month [...] free for up to 50 GB of outbound data transfer per month"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Source Repository "Storage", "Egress"'
+location: '"global"'
+by_use: "true"
+usage:
+  storage_gb:
+    kind: number
+    unit: GiB
+    description: The data the repository holds on average over the month.
+  egress_gb:
+    kind: number
+    unit: GiB
+    description: The data read from the repository in a month.
+not_priced:
+  - name: free amounts
+    note: true
+    reason: The first 50 GB of storage and the first 50 GB of data read in a month are free for all the repositories together. The estimate states the price without them.
+  - name: users
+    reason: Google charges a monthly fee for each user of a project past the first five of a billing account, whichever repository they use. It is not priced.
+components:
+  - name: storage
+    service: Source Repository
+    class: ondemand
+    category: Developer Tools
+    unit: GiB-Months
+    where:
+      description: '"Storage"'
+    tier_minimum: "50"
+    quantity: usage("storage_gb")
+  - name: data read
+    service: Source Repository
+    class: ondemand
+    category: Developer Tools
+    unit: GiB
+    where:
+      description: '"Egress"'
+    tier_minimum: "50"
+    quantity: usage("egress_gb")

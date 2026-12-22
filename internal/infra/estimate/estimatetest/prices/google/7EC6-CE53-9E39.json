@@ -1,0 +1,4 @@
+{"serviceId": "7EC6-CE53-9E39", "displayName": "Datastream", "skus": [
+    {"id": "A255-16C1-7E4B", "description": "CDC Bytes Processed Frankfurt", "place": "europe-west3", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "3.19"], ["2500", "2.41"], ["5000", "1.93"], ["10000", "1.29"]], "family": "ApplicationServices", "group": "Datastream"},
+    {"id": "532C-A465-C457", "description": "Backfill Bytes Processed Frankfurt", "place": "europe-west3", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0"], ["500", "0.67"]], "family": "ApplicationServices", "group": "Datastream"}
+]}

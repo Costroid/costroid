@@ -1923,3 +1923,35 @@ groups:
       - aws_imagebuilder_infrastructure_configuration
       - aws_imagebuilder_lifecycle_policy
       - aws_imagebuilder_workflow
+  - source:
+      url: https://aws.amazon.com/vpc/pricing/
+      retrieved: 2026-12-22
+      for: an active address is billed, and not how the addresses are arranged
+      quote: "for each active IP address managed in IPAM."
+    part_of: aws_vpc_ipam
+    types:
+      - aws_vpc_ipam_organization_admin_account
+      - aws_vpc_ipam_pool
+      - aws_vpc_ipam_pool_cidr_allocation
+      - aws_vpc_ipam_preview_next_cidr
+      - aws_vpc_ipam_resource_discovery
+      - aws_vpc_ipam_resource_discovery_association
+      - aws_vpc_ipam_scope
+  - source:
+      url: https://aws.amazon.com/route53/pricing/
+      retrieved: 2026-12-22
+      for: the domain names of a rule and the queries of a VPC are billed, and not the rules
+      quote: "We charge a fee for each domain name stored in a domain list within a rule group."
+    part_of: aws_route53_resolver_firewall_rule_group_association
+    types:
+      - aws_route53_resolver_firewall_rule
+      - aws_route53_resolver_firewall_rule_group
+  - source:
+      url: https://aws.amazon.com/cloudformation/pricing/
+      retrieved: 2026-12-22
+      for: an instance of a stack set is billed for what its template makes
+      quote: "you pay for AWS resources such as Amazon Elastic Compute Cloud (EC2) instances"
+    part_of: aws_cloudformation_stack_set
+    types:
+      - aws_cloudformation_stack_instances
+      - aws_cloudformation_stack_set_instance

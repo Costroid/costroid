@@ -1,0 +1,33 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_parameter_manager_regional_parameter_version
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/secret-manager/pricing
+    retrieved: 2026-12-22
+    for: a version is charged by the month, past the free ones
+    quote: "Parameter versions 0 month to 6 month $0.00 (Free) / 1 month, per 1 month / account 6 month and above $- / 1 month, per 1 month / account"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Parameter Manager "Parameter Manager version storage"'
+location: '"global"'
+not_priced:
+  - name: free versions
+    note: true
+    reason: The first 6 versions of a month are free for a billing account. The estimate states the price without them.
+components:
+  - name: active version
+    service: Parameter Manager
+    class: ondemand
+    category: Security
+    unit: Months
+    where:
+      description: '"Parameter Manager version storage"'
+    tier_minimum: "6"
+    quantity: "1"

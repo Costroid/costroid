@@ -1,11 +1,10 @@
-month 2026-12, 744 hours; before 0, after 6272.18976
+month 2026-12, 744 hours; before 0, after 6258.18976
 google_compute_disk.elsewhere
   unsupported: capacity: me-west1 sells no disk of type hyperdisk-ml; provisioned throughput: me-west1 sells no provisioned throughput for a disk of type hyperdisk-ml
   left out capacity: me-west1 sells no disk of type hyperdisk-ml
   left out provisioned throughput: me-west1 sells no provisioned throughput for a disk of type hyperdisk-ml
 google_compute_disk.pooled
-  after capacity: 100 GiB-Months x 0.14 USD = 14 USD, 3AEC-A178-88B20 in europe-west3, complete
-  left out storage pool: The disk is made in a Hyperdisk Storage Pool, which Google bills by prices of its own that this release does not hold. The disk is priced here as one outside a pool.
+  priced elsewhere storage pool: The disk is made in a Hyperdisk Storage Pool, which pays for its capacity, IOPS and throughput. google_compute_storage_pool prices the pool.
 google_compute_disk.slow
   after capacity: 4096 GiB-Months x 0.00887 USD = 36.33152 USD, D9E7-C820-6B070 in europe-west3, complete
   left out unknown provisioned performance: The plan does not state the IOPS or the throughput the disk is given, which Google then sets. Any above what the disk's price includes is not priced.

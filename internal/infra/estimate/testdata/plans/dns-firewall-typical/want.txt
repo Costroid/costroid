@@ -1,0 +1,31 @@
+month 2026-12, 744 hours; before 0, after 14377.6688
+aws_route53_resolver_firewall_domain_list.blocked
+  after domain names: 3 Months x 0.1696 USD = 0.5088 USD, RSVSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_route53_resolver_firewall_domain_list.empty
+  unsupported: domain names: domain_names is not set in the usage file, so the quantity is not known; the price is USD 0.1696 per unit Months
+  left out domain names: domain_names is not set in the usage file, so the quantity is not known; the price is USD 0.1696 per unit Months
+aws_route53_resolver_firewall_domain_list.imported
+  after domain names: 5000 Months x 0.1696 USD = 848 USD, RSVSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: domain_names is 5000, from the usage file's aws_route53_resolver_firewall_domain_list.imported
+aws_route53_resolver_firewall_rule.generated
+  free: https://aws.amazon.com/route53/pricing/ aws_route53_resolver_firewall_rule_group_association
+aws_route53_resolver_firewall_rule.plain
+  free: https://aws.amazon.com/route53/pricing/ aws_route53_resolver_firewall_rule_group_association
+aws_route53_resolver_firewall_rule.tunnels
+  free: https://aws.amazon.com/route53/pricing/ aws_route53_resolver_firewall_rule_group_association
+aws_route53_resolver_firewall_rule_group.advanced
+  free: https://aws.amazon.com/route53/pricing/ aws_route53_resolver_firewall_rule_group_association
+aws_route53_resolver_firewall_rule_group.plain
+  free: https://aws.amazon.com/route53/pricing/ aws_route53_resolver_firewall_rule_group_association
+aws_route53_resolver_firewall_rule_group_association.advanced
+  after advanced rules: 744 Hours x 1.465 USD = 1089.96 USD, RSVSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after queries: 40000000 Queries x 0.00000723 USD = 289.2 USD, RSVSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: queries is 40000000, from the usage file's aws_route53_resolver_firewall_rule_group_association.advanced
+aws_route53_resolver_firewall_rule_group_association.busy
+  after queries: 1000000000 Queries x 0.00000723 USD = 7230 USD, RSVSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: queries is 2500000000, from the usage file's aws_route53_resolver_firewall_rule_group_association.busy
+  after queries over 1 billion: 1500000000 Queries x 0.00000328 USD = 4920 USD, RSVSKU0004.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: queries is 2500000000, from the usage file's aws_route53_resolver_firewall_rule_group_association.busy
+aws_route53_resolver_firewall_rule_group_association.elsewhere
+  unsupported: queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.00000723 per unit Queries; advanced rules: The rule group is not in the plan. If one of its rules protects against tunneling or generated names, the association is billed by the hour
+  left out queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.00000723 per unit Queries
+  left out advanced rules: The rule group is not in the plan. If one of its rules protects against tunneling or generated names, the association is billed by the hour.
+aws_route53_resolver_firewall_rule_group_association.plain
+  no fixed monthly charge
+  left out queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.00000723 per unit Queries

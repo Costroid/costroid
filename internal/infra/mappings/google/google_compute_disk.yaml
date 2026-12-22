@@ -16,7 +16,13 @@ sources:
     retrieved: 2026-12-20
     for: Hyperdisk Balanced bills the IOPS and throughput provisioned above its baseline
     quote: 'Hyperdisk Balanced and Hyperdisk Balanced High Availability charge a monthly rate for the provisioned IOPS and provisioned throughput (in MBps) in excess of the baseline values of 3,000 IOPS and 140 MBps throughput.'
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/compute_storage_pool.html.markdown
+    retrieved: 2026-12-22
+    for: the disks of a pool draw on what the pool has
+    quote: "A Hyperdisk Storage Pool is a pre-purchased collection of capacity, throughput, and IOPS which you can then provision to your applications as needed."
 location: region()
+let:
+  pooled: 'configured("storage_pool")'
 usage:
   size_gb:
     kind: number
@@ -24,21 +30,22 @@ usage:
     description: The disk's size, when the plan does not state it. A disk made from an image or a snapshot takes its size, which the plan does not know until apply.
 not_priced:
   - name: disk type
-    when: '!(attr("type", "pd-standard") in table("disk_sku"))'
+    when: '!pooled && !(attr("type", "pd-standard") in table("disk_sku"))'
     reason: The disk type is not one this release prices yet.
   - name: unknown provisioned performance
-    when: 'cel.bind(t, attr("type", "pd-standard"), t in table("iops_sku") && !known("provisioned_iops") || t in table("throughput_sku") && !known("provisioned_throughput"))'
+    when: '!pooled && cel.bind(t, attr("type", "pd-standard"), t in table("iops_sku") && !known("provisioned_iops") || t in table("throughput_sku") && !known("provisioned_throughput"))'
     reason: The plan does not state the IOPS or the throughput the disk is given, which Google then sets. Any above what the disk's price includes is not priced.
   - name: storage pool
-    when: configured("storage_pool")
-    reason: The disk is made in a Hyperdisk Storage Pool, which Google bills by prices of its own that this release does not hold. The disk is priced here as one outside a pool.
+    elsewhere: true
+    when: pooled
+    reason: The disk is made in a Hyperdisk Storage Pool, which pays for its capacity, IOPS and throughput. google_compute_storage_pool prices the pool.
 components:
   - name: capacity
     service: Compute Engine
     class: ondemand
     category: Storage
     unit: GiB-Months
-    when: 'attr("type", "pd-standard") in table("disk_sku")'
+    when: '!pooled && attr("type", "pd-standard") in table("disk_sku")'
     where_starts:
       description: 'table("disk_sku")[attr("type", "pd-standard")]'
     unsold: '"disk of type " + attr("type", "pd-standard")'
@@ -48,7 +55,7 @@ components:
     class: ondemand
     category: Storage
     unit: Months
-    when: 'cel.bind(t, attr("type", "pd-standard"), t in table("iops_sku") && known("provisioned_iops") && attr("provisioned_iops", 0) > (t in table("included_iops") ? int(table("included_iops")[t]) : 0))'
+    when: '!pooled && cel.bind(t, attr("type", "pd-standard"), t in table("iops_sku") && known("provisioned_iops") && attr("provisioned_iops", 0) > (t in table("included_iops") ? int(table("included_iops")[t]) : 0))'
     where_starts:
       description: 'table("iops_sku")[attr("type", "pd-standard")] + " in"'
     unsold: '"provisioned iops for a disk of type " + attr("type", "pd-standard")'
@@ -58,7 +65,7 @@ components:
     class: ondemand
     category: Storage
     unit: Months
-    when: 'cel.bind(t, attr("type", "pd-standard"), t in table("throughput_sku") && known("provisioned_throughput") && attr("provisioned_throughput", 0) > (t in table("included_throughput") ? int(table("included_throughput")[t]) : 0))'
+    when: '!pooled && cel.bind(t, attr("type", "pd-standard"), t in table("throughput_sku") && known("provisioned_throughput") && attr("provisioned_throughput", 0) > (t in table("included_throughput") ? int(table("included_throughput")[t]) : 0))'
     where_starts:
       description: 'table("throughput_sku")[attr("type", "pd-standard")] + " in"'
     unsold: '"provisioned throughput for a disk of type " + attr("type", "pd-standard")'

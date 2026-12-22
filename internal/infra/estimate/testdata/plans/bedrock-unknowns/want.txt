@@ -1,0 +1,21 @@
+month 2026-12, 744 hours; before 0, after 0
+aws_bedrock_custom_model.base
+  unsupported: storage: base_model_identifier is not known until apply, and the mapping gives no default; training: The customization job is billed once, for the tokens it trains on or the images it makes steps for, which the plan does not state
+  left out storage: base_model_identifier is not known until apply, and the mapping gives no default
+  left out training: The customization job is billed once, for the tokens it trains on or the images it makes steps for, which the plan does not state.
+aws_bedrock_provisioned_model_throughput.base
+  unsupported: model units: base_model_identifier of the aws_bedrock_custom_model that model_arn refers to is not known until apply, and the mapping gives no default; model units of cohere: base_model_identifier of the aws_bedrock_custom_model that model_arn refers to is not known until apply, and the mapping gives no default
+  left out model units: base_model_identifier of the aws_bedrock_custom_model that model_arn refers to is not known until apply, and the mapping gives no default
+  left out model units of cohere: base_model_identifier of the aws_bedrock_custom_model that model_arn refers to is not known until apply, and the mapping gives no default
+aws_bedrock_provisioned_model_throughput.model
+  unsupported: model units: model_arn is not known until apply, and the mapping gives no default; model units of cohere: model_arn is not known until apply, and the mapping gives no default
+  left out model units: model_arn is not known until apply, and the mapping gives no default
+  left out model units of cohere: model_arn is not known until apply, and the mapping gives no default
+aws_bedrock_provisioned_model_throughput.term
+  unsupported: model units: commitment_duration is not known until apply, and the mapping gives no default
+  left out model units: commitment_duration is not known until apply, and the mapping gives no default
+aws_bedrock_provisioned_model_throughput.units
+  unsupported: model units: model_units is not known until apply, and the mapping gives no default
+  left out model units: model_units is not known until apply, and the mapping gives no default
+terraform_data.late
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

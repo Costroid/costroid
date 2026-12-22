@@ -1,0 +1,39 @@
+month 2026-12, 744 hours; before 0, after 1688.2848
+aws_eip.elsewhere
+  unsupported: address from an ipam pool: An IPAM pool holds either addresses the customer brought, which cost nothing, or a contiguous block from Amazon, which has a price of its own, and the plan does not say which
+  left out address from an ipam pool: An IPAM pool holds either addresses the customer brought, which cost nothing, or a contiguous block from Amazon, which has a price of its own, and the plan does not say which.
+aws_eip.pooled
+  priced elsewhere address from a pool of the plan: The addresses of a pool cost nothing when the customer brought them, and are billed on the pool's aws_vpc_ipam_pool_cidr when Amazon provides them.
+aws_vpc_ipam.free
+  priced elsewhere free tier: IPAM is on its Free Tier, which costs nothing.
+aws_vpc_ipam.main
+  after active addresses: 892800 Hours x 0.001711 USD = 1527.5808 USD, PEERSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: active_ip_addresses is 1200, from the usage file's aws_vpc_ipam.main
+aws_vpc_ipam.shared
+  no fixed monthly charge
+  left out active addresses: active_ip_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.001711 per unit Hours
+  note on charged to the owners: AWS charges each address to the account that owns it, and not to the account of IPAM.
+aws_vpc_ipam_pool.amazon
+  free: https://aws.amazon.com/vpc/pricing/ aws_vpc_ipam
+aws_vpc_ipam_pool.child
+  free: https://aws.amazon.com/vpc/pricing/ aws_vpc_ipam
+aws_vpc_ipam_pool.own
+  free: https://aws.amazon.com/vpc/pricing/ aws_vpc_ipam
+aws_vpc_ipam_pool.private
+  free: https://aws.amazon.com/vpc/pricing/ aws_vpc_ipam
+aws_vpc_ipam_pool.six
+  free: https://aws.amazon.com/vpc/pricing/ aws_vpc_ipam
+aws_vpc_ipam_pool_cidr.amazon
+  after public ipv4 addresses: 11904 Hours x 0.009 USD = 107.136 USD, VPCSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_vpc_ipam_pool_cidr.child
+  priced elsewhere addresses that cost nothing: AWS bills the public IPv4 addresses that it provides itself, once, on the pool they enter first. This block holds none of them.
+aws_vpc_ipam_pool_cidr.elsewhere
+  unsupported: addresses: The pool is not in the plan. Public IPv4 addresses that Amazon provides are billed by the hour, and any others cost nothing
+  left out addresses: The pool is not in the plan. Public IPv4 addresses that Amazon provides are billed by the hour, and any others cost nothing.
+aws_vpc_ipam_pool_cidr.own
+  priced elsewhere addresses that cost nothing: AWS bills the public IPv4 addresses that it provides itself, once, on the pool they enter first. This block holds none of them.
+aws_vpc_ipam_pool_cidr.private
+  priced elsewhere addresses that cost nothing: AWS bills the public IPv4 addresses that it provides itself, once, on the pool they enter first. This block holds none of them.
+aws_vpc_ipam_pool_cidr.six
+  priced elsewhere addresses that cost nothing: AWS bills the public IPv4 addresses that it provides itself, once, on the pool they enter first. This block holds none of them.
+aws_vpc_ipam_pool_cidr.stated
+  after public ipv4 addresses: 5952 Hours x 0.009 USD = 53.568 USD, VPCSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete

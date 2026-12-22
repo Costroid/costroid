@@ -1,0 +1,39 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_network_management_connectivity_test
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/products/network-intelligence-center/pricing
+    retrieved: 2026-12-22
+    for: a test is charged each time it runs, past the free ones
+    quote: "Charges for Connectivity Tests are based on the number of tests that are run during the month. Price per test 0 count to 21 count $0.00 (Free) / 1 count, per 1 month / account 21 count and above $- / 1 count, per 1 month / account"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Networking "Network Intelligence Center Connectivity Tests Runs"'
+location: '"global"'
+by_use: "true"
+usage:
+  test_runs:
+    kind: number
+    unit: runs
+    description: The times the test runs in a month. Making or changing the test runs it once.
+not_priced:
+  - name: free runs
+    note: true
+    reason: The first 20 runs of a month are free for a billing account, for all its tests together. The estimate states the price without them.
+components:
+  - name: runs
+    service: Networking
+    class: ondemand
+    category: Networking
+    unit: Units
+    where:
+      description: '"Network Intelligence Center Connectivity Tests Runs"'
+    tier_minimum: "21"
+    quantity: usage("test_runs")

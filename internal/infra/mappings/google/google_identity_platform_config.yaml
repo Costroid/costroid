@@ -1,0 +1,55 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_identity_platform_config
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/identity-platform/pricing
+    retrieved: 2026-12-22
+    for: a user who signs in during the month is charged
+    quote: "Identity Platform charges per Monthly Active User (MAU) for most sign-in methods. Any account that has signed in within a given month is considered an active user. Inactive users are stored at no cost. Phone and multi-factor authentication users are charged per message sent."
+  - url: https://cloud.google.com/identity-platform/pricing
+    retrieved: 2026-12-22
+    for: the free users of each kind
+    quote: "Monthly Active Users (MAU) 0 count to 50,000 count $0.00 (Free) ... Tier 2 providers OpenID Connect (OIDC) Security Assertion Markup Language (SAML) ... 0 count to 50 count $0.00 (Free)"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Identity Platform "Tier 1 Monthly Active Users", "Tier 2 Monthly Active Users"'
+location: '"global"'
+by_use: "true"
+usage:
+  active_users:
+    kind: number
+    unit: users
+    description: The users past the first 50,000 of the billing account who sign in with an email, a phone number, a social account or as a guest in a month.
+  federated_active_users:
+    kind: number
+    unit: users
+    description: The users past the first 50 of the project who sign in through OpenID Connect or SAML in a month.
+not_priced:
+  - name: messages
+    reason: A text message for a sign-in or a second factor is charged at the price of the country it goes to, past the first 10 of a day. It is not priced.
+components:
+  - name: active users
+    service: Identity Platform
+    class: ondemand
+    category: Security
+    unit: Units
+    where:
+      description: '"Tier 1 Monthly Active Users"'
+    tier_minimum: "50000"
+    quantity: usage("active_users")
+  - name: federated active users
+    service: Identity Platform
+    class: ondemand
+    category: Security
+    unit: Units
+    where:
+      description: '"Tier 2 Monthly Active Users"'
+    tier_minimum: "50"
+    quantity: usage("federated_active_users")

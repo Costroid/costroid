@@ -1,0 +1,21 @@
+month 2026-12, 744 hours; before 0, after 0
+aws_eip.source
+  unsupported: address from an ipam pool: An IPAM pool holds either addresses the customer brought, which cost nothing, or a contiguous block from Amazon, which has a price of its own, and the plan does not say which
+  left out address from an ipam pool: An IPAM pool holds either addresses the customer brought, which cost nothing, or a contiguous block from Amazon, which has a price of its own, and the plan does not say which.
+aws_vpc_ipam.main
+  priced elsewhere free tier: IPAM is on its Free Tier, which costs nothing.
+aws_vpc_ipam.tier
+  unsupported: active addresses: active_ip_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.001711 per unit Hours
+  left out active addresses: active_ip_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.001711 per unit Hours
+aws_vpc_ipam_pool.size
+  free: https://aws.amazon.com/vpc/pricing/ aws_vpc_ipam
+aws_vpc_ipam_pool.source
+  free: https://aws.amazon.com/vpc/pricing/ aws_vpc_ipam
+aws_vpc_ipam_pool_cidr.size
+  unsupported: public ipv4 addresses: netmask_length is not known until apply, and the mapping gives no default
+  left out public ipv4 addresses: netmask_length is not known until apply, and the mapping gives no default
+aws_vpc_ipam_pool_cidr.source
+  unsupported: public ipv4 addresses: public_ip_source of the aws_vpc_ipam_pool that ipam_pool_id refers to decides, and is not known until apply
+  left out public ipv4 addresses: public_ip_source of the aws_vpc_ipam_pool that ipam_pool_id refers to decides, and is not known until apply
+terraform_data.late
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

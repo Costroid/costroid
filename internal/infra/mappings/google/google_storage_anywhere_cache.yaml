@@ -1,0 +1,74 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_storage_anywhere_cache
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/storage/pricing
+    retrieved: 2026-12-22
+    for: what a cache is charged for
+    quote: "Rapid Cache pricing is based on the following components: Cache storage: the amount of data stored in cache Cache ingest: the amount of data written into the cache Cache data transfer out: the amount of data read from the cache Cache data transfer out operations: the amount of read requests served from the cache"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Cloud Storage "Rapid Cache Storage Frankfurt", "Rapid Cache Ingest", "Rapid Cache Data Transfer Out", "Rapid Cache Data Transfer Out Operations"'
+location: region()
+by_use: "true"
+usage:
+  cache_storage_gb:
+    kind: number
+    unit: GiB
+    description: The data the cache holds on average over the month. Whole GiB.
+  ingested_gb:
+    kind: number
+    unit: GiB
+    description: The data written into the cache in a month.
+  read_gb:
+    kind: number
+    unit: GiB
+    description: The data read from the cache in a month.
+  read_operations:
+    kind: number
+    unit: operations
+    description: The requests the cache serves in a month.
+components:
+  - name: cache storage
+    service: Cloud Storage
+    class: ondemand
+    category: Storage
+    unit: GiB-Hours
+    where_starts:
+      description: '"Rapid Cache Storage "'
+    unsold: '"Rapid Cache"'
+    quantity: 'month_hours() * usage("cache_storage_gb")'
+  - name: data ingested
+    service: Cloud Storage
+    class: ondemand
+    category: Storage
+    unit: GiB
+    location: '"global"'
+    where:
+      description: '"Rapid Cache Ingest"'
+    quantity: usage("ingested_gb")
+  - name: data read
+    service: Cloud Storage
+    class: ondemand
+    category: Storage
+    unit: GiB
+    location: '"global"'
+    where:
+      description: '"Rapid Cache Data Transfer Out"'
+    quantity: usage("read_gb")
+  - name: read operations
+    service: Cloud Storage
+    class: ondemand
+    category: Storage
+    unit: Units
+    location: '"global"'
+    where:
+      description: '"Rapid Cache Data Transfer Out Operations"'
+    quantity: usage("read_operations")

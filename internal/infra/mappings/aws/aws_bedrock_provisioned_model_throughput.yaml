@@ -1,0 +1,101 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_bedrock_provisioned_model_throughput
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/20261222070400/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the hour of a model unit of Amazon's and Meta's models, by the commitment
+    sha256: cad47e5d2e3f63cc5f48f20d1e45421959ae39b79f8a52814fe9fd18543894a1
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/20261222103136/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the hour of a model unit of Cohere's models, and the attribute that names the model
+    sha256: eae2577af150ab316a1e47f42dd34c43aaa4a8a6062ebf8d4fc8efc8b68a091a
+  - url: https://docs.aws.amazon.com/bedrock/latest/userguide/prov-throughput.html
+    retrieved: 2026-12-22
+    for: throughput is billed by the hour while it is there
+    quote: "You're billed hourly for a Provisioned Throughput that you purchase."
+  - url: https://docs.aws.amazon.com/bedrock/latest/userguide/prov-throughput.html
+    retrieved: 2026-12-22
+    for: a custom model costs what its base model does
+    quote: "for custom models, pricing is the same as the base model that it was customized from"
+  - url: https://docs.aws.amazon.com/bedrock/latest/userguide/prov-throughput.html
+    retrieved: 2026-12-22
+    for: the longer commitment has the lower price
+    quote: "The longer the commitment duration, the more discounted the hourly price becomes."
+  - url: https://docs.aws.amazon.com/bedrock/latest/userguide/prov-thru-supported.html
+    retrieved: 2026-12-22
+    for: the models it is sold for, and their ids
+    quote: "The following table shows the models for which you can purchase Provisioned Throughput"
+  - url: https://docs.aws.amazon.com/bedrock/latest/userguide/prov-thru-supported.html
+    retrieved: 2026-12-22
+    for: the image generators are sold only with a commitment, unless they are customized
+    quote: "The following models don't support no-commitment purchases for the base model"
+let:
+  based: 'ref_state("model_arn", "aws_bedrock_custom_model", "base_model_identifier") != "unresolved"'
+  arn: 'based ? ref_attr("model_arn", "aws_bedrock_custom_model", "base_model_identifier") : attr("model_arn")'
+  custom: 'based || arn.contains(":custom-model/")'
+  model: 'arn.split("/")[1].split(":")[0]'
+  term: '!configured("commitment_duration") ? "NoCommit" : attr("commitment_duration") == "OneMonth" ? "1Month" : "6Months"'
+  images: 'model == "amazon.titan-image-generator-v2"'
+  later: 'based ? ref_state("model_arn", "aws_bedrock_custom_model", "base_model_identifier") == "unknown" : known_later("model_arn")'
+  refused: 'images && !custom && term == "NoCommit"'
+tables:
+  names:
+    description: The models, by the first part of their id, as the usage types of the price list name them.
+    values:
+      amazon.nova-2-lite-v1: Nova2.0Lite
+      amazon.nova-canvas-v1: NovaCanvas
+      amazon.nova-lite-v1: NovaLite
+      amazon.nova-micro-v1: NovaMicro
+      amazon.nova-pro-v1: NovaPro
+      amazon.titan-embed-image-v1: TitanEmbeddingsG1-Image
+      amazon.titan-embed-text-v1: TitanEmbeddingsG1-Text
+      amazon.titan-image-generator-v2: TitanImageGeneratorV2
+      meta.llama3-1-70b-instruct-v1: Llama3-1-70B
+      meta.llama3-1-8b-instruct-v1: Llama3-1-8B
+      meta.llama3-2-11b-instruct-v1: Llama3-2-11B
+      meta.llama3-2-1b-instruct-v1: Llama3-2-1B
+      meta.llama3-2-3b-instruct-v1: Llama3-2-3B
+      meta.llama3-2-90b-instruct-v1: Llama3-2-90B
+  cohere:
+    description: Cohere's models, by the first part of their id, as the Model attribute of the price list names them.
+    values:
+      cohere.embed-english-v3: Embed English
+      cohere.embed-multilingual-v3: Embed Multilingual
+location: region()
+not_priced:
+  - name: units without a commitment
+    when: '!later && refused'
+    reason: AWS sells no throughput of this image model without a commitment, unless the model is customized. State commitment_duration.
+  - name: units of a model with no price
+    when: '!later && !(model in table("names")) && !(model in table("cohere"))'
+    reason: AWS's price list states no price for provisioned throughput of this model, as for Anthropic's models. AWS's account team tells it.
+components:
+  - name: model units
+    service: AmazonBedrock
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'model in table("names") && !refused'
+    where_ends:
+      usageType: 'table("names")[model] + "-ProvisionedThroughput-" + (images && custom ? "Custom-" : "") + term.replace("M", "m") + "-ModelUnits"'
+    unsold: '"provisioned throughput of " + model + " for this commitment"'
+    quantity: 'attr("model_units") * month_hours()'
+  - name: model units of cohere
+    service: AmazonBedrockFoundationModels
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'model in table("cohere")'
+    where:
+      Model: 'table("cohere")[model]'
+    where_ending:
+      usageType: '"ProvisionedThroughput_" + term.replace("Month", "MonthCommit").replace("Commits", "sCommit") + "_ModelUnits_Usage-Units"'
+    unsold: '"provisioned throughput of " + model + " for this commitment"'
+    quantity: 'attr("model_units") * month_hours()'

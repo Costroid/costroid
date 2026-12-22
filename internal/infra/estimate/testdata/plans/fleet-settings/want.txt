@@ -1,0 +1,21 @@
+month 2026-12, 744 hours; before 0, after 498.48
+aws_ec2_fleet.half_weighted
+  unsupported: compute: instances is not set in the usage file, so the quantity is not known; the price is USD 0.217 per unit Hours; volumes: Each instance also has its volumes, which are not priced yet for a fleet; data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet
+  left out compute: instances is not set in the usage file, so the quantity is not known; the price is USD 0.217 per unit Hours
+  note on instance types of the fleet: The fleet is priced as one type. AWS launches the others it lists where they suit its strategy, and they may cost more or less.
+  left out volumes: Each instance also has its volumes, which are not priced yet for a fleet.
+  left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_elastic_beanstalk_environment.namesakes
+  after compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: instances defaulted to 2: an environment starts at its smallest size
+  after load balancer hours: 744 Hours x 0.035 USD = 26.04 USD, ELBSKU0112.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out root volumes: Each instance has a root volume, whose size and type the settings do not both state.
+  left out load balancer in use: What passes the load balancer is billed in capacity units or gigabytes, which is not priced yet.
+  left out data and files: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, and what the environment keeps in S3, are not priced yet.
+aws_elastic_beanstalk_environment.windows
+  after compute: 1488 Hours x 0.2 USD = 297.6 USD, EUC1SKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: instances defaulted to 2: an environment starts at its smallest size
+  after load balancer hours: 744 Hours x 0.035 USD = 26.04 USD, ELBSKU0112.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out root volumes: Each instance has a root volume, whose size and type the settings do not both state.
+  left out load balancer in use: What passes the load balancer is billed in capacity units or gigabytes, which is not priced yet.
+  left out data and files: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, and what the environment keeps in S3, are not priced yet.
+aws_launch_template.app
+  priced elsewhere instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the resource that names it, such as an aws_autoscaling_group, an aws_ec2_fleet or an aws_instance.
