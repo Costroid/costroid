@@ -1,6 +1,10 @@
 package comment
 
-import "github.com/Costroid/costroid/internal/focus"
+import (
+	"regexp"
+
+	"github.com/Costroid/costroid/internal/focus"
+)
 
 // maxDataLength caps any string that came from the pull request.
 const maxDataLength = focus.MaxDataLength
@@ -22,6 +26,26 @@ func Clean(text string) Data {
 		return notShown
 	}
 	return Data(text)
+}
+
+// maxAddressLength caps a resource's address, which its module, its name and
+// its instance key make longer than any other name.
+const maxAddressLength = 256
+
+// addressPattern is dataPattern with the instance keys Terraform writes, as
+// aws_nat_gateway.main[0] and module.edge["eu"].aws_lb.web: a number, or a
+// quoted text of the allowlist's characters and spaces. A longer address ends
+// in the digest that tells it from another. A bracket, a quote and a number
+// sign inside a code span close nothing and open no tag, link or mention.
+var addressPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/+-]*(?:\[(?:[0-9]+|"[A-Za-z0-9._:/+ -]+")\][A-Za-z0-9._:/+-]*)*(?:\.\.\.#[0-9a-f]{12})?$`)
+
+// cleanAddress is the address of a resource, or the words an estimator names
+// one by, when it passes the allowlist.
+func cleanAddress(text string) Data {
+	if len(text) <= maxAddressLength && addressPattern.MatchString(text) {
+		return Data(text)
+	}
+	return cleanWords(text)
 }
 
 // Code renders the string as a Markdown code span, so it never renders as

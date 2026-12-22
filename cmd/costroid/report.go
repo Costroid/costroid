@@ -968,10 +968,13 @@ func measuredReports(lifetime *comment.Lifetime) int {
 // reportUsage reads the rows again for the policy. A file the comment could
 // not read gives the policy no rows either.
 func reportUsage(rows rowsFile, state comment.State) (policy.Usage, error) {
-	if state != comment.Reported {
+	if state != comment.Reported && state != comment.NoRows {
 		return policy.Usage{}, nil
 	}
 	file, err := rows.open()
+	if state == comment.NoRows && errors.Is(err, fs.ErrNotExist) {
+		return policy.Usage{}, nil
+	}
 	if err != nil {
 		return policy.Usage{}, err
 	}
