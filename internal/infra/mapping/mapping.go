@@ -420,6 +420,11 @@ func (s *Set) Lookup(provider, resourceType string) (*Mapping, bool) {
 		provider = "hashicorp/google"
 	}
 	m, ok := s.byType[provider+" "+resourceType]
+	if ok && m.location == nil {
+		// A caller that asks for a type it did not name to LoadFor would
+		// otherwise read a price of nothing.
+		panic("mapping: " + m.file + " was read, and not compiled: name its type to LoadFor")
+	}
 	return m, ok
 }
 
@@ -479,9 +484,22 @@ var (
 	unitKinds   = []string{"number", "text"}
 )
 
-// Load reads every mapping under dir of files: each provider's directory
-// holds schema.json and one YAML file per type.
+// Load reads every mapping of files, ready to price: each provider's
+// directory holds schema.json and one YAML file per type.
 func Load(files fs.FS) (*Set, error) {
+	return read(files, func(string) bool { return true })
+}
+
+// LoadFor reads every mapping of files, and makes those of the resource
+// types named ready to price. The set knows every type and usage key as
+// Load's does, and Lookup answers only for the types named: to compile the
+// expressions of hundreds of mappings takes longer than to price a plan that
+// uses ten of them.
+func LoadFor(files fs.FS, resourceTypes []string) (*Set, error) {
+	return read(files, func(resourceType string) bool { return slices.Contains(resourceTypes, resourceType) })
+}
+
+func read(files fs.FS, compiled func(resourceType string) bool) (*Set, error) {
 	set := &Set{byType: map[string]*Mapping{}, free: map[string]Free{}}
 	providers, err := fs.ReadDir(files, ".")
 	if err != nil {
@@ -515,7 +533,7 @@ func Load(files fs.FS) (*Set, error) {
 			if err != nil {
 				return nil, err
 			}
-			m, err := parse(name, text, schema, common)
+			m, err := parse(name, text, schema, common, compiled)
 			if err != nil {
 				return nil, err
 			}
@@ -579,12 +597,17 @@ func validTable(name string, table Table) bool {
 	return usageName.MatchString(name) && table.Description != "" && len(table.Values) > 0 && !slices.Contains(slices.Collect(maps.Values(table.Values)), "")
 }
 
-func parse(file string, text []byte, schema schemaFile, common map[string]Table) (*Mapping, error) {
+// parse reads one mapping, and checks and compiles it when compiled says so
+// of its type.
+func parse(file string, text []byte, schema schemaFile, common map[string]Table, compiled func(resourceType string) bool) (*Mapping, error) {
 	decoder := yaml.NewDecoder(bytes.NewReader(text))
 	decoder.KnownFields(true)
 	m := &Mapping{file: file}
 	if err := decoder.Decode(m); err != nil {
 		return nil, fmt.Errorf("%s: %w", file, err)
+	}
+	if !compiled(m.Type) {
+		return m, nil
 	}
 	fail := func(format string, args ...any) error {
 		return fmt.Errorf("%s: %s", file, fmt.Sprintf(format, args...))

@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -170,14 +171,14 @@ func usageOf(t *testing.T, dir string) *usage.File {
 // as it is, it changes nothing.
 func TestTheChangeHasTheSignOfTheAction(t *testing.T) {
 	f := newFixture(t)
-	resources := 0
-	for _, dir := range goldens(t) {
+	var resources atomic.Int64
+	eachGolden(t, func(t *testing.T, dir string) {
 		doc, file := readDocument(t, dir), usageOf(t, dir)
 		for _, change := range doc.changes() {
 			if change["change"].(map[string]any)["after"] == nil {
 				continue
 			}
-			resources++
+			resources.Add(1)
 			address := change["address"]
 			created := estimateOf(t, f, doc.with([]map[string]any{as(change, "create")}), file)
 			before, after := created.Totals()
@@ -195,9 +196,9 @@ func TestTheChangeHasTheSignOfTheAction(t *testing.T) {
 				t.Errorf("%s left as it is: before %s, after %s", address, before, after)
 			}
 		}
-	}
-	if resources < 10 {
-		t.Errorf("only %d resources were held", resources)
+	})
+	if resources.Load() < 10 {
+		t.Errorf("only %d resources were held", resources.Load())
 	}
 }
 
@@ -205,8 +206,8 @@ func TestTheChangeHasTheSignOfTheAction(t *testing.T) {
 // rows are the same, byte for byte.
 func TestTheOrderOfThePlanChangesNoRow(t *testing.T) {
 	f := newFixture(t)
-	shuffle := rand.New(rand.NewPCG(1, 2))
-	for _, dir := range goldens(t) {
+	eachGolden(t, func(t *testing.T, dir string) {
+		shuffle := rand.New(rand.NewPCG(1, 2))
 		doc, file := readDocument(t, dir), usageOf(t, dir)
 		original := doc.with(doc.changes())
 		want := rowsWith(t, estimateOf(t, f, original, file), original)
@@ -217,7 +218,7 @@ func TestTheOrderOfThePlanChangesNoRow(t *testing.T) {
 				t.Errorf("%s: another order gave other rows", dir)
 			}
 		}
-	}
+	})
 }
 
 // rowsWith writes the rows as though the plan's bytes were identity's, so
@@ -263,7 +264,7 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 // health checks, which are priced by what they check.
 func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 	f := newFixture(t)
-	for _, dir := range goldens(t) {
+	eachGolden(t, func(t *testing.T, dir string) {
 		doc, file := readDocument(t, dir), usageOf(t, dir)
 		replicated := doc.replicated()
 		addressed := slices.ContainsFunc(doc.changes(), func(change map[string]any) bool { return change["type"] == "aws_eip" })
@@ -284,15 +285,15 @@ func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 			changes = append(changes, clusters)
 		}
 		half := func(part [][]map[string]any) []map[string]any { return slices.Concat(context, slices.Concat(part...)) }
+		wholeBefore, wholeAfter := estimateOf(t, f, doc.with(half(changes)), file).Totals()
 		for cut := 0; cut <= len(changes); cut++ {
-			wholeBefore, wholeAfter := estimateOf(t, f, doc.with(half(changes)), file).Totals()
 			firstBefore, firstAfter := estimateOf(t, f, doc.with(half(changes[:cut])), file).Totals()
 			restBefore, restAfter := estimateOf(t, f, doc.with(half(changes[cut:])), file).Totals()
 			if firstBefore.Add(restBefore).Cmp(wholeBefore) != 0 || firstAfter.Add(restAfter).Cmp(wholeAfter) != 0 {
 				t.Errorf("%s cut at %d: %s + %s before and %s + %s after, the whole %s and %s", dir, cut, firstBefore, restBefore, firstAfter, restAfter, wholeBefore, wholeAfter)
 			}
 		}
-	}
+	})
 }
 
 // together says whether a resource of the type is priced from another's

@@ -47,7 +47,7 @@ type changeOf struct {
 // with one of these must have a line, a price or a reason, while the value is
 // not known: a part that depends on it is never left out in silence.
 func TestNoPartGoesWithoutALineWhenAValueWaitsForTheApply(t *testing.T) {
-	set, err := mapping.Load(mappings.Files)
+	set, err := shipped()
 	if err != nil {
 		t.Fatal(err)
 	}

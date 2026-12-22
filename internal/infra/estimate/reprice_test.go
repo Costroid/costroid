@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -321,8 +322,8 @@ func TestAFigureNeedsBothSidesPricedAlike(t *testing.T) {
 // same bytes as before.
 func TestRepricingChangesNoFigureOfThePlan(t *testing.T) {
 	f := newFixture(t)
-	remedied := 0
-	for _, dir := range goldens(t) {
+	var remedied atomic.Int64
+	eachGolden(t, func(t *testing.T, dir string) {
 		result, data := f.run(t, dir)
 		before, rows := summary(result), rowsOf(t, result, data)
 		p, err := plan.Parse(data)
@@ -332,7 +333,7 @@ func TestRepricingChangesNoFigureOfThePlan(t *testing.T) {
 		o := Options{Plan: p, Mappings: f.mappings, Usage: usageOf(t, dir), Bundle: f.bundle, At: estimatetest.At}
 		for _, resource := range p.Resources {
 			if repriced, err := Reprice(o, resource.Address); err == nil {
-				remedied += len(repriced)
+				remedied.Add(int64(len(repriced)))
 			}
 		}
 		again, err := Run(o)
@@ -344,8 +345,8 @@ func TestRepricingChangesNoFigureOfThePlan(t *testing.T) {
 				t.Errorf("%s: a figure changed", dir)
 			}
 		}
-	}
-	if remedied == 0 {
+	})
+	if remedied.Load() == 0 {
 		t.Error("no golden holds a remedy")
 	}
 }

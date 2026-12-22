@@ -23,6 +23,7 @@ func TestABundleOfAPlansNeedsPricesWhatTheWholeBundlePrices(t *testing.T) {
 	f := newFixture(t)
 	for _, dir := range goldens(t) {
 		t.Run(filepath.Base(dir), func(t *testing.T) {
+			t.Parallel()
 			whole, data := f.run(t, dir)
 			p, file := readGolden(t, dir)
 			needs, _, err := Needs(p, f.mappings, file, estimatetest.At)

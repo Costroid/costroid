@@ -281,7 +281,7 @@ func TestNoResourceIsNamedWhileItsRuleIsOff(t *testing.T) {
 func TestTouchedChangesNoFigureOfThePlan(t *testing.T) {
 	shipped := newFixture(t)
 	f := identified(t, shipped)
-	for _, dir := range goldens(t) {
+	eachGolden(t, func(t *testing.T, dir string) {
 		result, data := shipped.run(t, dir)
 		want, rows := summary(result), rowsOf(t, result, data)
 		again, _ := f.run(t, dir)
@@ -295,5 +295,5 @@ func TestTouchedChangesNoFigureOfThePlan(t *testing.T) {
 		if summary(again) != want || !slices.Equal(rowsOf(t, again, data), rows) {
 			t.Errorf("%s: a figure changed", dir)
 		}
-	}
+	})
 }

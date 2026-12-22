@@ -38,6 +38,22 @@ func goldens(t testing.TB) []string {
 	return dirs
 }
 
+// eachGolden holds every golden to check, several at a time, as they read
+// one fixture and change nothing of it.
+func eachGolden(t *testing.T, check func(t *testing.T, dir string)) {
+	t.Helper()
+	// The group ends when its last golden does, so that a test can count
+	// over all of them after it.
+	t.Run("goldens", func(t *testing.T) {
+		for _, dir := range goldens(t) {
+			t.Run(filepath.Base(dir), func(t *testing.T) {
+				t.Parallel()
+				check(t, dir)
+			})
+		}
+	})
+}
+
 type fixture struct {
 	bundle   *prices.Bundle
 	mappings *mapping.Set

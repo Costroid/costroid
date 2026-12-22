@@ -243,3 +243,37 @@ func TestTheEKSVersionTableIsCurrent(t *testing.T) {
 		t.Errorf("the newest version of the EKS table, %s, leaves standard support on %s: a newer version is likely out since %s, so add it from the Kubernetes versions page", newest, standard[newest].Format("2006-01-02"), due.Format("2006-01-02"))
 	}
 }
+
+// TestASetForAPlansTypesPricesThemAndKnowsTheRest loads two types of the
+// shipped mappings: they answer as the whole set's do, the set still knows
+// every other type and its usage keys, and a type nobody named is refused
+// aloud, never priced as nothing.
+func TestASetForAPlansTypesPricesThemAndKnowsTheRest(t *testing.T) {
+	set, err := mapping.LoadFor(mappings.Files, []string{"aws_instance", "azurerm_public_ip", "aws_no_such_type"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for provider, resourceType := range map[string]string{"hashicorp/aws": "aws_instance", "hashicorp/azurerm": "azurerm_public_ip"} {
+		if m, ok := set.Lookup(provider, resourceType); !ok || m.Type != resourceType {
+			t.Errorf("%s has no mapping", resourceType)
+		}
+	}
+	if _, ok := set.Lookup("hashicorp/aws", "aws_no_such_type"); ok {
+		t.Error("a type no mapping prices has one")
+	}
+	if known, mapped := set.Declared("aws_db_proxy_target", "vcpus"); !known || !mapped {
+		t.Errorf("vcpus of aws_db_proxy_target: known %t, mapped %t", known, mapped)
+	}
+	if !set.Reads("acu_hours") {
+		t.Error("no mapping reads acu_hours")
+	}
+	if _, ok := set.Free("hashicorp/aws", "aws_db_proxy"); !ok {
+		t.Error("aws_db_proxy is not free")
+	}
+	defer func() {
+		if said, _ := recover().(string); !strings.Contains(said, "aws/aws_eks_cluster.yaml was read, and not compiled") {
+			t.Errorf("a type nobody named: %q", said)
+		}
+	}()
+	set.Lookup("hashicorp/aws", "aws_eks_cluster")
+}
