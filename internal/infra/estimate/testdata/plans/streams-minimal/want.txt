@@ -1,0 +1,16 @@
+month 2026-12, 744 hours; before 0, after 747.9
+aws_kinesis_firehose_delivery_stream.clicks
+  no fixed monthly charge
+  left out data taken in: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 0.05 per unit GB
+aws_kinesis_stream.clicks
+  after shard hours: 744 Shard-Hours x 0.02 USD = 14.88 USD, KNSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out payload units: put_payload_units is not set in the usage file, so the quantity is not known; the price is USD 0.00000003 per unit Requests
+aws_msk_cluster.events
+  after broker hours: 2232 Hours x 0.06 USD = 133.92 USD, MKSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 30 GB-Months x 0.13 USD = 3.9 USD, MKSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_msk_serverless_cluster.events
+  after cluster hours: 744 Hours x 0.8 USD = 595.2 USD, MKSKU0017.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out partition hours: partitions is not set in the usage file, so the quantity is not known; the price is USD 0.002 per unit Hours
+  left out data written: written_gb is not set in the usage file, so the quantity is not known; the price is USD 0.16 per unit GB
+  left out data read: read_gb is not set in the usage file, so the quantity is not known; the price is USD 0.055 per unit GB
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15 per unit GB-Months

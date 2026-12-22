@@ -247,8 +247,8 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 // of an address prices it, as do a node group and its template, a GKE cluster
 // and its node pools, an instance group and its template, a NAT gateway and
 // the addresses it counts, a key or a secret and the versions that read its
-// settings, and OpenSearch's collections, the first of which pays the least
-// compute. In a plan with an Elastic IP address, so do AWS's instances,
+// settings, OpenSearch's collections, the first of which pays the least
+// compute, and a Kinesis stream and its consumers, which read its shards. In a plan with an Elastic IP address, so do AWS's instances,
 // NAT gateways and load balancers, whose use of the address prices it, and the
 // health checks, which are priced by what they check.
 func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
@@ -295,6 +295,7 @@ func together(kind string) bool {
 		"aws_ecs_",
 		"aws_eks_node_group",
 		"aws_elasticache_",
+		"aws_kinesis_stream",
 		"aws_kms_",
 		"aws_lambda_",
 		"aws_launch_",
@@ -375,17 +376,21 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // A CloudFront function has one price for its runs and one for its reads.
 // Azure states one price for a public DNS zone and one for a private, and one
 // for a private endpoint in every region. Google prices every kind of DNS zone
-// alike. An OpenSearch collection has one price for each of its parts. A name
+// alike. An OpenSearch collection, a serverless Kafka cluster and a Kafka
+// replicator have one price for each of their parts. A name
 // with a component is of that part alone: the backlog of any Pub/Sub
-// subscription, a read of any secret and what a search domain keeps in
-// managed storage have one price. The price of
+// subscription, a read of any secret, what a search domain keeps in managed
+// storage, and the logs of AWS services and the decompression of any delivery
+// stream have one price. The price of
 // data between zones or regions is chosen by the region alone, which is the
 // provider's when the configuration sets no zone; the traffic-unknowns golden
 // holds a zone it sets and the plan does not know.
 var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "aws_ec2_transit_gateway_vpc_attachment": true, "aws_ec2_transit_gateway_peering_attachment": true,
 	"aws_ec2_transit_gateway_connect": true, "aws_eks_fargate_profile": true, "aws_s3_bucket": true,
 	"aws_cloudfront_distribution": true, "aws_cloudfront_function": true, "aws_ecr_repository": true, "aws_kms_external_key": true, "aws_kms_key": true, "aws_kms_replica_external_key": true, "aws_kms_replica_key": true,
-	"aws_route53_zone": true, "aws_secretsmanager_secret": true, "aws_opensearchserverless_collection": true, "aws_opensearch_domain managed storage": true, "aws_elasticsearch_domain managed storage": true, "azurerm_dns_zone": true, "azurerm_nat_gateway": true, "azurerm_private_dns_zone": true,
+	"aws_route53_zone": true, "aws_secretsmanager_secret": true, "aws_opensearchserverless_collection": true, "aws_opensearch_domain managed storage": true, "aws_elasticsearch_domain managed storage": true,
+	"aws_msk_replicator": true, "aws_msk_serverless_cluster": true, "aws_kinesis_firehose_delivery_stream decompression": true, "aws_kinesis_firehose_delivery_stream logs of aws services": true, "aws_kinesis_firehose_delivery_stream logs of aws services next 1536 tb": true, "aws_kinesis_firehose_delivery_stream logs of aws services over 2 pb": true,
+	"azurerm_dns_zone": true, "azurerm_nat_gateway": true, "azurerm_private_dns_zone": true,
 	"azurerm_private_endpoint": true, "google_compute_global_forwarding_rule": true,
 	"google_dns_managed_zone": true, "google_pubsub_subscription backlog": true, "google_secret_manager_secret access operations": true,
 	"google_compute_instance data to other zones": true, "google_compute_instance data to another region": true,
@@ -399,7 +404,7 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 // unpriced: the unknowns goldens hold each type to that. A name with a
 // component is of that part alone.
 var chosenByConfiguration = map[string]bool{"aws_ebs_snapshot": true, "aws_ebs_snapshot_copy": true, "aws_eip": true, "aws_lambda_function": true,
-	"aws_cloudwatch_metric_alarm": true, "aws_cloudwatch_log_group": true, "aws_dynamodb_global_secondary_index": true, "aws_dynamodb_table_replica": true, "aws_elasticache_cluster backup storage": true, "aws_memorydb_cluster data to other regions": true, "google_kms_crypto_key": true, "google_kms_crypto_key_version": true}
+	"aws_cloudwatch_metric_alarm": true, "aws_cloudwatch_log_group": true, "aws_dynamodb_global_secondary_index": true, "aws_dynamodb_table_replica": true, "aws_elasticache_cluster backup storage": true, "aws_kinesis_stream payload units": true, "aws_kinesis_stream_consumer consumer hours": true, "aws_kinesis_stream_consumer data read": true, "aws_memorydb_cluster data to other regions": true, "google_kms_crypto_key": true, "google_kms_crypto_key_version": true}
 
 // TestAValueThePlanDoesNotKnowIsNeverComplete makes every attribute of every
 // golden resource unknown until apply: each part is then priced on a default

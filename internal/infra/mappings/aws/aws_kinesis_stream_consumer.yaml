@@ -1,0 +1,59 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_kinesis_stream_consumer
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonKinesis/20261210175517/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of enhanced fan-out, by the capacity mode of the stream
+    sha256: 9da087209db0ca147ac12439b521092a36a1ae6927894e0462dd93842983aa9d
+  - url: https://aws.amazon.com/kinesis/data-streams/pricing/
+    retrieved: 2026-12-22
+    for: a consumer of a provisioned stream pays for each shard by the hour, and for what it reads
+    quote: "they incur hourly charges per consumer-shard hour and per GB of data retrieved."
+usage:
+  read_gb:
+    kind: number
+    unit: GB
+    description: The data the consumer reads in a month.
+  shards:
+    kind: number
+    unit: shards
+    description: The shards of the stream, for a provisioned stream that is not in the plan.
+let:
+  told: 'ref_state("stream_arn", "aws_kinesis_stream", "stream_mode_details[0].stream_mode")'
+  on_demand: 'told == "known" && ref_attr("stream_arn", "aws_kinesis_stream", "stream_mode_details[0].stream_mode") == "ON_DEMAND"'
+  provisioned: '!on_demand && (told == "known" || told == "unset" || usage_stated("shards"))'
+location: region()
+not_priced:
+  - name: capacity mode
+    when: '!on_demand && !provisioned'
+    reason: The plan does not tell whether the stream is provisioned or on demand, which decides what a consumer pays. State shards in the usage file for a provisioned stream.
+components:
+  - name: consumer hours
+    service: AmazonKinesis
+    class: ondemand
+    category: Analytics
+    unit: ConsumerShard-Hours
+    when: 'provisioned'
+    where:
+      operation: '"ConsumerHour"'
+    where_ends:
+      usageType: '"EnhancedFanoutHour"'
+    quantity: '(!usage_stated("shards") && ref_state("stream_arn", "aws_kinesis_stream", "shard_count") == "known" ? ref_attr("stream_arn", "aws_kinesis_stream", "shard_count") : usage("shards")) * month_hours()'
+  - name: data read
+    service: AmazonKinesis
+    class: ondemand
+    category: Analytics
+    unit: GB
+    when: 'on_demand || provisioned'
+    where:
+      operation: 'on_demand ? "OnDemandEFODataRetrieval" : "EnhancedFanoutDataRetrieval"'
+    where_ends:
+      usageType: 'on_demand ? "OnDemand-BilledOutgoingEFOBytes" : "ReadBytes"'
+    quantity: 'usage("read_gb")'
