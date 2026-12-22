@@ -868,7 +868,7 @@ Agents on github that read OPENAI_API_KEY:
   codex-action  Reads what an openai/codex-action run cost
   codex-sdk     Runs your Codex SDK program on a pull request under a cap
 With no agent and no model key on github:
-  none  Prices the Terraform plan of a pull request, or its Bicep deployment
+  none  Prices the Terraform plan of a pull request, its Bicep or CloudFormation
 Example:
   costroid init github --agent claude
 Run costroid help init to see its usage.

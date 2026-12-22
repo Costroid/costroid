@@ -122,6 +122,12 @@ Its `report` job is one call to Costroid's report workflow, [`.github/workflows/
 
 [`recipes/github-bicep-what-if.yml`](../recipes/github-bicep-what-if.yml) does the same for Azure resources written in Bicep, with no Terraform. It asks Azure what a pull request's deployment would change, prices the answer and posts the check and the comment. It needs an Azure identity that can read and ask for a what-if, which the what-if step alone gets. In a repository that holds Bicep files and no Terraform, `costroid init github --agent none` writes it. [Price a Bicep deployment on each pull request](infrastructure.md#price-a-bicep-deployment-on-each-pull-request) says what to set.
 
+## A CloudFormation stack with no agent
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+[`recipes/github-cloudformation-change-set.yml`](../recipes/github-cloudformation-change-set.yml) does the same for an AWS stack written in CloudFormation, SAM or the CDK. It makes a change set from a pull request's template, prices it, posts the check and the comment, and deletes the change set. It needs an AWS key that can make a change set and cannot execute one, which the change set step alone gets. In a repository that holds CloudFormation and no Terraform or Bicep, `costroid init github --agent none` writes it. [Price a CloudFormation stack on each pull request](infrastructure.md#price-a-cloudformation-stack-on-each-pull-request) says what to set.
+
 ## codex-action
 
 `openai/codex-action` runs Codex itself, so `costroid run` cannot wrap it. [`recipes/github-codex-action.yml`](../recipes/github-codex-action.yml) runs its own `codex-action` step and adds Costroid around it: the step writes its rollout files to `codex-home`, a directory the job makes under `runner.temp`, and the action's `read` stage reads that directory in the same job. A separate job posts the comment. Put your own prompt in the step that writes it.
