@@ -474,3 +474,40 @@ groups:
       - aws_msk_topic
       - aws_mskconnect_custom_plugin
       - aws_mskconnect_worker_configuration
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEFS/20261210175503/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the product families of EFS's price list, neither of which is a mount target, an access point or a policy; the backups a backup policy turns on are billed by AWS Backup
+      quote: "Provisioned Throughput [...] Storage"
+    part_of: aws_efs_file_system
+    types:
+      - aws_efs_access_point
+      - aws_efs_backup_policy
+      - aws_efs_file_system_policy
+      - aws_efs_mount_target
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonFSx/20261120214726/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the product families of FSx's price list, none of which is a volume or a storage virtual machine, whose storage is the file system's
+      quote: "Provisioned IOPS [...] Provisioned Throughput [...] Request [...] Storage"
+    part_of: aws_fsx_ontap_file_system
+    types:
+      - aws_fsx_ontap_storage_virtual_machine
+      - aws_fsx_ontap_volume
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonFSx/20261120214726/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the product families of FSx's price list, none of which is a volume or a snapshot, whose storage is the file system's
+      quote: "Provisioned IOPS [...] Provisioned Throughput [...] Request [...] Storage"
+    part_of: aws_fsx_openzfs_file_system
+    types:
+      - aws_fsx_openzfs_snapshot
+      - aws_fsx_openzfs_volume
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonFSx/20261120214726/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the product families of FSx's price list, none of which is a link between a file system and a bucket
+      quote: "Provisioned IOPS [...] Provisioned Throughput [...] Request [...] Storage"
+    part_of: aws_fsx_lustre_file_system
+    types:
+      - aws_fsx_data_repository_association

@@ -1,0 +1,20 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AmazonEFS
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,Storage Class,Access Type,Throughput Class,usageType,operation,Region Code
+EFSKU0000,JRTCKXETXF,EFSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Standard storage, invented",2026-11-01,0,Inf,GB-Mo,0.0133000000,USD,Storage,AmazonEFS,EU (Frankfurt),AWS Region,General Purpose,,,EUC1-TimedStorage-ByteHrs,,eu-central-1
+EFSKU0001,JRTCKXETXF,EFSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"One Zone storage, invented",2026-11-01,0,Inf,GB-Mo,0.0156000000,USD,Storage,AmazonEFS,EU (Frankfurt),AWS Region,One Zone-General Purpose,,,EUC1-TimedStorage-Z-ByteHrs,,eu-central-1
+EFSKU0002,JRTCKXETXF,EFSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Infrequent Access storage, invented",2026-11-01,0,Inf,GB-Mo,0.0179000000,USD,Storage,AmazonEFS,EU (Frankfurt),AWS Region,Infrequent Access,,,EUC1-IATimedStorage-ByteHrs,,eu-central-1
+EFSKU0003,JRTCKXETXF,EFSKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Infrequent Access storage, elastic, invented",2026-11-01,0,Inf,GB-Mo,0.0202000000,USD,Storage,AmazonEFS,EU (Frankfurt),AWS Region,Infrequent Access-ET,,,EUC1-IATimedStorage-ET-ByteHrs,,eu-central-1
+EFSKU0004,JRTCKXETXF,EFSKU0004.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Infrequent Access storage, One Zone, invented",2026-11-01,0,Inf,GB-Mo,0.0225000000,USD,Storage,AmazonEFS,EU (Frankfurt),AWS Region,One Zone-Infrequent Access,,,EUC1-IATimedStorage-Z-ByteHrs,,eu-central-1
+EFSKU0005,JRTCKXETXF,EFSKU0005.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Archive storage, invented",2026-11-01,0,Inf,GB-Mo,0.0248000000,USD,Storage,AmazonEFS,EU (Frankfurt),AWS Region,Archive,,,EUC1-ArchiveTimedStorage-ByteHrs,,eu-central-1
+EFSKU0006,JRTCKXETXF,EFSKU0006.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Elastic throughput, read, invented",2026-11-01,0,Inf,GB,0.0271000000,USD,Storage,AmazonEFS,EU (Frankfurt),AWS Region,,Read,,EUC1-ETDataAccess-Bytes,Read,eu-central-1
+EFSKU0007,JRTCKXETXF,EFSKU0007.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Elastic throughput, write, invented",2026-11-01,0,Inf,GB,0.0294000000,USD,Storage,AmazonEFS,EU (Frankfurt),AWS Region,,Write,,EUC1-ETDataAccess-Bytes,Write,eu-central-1
+EFSKU0008,JRTCKXETXF,EFSKU0008.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Infrequent Access, read, invented",2026-11-01,0,Inf,GB,0.0317000000,USD,Storage,AmazonEFS,EU (Frankfurt),AWS Region,,Read,,EUC1-IADataAccess-Bytes,Read,eu-central-1
+EFSKU0009,JRTCKXETXF,EFSKU0009.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Infrequent Access, write, invented",2026-11-01,0,Inf,GB,0.0340000000,USD,Storage,AmazonEFS,EU (Frankfurt),AWS Region,,Write,,EUC1-IADataAccess-Bytes,Write,eu-central-1
+EFSKU0010,JRTCKXETXF,EFSKU0010.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Archive, read, invented",2026-11-01,0,Inf,GB,0.0363000000,USD,Storage,AmazonEFS,EU (Frankfurt),AWS Region,,Read,,EUC1-ArchiveDataAccess-Bytes,Read,eu-central-1
+EFSKU0011,JRTCKXETXF,EFSKU0011.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Archive, write, invented",2026-11-01,0,Inf,GB,0.0386000000,USD,Storage,AmazonEFS,EU (Frankfurt),AWS Region,,Write,,EUC1-ArchiveDataAccess-Bytes,Write,eu-central-1
+EFSKU0012,JRTCKXETXF,EFSKU0012.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Provisioned throughput, invented",2026-11-01,0,Inf,MiBps-Mo,5.3000000000,USD,Provisioned Throughput,AmazonEFS,EU (Frankfurt),AWS Region,,,Provisioned,EUC1-ProvisionedTP-MiBpsHrs,,eu-central-1
+EFSKU0013,JRTCKXETXF,EFSKU0013.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Included throughput, invented",2026-11-01,0,Inf,MiBps-Mo,0.0000000000,USD,Provisioned Throughput,AmazonEFS,EU (Frankfurt),AWS Region,,,Included,EUC1-IncludedTP-MiBpsHrs,,eu-central-1

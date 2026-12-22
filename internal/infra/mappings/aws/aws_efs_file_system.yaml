@@ -1,0 +1,186 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_efs_file_system
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEFS/20261210175503/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of storage by class and by throughput mode, of the data read, written and tiered, and of provisioned throughput
+    sha256: f0df111335072025b7b05b22a887772a8c6f35872d615650ad5eb9a06ec81b36
+  - url: https://docs.aws.amazon.com/efs/latest/ug/performance.html
+    retrieved: 2026-12-22
+    for: provisioned throughput is billed above what Standard storage includes
+    quote: "The throughput amount billed in a month is based on the throughput provisioned in excess of your file system's included baseline throughput from Standard storage"
+  - url: https://docs.aws.amazon.com/efs/latest/ug/performance.html
+    retrieved: 2026-12-22
+    for: which is 50 KiB/s for each GiB
+    quote: "at a rate of 50 KiBps per each GiB of storage."
+  - url: https://aws.amazon.com/efs/pricing/
+    retrieved: 2026-12-22
+    for: elastic throughput is billed by the data read and written
+    quote: "You pay for read and write access using Elastic Throughput"
+  - url: https://docs.aws.amazon.com/efs/latest/ug/billing-usage-reports-understand.html
+    retrieved: 2026-12-22
+    for: data moved to or read in Infrequent Access is billed by the GB
+    quote: "The amount of data that was transferred to or accessed in EFS Infrequent Access (IA) storage."
+usage:
+  storage_gb:
+    kind: number
+    unit: GB
+    description: The data in Standard storage on average in a month, or in the only zone of a One Zone file system.
+  infrequent_access_gb:
+    kind: number
+    unit: GB
+    description: The data in Infrequent Access on average in a month. AWS counts a file under 128 KB as one of 128 KB.
+  archive_gb:
+    kind: number
+    unit: GB
+    description: The data in Archive on average in a month. Only a file system with elastic throughput has it. AWS counts a file under 128 KB as one of 128 KB.
+  read_gb:
+    kind: number
+    unit: GB
+    description: The data read in a month, for a file system with elastic throughput.
+  written_gb:
+    kind: number
+    unit: GB
+    description: The data written in a month, for a file system with elastic throughput.
+  infrequent_access_read_gb:
+    kind: number
+    unit: GB
+    description: The data read from Infrequent Access in a month.
+  infrequent_access_moved_gb:
+    kind: number
+    unit: GB
+    description: The data moved to Infrequent Access in a month.
+  archive_read_gb:
+    kind: number
+    unit: GB
+    description: The data read from Archive in a month.
+  archive_moved_gb:
+    kind: number
+    unit: GB
+    description: The data moved to Archive in a month.
+let:
+  one_zone: 'configured("availability_zone_name")'
+  mode: 'attr("throughput_mode", "bursting")'
+  elastic: 'mode == "elastic"'
+  archives: 'values("lifecycle_policy[].transition_to_archive").exists(days, days != "")'
+  provisioned: 'mode == "provisioned"'
+  included: 'usage("storage_gb", 0, "the throughput that Standard storage includes is not taken off without it") * 50'
+location: region()
+by_use: '!provisioned'
+not_priced:
+  - name: backups
+    when: 'referred_by("aws_efs_backup_policy", "file_system_id") > 0'
+    reason: AWS Backup keeps backups of this file system and bills for what they hold, which is not priced yet.
+  - name: throughput mode
+    when: 'configured("throughput_mode") && !known("throughput_mode")'
+    reason: The plan does not say yet which throughput mode the file system has, which decides what its throughput costs.
+components:
+  - name: standard storage
+    service: AmazonEFS
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where_ends:
+      usageType: 'one_zone ? "TimedStorage-Z-ByteHrs" : "TimedStorage-ByteHrs"'
+    quantity: 'usage("storage_gb")'
+  - name: infrequent access storage
+    service: AmazonEFS
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'usage_stated("infrequent_access_gb") || configured("lifecycle_policy")'
+    where_ends:
+      usageType: 'one_zone ? "IATimedStorage-Z-ByteHrs" : elastic ? "IATimedStorage-ET-ByteHrs" : "IATimedStorage-ByteHrs"'
+    quantity: 'usage("infrequent_access_gb")'
+  - name: archive storage
+    service: AmazonEFS
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'usage_stated("archive_gb") || archives'
+    where_ends:
+      usageType: '"ArchiveTimedStorage-ByteHrs"'
+    quantity: 'usage("archive_gb")'
+  - name: provisioned throughput
+    service: AmazonEFS
+    class: ondemand
+    category: Storage
+    unit: MiBps-Months
+    when: 'provisioned'
+    where_ends:
+      usageType: '"ProvisionedTP-MiBpsHrs"'
+    quantity: 'math.greatest(attr("provisioned_throughput_in_mibps") * 1024 - included, 0)'
+    times: "0.0009765625"
+  - name: data read
+    service: AmazonEFS
+    class: ondemand
+    category: Storage
+    unit: GB
+    when: 'elastic'
+    where:
+      operation: '"Read"'
+    where_ends:
+      usageType: '"ETDataAccess-Bytes"'
+    quantity: 'usage("read_gb")'
+  - name: data written
+    service: AmazonEFS
+    class: ondemand
+    category: Storage
+    unit: GB
+    when: 'elastic'
+    where:
+      operation: '"Write"'
+    where_ends:
+      usageType: '"ETDataAccess-Bytes"'
+    quantity: 'usage("written_gb")'
+  - name: reads of infrequent access
+    service: AmazonEFS
+    class: ondemand
+    category: Storage
+    unit: GB
+    when: 'usage_stated("infrequent_access_read_gb")'
+    where:
+      operation: '"Read"'
+    where_ends:
+      usageType: '"IADataAccess-Bytes"'
+    quantity: 'usage("infrequent_access_read_gb")'
+  - name: moves to infrequent access
+    service: AmazonEFS
+    class: ondemand
+    category: Storage
+    unit: GB
+    when: 'usage_stated("infrequent_access_moved_gb")'
+    where:
+      operation: '"Write"'
+    where_ends:
+      usageType: '"IADataAccess-Bytes"'
+    quantity: 'usage("infrequent_access_moved_gb")'
+  - name: reads of archive
+    service: AmazonEFS
+    class: ondemand
+    category: Storage
+    unit: GB
+    when: 'usage_stated("archive_read_gb")'
+    where:
+      operation: '"Read"'
+    where_ends:
+      usageType: '"ArchiveDataAccess-Bytes"'
+    quantity: 'usage("archive_read_gb")'
+  - name: moves to archive
+    service: AmazonEFS
+    class: ondemand
+    category: Storage
+    unit: GB
+    when: 'usage_stated("archive_moved_gb")'
+    where:
+      operation: '"Write"'
+    where_ends:
+      usageType: '"ArchiveDataAccess-Bytes"'
+    quantity: 'usage("archive_moved_gb")'

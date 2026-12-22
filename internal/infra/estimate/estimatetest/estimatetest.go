@@ -40,7 +40,7 @@ var files embed.FS
 // hosted zone's, under aws-other.
 var (
 	Regions  = []string{"aws-other", "eu-central-1", "eu-central-1-ist-1", "us-east-1"}
-	Services = []string{"AWSDataTransfer", "AWSELB", "AWSLambda", "AWSQueueService", "AWSSecretsManager", "AmazonCloudFront", "AmazonCloudWatch", "AmazonDAX", "AmazonDynamoDB", "AmazonEC2", "AmazonECR", "AmazonECS", "AmazonEKS", "AmazonES", "AmazonElastiCache", "AmazonKinesis", "AmazonKinesisFirehose", "AmazonMSK", "AmazonMemoryDB", "AmazonRDS", "AmazonRoute53", "AmazonS3", "AmazonSNS", "AmazonVPC", "awskms"}
+	Services = []string{"AWSDataTransfer", "AWSELB", "AWSLambda", "AWSQueueService", "AWSSecretsManager", "AmazonCloudFront", "AmazonCloudWatch", "AmazonDAX", "AmazonDynamoDB", "AmazonEC2", "AmazonECR", "AmazonECS", "AmazonEFS", "AmazonEKS", "AmazonES", "AmazonElastiCache", "AmazonFSx", "AmazonKinesis", "AmazonKinesisFirehose", "AmazonMSK", "AmazonMemoryDB", "AmazonRDS", "AmazonRoute53", "AmazonS3", "AmazonSNS", "AmazonVPC", "awskms"}
 	// AzureRegions and AzureServices are Azure's: its prices are in
 	// prices/azure/<region>.json, each an array of the API's items.
 	AzureRegions  = []string{"Global", "italynorth", azure.NoRegion, "northeurope", "westeurope", "Zone 1"}

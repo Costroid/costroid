@@ -293,6 +293,7 @@ func together(kind string) bool {
 		"aws_autoscaling_group",
 		"aws_dynamodb_",
 		"aws_ecs_",
+		"aws_efs_",
 		"aws_eks_node_group",
 		"aws_elasticache_",
 		"aws_kinesis_stream",
@@ -380,8 +381,9 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // replicator have one price for each of their parts. A name
 // with a component is of that part alone: the backlog of any Pub/Sub
 // subscription, a read of any secret, what a search domain keeps in managed
-// storage, and the logs of AWS services and the decompression of any delivery
-// stream have one price. The price of
+// storage, the logs of AWS services and the decompression of any delivery
+// stream, what an EFS file system archives, and the backups of a Lustre or
+// ONTAP file system have one price. The price of
 // data between zones or regions is chosen by the region alone, which is the
 // provider's when the configuration sets no zone; the traffic-unknowns golden
 // holds a zone it sets and the plan does not know.
@@ -389,6 +391,8 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 	"aws_ec2_transit_gateway_connect": true, "aws_eks_fargate_profile": true, "aws_s3_bucket": true,
 	"aws_cloudfront_distribution": true, "aws_cloudfront_function": true, "aws_ecr_repository": true, "aws_kms_external_key": true, "aws_kms_key": true, "aws_kms_replica_external_key": true, "aws_kms_replica_key": true,
 	"aws_route53_zone": true, "aws_secretsmanager_secret": true, "aws_opensearchserverless_collection": true, "aws_opensearch_domain managed storage": true, "aws_elasticsearch_domain managed storage": true,
+	"aws_efs_file_system archive storage": true, "aws_efs_file_system reads of archive": true, "aws_efs_file_system moves to archive": true, "aws_efs_file_system reads of infrequent access": true, "aws_efs_file_system moves to infrequent access": true,
+	"aws_fsx_lustre_file_system backup storage": true, "aws_fsx_ontap_file_system backup storage": true,
 	"aws_msk_replicator": true, "aws_msk_serverless_cluster": true, "aws_kinesis_firehose_delivery_stream decompression": true, "aws_kinesis_firehose_delivery_stream logs of aws services": true, "aws_kinesis_firehose_delivery_stream logs of aws services next 1536 tb": true, "aws_kinesis_firehose_delivery_stream logs of aws services over 2 pb": true,
 	"azurerm_dns_zone": true, "azurerm_nat_gateway": true, "azurerm_private_dns_zone": true,
 	"azurerm_private_endpoint": true, "google_compute_global_forwarding_rule": true,
@@ -404,7 +408,7 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 // unpriced: the unknowns goldens hold each type to that. A name with a
 // component is of that part alone.
 var chosenByConfiguration = map[string]bool{"aws_ebs_snapshot": true, "aws_ebs_snapshot_copy": true, "aws_eip": true, "aws_lambda_function": true,
-	"aws_cloudwatch_metric_alarm": true, "aws_cloudwatch_log_group": true, "aws_dynamodb_global_secondary_index": true, "aws_dynamodb_table_replica": true, "aws_elasticache_cluster backup storage": true, "aws_kinesis_stream payload units": true, "aws_kinesis_stream_consumer consumer hours": true, "aws_kinesis_stream_consumer data read": true, "aws_memorydb_cluster data to other regions": true, "google_kms_crypto_key": true, "google_kms_crypto_key_version": true}
+	"aws_cloudwatch_metric_alarm": true, "aws_cloudwatch_log_group": true, "aws_dynamodb_global_secondary_index": true, "aws_dynamodb_table_replica": true, "aws_elasticache_cluster backup storage": true, "aws_efs_file_system standard storage": true, "aws_efs_file_system infrequent access storage": true, "aws_kinesis_stream payload units": true, "aws_kinesis_stream_consumer consumer hours": true, "aws_kinesis_stream_consumer data read": true, "aws_memorydb_cluster data to other regions": true, "google_kms_crypto_key": true, "google_kms_crypto_key_version": true}
 
 // TestAValueThePlanDoesNotKnowIsNeverComplete makes every attribute of every
 // golden resource unknown until apply: each part is then priced on a default

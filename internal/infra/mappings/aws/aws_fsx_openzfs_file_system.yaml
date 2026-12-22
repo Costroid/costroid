@@ -1,0 +1,195 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_fsx_openzfs_file_system
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonFSx/20261120214726/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of storage, throughput, IOPS, read cache, Intelligent-Tiering and backups, by deployment
+    sha256: 0d6175a6f5bd0ef38bf8a3eb835fc42662bff18100554e0988663d08142dea0e
+  - url: https://aws.amazon.com/fsx/openzfs/pricing/
+    retrieved: 2026-12-22
+    for: the IOPS that SSD storage includes
+    quote: "By default, 3 IOPS are included for every GB of SSD storage."
+  - url: https://aws.amazon.com/fsx/openzfs/pricing/
+    retrieved: 2026-12-22
+    for: throughput is billed as provisioned
+    quote: "You pay for the average throughput capacity you’ve provisioned for your file systems per month, measured in MBps-months."
+  - url: https://aws.amazon.com/fsx/openzfs/pricing/
+    retrieved: 2026-12-22
+    for: Intelligent-Tiering is billed by what each tier holds
+    quote: "You pay for the average amount of storage consumed per storage tier."
+  - url: https://aws.amazon.com/fsx/openzfs/pricing/
+    retrieved: 2026-12-22
+    for: its read cache is billed as provisioned
+    quote: "You pay for the average amount of cache provisioned for your file systems per month."
+usage:
+  backup_storage_gb:
+    kind: number
+    unit: GB-Months
+    description: The backups of the file system kept on average in a month.
+  frequent_access_gb:
+    kind: number
+    unit: GB-Months
+    description: The data in the Frequent Access tier of Intelligent-Tiering on average in a month.
+  infrequent_access_gb:
+    kind: number
+    unit: GB-Months
+    description: The data in its Infrequent Access tier on average in a month.
+  archive_instant_access_gb:
+    kind: number
+    unit: GB-Months
+    description: The data in its Archive Instant Access tier on average in a month.
+  read_requests:
+    kind: number
+    unit: requests
+    description: The reads of Intelligent-Tiering storage in a month.
+  write_requests:
+    kind: number
+    unit: requests
+    description: The writes to Intelligent-Tiering storage in a month.
+let:
+  deployment: 'table("deployments")[attr("deployment_type")]'
+  tiering: 'attr("storage_type", "SSD") == "INTELLIGENT_TIERING"'
+  cache: 'attr("read_cache_configuration[0].sizing_mode", "")'
+  paid_iops: '!tiering && attr("disk_iops_configuration[0].mode", "AUTOMATIC") == "USER_PROVISIONED" ? attr("disk_iops_configuration[0].iops") - attr("storage_capacity") * 3 : 0'
+tables:
+  deployments:
+    description: The usage types' name for each deployment.
+    values:
+      MULTI_AZ_1: MAZ
+      SINGLE_AZ_1: SAZ
+      SINGLE_AZ_2: SAZ2
+      SINGLE_AZ_HA_1: SAZ_HA
+      SINGLE_AZ_HA_2: SAZ_HA2
+location: region()
+not_priced:
+  - name: read cache size
+    when: 'tiering && cache == "PROPORTIONAL_TO_THROUGHPUT_CAPACITY"'
+    reason: The read cache follows the file system's throughput, and the plan does not state its size.
+components:
+  - name: storage
+    service: AmazonFSx
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: '!tiering'
+    where:
+      operation: '"CreateFileSystem:OpenZFS"'
+    where_ends:
+      usageType: '"Storage." + deployment + ":SSD"'
+    quantity: 'attr("storage_capacity")'
+  - name: throughput
+    service: AmazonFSx
+    class: ondemand
+    category: Storage
+    unit: MiBps-Months
+    where:
+      operation: '"CreateFileSystem:OpenZFS"'
+    where_ends:
+      usageType: '"ThroughputCapacity." + deployment'
+    quantity: 'attr("throughput_capacity")'
+  - name: iops
+    service: AmazonFSx
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: 'paid_iops > 0'
+    where:
+      operation: '"CreateFileSystem:OpenZFS"'
+    where_ends:
+      usageType: '"ProvisionedSSDIOPS." + deployment'
+    quantity: 'paid_iops'
+  - name: read cache
+    service: AmazonFSx
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'tiering && cache == "USER_PROVISIONED"'
+    where:
+      operation: '"CreateFileSystem:OpenZFS"'
+    where_ends:
+      usageType: '"Storage.MAZ:INT_SSDCache"'
+    quantity: 'attr("read_cache_configuration[0].size")'
+  - name: frequent access storage
+    service: AmazonFSx
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'tiering'
+    where:
+      operation: '"CreateFileSystem:OpenZFS"'
+    where_ends:
+      usageType: '"Storage.MAZ:INT_FA"'
+    quantity: 'usage("frequent_access_gb")'
+  - name: infrequent access storage
+    service: AmazonFSx
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'tiering && usage_stated("infrequent_access_gb")'
+    where:
+      operation: '"CreateFileSystem:OpenZFS"'
+    where_ends:
+      usageType: '"Storage.MAZ:INT_IA"'
+    quantity: 'usage("infrequent_access_gb")'
+  - name: archive instant access storage
+    service: AmazonFSx
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'tiering && usage_stated("archive_instant_access_gb")'
+    where:
+      operation: '"CreateFileSystem:OpenZFS"'
+    where_ends:
+      usageType: '"Storage.MAZ:INT_AIA"'
+    quantity: 'usage("archive_instant_access_gb")'
+  - name: tiering monitoring
+    service: AmazonFSx
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'tiering'
+    where:
+      operation: '"CreateFileSystem:OpenZFS"'
+    where_ends:
+      usageType: '"Storage.MAZ:INT_Monitoring"'
+    quantity: 'usage("frequent_access_gb") + (usage_stated("infrequent_access_gb") ? usage("infrequent_access_gb") : 0) + (usage_stated("archive_instant_access_gb") ? usage("archive_instant_access_gb") : 0)'
+  - name: read requests
+    service: AmazonFSx
+    class: ondemand
+    category: Storage
+    unit: Requests
+    when: 'tiering'
+    where:
+      operation: '"CreateFileSystem:OpenZFS"'
+    where_ends:
+      usageType: '"Requests.MAZ:INT_Read"'
+    quantity: 'usage("read_requests")'
+  - name: write requests
+    service: AmazonFSx
+    class: ondemand
+    category: Storage
+    unit: Requests
+    when: 'tiering'
+    where:
+      operation: '"CreateFileSystem:OpenZFS"'
+    where_ends:
+      usageType: '"Requests.MAZ:INT_Write"'
+    quantity: 'usage("write_requests")'
+  - name: backup storage
+    service: AmazonFSx
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'usage_stated("backup_storage_gb") || attr("automatic_backup_retention_days", 0) > 0'
+    where:
+      operation: '"CreateFileSystem:OpenZFS"'
+    where_ends:
+      usageType: '"BackupUsage" + (deployment == "MAZ" ? ".MAZ" : "")'
+    quantity: 'usage("backup_storage_gb")'

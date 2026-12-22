@@ -1,0 +1,17 @@
+month 2026-12, 744 hours; before 0, after 425.0428
+aws_efs_file_system.shared
+  no fixed monthly charge
+  left out standard storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0133 per unit GB-Months
+aws_fsx_lustre_file_system.scratch
+  after storage: 1200 GB-Months x 0.1123 USD = 134.76 USD, FXSKU0060.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_fsx_ontap_file_system.volumes
+  after storage: 1024 GB-Months x 0.0617 USD = 63.1808 USD, FXSKU0016.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after throughput: 128 MiBps-Months x 0.92 USD = 117.76 USD, FXSKU0017.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out capacity pool: capacity_pool_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0686 per unit GB-Months
+aws_fsx_openzfs_file_system.builds
+  after storage: 64 GB-Months x 0.0755 USD = 4.832 USD, FXSKU0032.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after throughput: 64 MiBps-Months x 0.38 USD = 24.32 USD, FXSKU0033.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_fsx_windows_file_system.office
+  after storage: 300 GB-Months x 0.0433 USD = 12.99 USD, FXSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after throughput: 32 MiBps-Months x 2.1 USD = 67.2 USD, FXSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0525 per unit GB-Months

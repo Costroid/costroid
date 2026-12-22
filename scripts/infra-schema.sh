@@ -75,12 +75,13 @@ EOF
 # reads whether an aws_s3_bucket_lifecycle_configuration can move its
 # objects to another storage class, an ECS service its task definition, and an
 # Auto Scaling group its aws_launch_configuration. A replication group reads
-# whether an aws_elasticache_global_replication_group copies it. A load
+# whether an aws_elasticache_global_replication_group copies it, and an EFS
+# file system whether an aws_efs_backup_policy backs it up. A load
 # balancer counts its rules and the network interfaces chained to it, a node
 # pool reads its cluster's location, a scale set its autoscale setting, a
 # database its server's location, and an API Management instance counts its
 # workspaces.
-schema aws hashicorp/aws 6.75.0 aws_db_subnet_group aws_ecs_task_definition aws_eip_association aws_elasticache_global_replication_group aws_launch_configuration aws_s3_bucket_lifecycle_configuration aws_subnet
+schema aws hashicorp/aws 6.75.0 aws_db_subnet_group aws_ecs_task_definition aws_efs_backup_policy aws_eip_association aws_elasticache_global_replication_group aws_launch_configuration aws_s3_bucket_lifecycle_configuration aws_subnet
 schema azure hashicorp/azurerm 5.16.0 azurerm_api_management_workspace azurerm_lb_rule azurerm_lb_outbound_rule azurerm_network_interface azurerm_monitor_autoscale_setting azurerm_mssql_server azurerm_virtual_machine_data_disk_attachment
 # A node pool reads its cluster's location and a node group its node
 # template's node type; both are mapped, so none is named here.

@@ -1,0 +1,75 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_fsx_windows_file_system
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonFSx/20261120214726/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of storage, throughput, IOPS and backups, by deployment in one zone or two
+    sha256: 0d6175a6f5bd0ef38bf8a3eb835fc42662bff18100554e0988663d08142dea0e
+  - url: https://aws.amazon.com/fsx/windows/pricing/
+    retrieved: 2026-12-22
+    for: the IOPS that SSD storage includes
+    quote: "By default, 3 IOPS are included for every GB of SSD storage."
+  - url: https://aws.amazon.com/fsx/windows/pricing/
+    retrieved: 2026-12-22
+    for: backups are billed by what they hold
+    quote: "You pay for the average amount of backup storage per month, measured in \"GB-months.\""
+usage:
+  backup_storage_gb:
+    kind: number
+    unit: GB-Months
+    description: The backups of the file system kept on average in a month.
+let:
+  zones: 'attr("deployment_type", "SINGLE_AZ_1").startsWith("MULTI_AZ") ? ".MultiAZ" : ""'
+  disk: 'attr("storage_type", "SSD")'
+  paid_iops: 'attr("disk_iops_configuration[0].mode", "AUTOMATIC") == "USER_PROVISIONED" ? attr("disk_iops_configuration[0].iops") - attr("storage_capacity") * 3 : 0'
+location: region()
+components:
+  - name: storage
+    service: AmazonFSx
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where:
+      operation: '"CreateFileSystem:Windows"'
+    where_ends:
+      usageType: '"Storage" + (zones == "" ? (disk == "HDD" ? ":HDD" : "") : zones + ":" + disk)'
+    quantity: 'attr("storage_capacity")'
+  - name: throughput
+    service: AmazonFSx
+    class: ondemand
+    category: Storage
+    unit: MiBps-Months
+    where:
+      operation: '"CreateFileSystem:Windows"'
+    where_ends:
+      usageType: '"ThroughputCapacity" + zones'
+    quantity: 'attr("throughput_capacity")'
+  - name: iops
+    service: AmazonFSx
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: 'paid_iops > 0'
+    where:
+      operation: '"CreateFileSystem:Windows"'
+    where_ends:
+      usageType: '"ProvisionedSSDIOPS" + zones'
+    quantity: 'paid_iops'
+  - name: backup storage
+    service: AmazonFSx
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'usage_stated("backup_storage_gb") || attr("automatic_backup_retention_days", 7) > 0'
+    where:
+      operation: '"CreateFileSystem:Windows"'
+    where_ends:
+      usageType: '"BackupUsage" + zones'
+    quantity: 'usage("backup_storage_gb")'

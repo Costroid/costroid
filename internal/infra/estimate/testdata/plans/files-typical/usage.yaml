@@ -1,0 +1,55 @@
+version: 1
+resources:
+  aws_efs_file_system.shared:
+    storage_gb: 200.5
+    infrequent_access_gb: 800
+    archive_gb: 3000
+    read_gb: 400
+    written_gb: 150
+    infrequent_access_read_gb: 30
+    infrequent_access_moved_gb: 60
+    archive_read_gb: 5
+    archive_moved_gb: 70
+  aws_efs_file_system.builds:
+    storage_gb: 512
+    infrequent_access_gb: 100
+  aws_efs_file_system.archive:
+    storage_gb: 10240
+  aws_efs_file_system.zonal:
+    storage_gb: 90
+    infrequent_access_gb: 40
+  aws_fsx_windows_file_system.office:
+    backup_storage_gb: 900.5
+  aws_fsx_windows_file_system.single:
+    backup_storage_gb: 300
+  aws_fsx_ontap_file_system.volumes:
+    capacity_pool_gb: 9000
+    capacity_pool_reads: 4000000
+    capacity_pool_writes: 1000000
+    backup_storage_gb: 700
+  aws_fsx_ontap_file_system.pairs:
+    capacity_pool_gb: 8000
+    capacity_pool_reads: 3000000
+    capacity_pool_writes: 2000000
+  aws_fsx_ontap_file_system.newer:
+    capacity_pool_gb: 100
+  aws_fsx_ontap_file_system.older:
+    capacity_pool_gb: 110
+  aws_fsx_openzfs_file_system.one:
+    backup_storage_gb: 60
+  aws_fsx_openzfs_file_system.zones:
+    backup_storage_gb: 70
+  aws_fsx_openzfs_file_system.tiering:
+    frequent_access_gb: 5000
+    infrequent_access_gb: 6000
+    archive_instant_access_gb: 7000
+    read_requests: 8000000
+    write_requests: 9000000
+  aws_fsx_lustre_file_system.first:
+    backup_storage_gb: 80
+  aws_fsx_lustre_file_system.tiering:
+    frequent_access_gb: 1500
+    infrequent_access_gb: 1600
+    archive_instant_access_gb: 1700
+    read_requests: 1800000
+    write_requests: 1900000
