@@ -1,0 +1,5 @@
+{"serviceId": "EE82-7A5E-871C", "displayName": "Secret Manager", "skus": [
+    {"id": "8207-58FC-639B", "description": "Secret version replica storage", "place": "global", "unit": "mo", "usageType": "OnDemand", "tiers": [["0", "0"], ["6", "0.083"]], "family": "ApplicationServices", "group": "Secrets"},
+    {"id": "1607-E6B5-03F2", "description": "Secret access operations", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0"], ["10000", "0.0000041"]], "family": "ApplicationServices", "group": "Secrets"},
+    {"id": "E91E-C34E-3663", "description": "Secret rotate operations", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0"], ["3", "0.071"]], "family": "ApplicationServices", "group": "Secrets"}
+]}

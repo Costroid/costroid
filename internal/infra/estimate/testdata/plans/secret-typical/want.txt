@@ -1,0 +1,16 @@
+month 2026-12, 744 hours; before 0, after 11.776
+google_secret_manager_secret.database
+  after active versions: 6 Months x 0.083 USD = 0.498 USD, 8207-58FC-639B6 in global, assumed_usage: active_versions is 3, from the usage file's google_secret_manager_secret.database
+  after access operations: 2500000 Units x 0.0000041 USD = 10.25 USD, 1607-E6B5-03F210000 in global, assumed_usage: access_operations is 2500000, from the usage file's google_secret_manager_secret.database
+  after rotations: 4 Units x 0.071 USD = 0.284 USD, E91E-C34E-36633 in global, assumed_usage: rotations is 4, from the usage file's google_secret_manager_secret.database
+  note on free tier: Google takes the first 6 versions, 10,000 operations and 3 rotations of each month off the bill of a billing account, for all its secrets together. The estimate states the price without it.
+google_secret_manager_secret.webhook
+  after active versions: 2 Months x 0.083 USD = 0.166 USD, 8207-58FC-639B6 in global, assumed_usage: active_versions is 2, from the usage file's google_secret_manager_secret.webhook
+  after access operations: 60000 Units x 0.0000041 USD = 0.246 USD, 1607-E6B5-03F210000 in global, assumed_usage: access_operations is 60000, from the usage file's google_secret_manager_secret.webhook
+  note on free tier: Google takes the first 6 versions, 10,000 operations and 3 rotations of each month off the bill of a billing account, for all its secrets together. The estimate states the price without it.
+google_secret_manager_secret_version.new
+  after active version: 2 Months x 0.083 USD = 0.166 USD, 8207-58FC-639B6 in global, complete
+  note on free tier: Google takes the first 6 versions, 10,000 operations and 3 rotations of each month off the bill of a billing account, for all its secrets together. The estimate states the price without it.
+google_secret_manager_secret_version.old
+  after active version: 2 Months x 0.083 USD = 0.166 USD, 8207-58FC-639B6 in global, complete
+  note on free tier: Google takes the first 6 versions, 10,000 operations and 3 rotations of each month off the bill of a billing account, for all its secrets together. The estimate states the price without it.

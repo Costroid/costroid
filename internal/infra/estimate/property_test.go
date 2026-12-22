@@ -235,16 +235,17 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 // Scaling group or an EKS node group and its launch template, whose instance
 // type it reads, a read replica and its source, whose engine it reads, an
 // Azure cluster and its node pools, whose region they read, a load balancer
-// and its rules and gateway chains, which it counts, a storage account and
-// its shares, and a SQL server and its databases and pools, whose region and
+// and its rules and gateway chains, which it counts, a storage account and its
+// shares, and a SQL server and its databases and pools, whose region and
 // settings they read, and a scale set, VM or App Service plan and the
 // autoscale settings and disk attachments that refer to it. Google's
 // forwarding rules, which are priced by their place among the plan's rules,
 // stay together with the addresses and VMs whose use of an address prices it,
 // as do a node group and its template, a GKE cluster and its node pools, an
-// instance group and its template, and a NAT gateway and the addresses it
-// counts. In a plan with an Elastic IP address, so do AWS's instances, NAT
-// gateways and load balancers, whose use of the address prices it.
+// instance group and its template, a NAT gateway and the addresses it counts,
+// and a secret and the versions that read its settings. In a plan with an
+// Elastic IP address, so do AWS's instances, NAT gateways and load balancers,
+// whose use of the address prices it.
 func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 	f := newFixture(t)
 	for _, dir := range goldens(t) {
@@ -287,7 +288,8 @@ func together(kind string) bool {
 		"azurerm_kubernetes_cluster", "azurerm_lb", "azurerm_network_interface",
 		"azurerm_storage_", "azurerm_mssql_", "azurerm_monitor_autoscale_setting", "azurerm_service_plan", "google_compute_forwarding_rule",
 		"google_compute_global_forwarding_rule", "google_compute_address", "google_compute_global_address", "google_compute_instance",
-		"google_compute_node_", "google_container_", "google_compute_region_instance_group_manager", "google_compute_router_nat"} {
+		"google_compute_node_", "google_container_", "google_compute_region_instance_group_manager", "google_compute_router_nat",
+		"google_secret_manager_"} {
 		if strings.HasPrefix(kind, prefix) {
 			return true
 		}
@@ -330,9 +332,11 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // place among the project's global rules, which its address sets, and by no
 // attribute. A bucket's prices follow the storage classes and requests the
 // usage file states, a transit gateway attachment's its kind alone, and a
-// composite alarm has one price.
+// composite alarm has one price. A name with a component is of that part
+// alone: a read of any secret has one price.
 var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "aws_ec2_transit_gateway_vpc_attachment": true, "aws_ec2_transit_gateway_peering_attachment": true,
-	"aws_ec2_transit_gateway_connect": true, "aws_s3_bucket": true, "azurerm_nat_gateway": true, "google_compute_global_forwarding_rule": true}
+	"aws_ec2_transit_gateway_connect": true, "aws_s3_bucket": true, "azurerm_nat_gateway": true, "google_compute_global_forwarding_rule": true,
+	"google_secret_manager_secret access operations": true}
 
 // chosenByConfiguration names the types whose prices are chosen by what
 // their configuration sets, read with configured(), or by the resources that
@@ -375,7 +379,7 @@ func TestAValueThePlanDoesNotKnowIsNeverComplete(t *testing.T) {
 				continue
 			}
 			for _, part := range resource.After {
-				if part.Quality < mapping.DefaultedAttribute {
+				if part.Quality < mapping.DefaultedAttribute && !chosenByNothing[resource.Type+" "+part.Component] {
 					t.Errorf("%s %s, of attributes all unknown, is %s: %v", resource.Address, part.Component, part.Quality, part.Reasons)
 				}
 			}
