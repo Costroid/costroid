@@ -1,0 +1,67 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_directory_service_directory
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDirectoryService/20261203175812/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the kind and the size of a domain controller, of a Simple AD and of an AD Connector
+    sha256: 5cb4df8dd3f43fdbfaa73c8df477ea938f3462c690ce9057bb28019931131870
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDirectoryService/20261203175812/us-east-1/index.csv
+    retrieved: 2026-12-22
+    for: one price serves Simple AD and AD Connector
+    sha256: 8d4485e5d138f19a3c77027732d59e6f9a50abce7479e0febf20815f1b1240d0
+  - url: https://aws.amazon.com/directoryservice/pricing/
+    retrieved: 2026-12-22
+    for: a managed directory has two domain controllers unless it asks for more
+    quote: "AWS creates the minimum two domain controllers automatically to provide high availability."
+  - url: https://aws.amazon.com/directoryservice/pricing/
+    retrieved: 2026-12-22
+    for: each domain controller is billed
+    quote: "your AWS bill lists each domain controller as an individual line item."
+  - url: https://aws.amazon.com/directoryservice/other-directories-pricing/
+    retrieved: 2026-12-22
+    for: the other directories are billed by their size
+    quote: "charges for Simple AD and AD Connector are based on the size of your managed directory (small or large)."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/v6.75.0/website/docs/r/directory_service_directory.html.markdown
+    retrieved: 2026-12-22
+    for: a directory that states no type is a Simple AD, and one that states no size a large one
+    quote: "`Large` by default."
+let:
+  managed: 'attr("type", "SimpleAD") == "MicrosoftAD"'
+  size: 'configured("size") ? attr("size") : "Large"'
+  edition: 'configured("edition") ? attr("edition") : "Enterprise"'
+location: region()
+not_priced:
+  - name: data transfer
+    when: 'managed'
+    reason: Data that the domain controllers send to other Regions depends on traffic the plan does not state.
+  - name: use by workspaces
+    note: true
+    when: '!managed'
+    reason: A Simple AD or an AD Connector that enough users of WorkSpaces, WorkMail or WorkDocs sign in through is free, which the plan does not state. The estimate states the list price.
+components:
+  - name: domain controllers
+    service: AWSDirectoryService
+    class: ondemand
+    category: Identity
+    unit: Hours
+    when: 'managed'
+    where:
+      Directory Type: '"Microsoft AD"'
+      Directory Size: 'edition'
+    quantity: '(configured("desired_number_of_domain_controllers") ? attr("desired_number_of_domain_controllers") : 2) * month_hours()'
+  - name: directory hours
+    service: AWSDirectoryService
+    class: ondemand
+    category: Identity
+    unit: Hours
+    when: '!managed'
+    where_ends:
+      usageType: 'size == "Small" ? "Small-Directory-Usage" : "Large-ADConnector-Usage"'
+    quantity: 'month_hours()'

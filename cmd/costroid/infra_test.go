@@ -289,7 +289,7 @@ func TestInfraEstimateNotesThePartsLeftOutForWantOfUsage(t *testing.T) {
 		t.Errorf("the note is %+v, %v", note, err)
 	}
 
-	unmapped := writeTemp(t, "plan.json", `{"format_version":"1.2","terraform_version":"1.17.3","resource_changes":[{"address":"aws_mq_broker.logs","mode":"managed","type":"aws_mq_broker","provider_name":"registry.terraform.io/hashicorp/aws","change":{"actions":["create"],"before":null,"after":{"bucket":"logs"},"after_unknown":{}}}],"configuration":{"provider_config":{"aws":{"name":"aws","expressions":{"region":{"constant_value":"eu-central-1"}}}}}}`)
+	unmapped := writeTemp(t, "plan.json", `{"format_version":"1.2","terraform_version":"1.17.3","resource_changes":[{"address":"aws_workspaces_workspace.logs","mode":"managed","type":"aws_workspaces_workspace","provider_name":"registry.terraform.io/hashicorp/aws","change":{"actions":["create"],"before":null,"after":{"bucket":"logs"},"after_unknown":{}}}],"configuration":{"provider_config":{"aws":{"name":"aws","expressions":{"region":{"constant_value":"eu-central-1"}}}}}}`)
 	out = filepath.Join(t.TempDir(), "rows.jsonl")
 	code, _, stderr = execute(t, "infra", "estimate", "--plan", unmapped, "--prices", bundle, "--out", out)
 	if note, err := focusfile.ParseEstimateNote([]byte(readFile(t, estimateNotePath(out)))); code != 0 || err != nil || note.Reason != focusfile.ReasonNothingPriced {
@@ -401,7 +401,7 @@ func TestAPlanOfFreeAndPayPerUseResourcesSaysSoInFewLines(t *testing.T) {
 func TestAPlanThatNeedsNoPriceIsEstimatedWithoutABundle(t *testing.T) {
 	plan := writeTemp(t, "plan.json", `{"format_version":"1.2","terraform_version":"1.17.3","resource_changes":[`+
 		`{"address":"azurerm_resource_group.main","mode":"managed","type":"azurerm_resource_group","provider_name":"registry.terraform.io/hashicorp/azurerm","change":{"actions":["create"],"before":null,"after":{"location":"westeurope"},"after_unknown":{}}},`+
-		`{"address":"aws_mq_broker.logs","mode":"managed","type":"aws_mq_broker","provider_name":"registry.terraform.io/hashicorp/aws","change":{"actions":["create"],"before":null,"after":{},"after_unknown":{}}}]}`)
+		`{"address":"aws_workspaces_workspace.logs","mode":"managed","type":"aws_workspaces_workspace","provider_name":"registry.terraform.io/hashicorp/aws","change":{"actions":["create"],"before":null,"after":{},"after_unknown":{}}}]}`)
 	dir := t.TempDir()
 	built, empty, broken := filepath.Join(dir, "prices"), filepath.Join(dir, "empty"), filepath.Join(dir, "broken")
 	for _, made := range []string{empty, broken} {
@@ -419,7 +419,7 @@ func TestAPlanThatNeedsNoPriceIsEstimatedWithoutABundle(t *testing.T) {
 		code, stdout, stderr := execute(t, "infra", "estimate", "--plan", plan, "--prices", bundle)
 		if code != 0 || stdout != "No resource of plan "+plan+" needs a price, so there is no monthly figure.\n1 resource is known and has no charge of its own: it is free.\n" ||
 			!strings.Contains(stderr, "costroid: 1 resource is free by the provider's own pages: 1 azurerm_resource_group\n") ||
-			!strings.Contains(stderr, "costroid: aws_mq_broker.logs is not priced: no mapping prices aws_mq_broker of hashicorp/aws yet\n") || strings.Contains(stderr, "unsigned") {
+			!strings.Contains(stderr, "costroid: aws_workspaces_workspace.logs is not priced: no mapping prices aws_workspaces_workspace of hashicorp/aws yet\n") || strings.Contains(stderr, "unsigned") {
 			t.Errorf("%s: exit %d, stdout %q, stderr:\n%s", bundle, code, stdout, stderr)
 		}
 		out := filepath.Join(t.TempDir(), "rows.jsonl")

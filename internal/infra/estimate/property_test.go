@@ -312,6 +312,9 @@ func together(kind string) bool {
 		"aws_networkfirewall_",
 		"aws_opensearchserverless_",
 		"aws_rds_cluster",
+		"aws_directory_service_",
+		"aws_docdb_cluster",
+		"aws_neptune_cluster",
 		"aws_wafv2_",
 		"azurerm_api_management",
 		"azurerm_container_app",
@@ -399,7 +402,9 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // distribution's the place of its viewers, which the usage file states too.
 // A CloudFront function has one price for its runs and one for its reads.
 // Azure states one price for a public DNS zone and one for a private, and one
-// for a private endpoint in every region. Google prices every kind of DNS zone
+// for a private endpoint in every region. Redshift Serverless has one price
+// for its capacity, one for its storage and one for its snapshots, as
+// Spectrum has for the data it scans. Google prices every kind of DNS zone
 // alike, every scheduled job, every task queue, every workflow, and every
 // event over a bus or a channel. An OpenSearch collection, a serverless Kafka
 // cluster and a Kafka replicator have one price for each of their parts. A name
@@ -430,6 +435,7 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 	"aws_db_instance data between zones": true, "aws_elasticache_cluster data between zones": true, "aws_elasticache_replication_group data between zones": true, "aws_msk_cluster data between zones": true, "aws_rds_cluster data between zones": true,
 	"aws_globalaccelerator_accelerator accelerator hours": true, "aws_globalaccelerator_custom_routing_accelerator accelerator hours": true,
 	"aws_msk_replicator": true, "aws_msk_serverless_cluster": true, "aws_kinesis_firehose_delivery_stream decompression": true, "aws_kinesis_firehose_delivery_stream logs of aws services": true, "aws_kinesis_firehose_delivery_stream logs of aws services next 1536 tb": true, "aws_kinesis_firehose_delivery_stream logs of aws services over 2 pb": true,
+	"aws_docdb_cluster backup storage": true, "aws_neptune_cluster backup storage": true, "aws_redshift_cluster spectrum": true, "aws_redshiftserverless_namespace": true, "aws_redshiftserverless_workgroup": true,
 	"azurerm_dns_zone": true, "azurerm_nat_gateway": true, "azurerm_private_dns_zone": true,
 	"azurerm_private_endpoint": true, "google_compute_security_policy policy": true, "google_compute_security_policy requests": true, "google_compute_vpn_tunnel": true,
 	"google_cloud_scheduler_job": true, "google_cloud_tasks_queue": true, "google_eventarc_channel": true, "google_eventarc_message_bus": true, "google_eventarc_pipeline messages": true, "google_eventarc_trigger events delivered": true, "google_workflows_workflow": true,

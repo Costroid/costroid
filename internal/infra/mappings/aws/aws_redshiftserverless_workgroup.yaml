@@ -1,0 +1,42 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_redshiftserverless_workgroup
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRedshift/20261211183604/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of the capacity a workgroup uses
+    sha256: 4dbcb16ed44dc3a02caa4051548eaab063e7b1756b27dfc53ccd8a7878d38d19
+  - url: https://aws.amazon.com/redshift/pricing/
+    retrieved: 2026-12-22
+    for: a workgroup is billed by the seconds its queries run
+    quote: "You pay for the workloads you run in RPU-hours on a per-second basis (with a 60-second minimum charge)"
+usage:
+  rpu_hours:
+    kind: number
+    unit: RPU-Hours
+    description: The Redshift processing unit hours the workgroup uses in a month, which are the RPUs of its base_capacity, 128 when it states none, times the hours its queries run.
+location: region()
+by_use: "true"
+not_priced:
+  - name: storage
+    note: true
+    reason: The data and the snapshots are billed on the namespace, which aws_redshiftserverless_namespace prices.
+  - name: data transfer
+    reason: Data to other Regions and to the internet depends on traffic the plan does not state.
+components:
+  - name: capacity
+    service: AmazonRedshift
+    class: ondemand
+    category: Databases
+    unit: RPU-Hours
+    where:
+      operation: '"RunServerlessCompute:001"'
+    where_ends:
+      usageType: '"Redshift:ServerlessUsage"'
+    quantity: 'usage("rpu_hours")'

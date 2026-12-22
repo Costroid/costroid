@@ -1,0 +1,14 @@
+month 2026-12, 744 hours; before 0, after 2363.6454
+aws_dms_replication_instance.burst
+  after instance hours: 744 Hours x 0.308 USD = 229.152 USD, DMSSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: multi_az defaulted to false
+  after storage: 30 GB-Months x 0.1693 USD = 5.079 USD, DMSSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: multi_az defaulted to false
+  after cpu credits: 6 vCPU-Hours x 0.2447 USD = 1.4682 USD, DMSSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: cpu_credit_vcpu_hours is 6, from the usage file's aws_dms_replication_instance
+  left out data transfer: Data to a database in another zone, another Region or outside AWS depends on traffic the plan does not state.
+aws_dms_replication_instance.pair
+  after instance hours: 744 Hours x 1.095 USD = 814.68 USD, DMSSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 150 GB-Months x 0.1298 USD = 19.47 USD, DMSSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data transfer: Data to a database in another zone, another Region or outside AWS depends on traffic the plan does not state.
+aws_dms_replication_instance.small
+  after instance hours: 744 Hours x 1.737 USD = 1292.328 USD, DMSSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: multi_az defaulted to false
+  after cpu credits: 6 vCPU-Hours x 0.2447 USD = 1.4682 USD, DMSSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: cpu_credit_vcpu_hours is 6, from the usage file's aws_dms_replication_instance
+  left out data transfer: Data to a database in another zone, another Region or outside AWS depends on traffic the plan does not state.

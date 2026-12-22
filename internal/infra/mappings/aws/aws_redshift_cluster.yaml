@@ -1,0 +1,125 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_redshift_cluster
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRedshift/20261211183604/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of a node, of managed storage, of concurrency scaling, of the data Spectrum scans and of snapshots
+    sha256: 4dbcb16ed44dc3a02caa4051548eaab063e7b1756b27dfc53ccd8a7878d38d19
+  - url: https://aws.amazon.com/redshift/pricing/
+    retrieved: 2026-12-22
+    for: a cluster is billed while it runs
+    quote: "you will be billed as long as the cluster is running."
+  - url: https://aws.amazon.com/redshift/pricing/
+    retrieved: 2026-12-22
+    for: a cluster in two zones has twice the nodes
+    quote: "you would pay the same billing rates but for double the compute"
+  - url: https://aws.amazon.com/redshift/pricing/
+    retrieved: 2026-12-22
+    for: the storage of RA3 and RG nodes is billed by what it holds; a DC2 node brings its own
+    quote: "Pay only for the data you store in RG or RA3 clusters, independent of the number of compute nodes provisioned."
+  - url: https://aws.amazon.com/redshift/pricing/
+    retrieved: 2026-12-22
+    for: an hour a day of concurrency scaling is free
+    quote: "Each cluster earns up to one hour of free Concurrency Scaling credits per day"
+  - url: https://aws.amazon.com/redshift/pricing/
+    retrieved: 2026-12-22
+    for: Spectrum is billed by the data it scans
+    quote: "you simply pay for the number of bytes scanned."
+  - url: https://aws.amazon.com/redshift/pricing/
+    retrieved: 2026-12-22
+    for: automated snapshots are free, and manual ones are billed
+    quote: "offered at no charge and can be retained for a maximum of 35 days."
+usage:
+  storage_gb:
+    kind: number
+    unit: GB-Months
+    description: The data the cluster keeps in managed storage on average in a month, for RA3 and RG nodes. The price of a DC2 node includes its storage.
+  concurrency_scaling_seconds:
+    kind: number
+    unit: Seconds
+    description: The seconds that added clusters run in a month for concurrency scaling, past the free hour a day. Each second is billed for every node of the added cluster.
+  spectrum_scanned_tb:
+    kind: number
+    unit: TB
+    description: The data in S3 that queries scan through Redshift Spectrum in a month.
+  snapshot_gb:
+    kind: number
+    unit: GB-Months
+    description: The manual snapshots kept on average in a month. Automated snapshots are free.
+let:
+  kind: 'attr("node_type")'
+  inzone: '(attr("cluster_type", attr("number_of_nodes", 1) > 1 ? "multi-node" : "single-node") == "single-node" ? 1 : attr("number_of_nodes", 1))'
+  nodes: 'inzone * (attr("multi_az", false) ? 2 : 1)'
+  managed: 'kind.startsWith("ra3.") || kind.startsWith("rg.")'
+location: region()
+not_priced:
+  - name: data transfer
+    reason: Copies of snapshots to another Region, data shared with one and data to the internet depend on traffic the plan does not state.
+components:
+  - name: nodes
+    service: AmazonRedshift
+    class: ondemand
+    category: Databases
+    unit: Hours
+    where:
+      operation: '"RunComputeNode:0001"'
+    where_ends:
+      usageType: '"Node:" + kind'
+    unsold: '"Redshift node of type " + kind'
+    quantity: 'nodes * month_hours()'
+  - name: managed storage
+    service: AmazonRedshift
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'managed'
+    where_ends:
+      usageType: '"RMS:" + kind'
+    quantity: 'usage("storage_gb")'
+  - name: concurrency scaling
+    service: AmazonRedshift
+    class: ondemand
+    category: Databases
+    unit: Seconds
+    when: 'usage_stated("concurrency_scaling_seconds")'
+    where_ends:
+      usageType: '"CS:" + kind'
+    quantity: 'usage("concurrency_scaling_seconds") * inzone'
+  - name: spectrum
+    service: AmazonRedshift
+    class: ondemand
+    category: Databases
+    unit: TB
+    when: 'usage_stated("spectrum_scanned_tb")'
+    where_ends:
+      usageType: '"DataScanned"'
+    quantity: 'usage("spectrum_scanned_tb")'
+  - name: snapshots
+    service: AmazonRedshift
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: '!kind.startsWith("rg.")'
+    where_ends:
+      usageType: '"Redshift:PaidSnapshots"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "51200", name: snapshots next 450 tb}
+      - {from: "512000", name: snapshots over 500 tb}
+    quantity: 'usage("snapshot_gb")'
+  - name: snapshots of rg nodes
+    service: AmazonRedshift
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'kind.startsWith("rg.")'
+    where_ends:
+      usageType: '"Redshift:PaidUniqueSnapshots:RG"'
+    quantity: 'usage("snapshot_gb")'

@@ -1,0 +1,46 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_redshiftserverless_namespace
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRedshift/20261211183604/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the storage and the snapshots of a serverless namespace
+    sha256: 4dbcb16ed44dc3a02caa4051548eaab063e7b1756b27dfc53ccd8a7878d38d19
+  - url: https://aws.amazon.com/redshift/pricing/
+    retrieved: 2026-12-22
+    for: the data is billed as managed storage
+    quote: "Primary storage capacity is billed as Redshift Managed Storage (RMS)."
+usage:
+  storage_gb:
+    kind: number
+    unit: GB-Months
+    description: The data the namespace keeps on average in a month.
+  snapshot_gb:
+    kind: number
+    unit: GB-Months
+    description: The snapshots and recovery points kept on average in a month, past those that are free.
+location: region()
+by_use: "true"
+components:
+  - name: managed storage
+    service: AmazonRedshift
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where_ends:
+      usageType: '"RMS:Serverless"'
+    quantity: 'usage("storage_gb")'
+  - name: snapshots
+    service: AmazonRedshift
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where_ends:
+      usageType: '"Redshift:PaidUniqueSnapshots:Serverless"'
+    quantity: 'usage("snapshot_gb")'

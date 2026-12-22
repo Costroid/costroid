@@ -1,0 +1,4 @@
+version: 1
+resources:
+  aws_dms_replication_instance:
+    cpu_credit_vcpu_hours: 6

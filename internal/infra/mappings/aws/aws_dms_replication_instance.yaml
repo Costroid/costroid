@@ -1,0 +1,87 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_dms_replication_instance
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDatabaseMigrationSvc/20261210175405/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of a replication instance in one zone and in two, of its storage and of CPU credits
+    sha256: 6936b4eb5b27971c916d18927b7f9705eeccbb287dd5fda3d37156e1db3e110c
+  - url: https://aws.amazon.com/dms/pricing/
+    retrieved: 2026-12-22
+    for: an instance is billed by the hour
+    quote: "On-demand instances let you pay for database migration capacity by the hour with no long-term commitments."
+  - url: https://aws.amazon.com/dms/pricing/
+    retrieved: 2026-12-22
+    for: the storage a T2 or T3 instance includes
+    quote: "each burstable performance (T2 and T3) instance type includes 50GB"
+  - url: https://aws.amazon.com/dms/pricing/
+    retrieved: 2026-12-22
+    for: the storage a C4, R4 or R5 instance includes
+    quote: "Each compute-optimized (C4) or memory-optimized (R4 and R5) instance type includes 100GB"
+  - url: https://aws.amazon.com/dms/pricing/
+    retrieved: 2026-12-22
+    for: storage past it is billed
+    quote: "You can extend the included storage and pay the following storage rates"
+usage:
+  cpu_credit_vcpu_hours:
+    kind: number
+    unit: vCPU-Hours
+    description: The vCPU-hours of CPU credits a T3 instance spends past its baseline in a month.
+let:
+  class: 'attr("replication_instance_class")'
+  family: 'class.split(".")[1]'
+  zones: 'attr("multi_az", false)'
+  included: 'family in table("included_gb") ? int(table("included_gb")[family]) : 0'
+tables:
+  included_gb:
+    description: The GB of storage AWS's page says an instance of each family includes.
+    values:
+      c4: "100"
+      r4: "100"
+      r5: "100"
+      t2: "50"
+      t3: "50"
+location: region()
+not_priced:
+  - name: storage
+    when: '!(family in table("included_gb")) && configured("allocated_storage")'
+    reason: AWS does not state how much storage an instance of this family includes, so what allocated_storage adds to it is not known.
+  - name: data transfer
+    reason: Data to a database in another zone, another Region or outside AWS depends on traffic the plan does not state.
+components:
+  - name: instance hours
+    service: AWSDatabaseMigrationSvc
+    class: ondemand
+    category: Migration
+    unit: Hours
+    where:
+      operation: '"CreateDMSInstance"'
+      Instance Type: 'class.replace("dms.", "")'
+      Availability Zone: 'zones ? "Multiple" : "Single"'
+      Region Code: 'region()'
+    unsold: '"replication instance of class " + class'
+    quantity: 'month_hours()'
+  - name: storage
+    service: AWSDatabaseMigrationSvc
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'family in table("included_gb") && configured("allocated_storage") && attr("allocated_storage") > included'
+    where_ends:
+      usageType: 'zones ? "DMS:Multi-AZ-GP2-Storage" : "DMS:GP2-Storage"'
+    quantity: 'attr("allocated_storage") - included'
+  - name: cpu credits
+    service: AWSDatabaseMigrationSvc
+    class: ondemand
+    category: Compute
+    unit: vCPU-Hours
+    when: 'family == "t3"'
+    where_ends:
+      usageType: '"CPUCredits:dms.t3"'
+    quantity: 'usage("cpu_credit_vcpu_hours")'

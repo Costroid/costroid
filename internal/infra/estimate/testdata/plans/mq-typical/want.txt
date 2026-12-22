@@ -1,0 +1,21 @@
+month 2026-12, 744 hours; before 0, after 7902.796
+aws_mq_broker.cluster
+  after broker hours: 744 Hours x 1.351 USD = 1005.144 USD, MQSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 20 GB-Months x 0.3558 USD = 7.116 USD, MQSKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 20, from the usage file's aws_mq_broker
+  left out data between zones: Data between brokers and clients in different zones is billed each way, and depends on traffic the plan does not state.
+aws_mq_broker.fast
+  after broker hours: 744 Hours x 2.508 USD = 1865.952 USD, MQSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 20 GB-Months x 0.0726 USD = 1.452 USD, MQSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 20, from the usage file's aws_mq_broker
+  left out data between zones: Data between brokers and clients in different zones is billed each way, and depends on traffic the plan does not state.
+aws_mq_broker.rabbit
+  after broker hours: 744 Hours x 2.286 USD = 1700.784 USD, MQSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 20 GB-Months x 0.3558 USD = 7.116 USD, MQSKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 20, from the usage file's aws_mq_broker
+  left out data between zones: Data between brokers and clients in different zones is billed each way, and depends on traffic the plan does not state.
+aws_mq_broker.single
+  after broker hours: 744 Hours x 1.712 USD = 1273.728 USD, MQSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 20 GB-Months x 0.0922 USD = 1.844 USD, MQSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: storage_type defaulted to efs, storage_gb is 20, from the usage file's aws_mq_broker
+  left out data between zones: Data between brokers and clients in different zones is billed each way, and depends on traffic the plan does not state.
+aws_mq_broker.standby
+  after broker hours: 744 Hours x 2.739 USD = 2037.816 USD, MQSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 20 GB-Months x 0.0922 USD = 1.844 USD, MQSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: storage_type defaulted to efs, storage_gb is 20, from the usage file's aws_mq_broker
+  left out data between zones: Data between brokers and clients in different zones is billed each way, and depends on traffic the plan does not state.

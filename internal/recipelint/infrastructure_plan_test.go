@@ -432,7 +432,7 @@ func TestActionRefusesAPlanItCannotReadEachWithItsSentence(t *testing.T) {
 	// A plan with nothing to price is no refusal: no prices are built and
 	// no rows added, the plan's resources are named, and the note says so.
 	unmapped := filepath.Join(s.root, "unmapped.json")
-	write(t, unmapped, `{"format_version":"1.2","terraform_version":"1.17.3","resource_changes":[{"address":"aws_mq_broker.logs","mode":"managed","type":"aws_mq_broker","provider_name":"registry.terraform.io/hashicorp/aws","change":{"actions":["create"],"before":null,"after":{"bucket":"logs"},"after_unknown":{}}}],"configuration":{"provider_config":{"aws":{"name":"aws","expressions":{"region":{"constant_value":"eu-central-1"}}}}}}`)
+	write(t, unmapped, `{"format_version":"1.2","terraform_version":"1.17.3","resource_changes":[{"address":"aws_workspaces_workspace.logs","mode":"managed","type":"aws_workspaces_workspace","provider_name":"registry.terraform.io/hashicorp/aws","change":{"actions":["create"],"before":null,"after":{"bucket":"logs"},"after_unknown":{}}}],"configuration":{"provider_config":{"aws":{"name":"aws","expressions":{"region":{"constant_value":"eu-central-1"}}}}}}`)
 	// The path of a bundle an earlier step was to build holds none either,
 	// as a build for such a plan writes nothing.
 	for _, prices := range []string{"build", filepath.Join(s.root, "no-prices")} {
@@ -441,7 +441,7 @@ func TestActionRefusesAPlanItCannotReadEachWithItsSentence(t *testing.T) {
 		run := newPlanRun(t, s, unmapped, prices)
 		code, output, outputs := run.both("", "")
 		if code != 0 || outputs["plan.cache-key"] != "" || estimateRows(t, filepath.Join(s.root, "costroid-rows.jsonl")) != 0 ||
-			!strings.Contains(output, "costroid: aws_mq_broker.logs is not priced: no mapping prices aws_mq_broker of hashicorp/aws yet") ||
+			!strings.Contains(output, "costroid: aws_workspaces_workspace.logs is not priced: no mapping prices aws_workspaces_workspace of hashicorp/aws yet") ||
 			slices.Contains(strings.Fields(output), "reading") ||
 			!strings.Contains(read(t, note), `"reason":"nothing_priced"`) {
 			t.Errorf("a plan with nothing to price, prices %s: exit %d, outputs %v:\n%s", prices, code, outputs, output)

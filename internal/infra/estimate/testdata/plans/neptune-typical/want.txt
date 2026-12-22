@@ -1,0 +1,29 @@
+month 2026-12, 744 hours; before 0, after 3657.6852
+aws_neptune_cluster.app
+  after storage: 200 GB-Months x 0.106 USD = 21.2 USD, NEPSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: storage_type defaulted to standard, storage_gb is 200, from the usage file's aws_neptune_cluster
+  after io requests: 5000000 Requests x 0.00000664 USD = 33.2 USD, NEPSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: storage_type defaulted to standard, io_requests is 5000000, from the usage file's aws_neptune_cluster
+  after backup storage: 40 GB-Months x 0.2959 USD = 11.836 USD, NEPSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: backup_storage_gb is 40, from the usage file's aws_neptune_cluster
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_neptune_cluster.busy
+  after storage: 200 GB-Months x 0.2611 USD = 52.22 USD, NEPSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 200, from the usage file's aws_neptune_cluster
+  after backup storage: 40 GB-Months x 0.2959 USD = 11.836 USD, NEPSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: backup_storage_gb is 40, from the usage file's aws_neptune_cluster
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_neptune_cluster_instance.app[0]
+  after instance hours: 744 Hours x 1.287 USD = 957.528 USD, NEPSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: storage_type of the aws_neptune_cluster that cluster_identifier refers to is not known until apply, so storage_type defaulted to standard
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_neptune_cluster_instance.app[1]
+  after instance hours: 744 Hours x 1.287 USD = 957.528 USD, NEPSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: storage_type of the aws_neptune_cluster that cluster_identifier refers to is not known until apply, so storage_type defaulted to standard
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_neptune_cluster_instance.busy
+  after instance hours: 744 Hours x 0.132 USD = 98.208 USD, NEPSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_neptune_cluster_instance.elastic
+  after serverless capacity: 1460 NCU-Hours x 0.2953 USD = 431.138 USD, NEPSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ncu_hours is 1460, from the usage file's aws_neptune_cluster_instance
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_neptune_cluster_instance.plain
+  after serverless capacity: 1460 NCU-Hours x 0.1669 USD = 243.674 USD, NEPSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: storage_type of the aws_neptune_cluster that cluster_identifier refers to is not known until apply, so storage_type defaulted to standard, ncu_hours is 1460, from the usage file's aws_neptune_cluster_instance
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_neptune_cluster_instance.small
+  after instance hours: 744 Hours x 1.124 USD = 836.256 USD, NEPSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: storage_type of the aws_neptune_cluster that cluster_identifier refers to is not known until apply, so storage_type defaulted to standard
+  after cpu credits: 12 vCPU-Hours x 0.2551 USD = 3.0612 USD, NEPSKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: cpu_credit_vcpu_hours is 12, from the usage file's aws_neptune_cluster_instance
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
