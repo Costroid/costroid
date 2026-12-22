@@ -45,7 +45,7 @@ let:
   one: 'types.size() > 0 && types.all(t, t == types[0])'
   template_type: 'ref_state("launch_template_config[].launch_template_specification[].launch_template_id or launch_template_config[].launch_template_specification[].launch_template_name", "aws_launch_template", "instance_type")'
   kind: 'usage_stated("instance_type") ? usage("instance_type") : one ? string(types[0]) : types.size() == 0 && template_type != "unset" ? ref_attr("launch_template_config[].launch_template_specification[].launch_template_id or launch_template_config[].launch_template_specification[].launch_template_name", "aws_launch_template", "instance_type") : usage("instance_type")'
-  weights: 'values("launch_template_config[].override[].weighted_capacity").filter(w, w != null && w != 0)'
+  weights: 'values("launch_template_config[].override[].weighted_capacity").filter(w, w != 0)'
   weight: 'weights.size() > 0 ? int(weights[0]) : 1'
   counted: 'attr("target_capacity_specification[0].target_capacity_unit_type", "units") in ["", "units"] && (weights.size() == 0 || weights.size() == types.size() && weights.all(w, w == weights[0]))'
   capacity: 'attr("target_capacity_specification[0].total_target_capacity")'
