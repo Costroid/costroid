@@ -1,0 +1,7 @@
+month 2026-12, 744 hours; before 0, after 5.983
+azurerm_container_registry.app
+  after registry: 31 Days x 0.193 USD = 5.983 USD, 5c9e7a65-5784-494c-9718-7749d4075dd9/DZH318Z0BQV5/002P/Basic Registry Unit/Consumption/0 in westeurope, complete
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.127 per unit GB-Months
+  left out task time: task_vcpu_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.000127 per unit Seconds
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

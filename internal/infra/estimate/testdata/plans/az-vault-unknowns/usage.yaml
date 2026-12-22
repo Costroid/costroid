@@ -1,0 +1,4 @@
+version: 1
+resources:
+  azurerm_key_vault.later:
+    operations: 100000

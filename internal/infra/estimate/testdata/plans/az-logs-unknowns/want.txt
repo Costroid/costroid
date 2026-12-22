@@ -1,0 +1,38 @@
+month 2026-12, 744 hours; before 0, after 0
+azurerm_log_analytics_workspace.kept
+  no fixed monthly charge
+  left out data ingested: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 2.47 per unit GB
+  left out data retained: retained_gb is not set in the usage file, so the quantity is not known; the price is USD 0.143 per unit GB-Months
+  left out other plans: Tables on the Basic and Auxiliary plans, search jobs, long-term retention and data export are charged by the GB and are not priced.
+azurerm_log_analytics_workspace.later
+  unsupported: commitment: sku is not known until apply, and the mapping gives no default; data ingested: sku is not known until apply, and the mapping gives no default; data retained: sku is not known until apply, and the mapping gives no default; other plans: Tables on the Basic and Auxiliary plans, search jobs, long-term retention and data export are charged by the GB and are not priced
+  left out commitment: sku is not known until apply, and the mapping gives no default
+  left out data ingested: sku is not known until apply, and the mapping gives no default
+  left out data retained: sku is not known until apply, and the mapping gives no default
+  left out other plans: Tables on the Basic and Auxiliary plans, search jobs, long-term retention and data export are charged by the GB and are not priced.
+azurerm_log_analytics_workspace.linked
+  unsupported: cluster: The data of a workspace linked to a cluster is billed on the cluster, which is not priced yet; other plans: Tables on the Basic and Auxiliary plans, search jobs, long-term retention and data export are charged by the GB and are not priced
+  left out cluster: The data of a workspace linked to a cluster is billed on the cluster, which is not priced yet.
+  left out other plans: Tables on the Basic and Auxiliary plans, search jobs, long-term retention and data export are charged by the GB and are not priced.
+azurerm_log_analytics_workspace.month
+  no fixed monthly charge
+  left out data ingested: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 2.47 per unit GB
+  left out other plans: Tables on the Basic and Auxiliary plans, search jobs, long-term retention and data export are charged by the GB and are not priced.
+azurerm_log_analytics_workspace.old
+  unsupported: pricing tier: The workspace is on a pricing tier Azure keeps for older subscriptions, which is not priced; other plans: Tables on the Basic and Auxiliary plans, search jobs, long-term retention and data export are charged by the GB and are not priced
+  left out pricing tier: The workspace is on a pricing tier Azure keeps for older subscriptions, which is not priced.
+  left out other plans: Tables on the Basic and Auxiliary plans, search jobs, long-term retention and data export are charged by the GB and are not priced.
+azurerm_log_analytics_workspace.quarter
+  no fixed monthly charge
+  left out data ingested: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 2.47 per unit GB
+  left out data retained: retained_gb is not set in the usage file, so the quantity is not known; the price is USD 0.143 per unit GB-Months
+  left out other plans: Tables on the Basic and Auxiliary plans, search jobs, long-term retention and data export are charged by the GB and are not priced.
+azurerm_log_analytics_workspace.small
+  unsupported: commitment: in the prices of Azure Monitor in westeurope, no price states meterName=50 GB Commitment Tier Capacity Reservation, so the price list sells no such part there; data past the commitment: Data past the commitment of a day is charged at the price for each GB that the commitment comes to, and is not priced; other plans: Tables on the Basic and Auxiliary plans, search jobs, long-term retention and data export are charged by the GB and are not priced
+  left out commitment: in the prices of Azure Monitor in westeurope, no price states meterName=50 GB Commitment Tier Capacity Reservation, so the price list sells no such part there
+  left out data past the commitment: Data past the commitment of a day is charged at the price for each GB that the commitment comes to, and is not priced.
+  left out other plans: Tables on the Basic and Auxiliary plans, search jobs, long-term retention and data export are charged by the GB and are not priced.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_virtual_network.seed
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
