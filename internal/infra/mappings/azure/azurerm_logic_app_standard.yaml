@@ -1,0 +1,53 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_logic_app_standard
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Logic%20Apps%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices of a workflow's operations, read from the API
+    quote: 'productName "Logic Apps", skuName "Consumption"; meterName "Consumption Built-in Actions" by 1 from 0 and 4,000, "Consumption Standard Connector Actions", "Consumption Enterprise Connector Actions" and "Consumption Data Retention" by 1 GB/Month'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/logic-apps/logic-apps-pricing.md
+    retrieved: 2026-12-21
+    for: a Standard logic app runs on a plan, and its managed connectors are charged by the call at the Consumption plan's prices
+    quote: "If your workflow uses any managed connector operations, metering applies to *each call*, while billing follows the [same *Standard* or *Enterprise* connector pricing as the Consumption plan](https://azure.microsoft.com/pricing/details/logic-apps)."
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  standard_connector_calls:
+    kind: number
+    unit: calls
+    description: The calls a month the app makes to managed connectors Azure calls Standard.
+  enterprise_connector_calls:
+    kind: number
+    unit: calls
+    description: The calls a month the app makes to managed connectors Azure calls Enterprise, such as SAP.
+not_priced:
+  - name: plan
+    elsewhere: true
+    reason: The app runs on the instances of its azurerm_service_plan, which are priced there. Its built-in operations have no charge of their own.
+components:
+  - name: standard connector calls
+    service: Logic Apps
+    class: ondemand
+    category: Integration
+    unit: Units
+    where:
+      productName: '"Logic Apps"'
+      skuName: '"Consumption"'
+      meterName: '"Consumption Standard Connector Actions"'
+    quantity: usage("standard_connector_calls")
+  - name: enterprise connector calls
+    service: Logic Apps
+    class: ondemand
+    category: Integration
+    unit: Units
+    where:
+      productName: '"Logic Apps"'
+      skuName: '"Consumption"'
+      meterName: '"Consumption Enterprise Connector Actions"'
+    quantity: usage("enterprise_connector_calls")

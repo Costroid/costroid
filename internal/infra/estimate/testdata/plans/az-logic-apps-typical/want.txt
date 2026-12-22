@@ -1,0 +1,34 @@
+month 2026-12, 744 hours; before 0, after 761.27687
+azurerm_logic_app_action_http.fetch
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/logic-apps/logic-apps-pricing.md azurerm_logic_app_workflow
+azurerm_logic_app_integration_account.partners
+  after account: 1 Months x 341 USD = 341 USD, 919a0245-18c2-4757-8b58-7f4c3acb9953/DZH318Z0BQN1/0025/Basic Unit/Consumption/0 in westeurope, complete
+azurerm_logic_app_integration_account.trial
+  note on free tier: The Free tier has no charge.
+azurerm_logic_app_standard.billing
+  after standard connector calls: 84000 Units x 0.000147 USD = 12.348 USD, 3d2036fb-cad3-47cf-98cb-0a66f53be6cd/DZH318Z0BQN4/0007/Consumption Standard Connector Actions/Consumption/0 in westeurope, assumed_usage: standard_connector_calls is 84000, from the usage file's azurerm_logic_app_standard.billing
+  after enterprise connector calls: 730 Units x 0.00119 USD = 0.8687 USD, f928ef88-0cf4-42f3-91af-fbf61c7d816c/DZH318Z0BQN4/0007/Consumption Enterprise Connector Actions/Consumption/0 in westeurope, assumed_usage: enterprise_connector_calls is 730, from the usage file's azurerm_logic_app_standard.billing
+  priced elsewhere plan: The app runs on the instances of its azurerm_service_plan, which are priced there. Its built-in operations have no charge of their own.
+azurerm_logic_app_trigger_recurrence.hourly
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/logic-apps/logic-apps-pricing.md azurerm_logic_app_workflow
+azurerm_logic_app_workflow.orders
+  after actions: 2200000 Units x 0.0000293 USD = 64.46 USD, 155afecf-5804-4ca4-ae3d-2cff595ab8d4/DZH318Z0BQN4/0007/Consumption Built-in Actions/Consumption/4000 in westeurope, assumed_usage: built_in_actions is 2200000, from the usage file's azurerm_logic_app_workflow.orders
+  after standard connector actions: 310000 Units x 0.000147 USD = 45.57 USD, 3d2036fb-cad3-47cf-98cb-0a66f53be6cd/DZH318Z0BQN4/0007/Consumption Standard Connector Actions/Consumption/0 in westeurope, assumed_usage: standard_connector_actions is 310000, from the usage file's azurerm_logic_app_workflow.orders
+  after enterprise connector actions: 1250 Units x 0.00119 USD = 1.4875 USD, f928ef88-0cf4-42f3-91af-fbf61c7d816c/DZH318Z0BQN4/0007/Consumption Enterprise Connector Actions/Consumption/0 in westeurope, assumed_usage: enterprise_connector_actions is 1250, from the usage file's azurerm_logic_app_workflow.orders
+  after run history: 6.5 GB-Months x 0.143 USD = 0.9295 USD, 3b2bbe89-0295-459e-b5e9-7e43b90318da/DZH318Z0BQN4/0007/Consumption Data Retention/Consumption/0 in westeurope, assumed_usage: retained_gb is 6.5, from the usage file's azurerm_logic_app_workflow.orders
+  note on free actions: Azure runs the first 4,000 built-in actions of a subscription at no charge. The estimate states the price without them.
+  left out agent loops: The tokens of an agent loop's model are charged by the million, and are not priced.
+azurerm_logic_app_workflow.quiet
+  after actions: 900 Units x 0.0000293 USD = 0.02637 USD, 155afecf-5804-4ca4-ae3d-2cff595ab8d4/DZH318Z0BQN4/0007/Consumption Built-in Actions/Consumption/4000 in westeurope, assumed_usage: built_in_actions is 900, from the usage file's azurerm_logic_app_workflow.quiet
+  left out standard connector actions: standard_connector_actions is not set in the usage file, so the quantity is not known; the price is USD 0.000147 per unit Units
+  left out enterprise connector actions: enterprise_connector_actions is not set in the usage file, so the quantity is not known; the price is USD 0.00119 per unit Units
+  left out run history: retained_gb is not set in the usage file, so the quantity is not known; the price is USD 0.143 per unit GB-Months
+  note on free actions: Azure runs the first 4,000 built-in actions of a subscription at no charge. The estimate states the price without them.
+  left out agent loops: The tokens of an agent loop's model are charged by the million, and are not priced.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_service_plan.flows
+  after workflow standard vcpus: 744 Hours x 0.313 USD = 232.872 USD, 031d9d87-a8d3-546a-8a57-9afe80dbb478/DZH318Z0BQN4/0039/Standard vCPU Duration/Consumption/0 in westeurope, defaulted_attribute: worker_count defaulted to 1: Azure runs one instance when the plan states no count, instances defaulted to 1: the plan adds instances with its load, and bills at least those it holds without any
+  after workflow standard memory: 2604 GiB-Hours x 0.0237 USD = 61.7148 USD, 7824092a-b733-5933-9b38-c06ff544977f/DZH318Z0BQN4/0039/Standard Memory Duration/Consumption/0 in westeurope, defaulted_attribute: worker_count defaulted to 1: Azure runs one instance when the plan states no count, instances defaulted to 1: the plan adds instances with its load, and bills at least those it holds without any
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.

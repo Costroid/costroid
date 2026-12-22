@@ -1,0 +1,12 @@
+version: 1
+resources:
+  azurerm_logic_app_workflow.orders:
+    built_in_actions: 2200000
+    standard_connector_actions: 310000
+    enterprise_connector_actions: 1250
+    retained_gb: 6.5
+  azurerm_logic_app_workflow.quiet:
+    built_in_actions: 900
+  azurerm_logic_app_standard.billing:
+    standard_connector_calls: 84000
+    enterprise_connector_calls: 730

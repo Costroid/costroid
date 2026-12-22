@@ -1,0 +1,39 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_logic_app_integration_account
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Logic%20Apps%27
+    retrieved: 2026-12-21
+    for: the names that pick an integration account's price, read from the API
+    quote: 'productName "Logic Apps Integration Account"; meterName "Basic Unit" and "Standard Unit" by 1/Month'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/logic-apps/logic-apps-pricing.md
+    retrieved: 2026-12-21
+    for: an account is charged by its tier
+    quote: "Metering and billing use the [integration account pricing](https://azure.microsoft.com/pricing/details/logic-apps/), based on the account tier that you use."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/main/website/docs/r/logic_app_integration_account.html.markdown
+    retrieved: 2026-12-21
+    for: the tiers an account can state
+    quote: "Possible Values are `Basic`, `Free` and `Standard`."
+location: attr("location").lowerAscii().replace(" ", "")
+not_priced:
+  - name: free tier
+    note: true
+    when: 'known("sku_name") && attr("sku_name") == "Free"'
+    reason: The Free tier has no charge.
+components:
+  - name: account
+    service: Logic Apps
+    class: ondemand
+    category: Integration
+    unit: Months
+    when: '!(attr("sku_name") == "Free")'
+    where:
+      productName: '"Logic Apps Integration Account"'
+      meterName: 'attr("sku_name") + " Unit"'
+    quantity: 1
