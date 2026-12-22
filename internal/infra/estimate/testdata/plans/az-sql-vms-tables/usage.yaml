@@ -1,0 +1,13 @@
+version: 1
+resources:
+  azurerm_log_analytics_workspace_table.basic:
+    ingested_gb: 800
+    queried_gb: 60
+    long_term_gb: 5000
+  azurerm_log_analytics_workspace_table_custom_log.cheap:
+    ingested_gb: 40
+    queried_gb: 25
+  azurerm_log_analytics_workspace_table_custom_log.orders:
+    long_term_gb: 900
+  azurerm_log_analytics_workspace_table_microsoft.alerts:
+    long_term_gb: 30

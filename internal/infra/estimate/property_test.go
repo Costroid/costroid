@@ -386,6 +386,7 @@ func together(kind string) bool {
 		"azurerm_signalr_service",
 		"azurerm_storage_",
 		"azurerm_synapse_",
+		"azurerm_container_connected_registry",
 		"azurerm_container_registry",
 		"azurerm_eventgrid_",
 		"azurerm_iothub",

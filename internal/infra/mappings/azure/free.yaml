@@ -127,10 +127,8 @@ groups:
     part_of: azurerm_service_plan
     types:
       - azurerm_app_service_certificate
-      - azurerm_app_service_custom_hostname_binding
       - azurerm_app_service_managed_certificate
       - azurerm_app_service_public_certificate
-      - azurerm_app_service_slot_custom_hostname_binding
       - azurerm_app_service_source_control
       - azurerm_app_service_source_control_slot
       - azurerm_function_app_active_slot
@@ -1328,3 +1326,125 @@ groups:
       - azurerm_storage_sync_cloud_endpoint
       - azurerm_storage_sync_group
       - azurerm_storage_sync_server_endpoint
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/app-service/windows/
+      retrieved: 2026-12-22
+      for: a host name whose certificate is picked by server name is free; one that is picked by IP address has a price
+      quote: "There is no charge to use SNI-based SSL."
+    part_of: azurerm_service_plan
+    unless: [ssl_state=IpBasedEnabled]
+    types:
+      - azurerm_app_service_certificate_binding
+      - azurerm_app_service_custom_hostname_binding
+      - azurerm_app_service_slot_custom_hostname_binding
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/virtual-machines/windows/sql-server-iaas-agent-extension-automate-management.md
+      retrieved: 2026-12-22
+      for: the resource registers a VM for the extension that manages its SQL Server, which is free
+      quote: "The extension is free. There's no additional cost associated with the extension."
+    part_of: azurerm_windows_virtual_machine
+    types:
+      - azurerm_mssql_virtual_machine
+  - source:
+      url: https://learn.microsoft.com/en-us/azure/virtual-machines/extensions/overview
+      retrieved: 2026-12-22
+      for: an extension is software that Azure installs in a VM, which is charged for its hours and its disks; a service it reports to is charged as a resource of its own
+      quote: "Extensions are small applications that provide post-deployment configuration and automation on Azure virtual machines (VMs)."
+    part_of: azurerm_linux_virtual_machine
+    types:
+      - azurerm_virtual_machine_extension
+  - source:
+      url: https://learn.microsoft.com/en-us/azure/virtual-machines/extensions/overview
+      retrieved: 2026-12-22
+      for: an extension is software that Azure installs in the VMs of a scale set, which are charged for their hours and their disks
+      quote: "Extensions are small applications that provide post-deployment configuration and automation on Azure virtual machines (VMs)."
+    part_of: azurerm_linux_virtual_machine_scale_set
+    types:
+      - azurerm_virtual_machine_scale_set_extension
+  - source:
+      url: https://learn.microsoft.com/en-us/azure/azure-arc/overview
+      retrieved: 2026-12-22
+      for: a server outside Azure costs nothing to have in Azure, only the services used on it
+      quote: "The following Azure Arc control plane functionality is offered at no extra cost: [...] Resource organization through Azure management groups and tags [...] Environments and automation through templates and extensions"
+    types:
+      - azurerm_arc_machine
+      - azurerm_arc_machine_extension
+  - source:
+      url: https://learn.microsoft.com/en-us/azure/azure-arc/overview
+      retrieved: 2026-12-22
+      for: the machines, templates, networks and clouds of a System Center server cost nothing to manage from Azure
+      quote: "The following Azure Arc-enabled VMware vSphere and System Center Virtual Machine Manager (SCVMM) capabilities are offered at no extra cost: [...] Lifecycle (create, resize, update, and delete) and power cycle (start, stop, and restart) operations of VMs"
+    types:
+      - azurerm_system_center_virtual_machine_manager_availability_set
+      - azurerm_system_center_virtual_machine_manager_cloud
+      - azurerm_system_center_virtual_machine_manager_server
+      - azurerm_system_center_virtual_machine_manager_virtual_machine_instance
+      - azurerm_system_center_virtual_machine_manager_virtual_machine_instance_guest_agent
+      - azurerm_system_center_virtual_machine_manager_virtual_machine_template
+      - azurerm_system_center_virtual_machine_manager_virtual_network
+  - source:
+      url: https://learn.microsoft.com/en-us/previous-versions/azure/azure-monitor/insights/solutions
+      retrieved: 2026-12-22
+      for: a solution costs nothing by itself, and the data it collects is charged on its workspace; Microsoft Sentinel, which is turned on by one, is charged apart
+      quote: "They're typically available at no cost, but they collect data that might invoke usage charges."
+    part_of: azurerm_log_analytics_workspace
+    unless: [solution_name=SecurityInsights]
+    types:
+      - azurerm_log_analytics_solution
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/container-registry/
+      retrieved: 2026-12-22
+      for: a task is charged for the seconds it runs, which the task_vcpu_seconds of its registry state
+      quote: "Container Build [...] Basic, Standard, Premium | $-/second of task running"
+    part_of: azurerm_container_registry
+    types:
+      - azurerm_container_registry_task
+      - azurerm_container_registry_task_schedule_run_now
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/app-service/app-service-hybrid-connections.md
+      retrieved: 2026-12-22
+      for: an app that uses a hybrid connection adds nothing to its price, which is by the listener
+      quote: "There's a charge for each listener that a Hybrid Connection uses."
+    part_of: azurerm_relay_hybrid_connection
+    types:
+      - azurerm_function_app_hybrid_connection
+      - azurerm_web_app_hybrid_connection
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage/blobs/secure-file-transfer-protocol-support.md
+      retrieved: 2026-12-22
+      for: SFTP is charged on the account, for the hours it is on, whatever users it has
+      quote: "Enabling SFTP has an hourly cost. [...] Transaction, storage, and networking prices for the underlying storage account apply."
+    part_of: azurerm_storage_account
+    types:
+      - azurerm_storage_account_local_user
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/key-vault/
+      retrieved: 2026-12-22
+      for: a pool is charged by the hour, whatever keys and roles it has
+      quote: "Managed HSM Pools | Hourly usage fee per HSM pool | Standard B1 | $-"
+    part_of: azurerm_key_vault_managed_hardware_security_module
+    types:
+      - azurerm_key_vault_managed_hardware_security_module_key
+      - azurerm_key_vault_managed_hardware_security_module_key_rotation_policy
+      - azurerm_key_vault_managed_hardware_security_module_role_assignment
+      - azurerm_key_vault_managed_hardware_security_module_role_definition
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/digital-twins/how-to-monitor.md
+      retrieved: 2026-12-22
+      for: an instance is charged for its requests, messages and query units, not for the endpoints it sends to
+      quote: "Billing metric for the count of all API requests made against the Azure Digital Twins service. [...] Billing metric for the number of messages sent out from Azure Digital Twins to external endpoints."
+    part_of: azurerm_digital_twins_instance
+    types:
+      - azurerm_digital_twins_endpoint_eventgrid
+      - azurerm_digital_twins_endpoint_eventhub
+      - azurerm_digital_twins_endpoint_servicebus
+      - azurerm_digital_twins_time_series_database_connection
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/iot-central/core/overview-iot-central.md
+      retrieved: 2026-12-22
+      for: an application is charged for its devices, not for its organisations and network rules
+      quote: "Applications you create using the *standard* plan are billed on a per device basis"
+    part_of: azurerm_iotcentral_application
+    types:
+      - azurerm_iotcentral_application_network_rule_set
+      - azurerm_iotcentral_organization

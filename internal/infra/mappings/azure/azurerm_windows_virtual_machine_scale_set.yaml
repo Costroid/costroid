@@ -76,6 +76,10 @@ sources:
     retrieved: 2026-12-22
     for: a Spot VM's price is one of its own, which changes, and Azure can evict the VM
     quote: "Azure might evict them to manage capacity and as the Spot price changes. [...] Since the Spot price adjusts periodically and varies significantly between regions and SKUs"
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/virtual-machines/windows/pricing-guidance.md
+    retrieved: 2026-12-22
+    for: an image with SQL Server in it adds a licence to the price of the VM, but for the free editions
+    quote: 'A SQL Server Developer edition VM only incurs charges for the cost of the VM, because there are no associated SQL Server licensing costs. [...] A SQL Server Express edition VM only incurs charges for the cost of the VM. [...] You have two options to pay for SQL Server licensing for these editions: *pay per usage* or *Azure Hybrid Benefit*.'
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   internet_egress_gb:
@@ -160,6 +164,9 @@ not_priced:
   - name: ephemeral os disk
     when: attr("os_disk[0].diff_disk_settings", []).size() > 0
     reason: An ephemeral OS disk is kept on the VM's own storage, and is not priced as a managed disk.
+  - name: sql server licence
+    when: 'attr("source_image_reference", []).size() > 0 && attr("source_image_reference[0].publisher", "").lowerAscii() == "microsoftsqlserver" && !attr("source_image_reference[0].sku", "").lowerAscii().matches("dev|express") && !attr("source_image_reference[0].offer", "").lowerAscii().contains("byol")'
+    reason: The image has SQL Server in it, whose licence Azure charges for each vCPU on top of the VM's price. It is not priced yet.
   - name: image software
     when: attr("plan", []).size() > 0
     reason: The image comes with a marketplace plan, whose publisher may bill a software charge on top of the Windows VM's price. It is not priced.

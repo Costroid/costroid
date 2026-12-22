@@ -1,0 +1,169 @@
+month 2026-12, 744 hours; before 0, after 6264.99913
+azurerm_log_analytics_solution.containers
+  free: https://learn.microsoft.com/en-us/previous-versions/azure/azure-monitor/insights/solutions azurerm_log_analytics_workspace
+azurerm_log_analytics_solution.sentinel
+  unsupported: solution_name is SecurityInsights, which has a charge Costroid does not price yet
+azurerm_log_analytics_workspace.main
+  no fixed monthly charge
+  left out data ingested: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 2.47 per unit GB
+  left out data retained: retained_gb is not set in the usage file, so the quantity is not known; the price is USD 0.143 per unit GB-Months
+  note on tables: A table on the Basic plan and long-term retention are priced on the resource of the table. Search jobs and restored data are charged when someone runs them.
+azurerm_log_analytics_workspace.short
+  no fixed monthly charge
+  left out data ingested: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 2.47 per unit GB
+  note on tables: A table on the Basic plan and long-term retention are priced on the resource of the table. Search jobs and restored data are charged when someone runs them.
+azurerm_log_analytics_workspace_table.basic
+  after basic logs: 800 GB x 0.713 USD = 570.4 USD, 93e3dffa-2088-59ec-ac65-7a2dab3e47a2/DZH318Z0BQLB/05DV/Basic Logs Data Ingestion/Consumption/0 in westeurope, assumed_usage: ingested_gb is 800, from the usage file's azurerm_log_analytics_workspace_table.basic
+  after queries: 60 GB x 0.00737 USD = 0.4422 USD, 954dd625-6f8d-5209-b409-6b3419be1791/DZH318Z0BQLB/090L/Search Queries Scanned/Consumption/0 in westeurope, assumed_usage: queried_gb is 60, from the usage file's azurerm_log_analytics_workspace_table.basic
+  after long term retention: 5000 GB-Months x 0.0313 USD = 156.5 USD, f3b4c74c-1545-5250-b3f3-ca5481fb1a55/DZH318Z0BQLB/090J/Data Archive/Consumption/0 in westeurope, assumed_usage: long_term_gb is 5000, from the usage file's azurerm_log_analytics_workspace_table.basic
+azurerm_log_analytics_workspace_table.basic_equal
+  no fixed monthly charge
+  left out basic logs: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 0.713 per unit GB
+  left out queries: queried_gb is not set in the usage file, so the quantity is not known; the price is USD 0.00737 per unit GB
+azurerm_log_analytics_workspace_table.basic_longer
+  no fixed monthly charge
+  left out basic logs: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 0.713 per unit GB
+  left out queries: queried_gb is not set in the usage file, so the quantity is not known; the price is USD 0.00737 per unit GB
+  left out long term retention: long_term_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0313 per unit GB-Months
+azurerm_log_analytics_workspace_table.month_equal
+  note on data taken in: The data of a table on the Analytics plan is priced on its workspace, from the ingested_gb and the retained_gb of the usage file.
+azurerm_log_analytics_workspace_table.month_longer
+  no fixed monthly charge
+  left out long term retention: long_term_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0313 per unit GB-Months
+  note on data taken in: The data of a table on the Analytics plan is priced on its workspace, from the ingested_gb and the retained_gb of the usage file.
+azurerm_log_analytics_workspace_table.plan_later
+  unsupported: basic logs and queries: plan decides, and is not known until apply
+  left out basic logs and queries: plan decides, and is not known until apply
+  note on data taken in: The data of a table on the Analytics plan is priced on its workspace, from the ingested_gb and the retained_gb of the usage file.
+azurerm_log_analytics_workspace_table.quiet
+  no fixed monthly charge
+  left out basic logs: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 0.713 per unit GB
+  left out queries: queried_gb is not set in the usage file, so the quantity is not known; the price is USD 0.00737 per unit GB
+azurerm_log_analytics_workspace_table.same
+  note on data taken in: The data of a table on the Analytics plan is priced on its workspace, from the ingested_gb and the retained_gb of the usage file.
+azurerm_log_analytics_workspace_table.workspace
+  note on data taken in: The data of a table on the Analytics plan is priced on its workspace, from the ingested_gb and the retained_gb of the usage file.
+azurerm_log_analytics_workspace_table_custom_log.basic_equal
+  no fixed monthly charge
+  left out basic logs: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 0.713 per unit GB
+  left out queries: queried_gb is not set in the usage file, so the quantity is not known; the price is USD 0.00737 per unit GB
+azurerm_log_analytics_workspace_table_custom_log.basic_longer
+  no fixed monthly charge
+  left out basic logs: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 0.713 per unit GB
+  left out queries: queried_gb is not set in the usage file, so the quantity is not known; the price is USD 0.00737 per unit GB
+  left out long term retention: long_term_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0313 per unit GB-Months
+azurerm_log_analytics_workspace_table_custom_log.cheap
+  after basic logs: 40 GB x 0.713 USD = 28.52 USD, 93e3dffa-2088-59ec-ac65-7a2dab3e47a2/DZH318Z0BQLB/05DV/Basic Logs Data Ingestion/Consumption/0 in westeurope, assumed_usage: ingested_gb is 40, from the usage file's azurerm_log_analytics_workspace_table_custom_log.cheap
+  after queries: 25 GB x 0.00737 USD = 0.18425 USD, 954dd625-6f8d-5209-b409-6b3419be1791/DZH318Z0BQLB/090L/Search Queries Scanned/Consumption/0 in westeurope, assumed_usage: queried_gb is 25, from the usage file's azurerm_log_analytics_workspace_table_custom_log.cheap
+azurerm_log_analytics_workspace_table_custom_log.month_equal
+  note on data taken in: The data of a table on the Analytics plan is priced on its workspace, from the ingested_gb and the retained_gb of the usage file.
+azurerm_log_analytics_workspace_table_custom_log.month_longer
+  no fixed monthly charge
+  left out long term retention: long_term_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0313 per unit GB-Months
+  note on data taken in: The data of a table on the Analytics plan is priced on its workspace, from the ingested_gb and the retained_gb of the usage file.
+azurerm_log_analytics_workspace_table_custom_log.orders
+  after long term retention: 900 GB-Months x 0.0313 USD = 28.17 USD, f3b4c74c-1545-5250-b3f3-ca5481fb1a55/DZH318Z0BQLB/090J/Data Archive/Consumption/0 in westeurope, assumed_usage: long_term_gb is 900, from the usage file's azurerm_log_analytics_workspace_table_custom_log.orders
+  note on data taken in: The data of a table on the Analytics plan is priced on its workspace, from the ingested_gb and the retained_gb of the usage file.
+azurerm_log_analytics_workspace_table_custom_log.workspace
+  note on data taken in: The data of a table on the Analytics plan is priced on its workspace, from the ingested_gb and the retained_gb of the usage file.
+azurerm_log_analytics_workspace_table_microsoft.alerts
+  after long term retention: 30 GB-Months x 0.0313 USD = 0.939 USD, f3b4c74c-1545-5250-b3f3-ca5481fb1a55/DZH318Z0BQLB/090J/Data Archive/Consumption/0 in westeurope, assumed_usage: long_term_gb is 30, from the usage file's azurerm_log_analytics_workspace_table_microsoft.alerts
+  note on data taken in: The data of a table on the Analytics plan is priced on its workspace, from the ingested_gb and the retained_gb of the usage file.
+azurerm_log_analytics_workspace_table_microsoft.month_equal
+  note on data taken in: The data of a table on the Analytics plan is priced on its workspace, from the ingested_gb and the retained_gb of the usage file.
+azurerm_log_analytics_workspace_table_microsoft.month_longer
+  no fixed monthly charge
+  left out long term retention: long_term_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0313 per unit GB-Months
+  note on data taken in: The data of a table on the Analytics plan is priced on its workspace, from the ingested_gb and the retained_gb of the usage file.
+azurerm_log_analytics_workspace_table_microsoft.workspace
+  note on data taken in: The data of a table on the Analytics plan is priced on its workspace, from the ingested_gb and the retained_gb of the usage file.
+azurerm_mssql_virtual_machine.hybrid
+  free: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/virtual-machines/windows/sql-server-iaas-agent-extension-automate-management.md azurerm_windows_virtual_machine
+azurerm_mssql_virtual_machine.managed
+  free: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/virtual-machines/windows/sql-server-iaas-agent-extension-automate-management.md azurerm_windows_virtual_machine
+azurerm_mssql_virtual_machine.older_hybrid
+  free: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/virtual-machines/windows/sql-server-iaas-agent-extension-automate-management.md azurerm_windows_virtual_machine
+azurerm_mssql_virtual_machine.replica
+  free: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/virtual-machines/windows/sql-server-iaas-agent-extension-automate-management.md azurerm_windows_virtual_machine
+azurerm_network_connection_monitor.main
+  after tests: 8 Units x 0.337 USD = 2.696 USD, 107a126b-d7f4-42f3-8101-23aeace56c6c/DZH318Z0BNXK/000J/Standard Connection Monitor Test/Consumption/10 in westeurope, complete
+  note on free tests: Azure takes the first 10 tests of a month off the bill of a subscription. The estimate states the price without it.
+azurerm_network_connection_monitor.many
+  after tests: 4 Units x 0.337 USD = 1.348 USD, 107a126b-d7f4-42f3-8101-23aeace56c6c/DZH318Z0BNXK/000J/Standard Connection Monitor Test/Consumption/10 in westeurope, complete
+  note on free tests: Azure takes the first 10 tests of a month off the bill of a subscription. The estimate states the price without it.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_virtual_machine.older
+  after compute: 744 Hours x 0.29328 USD = 218.20032 USD, 115ce755-184c-4465-806f-1b3838cda32c/DZH127A88577/41F9/D2s v5/Consumption/0 in westeurope, defaulted_attribute: license_type defaulted to None
+  after os disk: 1 Months x 30.416 USD = 30.416 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+  left out sql server licence: The image has SQL Server in it, whose licence Azure charges for each vCPU on top of the VM's price. It is not priced yet.
+azurerm_virtual_machine.older_express
+  after compute: 744 Hours x 0.29328 USD = 218.20032 USD, 115ce755-184c-4465-806f-1b3838cda32c/DZH127A88577/41F9/D2s v5/Consumption/0 in westeurope, defaulted_attribute: license_type defaulted to None
+  after os disk: 1 Months x 30.416 USD = 30.416 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+azurerm_virtual_machine.older_hybrid
+  after compute: 744 Hours x 0.29328 USD = 218.20032 USD, 115ce755-184c-4465-806f-1b3838cda32c/DZH127A88577/41F9/D2s v5/Consumption/0 in westeurope, defaulted_attribute: license_type defaulted to None
+  after os disk: 1 Months x 30.416 USD = 30.416 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+azurerm_virtual_machine_extension.agent
+  free: https://learn.microsoft.com/en-us/azure/virtual-machines/extensions/overview azurerm_linux_virtual_machine
+azurerm_windows_virtual_machine.developer
+  after compute: 744 Hours x 0.58672 USD = 436.51968 USD, f2e6f0e4-d66d-4b1a-83d7-b1b477f35935/DZH3D1BB327C/600E/D4s v5/Consumption/0 in westeurope, complete
+  after os disk: 1 Months x 30.416 USD = 30.416 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+azurerm_windows_virtual_machine.enterprise
+  after compute: 744 Hours x 0.58672 USD = 436.51968 USD, f2e6f0e4-d66d-4b1a-83d7-b1b477f35935/DZH3D1BB327C/600E/D4s v5/Consumption/0 in westeurope, complete
+  after os disk: 1 Months x 30.416 USD = 30.416 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+  left out sql server licence: The image has SQL Server in it, whose licence Azure charges for each vCPU on top of the VM's price. It is not priced yet.
+azurerm_windows_virtual_machine.express
+  after compute: 744 Hours x 0.58672 USD = 436.51968 USD, f2e6f0e4-d66d-4b1a-83d7-b1b477f35935/DZH3D1BB327C/600E/D4s v5/Consumption/0 in westeurope, complete
+  after os disk: 1 Months x 30.416 USD = 30.416 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+azurerm_windows_virtual_machine.hybrid
+  after compute: 744 Hours x 0.58672 USD = 436.51968 USD, f2e6f0e4-d66d-4b1a-83d7-b1b477f35935/DZH3D1BB327C/600E/D4s v5/Consumption/0 in westeurope, complete
+  after os disk: 1 Months x 30.416 USD = 30.416 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+azurerm_windows_virtual_machine.later
+  after compute: 744 Hours x 0.58672 USD = 436.51968 USD, f2e6f0e4-d66d-4b1a-83d7-b1b477f35935/DZH3D1BB327C/600E/D4s v5/Consumption/0 in westeurope, complete
+  after os disk: 1 Months x 30.416 USD = 30.416 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+  left out sql server licence: The image has SQL Server in it, whose licence Azure charges for each vCPU on top of the VM's price. It is not priced yet.
+azurerm_windows_virtual_machine.managed
+  after compute: 744 Hours x 0.58672 USD = 436.51968 USD, f2e6f0e4-d66d-4b1a-83d7-b1b477f35935/DZH3D1BB327C/600E/D4s v5/Consumption/0 in westeurope, complete
+  after os disk: 1 Months x 30.416 USD = 30.416 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+  left out sql server licence: The image has SQL Server in it, whose licence Azure charges for each vCPU on top of the VM's price. It is not priced yet.
+azurerm_windows_virtual_machine.own_licence
+  after compute: 744 Hours x 0.58672 USD = 436.51968 USD, f2e6f0e4-d66d-4b1a-83d7-b1b477f35935/DZH3D1BB327C/600E/D4s v5/Consumption/0 in westeurope, complete
+  after os disk: 1 Months x 30.416 USD = 30.416 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+azurerm_windows_virtual_machine.replica
+  after compute: 744 Hours x 0.58672 USD = 436.51968 USD, f2e6f0e4-d66d-4b1a-83d7-b1b477f35935/DZH3D1BB327C/600E/D4s v5/Consumption/0 in westeurope, complete
+  after os disk: 1 Months x 30.416 USD = 30.416 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+azurerm_windows_virtual_machine_scale_set.developer
+  after compute: 1488 Hours x 0.29328 USD = 436.40064 USD, 115ce755-184c-4465-806f-1b3838cda32c/DZH127A88577/41F9/D2s v5/Consumption/0 in westeurope, complete
+  after os disk: 2 Months x 30.416 USD = 60.832 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+azurerm_windows_virtual_machine_scale_set.reports
+  after compute: 1488 Hours x 0.29328 USD = 436.40064 USD, 115ce755-184c-4465-806f-1b3838cda32c/DZH127A88577/41F9/D2s v5/Consumption/0 in westeurope, complete
+  after os disk: 2 Months x 30.416 USD = 60.832 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+  left out sql server licence: The image has SQL Server in it, whose licence Azure charges for each vCPU on top of the VM's price. It is not priced yet.
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

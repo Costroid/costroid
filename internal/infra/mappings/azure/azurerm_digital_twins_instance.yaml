@@ -1,0 +1,67 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_digital_twins_instance
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Digital%20Twins%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Digital Twins"; skuName "Standard"; meterName "Standard Operations", "Standard Message" and "Standard Query Units", by 1K'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/digital-twins/how-to-monitor.md
+    retrieved: 2026-12-22
+    for: an instance is charged for its requests, its messages and its query units
+    quote: 'Billing metric for the count of all API requests made against the Azure Digital Twins service. [...] Payloads larger than this limit are counted as additional messages in 1 KB increments [...] The number of Query Units, an internally computed measure of service resource usage, consumed to execute queries.'
+location: attr("location").lowerAscii().replace(" ", "")
+by_use: true
+usage:
+  operations:
+    kind: number
+    unit: operations
+    description: The requests a month to the instance.
+  messages:
+    kind: number
+    unit: messages
+    description: The messages a month the instance sends to its endpoints, one for each 1 KB.
+  query_units:
+    kind: number
+    unit: query units
+    description: The query units the queries of a month use.
+components:
+  - name: operations
+    service: Digital Twins
+    class: ondemand
+    category: Internet of Things
+    unit: 1000 Units
+    where:
+      productName: '"Digital Twins"'
+      skuName: '"Standard"'
+      meterName: '"Standard Operations"'
+    times: "0.001"
+    quantity: 'usage("operations")'
+  - name: messages
+    service: Digital Twins
+    class: ondemand
+    category: Internet of Things
+    unit: 1000 Units
+    where:
+      productName: '"Digital Twins"'
+      skuName: '"Standard"'
+      meterName: '"Standard Message"'
+    times: "0.001"
+    quantity: 'usage("messages")'
+  - name: query units
+    service: Digital Twins
+    class: ondemand
+    category: Internet of Things
+    unit: 1000 Units
+    where:
+      productName: '"Digital Twins"'
+      skuName: '"Standard"'
+      meterName: '"Standard Query Units"'
+    times: "0.001"
+    quantity: 'usage("query_units")'

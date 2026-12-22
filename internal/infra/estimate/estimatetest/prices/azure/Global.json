@@ -1384,5 +1384,27 @@
   "type": "Consumption",
   "unitOfMeasure": "1 MB",
   "unitPrice": 0.00017
+ },
+ {
+  "armRegionName": "Global",
+  "armSkuName": "",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "Global",
+  "meterId": "94db869d-b0ed-486a-8995-ddff0eba7412",
+  "meterName": "IP SSL Connection",
+  "productId": "DZH318Z0BP0S",
+  "productName": "Azure App Service SSL Connections",
+  "retailPrice": 47.3,
+  "serviceFamily": "Compute",
+  "serviceId": "DZH317GT8G5N",
+  "serviceName": "Azure App Service",
+  "skuId": "DZH318Z0BP0S/002J",
+  "skuName": "IP SSL",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1/Month",
+  "unitPrice": 47.3
  }
 ]

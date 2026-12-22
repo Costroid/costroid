@@ -1,0 +1,16 @@
+version: 1
+resources:
+  azurerm_digital_twins_instance.main:
+    operations: 6000000
+    messages: 2500000
+    query_units: 900000
+  azurerm_iotcentral_application.free:
+    devices: 2
+  azurerm_iotcentral_application.large:
+    devices: 12
+  azurerm_iotcentral_application.main:
+    devices: 102
+    overage_messages: 250000
+  azurerm_iotcentral_application.small:
+    devices: 27
+    overage_messages: 3000

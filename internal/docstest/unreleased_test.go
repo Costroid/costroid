@@ -587,6 +587,17 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `scanned_objects`      | `azurerm_storage_blob_inventory_policy`"},
 	{"infrastructure.md", "| `relay_hours`, `relay_messages` | `azurerm_relay_namespace`"},
 	{"infrastructure.md", "| `listeners`, `overage_gb` | `azurerm_relay_hybrid_connection`"},
+	{"infrastructure.md", "| `azurerm_app_service_certificate_binding`, `azurerm_app_service_custom_hostname_binding`, `azurerm_app_service_slot_custom_hostname_binding` |"},
+	{"infrastructure.md", "| `azurerm_network_connection_monitor` |"},
+	{"infrastructure.md", "| `azurerm_iotcentral_application` |"},
+	{"infrastructure.md", "| `azurerm_digital_twins_instance` |"},
+	{"infrastructure.md", "| `azurerm_container_connected_registry` |"},
+	{"infrastructure.md", "| `azurerm_log_analytics_workspace_table`, `azurerm_log_analytics_workspace_table_custom_log`, `azurerm_log_analytics_workspace_table_microsoft` |"},
+	{"infrastructure.md", "| `devices`              | `azurerm_iotcentral_application`"},
+	{"infrastructure.md", "| `overage_messages`     | `azurerm_iotcentral_application`"},
+	{"infrastructure.md", "| `operations`, `messages`, `query_units` | `azurerm_digital_twins_instance`"},
+	{"infrastructure.md", "| `ingested_gb`, `queried_gb` | `azurerm_log_analytics_workspace_table`"},
+	{"infrastructure.md", "| `long_term_gb`         | `azurerm_log_analytics_workspace_table`"},
 }
 
 // latestRelease is the version of the first release CHANGELOG.md describes.

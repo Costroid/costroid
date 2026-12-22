@@ -28,7 +28,7 @@ azurerm_log_analytics_cluster.main
   priced elsewhere retention: The data the workspaces of the cluster keep is charged on each workspace.
 azurerm_log_analytics_workspace.linked
   priced elsewhere cluster: The data of a workspace linked to a cluster is billed on the cluster, by its commitment.
-  left out other plans: Tables on the Basic and Auxiliary plans, search jobs and long-term retention are charged by the GB and are not priced.
+  note on tables: A table on the Basic plan and long-term retention are priced on the resource of the table. Search jobs and restored data are charged when someone runs them.
 azurerm_managed_lustre_file_system.fills
   after capacity: 12189696 GiB-Hours x 0.000271 USD = 3303.407616 USD, 4652a816-bad5-53b1-a552-d1de32241d85/DZH318Z0JPR7/000Q/Provisioned Capacity/Consumption/0 in westeurope, complete
   priced elsewhere blob storage: The blobs a file system fills itself from, and writes back to, are charged on their storage account.

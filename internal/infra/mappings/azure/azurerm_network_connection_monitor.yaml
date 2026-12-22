@@ -1,0 +1,45 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_network_connection_monitor
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Network%20Watcher%27
+    retrieved: 2026-12-21
+    for: the names that pick the price, read from the API
+    quote: 'productName "Network Watcher"; skuName "Standard"; meterName "Standard Connection Monitor Test", in tiers that start at 0, 10, 240010, 750010 and 1000010'
+  - url: https://azure.microsoft.com/en-us/pricing/details/network-watcher/
+    retrieved: 2026-12-22
+    for: a monitor is charged for each of its tests by the month, but for the first ten
+    quote: 'Connection Monitor | 10 tests per month | 0-10 tests - Included | 10-240,010 tests - $- per test per month [...] For Connection Monitor tests run on a virtual machine scale set, test on an individual instance of the scale set is considered as a unique check.'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/network-watcher/connection-monitor-overview.md
+    retrieved: 2026-12-22
+    for: each source, destination and configuration of a group make one test
+    quote: '**Test**: The combination of a source endpoint, destination endpoint, and test configuration. [...] All sources, destinations, and test configurations that you add to a test group get broken down into individual tests.'
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/main/website/docs/r/network_connection_monitor.html.markdown
+    retrieved: 2026-12-22
+    for: a test group runs unless it says otherwise
+    quote: '`enabled` - (Optional) Should the test group be enabled? Defaults to `true`.'
+location: attr("location").lowerAscii().replace(" ", "")
+let:
+  tests: 'sum(attr("test_group").map(g, g.enabled == false ? 0 : g.source_endpoints.size() * g.destination_endpoints.size() * g.test_configuration_names.size()))'
+not_priced:
+  - name: free tests
+    note: true
+    reason: Azure takes the first 10 tests of a month off the bill of a subscription. The estimate states the price without it.
+components:
+  - name: tests
+    service: Network Watcher
+    class: ondemand
+    category: Networking
+    unit: Units
+    where:
+      productName: '"Network Watcher"'
+      skuName: '"Standard"'
+      meterName: '"Standard Connection Monitor Test"'
+    tier_minimum: "10"
+    quantity: 'tests'

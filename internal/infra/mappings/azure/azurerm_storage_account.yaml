@@ -297,10 +297,17 @@ not_priced:
   - name: geo replication data transfer
     when: attr("account_replication_type") in ["GRS", "RAGRS", "GZRS", "RAGZRS"]
     reason: Data replicated to the secondary region is billed by the GB under another service, which the estimate does not read yet.
-  - name: sftp
-    when: attr("sftp_enabled", false)
-    reason: SFTP is billed for each hour it is enabled, under prices the estimate does not read yet.
 components:
+  - name: sftp
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: Units
+    when: attr("sftp_enabled", false)
+    where:
+      productName: '"Blob Features"'
+      meterName: '"SSH File Transfer Protocol " + table("replication")[attr("account_replication_type")] + " Hour Enabled"'
+    quantity: month_hours()
   - name: capacity
     service: Storage
     class: ondemand

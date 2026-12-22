@@ -1,0 +1,100 @@
+month 2026-12, 744 hours; before 0, after 929.2269
+azurerm_app_service_certificate_binding.address
+  after ip ssl connection: 1 Months x 47.3 USD = 47.3 USD, 94db869d-b0ed-486a-8995-ddff0eba7412/DZH318Z0BP0S/002J/IP SSL Connection/Consumption/0 in Global, complete
+  note on free connection: A Standard or Premium plan has one IP SSL connection free. The estimate states the price without it.
+azurerm_app_service_certificate_binding.names
+  free: https://azure.microsoft.com/en-us/pricing/details/app-service/windows/ azurerm_service_plan
+azurerm_app_service_certificate_binding.state_later
+  unsupported: ip ssl connection: ssl_state decides, and is not known until apply
+  left out ip ssl connection: ssl_state decides, and is not known until apply
+azurerm_app_service_custom_hostname_binding.address
+  after ip ssl connection: 1 Months x 47.3 USD = 47.3 USD, 94db869d-b0ed-486a-8995-ddff0eba7412/DZH318Z0BP0S/002J/IP SSL Connection/Consumption/0 in Global, complete
+  note on free connection: A Standard or Premium plan has one IP SSL connection free. The estimate states the price without it.
+azurerm_app_service_custom_hostname_binding.main
+  free: https://azure.microsoft.com/en-us/pricing/details/app-service/windows/ azurerm_service_plan
+azurerm_app_service_custom_hostname_binding.names
+  free: https://azure.microsoft.com/en-us/pricing/details/app-service/windows/ azurerm_service_plan
+azurerm_app_service_custom_hostname_binding.state_later
+  unsupported: ip ssl connection: ssl_state decides, and is not known until apply
+  left out ip ssl connection: ssl_state decides, and is not known until apply
+azurerm_app_service_slot_custom_hostname_binding.address
+  after ip ssl connection: 1 Months x 47.3 USD = 47.3 USD, 94db869d-b0ed-486a-8995-ddff0eba7412/DZH318Z0BP0S/002J/IP SSL Connection/Consumption/0 in Global, complete
+  note on free connection: A Standard or Premium plan has one IP SSL connection free. The estimate states the price without it.
+azurerm_app_service_slot_custom_hostname_binding.state_later
+  unsupported: ip ssl connection: ssl_state decides, and is not known until apply
+  left out ip ssl connection: ssl_state decides, and is not known until apply
+azurerm_container_connected_registry.site
+  after connected registry: 31 Days x 0.61 USD = 18.91 USD, 2c4ff884-21f6-57b6-bd2b-1c2f02ab3750/DZH318Z0BQV5/000W/Premium Connected registry/Consumption/0 in westeurope, complete
+azurerm_container_registry.main
+  after registry: 31 Days x 1.92 USD = 59.52 USD, 2f8e1105-47d0-4105-a934-b2175c766a71/DZH318Z0BQV5/000W/Premium Registry Unit/Consumption/0 in westeurope, complete
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.127 per unit GB-Months
+  left out task time: task_vcpu_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.000127 per unit Seconds
+azurerm_container_registry_task.build
+  free: https://azure.microsoft.com/en-us/pricing/details/container-registry/ azurerm_container_registry
+azurerm_digital_twins_instance.main
+  after operations: 6000 1000 Units x 0.00313 USD = 18.78 USD, 07468ba4-7fcc-5483-ac11-db92ef466bd0/DZH318Z0BZ0T/000C/Standard Operations/Consumption/0 in westeurope, assumed_usage: operations is 6000000, from the usage file's azurerm_digital_twins_instance.main
+  after messages: 2500 1000 Units x 0.00127 USD = 3.175 USD, 25f20fec-df26-50c6-a1fc-7268b04bd8ad/DZH318Z0BZ0T/000C/Standard Message/Consumption/0 in westeurope, assumed_usage: messages is 2500000, from the usage file's azurerm_digital_twins_instance.main
+  after query units: 900 1000 Units x 0.00067 USD = 0.603 USD, 922d2f08-f5b6-5efe-a33b-0778db401639/DZH318Z0BZ0T/000C/Standard Query Units/Consumption/0 in westeurope, assumed_usage: query_units is 900000, from the usage file's azurerm_digital_twins_instance.main
+azurerm_digital_twins_instance.quiet
+  no fixed monthly charge
+  left out operations: operations is not set in the usage file, so the quantity is not known; the price is USD 0.00313 per unit 1000 Units
+  left out messages: messages is not set in the usage file, so the quantity is not known; the price is USD 0.00127 per unit 1000 Units
+  left out query units: query_units is not set in the usage file, so the quantity is not known; the price is USD 0.00067 per unit 1000 Units
+azurerm_iotcentral_application.free
+  no fixed monthly charge
+  left out overage messages: overage_messages is not set in the usage file, so the quantity is not known; the price is USD 0.0187 per unit 1000 Units
+  note on free devices: The first two devices of an application are free, and the estimate leaves them out.
+azurerm_iotcentral_application.large
+  after devices: 7440 Hours x 0.00113 USD = 8.4072 USD, eb61a443-fc44-4b41-8b20-6a48872b754e/DZH318Z0BQD6/0006/Standard Tier 2/Consumption/0 in westeurope, assumed_usage: devices is 12, from the usage file's azurerm_iotcentral_application.large
+  left out overage messages: overage_messages is not set in the usage file, so the quantity is not known; the price is USD 0.0187 per unit 1000 Units
+  note on free devices: The first two devices of an application are free, and the estimate leaves them out.
+azurerm_iotcentral_application.main
+  after devices: 74400 Hours x 0.000713 USD = 53.0472 USD, e328c74d-9ae5-4454-b98b-d61694386d55/DZH318Z0BQD6/0006/Standard Tier 1/Consumption/0 in westeurope, assumed_usage: devices is 102, from the usage file's azurerm_iotcentral_application.main
+  after overage messages: 250 1000 Units x 0.0187 USD = 4.675 USD, e52deb91-3345-4768-8fbe-2327db1dc7b0/DZH318Z0BQD6/0006/Standard Overage Messages/Consumption/0 in westeurope, assumed_usage: overage_messages is 250000, from the usage file's azurerm_iotcentral_application.main
+  note on free devices: The first two devices of an application are free, and the estimate leaves them out.
+azurerm_iotcentral_application.sku_later
+  unsupported: devices: sku is not known until apply, and the mapping gives no default; overage messages: sku is not known until apply, and the mapping gives no default
+  left out devices: sku is not known until apply, and the mapping gives no default
+  left out overage messages: sku is not known until apply, and the mapping gives no default
+azurerm_iotcentral_application.small
+  after devices: 18600 Hours x 0.000131 USD = 2.4366 USD, 4b3bc72f-942a-5845-9a46-06e7dcb1bf31/DZH318Z0BQD6/0006/Standard Tier 0/Consumption/0 in westeurope, assumed_usage: devices is 27, from the usage file's azurerm_iotcentral_application.small
+  after overage messages: 3 1000 Units x 0.0843 USD = 0.2529 USD, 1b143be4-5153-585d-95cb-4aba960c6eee/DZH318Z0BQD6/0006/Standard Overage Messages ST0/Consumption/0 in westeurope, assumed_usage: overage_messages is 3000, from the usage file's azurerm_iotcentral_application.small
+  note on free devices: The first two devices of an application are free, and the estimate leaves them out.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_storage_account.copies
+  after sftp: 744 Units x 0.417 USD = 310.248 USD, 486402fb-e40f-5362-a673-e0774ccfb3fb/DZH318Z0CBTJ/020H/SSH File Transfer Protocol RA-GRS Hour Enabled/Consumption/0 in westeurope, complete
+  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.080464 per unit GB-Months
+  left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.231976 per unit 10000 Units
+  left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.018832 per unit 10000 Units
+  left out other operations: other_operations is not set in the usage file, so the quantity is not known; the price is USD 0.018832 per unit 10000 Units
+  left out list operations not stated: The price list states no price of list operations under the account's tier and redundancy. Azure states some prices under one sku only and bills the others at them, as it states none of list operations under Cool LRS, and the price list does not tie the two, so this part is not priced.
+  left out geo replication data transfer: Data replicated to the secondary region is billed by the GB under another service, which the estimate does not read yet.
+azurerm_storage_account.copies_later
+  unsupported: sftp: account_replication_type is not known until apply, and the mapping gives no default; capacity: account_replication_type is not known until apply, and the mapping gives no default; write operations: account_replication_type is not known until apply, and the mapping gives no default; read operations: account_replication_type is not known until apply, and the mapping gives no default; list operations: account_replication_type is not known until apply, and the mapping gives no default; other operations: account_replication_type is not known until apply, and the mapping gives no default; data retrieval: account_replication_type is not known until apply, and the mapping gives no default; geo replication data transfer: Data replicated to the secondary region is billed by the GB under another service, which the estimate does not read yet
+  left out sftp: account_replication_type is not known until apply, and the mapping gives no default
+  left out capacity: account_replication_type is not known until apply, and the mapping gives no default
+  left out write operations: account_replication_type is not known until apply, and the mapping gives no default
+  left out read operations: account_replication_type is not known until apply, and the mapping gives no default
+  left out list operations: account_replication_type is not known until apply, and the mapping gives no default
+  left out other operations: account_replication_type is not known until apply, and the mapping gives no default
+  left out data retrieval: account_replication_type is not known until apply, and the mapping gives no default
+  left out geo replication data transfer: Data replicated to the secondary region is billed by the GB under another service, which the estimate does not read yet.
+azurerm_storage_account.main
+  after sftp: 744 Units x 0.413 USD = 307.272 USD, 5cc96b39-3ab3-5002-860c-76d5cb5a6896/DZH318Z0CBTJ/020M/SSH File Transfer Protocol LRS Hour Enabled/Consumption/0 in westeurope, complete
+  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0321856 per unit GB-Months
+  left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0927904 per unit 10000 Units
+  left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0075328 per unit 10000 Units
+  left out other operations: other_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0075328 per unit 10000 Units
+  left out list operations not stated: The price list states no price of list operations under the account's tier and redundancy. Azure states some prices under one sku only and bills the others at them, as it states none of list operations under Cool LRS, and the price list does not tie the two, so this part is not priced.
+azurerm_storage_account.off
+  no fixed monthly charge
+  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0321856 per unit GB-Months
+  left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0927904 per unit 10000 Units
+  left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0075328 per unit 10000 Units
+  left out other operations: other_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0075328 per unit 10000 Units
+  left out list operations not stated: The price list states no price of list operations under the account's tier and redundancy. Azure states some prices under one sku only and bills the others at them, as it states none of list operations under Cool LRS, and the price list does not tie the two, so this part is not priced.
+azurerm_storage_account_local_user.partner
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage/blobs/secure-file-transfer-protocol-support.md azurerm_storage_account
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

@@ -88,6 +88,10 @@ sources:
     retrieved: 2026-12-22
     for: data over a virtual network peering has a charge of its own
     quote: "You pay a nominal fee for ingress and egress traffic that uses a virtual network peering connection."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/virtual-machines/windows/pricing-guidance.md
+    retrieved: 2026-12-22
+    for: an image with SQL Server in it adds a licence to the price of the VM, but for the free editions
+    quote: 'A SQL Server Developer edition VM only incurs charges for the cost of the VM, because there are no associated SQL Server licensing costs. [...] A SQL Server Express edition VM only incurs charges for the cost of the VM. [...] You have two options to pay for SQL Server licensing for these editions: *pay per usage* or *Azure Hybrid Benefit*.'
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   internet_egress_gb:
@@ -182,6 +186,9 @@ not_priced:
   - name: data disks
     when: attr("storage_data_disk", []).size() > 0
     reason: Disks declared in storage_data_disk are not priced yet. Declare them as azurerm_managed_disk to price them.
+  - name: sql server licence
+    when: '(known("storage_os_disk[0].os_type") && attr("storage_os_disk[0].os_type") == "Windows" || attr("os_profile_windows_config", []).size() > 0) && attr("storage_image_reference", []).size() > 0 && attr("storage_image_reference[0].publisher", "").lowerAscii() == "microsoftsqlserver" && !attr("storage_image_reference[0].sku", "").lowerAscii().matches("dev|express") && !attr("storage_image_reference[0].offer", "").lowerAscii().contains("byol") && !(referred_by("azurerm_mssql_virtual_machine", "virtual_machine_id") > 0 && referrer_attr("azurerm_mssql_virtual_machine", "virtual_machine_id", "sql_license_type", "PAYG") in ["AHUB", "DR"])'
+    reason: The image has SQL Server in it, whose licence Azure charges for each vCPU on top of the VM's price. It is not priced yet.
   - name: image software
     when: 'attr("plan", []).size() > 0 || !red_hat && !(known("storage_os_disk[0].os_type") && attr("storage_os_disk[0].os_type") == "Windows" || attr("os_profile_windows_config", []).size() > 0) && (attr("storage_image_reference", []).size() > 0 && attr("storage_image_reference[0].id", "") != "" || attr("storage_image_reference", []).size() > 0 && attr("storage_image_reference[0].publisher", "") != "" && !(attr("storage_image_reference[0].publisher") in ["Canonical"]))'
     reason: The image's publisher may bill a software or support charge by the hour on top of the VM's price, which is not priced. Microsoft states only Canonical's Ubuntu images as carrying no such charge.

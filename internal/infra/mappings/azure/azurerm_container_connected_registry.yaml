@@ -1,0 +1,30 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_container_connected_registry
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Container%20Registry%27
+    retrieved: 2026-12-21
+    for: the names that pick the price, read from the API
+    quote: 'productName "Container Registry"; skuName "Premium"; meterName "Premium Connected registry", by 1/Day'
+  - url: https://azure.microsoft.com/en-us/pricing/details/container-registry/
+    retrieved: 2026-12-22
+    for: a connected registry has a price of its own, on the Premium tier alone
+    quote: 'Connected registry | Not Supported | Not Supported | Supported | $- per connected registry per month'
+location: ref_attr("container_registry_id", "azurerm_container_registry", "location").lowerAscii().replace(" ", "")
+components:
+  - name: connected registry
+    service: Container Registry
+    class: ondemand
+    category: Developer Tools
+    unit: Days
+    where:
+      productName: '"Container Registry"'
+      skuName: '"Premium"'
+      meterName: '"Premium Connected registry"'
+    quantity: 'month_days()'

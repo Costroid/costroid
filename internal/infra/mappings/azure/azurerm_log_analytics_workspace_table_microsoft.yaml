@@ -1,0 +1,43 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_log_analytics_workspace_table_microsoft
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Monitor%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Azure Monitor"; meterName "Data Archive", by 1 GB/Month'
+  - url: https://learn.microsoft.com/en-us/azure/azure-monitor/logs/cost-logs
+    retrieved: 2026-12-22
+    for: data past the retention of its table is charged at the price of long-term retention
+    quote: 'Analytics Logs, Basic Logs, and Auxiliary Logs all use the same per-GB rate for long-term retention.'
+location: ref_attr("workspace_id", "azurerm_log_analytics_workspace", "location").lowerAscii().replace(" ", "")
+by_use: true
+usage:
+  long_term_gb:
+    kind: number
+    unit: GB
+    description: The data the table keeps past its retention_in_days, up to its total_retention_in_days, on average over the month.
+let:
+  # A table that states no retention has that of its workspace, 30 days when that states none.
+  longer: 'known("total_retention_in_days") && attr("total_retention_in_days") > attr("retention_in_days", ref_attr("workspace_id", "azurerm_log_analytics_workspace", "retention_in_days", 30))'
+not_priced:
+  - name: data taken in
+    note: true
+    reason: The data of a table on the Analytics plan is priced on its workspace, from the ingested_gb and the retained_gb of the usage file.
+components:
+  - name: long term retention
+    service: Azure Monitor
+    class: ondemand
+    category: Management and Governance
+    unit: GB-Months
+    when: 'longer'
+    where:
+      productName: '"Azure Monitor"'
+      meterName: '"Data Archive"'
+    quantity: 'usage("long_term_gb")'

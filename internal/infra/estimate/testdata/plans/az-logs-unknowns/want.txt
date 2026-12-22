@@ -3,34 +3,34 @@ azurerm_log_analytics_workspace.kept
   no fixed monthly charge
   left out data ingested: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 2.47 per unit GB
   left out data retained: retained_gb is not set in the usage file, so the quantity is not known; the price is USD 0.143 per unit GB-Months
-  left out other plans: Tables on the Basic and Auxiliary plans, search jobs and long-term retention are charged by the GB and are not priced.
+  note on tables: A table on the Basic plan and long-term retention are priced on the resource of the table. Search jobs and restored data are charged when someone runs them.
 azurerm_log_analytics_workspace.later
-  unsupported: commitment: sku is not known until apply, and the mapping gives no default; data ingested: sku is not known until apply, and the mapping gives no default; data retained: sku is not known until apply, and the mapping gives no default; other plans: Tables on the Basic and Auxiliary plans, search jobs and long-term retention are charged by the GB and are not priced
+  unsupported: commitment: sku is not known until apply, and the mapping gives no default; data ingested: sku is not known until apply, and the mapping gives no default; data retained: sku is not known until apply, and the mapping gives no default
   left out commitment: sku is not known until apply, and the mapping gives no default
   left out data ingested: sku is not known until apply, and the mapping gives no default
   left out data retained: sku is not known until apply, and the mapping gives no default
-  left out other plans: Tables on the Basic and Auxiliary plans, search jobs and long-term retention are charged by the GB and are not priced.
+  note on tables: A table on the Basic plan and long-term retention are priced on the resource of the table. Search jobs and restored data are charged when someone runs them.
 azurerm_log_analytics_workspace.linked
   priced elsewhere cluster: The data of a workspace linked to a cluster is billed on the cluster, by its commitment.
-  left out other plans: Tables on the Basic and Auxiliary plans, search jobs and long-term retention are charged by the GB and are not priced.
+  note on tables: A table on the Basic plan and long-term retention are priced on the resource of the table. Search jobs and restored data are charged when someone runs them.
 azurerm_log_analytics_workspace.month
   no fixed monthly charge
   left out data ingested: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 2.47 per unit GB
-  left out other plans: Tables on the Basic and Auxiliary plans, search jobs and long-term retention are charged by the GB and are not priced.
+  note on tables: A table on the Basic plan and long-term retention are priced on the resource of the table. Search jobs and restored data are charged when someone runs them.
 azurerm_log_analytics_workspace.old
-  unsupported: pricing tier: The workspace is on a pricing tier Azure keeps for older subscriptions, which is not priced; other plans: Tables on the Basic and Auxiliary plans, search jobs and long-term retention are charged by the GB and are not priced
+  unsupported: pricing tier: The workspace is on a pricing tier Azure keeps for older subscriptions, which is not priced
   left out pricing tier: The workspace is on a pricing tier Azure keeps for older subscriptions, which is not priced.
-  left out other plans: Tables on the Basic and Auxiliary plans, search jobs and long-term retention are charged by the GB and are not priced.
+  note on tables: A table on the Basic plan and long-term retention are priced on the resource of the table. Search jobs and restored data are charged when someone runs them.
 azurerm_log_analytics_workspace.quarter
   no fixed monthly charge
   left out data ingested: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 2.47 per unit GB
   left out data retained: retained_gb is not set in the usage file, so the quantity is not known; the price is USD 0.143 per unit GB-Months
-  left out other plans: Tables on the Basic and Auxiliary plans, search jobs and long-term retention are charged by the GB and are not priced.
+  note on tables: A table on the Basic plan and long-term retention are priced on the resource of the table. Search jobs and restored data are charged when someone runs them.
 azurerm_log_analytics_workspace.small
-  unsupported: commitment: in the prices of Azure Monitor in westeurope, no price states meterName=50 GB Commitment Tier Capacity Reservation, so the price list sells no such part there; data past the commitment: Data past the commitment of a day is charged at the price for each GB that the commitment comes to, and is not priced; other plans: Tables on the Basic and Auxiliary plans, search jobs and long-term retention are charged by the GB and are not priced
+  unsupported: commitment: in the prices of Azure Monitor in westeurope, no price states meterName=50 GB Commitment Tier Capacity Reservation, so the price list sells no such part there; data past the commitment: Data past the commitment of a day is charged at the price for each GB that the commitment comes to, and is not priced
   left out commitment: in the prices of Azure Monitor in westeurope, no price states meterName=50 GB Commitment Tier Capacity Reservation, so the price list sells no such part there
   left out data past the commitment: Data past the commitment of a day is charged at the price for each GB that the commitment comes to, and is not priced.
-  left out other plans: Tables on the Basic and Auxiliary plans, search jobs and long-term retention are charged by the GB and are not priced.
+  note on tables: A table on the Basic plan and long-term retention are priced on the resource of the table. Search jobs and restored data are charged when someone runs them.
 azurerm_resource_group.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
 azurerm_virtual_network.seed

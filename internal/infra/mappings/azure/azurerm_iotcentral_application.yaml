@@ -1,0 +1,60 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_iotcentral_application
+provider_version: 5.16.0
+schema_version: 2
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27IoT%20Central%27
+    retrieved: 2026-12-21
+    for: the names that pick the price, read from the API
+    quote: 'productName "IoT Central"; skuName "Standard"; meterName "Standard Tier 0", "Standard Tier 1" and "Standard Tier 2", by 1/Hour; "Standard Overage Messages" and "Standard Overage Messages ST0", by 1K'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/iot-central/core/overview-iot-central.md
+    retrieved: 2026-12-22
+    for: an application is charged for each device past the first two
+    quote: 'Applications you create using the *standard* plan are billed on a per device basis, you can choose either **Standard 0**, **Standard 1**, or **Standard 2** pricing plan with the first two devices being free.'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/iot-central/core/howto-create-iot-central-application.md
+    retrieved: 2026-12-22
+    for: the messages a device can send a month
+    quote: 'S0 | 2 | 400 [...] S1 | 2 | 5,000 [...] S2 | 2 | 30,000'
+location: attr("location").lowerAscii().replace(" ", "")
+by_use: true
+usage:
+  devices:
+    kind: number
+    unit: devices
+    description: The devices connected to the application, on average over the month, the first two included.
+  overage_messages:
+    kind: number
+    unit: messages
+    description: The messages a month past those the plan has for each device, 400 on ST0, 5,000 on ST1 and 30,000 on ST2.
+not_priced:
+  - name: free devices
+    note: true
+    when: 'usage_stated("devices")'
+    reason: The first two devices of an application are free, and the estimate leaves them out.
+components:
+  - name: devices
+    service: IoT Central
+    class: ondemand
+    category: Internet of Things
+    unit: Hours
+    where:
+      productName: '"IoT Central"'
+      skuName: '"Standard"'
+      meterName: '"Standard Tier " + attr("sku").replace("ST", "")'
+    quantity: 'math.greatest(0, usage("devices") - 2) * month_hours()'
+  - name: overage messages
+    service: IoT Central
+    class: ondemand
+    category: Internet of Things
+    unit: 1000 Units
+    where:
+      productName: '"IoT Central"'
+      skuName: '"Standard"'
+      meterName: '"Standard Overage Messages" + (attr("sku") == "ST0" ? " ST0" : "")'
+    times: "0.001"
+    quantity: 'usage("overage_messages")'

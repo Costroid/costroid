@@ -1,0 +1,36 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_app_service_custom_hostname_binding
+provider_version: 5.16.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20App%20Service%27
+    retrieved: 2026-12-21
+    for: the names that pick the price, read from the API
+    quote: 'productName "Azure App Service SSL Connections"; skuName "IP SSL"; meterName "IP SSL Connection", by 1/Month'
+  - url: https://azure.microsoft.com/en-us/pricing/details/app-service/windows/
+    retrieved: 2026-12-22
+    for: a connection by IP address is charged by the month, and one by server name is free
+    quote: 'There is no charge to use SNI-based SSL. Standard and Premium service plans include the right to use one IP SSL at no additional charge per App Service Plan.'
+location: '"Global"'
+not_priced:
+  - name: free connection
+    note: true
+    when: 'attr("ssl_state", "") == "IpBasedEnabled"'
+    reason: A Standard or Premium plan has one IP SSL connection free. The estimate states the price without it.
+components:
+  - name: ip ssl connection
+    service: Azure App Service
+    class: ondemand
+    category: Networking
+    unit: Months
+    when: 'attr("ssl_state", "") == "IpBasedEnabled"'
+    where:
+      productName: '"Azure App Service SSL Connections"'
+      skuName: '"IP SSL"'
+      meterName: '"IP SSL Connection"'
+    quantity: '1'

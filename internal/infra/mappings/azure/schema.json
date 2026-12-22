@@ -347,6 +347,38 @@
         "timeouts.update": "string"
       }
     },
+    "azurerm_app_service_certificate_binding": {
+      "schema_version": 0,
+      "paths": {
+        "app_service_name": "string",
+        "certificate_id": "string",
+        "hostname": "string",
+        "hostname_binding_id": "string",
+        "id": "string",
+        "ssl_state": "string",
+        "thumbprint": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string"
+      }
+    },
+    "azurerm_app_service_custom_hostname_binding": {
+      "schema_version": 1,
+      "paths": {
+        "app_service_name": "string",
+        "hostname": "string",
+        "id": "string",
+        "resource_group_name": "string",
+        "ssl_state": "string",
+        "thumbprint": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "virtual_ip": "string"
+      }
+    },
     "azurerm_app_service_environment_v3": {
       "schema_version": 0,
       "paths": {
@@ -377,6 +409,21 @@
         "timeouts.update": "string",
         "windows_outbound_ip_addresses": "list",
         "zone_redundant": "bool"
+      }
+    },
+    "azurerm_app_service_slot_custom_hostname_binding": {
+      "schema_version": 0,
+      "paths": {
+        "app_service_slot_id": "string",
+        "hostname": "string",
+        "id": "string",
+        "ssl_state": "string",
+        "thumbprint": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "virtual_ip": "string"
       }
     },
     "azurerm_application_gateway": {
@@ -1645,6 +1692,33 @@
         "workload_profile_name": "string"
       }
     },
+    "azurerm_container_connected_registry": {
+      "schema_version": 0,
+      "paths": {
+        "audit_log_enabled": "bool",
+        "client_token_ids": "list",
+        "container_registry_id": "string",
+        "id": "string",
+        "log_level": "string",
+        "mode": "string",
+        "name": "string",
+        "notification": "list",
+        "notification[].action": "string",
+        "notification[].digest": "string",
+        "notification[].name": "string",
+        "notification[].tag": "string",
+        "parent_registry_id": "string",
+        "sync_message_ttl": "string",
+        "sync_schedule": "string",
+        "sync_token_id": "string",
+        "sync_window": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string"
+      }
+    },
     "azurerm_container_group": {
       "schema_version": 0,
       "paths": {
@@ -2504,6 +2578,27 @@
         "timeouts.update": "string",
         "workspace_id": "string",
         "workspace_url": "string"
+      }
+    },
+    "azurerm_digital_twins_instance": {
+      "schema_version": 0,
+      "paths": {
+        "host_name": "string",
+        "id": "string",
+        "identity": "list",
+        "identity[].identity_ids": "list",
+        "identity[].principal_id": "string",
+        "identity[].tenant_id": "string",
+        "identity[].type": "string",
+        "location": "string",
+        "name": "string",
+        "resource_group_name": "string",
+        "tags": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string"
       }
     },
     "azurerm_dns_zone": {
@@ -4084,6 +4179,30 @@
         "zone_resilient": "bool"
       }
     },
+    "azurerm_iotcentral_application": {
+      "schema_version": 2,
+      "paths": {
+        "display_name": "string",
+        "id": "string",
+        "identity": "list",
+        "identity[].principal_id": "string",
+        "identity[].tenant_id": "string",
+        "identity[].type": "string",
+        "location": "string",
+        "name": "string",
+        "public_network_access_enabled": "bool",
+        "resource_group_name": "string",
+        "sku": "string",
+        "sub_domain": "string",
+        "tags": "map",
+        "template": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string"
+      }
+    },
     "azurerm_iothub": {
       "schema_version": 1,
       "paths": {
@@ -5195,6 +5314,74 @@
         "workspace_id": "string"
       }
     },
+    "azurerm_log_analytics_workspace_table": {
+      "schema_version": 0,
+      "paths": {
+        "id": "string",
+        "name": "string",
+        "plan": "string",
+        "retention_in_days": "number",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string",
+        "total_retention_in_days": "number",
+        "workspace_id": "string"
+      }
+    },
+    "azurerm_log_analytics_workspace_table_custom_log": {
+      "schema_version": 0,
+      "paths": {
+        "column": "list",
+        "column[].description": "string",
+        "column[].display_name": "string",
+        "column[].name": "string",
+        "column[].type": "string",
+        "description": "string",
+        "display_name": "string",
+        "id": "string",
+        "name": "string",
+        "plan": "string",
+        "retention_in_days": "number",
+        "solutions": "list",
+        "standard_column": "list",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string",
+        "total_retention_in_days": "number",
+        "workspace_id": "string"
+      }
+    },
+    "azurerm_log_analytics_workspace_table_microsoft": {
+      "schema_version": 0,
+      "paths": {
+        "column": "list",
+        "column[].description": "string",
+        "column[].display_by_default": "bool",
+        "column[].display_name": "string",
+        "column[].hidden": "bool",
+        "column[].name": "string",
+        "column[].type": "string",
+        "description": "string",
+        "display_name": "string",
+        "id": "string",
+        "labels": "list",
+        "name": "string",
+        "retention_in_days": "number",
+        "solutions": "list",
+        "standard_column": "list",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string",
+        "total_retention_in_days": "number",
+        "workspace_id": "string"
+      }
+    },
     "azurerm_logic_app_integration_account": {
       "schema_version": 0,
       "paths": {
@@ -6137,6 +6324,85 @@
         "version": "string"
       }
     },
+    "azurerm_mssql_virtual_machine": {
+      "schema_version": 0,
+      "paths": {
+        "assessment": "list",
+        "assessment[].enabled": "bool",
+        "assessment[].run_immediately": "bool",
+        "assessment[].schedule": "list",
+        "assessment[].schedule[].day_of_week": "string",
+        "assessment[].schedule[].monthly_occurrence": "number",
+        "assessment[].schedule[].start_time": "string",
+        "assessment[].schedule[].weekly_interval": "number",
+        "auto_backup": "list",
+        "auto_backup[].encryption_password": "string",
+        "auto_backup[].manual_schedule": "list",
+        "auto_backup[].manual_schedule[].days_of_week": "list",
+        "auto_backup[].manual_schedule[].full_backup_frequency": "string",
+        "auto_backup[].manual_schedule[].full_backup_start_hour": "number",
+        "auto_backup[].manual_schedule[].full_backup_window_in_hours": "number",
+        "auto_backup[].manual_schedule[].log_backup_frequency_in_minutes": "number",
+        "auto_backup[].retention_period_in_days": "number",
+        "auto_backup[].storage_account_access_key": "string",
+        "auto_backup[].storage_blob_endpoint": "string",
+        "auto_backup[].system_databases_backup_enabled": "bool",
+        "auto_patching": "list",
+        "auto_patching[].day_of_week": "string",
+        "auto_patching[].maintenance_window_duration_in_minutes": "number",
+        "auto_patching[].maintenance_window_starting_hour": "number",
+        "id": "string",
+        "key_vault_credential": "list",
+        "key_vault_credential[].key_vault_url": "string",
+        "key_vault_credential[].name": "string",
+        "key_vault_credential[].service_principal_name": "string",
+        "key_vault_credential[].service_principal_secret": "string",
+        "r_services_enabled": "bool",
+        "sql_connectivity_port": "number",
+        "sql_connectivity_type": "string",
+        "sql_connectivity_update_password": "string",
+        "sql_connectivity_update_username": "string",
+        "sql_instance": "list",
+        "sql_instance[].adhoc_workloads_optimization_enabled": "bool",
+        "sql_instance[].collation": "string",
+        "sql_instance[].instant_file_initialization_enabled": "bool",
+        "sql_instance[].lock_pages_in_memory_enabled": "bool",
+        "sql_instance[].max_dop": "number",
+        "sql_instance[].max_server_memory_mb": "number",
+        "sql_instance[].min_server_memory_mb": "number",
+        "sql_license_type": "string",
+        "sql_virtual_machine_group_id": "string",
+        "storage_configuration": "list",
+        "storage_configuration[].data_settings": "list",
+        "storage_configuration[].data_settings[].default_file_path": "string",
+        "storage_configuration[].data_settings[].luns": "list",
+        "storage_configuration[].disk_type": "string",
+        "storage_configuration[].log_settings": "list",
+        "storage_configuration[].log_settings[].default_file_path": "string",
+        "storage_configuration[].log_settings[].luns": "list",
+        "storage_configuration[].storage_workload_type": "string",
+        "storage_configuration[].system_db_on_data_disk_enabled": "bool",
+        "storage_configuration[].temp_db_settings": "list",
+        "storage_configuration[].temp_db_settings[].data_file_count": "number",
+        "storage_configuration[].temp_db_settings[].data_file_growth_in_mb": "number",
+        "storage_configuration[].temp_db_settings[].data_file_size_mb": "number",
+        "storage_configuration[].temp_db_settings[].default_file_path": "string",
+        "storage_configuration[].temp_db_settings[].log_file_growth_mb": "number",
+        "storage_configuration[].temp_db_settings[].log_file_size_mb": "number",
+        "storage_configuration[].temp_db_settings[].luns": "list",
+        "tags": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string",
+        "virtual_machine_id": "string",
+        "wsfc_domain_credential": "list",
+        "wsfc_domain_credential[].cluster_bootstrap_account_password": "string",
+        "wsfc_domain_credential[].cluster_operator_account_password": "string",
+        "wsfc_domain_credential[].sql_service_account_password": "string"
+      }
+    },
     "azurerm_mysql_flexible_server": {
       "schema_version": 0,
       "paths": {
@@ -6225,6 +6491,65 @@
         "service_level": "string",
         "size_in_tb": "number",
         "tags": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string"
+      }
+    },
+    "azurerm_network_connection_monitor": {
+      "schema_version": 0,
+      "paths": {
+        "endpoint": "list",
+        "endpoint[].address": "string",
+        "endpoint[].coverage_level": "string",
+        "endpoint[].excluded_ip_addresses": "list",
+        "endpoint[].filter": "list",
+        "endpoint[].filter[].item": "list",
+        "endpoint[].filter[].item[].address": "string",
+        "endpoint[].filter[].item[].type": "string",
+        "endpoint[].filter[].type": "string",
+        "endpoint[].included_ip_addresses": "list",
+        "endpoint[].name": "string",
+        "endpoint[].target_resource_id": "string",
+        "endpoint[].target_resource_type": "string",
+        "id": "string",
+        "location": "string",
+        "name": "string",
+        "network_watcher_id": "string",
+        "notes": "string",
+        "output_workspace_resource_ids": "list",
+        "tags": "map",
+        "test_configuration": "list",
+        "test_configuration[].http_configuration": "list",
+        "test_configuration[].http_configuration[].method": "string",
+        "test_configuration[].http_configuration[].path": "string",
+        "test_configuration[].http_configuration[].port": "number",
+        "test_configuration[].http_configuration[].prefer_https": "bool",
+        "test_configuration[].http_configuration[].request_header": "list",
+        "test_configuration[].http_configuration[].request_header[].name": "string",
+        "test_configuration[].http_configuration[].request_header[].value": "string",
+        "test_configuration[].http_configuration[].valid_status_code_ranges": "list",
+        "test_configuration[].icmp_configuration": "list",
+        "test_configuration[].icmp_configuration[].trace_route_enabled": "bool",
+        "test_configuration[].name": "string",
+        "test_configuration[].preferred_ip_version": "string",
+        "test_configuration[].protocol": "string",
+        "test_configuration[].success_threshold": "list",
+        "test_configuration[].success_threshold[].checks_failed_percent": "number",
+        "test_configuration[].success_threshold[].round_trip_time_ms": "number",
+        "test_configuration[].tcp_configuration": "list",
+        "test_configuration[].tcp_configuration[].destination_port_behavior": "string",
+        "test_configuration[].tcp_configuration[].port": "number",
+        "test_configuration[].tcp_configuration[].trace_route_enabled": "bool",
+        "test_configuration[].test_frequency_in_seconds": "number",
+        "test_group": "list",
+        "test_group[].destination_endpoints": "list",
+        "test_group[].enabled": "bool",
+        "test_group[].name": "string",
+        "test_group[].source_endpoints": "list",
+        "test_group[].test_configuration_names": "list",
         "timeouts": "object",
         "timeouts.create": "string",
         "timeouts.delete": "string",
