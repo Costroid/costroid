@@ -1,0 +1,23 @@
+version: 1
+resources:
+  aws_networkfirewall_firewall.edge:
+    data_processed_gb: 5000.5
+  aws_networkfirewall_firewall.tls:
+    data_processed_gb: 800
+    threat_protection_gb: 600
+  aws_wafv2_rule_group.spare:
+    web_acls: 4
+  aws_wafv2_web_acl.app:
+    requests: 90000000
+    capacity_units: 2000
+    captcha_attempts: 3000
+    challenges: 40000
+  aws_wafv2_web_acl.shop:
+    requests: 40000000
+    bot_control_requests: 12000000
+    fraud_control_requests: 31000000
+  aws_wafv2_web_acl.site:
+    requests: 200000000
+    capacity_units: 4501
+    targeted_bot_control_requests: 7000000
+    ddos_protection_requests: 200000000

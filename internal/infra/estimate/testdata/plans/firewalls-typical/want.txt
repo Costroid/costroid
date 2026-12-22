@@ -1,0 +1,112 @@
+month 2026-12, 744 hours; before 0, after 18948.6219
+aws_networkfirewall_firewall.central
+  after endpoint hours: 1488 Hours x 0.41 USD = 610.08 USD, NFSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.071 per unit GB
+  left out transit gateway attachment: The hours of the attachment to the transit gateway and the data sent to it are billed to the owner of the firewall, and the price list does not state which of its prices they have.
+  note on nat gateways: A NAT gateway chained with a firewall endpoint is free of charge, one for each endpoint. The estimate states the list price of a NAT gateway and takes nothing off for it.
+aws_networkfirewall_firewall.edge
+  after endpoint hours: 1488 Hours x 0.41 USD = 610.08 USD, NFSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data processed: 5000.5 GB x 0.071 USD = 355.0355 USD, NFSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_processed_gb is 5000.5, from the usage file's aws_networkfirewall_firewall.edge
+  note on nat gateways: A NAT gateway chained with a firewall endpoint is free of charge, one for each endpoint. The estimate states the list price of a NAT gateway and takes nothing off for it.
+aws_networkfirewall_firewall.tls
+  after endpoint hours: 2232 Hours x 0.41 USD = 915.12 USD, NFSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after advanced inspection hours: 2232 Hours x 0.87 USD = 1941.84 USD, NFSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data processed: 800 GB x 0.071 USD = 56.8 USD, NFSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_processed_gb is 800, from the usage file's aws_networkfirewall_firewall.tls
+  after threat protection data: 600 GB x 0.0061 USD = 3.66 USD, NFSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: threat_protection_gb is 600, from the usage file's aws_networkfirewall_firewall.tls
+  note on nat gateways: A NAT gateway chained with a firewall endpoint is free of charge, one for each endpoint. The estimate states the list price of a NAT gateway and takes nothing off for it.
+aws_networkfirewall_firewall_policy.inspecting
+  free: https://aws.amazon.com/network-firewall/faqs/ aws_networkfirewall_firewall
+aws_networkfirewall_firewall_policy.plain
+  free: https://aws.amazon.com/network-firewall/faqs/ aws_networkfirewall_firewall
+aws_networkfirewall_vpc_endpoint_association.spoke
+  after secondary endpoint hours: 744 Hours x 0.17 USD = 126.48 USD, NFSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_wafv2_rule_group.ours
+  after rules: 12 Months x 0.9 USD = 10.8 USD, WFSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_wafv2_rule_group.spare
+  after rules: 8 Months x 0.9 USD = 7.2 USD, WFSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: web_acls is 4, from the usage file's aws_wafv2_rule_group.spare
+aws_wafv2_rule_group.worldwide
+  after rules: 1 Months x 0.99 USD = 0.99 USD, WGSKU0001.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+aws_wafv2_web_acl.app
+  after web acl: 1 Months x 4.1 USD = 4.1 USD, WFSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after rules: 3 Months x 0.9 USD = 2.7 USD, WFSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after requests: 90000000 Requests x 0.00000071 USD = 63.9 USD, WFSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: capacity_units is 2000, from the usage file's aws_wafv2_web_acl.app, requests is 90000000, from the usage file's aws_wafv2_web_acl.app
+  after captcha attempts: 3000 Requests x 0.00041 USD = 1.23 USD, WFSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: captcha_attempts is 3000, from the usage file's aws_wafv2_web_acl.app
+  after challenges: 40000 Requests x 0.00000041 USD = 0.0164 USD, WFSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: challenges is 40000, from the usage file's aws_wafv2_web_acl.app
+  note on price change: From February 1, 2027 AWS bills each resource a web ACL protects and its requests, and no longer web ACLs and rules.
+aws_wafv2_web_acl.empty
+  after web acl: 1 Months x 4.1 USD = 4.1 USD, WFSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000051 per unit Requests
+  note on price change: From February 1, 2027 AWS bills each resource a web ACL protects and its requests, and no longer web ACLs and rules.
+aws_wafv2_web_acl.partner
+  after web acl: 1 Months x 4.1 USD = 4.1 USD, WFSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after rules: 2 Months x 0.9 USD = 1.8 USD, WFSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000051 per unit Requests
+  left out fraud control requests: fraud_control_requests is not set in the usage file, so the quantity is not known; the price is USD 0 per unit Requests
+  note on price change: From February 1, 2027 AWS bills each resource a web ACL protects and its requests, and no longer web ACLs and rules.
+  left out account creation fraud prevention: The price list does not state the monthly fee of this managed rule group.
+  left out rules of other sellers: A seller on AWS Marketplace sets the price of its managed rule groups, and it is not in AWS's price list.
+  left out large bodies: AWS adds a price to each request whose body is inspected past the default limit, and how many there are the plan does not state.
+aws_wafv2_web_acl.shop
+  after web acl: 1 Months x 4.1 USD = 4.1 USD, WFSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after rules: 3 Months x 0.9 USD = 2.7 USD, WFSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after requests: 40000000 Requests x 0.00000051 USD = 20.4 USD, WFSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: capacity_units defaulted to 1500, requests is 40000000, from the usage file's aws_wafv2_web_acl.shop
+  after bot control: 1 Months x 9.1 USD = 9.1 USD, WFSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after account takeover prevention: 1 Months x 9.3 USD = 9.3 USD, WFSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after bot control requests: 12000000 Requests x 0.0000009 USD = 10.8 USD, WFSKU0008.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: bot_control_requests is 12000000, from the usage file's aws_wafv2_web_acl.shop
+  after fraud control requests: 10000 Requests x 0 USD = 0 USD, WFSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fraud_control_requests is 31000000, from the usage file's aws_wafv2_web_acl.shop
+  after fraud control requests past 10000: 1990000 Requests x 0.0009 USD = 1791 USD, WFSKU0010.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: fraud_control_requests is 31000000, from the usage file's aws_wafv2_web_acl.shop
+  after fraud control requests past 2 million: 3000000 Requests x 0.00071 USD = 2130 USD, WFSKU0010.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: fraud_control_requests is 31000000, from the usage file's aws_wafv2_web_acl.shop
+  after fraud control requests past 5 million: 10000000 Requests x 0.0005 USD = 5000 USD, WFSKU0010.JRTCKXETXF.8EEUB22XNJ in eu-central-1, assumed_usage: fraud_control_requests is 31000000, from the usage file's aws_wafv2_web_acl.shop
+  after fraud control requests past 15 million: 15000000 Requests x 0.0003 USD = 4500 USD, WFSKU0010.JRTCKXETXF.JGXEUEZG2E in eu-central-1, assumed_usage: fraud_control_requests is 31000000, from the usage file's aws_wafv2_web_acl.shop
+  after fraud control requests past 30 million: 1000000 Requests x 0.0001 USD = 100 USD, WFSKU0010.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: fraud_control_requests is 31000000, from the usage file's aws_wafv2_web_acl.shop
+  note on price change: From February 1, 2027 AWS bills each resource a web ACL protects and its requests, and no longer web ACLs and rules.
+  note on free requests of bot control: AWS gives the first 10 million requests a month free at the common level of Bot Control, and the first million at the targeted one. The estimate states the list price and takes nothing off for it.
+aws_wafv2_web_acl.site
+  after web acl: 1 Months x 4.51 USD = 4.51 USD, WGSKU0000.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  after rules: 3 Months x 0.99 USD = 2.97 USD, WGSKU0001.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  after requests: 200000000 Requests x 0.00000209 USD = 418 USD, WGSKU0004.JRTCKXETXF.6YS6EN2CT7 in aws-other, assumed_usage: capacity_units is 4501, from the usage file's aws_wafv2_web_acl.site, requests is 200000000, from the usage file's aws_wafv2_web_acl.site
+  after bot control: 1 Months x 10.01 USD = 10.01 USD, WGSKU0005.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  after ddos protection: 1 Months x 21.01 USD = 21.01 USD, WGSKU0007.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  after targeted bot control requests: 7000000 Requests x 0.0000099 USD = 69.3 USD, WGSKU0009.JRTCKXETXF.PGHJ3S3EYE in aws-other, assumed_usage: targeted_bot_control_requests is 7000000, from the usage file's aws_wafv2_web_acl.site
+  after ddos protection requests: 200000000 Requests x 0.000000143 USD = 28.6 USD, WGSKU0011.JRTCKXETXF.6YS6EN2CT7 in aws-other, assumed_usage: ddos_protection_requests is 200000000, from the usage file's aws_wafv2_web_acl.site
+  note on price change: From February 1, 2027 AWS bills each resource a web ACL protects and its requests, and no longer web ACLs and rules.
+  note on free requests of bot control: AWS gives the first 10 million requests a month free at the common level of Bot Control, and the first million at the targeted one. The estimate states the list price and takes nothing off for it.
+aws_wafv2_web_acl_rule.alone
+  after rule: 1 Months x 0.99 USD = 0.99 USD, WGSKU0001.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+aws_wafv2_web_acl_rule.group
+  after rule: 1 Months x 0.9 USD = 0.9 USD, WFSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_wafv2_web_acl_rule.paid["AWSManagedRulesACFPRuleSet"]
+  after rule: 1 Months x 0.9 USD = 0.9 USD, WFSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out account creation fraud prevention: The price list does not state the monthly fee of this managed rule group.
+aws_wafv2_web_acl_rule.paid["AWSManagedRulesATPRuleSet"]
+  after rule: 1 Months x 0.9 USD = 0.9 USD, WFSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after account takeover prevention: 1 Months x 9.3 USD = 9.3 USD, WFSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_wafv2_web_acl_rule.paid["AWSManagedRulesAntiDDoSRuleSet"]
+  after rule: 1 Months x 0.9 USD = 0.9 USD, WFSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after ddos protection: 1 Months x 19.1 USD = 19.1 USD, WFSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_wafv2_web_acl_rule.paid["AWSManagedRulesBotControlRuleSet"]
+  after rule: 1 Months x 0.9 USD = 0.9 USD, WFSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after bot control: 1 Months x 9.1 USD = 9.1 USD, WFSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_wafv2_web_acl_rule.paid["OWASPRules"]
+  after rule: 1 Months x 0.9 USD = 0.9 USD, WFSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out rules of other sellers: A seller on AWS Marketplace sets the price of its managed rule groups, and it is not in AWS's price list.
+aws_wafv2_web_acl_rule_group_association.bots
+  after rule: 1 Months x 0.9 USD = 0.9 USD, WFSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after bot control: 1 Months x 9.1 USD = 9.1 USD, WFSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_wafv2_web_acl_rule_group_association.ours
+  after rule: 1 Months x 0.9 USD = 0.9 USD, WFSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_wafv2_web_acl_rule_group_association.paid["AWSManagedRulesACFPRuleSet"]
+  after rule: 1 Months x 0.9 USD = 0.9 USD, WFSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out account creation fraud prevention: The price list does not state the monthly fee of this managed rule group.
+aws_wafv2_web_acl_rule_group_association.paid["AWSManagedRulesATPRuleSet"]
+  after rule: 1 Months x 0.9 USD = 0.9 USD, WFSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after account takeover prevention: 1 Months x 9.3 USD = 9.3 USD, WFSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_wafv2_web_acl_rule_group_association.paid["AWSManagedRulesAntiDDoSRuleSet"]
+  after rule: 1 Months x 0.9 USD = 0.9 USD, WFSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after ddos protection: 1 Months x 19.1 USD = 19.1 USD, WFSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_wafv2_web_acl_rule_group_association.paid["AWSManagedRulesBotControlRuleSet"]
+  after rule: 1 Months x 0.9 USD = 0.9 USD, WFSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after bot control: 1 Months x 9.1 USD = 9.1 USD, WFSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_wafv2_web_acl_rule_group_association.paid["OWASPRules"]
+  after rule: 1 Months x 0.9 USD = 0.9 USD, WFSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out rules of other sellers: A seller on AWS Marketplace sets the price of its managed rule groups, and it is not in AWS's price list.

@@ -58,7 +58,8 @@ type Output struct {
 }
 
 // Type is one resource type: its schema version and every attribute path,
-// with [] for a list or set step, and the kind of value at each.
+// with [] for a list or set step, and the kind of value at each. A block that
+// comes again deeper in one of its own name is left out there.
 type Type struct {
 	SchemaVersion int               `json:"schema_version"`
 	Paths         map[string]string `json:"paths"`
@@ -145,11 +146,19 @@ func checkFree(file string, resource func(name string) (block, bool)) error {
 	return nil
 }
 
+// walk adds the paths of a block. It leaves out a block that comes again
+// inside one of its own name with others between the two: the statement of a
+// web ACL's rule holds an and_statement that holds statements, three deep,
+// and written out they are 9 MB that no mapping reads.
 func walk(paths map[string]string, prefix string, b block) {
 	for name, a := range b.Attributes {
 		attributePaths(paths, prefix+name, a)
 	}
 	for name, nested := range b.BlockTypes {
+		around := strings.Split(strings.ReplaceAll(strings.TrimSuffix(prefix, "."), "[]", ""), ".")
+		if slices.Contains(around[:len(around)-1], name) {
+			continue
+		}
 		path := prefix + name
 		switch nested.NestingMode {
 		case "single", "group":

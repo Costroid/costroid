@@ -1,0 +1,12 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AWSNetworkFirewall
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,subcategory,usageType,operation,Region Code
+NFSKU0000,JRTCKXETXF,NFSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Endpoint, invented",2026-11-01,0,Inf,Hourly,0.4100000000,USD,AWS Firewall,AWSNetworkFirewall,EU (Frankfurt),AWS Region,Endpoint,EUC1-Endpoint-Hour,Operation:Metering,eu-central-1
+NFSKU0001,JRTCKXETXF,NFSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Secondary endpoint, invented",2026-11-01,0,Inf,Hourly,0.1700000000,USD,AWS Firewall,AWSNetworkFirewall,EU (Frankfurt),AWS Region,Secondary endpoint,EUC1-Secondary-Endpoint-Hour,Operation:Metering,eu-central-1
+NFSKU0002,JRTCKXETXF,NFSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Advanced Inspection, invented",2026-11-01,0,Inf,Hourly,0.8700000000,USD,AWS Firewall,AWSNetworkFirewall,EU (Frankfurt),AWS Region,Advanced Inspection,EUC1-Advanced-Inspection-Endpoint-Hour,Operation:Metering,eu-central-1
+NFSKU0003,JRTCKXETXF,NFSKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Data, invented",2026-11-01,0,Inf,GB,0.0710000000,USD,AWS Firewall,AWSNetworkFirewall,EU (Frankfurt),AWS Region,Data,EUC1-Traffic-GB-Processed,Operation:NormalUsage,eu-central-1
+NFSKU0004,JRTCKXETXF,NFSKU0004.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Advanced Inspection data, invented",2026-11-01,0,Inf,GB,0.0000000000,USD,AWS Firewall,AWSNetworkFirewall,EU (Frankfurt),AWS Region,Advanced Inspection data,EUC1-Advanced-Inspection-Traffic-GB-Processed,Operation:NormalUsage,eu-central-1
+NFSKU0005,JRTCKXETXF,NFSKU0005.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Threat protection data, invented",2026-11-01,0,Inf,GB,0.0061000000,USD,AWS Firewall,AWSNetworkFirewall,EU (Frankfurt),AWS Region,Threat protection data,EUC1-Advanced-Threat-Protection-Traffic-GB-Processed,Operation:NormalUsage,eu-central-1

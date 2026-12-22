@@ -583,3 +583,29 @@ groups:
     part_of: aws_apigatewayv2_api
     types:
       - aws_apigatewayv2_stage
+  - source:
+      url: https://aws.amazon.com/network-firewall/faqs/
+      retrieved: 2026-12-22
+      for: a policy, a rule group, a TLS configuration and the accepting of an attachment are priced on the firewall that has them; its logs are billed where they are delivered
+      quote: "AWS Network Firewall pricing is based on the number of firewalls deployed and the amount of traffic inspected."
+    part_of: aws_networkfirewall_firewall
+    types:
+      - aws_networkfirewall_container_association
+      - aws_networkfirewall_firewall_policy
+      - aws_networkfirewall_firewall_transit_gateway_attachment_accepter
+      - aws_networkfirewall_logging_configuration
+      - aws_networkfirewall_resource_policy
+      - aws_networkfirewall_rule_group
+      - aws_networkfirewall_tls_inspection_configuration
+  - source:
+      url: https://aws.amazon.com/waf/pricing/
+      retrieved: 2026-12-22
+      for: a set of addresses or patterns, a key and an association are none of what a web ACL is billed for; its logs are billed where they are delivered
+      quote: "You will be charged for each web ACL that you create and each rule that you create per web ACL."
+    part_of: aws_wafv2_web_acl
+    types:
+      - aws_wafv2_api_key
+      - aws_wafv2_ip_set
+      - aws_wafv2_regex_pattern_set
+      - aws_wafv2_web_acl_association
+      - aws_wafv2_web_acl_logging_configuration

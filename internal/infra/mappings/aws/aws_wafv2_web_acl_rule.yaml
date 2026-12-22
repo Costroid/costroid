@@ -1,0 +1,86 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_wafv2_web_acl_rule
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/awswaf/20261203020826/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of a rule and of the managed rule groups that have a price
+    sha256: 8d0eaae7a289b3a9f81c780914cdae08ccdd0de42eea53363463a58f76537bf9
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/awswaf/20261203020826/aws-other/index.csv
+    retrieved: 2026-12-22
+    for: the same usage types for CloudFront, which AWS states once for every Region, under aws-other
+    sha256: 4ad525e378020d8ef7d675cb861290c517da182b8e9a98a498f7f89c0e50d244
+  - url: https://aws.amazon.com/waf/pricing/
+    retrieved: 2026-12-22
+    for: until January 31, 2027 a rule added to a web ACL by itself is billed as one of its rules
+    quote: "You will be charged for each web ACL that you create and each rule that you create per web ACL."
+  - url: https://aws.amazon.com/waf/pricing/
+    retrieved: 2026-12-22
+    for: some managed rule groups have a fee by the month and a price for each request, which the web ACL states
+    quote: "You pay subscription fees (prorated hourly) and request fees."
+  - url: https://aws.amazon.com/waf/pricing/
+    retrieved: 2026-12-22
+    for: web ACLs, rules and rule groups have no price from February 1, 2027 on
+    quote: "There is no charge for web ACLs, rules, rule groups, or rules inside rule groups."
+let:
+  changed: 'month_hours_from(timestamp("2027-02-01T00:00:00Z")) > 0'
+  managed: 'values("statement[].managed_rule_group_statement[].name")'
+  vendors: 'values("statement[].managed_rule_group_statement[].vendor_name")'
+  bot: '"AWSManagedRulesBotControlRuleSet" in managed'
+  atp: '"AWSManagedRulesATPRuleSet" in managed'
+  acfp: '"AWSManagedRulesACFPRuleSet" in managed'
+  ddos: '"AWSManagedRulesAntiDDoSRuleSet" in managed'
+location: '(known("web_acl_arn") ? attr("web_acl_arn").contains(":global/") : ref_attr("web_acl_arn", "aws_wafv2_web_acl", "scope", "REGIONAL") == "CLOUDFRONT") ? "aws-other" : region()'
+not_priced:
+  - name: prices from february 2027
+    when: 'changed'
+    reason: From February 1, 2027 AWS bills each resource a web ACL protects and its requests, and no longer web ACLs and rules. The price files do not state those prices yet.
+  - name: account creation fraud prevention
+    when: '!changed && acfp'
+    reason: The price list does not state the monthly fee of this managed rule group.
+  - name: rules of other sellers
+    when: 'vendors.exists(v, v != "AWS")'
+    reason: A seller on AWS Marketplace sets the price of its managed rule groups, and it is not in AWS's price list.
+components:
+  - name: rule
+    service: awswaf
+    class: ondemand
+    category: Security
+    unit: Months
+    when: '!changed'
+    where_ends:
+      usageType: '"RuleV2"'
+    quantity: '1'
+  - name: bot control
+    service: awswaf
+    class: ondemand
+    category: Security
+    unit: Months
+    when: '!changed && bot'
+    where_ends:
+      usageType: '"AMR-BotControl"'
+    quantity: '1'
+  - name: account takeover prevention
+    service: awswaf
+    class: ondemand
+    category: Security
+    unit: Months
+    when: '!changed && atp'
+    where_ends:
+      usageType: '"AMR-ATP"'
+    quantity: '1'
+  - name: ddos protection
+    service: awswaf
+    class: ondemand
+    category: Security
+    unit: Months
+    when: '!changed && ddos'
+    where_ends:
+      usageType: '"AMR-AntiDDoS"'
+    quantity: '1'
