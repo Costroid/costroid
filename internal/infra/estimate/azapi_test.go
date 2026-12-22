@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io/fs"
 	"maps"
+	"math/big"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -104,7 +105,7 @@ func azapiTypes(t *testing.T) map[string]azapiType {
 
 var (
 	// ownPath is an attribute a mapping reads of its own resource.
-	ownPath = regexp.MustCompile(`\b(?:attr|known|known_later|configured|values|quantities)\("([^"]+)"`)
+	ownPath = regexp.MustCompile(`\b(?:attr|known|known_later|configured|values|quantities|thousandths)\("([^"]+)"`)
 	// otherPaths are the texts a mapping writes after another type, among
 	// them the attributes it reads of a resource of that type.
 	otherPaths = regexp.MustCompile(`"(azurerm_[a-z0-9_]+)"((?:, "[^"]*")+)`)
@@ -569,8 +570,8 @@ func (s azapiSetting) state(body map[string]any, value any) {
 			value = "Not" + s.On
 		}
 	}
-	if number, ok := value.(float64); ok && (s.Times > 0 || s.Per > 0) {
-		value = number * float64(max(s.Per, 1)) / float64(max(s.Times, 1))
+	if number, ok := new(big.Rat).SetString(fmt.Sprint(value)); ok && (s.Times > 0 || s.Per > 0) {
+		value = json.Number(number.Mul(number, big.NewRat(max(s.Per, 1), max(s.Times, 1))).RatString())
 	}
 	text, _ := value.(string)
 	if s.Prefix != nil {

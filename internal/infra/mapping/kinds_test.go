@@ -401,3 +401,31 @@ func TestAttrReadsTheKeyOfAMapAsAText(t *testing.T) {
 		t.Errorf("a key of a text: %v", err)
 	}
 }
+
+// TestThousandthsReadsANumberWithAFraction reads a number of the plan
+// exactly, in thousandths, and fails the part on one that is not set, not
+// known or finer than a thousandth.
+func TestThousandthsReadsANumberWithAFraction(t *testing.T) {
+	for _, tc := range []struct{ after, unknown, quantity, unsupported string }{
+		{`{"size": 0.5}`, `{}`, "500", ""},
+		{`{"size": 2}`, `{}`, "2000", ""},
+		{`{"size": 1.125}`, `{}`, "1125", ""},
+		{`{"size": 7.5e-1}`, `{}`, "750", ""},
+		{`{"size": 0.0005}`, `{}`, "", "0.0005 is not a whole number of thousandths"},
+		{`{}`, `{}`, "", "size is not set in the plan"},
+		{`{}`, `{"size": true}`, "", "size is not known until apply"},
+	} {
+		parts, err := mustLoad(t, `where: {Kind: '"x"'}`, `quantity: 'thousandths("size")'`).Evaluate(Input{After: object(t, tc.after, tc.unknown), MonthHours: 744})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if part := parts[0]; tc.unsupported == "" && (part.Quantity.String() != tc.quantity || part.Quality != Complete || part.Unsupported != "") || !strings.Contains(part.Unsupported, tc.unsupported) {
+			t.Errorf("%s: %s at %s, %q; want %s, %q", tc.after, part.Quantity, part.Quality, part.Unsupported, tc.quantity, tc.unsupported)
+		}
+	}
+	for _, path := range []string{"zone", "nope", "block"} {
+		if _, err := load(t, testMapping(`where: {Kind: '"x"'}`, `quantity: 'thousandths("`+path+`")'`)); err == nil || !strings.Contains(err.Error(), "no number at "+path) {
+			t.Errorf("thousandths(%q): %v", path, err)
+		}
+	}
+}

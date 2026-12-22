@@ -612,6 +612,8 @@ A mapping states an expression that several of its parts read once, under `let`,
 
 `known("scaling")` says whether the plan knows an attribute, and `known_later("scaling[0].min_instance_count")` whether the configuration gives it a value that only the apply tells. The second is not true of an attribute the provider fills in. The `when` of a part needs neither for a value to come: where an `attr()` default or a `known()` would leave the part out, the part gets its line. `quantities("template[0].containers[].resources[0].limits.memory", "512Mi", "Ki")` adds up what the containers of a block list ask for, in a map or an attribute, in the notation of Kubernetes: `512Mi` and `1G` of memory in KiB, `2` and `500m` of a vCPU in thousandths with `"m"`. A container that states no limit counts at the default. One whose limit is not known until apply leaves the part unpriced, with the reason.
 
+`thousandths("min_capacity")` reads a number of the plan in thousandths, so the 0.5 vCores a serverless database can run at least is 500. `attr()` counts whole units and refuses a number with a fraction.
+
 Each `attr()` and `usage()` has the kind the provider's schema or the usage key declares: text, a whole number, true or false, or a list. A mapping that uses one as another kind is refused when the mappings load, before any plan is read.
 
 A resource type with no mapping is not priced: the command names it, and the comment counts it as unmatched. A part whose quantity no one gave is left out and named with its unit price, so you can weigh it. Neither is ever priced at zero.

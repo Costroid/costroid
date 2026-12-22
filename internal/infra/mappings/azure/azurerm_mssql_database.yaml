@@ -190,7 +190,7 @@ components:
       productName: '"SQL Database General Purpose - Serverless - Compute Gen5"'
       skuName: '"1 vCore Zone Redundancy"'
       meterName: '"Zone Redundancy vCore"'
-    quantity: 'attr("auto_pause_delay_in_minutes", 60) == -1 ? usage("vcore_hours", attr("min_capacity") * month_hours(), "auto-pause is off, so the database runs all month at no fewer vCores than its minimum") : usage("vcore_hours")'
+    quantity: 'attr("auto_pause_delay_in_minutes", 60) == -1 ? usage("vcore_hours", thousandths("min_capacity") * month_hours() / 1000, "auto-pause is off, so the database runs all month at no fewer vCores than its minimum") : usage("vcore_hours")'
   - name: hyperscale compute
     service: SQL Database
     class: ondemand
@@ -212,7 +212,7 @@ components:
       productName: '"SQL Database General Purpose - Serverless - Compute Gen5"'
       skuName: '"1 vCore"'
       meterName: '"vCore"'
-    quantity: 'attr("auto_pause_delay_in_minutes", 60) == -1 ? usage("vcore_hours", attr("min_capacity") * month_hours(), "auto-pause is off, so the database runs all month at no fewer vCores than its minimum") : usage("vcore_hours")'
+    quantity: 'attr("auto_pause_delay_in_minutes", 60) == -1 ? usage("vcore_hours", thousandths("min_capacity") * month_hours() / 1000, "auto-pause is off, so the database runs all month at no fewer vCores than its minimum") : usage("vcore_hours")'
   - name: storage
     service: SQL Database
     class: ondemand

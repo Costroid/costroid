@@ -998,6 +998,12 @@ const (
 	// "m", a thousandth, or "Ki", 1,024 bytes.
 	quantitiesFunction = "quantities"
 	quantitiesSum      = "quantities_sum"
+	// thousandths(path) is a number of the plan in thousandths, 500 for the
+	// 0.5 vCores a serverless database runs at least. CEL has no decimal, so
+	// attr() refuses a number with a fraction. One finer than a thousandth
+	// is refused too, never rounded.
+	thousandthsFunction = "thousandths"
+	thousandthsNumber   = "thousandths_number"
 	// sum(list) is the sum of a list of whole numbers, as of the capacity
 	// each index of a table has, which values() lists: 0 of an empty one.
 	sumFunction = "sum"
@@ -1166,6 +1172,7 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.GlobalMacro(refAttrFunction, 4, refAttrMacro(schema, paths)),
 			cel.GlobalMacro(valuesFunction, 1, valuesMacro(paths)),
 			cel.GlobalMacro(quantitiesFunction, 3, quantitiesMacro(paths)),
+			cel.GlobalMacro(thousandthsFunction, 1, thousandthsMacro(paths)),
 			cel.GlobalMacro(knownFunction, 1, knownMacro(paths, knownFunction, zoneKnown)),
 			cel.GlobalMacro(knownLaterFunction, 1, knownMacro(paths, knownLaterFunction, laterPath)),
 			cel.GlobalMacro(configuredFunction, 1, topLevelMacro(paths, configuredFunction, configuredSet)),
@@ -1258,6 +1265,8 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.Overload("rank_in_region_among_name", []*cel.Type{cel.StringType}, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(quantitiesSum,
 			cel.Overload("quantities_sum_path_default_unit", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.IntType, cel.LateFunctionBinding())),
+		cel.Function(thousandthsNumber,
+			cel.Overload("thousandths_number_path", []*cel.Type{cel.StringType}, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(numbersFunction,
 			cel.Overload("numbers_text_separator", []*cel.Type{cel.StringType, cel.StringType}, cel.ListType(cel.IntType), cel.BinaryBinding(numbers))),
 		cel.Function(sumFunction,
@@ -1899,6 +1908,20 @@ func quantitiesMacro(paths map[string]string) cel.MacroFactory {
 	}
 }
 
+// thousandthsMacro checks that the path of thousandths(path) reads a number.
+func thousandthsMacro(paths map[string]string) cel.MacroFactory {
+	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
+		path, err := literal(eh, thousandthsFunction, args)
+		if err != nil {
+			return nil, err
+		}
+		if paths[indexes.ReplaceAllString(path, "[]")] != "number" {
+			return nil, eh.NewError(args[0].ID(), "the provider's schema defines no number at "+path)
+		}
+		return eh.NewCall(thousandthsNumber, args...), nil
+	}
+}
+
 // knownMacro turns known(path) and known_later(path) into the function that
 // answers it, which lowers no quality.
 func knownMacro(paths map[string]string, function, answers string) cel.MacroFactory {
@@ -2404,6 +2427,9 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 		usageText:     e.usage,
 		valuesList:    e.values,
 		quantitiesSum: e.quantities,
+		thousandthsNumber: func(_ string, args ...ref.Val) ref.Val {
+			return e.attrAs(thousandths, args)
+		},
 		usageStated: func(_ string, args ...ref.Val) ref.Val {
 			key := string(args[0].(types.String))
 			e.ask(Ask{Key: key, Stated: true})
@@ -2744,6 +2770,11 @@ func cutLast(text, separator string) (before, after string, found bool) {
 }
 
 func (e *evaluation) attr(_ string, args ...ref.Val) ref.Val {
+	return e.attrAs(native, args)
+}
+
+// attrAs answers an attribute as attr does, with its value read by as.
+func (e *evaluation) attrAs(as func(any) ref.Val, args []ref.Val) ref.Val {
 	path := e.at(args[0])
 	value, err := e.get(path)
 	if err != nil {
@@ -2755,7 +2786,7 @@ func (e *evaluation) attr(_ string, args ...ref.Val) ref.Val {
 	case value.State == plan.Known && strings.HasSuffix(path, `"]`):
 		return types.String(fmt.Sprint(value.Raw))
 	case value.State == plan.Known:
-		return native(value.Raw)
+		return as(value.Raw)
 	case len(args) == 1 && value.State == plan.Unknown:
 		e.failed = path + " is not known until apply, and the mapping gives no default"
 		return errStop
@@ -3757,6 +3788,24 @@ func native(raw any) ref.Val {
 		return types.NullValue
 	}
 	return types.DefaultTypeAdapter.NativeToValue(raw)
+}
+
+// thousandths turns a number of the plan's JSON into a CEL int of its
+// thousandths. A finer one is an error the part names.
+func thousandths(raw any) ref.Val {
+	number, ok := raw.(json.Number)
+	if !ok {
+		return types.NewErr("%v is not a number", raw)
+	}
+	d, err := decimal.ParseNumber(string(number))
+	if err != nil {
+		return types.NewErr("the plan's number %s does not read", number)
+	}
+	n, whole := wholeNumber(d.Mul(decimal.FromInt(1000)))
+	if !whole {
+		return types.NewErr("the plan's number %s is not a whole number of thousandths", number)
+	}
+	return n
 }
 
 // wholeNumber answers a decimal as a CEL int when it is whole and fits one.

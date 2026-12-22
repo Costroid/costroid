@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 30773.564448
+month 2026-12, 744 hours; before 0, after 30002.839968
 azurerm_mssql_database.archive
   after dtu: 31 Days x 7.74192 USD = 239.99952 USD, 584cd92e-a2d2-490a-8184-bed8e4550cc8/DZH219861B43/48AF/S3 DTUs/Consumption/0 in westeurope, complete
   after extra storage: 250 GB-Months x 0.27136 USD = 67.84 USD, 4726bbb7-50e1-4b46-83a0-8870ec31d371/DZHD9F2F1933/E962/Data Stored/Consumption/0 in westeurope, complete
@@ -27,8 +27,8 @@ azurerm_mssql_database.orders
   after backup storage: 40 GB-Months x 0.32016 USD = 12.8064 USD, a163fe89-1d64-479a-89b0-53b605537eb9/DZH1B69F8F0E/ECA0/RA-GRS Data Stored/Consumption/0 in westeurope, assumed_usage: backup_storage_gb is 40, from the usage file's azurerm_mssql_database.orders
   left out sql licence: With Azure Hybrid Benefit the customer's own SQL Server licence covers the database, so Azure bills its compute without the licence.
 azurerm_mssql_database.reports
-  after serverless zone redundancy: 744 Hours x 1.23696 USD = 920.29824 USD, 1aaa089b-0ccd-401b-802b-a7565c5aaeec/DZHC0D805143/4A90/Zone Redundancy vCore/Consumption/0 in westeurope, defaulted_attribute: vcore_hours defaulted to 744: auto-pause is off, so the database runs all month at no fewer vCores than its minimum
-  after serverless compute: 744 Hours x 0.83488 USD = 621.15072 USD, 03d91723-dbd1-4bfe-84d3-2710da277d3b/DZH4D978A3E0/B7EB/vCore/Consumption/0 in westeurope, defaulted_attribute: vcore_hours defaulted to 744: auto-pause is off, so the database runs all month at no fewer vCores than its minimum
+  after serverless zone redundancy: 372 Hours x 1.23696 USD = 460.14912 USD, 1aaa089b-0ccd-401b-802b-a7565c5aaeec/DZHC0D805143/4A90/Zone Redundancy vCore/Consumption/0 in westeurope, defaulted_attribute: vcore_hours defaulted to 372: auto-pause is off, so the database runs all month at no fewer vCores than its minimum
+  after serverless compute: 372 Hours x 0.83488 USD = 310.57536 USD, 03d91723-dbd1-4bfe-84d3-2710da277d3b/DZH4D978A3E0/B7EB/vCore/Consumption/0 in westeurope, defaulted_attribute: vcore_hours defaulted to 372: auto-pause is off, so the database runs all month at no fewer vCores than its minimum
   after storage: 32 GB-Months x 0.23008 USD = 7.36256 USD, c65b8e85-c6c6-4b2a-84cc-64e8e2b40bc4/DZHCD1EEB891/9045/General Purpose Zone Redundancy Data Stored/Consumption/0 in westeurope, complete
   after log storage: 9.6 GB-Months x 0.23008 USD = 2.208768 USD, c65b8e85-c6c6-4b2a-84cc-64e8e2b40bc4/DZHCD1EEB891/9045/General Purpose Zone Redundancy Data Stored/Consumption/0 in westeurope, complete
   after backup storage: 5 GB-Months x 0.32016 USD = 1.6008 USD, a163fe89-1d64-479a-89b0-53b605537eb9/DZH1B69F8F0E/ECA0/RA-GRS Data Stored/Consumption/0 in westeurope, assumed_usage: backup_storage_gb is 5, from the usage file's azurerm_mssql_database.reports

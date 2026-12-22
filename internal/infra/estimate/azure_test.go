@@ -380,7 +380,7 @@ func TestAVCorePoolPaysItsLicence(t *testing.T) {
 // zone redundancy adds to each vCore-hour of a serverless database.
 func TestAZoneRedundantServerlessDatabasePaysForItsZoneRedundancy(t *testing.T) {
 	priced, _ := azurePriced(t, "az-sql-typical", nil)
-	if part, ok := priced["azurerm_mssql_database.reports serverless zone redundancy"]; !ok || part.Quantity.String() != "744" {
+	if part, ok := priced["azurerm_mssql_database.reports serverless zone redundancy"]; !ok || part.Quantity.String() != "372" {
 		t.Errorf("serverless zone redundancy %+v", part)
 	}
 	priced, left := azurePriced(t, "az-sql-typical", sqlEdit("azurerm_mssql_database.reports", map[string]any{"zone_redundant": false}))
