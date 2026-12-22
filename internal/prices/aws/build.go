@@ -42,7 +42,7 @@ const (
 var Services = []string{
 	"AWSDataTransfer", "AWSELB", "AWSLambda", "AWSQueueService", "AWSSecretsManager",
 	"AmazonCloudFront", "AmazonCloudWatch", "AmazonDAX", "AmazonDynamoDB", "AmazonEC2",
-	"AmazonECR", "AmazonECS", "AmazonEKS", "AmazonElastiCache", "AmazonMemoryDB",
+	"AmazonECR", "AmazonECS", "AmazonEKS", "AmazonES", "AmazonElastiCache", "AmazonMemoryDB",
 	"AmazonRDS", "AmazonRoute53", "AmazonS3", "AmazonSNS", "AmazonVPC", "awskms",
 }
 

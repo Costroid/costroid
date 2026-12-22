@@ -1,0 +1,14 @@
+version: 1
+resources:
+  aws_opensearch_domain.logs:
+    managed_storage_gb: 4000
+  aws_opensearch_domain.vectors:
+    managed_storage_gb: 650.5
+  aws_elasticsearch_domain.archive:
+    managed_storage_gb: 900
+  aws_opensearchserverless_collection.docs:
+    indexing_ocu_hours: 372
+    search_ocu_hours: 400.5
+    storage_gb: 60
+  aws_osis_pipeline.logs:
+    ocus: 3

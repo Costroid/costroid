@@ -1,0 +1,13 @@
+month 2026-12, 744 hours; before 0, after 972.7
+aws_elasticsearch_domain.older
+  after data nodes: 744 Hours x 0.18 USD = 133.92 USD, ESSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 20 GB-Months x 0.19 USD = 3.8 USD, ESSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_opensearch_domain.logs
+  after data nodes: 744 Hours x 0.04 USD = 29.76 USD, ESSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 10 GB-Months x 0.17 USD = 1.7 USD, ESSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_opensearchserverless_collection.docs
+  after least indexing compute: 744 OCU-Hours x 0.35 USD = 260.4 USD, ESSKU0021.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: standby_replicas defaulted to ENABLED, indexing_ocu_hours defaulted to 744: AWS bills the first classic collection of an account and key for at least 1 OCU, or half of one with no standby replicas, at every hour
+  after least search compute: 744 OCU-Hours x 0.36 USD = 267.84 USD, ESSKU0022.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: standby_replicas defaulted to ENABLED, search_ocu_hours defaulted to 744: AWS bills the first classic collection of an account and key for at least 1 OCU, or half of one with no standby replicas, at every hour
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.033 per unit GB-Months
+aws_osis_pipeline.logs
+  after compute: 744 OCU-Hours x 0.37 USD = 275.28 USD, ESSKU0023.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ocus defaulted to 1: a pipeline runs at least min_units and scales up to max_units with its load
