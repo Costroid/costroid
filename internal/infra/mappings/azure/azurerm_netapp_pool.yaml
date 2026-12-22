@@ -58,7 +58,8 @@ components:
       productName: '"Azure NetApp Files"'
       skuName: 'level'
       meterName: 'level + " Capacity"'
-    quantity: 'month_hours() * (attr("size_in_tb") * 1024 - (cool ? usage("cool_data_gib") : 0))'
+    # A pool can be half a TiB.
+    quantity: 'month_hours() * (thousandths("size_in_tb") * 1024 / 1000 - (cool ? usage("cool_data_gib") : 0))'
   - name: throughput
     service: Azure NetApp Files
     class: ondemand

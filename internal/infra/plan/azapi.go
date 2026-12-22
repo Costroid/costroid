@@ -192,8 +192,10 @@ type azapiSetting struct {
 	To oneOrMore `yaml:"to"`
 	// Items says the attribute is a block, with an instance for the object
 	// the property is, or for each item of its list. They are the settings of
-	// an instance, whose properties are the object's.
+	// an instance, whose properties are the object's. A property that is false
+	// is no instance. Where are what an item of the list says that is one.
 	Items map[string]azapiSetting `yaml:"items"`
+	Where azapiWhen               `yaml:"where"`
 	// Match takes a part of a text, the one the expression groups. A text it
 	// does not match leaves the attribute unset.
 	Match string `yaml:"match"`
@@ -346,6 +348,9 @@ func checkSettings(settings map[string]azapiSetting) error {
 		if setting.Times < 0 || setting.Per < 0 {
 			return fmt.Errorf("%s: times and per need a number over 0", attribute)
 		}
+		if len(setting.Where) > 0 && setting.Items == nil {
+			return fmt.Errorf("%s: where needs items", attribute)
+		}
 		if err := checkSettings(setting.Items); err != nil {
 			return fmt.Errorf("%s: %w", attribute, err)
 		}
@@ -440,6 +445,9 @@ func (t azapiType) kind(body Object) (as, untold string) {
 		if holds {
 			return cmp.Or(kind.As, all[0]), kind.Reason
 		}
+	}
+	if len(all) == 1 {
+		return all[0], "the body does not say whether it is a " + all[0] + ", and the price depends on it"
 	}
 	return all[0], "the body does not say which of " + strings.Join(all, " and ") + " it is, and the price depends on it"
 }
@@ -614,9 +622,18 @@ func (o Object) property(path string) (v Value, above string) {
 // part is property with what the plan marks inside the property.
 func (o Object) part(path string) (at Object, above string) {
 	steps := strings.Split(path, ".")
-	for n, name := range steps {
+	for n := 0; n < len(steps); n++ {
 		if o.unknown == true {
 			return Object{}, strings.Join(append([]string{"body"}, steps[:n]...), ".")
+		}
+		name := steps[n]
+		if n+1 < len(steps) {
+			// A few names have a dot in them, as odata.type.
+			dotted := name + "." + steps[n+1]
+			if member(o.value, dotted) != nil || member(o.unknown, dotted) != nil {
+				name = dotted
+				n++
+			}
 		}
 		hidden := o.sensitive == true
 		o = Object{value: member(o.value, name), unknown: member(o.unknown, name), sensitive: member(o.sensitive, name)}
@@ -743,7 +760,7 @@ func (s sides) fill(from Object, path string, settings map[string]azapiSetting, 
 				v = Value{State: Null}
 			}
 			note(name, under("body."+property), v)
-			untold = cmp.Or(untold, s.block(name, block, under("body."+property), setting.Items, note))
+			untold = cmp.Or(untold, s.block(name, block, under("body."+property), setting, note))
 			continue
 		}
 		if err := setting.read(&v, at, under, property); err != nil {
@@ -794,16 +811,19 @@ func (o Object) first(setting azapiSetting) (at Object, property, above string) 
 // block sets the block name from the part of the body at path, which is an
 // object or a list of them, and answers why its attributes do not tell a
 // price, when they do not.
-func (s sides) block(name string, from Object, path string, settings map[string]azapiSetting, note noted) (untold string) {
+func (s sides) block(name string, from Object, path string, setting azapiSetting, note noted) (untold string) {
 	if from.unknown == true {
 		s.put(name, Value{State: Unknown})
 		return ""
 	}
 	list, isList := from.value.([]any)
-	if !isList && from.value != nil {
+	if !isList && from.value != nil && from.value != false {
 		list = []any{from.value}
 	}
-	instances := [3][]any{make([]any, len(list)), make([]any, len(list)), make([]any, len(list))}
+	instances := [3][]any{{}, {}, {}}
+	add := func(value map[string]any, unknown any, sensitive map[string]any) {
+		instances[0], instances[1], instances[2] = append(instances[0], value), append(instances[1], unknown), append(instances[2], sensitive)
+	}
 	for index := range list {
 		of, at := from, path
 		if isList {
@@ -811,15 +831,20 @@ func (s sides) block(name string, from Object, path string, settings map[string]
 			of = Object{value: descend(from.value, next), unknown: descend(from.unknown, next), sensitive: descend(from.sensitive, next)}
 			at = fmt.Sprintf("%s[%d]", path, index)
 		}
-		if of.unknown == true {
-			instances[0][index], instances[1][index] = map[string]any{}, true
+		holds, waits := setting.Where.holds(of)
+		if of.unknown == true || waits != "" {
+			// The block may have this instance, and nobody knows what it says.
+			add(map[string]any{}, true, nil)
 			continue
 		}
-		instance := newSides()
-		untold = cmp.Or(untold, instance.fill(of, at, settings, func(inner, path string, v Value) {
-			note(fmt.Sprintf("%s[%d].%s", name, index, inner), path, v)
+		if !holds {
+			continue
+		}
+		instance, number := newSides(), len(instances[0])
+		untold = cmp.Or(untold, instance.fill(of, at, setting.Items, func(inner, path string, v Value) {
+			note(fmt.Sprintf("%s[%d].%s", name, number, inner), path, v)
 		}))
-		instances[0][index], instances[1][index], instances[2][index] = instance.value, instance.unknown, instance.sensitive
+		add(instance.value, instance.unknown, instance.sensitive)
 	}
 	place(s.value, name, instances[0])
 	place(s.unknown, name, instances[1])
