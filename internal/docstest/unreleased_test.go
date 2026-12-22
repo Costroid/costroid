@@ -61,6 +61,9 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `google_compute_vpn_tunnel` "},
 	{"infrastructure.md", "| `inbound_gb`, `outbound_gb` "},
 	{"infrastructure.md", "| `proxy_instances` "},
+	{"infrastructure.md", "| `google_compute_security_policy`, `google_compute_region_security_policy` "},
+	{"infrastructure.md", "| `google_compute_security_policy_rule`, `google_compute_region_security_policy_rule` "},
+	{"infrastructure.md", "| `requests` | `google_compute_security_policy`"},
 }
 
 // latestRelease is the version of the first release CHANGELOG.md describes.

@@ -109,6 +109,28 @@ resource "google_compute_forwarding_rule" "game" {
   port_range      = "7777"
 }
 
+# A rule before a pool or a single VM is a passthrough load balancer's too.
+resource "google_compute_target_pool" "legacy" {
+  name = "legacy"
+}
+
+resource "google_compute_forwarding_rule" "legacy" {
+  name       = "legacy"
+  target     = google_compute_target_pool.legacy.id
+  port_range = "80"
+}
+
+resource "google_compute_target_instance" "relay" {
+  name     = "relay"
+  instance = "projects/costroid-example/zones/europe-west3-a/instances/relay"
+}
+
+resource "google_compute_forwarding_rule" "relay" {
+  name       = "relay"
+  target     = google_compute_target_instance.relay.id
+  port_range = "25"
+}
+
 # An endpoint of Private Service Connect, to a service another project
 # publishes.
 resource "google_compute_forwarding_rule" "partner" {

@@ -1,0 +1,68 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_compute_region_security_policy
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/armor/pricing
+    retrieved: 2026-12-22
+    for: a policy and each of its rules by the hour, and the requests a policy looks at by the million, on Cloud Armor Standard
+    quote: "Requests (globally scoped security policies) [...] Requests (regionally scoped security policies) [...] Security policies [...] Rules [...] All included"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-armor
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Networking "Networking Cloud Armor Policy", "Networking Cloud Armor Policy Regional", "Networking Cloud Armor Rule", "Networking Cloud Armor Rule Regional", "Networking Cloud Armor Requests", "Networking Cloud Armor Requests Regional"'
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/compute_region_security_policy.html.markdown
+    retrieved: 2026-12-22
+    for: the default rule every policy has, and the policies that filter packets
+    quote: 'There must always be a default rule (rule with priority 2147483647 and match "\*"). [...] CLOUD_ARMOR_NETWORK: Cloud Armor network policies can be configured to filter packets targeting network load balancing resources'
+location: '"global"'
+usage:
+  requests:
+    kind: number
+    unit: requests
+    description: The HTTP requests a month the policy looks at.
+let:
+  network: 'attr("type", "CLOUD_ARMOR") == "CLOUD_ARMOR_NETWORK"'
+  # A policy always has a default rule, which Google makes when the plan states none.
+  rules: 'known("rules") ? attr("rules").size() + (2147483647 in values("rules[].priority") ? 0 : 1) : 1 + attr("rules", [], "the plan states no rule but the default one").size()'
+not_priced:
+  - name: enterprise
+    note: true
+    when: '!network'
+    reason: A project enrolled in Cloud Armor Enterprise pays a subscription instead, which includes its policies, rules and requests. The estimate states the prices of Cloud Armor Standard.
+  - name: network policy
+    when: 'network'
+    reason: A policy for network load balancers and VMs filters packets, not requests. The pricing page states no price for one outside a subscription to Cloud Armor Enterprise, which is not priced.
+components:
+  - name: policy
+    service: Networking
+    class: ondemand
+    category: Security
+    unit: Hours
+    when: '!network'
+    where:
+      description: '"Networking Cloud Armor Policy Regional"'
+    quantity: 'month_hours()'
+  - name: rules
+    service: Networking
+    class: ondemand
+    category: Security
+    unit: Hours
+    when: '!network'
+    where:
+      description: '"Networking Cloud Armor Rule Regional"'
+    quantity: 'month_hours() * rules'
+  - name: requests
+    service: Networking
+    class: ondemand
+    category: Security
+    unit: Units
+    when: '!network'
+    where:
+      description: '"Networking Cloud Armor Requests Regional"'
+    quantity: usage("requests")
