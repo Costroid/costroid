@@ -16,11 +16,9 @@ import (
 // TestABundleOfAPlansNeedsPricesWhatTheWholeBundlePrices builds, for each
 // golden, a bundle of only the groups Needs names, reading only the products
 // of Azure's Storage a plan is priced from, as a build for a plan does, and
-// holds the estimate
-// from it to the estimate from the whole fixture bundle: the same summary,
-// quality included, and the same rows byte for byte, but for the bundle's
-// id and its manifest's SHA-256, which name the bundle the rows came from:
-// the rows are written with the whole bundle's.
+// holds the estimate from it to the estimate from the whole fixture bundle:
+// the same summary, quality included, and the same rows byte for byte, but
+// for the names of the bundle.
 func TestABundleOfAPlansNeedsPricesWhatTheWholeBundlePrices(t *testing.T) {
 	f := newFixture(t)
 	for _, dir := range goldens(t) {
@@ -59,12 +57,11 @@ func TestABundleOfAPlansNeedsPricesWhatTheWholeBundlePrices(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got, want := summary(built), summary(whole); got != want {
-				t.Errorf("from the plan's needs:\n%s\nfrom the whole bundle:\n%s", got, want)
-			}
-			built.BundleID, built.ManifestSHA256 = whole.BundleID, whole.ManifestSHA256
-			if got, want := rowsOf(t, built, data), rowsOf(t, whole, data); !bytes.Equal(got, want) {
-				t.Errorf("the rows from the plan's needs differ:\n%s\nfrom the whole bundle:\n%s", got, want)
+			got, want := wants(t, built, data), wants(t, whole, data)
+			for name := range want {
+				if !bytes.Equal(got[name], want[name]) {
+					t.Errorf("%s from the plan's needs:\n%s\nfrom the whole bundle:\n%s", name, got[name], want[name])
+				}
 			}
 		})
 	}
