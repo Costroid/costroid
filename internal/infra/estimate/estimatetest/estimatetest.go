@@ -43,7 +43,7 @@ var (
 	Services = []string{"AWSDataTransfer", "AWSELB", "AWSLambda", "AWSQueueService", "AWSSecretsManager", "AmazonCloudFront", "AmazonCloudWatch", "AmazonDAX", "AmazonDynamoDB", "AmazonEC2", "AmazonECR", "AmazonECS", "AmazonEKS", "AmazonES", "AmazonElastiCache", "AmazonMemoryDB", "AmazonRDS", "AmazonRoute53", "AmazonS3", "AmazonSNS", "AmazonVPC", "awskms"}
 	// AzureRegions and AzureServices are Azure's: its prices are in
 	// prices/azure/<region>.json, each an array of the API's items.
-	AzureRegions  = []string{"Global", "italynorth", azure.NoRegion, "northeurope", "westeurope", "Zone 1"}
+	AzureRegions  = []string{"Europe", "Global", "Intercontinental", "italynorth", azure.NoRegion, "northeurope", "westeurope", "Zone 1"}
 	AzureServices = []string{"API Management", "Application Gateway", "Azure App Service", "Azure Container Apps", "Azure Cosmos DB", "Azure DNS", "Azure Database for MySQL", "Azure Database for PostgreSQL", "Azure Kubernetes Service", "Azure Monitor", "Bandwidth", "Container Registry", "Functions", "Key Vault", "Load Balancer", "Log Analytics", "Logic Apps", "NAT Gateway", "SQL Database", "Storage", "Virtual Machines", "Virtual Machines Licenses", "Virtual Network"}
 	// GoogleRegions and GoogleServices are Google's: its SKUs are in
 	// prices/google/<service id>.json, in the short form of

@@ -2,8 +2,11 @@ package mapping_test
 
 import (
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -108,6 +111,69 @@ func TestAnALBIsAnLB(t *testing.T) {
 	}
 	if strings.Replace(string(alb), "\ntype: aws_alb\n", "\ntype: aws_lb\n", 1) != string(lb) {
 		t.Error("aws/aws_alb.yaml says more than aws/aws_lb.yaml with another type")
+	}
+}
+
+// TestEveryRegionAzureDataCanGoToHasAContinent holds the regions that each
+// Azure mapping's cross_region_to takes to those of the shared table of
+// continents, which pick the price: a region in one and not the other would
+// be refused, or read and never priced. Every continent of the table has the
+// name the price of data to another one gives it. The mappings price that
+// data by the same expressions.
+func TestEveryRegionAzureDataCanGoToHasAContinent(t *testing.T) {
+	read := func(name string) (file struct {
+		Usage map[string]struct {
+			Values []string `yaml:"values"`
+		} `yaml:"usage"`
+		Tables     map[string]mapping.Table `yaml:"tables"`
+		Let        map[string]string        `yaml:"let"`
+		Components []map[string]any         `yaml:"components"`
+	}) {
+		t.Helper()
+		text, err := fs.ReadFile(mappings.Files, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := yaml.Unmarshal(text, &file); err != nil {
+			t.Fatal(err)
+		}
+		return file
+	}
+	tables := read("azure/" + mapping.SharedTables).Tables
+	regions := slices.Sorted(maps.Keys(tables["continent"].Values))
+	for region, continent := range tables["continent"].Values {
+		if tables["sending_continent"].Values[continent] == "" {
+			t.Errorf("%s is in %q, which sending_continent does not hold", region, continent)
+		}
+	}
+	names, err := fs.Glob(mappings.Files, "azure/azurerm_*.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var first map[string]any
+	for _, name := range names {
+		file := read(name)
+		to, sends := file.Usage["cross_region_to"]
+		if !sends {
+			continue
+		}
+		if !slices.Equal(slices.Sorted(slices.Values(to.Values)), regions) {
+			t.Errorf("%s: cross_region_to takes %q, and the table of continents holds %q", name, to.Values, regions)
+		}
+		at := slices.IndexFunc(file.Components, func(c map[string]any) bool { return c["name"] == "data to another region" })
+		if at < 0 {
+			t.Fatalf("%s: takes cross_region_to and prices no data to another region", name)
+		}
+		part := file.Components[at]
+		part["here"], part["one_continent"] = file.Let["here"], file.Let["one_continent"]
+		if first == nil {
+			first = part
+		} else if !reflect.DeepEqual(part, first) {
+			t.Errorf("%s prices data to another region by %v, and another mapping by %v", name, part, first)
+		}
+	}
+	if first == nil {
+		t.Error("no Azure mapping prices data to another region")
 	}
 }
 

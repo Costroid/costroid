@@ -1,0 +1,26 @@
+version: 1
+resources:
+  azurerm_linux_virtual_machine.api:
+    cross_region_gb: 250
+    cross_region_to: northeurope
+  azurerm_windows_virtual_machine.office:
+    cross_region_gb: 12.5
+    cross_region_to: eastus
+  azurerm_linux_virtual_machine_scale_set.web:
+    cross_region_gb: 60
+    cross_region_to: southeastasia
+  azurerm_orchestrated_virtual_machine_scale_set.batch:
+    cross_region_gb: 33
+    cross_region_to: uksouth
+  azurerm_windows_virtual_machine_scale_set.app:
+    cross_region_gb: 1800
+    cross_region_to: swedencentral
+  azurerm_virtual_machine.legacy:
+    cross_region_gb: 44
+    cross_region_to: uaenorth
+  azurerm_service_plan.apps:
+    cross_region_gb: 310
+    cross_region_to: northeurope
+  azurerm_kubernetes_cluster.dev:
+    cross_region_gb: 75
+    cross_region_to: australiaeast
