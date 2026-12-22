@@ -1,0 +1,4 @@
+version: 1
+resources:
+  aws_autoscaling_group.size:
+    instance_type: m7i.large

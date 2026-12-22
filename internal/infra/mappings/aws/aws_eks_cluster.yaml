@@ -64,6 +64,10 @@ sources:
     retrieved: 2026-12-21
     for: Auto Mode's instances run Bottlerocket, a Linux
     quote: "The nodes use variants of Bottlerocket AMIs that are optimized to run containers."
+  - url: https://aws.amazon.com/eks/pricing/
+    retrieved: 2026-12-22
+    for: hybrid nodes are billed by the vCPU, at most 32 of one node
+    quote: "Each hybrid node is billed for a maximum of 32 vCPUs."
 usage:
   auto_mode_instances:
     kind: number
@@ -72,6 +76,10 @@ usage:
   auto_mode_instance_type:
     kind: text
     description: The type of the instances EKS Auto Mode runs, such as m7i.large.
+  hybrid_node_vcpus:
+    kind: number
+    unit: vCPUs
+    description: The vCPUs of the cluster's hybrid nodes, all added up, on average in a month. AWS bills at most 32 for one node, so count a larger node as 32.
 tables:
   standard_support_ends:
     description: The moment each Kubernetes version's standard support ends on Amazon EKS, in UTC.
@@ -105,8 +113,8 @@ not_priced:
     when: 'attr("compute_config", []).size() > 0 && attr("compute_config[0].enabled", false)'
     reason: Each instance EKS Auto Mode launches has EBS volumes, whose size and type the plan does not state.
   - name: hybrid nodes
-    when: attr("remote_network_config", []).size() > 0
-    reason: Hybrid nodes are billed for each vCPU of nodes outside AWS, which the plan does not state.
+    when: attr("remote_network_config", []).size() > 0 && !usage_stated("hybrid_node_vcpus")
+    reason: Hybrid nodes are billed for each vCPU of nodes outside AWS, which the plan does not state. The usage file's hybrid_node_vcpus prices them.
 components:
   - name: cluster hours
     service: AmazonEKS
@@ -178,3 +186,20 @@ components:
       EKSProductType: '"AutoMode"'
       InstanceType: usage("auto_mode_instance_type")
     quantity: month_hours() * usage("auto_mode_instances")
+  - name: hybrid nodes
+    service: AmazonEKS
+    class: ondemand
+    category: Compute
+    unit: vCPU-Hours
+    when: usage_stated("hybrid_node_vcpus")
+    where:
+      operation: '"HybridNodesUsage"'
+    where_ends:
+      usageType: '"AmazonEKSHybridNodes-Hours:pervCPU"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "576000", name: hybrid nodes next 576000 hours}
+      - {from: "1152000", name: hybrid nodes next 4608000 hours}
+      - {from: "5760000", name: hybrid nodes next 5760000 hours}
+      - {from: "11520000", name: hybrid nodes over 11520000 hours}
+    quantity: month_hours() * usage("hybrid_node_vcpus")

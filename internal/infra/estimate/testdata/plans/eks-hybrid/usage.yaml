@@ -1,0 +1,6 @@
+version: 1
+resources:
+  aws_eks_cluster.edge:
+    hybrid_node_vcpus: 96
+  aws_eks_cluster.fleet:
+    hybrid_node_vcpus: 20000

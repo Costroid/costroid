@@ -88,11 +88,22 @@ sources:
     retrieved: 2026-12-22
     for: data between zones is billed to the one that sends it and to the one that receives it
     quote: "in each direction"
+  - url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/mixed-instances-groups-set-up-overview.html
+    retrieved: 2026-12-22
+    for: how many of a mixed group's instances are On-Demand
+    quote: "If the result creates a fractional number, it rounds up to the next integer in favor of On-Demand Instances."
+  - url: https://docs.aws.amazon.com/autoscaling/ec2/APIReference/API_InstancesDistribution.html
+    retrieved: 2026-12-22
+    for: the On-Demand type is the first the policy lists, unless its strategy is lowest-price
+    quote: "Amazon EC2 Auto Scaling launches your highest priority instance types first."
 usage:
   instances:
     kind: number
     unit: instances
-    description: The instances the group runs on average in a month, when the plan does not know its desired capacity, as for a group a scaling policy sizes.
+    description: The instances the group runs on average in a month, when the plan does not know its desired capacity, as for a group a scaling policy sizes, or states it in vCPUs or memory. A group whose policy weights its types counts it in weights, as its desired capacity does.
+  instance_type:
+    kind: text
+    description: The type the instances of a mixed instances policy have, such as m7g.large, in place of the first the policy lists. A policy that picks its types by their attributes has no first one, and needs it.
   public_ipv4_addresses:
     kind: number
     unit: addresses
@@ -125,30 +136,47 @@ usage:
     unit: metrics
     description: The metrics each instance sends to CloudWatch with detailed monitoring on. Their number depends on the instance type.
 let:
-  # A group names its launch template by id or by name.
-  by_name: 'ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved"'
-  # A group made from a launch configuration names it in one attribute.
+  # A group is made from a launch configuration or from a launch template,
+  # which it names by id or by name, itself or in its mixed instances policy.
   from_config: 'configured("launch_configuration")'
+  mixed: 'configured("mixed_instances_policy")'
   config_known: 'from_config && ref_state("launch_configuration", "aws_launch_configuration", "name") != "unresolved"'
-  one_template: '!from_config && !configured("mixed_instances_policy")'
-  template_known: 'one_template && (by_name ? ref_state("launch_template[].name", "aws_launch_template", "name") : ref_state("launch_template[].id", "aws_launch_template", "name")) != "unresolved"'
+  template_known: '!from_config && ref_state("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "name") != "unresolved"'
   source_known: 'config_known || template_known'
-  market: 'from_config ? (ref_state("launch_configuration", "aws_launch_configuration", "spot_price") in ["known", "unknown"] ? "spot" : "") : (by_name ? ref_state("launch_template[].name", "aws_launch_template", "instance_market_options[0].market_type") : ref_state("launch_template[].id", "aws_launch_template", "instance_market_options[0].market_type")) == "unset" ? "" : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "instance_market_options[0].market_type") : ref_attr("launch_template[].id", "aws_launch_template", "instance_market_options[0].market_type")'
-  tenancy: 'from_config ? (ref_state("launch_configuration", "aws_launch_configuration", "placement_tenancy") == "unset" ? "default" : ref_attr("launch_configuration", "aws_launch_configuration", "placement_tenancy")) : (by_name ? ref_state("launch_template[].name", "aws_launch_template", "placement[0].tenancy") : ref_state("launch_template[].id", "aws_launch_template", "placement[0].tenancy")) == "unset" ? "default" : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "placement[0].tenancy") : ref_attr("launch_template[].id", "aws_launch_template", "placement[0].tenancy")'
-  type_or_none: 'from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "instance_type") : (by_name ? ref_state("launch_template[].name", "aws_launch_template", "instance_type") : ref_state("launch_template[].id", "aws_launch_template", "instance_type")) == "unset" ? "" : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "instance_type") : ref_attr("launch_template[].id", "aws_launch_template", "instance_type")'
-  instance_type: 'from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "instance_type") : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "instance_type") : ref_attr("launch_template[].id", "aws_launch_template", "instance_type")'
-  cpu_credits: 'from_config ? "standard" : (by_name ? ref_state("launch_template[].name", "aws_launch_template", "credit_specification[0].cpu_credits") : ref_state("launch_template[].id", "aws_launch_template", "credit_specification[0].cpu_credits")) == "unset" ? (type_or_none.startsWith("t2.") ? "standard" : "unlimited") : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "credit_specification[0].cpu_credits") : ref_attr("launch_template[].id", "aws_launch_template", "credit_specification[0].cpu_credits")'
-  monitored: 'from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "enable_monitoring") : (by_name ? ref_state("launch_template[].name", "aws_launch_template", "monitoring[0].enabled") : ref_state("launch_template[].id", "aws_launch_template", "monitoring[0].enabled")) == "unset" ? false : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "monitoring[0].enabled") : ref_attr("launch_template[].id", "aws_launch_template", "monitoring[0].enabled")'
-  devices: 'from_config ? (ref_state("launch_configuration", "aws_launch_configuration", "ebs_block_device") == "unset" ? [] : ref_attr("launch_configuration", "aws_launch_configuration", "ebs_block_device")) : (by_name ? ref_state("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_state("launch_template[].id", "aws_launch_template", "block_device_mappings")) == "unset" ? [] : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings")'
+  market: 'from_config ? (ref_state("launch_configuration", "aws_launch_configuration", "spot_price") in ["known", "unknown"] ? "spot" : "") : ref_state("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "instance_market_options[0].market_type") == "unset" ? "" : ref_attr("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "instance_market_options[0].market_type")'
+  tenancy: 'from_config ? (ref_state("launch_configuration", "aws_launch_configuration", "placement_tenancy") == "unset" ? "default" : ref_attr("launch_configuration", "aws_launch_configuration", "placement_tenancy")) : ref_state("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "placement[0].tenancy") == "unset" ? "default" : ref_attr("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "placement[0].tenancy")'
+  # A policy lists the types it may run, and the first is the one AWS runs
+  # On-Demand while it has it to give. A type not known until apply is
+  # missing from its block, and the plain attr() then says so.
+  overrides: 'mixed ? attr("mixed_instances_policy[0].launch_template[0].override", []) : []'
+  by_attributes: 'overrides.size() > 0 && has(overrides[0].instance_requirements) && overrides[0].instance_requirements.size() > 0'
+  cheapest: 'overrides.size() > 1 && attr("mixed_instances_policy[0].instances_distribution[0].on_demand_allocation_strategy", "prioritized") == "lowest-price"'
+  first_type: 'overrides.size() == 0 ? "" : has(overrides[0].instance_type) ? attr("mixed_instances_policy[0].launch_template[0].override[0].instance_type", "") : attr("mixed_instances_policy[0].launch_template[0].override[0].instance_type")'
+  source_type: 'from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "instance_type") : ref_attr("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "instance_type")'
+  instance_type: 'mixed && (usage_stated("instance_type") || by_attributes) ? usage("instance_type") : first_type == "" ? source_type : cheapest ? usage("instance_type", first_type, "AWS runs the cheapest of the policy''s types, and this is the first of them") : first_type'
+  # The capacity counts instances, or the weights the policy gives its types.
+  weights: 'overrides.size() > 0 && !has(overrides[0].weighted_capacity) ? [int(attr("mixed_instances_policy[0].launch_template[0].override[0].weighted_capacity"))] : overrides.filter(o, has(o.instance_type) && o.instance_type == instance_type && o.weighted_capacity != null && o.weighted_capacity != "").map(o, int(o.weighted_capacity))'
+  weight: 'weights.size() > 0 ? weights[0] : 1'
+  by_size: 'mixed && !(attr("desired_capacity_type", "units") in ["", "units"])'
+  capacity: 'by_size ? usage("instances") : known("desired_capacity") ? attr("desired_capacity") : usage("instances", attr("min_size"), "AWS starts a group with no desired capacity at its minimum size")'
+  # AWS rounds the On-Demand share of what is above the base up.
+  base: 'math.least(attr("mixed_instances_policy[0].instances_distribution[0].on_demand_base_capacity", 0), capacity)'
+  on_demand_capacity: 'base + ((capacity - base) * attr("mixed_instances_policy[0].instances_distribution[0].on_demand_percentage_above_base_capacity", 100) + 99) / 100'
+  on_demand: 'mixed ? (on_demand_capacity + weight - 1) / weight : capacity'
+  spot: 'mixed ? (capacity - on_demand_capacity + weight - 1) / weight : 0'
+  instances: 'on_demand + spot'
+  cpu_credits: 'from_config ? "standard" : ref_state("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "credit_specification[0].cpu_credits") == "unset" ? (instance_type.startsWith("t2.") ? "standard" : "unlimited") : ref_attr("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "credit_specification[0].cpu_credits")'
+  monitored: 'from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "enable_monitoring") : ref_state("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "monitoring[0].enabled") == "unset" ? false : ref_attr("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "monitoring[0].enabled")'
+  devices: 'from_config ? (ref_state("launch_configuration", "aws_launch_configuration", "ebs_block_device") == "unset" ? [] : ref_attr("launch_configuration", "aws_launch_configuration", "ebs_block_device")) : ref_state("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "block_device_mappings") == "unset" ? [] : ref_attr("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "block_device_mappings")'
   disks: 'source_known ? devices.size() : 0'
-  is_disk: 'from_config ? !(ref_state("launch_configuration", "aws_launch_configuration", "ebs_block_device[each].no_device") == "known" && ref_attr("launch_configuration", "aws_launch_configuration", "ebs_block_device[each].no_device")) : (by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs")).size() > 0'
-  volume_type: 'from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "ebs_block_device[each].volume_type") : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type")'
-  volume_mapped: 'is_disk ? (from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "ebs_block_device[each].volume_type", "") : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type", "") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type", "")) : ""'
-  volume_size: 'from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "ebs_block_device[each].volume_size") : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_size") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_size")'
-  volume_iops_or_included: 'from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "ebs_block_device[each].iops", 3000) : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops", 3000) : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].iops", 3000)'
-  volume_iops: 'from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "ebs_block_device[each].iops") : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].iops")'
-  volume_throughput_or_included: 'from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "ebs_block_device[each].throughput", 125) : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput", 125) : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput", 125)'
-  volume_throughput: 'from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "ebs_block_device[each].throughput") : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput")'
+  is_disk: 'from_config ? !(ref_state("launch_configuration", "aws_launch_configuration", "ebs_block_device[each].no_device") == "known" && ref_attr("launch_configuration", "aws_launch_configuration", "ebs_block_device[each].no_device")) : ref_attr("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "block_device_mappings[each].ebs").size() > 0'
+  volume_type: 'from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "ebs_block_device[each].volume_type") : ref_attr("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type")'
+  volume_mapped: 'is_disk ? (from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "ebs_block_device[each].volume_type", "") : ref_attr("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type", "")) : ""'
+  volume_size: 'from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "ebs_block_device[each].volume_size") : ref_attr("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_size")'
+  volume_iops_or_included: 'from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "ebs_block_device[each].iops", 3000) : ref_attr("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops", 3000)'
+  volume_iops: 'from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "ebs_block_device[each].iops") : ref_attr("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops")'
+  volume_throughput_or_included: 'from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "ebs_block_device[each].throughput", 125) : ref_attr("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput", 125)'
+  volume_throughput: 'from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "ebs_block_device[each].throughput") : ref_attr("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput")'
   # A launch configuration states its root volume apart from the others.
   config_root: 'config_known && ref_state("launch_configuration", "aws_launch_configuration", "root_block_device") != "unset"'
   root_type: 'ref_attr("launch_configuration", "aws_launch_configuration", "root_block_device[0].volume_type")'
@@ -158,15 +186,19 @@ let:
   root_iops: 'ref_attr("launch_configuration", "aws_launch_configuration", "root_block_device[0].iops")'
   root_throughput_or_included: 'ref_attr("launch_configuration", "aws_launch_configuration", "root_block_device[0].throughput", 125)'
   root_throughput: 'ref_attr("launch_configuration", "aws_launch_configuration", "root_block_device[0].throughput")'
-  public_address: 'from_config ? (ref_state("launch_configuration", "aws_launch_configuration", "associate_public_ip_address") == "unset" ? "" : string(ref_attr("launch_configuration", "aws_launch_configuration", "associate_public_ip_address"))) : (by_name ? ref_state("launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") : ref_state("launch_template[].id", "aws_launch_template", "network_interfaces[0].associate_public_ip_address")) == "unset" ? "" : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") : ref_attr("launch_template[].id", "aws_launch_template", "network_interfaces[0].associate_public_ip_address")'
-  instances: 'known("desired_capacity") ? attr("desired_capacity") : usage("instances", attr("min_size"), "AWS starts a group with no desired capacity at its minimum size")'
+  public_address: 'from_config ? (ref_state("launch_configuration", "aws_launch_configuration", "associate_public_ip_address") == "unset" ? "" : string(ref_attr("launch_configuration", "aws_launch_configuration", "associate_public_ip_address"))) : ref_state("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") == "unset" ? "" : string(ref_attr("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address"))'
 location: location_of_subnets("vpc_zone_identifier")
 not_priced:
-  - name: mixed instances policy
-    when: 'configured("mixed_instances_policy")'
-    reason: A mixed instances policy lets AWS choose among several instance types and between Spot and On-Demand, and the plan does not say how it splits, so the group's instances are not priced.
+  - name: instance types past the first
+    note: true
+    when: 'overrides.size() > 1'
+    reason: The group is priced as one type, the first its policy lists or the instance_type the usage file states. AWS launches the others when it has no more of that one, or when they suit the policy's strategy better, and they may cost more or less.
+  - name: templates of single types
+    note: true
+    when: 'overrides.exists(o, has(o.launch_template_specification) && o.launch_template_specification.size() > 0)'
+    reason: The policy gives some of its types a launch template of their own. The volumes, addresses and monitoring are read from the policy's template.
   - name: spot instances
-    when: 'source_known && market == "spot"'
+    when: 'source_known && market == "spot" || mixed && spot > 0'
     reason: Spot instances are billed at Spot prices, which move with AWS's spare capacity and are not in the price list.
   - name: root volume
     when: 'config_known ? !config_root : template_known && devices.size() == 0'
@@ -202,7 +234,7 @@ components:
     class: ondemand
     category: Compute
     unit: Hours
-    when: '(from_config || one_template) && market != "spot"'
+    when: 'market != "spot"'
     where:
       Instance Type: instance_type
       Operating System: 'usage("operating_system", "Linux")'
@@ -211,7 +243,7 @@ components:
       Pre Installed S/W: '"NA"'
       License Model: '"No License required"'
       MarketOption: '"OnDemand"'
-    quantity: 'instances * month_hours()'
+    quantity: 'on_demand * month_hours()'
   - name: root volume
     service: AmazonEC2
     class: ondemand
@@ -396,7 +428,7 @@ components:
     class: ondemand
     category: Compute
     unit: vCPU-Hours
-    when: 'source_known && type_or_none.startsWith("t") && cpu_credits == "unlimited"'
+    when: 'source_known && instance_type.startsWith("t") && cpu_credits == "unlimited"'
     where:
       Product Family: '"CPU Credits"'
       Operating System: 'usage("operating_system", "Linux") == "Windows" ? "Windows" : "Linux"'

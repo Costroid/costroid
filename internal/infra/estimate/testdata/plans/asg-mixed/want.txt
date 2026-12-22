@@ -1,0 +1,104 @@
+month 2026-12, 744 hours; before 0, after 2303.704
+aws_autoscaling_group.attributes
+  unsupported: compute: instance_type is not set in the usage file, and the price depends on it; volume: instance_type is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB-Months; cpu credits: instance_type is not set in the usage file, and the price depends on it; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; spot instances: Spot instances are billed at Spot prices, which move with AWS's spare capacity and are not in the price list; other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to
+  left out compute: instance_type is not set in the usage file, and the price depends on it
+  left out volume: instance_type is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB-Months
+  left out cpu credits: instance_type is not set in the usage file, and the price depends on it
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out spot instances: Spot instances are billed at Spot prices, which move with AWS's spare capacity and are not in the price list.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_autoscaling_group.attributes_stated
+  after compute: 4464 Hours x 0.1 USD = 446.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_type is m7i.large, from the usage file's aws_autoscaling_group.attributes_stated, operating_system defaulted to Linux, instances is 6, from the usage file's aws_autoscaling_group.attributes_stated
+  after volume: 120 GB-Months x 0.08 USD = 9.6 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instances is 6, from the usage file's aws_autoscaling_group.attributes_stated, instance_type is m7i.large, from the usage file's aws_autoscaling_group.attributes_stated
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_autoscaling_group.burst
+  after compute: 1488 Hours x 0.05 USD = 74.4 USD, EUC1SKU0027.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
+  after cpu credits: 40 vCPU-Hours x 0.053 USD = 2.12 USD, EUC1SKU0035.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux, cpu_credit_vcpu_hours is 40, from the usage file's aws_autoscaling_group.burst
+  after public ipv4 addresses: 744 Hours x 0.006 USD = 4.464 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: public_ipv4_addresses is 1, from the usage file's aws_autoscaling_group.burst
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out root volume: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_autoscaling_group.cheapest
+  after compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: instance_type defaulted to m7i.large: AWS runs the cheapest of the policy's types, and this is the first of them, operating_system defaulted to Linux
+  after volume: 40 GB-Months x 0.08 USD = 3.2 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: instance_type defaulted to m7i.large: AWS runs the cheapest of the policy's types, and this is the first of them
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  note on instance types past the first: The group is priced as one type, the first its policy lists or the instance_type the usage file states. AWS launches the others when it has no more of that one, or when they suit the policy's strategy better, and they may cost more or less.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_autoscaling_group.cheapest_stated
+  after compute: 1488 Hours x 0.08 USD = 119.04 USD, EUC1SKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_type is c7i.large, from the usage file's aws_autoscaling_group.cheapest_stated, operating_system defaulted to Linux
+  after volume: 40 GB-Months x 0.08 USD = 3.2 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_type is c7i.large, from the usage file's aws_autoscaling_group.cheapest_stated
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  note on instance types past the first: The group is priced as one type, the first its policy lists or the instance_type the usage file states. AWS launches the others when it has no more of that one, or when they suit the policy's strategy better, and they may cost more or less.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_autoscaling_group.chosen
+  after compute: 2232 Hours x 0.08 USD = 178.56 USD, EUC1SKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_type is c7i.large, from the usage file's aws_autoscaling_group.chosen, operating_system defaulted to Linux
+  after volume: 200 GB-Months x 0.08 USD = 16 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instance_type is c7i.large, from the usage file's aws_autoscaling_group.chosen
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  note on instance types past the first: The group is priced as one type, the first its policy lists or the instance_type the usage file states. AWS launches the others when it has no more of that one, or when they suit the policy's strategy better, and they may cost more or less.
+  left out spot instances: Spot instances are billed at Spot prices, which move with AWS's spare capacity and are not in the price list.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_autoscaling_group.own_template
+  after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
+  after volume: 20 GB-Months x 0.08 USD = 1.6 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  note on instance types past the first: The group is priced as one type, the first its policy lists or the instance_type the usage file states. AWS launches the others when it has no more of that one, or when they suit the policy's strategy better, and they may cost more or less.
+  note on templates of single types: The policy gives some of its types a launch template of their own. The volumes, addresses and monitoring are read from the policy's template.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_autoscaling_group.small
+  after compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: mixed_instances_policy[0].instances_distribution[0].on_demand_allocation_strategy defaulted to prioritized, operating_system defaulted to Linux
+  after volume: 40 GB-Months x 0.08 USD = 3.2 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: mixed_instances_policy[0].instances_distribution[0].on_demand_allocation_strategy defaulted to prioritized
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  note on instance types past the first: The group is priced as one type, the first its policy lists or the instance_type the usage file states. AWS launches the others when it has no more of that one, or when they suit the policy's strategy better, and they may cost more or less.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_autoscaling_group.split
+  after compute: 2232 Hours x 0.1 USD = 223.2 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: mixed_instances_policy[0].instances_distribution[0].on_demand_allocation_strategy defaulted to prioritized, operating_system defaulted to Linux
+  after volume: 80 GB-Months x 0.08 USD = 6.4 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: mixed_instances_policy[0].instances_distribution[0].on_demand_allocation_strategy defaulted to prioritized
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  note on instance types past the first: The group is priced as one type, the first its policy lists or the instance_type the usage file states. AWS launches the others when it has no more of that one, or when they suit the policy's strategy better, and they may cost more or less.
+  left out spot instances: Spot instances are billed at Spot prices, which move with AWS's spare capacity and are not in the price list.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_autoscaling_group.spot
+  after volume: 80 GB-Months x 0.08 USD = 6.4 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: mixed_instances_policy[0].instances_distribution[0].on_demand_allocation_strategy defaulted to prioritized
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  note on instance types past the first: The group is priced as one type, the first its policy lists or the instance_type the usage file states. AWS launches the others when it has no more of that one, or when they suit the policy's strategy better, and they may cost more or less.
+  left out spot instances: Spot instances are billed at Spot prices, which move with AWS's spare capacity and are not in the price list.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_autoscaling_group.steady
+  after compute: 2976 Hours x 0.1 USD = 297.6 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
+  after volume: 80 GB-Months x 0.08 USD = 6.4 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  note on instance types past the first: The group is priced as one type, the first its policy lists or the instance_type the usage file states. AWS launches the others when it has no more of that one, or when they suit the policy's strategy better, and they may cost more or less.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_autoscaling_group.template
+  after compute: 1488 Hours x 0.09 USD = 133.92 USD, EUC1SKU0028.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: mixed_instances_policy[0].launch_template[0].override defaulted to [], operating_system defaulted to Linux, mixed_instances_policy[0].instances_distribution[0].on_demand_base_capacity defaulted to 0, mixed_instances_policy[0].instances_distribution[0].on_demand_percentage_above_base_capacity defaulted to 100
+  after volume: 40 GB-Months x 0.08 USD = 3.2 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: mixed_instances_policy[0].instances_distribution[0].on_demand_base_capacity defaulted to 0, mixed_instances_policy[0].instances_distribution[0].on_demand_percentage_above_base_capacity defaulted to 100, mixed_instances_policy[0].launch_template[0].override defaulted to []
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_autoscaling_group.third
+  after compute: 2232 Hours x 0.1 USD = 223.2 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: mixed_instances_policy[0].instances_distribution[0].on_demand_allocation_strategy defaulted to prioritized, operating_system defaulted to Linux
+  after volume: 60 GB-Months x 0.08 USD = 4.8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: mixed_instances_policy[0].instances_distribution[0].on_demand_allocation_strategy defaulted to prioritized
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  note on instance types past the first: The group is priced as one type, the first its policy lists or the instance_type the usage file states. AWS launches the others when it has no more of that one, or when they suit the policy's strategy better, and they may cost more or less.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_autoscaling_group.unstated
+  after volume: 80 GB-Months x 0.08 USD = 6.4 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: mixed_instances_policy[0].instances_distribution[0].on_demand_allocation_strategy defaulted to prioritized
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  note on instance types past the first: The group is priced as one type, the first its policy lists or the instance_type the usage file states. AWS launches the others when it has no more of that one, or when they suit the policy's strategy better, and they may cost more or less.
+  left out spot instances: Spot instances are billed at Spot prices, which move with AWS's spare capacity and are not in the price list.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_autoscaling_group.weighted
+  after compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: mixed_instances_policy[0].instances_distribution[0].on_demand_allocation_strategy defaulted to prioritized, operating_system defaulted to Linux
+  after volume: 120 GB-Months x 0.08 USD = 9.6 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: mixed_instances_policy[0].instances_distribution[0].on_demand_allocation_strategy defaulted to prioritized
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  note on instance types past the first: The group is priced as one type, the first its policy lists or the instance_type the usage file states. AWS launches the others when it has no more of that one, or when they suit the policy's strategy better, and they may cost more or less.
+  left out spot instances: Spot instances are billed at Spot prices, which move with AWS's spare capacity and are not in the price list.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_launch_template.burst
+  priced on aws_autoscaling_group.burst, instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the aws_autoscaling_group or aws_eks_node_group that names it, by the group's size.
+aws_launch_template.web
+  priced on aws_autoscaling_group.attributes, instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the aws_autoscaling_group or aws_eks_node_group that names it, by the group's size.
+aws_subnet.a
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
+aws_vpc.main
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md

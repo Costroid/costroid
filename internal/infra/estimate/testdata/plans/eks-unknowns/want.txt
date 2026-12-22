@@ -10,7 +10,7 @@ aws_eks_cluster.fresh
   after cluster hours: 744 Hours x 0.2 USD = 148.8 USD, EKSSKU0300.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
 aws_eks_cluster.hybrid
   after cluster hours: 744 Hours x 0.2 USD = 148.8 USD, EKSSKU0300.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
-  left out hybrid nodes: Hybrid nodes are billed for each vCPU of nodes outside AWS, which the plan does not state.
+  left out hybrid nodes: Hybrid nodes are billed for each vCPU of nodes outside AWS, which the plan does not state. The usage file's hybrid_node_vcpus prices them.
 aws_eks_cluster.local
   after outposts cluster hours: 744 Hours x 0.2 USD = 148.8 USD, EKSSKU0306.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
 aws_eks_cluster.upgraded
