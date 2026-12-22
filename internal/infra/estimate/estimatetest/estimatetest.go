@@ -49,7 +49,7 @@ var (
 	// googletest.Fixture. "global" holds the prices Google states for every
 	// region.
 	GoogleRegions  = []string{"europe-west3", "global", "me-west1"}
-	GoogleServices = []string{"Artifact Registry", "Cloud Key Management Service (KMS)", "Cloud Run", "Cloud SQL", "Cloud Storage", "Compute Engine", "Kubernetes Engine", "Networking", "Secret Manager"}
+	GoogleServices = []string{"Artifact Registry", "Cloud DNS", "Cloud Key Management Service (KMS)", "Cloud Pub/Sub", "Cloud Run", "Cloud SQL", "Cloud Storage", "Compute Engine", "Kubernetes Engine", "Networking", "Secret Manager"}
 )
 
 // At is a moment the bundle's prices hold at, in December 2026.

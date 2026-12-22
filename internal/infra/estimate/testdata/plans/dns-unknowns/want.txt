@@ -1,0 +1,9 @@
+month 2026-12, 744 hours; before 0, after 0.271
+google_compute_network.seed
+  free: https://cloud.google.com/vpc/pricing
+google_dns_managed_zone.later
+  after zone: 1 Months x 0.271 USD = 0.271 USD, 92B1-97BE-F2A50 in global, complete
+  left out queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.00000053 per unit Units
+  note on zone count: Google counts all the zones of a billing account together, and a zone past the 25th costs less. The estimate states the price of the first 25.
+google_dns_record_set.near
+  unsupported: routing_policy is set, which has a charge Costroid does not price yet

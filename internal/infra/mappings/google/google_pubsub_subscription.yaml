@@ -1,0 +1,116 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_pubsub_subscription
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/skus/sku-groups/pub-sub
+    retrieved: 2026-12-21
+    for: the description of the SKUs, which Google states once for every region
+    quote: 'Cloud Pub/Sub "Message Delivery Basic", "Message Delivery to BigQuery", "Message Delivery to Bigtable", "Message Delivery to Google Cloud Storage", "Subscriptions retained acknowledged messages", "Subscriptions message backlog", "Message Transform Data Processing"'
+  - url: https://cloud.google.com/pubsub/pricing
+    retrieved: 2026-12-21
+    for: the data written to a topic and the data read from each subscription are each charged, and the first 10 GiB of a billing account are free
+    quote: "Throughput is the total number of bytes written (publish throughput) to a Pub/Sub topic or read (subscribe throughput) from a subscription to a topic over an interval of time. [...] Every calendar month, the first 10 GiB of throughput identified as the Message Delivery Basic SKU for a billing account is free."
+  - url: https://cloud.google.com/pubsub/pricing
+    retrieved: 2026-12-21
+    for: a subscription that writes to another service has prices of its own, with no free amount
+    quote: "BigQuery subscriptions cost $50 per TiB in all Google Cloud regions for reading (subscribe throughput) from a subscription and writing to BigQuery. [...] The first 10 GiB of BigQuery subscription throughput is not free."
+  - url: https://cloud.google.com/pubsub/pricing
+    retrieved: 2026-12-21
+    for: a subscription is charged for the acknowledged messages it keeps, and for a backlog older than a day
+    quote: "A subscription is configured to retain acknowledged messages. In this case, storage fees are charged for retained acknowledged messages. [...] In this case, storage fees are charged for unacknowledged messages older than 1 day."
+  - url: https://cloud.google.com/pubsub/pricing
+    retrieved: 2026-12-21
+    for: a function that changes messages is charged by the data it processes
+    quote: "Data processing charges are based on the larger of the input and output message sizes."
+location: '"global"'
+by_use: "true"
+usage:
+  delivered_gb:
+    kind: number
+    unit: GiB
+    description: The data delivered from the subscription in a month, the messages a filter drops included. A request counts for at least 1 KB.
+  retained_acked_gb:
+    kind: number
+    unit: GiB
+    description: The acknowledged messages the subscription keeps, on average over the month, for one that retains them.
+  backlog_gb:
+    kind: number
+    unit: GiB
+    description: The messages older than a day that wait to be acknowledged, on average over the month. Those the topic keeps are not charged again.
+  transformed_gb:
+    kind: number
+    unit: GiB
+    description: The data the functions of the subscription process in a month, the larger of what goes in and what comes out.
+let:
+  # The service the subscription writes its messages to, or none for one that is pulled or pushed.
+  writes_to: 'attr("bigquery_config", []).size() > 0 ? "BigQuery" : attr("bigtable_config", []).size() > 0 ? "Bigtable" : attr("cloud_storage_config", []).size() > 0 ? "Google Cloud Storage" : ""'
+  functions: 'attr("message_transforms", []).filter(t, t.javascript_udf.size() > 0 && t.disabled != true).size()'
+not_priced:
+  - name: ai inference
+    when: 'attr("message_transforms", []).exists(t, t.ai_inference.size() > 0 && t.disabled != true)'
+    reason: A transform that asks a model is charged by the data and by the use of the model, which the plan does not state. It is not priced.
+  - name: data transfer
+    reason: Messages that cross a region, or leave Google Cloud, are charged by the GiB, which the plan does not state. It is not priced.
+  - name: free tier
+    note: true
+    when: 'writes_to == ""'
+    reason: Google takes the first 10 GiB of each month off the bill of a billing account, for all its topics and subscriptions together. The estimate states the price without it.
+components:
+  - name: messages delivered
+    service: Cloud Pub/Sub
+    class: ondemand
+    category: Integration
+    unit: TiB
+    when: 'writes_to == ""'
+    where:
+      description: '"Message Delivery Basic"'
+    tier_minimum: "0.009765625"
+    times: "0.0009765625"
+    quantity: usage("delivered_gb")
+  - name: messages written
+    service: Cloud Pub/Sub
+    class: ondemand
+    category: Integration
+    unit: TiB
+    when: 'writes_to != ""'
+    where:
+      description: '"Message Delivery to " + writes_to'
+    tier_minimum: "0"
+    times: "0.0009765625"
+    quantity: usage("delivered_gb")
+  - name: retained messages
+    service: Cloud Pub/Sub
+    class: ondemand
+    category: Integration
+    unit: GiB-Months
+    when: 'attr("retain_acked_messages", false)'
+    where:
+      description: '"Subscriptions retained acknowledged messages"'
+    tier_minimum: "0"
+    quantity: usage("retained_acked_gb")
+  - name: backlog
+    service: Cloud Pub/Sub
+    class: ondemand
+    category: Integration
+    unit: GiB-Months
+    where:
+      description: '"Subscriptions message backlog"'
+    tier_minimum: "0"
+    quantity: usage("backlog_gb")
+  - name: functions
+    service: Cloud Pub/Sub
+    class: ondemand
+    category: Integration
+    unit: TiB
+    when: 'functions > 0'
+    where:
+      description: '"Message Transform Data Processing"'
+    tier_minimum: "0"
+    times: "0.0009765625"
+    quantity: usage("transformed_gb")
