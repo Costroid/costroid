@@ -4,7 +4,7 @@ aws_autoscaling_group.web
   left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out root volume: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state.
-  left out other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_launch_template.web
   priced on aws_autoscaling_group.web, instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the aws_autoscaling_group or aws_eks_node_group that names it, by the group's size.
 aws_subnet.app[0]

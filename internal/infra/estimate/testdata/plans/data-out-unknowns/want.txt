@@ -5,16 +5,16 @@ aws_elb.either
   left out public ipv4 addresses: internal is not known until apply, and the mapping gives no default
   left out internet egress: internal is not known until apply, and the mapping gives no default
   note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
-  left out other data transfer: Data the load balancer sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the load balancer sends to another Region is priced once the usage file states cross_region_gb and cross_region_to.
 aws_instance.anywhere
   after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, operating_system defaulted to Linux, tenancy defaulted to default
   after root volume: 20 GB-Months x 0.08 USD = 1.6 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1
   after internet egress: 5 GB x 0.08 USD = 0.4 USD, DTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, internet_egress_gb is 5, from the usage file's aws_instance.anywhere
   note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
-  left out other data transfer: Data the instance sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_nat_gateway.private
   after hours: 744 Hours x 0.04 USD = 29.76 USD, EUC1SKU0020.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_mode defaulted to zonal, the zone of the subnets defaulted to eu-central-1
   left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.04 per unit GB
-  left out other data transfer: Data the gateway sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the gateway sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 terraform_data.side
   unsupported: no mapping prices terraform_data of builtin/terraform yet

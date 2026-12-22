@@ -11,7 +11,7 @@ aws_autoscaling_group.burst
   after volume io2 iops tier 3: 4000 IOPS-Months x 0.03 USD = 120 USD, EUC1SKU0018.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_autoscaling_group.dedicated
   after compute: 1488 Hours x 0.15 USD = 223.2 USD, EUC1SKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
   after root volume: 40 GB-Months x 0.05 USD = 2 USD, EUC1SKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
@@ -19,7 +19,7 @@ aws_autoscaling_group.dedicated
   left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out magnetic volume requests: Each instance has a volume of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
-  left out other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
   left out dedicated region fee: Dedicated Instances also carry a fee by the hour for each Region that runs any, which is not priced yet.
 aws_autoscaling_group.spot
   after root volume: 100 GB-Months x 0.12 USD = 12 USD, EUC1SKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
@@ -28,7 +28,7 @@ aws_autoscaling_group.spot
   after volume io1 iops: 2400 IOPS-Months x 0.065 USD = 156 USD, EUC1SKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out spot instances: Spot instances are billed at Spot prices, which move with AWS's spare capacity and are not in the price list.
-  left out other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_autoscaling_group.web
   after compute: 2232 Hours x 0.1 USD = 223.2 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
   after root volume: 90 GB-Months x 0.08 USD = 7.2 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
@@ -41,7 +41,7 @@ aws_autoscaling_group.web
   after detailed monitoring: 36 Metrics x 0.33 USD = 11.88 USD, CWSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: detailed_monitoring_metrics is 12, from the usage file's aws_autoscaling_group.web
   after public ipv4 addresses: 2232 Hours x 0.006 USD = 13.392 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_launch_configuration.burst
   free: https://raw.githubusercontent.com/awsdocs/amazon-ec2-auto-scaling-user-guide/master/doc_source/what-is-amazon-ec2-auto-scaling.md aws_autoscaling_group
 aws_launch_configuration.dedicated

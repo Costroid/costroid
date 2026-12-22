@@ -6,24 +6,24 @@ aws_autoscaling_group.auto
   left out volume: block_device_mappings[0].ebs[0].volume_type of the aws_launch_template that launch_template[].id refers to is not known until apply, and the mapping gives no default
   left out cpu credits: cpu_credit_vcpu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.053 per unit vCPU-Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_autoscaling_group.elsewhere
-  unsupported: compute: the plan does not tell the aws_launch_template that launch_template[].id refers to, and the mapping gives no default; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet
+  unsupported: compute: the plan does not tell the aws_launch_template that launch_template[].id refers to, and the mapping gives no default; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to
   left out compute: the plan does not tell the aws_launch_template that launch_template[].id refers to, and the mapping gives no default
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_autoscaling_group.mixed
-  unsupported: internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; mixed instances policy: A mixed instances policy lets AWS choose among several instance types and between Spot and On-Demand, and the plan does not say how it splits, so the group's instances are not priced; other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet
+  unsupported: internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; mixed instances policy: A mixed instances policy lets AWS choose among several instance types and between Spot and On-Demand, and the plan does not say how it splits, so the group's instances are not priced; other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out mixed instances policy: A mixed instances policy lets AWS choose among several instance types and between Spot and On-Demand, and the plan does not say how it splits, so the group's instances are not priced.
-  left out other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_autoscaling_group.spot
   after volume: 120 GB-Months x 0.08 USD = 9.6 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after volume 2: 600 GB-Months x 0.04 USD = 24 USD, EUC1SKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out spot instances: Spot instances are billed at Spot prices, which move with AWS's spare capacity and are not in the price list.
-  left out other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_launch_template.auto
   priced on aws_autoscaling_group.auto, instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the aws_autoscaling_group or aws_eks_node_group that names it, by the group's size.
 aws_launch_template.mixed

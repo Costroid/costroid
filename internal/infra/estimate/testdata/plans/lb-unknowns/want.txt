@@ -4,25 +4,25 @@ aws_alb.front["blue"]
   left out capacity units: capacity_unit_hours is not set in the usage file, so the quantity is not known; the price is USD 0.01 per unit LCU-Hours
   left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out other data transfer: Data the load balancer sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the load balancer sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_alb.front["canary"]
   after hours: 744 Hours x 0.03 USD = 22.32 USD, ELBSKU0100.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
   left out capacity units: capacity_unit_hours is not set in the usage file, so the quantity is not known; the price is USD 0.01 per unit LCU-Hours
   left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out other data transfer: Data the load balancer sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the load balancer sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_alb.front["green"]
   after hours: 744 Hours x 0.03 USD = 22.32 USD, ELBSKU0100.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
   left out capacity units: capacity_unit_hours is not set in the usage file, so the quantity is not known; the price is USD 0.01 per unit LCU-Hours
   left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out other data transfer: Data the load balancer sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the load balancer sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_elb.old
   after hours: 744 Hours x 0.035 USD = 26.04 USD, ELBSKU0112.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
   left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.009 per unit GB
   left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out other data transfer: Data the load balancer sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the load balancer sends to another Region is priced once the usage file states cross_region_gb and cross_region_to.
 aws_elb.retired (deleted)
   before hours: 744 Hours x 0.035 USD = 26.04 USD, ELBSKU0112.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
 aws_lb.edge_tcp
@@ -30,6 +30,6 @@ aws_lb.edge_tcp
   left out hours: in the prices of AWSELB in eu-central-1-ist-1, no price states operation=LoadBalancing:Network, so the price list sells no such part there
   left out capacity units: in the prices of AWSELB in eu-central-1-ist-1, no price states operation=LoadBalancing:Network, so the price list sells no such part there
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB
-  left out other data transfer: Data the load balancer sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the load balancer sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_subnet.edge
   free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md

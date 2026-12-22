@@ -1,0 +1,51 @@
+version: 1
+resources:
+  aws_instance.api:
+    cross_zone_gb: 900
+    cross_region_gb: 250
+    cross_region_to: eu-west-1
+  aws_instance.istanbul:
+    cross_zone_gb: 30
+    cross_region_gb: 12.5
+    cross_region_to: eu-west-1
+  aws_autoscaling_group.web:
+    cross_zone_gb: 1800
+    cross_region_gb: 60
+    cross_region_to: us-east-1
+  aws_eks_node_group.main:
+    cross_zone_gb: 310
+    cross_region_gb: 20
+    cross_region_to: us-east-1
+  aws_ecs_service.app:
+    cross_zone_gb: 44
+    cross_region_gb: 5
+    cross_region_to: eu-west-1
+  aws_ecs_task_set.green:
+    cross_zone_gb: 45
+    cross_region_gb: 6
+    cross_region_to: eu-west-1
+  aws_nat_gateway.main:
+    cross_zone_gb: 400
+    cross_region_gb: 70
+    cross_region_to: eu-west-1
+  aws_lb.inner:
+    cross_zone_gb: 700
+    cross_region_gb: 8
+    cross_region_to: eu-west-1
+  aws_lb.site:
+    cross_zone_gb: 700
+    cross_region_gb: 9
+    cross_region_to: eu-west-1
+  aws_alb.old:
+    cross_zone_gb: 710
+    cross_region_gb: 10
+    cross_region_to: eu-west-1
+  aws_elb.classic:
+    cross_region_gb: 11
+    cross_region_to: eu-west-1
+  aws_s3_bucket.backups:
+    cross_region_gb: 5000
+    cross_region_to: eu-west-1
+  aws_ecr_repository.app:
+    cross_region_gb: 14
+    cross_region_to: us-east-1

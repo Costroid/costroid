@@ -5,4 +5,4 @@ aws_s3_bucket.logs
   left out put requests: put_requests is not set in the usage file, so the quantity is not known; the price is USD 0.000006 per unit Requests
   left out get requests: get_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000005 per unit Requests
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out other data transfer: Data the bucket sends to another Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the bucket sends to another Region is priced once the usage file states cross_region_gb and cross_region_to.

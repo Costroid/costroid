@@ -15,19 +15,19 @@ aws_elb.classic
   left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.009 per unit GB
   left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out other data transfer: Data the load balancer sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the load balancer sends to another Region is priced once the usage file states cross_region_gb and cross_region_to.
 aws_instance.build
   after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, operating_system defaulted to Linux, tenancy defaulted to default
   left out root volume: root_block_device[0].volume_type is not known until apply, and the mapping gives no default
   left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out other data transfer: Data the instance sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_lb.web
   after hours: 744 Hours x 0.031 USD = 23.064 USD, ELBSKU0103.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
   left out capacity units: capacity_unit_hours is not set in the usage file, so the quantity is not known; the price is USD 0.007 per unit LCU-Hours
   left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out other data transfer: Data the load balancer sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the load balancer sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_route53_health_check.alarm
   after health check: 1 Months x 0.7 USD = 0.7 USD, R53SKU0005.JRTCKXETXF.PGHJ3S3EYE in aws-other, complete
   note on free health checks: AWS gives each account its first 50 health checks of endpoints on AWS free. The estimate states the list price and takes nothing off for it.

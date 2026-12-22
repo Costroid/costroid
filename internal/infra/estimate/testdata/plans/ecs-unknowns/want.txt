@@ -2,19 +2,19 @@ month 2026-12, 744 hours; before 0, after 0
 aws_ecs_service.default
   priced elsewhere tasks where the cluster says: The service names no launch type and no capacity provider, so its cluster's default says where its tasks run. On the cluster's own instances they are priced as instances. On Fargate, the usage file's fargate_tasks prices them.
 aws_ecs_service.elsewhere
-  unsupported: vcpu: the plan does not tell the aws_ecs_task_definition that task_definition refers to, and the mapping gives no default; memory: the plan does not tell the aws_ecs_task_definition that task_definition refers to, and the mapping gives no default; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; other data transfer: Data the service's tasks send to another Availability Zone or Region is billed at prices of its own, which are not priced yet
+  unsupported: vcpu: the plan does not tell the aws_ecs_task_definition that task_definition refers to, and the mapping gives no default; memory: the plan does not tell the aws_ecs_task_definition that task_definition refers to, and the mapping gives no default; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; other data transfer: Data the service's tasks send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to
   left out vcpu: the plan does not tell the aws_ecs_task_definition that task_definition refers to, and the mapping gives no default
   left out memory: the plan does not tell the aws_ecs_task_definition that task_definition refers to, and the mapping gives no default
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out other data transfer: Data the service's tasks send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the service's tasks send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_ecs_service.pool
   priced elsewhere tasks on instances: The service's tasks run on its cluster's own instances, which are priced as instances. AWS adds no charge for the service.
 aws_ecs_service.scaled
-  unsupported: vcpu: fargate_tasks is not set in the usage file, so the quantity is not known; the price is USD 0.05 per unit Hours; memory: fargate_tasks is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; other data transfer: Data the service's tasks send to another Availability Zone or Region is billed at prices of its own, which are not priced yet
+  unsupported: vcpu: fargate_tasks is not set in the usage file, so the quantity is not known; the price is USD 0.05 per unit Hours; memory: fargate_tasks is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; other data transfer: Data the service's tasks send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to
   left out vcpu: fargate_tasks is not set in the usage file, so the quantity is not known; the price is USD 0.05 per unit Hours
   left out memory: fargate_tasks is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out other data transfer: Data the service's tasks send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the service's tasks send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_ecs_service.spot
   unsupported: spot tasks: Fargate Spot tasks are billed at Spot prices, which move with AWS's spare capacity and are not in the price list
   left out spot tasks: Fargate Spot tasks are billed at Spot prices, which move with AWS's spare capacity and are not in the price list.
@@ -22,7 +22,7 @@ aws_ecs_service.stopped
   no fixed monthly charge
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out task volumes: An EBS volume the service attaches to each task is billed as a volume, which is not priced here yet.
-  left out other data transfer: Data the service's tasks send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out other data transfer: Data the service's tasks send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_ecs_task_definition.web
   free: https://aws.amazon.com/ecs/pricing/
 aws_eks_fargate_profile.jobs
