@@ -266,6 +266,42 @@ type writtenResource struct {
 // CloudFormation has no property for.
 func (w stackWriter) write(t *testing.T, p *plan.Plan, data []byte) (text []byte, renamed map[string]string, ignores map[string]bool) {
 	t.Helper()
+	order, renamed, ignores := w.place(t, p, data)
+	stacks := map[string]*madeStack{}
+	for _, made := range order {
+		stacks[made.stack.region] = made.stack
+		if made.also == "" {
+			made.stack.add(t, made)
+		}
+	}
+	var out bytes.Buffer
+	encoder := json.NewEncoder(&out)
+	for _, region := range slices.Sorted(maps.Keys(stacks)) {
+		stack := stacks[region]
+		if len(stack.changes) == 0 {
+			continue
+		}
+		for _, value := range []any{
+			map[string]any{
+				"ChangeSetId": "arn:aws:cloudformation:" + region + ":111122223333:changeSet/x/" + region, "ChangeSetName": "x",
+				"StackId":   "arn:aws:cloudformation:" + region + ":111122223333:stack/" + stack.name + "/1",
+				"StackName": stack.name, "Status": "CREATE_COMPLETE", "CreationTime": "2026-12-01T00:00:00+00:00", "Changes": stack.changes,
+			},
+			map[string]any{"TemplateBody": map[string]any{"Resources": stack.resources}},
+		} {
+			if err := encoder.Encode(value); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	return out.Bytes(), renamed, ignores
+}
+
+// place puts the resources of a plan in stacks, one for each Region, with their
+// properties, and answers the new address of each, and which of them state
+// what CloudFormation has no property for.
+func (w stackWriter) place(t *testing.T, p *plan.Plan, data []byte) (order []*writtenResource, renamed map[string]string, ignores map[string]bool) {
+	t.Helper()
 	var doc map[string]any
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.UseNumber()
@@ -290,7 +326,6 @@ func (w stackWriter) write(t *testing.T, p *plan.Plan, data []byte) (text []byte
 	}
 	stacks := map[string]*madeStack{}
 	all := map[string]*writtenResource{}
-	var order []*writtenResource
 	renamed, ignores = map[string]string{}, map[string]bool{}
 	for _, change := range list(doc["resource_changes"]) {
 		address := change["address"].(string)
@@ -343,32 +378,7 @@ func (w stackWriter) write(t *testing.T, p *plan.Plan, data []byte) (text []byte
 		path := w.compose(names, made, target)
 		renamed[made.r.Address] = target.stack.name + "/" + target.logical + path
 	}
-	var out bytes.Buffer
-	encoder := json.NewEncoder(&out)
-	for _, made := range order {
-		if made.also == "" {
-			made.stack.add(t, made)
-		}
-	}
-	for _, region := range slices.Sorted(maps.Keys(stacks)) {
-		stack := stacks[region]
-		if len(stack.changes) == 0 {
-			continue
-		}
-		for _, value := range []any{
-			map[string]any{
-				"ChangeSetId": "arn:aws:cloudformation:" + region + ":111122223333:changeSet/x/" + region, "ChangeSetName": "x",
-				"StackId":   "arn:aws:cloudformation:" + region + ":111122223333:stack/" + stack.name + "/1",
-				"StackName": stack.name, "Status": "CREATE_COMPLETE", "CreationTime": "2026-12-01T00:00:00+00:00", "Changes": stack.changes,
-			},
-			map[string]any{"TemplateBody": map[string]any{"Resources": stack.resources}},
-		} {
-			if err := encoder.Encode(value); err != nil {
-				t.Fatal(err)
-			}
-		}
-	}
-	return out.Bytes(), renamed, ignores
+	return order, renamed, ignores
 }
 
 // logicalOf writes an address with the letters a logical id takes.
@@ -730,7 +740,7 @@ func (n namer) of(from *writtenResource, refs []any) []string {
 	return n.inModule(module, from.r.Address, refs)
 }
 
-var resourceRef = regexp.MustCompile(`^(aws_[a-z0-9_]+\.[A-Za-z0-9_-]+)(\[(?:[0-9]+|"[^"]*")\])?`)
+var resourceRef = regexp.MustCompile(`^((?:aws|azurerm|google)_[a-z0-9_]+\.[A-Za-z0-9_-]+)(\[(?:[0-9]+|"[^"]*")\])?`)
 
 func (n namer) inModule(module, address string, refs []any) []string {
 	key := regexp.MustCompile(`\[[^\]]*\]$`).FindString(address)

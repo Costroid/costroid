@@ -39,23 +39,28 @@ func readDocument(t *testing.T, dir string) document {
 	if err := decoder.Decode(&doc); err != nil {
 		t.Fatal(err)
 	}
-	if doc.ofStack() {
+	if doc.ofStack() || doc.ofPreview() {
 		doc[restOfFile] = data[decoder.InputOffset():]
 	}
 	return doc
 }
 
-// restOfFile is the key of what follows the first change set of a file: its
-// template, and other change sets.
+// restOfFile is the key of what follows the first value of a file: the template
+// of a change set and other change sets, or the previews of other stacks.
 const restOfFile = "rest of the file"
 
 // ofStack says the document is a CloudFormation change set.
 func (d document) ofStack() bool { return d["StackId"] != nil }
 
+// ofPreview says the document is what pulumi preview answers.
+func (d document) ofPreview() bool { return d["steps"] != nil }
+
 func (d document) changes() []map[string]any {
 	list, _ := d["resource_changes"].([]any)
 	if d.ofStack() {
 		list, _ = d["Changes"].([]any)
+	} else if d.ofPreview() {
+		list, _ = d["steps"].([]any)
 	} else if d.ofWhatIf() {
 		if list, _ = d["changes"].([]any); list == nil {
 			list = d["properties"].(map[string]any)["changes"].([]any)
@@ -69,7 +74,9 @@ func (d document) changes() []map[string]any {
 }
 
 // ofWhatIf says the plan is the result of Azure's what-if.
-func (d document) ofWhatIf() bool { return d["format_version"] == nil && !d.ofStack() }
+func (d document) ofWhatIf() bool {
+	return d["format_version"] == nil && !d.ofStack() && !d.ofPreview()
+}
 
 // replicated answers the addresses of the root module's read replicas and
 // the sources they refer to.
@@ -106,6 +113,8 @@ func (d document) with(changes []map[string]any) []byte {
 	switch properties, _ := d["properties"].(map[string]any); {
 	case d.ofStack():
 		copied["Changes"] = list
+	case d.ofPreview():
+		copied["steps"] = list
 	case !d.ofWhatIf():
 		copied["resource_changes"] = list
 	case properties == nil:
@@ -207,9 +216,10 @@ func TestTheChangeHasTheSignOfTheAction(t *testing.T) {
 	var resources atomic.Int64
 	eachGolden(t, func(t *testing.T, dir string) {
 		doc, file := readDocument(t, dir), usageOf(t, dir)
-		if doc.ofWhatIf() || doc.ofStack() {
-			// TestAWhatIfAddsWhatItsChangeTypeSays holds them, and
-			// TestTheActionsOfAChangeSet those of a stack.
+		if doc.ofWhatIf() || doc.ofStack() || doc.ofPreview() {
+			// TestAWhatIfAddsWhatItsChangeTypeSays holds them,
+			// TestTheActionsOfAChangeSet those of a stack, and
+			// TestTheOperationsOfAPreview those of a preview.
 			return
 		}
 		for _, change := range doc.changes() {
@@ -305,12 +315,12 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 // are priced by what they check. An instance stays with the launch templates,
 // one of which may ask for the Spot market. The resources of the azapi
 // provider, which are one type whatever they make, stay together, and so do
-// those of a what-if.
+// those of a what-if, a change set and a preview.
 func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 	f := newFixture(t)
 	eachGolden(t, func(t *testing.T, dir string) {
 		doc, file := readDocument(t, dir), usageOf(t, dir)
-		if doc.ofWhatIf() || doc.ofStack() {
+		if doc.ofWhatIf() || doc.ofStack() || doc.ofPreview() {
 			return
 		}
 		replicated := doc.replicated()
@@ -713,6 +723,12 @@ func TestAValueThePlanDoesNotKnowIsNeverComplete(t *testing.T) {
 				}
 				continue
 			}
+			if doc.ofPreview() {
+				if created := laterOf(change); created != nil {
+					changes = append(changes, created)
+				}
+				continue
+			}
 			if doc.ofWhatIf() {
 				after, _ := change["after"].(map[string]any)
 				for key := range after {
@@ -752,6 +768,29 @@ func TestAValueThePlanDoesNotKnowIsNeverComplete(t *testing.T) {
 			}
 		}
 	}
+}
+
+// laterOf is the step of a preview that creates the resource, every property of
+// which only the update tells, and none for one it deletes. The stack, a provider
+// and a component have none to tell.
+func laterOf(step map[string]any) map[string]any {
+	state, _ := step["newState"].(map[string]any)
+	if state == nil {
+		return nil
+	}
+	if state["custom"] != true || strings.HasPrefix(state["type"].(string), "pulumi:") {
+		return step
+	}
+	inputs, _ := state["inputs"].(map[string]any)
+	later := map[string]any{}
+	for name := range inputs {
+		later[name] = "04da6b54-80e4-46f7-96ec-b56ff0331ba9"
+	}
+	state = maps.Clone(state)
+	delete(state, "outputs")
+	delete(state, "id")
+	state["inputs"] = later
+	return map[string]any{"op": "create", "urn": step["urn"], "newState": state}
 }
 
 // FuzzEstimate prices any bytes as a plan, from the golden plans on, with the

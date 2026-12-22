@@ -1,0 +1,114 @@
+{
+  "config": {
+    "aws:region": "eu-central-1"
+  },
+  "steps": [
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+      "newState": {
+        "urn": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+        "type": "pulumi:pulumi:Stack",
+        "custom": false
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::shop::pulumi:providers:aws::default_7_58_0",
+      "newState": {
+        "urn": "urn:pulumi:dev::shop::pulumi:providers:aws::default_7_58_0",
+        "custom": true,
+        "id": "04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "type": "pulumi:providers:aws",
+        "inputs": {
+          "region": "eu-central-1",
+          "version": "7.58.0"
+        },
+        "parent": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev"
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::shop::aws:ec2/instance:Instance::web",
+      "provider": "urn:pulumi:dev::shop::pulumi:providers:aws::default_7_58_0::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+      "newState": {
+        "urn": "urn:pulumi:dev::shop::aws:ec2/instance:Instance::web",
+        "custom": true,
+        "type": "aws:ec2/instance:Instance",
+        "parent": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+        "provider": "urn:pulumi:dev::shop::pulumi:providers:aws::default_7_58_0::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "inputs": {
+          "__defaults": [
+            "forceDestroy",
+            "getPasswordData",
+            "sourceDestCheck",
+            "userDataReplaceOnChange"
+          ],
+          "ami": "ami-0123456789abcdef0",
+          "forceDestroy": false,
+          "getPasswordData": false,
+          "instanceType": "m7i.large",
+          "rootBlockDevice": {
+            "__defaults": [
+              "deleteOnTermination"
+            ],
+            "deleteOnTermination": true,
+            "volumeSize": 50,
+            "volumeType": "gp3"
+          },
+          "sourceDestCheck": true,
+          "userDataReplaceOnChange": false
+        },
+        "propertyDependencies": {}
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::shop::aws:ec2/eip:Eip::address",
+      "provider": "urn:pulumi:dev::shop::pulumi:providers:aws::default_7_58_0::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+      "newState": {
+        "urn": "urn:pulumi:dev::shop::aws:ec2/eip:Eip::address",
+        "custom": true,
+        "type": "aws:ec2/eip:Eip",
+        "parent": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+        "provider": "urn:pulumi:dev::shop::pulumi:providers:aws::default_7_58_0::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "inputs": {
+          "__defaults": [],
+          "instance": "04da6b54-80e4-46f7-96ec-b56ff0331ba9"
+        },
+        "propertyDependencies": {
+          "instance": [
+            "urn:pulumi:dev::shop::aws:ec2/instance:Instance::web"
+          ]
+        }
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::shop::aws:secretsmanager/secret:Secret::api-key",
+      "provider": "urn:pulumi:dev::shop::pulumi:providers:aws::default_7_58_0::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+      "newState": {
+        "urn": "urn:pulumi:dev::shop::aws:secretsmanager/secret:Secret::api-key",
+        "custom": true,
+        "type": "aws:secretsmanager/secret:Secret",
+        "parent": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+        "provider": "urn:pulumi:dev::shop::pulumi:providers:aws::default_7_58_0::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "inputs": {
+          "__defaults": [
+            "forceOverwriteReplicaSecret",
+            "name",
+            "recoveryWindowInDays"
+          ],
+          "forceOverwriteReplicaSecret": false,
+          "name": "api-key-3f2a1b0",
+          "recoveryWindowInDays": 30
+        },
+        "propertyDependencies": {}
+      }
+    }
+  ],
+  "duration": 1234567890,
+  "changeSummary": {
+    "create": 5
+  }
+}

@@ -51,6 +51,9 @@ func infraUsageFile(args []string, now func() time.Time, stdout, stderr io.Write
 	if err != nil {
 		return fmt.Errorf("plan %s: %w", *planPath, err)
 	}
+	if err := failedPreview(*planPath, p); err != nil {
+		return err
+	}
 	mappingSet, err := mapping.Load(mappings.Files, p.Types())
 	if err != nil {
 		return err

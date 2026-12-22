@@ -629,7 +629,7 @@ func (o Object) each(path string) []Value {
 	values := make([]Value, len(items))
 	for n := range items {
 		next := step{index: n}
-		values[n], _ = Object{value: descend(list.value, next), unknown: descend(list.unknown, next)}.property(inner)
+		values[n], _ = Object{value: descend(list.value, next), unknown: descend(list.unknown, next), flat: o.flat}.property(inner)
 	}
 	return values
 }

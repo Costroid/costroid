@@ -1,0 +1,233 @@
+{
+  "config": {
+    "aws-native:region": "eu-central-1"
+  },
+  "steps": [
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+      "newState": {
+        "urn": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+        "type": "pulumi:pulumi:Stack",
+        "custom": false
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::shop::pulumi:providers:aws-native::default_1_89_0",
+      "newState": {
+        "urn": "urn:pulumi:dev::shop::pulumi:providers:aws-native::default_1_89_0",
+        "custom": true,
+        "id": "04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "type": "pulumi:providers:aws-native",
+        "inputs": {
+          "region": "eu-central-1",
+          "version": "1.89.0"
+        },
+        "parent": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev"
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::shop::aws-native:ec2:Instance::web",
+      "provider": "urn:pulumi:dev::shop::pulumi:providers:aws-native::default_1_89_0::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+      "newState": {
+        "urn": "urn:pulumi:dev::shop::aws-native:ec2:Instance::web",
+        "custom": true,
+        "type": "aws-native:ec2:Instance",
+        "parent": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+        "provider": "urn:pulumi:dev::shop::pulumi:providers:aws-native::default_1_89_0::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "inputs": {
+          "instanceType": "m7i.large",
+          "imageId": "ami-0123456789abcdef0",
+          "availabilityZone": "eu-central-1a",
+          "blockDeviceMappings": [
+            {
+              "deviceName": "/dev/xvda",
+              "ebs": {
+                "volumeType": "gp3",
+                "volumeSize": 50
+              }
+            }
+          ]
+        },
+        "propertyDependencies": {}
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::shop::aws-native:ec2:Eip::address",
+      "provider": "urn:pulumi:dev::shop::pulumi:providers:aws-native::default_1_89_0::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+      "newState": {
+        "urn": "urn:pulumi:dev::shop::aws-native:ec2:Eip::address",
+        "custom": true,
+        "type": "aws-native:ec2:Eip",
+        "parent": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+        "provider": "urn:pulumi:dev::shop::pulumi:providers:aws-native::default_1_89_0::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "inputs": {
+          "instanceId": "04da6b54-80e4-46f7-96ec-b56ff0331ba9"
+        },
+        "propertyDependencies": {
+          "instanceId": [
+            "urn:pulumi:dev::shop::aws-native:ec2:Instance::web"
+          ]
+        }
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::shop::aws-native:rds:DbInstance::orders",
+      "provider": "urn:pulumi:dev::shop::pulumi:providers:aws-native::default_1_89_0::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+      "newState": {
+        "urn": "urn:pulumi:dev::shop::aws-native:rds:DbInstance::orders",
+        "custom": true,
+        "type": "aws-native:rds:DbInstance",
+        "parent": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+        "provider": "urn:pulumi:dev::shop::pulumi:providers:aws-native::default_1_89_0::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "inputs": {
+          "allocatedStorage": "100",
+          "dbInstanceClass": "db.r7g.large",
+          "engine": "postgres",
+          "engineVersion": "16.6",
+          "masterUsername": "app",
+          "masterUserPassword": "[secret]",
+          "multiAz": false,
+          "storageType": "gp3",
+          "availabilityZone": "eu-central-1a"
+        },
+        "propertyDependencies": {}
+      }
+    },
+    {
+      "op": "update",
+      "urn": "urn:pulumi:dev::shop::aws-native:dynamodb:Table::carts",
+      "provider": "urn:pulumi:dev::shop::pulumi:providers:aws-native::default_1_89_0::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+      "oldState": {
+        "urn": "urn:pulumi:dev::shop::aws-native:dynamodb:Table::carts",
+        "custom": true,
+        "type": "aws-native:dynamodb:Table",
+        "parent": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+        "provider": "urn:pulumi:dev::shop::pulumi:providers:aws-native::default_1_89_0::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "id": "carts-3f2a",
+        "inputs": {
+          "keySchema": [
+            {
+              "attributeName": "id",
+              "keyType": "HASH"
+            }
+          ],
+          "provisionedThroughput": {
+            "readCapacityUnits": 5,
+            "writeCapacityUnits": 5
+          }
+        },
+        "outputs": {
+          "keySchema": [
+            {
+              "attributeName": "id",
+              "keyType": "HASH"
+            }
+          ],
+          "provisionedThroughput": {
+            "readCapacityUnits": 5,
+            "writeCapacityUnits": 5
+          },
+          "arn": "arn:aws:dynamodb:eu-central-1:111122223333:table/carts-3f2a"
+        },
+        "propertyDependencies": {}
+      },
+      "newState": {
+        "urn": "urn:pulumi:dev::shop::aws-native:dynamodb:Table::carts",
+        "custom": true,
+        "type": "aws-native:dynamodb:Table",
+        "parent": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+        "provider": "urn:pulumi:dev::shop::pulumi:providers:aws-native::default_1_89_0::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "inputs": {
+          "keySchema": [
+            {
+              "attributeName": "id",
+              "keyType": "HASH"
+            }
+          ],
+          "provisionedThroughput": {
+            "readCapacityUnits": 10,
+            "writeCapacityUnits": 5
+          }
+        },
+        "propertyDependencies": {},
+        "id": "carts-3f2a"
+      }
+    },
+    {
+      "op": "same",
+      "urn": "urn:pulumi:dev::shop::aws-native:kms:Key::key",
+      "provider": "urn:pulumi:dev::shop::pulumi:providers:aws-native::default_1_89_0::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+      "oldState": {
+        "urn": "urn:pulumi:dev::shop::aws-native:kms:Key::key",
+        "custom": true,
+        "type": "aws-native:kms:Key",
+        "parent": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+        "provider": "urn:pulumi:dev::shop::pulumi:providers:aws-native::default_1_89_0::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "id": "11111111-2222",
+        "inputs": {
+          "enableKeyRotation": false,
+          "keyPolicy": {
+            "Version": "2012-10-17"
+          }
+        },
+        "outputs": {
+          "enableKeyRotation": false,
+          "keyPolicy": {
+            "Version": "2012-10-17"
+          }
+        },
+        "propertyDependencies": {}
+      },
+      "newState": {
+        "urn": "urn:pulumi:dev::shop::aws-native:kms:Key::key",
+        "custom": true,
+        "type": "aws-native:kms:Key",
+        "parent": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+        "provider": "urn:pulumi:dev::shop::pulumi:providers:aws-native::default_1_89_0::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "id": "11111111-2222",
+        "inputs": {
+          "enableKeyRotation": false,
+          "keyPolicy": {
+            "Version": "2012-10-17"
+          }
+        },
+        "outputs": {
+          "enableKeyRotation": false,
+          "keyPolicy": {
+            "Version": "2012-10-17"
+          }
+        },
+        "propertyDependencies": {}
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::shop::aws-native:s3:Bucket::images",
+      "provider": "urn:pulumi:dev::shop::pulumi:providers:aws-native::default_1_89_0::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+      "newState": {
+        "urn": "urn:pulumi:dev::shop::aws-native:s3:Bucket::images",
+        "custom": true,
+        "type": "aws-native:s3:Bucket",
+        "parent": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+        "provider": "urn:pulumi:dev::shop::pulumi:providers:aws-native::default_1_89_0::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "inputs": {
+          "accelerateConfiguration": {
+            "accelerationStatus": "Enabled"
+          }
+        },
+        "propertyDependencies": {}
+      }
+    }
+  ],
+  "duration": 1234567890,
+  "changeSummary": {
+    "create": 6,
+    "update": 1,
+    "same": 1
+  }
+}

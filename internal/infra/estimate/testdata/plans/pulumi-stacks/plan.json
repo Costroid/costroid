@@ -1,0 +1,374 @@
+{
+  "config": {
+    "azure-native:location": "westeurope"
+  },
+  "steps": [
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+      "newState": {
+        "urn": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+        "type": "pulumi:pulumi:Stack",
+        "custom": false
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::shop::pulumi:providers:azure-native::default_3_32_2",
+      "newState": {
+        "urn": "urn:pulumi:dev::shop::pulumi:providers:azure-native::default_3_32_2",
+        "custom": true,
+        "id": "04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "type": "pulumi:providers:azure-native",
+        "inputs": {
+          "location": "westeurope",
+          "version": "3.32.2"
+        },
+        "parent": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev"
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::shop::pulumi:providers:azure::default_6_40_2",
+      "newState": {
+        "urn": "urn:pulumi:dev::shop::pulumi:providers:azure::default_6_40_2",
+        "custom": true,
+        "id": "04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "type": "pulumi:providers:azure",
+        "inputs": {
+          "version": "6.40.2",
+          "location": "westeurope"
+        },
+        "parent": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev"
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::shop::azure-native:resources:ResourceGroup::shop",
+      "provider": "urn:pulumi:dev::shop::pulumi:providers:azure-native::default_3_32_2::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+      "newState": {
+        "urn": "urn:pulumi:dev::shop::azure-native:resources:ResourceGroup::shop",
+        "custom": true,
+        "type": "azure-native:resources:ResourceGroup",
+        "parent": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+        "provider": "urn:pulumi:dev::shop::pulumi:providers:azure-native::default_3_32_2::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "inputs": {
+          "location": "westeurope",
+          "resourceGroupName": "shop3f2a"
+        },
+        "propertyDependencies": {}
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::shop::azure-native:web:AppServicePlan::plan",
+      "provider": "urn:pulumi:dev::shop::pulumi:providers:azure-native::default_3_32_2::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+      "newState": {
+        "urn": "urn:pulumi:dev::shop::azure-native:web:AppServicePlan::plan",
+        "custom": true,
+        "type": "azure-native:web:AppServicePlan",
+        "parent": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+        "provider": "urn:pulumi:dev::shop::pulumi:providers:azure-native::default_3_32_2::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "inputs": {
+          "resourceGroupName": "04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+          "location": "westeurope",
+          "name": "plan3f2a",
+          "kind": "linux",
+          "reserved": true,
+          "sku": {
+            "name": "P1v3",
+            "tier": "PremiumV3",
+            "capacity": 2
+          }
+        },
+        "propertyDependencies": {
+          "resourceGroupName": [
+            "urn:pulumi:dev::shop::azure-native:resources:ResourceGroup::shop"
+          ]
+        }
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::shop::azure-native:web:WebApp::site",
+      "provider": "urn:pulumi:dev::shop::pulumi:providers:azure-native::default_3_32_2::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+      "newState": {
+        "urn": "urn:pulumi:dev::shop::azure-native:web:WebApp::site",
+        "custom": true,
+        "type": "azure-native:web:WebApp",
+        "parent": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+        "provider": "urn:pulumi:dev::shop::pulumi:providers:azure-native::default_3_32_2::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "inputs": {
+          "resourceGroupName": "04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+          "location": "westeurope",
+          "name": "site3f2a",
+          "serverFarmId": "04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+          "siteConfig": {
+            "alwaysOn": true
+          }
+        },
+        "propertyDependencies": {
+          "resourceGroupName": [
+            "urn:pulumi:dev::shop::azure-native:resources:ResourceGroup::shop"
+          ],
+          "serverFarmId": [
+            "urn:pulumi:dev::shop::azure-native:web:AppServicePlan::plan"
+          ]
+        }
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::shop::azure-native:sql:Server::data",
+      "provider": "urn:pulumi:dev::shop::pulumi:providers:azure-native::default_3_32_2::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+      "newState": {
+        "urn": "urn:pulumi:dev::shop::azure-native:sql:Server::data",
+        "custom": true,
+        "type": "azure-native:sql:Server",
+        "parent": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+        "provider": "urn:pulumi:dev::shop::pulumi:providers:azure-native::default_3_32_2::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "inputs": {
+          "resourceGroupName": "04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+          "location": "westeurope",
+          "serverName": "data3f2a",
+          "administratorLogin": "app",
+          "administratorLoginPassword": "[secret]",
+          "version": "12.0"
+        },
+        "propertyDependencies": {
+          "resourceGroupName": [
+            "urn:pulumi:dev::shop::azure-native:resources:ResourceGroup::shop"
+          ]
+        }
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::shop::azure-native:sql:Database::orders",
+      "provider": "urn:pulumi:dev::shop::pulumi:providers:azure-native::default_3_32_2::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+      "newState": {
+        "urn": "urn:pulumi:dev::shop::azure-native:sql:Database::orders",
+        "custom": true,
+        "type": "azure-native:sql:Database",
+        "parent": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+        "provider": "urn:pulumi:dev::shop::pulumi:providers:azure-native::default_3_32_2::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "inputs": {
+          "resourceGroupName": "04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+          "location": "westeurope",
+          "databaseName": "orders3f2a",
+          "serverName": "04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+          "maxSizeBytes": 268435456000,
+          "sku": {
+            "name": "GP_Gen5",
+            "tier": "GeneralPurpose",
+            "family": "Gen5",
+            "capacity": 4
+          },
+          "zoneRedundant": false,
+          "requestedBackupStorageRedundancy": "Zone"
+        },
+        "propertyDependencies": {
+          "resourceGroupName": [
+            "urn:pulumi:dev::shop::azure-native:resources:ResourceGroup::shop"
+          ],
+          "serverName": [
+            "urn:pulumi:dev::shop::azure-native:sql:Server::data"
+          ]
+        }
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::shop::azure-native:compute/v20240701:Disk::disk",
+      "provider": "urn:pulumi:dev::shop::pulumi:providers:azure-native::default_3_32_2::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+      "newState": {
+        "urn": "urn:pulumi:dev::shop::azure-native:compute/v20240701:Disk::disk",
+        "custom": true,
+        "type": "azure-native:compute/v20240701:Disk",
+        "parent": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+        "provider": "urn:pulumi:dev::shop::pulumi:providers:azure-native::default_3_32_2::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "inputs": {
+          "resourceGroupName": "04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+          "location": "westeurope",
+          "diskName": "disk3f2a",
+          "diskSizeGB": 128,
+          "creationData": {
+            "createOption": "Empty"
+          },
+          "sku": {
+            "name": "Premium_LRS"
+          }
+        },
+        "propertyDependencies": {
+          "resourceGroupName": [
+            "urn:pulumi:dev::shop::azure-native:resources:ResourceGroup::shop"
+          ]
+        }
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::shop::azure-native:dns:RecordSet::www",
+      "provider": "urn:pulumi:dev::shop::pulumi:providers:azure-native::default_3_32_2::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+      "newState": {
+        "urn": "urn:pulumi:dev::shop::azure-native:dns:RecordSet::www",
+        "custom": true,
+        "type": "azure-native:dns:RecordSet",
+        "parent": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+        "provider": "urn:pulumi:dev::shop::pulumi:providers:azure-native::default_3_32_2::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "inputs": {
+          "resourceGroupName": "04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+          "recordType": "A",
+          "relativeRecordSetName": "www",
+          "ttl": 300,
+          "zoneName": "example.com",
+          "aRecords": [
+            {
+              "ipv4Address": "192.0.2.1"
+            }
+          ]
+        },
+        "propertyDependencies": {
+          "resourceGroupName": [
+            "urn:pulumi:dev::shop::azure-native:resources:ResourceGroup::shop"
+          ]
+        }
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::shop::azure:containerservice/registry:Registry::images",
+      "provider": "urn:pulumi:dev::shop::pulumi:providers:azure::default_6_40_2::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+      "newState": {
+        "urn": "urn:pulumi:dev::shop::azure:containerservice/registry:Registry::images",
+        "custom": true,
+        "type": "azure:containerservice/registry:Registry",
+        "parent": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+        "provider": "urn:pulumi:dev::shop::pulumi:providers:azure::default_6_40_2::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "inputs": {
+          "__defaults": [
+            "name"
+          ],
+          "name": "images3f2a",
+          "location": "westeurope",
+          "resourceGroupName": "04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+          "sku": "Standard"
+        },
+        "propertyDependencies": {
+          "resourceGroupName": [
+            "urn:pulumi:dev::shop::azure-native:resources:ResourceGroup::shop"
+          ]
+        }
+      }
+    }
+  ],
+  "duration": 1234567890,
+  "changeSummary": {
+    "create": 11
+  }
+}
+{
+  "config": {
+    "gcp:project": "example-project",
+    "gcp:region": "europe-west3"
+  },
+  "steps": [
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::jobs::pulumi:pulumi:Stack::jobs-dev",
+      "newState": {
+        "urn": "urn:pulumi:dev::jobs::pulumi:pulumi:Stack::jobs-dev",
+        "type": "pulumi:pulumi:Stack",
+        "custom": false
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::jobs::pulumi:providers:gcp::default_10_6_0",
+      "newState": {
+        "urn": "urn:pulumi:dev::jobs::pulumi:providers:gcp::default_10_6_0",
+        "custom": true,
+        "id": "04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "type": "pulumi:providers:gcp",
+        "inputs": {
+          "project": "example-project",
+          "region": "europe-west3",
+          "zone": "europe-west3-a",
+          "version": "10.6.0"
+        },
+        "parent": "urn:pulumi:dev::jobs::pulumi:pulumi:Stack::jobs-dev"
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::jobs::gcp:compute/instance:Instance::worker",
+      "provider": "urn:pulumi:dev::jobs::pulumi:providers:gcp::default_10_6_0::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+      "newState": {
+        "urn": "urn:pulumi:dev::jobs::gcp:compute/instance:Instance::worker",
+        "custom": true,
+        "type": "gcp:compute/instance:Instance",
+        "parent": "urn:pulumi:dev::jobs::pulumi:pulumi:Stack::jobs-dev",
+        "provider": "urn:pulumi:dev::jobs::pulumi:providers:gcp::default_10_6_0::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "inputs": {
+          "__defaults": [
+            "name"
+          ],
+          "name": "worker-3f2a",
+          "bootDisk": {
+            "__defaults": [
+              "autoDelete"
+            ],
+            "autoDelete": true,
+            "initializeParams": {
+              "__defaults": [],
+              "image": "debian-cloud/debian-12",
+              "size": 50,
+              "type": "pd-balanced"
+            }
+          },
+          "machineType": "n2-standard-4",
+          "networkInterfaces": [
+            {
+              "__defaults": [
+                "stackType"
+              ],
+              "network": "default",
+              "accessConfigs": [
+                {
+                  "__defaults": []
+                }
+              ]
+            }
+          ],
+          "zone": "europe-west3-a"
+        },
+        "propertyDependencies": {}
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::jobs::gcp:compute/disk:Disk::data",
+      "provider": "urn:pulumi:dev::jobs::pulumi:providers:gcp::default_10_6_0::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+      "newState": {
+        "urn": "urn:pulumi:dev::jobs::gcp:compute/disk:Disk::data",
+        "custom": true,
+        "type": "gcp:compute/disk:Disk",
+        "parent": "urn:pulumi:dev::jobs::pulumi:pulumi:Stack::jobs-dev",
+        "provider": "urn:pulumi:dev::jobs::pulumi:providers:gcp::default_10_6_0::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "inputs": {
+          "__defaults": [
+            "name"
+          ],
+          "name": "data-3f2a",
+          "size": 200,
+          "type": "pd-ssd"
+        },
+        "propertyDependencies": {}
+      }
+    }
+  ],
+  "duration": 1234567890,
+  "changeSummary": {
+    "create": 4
+  }
+}

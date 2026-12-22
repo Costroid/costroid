@@ -1,0 +1,716 @@
+{
+  "config": {
+    "aws:region": "eu-central-1",
+    "shop:dbPassword": "[secret]"
+  },
+  "steps": [
+    {
+      "op": "create",
+      "urn": "urn:pulumi:prod::shop::pulumi:pulumi:Stack::shop-prod",
+      "newState": {
+        "urn": "urn:pulumi:prod::shop::pulumi:pulumi:Stack::shop-prod",
+        "type": "pulumi:pulumi:Stack",
+        "custom": false
+      }
+    },
+    {
+      "op": "same",
+      "urn": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0",
+      "oldState": {
+        "urn": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0",
+        "custom": true,
+        "id": "9d1a",
+        "type": "pulumi:providers:aws",
+        "inputs": {
+          "region": "eu-central-1",
+          "version": "7.58.0"
+        }
+      },
+      "newState": {
+        "urn": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0",
+        "custom": true,
+        "id": "9d1a",
+        "type": "pulumi:providers:aws",
+        "inputs": {
+          "region": "eu-central-1",
+          "version": "7.58.0"
+        }
+      }
+    },
+    {
+      "op": "same",
+      "urn": "urn:pulumi:prod::shop::pulumi:providers:aws::ireland",
+      "oldState": {
+        "urn": "urn:pulumi:prod::shop::pulumi:providers:aws::ireland",
+        "custom": true,
+        "id": "9d1a",
+        "type": "pulumi:providers:aws",
+        "inputs": {
+          "region": "eu-west-1",
+          "version": "7.58.0"
+        }
+      },
+      "newState": {
+        "urn": "urn:pulumi:prod::shop::pulumi:providers:aws::ireland",
+        "custom": true,
+        "id": "9d1a",
+        "type": "pulumi:providers:aws",
+        "inputs": {
+          "region": "eu-west-1",
+          "version": "7.58.0"
+        }
+      }
+    },
+    {
+      "op": "same",
+      "urn": "urn:pulumi:prod::shop::shop:web:Service::web",
+      "oldState": {
+        "urn": "urn:pulumi:prod::shop::shop:web:Service::web",
+        "custom": false,
+        "type": "shop:web:Service",
+        "parent": "urn:pulumi:prod::shop::pulumi:pulumi:Stack::shop-prod"
+      },
+      "newState": {
+        "urn": "urn:pulumi:prod::shop::shop:web:Service::web",
+        "custom": false,
+        "type": "shop:web:Service",
+        "parent": "urn:pulumi:prod::shop::pulumi:pulumi:Stack::shop-prod"
+      }
+    },
+    {
+      "op": "update",
+      "urn": "urn:pulumi:prod::shop::shop:web:Service$aws:ec2/instance:Instance::server",
+      "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+      "oldState": {
+        "urn": "urn:pulumi:prod::shop::shop:web:Service$aws:ec2/instance:Instance::server",
+        "custom": true,
+        "type": "aws:ec2/instance:Instance",
+        "parent": "urn:pulumi:prod::shop::shop:web:Service::web",
+        "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+        "id": "i-0a1b2c3d",
+        "inputs": {
+          "__defaults": [],
+          "ami": "ami-0123456789abcdef0",
+          "instanceType": "m7i.large",
+          "rootBlockDevice": {
+            "__defaults": [],
+            "volumeSize": 20,
+            "volumeType": "gp3"
+          },
+          "userData": "[secret]"
+        },
+        "outputs": {
+          "ami": "ami-0123456789abcdef0",
+          "instanceType": "m7i.large",
+          "rootBlockDevice": {
+            "__defaults": [],
+            "volumeSize": 20,
+            "volumeType": "gp3"
+          },
+          "userData": "[secret]",
+          "availabilityZone": "eu-central-1a",
+          "tenancy": "default",
+          "ebsOptimized": false
+        },
+        "propertyDependencies": {}
+      },
+      "newState": {
+        "urn": "urn:pulumi:prod::shop::shop:web:Service$aws:ec2/instance:Instance::server",
+        "custom": true,
+        "type": "aws:ec2/instance:Instance",
+        "parent": "urn:pulumi:prod::shop::shop:web:Service::web",
+        "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+        "inputs": {
+          "__defaults": [],
+          "ami": "ami-0123456789abcdef0",
+          "instanceType": "m7i.xlarge",
+          "rootBlockDevice": {
+            "__defaults": [],
+            "volumeSize": 20,
+            "volumeType": "gp3"
+          },
+          "userData": "[secret]"
+        },
+        "propertyDependencies": {},
+        "id": "i-0a1b2c3d"
+      },
+      "diffReasons": [
+        "instanceType"
+      ]
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:prod::shop::aws:ec2/instance:Instance::server",
+      "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+      "newState": {
+        "urn": "urn:pulumi:prod::shop::aws:ec2/instance:Instance::server",
+        "custom": true,
+        "type": "aws:ec2/instance:Instance",
+        "parent": "urn:pulumi:prod::shop::pulumi:pulumi:Stack::shop-prod",
+        "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+        "inputs": {
+          "__defaults": [],
+          "ami": "ami-0123456789abcdef0",
+          "instanceType": "m7i.large",
+          "rootBlockDevice": {
+            "__defaults": [],
+            "volumeSize": 20,
+            "volumeType": "gp3"
+          }
+        },
+        "propertyDependencies": {}
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:prod::shop::aws:ec2/instance:Instance::far",
+      "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::ireland::9d1a",
+      "newState": {
+        "urn": "urn:pulumi:prod::shop::aws:ec2/instance:Instance::far",
+        "custom": true,
+        "type": "aws:ec2/instance:Instance",
+        "parent": "urn:pulumi:prod::shop::pulumi:pulumi:Stack::shop-prod",
+        "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::ireland::9d1a",
+        "inputs": {
+          "__defaults": [],
+          "ami": "ami-0123456789abcdef0",
+          "instanceType": "m7i.large",
+          "rootBlockDevice": {
+            "__defaults": [],
+            "volumeSize": 20,
+            "volumeType": "gp3"
+          },
+          "monitoring": true
+        },
+        "propertyDependencies": {}
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:prod::shop::aws:ec2/instance:Instance::hidden",
+      "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+      "newState": {
+        "urn": "urn:pulumi:prod::shop::aws:ec2/instance:Instance::hidden",
+        "custom": true,
+        "type": "aws:ec2/instance:Instance",
+        "parent": "urn:pulumi:prod::shop::pulumi:pulumi:Stack::shop-prod",
+        "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+        "inputs": {
+          "__defaults": [],
+          "ami": "ami-0123456789abcdef0",
+          "instanceType": "[secret]",
+          "rootBlockDevice": {
+            "__defaults": [],
+            "volumeSize": 20,
+            "volumeType": "gp3"
+          }
+        },
+        "propertyDependencies": {}
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:prod::shop::aws:ec2/instance:Instance::spare",
+      "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+      "newState": {
+        "urn": "urn:pulumi:prod::shop::aws:ec2/instance:Instance::spare",
+        "custom": true,
+        "type": "aws:ec2/instance:Instance",
+        "parent": "urn:pulumi:prod::shop::pulumi:pulumi:Stack::shop-prod",
+        "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+        "inputs": {
+          "__defaults": [],
+          "ami": "ami-0123456789abcdef0",
+          "instanceType": "1c4a061d-8072-4f0a-a4cb-0ff528b18fe7",
+          "rootBlockDevice": {
+            "__defaults": [],
+            "volumeSize": 20,
+            "volumeType": "gp3"
+          }
+        },
+        "propertyDependencies": {}
+      }
+    },
+    {
+      "op": "delete-replaced",
+      "urn": "urn:pulumi:prod::shop::aws:rds/instance:Instance::orders",
+      "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+      "oldState": {
+        "urn": "urn:pulumi:prod::shop::aws:rds/instance:Instance::orders",
+        "custom": true,
+        "type": "aws:rds/instance:Instance",
+        "parent": "urn:pulumi:prod::shop::pulumi:pulumi:Stack::shop-prod",
+        "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+        "id": "db-ORDERS",
+        "inputs": {
+          "__defaults": [],
+          "allocatedStorage": 100,
+          "engine": "postgres",
+          "engineVersion": "16.6",
+          "instanceClass": "db.r7g.large",
+          "storageType": "gp3",
+          "multiAz": false,
+          "password": "[secret]",
+          "username": "app",
+          "skipFinalSnapshot": true,
+          "availabilityZone": "eu-central-1a"
+        },
+        "outputs": {
+          "allocatedStorage": 100,
+          "engine": "postgres",
+          "engineVersion": "16.6",
+          "instanceClass": "db.r7g.large",
+          "storageType": "gp3",
+          "multiAz": false,
+          "password": "[secret]",
+          "username": "app",
+          "skipFinalSnapshot": true,
+          "availabilityZone": "eu-central-1a",
+          "backupRetentionPeriod": 0
+        },
+        "propertyDependencies": {}
+      }
+    },
+    {
+      "op": "replace",
+      "urn": "urn:pulumi:prod::shop::aws:rds/instance:Instance::orders",
+      "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+      "oldState": {
+        "urn": "urn:pulumi:prod::shop::aws:rds/instance:Instance::orders",
+        "custom": true,
+        "type": "aws:rds/instance:Instance",
+        "parent": "urn:pulumi:prod::shop::pulumi:pulumi:Stack::shop-prod",
+        "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+        "id": "db-ORDERS",
+        "inputs": {
+          "__defaults": [],
+          "allocatedStorage": 100,
+          "engine": "postgres",
+          "engineVersion": "16.6",
+          "instanceClass": "db.r7g.large",
+          "storageType": "gp3",
+          "multiAz": false,
+          "password": "[secret]",
+          "username": "app",
+          "skipFinalSnapshot": true,
+          "availabilityZone": "eu-central-1a"
+        },
+        "outputs": {
+          "allocatedStorage": 100,
+          "engine": "postgres",
+          "engineVersion": "16.6",
+          "instanceClass": "db.r7g.large",
+          "storageType": "gp3",
+          "multiAz": false,
+          "password": "[secret]",
+          "username": "app",
+          "skipFinalSnapshot": true,
+          "availabilityZone": "eu-central-1a",
+          "backupRetentionPeriod": 0
+        },
+        "propertyDependencies": {}
+      },
+      "newState": {
+        "urn": "urn:pulumi:prod::shop::aws:rds/instance:Instance::orders",
+        "custom": true,
+        "type": "aws:rds/instance:Instance",
+        "parent": "urn:pulumi:prod::shop::pulumi:pulumi:Stack::shop-prod",
+        "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+        "inputs": {
+          "__defaults": [],
+          "allocatedStorage": 100,
+          "engine": "postgres",
+          "engineVersion": "16.6",
+          "instanceClass": "db.m7g.large",
+          "storageType": "gp3",
+          "multiAz": false,
+          "password": "[secret]",
+          "username": "app",
+          "skipFinalSnapshot": true,
+          "availabilityZone": "eu-central-1a"
+        },
+        "propertyDependencies": {}
+      },
+      "replaceReasons": [
+        "engine"
+      ]
+    },
+    {
+      "op": "create-replacement",
+      "urn": "urn:pulumi:prod::shop::aws:rds/instance:Instance::orders",
+      "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+      "oldState": {
+        "urn": "urn:pulumi:prod::shop::aws:rds/instance:Instance::orders",
+        "custom": true,
+        "type": "aws:rds/instance:Instance",
+        "parent": "urn:pulumi:prod::shop::pulumi:pulumi:Stack::shop-prod",
+        "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+        "id": "db-ORDERS",
+        "inputs": {
+          "__defaults": [],
+          "allocatedStorage": 100,
+          "engine": "postgres",
+          "engineVersion": "16.6",
+          "instanceClass": "db.r7g.large",
+          "storageType": "gp3",
+          "multiAz": false,
+          "password": "[secret]",
+          "username": "app",
+          "skipFinalSnapshot": true,
+          "availabilityZone": "eu-central-1a"
+        },
+        "outputs": {
+          "allocatedStorage": 100,
+          "engine": "postgres",
+          "engineVersion": "16.6",
+          "instanceClass": "db.r7g.large",
+          "storageType": "gp3",
+          "multiAz": false,
+          "password": "[secret]",
+          "username": "app",
+          "skipFinalSnapshot": true,
+          "availabilityZone": "eu-central-1a",
+          "backupRetentionPeriod": 0
+        },
+        "propertyDependencies": {}
+      },
+      "newState": {
+        "urn": "urn:pulumi:prod::shop::aws:rds/instance:Instance::orders",
+        "custom": true,
+        "type": "aws:rds/instance:Instance",
+        "parent": "urn:pulumi:prod::shop::pulumi:pulumi:Stack::shop-prod",
+        "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+        "inputs": {
+          "__defaults": [],
+          "allocatedStorage": 100,
+          "engine": "postgres",
+          "engineVersion": "16.6",
+          "instanceClass": "db.m7g.large",
+          "storageType": "gp3",
+          "multiAz": false,
+          "password": "[secret]",
+          "username": "app",
+          "skipFinalSnapshot": true,
+          "availabilityZone": "eu-central-1a"
+        },
+        "propertyDependencies": {}
+      }
+    },
+    {
+      "op": "delete",
+      "urn": "urn:pulumi:prod::shop::aws:ebs/volume:Volume::old",
+      "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+      "oldState": {
+        "urn": "urn:pulumi:prod::shop::aws:ebs/volume:Volume::old",
+        "custom": true,
+        "type": "aws:ebs/volume:Volume",
+        "parent": "urn:pulumi:prod::shop::pulumi:pulumi:Stack::shop-prod",
+        "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+        "id": "vol-0f00",
+        "inputs": {
+          "__defaults": [],
+          "availabilityZone": "eu-central-1a",
+          "size": 100,
+          "type": "gp3"
+        },
+        "outputs": {
+          "availabilityZone": "eu-central-1a",
+          "size": 100,
+          "type": "gp3",
+          "iops": 3000,
+          "throughput": 125
+        },
+        "propertyDependencies": {}
+      }
+    },
+    {
+      "op": "delete",
+      "urn": "urn:pulumi:prod::shop::aws:ebs/volume:Volume::archive",
+      "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+      "oldState": {
+        "urn": "urn:pulumi:prod::shop::aws:ebs/volume:Volume::archive",
+        "custom": true,
+        "type": "aws:ebs/volume:Volume",
+        "parent": "urn:pulumi:prod::shop::pulumi:pulumi:Stack::shop-prod",
+        "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+        "retainOnDelete": true,
+        "id": "vol-0f01",
+        "inputs": {
+          "__defaults": [],
+          "availabilityZone": "eu-central-1a",
+          "size": 500,
+          "type": "gp3"
+        },
+        "outputs": {
+          "availabilityZone": "eu-central-1a",
+          "size": 500,
+          "type": "gp3",
+          "iops": 3000,
+          "throughput": 125
+        },
+        "propertyDependencies": {}
+      }
+    },
+    {
+      "op": "delete-replaced",
+      "urn": "urn:pulumi:prod::shop::aws:ebs/volume:Volume::data",
+      "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+      "oldState": {
+        "urn": "urn:pulumi:prod::shop::aws:ebs/volume:Volume::data",
+        "custom": true,
+        "type": "aws:ebs/volume:Volume",
+        "parent": "urn:pulumi:prod::shop::pulumi:pulumi:Stack::shop-prod",
+        "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+        "retainOnDelete": true,
+        "id": "vol-0f02",
+        "inputs": {
+          "__defaults": [],
+          "availabilityZone": "eu-central-1a",
+          "size": 200,
+          "type": "gp3"
+        },
+        "outputs": {
+          "availabilityZone": "eu-central-1a",
+          "size": 200,
+          "type": "gp3",
+          "iops": 3000,
+          "throughput": 125
+        },
+        "propertyDependencies": {}
+      }
+    },
+    {
+      "op": "replace",
+      "urn": "urn:pulumi:prod::shop::aws:ebs/volume:Volume::data",
+      "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+      "oldState": {
+        "urn": "urn:pulumi:prod::shop::aws:ebs/volume:Volume::data",
+        "custom": true,
+        "type": "aws:ebs/volume:Volume",
+        "parent": "urn:pulumi:prod::shop::pulumi:pulumi:Stack::shop-prod",
+        "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+        "retainOnDelete": true,
+        "id": "vol-0f02",
+        "inputs": {
+          "__defaults": [],
+          "availabilityZone": "eu-central-1a",
+          "size": 200,
+          "type": "gp3"
+        },
+        "outputs": {
+          "availabilityZone": "eu-central-1a",
+          "size": 200,
+          "type": "gp3",
+          "iops": 3000,
+          "throughput": 125
+        },
+        "propertyDependencies": {}
+      },
+      "newState": {
+        "urn": "urn:pulumi:prod::shop::aws:ebs/volume:Volume::data",
+        "custom": true,
+        "type": "aws:ebs/volume:Volume",
+        "parent": "urn:pulumi:prod::shop::pulumi:pulumi:Stack::shop-prod",
+        "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+        "retainOnDelete": true,
+        "inputs": {
+          "__defaults": [],
+          "availabilityZone": "eu-central-1a",
+          "size": 300,
+          "type": "gp3"
+        },
+        "propertyDependencies": {}
+      }
+    },
+    {
+      "op": "create-replacement",
+      "urn": "urn:pulumi:prod::shop::aws:ebs/volume:Volume::data",
+      "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+      "oldState": {
+        "urn": "urn:pulumi:prod::shop::aws:ebs/volume:Volume::data",
+        "custom": true,
+        "type": "aws:ebs/volume:Volume",
+        "parent": "urn:pulumi:prod::shop::pulumi:pulumi:Stack::shop-prod",
+        "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+        "retainOnDelete": true,
+        "id": "vol-0f02",
+        "inputs": {
+          "__defaults": [],
+          "availabilityZone": "eu-central-1a",
+          "size": 200,
+          "type": "gp3"
+        },
+        "outputs": {
+          "availabilityZone": "eu-central-1a",
+          "size": 200,
+          "type": "gp3",
+          "iops": 3000,
+          "throughput": 125
+        },
+        "propertyDependencies": {}
+      },
+      "newState": {
+        "urn": "urn:pulumi:prod::shop::aws:ebs/volume:Volume::data",
+        "custom": true,
+        "type": "aws:ebs/volume:Volume",
+        "parent": "urn:pulumi:prod::shop::pulumi:pulumi:Stack::shop-prod",
+        "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+        "retainOnDelete": true,
+        "inputs": {
+          "__defaults": [],
+          "availabilityZone": "eu-central-1a",
+          "size": 300,
+          "type": "gp3"
+        },
+        "propertyDependencies": {}
+      }
+    },
+    {
+      "op": "import",
+      "urn": "urn:pulumi:prod::shop::aws:ebs/volume:Volume::found",
+      "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+      "newState": {
+        "urn": "urn:pulumi:prod::shop::aws:ebs/volume:Volume::found",
+        "custom": true,
+        "type": "aws:ebs/volume:Volume",
+        "parent": "urn:pulumi:prod::shop::pulumi:pulumi:Stack::shop-prod",
+        "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+        "protect": true,
+        "inputs": {
+          "__defaults": [],
+          "availabilityZone": "eu-central-1a",
+          "size": 50,
+          "type": "gp3"
+        },
+        "propertyDependencies": {},
+        "id": "vol-0f03"
+      }
+    },
+    {
+      "op": "read",
+      "urn": "urn:pulumi:prod::shop::aws:ec2/vpc:Vpc::shared",
+      "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+      "oldState": {
+        "urn": "urn:pulumi:prod::shop::aws:ec2/vpc:Vpc::shared",
+        "custom": true,
+        "type": "aws:ec2/vpc:Vpc",
+        "parent": "urn:pulumi:prod::shop::pulumi:pulumi:Stack::shop-prod",
+        "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+        "id": "vpc-01",
+        "inputs": {
+          "__defaults": [],
+          "cidrBlock": "10.0.0.0/16"
+        },
+        "outputs": {
+          "cidrBlock": "10.0.0.0/16"
+        },
+        "propertyDependencies": {}
+      },
+      "newState": {
+        "urn": "urn:pulumi:prod::shop::aws:ec2/vpc:Vpc::shared",
+        "custom": true,
+        "type": "aws:ec2/vpc:Vpc",
+        "parent": "urn:pulumi:prod::shop::pulumi:pulumi:Stack::shop-prod",
+        "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+        "inputs": {
+          "__defaults": []
+        },
+        "propertyDependencies": {},
+        "id": "vpc-01"
+      }
+    },
+    {
+      "op": "same",
+      "urn": "urn:pulumi:prod::shop::aws:ec2/natGateway:NatGateway::out",
+      "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+      "oldState": {
+        "urn": "urn:pulumi:prod::shop::aws:ec2/natGateway:NatGateway::out",
+        "custom": true,
+        "type": "aws:ec2/natGateway:NatGateway",
+        "parent": "urn:pulumi:prod::shop::pulumi:pulumi:Stack::shop-prod",
+        "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+        "id": "nat-01",
+        "inputs": {
+          "__defaults": [],
+          "allocationId": "eipalloc-01",
+          "subnetId": "subnet-01",
+          "connectivityType": "public"
+        },
+        "outputs": {
+          "allocationId": "eipalloc-01",
+          "subnetId": "subnet-01",
+          "connectivityType": "public"
+        },
+        "propertyDependencies": {}
+      },
+      "newState": {
+        "urn": "urn:pulumi:prod::shop::aws:ec2/natGateway:NatGateway::out",
+        "custom": true,
+        "type": "aws:ec2/natGateway:NatGateway",
+        "parent": "urn:pulumi:prod::shop::pulumi:pulumi:Stack::shop-prod",
+        "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
+        "id": "nat-01",
+        "inputs": {
+          "__defaults": [],
+          "allocationId": "eipalloc-01",
+          "subnetId": "subnet-01",
+          "connectivityType": "public"
+        },
+        "outputs": {
+          "allocationId": "eipalloc-01",
+          "subnetId": "subnet-01",
+          "connectivityType": "public"
+        },
+        "propertyDependencies": {}
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:prod::shop::random:index/randomPet:RandomPet::name",
+      "newState": {
+        "urn": "urn:pulumi:prod::shop::random:index/randomPet:RandomPet::name",
+        "custom": true,
+        "type": "random:index/randomPet:RandomPet",
+        "parent": "urn:pulumi:prod::shop::pulumi:pulumi:Stack::shop-prod",
+        "provider": "",
+        "inputs": {
+          "__defaults": [
+            "length",
+            "separator"
+          ],
+          "length": 2,
+          "separator": "-"
+        },
+        "propertyDependencies": {}
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:prod::shop::docker-build:index:Image::image",
+      "newState": {
+        "urn": "urn:pulumi:prod::shop::docker-build:index:Image::image",
+        "custom": true,
+        "type": "docker-build:index:Image",
+        "parent": "urn:pulumi:prod::shop::pulumi:pulumi:Stack::shop-prod",
+        "provider": "",
+        "inputs": {
+          "push": true,
+          "tags": [
+            "shop:1"
+          ]
+        },
+        "propertyDependencies": {}
+      }
+    }
+  ],
+  "duration": 1234567890,
+  "changeSummary": {
+    "create": 7,
+    "same": 4,
+    "update": 1,
+    "replace": 2,
+    "delete": 2,
+    "import": 1,
+    "read": 1
+  }
+}

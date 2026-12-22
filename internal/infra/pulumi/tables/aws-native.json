@@ -1,0 +1,1968 @@
+{
+ "schema": "costroid.pulumi/v1",
+ "package": "aws-native",
+ "version": "1.89.0",
+ "of": "aws/cloudformation",
+ "missing": [
+  "AWS::AmazonMQ::ConfigurationAssociation",
+  "AWS::AppMesh::GatewayRoute",
+  "AWS::AppMesh::Mesh",
+  "AWS::AppMesh::Route",
+  "AWS::AppMesh::VirtualGateway",
+  "AWS::AppMesh::VirtualNode",
+  "AWS::AppMesh::VirtualRouter",
+  "AWS::AppMesh::VirtualService",
+  "AWS::AuditManager::AssessmentFramework",
+  "AWS::CDK::Metadata",
+  "AWS::CUR::ReportDefinition",
+  "AWS::CloudFormation::CustomResource",
+  "AWS::CloudFormation::Macro",
+  "AWS::CloudFormation::WaitCondition",
+  "AWS::CloudFormation::WaitConditionHandle",
+  "AWS::DocDB::DBCluster",
+  "AWS::EC2::NetworkAclEntry",
+  "AWS::EC2::VPNGatewayRoutePropagation",
+  "AWS::ECR::PublicRepository",
+  "AWS::ElasticLoadBalancingV2::ListenerCertificate",
+  "AWS::FSx::FileSystem",
+  "AWS::IAM::AccessKey",
+  "AWS::IAM::Policy",
+  "AWS::IAM::UserToGroupAddition",
+  "AWS::IdentityStore::User",
+  "AWS::KinesisAnalytics::Application",
+  "AWS::LakeFormation::Permissions",
+  "AWS::MediaStore::Container",
+  "AWS::QLDB::Ledger",
+  "AWS::Redshift::RedshiftIdcApplication",
+  "AWS::Route53::RecordSetGroup",
+  "AWS::SQS::QueuePolicy",
+  "AWS::WAF::ByteMatchSet",
+  "AWS::WAF::IPSet",
+  "AWS::WAF::Rule",
+  "AWS::WAF::SizeConstraintSet",
+  "AWS::WAF::SqlInjectionMatchSet",
+  "AWS::WAF::WebACL",
+  "AWS::WAF::XssMatchSet",
+  "AWS::WAFRegional::ByteMatchSet",
+  "AWS::WAFRegional::GeoMatchSet",
+  "AWS::WAFRegional::IPSet",
+  "AWS::WAFRegional::RateBasedRule",
+  "AWS::WAFRegional::RegexPatternSet",
+  "AWS::WAFRegional::Rule",
+  "AWS::WAFRegional::SizeConstraintSet",
+  "AWS::WAFRegional::SqlInjectionMatchSet",
+  "AWS::WAFRegional::WebACL",
+  "AWS::WAFRegional::WebACLAssociation",
+  "AWS::WAFRegional::XssMatchSet"
+ ],
+ "types": {
+  "aws-native:accessanalyzer:Analyzer": {
+   "as": "AWS::AccessAnalyzer::Analyzer"
+  },
+  "aws-native:accessanalyzer:ArchiveRule": {
+   "as": "AWS::AccessAnalyzer::ArchiveRule"
+  },
+  "aws-native:acmpca:Certificate": {
+   "as": "AWS::ACMPCA::Certificate"
+  },
+  "aws-native:acmpca:CertificateAuthority": {
+   "as": "AWS::ACMPCA::CertificateAuthority"
+  },
+  "aws-native:acmpca:CertificateAuthorityActivation": {
+   "as": "AWS::ACMPCA::CertificateAuthorityActivation"
+  },
+  "aws-native:acmpca:Permission": {
+   "as": "AWS::ACMPCA::Permission"
+  },
+  "aws-native:amazonmq:Broker": {
+   "as": "AWS::AmazonMQ::Broker"
+  },
+  "aws-native:amazonmq:Configuration": {
+   "as": "AWS::AmazonMQ::Configuration"
+  },
+  "aws-native:amplify:App": {
+   "as": "AWS::Amplify::App"
+  },
+  "aws-native:amplify:Branch": {
+   "as": "AWS::Amplify::Branch"
+  },
+  "aws-native:amplify:Domain": {
+   "as": "AWS::Amplify::Domain"
+  },
+  "aws-native:amplify:Webhook": {
+   "as": "AWS::Amplify::Webhook"
+  },
+  "aws-native:apigateway:Account": {
+   "as": "AWS::ApiGateway::Account"
+  },
+  "aws-native:apigateway:ApiKey": {
+   "as": "AWS::ApiGateway::ApiKey"
+  },
+  "aws-native:apigateway:Authorizer": {
+   "as": "AWS::ApiGateway::Authorizer"
+  },
+  "aws-native:apigateway:BasePathMapping": {
+   "as": "AWS::ApiGateway::BasePathMapping"
+  },
+  "aws-native:apigateway:ClientCertificate": {
+   "as": "AWS::ApiGateway::ClientCertificate"
+  },
+  "aws-native:apigateway:Deployment": {
+   "as": "AWS::ApiGateway::Deployment"
+  },
+  "aws-native:apigateway:DocumentationPart": {
+   "as": "AWS::ApiGateway::DocumentationPart"
+  },
+  "aws-native:apigateway:DocumentationVersion": {
+   "as": "AWS::ApiGateway::DocumentationVersion"
+  },
+  "aws-native:apigateway:DomainName": {
+   "as": "AWS::ApiGateway::DomainName"
+  },
+  "aws-native:apigateway:DomainNameAccessAssociation": {
+   "as": "AWS::ApiGateway::DomainNameAccessAssociation"
+  },
+  "aws-native:apigateway:GatewayResponse": {
+   "as": "AWS::ApiGateway::GatewayResponse"
+  },
+  "aws-native:apigateway:Method": {
+   "as": "AWS::ApiGateway::Method"
+  },
+  "aws-native:apigateway:Model": {
+   "as": "AWS::ApiGateway::Model"
+  },
+  "aws-native:apigateway:RequestValidator": {
+   "as": "AWS::ApiGateway::RequestValidator"
+  },
+  "aws-native:apigateway:Resource": {
+   "as": "AWS::ApiGateway::Resource"
+  },
+  "aws-native:apigateway:RestApi": {
+   "as": "AWS::ApiGateway::RestApi"
+  },
+  "aws-native:apigateway:Stage": {
+   "as": "AWS::ApiGateway::Stage"
+  },
+  "aws-native:apigateway:UsagePlan": {
+   "as": "AWS::ApiGateway::UsagePlan"
+  },
+  "aws-native:apigateway:UsagePlanKey": {
+   "as": "AWS::ApiGateway::UsagePlanKey"
+  },
+  "aws-native:apigateway:VpcLink": {
+   "as": "AWS::ApiGateway::VpcLink"
+  },
+  "aws-native:apigatewayv2:Api": {
+   "as": "AWS::ApiGatewayV2::Api"
+  },
+  "aws-native:apigatewayv2:ApiMapping": {
+   "as": "AWS::ApiGatewayV2::ApiMapping"
+  },
+  "aws-native:apigatewayv2:Authorizer": {
+   "as": "AWS::ApiGatewayV2::Authorizer"
+  },
+  "aws-native:apigatewayv2:Deployment": {
+   "as": "AWS::ApiGatewayV2::Deployment"
+  },
+  "aws-native:apigatewayv2:DomainName": {
+   "as": "AWS::ApiGatewayV2::DomainName"
+  },
+  "aws-native:apigatewayv2:Integration": {
+   "as": "AWS::ApiGatewayV2::Integration"
+  },
+  "aws-native:apigatewayv2:IntegrationResponse": {
+   "as": "AWS::ApiGatewayV2::IntegrationResponse"
+  },
+  "aws-native:apigatewayv2:Model": {
+   "as": "AWS::ApiGatewayV2::Model"
+  },
+  "aws-native:apigatewayv2:Route": {
+   "as": "AWS::ApiGatewayV2::Route"
+  },
+  "aws-native:apigatewayv2:RouteResponse": {
+   "as": "AWS::ApiGatewayV2::RouteResponse"
+  },
+  "aws-native:apigatewayv2:RoutingRule": {
+   "as": "AWS::ApiGatewayV2::RoutingRule"
+  },
+  "aws-native:apigatewayv2:Stage": {
+   "as": "AWS::ApiGatewayV2::Stage"
+  },
+  "aws-native:apigatewayv2:VpcLink": {
+   "as": "AWS::ApiGatewayV2::VpcLink"
+  },
+  "aws-native:appconfig:Application": {
+   "as": "AWS::AppConfig::Application"
+  },
+  "aws-native:appconfig:ConfigurationProfile": {
+   "as": "AWS::AppConfig::ConfigurationProfile"
+  },
+  "aws-native:appconfig:Deployment": {
+   "as": "AWS::AppConfig::Deployment"
+  },
+  "aws-native:appconfig:DeploymentStrategy": {
+   "as": "AWS::AppConfig::DeploymentStrategy"
+  },
+  "aws-native:appconfig:Environment": {
+   "as": "AWS::AppConfig::Environment"
+  },
+  "aws-native:appconfig:Extension": {
+   "as": "AWS::AppConfig::Extension"
+  },
+  "aws-native:appconfig:ExtensionAssociation": {
+   "as": "AWS::AppConfig::ExtensionAssociation"
+  },
+  "aws-native:appconfig:HostedConfigurationVersion": {
+   "as": "AWS::AppConfig::HostedConfigurationVersion"
+  },
+  "aws-native:applicationautoscaling:ScalableTarget": {
+   "as": "AWS::ApplicationAutoScaling::ScalableTarget"
+  },
+  "aws-native:applicationautoscaling:ScalingPolicy": {
+   "as": "AWS::ApplicationAutoScaling::ScalingPolicy"
+  },
+  "aws-native:apprunner:AutoScalingConfiguration": {
+   "as": "AWS::AppRunner::AutoScalingConfiguration"
+  },
+  "aws-native:apprunner:ObservabilityConfiguration": {
+   "as": "AWS::AppRunner::ObservabilityConfiguration"
+  },
+  "aws-native:apprunner:Service": {
+   "as": "AWS::AppRunner::Service"
+  },
+  "aws-native:apprunner:VpcConnector": {
+   "as": "AWS::AppRunner::VpcConnector"
+  },
+  "aws-native:apprunner:VpcIngressConnection": {
+   "as": "AWS::AppRunner::VpcIngressConnection"
+  },
+  "aws-native:appsync:Api": {
+   "as": "AWS::AppSync::Api"
+  },
+  "aws-native:appsync:ApiCache": {
+   "as": "AWS::AppSync::ApiCache"
+  },
+  "aws-native:appsync:ApiKey": {
+   "as": "AWS::AppSync::ApiKey"
+  },
+  "aws-native:appsync:ChannelNamespace": {
+   "as": "AWS::AppSync::ChannelNamespace"
+  },
+  "aws-native:appsync:DataSource": {
+   "as": "AWS::AppSync::DataSource"
+  },
+  "aws-native:appsync:DomainName": {
+   "as": "AWS::AppSync::DomainName"
+  },
+  "aws-native:appsync:DomainNameApiAssociation": {
+   "as": "AWS::AppSync::DomainNameApiAssociation"
+  },
+  "aws-native:appsync:FunctionConfiguration": {
+   "as": "AWS::AppSync::FunctionConfiguration"
+  },
+  "aws-native:appsync:GraphQlApi": {
+   "as": "AWS::AppSync::GraphQLApi"
+  },
+  "aws-native:appsync:Resolver": {
+   "as": "AWS::AppSync::Resolver"
+  },
+  "aws-native:appsync:SourceApiAssociation": {
+   "as": "AWS::AppSync::SourceApiAssociation"
+  },
+  "aws-native:appsync:Type": {
+   "as": "AWS::AppSync::Type"
+  },
+  "aws-native:aps:ResourcePolicy": {
+   "as": "AWS::APS::ResourcePolicy"
+  },
+  "aws-native:aps:RuleGroupsNamespace": {
+   "as": "AWS::APS::RuleGroupsNamespace"
+  },
+  "aws-native:aps:Scraper": {
+   "as": "AWS::APS::Scraper"
+  },
+  "aws-native:aps:Workspace": {
+   "as": "AWS::APS::Workspace"
+  },
+  "aws-native:athena:CapacityReservation": {
+   "as": "AWS::Athena::CapacityReservation"
+  },
+  "aws-native:athena:NamedQuery": {
+   "as": "AWS::Athena::NamedQuery"
+  },
+  "aws-native:athena:PreparedStatement": {
+   "as": "AWS::Athena::PreparedStatement"
+  },
+  "aws-native:athena:WorkGroup": {
+   "as": "AWS::Athena::WorkGroup"
+  },
+  "aws-native:auditmanager:Assessment": {
+   "as": "AWS::AuditManager::Assessment"
+  },
+  "aws-native:autoscaling:AutoScalingGroup": {
+   "as": "AWS::AutoScaling::AutoScalingGroup"
+  },
+  "aws-native:autoscaling:LaunchConfiguration": {
+   "as": "AWS::AutoScaling::LaunchConfiguration"
+  },
+  "aws-native:autoscaling:LifecycleHook": {
+   "as": "AWS::AutoScaling::LifecycleHook"
+  },
+  "aws-native:autoscaling:ScalingPolicy": {
+   "as": "AWS::AutoScaling::ScalingPolicy"
+  },
+  "aws-native:autoscaling:ScheduledAction": {
+   "as": "AWS::AutoScaling::ScheduledAction"
+  },
+  "aws-native:backup:BackupPlan": {
+   "as": "AWS::Backup::BackupPlan"
+  },
+  "aws-native:backup:BackupSelection": {
+   "as": "AWS::Backup::BackupSelection"
+  },
+  "aws-native:backup:BackupVault": {
+   "as": "AWS::Backup::BackupVault"
+  },
+  "aws-native:backup:Framework": {
+   "as": "AWS::Backup::Framework"
+  },
+  "aws-native:backup:LogicallyAirGappedBackupVault": {
+   "as": "AWS::Backup::LogicallyAirGappedBackupVault"
+  },
+  "aws-native:backup:RestoreTestingPlan": {
+   "as": "AWS::Backup::RestoreTestingPlan"
+  },
+  "aws-native:backup:RestoreTestingSelection": {
+   "as": "AWS::Backup::RestoreTestingSelection"
+  },
+  "aws-native:batch:ComputeEnvironment": {
+   "as": "AWS::Batch::ComputeEnvironment"
+  },
+  "aws-native:batch:JobDefinition": {
+   "as": "AWS::Batch::JobDefinition"
+  },
+  "aws-native:batch:JobQueue": {
+   "as": "AWS::Batch::JobQueue"
+  },
+  "aws-native:batch:SchedulingPolicy": {
+   "as": "AWS::Batch::SchedulingPolicy"
+  },
+  "aws-native:budgets:Budget": {
+   "as": "AWS::Budgets::Budget"
+  },
+  "aws-native:certificatemanager:Certificate": {
+   "as": "AWS::CertificateManager::Certificate"
+  },
+  "aws-native:cloudformation:Stack": {
+   "as": "AWS::CloudFormation::Stack"
+  },
+  "aws-native:cloudformation:StackSet": {
+   "as": "AWS::CloudFormation::StackSet"
+  },
+  "aws-native:cloudfront:CachePolicy": {
+   "as": "AWS::CloudFront::CachePolicy"
+  },
+  "aws-native:cloudfront:CloudFrontOriginAccessIdentity": {
+   "as": "AWS::CloudFront::CloudFrontOriginAccessIdentity"
+  },
+  "aws-native:cloudfront:ContinuousDeploymentPolicy": {
+   "as": "AWS::CloudFront::ContinuousDeploymentPolicy"
+  },
+  "aws-native:cloudfront:Distribution": {
+   "as": "AWS::CloudFront::Distribution"
+  },
+  "aws-native:cloudfront:Function": {
+   "as": "AWS::CloudFront::Function"
+  },
+  "aws-native:cloudfront:KeyGroup": {
+   "as": "AWS::CloudFront::KeyGroup"
+  },
+  "aws-native:cloudfront:MonitoringSubscription": {
+   "as": "AWS::CloudFront::MonitoringSubscription"
+  },
+  "aws-native:cloudfront:OriginAccessControl": {
+   "as": "AWS::CloudFront::OriginAccessControl"
+  },
+  "aws-native:cloudfront:OriginRequestPolicy": {
+   "as": "AWS::CloudFront::OriginRequestPolicy"
+  },
+  "aws-native:cloudfront:PublicKey": {
+   "as": "AWS::CloudFront::PublicKey"
+  },
+  "aws-native:cloudfront:ResponseHeadersPolicy": {
+   "as": "AWS::CloudFront::ResponseHeadersPolicy"
+  },
+  "aws-native:cloudfront:VpcOrigin": {
+   "as": "AWS::CloudFront::VpcOrigin"
+  },
+  "aws-native:cloudtrail:Trail": {
+   "as": "AWS::CloudTrail::Trail"
+  },
+  "aws-native:cloudwatch:Alarm": {
+   "as": "AWS::CloudWatch::Alarm"
+  },
+  "aws-native:cloudwatch:CompositeAlarm": {
+   "as": "AWS::CloudWatch::CompositeAlarm"
+  },
+  "aws-native:cloudwatch:Dashboard": {
+   "as": "AWS::CloudWatch::Dashboard"
+  },
+  "aws-native:cloudwatch:MetricStream": {
+   "as": "AWS::CloudWatch::MetricStream"
+  },
+  "aws-native:codeartifact:Domain": {
+   "as": "AWS::CodeArtifact::Domain"
+  },
+  "aws-native:codeartifact:Repository": {
+   "as": "AWS::CodeArtifact::Repository"
+  },
+  "aws-native:codebuild:Fleet": {
+   "as": "AWS::CodeBuild::Fleet"
+  },
+  "aws-native:codebuild:Project": {
+   "as": "AWS::CodeBuild::Project"
+  },
+  "aws-native:codebuild:ReportGroup": {
+   "as": "AWS::CodeBuild::ReportGroup"
+  },
+  "aws-native:codebuild:SourceCredential": {
+   "as": "AWS::CodeBuild::SourceCredential"
+  },
+  "aws-native:codecommit:Repository": {
+   "as": "AWS::CodeCommit::Repository"
+  },
+  "aws-native:codedeploy:Application": {
+   "as": "AWS::CodeDeploy::Application"
+  },
+  "aws-native:codedeploy:DeploymentConfig": {
+   "as": "AWS::CodeDeploy::DeploymentConfig"
+  },
+  "aws-native:codedeploy:DeploymentGroup": {
+   "as": "AWS::CodeDeploy::DeploymentGroup"
+  },
+  "aws-native:codepipeline:CustomActionType": {
+   "as": "AWS::CodePipeline::CustomActionType"
+  },
+  "aws-native:codepipeline:Pipeline": {
+   "as": "AWS::CodePipeline::Pipeline"
+  },
+  "aws-native:codepipeline:Webhook": {
+   "as": "AWS::CodePipeline::Webhook"
+  },
+  "aws-native:cognito:IdentityPool": {
+   "as": "AWS::Cognito::IdentityPool"
+  },
+  "aws-native:cognito:IdentityPoolPrincipalTag": {
+   "as": "AWS::Cognito::IdentityPoolPrincipalTag"
+  },
+  "aws-native:cognito:IdentityPoolRoleAttachment": {
+   "as": "AWS::Cognito::IdentityPoolRoleAttachment"
+  },
+  "aws-native:cognito:ManagedLoginBranding": {
+   "as": "AWS::Cognito::ManagedLoginBranding"
+  },
+  "aws-native:cognito:UserPool": {
+   "as": "AWS::Cognito::UserPool"
+  },
+  "aws-native:cognito:UserPoolClient": {
+   "as": "AWS::Cognito::UserPoolClient"
+  },
+  "aws-native:cognito:UserPoolDomain": {
+   "as": "AWS::Cognito::UserPoolDomain"
+  },
+  "aws-native:cognito:UserPoolGroup": {
+   "as": "AWS::Cognito::UserPoolGroup"
+  },
+  "aws-native:cognito:UserPoolIdentityProvider": {
+   "as": "AWS::Cognito::UserPoolIdentityProvider"
+  },
+  "aws-native:cognito:UserPoolResourceServer": {
+   "as": "AWS::Cognito::UserPoolResourceServer"
+  },
+  "aws-native:cognito:UserPoolUiCustomizationAttachment": {
+   "as": "AWS::Cognito::UserPoolUICustomizationAttachment"
+  },
+  "aws-native:cognito:UserPoolUser": {
+   "as": "AWS::Cognito::UserPoolUser"
+  },
+  "aws-native:cognito:UserPoolUserToGroupAttachment": {
+   "as": "AWS::Cognito::UserPoolUserToGroupAttachment"
+  },
+  "aws-native:configuration:AggregationAuthorization": {
+   "as": "AWS::Config::AggregationAuthorization"
+  },
+  "aws-native:configuration:ConfigRule": {
+   "as": "AWS::Config::ConfigRule"
+  },
+  "aws-native:configuration:ConfigurationAggregator": {
+   "as": "AWS::Config::ConfigurationAggregator"
+  },
+  "aws-native:configuration:ConfigurationRecorder": {
+   "as": "AWS::Config::ConfigurationRecorder"
+  },
+  "aws-native:configuration:ConformancePack": {
+   "as": "AWS::Config::ConformancePack"
+  },
+  "aws-native:configuration:DeliveryChannel": {
+   "as": "AWS::Config::DeliveryChannel"
+  },
+  "aws-native:configuration:OrganizationConfigRule": {
+   "as": "AWS::Config::OrganizationConfigRule"
+  },
+  "aws-native:configuration:OrganizationConformancePack": {
+   "as": "AWS::Config::OrganizationConformancePack"
+  },
+  "aws-native:dax:Cluster": {
+   "as": "AWS::DAX::Cluster"
+  },
+  "aws-native:dax:ParameterGroup": {
+   "as": "AWS::DAX::ParameterGroup"
+  },
+  "aws-native:dax:SubnetGroup": {
+   "as": "AWS::DAX::SubnetGroup"
+  },
+  "aws-native:detective:Graph": {
+   "as": "AWS::Detective::Graph"
+  },
+  "aws-native:detective:MemberInvitation": {
+   "as": "AWS::Detective::MemberInvitation"
+  },
+  "aws-native:detective:OrganizationAdmin": {
+   "as": "AWS::Detective::OrganizationAdmin"
+  },
+  "aws-native:directconnect:Connection": {
+   "as": "AWS::DirectConnect::Connection"
+  },
+  "aws-native:directconnect:DirectConnectGateway": {
+   "as": "AWS::DirectConnect::DirectConnectGateway"
+  },
+  "aws-native:directconnect:DirectConnectGatewayAssociation": {
+   "as": "AWS::DirectConnect::DirectConnectGatewayAssociation"
+  },
+  "aws-native:directconnect:Lag": {
+   "as": "AWS::DirectConnect::Lag"
+  },
+  "aws-native:directconnect:PrivateVirtualInterface": {
+   "as": "AWS::DirectConnect::PrivateVirtualInterface"
+  },
+  "aws-native:directconnect:PublicVirtualInterface": {
+   "as": "AWS::DirectConnect::PublicVirtualInterface"
+  },
+  "aws-native:directconnect:TransitVirtualInterface": {
+   "as": "AWS::DirectConnect::TransitVirtualInterface"
+  },
+  "aws-native:directoryservice:MicrosoftAd": {
+   "as": "AWS::DirectoryService::MicrosoftAD"
+  },
+  "aws-native:directoryservice:SimpleAd": {
+   "as": "AWS::DirectoryService::SimpleAD"
+  },
+  "aws-native:dms:Certificate": {
+   "as": "AWS::DMS::Certificate"
+  },
+  "aws-native:dms:Endpoint": {
+   "as": "AWS::DMS::Endpoint"
+  },
+  "aws-native:dms:EventSubscription": {
+   "as": "AWS::DMS::EventSubscription"
+  },
+  "aws-native:dms:ReplicationInstance": {
+   "as": "AWS::DMS::ReplicationInstance"
+  },
+  "aws-native:dms:ReplicationSubnetGroup": {
+   "as": "AWS::DMS::ReplicationSubnetGroup"
+  },
+  "aws-native:dms:ReplicationTask": {
+   "as": "AWS::DMS::ReplicationTask"
+  },
+  "aws-native:docdb:DbClusterParameterGroup": {
+   "as": "AWS::DocDB::DBClusterParameterGroup"
+  },
+  "aws-native:docdb:DbInstance": {
+   "as": "AWS::DocDB::DBInstance"
+  },
+  "aws-native:docdb:DbSubnetGroup": {
+   "as": "AWS::DocDB::DBSubnetGroup"
+  },
+  "aws-native:docdb:EventSubscription": {
+   "as": "AWS::DocDB::EventSubscription"
+  },
+  "aws-native:docdb:GlobalCluster": {
+   "as": "AWS::DocDB::GlobalCluster"
+  },
+  "aws-native:dynamodb:GlobalTable": {
+   "as": "AWS::DynamoDB::GlobalTable"
+  },
+  "aws-native:dynamodb:Table": {
+   "as": "AWS::DynamoDB::Table"
+  },
+  "aws-native:ec2:CapacityReservation": {
+   "as": "AWS::EC2::CapacityReservation"
+  },
+  "aws-native:ec2:ClientVpnAuthorizationRule": {
+   "as": "AWS::EC2::ClientVpnAuthorizationRule"
+  },
+  "aws-native:ec2:ClientVpnEndpoint": {
+   "as": "AWS::EC2::ClientVpnEndpoint"
+  },
+  "aws-native:ec2:ClientVpnRoute": {
+   "as": "AWS::EC2::ClientVpnRoute"
+  },
+  "aws-native:ec2:ClientVpnTargetNetworkAssociation": {
+   "as": "AWS::EC2::ClientVpnTargetNetworkAssociation"
+  },
+  "aws-native:ec2:CustomerGateway": {
+   "as": "AWS::EC2::CustomerGateway"
+  },
+  "aws-native:ec2:DhcpOptions": {
+   "as": "AWS::EC2::DHCPOptions"
+  },
+  "aws-native:ec2:Ec2Fleet": {
+   "as": "AWS::EC2::EC2Fleet"
+  },
+  "aws-native:ec2:EgressOnlyInternetGateway": {
+   "as": "AWS::EC2::EgressOnlyInternetGateway"
+  },
+  "aws-native:ec2:Eip": {
+   "as": "AWS::EC2::EIP"
+  },
+  "aws-native:ec2:EipAssociation": {
+   "as": "AWS::EC2::EIPAssociation"
+  },
+  "aws-native:ec2:FlowLog": {
+   "as": "AWS::EC2::FlowLog"
+  },
+  "aws-native:ec2:GatewayRouteTableAssociation": {
+   "as": "AWS::EC2::GatewayRouteTableAssociation"
+  },
+  "aws-native:ec2:Host": {
+   "as": "AWS::EC2::Host"
+  },
+  "aws-native:ec2:Instance": {
+   "as": "AWS::EC2::Instance"
+  },
+  "aws-native:ec2:InstanceConnectEndpoint": {
+   "as": "AWS::EC2::InstanceConnectEndpoint"
+  },
+  "aws-native:ec2:InternetGateway": {
+   "as": "AWS::EC2::InternetGateway"
+  },
+  "aws-native:ec2:Ipam": {
+   "as": "AWS::EC2::IPAM"
+  },
+  "aws-native:ec2:IpamAllocation": {
+   "as": "AWS::EC2::IPAMAllocation"
+  },
+  "aws-native:ec2:IpamPool": {
+   "as": "AWS::EC2::IPAMPool"
+  },
+  "aws-native:ec2:IpamPoolCidr": {
+   "as": "AWS::EC2::IPAMPoolCidr"
+  },
+  "aws-native:ec2:IpamResourceDiscovery": {
+   "as": "AWS::EC2::IPAMResourceDiscovery"
+  },
+  "aws-native:ec2:IpamResourceDiscoveryAssociation": {
+   "as": "AWS::EC2::IPAMResourceDiscoveryAssociation"
+  },
+  "aws-native:ec2:IpamScope": {
+   "as": "AWS::EC2::IPAMScope"
+  },
+  "aws-native:ec2:KeyPair": {
+   "as": "AWS::EC2::KeyPair"
+  },
+  "aws-native:ec2:LaunchTemplate": {
+   "as": "AWS::EC2::LaunchTemplate"
+  },
+  "aws-native:ec2:NatGateway": {
+   "as": "AWS::EC2::NatGateway"
+  },
+  "aws-native:ec2:NetworkAcl": {
+   "as": "AWS::EC2::NetworkAcl"
+  },
+  "aws-native:ec2:NetworkInsightsAccessScope": {
+   "as": "AWS::EC2::NetworkInsightsAccessScope"
+  },
+  "aws-native:ec2:NetworkInsightsAnalysis": {
+   "as": "AWS::EC2::NetworkInsightsAnalysis"
+  },
+  "aws-native:ec2:NetworkInterface": {
+   "as": "AWS::EC2::NetworkInterface"
+  },
+  "aws-native:ec2:NetworkInterfaceAttachment": {
+   "as": "AWS::EC2::NetworkInterfaceAttachment"
+  },
+  "aws-native:ec2:PlacementGroup": {
+   "as": "AWS::EC2::PlacementGroup"
+  },
+  "aws-native:ec2:PrefixList": {
+   "as": "AWS::EC2::PrefixList"
+  },
+  "aws-native:ec2:Route": {
+   "as": "AWS::EC2::Route"
+  },
+  "aws-native:ec2:RouteTable": {
+   "as": "AWS::EC2::RouteTable"
+  },
+  "aws-native:ec2:SecurityGroup": {
+   "as": "AWS::EC2::SecurityGroup"
+  },
+  "aws-native:ec2:SecurityGroupEgress": {
+   "as": "AWS::EC2::SecurityGroupEgress"
+  },
+  "aws-native:ec2:SecurityGroupIngress": {
+   "as": "AWS::EC2::SecurityGroupIngress"
+  },
+  "aws-native:ec2:SecurityGroupVpcAssociation": {
+   "as": "AWS::EC2::SecurityGroupVpcAssociation"
+  },
+  "aws-native:ec2:Snapshot": {
+   "as": "AWS::EC2::Snapshot"
+  },
+  "aws-native:ec2:SnapshotBlockPublicAccess": {
+   "as": "AWS::EC2::SnapshotBlockPublicAccess"
+  },
+  "aws-native:ec2:SpotFleet": {
+   "as": "AWS::EC2::SpotFleet"
+  },
+  "aws-native:ec2:Subnet": {
+   "as": "AWS::EC2::Subnet"
+  },
+  "aws-native:ec2:SubnetCidrReservation": {
+   "as": "AWS::EC2::SubnetCidrReservation"
+  },
+  "aws-native:ec2:SubnetNetworkAclAssociation": {
+   "as": "AWS::EC2::SubnetNetworkAclAssociation"
+  },
+  "aws-native:ec2:SubnetRouteTableAssociation": {
+   "as": "AWS::EC2::SubnetRouteTableAssociation"
+  },
+  "aws-native:ec2:TrafficMirrorSession": {
+   "as": "AWS::EC2::TrafficMirrorSession"
+  },
+  "aws-native:ec2:TransitGateway": {
+   "as": "AWS::EC2::TransitGateway"
+  },
+  "aws-native:ec2:TransitGatewayAttachment": {
+   "as": "AWS::EC2::TransitGatewayAttachment"
+  },
+  "aws-native:ec2:TransitGatewayConnect": {
+   "as": "AWS::EC2::TransitGatewayConnect"
+  },
+  "aws-native:ec2:TransitGatewayMulticastDomain": {
+   "as": "AWS::EC2::TransitGatewayMulticastDomain"
+  },
+  "aws-native:ec2:TransitGatewayMulticastDomainAssociation": {
+   "as": "AWS::EC2::TransitGatewayMulticastDomainAssociation"
+  },
+  "aws-native:ec2:TransitGatewayMulticastGroupMember": {
+   "as": "AWS::EC2::TransitGatewayMulticastGroupMember"
+  },
+  "aws-native:ec2:TransitGatewayMulticastGroupSource": {
+   "as": "AWS::EC2::TransitGatewayMulticastGroupSource"
+  },
+  "aws-native:ec2:TransitGatewayPeeringAttachment": {
+   "as": "AWS::EC2::TransitGatewayPeeringAttachment"
+  },
+  "aws-native:ec2:TransitGatewayPolicyTable": {
+   "as": "AWS::EC2::TransitGatewayPolicyTable"
+  },
+  "aws-native:ec2:TransitGatewayPolicyTableAssociation": {
+   "as": "AWS::EC2::TransitGatewayPolicyTableAssociation"
+  },
+  "aws-native:ec2:TransitGatewayPolicyTableEntry": {
+   "as": "AWS::EC2::TransitGatewayPolicyTableEntry"
+  },
+  "aws-native:ec2:TransitGatewayRoute": {
+   "as": "AWS::EC2::TransitGatewayRoute"
+  },
+  "aws-native:ec2:TransitGatewayRouteTable": {
+   "as": "AWS::EC2::TransitGatewayRouteTable"
+  },
+  "aws-native:ec2:TransitGatewayRouteTableAssociation": {
+   "as": "AWS::EC2::TransitGatewayRouteTableAssociation"
+  },
+  "aws-native:ec2:TransitGatewayRouteTablePropagation": {
+   "as": "AWS::EC2::TransitGatewayRouteTablePropagation"
+  },
+  "aws-native:ec2:TransitGatewayVpcAttachment": {
+   "as": "AWS::EC2::TransitGatewayVpcAttachment"
+  },
+  "aws-native:ec2:Volume": {
+   "as": "AWS::EC2::Volume"
+  },
+  "aws-native:ec2:VolumeAttachment": {
+   "as": "AWS::EC2::VolumeAttachment"
+  },
+  "aws-native:ec2:Vpc": {
+   "as": "AWS::EC2::VPC"
+  },
+  "aws-native:ec2:VpcBlockPublicAccessExclusion": {
+   "as": "AWS::EC2::VPCBlockPublicAccessExclusion"
+  },
+  "aws-native:ec2:VpcBlockPublicAccessOptions": {
+   "as": "AWS::EC2::VPCBlockPublicAccessOptions"
+  },
+  "aws-native:ec2:VpcCidrBlock": {
+   "as": "AWS::EC2::VPCCidrBlock"
+  },
+  "aws-native:ec2:VpcEndpoint": {
+   "as": "AWS::EC2::VPCEndpoint"
+  },
+  "aws-native:ec2:VpcGatewayAttachment": {
+   "as": "AWS::EC2::VPCGatewayAttachment"
+  },
+  "aws-native:ec2:VpcPeeringConnection": {
+   "as": "AWS::EC2::VPCPeeringConnection"
+  },
+  "aws-native:ec2:VpcdhcpOptionsAssociation": {
+   "as": "AWS::EC2::VPCDHCPOptionsAssociation"
+  },
+  "aws-native:ec2:VpnConcentrator": {
+   "as": "AWS::EC2::VPNConcentrator"
+  },
+  "aws-native:ec2:VpnConnection": {
+   "as": "AWS::EC2::VPNConnection"
+  },
+  "aws-native:ec2:VpnConnectionRoute": {
+   "as": "AWS::EC2::VPNConnectionRoute"
+  },
+  "aws-native:ec2:VpnGateway": {
+   "as": "AWS::EC2::VPNGateway"
+  },
+  "aws-native:ecr:PullThroughCacheRule": {
+   "as": "AWS::ECR::PullThroughCacheRule"
+  },
+  "aws-native:ecr:PullTimeUpdateExclusion": {
+   "as": "AWS::ECR::PullTimeUpdateExclusion"
+  },
+  "aws-native:ecr:RegistryPolicy": {
+   "as": "AWS::ECR::RegistryPolicy"
+  },
+  "aws-native:ecr:RegistryScanningConfiguration": {
+   "as": "AWS::ECR::RegistryScanningConfiguration"
+  },
+  "aws-native:ecr:ReplicationConfiguration": {
+   "as": "AWS::ECR::ReplicationConfiguration"
+  },
+  "aws-native:ecr:Repository": {
+   "as": "AWS::ECR::Repository"
+  },
+  "aws-native:ecr:RepositoryCreationTemplate": {
+   "as": "AWS::ECR::RepositoryCreationTemplate"
+  },
+  "aws-native:ecs:CapacityProvider": {
+   "as": "AWS::ECS::CapacityProvider"
+  },
+  "aws-native:ecs:Cluster": {
+   "as": "AWS::ECS::Cluster"
+  },
+  "aws-native:ecs:ClusterCapacityProviderAssociations": {
+   "as": "AWS::ECS::ClusterCapacityProviderAssociations"
+  },
+  "aws-native:ecs:Daemon": {
+   "as": "AWS::ECS::Daemon"
+  },
+  "aws-native:ecs:ExpressGatewayService": {
+   "as": "AWS::ECS::ExpressGatewayService"
+  },
+  "aws-native:ecs:Service": {
+   "as": "AWS::ECS::Service"
+  },
+  "aws-native:ecs:TaskDefinition": {
+   "as": "AWS::ECS::TaskDefinition"
+  },
+  "aws-native:ecs:TaskSet": {
+   "as": "AWS::ECS::TaskSet"
+  },
+  "aws-native:efs:AccessPoint": {
+   "as": "AWS::EFS::AccessPoint"
+  },
+  "aws-native:efs:FileSystem": {
+   "as": "AWS::EFS::FileSystem"
+  },
+  "aws-native:efs:MountTarget": {
+   "as": "AWS::EFS::MountTarget"
+  },
+  "aws-native:eks:AccessEntry": {
+   "as": "AWS::EKS::AccessEntry"
+  },
+  "aws-native:eks:Addon": {
+   "as": "AWS::EKS::Addon"
+  },
+  "aws-native:eks:Capability": {
+   "as": "AWS::EKS::Capability"
+  },
+  "aws-native:eks:Cluster": {
+   "as": "AWS::EKS::Cluster"
+  },
+  "aws-native:eks:FargateProfile": {
+   "as": "AWS::EKS::FargateProfile"
+  },
+  "aws-native:eks:IdentityProviderConfig": {
+   "as": "AWS::EKS::IdentityProviderConfig"
+  },
+  "aws-native:eks:Nodegroup": {
+   "as": "AWS::EKS::Nodegroup"
+  },
+  "aws-native:eks:PodIdentityAssociation": {
+   "as": "AWS::EKS::PodIdentityAssociation"
+  },
+  "aws-native:elasticache:CacheCluster": {
+   "as": "AWS::ElastiCache::CacheCluster"
+  },
+  "aws-native:elasticache:GlobalReplicationGroup": {
+   "as": "AWS::ElastiCache::GlobalReplicationGroup"
+  },
+  "aws-native:elasticache:ParameterGroup": {
+   "as": "AWS::ElastiCache::ParameterGroup"
+  },
+  "aws-native:elasticache:ReplicationGroup": {
+   "as": "AWS::ElastiCache::ReplicationGroup"
+  },
+  "aws-native:elasticache:ServerlessCache": {
+   "as": "AWS::ElastiCache::ServerlessCache"
+  },
+  "aws-native:elasticache:SubnetGroup": {
+   "as": "AWS::ElastiCache::SubnetGroup"
+  },
+  "aws-native:elasticache:User": {
+   "as": "AWS::ElastiCache::User"
+  },
+  "aws-native:elasticache:UserGroup": {
+   "as": "AWS::ElastiCache::UserGroup"
+  },
+  "aws-native:elasticbeanstalk:Application": {
+   "as": "AWS::ElasticBeanstalk::Application"
+  },
+  "aws-native:elasticbeanstalk:ApplicationVersion": {
+   "as": "AWS::ElasticBeanstalk::ApplicationVersion"
+  },
+  "aws-native:elasticbeanstalk:ConfigurationTemplate": {
+   "as": "AWS::ElasticBeanstalk::ConfigurationTemplate"
+  },
+  "aws-native:elasticbeanstalk:Environment": {
+   "as": "AWS::ElasticBeanstalk::Environment"
+  },
+  "aws-native:elasticloadbalancing:LoadBalancer": {
+   "as": "AWS::ElasticLoadBalancing::LoadBalancer"
+  },
+  "aws-native:elasticloadbalancingv2:Listener": {
+   "as": "AWS::ElasticLoadBalancingV2::Listener"
+  },
+  "aws-native:elasticloadbalancingv2:ListenerRule": {
+   "as": "AWS::ElasticLoadBalancingV2::ListenerRule"
+  },
+  "aws-native:elasticloadbalancingv2:LoadBalancer": {
+   "as": "AWS::ElasticLoadBalancingV2::LoadBalancer"
+  },
+  "aws-native:elasticloadbalancingv2:TargetGroup": {
+   "as": "AWS::ElasticLoadBalancingV2::TargetGroup"
+  },
+  "aws-native:elasticsearch:Domain": {
+   "as": "AWS::Elasticsearch::Domain"
+  },
+  "aws-native:emr:Cluster": {
+   "as": "AWS::EMR::Cluster"
+  },
+  "aws-native:emr:InstanceFleetConfig": {
+   "as": "AWS::EMR::InstanceFleetConfig"
+  },
+  "aws-native:emr:InstanceGroupConfig": {
+   "as": "AWS::EMR::InstanceGroupConfig"
+  },
+  "aws-native:emr:SecurityConfiguration": {
+   "as": "AWS::EMR::SecurityConfiguration"
+  },
+  "aws-native:emr:Studio": {
+   "as": "AWS::EMR::Studio"
+  },
+  "aws-native:emr:StudioSessionMapping": {
+   "as": "AWS::EMR::StudioSessionMapping"
+  },
+  "aws-native:emrcontainers:JobTemplate": {
+   "as": "AWS::EMRContainers::JobTemplate"
+  },
+  "aws-native:emrcontainers:VirtualCluster": {
+   "as": "AWS::EMRContainers::VirtualCluster"
+  },
+  "aws-native:emrserverless:Application": {
+   "as": "AWS::EMRServerless::Application"
+  },
+  "aws-native:events:ApiDestination": {
+   "as": "AWS::Events::ApiDestination"
+  },
+  "aws-native:events:Archive": {
+   "as": "AWS::Events::Archive"
+  },
+  "aws-native:events:Connection": {
+   "as": "AWS::Events::Connection"
+  },
+  "aws-native:events:Endpoint": {
+   "as": "AWS::Events::Endpoint"
+  },
+  "aws-native:events:EventBus": {
+   "as": "AWS::Events::EventBus"
+  },
+  "aws-native:events:EventBusPolicy": {
+   "as": "AWS::Events::EventBusPolicy"
+  },
+  "aws-native:events:Rule": {
+   "as": "AWS::Events::Rule"
+  },
+  "aws-native:eventschemas:Registry": {
+   "as": "AWS::EventSchemas::Registry"
+  },
+  "aws-native:eventschemas:RegistryPolicy": {
+   "as": "AWS::EventSchemas::RegistryPolicy"
+  },
+  "aws-native:eventschemas:Schema": {
+   "as": "AWS::EventSchemas::Schema"
+  },
+  "aws-native:evidently:Feature": {
+   "as": "AWS::Evidently::Feature"
+  },
+  "aws-native:evidently:Launch": {
+   "as": "AWS::Evidently::Launch"
+  },
+  "aws-native:evidently:Project": {
+   "as": "AWS::Evidently::Project"
+  },
+  "aws-native:evidently:Segment": {
+   "as": "AWS::Evidently::Segment"
+  },
+  "aws-native:fms:Policy": {
+   "as": "AWS::FMS::Policy"
+  },
+  "aws-native:fms:ResourceSet": {
+   "as": "AWS::FMS::ResourceSet"
+  },
+  "aws-native:fsx:Backup": {
+   "as": "AWS::FSx::Backup"
+  },
+  "aws-native:fsx:DataRepositoryAssociation": {
+   "as": "AWS::FSx::DataRepositoryAssociation"
+  },
+  "aws-native:fsx:Snapshot": {
+   "as": "AWS::FSx::Snapshot"
+  },
+  "aws-native:fsx:StorageVirtualMachine": {
+   "as": "AWS::FSx::StorageVirtualMachine"
+  },
+  "aws-native:fsx:Volume": {
+   "as": "AWS::FSx::Volume"
+  },
+  "aws-native:globalaccelerator:Accelerator": {
+   "as": "AWS::GlobalAccelerator::Accelerator"
+  },
+  "aws-native:globalaccelerator:CrossAccountAttachment": {
+   "as": "AWS::GlobalAccelerator::CrossAccountAttachment"
+  },
+  "aws-native:globalaccelerator:EndpointGroup": {
+   "as": "AWS::GlobalAccelerator::EndpointGroup"
+  },
+  "aws-native:globalaccelerator:Listener": {
+   "as": "AWS::GlobalAccelerator::Listener"
+  },
+  "aws-native:glue:Classifier": {
+   "as": "AWS::Glue::Classifier"
+  },
+  "aws-native:glue:Connection": {
+   "as": "AWS::Glue::Connection"
+  },
+  "aws-native:glue:Crawler": {
+   "as": "AWS::Glue::Crawler"
+  },
+  "aws-native:glue:DataCatalogEncryptionSettings": {
+   "as": "AWS::Glue::DataCatalogEncryptionSettings"
+  },
+  "aws-native:glue:Database": {
+   "as": "AWS::Glue::Database"
+  },
+  "aws-native:glue:Job": {
+   "as": "AWS::Glue::Job"
+  },
+  "aws-native:glue:Partition": {
+   "as": "AWS::Glue::Partition"
+  },
+  "aws-native:glue:Registry": {
+   "as": "AWS::Glue::Registry"
+  },
+  "aws-native:glue:Schema": {
+   "as": "AWS::Glue::Schema"
+  },
+  "aws-native:glue:SecurityConfiguration": {
+   "as": "AWS::Glue::SecurityConfiguration"
+  },
+  "aws-native:glue:Table": {
+   "as": "AWS::Glue::Table"
+  },
+  "aws-native:glue:Trigger": {
+   "as": "AWS::Glue::Trigger"
+  },
+  "aws-native:glue:UserDefinedFunction": {
+   "as": "AWS::Glue::UserDefinedFunction"
+  },
+  "aws-native:glue:Workflow": {
+   "as": "AWS::Glue::Workflow"
+  },
+  "aws-native:grafana:Workspace": {
+   "as": "AWS::Grafana::Workspace"
+  },
+  "aws-native:guardduty:Detector": {
+   "as": "AWS::GuardDuty::Detector"
+  },
+  "aws-native:guardduty:Filter": {
+   "as": "AWS::GuardDuty::Filter"
+  },
+  "aws-native:guardduty:IpSet": {
+   "as": "AWS::GuardDuty::IPSet"
+  },
+  "aws-native:guardduty:MalwareProtectionPlan": {
+   "as": "AWS::GuardDuty::MalwareProtectionPlan"
+  },
+  "aws-native:guardduty:Member": {
+   "as": "AWS::GuardDuty::Member"
+  },
+  "aws-native:guardduty:PublishingDestination": {
+   "as": "AWS::GuardDuty::PublishingDestination"
+  },
+  "aws-native:guardduty:ThreatIntelSet": {
+   "as": "AWS::GuardDuty::ThreatIntelSet"
+  },
+  "aws-native:iam:Group": {
+   "as": "AWS::IAM::Group"
+  },
+  "aws-native:iam:GroupPolicy": {
+   "as": "AWS::IAM::GroupPolicy"
+  },
+  "aws-native:iam:InstanceProfile": {
+   "as": "AWS::IAM::InstanceProfile"
+  },
+  "aws-native:iam:ManagedPolicy": {
+   "as": "AWS::IAM::ManagedPolicy"
+  },
+  "aws-native:iam:OidcProvider": {
+   "as": "AWS::IAM::OIDCProvider"
+  },
+  "aws-native:iam:Role": {
+   "as": "AWS::IAM::Role"
+  },
+  "aws-native:iam:RolePolicy": {
+   "as": "AWS::IAM::RolePolicy"
+  },
+  "aws-native:iam:SamlProvider": {
+   "as": "AWS::IAM::SAMLProvider"
+  },
+  "aws-native:iam:ServerCertificate": {
+   "as": "AWS::IAM::ServerCertificate"
+  },
+  "aws-native:iam:ServiceLinkedRole": {
+   "as": "AWS::IAM::ServiceLinkedRole"
+  },
+  "aws-native:iam:User": {
+   "as": "AWS::IAM::User"
+  },
+  "aws-native:iam:UserPolicy": {
+   "as": "AWS::IAM::UserPolicy"
+  },
+  "aws-native:iam:VirtualMfaDevice": {
+   "as": "AWS::IAM::VirtualMFADevice"
+  },
+  "aws-native:identitystore:Group": {
+   "as": "AWS::IdentityStore::Group"
+  },
+  "aws-native:identitystore:GroupMembership": {
+   "as": "AWS::IdentityStore::GroupMembership"
+  },
+  "aws-native:imagebuilder:Component": {
+   "as": "AWS::ImageBuilder::Component"
+  },
+  "aws-native:imagebuilder:ContainerRecipe": {
+   "as": "AWS::ImageBuilder::ContainerRecipe"
+  },
+  "aws-native:imagebuilder:DistributionConfiguration": {
+   "as": "AWS::ImageBuilder::DistributionConfiguration"
+  },
+  "aws-native:imagebuilder:Image": {
+   "as": "AWS::ImageBuilder::Image"
+  },
+  "aws-native:imagebuilder:ImagePipeline": {
+   "as": "AWS::ImageBuilder::ImagePipeline"
+  },
+  "aws-native:imagebuilder:ImageRecipe": {
+   "as": "AWS::ImageBuilder::ImageRecipe"
+  },
+  "aws-native:imagebuilder:InfrastructureConfiguration": {
+   "as": "AWS::ImageBuilder::InfrastructureConfiguration"
+  },
+  "aws-native:imagebuilder:LifecyclePolicy": {
+   "as": "AWS::ImageBuilder::LifecyclePolicy"
+  },
+  "aws-native:imagebuilder:Workflow": {
+   "as": "AWS::ImageBuilder::Workflow"
+  },
+  "aws-native:inspector:AssessmentTarget": {
+   "as": "AWS::Inspector::AssessmentTarget"
+  },
+  "aws-native:inspector:AssessmentTemplate": {
+   "as": "AWS::Inspector::AssessmentTemplate"
+  },
+  "aws-native:inspector:ResourceGroup": {
+   "as": "AWS::Inspector::ResourceGroup"
+  },
+  "aws-native:inspectorv2:Filter": {
+   "as": "AWS::InspectorV2::Filter"
+  },
+  "aws-native:kafkaconnect:Connector": {
+   "as": "AWS::KafkaConnect::Connector"
+  },
+  "aws-native:kafkaconnect:CustomPlugin": {
+   "as": "AWS::KafkaConnect::CustomPlugin"
+  },
+  "aws-native:kafkaconnect:WorkerConfiguration": {
+   "as": "AWS::KafkaConnect::WorkerConfiguration"
+  },
+  "aws-native:kinesis:ResourcePolicy": {
+   "as": "AWS::Kinesis::ResourcePolicy"
+  },
+  "aws-native:kinesis:Stream": {
+   "as": "AWS::Kinesis::Stream"
+  },
+  "aws-native:kinesis:StreamConsumer": {
+   "as": "AWS::Kinesis::StreamConsumer"
+  },
+  "aws-native:kinesisfirehose:DeliveryStream": {
+   "as": "AWS::KinesisFirehose::DeliveryStream"
+  },
+  "aws-native:kms:Alias": {
+   "as": "AWS::KMS::Alias"
+  },
+  "aws-native:kms:Key": {
+   "as": "AWS::KMS::Key"
+  },
+  "aws-native:kms:ReplicaKey": {
+   "as": "AWS::KMS::ReplicaKey"
+  },
+  "aws-native:lakeformation:DataCellsFilter": {
+   "as": "AWS::LakeFormation::DataCellsFilter"
+  },
+  "aws-native:lakeformation:DataLakeSettings": {
+   "as": "AWS::LakeFormation::DataLakeSettings"
+  },
+  "aws-native:lakeformation:PrincipalPermissions": {
+   "as": "AWS::LakeFormation::PrincipalPermissions"
+  },
+  "aws-native:lakeformation:Resource": {
+   "as": "AWS::LakeFormation::Resource"
+  },
+  "aws-native:lakeformation:Tag": {
+   "as": "AWS::LakeFormation::Tag"
+  },
+  "aws-native:lakeformation:TagAssociation": {
+   "as": "AWS::LakeFormation::TagAssociation"
+  },
+  "aws-native:lambda:Alias": {
+   "as": "AWS::Lambda::Alias"
+  },
+  "aws-native:lambda:CapacityProvider": {
+   "as": "AWS::Lambda::CapacityProvider"
+  },
+  "aws-native:lambda:CodeSigningConfig": {
+   "as": "AWS::Lambda::CodeSigningConfig"
+  },
+  "aws-native:lambda:EventInvokeConfig": {
+   "as": "AWS::Lambda::EventInvokeConfig"
+  },
+  "aws-native:lambda:EventSourceMapping": {
+   "as": "AWS::Lambda::EventSourceMapping"
+  },
+  "aws-native:lambda:Function": {
+   "as": "AWS::Lambda::Function"
+  },
+  "aws-native:lambda:LayerVersion": {
+   "as": "AWS::Lambda::LayerVersion"
+  },
+  "aws-native:lambda:LayerVersionPermission": {
+   "as": "AWS::Lambda::LayerVersionPermission"
+  },
+  "aws-native:lambda:MicrovmImage": {
+   "as": "AWS::Lambda::MicrovmImage"
+  },
+  "aws-native:lambda:Permission": {
+   "as": "AWS::Lambda::Permission"
+  },
+  "aws-native:lambda:ResourcePolicy": {
+   "as": "AWS::Lambda::ResourcePolicy"
+  },
+  "aws-native:lambda:Url": {
+   "as": "AWS::Lambda::Url"
+  },
+  "aws-native:lambda:Version": {
+   "as": "AWS::Lambda::Version"
+  },
+  "aws-native:lambda:WebFunction": {
+   "as": "AWS::Lambda::WebFunction"
+  },
+  "aws-native:logs:Destination": {
+   "as": "AWS::Logs::Destination"
+  },
+  "aws-native:logs:LogGroup": {
+   "as": "AWS::Logs::LogGroup"
+  },
+  "aws-native:logs:LogStream": {
+   "as": "AWS::Logs::LogStream"
+  },
+  "aws-native:logs:MetricFilter": {
+   "as": "AWS::Logs::MetricFilter"
+  },
+  "aws-native:logs:QueryDefinition": {
+   "as": "AWS::Logs::QueryDefinition"
+  },
+  "aws-native:logs:ResourcePolicy": {
+   "as": "AWS::Logs::ResourcePolicy"
+  },
+  "aws-native:logs:SubscriptionFilter": {
+   "as": "AWS::Logs::SubscriptionFilter"
+  },
+  "aws-native:macie:CustomDataIdentifier": {
+   "as": "AWS::Macie::CustomDataIdentifier"
+  },
+  "aws-native:macie:FindingsFilter": {
+   "as": "AWS::Macie::FindingsFilter"
+  },
+  "aws-native:macie:Member": {
+   "as": "AWS::Macie::Member"
+  },
+  "aws-native:macie:Session": {
+   "as": "AWS::Macie::Session"
+  },
+  "aws-native:memorydb:Acl": {
+   "as": "AWS::MemoryDB::ACL"
+  },
+  "aws-native:memorydb:Cluster": {
+   "as": "AWS::MemoryDB::Cluster"
+  },
+  "aws-native:memorydb:MultiRegionCluster": {
+   "as": "AWS::MemoryDB::MultiRegionCluster"
+  },
+  "aws-native:memorydb:ParameterGroup": {
+   "as": "AWS::MemoryDB::ParameterGroup"
+  },
+  "aws-native:memorydb:Snapshot": {
+   "as": "AWS::MemoryDB::Snapshot"
+  },
+  "aws-native:memorydb:SubnetGroup": {
+   "as": "AWS::MemoryDB::SubnetGroup"
+  },
+  "aws-native:memorydb:User": {
+   "as": "AWS::MemoryDB::User"
+  },
+  "aws-native:msk:BatchScramSecret": {
+   "as": "AWS::MSK::BatchScramSecret"
+  },
+  "aws-native:msk:Cluster": {
+   "as": "AWS::MSK::Cluster"
+  },
+  "aws-native:msk:ClusterPolicy": {
+   "as": "AWS::MSK::ClusterPolicy"
+  },
+  "aws-native:msk:Configuration": {
+   "as": "AWS::MSK::Configuration"
+  },
+  "aws-native:msk:Replicator": {
+   "as": "AWS::MSK::Replicator"
+  },
+  "aws-native:msk:ServerlessCluster": {
+   "as": "AWS::MSK::ServerlessCluster"
+  },
+  "aws-native:msk:Topic": {
+   "as": "AWS::MSK::Topic"
+  },
+  "aws-native:mwaa:Environment": {
+   "as": "AWS::MWAA::Environment"
+  },
+  "aws-native:neptune:DbCluster": {
+   "as": "AWS::Neptune::DBCluster"
+  },
+  "aws-native:neptune:DbClusterParameterGroup": {
+   "as": "AWS::Neptune::DBClusterParameterGroup"
+  },
+  "aws-native:neptune:DbInstance": {
+   "as": "AWS::Neptune::DBInstance"
+  },
+  "aws-native:neptune:DbParameterGroup": {
+   "as": "AWS::Neptune::DBParameterGroup"
+  },
+  "aws-native:neptune:DbSubnetGroup": {
+   "as": "AWS::Neptune::DBSubnetGroup"
+  },
+  "aws-native:neptune:EventSubscription": {
+   "as": "AWS::Neptune::EventSubscription"
+  },
+  "aws-native:neptune:GlobalCluster": {
+   "as": "AWS::Neptune::GlobalCluster"
+  },
+  "aws-native:networkfirewall:ContainerAssociation": {
+   "as": "AWS::NetworkFirewall::ContainerAssociation"
+  },
+  "aws-native:networkfirewall:Firewall": {
+   "as": "AWS::NetworkFirewall::Firewall"
+  },
+  "aws-native:networkfirewall:FirewallPolicy": {
+   "as": "AWS::NetworkFirewall::FirewallPolicy"
+  },
+  "aws-native:networkfirewall:LoggingConfiguration": {
+   "as": "AWS::NetworkFirewall::LoggingConfiguration"
+  },
+  "aws-native:networkfirewall:RuleGroup": {
+   "as": "AWS::NetworkFirewall::RuleGroup"
+  },
+  "aws-native:networkfirewall:TlsInspectionConfiguration": {
+   "as": "AWS::NetworkFirewall::TLSInspectionConfiguration"
+  },
+  "aws-native:networkfirewall:VpcEndpointAssociation": {
+   "as": "AWS::NetworkFirewall::VpcEndpointAssociation"
+  },
+  "aws-native:opensearchserverless:AccessPolicy": {
+   "as": "AWS::OpenSearchServerless::AccessPolicy"
+  },
+  "aws-native:opensearchserverless:Collection": {
+   "as": "AWS::OpenSearchServerless::Collection"
+  },
+  "aws-native:opensearchserverless:LifecyclePolicy": {
+   "as": "AWS::OpenSearchServerless::LifecyclePolicy"
+  },
+  "aws-native:opensearchserverless:SecurityConfig": {
+   "as": "AWS::OpenSearchServerless::SecurityConfig"
+  },
+  "aws-native:opensearchserverless:SecurityPolicy": {
+   "as": "AWS::OpenSearchServerless::SecurityPolicy"
+  },
+  "aws-native:opensearchservice:Domain": {
+   "as": "AWS::OpenSearchService::Domain"
+  },
+  "aws-native:organizations:Account": {
+   "as": "AWS::Organizations::Account"
+  },
+  "aws-native:organizations:Organization": {
+   "as": "AWS::Organizations::Organization"
+  },
+  "aws-native:organizations:OrganizationalUnit": {
+   "as": "AWS::Organizations::OrganizationalUnit"
+  },
+  "aws-native:organizations:Policy": {
+   "as": "AWS::Organizations::Policy"
+  },
+  "aws-native:organizations:ResourcePolicy": {
+   "as": "AWS::Organizations::ResourcePolicy"
+  },
+  "aws-native:osis:Pipeline": {
+   "as": "AWS::OSIS::Pipeline"
+  },
+  "aws-native:pipes:Pipe": {
+   "as": "AWS::Pipes::Pipe"
+  },
+  "aws-native:qldb:Stream": {
+   "as": "AWS::QLDB::Stream"
+  },
+  "aws-native:ram:Permission": {
+   "as": "AWS::RAM::Permission"
+  },
+  "aws-native:ram:PrincipalAssociation": {
+   "as": "AWS::RAM::PrincipalAssociation"
+  },
+  "aws-native:ram:ResourceAssociation": {
+   "as": "AWS::RAM::ResourceAssociation"
+  },
+  "aws-native:ram:ResourceShare": {
+   "as": "AWS::RAM::ResourceShare"
+  },
+  "aws-native:rds:ClusterSnapshot": {
+   "as": "AWS::RDS::ClusterSnapshot"
+  },
+  "aws-native:rds:DbCluster": {
+   "as": "AWS::RDS::DBCluster"
+  },
+  "aws-native:rds:DbClusterEndpoint": {
+   "as": "AWS::RDS::DBClusterEndpoint"
+  },
+  "aws-native:rds:DbClusterParameterGroup": {
+   "as": "AWS::RDS::DBClusterParameterGroup"
+  },
+  "aws-native:rds:DbInstance": {
+   "as": "AWS::RDS::DBInstance"
+  },
+  "aws-native:rds:DbParameterGroup": {
+   "as": "AWS::RDS::DBParameterGroup"
+  },
+  "aws-native:rds:DbProxy": {
+   "as": "AWS::RDS::DBProxy"
+  },
+  "aws-native:rds:DbProxyEndpoint": {
+   "as": "AWS::RDS::DBProxyEndpoint"
+  },
+  "aws-native:rds:DbProxyTargetGroup": {
+   "as": "AWS::RDS::DBProxyTargetGroup"
+  },
+  "aws-native:rds:DbSnapshot": {
+   "as": "AWS::RDS::DBSnapshot"
+  },
+  "aws-native:rds:DbSubnetGroup": {
+   "as": "AWS::RDS::DBSubnetGroup"
+  },
+  "aws-native:rds:EventSubscription": {
+   "as": "AWS::RDS::EventSubscription"
+  },
+  "aws-native:rds:GlobalCluster": {
+   "as": "AWS::RDS::GlobalCluster"
+  },
+  "aws-native:rds:Integration": {
+   "as": "AWS::RDS::Integration"
+  },
+  "aws-native:rds:OptionGroup": {
+   "as": "AWS::RDS::OptionGroup"
+  },
+  "aws-native:redshift:Cluster": {
+   "as": "AWS::Redshift::Cluster"
+  },
+  "aws-native:redshift:ClusterParameterGroup": {
+   "as": "AWS::Redshift::ClusterParameterGroup"
+  },
+  "aws-native:redshift:ClusterSubnetGroup": {
+   "as": "AWS::Redshift::ClusterSubnetGroup"
+  },
+  "aws-native:redshift:EndpointAuthorization": {
+   "as": "AWS::Redshift::EndpointAuthorization"
+  },
+  "aws-native:redshift:EventSubscription": {
+   "as": "AWS::Redshift::EventSubscription"
+  },
+  "aws-native:redshift:ScheduledAction": {
+   "as": "AWS::Redshift::ScheduledAction"
+  },
+  "aws-native:redshift:Snapshot": {
+   "as": "AWS::Redshift::Snapshot"
+  },
+  "aws-native:redshift:SnapshotCopyGrant": {
+   "as": "AWS::Redshift::SnapshotCopyGrant"
+  },
+  "aws-native:redshift:SnapshotSchedule": {
+   "as": "AWS::Redshift::SnapshotSchedule"
+  },
+  "aws-native:redshift:UsageLimit": {
+   "as": "AWS::Redshift::UsageLimit"
+  },
+  "aws-native:redshiftserverless:Namespace": {
+   "as": "AWS::RedshiftServerless::Namespace"
+  },
+  "aws-native:redshiftserverless:Snapshot": {
+   "as": "AWS::RedshiftServerless::Snapshot"
+  },
+  "aws-native:redshiftserverless:Workgroup": {
+   "as": "AWS::RedshiftServerless::Workgroup"
+  },
+  "aws-native:route53:DelegationSet": {
+   "as": "AWS::Route53::DelegationSet"
+  },
+  "aws-native:route53:Dnssec": {
+   "as": "AWS::Route53::DNSSEC"
+  },
+  "aws-native:route53:HealthCheck": {
+   "as": "AWS::Route53::HealthCheck"
+  },
+  "aws-native:route53:HostedZone": {
+   "as": "AWS::Route53::HostedZone"
+  },
+  "aws-native:route53:KeySigningKey": {
+   "as": "AWS::Route53::KeySigningKey"
+  },
+  "aws-native:route53:RecordSet": {
+   "as": "AWS::Route53::RecordSet"
+  },
+  "aws-native:route53:TrafficPolicy": {
+   "as": "AWS::Route53::TrafficPolicy"
+  },
+  "aws-native:route53resolver:FirewallConfig": {
+   "as": "AWS::Route53Resolver::FirewallConfig"
+  },
+  "aws-native:route53resolver:FirewallDomainList": {
+   "as": "AWS::Route53Resolver::FirewallDomainList"
+  },
+  "aws-native:route53resolver:FirewallRuleGroup": {
+   "as": "AWS::Route53Resolver::FirewallRuleGroup"
+  },
+  "aws-native:route53resolver:FirewallRuleGroupAssociation": {
+   "as": "AWS::Route53Resolver::FirewallRuleGroupAssociation"
+  },
+  "aws-native:route53resolver:ResolverConfig": {
+   "as": "AWS::Route53Resolver::ResolverConfig"
+  },
+  "aws-native:route53resolver:ResolverDnssecConfig": {
+   "as": "AWS::Route53Resolver::ResolverDNSSECConfig"
+  },
+  "aws-native:route53resolver:ResolverEndpoint": {
+   "as": "AWS::Route53Resolver::ResolverEndpoint"
+  },
+  "aws-native:route53resolver:ResolverQueryLoggingConfig": {
+   "as": "AWS::Route53Resolver::ResolverQueryLoggingConfig"
+  },
+  "aws-native:route53resolver:ResolverQueryLoggingConfigAssociation": {
+   "as": "AWS::Route53Resolver::ResolverQueryLoggingConfigAssociation"
+  },
+  "aws-native:route53resolver:ResolverRule": {
+   "as": "AWS::Route53Resolver::ResolverRule"
+  },
+  "aws-native:route53resolver:ResolverRuleAssociation": {
+   "as": "AWS::Route53Resolver::ResolverRuleAssociation"
+  },
+  "aws-native:s3:AccessGrant": {
+   "as": "AWS::S3::AccessGrant"
+  },
+  "aws-native:s3:AccessGrantsInstance": {
+   "as": "AWS::S3::AccessGrantsInstance"
+  },
+  "aws-native:s3:AccessGrantsLocation": {
+   "as": "AWS::S3::AccessGrantsLocation"
+  },
+  "aws-native:s3:AccessPoint": {
+   "as": "AWS::S3::AccessPoint"
+  },
+  "aws-native:s3:Bucket": {
+   "as": "AWS::S3::Bucket"
+  },
+  "aws-native:s3:BucketPolicy": {
+   "as": "AWS::S3::BucketPolicy"
+  },
+  "aws-native:s3:StorageLens": {
+   "as": "AWS::S3::StorageLens"
+  },
+  "aws-native:s3express:DirectoryBucket": {
+   "as": "AWS::S3Express::DirectoryBucket"
+  },
+  "aws-native:sagemaker:App": {
+   "as": "AWS::SageMaker::App"
+  },
+  "aws-native:sagemaker:AppImageConfig": {
+   "as": "AWS::SageMaker::AppImageConfig"
+  },
+  "aws-native:sagemaker:CodeRepository": {
+   "as": "AWS::SageMaker::CodeRepository"
+  },
+  "aws-native:sagemaker:Domain": {
+   "as": "AWS::SageMaker::Domain"
+  },
+  "aws-native:sagemaker:Endpoint": {
+   "as": "AWS::SageMaker::Endpoint"
+  },
+  "aws-native:sagemaker:EndpointConfig": {
+   "as": "AWS::SageMaker::EndpointConfig"
+  },
+  "aws-native:sagemaker:FeatureGroup": {
+   "as": "AWS::SageMaker::FeatureGroup"
+  },
+  "aws-native:sagemaker:HumanTaskUi": {
+   "as": "AWS::SageMaker::HumanTaskUi"
+  },
+  "aws-native:sagemaker:Image": {
+   "as": "AWS::SageMaker::Image"
+  },
+  "aws-native:sagemaker:ImageVersion": {
+   "as": "AWS::SageMaker::ImageVersion"
+  },
+  "aws-native:sagemaker:MlflowTrackingServer": {
+   "as": "AWS::SageMaker::MlflowTrackingServer"
+  },
+  "aws-native:sagemaker:Model": {
+   "as": "AWS::SageMaker::Model"
+  },
+  "aws-native:sagemaker:ModelPackageGroup": {
+   "as": "AWS::SageMaker::ModelPackageGroup"
+  },
+  "aws-native:sagemaker:NotebookInstance": {
+   "as": "AWS::SageMaker::NotebookInstance"
+  },
+  "aws-native:sagemaker:NotebookInstanceLifecycleConfig": {
+   "as": "AWS::SageMaker::NotebookInstanceLifecycleConfig"
+  },
+  "aws-native:sagemaker:Space": {
+   "as": "AWS::SageMaker::Space"
+  },
+  "aws-native:sagemaker:StudioLifecycleConfig": {
+   "as": "AWS::SageMaker::StudioLifecycleConfig"
+  },
+  "aws-native:sagemaker:UserProfile": {
+   "as": "AWS::SageMaker::UserProfile"
+  },
+  "aws-native:sagemaker:Workforce": {
+   "as": "AWS::SageMaker::Workforce"
+  },
+  "aws-native:sagemaker:Workteam": {
+   "as": "AWS::SageMaker::Workteam"
+  },
+  "aws-native:scheduler:Schedule": {
+   "as": "AWS::Scheduler::Schedule"
+  },
+  "aws-native:scheduler:ScheduleGroup": {
+   "as": "AWS::Scheduler::ScheduleGroup"
+  },
+  "aws-native:secretsmanager:ResourcePolicy": {
+   "as": "AWS::SecretsManager::ResourcePolicy"
+  },
+  "aws-native:secretsmanager:RotationSchedule": {
+   "as": "AWS::SecretsManager::RotationSchedule"
+  },
+  "aws-native:secretsmanager:Secret": {
+   "as": "AWS::SecretsManager::Secret"
+  },
+  "aws-native:secretsmanager:SecretTargetAttachment": {
+   "as": "AWS::SecretsManager::SecretTargetAttachment"
+  },
+  "aws-native:securityhub:ActionTarget": {
+   "as": "AWS::SecurityHub::ActionTarget"
+  },
+  "aws-native:securityhub:AggregatorV2": {
+   "as": "AWS::SecurityHub::AggregatorV2"
+  },
+  "aws-native:securityhub:AutomationRule": {
+   "as": "AWS::SecurityHub::AutomationRule"
+  },
+  "aws-native:securityhub:AutomationRuleV2": {
+   "as": "AWS::SecurityHub::AutomationRuleV2"
+  },
+  "aws-native:securityhub:ConfigurationPolicy": {
+   "as": "AWS::SecurityHub::ConfigurationPolicy"
+  },
+  "aws-native:securityhub:DelegatedAdmin": {
+   "as": "AWS::SecurityHub::DelegatedAdmin"
+  },
+  "aws-native:securityhub:FindingAggregator": {
+   "as": "AWS::SecurityHub::FindingAggregator"
+  },
+  "aws-native:securityhub:Hub": {
+   "as": "AWS::SecurityHub::Hub"
+  },
+  "aws-native:securityhub:HubV2": {
+   "as": "AWS::SecurityHub::HubV2"
+  },
+  "aws-native:securityhub:Insight": {
+   "as": "AWS::SecurityHub::Insight"
+  },
+  "aws-native:securityhub:OrganizationConfiguration": {
+   "as": "AWS::SecurityHub::OrganizationConfiguration"
+  },
+  "aws-native:securityhub:PolicyAssociation": {
+   "as": "AWS::SecurityHub::PolicyAssociation"
+  },
+  "aws-native:securityhub:ProductSubscription": {
+   "as": "AWS::SecurityHub::ProductSubscription"
+  },
+  "aws-native:securityhub:SecurityControl": {
+   "as": "AWS::SecurityHub::SecurityControl"
+  },
+  "aws-native:securityhub:Standard": {
+   "as": "AWS::SecurityHub::Standard"
+  },
+  "aws-native:securitylake:AwsLogSource": {
+   "as": "AWS::SecurityLake::AwsLogSource"
+  },
+  "aws-native:securitylake:DataLake": {
+   "as": "AWS::SecurityLake::DataLake"
+  },
+  "aws-native:securitylake:Subscriber": {
+   "as": "AWS::SecurityLake::Subscriber"
+  },
+  "aws-native:securitylake:SubscriberNotification": {
+   "as": "AWS::SecurityLake::SubscriberNotification"
+  },
+  "aws-native:servicediscovery:HttpNamespace": {
+   "as": "AWS::ServiceDiscovery::HttpNamespace"
+  },
+  "aws-native:servicediscovery:Instance": {
+   "as": "AWS::ServiceDiscovery::Instance"
+  },
+  "aws-native:servicediscovery:PrivateDnsNamespace": {
+   "as": "AWS::ServiceDiscovery::PrivateDnsNamespace"
+  },
+  "aws-native:servicediscovery:PublicDnsNamespace": {
+   "as": "AWS::ServiceDiscovery::PublicDnsNamespace"
+  },
+  "aws-native:servicediscovery:Service": {
+   "as": "AWS::ServiceDiscovery::Service"
+  },
+  "aws-native:ses:ConfigurationSet": {
+   "as": "AWS::SES::ConfigurationSet"
+  },
+  "aws-native:ses:ConfigurationSetEventDestination": {
+   "as": "AWS::SES::ConfigurationSetEventDestination"
+  },
+  "aws-native:ses:ContactList": {
+   "as": "AWS::SES::ContactList"
+  },
+  "aws-native:ses:DedicatedIpPool": {
+   "as": "AWS::SES::DedicatedIpPool"
+  },
+  "aws-native:ses:EmailIdentity": {
+   "as": "AWS::SES::EmailIdentity"
+  },
+  "aws-native:ses:MultiRegionEndpoint": {
+   "as": "AWS::SES::MultiRegionEndpoint"
+  },
+  "aws-native:ses:ReceiptFilter": {
+   "as": "AWS::SES::ReceiptFilter"
+  },
+  "aws-native:ses:ReceiptRule": {
+   "as": "AWS::SES::ReceiptRule"
+  },
+  "aws-native:ses:ReceiptRuleSet": {
+   "as": "AWS::SES::ReceiptRuleSet"
+  },
+  "aws-native:ses:Template": {
+   "as": "AWS::SES::Template"
+  },
+  "aws-native:ses:Tenant": {
+   "as": "AWS::SES::Tenant"
+  },
+  "aws-native:ses:VdmAttributes": {
+   "as": "AWS::SES::VdmAttributes"
+  },
+  "aws-native:shield:DrtAccess": {
+   "as": "AWS::Shield::DRTAccess"
+  },
+  "aws-native:shield:ProactiveEngagement": {
+   "as": "AWS::Shield::ProactiveEngagement"
+  },
+  "aws-native:shield:Protection": {
+   "as": "AWS::Shield::Protection"
+  },
+  "aws-native:shield:ProtectionGroup": {
+   "as": "AWS::Shield::ProtectionGroup"
+  },
+  "aws-native:sns:Subscription": {
+   "as": "AWS::SNS::Subscription"
+  },
+  "aws-native:sns:Topic": {
+   "as": "AWS::SNS::Topic"
+  },
+  "aws-native:sns:TopicInlinePolicy": {
+   "as": "AWS::SNS::TopicInlinePolicy"
+  },
+  "aws-native:sns:TopicPolicy": {
+   "as": "AWS::SNS::TopicPolicy"
+  },
+  "aws-native:sqs:Queue": {
+   "as": "AWS::SQS::Queue"
+  },
+  "aws-native:sqs:QueueInlinePolicy": {
+   "as": "AWS::SQS::QueueInlinePolicy"
+  },
+  "aws-native:ssm:Association": {
+   "as": "AWS::SSM::Association"
+  },
+  "aws-native:ssm:Document": {
+   "as": "AWS::SSM::Document"
+  },
+  "aws-native:ssm:MaintenanceWindow": {
+   "as": "AWS::SSM::MaintenanceWindow"
+  },
+  "aws-native:ssm:MaintenanceWindowTarget": {
+   "as": "AWS::SSM::MaintenanceWindowTarget"
+  },
+  "aws-native:ssm:MaintenanceWindowTask": {
+   "as": "AWS::SSM::MaintenanceWindowTask"
+  },
+  "aws-native:ssm:Parameter": {
+   "as": "AWS::SSM::Parameter"
+  },
+  "aws-native:ssm:PatchBaseline": {
+   "as": "AWS::SSM::PatchBaseline"
+  },
+  "aws-native:sso:Application": {
+   "as": "AWS::SSO::Application"
+  },
+  "aws-native:sso:ApplicationAssignment": {
+   "as": "AWS::SSO::ApplicationAssignment"
+  },
+  "aws-native:sso:Assignment": {
+   "as": "AWS::SSO::Assignment"
+  },
+  "aws-native:sso:InstanceAccessControlAttributeConfiguration": {
+   "as": "AWS::SSO::InstanceAccessControlAttributeConfiguration"
+  },
+  "aws-native:sso:PermissionSet": {
+   "as": "AWS::SSO::PermissionSet"
+  },
+  "aws-native:stepfunctions:Activity": {
+   "as": "AWS::StepFunctions::Activity"
+  },
+  "aws-native:stepfunctions:StateMachine": {
+   "as": "AWS::StepFunctions::StateMachine"
+  },
+  "aws-native:stepfunctions:StateMachineAlias": {
+   "as": "AWS::StepFunctions::StateMachineAlias"
+  },
+  "aws-native:stepfunctions:StateMachineVersion": {
+   "as": "AWS::StepFunctions::StateMachineVersion"
+  },
+  "aws-native:synthetics:Canary": {
+   "as": "AWS::Synthetics::Canary"
+  },
+  "aws-native:synthetics:Group": {
+   "as": "AWS::Synthetics::Group"
+  },
+  "aws-native:transfer:Agreement": {
+   "as": "AWS::Transfer::Agreement"
+  },
+  "aws-native:transfer:Certificate": {
+   "as": "AWS::Transfer::Certificate"
+  },
+  "aws-native:transfer:Connector": {
+   "as": "AWS::Transfer::Connector"
+  },
+  "aws-native:transfer:HostKey": {
+   "as": "AWS::Transfer::HostKey"
+  },
+  "aws-native:transfer:Profile": {
+   "as": "AWS::Transfer::Profile"
+  },
+  "aws-native:transfer:Server": {
+   "as": "AWS::Transfer::Server"
+  },
+  "aws-native:transfer:User": {
+   "as": "AWS::Transfer::User"
+  },
+  "aws-native:transfer:WebApp": {
+   "as": "AWS::Transfer::WebApp"
+  },
+  "aws-native:transfer:Workflow": {
+   "as": "AWS::Transfer::Workflow"
+  },
+  "aws-native:wafv2:IpSet": {
+   "as": "AWS::WAFv2::IPSet"
+  },
+  "aws-native:wafv2:LoggingConfiguration": {
+   "as": "AWS::WAFv2::LoggingConfiguration"
+  },
+  "aws-native:wafv2:RegexPatternSet": {
+   "as": "AWS::WAFv2::RegexPatternSet"
+  },
+  "aws-native:wafv2:RuleGroup": {
+   "as": "AWS::WAFv2::RuleGroup"
+  },
+  "aws-native:wafv2:WebAcl": {
+   "as": "AWS::WAFv2::WebACL"
+  },
+  "aws-native:wafv2:WebAclAssociation": {
+   "as": "AWS::WAFv2::WebACLAssociation"
+  },
+  "aws-native:xray:Group": {
+   "as": "AWS::XRay::Group"
+  },
+  "aws-native:xray:ResourcePolicy": {
+   "as": "AWS::XRay::ResourcePolicy"
+  },
+  "aws-native:xray:SamplingRule": {
+   "as": "AWS::XRay::SamplingRule"
+  }
+ }
+}
