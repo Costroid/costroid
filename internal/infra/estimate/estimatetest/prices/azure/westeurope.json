@@ -26977,7 +26977,7 @@
   "meterName": "Standard Operations",
   "productId": "DZH318Z0BZ0T",
   "productName": "Digital Twins",
-  "retailPrice": 0.00313,
+  "retailPrice": 0.00391,
   "serviceFamily": "Internet of Things",
   "serviceId": "DZH316VXQ03G",
   "serviceName": "Digital Twins",
@@ -26986,7 +26986,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1K",
-  "unitPrice": 0.00313
+  "unitPrice": 0.00391
  },
  {
   "armRegionName": "westeurope",
@@ -26999,7 +26999,7 @@
   "meterName": "Standard Message",
   "productId": "DZH318Z0BZ0T",
   "productName": "Digital Twins",
-  "retailPrice": 0.00127,
+  "retailPrice": 0.00161,
   "serviceFamily": "Internet of Things",
   "serviceId": "DZH316VXQ03G",
   "serviceName": "Digital Twins",
@@ -27008,7 +27008,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1K",
-  "unitPrice": 0.00127
+  "unitPrice": 0.00161
  },
  {
   "armRegionName": "westeurope",
@@ -27021,7 +27021,7 @@
   "meterName": "Standard Query Units",
   "productId": "DZH318Z0BZ0T",
   "productName": "Digital Twins",
-  "retailPrice": 0.00067,
+  "retailPrice": 0.00083,
   "serviceFamily": "Internet of Things",
   "serviceId": "DZH316VXQ03G",
   "serviceName": "Digital Twins",
@@ -27030,7 +27030,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1K",
-  "unitPrice": 0.00067
+  "unitPrice": 0.00083
  },
  {
   "armRegionName": "westeurope",
@@ -27395,7 +27395,7 @@
   "meterName": "D2as v5 Spot",
   "productId": "DZH2CAF4F286",
   "productName": "Virtual Machines Dasv5 Series",
-  "retailPrice": 0.0211,
+  "retailPrice": 0.0263,
   "serviceFamily": "Compute",
   "serviceId": "DZH358EE8475",
   "serviceName": "Virtual Machines",
@@ -27404,7 +27404,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0211
+  "unitPrice": 0.0263
  },
  {
   "armRegionName": "westeurope",
@@ -27483,7 +27483,7 @@
   "meterName": "NCC40adsH100v5",
   "productId": "DZH2C05E3585",
   "productName": "Virtual Machines NCCadsv5 Srs",
-  "retailPrice": 5.317,
+  "retailPrice": 6.713,
   "serviceFamily": "Compute",
   "serviceId": "DZH358EE8475",
   "serviceName": "Virtual Machines",
@@ -27492,7 +27492,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 5.317
+  "unitPrice": 6.713
  },
  {
   "armRegionName": "westeurope",

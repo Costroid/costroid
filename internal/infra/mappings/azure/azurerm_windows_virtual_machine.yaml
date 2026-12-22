@@ -68,10 +68,30 @@ sources:
     retrieved: 2026-12-22
     for: a Spot VM's price is one of its own, which changes, and Azure can evict the VM
     quote: "Azure might evict them to manage capacity and as the Spot price changes. [...] Since the Spot price adjusts periodically and varies significantly between regions and SKUs"
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/vm-naming-conventions
+    retrieved: 2026-12-16
+    for: a size's name states its vCPUs after the family letters, and a constrained size its active vCPUs after a hyphen
+    quote: "# of vCPUs | Denotes the number of vCPUs of the VM"
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/constrained-vcpu
+    retrieved: 2026-12-22
+    for: software is licensed by the vCPUs a constrained size leaves active
+    quote: "Third party products should count the available vCPUs and report it as the amount to be used and licensed."
   - url: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/virtual-machines/windows/pricing-guidance.md
     retrieved: 2026-12-22
     for: an image with SQL Server in it adds a licence to the price of the VM, but for the free editions
     quote: 'A SQL Server Developer edition VM only incurs charges for the cost of the VM, because there are no associated SQL Server licensing costs. [...] A SQL Server Express edition VM only incurs charges for the cost of the VM. [...] You have two options to pay for SQL Server licensing for these editions: *pay per usage* or *Azure Hybrid Benefit*.'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/virtual-machines/windows/pricing-guidance.md
+    retrieved: 2026-12-22
+    for: the licence is charged by the vCPUs of the VM
+    quote: "The licensing cost of SQL Server is directly related to the number of vCPUs."
+  - url: https://azure.microsoft.com/en-us/pricing/details/virtual-machines/sql-server-standard-redhat/
+    retrieved: 2026-12-22
+    for: the price on Red Hat adds one licence to the VM, which holds Red Hat's too
+    quote: "D4s v5 4 16 GiB 0 GiB $-/month"
+  - url: https://prices.azure.com/api/retail/prices?$filter=serviceName%20eq%20%27Virtual%20Machines%20Licenses%27
+    retrieved: 2026-12-22
+    for: the names of the licences, by the system and the vCPUs of the VM
+    quote: '"SQL Server Standard" "1-4 vCPU VM" [...] "SQL Server Linux Standard" "1-4 vCPU VM" [...] "SQL Server Standard Ubuntu Pro" "1-4 vCPU VM" [...] "SQL Server Standard Red Hat Enterprise Linux" "4 vCPU VM"'
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   internet_egress_gb:
@@ -122,9 +142,38 @@ tables:
       P: Premium SSD Managed Disks
       E: Standard SSD Managed Disks
       S: Standard HDD Managed Disks
+  numbered_sizes:
+    description: The vCPUs of the D, DS, Dv2 and DSv2 sizes, by the number in the size's name.
+    values:
+      "1": "1"
+      "2": "2"
+      "3": "4"
+      "4": "8"
+      "5": "16"
+      "11": "2"
+      "12": "4"
+      "13": "8"
+      "14": "16"
 let:
   here: 'attr("location").lowerAscii().replace(" ", "")'
   one_continent: 'table("continent")[here] == table("continent")[usage("cross_region_to")]'
+  unstated_vcpus: 'attr("size").matches("^(Basic_A[0-9]+|Standard_(A[0-9]+|DS?15i?_v2|GS?[0-9]+))$")'
+  size_name: 'attr("size").split("_")[1].split("-")'
+  # A size's name states its vCPUs after the family's letters, and a
+  # constrained size its active vCPUs after a hyphen.
+  vcpus: 'cel.bind(n, size_name[size_name.size() - 1], cel.bind(p, n.matches("^[0-9]") ? 0 : n.matches("^[A-Z][0-9]") ? 1 : n.matches("^[A-Z]{2}[0-9]") ? 2 : 3, cel.bind(d, n.substring(p).matches("^[0-9]{3}") ? 3 : n.substring(p).matches("^[0-9]{2}") ? 2 : 1, cel.bind(stated, n.substring(p, p + d), attr("size").matches("^Standard_DS?[0-9]+(_v2)?(_Promo)?$") ? table("numbered_sizes")[stated] : stated))))'
+  sql_image: 'attr("source_image_reference", []).size() > 0 && attr("source_image_reference[0].publisher", "").lowerAscii() == "microsoftsqlserver"'
+  sql_offer: 'attr("source_image_reference[0].offer", "").lowerAscii()'
+  sql_sku: 'attr("source_image_reference[0].sku", "").lowerAscii()'
+  # The Developer and Express editions are free, and a licence of one's own
+  # is not charged.
+  sql_paid: 'sql_image && !sql_sku.matches("dev|express") && !sql_offer.contains("byol") && !(referred_by("azurerm_mssql_virtual_machine", "virtual_machine_id") > 0 && referrer_attr("azurerm_mssql_virtual_machine", "virtual_machine_id", "sql_license_type", "PAYG") in ["AHUB", "DR"])'
+  sql_edition: 'sql_sku.contains("enterprise") ? "Enterprise" : sql_sku.contains("standard") ? "Standard" : sql_sku.contains("web") ? "Web" : ""'
+  # An offer names its system, as sql2022-ws2022 is Windows Server 2022.
+  sql_system: 'sql_offer.contains("ubuntupro") ? " Ubuntu Pro" : sql_offer.contains("ubuntu") ? "Linux " : sql_offer.contains("rhel") ? " Red Hat Enterprise Linux" : sql_offer.contains("sles") ? " SLES" : sql_offer.contains("-ws") ? "Windows" : ""'
+  sql_named: 'sql_edition != "" && sql_system != "" && !unstated_vcpus'
+  sql_product: 'sql_system == "Windows" ? "SQL Server " + sql_edition : sql_system == "Linux " ? "SQL Server Linux " + sql_edition : "SQL Server " + sql_edition + sql_system'
+  sql_vcpus: 'vcpus in ["1", "2", "4"] && !(sql_system in [" Red Hat Enterprise Linux", " SLES"]) ? "1-4" : vcpus'
 not_priced:
   - name: ultra disk compatibility
     when: 'attr("additional_capabilities", []).size() > 0 && attr("additional_capabilities[0].ultra_ssd_enabled", false) && !(referred_by("azurerm_virtual_machine_data_disk_attachment", "virtual_machine_id") == 0)'
@@ -144,8 +193,8 @@ not_priced:
     when: attr("os_disk[0].diff_disk_settings", []).size() > 0
     reason: An ephemeral OS disk is kept on the VM's own storage, and is not priced as a managed disk.
   - name: sql server licence
-    when: 'attr("source_image_reference", []).size() > 0 && attr("source_image_reference[0].publisher", "").lowerAscii() == "microsoftsqlserver" && !attr("source_image_reference[0].sku", "").lowerAscii().matches("dev|express") && !attr("source_image_reference[0].offer", "").lowerAscii().contains("byol") && !(referred_by("azurerm_mssql_virtual_machine", "virtual_machine_id") > 0 && referrer_attr("azurerm_mssql_virtual_machine", "virtual_machine_id", "sql_license_type", "PAYG") in ["AHUB", "DR"])'
-    reason: The image has SQL Server in it, whose licence Azure charges for each vCPU on top of the VM's price. It is not priced yet.
+    when: '!known_later("source_image_reference[0].sku") && !known_later("source_image_reference[0].offer") && !known_later("size") && sql_paid && !sql_named'
+    reason: The image has SQL Server in it, whose licence Azure charges by the VM's vCPUs. This release does not know the edition, the system or the vCPUs from the names in the plan, so the licence is not priced.
   - name: image software
     when: attr("plan", []).size() > 0
     reason: The image comes with a marketplace plan, whose publisher may bill a software charge on top of the Windows VM's price. It is not priced.
@@ -173,6 +222,18 @@ components:
       meterName: '" Spot"'
     vm_system: 'true && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? "Windows" : "Linux"'
     unsold: '"Spot VM of size " + attr("size") + (true && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? " with Windows" : "")'
+    quantity: month_hours()
+  - name: sql server licence
+    service: Virtual Machines Licenses
+    class: ondemand
+    category: Compute
+    unit: Hours
+    location: '"no-region"'
+    when: 'sql_paid && sql_named'
+    where:
+      productName: sql_product
+      skuName: 'sql_vcpus + " vCPU VM"'
+    unsold: 'sql_product + " for " + vcpus + " vCPUs"'
     quantity: month_hours()
   - name: os disk
     service: Storage

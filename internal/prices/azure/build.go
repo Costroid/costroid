@@ -62,7 +62,8 @@ var ForPlan = map[string]string{"Storage": "(contains(productName, 'Managed Disk
 	" or productName eq 'Premium Block Blob' or productName eq 'Files v2' or productName eq 'Premium Files'" +
 	" or productName eq 'Tables' or productName eq 'Queues' or productName eq 'Queues v2' or productName eq 'Blob Features' or productName eq 'Azure Elastic SAN' or productName eq 'Azure Managed Lustre' or productName eq 'File Sync'" +
 	" or productName eq 'General Block Blob v2 Hierarchical Namespace' or productName eq 'Premium Block Blob v2 Hierarchical Namespace')",
-	"Virtual Machines Licenses": "(productName eq 'Red Hat Enterprise Linux')"}
+	"Virtual Machines Licenses": "(productName eq 'Red Hat Enterprise Linux' or contains(productName, 'SQL Server Web') or contains(productName, 'SQL Server Standard')" +
+		" or contains(productName, 'SQL Server Enterprise') or contains(productName, 'SQL Server Linux'))"}
 
 // Options say what to build.
 type Options struct {
