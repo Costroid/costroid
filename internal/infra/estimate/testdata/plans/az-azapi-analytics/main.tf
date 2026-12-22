@@ -450,6 +450,33 @@ resource "azapi_resource" "spare" {
   }
 }
 
+resource "azapi_resource" "dedicated" {
+  type      = "Microsoft.Batch/batchAccounts/pools@2024-07-01"
+  name      = "dedicated"
+  parent_id = azapi_resource.batch.id
+  body = {
+    properties = {
+      vmSize = "Standard_D2s_v5"
+      scaleSettings = {
+        fixedScale = {
+          targetDedicatedNodes = 1
+        }
+      }
+      deploymentConfiguration = {
+        virtualMachineConfiguration = {
+          nodeAgentSkuId = "batch.node.ubuntu 24.04"
+          imageReference = {
+            publisher = "Canonical"
+            offer     = "ubuntu-24_04-lts"
+            sku       = "server"
+            version   = "latest"
+          }
+        }
+      }
+    }
+  }
+}
+
 resource "azapi_resource" "errors" {
   type      = "Microsoft.Insights/scheduledQueryRules@2023-12-01"
   name      = "example-errors"
