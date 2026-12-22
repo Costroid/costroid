@@ -50,7 +50,7 @@ var (
 	// googletest.Fixture. "global" holds the prices Google states for every
 	// region.
 	GoogleRegions  = []string{"europe-west3", "global", "me-west1", "southamerica-east1"}
-	GoogleServices = []string{"AlloyDB", "Artifact Registry", "BigQuery", "BigQuery Reservation API", "Certificate Authority Service", "Certificate Manager", "Cloud Bigtable", "Cloud Build", "Cloud DNS", "Cloud Deploy", "Cloud Filestore", "Cloud Key Management Service (KMS)", "Cloud Logging", "Cloud Memorystore for Memcached", "Cloud Memorystore for Redis", "Cloud Monitoring", "Cloud Pub/Sub", "Cloud Run", "Cloud Run Functions", "Cloud SQL", "Cloud Scheduler", "Cloud Spanner", "Cloud Storage", "Cloud Tasks", "Compute Engine", "Eventarc", "Kubernetes Engine", "Networking", "Secret Manager", "Workflows"}
+	GoogleServices = []string{"AlloyDB", "Artifact Registry", "BigQuery", "BigQuery Reservation API", "Certificate Authority Service", "Certificate Manager", "Cloud Bigtable", "Cloud Build", "Cloud DNS", "Cloud Deploy", "Cloud Filestore", "Cloud Key Management Service (KMS)", "Cloud Logging", "Cloud Memorystore", "Cloud Memorystore for Memcached", "Cloud Memorystore for Redis", "Cloud Monitoring", "Cloud Pub/Sub", "Cloud Run", "Cloud Run Functions", "Cloud SQL", "Cloud Scheduler", "Cloud Spanner", "Cloud Storage", "Cloud Tasks", "Compute Engine", "Eventarc", "Kubernetes Engine", "Networking", "Secret Manager", "Workflows"}
 )
 
 // At is a moment the bundle's prices hold at, in December 2026.

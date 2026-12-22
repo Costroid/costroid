@@ -1,0 +1,25 @@
+month 2026-12, 744 hours; before 0, after 13317.99679008
+google_memorystore_instance.brazil
+  after nodes: 744 Hours x 0.4937 USD = 367.3128 USD, B6C1-752E-03DC0 in southamerica-east1, defaulted_attribute: replica_count defaulted to 0: Memorystore makes no replicas when the plan names no number
+  left out data transfer: Data between a client and an instance in another zone or region is charged by the GiB and is not priced.
+google_memorystore_instance.main
+  after nodes: 4464 Hours x 0.4391 USD = 1960.1424 USD, 36BB-6721-6C930 in europe-west3, complete
+  after append only files: 58032 GiB-Hours x 0.0013171 USD = 76.4339472 USD, 1953-AD1F-A39A0 in europe-west3, complete
+  after backups: 66960 GiB-Hours x 0.00027191 USD = 18.2070936 USD, 5573-2D1C-00220 in europe-west3, assumed_usage: backup_storage_gb is 90, from the usage file's google_memorystore_instance.main
+  left out data transfer: Data between a client and an instance in another zone or region is charged by the GiB and is not priced.
+google_memorystore_instance.small
+  after nodes: 1488 Hours x 0.3117 USD = 463.8096 USD, 9C8A-7E2C-29610 in europe-west3, defaulted_attribute: replica_count defaulted to 0: Memorystore makes no replicas when the plan names no number
+  after backups: 8928 GiB-Hours x 0.00027191 USD = 2.42761248 USD, 5573-2D1C-00220 in europe-west3, assumed_usage: backup_storage_gb is 12, from the usage file's google_memorystore_instance.small
+  left out data transfer: Data between a client and an instance in another zone or region is charged by the GiB and is not priced.
+google_memorystore_instance.snapshots
+  after nodes: 744 Hours x 0.2171 USD = 161.5224 USD, 5CD9-D1FF-44B20 in europe-west3, defaulted_attribute: replica_count defaulted to 0: Memorystore makes no replicas when the plan names no number
+  left out backups: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.00027191 per unit GiB-Hours
+  left out data transfer: Data between a client and an instance in another zone or region is charged by the GiB and is not priced.
+google_redis_cluster.orders
+  after nodes: 6696 Hours x 0.4391 USD = 2940.2136 USD, 36BB-6721-6C930 in europe-west3, defaulted_attribute: node_type defaulted to REDIS_HIGHMEM_MEDIUM: Memorystore uses this node type when the plan names none
+  after append only files: 87048 GiB-Hours x 0.0013171 USD = 114.6509208 USD, 1953-AD1F-A39A0 in europe-west3, defaulted_attribute: node_type defaulted to REDIS_HIGHMEM_MEDIUM: Memorystore uses this node type when the plan names none
+  left out data transfer: Data between a client and a cluster in another zone or region is charged by the GiB and is not priced.
+google_redis_cluster.sessions
+  after nodes: 3720 Hours x 1.9173 USD = 7132.356 USD, 8BED-6AE3-1F4B0 in europe-west3, complete
+  after backups: 297600 GiB-Hours x 0.00027191 USD = 80.920416 USD, 5573-2D1C-00220 in europe-west3, assumed_usage: backup_storage_gb is 400, from the usage file's google_redis_cluster.sessions
+  left out data transfer: Data between a client and a cluster in another zone or region is charged by the GiB and is not priced.

@@ -1,0 +1,8 @@
+version: 1
+resources:
+  google_memorystore_instance.main:
+    backup_storage_gb: 90
+  google_memorystore_instance.small:
+    backup_storage_gb: 12
+  google_redis_cluster.sessions:
+    backup_storage_gb: 400

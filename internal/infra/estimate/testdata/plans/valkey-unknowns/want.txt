@@ -1,0 +1,23 @@
+month 2026-12, 744 hours; before 0, after 326.6904
+google_memorystore_instance.mode
+  after nodes: 744 Hours x 0.4391 USD = 326.6904 USD, 36BB-6721-6C930 in europe-west3, defaulted_attribute: replica_count defaulted to 0: Memorystore makes no replicas when the plan names no number
+  left out append only files: persistence_config[0].mode is not known until apply, and the mapping gives no default
+  left out data transfer: Data between a client and an instance in another zone or region is charged by the GiB and is not priced.
+google_memorystore_instance.picked
+  unsupported: nodes: node_type is not known until apply, and the mapping gives no default; data transfer: Data between a client and an instance in another zone or region is charged by the GiB and is not priced
+  left out nodes: node_type is not known until apply, and the mapping gives no default
+  left out data transfer: Data between a client and an instance in another zone or region is charged by the GiB and is not priced.
+google_memorystore_instance.replicas
+  unsupported: nodes: replica_count is not known until apply, and the mapping gives no default; data transfer: Data between a client and an instance in another zone or region is charged by the GiB and is not priced
+  left out nodes: replica_count is not known until apply, and the mapping gives no default
+  left out data transfer: Data between a client and an instance in another zone or region is charged by the GiB and is not priced.
+google_memorystore_instance.type
+  unsupported: nodes: node_type is not known until apply, and the mapping gives no default; data transfer: Data between a client and an instance in another zone or region is charged by the GiB and is not priced
+  left out nodes: node_type is not known until apply, and the mapping gives no default
+  left out data transfer: Data between a client and an instance in another zone or region is charged by the GiB and is not priced.
+google_redis_cluster.type
+  unsupported: nodes: node_type is not known until apply, and the mapping gives no default; data transfer: Data between a client and a cluster in another zone or region is charged by the GiB and is not priced
+  left out nodes: node_type is not known until apply, and the mapping gives no default
+  left out data transfer: Data between a client and a cluster in another zone or region is charged by the GiB and is not priced.
+terraform_data.known_later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

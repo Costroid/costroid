@@ -1,0 +1,98 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_memorystore_instance
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/memorystore/valkey/pricing
+    retrieved: 2026-12-22
+    for: every node is charged by the hour, by its type
+    quote: "To calculate the per-hour cost of an instance, sum the number of shards and replica nodes, then multiply by the region price for your node type."
+  - url: https://cloud.google.com/memorystore/valkey/pricing
+    retrieved: 2026-12-22
+    for: append-only files are charged by the size of the whole instance
+    quote: "Instances that use AOF persistence have an additional charge for storing AOF persistence logs. You are charged based on total instance size and the region where the instance is located."
+  - url: https://cloud.google.com/memorystore/valkey/pricing
+    retrieved: 2026-12-22
+    for: backups are charged by what they store
+    quote: "Instances that use backups have an additional charge for storing backups. Based on the size of the backup and the region where the backup is located, you're charged storage costs for the backup."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Cloud Memorystore "Highmem Medium Node Frankfurt", "Memorystore for Valkey: AOF Storage Frankfurt", "Memorystore for Valkey: Backups in Frankfurt"'
+location: attr("location")
+usage:
+  backup_storage_gb:
+    kind: number
+    unit: GiB
+    description: The backups of the instance, on average over the month, a whole number.
+tables:
+  nodes:
+    description: The name of each node type in Google's list of SKUs.
+    values:
+      SHARED_CORE_NANO: "Shared Core Nano"
+      CUSTOM_PICO: "Custom Pico"
+      CUSTOM_MICRO: "Custom Micro"
+      CUSTOM_MINI: "Custom Mini"
+      STANDARD_SMALL: "Standard Small"
+      HIGHMEM_MEDIUM: "Highmem Medium"
+      HIGHCPU_MEDIUM: "Highcpu Medium"
+      STANDARD_LARGE: "Standard Large"
+      HIGHMEM_XLARGE: "Highmem XLarge"
+      HIGHMEM_2XLARGE: "Highmem 2xlarge"
+  capacity:
+    description: The capacity of a node of each type, in hundredths of a GiB.
+    values:
+      SHARED_CORE_NANO: "140"
+      CUSTOM_PICO: "125"
+      CUSTOM_MICRO: "250"
+      CUSTOM_MINI: "375"
+      STANDARD_SMALL: "650"
+      HIGHMEM_MEDIUM: "1300"
+      HIGHCPU_MEDIUM: "1300"
+      STANDARD_LARGE: "2600"
+      HIGHMEM_XLARGE: "5800"
+      HIGHMEM_2XLARGE: "11000"
+let:
+  size: 'attr("node_type")'
+  nodes: 'attr("shard_count") * (1 + (known_later("replica_count") ? attr("replica_count") : attr("replica_count", 0, "Memorystore makes no replicas when the plan names no number")))'
+  # The mode, when the plan does not name one, is Google's default, which keeps no append-only file.
+  mode: 'known_later("persistence_config[0].mode") ? attr("persistence_config[0].mode") : attr("persistence_config[0].mode", "DISABLED")'
+not_priced:
+  - name: data transfer
+    reason: Data between a client and an instance in another zone or region is charged by the GiB and is not priced.
+components:
+  - name: nodes
+    service: Cloud Memorystore
+    class: ondemand
+    category: Databases
+    unit: Hours
+    where_starts:
+      description: 'table("nodes")[size] + " Node "'
+    unsold: '"node " + size'
+    quantity: 'month_hours() * nodes'
+  - name: append only files
+    service: Cloud Memorystore
+    class: ondemand
+    category: Databases
+    unit: GiB-Hours
+    when: 'mode == "AOF"'
+    where_starts:
+      description: '"Memorystore for Valkey: AOF Storage "'
+    unsold: '"append-only files"'
+    quantity: 'month_hours() * nodes * int(table("capacity")[size])'
+    times: "0.01"
+  - name: backups
+    service: Cloud Memorystore
+    class: ondemand
+    category: Databases
+    unit: GiB-Hours
+    when: 'usage_stated("backup_storage_gb") || attr("automated_backup_config", []).size() > 0'
+    where_starts:
+      description: '"Memorystore for Valkey: Backups in "'
+    unsold: '"backups"'
+    quantity: 'month_hours() * usage("backup_storage_gb")'

@@ -1155,3 +1155,22 @@ groups:
     part_of: google_alloydb_cluster
     types:
       - google_alloydb_user
+  - source:
+      url: https://cloud.google.com/memorystore/valkey/pricing
+      retrieved: 2026-12-22
+      for: an instance is charged for its nodes, and its endpoints and access rules have no charge
+      quote: "No hourly charge for Private Service Connect endpoints deployed for Memorystore"
+    part_of: google_memorystore_instance
+    types:
+      - google_memorystore_acl_policy
+      - google_memorystore_instance_desired_user_created_endpoints
+  - source:
+      url: https://cloud.google.com/memorystore/cluster/pricing
+      retrieved: 2026-12-22
+      for: a cluster is charged for its nodes, and its endpoints, access rules and users have no charge
+      quote: "No hourly charge for Private Service Connect endpoints deployed for Memorystore"
+    part_of: google_redis_cluster
+    types:
+      - google_redis_cluster_acl_policy
+      - google_redis_cluster_token_auth_user
+      - google_redis_cluster_user_created_connections
