@@ -1,0 +1,95 @@
+month 2026-12, 744 hours; before 0, after 13996.957
+google_compute_network.main
+  free: https://cloud.google.com/vpc/pricing
+google_netapp_backup.by_hand
+  no fixed monthly charge
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.083 per unit GiB-Months
+google_netapp_backup_policy.daily
+  free: https://cloud.google.com/netapp/volumes/pricing google_netapp_volume
+google_netapp_backup_vault.far
+  free: https://cloud.google.com/netapp/volumes/pricing google_netapp_volume
+google_netapp_backup_vault.main
+  free: https://cloud.google.com/netapp/volumes/pricing google_netapp_volume
+google_netapp_storage_pool.extreme_tiered
+  after capacity: 4240 GiB-Months x 0.69 USD = 2925.6 USD, FBFB-103C-94A80 in europe-west3, assumed_usage: cold_tier_gb is 6000, from the usage file's google_netapp_storage_pool.extreme_tiered
+  after cold tier: 6000 GiB-Months x 0.088 USD = 528 USD, AF7D-2613-5B050 in europe-west3, assumed_usage: cold_tier_gb is 6000, from the usage file's google_netapp_storage_pool.extreme_tiered
+  left out tiering operations: Moving data to and from the cold tier is charged by the GiB. It is not priced.
+google_netapp_storage_pool.level_later
+  unsupported: capacity: service_level is not known until apply, and the mapping gives no default; cold tier: service_level is not known until apply, and the mapping gives no default; flex capacity: service_level is not known until apply, and the mapping gives no default; custom performance capacity: service_level is not known until apply, and the mapping gives no default; custom performance cold tier: service_level is not known until apply, and the mapping gives no default; iops: service_level is not known until apply, and the mapping gives no default; throughput: service_level is not known until apply, and the mapping gives no default
+  left out capacity: service_level is not known until apply, and the mapping gives no default
+  left out cold tier: service_level is not known until apply, and the mapping gives no default
+  left out flex capacity: service_level is not known until apply, and the mapping gives no default
+  left out custom performance capacity: service_level is not known until apply, and the mapping gives no default
+  left out custom performance cold tier: service_level is not known until apply, and the mapping gives no default
+  left out iops: service_level is not known until apply, and the mapping gives no default
+  left out throughput: service_level is not known until apply, and the mapping gives no default
+google_netapp_storage_pool.mostly_cold
+  after capacity: 2048 GiB-Months x 0.497 USD = 1017.856 USD, 0E1B-AE79-17490 in europe-west3, assumed_usage: cold_tier_gb is 2500, from the usage file's google_netapp_storage_pool.mostly_cold
+  after cold tier: 952 GiB-Months x 0.088 USD = 83.776 USD, AF7D-2613-5B050 in europe-west3, assumed_usage: cold_tier_gb is 2500, from the usage file's google_netapp_storage_pool.mostly_cold
+  left out tiering operations: Moving data to and from the cold tier is charged by the GiB. It is not priced.
+google_netapp_storage_pool.not_sold
+  unsupported: region: Google's price list does not sell this kind of pool in the region, so the pool is not priced
+  left out region: Google's price list does not sell this kind of pool in the region, so the pool is not priced.
+google_netapp_storage_pool.performance_unstated
+  after custom performance capacity: 1024 GiB-Months x 0.19 USD = 194.56 USD, 26F9-EFDF-01670 in europe-west3, complete
+  left out performance: The plan does not state the IOPS or the throughput of the pool, which Google then sets. What it sets above 1,024 IOPS and 64 MiB/s is charged and is not priced.
+google_netapp_storage_pool.premium
+  after capacity: 4096 GiB-Months x 0.512 USD = 2097.152 USD, 3C39-55A1-8C3D0 in europe-west3, complete
+google_netapp_storage_pool.premium_tiered
+  after capacity: 4096 GiB-Months x 0.497 USD = 2035.712 USD, 0E1B-AE79-17490 in europe-west3, defaulted_attribute: cold_tier_gb defaulted to 0: the usage file does not say how much of the pool is in its cold tier, which costs less, so all of it is priced as hot
+  left out tiering operations: Moving data to and from the cold tier is charged by the GiB. It is not priced.
+google_netapp_storage_pool.regional
+  after flex capacity: 1536 GiB-Months x 0.69 USD = 1059.84 USD, 0B34-319B-FC0A0 in europe-west3, defaulted_attribute: custom_performance_enabled defaulted to false
+google_netapp_storage_pool.regional_custom
+  after custom performance capacity: 1024 GiB-Months x 0.384 USD = 393.216 USD, 57B3-90E2-80C90 in europe-west3, complete
+  after custom performance cold tier: 3072 GiB-Months x 0.107 USD = 328.704 USD, F728-54AA-DC630 in europe-west3, complete
+  left out tiering operations: Moving data to and from the cold tier is charged by the GiB. It is not priced.
+google_netapp_storage_pool.regional_plain
+  after custom performance capacity: 1024 GiB-Months x 0.39 USD = 399.36 USD, C6CE-C69B-CF0D0 in europe-west3, complete
+  after iops: 976 Months x 0.061 USD = 59.536 USD, E3D7-4E93-20B60 in europe-west3, complete
+  after throughput: 36 Months x 4.6 USD = 165.6 USD, A667-056F-814A0 in europe-west3, complete
+google_netapp_storage_pool.standard
+  after capacity: 2048 GiB-Months x 0.335 USD = 686.08 USD, 2305-34DE-33EF0 in europe-west3, complete
+google_netapp_storage_pool.zonal
+  after flex capacity: 1024 GiB-Months x 0.351 USD = 359.424 USD, 8139-D884-9DB00 in europe-west3, defaulted_attribute: custom_performance_enabled defaulted to false
+google_netapp_storage_pool.zonal_custom
+  after custom performance capacity: 2048 GiB-Months x 0.19 USD = 389.12 USD, 26F9-EFDF-01670 in europe-west3, complete
+  after iops: 3976 Months x 0.031 USD = 123.256 USD, 3D1B-40D1-E1EC0 in europe-west3, complete
+  after throughput: 136 Months x 2.9 USD = 394.4 USD, 8287-3563-1FDF0 in europe-west3, complete
+google_netapp_storage_pool.zonal_tiered
+  after custom performance capacity: 2048 GiB-Months x 0.187 USD = 382.976 USD, 0FE6-EAFF-6CCB0 in europe-west3, complete
+  after iops: 1024 Months x 0.03 USD = 30.72 USD, CB19-F30A-78850 in europe-west3, complete
+  after throughput: 64 Months x 2.8 USD = 179.2 USD, 0AFF-9AFA-2C9C0 in europe-west3, complete
+  left out custom performance cold tier: hot_tier_size_gib decides, and is not known until apply
+  left out hot tier: The plan does not state the size of the hot tier, so all of the pool is priced as hot. The part of it that is cold costs less.
+  left out tiering operations: Moving data to and from the cold tier is charged by the GiB. It is not priced.
+google_netapp_volume.backed_up
+  after backup usage: 1000 GiB-Months x 0.047 USD = 47 USD, 569C-7FD9-54160 in global, complete
+  after backup storage: 740.5 GiB-Months x 0.083 USD = 61.4615 USD, A70A-A62C-CB0E0 in europe-west3, assumed_usage: backup_storage_gb is 740.5, from the usage file's google_netapp_volume.backed_up
+  priced elsewhere capacity: A volume takes its capacity from its storage pool, which is charged for it whether volumes use it or not.
+google_netapp_volume.backed_up_far
+  after backup usage: 300 GiB-Months x 0.047 USD = 14.1 USD, 569C-7FD9-54160 in global, complete
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.083 per unit GiB-Months
+  priced elsewhere capacity: A volume takes its capacity from its storage pool, which is charged for it whether volumes use it or not.
+google_netapp_volume.by_hand
+  after backup usage: 200 GiB-Months x 0.047 USD = 9.4 USD, 569C-7FD9-54160 in global, complete
+  priced elsewhere capacity: A volume takes its capacity from its storage pool, which is charged for it whether volumes use it or not.
+google_netapp_volume.plain
+  priced elsewhere capacity: A volume takes its capacity from its storage pool, which is charged for it whether volumes use it or not.
+google_netapp_volume_replication.daily_unstated
+  no fixed monthly charge
+  left out replication: replicated_gb is not set in the usage file, so the quantity is not known; the price is USD 0.17 per unit GiB
+  left out data transfer: The network between the two regions is charged by the GiB as well. It is not priced.
+google_netapp_volume_replication.hourly
+  after replication: 120 GiB x 0.19 USD = 22.8 USD, FFCD-513F-21A80 in global, assumed_usage: replicated_gb is 120, from the usage file's google_netapp_volume_replication.hourly
+  left out data transfer: The network between the two regions is charged by the GiB as well. It is not priced.
+google_netapp_volume_replication.often
+  after replication: 35.25 GiB x 0.23 USD = 8.1075 USD, FFD2-528D-D0640 in global, assumed_usage: replicated_gb is 35.25, from the usage file's google_netapp_volume_replication.often
+  left out data transfer: The network between the two regions is charged by the GiB as well. It is not priced.
+google_netapp_volume_replication.same_region
+  unsupported: replication within a region: The replication stays in one region, which is charged by prices of its own. It is not priced
+  left out replication within a region: The replication stays in one region, which is charged by prices of its own. It is not priced.
+google_netapp_volume_snapshot.plain
+  free: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/netapp_storage_pool.html.markdown google_netapp_storage_pool
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

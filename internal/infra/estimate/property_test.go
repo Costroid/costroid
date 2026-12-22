@@ -425,6 +425,7 @@ func together(kind string) bool {
 		"google_container_",
 		"google_kms_",
 		"google_monitoring_uptime_check_config",
+		"google_netapp_",
 		"google_privateca_",
 		"google_secret_manager_",
 	} {
@@ -595,7 +596,7 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 	"google_managed_kafka_cluster replication": true, "google_service_directory_endpoint": true, "google_service_directory_namespace": true, "google_service_directory_service": true, "google_workstations_workstation_cluster": true,
 	"google_logging_billing_account_bucket_config logs stored": true, "google_logging_folder_bucket_config logs stored": true, "google_logging_organization_bucket_config logs stored": true, "google_logging_project_bucket_config logs stored": true,
 	"google_certificate_manager_certificate connections with large keys": true, "google_certificate_manager_trust_config": true,
-	"google_filestore_backup": true,
+	"google_filestore_backup": true, "google_netapp_backup": true,
 	"google_eventarc_channel": true, "google_eventarc_message_bus": true, "google_eventarc_pipeline messages": true, "google_eventarc_trigger events delivered": true,
 	"google_workflows_workflow":                             true,
 	"google_cloudfunctions2_function requests":              true,

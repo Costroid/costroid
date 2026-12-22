@@ -1,0 +1,197 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_netapp_storage_pool
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/netapp/volumes/pricing
+    retrieved: 2026-12-22
+    for: a pool is charged for the capacity it is given, whether volumes use it or not
+    quote: "You're charged for the total storage capacity you provision or allocate, even if you haven't assigned it to specific volumes yet. This is measured per GiB per month."
+  - url: https://cloud.google.com/netapp/volumes/pricing
+    retrieved: 2026-12-22
+    for: what a pool with custom performance is charged for, and what it includes
+    quote: "For custom provisioning, your usage is billed based on these individually provisioned elements. Each storage pool automatically includes the first 1024 IOPS and 64 MBps throughput per month at no extra charge."
+  - url: https://cloud.google.com/netapp/volumes/pricing
+    retrieved: 2026-12-22
+    for: how a pool with auto-tiering is split between its tiers
+    quote: 'Flex service level: You explicitly specify the pool''s hot-tier size, with a minimum of 1 TiB. Premium and Extreme service levels: Unused capacity is treated as hot-tier. If the pool’s hot tier size is less than 2 TiB, 2 TiB will be charged at the hot tier rate, and the remaining capacity at the cold tier rate.'
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/netapp_storage_pool.html.markdown
+    retrieved: 2026-12-22
+    for: a Flex pool is zonal or regional by its location
+    quote: "For zonal Flex pools specify a zone name, in all other cases a region name."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs, and the name each gives a region
+    quote: 'NetApp Volumes "NetApp Volumes Capacity Premium Frankfurt", "NetApp Volumes Capacity Premium Hot Tier Frankfurt", "NetApp Volumes Capacity Cold Tier Frankfurt", "NetApp Volumes Capacity Flex Zonal Frankfurt", "NetApp Volumes Custom Capacity Flex Zonal Frankfurt", "NetApp Volumes Custom IOPS Flex Zonal Frankfurt", "NetApp Volumes Custom Throughput Flex Zonal Frankfurt"'
+location: region()
+tables:
+  levels:
+    description: The name Google's price list gives each service level that is sold by capacity alone.
+    values:
+      EXTREME: Extreme
+      PREMIUM: Premium
+      STANDARD: Standard
+  cities:
+    description: The name the SKUs of the Standard, Premium and Extreme service levels give each region that sells them.
+    values:
+      asia-northeast1: Tokyo
+      asia-southeast1: Singapore
+      australia-southeast1: Sydney
+      europe-southwest1: Madrid
+      europe-west2: London
+      europe-west3: Frankfurt
+      europe-west4: Netherlands
+      europe-west6: Zurich
+      northamerica-northeast1: Montreal
+      northamerica-northeast2: Toronto
+      us-central1: Iowa
+      us-east4: North Virginia
+      us-west2: Los Angeles
+      us-west3: Salt Lake City
+      us-west4: Las Vegas
+  custom_cities:
+    description: The name the SKUs of Flex pools with custom performance give each region that sells them.
+    values:
+      asia-east1: Taiwan
+      asia-east2: Hong Kong
+      asia-northeast1: Tokyo
+      asia-northeast2: Osaka
+      asia-northeast3: Seoul
+      asia-south1: Mumbai
+      asia-south2: Delhi
+      asia-southeast1: Singapore
+      australia-southeast1: Sydney
+      australia-southeast2: Melbourne
+      europe-north2: Stockholm
+      europe-southwest1: Madrid
+      europe-west1: Belgium
+      europe-west2: London
+      europe-west3: Frankfurt
+      europe-west4: Netherlands
+      europe-west6: Zurich
+      europe-west8: Milan
+      europe-west9: Paris
+      me-central2: Dammam
+      me-west1: Telaviv
+      northamerica-northeast1: Montreal
+      northamerica-northeast2: Toronto
+      northamerica-south1: Mexico
+      southamerica-east1: Sao Paulo
+      us-central1: Iowa
+      us-east1: South Carolina
+      us-east4: Northern Virginia
+      us-east5: Columbus
+      us-south1: Dallas
+      us-west1: Oregon
+      us-west2: Los Angeles
+      us-west3: Salt Lake City
+      us-west4: Las Vegas
+      us-west8: Phoenix
+usage:
+  cold_tier_gb:
+    kind: number
+    unit: GiB
+    description: The data a Premium or Extreme pool with auto-tiering keeps in its cold tier on average over the month. Whole GiB.
+let:
+  level: 'attr("service_level")'
+  # A string in the plan.
+  capacity: 'int(attr("capacity_gib"))'
+  custom: 'level == "FLEX" && attr("custom_performance_enabled", false)'
+  kind: 'attr("location").matches("^[a-z]+-[a-z]+[0-9]+$") ? "Flex Regional " : "Flex Zonal "'
+  # The Standard level and a Flex pool without custom performance have no tiers.
+  heated: 'attr("allow_auto_tiering", false) && (custom || level == "PREMIUM" || level == "EXTREME")'
+  cold: 'math.least(usage("cold_tier_gb", 0, "the usage file does not say how much of the pool is in its cold tier, which costs less, so all of it is priced as hot"), math.greatest(capacity - 2048, 0))'
+  hot: 'heated && known("hot_tier_size_gib") ? math.least(int(attr("hot_tier_size_gib")), capacity) : capacity'
+not_priced:
+  - name: region
+    when: 'known("service_level") && (!heated && (level in table("levels") && !(region() in table("cities")) || custom && !(region() in table("custom_cities"))))'
+    reason: Google's price list does not sell this kind of pool in the region, so the pool is not priced.
+  - name: service level
+    when: 'known("service_level") && level != "FLEX" && !(level in table("levels"))'
+    reason: The service level is not one the pricing page names, so the pool is not priced.
+  - name: performance
+    when: 'known("service_level") && custom && (!known("total_iops") || !known("total_throughput_mibps"))'
+    reason: The plan does not state the IOPS or the throughput of the pool, which Google then sets. What it sets above 1,024 IOPS and 64 MiB/s is charged and is not priced.
+  - name: hot tier
+    when: 'known("service_level") && custom && heated && !known("hot_tier_size_gib")'
+    reason: The plan does not state the size of the hot tier, so all of the pool is priced as hot. The part of it that is cold costs less.
+  - name: tiering operations
+    when: 'known("service_level") && heated'
+    reason: Moving data to and from the cold tier is charged by the GiB. It is not priced.
+components:
+  - name: capacity
+    service: NetApp Volumes
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'level in table("levels") && (heated || region() in table("cities"))'
+    # The city keeps a pool without tiers from the "Hot Tier" of its level.
+    where_starts:
+      description: '"NetApp Volumes Capacity " + table("levels")[level] + " " + (heated ? "Hot Tier " : table("cities")[region()])'
+    unsold: 'level + " capacity"'
+    quantity: 'heated ? capacity - cold : capacity'
+  - name: cold tier
+    service: NetApp Volumes
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'level in ["PREMIUM", "EXTREME"] && heated && usage_stated("cold_tier_gb") && cold > 0'
+    where_starts:
+      description: '"NetApp Volumes Capacity Cold Tier "'
+    unsold: '"cold tier"'
+    quantity: 'cold'
+  - name: flex capacity
+    service: NetApp Volumes
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'level == "FLEX" && !custom'
+    where_starts:
+      description: '"NetApp Volumes Capacity " + kind'
+    unsold: 'kind + "capacity"'
+    quantity: 'capacity'
+  - name: custom performance capacity
+    service: NetApp Volumes
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'custom && (heated || region() in table("custom_cities"))'
+    where_starts:
+      description: '"NetApp Volumes Custom Capacity " + kind + (heated ? "Hot Tier " : table("custom_cities")[region()])'
+    unsold: 'kind + "capacity with custom performance"'
+    quantity: 'hot'
+  - name: custom performance cold tier
+    service: NetApp Volumes
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'custom && hot < capacity'
+    where_starts:
+      description: '"NetApp Volumes Custom Capacity " + kind + "Cold Tier "'
+    unsold: 'kind + "cold tier"'
+    quantity: 'capacity - hot'
+  - name: iops
+    service: NetApp Volumes
+    class: ondemand
+    category: Storage
+    unit: Months
+    when: 'custom && (heated || region() in table("custom_cities")) && known("total_iops") && int(attr("total_iops")) > 1024'
+    where_starts:
+      description: '"NetApp Volumes Custom IOPS " + kind + (heated ? "Hot Tier " : table("custom_cities")[region()])'
+    unsold: 'kind + "IOPS"'
+    quantity: 'int(attr("total_iops")) - 1024'
+  - name: throughput
+    service: NetApp Volumes
+    class: ondemand
+    category: Storage
+    unit: Months
+    when: 'custom && (heated || region() in table("custom_cities")) && known("total_throughput_mibps") && int(attr("total_throughput_mibps")) > 64'
+    where_starts:
+      description: '"NetApp Volumes Custom Throughput " + kind + (heated ? "Hot Tier " : table("custom_cities")[region()])'
+    unsold: 'kind + "throughput"'
+    quantity: 'int(attr("total_throughput_mibps")) - 64'

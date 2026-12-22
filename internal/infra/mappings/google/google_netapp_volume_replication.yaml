@@ -1,0 +1,64 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_netapp_volume_replication
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/netapp/volumes/pricing
+    retrieved: 2026-12-22
+    for: replication is charged by the data it sends, by its schedule
+    quote: "Schedules with higher rates of frequencies are charged a higher price."
+  - url: https://cloud.google.com/netapp/volumes/pricing
+    retrieved: 2026-12-22
+    for: the first transfer sends everything, the later ones what changed
+    quote: "During the initial transfer, all used data is transferred. Subsequent incremental replication transfers only change 4 KiB data blocks."
+  - url: https://cloud.google.com/netapp/volumes/pricing
+    retrieved: 2026-12-22
+    for: the network between the two regions is charged on its own
+    quote: "Pricing is calculated using the VM to VM data transfer pricing within Google Cloud."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'NetApp Volumes "NetApp Volumes Cross Region Replication Daily", "NetApp Volumes Cross Region Replication Hourly", "NetApp Volumes Cross Region Replication 10 Minutely"'
+location: '"global"'
+by_use: "true"
+tables:
+  schedules:
+    description: The name Google's price list gives each schedule.
+    values:
+      DAILY: Daily
+      EVERY_10_MINUTES: 10 Minutely
+      HOURLY: Hourly
+usage:
+  replicated_gb:
+    kind: number
+    unit: GiB
+    description: The data the replication sends in a month, after compression. In the first month that is all the data of the volume.
+let:
+  from: 'ref_attr("volume_name", "google_netapp_volume", "location", "")'
+  # A location is a region or, for a zonal pool, a zone of it.
+  one_region: 'from != "" && from.matches("^" + attr("location").split("-")[0] + "-" + attr("location").split("-")[1] + "(-[a-z])?$")'
+not_priced:
+  - name: schedule
+    when: 'known("replication_schedule") && !(attr("replication_schedule") in table("schedules"))'
+    reason: The schedule is not one the pricing page names, so the replication is not priced.
+  - name: replication within a region
+    when: one_region
+    reason: The replication stays in one region, which is charged by prices of its own. It is not priced.
+  - name: data transfer
+    when: '!one_region'
+    reason: The network between the two regions is charged by the GiB as well. It is not priced.
+components:
+  - name: replication
+    service: NetApp Volumes
+    class: ondemand
+    category: Storage
+    unit: GiB
+    when: '!one_region && attr("replication_schedule") in table("schedules")'
+    where:
+      description: '"NetApp Volumes Cross Region Replication " + table("schedules")[attr("replication_schedule")]'
+    quantity: usage("replicated_gb")
