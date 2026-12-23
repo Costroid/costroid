@@ -268,7 +268,7 @@ func TestARowFromACatalogThisReleaseDoesNotCarryStatesNoRatio(t *testing.T) {
 				t.Errorf("states a zero: %q", text)
 			}
 		}
-		entries, _ := blockCache([]CacheFigure{figure}, true)
+		entries, _ := blockCache(Ledger{Cache: []CacheFigure{figure}}, true)
 		if entry := entries[0]; entry.State != CacheReleaseUnread || entry.HitRate != "" || entry.CostEfficiency != "" {
 			t.Errorf("result entry %+v", entry)
 		}
@@ -287,8 +287,8 @@ func TestARowFromACatalogThisReleaseDoesNotCarryStatesNoRatio(t *testing.T) {
 // nor picks lines by their share of it.
 func TestAWithheldCopySortsByNameAndGivesEachModelALine(t *testing.T) {
 	ledger := cacheStates(t)["prompt-cache-measured"].Ledger
-	shown, _ := cacheInOrder(ledger.Cache, true)
-	withheld, _ := cacheInOrder(ledger.Cache, false)
+	shown, _ := ledger.cacheInOrder(true)
+	withheld, _ := ledger.cacheInOrder(false)
 	names := func(figures []CacheFigure) string {
 		var models []string
 		for _, figure := range figures {
@@ -359,7 +359,7 @@ func TestAWithheldCacheFigureStatesTheHitRateAlone(t *testing.T) {
 	if line := cacheLine(figure, false, false); line != want {
 		t.Errorf("line\n%s\nwant\n%s", line, want)
 	}
-	entries, _ := blockCache([]CacheFigure{figure}, false)
+	entries, _ := blockCache(Ledger{Cache: []CacheFigure{figure}}, false)
 	entry := entries[0]
 	if entry.HitRate != "0.0870" || entry.CostEfficiency != "" || entry.PromptCost != "" || entry.UncachedEquivalent != "" || entry.Tokens != nil {
 		t.Errorf("withheld entry %+v", entry)

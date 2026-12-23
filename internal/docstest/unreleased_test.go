@@ -21,6 +21,8 @@ var unreleasedMark = regexp.MustCompile("In no release yet: this is on `main`, a
 var unreleased = []struct{ page, line string }{
 	{"agents.md", "### The web searches of a figure"},
 	{"agents.md", "## Avoidable charges"},
+	{"agents.md", "## When a report is too long"},
+	{"troubleshooting.md", "| `The machine block has no room in this comment.` |"},
 	{"infrastructure.md", "### Data that a free endpoint carries"},
 	{"bases.md", "### Web searches"},
 	{"export.md", "### An estimate that priced nothing"},

@@ -1,0 +1,172 @@
+package comment
+
+import (
+	"math"
+	"slices"
+)
+
+// MaxText is the most bytes a comment holds, and a check's summary and its text
+// each: GitHub refuses a longer one, and the pull request then has no check.
+// GitHub counts characters, and a character takes one byte or more. Of the
+// hosts a report posts on GitHub's is the lowest limit: GitLab takes about a
+// million characters, and Azure Repos 150,000.
+const MaxText = 65535
+
+// fitted is the input with as much of its long lists as every text of the
+// report has room for. What does not fit is counted where the list counts what
+// it leaves out, so each text says that there is more. The figures, the
+// estimates, the total and the verdict are never cut. Every text of one report
+// is cut alike, and none that fits is cut at all.
+func (i Input) fitted() (Input, error) {
+	for {
+		past, err := i.past()
+		if past <= 0 || err != nil {
+			return i, err
+		}
+		// So many entries are too many for certain, so the texts are written
+		// again only after all of them are cut.
+		for range 1 + past/longestEntry {
+			if !slices.ContainsFunc(trims, func(cut func(*Input) bool) bool { return cut(&i) }) {
+				return i, nil
+			}
+		}
+	}
+}
+
+// longestEntry is more than the bytes one entry of any list takes in one text.
+const longestEntry = 4096
+
+// past renders each text a host stores and says by how many bytes the longest
+// is over MaxText. A check run's id takes its longest form, because the check is
+// written before GitHub names it.
+func (i Input) past() (int, error) {
+	id := int64(math.MaxInt64)
+	i.CheckRunID, i.IDInCheck = &id, true
+	check, err := i.check()
+	if err != nil {
+		return 0, err
+	}
+	body, err := i.comment(i.Lifetime)
+	if err != nil {
+		return 0, err
+	}
+	return max(len(body), len(check.Summary), len(check.Text)) - MaxText, nil
+}
+
+// trims each take one entry off a list, and report false when it has no more to
+// give, which for most leaves it one. They run in this order: the first goes on
+// until it has nothing to give, and the next starts then. What a change could do
+// comes off before what the run did, and each list ends on what counts least.
+var trims = []func(*Input) bool{
+	func(i *Input) bool {
+		found := i.AvoidableCharges
+		if found == nil || len(found.Entries) < 2 {
+			return false
+		}
+		copied := *found
+		cutLast(&copied.Entries, &copied.EntriesOmitted)
+		i.keepProjects()
+		i.AvoidableCharges = &copied
+		return true
+	},
+	func(i *Input) bool {
+		found := i.CheaperSettings
+		if found == nil || len(found.Entries) < 2 {
+			return false
+		}
+		copied := *found
+		cutLast(&copied.Entries, &copied.EntriesOmitted)
+		i.keepProjects()
+		i.CheaperSettings = &copied
+		return true
+	},
+	func(i *Input) bool {
+		if i.Opportunities == nil || len(i.Opportunities.Entries) < 2 {
+			return false
+		}
+		copied, omitted := *i.Opportunities, *orZero(i.Opportunities.EntriesOmitted)
+		cutLast(&copied.Entries, &omitted)
+		copied.EntriesOmitted = &omitted
+		i.keepProjects()
+		i.Opportunities = &copied
+		return true
+	},
+	func(i *Input) bool {
+		return cutLast(&i.Ledger.Infrastructure.Rows, &i.Ledger.Infrastructure.RowsOmitted)
+	},
+	func(i *Input) bool {
+		return i.cutTrace(2)
+	},
+	func(i *Input) bool {
+		if left := i.Ledger.cacheKept(); left > 1 {
+			i.Ledger.cacheLimit = left - 1
+			return true
+		}
+		return false
+	},
+	func(i *Input) bool {
+		if i.EstimateNote == nil || len(i.EstimateNote.Missing) < 2 {
+			return false
+		}
+		copied := *i.EstimateNote
+		cutLast(&copied.Missing, &copied.More)
+		i.keepProjects()
+		i.EstimateNote = &copied
+		return true
+	},
+	func(i *Input) bool { return cutLast(&i.Prices.Mapped, &i.Prices.MappedOmitted) },
+	func(i *Input) bool { return cutLast(&i.Prices.Repriced, &i.Prices.RepricedOmitted) },
+	func(i *Input) bool { return cutLast(&i.Ledger.FallbackPrices, &i.Ledger.FallbackPricesOmitted) },
+	func(i *Input) bool { return cutLast(&i.Ledger.FallbackModels, &i.Ledger.FallbackModelsOmitted) },
+	func(i *Input) bool { return cutLast(&i.Ledger.Models, &i.Ledger.ModelsOmitted) },
+	func(i *Input) bool {
+		for _, rows := range []*FallbackRows{&i.Ledger.StoodIn, &i.Ledger.Ended, &i.Ledger.NotNamed} {
+			if cutLast(&rows.Prices, &rows.PricesOmitted) || cutLast(&rows.Models, &rows.ModelsOmitted) {
+				return true
+			}
+		}
+		return false
+	},
+	// What is left is told elsewhere: a figure's arithmetic by the rows, and the
+	// comment's copy of the machine block by the check run or by --json.
+	func(i *Input) bool { return i.cutTrace(1) },
+	func(i *Input) bool {
+		first := !i.blockApart
+		i.blockApart = true
+		return first
+	},
+}
+
+// cutTrace takes a line off the longest trace, so that each figure keeps some of
+// its own, and reports false when none has least lines.
+func (i *Input) cutTrace(least int) bool {
+	longest := -1
+	for n, figure := range i.Ledger.Figures {
+		if len(figure.Trace) >= least && (longest < 0 || len(figure.Trace) >= len(i.Ledger.Figures[longest].Trace)) {
+			longest = n
+		}
+	}
+	if longest < 0 {
+		return false
+	}
+	i.Ledger.Figures = slices.Clone(i.Ledger.Figures)
+	figure := &i.Ledger.Figures[longest]
+	figure.Trace, figure.TraceOmitted = figure.Trace[:len(figure.Trace)-1], figure.TraceOmitted+1
+	return true
+}
+
+// cutLast takes the last entry off a list and counts it, and reports false when
+// the list has one entry or none. It never writes to the entries, which another
+// copy of the input can share.
+func cutLast[T any](list *[]T, omitted *int) bool {
+	if len(*list) < 2 {
+		return false
+	}
+	*list = (*list)[:len(*list)-1]
+	*omitted++
+	return true
+}
+
+// keepProjects remembers that the report is of several projects before an entry
+// that says so is cut, so that the ones left still name theirs.
+func (i *Input) keepProjects() { i.manyProjects = i.severalProjects() }

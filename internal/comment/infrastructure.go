@@ -736,6 +736,9 @@ func (v *infrastructureView) withMissing(note *focusfile.EstimateNote, shown, pr
 // severalProjects says that the report is of two projects or more by name, so
 // that an address alone does not say which resource is meant.
 func (i Input) severalProjects() bool {
+	if i.manyProjects {
+		return true
+	}
 	names := map[string]bool{"": true}
 	for _, name := range i.Ledger.Infrastructure.Projects {
 		names[name] = true
