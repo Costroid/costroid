@@ -250,7 +250,7 @@ func TestAConfidentialPostgreSQLServerIsNamed(t *testing.T) {
 				after["high_availability"] = []any{map[string]any{"mode": "ZoneRedundant"}}
 			}
 		})
-		for _, component := range []string{"compute", "standby"} {
+		for _, component := range []string{"compute", "standby", "vcore compute", "vcore standby"} {
 			if part, ok := priced["azurerm_postgresql_flexible_server.orders "+component]; ok {
 				t.Errorf("%s: %s priced %+v", sku, component, part)
 			}
@@ -265,6 +265,41 @@ func TestAConfidentialPostgreSQLServerIsNamed(t *testing.T) {
 	}
 	if reason, ok := left["azurerm_postgresql_flexible_server.orders confidential series"]; ok {
 		t.Errorf("a Ddsv5 server named confidential: %q", reason)
+	}
+}
+
+// TestAPostgreSQLServerPaysEachVCoreOfItsSize prices servers of the series
+// whose list states the price of a vCore: the size's vCores times that
+// price, once more for the standby of high availability. A Ddsv5 size keeps
+// its own price, and a series no region sells is named.
+func TestAPostgreSQLServerPaysEachVCoreOfItsSize(t *testing.T) {
+	const server = "azurerm_postgresql_flexible_server.orders"
+	for _, c := range []struct{ sku, component, standby, hours, price string }{
+		{"GP_Standard_D2s_v3", "vcore compute", "vcore standby", "1488", "0.1652"},
+		{"GP_Standard_D16s_v3", "vcore compute", "vcore standby", "11904", "0.1652"},
+		{"GP_Standard_D128s_v6", "vcore compute", "vcore standby", "95232", "0.15888"},
+		{"MO_Standard_E4s_v3", "vcore compute", "vcore standby", "2976", "0.2284"},
+		{"MO_Standard_E8as_v5", "vcore compute", "vcore standby", "5952", "0.2417"},
+		{"GP_Standard_D2ds_v5", "compute", "standby", "744", "0.33808"},
+		{"GP_Standard_D4s_v9", "", "", "", ""},
+	} {
+		priced, left := azurePriced(t, "az-postgres-typical", sqlEdit(server, map[string]any{"sku_name": c.sku, "high_availability": []any{map[string]any{"mode": "ZoneRedundant"}}}))
+		if c.component == "" {
+			if reason := left[server+" vcore compute"]; !strings.Contains(reason, "sells no PostgreSQL flexible server size Standard_D4s_v9") {
+				t.Errorf("%s: %q", c.sku, reason)
+			}
+			continue
+		}
+		for _, component := range []string{c.component, c.standby} {
+			if part := priced[server+" "+component]; part.Quantity.String() != c.hours || part.UnitPrice.String() != c.price {
+				t.Errorf("%s %s: %s hours at %s, want %s at %s", c.sku, component, part.Quantity, part.UnitPrice, c.hours, c.price)
+			}
+		}
+		for _, component := range []string{"compute", "standby", "vcore compute", "vcore standby"} {
+			if _, ok := priced[server+" "+component]; ok != (component == c.component || component == c.standby) {
+				t.Errorf("%s: %s priced: %t", c.sku, component, ok)
+			}
+		}
 	}
 }
 
