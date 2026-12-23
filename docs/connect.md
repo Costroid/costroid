@@ -51,9 +51,28 @@ costroid:connect:
 
 Then add a daily pipeline schedule on the default branch, and keep that branch protected. The platform takes a proof from a pipeline on a protected ref whose source is `push`, `web` or `schedule`.
 
+The template holds this job already, in the environment `costroid-connect`, and runs it once `COSTROID_PLATFORM_URL` and `COSTROID_PLATFORM_AUDIENCE` are set. [`docs/export.md`](export.md#bind-the-owner) lists its variables.
+
 `connect` binds a namespace only when `CI_SERVER_HOST` is `gitlab.com`. GitLab states that this variable is "the host of the GitLab instance URL, without protocol or port" ([predefined variables](https://docs.gitlab.com/ci/variables/predefined_variables/), read 2026-11-08). A self-managed instance numbers its own namespaces, so its ids are not unique, and the contract takes no proof it issues. There `connect` stops with one line and sends nothing.
 
 When `COSTROID_PLATFORM_PROOF` is empty, `connect` stops and prints the audience to set, with the tenant's id in it.
+
+### Two tokens on GitLab
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+The template's `costroid:export` sends the rows with the token `costroid:connect` binds with, and one token is enough. To keep `installations:write` out of the pipelines of merge requests, make two:
+
+1. A token with `identity:read` and `installations:write`, as `COSTROID_PLATFORM_TOKEN` with the environment scope `costroid-connect`. Protect this variable, since the job runs on the default branch.
+2. A token with `identity:read` and `rows:write`, as a second `COSTROID_PLATFORM_TOKEN` with the environment scope `costroid-export`, unprotected.
+
+Then name the second environment in the `.gitlab-ci.yml` that includes the template:
+
+```yaml
+costroid:export:
+  environment:
+    name: costroid-export
+```
 
 ## When it sends nothing
 

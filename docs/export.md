@@ -145,9 +145,31 @@ On GitLab CI, the template's `costroid:connect` job does the same in a scheduled
 | -------- | ----- |
 | `COSTROID_PLATFORM_URL` | `https://app.costroid.com` |
 | `COSTROID_PLATFORM_AUDIENCE` | `https://app.costroid.com/tenants/<tenant id>`. Run `costroid connect --platform-url https://app.costroid.com --installation-id gitlab-namespace:<namespace id>` once on your own machine, with the token set, and its line names the tenant |
-| `COSTROID_PLATFORM_TOKEN` | The integration token, masked and scoped to the environment `costroid-connect`, so no agent's job can read it |
+| `COSTROID_PLATFORM_TOKEN` | The integration token, masked and scoped to the environment `costroid-connect`, so no agent's job reads it |
 
 The job takes its proof through `id_tokens`, as `COSTROID_PLATFORM_PROOF`, with that audience. It runs in `.post`, and GitLab's [CI/CD YAML reference](https://docs.gitlab.com/ci/yaml/) states, read 2026-11-08: "If a pipeline contains only jobs in the `.pre` or `.post` stages, it does not run." So the scheduled pipeline needs one job of yours in another stage. Add a daily pipeline schedule on the default branch, and keep that branch protected.
+
+### From the GitLab template
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+The job `costroid:export` sends the rows of each merge request, an agent's run or [an infrastructure estimate](gitlab-infrastructure.md), once `COSTROID_PLATFORM_URL` is set. It reads the same token as `costroid:connect`, from the same environment, so [the variables that bind the namespace](#bind-the-owner) are all it needs. The token carries `rows:write` beside `identity:read` and `installations:write`.
+
+Leave `COSTROID_PLATFORM_TOKEN` and `COSTROID_PLATFORM_URL` unprotected. GitLab gives a [protected variable](https://docs.gitlab.com/ci/pipelines/merge_request_pipelines/) to a merge request's pipeline only where both branches are protected (read November 1, 2026). Someone who can push a branch can then write a job that reads the token. With it they can send rows, which read `unverified`, and end the namespace's binding, which stops the rows until `costroid:connect` runs again. They cannot bind a namespace, because that takes a proof from a protected branch. Where that is too much, [`docs/connect.md`](connect.md#two-tokens-on-gitlab) splits the token in two.
+
+The job never fails the pipeline. What it does when it sends nothing:
+
+| What happened | What the job shows |
+| ------------- | ------------------ |
+| The merge request comes from a fork | No job. The template runs no agent and no plan for it, so there are no rows |
+| The plan or the agent left no rows | A line in its log, and it passes |
+| The namespace is not bound yet, or a quota is spent | A line in its log, and it passes. The rows stay in the pipeline's artifact for 7 days, so run the job again |
+| The token does not reach the job, the platform refused the rows, or it could not be reached | A line in its log, and GitLab marks the job with a warning |
+| GitLab is self-managed | The same: the platform binds namespaces of gitlab.com alone, as [`docs/connect.md`](connect.md#on-gitlab-ci) explains |
+
+The batch id is the project's id, the pipeline's id and the first 16 digits of the rows file's SHA-256. Run again, the job sends the same batch, and it counts once. An agent's job that is run again leaves other rows, and they go as a batch of their own.
+
+The rows go as `unverified` and `unattributed`, as every row from outside GitHub Actions does.
 
 ### From anywhere else
 
