@@ -32,9 +32,9 @@ usage:
     unit: GiB
     description: The data of the tables the stream copies whole in a month, as Datastream counts it.
 not_priced:
-  - name: tiers
+  - name: free backfill
     note: true
-    reason: The lower prices past 2,500 GiB of changes a month and the free first 500 GiB of backfill are for all the streams of a billing account together. The estimate states the price without them.
+    reason: Google takes the first 500 GiB of backfill of each month off the bill of a billing account, for all its streams together. The estimate states the price without it.
 components:
   - name: changes
     service: Datastream
