@@ -104,6 +104,7 @@ func gatewaysPlan(t *testing.T) string {
 }
 
 func TestInfraUsageReadsTheBill(t *testing.T) {
+	clearCI(t)
 	bundle, plan, bill := estimatetest.Bundle(t), gatewaysPlan(t), newBillStub(t)
 	root, err := filepath.Abs("../..")
 	if err != nil {
@@ -207,6 +208,7 @@ func TestInfraUsageReadsTheBill(t *testing.T) {
 }
 
 func TestInfraUsageKeepsTheTokenOutOfAPullRequest(t *testing.T) {
+	clearCI(t)
 	bundle, plan, bill := estimatetest.Bundle(t), gatewaysPlan(t), newBillStub(t)
 	t.Chdir(t.TempDir())
 	event := filepath.Join(t.TempDir(), "event.json")
