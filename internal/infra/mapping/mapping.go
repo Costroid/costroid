@@ -41,7 +41,9 @@
 // virtual machines of the kind a reservation holds: one whose path is not
 // known until apply is left out, at defaulted_attribute.
 // month_days() is the days of the month priced, for a
-// price stated a day, as month_hours() is its hours. rank_in_region() is the
+// price stated a day, as month_hours() is its hours. own_arn() is the ARN that a
+// change set tells of a resource whose type in the provider states none, and
+// empty otherwise. rank_in_region() is the
 // resource's place among the plan's resources of its type in its region,
 // counted from 1, those that stand before the change first and then in address
 // order, for a price the first few share, or with a
@@ -1156,6 +1158,9 @@ const (
 	locationFunction   = "location"
 	regionFunction     = "region"
 	monthHoursFunction = "month_hours"
+	// own_arn() is the ARN of a resource whose type in the provider states
+	// none, where a change set tells it, and empty otherwise.
+	ownARNFunction = "own_arn"
 	// month_days() is the days of the month priced, for a price stated by
 	// the day.
 	monthDaysFunction = "month_days"
@@ -1474,6 +1479,8 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.Overload("location_of_zone_zone", []*cel.Type{cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
 		cel.Function(regionFunction,
 			cel.Overload("region", nil, cel.StringType, cel.LateFunctionBinding())),
+		cel.Function(ownARNFunction,
+			cel.Overload("own_arn", nil, cel.StringType, cel.LateFunctionBinding())),
 		cel.Function(monthHoursFunction,
 			cel.Overload("month_hours", nil, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(monthDaysFunction,
@@ -2804,6 +2811,15 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 				return types.String(e.in.Region + "-" + match[2])
 			}
 			return types.String(e.in.Region)
+		},
+		ownARNFunction: func(string, ...ref.Val) ref.Val {
+			value, err := e.in.After.Get("arn")
+			text, told := value.Raw.(string)
+			if err != nil || !told || value.State != plan.Known {
+				return types.String("")
+			}
+			e.sensitive = e.sensitive || value.Sensitive
+			return types.String(text)
 		},
 		monthHoursFunction: func(string, ...ref.Val) ref.Val {
 			return types.Int(e.in.MonthHours)

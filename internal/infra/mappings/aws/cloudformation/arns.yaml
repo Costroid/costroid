@@ -1,0 +1,305 @@
+# The ARN of a resource of a stack, which most of a bill's rows name it by. A
+# change set states the id that a stack knows a resource by, the one Ref gives,
+# and the stack's own ARN, which holds the partition, the Region and the
+# account. Each form puts the four together, and stands beside the pages of
+# AWS's that say what Ref gives and how the ARN is written. ${Id} by itself is
+# for a type whose id is its ARN. id, where one is stated, picks the parts out of
+# an id that holds more than one, by name, and an id of another form has no ARN.
+#
+# none are the types whose ARN, or whose id on the bill, a change set does not
+# tell, each with the reason. A mapping whose bill_id reads the ARN needs its
+# type here or there.
+schema: costroid.arns/v1
+types:
+  AWS::AppRunner::Service:
+    arn: "${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-apprunner-service.html
+        retrieved: 2026-11-23
+        quote: "When the logical ID of this resource is provided to the Ref intrinsic function, Ref returns the ARN of the App Runner service."
+  AWS::CloudFront::Distribution:
+    arn: "arn:${Partition}:cloudfront::${Account}:distribution/${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-cloudfront-distribution.html
+        retrieved: 2026-12-08
+        quote: "When you pass the logical ID of this resource to the intrinsic Ref function, Ref returns the CloudFront distribution ID."
+      - url: https://docs.aws.amazon.com/cloudfront/latest/APIReference/API_DistributionSummary.html
+        retrieved: 2026-12-23
+        quote: "arn:aws:cloudfront::123456789012:distribution/EDFDVBD632BHDS5"
+  AWS::DocDB::DBInstance:
+    arn: "arn:${Partition}:rds:${Region}:${Account}:db:${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-docdb-dbinstance.html
+        retrieved: 2026-12-23
+        quote: "When you pass the logical ID of this resource to the intrinsic Ref function, Ref returns the DBInstance's name, such as sample-cluster-instance."
+      - url: https://docs.aws.amazon.com/documentdb/latest/devguide/documentdb-arns.html
+        retrieved: 2026-12-23
+        quote: "arn:aws:rds:us-east-1:123456789012:db:sample-db-instance"
+  AWS::DynamoDB::GlobalTable:
+    arn: "arn:${Partition}:dynamodb:${Region}:${Account}:table/${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-dynamodb-globaltable.html
+        retrieved: 2026-12-21
+        quote: "When you pass the logical ID of this resource to the intrinsic Ref function, Ref returns the table name."
+      - url: https://docs.aws.amazon.com/service-authorization/latest/reference/list_dynamodb.html
+        retrieved: 2026-12-23
+        quote: "arn:${Partition}:dynamodb:${Region}:${Account}:table/${TableName}"
+  AWS::DynamoDB::Table:
+    arn: "arn:${Partition}:dynamodb:${Region}:${Account}:table/${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-dynamodb-table.html
+        retrieved: 2026-12-04
+        quote: "For the resource with the logical ID myDynamoDBTable, Ref will return the DynamoDB table name."
+      - url: https://docs.aws.amazon.com/service-authorization/latest/reference/list_dynamodb.html
+        retrieved: 2026-12-23
+        quote: "arn:${Partition}:dynamodb:${Region}:${Account}:table/${TableName}"
+  AWS::EC2::Instance:
+    arn: "arn:${Partition}:ec2:${Region}:${Account}:instance/${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-ec2-instance.html
+        retrieved: 2026-12-20
+        quote: "When you pass the logical ID of this resource to the intrinsic Ref function, Ref returns the instance ID."
+      - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/iam-policies-for-amazon-ec2.html
+        retrieved: 2026-12-09
+        quote: "arn:aws:ec2:us-east-1:123456789012:instance/i-1234567890abcdef0"
+  AWS::EC2::NatGateway:
+    arn: "arn:${Partition}:ec2:${Region}:${Account}:natgateway/${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-ec2-natgateway.html
+        retrieved: 2026-12-20
+        quote: "When you pass the logical ID of this resource to the intrinsic Ref function, Ref returns the ID of the NAT gateway."
+      - url: https://docs.aws.amazon.com/vpc/latest/userguide/networking-flex-cost-allocation-natgw.html
+        retrieved: 2026-11-17
+        quote: "arn:aws:ec2:aa-example-1:111111111111:natgateway/nat-0abc"
+  AWS::EC2::TransitGatewayAttachment:
+    arn: "arn:${Partition}:ec2:${Region}:${Account}:transit-gateway-attachment/${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-ec2-transitgatewayattachment.html
+        retrieved: 2026-10-19
+        quote: "When you pass the logical ID of this resource to the intrinsic Ref function, Ref returns the ID of the attachment."
+      - url: https://docs.aws.amazon.com/network-manager/latest/tgwnm/monitoring-events.html
+        retrieved: 2026-11-16
+        quote: "arn:aws:ec2:us-east-1:123456789012:transit-gateway-attachment/tgw-attach-1234567890abcdef0"
+  AWS::EC2::TransitGatewayPeeringAttachment:
+    arn: "arn:${Partition}:ec2:${Region}:${Account}:transit-gateway-attachment/${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-ec2-transitgatewaypeeringattachment.html
+        retrieved: 2026-10-07
+        quote: "When you pass the logical ID of this resource to the intrinsic Ref function, Ref returns the ID of the transit gateway peering attachment."
+      - url: https://docs.aws.amazon.com/network-manager/latest/tgwnm/monitoring-events.html
+        retrieved: 2026-11-16
+        quote: "arn:aws:ec2:us-east-1:123456789012:transit-gateway-attachment/tgw-attach-1234567890abcdef0"
+  AWS::EC2::TransitGatewayVpcAttachment:
+    arn: "arn:${Partition}:ec2:${Region}:${Account}:transit-gateway-attachment/${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-ec2-transitgatewayvpcattachment.html
+        retrieved: 2026-10-13
+        quote: "When you pass the logical ID of this resource to the intrinsic Ref function, Ref returns the ID of the attachment."
+      - url: https://docs.aws.amazon.com/network-manager/latest/tgwnm/monitoring-events.html
+        retrieved: 2026-11-16
+        quote: "arn:aws:ec2:us-east-1:123456789012:transit-gateway-attachment/tgw-attach-1234567890abcdef0"
+  AWS::EC2::VPCEndpoint:
+    arn: "arn:${Partition}:ec2:${Region}:${Account}:vpc-endpoint/${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-ec2-vpcendpoint.html
+        retrieved: 2026-11-08
+        quote: "When you pass the logical ID of this resource to the intrinsic Ref function, Ref returns the ID of the VPC endpoint."
+      - url: https://docs.aws.amazon.com/service-authorization/latest/reference/list_vpce.html
+        retrieved: 2026-11-25
+        quote: "arn:${Partition}:ec2:${Region}:${Account}:vpc-endpoint/${VpcEndpointId}"
+  AWS::EC2::VPNConnection:
+    arn: "arn:${Partition}:ec2:${Region}:${Account}:vpn-connection/${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-ec2-vpnconnection.html
+        retrieved: 2026-11-29
+        quote: "When you pass the logical ID of this resource to the intrinsic Ref function, Ref returns the ID of the VPN connection."
+      - url: https://docs.aws.amazon.com/network-manager/latest/tgwnm/monitoring-events.html
+        retrieved: 2026-11-16
+        quote: "arn:aws:ec2:us-east-1:123456789012:vpn-connection/vpn-1234567890abcdef0"
+  AWS::ECR::PublicRepository:
+    arn: "arn:${Partition}:ecr-public::${Account}:repository/${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-ecr-publicrepository.html
+        retrieved: 2026-10-21
+        quote: "When you pass the logical ID of this resource to the intrinsic Ref function, Ref returns the resource name, such as test-repository."
+      - url: https://docs.aws.amazon.com/service-authorization/latest/reference/list_ecr-public.html
+        retrieved: 2026-11-30
+        quote: "arn:${Partition}:ecr-public::${Account}:repository/${RepositoryName}"
+  AWS::ECR::Repository:
+    arn: "arn:${Partition}:ecr:${Region}:${Account}:repository/${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-ecr-repository.html
+        retrieved: 2026-11-20
+        quote: "When you pass the logical ID of this resource to the intrinsic Ref function, Ref returns the resource name, such as test-repository."
+      - url: https://docs.aws.amazon.com/service-authorization/latest/reference/list_ecr.html
+        retrieved: 2026-12-10
+        quote: "arn:${Partition}:ecr:${Region}:${Account}:repository/${RepositoryName}"
+  AWS::EFS::FileSystem:
+    arn: "arn:${Partition}:elasticfilesystem:${Region}:${Account}:file-system/${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-efs-filesystem.html
+        retrieved: 2026-11-19
+        quote: "When you pass the logical ID of this resource to the intrinsic Ref function, Ref returns the FileSystem ID."
+      - url: https://docs.aws.amazon.com/service-authorization/latest/reference/list_efs.html
+        retrieved: 2026-11-23
+        quote: "arn:${Partition}:elasticfilesystem:${Region}:${Account}:file-system/${FileSystemId}"
+  AWS::EKS::Cluster:
+    arn: "arn:${Partition}:eks:${Region}:${Account}:cluster/${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-eks-cluster.html
+        retrieved: 2026-11-30
+        quote: "For the Amazon EKS cluster myCluster, Ref returns the name of the cluster."
+      - url: https://servicereference.us-east-1.amazonaws.com/v1/eks/eks.json
+        retrieved: 2026-12-23
+        quote: "arn:${Partition}:eks:${Region}:${Account}:cluster/${ClusterName}"
+  AWS::ElastiCache::CacheCluster:
+    arn: "arn:${Partition}:elasticache:${Region}:${Account}:cluster:${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-elasticache-cachecluster.html
+        retrieved: 2026-11-14
+        quote: "When the logical ID of this resource is provided to the Ref intrinsic function, Ref returns the resource name."
+      - url: https://servicereference.us-east-1.amazonaws.com/v1/elasticache/elasticache.json
+        retrieved: 2026-12-23
+        quote: "arn:${Partition}:elasticache:${Region}:${Account}:cluster:${CacheClusterId}"
+  AWS::ElasticLoadBalancing::LoadBalancer:
+    arn: "arn:${Partition}:elasticloadbalancing:${Region}:${Account}:loadbalancer/${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-elasticloadbalancing-loadbalancer.html
+        retrieved: 2026-10-13
+        quote: "When you pass the logical ID of this resource to the intrinsic Ref function, Ref returns the name of the load balancer."
+      - url: https://docs.aws.amazon.com/service-authorization/latest/reference/list_elb.html
+        retrieved: 2026-12-03
+        quote: "arn:${Partition}:elasticloadbalancing:${Region}:${Account}:loadbalancer/${LoadBalancerName}"
+  AWS::ElasticLoadBalancingV2::LoadBalancer:
+    arn: "${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-elasticloadbalancingv2-loadbalancer.html
+        retrieved: 2026-12-15
+        quote: "When you pass the logical ID of this resource to the intrinsic Ref function, Ref returns the Amazon Resource Name (ARN) of the load balancer."
+  AWS::Elasticsearch::Domain:
+    arn: "arn:${Partition}:es:${Region}:${Account}:domain/${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-elasticsearch-domain.html
+        retrieved: 2026-10-22
+        quote: "When the logical ID of this resource is provided to the Ref intrinsic function, Ref returns the resource name, such as mystack-elasticsea-abc1d2efg3h4."
+      - url: https://docs.aws.amazon.com/service-authorization/latest/reference/list_es.html
+        retrieved: 2026-11-17
+        quote: "arn:${Partition}:es:${Region}:${Account}:domain/${DomainName}"
+  AWS::KMS::Key:
+    arn: "arn:${Partition}:kms:${Region}:${Account}:key/${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-kms-key.html
+        retrieved: 2026-12-13
+        quote: "When you pass the logical ID of this resource to the intrinsic Ref function, Ref returns the key ID, such as 1234abcd-12ab-34cd-56ef-1234567890ab."
+      - url: https://servicereference.us-east-1.amazonaws.com/v1/kms/kms.json
+        retrieved: 2026-12-23
+        quote: "arn:${Partition}:kms:${Region}:${Account}:key/${KeyId}"
+  AWS::Lambda::Function:
+    arn: "arn:${Partition}:lambda:${Region}:${Account}:function:${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-lambda-function.html
+        retrieved: 2026-12-17
+        quote: "When you pass the logical ID of this resource to the intrinsic Ref function, Ref returns the resource name."
+      - url: https://docs.aws.amazon.com/lambda/latest/dg/lambda-api-permissions-ref.html
+        retrieved: 2026-12-20
+        quote: "arn:aws:lambda:us-west-2:123456789012:function:my-function"
+  AWS::Logs::LogGroup:
+    arn: "arn:${Partition}:logs:${Region}:${Account}:log-group:${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-logs-loggroup.html
+        retrieved: 2026-12-16
+        quote: "When you pass the logical ID of this resource to the intrinsic Ref function, Ref returns the resource name."
+      - url: https://servicereference.us-east-1.amazonaws.com/v1/logs/logs.json
+        retrieved: 2026-12-15
+        quote: "arn:${Partition}:logs:${Region}:${Account}:log-group:${LogGroupName}"
+  AWS::OpenSearchServerless::Collection:
+    arn: "arn:${Partition}:aoss:${Region}:${Account}:collection/${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-opensearchserverless-collection.html
+        retrieved: 2026-11-02
+        quote: "When you pass the logical ID of this resource to the intrinsic Ref function, Ref returns the collection ID."
+      - url: https://docs.aws.amazon.com/service-authorization/latest/reference/list_opensearchserverless.html
+        retrieved: 2026-12-16
+        quote: "arn:${Partition}:aoss:${Region}:${Account}:collection/${CollectionId}"
+  AWS::OpenSearchService::Domain:
+    arn: "arn:${Partition}:es:${Region}:${Account}:domain/${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-opensearchservice-domain.html
+        retrieved: 2026-10-24
+        quote: "When the logical ID of this resource is provided to the Ref intrinsic function, Ref returns the resource name, such as mystack-abc1d2efg3h4."
+      - url: https://docs.aws.amazon.com/service-authorization/latest/reference/list_es.html
+        retrieved: 2026-11-17
+        quote: "arn:${Partition}:es:${Region}:${Account}:domain/${DomainName}"
+  AWS::RDS::DBInstance:
+    arn: "arn:${Partition}:rds:${Region}:${Account}:db:${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-rds-dbinstance.html
+        retrieved: 2026-12-22
+        quote: "When you pass the logical ID of this resource to the intrinsic Ref function, Ref returns the DB instance name."
+      - url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_Tagging.ARN.Constructing.html
+        retrieved: 2026-12-23
+        quote: "arn:aws:rds:us-east-2:123456789012:db:my-mysql-instance-1"
+  AWS::Route53::HostedZone:
+    arn: "arn:${Partition}:route53:::hostedzone/${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-route53-hostedzone.html
+        retrieved: 2026-11-04
+        quote: "When you pass the logical ID of this resource to the intrinsic Ref function, Ref returns the hosted zone ID, such as Z23ABC4XYZL05B."
+      - url: https://docs.aws.amazon.com/service-authorization/latest/reference/list_route53.html
+        retrieved: 2026-12-15
+        quote: "arn:${Partition}:route53:::hostedzone/${Id}"
+  AWS::SNS::Topic:
+    arn: "${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-sns-topic.html
+        retrieved: 2026-11-22
+        quote: "When you pass the logical ID of this resource to the intrinsic Ref function, Ref returns the topic ARN"
+  AWS::SQS::Queue:
+    arn: "arn:${Partition}:sqs:${Region}:${Account}:${Id}"
+    id: '^https://[^/]+/[0-9]+/(?P<Id>[^/]+)$'
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-sqs-queue.html
+        retrieved: 2026-12-09
+        quote: "When you pass the logical ID of this resource to the intrinsic Ref function, Ref returns the queue URL."
+      - url: https://docs.aws.amazon.com/service-authorization/latest/reference/list_sqs.html
+        retrieved: 2026-12-11
+        quote: "arn:${Partition}:sqs:${Region}:${Account}:${QueueName}"
+  AWS::SecretsManager::Secret:
+    arn: "${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-secretsmanager-secret.html
+        retrieved: 2026-12-20
+        quote: "the function returns the ARN of the secret configured"
+  AWS::StepFunctions::StateMachine:
+    arn: "${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-stepfunctions-statemachine.html
+        retrieved: 2026-12-15
+        quote: "Ref returns the ARN of the created state machine."
+  AWS::Transfer::Server:
+    arn: "${Id}"
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-transfer-server.html
+        retrieved: 2026-11-06
+        quote: "When you pass the logical ID of this resource to the intrinsic Ref function, Ref returns the server ARN"
+  AWS::WAFv2::WebACL:
+    arn: "arn:${Partition}:wafv2:${Region}:${Account}:regional/webacl/${Name}/${Id}"
+    id: '^(?P<Name>[^|]+)\|(?P<Id>[^|]+)\|REGIONAL$'
+    sources:
+      - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-wafv2-webacl.html
+        retrieved: 2026-11-24
+        quote: "The Ref for the resource, containing the resource name, physical ID, and scope, formatted as follows: name|id|scope."
+      - url: https://docs.aws.amazon.com/service-authorization/latest/reference/list_wafv2.html
+        retrieved: 2026-12-15
+        quote: "arn:${Partition}:wafv2:${Region}:${Account}:${Scope}/webacl/${Name}/${Id}"
+      - url: https://docs.aws.amazon.com/waf/latest/developerguide/logging-examples.html
+        retrieved: 2026-12-04
+        quote: "arn:aws:wafv2:ap-southeast-2:111122223333:regional/webacl/STMTest/1EXAMPLE-2ARN-3ARN-4ARN-123456EXAMPLE"
+none:
+  AWS::DocDB::DBCluster: "the bill names a cluster by an id that AWS makes, which a change set does not state"
+  AWS::EC2::EIP: "the ARN holds the id of the allocation, and a stack names an address by the address"
+  AWS::EC2::Snapshot: "AWS's page does not say what identifies one in a stack"
+  AWS::ElastiCache::ReplicationGroup: "the bill names each node, and a change set does not list them"
+  AWS::RDS::ClusterSnapshot: "AWS's page does not say what identifies one in a stack"
+  AWS::RDS::DBCluster: "the bill names a cluster by an id that AWS makes, which a change set does not state"
+  AWS::RedshiftServerless::Namespace: "the ARN holds an id that AWS makes, and a stack names a namespace by its name"

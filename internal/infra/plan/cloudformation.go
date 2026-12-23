@@ -281,11 +281,15 @@ func parseChangeSets(data []byte) (*Plan, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := stacks{plan: newPlan(), types: types, sets: sets}
+	arns, err := arnForms()
+	if err != nil {
+		return nil, err
+	}
+	s := stacks{plan: newPlan(), types: types, arns: arns, sets: sets}
 	if err := s.read(); err != nil {
 		return nil, err
 	}
-	stood := stacks{plan: s.plan.earlier(), types: types, sets: sets, before: true, change: map[*Resource][2]Object{}, unproven: map[*Resource]map[string]bool{}}
+	stood := stacks{plan: s.plan.earlier(), types: types, arns: arns, sets: sets, before: true, change: map[*Resource][2]Object{}, unproven: map[*Resource]map[string]bool{}}
 	for _, set := range sets {
 		set.stays = nil
 		for name := range set.listed {
@@ -380,6 +384,7 @@ func (c *changeSet) home() string {
 // stacks reads change sets into a plan.
 type stacks struct {
 	plan  *Plan
+	arns  map[string]arnForm
 	types map[string]azapiType
 	sets  []*changeSet
 	// physical are the resources by their physical ids, which name one that
@@ -763,6 +768,10 @@ func (s *stacks) translate(r *Resource, t azapiType, set *changeSet, of stackCha
 		made := newSides()
 		if of.PhysicalID != "" && path == propertiesOf {
 			made.put("id", Value{State: Known, Raw: of.PhysicalID})
+			// A resource that replaces this one gets an ARN of its own.
+			if arn := s.arns[strings.ToLower(of.Type)].of(of.PhysicalID, set.home()); arn != "" && !(last && slices.Contains(r.Actions, "create")) {
+				made.put("arn", Value{State: Known, Raw: arn})
+			}
 		}
 		note := func(name, at string, v Value) {
 			stated.at[name] = at
