@@ -41,6 +41,8 @@ type foundTerraform struct {
 	terragrunt  bool
 	// units are the files of Terragrunt.
 	units []string
+	// modules are those it reads from repositories on GitHub.
+	modules []moduleSource
 	// opentofu says that they run OpenTofu.
 	opentofu bool
 }
@@ -109,6 +111,7 @@ func findTerraform(root string) foundTerraform {
 	holds, called := map[string]bool{}, map[string]bool{}
 	terragrunt, units := false, []string(nil)
 	tofu := map[string]bool{}
+	var modules []moduleSource
 	// A directory that cannot be read names no file, and is no reason to stop.
 	_ = filepath.WalkDir(root, func(file string, entry fs.DirEntry, err error) error {
 		if err != nil {
@@ -122,8 +125,9 @@ func findTerraform(root string) foundTerraform {
 			return nil
 		}
 		if strings.HasSuffix(name, ".hcl") && !strings.HasPrefix(name, ".") {
-			if within, err := filepath.Rel(root, file); err == nil {
+			if within, err := filepath.Rel(root, file); err == nil && entry.Type().IsRegular() {
 				units = append(units, filepath.ToSlash(within))
+				modules = append(modules, modulesOnGitHub(configurationOf(file))...)
 			}
 			terragrunt = terragrunt || isUnit(name)
 			return nil
@@ -142,7 +146,11 @@ func findTerraform(root string) foundTerraform {
 		}
 		// A link or a pipe under such a name is not opened.
 		if entry.Type().IsRegular() {
-			for _, module := range modulesOf(file) {
+			source := configurationOf(file)
+			if !slices.ContainsFunc(strings.Split(directory, "/"), func(part string) bool { return part != "modules" && slices.Contains(notRun, part) }) {
+				modules = append(modules, modulesOnGitHub(source)...)
+			}
+			for _, module := range modulesOf(source) {
 				if module = path.Join(directory, module); module != directory {
 					called[module] = true
 				}
@@ -164,13 +172,13 @@ func findTerraform(root string) foundTerraform {
 		units = nil
 	}
 	opentofu := openTofuRuns(root, append(unitDirectories(units), own...), slices.ContainsFunc(own, func(directory string) bool { return tofu[directory] }))
-	return foundTerraform{directories: own, terragrunt: terragrunt, units: units, opentofu: opentofu}
+	return foundTerraform{directories: own, terragrunt: terragrunt, units: units, modules: modules, opentofu: opentofu}
 }
 
 // modulesOf reads the directories the module blocks of a file name.
-func modulesOf(file string) []string {
+func modulesOf(source []byte) []string {
 	var modules []string
-	for _, match := range calledModule.FindAllSubmatch(configurationOf(file), -1) {
+	for _, match := range calledModule.FindAllSubmatch(source, -1) {
 		modules = append(modules, string(match[1]))
 	}
 	return modules

@@ -83,6 +83,8 @@ type terraformSettings struct {
 	versionFile string
 	// terragrunt says that Terragrunt runs it.
 	terragrunt bool
+	// modules are those it reads from other repositories.
+	modules moduleAccess
 }
 
 // readPlan reads the settings from the Terraform in the directories found.
@@ -176,6 +178,7 @@ func (s terraformSettings) lines() []recipeLine {
 	} else if s.version != "" {
 		lines = append(lines, recipeLine{setupTerraform, "\n        with:\n          terraform_version: \"" + s.version + "\""})
 	}
+	lines = append(lines, s.modules.lines()...)
 	signIn, ok := planSignIns[s.cloud]
 	if !ok {
 		return lines
