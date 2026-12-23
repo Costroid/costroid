@@ -1,0 +1,95 @@
+{
+  "schema": "costroid.savings/0.1",
+  "currency": "USD",
+  "cost_basis": "estimate",
+  "charge_period_start": "2026-12-01T00:00:00Z",
+  "charge_period_end": "2027-01-01T00:00:00Z",
+  "price_bundle": "0024d74a409d0493@sha256:16989082522b55baa6a4cda71223cb67fa6f448215b07038d99e50bc8db952c7",
+  "resources": {
+    "total": 9,
+    "priced": 6,
+    "billed_by_use": 1,
+    "without_charge": 2,
+    "unpriced": 0,
+    "with_cheaper_setting": 4
+  },
+  "list_cost": "688.384",
+  "list_cost_decrease": "184.754375",
+  "states": [
+    {
+      "name": "shop.json",
+      "resources": {
+        "total": 5,
+        "priced": 4,
+        "billed_by_use": 1,
+        "without_charge": 0,
+        "unpriced": 0,
+        "with_cheaper_setting": 4
+      },
+      "list_cost": "654.16",
+      "list_cost_decrease": "184.754375"
+    },
+    {
+      "name": "network.json",
+      "resources": {
+        "total": 4,
+        "priced": 2,
+        "billed_by_use": 0,
+        "without_charge": 2,
+        "unpriced": 0,
+        "with_cheaper_setting": 0
+      },
+      "list_cost": "34.224",
+      "list_cost_decrease": "0"
+    }
+  ],
+  "cheaper_settings": [
+    {
+      "state": "shop.json",
+      "address": "aws_db_instance.orders",
+      "instances": 1,
+      "rule": "rds_postgres_extended_support",
+      "already_runs": true,
+      "settings": [
+        {
+          "path": "engine_version",
+          "from": "13.20",
+          "to": "15"
+        }
+      ],
+      "page": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html",
+      "page_read": "2026-12-22",
+      "check": [
+        "engine_upgrade"
+      ],
+      "until": "2028-03-01T00:00:00Z",
+      "change": {
+        "currency": "USD",
+        "charge_period_start": "2026-12-01T00:00:00Z",
+        "charge_period_end": "2027-01-01T00:00:00Z",
+        "cost_basis": "estimate",
+        "list_cost_decrease": "148.8",
+        "quality": "complete",
+        "price_bundle": "0024d74a409d0493@sha256:16989082522b55baa6a4cda71223cb67fa6f448215b07038d99e50bc8db952c7"
+      },
+      "in_sum": true,
+      "keeps": "The instance class and the storage stay as they are.",
+      "apply": {
+        "when": "now",
+        "does": "The database is down while it upgrades.",
+        "also": [
+          {
+            "path": "allow_major_version_upgrade",
+            "from": null,
+            "to": true
+          }
+        ],
+        "page": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_UpgradeDBInstance.Upgrading.html"
+      }
+    }
+  ],
+  "look_at": [],
+  "avoidable_charges": [],
+  "unpriced": [],
+  "condition_unknown": 0
+}

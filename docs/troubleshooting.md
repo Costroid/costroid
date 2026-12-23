@@ -1048,6 +1048,39 @@ The answer travels as `costroid-review.md` in the `costroid-rows` artifact. A re
 | `costroid: note: in <path>, <address> states <key>, which the plan does not ask for. The line stays as it is` | The resource does not ask for this key as it is now, such as the capacity units of a load balancer of another type. | Remove the key, unless another plan reads the same file |
 | `costroid: usage file <path>, which stays as it is: it is written in a form that lines cannot be added to` | The file holds its entries in braces, such as `resources: {}`. | Write one key to a line, or name a new file with `--usage` and copy from it |
 
+### Savings from a state
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.51.
+
+`costroid infra savings` reads a Terraform or OpenTofu state, as [`docs/savings.md`](savings.md) describes. No line below repeats a value of the state.
+
+| Line | Meaning | Fix |
+| ---- | ------- | --- |
+| `costroid: infra savings needs a state: terraform show -json \| costroid infra savings -` | The command names no state. It exits 2. | Pipe one in, or name its file |
+| `costroid: infra savings was given <path> twice, and would count its resources twice` | The same file, or `-`, stands twice in the command. It exits 2. | Name each state once |
+| `costroid: state <path> does not exist: pipe one in with terraform show -json \| costroid infra savings -` | There is no such file. The command exits 125, as it does for each line below. | Check the path |
+| `costroid: <path>: the file is empty: the command that writes it failed, or wrote nothing` | `terraform show` or `terraform state pull` ended in an error, or the directory has no state. On a pipe, `<path>` is `stdin`. | Run that command alone and read what it says |
+| `costroid: <path>: the file is not the JSON of a state: it does not read past byte <n>. A state keeps its form as JSON alone, so give the output of terraform show -json, or of terraform state pull, or of the same command of OpenTofu` | The file is cut short, or is what `terraform show` prints without `-json`. | Add `-json` |
+| `costroid: <path>: the file holds more than one JSON value: give the output of one command` | Two outputs stand in one file. | Write a file for each, and name them all |
+| `costroid: <path>: OpenTofu encrypted this state: give the output of tofu show -json, which reads it` | The file is the state as OpenTofu keeps it, encrypted. | Run `tofu show -json` where your key provider is set |
+| `costroid: <path>: the file is no state of Terraform's or OpenTofu's, which are the ones this command reads: <what to give>` | The file is a CloudFormation change set, a what-if or a Pulumi preview. | Price those with [`costroid infra estimate`](infrastructure.md) |
+| `costroid: <path>: the file states no format_version: <what to give>`, and `the state's format_version is not 1.x, which is what this release reads` | The file is some other JSON, or a newer Terraform wrote it. | For a newer format, install the latest release of Costroid |
+| `costroid: <path>: the state has a shape this release does not read: <what to give>` | A part of the file is not what a state has there. | Write it again with `terraform show -json` |
+| `costroid: <path>: the state is in version <n> of its format, and this release reads version 4: give the output of terraform show -json` | A Terraform before 0.12 wrote the state. | Run `terraform show -json` with a Terraform that reads it |
+| `costroid: <path>: the state holds <address> as Terraform before 0.12 wrote it: give the output of terraform show -json`, and `the state does not say which provider made <address>: give the output of terraform show -json` | A resource of the state has not been written since an older Terraform. | As the line says |
+| `costroid: <path>: the state is over <n> bytes` | A state of more than 256 MiB is not read. | Split the state |
+| `costroid: <path> holds no resource, so there is nothing to price. Run terraform show -json in the directory of the configuration, after terraform init` | The state is empty, as in a directory with another workspace selected. | Look at `terraform workspace show`, and run it where `terraform plan` works |
+| `costroid: plan <path>: the file is a state, which holds what runs and no change: costroid infra savings reads it, and this command takes a plan` | `infra estimate`, `infra usage` or `prices build --for-plan` was given a state. | Use `costroid infra savings`, or save a plan with `terraform plan -out` |
+
+At its end the screen says what its sums do not hold:
+
+| Line | Meaning | Fix |
+| ---- | ------- | --- |
+| `<n> resources have no price here, and no figure holds them: --json names each and says why.` | No mapping prices them yet, or the price list has no price for them. | Read `unpriced` in the object |
+| `<n> resources are billed by use alone. A state does not hold the use, so no figure holds their cost. A usage file can state it.` | They cost what they are used for, as a topic or a function. | State the use in [a usage file](infrastructure.md#the-usage-file), if you want it in the sum |
+| `For <n> resources the state leaves out a value that tells whether a cheaper setting fits.` | A value is marked as sensitive or is not in the state, so no setting is named. | None |
+| `Nothing here needs a price. The state stayed on this machine.` | Every resource is free, or has no price here. No price list was asked. | None |
+
 ## Registering the GitHub App
 
 `costroid app create` registers the App that `costroid serve` posts the approve button's checks as. [`docs/github-app.md`](github-app.md) walks through it. The first five lines are what a run that worked prints. Each line after them ends `app create`, or stops `serve` from starting, with exit code 125.

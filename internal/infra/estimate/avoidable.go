@@ -57,9 +57,15 @@ func (r *Result) Avoidable(o Options) []AvoidableCharge {
 		if rule.Beside != "" && len(staying(o.Plan, rule.Beside)) == 0 {
 			continue
 		}
-		networks, there := staying(o.Plan, rule.Within), mayHold(o.Plan, rule.Add)
+		networks, there := staying(o.Plan, rule.Within), o.Plan.Standing == nil && mayHold(o.Plan, rule.Add, "")
 		for _, resource := range o.Plan.Resources {
-			if resource.Type != rule.Type || resource.Deletes() || !changes(resource) || there || !within(o.Plan, resource, networks) {
+			if resource.Type != rule.Type || resource.Deletes() || !o.asks(resource) || there {
+				continue
+			}
+			network, in := within(o.Plan, resource, networks)
+			// A state knows the network of each resource, and states read
+			// together hold networks that have nothing to do with each other.
+			if !in || o.Plan.Standing != nil && (mayHold(o.Plan, rule.Add, knownText(network.After, "id")) || rule.Beside != "" && !inRegionOf(o.Plan, resource, rule.Beside)) {
 				continue
 			}
 			if charge, pays := o.avoidable(rule, resource, priced[resource.Address]); pays {
@@ -128,10 +134,20 @@ func staying(p *plan.Plan, resourceType string) []plan.Resource {
 	return found
 }
 
+// inRegionOf says that one of resourceType stands in the Region of the resource.
+func inRegionOf(p *plan.Plan, resource plan.Resource, resourceType string) bool {
+	region, err := regionOf(p, resource, resource.After)
+	return err == nil && slices.ContainsFunc(staying(p, resourceType), func(other plan.Resource) bool {
+		of, err := regionOf(p, other, other.After)
+		return err == nil && of == region
+	})
+}
+
 // mayHold says that the plan has the free resource, or one of its type that does
 // not say which it is. It is asked of the whole plan: the plan does not always
-// say which network a resource is in.
-func mayHold(p *plan.Plan, free mapping.FreeResource) bool {
+// say which network a resource is in. Where network is set, one that states
+// another network does not count.
+func mayHold(p *plan.Plan, free mapping.FreeResource, network string) bool {
 	naming := free.Naming()
 	_, ending, _ := strings.Cut(naming.To, "{region}")
 	for _, resourceType := range append([]string{free.Type}, free.Also...) {
@@ -140,6 +156,9 @@ func mayHold(p *plan.Plan, free mapping.FreeResource) bool {
 			if resource.Deletes() {
 				// It is forgotten, and stands outside this configuration.
 				object = resource.Before
+			}
+			if of := knownText(object, "vpc_id"); network != "" && of != "" && of != network {
+				continue
 			}
 			value, err := object.Get(naming.Path)
 			name, stated := value.Raw.(string)
@@ -151,9 +170,15 @@ func mayHold(p *plan.Plan, free mapping.FreeResource) bool {
 	return false
 }
 
-// within says that the network the resource is in is one of networks, which
-// stand in the plan.
-func within(p *plan.Plan, resource plan.Resource, networks []plan.Resource) bool {
+// within answers the network the resource is in where it is one of networks,
+// which stand in the plan.
+func within(p *plan.Plan, resource plan.Resource, networks []plan.Resource) (network plan.Resource, in bool) {
+	one := func(is func(plan.Resource) bool) (plan.Resource, bool) {
+		if n := slices.IndexFunc(networks, is); n >= 0 {
+			return networks[n], true
+		}
+		return plan.Resource{}, false
+	}
 	of := resource
 	subnet, id := p.ReferencedAddress(resource, "subnet_id", "aws_subnet"), knownText(resource.After, "subnet_id")
 	if n := slices.IndexFunc(p.Resources, func(other plan.Resource) bool {
@@ -162,13 +187,13 @@ func within(p *plan.Plan, resource plan.Resource, networks []plan.Resource) bool
 		of = p.Resources[n]
 	} else if id != "" {
 		// The subnet is one the plan does not make, and so is its network.
-		return false
+		return plan.Resource{}, false
 	}
-	if network := p.ReferencedAddress(of, "vpc_id", "aws_vpc"); network != "" {
-		return slices.ContainsFunc(networks, func(other plan.Resource) bool { return other.Address == network })
+	if named := p.ReferencedAddress(of, "vpc_id", "aws_vpc"); named != "" {
+		return one(func(other plan.Resource) bool { return other.Address == named })
 	}
 	id = knownText(of.After, "vpc_id")
-	return slices.ContainsFunc(networks, func(network plan.Resource) bool {
+	return one(func(network plan.Resource) bool {
 		if id != "" {
 			return knownText(network.After, "id") == id
 		}

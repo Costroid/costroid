@@ -23,13 +23,22 @@ func cheaperNote(offers estimate.CheaperOffers) *opportunity.CheaperNote {
 	if len(offers.Offers)+offers.Unknown == 0 {
 		return nil
 	}
+	note := &opportunity.CheaperNote{Unknown: offers.Unknown, Offers: groupedOffers(offers.Offers)}
+	if past := len(note.Offers) - opportunity.MaxCheaper; past > 0 {
+		note.Offers, note.Omitted = note.Offers[:opportunity.MaxCheaper], past
+	}
+	return note
+}
+
+// groupedOffers are the offers as a note states them, the largest first.
+func groupedOffers(offers []estimate.CheaperOffer) []opportunity.CheaperOffer {
 	type group struct {
 		offer opportunity.CheaperOffer
 		less  decimal.Decimal
 	}
 	var groups []*group
 	placed := map[string]*group{}
-	for _, one := range offers.Offers {
+	for _, one := range offers {
 		noted := opportunity.CheaperOffer{Address: estimate.RowAddress(one.Address), Instances: 1, Rule: one.Rule, Runs: one.Runs, Quality: one.Quality.String()}
 		if !one.Until.IsZero() {
 			noted.Until = opportunity.Instant(one.Until)
@@ -53,20 +62,15 @@ func cheaperNote(offers estimate.CheaperOffers) *opportunity.CheaperNote {
 	slices.SortStableFunc(groups, func(a, b *group) int {
 		return cmp.Or(b.less.Cmp(a.less), cmp.Compare(a.offer.Address, b.offer.Address), cmp.Compare(a.offer.Rule, b.offer.Rule))
 	})
-	note := &opportunity.CheaperNote{Unknown: offers.Unknown}
+	var stated []opportunity.CheaperOffer
 	for _, one := range groups {
-		less := statedLess(one.less)
-		switch {
-		case less.Sign() <= 0:
-			// It is less than the smallest amount the result can hold.
-		case len(note.Offers) == opportunity.MaxCheaper:
-			note.Omitted++
-		default:
+		// One below the smallest amount the result can hold is left out.
+		if less := statedLess(one.less); less.Sign() > 0 {
 			one.offer.Less = less.String()
-			note.Offers = append(note.Offers, one.offer)
+			stated = append(stated, one.offer)
 		}
 	}
-	return note
+	return stated
 }
 
 // readCheaperSettings is what the report states of the notes' offers, in the
@@ -76,17 +80,27 @@ func readCheaperSettings(notes opportunity.Notes, settings *comment.Config, stde
 	if !slices.ContainsFunc(notes, func(note opportunity.Note) bool { return note.Cheaper != nil }) {
 		return nil
 	}
-	carried, err := mapping.ReadCheaper(mappings.Files)
+	rules, err := cheaperRules()
 	if err != nil {
 		fmt.Fprintf(stderr, "costroid: warning: no cheaper setting is stated: %v\n", err)
 		return nil
+	}
+	return notes.CheaperSettings(rules, cheaperLeftOut(settings))
+}
+
+// cheaperRules are the rules this program carries, in the words of a report.
+func cheaperRules() ([]opportunity.CheaperRule, error) {
+	carried, err := mapping.ReadCheaper(mappings.Files)
+	if err != nil {
+		return nil, err
 	}
 	rules := make([]opportunity.CheaperRule, 0, len(carried))
 	for _, rule := range carried {
 		rules = append(rules, opportunity.CheaperRule{
 			Name: rule.Name, Page: rule.Page, Read: rule.Read,
 			Keeps: rule.Keeps, Down: rule.Down, Now: rule.Now, Product: rule.Product, Support: rule.Support, MadeFrom: rule.MadeFrom, Check: rule.Check,
+			Does: rule.Apply.Does, Steps: rule.Apply.Steps, Before: rule.Apply.Before, Look: rule.Look.Why, ApplyPage: cmp.Or(rule.Apply.Page, rule.Look.Page),
 		})
 	}
-	return notes.CheaperSettings(rules, cheaperLeftOut(settings))
+	return rules, nil
 }

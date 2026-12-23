@@ -15,7 +15,7 @@ import (
 // ruleFile is a file of one rule, sound but for the lines given, each of which
 // takes the place of the key it starts with. An empty value drops the key.
 func ruleFile(lines ...string) string {
-	keys := []string{"name", "type", "when", "parts", "set", "keeps", "page", "read", "running", "now", "product", "check"}
+	keys := []string{"name", "type", "when", "parts", "set", "keeps", "page", "read", "running", "apply", "now", "product", "check"}
 	rule := map[string]string{
 		"name":    "old_disk",
 		"type":    "example_disk",
@@ -25,6 +25,7 @@ func ruleFile(lines ...string) string {
 		"page":    "https://example.com/disk",
 		"read":    "2026-12-21",
 		"running": "same",
+		"apply":   "{when: at_once, does: The disk stays in use., page: 'https://example.com/change'}",
 	}
 	for _, line := range lines {
 		key, value, _ := strings.Cut(line, ": ")
@@ -82,6 +83,15 @@ func TestARuleThatCannotBeHeldToIsRefusedAtLoad(t *testing.T) {
 		{"without: [tape]", `names the part "tape"`},
 		{"apart: [tape]", `names the part "tape"`},
 		{"made_from: true", "needs paid_by and running: none where made_from is set"},
+		{"apply: ", "needs apply with when: at_once, maintenance_window"},
+		{"apply: {when: at night, does: It stops., page: 'https://example.com/change'}", "needs apply with when: at_once, maintenance_window"},
+		{"apply: {when: new_instances, does: It stops., page: 'https://example.com/change'}", "new_instances where made_from is set"},
+		{"apply: {when: maintenance_window, does: It stops., page: 'https://example.com/change'}", "waits for a maintenance window, and example_disk has no apply_immediately"},
+		{"apply: {when: at_once, does: It stops, page: 'https://example.com/change'}", "needs does, a sentence, and page under apply"},
+		{"apply: {when: at_once, does: It stops., before: '@here', page: 'https://example.com/change'}", "needs does, a sentence, and page under apply"},
+		{"apply: {when: at_once, does: It stops.}", "needs does, a sentence, and page under apply"},
+		{"apply: {when: at_once, does: It stops., page: 'https://example.com/change', also: [{path: allowed, to: 'true'}]}", `sets "allowed", which is no text, number or bool attribute`},
+		{"look: {why: It can lose data., page: 'https://example.com/change'}", "under look, running: none and no apply"},
 		{"paid_by: [{type: Example Shelf, through: disk}]", "needs a type and through of each it is paid by"},
 		{"paid_by: [{type: example_disk}]", "needs a type and through of each it is paid by"},
 		{"paid_by: [{type: example_disk, through: kind, unlike: {kind: '['}}]", "needs unlike to hold regular expressions"},

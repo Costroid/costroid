@@ -18,6 +18,16 @@ import (
 // avoidableNote is what the note says of the charges a free resource ends, nil
 // for none. The resources of one block that pay the same price are one charge.
 func avoidableNote(charges []estimate.AvoidableCharge) *opportunity.AvoidableNote {
+	all := groupedCharges(charges)
+	if len(all) == 0 {
+		return nil
+	}
+	kept := min(len(all), opportunity.MaxAvoidable)
+	return &opportunity.AvoidableNote{Charges: all[:kept], Omitted: len(all) - kept}
+}
+
+// groupedCharges are the charges as a note states them.
+func groupedCharges(charges []estimate.AvoidableCharge) []opportunity.AvoidableCharge {
 	var all []opportunity.AvoidableCharge
 	placed := map[string]int{}
 	for _, one := range charges {
@@ -38,14 +48,10 @@ func avoidableNote(charges []estimate.AvoidableCharge) *opportunity.AvoidableNot
 		placed[strings.Join(key, "\n")] = len(all)
 		all = append(all, noted)
 	}
-	if len(all) == 0 {
-		return nil
-	}
 	slices.SortStableFunc(all, func(a, b opportunity.AvoidableCharge) int {
 		return cmp.Or(cmp.Compare(a.Address, b.Address), cmp.Compare(a.Rule, b.Rule))
 	})
-	kept := min(len(all), opportunity.MaxAvoidable)
-	return &opportunity.AvoidableNote{Charges: all[:kept], Omitted: len(all) - kept}
+	return all
 }
 
 // readAvoidableCharges is what the report states of the notes' charges, in the
@@ -56,10 +62,19 @@ func readAvoidableCharges(notes opportunity.Notes, settings *comment.Config, std
 	if !slices.ContainsFunc(notes, func(note opportunity.Note) bool { return note.Avoidable != nil }) {
 		return nil
 	}
-	carried, err := mapping.ReadAvoidable(mappings.Files)
+	rules, err := avoidableRules()
 	if err != nil {
 		fmt.Fprintf(stderr, "costroid: warning: no cheaper setting is stated: %v\n", err)
 		return nil
+	}
+	return notes.AvoidableCharges(rules, cheaperLeftOut(settings))
+}
+
+// avoidableRules are the rules this program carries, in the words of a report.
+func avoidableRules() ([]opportunity.AvoidableRule, error) {
+	carried, err := mapping.ReadAvoidable(mappings.Files)
+	if err != nil {
+		return nil, err
 	}
 	rules := make([]opportunity.AvoidableRule, 0, len(carried))
 	for _, rule := range carried {
@@ -68,7 +83,7 @@ func readAvoidableCharges(notes opportunity.Notes, settings *comment.Config, std
 			Check: rule.Check, Running: mapping.OpenConnections,
 		})
 	}
-	return notes.AvoidableCharges(rules, cheaperLeftOut(settings))
+	return rules, nil
 }
 
 // cheaperLeftOut says whether costroid.yml leaves out what a resource could

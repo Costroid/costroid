@@ -22,6 +22,7 @@ Every `costroid` command writes to two streams. Standard output holds what the c
 | `costroid merged --dry-run` | One object per merge fact |
 | `costroid reconcile` | The comparison |
 | `costroid egress report` | The report |
+| `costroid infra savings` | What the resources cost, and each setting that costs less. In no release yet: this is on `main`, after 1.0.0-alpha.51. |
 | `costroid keys create` | The key |
 | `costroid gateway keygen`, `public-key` | The public half of the sealing key |
 | `costroid gateway request`, `mint` | The key's id |
@@ -59,6 +60,7 @@ Two lines stay under `--quiet`, because the command then waits on a person: the 
 | `costroid reconcile` | `costroid.reconcile/0.1`: the reconciliation rows, the credentials no row names, the days a figure stopped and the count of misses. `costroid.reconcile/0.2` adds `compared_at`, what each row's dollars were compared at, and is written only when a row was compared at the place the cost report rounds to | [`reconcile.md`](reconcile.md) |
 | `costroid merged` | `costroid.merged/0.1`, one object per fact sent, one a line. `--dry-run` prints `costroid.merged-fact/0.1`, one per fact it would send, then `costroid.merged-closure/0.1`, one per closure | [`export.md`](export.md) |
 | `costroid egress report` | `costroid.egress/0.1`: the counters | [`ledger.md`](ledger.md) |
+| `costroid infra savings` | `costroid.savings/0.1`: what the resources of a state cost and the settings that cost less, with exact amounts. In no release yet: this is on `main`, after 1.0.0-alpha.51. | [`savings.md`](savings.md) |
 | `costroid doctor` | `costroid.doctor/0.1` | This page |
 | `costroid lint`, `costroid lint-recipes` | `costroid.lint/0.1` | This page |
 | `costroid validate` | `costroid.validate/0.2` | This page |

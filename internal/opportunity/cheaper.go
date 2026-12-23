@@ -129,6 +129,11 @@ type CheaperRule struct {
 	// MadeFrom says that the instances made from the resource pay, and not the
 	// resource itself.
 	MadeFrom bool
+	// Does says what a change does to a resource that runs, Steps that its
+	// provider takes a new version one at a time, and Before what has to be done
+	// first, with ApplyPage the provider's page of all three. Look is why such a
+	// resource gets no figure, and is there in their place.
+	Does, Steps, Before, Look, ApplyPage string
 	// Check is what a person looks at first, in words, by its kind.
 	Check map[string]string
 }

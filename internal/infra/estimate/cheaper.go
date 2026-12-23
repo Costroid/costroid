@@ -32,6 +32,16 @@ type CheaperOffer struct {
 	Less decimal.Decimal
 	// Quality is the worst quality of the parts Less comes from.
 	Quality mapping.Quality
+
+	// Applies is when a change reaches the resource, one of the mapping
+	// package's names for it, and Also are the settings the provider refuses
+	// it without. Both are of an offer on a plan read from states.
+	Applies string
+	Also    []CheaperSetting
+
+	// by is the rule, and values what it gives, in the attributes' own names.
+	by     mapping.Cheaper
+	values []mapping.CheaperValue
 }
 
 // CheaperSetting is one setting of an offer.
@@ -47,13 +57,18 @@ type CheaperSetting struct {
 type CheaperOffers struct {
 	// Offers are in the byte order of the addresses, then of the rules.
 	Offers []CheaperOffer
+	// Look are the changes, in the same order, that would cost less and can
+	// lose data or need what a state does not say. A plan read from states has
+	// them, and no figure holds what they take off.
+	Look []CheaperOffer
 	// Unknown counts the resources one rule or more has no offer for because
 	// the plan does not state a value it reads.
 	Unknown int
 }
 
 // Cheaper answers what the rules offer each resource the plan adds or changes,
-// and each one whose settings such a resource pays for. It prices the ones that
+// and each one whose settings such a resource pays for. Of a plan read from
+// states it answers for every resource. It prices the ones that
 // pay a second time with the settings of the rule changed, from the same bundle
 // and for the same month, and offers nothing where a side has no complete price
 // or the second costs no less. The Result is the one Run answered for the same
@@ -75,6 +90,8 @@ func (r *Result) Cheaper(o Options) (CheaperOffers, error) {
 			switch {
 			case err != nil:
 				return CheaperOffers{}, fmt.Errorf("%s: %w", resource.Address, err)
+			case offer != nil && rule.Look != (mapping.Look{}) && o.Plan.Standing != nil:
+				out.Look = append(out.Look, *offer)
 			case offer != nil:
 				out.Offers = append(out.Offers, *offer)
 			}
@@ -84,9 +101,11 @@ func (r *Result) Cheaper(o Options) (CheaperOffers, error) {
 			out.Unknown++
 		}
 	}
-	slices.SortFunc(out.Offers, func(a, b CheaperOffer) int {
-		return cmp.Or(cmp.Compare(a.Address, b.Address), cmp.Compare(a.Rule, b.Rule))
-	})
+	for _, offers := range [][]CheaperOffer{out.Offers, out.Look} {
+		slices.SortFunc(offers, func(a, b CheaperOffer) int {
+			return cmp.Or(cmp.Compare(a.Address, b.Address), cmp.Compare(a.Rule, b.Rule))
+		})
+	}
 	return out, nil
 }
 
@@ -94,11 +113,11 @@ func (r *Result) Cheaper(o Options) (CheaperOffers, error) {
 // whether the plan states all the answer depends on.
 func (r *Result) cheaper(o Options, m *mapping.Mapping, rule mapping.Cheaper, resource plan.Resource, priced map[string]Resource) (offer *CheaperOffer, known bool, err error) {
 	paying, payersKnown := payers(o.Plan, rule, resource)
-	if !changes(resource) && !slices.ContainsFunc(paying, changes) {
+	if !o.asks(resource) && !slices.ContainsFunc(paying, o.asks) {
 		return nil, true, nil
 	}
 	runs := running(resource) || slices.ContainsFunc(paying, running)
-	if runs && (rule.Running == mapping.RunsNone || rule.StackReplaces && resource.CloudFormation != nil) {
+	if runs && (rule.Running == mapping.RunsNone && o.Plan.Standing == nil || rule.StackReplaces && resource.CloudFormation != nil) {
 		return nil, true, nil
 	}
 	in := inPlace(o.Plan, o.Usage, resource, resource.After, true, r.Hours, o.At)
@@ -109,7 +128,7 @@ func (r *Result) cheaper(o Options, m *mapping.Mapping, rule mapping.Cheaper, re
 	if found == nil || err != nil {
 		return nil, known, err
 	}
-	offer = &CheaperOffer{Address: resource.Address, Rule: rule.Name, Runs: runs, Until: found.Until}
+	offer = &CheaperOffer{Address: resource.Address, Rule: rule.Name, Runs: runs, Until: found.Until, by: rule, values: found.Values}
 	changed := resource
 	for n, value := range found.Values {
 		stated, err := resource.After.Get(value.Path)
@@ -133,6 +152,11 @@ func (r *Result) cheaper(o Options, m *mapping.Mapping, rule mapping.Cheaper, re
 		}
 		offer.Settings = append(offer.Settings, CheaperSetting{Path: path, From: from, To: value.To})
 	}
+	if o.Plan.Standing != nil {
+		if err := offer.applied(resource, found.Also); err != nil {
+			return nil, false, err
+		}
+	}
 	if !payersKnown {
 		return nil, false, nil
 	}
@@ -148,6 +172,31 @@ func (r *Result) cheaper(o Options, m *mapping.Mapping, rule mapping.Cheaper, re
 		paying = []plan.Resource{changed}
 	}
 	return r.lower(o, rule, offer, paying, priced)
+}
+
+// applied states when the offer reaches a resource that runs, and the settings
+// it needs beside its own that the resource does not have.
+func (c *CheaperOffer) applied(resource plan.Resource, also []mapping.CheaperValue) error {
+	c.Applies = c.by.Apply.When
+	if c.Applies == mapping.ApplyInWindow {
+		now, err := resource.After.Get(mapping.ApplyImmediately)
+		if err != nil {
+			return err
+		}
+		if now.Raw == true {
+			c.Applies = mapping.ApplyAtOnce
+		}
+	}
+	for _, value := range also {
+		stated, err := resource.After.Get(value.Path)
+		if err != nil {
+			return err
+		}
+		if from := plainly(stated); from != value.To {
+			c.Also = append(c.Also, CheaperSetting{Path: value.Path, From: from, To: value.To})
+		}
+	}
+	return nil
 }
 
 // lower sets the offer's figure from the resources that pay, given with the
@@ -207,6 +256,12 @@ func without(components []string, planned, changed Resource) (Resource, Resource
 	return planned, changed
 }
 
+// asks says that an offer or a charge is looked for on the resource: on one the
+// plan changes, and on each of a plan read from states, which changes none.
+func (o Options) asks(resource plan.Resource) bool {
+	return o.Plan.Standing != nil || changes(resource)
+}
+
 // running says the resource runs before the change, which does not replace it.
 func running(resource plan.Resource) bool {
 	return !resource.Creates() && !slices.Contains(resource.Actions, "delete")
@@ -218,6 +273,9 @@ func running(resource plan.Resource) bool {
 func payers(p *plan.Plan, rule mapping.Cheaper, resource plan.Resource) (paying []plan.Resource, known bool) {
 	known = true
 	for _, payer := range rule.PaidBy {
+		if payer.KeepsItsOwn && p.Standing != nil {
+			continue
+		}
 		for _, path := range payer.Paths() {
 			found, told := p.ReferrerResources(resource, payer.Type, path)
 			known = known && told
