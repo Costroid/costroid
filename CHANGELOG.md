@@ -8,6 +8,23 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 - **Expect a higher figure for some plans.** Nine more AWS types have a price, and more of a Google Cloud plan is priced. What the plan costs has not changed. More of it is counted, so a `policy.infrastructure_budget` can fail where it passed.
 - If your usage file states `indexing_ocu_hours` or `search_ocu_hours` on an `aws_opensearchserverless_collection` that belongs to a collection group, move them to the `aws_opensearchserverless_collection_group`. AWS bills the group. The old place still works, and hours stated in both places count twice.
+
+  ```yaml
+  # Before
+  resources:
+    aws_opensearchserverless_collection.docs:
+      indexing_ocu_hours: 1488
+      search_ocu_hours: 1488
+  ```
+
+  ```yaml
+  # After
+  resources:
+    aws_opensearchserverless_collection_group.shared:
+      indexing_ocu_hours: 1488
+      search_ocu_hours: 1488
+  ```
+
 - **`costroid serve` stops at start, with exit 2, on a `--gitlab-host` that no token could match**: one with a scheme, a port or a path, `github.com`, or an issuer that two hosts share. It used to start and refuse each token. [`docs/serve.md`](docs/serve.md#a-gitlab-on-another-port-path-or-issuer) shows how to state a port or a path.
 - On GitLab.com, `costroid:merged` in the new template also runs on a schedule and on a start by hand on the default branch. It needs no new token or scope.
 
