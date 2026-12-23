@@ -106,8 +106,8 @@ func TestAPlanTravelsThroughTheActionIntoTheCommentAndTheBudget(t *testing.T) {
 	if err := json.Unmarshal([]byte(report.check), &block); err != nil {
 		t.Fatal(err)
 	}
-	if block.Opportunities.NotRead != "no_resource" || block.Opportunities.Resources["no_rule"] != 3 {
-		t.Errorf("the plan's changed resources read %+v in the result object, and no rule names the bill's id of any", block.Opportunities)
+	if block.Opportunities.NotRead != "no_token" || block.Opportunities.Resources["asked"] != 2 || block.Opportunities.Resources["no_bill_id"] != 1 {
+		t.Errorf("the plan's changed resources read %+v in the result object, and the plan states the bill's id of two of the three", block.Opportunities)
 	}
 	if block.Schema != "costroid.result/0.19" || len(block.Estimates) != 1 || block.Estimates[0].Source != "infrastructure" ||
 		block.Estimates[0].Basis != "estimate" || block.Estimates[0].Currency != "USD" || block.Estimates[0].Rows != 5 {
