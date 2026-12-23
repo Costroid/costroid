@@ -898,7 +898,9 @@ func deploying(values []map[string]any) {
 }
 
 // stayFilled leaves in the state after an update what the provider filled in
-// before it and no program says anything of, which a preview does not write.
+// before it and the program does not state, which a preview does not write. A
+// property that leaves the program stays too, but for the clouds' own
+// providers, which ask the cloud to remove it.
 func stayFilled(change map[string]any) {
 	old, _ := change["oldState"].(map[string]any)
 	made, _ := change["newState"].(map[string]any)
@@ -906,9 +908,11 @@ func stayFilled(change map[string]any) {
 	if filled == nil || made == nil || change["op"] == "replace" {
 		return
 	}
+	token, _ := made["type"].(string)
+	native := strings.HasPrefix(token, "aws-native:") || strings.HasPrefix(token, "azure-native:")
 	outputs := map[string]any{}
 	for name, value := range filled {
-		if member(old["inputs"], name) == nil && member(made["inputs"], name) == nil {
+		if member(made["inputs"], name) == nil && !(native && member(old["inputs"], name) != nil) {
 			outputs[name] = value
 		}
 	}

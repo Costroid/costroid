@@ -1,0 +1,377 @@
+{
+  "steps": [
+    {
+      "op": "same",
+      "urn": "urn:pulumi:gold::shop::pulumi:pulumi:Stack::shop-gold",
+      "oldState": {
+        "urn": "urn:pulumi:gold::shop::pulumi:pulumi:Stack::shop-gold",
+        "custom": false,
+        "type": "pulumi:pulumi:Stack"
+      },
+      "newState": {
+        "urn": "urn:pulumi:gold::shop::pulumi:pulumi:Stack::shop-gold",
+        "custom": false,
+        "type": "pulumi:pulumi:Stack"
+      },
+      "detailedDiff": null
+    },
+    {
+      "op": "update",
+      "urn": "urn:pulumi:gold::shop::pulumi:providers:aws::frankfurt",
+      "oldState": {
+        "urn": "urn:pulumi:gold::shop::pulumi:providers:aws::frankfurt",
+        "custom": true,
+        "id": "7f0e6b0e-2f0c-4a52-9d0b-0a6d0f6b8a11",
+        "type": "pulumi:providers:aws",
+        "inputs": {
+          "__internal": {
+            "name": "terraform-provider",
+            "parameterization": "eyJsb2NhbCI6eyJwYXRoIjoiLi4vdGVycmFmb3JtLXByb3ZpZGVyLWF3cyJ9fQ==",
+            "version": "0.0.0-dev"
+          },
+          "region": "eu-central-1",
+          "skipCredentialsValidation": "true",
+          "skipMetadataApiCheck": "true",
+          "skipRegionValidation": "true",
+          "skipRequestingAccountId": "true",
+          "version": "0.0.0-dev"
+        },
+        "outputs": {
+          "__internal": {
+            "name": "terraform-provider",
+            "parameterization": "eyJsb2NhbCI6eyJwYXRoIjoiLi4vdGVycmFmb3JtLXByb3ZpZGVyLWF3cyJ9fQ==",
+            "version": "0.0.0-dev"
+          },
+          "region": "eu-central-1",
+          "skipCredentialsValidation": "true",
+          "skipMetadataApiCheck": "true",
+          "skipRegionValidation": "true",
+          "skipRequestingAccountId": "true",
+          "version": "0.0.0-dev"
+        },
+        "parent": "urn:pulumi:gold::shop::pulumi:pulumi:Stack::shop-gold"
+      },
+      "newState": {
+        "urn": "urn:pulumi:gold::shop::pulumi:providers:aws::frankfurt",
+        "custom": true,
+        "type": "pulumi:providers:aws",
+        "inputs": {
+          "__internal": {
+            "name": "terraform-provider",
+            "parameterization": "eyJsb2NhbCI6eyJwYXRoIjoiLi4vdGVycmFmb3JtLXByb3ZpZGVyLWF3cyJ9fQ==",
+            "version": "0.0.0-dev"
+          },
+          "region": "eu-central-1",
+          "skipCredentialsValidation": "true",
+          "skipMetadataApiCheck": "true",
+          "skipRegionValidation": "true",
+          "skipRequestingAccountId": "true",
+          "version": "0.0.0-dev"
+        },
+        "parent": "urn:pulumi:gold::shop::pulumi:pulumi:Stack::shop-gold"
+      },
+      "detailedDiff": null
+    },
+    {
+      "op": "update",
+      "urn": "urn:pulumi:gold::shop::aws:ebs/volume:Volume::index",
+      "provider": "urn:pulumi:gold::shop::pulumi:providers:aws::frankfurt::7f0e6b0e-2f0c-4a52-9d0b-0a6d0f6b8a11",
+      "oldState": {
+        "urn": "urn:pulumi:gold::shop::aws:ebs/volume:Volume::index",
+        "custom": true,
+        "id": "vol-0a2",
+        "type": "aws:ebs/volume:Volume",
+        "inputs": {
+          "availabilityZone": "eu-central-1a",
+          "iops": 6000,
+          "size": 100,
+          "throughput": 500,
+          "type": "gp3"
+        },
+        "outputs": {
+          "arn": "arn:aws:ec2:eu-central-1:123456789012:volume/vol-0a2",
+          "availabilityZone": "eu-central-1a",
+          "createTime": "2026-12-01T00:00:00Z",
+          "ebsVolumeId": "vol-0a2",
+          "encrypted": false,
+          "finalSnapshot": false,
+          "iops": 6000,
+          "kmsKeyId": "",
+          "multiAttachEnabled": false,
+          "outpostArn": "",
+          "region": "eu-central-1",
+          "size": 100,
+          "snapshotId": "",
+          "tagsAll": {},
+          "throughput": 500,
+          "type": "gp3",
+          "volumeInitializationRate": 0
+        },
+        "parent": "urn:pulumi:gold::shop::pulumi:pulumi:Stack::shop-gold",
+        "provider": "urn:pulumi:gold::shop::pulumi:providers:aws::frankfurt::7f0e6b0e-2f0c-4a52-9d0b-0a6d0f6b8a11"
+      },
+      "newState": {
+        "urn": "urn:pulumi:gold::shop::aws:ebs/volume:Volume::index",
+        "custom": true,
+        "type": "aws:ebs/volume:Volume",
+        "inputs": {
+          "availabilityZone": "eu-central-1a",
+          "size": 200,
+          "type": "gp3"
+        },
+        "parent": "urn:pulumi:gold::shop::pulumi:pulumi:Stack::shop-gold",
+        "provider": "urn:pulumi:gold::shop::pulumi:providers:aws::frankfurt::7f0e6b0e-2f0c-4a52-9d0b-0a6d0f6b8a11"
+      },
+      "diffReasons": [
+        "size"
+      ],
+      "detailedDiff": null
+    },
+    {
+      "op": "update",
+      "urn": "urn:pulumi:gold::shop::aws:ec2/launchTemplate:LaunchTemplate::web",
+      "provider": "urn:pulumi:gold::shop::pulumi:providers:aws::frankfurt::7f0e6b0e-2f0c-4a52-9d0b-0a6d0f6b8a11",
+      "oldState": {
+        "urn": "urn:pulumi:gold::shop::aws:ec2/launchTemplate:LaunchTemplate::web",
+        "custom": true,
+        "id": "lt-0a1",
+        "type": "aws:ec2/launchTemplate:LaunchTemplate",
+        "inputs": {
+          "blockDeviceMappings": [
+            {
+              "deviceName": "/dev/xvda",
+              "ebs": {
+                "volumeSize": 30,
+                "volumeType": "gp3"
+              }
+            }
+          ],
+          "imageId": "ami-0123456789abcdef0",
+          "instanceType": "m7g.large",
+          "name": "web"
+        },
+        "outputs": {
+          "arn": "arn:aws:ec2:eu-central-1:123456789012:launch-template/lt-0a1",
+          "blockDeviceMappings": [
+            {
+              "deviceName": "/dev/xvda",
+              "ebs": {
+                "volumeSize": 30,
+                "volumeType": "gp3"
+              }
+            }
+          ],
+          "defaultVersion": 1,
+          "imageId": "ami-0123456789abcdef0",
+          "instanceType": "m7g.large",
+          "latestVersion": 1,
+          "launchTemplateId": "lt-0a1",
+          "metadataOptions": {
+            "httpEndpoint": "",
+            "httpProtocolIpv6": "",
+            "httpPutResponseHopLimit": 0,
+            "httpTokens": "",
+            "instanceMetadataTags": ""
+          },
+          "name": "web",
+          "namePrefix": "",
+          "region": "eu-central-1",
+          "tagsAll": {}
+        },
+        "parent": "urn:pulumi:gold::shop::pulumi:pulumi:Stack::shop-gold",
+        "provider": "urn:pulumi:gold::shop::pulumi:providers:aws::frankfurt::7f0e6b0e-2f0c-4a52-9d0b-0a6d0f6b8a11"
+      },
+      "newState": {
+        "urn": "urn:pulumi:gold::shop::aws:ec2/launchTemplate:LaunchTemplate::web",
+        "custom": true,
+        "type": "aws:ec2/launchTemplate:LaunchTemplate",
+        "inputs": {
+          "blockDeviceMappings": [
+            {
+              "deviceName": "/dev/xvda",
+              "ebs": {
+                "volumeSize": 30,
+                "volumeType": "gp3"
+              }
+            }
+          ],
+          "imageId": "ami-0123456789abcdef0",
+          "instanceType": "m7g.xlarge",
+          "name": "web"
+        },
+        "parent": "urn:pulumi:gold::shop::pulumi:pulumi:Stack::shop-gold",
+        "provider": "urn:pulumi:gold::shop::pulumi:providers:aws::frankfurt::7f0e6b0e-2f0c-4a52-9d0b-0a6d0f6b8a11"
+      },
+      "diffReasons": [
+        "blockDeviceMappings",
+        "instanceType",
+        "latestVersion"
+      ],
+      "detailedDiff": null
+    },
+    {
+      "op": "same",
+      "urn": "urn:pulumi:gold::shop::aws:ebs/volume:Volume::archive",
+      "provider": "urn:pulumi:gold::shop::pulumi:providers:aws::frankfurt::7f0e6b0e-2f0c-4a52-9d0b-0a6d0f6b8a11",
+      "oldState": {
+        "urn": "urn:pulumi:gold::shop::aws:ebs/volume:Volume::archive",
+        "custom": true,
+        "id": "vol-0a1",
+        "type": "aws:ebs/volume:Volume",
+        "inputs": {
+          "availabilityZone": "eu-central-1a",
+          "iops": 6000,
+          "size": 100,
+          "throughput": 500,
+          "type": "gp3"
+        },
+        "outputs": {
+          "arn": "arn:aws:ec2:eu-central-1:123456789012:volume/vol-0a1",
+          "availabilityZone": "eu-central-1a",
+          "createTime": "2026-12-01T00:00:00Z",
+          "ebsVolumeId": "vol-0a1",
+          "encrypted": false,
+          "finalSnapshot": false,
+          "iops": 6000,
+          "kmsKeyId": "",
+          "multiAttachEnabled": false,
+          "outpostArn": "",
+          "region": "eu-central-1",
+          "size": 100,
+          "snapshotId": "",
+          "tagsAll": {},
+          "throughput": 500,
+          "type": "gp3",
+          "volumeInitializationRate": 0
+        },
+        "parent": "urn:pulumi:gold::shop::pulumi:pulumi:Stack::shop-gold",
+        "provider": "urn:pulumi:gold::shop::pulumi:providers:aws::frankfurt::7f0e6b0e-2f0c-4a52-9d0b-0a6d0f6b8a11"
+      },
+      "newState": {
+        "urn": "urn:pulumi:gold::shop::aws:ebs/volume:Volume::archive",
+        "custom": true,
+        "type": "aws:ebs/volume:Volume",
+        "inputs": {
+          "availabilityZone": "eu-central-1a",
+          "size": 100,
+          "type": "gp3"
+        },
+        "parent": "urn:pulumi:gold::shop::pulumi:pulumi:Stack::shop-gold",
+        "provider": "urn:pulumi:gold::shop::pulumi:providers:aws::frankfurt::7f0e6b0e-2f0c-4a52-9d0b-0a6d0f6b8a11"
+      },
+      "detailedDiff": null
+    },
+    {
+      "op": "same",
+      "urn": "urn:pulumi:gold::shop::aws:autoscaling/group:Group::web-group",
+      "provider": "urn:pulumi:gold::shop::pulumi:providers:aws::frankfurt::7f0e6b0e-2f0c-4a52-9d0b-0a6d0f6b8a11",
+      "oldState": {
+        "urn": "urn:pulumi:gold::shop::aws:autoscaling/group:Group::web-group",
+        "custom": true,
+        "id": "web",
+        "type": "aws:autoscaling/group:Group",
+        "inputs": {
+          "desiredCapacity": 2,
+          "launchTemplate": {
+            "id": "lt-0a1",
+            "version": "$Latest"
+          },
+          "maxSize": 4,
+          "minSize": 2,
+          "name": "web",
+          "vpcZoneIdentifiers": [
+            "subnet-0123456789abcdef0"
+          ]
+        },
+        "outputs": {
+          "arn": "arn:aws:autoscaling:eu-central-1:123456789012:autoScalingGroup:0a1:autoScalingGroupName/web",
+          "autoscalingGroupId": "web",
+          "availabilityZoneDistribution": {
+            "capacityDistributionStrategy": "balanced-best-effort"
+          },
+          "availabilityZones": [
+            "eu-central-1a"
+          ],
+          "capacityReservationSpecification": {
+            "capacityReservationPreference": "default"
+          },
+          "defaultCooldown": 300,
+          "defaultInstanceWarmup": 0,
+          "desiredCapacity": 2,
+          "forceDelete": false,
+          "forceDeleteWarmPool": false,
+          "healthCheckGracePeriod": 300,
+          "healthCheckType": "EC2",
+          "ignoreFailedScalingActivities": false,
+          "launchTemplate": {
+            "id": "lt-0a1",
+            "name": "web",
+            "version": "$Latest"
+          },
+          "loadBalancers": [],
+          "maxInstanceLifetime": 0,
+          "maxSize": 4,
+          "metricsGranularity": "1Minute",
+          "minSize": 2,
+          "name": "web",
+          "namePrefix": "",
+          "predictedCapacity": 0,
+          "protectFromScaleIn": false,
+          "region": "eu-central-1",
+          "serviceLinkedRoleArn": "arn:aws:iam::123456789012:role/aws-service-role/autoscaling.amazonaws.com/AWSServiceRoleForAutoScaling",
+          "targetGroupArns": [],
+          "trafficSources": [],
+          "vpcZoneIdentifiers": [
+            "subnet-0123456789abcdef0"
+          ],
+          "waitForCapacityTimeout": "10m",
+          "warmPoolSize": 0
+        },
+        "parent": "urn:pulumi:gold::shop::pulumi:pulumi:Stack::shop-gold",
+        "dependencies": [
+          "urn:pulumi:gold::shop::aws:ec2/launchTemplate:LaunchTemplate::web"
+        ],
+        "provider": "urn:pulumi:gold::shop::pulumi:providers:aws::frankfurt::7f0e6b0e-2f0c-4a52-9d0b-0a6d0f6b8a11",
+        "propertyDependencies": {
+          "launchTemplate": [
+            "urn:pulumi:gold::shop::aws:ec2/launchTemplate:LaunchTemplate::web"
+          ]
+        }
+      },
+      "newState": {
+        "urn": "urn:pulumi:gold::shop::aws:autoscaling/group:Group::web-group",
+        "custom": true,
+        "type": "aws:autoscaling/group:Group",
+        "inputs": {
+          "desiredCapacity": 2,
+          "launchTemplate": {
+            "id": "lt-0a1",
+            "version": "$Latest"
+          },
+          "maxSize": 4,
+          "minSize": 2,
+          "name": "web",
+          "vpcZoneIdentifiers": [
+            "subnet-0123456789abcdef0"
+          ]
+        },
+        "parent": "urn:pulumi:gold::shop::pulumi:pulumi:Stack::shop-gold",
+        "dependencies": [
+          "urn:pulumi:gold::shop::aws:ec2/launchTemplate:LaunchTemplate::web"
+        ],
+        "provider": "urn:pulumi:gold::shop::pulumi:providers:aws::frankfurt::7f0e6b0e-2f0c-4a52-9d0b-0a6d0f6b8a11",
+        "propertyDependencies": {
+          "launchTemplate": [
+            "urn:pulumi:gold::shop::aws:ec2/launchTemplate:LaunchTemplate::web"
+          ]
+        }
+      },
+      "detailedDiff": null
+    }
+  ],
+  "diagnostics": [],
+  "changeSummary": {
+    "same": 3,
+    "update": 3
+  }
+}
