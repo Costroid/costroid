@@ -719,12 +719,14 @@ const (
 var besideLines = map[string]*regexp.Regexp{
 	"what an estimate rests on":      regexp.MustCompile(`(?m)^(Infrastructure, [a-z, -]+, in |The agent figure and these infrastructure figures )`),
 	"an estimate that was not there": regexp.MustCompile(`(?m)^Infrastructure estimate: not available`),
-	"a receipt's line":               regexp.MustCompile(`(?m)^(Developer-machine sessions, unchecked: |No developer-machine )`),
 	"the change's total":             regexp.MustCompile(`(?m)^Across this (pull|merge) request: `),
 }
 
+// receiptLine opens what the report says of developer-machine sessions.
+var receiptLine = regexp.MustCompile(`(?m)^(Developer-machine sessions, unchecked: |No developer-machine )`)
+
 // besideLabel is the label of the section that folds them.
-var besideLabel = regexp.MustCompile(`(?m)^<summary>((?:Infrastructure (?:figures|estimate)|Developer-machine sessions|This (?:pull|merge) request's totals?).*)</summary>$`)
+var besideLabel = regexp.MustCompile(`(?m)^<summary>((?:Infrastructure (?:figures|estimate)|This (?:pull|merge) request's totals?).*)</summary>$`)
 
 // TestWhatStandsOpenIsCountedInEveryGoldenState holds every golden state, in
 // its comment, its check's summary and its job summary, to what a reader
@@ -732,10 +734,11 @@ var besideLabel = regexp.MustCompile(`(?m)^<summary>((?:Infrastructure (?:figure
 // reason, the next step, the table with the lines that qualify its figures,
 // and in the comment its heading and two closing lines: at most
 // maxOpenParagraphs paragraphs and maxOpenWords words, the table apart. An
-// infrastructure figure is one line of them, with what the change moves. Any
-// other figure that is not this run's stands in one folded section whose label
-// names what it holds, never in the open: a receipt's sessions, the change's
-// total and what an estimate rests on.
+// infrastructure figure is one line of them, with what the change moves, and
+// what a receipt states is another, under the verdict's lines and above the
+// comment's heading. Any other figure that is not this run's stands in one
+// folded section whose label names what it holds, never in the open: the
+// change's total and what an estimate rests on.
 func TestWhatStandsOpenIsCountedInEveryGoldenState(t *testing.T) {
 	folded := map[string]int{}
 	labels := map[string]string{}
@@ -765,6 +768,11 @@ func TestWhatStandsOpenIsCountedInEveryGoldenState(t *testing.T) {
 			if name == "neutral-shown" && surface == "comment" && paragraphs != defaultOpenParagraphs {
 				t.Errorf("the default comment holds %d paragraphs in the open, not %d:\n%s", paragraphs, defaultOpenParagraphs, open)
 			}
+			if at := receiptLine.FindStringIndex(open); (at != nil) != input.ReceiptsAsked {
+				t.Errorf("%s: with a receipt's line %t, the %s holds one in the open: %t", name, input.ReceiptsAsked, surface, at != nil)
+			} else if heading := strings.Index(open, "### Costroid"); at != nil && heading >= 0 && at[0] > heading {
+				t.Errorf("%s: a receipt's line stands below the %s's heading:\n%s", name, surface, open)
+			}
 			for kind, line := range besideLines {
 				if line.MatchString(open) {
 					t.Errorf("%s: %s stands open in the %s:\n%s", name, kind, surface, open)
@@ -789,8 +797,7 @@ func TestWhatStandsOpenIsCountedInEveryGoldenState(t *testing.T) {
 		"infrastructure":                    "Infrastructure figures",
 		"infrastructure-without-agent-rows": "Infrastructure figures",
 		"infrastructure-not-available":      "Infrastructure estimate",
-		"receipt":                           "Developer-machine sessions",
-		"receipt-refused":                   "Developer-machine sessions",
+		"receipt":                           "",
 		"lifetime":                          "This pull request's totals",
 		"pull-request-budget-over":          "This pull request's total",
 		"neutral-shown":                     "",
@@ -806,7 +813,7 @@ func TestWhatStandsOpenIsCountedInEveryGoldenState(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	label := "<summary>Infrastructure figures, developer-machine sessions and this pull request's totals</summary>"
+	label := "<summary>Infrastructure figures and this pull request's totals</summary>"
 	if strings.Count(body, label) != 1 || strings.Count(body, "<details>") != strings.Count(body, "</details>") {
 		t.Errorf("a report with every figure that is not its run's does not fold them under one label:\n%s", visiblePart(readable(body)))
 	}
@@ -828,7 +835,6 @@ func TestPagesNameTheFoldsAndQuoteWhoVouchedForTheRows(t *testing.T) {
 	for _, named := range []struct{ page, state, label string }{
 		{"docs/infrastructure.md", "infrastructure", "Infrastructure figures"},
 		{"docs/infrastructure.md", "infrastructure-not-available", "Infrastructure estimate"},
-		{"docs/receipt.md", "receipt", "Developer-machine sessions"},
 	} {
 		page, err := os.ReadFile(filepath.Join("..", "..", named.page))
 		if err != nil {

@@ -25,12 +25,20 @@ const Repository = "example/widgets"
 
 // Comment is a stored issue comment. Login is its author's account, and an
 // App's account ends in [bot]. CreatedAt and UpdatedAt are listed when set.
+// Editor is the account that last edited the comment, at UpdatedAt, which the
+// GraphQL API alone names: empty, it names none.
 type Comment struct {
 	ID        int64
 	Body      string
 	Login     string
 	CreatedAt time.Time
 	UpdatedAt time.Time
+	Editor    string
+}
+
+// node is the comment's id in the GraphQL API.
+func (c Comment) node() string {
+	return "IC_" + strconv.FormatInt(c.ID, 36)
 }
 
 // Pull is one pull request of the repository. HeadRepository is owner/name,
@@ -48,6 +56,9 @@ type Pull struct {
 	// Commits are the pull request's commits, oldest first, as GitHub lists
 	// them.
 	Commits []string
+	// Authors maps a commit to the login GitHub ties its author to. A commit
+	// it leaves out is listed with no author.
+	Authors map[string]string
 	// MergedAt is when the pull request merged, zero while it has not, and
 	// MergeCommitSHA the commit its merge put on the base branch.
 	MergedAt       time.Time
@@ -211,6 +222,8 @@ func (s *Stub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// A GitHub Enterprise Server's API is below a path of its own.
 	path := strings.TrimPrefix(r.URL.Path, "/api/v3")
 	switch {
+	case r.Method == http.MethodPost && (path == "/graphql" || r.URL.Path == "/api/graphql"):
+		s.answerQuery(w, body)
 	case path == "/user" && s.Person != "":
 		s.answer(w, map[string]string{"login": s.Person})
 	case path == "/user", s.Person != "" && strings.Contains(path, "/check-runs"):
@@ -277,7 +290,7 @@ func (s *Stub) pull(number int) map[string]any {
 		head["repo"] = map[string]any{"id": id, "full_name": s.HeadRepository}
 	}
 	base := map[string]any{"ref": s.BaseBranch, "sha": s.Branches[s.BaseBranch], "repo": map[string]any{"id": 1, "full_name": Repository}}
-	return map[string]any{"number": number, "state": state, "head": head, "base": base, "user": map[string]string{"login": s.Author}, "body": nil}
+	return map[string]any{"number": number, "state": state, "head": head, "base": base, "user": accountOf(s.Author), "body": nil}
 }
 
 func (s *Stub) answer(w http.ResponseWriter, value any) {
@@ -503,9 +516,13 @@ func (s *Stub) listPullCommits(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	commits := s.Pulls[index].Commits[:min(len(s.Pulls[index].Commits), maxPullCommits)]
-	listed := []map[string]string{}
+	listed := []map[string]any{}
 	for at := (page - 1) * size; at >= 0 && at < len(commits) && at < page*size; at++ {
-		listed = append(listed, map[string]string{"sha": commits[at]})
+		var author any
+		if login := s.Pulls[index].Authors[commits[at]]; login != "" {
+			author = accountOf(login)
+		}
+		listed = append(listed, map[string]any{"sha": commits[at], "author": author})
 	}
 	s.answer(w, listed)
 }
@@ -610,12 +627,9 @@ func (s *Stub) listComments(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
-	type account struct {
-		Login string `json:"login"`
-		Type  string `json:"type"`
-	}
 	type comment struct {
 		ID        int64   `json:"id"`
+		Node      string  `json:"node_id"`
 		Body      string  `json:"body"`
 		User      account `json:"user"`
 		CreatedAt string  `json:"created_at,omitempty"`
@@ -625,13 +639,55 @@ func (s *Stub) listComments(w http.ResponseWriter, r *http.Request) {
 	start := (page - 1) * size
 	for index := start; index >= 0 && index < len(s.Comments) && index < start+size; index++ {
 		stored := s.Comments[index]
-		kind := "User"
-		if strings.HasSuffix(stored.Login, "[bot]") {
-			kind = "Bot"
-		}
-		listed = append(listed, comment{stored.ID, stored.Body, account{stored.Login, kind}, stamp(stored.CreatedAt), stamp(stored.UpdatedAt)})
+		listed = append(listed, comment{stored.ID, stored.node(), stored.Body, accountOf(stored.Login), stamp(stored.CreatedAt), stamp(stored.UpdatedAt)})
 	}
 	s.answer(w, listed)
+}
+
+// account is an account as the REST API names it.
+type account struct {
+	Login string `json:"login"`
+	Type  string `json:"type"`
+}
+
+func accountOf(login string) account {
+	kind := "User"
+	if strings.HasSuffix(login, "[bot]") {
+		kind = "Bot"
+	}
+	return account{login, kind}
+}
+
+// answerQuery answers a GraphQL query for one comment by its node id as
+// GitHub does: a comment no one edited has no time and no editor, an App is
+// named without the [bot] of its login, and an id that names nothing answers
+// 200 with a null node and an error.
+func (s *Stub) answerQuery(w http.ResponseWriter, body []byte) {
+	var request struct {
+		Query     string `json:"query"`
+		Variables struct {
+			ID string `json:"id"`
+		} `json:"variables"`
+	}
+	if err := json.Unmarshal(body, &request); err != nil || !strings.HasPrefix(request.Query, "query") {
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	at := slices.IndexFunc(s.Comments, func(comment Comment) bool { return comment.node() == request.Variables.ID })
+	if at < 0 {
+		s.answer(w, map[string]any{"data": map[string]any{"node": nil}, "errors": []map[string]string{{"type": "NOT_FOUND"}}})
+		return
+	}
+	stored := s.Comments[at]
+	node := map[string]any{"databaseId": stored.ID, "body": stored.Body, "lastEditedAt": nil, "editor": nil}
+	if !stored.UpdatedAt.Equal(stored.CreatedAt) {
+		node["lastEditedAt"] = stamp(stored.UpdatedAt)
+		if stored.Editor != "" {
+			editor := accountOf(stored.Editor)
+			node["editor"] = map[string]string{"__typename": editor.Type, "login": strings.TrimSuffix(editor.Login, "[bot]")}
+		}
+	}
+	s.answer(w, map[string]any{"data": map[string]any{"node": node}})
 }
 
 // stamp is a time as GitHub writes it, empty for none.

@@ -50,6 +50,12 @@ on:
           step as well.
         type: string
         default: "false"
+      receipts:
+        description: >-
+          true reads the newest receipt of developer-machine sessions the pull request's author
+          posted as a comment, and states its figure on a line of its own, apart from the run's.
+        type: string
+        default: "false"
 
 permissions: {}
 
@@ -93,3 +99,4 @@ jobs:
           plan-result: ${{ inputs.plan-result }}
           budget-usd: ${{ inputs.budget-usd }}
           post-review: ${{ inputs.post-review }}
+          receipts: ${{ inputs.receipts }}

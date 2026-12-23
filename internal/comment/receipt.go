@@ -28,7 +28,7 @@ const (
 // receiptReasons says, after the login that posted it, why each refusal read
 // nothing.
 var receiptReasons = map[ReceiptReason]string{
-	ReceiptEdited:      "the receipt %s posted was edited after it was posted, so its sessions were not read. A new count is a new comment.",
+	ReceiptEdited:      "the receipt %s posted was last edited by another account, or by one GitHub does not name, so its sessions were not read. A new count is a new comment.",
 	ReceiptOtherBranch: "the receipt %s posted names another branch than the %s's, so its sessions were not read.",
 	ReceiptInvalid:     "the comment %s posted is not a valid receipt, and `costroid receipt` prints a valid one, so its sessions were not read.",
 	ReceiptsOff:        "`costroid.yml` on the base branch turns receipts off, so the receipt %s posted was not read.",
@@ -53,6 +53,9 @@ type Receipt struct {
 	CommentID int64
 	CreatedAt time.Time
 	SHA256    string
+	// Stated is when the comment took the body read: its creation, or its
+	// author's last edit of it.
+	Stated time.Time
 	// Author is the login that posted it, as the host states it. The line
 	// names it, and the result object names no login.
 	Author string
@@ -66,6 +69,66 @@ type Receipt struct {
 	// Held counts the sessions the receipt states that the run's own rows
 	// also hold, which are left out of it.
 	Held int
+	// LeftOut is what the receipt says it does not count.
+	LeftOut ReceiptLeftOut
+	// Behind counts the commits of the pull request up to the report's head
+	// that came after the one the receipt was written for, and Unlisted says
+	// the pull request lists no such commit, as after a rebase.
+	Behind   int
+	Unlisted bool
+	// Others counts the people with commits on the pull request beside the
+	// receipt's author.
+	Others int
+}
+
+// ReceiptLeftOut counts what a receipt says it leaves out: sessions past what
+// one comment holds, sessions it could not read, requests it could not place,
+// and web searches, which it states no tokens for.
+type ReceiptLeftOut struct {
+	Sessions, SessionsUnread                                    int64
+	RequestsWithoutBranch, RequestsWithoutTime, RequestsUnnamed int64
+	WebSearches                                                 int64
+}
+
+// said names each kind that was left out, with its count.
+func (l ReceiptLeftOut) said() string {
+	var kinds []string
+	for _, kind := range []struct {
+		count     int64
+		one, many string
+	}{
+		{l.Sessions, "session past what one comment holds", "sessions past what one comment holds"},
+		{l.SessionsUnread, "session it could not read", "sessions it could not read"},
+		{l.RequestsWithoutBranch, "request with no branch recorded", "requests with no branch recorded"},
+		{l.RequestsWithoutTime, "request with no time recorded", "requests with no time recorded"},
+		{l.RequestsUnnamed, "request of a session it could not name", "requests of sessions it could not name"},
+		{l.WebSearches, "web search", "web searches"},
+	} {
+		if kind.count == 1 {
+			kinds = append(kinds, "1 "+kind.one)
+		} else if kind.count > 1 {
+			kinds = append(kinds, strconv.FormatInt(kind.count, 10)+" "+kind.many)
+		}
+	}
+	return listed(kinds, 0)
+}
+
+// partSentences say what of the work a receipt does not hold.
+func (r Receipt) partSentences(request string) string {
+	said := " One machine, Claude Code alone."
+	if left := r.LeftOut.said(); left != "" {
+		said += " It leaves out " + left + "."
+	}
+	switch {
+	case r.Unlisted:
+		said += fmt.Sprintf(" It was written for a commit this %s does not list.", request)
+	case r.Behind > 0:
+		said += fmt.Sprintf(" It was written %d %s before this head.", r.Behind, plural(r.Behind, "commit", "commits"))
+	}
+	if r.Others > 0 {
+		said += fmt.Sprintf(" %d other %s commits on this %s, and no session of theirs is in it.", r.Others, plural(r.Others, "account has", "accounts have"), request)
+	}
+	return said
 }
 
 // ReceiptFigure is the exact sum of ListCost over a receipt's rows in one
@@ -109,7 +172,7 @@ type BlockReceiptFigure struct {
 // malformed value is dropped whole.
 func (i Input) receipt() *Receipt {
 	r := i.Receipt
-	if !i.ReceiptsAsked || r == nil || r.CommentID < 1 || r.CreatedAt.IsZero() || !digestPattern.MatchString(r.SHA256) || !loginPattern.MatchString(r.Author) {
+	if !i.ReceiptsAsked || r == nil || r.CommentID < 1 || r.CreatedAt.IsZero() || r.Stated.IsZero() || !digestPattern.MatchString(r.SHA256) || !loginPattern.MatchString(r.Author) {
 		return nil
 	}
 	if r.Refused != "" {
@@ -175,7 +238,7 @@ func (i Input) receiptLine(shown bool) string {
 	}
 	r := i.receipt()
 	if r == nil {
-		return fmt.Sprintf("No developer-machine sessions stated for this %s. The figures here are the CI run's alone.", i.request())
+		return fmt.Sprintf("No developer-machine sessions are stated for this %s, so what agents cost there is not known. The figures here are the CI run's alone. `costroid receipt`, run on the branch, prints the comment that states them.", i.request())
 	}
 	author := Data(r.Author).Code()
 	if r.Refused != "" {
@@ -186,7 +249,7 @@ func (i Input) receiptLine(shown bool) string {
 		return fmt.Sprintf("No developer-machine figure (%s): %s The verdict reads no receipt.", r.Refused, said)
 	}
 	sessions := fmt.Sprintf("%d %s of Claude Code %s", r.Sessions, plural(r.Sessions, "session", "sessions"), receiptDays(r.FirstDay, r.LastDay))
-	stated := fmt.Sprintf("as %s stated them in %s on %s", author, i.receiptComment(r.CommentID), r.CreatedAt.UTC().Format(time.DateOnly))
+	stated := fmt.Sprintf("as %s stated them in %s on %s", author, i.receiptComment(r.CommentID), r.Stated.UTC().Format(time.DateOnly))
 	line := "Developer-machine sessions, unchecked: "
 	if shown {
 		amounts := make([]string, len(r.Figures))
@@ -197,7 +260,11 @@ func (i Input) receiptLine(shown bool) string {
 	} else {
 		line += sessions + ", priced" + atList([]string{receiptBasis}) + ", " + stated + "."
 	}
-	line += " It counts tokens alone, never a web search. No budget reads this figure, and it is not added to the run's."
+	line += r.partSentences(i.request())
+	if r.LeftOut.WebSearches == 0 {
+		line += " It counts tokens alone, never a web search."
+	}
+	line += " No budget reads this figure, and it is not added to the run's."
 	if r.Held > 0 {
 		line += fmt.Sprintf(" %d %s the run's own rows also hold %s left out of it.", r.Held, plural(r.Held, "session", "sessions"), plural(r.Held, "is", "are"))
 	}

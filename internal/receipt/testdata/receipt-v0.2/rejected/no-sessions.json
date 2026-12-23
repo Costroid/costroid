@@ -1,0 +1,19 @@
+{
+  "schema": "costroid.receipt/0.2",
+  "branch": "fix/retry-backoff",
+  "head": "4f6c1f0b2d7a9e3c5b8d0a1f2e3c4b5a69788796",
+  "written": "2026-11-20",
+  "since": "2026-11-18",
+  "agents": [
+    "claude-code"
+  ],
+  "sessions": [],
+  "sessions_omitted": 0,
+  "left_out": {
+    "sessions_unread": 0,
+    "requests_without_branch": 0,
+    "requests_without_time": 0,
+    "requests_unnamed": 0,
+    "web_searches": 0
+  }
+}

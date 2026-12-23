@@ -1289,13 +1289,16 @@ func receiptsAsked(system cicontext.System, stderr io.Writer) bool {
 type receiptHost interface {
 	PullOrigin(ctx context.Context, number int) (scm.PullOrigin, error)
 	AuthorComments(ctx context.Context, pullRequest int, author, marker string) ([]scm.AuthoredComment, error)
+	LastEdit(ctx context.Context, comment scm.AuthoredComment) (scm.CommentEdit, error)
+	PullCommitAuthors(ctx context.Context, number int) ([]scm.PullCommit, bool, error)
 }
 
 // readReceipt reads the newest receipt the pull request's author posted, and
 // prices its sessions at the catalog this binary carries. It answers whether
 // the comment states a receipt line: false when it could not read one, on a
-// fork's pull request, which this release leaves out, and when every session
-// the receipt states is one the run's own rows hold. Nothing it returns
+// fork's pull request, which this release leaves out, on a pull request an
+// App opened, which has no developer's machine behind it, and when every
+// session the receipt states is one the run's own rows hold. Nothing it returns
 // reaches a rule, a total or the verdict.
 func readReceipt(ctx context.Context, host scm.Reporter, pull pullContext, settings *comment.Config, names catalog.Names, rows rowsFile, stderr io.Writer) (*comment.Receipt, bool) {
 	reader, readable := host.(receiptHost)
@@ -1315,6 +1318,9 @@ func readReceipt(ctx context.Context, host scm.Reporter, pull pullContext, setti
 		noReceipt(stderr, "this release reads none on a fork's pull request")
 		return nil, false
 	}
+	if origin.Bot {
+		return nil, false
+	}
 	posted, err := reader.AuthorComments(ctx, pull.pullRequest, origin.Author, receipts.Marker)
 	if err != nil {
 		noReceipt(stderr, cli.Plain(err))
@@ -1324,11 +1330,15 @@ func readReceipt(ctx context.Context, host scm.Reporter, pull pullContext, setti
 	for index, each := range posted {
 		comments[index] = receipts.Posted{ID: each.ID, Body: each.Body, CreatedAt: each.CreatedAt, UpdatedAt: each.UpdatedAt}
 	}
-	reading, found := receipts.Newest(comments, origin.Branch, !settings.ReceiptsOff)
+	edited := func(newest receipts.Posted) receipts.Edit {
+		at := slices.IndexFunc(posted, func(each scm.AuthoredComment) bool { return each.ID == newest.ID })
+		return lastEdit(ctx, reader, posted[at], origin.Author, stderr)
+	}
+	reading, found := receipts.Newest(comments, origin.Branch, !settings.ReceiptsOff, edited)
 	if !found {
 		return nil, true
 	}
-	stated := &comment.Receipt{CommentID: reading.Comment.ID, CreatedAt: reading.Comment.CreatedAt, SHA256: reading.SHA256, Author: origin.Author}
+	stated := &comment.Receipt{CommentID: reading.Comment.ID, CreatedAt: reading.Comment.CreatedAt, Stated: reading.Stated, SHA256: reading.SHA256, Author: origin.Author}
 	if reading.Refused != "" {
 		stated.Refused = comment.ReceiptReason(reading.Refused)
 		return stated, true
@@ -1337,7 +1347,64 @@ func readReceipt(ctx context.Context, host scm.Reporter, pull pullContext, setti
 		noReceipt(stderr, err.Error())
 		return nil, false
 	}
+	stated.LeftOut = receiptLeftOut(reading.Receipt)
+	placeReceipt(ctx, reader, pull, reading.Receipt.Head, stated, stderr)
 	return stated, true
+}
+
+// lastEdit asks the host who last edited the author's comment. An answer that
+// cannot be read names no one, so the receipt is refused, and the log says
+// why.
+func lastEdit(ctx context.Context, reader receiptHost, posted scm.AuthoredComment, author string, stderr io.Writer) receipts.Edit {
+	edit, err := reader.LastEdit(ctx, posted)
+	if err != nil {
+		fmt.Fprintf(stderr, "costroid: warning: who last edited the receipt could not be read, so the receipt is refused: %s\n", cli.Plain(err))
+		return receipts.Edit{}
+	}
+	return receipts.Edit{Body: edit.Body, At: edit.At, ByAuthor: !edit.At.IsZero() && strings.EqualFold(edit.Editor, author)}
+}
+
+// receiptLeftOut is what the receipt says it does not count. Version 0.1 of the
+// contract says it of whole sessions alone.
+func receiptLeftOut(read receipts.Receipt) comment.ReceiptLeftOut {
+	left := comment.ReceiptLeftOut{Sessions: int64(read.SessionsOmitted)}
+	if read.LeftOut != nil {
+		left.SessionsUnread, left.WebSearches = read.LeftOut.SessionsUnread, read.LeftOut.WebSearches
+		left.RequestsWithoutBranch, left.RequestsWithoutTime, left.RequestsUnnamed = read.LeftOut.RequestsWithoutBranch, read.LeftOut.RequestsWithoutTime, read.LeftOut.RequestsUnnamed
+	}
+	return left
+}
+
+// placeReceipt sets the receipt's commit beside the pull request's: how many
+// came after it up to the report's head, and who else wrote on it. A
+// list that cannot be read, or that GitHub cut, leaves out what it cannot
+// say.
+func placeReceipt(ctx context.Context, reader receiptHost, pull pullContext, head string, stated *comment.Receipt, stderr io.Writer) {
+	commits, capped, err := reader.PullCommitAuthors(ctx, pull.pullRequest)
+	if err != nil {
+		fmt.Fprintf(stderr, "costroid: warning: the pull request's commits could not be read, so the receipt's line says nothing of them: %s\n", cli.Plain(err))
+		return
+	}
+	others := map[string]bool{}
+	for _, commit := range commits {
+		if commit.Author != "" && !strings.EqualFold(commit.Author, stated.Author) {
+			others[strings.ToLower(commit.Author)] = true
+		}
+	}
+	stated.Others = len(others)
+	if head == "" || head == pull.head {
+		return
+	}
+	at := func(sha string) int {
+		return slices.IndexFunc(commits, func(commit scm.PullCommit) bool { return commit.SHA == sha })
+	}
+	written, reported := at(head), at(pull.head)
+	switch {
+	case written >= 0 && reported > written:
+		stated.Behind = reported - written
+	case written < 0 && !capped:
+		stated.Unlisted = true
+	}
 }
 
 // noReceipt says why the report reads no receipt, and the comment states no

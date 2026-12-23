@@ -729,6 +729,7 @@ func TestInitExistingWritesTheShortForm(t *testing.T) {
 		{"two spaces", existingReview, nil, map[string]any{"budget-usd": "5", "agent-result": "${{ needs.review.result }}"}},
 		{"four spaces and a cap", existingReviewFourSpaces, []string{"--budget-usd", "2.50"}, map[string]any{"budget-usd": "2.50", "agent-result": "${{ needs.review.result }}"}},
 		{"the answer", existingReview, []string{"--post-review"}, map[string]any{"post-review": "true", "budget-usd": "5", "agent-result": "${{ needs.review.result }}"}},
+		{"receipts", existingReview, []string{"--receipts"}, map[string]any{"receipts": "true", "budget-usd": "5", "agent-result": "${{ needs.review.result }}"}},
 		{"codex-action", existingCodexReview, nil, map[string]any{"agent-result": "${{ needs.review.result }}"}},
 	} {
 		t.Run(test.label, func(t *testing.T) {
@@ -2631,6 +2632,125 @@ func TestInitPostReviewWritesTheOptIn(t *testing.T) {
 	code, _, stderr := runInit(t, t.TempDir(), releaseBuild, costroid.Recipes, "gitlab", "--agent", "claude", "--post-review")
 	if code != exitUsage || !strings.Contains(stderr, "--post-review posts the agent's answer on GitHub alone") {
 		t.Errorf("gitlab: exit %d, stderr %q", code, stderr)
+	}
+}
+
+// TestInitReceiptsHasTheReportReadThem runs init --receipts for every agent of
+// GitHub and for none, on a plain repository and on one that deploys each
+// thing a recipe without an agent prices: one line is added, on the report's
+// step or on its call of the report workflow, the workflow passes both lints,
+// and init says what each developer runs and who can read it. --existing adds
+// the same line to the report of its patch, in both forms.
+func TestInitReceiptsHasTheReportReadThem(t *testing.T) {
+	type repository struct {
+		label, agent string
+		files        map[string]string
+	}
+	cases := []repository{
+		{"a Pulumi stack", noAgent, map[string]string{"Pulumi.yaml": "name: app\nruntime: go\n"}},
+		{"a Bicep deployment", noAgent, map[string]string{"main.bicep": "\n"}},
+		{"a CloudFormation stack", noAgent, map[string]string{"cdk.json": "{}\n"}},
+	}
+	for agent := range initRecipes[githubHost] {
+		cases = append(cases, repository{agent, agent, nil})
+	}
+	for _, test := range cases {
+		t.Run(test.label, func(t *testing.T) {
+			write := func(flags ...string) (string, string) {
+				root := t.TempDir()
+				for name, text := range test.files {
+					writeFile(t, filepath.Join(root, name), text)
+				}
+				code, stdout, stderr := runInit(t, root, releaseBuild, costroid.Recipes, append([]string{"github", "--agent", test.agent}, flags...)...)
+				if code != 0 {
+					t.Fatalf("%v: exit %d, stdout %q, stderr %q", flags, code, stdout, stderr)
+				}
+				return readFile(t, filepath.Join(root, workflowDir, "costroid.yml")), strings.Join(strings.Fields(stderr), " ")
+			}
+			plain, before := write()
+			written, stderr := write("--receipts")
+			reportReadsReceipts(t, written)
+			if strings.Contains(before, "costroid receipt") || !strings.Contains(stderr, receiptSteps) {
+				t.Errorf("init says %q", stderr)
+			}
+			if kept := withoutLine(written, `receipts: "true"`); kept != plain {
+				t.Errorf("--receipts changed more than one line:\n%s", lineDiff(plain, written))
+			}
+			if report := recipelint.LintBytes("costroid.yml", []byte(written)); len(report.Findings) > 0 {
+				t.Errorf("lint-recipes on the written workflow: %v", report.Findings)
+			}
+			if rules := lintRules("costroid.yml", written); len(rules) > 0 {
+				t.Errorf("costroid lint on the written workflow: %v", rules)
+			}
+		})
+	}
+	for name, workflow := range map[string]string{"claude-code-action": existingReview, "codex-action": existingCodexReview} {
+		for _, form := range [][]string{nil, {"--report-workflow"}} {
+			t.Run(strings.Join(append([]string{"existing", name}, form...), " "), func(t *testing.T) {
+				patched, stderr := patchWorkflow(t, workflow, append([]string{"--agent", name, "--receipts", "--post-review"}, form...)...)
+				reportReadsReceipts(t, patched)
+				if strings.Count(patched, `receipts: "true"`) != 1 || strings.Count(patched, `post-review: "true"`) != 2 {
+					t.Errorf("the patch turns receipts or the answer on elsewhere:\n%s", patched)
+				}
+				if !strings.Contains(strings.Join(strings.Fields(stderr), " "), receiptSteps) {
+					t.Errorf("init says %q", stderr)
+				}
+				if rules := lintRules("review.yml", patched); len(rules) > 0 {
+					t.Errorf("costroid lint on the patched workflow: %v", rules)
+				}
+			})
+		}
+	}
+}
+
+// reportReadsReceipts holds a workflow to a report that reads receipts,
+// whether its job runs the action or calls the report workflow.
+func reportReadsReceipts(t *testing.T, workflow string) {
+	t.Helper()
+	with, called := writtenSteps(t, workflow)["report"], false
+	if with == nil {
+		job, _ := decodeYAML(t, workflow)["jobs"].(map[string]any)["report"].(map[string]any)
+		uses, _ := job["uses"].(string)
+		with, called = job["with"].(map[string]any)
+		called = called && strings.HasPrefix(uses, reportWorkflowPath+"@")
+		if !called {
+			t.Fatalf("the workflow has no report:\n%s", workflow)
+		}
+	}
+	if with["receipts"] != "true" {
+		t.Errorf("the report's receipts is %v:\n%s", with["receipts"], workflow)
+	}
+}
+
+// withoutLine is text without the lines that hold only line.
+func withoutLine(text, line string) string {
+	kept := slices.DeleteFunc(strings.Split(text, "\n"), func(each string) bool { return strings.TrimSpace(each) == line })
+	return strings.Join(kept, "\n")
+}
+
+// TestInitReceiptsOnAWorkflowThatReportsAlready runs init --existing
+// --receipts on a workflow init wrote: it changes nothing, and names the line
+// to add.
+func TestInitReceiptsOnAWorkflowThatReportsAlready(t *testing.T) {
+	root := t.TempDir()
+	if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--agent", "claude-code-action"); code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	code, stdout, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--existing", workflowDir+"/costroid.yml", "--receipts")
+	if said := strings.Join(strings.Fields(stderr), " "); code != 0 || stdout != "" || !strings.Contains(said, `to have its report read receipts, add receipts: "true" under with: on the step whose stage is report`) {
+		t.Errorf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+}
+
+// TestInitRefusesReceiptsWhereNoReportReadsThem asks for receipts on GitLab.
+func TestInitRefusesReceiptsWhereNoReportReadsThem(t *testing.T) {
+	root := t.TempDir()
+	code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "gitlab", "--agent", "claude", "--receipts")
+	if code != exitUsage || !strings.Contains(stderr, "--receipts has the report read receipts, which it does on GitHub alone") {
+		t.Errorf("exit %d, stderr %q", code, stderr)
+	}
+	if files := tree(t, root); len(files) != 0 {
+		t.Errorf("init wrote %v", files)
 	}
 }
 

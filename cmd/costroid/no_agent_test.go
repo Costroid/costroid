@@ -451,6 +451,7 @@ func TestInitOnAzureDevOpsRefusesWhatItDoesNotDo(t *testing.T) {
 		{[]string{"--agent", "claude"}, `--agent on azure is one of none, not "claude"`},
 		{[]string{"--agent", noAgent, "--pr"}, "--pr opens a pull request with gh, which works on GitHub alone"},
 		{[]string{"--agent", noAgent, "--post-review"}, "--post-review posts the agent's answer on GitHub alone"},
+		{[]string{"--agent", noAgent, "--receipts"}, "--receipts has the report read receipts, which it does on GitHub alone"},
 		{[]string{"--agent", noAgent, "--platform-url", "https://app.costroid.com"}, "the pipeline on Azure DevOps sends nothing to Costroid Platform"},
 		{[]string{"--agent", noAgent, "--skills"}, "the pipeline on Azure DevOps runs no agent"},
 		{[]string{"--agent", noAgent, "--action-ref", otherCommit}, "the Azure DevOps template installs a release by its version"},

@@ -16,7 +16,7 @@ const reportWorkflow = "Costroid/costroid/.github/workflows/report.yml"
 
 var (
 	// reportWorkflowInputs are the inputs the report workflow declares.
-	reportWorkflowInputs = []string{"agent-result", "plan-result", "budget-usd", "post-review"}
+	reportWorkflowInputs = []string{"agent-result", "plan-result", "budget-usd", "post-review", "receipts"}
 	// reportWorkflowPermissions are what the report workflow's job asks for.
 	// GitHub fails a call at its start when the calling job grants less.
 	reportWorkflowPermissions = map[string]string{"checks": "write", "contents": "read", "pull-requests": "write"}
