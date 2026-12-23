@@ -16,7 +16,28 @@ sources:
     retrieved: 2026-12-20
     for: a regional, or high-availability, instance is priced at its own rates
     quote: 'HA prices are applied for instances configured for high availability, also called regional instances.'
+  - url: https://cloud.google.com/sql/pricing
+    retrieved: 2026-12-22
+    for: an instance on a major version past its end of life pays for extended support since 1 May 2025, in years 1 and 2 at one price and in year 3 at twice that
+    quote: 'Starting on May 1, 2025, all instances running on major versions that have reached end of life (EOL) will be charged for extended support. [...] For dedicated-core instances, extended support is priced per vCPU per hour and charged for every second that the instance is running. For shared-core instances, extended support is priced per instance per hour'
+  - url: https://docs.cloud.google.com/sql/docs/postgres/db-versions
+    retrieved: 2026-12-22
+    for: the day extended support starts for each PostgreSQL version, and the day the version is deprecated
+    quote: "Extended support start date | Deprecation date [...] PostgreSQL 13 | 13.23 | November 5, 2020 | February 1, 2026 | February 1, 2029"
+  - url: https://docs.cloud.google.com/sql/docs/mysql/db-versions
+    retrieved: 2026-12-16
+    for: the day extended support starts for each MySQL version, and the day the version is deprecated
+    quote: "Extended support start date [...] January 1, 2027 [...] July 1, 2029"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-sql-enterprise
+    retrieved: 2026-12-22
+    for: the SKUs of extended support, which name the engine, zonal or regional, and the version
+    quote: '"Cloud SQL for MySQL: Zonal - Extended support vCPU v57 in Frankfurt", "Cloud SQL for PostgreSQL: Regional - Extended support vCPU v96 in Frankfurt", "Cloud SQL for PostgreSQL: Zonal - Extended support f1-micro v12 in Frankfurt"'
 location: region()
+let:
+  words: attr("database_version").split("_")
+  release: 'words.size() > 2 && words[0] in ["MYSQL", "POSTGRES"] ? words[0] + "_" + words[1] + "_" + words[2] : attr("database_version")'
+  old: release in table("extended_support_starts")
+  supported_hours: 'month_hours_from(timestamp(table("extended_support_starts")[release])) - month_hours_from(timestamp(table("extended_support_ends")[release]))'
 usage:
   backup_storage_gb:
     kind: number
@@ -29,7 +50,58 @@ tables:
       MYSQL: MySQL
       POSTGRES: PostgreSQL
       SQLSERVER: SQL Server
+  extended_support_starts:
+    description: The moment Google starts to charge for extended support of each major version. It has set no day for the versions not here, which are newer.
+    values:
+      MYSQL_5_6: "2025-05-01T00:00:00Z"
+      MYSQL_5_7: "2025-05-01T00:00:00Z"
+      MYSQL_8_0: "2027-01-01T00:00:00Z"
+      POSTGRES_9_6: "2025-05-01T00:00:00Z"
+      POSTGRES_10: "2025-05-01T00:00:00Z"
+      POSTGRES_11: "2025-05-01T00:00:00Z"
+      POSTGRES_12: "2025-05-01T00:00:00Z"
+      POSTGRES_13: "2026-02-01T00:00:00Z"
+      POSTGRES_14: "2027-02-01T00:00:00Z"
+      POSTGRES_15: "2028-02-01T00:00:00Z"
+      POSTGRES_16: "2029-02-01T00:00:00Z"
+      POSTGRES_17: "2030-02-01T00:00:00Z"
+  year_three_starts:
+    description: The moment the third year of each major version's extended support starts.
+    values:
+      MYSQL_5_6: "2027-02-01T00:00:00Z"
+      MYSQL_5_7: "2027-02-01T00:00:00Z"
+      MYSQL_8_0: "2029-01-01T00:00:00Z"
+      POSTGRES_9_6: "2027-02-01T00:00:00Z"
+      POSTGRES_10: "2027-02-01T00:00:00Z"
+      POSTGRES_11: "2027-02-01T00:00:00Z"
+      POSTGRES_12: "2027-02-01T00:00:00Z"
+      POSTGRES_13: "2028-02-01T00:00:00Z"
+      POSTGRES_14: "2029-02-01T00:00:00Z"
+      POSTGRES_15: "2030-02-01T00:00:00Z"
+      POSTGRES_16: "2031-02-01T00:00:00Z"
+      POSTGRES_17: "2032-02-01T00:00:00Z"
+  extended_support_ends:
+    description: The moment Google deprecates each major version, which ends its extended support.
+    values:
+      MYSQL_5_6: "2028-02-01T00:00:00Z"
+      MYSQL_5_7: "2028-02-01T00:00:00Z"
+      MYSQL_8_0: "2029-07-01T00:00:00Z"
+      POSTGRES_9_6: "2028-02-01T00:00:00Z"
+      POSTGRES_10: "2028-02-01T00:00:00Z"
+      POSTGRES_11: "2028-02-01T00:00:00Z"
+      POSTGRES_12: "2028-02-01T00:00:00Z"
+      POSTGRES_13: "2029-02-01T00:00:00Z"
+      POSTGRES_14: "2030-02-01T00:00:00Z"
+      POSTGRES_15: "2031-02-01T00:00:00Z"
+      POSTGRES_16: "2032-02-01T00:00:00Z"
+      POSTGRES_17: "2033-02-01T00:00:00Z"
 not_priced:
+  - name: extended support year 3
+    when: 'old && month_hours_from(timestamp(table("year_three_starts")[release])) > month_hours_from(timestamp(table("extended_support_ends")[release]))'
+    reason: The version is in the third year of its extended support, which Google charges at twice the price of the first two. Its price list names one price for each version, and the estimate takes the one it states.
+  - name: support after extended support
+    when: 'old && month_hours_from(timestamp(table("extended_support_ends")[release])) > 0'
+    reason: Google has deprecated the version, and its pages do not say what an instance that still runs it pays. Extended support is priced up to that day.
   - name: edition
     when: 'attr("settings[0].edition", "ENTERPRISE") != "ENTERPRISE"'
     reason: An Enterprise Plus instance is priced by SKUs this release does not read yet. It is not priced.
@@ -70,6 +142,26 @@ components:
     where_starts:
       description: 'cel.bind(e, table("engines")[attr("database_version").split("_")[0]], "Cloud SQL for " + e + ": " + (attr("settings[0].availability_type", "ZONAL") == "REGIONAL" ? "Regional" : "Zonal") + " - ") + (attr("settings[0].tier") == "db-f1-micro" ? "Micro instance in" : "Small instance in")'
     quantity: 'month_hours()'
+  - name: extended support
+    service: Cloud SQL
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: 'attr("settings[0].edition", "ENTERPRISE", "the plan does not state the edition; Enterprise is assumed") == "ENTERPRISE" && old && supported_hours > 0 && attr("settings[0].tier").startsWith("db-custom-") && numbers(attr("settings[0].tier"), "-").size() == 2'
+    where_starts:
+      description: '"Cloud SQL for " + table("engines")[words[0]] + ": " + (attr("settings[0].availability_type", "ZONAL") == "REGIONAL" ? "Regional" : "Zonal") + " - Extended support " + "vCPU v" + release.replace(words[0], "").replace("_", "") + " in"'
+    unsold: '"extended support of " + release'
+    quantity: 'supported_hours * numbers(attr("settings[0].tier"), "-")[0]'
+  - name: shared core extended support
+    service: Cloud SQL
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: 'attr("settings[0].edition", "ENTERPRISE", "the plan does not state the edition; Enterprise is assumed") == "ENTERPRISE" && old && supported_hours > 0 && attr("settings[0].tier") in ["db-f1-micro", "db-g1-small"]'
+    where_starts:
+      description: '"Cloud SQL for " + table("engines")[words[0]] + ": " + (attr("settings[0].availability_type", "ZONAL") == "REGIONAL" ? "Regional" : "Zonal") + " - Extended support " + attr("settings[0].tier").replace("db-", "") + " v" + release.replace(words[0], "").replace("_", "") + " in"'
+    unsold: '"extended support of " + release'
+    quantity: supported_hours
   - name: storage
     service: Cloud SQL
     class: ondemand

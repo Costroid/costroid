@@ -1004,6 +1004,7 @@ types:
       storage[0].io_scaling_enabled: {from: properties.storage.autoIoScaling, on: Enabled}
       storage[0].iops: {from: properties.storage.iops}
       storage[0].size_gb: {from: properties.storage.storageSizeGB, needs: true}
+      version: {from: properties.version}
   Microsoft.DBforMySQL/flexibleServers/administrators:
     as: azurerm_mysql_flexible_server_active_directory_administrator
   Microsoft.DBforMySQL/flexibleServers/configurations:
@@ -1022,6 +1023,7 @@ types:
       storage_mb: {from: properties.storage.storageSizeGB, times: 1024, needs: true}
       storage_tier: {from: properties.storage.tier}
       storage_type: {from: properties.storage.type, words: [Premium_LRS, PremiumV2_LRS]}
+      version: {from: properties.version}
   Microsoft.DBforPostgreSQL/flexibleServers/administrators:
     as: azurerm_postgresql_flexible_server_active_directory_administrator
   Microsoft.DBforPostgreSQL/flexibleServers/configurations:

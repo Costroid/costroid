@@ -1,0 +1,53 @@
+month 2026-12, 744 hours; before 0, after 4755.2992
+google_sql_database_instance.billing
+  after vcpus: 1488 Hours x 0.0674 USD = 100.2912 USD, 275A-4493-AC9F0 in europe-west3, complete
+  after memory: 5580 GiB-Hours x 0.0116 USD = 64.728 USD, 0D2D-FD15-F6C80 in europe-west3, complete
+  after storage: 10 GiB-Months x 0.293 USD = 2.93 USD, 257A-6EF4-7C070 in europe-west3, defaulted_attribute: settings[0].disk_type defaulted to PD_SSD: Cloud SQL makes an SSD disk when the plan names no type, settings[0].disk_size defaulted to 10: Cloud SQL makes a 10 GiB disk when the plan names no size
+  left out backups: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15 per unit GiB-Months
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_sql_database_instance.ledger
+  after vcpus: 744 Hours x 0.0676 USD = 50.2944 USD, 935B-B3CF-C03F0 in europe-west3, complete
+  after memory: 2790 GiB-Hours x 0.0117 USD = 32.643 USD, EC68-EB32-4DE50 in europe-west3, complete
+  after extended support: 744 Hours x 0.1186 USD = 88.2384 USD, E6B7-6FE2-03F80 in europe-west3, complete
+  after storage: 10 GiB-Months x 0.295 USD = 2.95 USD, E15A-F63C-64EE0 in europe-west3, defaulted_attribute: settings[0].disk_type defaulted to PD_SSD: Cloud SQL makes an SSD disk when the plan names no type, settings[0].disk_size defaulted to 10: Cloud SQL makes a 10 GiB disk when the plan names no size
+  left out backups: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15 per unit GiB-Months
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_sql_database_instance.mail
+  after vcpus: 744 Hours x 0.0676 USD = 50.2944 USD, 935B-B3CF-C03F0 in europe-west3, complete
+  after memory: 2790 GiB-Hours x 0.0117 USD = 32.643 USD, EC68-EB32-4DE50 in europe-west3, complete
+  after storage: 10 GiB-Months x 0.295 USD = 2.95 USD, E15A-F63C-64EE0 in europe-west3, defaulted_attribute: settings[0].disk_type defaulted to PD_SSD: Cloud SQL makes an SSD disk when the plan names no type, settings[0].disk_size defaulted to 10: Cloud SQL makes a 10 GiB disk when the plan names no size
+  left out backups: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15 per unit GiB-Months
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_sql_database_instance.orders
+  after vcpus: 2976 Hours x 0.0676 USD = 201.1776 USD, 935B-B3CF-C03F0 in europe-west3, complete
+  after memory: 11160 GiB-Hours x 0.0117 USD = 130.572 USD, EC68-EB32-4DE50 in europe-west3, complete
+  after extended support: 2976 Hours x 0.1208 USD = 359.5008 USD, 9E3B-136D-FFD60 in europe-west3, complete
+  after storage: 10 GiB-Months x 0.295 USD = 2.95 USD, E15A-F63C-64EE0 in europe-west3, defaulted_attribute: settings[0].disk_type defaulted to PD_SSD: Cloud SQL makes an SSD disk when the plan names no type, settings[0].disk_size defaulted to 10: Cloud SQL makes a 10 GiB disk when the plan names no size
+  left out backups: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15 per unit GiB-Months
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_sql_database_instance.reports
+  after shared core instance: 744 Hours x 0.106 USD = 78.864 USD, B280-9275-48E20 in europe-west3, complete
+  after shared core extended support: 744 Hours x 0.1163 USD = 86.5272 USD, 8B65-1900-08A80 in europe-west3, complete
+  after storage: 10 GiB-Months x 0.589 USD = 5.89 USD, 4006-9691-93EA0 in europe-west3, defaulted_attribute: settings[0].disk_type defaulted to PD_SSD: Cloud SQL makes an SSD disk when the plan names no type, settings[0].disk_size defaulted to 10: Cloud SQL makes a 10 GiB disk when the plan names no size
+  left out backups: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15 per unit GiB-Months
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_sql_database_instance.shop
+  after vcpus: 1488 Hours x 0.135 USD = 200.88 USD, 776D-E186-4B620 in europe-west3, complete
+  after memory: 5580 GiB-Hours x 0.0232 USD = 129.456 USD, 10B9-0B4F-F9F60 in europe-west3, complete
+  after extended support: 1488 Hours x 0.2306 USD = 343.1328 USD, 0EA5-19D6-72D00 in europe-west3, complete
+  after storage: 10 GiB-Months x 0.586 USD = 5.86 USD, 4ACA-A028-55130 in europe-west3, defaulted_attribute: settings[0].disk_type defaulted to PD_SSD: Cloud SQL makes an SSD disk when the plan names no type, settings[0].disk_size defaulted to 10: Cloud SQL makes a 10 GiB disk when the plan names no size
+  left out backups: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15 per unit GiB-Months
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_sql_database_instance.stock
+  after vcpus: 5952 Hours x 0.135 USD = 803.52 USD, 5E50-CB8B-5CE00 in europe-west3, complete
+  after memory: 22320 GiB-Hours x 0.0235 USD = 524.52 USD, B2E0-BAA9-C1EC0 in europe-west3, complete
+  after extended support: 5952 Hours x 0.2372 USD = 1411.8144 USD, 6C5A-959B-BBB50 in europe-west3, complete
+  after storage: 10 GiB-Months x 0.589 USD = 5.89 USD, 4006-9691-93EA0 in europe-west3, defaulted_attribute: settings[0].disk_type defaulted to PD_SSD: Cloud SQL makes an SSD disk when the plan names no type, settings[0].disk_size defaulted to 10: Cloud SQL makes a 10 GiB disk when the plan names no size
+  left out backups: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15 per unit GiB-Months
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_sql_database_instance.wiki
+  after shared core instance: 744 Hours x 0.0162 USD = 12.0528 USD, 9D71-AFB4-D9F10 in europe-west3, complete
+  after shared core extended support: 744 Hours x 0.0293 USD = 21.7992 USD, 7644-EFB0-7A420 in europe-west3, complete
+  after storage: 10 GiB-Months x 0.293 USD = 2.93 USD, 257A-6EF4-7C070 in europe-west3, defaulted_attribute: settings[0].disk_type defaulted to PD_SSD: Cloud SQL makes an SSD disk when the plan names no type, settings[0].disk_size defaulted to 10: Cloud SQL makes a 10 GiB disk when the plan names no size
+  left out backups: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15 per unit GiB-Months
+  left out data transfer: Data transfer depends on traffic the plan does not state.

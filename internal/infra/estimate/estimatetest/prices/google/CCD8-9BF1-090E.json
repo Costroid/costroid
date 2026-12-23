@@ -5,5 +5,6 @@
   {"id": "F3C6-E37E-910A", "description": "Autopilot Pod mCPU Requests (europe-west3)", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0000788"]], "family": "Compute", "group": "CPU"},
   {"id": "1A3D-44C0-A520", "description": "Autopilot Pod Memory Requests (europe-west3)", "place": "europe-west3", "unit": "GiBy.h", "usageType": "OnDemand", "tiers": [["0", "0.00827"]], "family": "Compute", "group": "RAM"},
   {"id": "CCE3-AAD8-6D76", "description": "Autopilot Pod Ephemeral Storage Requests (europe-west3)", "place": "europe-west3", "unit": "GiBy.h", "usageType": "OnDemand", "tiers": [["0", "0.0000102"]], "family": "Storage", "group": "LocalSSD"},
-  {"id": "4589-F7A3-4D16", "description": "Autopilot Pod Memory Requests (me-west1)", "place": "me-west1", "unit": "GiBy.h", "usageType": "OnDemand", "tiers": [["0", "0.00904"]], "family": "Compute", "group": "Kubernetes"}
+  {"id": "4589-F7A3-4D16", "description": "Autopilot Pod Memory Requests (me-west1)", "place": "me-west1", "unit": "GiBy.h", "usageType": "OnDemand", "tiers": [["0", "0.00904"]], "family": "Compute", "group": "Kubernetes"},
+  {"id": "8FCF-E11C-5FF7", "description": "Extended Period Kubernetes Clusters", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.713"]], "family": "Compute", "group": "Kubernetes"}
 ]}
