@@ -2637,6 +2637,7 @@ The comment then says that there is no estimate, and the log of the plan step sa
 | `Unsupported Terraform Core version`, or `Unsupported OpenTofu Core version` | Under `hashicorp/setup-terraform`, add a `with` block whose `terraform_version` names yours. Under `opentofu/setup-opentofu` it is `tofu_version`. |
 | `AccessDenied`, `AuthorizationFailed` or `Error 403` | The credential signs in and may not read what the log names. Add that read to it. [Make a credential that can only read](#make-a-credential-that-can-only-read) lists what the clouds' own reading roles leave out. |
 | `Terraform does not have the necessary permissions to register Resource Providers` | Version 4 of Azure's provider asks for more than reading. Set `ARM_RESOURCE_PROVIDER_REGISTRATIONS: none` in the step's `env`. |
+| `Failed to download module` | The module is in a repository the job may not read. [Modules in private repositories](#modules-in-private-repositories) shows the token it needs. Where the workflow has one, it may have expired, or wait for the approval of an owner of the organization. |
 | `domain not allowed`, in the log of `harden-runner` | Add the host to `allowed-endpoints`: your private registry, or `app.terraform.io:443` where HCP Terraform keeps your state. That state also needs a token, in `TF_TOKEN_app_terraform_io` in the step's `env`. |
 
 ### Several directories
@@ -2700,6 +2701,23 @@ costroid infra estimate --plan terragrunt-plans --out costroid-rows.jsonl --repl
 ```
 
 [A directory of plans](#a-directory-of-plans) says what else such a directory can hold.
+
+### Modules in private repositories
+
+A job's own token reads the repository it runs in and no other, and the runner holds no SSH key. Where your Terraform calls a module of another repository of your organization, `init` gives the plan step a token for it. Git reads the token from the step's `env`, so no file holds it, and sends it for that one owner. Sources such as `git@github.com:acme/modules.git` stay as they are: the step reads them over HTTPS.
+
+The token is a [fine-grained personal access token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens). `init` prints a link to GitHub's page for it, filled in for your organization. What is left to do there:
+
+1. Under **Repository access**, choose **Only select repositories**, and select the ones that hold the modules.
+2. Leave **Contents** at read-only, and add nothing.
+3. Generate the token, and store it with `gh secret set MODULES_TOKEN`.
+
+- **What it opens.** The code of those repositories, to read. Anyone who can push a branch to this repository can use it, so select no more than the plan needs.
+- **It ends.** After 90 days, or the days you choose, up to 366. The plan step then fails with `Failed to download module` until you store a new one.
+- **Approval.** An organization asks an owner to approve such a token, unless it has changed that rule.
+- **Modules that are public.** They need no token. Delete the lines that start with `GIT_CONFIG` from the plan step.
+- **More than one owner.** A token opens the repositories of one. `init` names the modules of any other, which have to be public.
+- **A GitHub App in place of a person's token.** Put [`actions/create-github-app-token`](https://github.com/actions/create-github-app-token) before the plan step, with `owner`, `repositories` and `permission-contents: read`, and read its `token` output where the step reads the secret. Add `api.github.com:443` to `allowed-endpoints`. That token lasts an hour, and the App's private key is the secret you store. GitHub can also take [the job's own identity](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/workload-federation-in-github-apps) in place of the key, but only for a workflow that runs on a branch, and this one runs on a pull request (read 2026-12-23).
 
 ### What gets no estimate
 

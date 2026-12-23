@@ -851,15 +851,10 @@ func recipeDoes(recipe []byte) string {
 // remoteHost is the host the repository's remote names: origin's, or the
 // only remote's.
 func remoteHost(root string) (string, error) {
-	name, err := remoteName(root)
+	name, address, err := remoteAddress(root)
 	if err != nil {
 		return "", err
 	}
-	address, err := gitOutput(root, "remote", "get-url", name)
-	if err != nil {
-		return "", fmt.Errorf("git could not read the remote %s: %w", name, err)
-	}
-	address = strings.TrimSpace(address)
 	server := remoteServer(address)
 	switch {
 	case onAzure(address):
@@ -870,6 +865,19 @@ func remoteHost(root string) (string, error) {
 		return gitlabHost, nil
 	}
 	return "", fmt.Errorf("the remote %s names none of them", name)
+}
+
+// remoteAddress is the name of that remote and its address.
+func remoteAddress(root string) (name, address string, err error) {
+	name, err = remoteName(root)
+	if err != nil {
+		return "", "", err
+	}
+	address, err = gitOutput(root, "remote", "get-url", name)
+	if err != nil {
+		return "", "", fmt.Errorf("git could not read the remote %s: %w", name, err)
+	}
+	return name, strings.TrimSpace(address), nil
 }
 
 // onAzure says whether a remote's address is one of Azure Repos, on Azure
@@ -1031,6 +1039,12 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 			flags.terraform = findTerraform(repo.root)
 			flags.directory = flags.terraform.directory()
 			flags.settings = readPlan(repo.root, flags.terraform)
+			if flags.host == githubHost && len(flags.terraform.modules) > 0 {
+				// With no remote, the modules named with an SSH address still
+				// need the token.
+				_, address, _ := remoteAddress(repo.root)
+				flags.settings.modules = readsModules(flags.terraform.modules, address)
+			}
 		}
 	}
 	source, err := fs.ReadFile(recipes, path.Join("recipes", name))
@@ -1594,6 +1608,7 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 		if flags.auth == oidcAuth {
 			needs = oidcNeeds(needs, githubHost, of, flags.settings.cloud)
 		}
+		needs += flags.settings.modules.needs()
 		fmt.Fprint(said, "\n"+wrap(flags.terraform.needsOf(needs), usageWidth))
 	}
 	commands := repo.climb()
