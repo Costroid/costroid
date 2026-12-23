@@ -18,6 +18,7 @@ import (
 
 	"github.com/Costroid/costroid/internal/cicontext"
 	"github.com/Costroid/costroid/internal/cli"
+	"github.com/Costroid/costroid/internal/comment"
 	"github.com/Costroid/costroid/internal/opportunity"
 	"github.com/Costroid/costroid/internal/scm"
 	"github.com/Costroid/costroid/internal/vcs"
@@ -25,6 +26,7 @@ import (
 
 const (
 	mergeFactConflict = "MERGE_FACT_CONFLICT"
+	mergeFactNotFound = "MERGE_FACT_NOT_FOUND"
 	// maxPushCommits bounds the commits merged asks GitHub about, one request
 	// each. A push past it is asked about at its tip alone.
 	maxPushCommits = 100
@@ -115,7 +117,12 @@ From a GitLab you run it sends by v0.15 alone, and the first 12 digits of the
 SHA-256 of the host stand before the project's id in every id. The platform
 takes the ID token of such a server with a merge fact alone, and when it holds
 no key of the server for it, merged sends the fact again without the token,
-and the fact is stored as unverified.`)}},
+and the fact is stored as unverified.
+
+On GitHub merged also reads the pull request's comments for the report that a
+workflow or a GitHub App posted on its last commit. The opportunities whose
+saving that report says the change makes join the ones the description names,
+eight at most in all.`)}},
 		{Heading: "Closures and sweeps", Body: []cli.Block{cli.Text(`By integration/v0.9 or later, after the facts, merged lists the pull requests GitHub
 updated since --since: the closed ones, and the open ones. It sends the
 merge fact of each merged pull request the push did not send, so a merge
@@ -190,30 +197,81 @@ type mergeDocument struct {
 	PullRequest    int    `json:"pull_request"`
 	MergedAt       string `json:"merged_at"`
 	MergeCommitSHA string `json:"merge_commit_sha"`
-	// Opportunities are the savings opportunities the description names, sent
-	// by a version that takes them. The key is absent when it names none.
+	// Opportunities are the savings opportunities the description names, and
+	// those the report's comment says the change ends, sent by a version that
+	// takes them. The key is absent when there are none.
 	Opportunities []string `json:"opportunities,omitempty"`
+}
+
+func (d mergeDocument) equal(other mergeDocument) bool {
+	return d.Repo == other.Repo && d.PullRequest == other.PullRequest && d.MergedAt == other.MergedAt &&
+		d.MergeCommitSHA == other.MergeCommitSHA && slices.Equal(d.Opportunities, other.Opportunities)
 }
 
 type mergeFact struct {
 	id       string
 	document mergeDocument
-	// past are the ids the description names past the most one fact holds,
-	// and bad counts its lines whose id is not of the contract's form.
+	// head is the pull request's last commit, which its report is on.
+	head string
+	// past are the ids past the most one fact holds, and bad counts the
+	// description's lines whose id is not of the contract's form.
 	past []string
 	bad  int
+}
+
+// name adds the ids the fact does not name yet, after those it does.
+func (f *mergeFact) name(ids []string) {
+	for _, id := range ids {
+		switch {
+		case slices.Contains(f.document.Opportunities, id) || slices.Contains(f.past, id):
+		case len(f.document.Opportunities) < opportunity.MaxStated:
+			f.document.Opportunities = append(f.document.Opportunities, id)
+		default:
+			f.past = append(f.past, id)
+		}
+	}
 }
 
 // mergedAs is the fact of one merged pull request.
 func mergedAs(repo, repositoryID string, pull scm.MergedPull) mergeFact {
 	named, bad := opportunity.Lines(pull.Body)
-	stated := min(len(named), opportunity.MaxStated)
-	return mergeFact{
-		id: repositoryID + "-" + strconv.Itoa(pull.Number), past: named[stated:], bad: bad,
+	fact := mergeFact{
+		id: repositoryID + "-" + strconv.Itoa(pull.Number), head: pull.HeadSHA, bad: bad,
 		document: mergeDocument{
 			Repo: repo, PullRequest: pull.Number, MergedAt: pull.MergedAt.UTC().Format(mergedInstant),
-			MergeCommitSHA: pull.MergeCommitSHA, Opportunities: named[:stated],
+			MergeCommitSHA: pull.MergeCommitSHA,
 		},
+	}
+	fact.name(named)
+	return fact
+}
+
+// reportHost is a host whose job token reads the report's comment.
+type reportHost interface {
+	ReportComments(ctx context.Context, pullRequest int, marker string) ([]string, error)
+}
+
+// readsReports says that a merge fact goes with the opportunities the
+// report's comment names: the host lets the job read it, and the platform
+// takes them.
+func (s *mergedSend) readsReports() bool {
+	return s.reports != nil && s.version.takesOpportunities()
+}
+
+// readReport adds the opportunities the comment of the pull request's report
+// says the change ends. A comment on another commit than the last names none,
+// because the change may be another since.
+func (s *mergedSend) readReport(ctx context.Context, fact *mergeFact) {
+	if !vcs.IsCommit(fact.head) {
+		return
+	}
+	bodies, err := s.reports.ReportComments(ctx, fact.document.PullRequest, comment.Marker)
+	if err != nil {
+		fmt.Fprintf(s.stderr, "costroid: warning: the comments of pull request %d of %s could not be read (%v), so merge %s names only the opportunities of its description\n", fact.document.PullRequest, fact.document.Repo, err, fact.id)
+		return
+	}
+	for _, body := range bodies {
+		fact.name(opportunity.Reported(body, comment.Marker, fact.head))
 	}
 }
 
@@ -248,6 +306,9 @@ type mergedSend struct {
 	// gitLab says that the job runs on GitLab CI, and keyUnknown that the
 	// platform holds no key of the tenant's own GitLab for its run token.
 	gitLab, keyUnknown bool
+	// reports reads the comment a report left, nil on a host whose job token
+	// cannot.
+	reports reportHost
 	// held is set when the platform answered 402 or an unbound installation,
 	// which nothing in a fact can change.
 	held           bool
@@ -329,7 +390,7 @@ func merged(ctx context.Context, args []string, client *http.Client, getenv func
 	if err != nil {
 		return cli.Fail(stderr, err)
 	}
-	send.refProtected = getenv("GITHUB_REF_PROTECTED")
+	send.refProtected, send.reports = getenv("GITHUB_REF_PROTECTED"), host
 	return send.run(ctx, host, push, since, now, flags.dryRun, func() int { return send.open(ctx, getenv) })
 }
 
@@ -364,11 +425,21 @@ func (s *mergedSend) run(ctx context.Context, host endedHost, push pushRun, sinc
 		}
 	}
 	if dry {
+		if s.reports != nil {
+			for index := range facts {
+				s.readReport(ctx, &facts[index])
+			}
+		}
 		return s.dryRun(ctx, facts, host, push, since, now)
 	}
 	s.tip = push.tip
 	if code := open(); code != 0 {
 		return code
+	}
+	if s.readsReports() {
+		for index := range facts {
+			s.readReport(ctx, &facts[index])
+		}
 	}
 	worst := s.all(ctx, facts)
 	if worst != 0 || s.held {
@@ -740,7 +811,7 @@ func (s *mergedSend) printStored(fact mergeFact, status int, grade, branch strin
 func (s *mergedSend) printOpportunities(fact mergeFact) {
 	if named := fact.document.Opportunities; len(named) > 0 {
 		if !s.version.takesOpportunities() {
-			cli.Say(s.stderr, "costroid: merge %s went without the %s its description names, because integration/v%s takes none\n", fact.id, count(len(named)+len(fact.past), "opportunity", "opportunities"), s.version.Version)
+			cli.Say(s.stderr, "costroid: merge %s went without the %s it names, because integration/v%s takes none\n", fact.id, count(len(named)+len(fact.past), "opportunity", "opportunities"), s.version.Version)
 			return
 		}
 		cli.Say(s.stderr, "costroid: merge %s names %s: %s\n", fact.id, count(len(named), "opportunity", "opportunities"), strings.Join(named, ", "))
@@ -757,7 +828,7 @@ func (f mergeFact) printLeftOut(stderr io.Writer) {
 		if more := len(f.past) - opportunity.MaxStated; more > 0 {
 			listed += fmt.Sprintf(" and %d more", more)
 		}
-		fmt.Fprintf(stderr, "costroid: warning: merge %s names the first %d opportunities of its description, the most a merge fact holds, and leaves out %s\n", f.id, opportunity.MaxStated, listed)
+		fmt.Fprintf(stderr, "costroid: warning: merge %s names the first %d opportunities, the most a merge fact holds, and leaves out %s\n", f.id, opportunity.MaxStated, listed)
 	}
 	if f.bad > 0 {
 		fmt.Fprintf(stderr, "costroid: warning: merge %s leaves out %s of its description that start %s and name no id of an opportunity\n", f.id, count(f.bad, "line", "lines"), strings.TrimSpace(opportunity.LineKey))

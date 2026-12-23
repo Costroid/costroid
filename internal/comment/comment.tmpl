@@ -278,6 +278,9 @@ Amounts are withheld, because `comment.show_cost` or the repository's visibility
 {{else -}}
 The machine block has no room in this comment. {{if .CheckRunID}}Check run {{.CheckRunID}} carries it.{{else}}`costroid report --json` prints it.{{end}}
 {{end -}}
+{{with .Acted}}
+{{.}}
+{{end -}}
 {{end -}}
 
 {{- define "summary" -}}

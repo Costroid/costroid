@@ -137,6 +137,53 @@ func TestTouchedSaysWhatTheChangeDoesAboutAWaste(t *testing.T) {
 	}
 }
 
+// TestTouchedNamesTheSettingsARuleCanChange: a report compares them with the
+// entries of a list, so the plan's value stands beside whether the plan gave
+// it, and a change of anything else names none.
+func TestTouchedNamesTheSettingsARuleCanChange(t *testing.T) {
+	f := newFixture(t)
+	upgrade := planned(t, "upgraded", "11.22", "16.6", "update")
+	graviton := planned(t, "graviton", "16.6", "16.6", "update")
+	graviton["change"].(map[string]any)["after"].(map[string]any)["instance_class"] = "db.m8g.large"
+	for _, c := range []struct {
+		name    string
+		change  map[string]any
+		changed []string
+	}{
+		{"upgraded", upgrade, []string{"engine_version"}},
+		{"graviton", graviton, []string{"instance_class"}},
+		{"storage_only", planned(t, "storage_only", "11.22", "11.22", "update"), nil},
+		{"deleted", planned(t, "deleted", "11.22", "", "delete"), nil},
+	} {
+		touches := touchedOf(t, f, planOf(t, c.change), 200)
+		if len(touches.Resources) != 1 {
+			t.Fatalf("%s: %+v", c.name, touches)
+		}
+		got := touches.Resources[0]
+		var changed []string
+		values := map[string]any{}
+		for _, set := range got.Set {
+			values[set.Path] = set.To
+			if set.Changed {
+				changed = append(changed, set.Path)
+			}
+		}
+		if !slices.Equal(changed, c.changed) {
+			t.Errorf("%s: the change gives %v, want %v", c.name, got.Set, c.changed)
+		}
+		if c.changed == nil {
+			if got.Set != nil || got.Billed != nil {
+				t.Errorf("%s: names %v under %v", c.name, got.Set, got.Billed)
+			}
+			continue
+		}
+		after := c.change["change"].(map[string]any)["after"].(map[string]any)
+		if values["engine_version"] != after["engine_version"] || values["instance_class"] != after["instance_class"] || !slices.Equal(got.Billed, []string{arnOf(c.name)}) {
+			t.Errorf("%s: %v under %v", c.name, got.Set, got.Billed)
+		}
+	}
+}
+
 // TestAWasteIsNotEndedByAVersionNotKnownUntilApply: a change that gives the
 // version a value only the apply tells may end the cost or keep it, so it is
 // not said to end.

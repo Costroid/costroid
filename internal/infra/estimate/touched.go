@@ -18,6 +18,22 @@ type Touched struct {
 	// BillID is the id the bill writes for the resource before the change.
 	BillID string
 	Wastes []Waste
+	// Set are the settings the rules of mapping.CheaperRules can change on the
+	// resource, as they stand after the change, none when it changes none of
+	// them. Billed are the ids the bill charges for them, before the change: the
+	// resource's own, and those of its parts and of the resources that pay.
+	Set    []Set
+	Billed []string
+}
+
+// Set is one setting after a change.
+type Set struct {
+	// Path is the setting's name in the form the resource is written in, and To
+	// a text, an int64 or a bool.
+	Path string
+	To   any
+	// Changed says that the change gave it this value.
+	Changed bool
 }
 
 // Waste is one kind of waste a remedy ends, on one resource.
@@ -107,9 +123,60 @@ func (r *Result) Touched(o Options, limit int) (Touches, error) {
 		if err != nil {
 			return Touches{}, fmt.Errorf("%s: %w", resource.Address, err)
 		}
-		out.Resources = append(out.Resources, Touched{Address: resource.Address, BillID: id, Wastes: wastes})
+		touched := Touched{Address: resource.Address, BillID: id, Wastes: wastes}
+		if touched.Set, touched.Billed, err = o.settled(m, resource, priced); err != nil {
+			return Touches{}, fmt.Errorf("%s: %w", resource.Address, err)
+		}
+		out.Resources = append(out.Resources, touched)
 	}
 	return out, nil
+}
+
+// settled answers the settings the rules of the mapping can change on the
+// resource, as they stand after the change, and the ids the bill charges for
+// them, none of either when the change makes none of them. A rule whose settings
+// reach only resources that do not run yet has none.
+func (o Options) settled(m *mapping.Mapping, resource plan.Resource, priced map[string]Resource) (set []Set, billed []string, err error) {
+	if resource.Deletes() {
+		return nil, nil, nil
+	}
+	paying := []string{resource.Address}
+	made := false
+	for _, rule := range m.Cheaper {
+		if rule.Apply.When == "" || rule.Apply.When == mapping.ApplyToNew {
+			continue
+		}
+		for _, setting := range slices.Concat(rule.Set, rule.Apply.Also) {
+			before, err := resource.Before.Get(setting.Path)
+			if err != nil {
+				return nil, nil, err
+			}
+			after, err := resource.After.Get(setting.Path)
+			if err != nil {
+				return nil, nil, err
+			}
+			path, to := o.words(resource)(resource.Setting(setting.Path)), plainly(after)
+			if path == "" || to == nil || before.Sensitive || after.Sensitive || slices.ContainsFunc(set, func(s Set) bool { return s.Path == path }) {
+				continue
+			}
+			changed := plainly(before) != to
+			set, made = append(set, Set{Path: path, To: to, Changed: changed}), made || changed
+		}
+		payers, _ := payers(o.Plan, rule, resource)
+		for _, payer := range payers {
+			paying = append(paying, payer.Address)
+		}
+	}
+	if !made {
+		return nil, nil, nil
+	}
+	for _, address := range paying {
+		for _, part := range priced[address].Before {
+			billed = append(billed, part.BillIDs...)
+		}
+	}
+	slices.Sort(billed)
+	return set, slices.Compact(billed), nil
 }
 
 // changes says the plan changes the resource itself. Reading one, or taking

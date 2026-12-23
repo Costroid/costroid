@@ -413,7 +413,7 @@ func (s *Stub) listCommitPulls(w http.ResponseWriter, r *http.Request) {
 		if !pull.MergedAt.IsZero() {
 			merged = pull.MergedAt.UTC().Format(time.RFC3339)
 		}
-		listed = append(listed, map[string]any{"number": pull.Number, "state": pull.State, "merged_at": merged, "merge_commit_sha": pull.MergeCommitSHA, "body": bodyOf(pull)})
+		listed = append(listed, map[string]any{"number": pull.Number, "state": pull.State, "merged_at": merged, "merge_commit_sha": pull.MergeCommitSHA, "body": bodyOf(pull), "head": map[string]string{"sha": pull.HeadSHA}})
 	}
 	s.answer(w, listed)
 }

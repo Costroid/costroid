@@ -359,6 +359,21 @@ func (g *GitHub) HasComment(ctx context.Context, pullRequest int, marker string)
 	return id != 0, err
 }
 
+// ReportComments are the bodies of the comments that open with marker and
+// that an App wrote, as a workflow's own token does. The App that posted a
+// report can be another than the one whose token asks. No person's account ends
+// as an App's does, and an App that can write a comment can write the
+// description too.
+func (g *GitHub) ReportComments(ctx context.Context, pullRequest int, marker string) (bodies []string, err error) {
+	err = g.eachComment(ctx, pullRequest, func(comment issueComment) bool {
+		if strings.HasPrefix(comment.Body, marker) && strings.HasSuffix(comment.User.Login, botSuffix) {
+			bodies = append(bodies, comment.Body)
+		}
+		return true
+	})
+	return bodies, err
+}
+
 // ownLogin is the account the token posts as.
 func (g *GitHub) ownLogin() string {
 	g.mu.Lock()
@@ -572,7 +587,9 @@ func (g *GitHub) OpenPullsFrom(ctx context.Context, owner, branch string) ([]Ope
 type ChangedPull struct {
 	Number int
 	// Body is a merged one's description, empty when it has none.
-	Body           string
+	Body string
+	// HeadSHA is a merged one's last commit.
+	HeadSHA        string
 	Merged         bool
 	ClosedAt       time.Time
 	MergedAt       time.Time
@@ -726,6 +743,7 @@ func (g *GitHub) changedPage(ctx context.Context, state string, page int) (chang
 		MergedAt       *time.Time `json:"merged_at"`
 		MergeCommitSHA string     `json:"merge_commit_sha"`
 		Body           *string    `json:"body"`
+		Head           headCommit `json:"head"`
 	}
 	query := url.Values{
 		"state": {state}, "sort": {"updated"}, "direction": {"desc"},
@@ -742,6 +760,7 @@ func (g *GitHub) changedPage(ctx context.Context, state string, page int) (chang
 			listed.ClosedAt, listed.Merged = pull.ClosedAt.UTC(), pull.MergedAt != nil
 			if listed.Merged {
 				listed.MergedAt, listed.MergeCommitSHA, listed.Body = pull.MergedAt.UTC(), pull.MergeCommitSHA, textOf(pull.Body)
+				listed.HeadSHA = pull.Head.SHA
 			}
 		}
 		read.pulls = append(read.pulls, listed)
@@ -757,6 +776,13 @@ type MergedPull struct {
 	MergeCommitSHA string
 	// Body is its description as the host holds it now, empty when it has none.
 	Body string
+	// HeadSHA is its last commit, empty where the host's answer names none.
+	HeadSHA string
+}
+
+// headCommit is the last commit of a pull request as GitHub lists it.
+type headCommit struct {
+	SHA string `json:"sha"`
 }
 
 // textOf is a text the host writes as null when there is none.
@@ -783,6 +809,7 @@ func (g *GitHub) MergedPullsAt(ctx context.Context, sha string) ([]MergedPull, e
 			MergedAt       *time.Time `json:"merged_at"`
 			MergeCommitSHA string     `json:"merge_commit_sha"`
 			Body           *string    `json:"body"`
+			Head           headCommit `json:"head"`
 		}
 		query := url.Values{"per_page": {strconv.Itoa(pullsPerPage)}, "page": {strconv.Itoa(page)}}
 		if err := g.do(ctx, http.MethodGet, g.repo("/commits/"+sha+"/pulls?"+query.Encode()), nil, &answer); err != nil {
@@ -790,7 +817,7 @@ func (g *GitHub) MergedPullsAt(ctx context.Context, sha string) ([]MergedPull, e
 		}
 		for _, pull := range answer {
 			if pull.MergedAt != nil && pull.MergeCommitSHA == sha && pull.Number > 0 {
-				pulls = append(pulls, MergedPull{Number: pull.Number, MergedAt: pull.MergedAt.UTC(), MergeCommitSHA: sha, Body: textOf(pull.Body)})
+				pulls = append(pulls, MergedPull{Number: pull.Number, MergedAt: pull.MergedAt.UTC(), MergeCommitSHA: sha, Body: textOf(pull.Body), HeadSHA: pull.Head.SHA})
 			}
 		}
 		if len(answer) < pullsPerPage {

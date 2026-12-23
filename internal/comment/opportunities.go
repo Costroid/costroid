@@ -112,9 +112,25 @@ func basisOf(entry opportunity.Entry) string {
 	return text
 }
 
+// acted is the comment's line for costroid merged, which reads it on GitHub.
+// GitLab's job token reads no notes, so there the description names the
+// opportunities.
+func (i Input) acted() string {
+	if i.Opportunities == nil || !i.onGitHub() {
+		return ""
+	}
+	var ids []string
+	for _, entry := range i.Opportunities.Entries {
+		if entry.State == opportunity.Acts {
+			ids = append(ids, entry.OpportunityID)
+		}
+	}
+	return opportunity.Report(i.HeadSHA, ids)
+}
+
 // actedOn says that the change ends the cost an opportunity is about, on
-// each resource of the report's it names, and what line has the platform
-// measure it.
+// each resource of the report's it names, and what has the platform measure
+// it.
 func (i Input) actedOn(first opportunity.Entry, several bool) string {
 	var addresses []string
 	for _, entry := range i.Opportunities.Entries {
@@ -134,8 +150,14 @@ func (i Input) actedOn(first opportunity.Entry, several bool) string {
 		cost = words.cost
 	}
 	text := fmt.Sprintf("This change ends %s on %s, which the opportunity %s names.", cost, listed(addresses, 0), span(first.Name))
+	if first.NamedOn != "" {
+		text = fmt.Sprintf("This change makes the cheaper setting on %s that the opportunity %s names, from the list of %s.", listed(addresses, 0), span(first.Name), first.NamedOn)
+	}
 	if slices.Contains(i.StatedOpportunities, first.OpportunityID) {
 		return text + " Costroid Platform measures the saving after the merge."
+	}
+	if i.acted() != "" {
+		return text + " Costroid Platform measures the saving after the merge, once [`costroid merged`](https://docs.costroid.com/export#the-opportunities-a-pull-request-names) has sent it."
 	}
 	return text + fmt.Sprintf(" To have Costroid Platform measure the saving after the merge, add this line to the %s's description:\n\n```\n%s%s\n```", i.request(), opportunity.LineKey, first.OpportunityID)
 }
