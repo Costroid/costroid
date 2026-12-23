@@ -4,6 +4,13 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 ## 1.0.0-alpha.52
 
+### Before you move the pin
+
+- **Budgets count web searches, so a check can start to fail.** Anthropic charges USD 10 for 1,000 searches, beside the tokens, and OpenAI charges for each search too. Costroid named those searches and left them out of the cost. They are now part of the cost, of every limit in `costroid.yml` and of the cap. If a check starts to fail, read its first line: it names the searches when they are what took the run over. Then raise the limit by what your runs spend on searches, or turn the search tool off in the agent.
+- **Move every pin of a repository in one change, and upgrade a service of your own first.** Rows have a new token class, `web_search`. A release up to 1.0.0-alpha.51 refuses a file that holds it: a report job on the old pin exits 125, and an older `costroid serve` answers 422 and stores nothing. This release reads the rows of older ones.
+- A result object whose figure holds a search is `costroid.result/0.22` or later. A reader that accepts only the versions it knows needs it.
+- An estimate has more rows than before, and no other total. A SKU that a change stops using has a row at zero.
+
 ### What you can now do
 
 - **See more settings that would cost less on the pull request.** The comment now also offers:
@@ -12,14 +19,20 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
   - Premium v3 for an App Service plan of `S1` to `S3` or `P1v2` to `P3v2`, at a size with at least the same cores and memory.
   - `gp3` for an EBS volume that states no `type`, which AWS makes `gp2`.
 - **See what data to S3 and DynamoDB costs through a NAT gateway.** AWS makes no charge for a gateway endpoint that carries the same data. When a plan adds or changes a NAT gateway and shows no such endpoint in its VPC, the comment states the price of a GB, the endpoint to add and what to check first. It gives no sum, because a plan does not say how much data goes there. The result object holds these under `avoidable_charges` and is then `costroid.result/0.23`. `comment.cheaper_settings` turns them off with the cheaper settings. [`docs/infrastructure.md`](docs/infrastructure.md#data-that-a-free-endpoint-carries) has the rules.
+- **See what a run's web searches cost**, in the comment, the terminal, the result object and the exported rows. [`docs/bases.md`](docs/bases.md#web-searches) has the prices and what is still left out.
+- **See the change at each SKU.** `costroid/sku_monthly_change` on a row says what the change adds or takes away there, so a move from one instance size to another reads as two amounts.
+- **Tell Costroid Platform that a plan has no price or changes no cost.** The figure of an earlier commit no longer stands for it. No new setting, token or scope is needed.
+- **Plan only when the infrastructure changes.** [`docs/infrastructure.md`](docs/infrastructure.md#plan-only-when-the-infrastructure-changes) has a job to paste for GitHub Actions and one for GitLab. It looks at the change itself, so the check still posts and an old figure does not stay.
 
 ### Fixed
 
 - **A very long report left the pull request with no check.** GitHub refuses a comment over 65,536 characters, and a check whose summary or text is over 65,535. A report that would pass that size now shortens its long lists and counts what it left out. The verdict, the total and every figure stay whole. [`docs/agents.md`](docs/agents.md#when-a-report-is-too-long) says what gives way first.
+- `costroid emit-otlp` sent more than one span for a request that reads or writes a cache.
 
 ### Not proven yet
 
 - No plan of a public module met the conditions for the offer of Premium SSD v2, so only our own test plans have shown it.
+- The searches, the change at each SKU and the word that a plan has no price are held to the published `integration/v0.16`. No batch of it has gone to a live platform yet.
 
 ## 1.0.0-alpha.51 (2026-12-23)
 
