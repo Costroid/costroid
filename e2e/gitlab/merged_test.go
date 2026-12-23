@@ -48,7 +48,7 @@ func mergeStated(t *testing.T, gitlab *instance, user *client) {
 
 			log := project.mergedLog(merged.commit(), "push")
 			for _, want := range []string{
-				fmt.Sprintf(`"merge_id":"gitlab-%s-%d","document":{"repo":"127.0.0.1/maintainer/merges","pull_request":%d,"merged_at":"%sZ","merge_commit_sha":"%s"}`,
+				fmt.Sprintf(`"merge_id":"gitlab-12ca17b49af2-%s-%d","document":{"repo":"127.0.0.1/maintainer/merges","pull_request":%d,"merged_at":"%sZ","merge_commit_sha":"%s"}`,
 					strings.TrimPrefix(project.path, "/projects/"), merged.IID, merged.IID, merged.MergedAt[:19], merged.commit()),
 				// The sweep states the merges before this one again.
 				fmt.Sprintf("costroid: --dry-run printed %d merge facts and sent none", number+1),
@@ -77,7 +77,7 @@ func mergeStated(t *testing.T, gitlab *instance, user *client) {
 	log := project.mergedLog("", "schedule")
 	for _, want := range []string{
 		"costroid: --dry-run printed 4 merge facts and sent none",
-		fmt.Sprintf(`"closure_id":"gitlab-%s-%d","document":{"repo":"127.0.0.1/maintainer/merges","pull_request":%d,"closed_at":"%sZ"}`,
+		fmt.Sprintf(`"closure_id":"gitlab-12ca17b49af2-%s-%d","document":{"repo":"127.0.0.1/maintainer/merges","pull_request":%d,"closed_at":"%sZ"}`,
 			strings.TrimPrefix(project.path, "/projects/"), closed.IID, closed.IID, closed.ClosedAt[:19]),
 		"costroid: --dry-run printed 1 closures and sent none",
 		`"pipeline_source":"schedule"`, `"ref_protected":"true"`,
@@ -140,7 +140,7 @@ func (p *project) mergedLog(sha, source string) string {
 	if run.Source != source || run.Status != "success" || len(jobs) != 2 || jobs["merged-dry-run"].Status != "success" {
 		p.t.Fatalf("pipeline %+v ran %+v:\n%s", run, jobs, plain(p.trace(jobs["merged-dry-run"])))
 	}
-	if sent, log := jobs[mergedJob], plain(p.trace(jobs[mergedJob])); sent.Status != "failed" || !strings.Contains(log, `costroid: CI_SERVER_HOST is "127.0.0.1", and Costroid Platform binds a GitLab namespace only on gitlab.com`) {
+	if sent, log := jobs[mergedJob], plain(p.trace(jobs[mergedJob])); sent.Status != "failed" || !strings.Contains(log, "costroid: COSTROID_PLATFORM_TOKEN is not an integration token") {
 		p.t.Errorf("%s ended %s:\n%s", mergedJob, sent.Status, log)
 	}
 	return plain(p.trace(jobs["merged-dry-run"]))

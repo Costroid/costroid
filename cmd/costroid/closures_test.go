@@ -90,7 +90,7 @@ func (c *closureStub) valid(name string, body []byte) {
 }
 
 func (c *closureStub) grade(r *http.Request) string {
-	if r.Header.Get("Costroid-Run-Token") == testRunToken && !c.parent.unprotected {
+	if r.Header.Get("Costroid-Run-Token") == c.parent.runToken && !c.parent.unprotected {
 		return tokenVerified
 	}
 	return unverified
@@ -127,14 +127,15 @@ func (c *closureStub) serve(w http.ResponseWriter, r *http.Request, rest string)
 		w.Write([]byte(turns[0].body))
 		return
 	}
-	installation := r.Header.Get("Costroid-Installation-Id")
+	installation, token := r.Header.Get("Costroid-Installation-Id"), r.Header.Get("Costroid-Run-Token")
 	switch {
 	case r.Method == http.MethodGet:
-	case installation == mergeNamespace && r.Header.Get("Costroid-Run-Token") != "":
-		// integration/v0.14 takes GitLab's run token with a merge fact alone.
+	case token != "" && (installation == ownInstallation || installation == mergeNamespace && !strings.HasPrefix(r.URL.Path, contractV15.path()+"/")):
+		// integration/v0.14 takes GitLab's run token with a merge fact alone,
+		// and 0.15 GitLab.com's here and no other GitLab's.
 		refuse(w, http.StatusForbidden, "RUN_TOKEN_OWNER_MISMATCH")
 		return
-	case installation != testInstallation && installation != mergeNamespace:
+	case installation != testInstallation && installation != mergeNamespace && installation != ownInstallation:
 		refuse(w, http.StatusBadRequest, "TOOL_INPUT_INVALID")
 		return
 	}
@@ -262,6 +263,7 @@ func TestMergedSweepsTheClosuresOfAPlatformThatStatesV09(t *testing.T) {
 		t.Fatalf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	if want := []string{
+		"GET /api/integration/v0.15/identity",
 		"GET /api/integration/v0.11/identity",
 		"GET /api/integration/v0.9/identity",
 		"PUT /api/integration/v0.9/merges/903114-1481",
@@ -485,19 +487,19 @@ func TestMergedClosureRefusalsAreTheContracts(t *testing.T) {
 			} `json:"schemas"`
 		} `json:"components"`
 	}
-	if err := json.Unmarshal([]byte(readFile(t, contractCopy(contractV09))), &document); err != nil {
+	if err := json.Unmarshal([]byte(readFile(t, contractCopy(contractV15))), &document); err != nil {
 		t.Fatal(err)
 	}
 	listed := append(slices.Clone(document.Components.Schemas["ClosureRefusalCode"].Enum), document.Components.Schemas["SweepRefusalCode"].Enum...)
 	listed = append(listed, "AUTH_TOKEN_INVALID")
 	for code := range closureRefusals {
 		if !slices.Contains(listed, code) {
-			t.Errorf("merged names %s, which integration/v0.9 does not list", code)
+			t.Errorf("merged names %s, which integration/v0.15 does not list", code)
 		}
 	}
 	for _, code := range []string{closureMerged, closureNotFound, closureConflict, closureHeld} {
 		if !slices.Contains(listed, code) {
-			t.Errorf("%s is not integration/v0.9's", code)
+			t.Errorf("%s is not integration/v0.15's", code)
 		}
 	}
 }

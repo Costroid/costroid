@@ -163,7 +163,8 @@ The job never fails the pipeline. What it does when it sends nothing:
 | The plan or the agent left no rows | A line in its log, and it passes |
 | The namespace is not bound yet, or a quota is spent | A line in its log, and it passes. The rows stay in the pipeline's artifact for 7 days, so run the job again |
 | The token does not reach the job, the platform refused the rows, or it could not be reached | A line in its log, and GitLab marks the job with a warning |
-| GitLab is self-managed | The same: the platform binds namespaces of gitlab.com alone, as [`docs/connect.md`](connect.md#on-gitlab-ci) explains |
+
+On a GitLab you run, the rows go under the server, once an administrator added it, as [`docs/connect.md`](connect.md#on-a-gitlab-you-run) shows.
 
 The batch id is the project's id, the pipeline's id and the first 16 digits of the rows file's SHA-256. Run again, the job sends the same batch, and it counts once. An agent's job that is run again leaves other rows, and they go as a batch of their own.
 
@@ -342,7 +343,7 @@ costroid merged --dry-run
 
 #### On GitLab CI
 
-The template's job `costroid:merged` sends the merge facts from a project on gitlab.com. It runs on each push to the default branch, under the same three variables as `costroid:connect`, which [Bind the owner](#bind-the-owner) lists. Give the token `merges:write` beside its other scopes. There is nothing else to set up: the job asks GitLab with its own `CI_JOB_TOKEN`, which may read a commit's merge requests ([CI/CD job token](https://docs.gitlab.com/ci/jobs/ci_job_token/), read 2026-12-23).
+The template's job `costroid:merged` sends the merge facts of a project. It runs on each push to the default branch, under the same three variables as `costroid:connect`, which [Bind the owner](#bind-the-owner) lists. Give the token `merges:write` beside its other scopes. There is nothing else to set up: the job asks GitLab with its own `CI_JOB_TOKEN`, which may read a commit's merge requests ([CI/CD job token](https://docs.gitlab.com/ci/jobs/ci_job_token/), read 2026-12-23).
 
 ```json
 {"repo":"gitlab.com/example/tools/widgets","pull_request":12,"merged_at":"2026-11-21T10:07:52Z","merge_commit_sha":"9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d"}
@@ -355,11 +356,11 @@ The job's [ID token](https://docs.gitlab.com/ci/secrets/id_token_authentication/
 - The job does not wait for the rest of the pipeline and never fails it. When the platform refuses the fact or cannot be reached, GitLab marks the job with a warning, and you can run it again.
 - It asks about the pushed commit alone, since each merge on GitLab is a push of its own.
 - When GitLab cancels the pipeline before the job starts, as [auto-cancel](https://docs.gitlab.com/ci/pipelines/settings/) can when another push follows at once, the next job's sweep sends that merge's fact, which reads `unverified`.
-- A self-managed GitLab sends nothing, as [`docs/connect.md`](connect.md#on-gitlab-ci) explains. With `--dry-run`, the command prints the fact there too.
+- A [GitLab you run](connect.md#on-a-gitlab-you-run) sends too. Each server numbers its own projects, so in every id the first 12 digits of the SHA-256 of its host follow `gitlab-`: for `gitlab.example.com` the merge id is `gitlab-b84e2e8ded4f-4242-12`.
 
 On 2026-12-23 the job ran so on a self-managed GitLab CE 19.5.1, after a merge commit, a squash, a fast-forward and both of the last two together. Each fact named its merge request and the pushed commit, and the ID token named the same commit and a protected branch. A scheduled pipeline there then stated the closure of a merge request that closed without a merge. `go test -tags gitlab ./e2e/gitlab` repeats the run. Nobody has run it on gitlab.com yet.
 
-After the facts, the job sends the [closures and a sweep](#closures-and-sweeps) of the past 14 days, so Costroid Platform can show the project's merged share. The closure id is `gitlab-`, the project's id and the merge request's number, and the sweep id ends in the pipeline's id and the job's: `gitlab-4242-88120-731905`. No version of the contract takes GitLab's ID token with a closure or a sweep yet, so both read `unverified`.
+After the facts, the job sends the [closures and a sweep](#closures-and-sweeps) of the past 14 days, so Costroid Platform can show the project's merged share. The closure id is `gitlab-`, the project's id and the merge request's number, and the sweep id ends in the pipeline's id and the job's: `gitlab-4242-88120-731905`. GitLab.com's ID token goes with both [by `integration/v0.15`](#by-integrationv015). By an earlier version, and from a GitLab you run, they go without one and read `unverified`.
 
 - Each push to the default branch sweeps. In a project with days between two pushes, a [pipeline schedule](https://docs.gitlab.com/ci/pipelines/schedules/) on the default branch keeps the share up to date, and the one `costroid:connect` needs serves both.
 - To send the closures of a longer past once, start a pipeline by hand on the default branch with the variable `COSTROID_SINCE` set to a day such as `2026-09-07`, up to 400 days back. Like the scheduled one, it needs one job of yours in another stage.
@@ -401,6 +402,12 @@ costroid merged --platform-url "$COSTROID_PLATFORM_URL" --installation-id "githu
 A closure and a sweep go with the run token, as a merge fact does, and are graded the same way: `token_verified` when the token verifies, names this repository, and its `ref_protected` is `"true"`. A closure does not need the token to name a commit, so a run on a schedule sends closures too, and they carry the grade its token earns. No recorded schedule run is cited here yet to show which grade that is on a protected default branch. Nothing more of the job is needed: GitHub is asked with `pull-requests: read`, and the platform token's `merges:write` covers the three paths. A platform that states a version before `integration/v0.9` gets the merge facts alone, and the command says it sent no closure.
 
 `--dry-run` prints each closure after the facts, as one object, `costroid.merged-closure/0.1` with its `closure_id` and `document`. Which closures a reopened pull request would withdraw needs the platform's answer, so none is printed.
+
+##### By `integration/v0.15`
+
+`costroid merged` asks for [`integration/v0.15`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.15#the-merge-fact) before every version named above. By it a run cannot vouch for what came after its token: a merge or a close more than 60 seconds later than the run token is refused. So the command leaves such a pull request to the next run and says how many, and its sweep ends when the token was issued, if that is earlier than the instant step 5 names.
+
+A GitLab job gets its one token when it starts. What closes while the job runs therefore waits for the next one, and the merged share follows at the next push or schedule.
 
 What the platform makes of them is in [`docs/terms.md`](terms.md#merged-share-unmerged-cost-and-cost-per-merged-pull-request).
 

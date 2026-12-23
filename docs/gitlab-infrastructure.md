@@ -96,7 +96,7 @@ costroid:terraform:
 
 ## Keep the estimates
 
-A note shows one merge request. To keep every merge request's estimate beside the bill that follows it, send the rows to [Costroid Platform](https://costroid.com): set `COSTROID_PLATFORM_URL`, `COSTROID_PLATFORM_AUDIENCE` and `COSTROID_PLATFORM_TOKEN`, as [Bind the owner](export.md#bind-the-owner) lists them. The job `costroid:export` then sends the rows, never the plan. After the merge, `costroid:merged` sends [the merge fact](export.md#on-gitlab-ci), so the platform can name the merge request beside a rise of the bill. [From the GitLab template](export.md#from-the-gitlab-template) says what it shows when it sends nothing. This needs a project on gitlab.com.
+A note shows one merge request. To keep every merge request's estimate beside the bill that follows it, send the rows to [Costroid Platform](https://costroid.com): set `COSTROID_PLATFORM_URL`, `COSTROID_PLATFORM_AUDIENCE` and `COSTROID_PLATFORM_TOKEN`, as [Bind the owner](export.md#bind-the-owner) lists them. The job `costroid:export` then sends the rows, never the plan. After the merge, `costroid:merged` sends [the merge fact](export.md#on-gitlab-ci), so the platform can name the merge request beside a rise of the bill. [From the GitLab template](export.md#from-the-gitlab-template) says what it shows when it sends nothing. [On a GitLab you run](connect.md#on-a-gitlab-you-run), an administrator adds the server first.
 
 ## Sign in to your cloud
 

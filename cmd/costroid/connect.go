@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -46,7 +47,8 @@ const (
 
 var (
 	// proofInstallationPattern is the ids a CI job proves: a GitHub owner that
-	// runs only the action, and a GitLab.com namespace.
+	// runs only the action, and a GitLab.com namespace. connect takes beside
+	// them the id of a GitLab the tenant runs, which it only looks up.
 	proofInstallationPattern = regexp.MustCompile(`^(github-owner|gitlab-namespace):[1-9][0-9]{0,19}$`)
 	// delaySeconds is a Retry-After in whole seconds, as RFC 9110 writes it.
 	delaySeconds = regexp.MustCompile(`^[0-9]+$`)
@@ -67,7 +69,7 @@ rows under it.`,
 	},
 	Flags: []cli.Row{
 		{"--platform-url URL", "Costroid Platform's https origin"},
-		{"--installation-id ID", "the installation to bind: github-owner:<id> or gitlab-namespace:<id>"},
+		{"--installation-id ID", "the installation to bind: github-owner:<id> or gitlab-namespace:<id>, or gitlab-instance:<host> to look one up"},
 	},
 	Sections: []cli.Section{
 		{Heading: "The token and the address", Body: []cli.Block{cli.Text(`The token needs identity:read and installations:write.
@@ -79,7 +81,11 @@ asks GitHub for the job's OIDC token with the tenant's audience, which needs
 id-token: write. On GitLab CI it is gitlab-namespace: and
 CI_PROJECT_NAMESPACE_ID, and the proof is the job's ID token in
 COSTROID_PLATFORM_PROOF, which id_tokens sets with the tenant's audience.
-connect binds a GitLab namespace only when CI_SERVER_HOST is gitlab.com.
+connect binds a GitLab namespace only when CI_SERVER_HOST is gitlab.com. On a
+GitLab you run the installation is gitlab-instance: and that host. No proof
+binds one: an administrator adds the host on Costroid Platform's CI
+integration page, and connect reads by integration/v0.15 whether the tenant
+holds it, with identity:read alone.
 --installation-id states the same id, and connect refuses any other. Outside
 both, --installation-id is needed, and connect only reads whether it is bound.`)}},
 		{Heading: "When a proof is sent", Body: []cli.Block{cli.Text(`The platform takes a proof from a scheduled run or a push to a protected
@@ -98,10 +104,10 @@ https://docs.costroid.com/connect gives the job.`)}},
 		{proofVariable, "on GitLab CI, the job's ID token"},
 		{"GITHUB_REPOSITORY_OWNER_ID", "on GitHub Actions, the owner's id"},
 		{"CI_PROJECT_NAMESPACE_ID", "on GitLab CI, the namespace's id"},
-		{"CI_SERVER_HOST", "on GitLab CI, the GitLab host"},
+		{"CI_SERVER_HOST", "on GitLab CI, the GitLab host, which names a GitLab you run"},
 	}},
 	Exits: []cli.Row{
-		{"0", "the installation is bound to the token's tenant"},
+		{"0", "the installation is bound to the token's tenant, or the tenant holds the GitLab you run"},
 		{"1", "the platform refused, and the line names its code"},
 		cli.UsageExit,
 		{"125", "costroid could not read its input, get a proof or reach the platform"},
@@ -110,7 +116,7 @@ https://docs.costroid.com/connect gives the job.`)}},
 }.String()
 
 type connectFlags struct {
-	base, installation string
+	origin, installation string
 }
 
 // ciJob is where connect runs: the installation its proof binds, and how it
@@ -118,7 +124,8 @@ type connectFlags struct {
 type ciJob struct {
 	installation string
 	// proof returns the CI system's ID token for the audience. It is nil
-	// outside CI, where no proof exists.
+	// outside CI, where no proof exists, and on a GitLab the tenant runs,
+	// whose proof the platform takes none of.
 	proof func(ctx context.Context, client *http.Client, audience string) (string, error)
 }
 
@@ -181,7 +188,11 @@ func connect(ctx context.Context, args []string, client *http.Client, getenv fun
 	if err != nil {
 		return cli.Fail(stderr, err)
 	}
-	target := platform{client: client, base: flags.base, token: getenv(platformTokenVariable)}
+	target := platform{client: client, base: flags.origin + integrationPath, token: getenv(platformTokenVariable)}
+	if ownGitLab(job.installation) != "" {
+		target.origin = flags.origin
+		return connectOwnGitLab(ctx, target, job.installation, stderr)
+	}
 	bound, err := bind(ctx, target, job, clock, stderr)
 	var refused *refusal
 	switch {
@@ -189,21 +200,61 @@ func connect(ctx context.Context, args []string, client *http.Client, getenv fun
 		bound.print(stderr)
 		return 0
 	case errors.As(err, &refused):
-		code := refused.code
-		if code == "" {
-			code = "with no refusal code"
-		}
-		fmt.Fprintf(stderr, "costroid: Costroid Platform refused %s: %d %s. %s\n", refused.what, refused.status, code, refusalSentence(refused.code, bound))
-		return exitRejected
+		return connectRefused(refused, refusalSentence(refused.code, bound), stderr)
 	default:
 		return cli.Fail(stderr, err)
 	}
 }
 
+// connectRefused states a refusal with what to do about it, and returns its
+// exit code.
+func connectRefused(r *refusal, cure string, stderr io.Writer) int {
+	code := r.code
+	if code == "" {
+		code = "with no refusal code"
+	}
+	fmt.Fprintf(stderr, "costroid: Costroid Platform refused %s: %d %s. %s\n", r.what, r.status, code, cure)
+	return exitRejected
+}
+
+// connectOwnGitLab says whether the tenant holds the GitLab server it runs.
+// An administrator adds one on the platform, and no job of it can.
+func connectOwnGitLab(ctx context.Context, target platform, installation string, stderr io.Writer) int {
+	if err := checkIntegrationToken(target.token); err != nil {
+		return cli.Fail(stderr, err)
+	}
+	target.under(contractV15)
+	identity, err := target.identity(ctx)
+	err = ownGitLabNotServed(err)
+	var refused *refusal
+	switch {
+	case errors.Is(err, errOwnGitLabNotServed):
+		fmt.Fprintf(stderr, "costroid: %v\n", err)
+		return exitRejected
+	case errors.As(err, &refused) && refused.code == "AUTH_TOKEN_SCOPE":
+		return connectRefused(refused, "The integration token needs identity:read.", stderr)
+	case errors.As(err, &refused):
+		return connectRefused(refused, refusalSentence(refused.code, binding{}), stderr)
+	case err != nil:
+		return cli.Fail(stderr, err)
+	case !identity.holds(installation):
+		return cli.Fail(stderr, fmt.Errorf("tenant %s does not hold %s: an administrator adds it on Costroid Platform's CI integration page", identity.Tenant.ID, installation))
+	}
+	cli.Say(stderr, "costroid: tenant %s holds %s, as an administrator added it, so its jobs can send without a proof\n", identity.Tenant.ID, installation)
+	return 0
+}
+
+// holds reports an active installation.
+func (a identityAnswer) holds(installation string) bool {
+	return slices.ContainsFunc(a.Installations, func(held installationAnswer) bool {
+		return held.ID == installation && held.Status == "active"
+	})
+}
+
 func parseConnect(args []string, stdout, stderr io.Writer) (connectFlags, error) {
 	set := flag.NewFlagSet("connect", flag.ContinueOnError)
 	address := set.String("platform-url", "", "Costroid Platform's https origin")
-	installation := set.String("installation-id", "", "the installation to bind: github-owner:<id> or gitlab-namespace:<id>")
+	given := set.String("installation-id", "", "the installation to bind: github-owner:<id> or gitlab-namespace:<id>, or gitlab-instance:<host> to look one up")
 	if err := parseFlags(set, args, connectHelp, stdout, stderr); err != nil {
 		return connectFlags{}, err
 	}
@@ -213,19 +264,26 @@ func parseConnect(args []string, stdout, stderr io.Writer) (connectFlags, error)
 	if *address == "" {
 		return connectFlags{}, errors.New("connect needs --platform-url")
 	}
-	if *installation != "" && !proofInstallationPattern.MatchString(*installation) {
-		return connectFlags{}, errors.New("--installation-id must be github-owner:<id> or gitlab-namespace:<id>, the ids a CI job proves")
+	installation := *given
+	if ownGitLab(installation) != "" {
+		var err error
+		if installation, err = senderInstallation(installation); err != nil {
+			return connectFlags{}, err
+		}
+	} else if installation != "" && !proofInstallationPattern.MatchString(installation) {
+		return connectFlags{}, errors.New("--installation-id must be github-owner:<id> or gitlab-namespace:<id>, the ids a CI job proves, or gitlab-instance:<host>, a GitLab you run")
 	}
-	base, err := integrationBase(*address)
+	origin, err := platformOrigin(*address)
 	if err != nil {
 		return connectFlags{}, err
 	}
-	return connectFlags{base: base, installation: *installation}, nil
+	return connectFlags{origin: origin, installation: installation}, nil
 }
 
 // connectJob reads the installation from the CI system's own variables. A
 // given id must be the job's own, because a proof binds only the owner it was
-// issued under.
+// issued under. A job of a GitLab other than gitlab.com is under its whole
+// server, because the server's namespace ids are not unique.
 func connectJob(given string, getenv func(string) string) (ciJob, error) {
 	var job ciJob
 	switch {
@@ -236,8 +294,12 @@ func connectJob(given string, getenv func(string) string) (ciJob, error) {
 		}
 		job = ciJob{installation: githubOwnerKind + owner, proof: githubProof(getenv)}
 	case getenv("GITLAB_CI") == "true":
-		if host := getenv("CI_SERVER_HOST"); host != gitLabDotCom {
-			return ciJob{}, fmt.Errorf("CI_SERVER_HOST is %q, and Costroid Platform binds a GitLab namespace only on gitlab.com, because a self-managed instance's namespace ids are not unique", host)
+		if host := gitLabHost(getenv); host != gitLabDotCom {
+			if !gitlabHostPattern.MatchString(host) {
+				return ciJob{}, fmt.Errorf("CI_SERVER_HOST is %q, not the host of a GitLab", host)
+			}
+			job = ciJob{installation: gitlabInstanceKind + host}
+			break
 		}
 		namespace := getenv("CI_PROJECT_NAMESPACE_ID")
 		if !installationNumber.MatchString(namespace) {
@@ -465,7 +527,7 @@ var refusalSentences = map[string]func(named binding) string{
 	"INSTALLATION_PROOF_CLAIMS_INVALID":    sentence(untouchedProof),
 	"INSTALLATION_PROOF_SIGNATURE_INVALID": sentence(untouchedProof),
 	"INSTALLATION_PROOF_MISSING":           sentence(untouchedProof),
-	"INSTALLATION_PROOF_ISSUER_UNTRUSTED":  sentence("The platform trusts proofs from GitHub Actions and GitLab.com only, so a self-managed GitLab or GitHub Enterprise Server cannot bind."),
+	"INSTALLATION_PROOF_ISSUER_UNTRUSTED":  sentence("The platform trusts proofs from GitHub Actions and GitLab.com only, so GitHub Enterprise Server cannot bind."),
 	keysUnavailable:                        sentence("The platform could not read the CI system's keys, so run the job again."),
 	"AUTH_TOKEN_INVALID":                   sentence("The integration token is unknown, expired or revoked, so create one on Costroid Platform."),
 	"AUTH_TOKEN_SCOPE":                     sentence("The integration token needs identity:read and installations:write."),
