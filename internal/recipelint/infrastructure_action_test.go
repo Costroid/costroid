@@ -29,7 +29,7 @@ func costroidOnPath(t *testing.T, s *shell) {
 // onRunner reads a value of action.yml as the runner gives it, with runner.temp
 // in root.
 func onRunner(value, root string) string {
-	return strings.ReplaceAll(value, "${{ runner.temp }}", root)
+	return strings.NewReplacer("${{ runner.temp }}", root, "${{ steps.project.outputs.suffix }}", "").Replace(value)
 }
 
 // estimateStep is the action's step that adds the estimate, with the

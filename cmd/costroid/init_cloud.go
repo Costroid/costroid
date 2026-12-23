@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -67,16 +68,20 @@ type terraformSettings struct {
 	// version is the release of Terraform it asks for, where the newest may not
 	// be one it takes.
 	version string
+	// projects are the directories the workflow plans side by side, where it
+	// plans several. versions are the releases they ask for, in the same order,
+	// where those differ.
+	projects, versions []string
 	// registers is true where the Terraform says itself which services Azure's
 	// provider registers.
 	registers bool
 }
 
-// readPlan reads the settings from the Terraform in the directories found. The
-// version is one directory's, as the workflow plans one.
+// readPlan reads the settings from the Terraform in the directories found.
 func readPlan(root string, found foundTerraform) terraformSettings {
 	var settings terraformSettings
 	var clouds []string
+	asked := map[string]string{}
 	for _, directory := range found.directories {
 		files, err := os.ReadDir(filepath.Join(root, filepath.FromSlash(directory)))
 		if err != nil {
@@ -95,7 +100,7 @@ func readPlan(root string, found foundTerraform) terraformSettings {
 				settings.state = string(match[1])
 			}
 			if match := askedRelease.FindSubmatch(source); match != nil {
-				settings.version = strings.TrimPrefix(strings.Replace(string(match[1]), "~>", "~", 1), "=") + string(match[2])
+				asked[directory] = strings.TrimPrefix(strings.Replace(string(match[1]), "~>", "~", 1), "=") + string(match[2])
 			}
 		}
 	}
@@ -103,11 +108,28 @@ func readPlan(root string, found foundTerraform) terraformSettings {
 	if clouds = slices.Compact(clouds); len(clouds) == 1 {
 		settings.cloud = clouds[0]
 	}
-	directory := found.directory()
-	if directory == "" {
-		settings.version = ""
+	if settings.projects, _ = found.projects(); len(settings.projects) == 0 {
+		if directory := found.directory(); directory != "" {
+			settings.version = releaseAsked(root, directory, asked[directory])
+		}
 		return settings
 	}
+	for _, directory := range settings.projects {
+		settings.versions = append(settings.versions, cmp.Or(releaseAsked(root, directory, asked[directory]), "latest"))
+	}
+	if one := slices.Compact(slices.Clone(settings.versions)); len(one) == 1 {
+		settings.versions = nil
+		if one[0] != "latest" {
+			settings.version = one[0]
+		}
+	}
+	return settings
+}
+
+// releaseAsked is the release of Terraform a directory's configuration asks
+// for: the one a .terraform-version file names, there or at the root, or else
+// what its required_version states.
+func releaseAsked(root, directory, required string) string {
 	for _, at := range []string{directory, "."} {
 		file := filepath.Join(root, filepath.FromSlash(at), ".terraform-version")
 		// A link or a pipe under that name is not opened.
@@ -115,17 +137,18 @@ func readPlan(root string, found foundTerraform) terraformSettings {
 			continue
 		}
 		if version := string(bytes.TrimSpace(configurationOf(file))); releaseAlone.MatchString(version) {
-			settings.version = version
-			break
+			return version
 		}
 	}
-	return settings
+	return required
 }
 
 // lines are the lines of the recipe the settings change.
 func (s terraformSettings) lines() []recipeLine {
-	var lines []recipeLine
-	if s.version != "" {
+	lines := s.projectLines()
+	if s.versions != nil {
+		lines = append(lines, recipeLine{setupTerraform, "\n        with:\n          terraform_version: ${{ matrix.terraform }}"})
+	} else if s.version != "" {
 		lines = append(lines, recipeLine{setupTerraform, "\n        with:\n          terraform_version: \"" + s.version + "\""})
 	}
 	signIn, ok := planSignIns[s.cloud]

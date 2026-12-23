@@ -196,6 +196,22 @@ inputs:
       -json, in its own directory, where init ran. Name infrastructure-file or this, not both.
       Empty reads none. docs/infrastructure.md describes it.
     default: ""
+  infrastructure-project:
+    description: >-
+      For stage estimate with infrastructure-plan, the name of the plan's project, such as its
+      directory, in a workflow whose jobs plan several. The comment names it beside each
+      resource. The job's rows are kept as an artifact of its own, so jobs that run at the same
+      moment keep theirs apart, and the report and ingest jobs then need plan-result. Empty is for
+      a workflow with one plan.
+    default: ""
+  plan-result:
+    description: >-
+      For stages report and ingest of a workflow that runs no agent, the result of the job whose
+      steps set infrastructure-project, as needs.<job>.result gives it. The stage then reads the
+      rows of every project. With any result but success the comment says that a plan is missing,
+      also where the job ended before it could keep anything. Empty reads the one artifact of a
+      workflow with one plan.
+    default: ""
   infrastructure-prices:
     description: >-
       With infrastructure-plan, where its prices come from: build, which builds only the prices the
@@ -266,7 +282,11 @@ runs:
       continue-on-error: true
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
-        name: costroid-rows
+        # With plan-result, the artifact of each project, whose files have names
+        # of their own.
+        name: ${{ inputs.plan-result == '' && 'costroid-rows' || '' }}
+        pattern: costroid-rows-*
+        merge-multiple: true
         path: ${{ runner.temp }}/costroid-rows-in
 
     - name: Install cosign
@@ -284,6 +304,7 @@ runs:
         COSTROID_RELEASE_COMMIT: ${{ inputs.release-commit }}
         COSTROID_MIRROR: ${{ inputs.mirror }}
         COSTROID_POST_REVIEW: ${{ inputs.post-review }}
+        COSTROID_PLAN_RESULT: ${{ inputs.plan-result }}
       run: bash "$GITHUB_ACTION_PATH/install.sh"
 
     - name: Run the agent
@@ -348,6 +369,17 @@ runs:
         COSTROID_INFRASTRUCTURE_STEP: neither
       run: bash "$GITHUB_ACTION_PATH/add-infrastructure.sh"
 
+    # Two jobs of one run cannot keep an artifact of one name, and a project's
+    # name can hold what no file's may. So the rows of each project go by a
+    # digest of its name.
+    - name: Name the project's rows
+      id: project
+      if: always() && inputs.stage == 'estimate' && inputs.infrastructure-project != ''
+      shell: bash
+      env:
+        COSTROID_INFRASTRUCTURE_PROJECT: ${{ inputs.infrastructure-project }}
+      run: printf 'suffix=-%s\n' "$(printf '%s' "$COSTROID_INFRASTRUCTURE_PROJECT" | sha256sum | cut -c 1-16)" >>"$GITHUB_OUTPUT"
+
     # The workflow's own estimate of the change's infrastructure joins the
     # agent's rows here, before they are kept, so the report reads both. The
     # step needs no permission the agent's job does not already hold.
@@ -360,9 +392,10 @@ runs:
         COSTROID_INFRASTRUCTURE_FORMAT: ${{ inputs.infrastructure-format }}
         COSTROID_INFRASTRUCTURE_CURRENCY: ${{ inputs.infrastructure-currency }}
         COSTROID_INFRASTRUCTURE_SOURCE: ${{ inputs.infrastructure-source }}
+        COSTROID_INFRASTRUCTURE_PROJECT: ${{ inputs.infrastructure-project }}
         COSTROID_INFRASTRUCTURE_OPTIONAL: ${{ inputs.infrastructure-optional }}
         COSTROID_BILLING_ACCOUNT: ${{ inputs.billing-account }}
-        COSTROID_ROWS: ${{ runner.temp }}/costroid-rows.jsonl
+        COSTROID_ROWS: ${{ runner.temp }}/costroid-rows${{ steps.project.outputs.suffix }}.jsonl
       run: bash "$GITHUB_ACTION_PATH/add-infrastructure.sh"
 
     # A plan's resources are priced here, on the runner, from prices built
@@ -405,6 +438,7 @@ runs:
         COSTROID_INFRASTRUCTURE_STEP: estimate
         COSTROID_INFRASTRUCTURE_PRICES: ${{ inputs.infrastructure-prices }}
         COSTROID_INFRASTRUCTURE_SOURCE: ${{ inputs.infrastructure-source }}
+        COSTROID_INFRASTRUCTURE_PROJECT: ${{ inputs.infrastructure-project }}
         COSTROID_INFRASTRUCTURE_OPTIONAL: ${{ inputs.infrastructure-optional }}
         COSTROID_PLAN_JSON: ${{ runner.temp }}/costroid-plan.json
         COSTROID_PRICES_DIR: ${{ runner.temp }}/costroid-prices
@@ -413,7 +447,7 @@ runs:
         COSTROID_PRICES_RESTORED: ${{ steps.infrastructure-prices.outputs.cache-matched-key }}
         COSTROID_UNAVAILABLE: ${{ steps.infrastructure-plan.outputs.unavailable }}
         COSTROID_BILLING_ACCOUNT: ${{ inputs.billing-account }}
-        COSTROID_ROWS: ${{ runner.temp }}/costroid-rows.jsonl
+        COSTROID_ROWS: ${{ runner.temp }}/costroid-rows${{ steps.project.outputs.suffix }}.jsonl
       run: bash "$GITHUB_ACTION_PATH/add-infrastructure.sh"
 
     - name: Keep the prices
@@ -428,16 +462,16 @@ runs:
       if: always() && (inputs.stage == 'run' || inputs.stage == 'read' || inputs.stage == 'estimate')
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
-        name: costroid-rows
+        name: costroid-rows${{ steps.project.outputs.suffix }}
         # The run's result object rides with the rows, so the report can say
         # why a run wrote none. So do the note of an estimate that was not
         # there, and the note of the resources a plan changes, which the report
         # asks Costroid Platform about.
         path: |
-          ${{ runner.temp }}/costroid-rows.jsonl
+          ${{ runner.temp }}/costroid-rows${{ steps.project.outputs.suffix }}.jsonl
           ${{ runner.temp }}/costroid-rows.run.json
-          ${{ runner.temp }}/costroid-rows.infrastructure.json
-          ${{ runner.temp }}/costroid-rows.opportunities.json
+          ${{ runner.temp }}/costroid-rows${{ steps.project.outputs.suffix }}.infrastructure.json
+          ${{ runner.temp }}/costroid-rows${{ steps.project.outputs.suffix }}.opportunities.json
           ${{ inputs.post-review == 'true' && format('{0}/costroid-review.md', runner.temp) || '' }}
         if-no-files-found: warn
         retention-days: 7
@@ -454,13 +488,18 @@ runs:
         COSTROID_ROWS: ${{ inputs.stage == 'all' && format('{0}/costroid-rows.jsonl', runner.temp) || format('{0}/costroid-rows-in/costroid-rows.jsonl', runner.temp) }}
         COSTROID_BUDGET_USD: ${{ inputs.budget-usd }}
         COSTROID_AGENT_RESULT: ${{ inputs.agent-result }}
+        COSTROID_PLAN_RESULT: ${{ inputs.plan-result }}
         COSTROID_ARTIFACT_REFUSED: ${{ steps.install.outputs.refused }}
         COSTROID_ARTIFACT_REFUSED_COUNT: ${{ steps.install.outputs.refused_count }}
         COSTROID_PLATFORM_URL: ${{ inputs.platform-url }}
         COSTROID_PLATFORM_TOKEN: ${{ inputs.platform-token }}
         COSTROID_RECEIPTS: ${{ inputs.receipts }}
       run: |
-        touch "$COSTROID_ROWS"
+        if [[ -n $COSTROID_PLAN_RESULT ]]; then
+          COSTROID_ROWS=$(dirname "$COSTROID_ROWS")
+        else
+          touch "$COSTROID_ROWS"
+        fi
         costroid report --rows "$COSTROID_ROWS" ${COSTROID_BUDGET_USD:+--budget-usd "$COSTROID_BUDGET_USD"}
 
     # The answer is the agent's text, so it is posted as data, in a comment of
