@@ -29,6 +29,7 @@ const (
 
 var (
 	jenkinsVersion = regexp.MustCompile(`(?m)^( +COSTROID_VERSION = ).*$`)
+	jenkinsPlan    = regexp.MustCompile(`(?m)^( +COSTROID_PLAN = ).*$`)
 	jenkinsCommit  = regexp.MustCompile(`(?m)^( +COSTROID_COMMIT = ).*$`)
 )
 
@@ -99,6 +100,9 @@ func initJenkins(repo repository, flags initFlags, build buildInfo, recipes fs.F
 	planned, left := found.projects()
 	if len(planned) > 0 {
 		settings = append(settings, recipeLine{jenkinsPlanDirectory, "'" + strings.Join(planned, ", ") + "'"})
+	}
+	if found.terragrunt {
+		settings = append(settings, recipeLine{jenkinsPlan, "'" + terragruntPlan + "'"})
 	}
 	if found.opentofu {
 		settings = append(settings, recipeLine{planDistribution, "opentofu"})

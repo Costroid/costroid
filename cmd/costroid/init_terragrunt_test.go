@@ -93,3 +93,54 @@ func TestTheGuideShowsTheTerragruntStepInitWrites(t *testing.T) {
 		t.Errorf("docs/infrastructure.md does not name Terragrunt %s", terragruntVersion)
 	}
 }
+
+// TestInitPlansTerragruntOnTheOtherSystems runs init for GitLab, Azure
+// Pipelines and Jenkins in a repository of Terragrunt. Each file plans the
+// units that change, and doctor asks for no directory of Terraform.
+func TestInitPlansTerragruntOnTheOtherSystems(t *testing.T) {
+	const units = " plans every unit "
+	files := terragruntRepository("provider \"aws\" {\n}\n", "live/dev/.terraform.lock.hcl", "provider \"registry.opentofu.org/hashicorp/aws\" {\n}\n")
+	for name, c := range map[string]struct {
+		args        []string
+		file, says  string
+		sets, other string
+	}{
+		"GitLab": {[]string{gitlabHost, "--agent", noAgent}, initOut[gitlabHost],
+			"so the job costroid:terragrunt" + units + "a merge request changes, and one note states them all. Set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY as CI/CD variables",
+			"\n  COSTROID_PLAN: terragrunt\n", "TERRAFORM_DISTRIBUTION: opentofu\n"},
+		"GitLab with the job's token": {[]string{gitlabHost, "--agent", noAgent, "--auth", oidcAuth}, initOut[gitlabHost],
+			"so the job costroid:terragrunt" + units + "a merge request changes, and one note states them all. The job signs in with its ID token, so GitLab stores no key of your cloud. Set AWS_ROLE_ARN as CI/CD variables",
+			"\n  COSTROID_PLAN: terragrunt\n", "TERRAFORM_DISTRIBUTION: opentofu\n"},
+		"Azure Pipelines": {[]string{azureHost, "--agent", noAgent}, initOut[azureHost],
+			"so the pipeline" + units + "a pull request changes, and one comment states them all. ",
+			"\n    default: terragrunt\n", "TERRAFORM_DISTRIBUTION: opentofu\n"},
+		"Jenkins": {[]string{"--ci", jenkinsCI}, jenkinsOut,
+			"so the file" + units + "a pull request changes, and one comment states them all. Name",
+			"\n    COSTROID_PLAN = 'terragrunt'\n", "TERRAFORM_DISTRIBUTION = 'opentofu'\n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := doctorRepository(t, files)
+			code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, c.args...)
+			said := strings.Join(strings.Fields(stderr), " ")
+			if code != 0 || !strings.Contains(said, "This repository runs Terraform through Terragrunt, "+c.says) || !strings.Contains(said, "/infrastructure#terragrunt says more.") || strings.Contains(said, "TF_DIRECTORY") {
+				t.Fatalf("exit %d: %s", code, stderr)
+			}
+			written := readFile(t, filepath.Join(root, filepath.FromSlash(c.file)))
+			if strings.Count(written, c.sets) != 1 || !strings.Contains(written, c.other) {
+				t.Errorf("%s does not set %q and %q", c.file, c.sets, c.other)
+			}
+			if _, stdout, _ := runDoctor(t, root, ghHost("", "")); strings.Contains(stdout, "TF_DIRECTORY") {
+				t.Errorf("doctor says:\n%s", stdout)
+			}
+		})
+	}
+}
+
+// TestInitAndTheTemplatePinOneTerragrunt holds the release init writes in a
+// workflow to the one the template pins, which scripts/pins watches.
+func TestInitAndTheTemplatePinOneTerragrunt(t *testing.T) {
+	template := string(shippedRecipe(t, "gitlab-ci.yml"))
+	if want := "    TERRAGRUNT_VERSION: " + terragruntVersion + "\n    TERRAGRUNT_SHA256: " + terragruntSHA256 + "\n"; strings.Count(template, want) != 1 {
+		t.Errorf("the template does not hold %q once", want)
+	}
+}

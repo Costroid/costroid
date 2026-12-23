@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -46,7 +47,9 @@ func globbed(root string, patterns ...string) []string {
 func jenkinsLines(root string, templates []installTemplate) []finding {
 	var lines []finding
 	for _, template := range templates {
-		if match := jenkinsDirectory.FindSubmatch(template.source); match != nil {
+		// Terragrunt finds its units itself.
+		plan := jenkinsPlan.Find(template.source)
+		if match := jenkinsDirectory.FindSubmatch(template.source); match != nil && !bytes.Contains(plan, []byte(terragruntPlan)) {
 			for _, directory := range strings.Split(string(match[1]), ",") {
 				lines = append(lines, planSettingLines(root, template.path, map[string]string{"plan": terraformPlan, "TF_DIRECTORY": strings.TrimSpace(directory)})...)
 			}

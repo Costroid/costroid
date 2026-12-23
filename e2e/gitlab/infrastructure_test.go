@@ -89,6 +89,7 @@ func infrastructurePricedWithNoAgent(t *testing.T, gitlab *instance, user *clien
 		t.Fatalf("the third push left note %d beside note %d", third.ID, first.ID)
 	}
 	project.severalDirectories(request, first.ID, planned)
+	project.unitsOfTerragrunt(request, first.ID, planned)
 	project.expectMerged(request)
 }
 
@@ -121,6 +122,29 @@ func (p *project) severalDirectories(request int, noteID int64, planned string) 
 		if sticky.ID != noteID || !strings.Contains(sticky.Body, step.says) {
 			p.t.Fatalf("note %d, want note %d with %q:\n%s", sticky.ID, noteID, step.says, sticky.Body)
 		}
+	}
+}
+
+// unitsOfTerragrunt plans with Terragrunt. The target branch gains a unit after
+// the merge request left it, and the note states the two units the merge
+// request adds and not that one.
+func (p *project) unitsOfTerragrunt(request int, noteID int64, planned string) {
+	p.t.Helper()
+	unit := func(directory string) []action {
+		return []action{create(directory+"/terragrunt.hcl", "\n"), create(directory+"/planned.json", planned)}
+	}
+	p.commit("main", "", "Add a unit to the target", unit("units/theirs")...)
+	pipeline := strings.Replace(read(p.t, "testdata/gitlab-ci-infrastructure.yml"), "  COSTROID_AGENT: none\n", "  COSTROID_AGENT: none\n  COSTROID_PLAN: terragrunt\n", 1)
+	head := p.commit(sourceBranch, "", "Plan with Terragrunt", slices.Concat(unit("units/ours"), unit("units/second"), []action{update(".gitlab-ci.yml", pipeline)})...)
+	run := p.awaitPipeline(request, head)
+	jobs := p.jobs(run)
+	if ran := jobs["costroid:terragrunt"]; len(jobs) != 2 || ran.Status != "success" || strings.Contains(p.trace(ran), plannedValue) {
+		p.t.Fatalf("pipeline %d ran %+v, want costroid:terragrunt to pass and its log to hold no plan:\n%s", run.ID, jobs, p.trace(ran))
+	}
+	p.expectReport(run, jobs[reportJob], withinPlanBudget.gate)
+	sticky := p.planNote(request, head, withinPlanBudget)
+	if sticky.ID != noteID || !strings.Contains(sticky.Body, "units/ours") || !strings.Contains(sticky.Body, "units/second") || strings.Contains(sticky.Body, "units/theirs") {
+		p.t.Fatalf("note %d, want note %d with units/ours and units/second alone:\n%s", sticky.ID, noteID, sticky.Body)
 	}
 }
 

@@ -48,7 +48,7 @@ func TestJenkinsInstallsWhatTheGitLabTemplateDoes(t *testing.T) {
 		t.Errorf("the pipeline installs by\n%s\nwant\n%s", install, want)
 	}
 	held := 0
-	for _, holder := range []*yaml.Node{gitlab, field(gitlab, ".costroid-install"), field(gitlab, "costroid:terraform")} {
+	for _, holder := range []*yaml.Node{gitlab, field(gitlab, ".costroid-install"), field(gitlab, ".costroid-terraform"), field(gitlab, terragruntJob)} {
 		for name, value := range mergeVariables(field(holder, "variables")) {
 			if name != "COSTROID_COMMIT" && !strings.HasSuffix(name, "_VERSION") && !strings.HasSuffix(name, "_SHA256") {
 				continue
@@ -59,8 +59,8 @@ func TestJenkinsInstallsWhatTheGitLabTemplateDoes(t *testing.T) {
 			}
 		}
 	}
-	if held != 9 {
-		t.Errorf("held %d pins, want 9", held)
+	if held != 11 {
+		t.Errorf("held %d pins, want 11", held)
 	}
 }
 

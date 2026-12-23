@@ -1,10 +1,9 @@
 name: pins
 
 # The GitLab template pins the tools and images that plan a merge request's
-# infrastructure: Terraform and Bicep by version and SHA-256, and the image of
-# each plan by tag and digest. costroid init pins Terragrunt the same way in a
-# workflow for GitHub. This workflow says when one has a newer release.
-# It changes no pin.
+# infrastructure: Terraform, Terragrunt and Bicep by version and SHA-256, and
+# the image of each plan by tag and digest. This workflow says when one has a
+# newer release. It changes no pin.
 #
 # released: compares each pin with its publisher's list of releases, and fails
 # when a pin is behind or a list could not be read. It runs once a month and by

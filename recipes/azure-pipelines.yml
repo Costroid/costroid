@@ -20,7 +20,7 @@ parameters:
   - name: plan
     type: string
     default: terraform
-    values: [terraform, pulumi, cloudformation, bicep]
+    values: [terraform, terragrunt, pulumi, cloudformation, bicep]
   # The Azure Resource Manager service connection to sign in to Azure with.
   - name: azureConnection
     type: string
@@ -85,6 +85,9 @@ variables:
   TERRAFORM_SHA256: c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510
   OPENTOFU_VERSION: 1.13.13
   OPENTOFU_SHA256: fd5382d25a14f19fd03c6190407bd1e940492b81cbf72c00a6d0743a0eba7068
+  # Terragrunt, installed when the agent does not hold it.
+  TERRAGRUNT_VERSION: 1.2.4
+  TERRAGRUNT_SHA256: 333353b0cf5de257062f8794028f6dafe3c321782776b3ae8462954afa740bf7
   # Installed from Microsoft's package on nuget.org when the agent holds no bicep.
   BICEP_VERSION: 0.50.24
   BICEP_SHA256: 241465bd948977a5ce272127d330ced921c21a99018302440cf4d3118f8313da
@@ -115,7 +118,9 @@ jobs:
     steps:
       - checkout: self
         persistCredentials: false
-        fetchDepth: 1
+        # The merge of the pull request and the two commits it joins, which tell
+        # Terragrunt what changes.
+        fetchDepth: 2
       - bash: |
           set -euo pipefail
           fail() { echo "costroid: $1" >&2; exit 1; }
@@ -218,7 +223,7 @@ jobs:
           case "$COSTROID_PLAN" in
             # The plan reads your state, so it holds the resources before the
             # change and after it. It takes no lock and writes no state.
-            terraform)
+            terraform | terragrunt)
               case "$TERRAFORM_DISTRIBUTION" in
                 terraform)
                   tool=terraform release=$TERRAFORM_VERSION sum=$TERRAFORM_SHA256
@@ -235,6 +240,33 @@ jobs:
                   fail "$tool $release does not match its pinned SHA-256"
                 unzip -q "$private/$tool.zip" "$tool" -d "$private/bin"
                 terraform="$private/bin/$tool"
+              fi
+              if [ "$COSTROID_PLAN" = terragrunt ]; then
+                terragrunt=$(command -v terragrunt || true)
+                if [ -z "$terragrunt" ]; then
+                  terragrunt="$private/terragrunt"
+                  curl --fail --silent --show-error --location --proto '=https' --output "$terragrunt" \
+                    "https://github.com/gruntwork-io/terragrunt/releases/download/v${TERRAGRUNT_VERSION}/terragrunt_linux_amd64"
+                  echo "$TERRAGRUNT_SHA256  $terragrunt" | sha256sum --check --status ||
+                    fail "terragrunt $TERRAGRUNT_VERSION does not match its pinned SHA-256"
+                  chmod 0755 "$terragrunt"
+                fi
+                # The build checks out the merge of the pull request. Of the two
+                # commits it joins, the one that is not the branch's is the target's.
+                base=$(git rev-parse --verify --quiet HEAD^1) && other=$(git rev-parse --verify --quiet HEAD^2) ||
+                  fail "the checkout is not the merge of the pull request, so nothing tells which units it changes"
+                [ "$base" != "$SYSTEM_PULLREQUEST_SOURCECOMMITID" ] || base=$other
+                # Plans every unit the pull request changes and no other. A unit it
+                # removes is planned as removed. No unit is applied.
+                failed=0
+                TG_TF_PATH=$terraform TG_DOWNLOAD_DIR="$private/units" "$terragrunt" run --all --non-interactive \
+                  --log-level error --tf-forward-stdout \
+                  --filter "[$base...HEAD]" --filter-allow-destroy \
+                  --json-out-dir "$private/plans" \
+                  --report-file "$private/plans/units.json" --report-format json \
+                  -- plan -input=false -lock=false >/dev/null || failed=$?
+                # Where a unit fails, the others are priced and the comment names it.
+                exit "$failed"
               fi
               export TF_DATA_DIR="$private/terraform"
               cd "$TF_DIRECTORY"
@@ -308,7 +340,7 @@ jobs:
                 --validation-level ProviderNoRbac \
                 --no-pretty-print >"$private/answer.json"
               ;;
-            *) fail "the plan is terraform, pulumi, cloudformation or bicep, not $COSTROID_PLAN" ;;
+            *) fail "the plan is terraform, terragrunt, pulumi, cloudformation or bicep, not $COSTROID_PLAN" ;;
           esac
           mv "$private/answer.json" "$private/plan.json"
         displayName: Plan
@@ -350,6 +382,7 @@ jobs:
             pulumi) directory=$PULUMI_DIRECTORY ;;
             cloudformation) directory=$(dirname "$TEMPLATE_FILE") ;;
             bicep) directory=$(dirname "$BICEP_FILE") ;;
+            terragrunt) directory=. ;;
             *) directory=$TF_DIRECTORY ;;
           esac
           usage=
@@ -363,11 +396,13 @@ jobs:
           mkdir -p "$XDG_CACHE_HOME"
           reason=plan_failed
           if [ -f "$private/reason" ]; then reason=$(cat "$private/reason"); fi
-          if [ -f "$private/plan.json" ]; then
+          plan="$private/plan.json"
+          [ ! -s "$private/plans/units.json" ] || plan="$private/plans"
+          if [ -e "$plan" ]; then
             reason=
-            if ! costroid infra estimate --plan "$private/plan.json" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} ${project:+--project "$project"} ${usage:+--usage "$usage"} --out "$rows/costroid-rows.jsonl"; then
+            if ! costroid infra estimate --plan "$plan" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} ${project:+--project "$project"} ${usage:+--usage "$usage"} --out "$rows/costroid-rows.jsonl"; then
               reason=prices_not_built
-              costroid prices build --for-plan "$private/plan.json" --cache-key ${usage:+--usage "$usage"} >/dev/null || reason=plan_unreadable
+              costroid prices build --for-plan "$plan" --cache-key ${usage:+--usage "$usage"} >/dev/null || reason=plan_unreadable
             fi
           fi
           [ -z "$reason" ] || costroid infra estimate --unavailable "$reason" ${project:+--project "$project"} --out "$rows/costroid-rows.jsonl"
