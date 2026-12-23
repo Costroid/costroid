@@ -56,7 +56,7 @@ usage:
     description: The data of the databases kept on HDD, counted the same way.
 let:
   regional: 'attr("config").contains("regional-")'
-  trial: '(stands("instance_type") ? attr("instance_type") : "PROVISIONED") == "FREE_INSTANCE"'
+  trial: '(stands("instance_type", "num_nodes", "processing_units") ? attr("instance_type") : "PROVISIONED") == "FREE_INSTANCE"'
   paid: 'regional && !trial'
   edition: 'stands("edition") ? attr("edition") : attr("edition", "STANDARD", "the plan states no edition, and Standard costs the least")'
   scaled: 'attr("autoscaling_config", []).size() > 0'

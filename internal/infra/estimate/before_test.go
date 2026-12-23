@@ -405,21 +405,23 @@ type planning struct {
 	address, actions, before, after, unknown, block string
 }
 
-// planText is a plan of AWS's provider in eu-central-1.
+// planText is a plan of the providers its types are of, AWS's in eu-central-1.
 func planText(resources ...planning) []byte {
 	var changes, blocks []string
 	or := func(text, other string) string { return map[bool]string{true: other, false: text}[text == ""] }
 	for _, r := range resources {
 		kind, name, _ := strings.Cut(r.address, ".")
-		changes = append(changes, fmt.Sprintf(`{"address": %q, "mode": "managed", "type": %q, "name": %q, "provider_name": "registry.terraform.io/hashicorp/aws",
+		provider, _, _ := strings.Cut(kind, "_")
+		changes = append(changes, fmt.Sprintf(`{"address": %q, "mode": "managed", "type": %q, "name": %q, "provider_name": "registry.terraform.io/hashicorp/%s",
 			"change": {"actions": ["%s"], "before": %s, "after": %s, "after_unknown": %s}}`,
-			r.address, kind, name, strings.ReplaceAll(r.actions, " ", `", "`), or(r.before, "null"), or(r.after, "null"), or(r.unknown, "{}")))
+			r.address, kind, name, provider, strings.ReplaceAll(r.actions, " ", `", "`), or(r.before, "null"), or(r.after, "null"), or(r.unknown, "{}")))
 		if r.block != "" {
-			blocks = append(blocks, fmt.Sprintf(`{"address": %q, "mode": "managed", "type": %q, "name": %q, "provider_config_key": "aws", "expressions": %s}`, r.address, kind, name, r.block))
+			blocks = append(blocks, fmt.Sprintf(`{"address": %q, "mode": "managed", "type": %q, "name": %q, "provider_config_key": %q, "expressions": %s}`, r.address, kind, name, provider, r.block))
 		}
 	}
 	return fmt.Appendf(nil, `{"format_version": "1.2", "resource_changes": [%s], "configuration": {
-		"provider_config": {"aws": {"name": "aws", "full_name": "registry.terraform.io/hashicorp/aws", "expressions": {"region": {"constant_value": "eu-central-1"}}}},
+		"provider_config": {"aws": {"name": "aws", "full_name": "registry.terraform.io/hashicorp/aws", "expressions": {"region": {"constant_value": "eu-central-1"}}},
+			"google": {"name": "google", "full_name": "registry.terraform.io/hashicorp/google"}, "azurerm": {"name": "azurerm", "full_name": "registry.terraform.io/hashicorp/azurerm"}},
 		"root_module": {"resources": [%s]}}}`, strings.Join(changes, ","), strings.Join(blocks, ","))
 }
 
@@ -442,6 +444,8 @@ func TestTheMonthBeforeAChangeIsOfWhatStoodThen(t *testing.T) {
 		few      = `{"id": "web", "desired_capacity": 2, "min_size": 2, "max_size": 2, "availability_zones": ["eu-central-1a"], "launch_template": %s, ` + mixed + `}`
 		nodes    = `{"id": "n", "cluster_name": "c", "node_group_name": %q, "scaling_config": [{"desired_size": 2, "max_size": 2, "min_size": 2}]%s}`
 		cache    = `{"id": "c", "node_type": "cache.r7g.large", "engine": "valkey", "num_node_groups": %d, "replicas_per_node_group": 1, "num_cache_clusters": 2}`
+		spanner  = `{"id": "s", "name": "s", "config": "regional-europe-west3", "edition": "STANDARD", "instance_type": %q, "num_nodes": %d, "processing_units": %d}`
+		disk     = `{"id": "d", "name": "d", "location": "westeurope", "storage_account_type": "Premium_LRS", "create_option": "Empty", "tier": "P10", "disk_size_gb": %d}`
 		shown    = `{"id": "i-1", "instance_type": "m7i.xlarge", "associate_public_ip_address": true, "root_block_device": [{"volume_type": "gp3", "volume_size": 8}]}`
 		server   = `{"instance_type": {"constant_value": "m7i.xlarge"}}`
 		held     = `{"id": "eipalloc-1", "allocation_id": "eipalloc-1", "domain": "vpc", "instance": "i-1", "network_interface": "eni-1"}`
@@ -554,6 +558,17 @@ func TestTheMonthBeforeAChangeIsOfWhatStoodThen(t *testing.T) {
 		{"an address whose instance goes", "166.55", "2.98", "", planText(
 			planning{"aws_instance.web", "delete", shown, "", "", ""},
 			planning{"aws_eip.web", "no-op", held, held, "", `{}`},
+		), nil},
+		// Both providers plan these with the old value of what the new one
+		// decides. A regional Spanner instance has 3 replicas of each node.
+		{"a Spanner instance that grows beside its old processing units", "1272.24", "3816.72", "", planText(
+			planning{"google_spanner_instance.s", "update", fmt.Sprintf(spanner, "PROVISIONED", 1, 1000), fmt.Sprintf(spanner, "PROVISIONED", 3, 1000), "", `{"config": {}, "num_nodes": {}}`},
+		), nil},
+		{"a free Spanner instance that takes a node", "0", "1272.24", "", planText(
+			planning{"google_spanner_instance.s", "update", fmt.Sprintf(spanner, "FREE_INSTANCE", 0, 0), fmt.Sprintf(spanner, "FREE_INSTANCE", 1, 0), "", `{"config": {}, "num_nodes": {}}`},
+		), nil},
+		{"a disk that grows beside its old tier", "30.42", "208.21", "", planText(
+			planning{"azurerm_managed_disk.d", "update", fmt.Sprintf(disk, 128), fmt.Sprintf(disk, 1024), "", `{"location": {}, "storage_account_type": {}, "disk_size_gb": {}}`},
 		), nil},
 	} {
 		file := &usage.File{}
@@ -840,6 +855,24 @@ func deploying(values []map[string]any) {
 	}
 }
 
+// stayFilled leaves in the state after an update what the provider filled in
+// before it and no program says anything of, which a preview does not write.
+func stayFilled(change map[string]any) {
+	old, _ := change["oldState"].(map[string]any)
+	made, _ := change["newState"].(map[string]any)
+	filled, _ := old["outputs"].(map[string]any)
+	if filled == nil || made == nil || change["op"] == "replace" {
+		return
+	}
+	outputs := map[string]any{}
+	for name, value := range filled {
+		if member(old["inputs"], name) == nil && member(made["inputs"], name) == nil {
+			outputs[name] = value
+		}
+	}
+	made["outputs"] = outputs
+}
+
 // swap makes a change the one that takes it back.
 func swap(change map[string]any, kind, before, after string, other map[string]string) {
 	if back := other[fmt.Sprint(change[kind])]; back != "" {
@@ -887,6 +920,7 @@ func TestAChangeOfAnyFormAndItsReverseSwapTheirSides(t *testing.T) {
 					// One that stays when the stack lets go of it does not
 					// come back.
 					delete(change, "PolicyAction")
+					stayFilled(change)
 					for _, side := range []string{"oldState", "newState"} {
 						if state, _ := change[side].(map[string]any); state != nil {
 							delete(state, "retainOnDelete")
