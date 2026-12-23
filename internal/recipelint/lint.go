@@ -244,7 +244,8 @@ func yamlFiles(path string) ([]string, error) {
 }
 
 // LintBytes checks one file. A file that is no workflow, action, GitLab
-// template or Azure Pipelines file is a finding, because a rule that sees nothing has proved nothing.
+// template, Azure Pipelines file or configuration of Atlantis is a finding,
+// because a rule that sees nothing has proved nothing.
 func LintBytes(path string, data []byte) Report {
 	l := &linter{path: path}
 	documents, err := parse(data)
@@ -264,6 +265,8 @@ func LintBytes(path string, data []byte) Report {
 			l.azure(root)
 		case field(root, "runs") != nil:
 			l.action(root)
+		case isAtlantis(root):
+			l.atlantis(root)
 		case isGitLab(root):
 			l.gitlab(root)
 		default:
@@ -272,7 +275,7 @@ func LintBytes(path string, data []byte) Report {
 		recognized = true
 	}
 	if !recognized {
-		l.add(&yaml.Node{Line: 1}, RuleUnreadable, "not a workflow, an action, a GitLab template or an Azure Pipelines file")
+		l.add(&yaml.Node{Line: 1}, RuleUnreadable, "not a workflow, an action, a GitLab template, an Azure Pipelines file or a server's configuration of Atlantis")
 	}
 	return l.report
 }

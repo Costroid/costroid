@@ -86,6 +86,31 @@
       }
     },
     {
+      "id": "list-commit-statuses",
+      "host": "github",
+      "base": "api",
+      "method": "GET",
+      "path": "/repos/{owner}/{repo}/commits/{ref}/statuses",
+      "access": "read",
+      "permissions": {
+        "statuses": "read"
+      },
+      "what": "the statuses of the pull request's head",
+      "why": "Reads the status `--plan-status` names, so a plan that failed before Costroid ran is reported as missing.",
+      "by": [
+        "scm.GitHub.CommitStatus"
+      ],
+      "commands": [
+        "costroid report --plan-status"
+      ],
+      "source": {
+        "kind": "page",
+        "url": "https://docs.github.com/en/rest/commits/statuses#list-commit-statuses-for-a-reference",
+        "read": "2026-12-23",
+        "says": "The fine-grained token must have the following permission set: \"Commit statuses\" repository permissions (read) This endpoint can be used without authentication or the aforementioned permissions if only public resources are requested."
+      }
+    },
+    {
       "id": "list-comments",
       "host": "github",
       "base": "api",
@@ -166,6 +191,29 @@
       }
     },
     {
+      "id": "get-user",
+      "host": "github",
+      "base": "api",
+      "method": "GET",
+      "path": "/user",
+      "access": "read",
+      "permissions": {},
+      "what": "the token's own account",
+      "why": "Reads whose token `--pull-request` was given, so only a comment that account wrote is ever edited. It is asked when GitHub took no check from the token.",
+      "by": [
+        "scm.GitHub.UpsertComment"
+      ],
+      "commands": [
+        "costroid report --pull-request"
+      ],
+      "source": {
+        "kind": "page",
+        "url": "https://docs.github.com/en/rest/users/users#get-the-authenticated-user",
+        "read": "2026-12-23",
+        "says": "The fine-grained token does not require any permissions."
+      }
+    },
+    {
       "id": "get-pull-request",
       "host": "github",
       "base": "api",
@@ -179,14 +227,16 @@
       "why": "Reads the pull request's head commit, base branch and author as GitHub states them, for an approval, a receipt and a key's budget.",
       "by": [
         "scm.GitHub.PullRequest",
-        "scm.GitHub.PullOrigin"
+        "scm.GitHub.PullOrigin",
+        "scm.GitHub.ReadPull"
       ],
       "commands": [
         "costroid report",
         "costroid approve",
         "costroid serve",
         "costroid result",
-        "costroid gateway mint"
+        "costroid gateway mint",
+        "costroid report --pull-request"
       ],
       "source": {
         "kind": "page",
@@ -799,6 +849,106 @@
       }
     },
     {
+      "id": "gitlab-get-merge-request",
+      "host": "gitlab",
+      "base": "api",
+      "method": "GET",
+      "path": "/projects/{id}/merge_requests/{merge_request_iid}",
+      "access": "read",
+      "permissions": {
+        "api": "read"
+      },
+      "what": "the merge request's head and target branch",
+      "why": "Holds the merge request that `--pull-request` states against its host: whether it is open, its head commit, its target branch and whether a fork opened it.",
+      "by": [
+        "scm.GitLab.ReadPull"
+      ],
+      "commands": [
+        "costroid report --pull-request"
+      ],
+      "source": {
+        "kind": "page",
+        "url": "https://docs.gitlab.com/security/tokens/access_token_scopes/",
+        "read": "2026-11-24",
+        "says": "read_api: Grants read access to the API for the token’s scope."
+      }
+    },
+    {
+      "id": "gitlab-list-commit-statuses",
+      "host": "gitlab",
+      "base": "api",
+      "method": "GET",
+      "path": "/projects/{id}/repository/commits/{sha}/statuses",
+      "access": "read",
+      "permissions": {
+        "api": "read"
+      },
+      "what": "the statuses of the merge request's head",
+      "why": "Reads the status `--plan-status` names, so a plan that failed before Costroid ran is reported as missing.",
+      "by": [
+        "scm.GitLab.CommitStatus"
+      ],
+      "commands": [
+        "costroid report --plan-status"
+      ],
+      "source": {
+        "kind": "page",
+        "url": "https://docs.gitlab.com/security/tokens/access_token_scopes/",
+        "read": "2026-11-24",
+        "says": "read_api: Grants read access to the API for the token’s scope."
+      }
+    },
+    {
+      "id": "azure-list-iterations",
+      "host": "azure",
+      "base": "api",
+      "method": "GET",
+      "path": "/{project}/_apis/git/repositories/{repository}/pullRequests/{pull_request}/iterations",
+      "access": "read",
+      "permissions": {
+        "repository": "read"
+      },
+      "what": "the pull request's pushes",
+      "why": "Finds which push the commit is, because a status names a push.",
+      "by": [
+        "scm.Azure.CommitStatus"
+      ],
+      "commands": [
+        "costroid report --plan-status"
+      ],
+      "source": {
+        "kind": "page",
+        "url": "https://learn.microsoft.com/en-us/azure/devops/organizations/security/permissions?view=azure-devops",
+        "read": "2026-12-23",
+        "says": "Read: Can clone, fetch, pull, and explore the contents of the repository."
+      }
+    },
+    {
+      "id": "azure-list-statuses",
+      "host": "azure",
+      "base": "api",
+      "method": "GET",
+      "path": "/{project}/_apis/git/repositories/{repository}/pullRequests/{pull_request}/statuses",
+      "access": "read",
+      "permissions": {
+        "repository": "read"
+      },
+      "what": "the pull request's statuses",
+      "why": "Reads the status `--plan-status` names, so a plan that failed before Costroid ran is reported as missing.",
+      "by": [
+        "scm.Azure.CommitStatus"
+      ],
+      "commands": [
+        "costroid report --plan-status"
+      ],
+      "source": {
+        "kind": "page",
+        "url": "https://learn.microsoft.com/en-us/azure/devops/organizations/security/permissions?view=azure-devops",
+        "read": "2026-12-23",
+        "says": "Read: Can clone, fetch, pull, and explore the contents of the repository."
+      }
+    },
+    {
       "id": "azure-list-threads",
       "host": "azure",
       "base": "api",
@@ -916,7 +1066,8 @@
       "what": "the pull request's target branch, and whether it comes from a fork",
       "why": "Reads the branch the pull request merges into, whose `costroid.yml` holds the limits, and whether a fork opened it.",
       "by": [
-        "scm.Azure.Pull"
+        "scm.Azure.Pull",
+        "scm.Azure.ReadPull"
       ],
       "commands": [
         "costroid report"
@@ -938,10 +1089,11 @@
       "permissions": {
         "repository": "read"
       },
-      "what": "the target branch's head commit",
-      "why": "Reads the commit at the head of the target branch, where `costroid.yml` is read.",
+      "what": "a branch's head commit",
+      "why": "Reads the commit at the head of the target branch, where `costroid.yml` is read, and at the head of the change, where `--pull-request` states it.",
       "by": [
-        "scm.Azure.BranchHead"
+        "scm.Azure.BranchHead",
+        "scm.Azure.ReadPull"
       ],
       "commands": [
         "costroid report"

@@ -95,6 +95,8 @@ costroid init gitlab --agent codex
 
 `costroid init azure --agent none` writes `.azuredevops/costroid.yml`, a pipeline that [prices the infrastructure of each pull request in Azure Repos](azure-devops.md). In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
+`costroid init --ci jenkins` writes `costroid.jenkinsfile`, a pipeline that [prices the infrastructure of each pull request from Jenkins](other-build-systems.md#jenkins). In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
 `init` also writes `costroid.yml` at the root when the repository has none. Each key a check reads is in it, commented out under its description, so the file sets nothing until you remove a `#`. A key with a default shows it. `policy.run_budget_usd` has none and shows `"5"`, the budget `costroid demo` holds its run to: remove the `#` before `policy:` and before it to hold each run to it. The check reads the file from the base branch, so the budget applies once the file is merged, and the first pull request's comment reads `No budget set`. Its first line names the schema at the release `init` pins. [`docs/configuration.md`](configuration.md) describes the keys.
 
 It holds the recipe to the rules of `costroid lint-recipes` before it writes it, and it refuses to replace a file unless you pass `--force`. Then it prints what each push to a pull request can spend, and the commands that are left: the secret, a branch, a commit and a pull request, then the label a first-time contributor's pull request needs. It runs none of them.

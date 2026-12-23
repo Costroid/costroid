@@ -58,7 +58,11 @@ On Azure DevOps it checks the pipeline that installs Costroid,
 .azuredevops/costroid.yml or a file it finds beside it, in .azure-pipelines or
 under a name that starts azure-pipelines, with its pins and the settings that
 are not yours yet. It reads nothing in the project there, and names what the
-project needs.`)}},
+project needs.
+
+Where none of these installs Costroid and a Jenkinsfile does, it checks that
+file the same way: costroid.jenkinsfile, or one it finds at the root, in jenkins
+or in .jenkins. It reads nothing on the Jenkins server.`)}},
 		{Heading: "Costroid Platform", Body: []cli.Block{cli.Text(`With COSTROID_PLATFORM_URL set in the shell, doctor asks Costroid Platform for
 the scopes of the integration token in COSTROID_PLATFORM_TOKEN and for the
 binding of the repository's owner. It names the token by that variable alone.`)}},
@@ -251,6 +255,8 @@ func doctor(ctx context.Context, root string, build buildInfo, host doctorHost, 
 			next = nextAfterDoctorOnGitLab
 		case azureHost:
 			next = nextAfterDoctorOnAzure
+		case jenkinsCI:
+			next = nextAfterDoctorOnJenkins
 		}
 		cli.Say(stderr, "%s\n", next)
 	}
@@ -261,7 +267,8 @@ func doctor(ctx context.Context, root string, build buildInfo, host doctorHost, 
 // which host the repository runs Costroid on. It reads the repository that
 // holds root from its top. Outside a git repository it checks this machine
 // alone. On GitLab and Azure DevOps it reads the templates that install
-// Costroid in place of the workflows, and never runs gh.
+// Costroid in place of the workflows, and never runs gh. A repository that
+// Jenkins checks is read the same way.
 func examine(ctx context.Context, root string, build buildInfo, host doctorHost, ci bool) ([]finding, string, error) {
 	root, outside := workingTree(ctx, root, host)
 	if outside {
@@ -308,6 +315,8 @@ func examine(ctx context.Context, root string, build buildInfo, host doctorHost,
 		lines = append(lines, gitlabVariableLines(templates)...)
 	case azureHost:
 		lines = append(lines, azureSettingLines(root, templates)...)
+	case jenkinsCI:
+		lines = append(lines, jenkinsLines(root, templates)...)
 	default:
 		lines = append(lines, repositoryLines(ctx, root, host, flows)...)
 	}
@@ -1049,8 +1058,8 @@ const (
 // this shell, for the scopes of the integration token in
 // COSTROID_PLATFORM_TOKEN and for the binding of the repository's owner. They
 // name the token by its variable alone. On GitLab, outside its CI job, the
-// owner is not read, since doctor runs no gh there. The pipeline on Azure
-// DevOps sends nothing to the platform.
+// owner is not read, since doctor runs no gh there. The pipelines on Azure
+// DevOps and Jenkins send nothing to the platform.
 func platformLines(ctx context.Context, root string, host doctorHost, on string) []finding {
 	address := host.getenv(platformVariable)
 	if address == "" {
@@ -1058,6 +1067,9 @@ func platformLines(ctx context.Context, root string, host doctorHost, on string)
 	}
 	if on == azureHost {
 		return []finding{ok("%s is set in this shell, and the pipeline on Azure DevOps sends nothing to Costroid Platform, so doctor did not ask it", platformVariable)}
+	}
+	if on == jenkinsCI {
+		return []finding{ok("%s is set in this shell, and the pipeline on Jenkins sends nothing to Costroid Platform, so doctor did not ask it", platformVariable)}
 	}
 	base, err := integrationBase(address)
 	if err != nil {

@@ -59,7 +59,7 @@ const (
 var rowIDPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 // errNoCISystem is why a report outside a supported CI system refuses to run.
-var errNoCISystem = cli.Stopped("report refused: none of GitHub Actions, GitLab CI and Azure Pipelines was detected", "report posts from a job of one of them.", "Run costroid report --preview --rows FILE to print the comment here.")
+var errNoCISystem = cli.Stopped("report refused: none of GitHub Actions, GitLab CI and Azure Pipelines was detected", "report posts from a job of one of them.", "On another build system, state the pull request with --pull-request and --commit.", "Run costroid report --preview --rows FILE to print the comment here.")
 
 // reportEvent is the one GitHub event report posts on. On any other event the
 // event file names no head, and GITHUB_SHA can be the default branch's last
@@ -98,6 +98,9 @@ type reportFlags struct {
 	// recorded names the recorded run whose rows --rows holds, nil when the
 	// rows are the pull request's own.
 	recorded *comment.Recorded
+	// stated is the pull request the job states, nil when its build system
+	// says which it is.
+	stated *statedPull
 }
 
 func parseReport(args []string, stdout, stderr io.Writer) (reportFlags, error) {
@@ -110,6 +113,9 @@ func parseReport(args []string, stdout, stderr io.Writer) (reportFlags, error) {
 	preview := set.Bool("preview", false, "print the comment as Markdown and post nothing")
 	exitOnVerdict := set.Bool("exit-on-verdict", false, "on GitLab CI and Azure Pipelines, exit 1 on a failure verdict and 3 on a neutral one")
 	recorded := set.String("recorded", "", "RUN_ID,DATE: the rows are the recorded run RUN_ID's from DATE, not the pull request's")
+	pullRequest := set.String("pull-request", "", "the address of the pull request's page, on a build system Costroid does not know")
+	planStatus := set.String("plan-status", "", "with --pull-request, the commit status that passes when every plan of the pull request ended well")
+	commit := set.String("commit", "", "with --pull-request, the head commit that was planned")
 	// report ignores an argument, and so every word after one.
 	if err := parseLeadingFlags(set, args, reportHelp, stdout, stderr); err != nil {
 		return reportFlags{}, err
@@ -136,6 +142,25 @@ func parseReport(args []string, stdout, stderr io.Writer) (reportFlags, error) {
 	var err error
 	if flags.budget, flags.budgetEmpty, err = parseBudget(set, *budget); err != nil {
 		return reportFlags{}, err
+	}
+	if !*preview {
+		if flags.stated, err = parseStatement(set, orVariable(*pullRequest, pullRequestVariable), orVariable(*commit, commitVariable)); err != nil {
+			return reportFlags{}, err
+		}
+	} else if *pullRequest != "" {
+		return reportFlags{}, errors.New("report takes --preview or --pull-request, not both: a preview posts nothing")
+	}
+	if *planStatus != "" && flags.stated == nil {
+		return reportFlags{}, errors.New("--plan-status names a status on a pull request's commit, so it needs --pull-request")
+	}
+	if flags.stated != nil {
+		flags.stated.planStatus = *planStatus
+		if *recorded != "" {
+			return reportFlags{}, errors.New("report takes --recorded or --pull-request, not both")
+		}
+		if flags.agentResult, err = statedAgentResult(flags.agentResult); err != nil {
+			return reportFlags{}, err
+		}
 	}
 	if *recorded != "" {
 		if flags.recorded, err = parseRecorded(*recorded); err != nil {
@@ -256,7 +281,7 @@ func readHeldRows(rows rowsFile) (rowsReading, error) {
 
 func readRowsWith(rows rowsFile, read func(io.Reader) (comment.Ledger, error)) (rowsReading, error) {
 	unread := rowsReading{state: comment.Unreadable, reason: comment.UnreadRowsFile}
-	if !rows.onStandardInput() {
+	if !rows.alone() {
 		// The agent's job wrote this path, so a link could name any file on
 		// the runner.
 		info, err := os.Lstat(rows.path)
@@ -313,12 +338,19 @@ func reportCommand(ctx context.Context, args []string, std stdio) int {
 	if err := flags.rows.hold(std.stdin); err != nil {
 		return cli.Fail(stderr, err)
 	}
+	if err := flags.rows.gather(flags.stated != nil && flags.stated.planStatus != ""); err != nil {
+		// The report then says that the rows cannot be read.
+		fmt.Fprintf(stderr, "costroid: warning: no rows are read from the directory: %v\n", err)
+	}
 	if flags.preview {
 		return previewReport(ctx, flags, previewClock(), stdout, stderr)
 	}
 	system := cicontext.Detect(os.Getenv)
-	if system == cicontext.NoSystem {
+	if system == cicontext.NoSystem && flags.stated == nil {
 		return cli.Fail(stderr, errNoCISystem)
+	}
+	if system == cicontext.GitHubActions && flags.stated != nil {
+		return cli.Fail(stderr, cli.Mistaken("report", errors.New("on GitHub Actions the event names the pull request, so report takes no --pull-request there and no "+pullRequestVariable)))
 	}
 	if flags.exitOnVerdict && system == cicontext.GitHubActions {
 		fmt.Fprintln(stderr, "costroid: warning: --exit-on-verdict applies on GitLab CI and Azure Pipelines only. On GitHub Actions the costroid check is the gate, so the report exits 0")
@@ -337,10 +369,26 @@ func reportCommand(ctx context.Context, args []string, std stdio) int {
 		}
 	}
 	input := rowsInput(flags, stderr)
-	input.RunURL = runURL(system)
-	input.CIRun = ciRunFromEnvironment(os.Getenv)
-	input.ReceiptsAsked = receiptsAsked(system, stderr)
-	target, err := targetFromEnvironment(ctx, system, flags, stderr)
+	var target reportTarget
+	switch {
+	case flags.stated == nil:
+		input.RunURL = runURL(system)
+		input.CIRun = ciRunFromEnvironment(os.Getenv)
+		input.ReceiptsAsked = receiptsAsked(system, stderr)
+		target, err = targetFromEnvironment(ctx, system, flags, stderr)
+	case input.State == comment.Reported:
+		err = errStatedAgent
+	default:
+		input.RunURL = statedRunURL(system)
+		target, err = statedTarget(ctx, *flags.stated, flags)
+		switch {
+		case target.planMissing:
+			input = withPlanMissing(input)
+		case err == nil && flags.rows.directory != nil && flags.rows.directory.empty:
+			cli.Say(stderr, "costroid: no plan of the pull request was priced and none failed, so nothing is posted\n")
+			return 0
+		}
+	}
 	input.HeadSHA = target.pull.head
 	posted := false
 	if err != nil {
@@ -366,6 +414,11 @@ func reportCommand(ctx context.Context, args []string, std stdio) int {
 		return 0
 	}
 	code := verdictExit(conclusion)
+	if flags.stated != nil && !posted && code != exitRejected {
+		// Nobody can read what is not known, so it is no warning.
+		cli.Say(stderr, "costroid: nothing was posted on the pull request, so the report exits %d\n", cli.ExitCouldNot)
+		return cli.ExitCouldNot
+	}
 	cli.Say(stderr, "costroid: the verdict is %s, so the report exits %d\n", conclusion, code)
 	return code
 }
@@ -471,6 +524,9 @@ func inputFrom(flags reportFlags, read func(rowsFile) (rowsReading, error), stde
 // when there is none. The agent's job wrote it, so a link, a large file or
 // a note off its one form is ignored with a warning.
 func readEstimateNote(rows rowsFile, stderr io.Writer) *focusfile.EstimateNote {
+	if rows.directory != nil {
+		return rows.directory.note
+	}
 	if rows.onStandardInput() {
 		return nil
 	}
@@ -683,7 +739,7 @@ type statedAgentError struct {
 // A run that wrote no object, as an older release does, gives no reason, and
 // neither do rows on standard input, which no object stands beside.
 func readRunReason(rows rowsFile, stderr io.Writer) statedReason {
-	if rows.onStandardInput() {
+	if rows.alone() {
 		return statedReason{}
 	}
 	path := runResultPath(rows.path)
@@ -825,9 +881,9 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 	input.Amounts = shown
 	found := func() *opportunity.Found { return nil }
 	if input.Refused == nil && input.Recorded == nil {
-		note := readOpportunityNote(rows, stderr)
-		found = askOpportunities(ctx, target, pull, settings, note, stderr)
-		input.CheaperSettings = readCheaperSettings(note, settings, stderr)
+		notes := readOpportunityNotes(rows, stderr)
+		found = askOpportunities(ctx, target, pull, settings, notes, stderr)
+		input.CheaperSettings = readCheaperSettings(notes, settings, stderr)
 	}
 	commits := policy.Commits{Base: pull.settingsRef(), Head: pull.head, PullRequest: pull.pullRequest > 0}
 	base := readBaseConfig(ctx, host, commits)

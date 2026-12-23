@@ -143,10 +143,14 @@ func TestAnUnreadableRowsFilePostsTheCheckAndSaysWhy(t *testing.T) {
 	if err := os.WriteFile(bad, []byte("\n{"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	empty := filepath.Join(dir, "empty")
+	if err := os.Mkdir(empty, 0o755); err != nil {
+		t.Fatal(err)
+	}
 	cases := map[string]struct{ reason, sentence string }{
 		bad:                                {"invalid_row", "**No figure (invalid_row): line 2 of the rows file is not a valid row. A partial total would read as a smaller cost. No rule ran.**"},
 		filepath.Join(dir, "absent.jsonl"): {"no_rows_file", "**No figure (no_rows_file): no rows file reached this report. The agent's job log says why it wrote none. No rule ran.**"},
-		dir:                                {"rows_path_not_a_file", "**No figure (rows_path_not_a_file): the rows path is not a regular file, so this report did not read it. No rule ran.**"},
+		empty:                              {"rows_path_not_a_file", "**No figure (rows_path_not_a_file): the rows path is not a regular file, so this report did not read it. No rule ran.**"},
 	}
 	for path, want := range cases {
 		stub := reportEnvironment(t, pullRequestEvent())

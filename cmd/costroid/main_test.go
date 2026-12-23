@@ -27,8 +27,8 @@ const (
 )
 
 // TestMain runs main when a customer pack's runner starts the test binary as
-// its child, or a test starts it as costroid itself, and replays a recorded stream when the harness runs the test
-// binary under the name claude. Otherwise it records, as main does, that this
+// its child, or a test starts it as costroid itself, and replays a recorded
+// stream when the harness runs the test binary under the name claude. Otherwise it records, as main does, that this
 // executable hands a child to the pack, gives that child the tests' bound of
 // time in place of the product's, so no test meets it on a slow runner,
 // states the day version reads the catalog's ended prices on, and runs the

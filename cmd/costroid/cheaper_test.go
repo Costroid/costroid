@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"io"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -54,14 +55,14 @@ func TestTheVolumesOfOneBlockAreOneOffer(t *testing.T) {
 	}
 	// An address without an index leaves out the block, and with one the
 	// instance that stands alone.
-	carried := opportunity.Note{Cheaper: note}
+	carried := opportunity.Notes{{Cheaper: note}}
 	for except, want := range map[string][2]int{"module.shop.aws_ebs_volume.data": {3, 0}, `module.shop["eu"].aws_ebs_volume.data[1]`: {1, 1}, `module.shop["eu"].*`: {1, 1}, "module.shop": {0, 2}} {
-		found := readCheaperSettings(&carried, &comment.Config{CheaperExcept: []string{except}}, io.Discard)
+		found := readCheaperSettings(carried, &comment.Config{CheaperExcept: []string{except}}, io.Discard)
 		if found == nil || found.NotOffered.TurnedOff != want[0] || len(found.Entries) != want[1] {
 			t.Errorf("except %s leaves %+v", except, found)
 		}
 	}
-	if found := readCheaperSettings(&carried, nil, io.Discard); found == nil || len(found.Entries) != 0 {
+	if found := readCheaperSettings(carried, nil, io.Discard); found == nil || len(found.Entries) != 0 {
 		t.Errorf("a costroid.yml that cannot be read leaves %+v", found)
 	}
 	if note := cheaperNote(estimate.CheaperOffers{}); note != nil {
@@ -149,4 +150,74 @@ func TestTheDocsListEveryRule(t *testing.T) {
 			t.Errorf("no row holds %s and %s", rule.Type, rule.Page)
 		}
 	}
+}
+
+// TestEveryPlanKeepsItsCheaperSettings reports two plans of one pull request,
+// from one rows file and from a directory of two: neither plan's note takes
+// the other's place, and a plan priced again counts once.
+func TestEveryPlanKeepsItsCheaperSettings(t *testing.T) {
+	bundle, plans := estimatetest.Bundle(t), []string{goldenPlan(t, "cheaper-settings"), goldenPlan(t, "cheaper-settings-running")}
+	price := func(t *testing.T, plan, out string, more ...string) {
+		t.Helper()
+		done(t, append([]string{"infra", "estimate", "--plan", plan, "--prices", bundle, "--at", "2026-12-15T12:00:00Z", "--out", out}, more...)...)
+	}
+	offered := func(t *testing.T, rows string) (int, string) {
+		t.Helper()
+		stub := reportEnvironment(t, describedEvent(t, nil, 1))
+		code, stdout, stderr := execute(t, "report", "--rows", rows, "--json")
+		if code != 0 || len(stub.Comments) != 1 {
+			t.Fatalf("exit %d, %d comments: %s", code, len(stub.Comments), stderr)
+		}
+		var result struct {
+			Cheaper opportunity.CheaperFound `json:"cheaper_settings"`
+		}
+		if err := json.Unmarshal([]byte(stdout), &result); err != nil {
+			t.Fatal(err)
+		}
+		return len(result.Cheaper.Entries), stub.Comments[0].Body
+	}
+	// The three largest of both, the middle one of the second plan.
+	largest := []string{"`aws_instance.index` would cost USD 595.20", "PostgreSQL `15` would cost USD 297.60", "`aws_memorydb_cluster.profiles` would cost USD 178.56", "counts 8 more like these"}
+
+	t.Run("one rows file", func(t *testing.T) {
+		out := agentRows(t)
+		price(t, plans[0], out)
+		price(t, plans[1], out)
+		// A third that is missing leaves what the others say.
+		done(t, "infra", "estimate", "--unavailable", "plan_failed", "--out", out)
+		price(t, plans[0], out)
+		entries, body := offered(t, out)
+		for _, want := range largest {
+			if entries != 11 || !strings.Contains(body, want) {
+				t.Errorf("%d entries, and no %q in\n%s", entries, want, body)
+			}
+		}
+	})
+	t.Run("a directory", func(t *testing.T) {
+		directory := t.TempDir()
+		shop, network := filepath.Join(directory, "shop.jsonl"), filepath.Join(directory, "network.jsonl")
+		price(t, plans[0], shop, "--replace")
+		price(t, plans[1], network, "--replace")
+		entries, body := offered(t, directory)
+		for _, want := range largest {
+			if entries != 11 || !strings.Contains(body, want) {
+				t.Errorf("%d entries, and no %q in\n%s", entries, want, body)
+			}
+		}
+		done(t, missingPlan(shop)...)
+		if entries, _ := offered(t, directory); entries != 2 {
+			t.Errorf("a project whose newest plan failed leaves %d entries", entries)
+		}
+		price(t, plans[1], shop, "--replace")
+		if entries, _ := offered(t, directory); entries != 2 {
+			t.Errorf("the same plan in two files leaves %d entries", entries)
+		}
+		// One note that is off its form costs its own part alone.
+		if err := os.WriteFile(opportunityNotePath(shop), []byte("{"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if entries, _ := offered(t, directory); entries != 2 {
+			t.Errorf("beside a damaged note the other leaves %d entries", entries)
+		}
+	})
 }

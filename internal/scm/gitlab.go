@@ -7,19 +7,22 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/Costroid/costroid/internal/vcs"
 )
 
-var gitLabProjectPattern = regexp.MustCompile(`^[1-9][0-9]{0,19}$`)
+// gitLabProjectPattern is a project's numeric id or its whole path.
+var gitLabProjectPattern = regexp.MustCompile(`^([1-9][0-9]{0,19}|[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+)$`)
 
 // GitLabOptions configures a GitLab adapter.
 type GitLabOptions struct {
 	// API is the instance's REST root, CI_API_V4_URL in a job. It has no
 	// default, so a self-managed instance's token never reaches gitlab.com.
 	API string
-	// Project is the project's numeric id.
+	// Project is the project's numeric id, or its whole path, as
+	// group/widgets.
 	Project string
 	Tokens  TokenSource
 	// Client is as in GitHubOptions.
@@ -39,8 +42,8 @@ type GitLab struct {
 // NewGitLab returns the adapter. The token never travels over plain HTTP,
 // except to a loopback address.
 func NewGitLab(options GitLabOptions) (*GitLab, error) {
-	if !gitLabProjectPattern.MatchString(options.Project) {
-		return nil, errors.New("scm: project is not a numeric id")
+	if !gitLabProjectPattern.MatchString(options.Project) || slices.Contains(strings.Split(options.Project, "/"), "..") {
+		return nil, errors.New("scm: project is neither a numeric id nor a path")
 	}
 	if err := CheckRoot(options.API); err != nil {
 		return nil, err
@@ -50,7 +53,7 @@ func NewGitLab(options GitLabOptions) (*GitLab, error) {
 	}
 	return &GitLab{
 		api:     strings.TrimRight(options.API, "/"),
-		project: options.Project,
+		project: url.PathEscape(options.Project),
 		tokens:  options.Tokens,
 		client:  bounded(options.Client),
 	}, nil

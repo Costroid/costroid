@@ -2,7 +2,6 @@ package opportunity
 
 import (
 	"bytes"
-	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -37,20 +36,6 @@ type Match struct {
 
 var monthPattern = regexp.MustCompile(`^[0-9]{4}-(0[1-9]|1[0-2])$`)
 
-// Query names each id of the note once. Two addresses can hold one id, as a
-// resource imported twice does.
-func (n Note) Query() Query {
-	var query Query
-	seen := map[string]bool{}
-	for _, resource := range n.Changed {
-		if id := fold(resource.BillID); !seen[id] {
-			seen[id] = true
-			query.ResourceIDs = append(query.ResourceIDs, resource.BillID)
-		}
-	}
-	return query
-}
-
 // ParseList reads the answer to a query and holds it to the contract. An
 // answer with a key the contract does not name is refused: an amount among
 // them would be one no version allows.
@@ -83,12 +68,10 @@ func bounded(text string, limit int) bool {
 	return text != "" && utf8.RuneCountInString(text) <= limit
 }
 
-// Read joins the platform's answer to what the change does. An opportunity
+// read joins the platform's answer to what the change does. An opportunity
 // of a waste the plan's own price of the resource does not show before the
 // change is counted and left out.
-func (n Note) Read(list List) *Found {
-	disagrees := 0
-	entries := []Entry{}
+func (n Note) read(list List) (entries []Entry, disagrees int) {
 	for _, resource := range n.Changed {
 		for _, match := range list.Matches {
 			if !slices.ContainsFunc(match.ResourceIDs, func(id string) bool { return fold(id) == fold(resource.BillID) }) {
@@ -113,14 +96,7 @@ func (n Note) Read(list List) *Found {
 			entries = append(entries, entry)
 		}
 	}
-	slices.SortStableFunc(entries, func(a, b Entry) int {
-		return cmp.Or(cmp.Compare(a.Address, b.Address), cmp.Compare(a.OpportunityID, b.OpportunityID))
-	})
-	omitted := max(0, len(entries)-maxEntries)
-	return &Found{
-		ReadAt: list.ReadAt, Entries: entries[:len(entries)-omitted], EntriesOmitted: &omitted,
-		PlanDisagrees: &disagrees, Resources: n.Resources,
-	}
+	return entries, disagrees
 }
 
 func (n Note) offer(entry *Entry, waste Waste) {

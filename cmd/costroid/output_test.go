@@ -497,7 +497,7 @@ func quietWalk() []quietLine {
 		{name: "export --format, which warns", args: fixed("export", "--rows", requestRows, "--format", "datadog", "--out", "costs.csv")},
 		{name: "a file that is not there", args: fixed("validate", "absent.yml"), errors: []string{"costroid: absent.yml does not exist", "See "}},
 		{name: "a wrong command line", args: fixed("demo", "extra"), errors: []string{"costroid: demo takes no argument", "Run costroid help"}},
-		{name: "report outside a job", args: fixed("report", "--rows", recordedRows), errors: []string{"costroid: report refused", "report posts from", "Run costroid report --preview"}},
+		{name: "report outside a job", args: fixed("report", "--rows", recordedRows), errors: []string{"costroid: report refused", "report posts from", "On another build system", "Run costroid report --preview"}},
 		{name: "receipt", args: func(t *testing.T) []string {
 			onAReceiptMachine(t)
 			return []string{"receipt"}

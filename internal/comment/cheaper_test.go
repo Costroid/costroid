@@ -45,7 +45,7 @@ func cheaperFound(t *testing.T, note opportunity.CheaperNote) *opportunity.Cheap
 	if err != nil {
 		t.Fatal(err)
 	}
-	read, err := opportunity.ParseNote([]byte(text))
+	read, err := opportunity.ParseNotes([]byte(text))
 	if err != nil {
 		t.Fatal(err)
 	}

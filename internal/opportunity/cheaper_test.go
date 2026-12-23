@@ -77,7 +77,7 @@ func TestACheaperSettingOffItsFormIsRefused(t *testing.T) {
 // and one whose rule this release does not carry dropped.
 func TestCheaperSettingsAreOrderedBoundedAndCounted(t *testing.T) {
 	note := noted()
-	if found := note.CheaperSettings([]CheaperRule{diskRule}, nil); found != nil {
+	if found := (Notes{note}).CheaperSettings([]CheaperRule{diskRule}, nil); found != nil {
 		t.Errorf("a note with no part on cheaper settings: %+v", found)
 	}
 	note.Cheaper = &CheaperNote{Omitted: 3, Unknown: 4}
@@ -86,7 +86,7 @@ func TestCheaperSettingsAreOrderedBoundedAndCounted(t *testing.T) {
 	}
 	note.Cheaper.Offers[0].Rule = "of_another_release"
 	off := func(address string) bool { return strings.HasSuffix(address, "d23") }
-	found := note.CheaperSettings([]CheaperRule{diskRule}, off)
+	found := Notes{note}.CheaperSettings([]CheaperRule{diskRule}, off)
 	if len(found.Entries) != 20 || found.EntriesOmitted != 3+2 || found.NotOffered != (NotOffered{ConditionUnknown: 4, TurnedOff: 2}) {
 		t.Fatalf("%d entries, %d omitted, %+v", len(found.Entries), found.EntriesOmitted, found.NotOffered)
 	}
@@ -97,11 +97,11 @@ func TestCheaperSettingsAreOrderedBoundedAndCounted(t *testing.T) {
 	}
 	all := func(string) bool { return true }
 	note.Cheaper.Offers = note.Cheaper.Offers[1:]
-	if found := note.CheaperSettings([]CheaperRule{diskRule}, all); len(found.Entries) != 0 || found.EntriesOmitted != 0 || found.NotOffered.TurnedOff != 46+3 {
+	if found := (Notes{note}).CheaperSettings([]CheaperRule{diskRule}, all); len(found.Entries) != 0 || found.EntriesOmitted != 0 || found.NotOffered.TurnedOff != 46+3 {
 		t.Errorf("all turned off: %+v", found)
 	}
 	note.Cheaper = &CheaperNote{Offers: []CheaperOffer{offeredDisk("a", "1")}}
-	if found := note.CheaperSettings(nil, all); found != nil {
+	if found := (Notes{note}).CheaperSettings(nil, all); found != nil {
 		t.Errorf("an offer of another release alone: %+v", found)
 	}
 }

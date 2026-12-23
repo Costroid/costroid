@@ -19,8 +19,8 @@ import (
 // gitlabInitFix is what doctor sends a GitLab project with no template to.
 const gitlabInitFix = "run costroid init gitlab --agent claude"
 
-// installTemplate is a GitLab template or an Azure pipeline that installs
-// Costroid: the release and the commit it pins and the mirror it installs
+// installTemplate is a GitLab template, an Azure pipeline or a Jenkinsfile that
+// installs Costroid: the release and the commit it pins and the mirror it installs
 // from, each with its line, and the agent it runs.
 type installTemplate struct {
 	path                    string
@@ -42,11 +42,12 @@ var templateVariable = regexp.MustCompile(`(?m)^ +COSTROID_(VERSION|COMMIT|AGENT
 // one init writes, and each local file .gitlab-ci.yml includes. A file that
 // sets neither COSTROID_VERSION nor COSTROID_COMMIT is not one.
 func readGitLabTemplates(root string) ([]installTemplate, error) {
-	return readTemplates(root, gitlabTemplatePaths(root))
+	return readTemplates(root, templateVariable, gitlabTemplatePaths(root))
 }
 
-// readTemplates reads each of the files that pins Costroid.
-func readTemplates(root string, names []string) ([]installTemplate, error) {
+// readTemplates reads each of the files that pins Costroid in the variables
+// that variable finds.
+func readTemplates(root string, variable *regexp.Regexp, names []string) ([]installTemplate, error) {
 	var templates []installTemplate
 	for _, name := range names {
 		source, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(name)))
@@ -57,7 +58,7 @@ func readTemplates(root string, names []string) ([]installTemplate, error) {
 			return nil, fmt.Errorf("read %s: %w", name, err)
 		}
 		template := installTemplate{path: name, source: source}
-		for _, match := range templateVariable.FindAllSubmatchIndex(source, -1) {
+		for _, match := range variable.FindAllSubmatchIndex(source, -1) {
 			value := templateValue{value: strings.Trim(string(source[match[4]:match[5]]), `"'`), line: 1 + strings.Count(string(source[:match[0]]), "\n")}
 			switch string(source[match[2]:match[3]]) {
 			case "VERSION":
@@ -156,8 +157,9 @@ func originAddress(ctx context.Context, root string, host doctorHost) string {
 }
 
 // templateLines hold each template to the rules of lint-recipes and check its
-// pins, as workflowLines and pinLines do on GitHub. A repository with no
-// template is sent to init for its host.
+// pins, as workflowLines and pinLines do on GitHub. The rules read YAML, and a
+// Jenkinsfile is Groovy. A repository with no template is sent to init for its
+// host.
 func templateLines(templates []installTemplate, on string) []finding {
 	if on == gitlabHost && len(templates) == 0 {
 		return []finding{warn("no GitLab template installs Costroid", gitlabInitFix)}
@@ -167,6 +169,10 @@ func templateLines(templates []installTemplate, on string) []finding {
 	}
 	var lines []finding
 	for _, template := range templates {
+		if on == jenkinsCI {
+			lines = append(lines, templatePinLines(template, on)...)
+			continue
+		}
 		report := recipelint.LintBytes(template.path, template.source)
 		for _, problem := range report.Findings {
 			lines = append(lines, warn(problem.String(), "https://docs.costroid.com/recipes#what-the-recipes-hold-to says what the rule guards"))
@@ -184,8 +190,11 @@ func templateLines(templates []installTemplate, on string) []finding {
 // against both.
 func templatePinLines(template installTemplate, on string) []finding {
 	command := "costroid init gitlab"
-	if on == azureHost {
+	switch on {
+	case azureHost:
 		command = azureInitCommand
+	case jenkinsCI:
+		command = jenkinsInitCommand
 	}
 	fix := "set COSTROID_VERSION to a release and COSTROID_COMMIT to the full commit SHA its tag names, as " + command + " writes them"
 	version, commit := template.version, template.commit

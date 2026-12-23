@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -42,7 +44,7 @@ var contractV11 = contract{Version: "0.11", TagSet: "tags/v0.7", FocusRow: "focu
 // opportunityNotePath is where infra estimate leaves, for the report, what
 // the plan does to the resources an opportunity can name.
 func opportunityNotePath(rows string) string {
-	return strings.TrimSuffix(rows, filepath.Ext(rows)) + ".opportunities.json"
+	return strings.TrimSuffix(rows, filepath.Ext(rows)) + opportunityEnding
 }
 
 // namesOpportunities says whether the note can name resources by the ids the
@@ -63,8 +65,9 @@ func namesOpportunities(ci cicontext.Context, stderr io.Writer) bool {
 	return err == nil && config.OpportunitiesOn(private)
 }
 
-// writeOpportunityNote leaves the note beside the rows.
-func writeOpportunityNote(rows string, options estimate.Options, result *estimate.Result, named bool) error {
+// writeOpportunityNote leaves the note beside the rows, with those of the
+// other plans whose rows are in the file.
+func writeOpportunityNote(rows string, options estimate.Options, result *estimate.Result, plan []byte, named bool) error {
 	touches, err := result.Touched(options, opportunity.MaxAsked)
 	if err != nil {
 		return err
@@ -74,12 +77,40 @@ func writeOpportunityNote(rows string, options estimate.Options, result *estimat
 		return err
 	}
 	note := opportunityNote(result, touches, named)
+	digest := sha256.Sum256(plan)
+	note.Plan = hex.EncodeToString(digest[:])
 	note.Cheaper = cheaperNote(offers)
-	text, err := note.Encode()
+	path := opportunityNotePath(rows)
+	earlier, err := parseOpportunityNotes(path)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	text, err := earlier.With(note).Encode()
 	if err != nil {
 		return fmt.Errorf("the note of the resources the plan changes: %w", err)
 	}
-	return writeNew(opportunityNotePath(rows), text)
+	return replaceNote(path, text)
+}
+
+// dropOpportunityNote removes, before an estimate, the note beside its rows
+// that says nothing of the rows the report will read: where the estimate
+// stands alone in the file, where the file is not there, and where no report
+// can read the note.
+func dropOpportunityNote(flags ingestRunFlags) error {
+	path := opportunityNotePath(flags.out)
+	if !flags.estimate.alone {
+		_, err := os.Lstat(flags.out)
+		if err == nil {
+			_, err = parseOpportunityNotes(path)
+		}
+		if err == nil {
+			return nil
+		}
+	}
+	if err := os.Remove(path); !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return nil
 }
 
 func opportunityNote(result *estimate.Result, touches estimate.Touches, named bool) opportunity.Note {
@@ -147,27 +178,36 @@ func statedLess(less decimal.Decimal) decimal.Decimal {
 	return less
 }
 
-// readOpportunityNote reads the note beside the rows, nil when there is
-// none. The agent's job wrote it, so a link, a large file or a note off its
-// form is ignored with a warning.
-func readOpportunityNote(rows rowsFile, stderr io.Writer) *opportunity.Note {
-	if rows.onStandardInput() {
-		return nil
+// readOpportunityNotes reads the notes beside the rows, none when no plan was
+// priced. The agent's job wrote them, so a link, a large file or a note off
+// its form is ignored with a warning.
+func readOpportunityNotes(rows rowsFile, stderr io.Writer) opportunity.Notes {
+	var paths []string
+	switch {
+	case rows.directory != nil:
+		paths = rows.directory.opportunities
+	case !rows.onStandardInput():
+		paths = []string{opportunityNotePath(rows.path)}
 	}
-	path := opportunityNotePath(rows.path)
-	data, err := readNoteFile(path, opportunity.MaxNoteBytes)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil
+	var notes opportunity.Notes
+	for _, path := range paths {
+		read, err := parseOpportunityNotes(path)
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			fmt.Fprintf(stderr, "costroid: warning: the note %s is ignored, so no savings opportunity is read: %v\n", path, err)
+		}
+		for _, note := range read {
+			notes = notes.With(note)
+		}
 	}
-	var note opportunity.Note
-	if err == nil {
-		note, err = opportunity.ParseNote(data)
-	}
+	return notes.Asked()
+}
+
+func parseOpportunityNotes(path string) (opportunity.Notes, error) {
+	data, err := readNoteFile(path, opportunity.MaxNotesBytes)
 	if err != nil {
-		fmt.Fprintf(stderr, "costroid: warning: the note %s is ignored, so no savings opportunity is read: %v\n", path, err)
-		return nil
+		return nil, err
 	}
-	return &note
+	return opportunity.ParseNotes(data)
 }
 
 // readNoteFile reads a plain file of at most limit bytes that the agent's job
@@ -189,18 +229,18 @@ func readNoteFile(path string, limit int64) ([]byte, error) {
 // returns a function that waits for what it found. The request runs beside
 // the report's own, and nothing it answers changes the check's conclusion.
 // It finds nil when no plan was priced.
-func askOpportunities(ctx context.Context, target reportTarget, pull pullContext, settings *comment.Config, note *opportunity.Note, stderr io.Writer) func() *opportunity.Found {
-	if note == nil {
+func askOpportunities(ctx context.Context, target reportTarget, pull pullContext, settings *comment.Config, notes opportunity.Notes, stderr io.Writer) func() *opportunity.Found {
+	if len(notes) == 0 {
 		return func() *opportunity.Found { return nil }
 	}
 	asked := platform{origin: target.platform, token: target.platformToken}
 	configured := asked.origin != "" || asked.token != ""
-	reason, why := cannotAsk(ctx, target, pull, settings, note, &asked)
+	reason, why := cannotAsk(ctx, target, pull, settings, notes, &asked)
 	if reason != "" {
 		if configured {
 			cli.Say(stderr, "costroid: no savings opportunity was read: %s\n", why)
 		}
-		return func() *opportunity.Found { return opportunity.NotReadFor(reason, note.Resources) }
+		return func() *opportunity.Found { return opportunity.NotReadFor(reason, notes.Resources()) }
 	}
 	type answer struct {
 		found *opportunity.Found
@@ -208,7 +248,7 @@ func askOpportunities(ctx context.Context, target reportTarget, pull pullContext
 	}
 	answered := make(chan answer, 1)
 	go func() {
-		found, err := asked.opportunities(ctx, *note)
+		found, err := asked.opportunities(ctx, notes)
 		answered <- answer{found, err}
 	}()
 	return func() *opportunity.Found {
@@ -222,11 +262,11 @@ func askOpportunities(ctx context.Context, target reportTarget, pull pullContext
 
 // cannotAsk says why a report asks nothing, in the result's word and in the
 // log's, both empty when it asks. It readies the platform it is given.
-func cannotAsk(ctx context.Context, target reportTarget, pull pullContext, settings *comment.Config, note *opportunity.Note, asked *platform) (reason, why string) {
+func cannotAsk(ctx context.Context, target reportTarget, pull pullContext, settings *comment.Config, notes opportunity.Notes, asked *platform) (reason, why string) {
 	switch {
 	case pull.fork:
 		return opportunity.Fork, "the pull request comes from a fork, whose author could ask about any resource"
-	case note.Resources.Asked == 0:
+	case notes.Resources().Asked == 0:
 		return opportunity.NoResource, "the plan changes no resource whose id on the bill is known"
 	case asked.token == "":
 		return opportunity.NoToken, platformTokenVariable + " is not set"
@@ -234,7 +274,7 @@ func cannotAsk(ctx context.Context, target reportTarget, pull pullContext, setti
 	if err := checkIntegrationToken(asked.token); err != nil {
 		return opportunity.NoToken, err.Error()
 	}
-	if note.Withheld || !opportunitiesShown(ctx, target.host, settings) {
+	if notes.Withheld() || !opportunitiesShown(ctx, target.host, settings) {
 		return opportunity.Withheld, "comment.opportunities is off, as it is on a repository not known to be private unless costroid.yml turns it on"
 	}
 	if asked.origin == "" {
@@ -267,15 +307,15 @@ func opportunitiesShown(ctx context.Context, host scm.Reporter, settings *commen
 	return err == nil && settings.OpportunitiesOn(visibility == scm.Private)
 }
 
-// opportunities asks which open opportunities name the note's resources. The
+// opportunities asks which open opportunities name the notes' resources. The
 // answer is never nil: with an error, it says why nothing was read.
-func (p platform) opportunities(ctx context.Context, note opportunity.Note) (*opportunity.Found, error) {
+func (p platform) opportunities(ctx context.Context, notes opportunity.Notes) (*opportunity.Found, error) {
 	ctx, cancel := context.WithTimeout(ctx, opportunitiesTimeout)
 	defer cancel()
 	unread := func(reason string, err error) (*opportunity.Found, error) {
-		return opportunity.NotReadFor(reason, note.Resources), err
+		return opportunity.NotReadFor(reason, notes.Resources()), err
 	}
-	query := note.Query()
+	query := notes.Query()
 	body, err := json.Marshal(query)
 	if err != nil {
 		return unread(opportunity.Unreachable, err)
@@ -301,7 +341,7 @@ func (p platform) opportunities(ctx context.Context, note opportunity.Note) (*op
 	if err != nil {
 		return unread(opportunity.Unreachable, fmt.Errorf("the platform's answer cannot be read: %w", err))
 	}
-	return note.Read(list), nil
+	return notes.Read(list), nil
 }
 
 // statedOpportunities says which of the opportunities found the pull request's

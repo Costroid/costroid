@@ -2,18 +2,15 @@ package scm
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
-	"regexp"
 	"strings"
 
 	"github.com/Costroid/costroid/internal/vcs"
 )
-
-// azureIDPattern is the GUID Azure DevOps gives a project and a repository.
-var azureIDPattern = regexp.MustCompile(`^[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}$`)
 
 // azureVersion is the REST API's version. Azure DevOps Services takes it, and
 // so does Azure DevOps Server from 2022 on
@@ -32,11 +29,16 @@ type AzureOptions struct {
 	// dev.azure.com.
 	Collection string
 	// Project and Repository are the ids the pipeline states, which stay
-	// when a name changes.
+	// when a name changes, or their names as an address holds them,
+	// percent-encoded.
 	Project    string
 	Repository string
-	// Tokens gives the pipeline job's own token, System.AccessToken.
+	// Tokens gives the pipeline job's own token, System.AccessToken, or a
+	// person's when Personal is set.
 	Tokens TokenSource
+	// Personal says the token is a personal access token, which goes in the
+	// password of basic authentication.
+	Personal bool
 	// Client is as in GitHubOptions.
 	Client *http.Client
 }
@@ -48,14 +50,15 @@ type Azure struct {
 	collection string
 	repository string
 	tokens     TokenSource
+	personal   bool
 	client     *http.Client
 }
 
 // NewAzure returns the adapter. The token never travels over plain HTTP,
 // except to a loopback address.
 func NewAzure(options AzureOptions) (*Azure, error) {
-	if !azureIDPattern.MatchString(options.Project) || !azureIDPattern.MatchString(options.Repository) {
-		return nil, errors.New("scm: the project or the repository is not an id Azure DevOps gives")
+	if !azureName(options.Project) || !azureName(options.Repository) {
+		return nil, errors.New("scm: the project or the repository is neither an id nor a name Azure DevOps gives")
 	}
 	if err := CheckRoot(options.Collection); err != nil {
 		return nil, err
@@ -67,6 +70,7 @@ func NewAzure(options AzureOptions) (*Azure, error) {
 		collection: strings.TrimRight(options.Collection, "/"),
 		repository: "/" + options.Project + "/_apis/git/repositories/" + options.Repository,
 		tokens:     options.Tokens,
+		personal:   options.Personal,
 		client:     bounded(options.Client),
 	}, nil
 }
@@ -82,7 +86,11 @@ func (a *Azure) do(ctx context.Context, method, path string, in, out any) error 
 	if strings.Contains(path, "?") {
 		join = "&"
 	}
-	headers := map[string]string{"Authorization": "Bearer " + token, "Accept": "application/json"}
+	authorization := "Bearer " + token
+	if a.personal {
+		authorization = "Basic " + base64.StdEncoding.EncodeToString([]byte(":"+token))
+	}
+	headers := map[string]string{"Authorization": authorization, "Accept": "application/json"}
 	return exchange(ctx, a.client, method, a.collection, a.repository+path+join+azureVersion, headers, in, out)
 }
 
@@ -220,6 +228,12 @@ type AzurePull struct {
 	TargetSHA    string
 	// Fork says the change comes from another repository.
 	Fork bool
+	// Open says it is neither completed nor abandoned.
+	Open bool
+	// SourceBranch is the branch the change is on, and SourceSHA the commit
+	// at its head at the last merge.
+	SourceBranch, SourceSHA string
+	Description             string
 }
 
 const branchPrefix = "refs/heads/"
@@ -228,11 +242,17 @@ const branchPrefix = "refs/heads/"
 func (a *Azure) Pull(ctx context.Context, number int) (AzurePull, error) {
 	var answer struct {
 		ID        int       `json:"pullRequestId"`
+		Status    string    `json:"status"`
+		Text      string    `json:"description"`
+		SourceRef string    `json:"sourceRefName"`
 		TargetRef string    `json:"targetRefName"`
 		Fork      *struct{} `json:"forkSource"`
 		Target    struct {
 			CommitID string `json:"commitId"`
 		} `json:"lastMergeTargetCommit"`
+		Source struct {
+			CommitID string `json:"commitId"`
+		} `json:"lastMergeSourceCommit"`
 	}
 	if err := a.do(ctx, http.MethodGet, fmt.Sprintf("/pullrequests/%d", number), nil, &answer); err != nil {
 		return AzurePull{}, err
@@ -241,7 +261,10 @@ func (a *Azure) Pull(ctx context.Context, number int) (AzurePull, error) {
 	if answer.ID != number || !isBranch || branch == "" {
 		return AzurePull{}, fmt.Errorf("scm: the answer for pull request %d names no target branch", number)
 	}
-	pull := AzurePull{TargetBranch: branch, Fork: answer.Fork != nil}
+	pull := AzurePull{
+		TargetBranch: branch, Fork: answer.Fork != nil, Open: answer.Status == "active", Description: answer.Text,
+		SourceBranch: strings.TrimPrefix(answer.SourceRef, branchPrefix), SourceSHA: answer.Source.CommitID,
+	}
 	if vcs.IsCommit(answer.Target.CommitID) {
 		pull.TargetSHA = answer.Target.CommitID
 	}

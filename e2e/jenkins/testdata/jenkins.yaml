@@ -1,0 +1,20 @@
+# What a Multibranch Pipeline states of a pull request, and the token that
+# comments. The test fills in the names in braces.
+jenkins:
+  globalNodeProperties:
+    - envVars:
+        env:
+          - {key: BRANCH_NAME, value: PR-7}
+          - {key: CHANGE_ID, value: "7"}
+          - {key: CHANGE_URL, value: "{page}"}
+          - {key: CHANGE_TARGET, value: main}
+          - {key: CHANGE_FORK, value: "{fork}"}
+          - {key: PLAN_FAILS, value: "{fails}"}
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - string:
+              scope: GLOBAL
+              id: costroid-token
+              secret: "{token}"

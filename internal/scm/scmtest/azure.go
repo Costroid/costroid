@@ -1,6 +1,7 @@
 package scmtest
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -48,8 +49,11 @@ type Azure struct {
 	// Fail maps "METHOD path-part" to a status the stub answers instead.
 	Fail map[string]int
 
-	mu       sync.Mutex
-	Token    string
+	mu    sync.Mutex
+	Token string
+	// Personal says the token is a person's, which comes as the password of
+	// basic authentication.
+	Personal bool
 	UserID   string
 	Threads  []Thread
 	Requests []string
@@ -62,6 +66,13 @@ type Azure struct {
 	// Target is the branch the pull request merges into, and TargetSHA the
 	// commit there at the last merge.
 	Target, TargetSHA string
+	// Statuses are the pull request's statuses, oldest first, each with its
+	// genre and its name joined by a slash. A commit's place in Pushes is its
+	// iteration.
+	Statuses []CommitStatus
+	Pushes   []string
+	// Closed says the pull request is completed.
+	Closed bool
 	// Visibility is the project's field. Empty leaves it out of the answer.
 	Visibility string
 	nextID     int64
@@ -90,6 +101,11 @@ func (s *Azure) Collection() string { return s.Server.URL + azureOrganization + 
 // Project and Repository are the ids the pipeline's variables hold.
 func (s *Azure) Project() string { return azureProject }
 
+// Page is the address of the pull request's page.
+func (s *Azure) Page() string {
+	return fmt.Sprintf("%s/shop/_git/widgets/pullrequest/%d", s.Server.URL+azureOrganization, AzurePullRequest)
+}
+
 // Repository is Build.Repository.ID.
 func (s *Azure) Repository() string { return azureRepository }
 
@@ -107,7 +123,11 @@ func (s *Azure) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.Requests = append(s.Requests, r.Method+" "+r.URL.RequestURI())
-	if r.Header.Get("Authorization") != "Bearer "+s.Token {
+	authorization := "Bearer " + s.Token
+	if s.Personal {
+		authorization = "Basic " + base64.StdEncoding.EncodeToString([]byte(":"+s.Token))
+	}
+	if r.Header.Get("Authorization") != authorization {
 		w.WriteHeader(http.StatusUnauthorized)
 		return
 	}
@@ -117,7 +137,11 @@ func (s *Azure) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	path, routed := strings.CutPrefix(r.URL.Path, azureOrganization+"/"+azureProject+"/_apis/git/repositories/"+azureRepository)
+	const repositories = "/_apis/git/repositories/"
+	path, routed := strings.CutPrefix(r.URL.Path, azureOrganization+"/"+azureProject+repositories+azureRepository)
+	if !routed {
+		path, routed = strings.CutPrefix(r.URL.Path, azureOrganization+"/shop"+repositories+"widgets")
+	}
 	body, err := io.ReadAll(r.Body)
 	if err != nil || !routed || r.URL.Query().Get("api-version") != "7.0" {
 		w.WriteHeader(http.StatusBadRequest)
@@ -129,6 +153,10 @@ func (s *Azure) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.readRepository(w)
 	case path == fmt.Sprintf("/pullrequests/%d", AzurePullRequest) && r.Method == http.MethodGet:
 		s.readPull(w)
+	case path == strings.TrimSuffix(threads, "threads")+"iterations" && r.Method == http.MethodGet:
+		s.listIterations(w)
+	case path == strings.TrimSuffix(threads, "threads")+"statuses" && r.Method == http.MethodGet:
+		s.listStatuses(w)
 	case path == threads && r.Method == http.MethodGet:
 		s.listThreads(w)
 	case path == threads && r.Method == http.MethodPost:
@@ -232,14 +260,39 @@ func (s *Azure) updateThread(w http.ResponseWriter, path string, body []byte) {
 }
 
 func (s *Azure) readPull(w http.ResponseWriter) {
+	status := "active"
+	if s.Closed {
+		status = "completed"
+	}
 	answer := map[string]any{
-		"pullRequestId": AzurePullRequest, "status": "active", "targetRefName": "refs/heads/" + s.Target,
+		"pullRequestId": AzurePullRequest, "status": status, "targetRefName": "refs/heads/" + s.Target, "sourceRefName": "refs/heads/change",
 		"lastMergeTargetCommit": map[string]string{"commitId": s.TargetSHA},
 	}
 	if s.Fork {
 		answer["forkSource"] = map[string]any{"name": "refs/heads/change", "repository": map[string]string{"name": "widgets.fork"}}
 	}
 	s.answer(w, answer)
+}
+
+func (s *Azure) listIterations(w http.ResponseWriter) {
+	list := []any{}
+	for i, commit := range s.Pushes {
+		list = append(list, map[string]any{"id": i + 1, "sourceRefCommit": map[string]string{"commitId": commit}})
+	}
+	s.answer(w, map[string]any{"value": list, "count": len(list)})
+}
+
+func (s *Azure) listStatuses(w http.ResponseWriter) {
+	list := []any{}
+	for i, status := range s.Statuses {
+		slash := strings.LastIndex(status.Name, "/")
+		answer := map[string]any{"id": i + 1, "state": status.State, "context": map[string]string{"genre": status.Name[:max(slash, 0)], "name": status.Name[slash+1:]}}
+		if push := slices.Index(s.Pushes, status.Commit); push >= 0 {
+			answer["iterationId"] = push + 1
+		}
+		list = append(list, answer)
+	}
+	s.answer(w, map[string]any{"value": list, "count": len(list)})
 }
 
 // listRefs gives every branch that starts with the filter, by name.

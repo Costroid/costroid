@@ -243,7 +243,7 @@ func TestTheGitLabTokenNeverTravelsOverPlainHTTPToAnotherHost(t *testing.T) {
 }
 
 func TestAMalformedProjectIsRefused(t *testing.T) {
-	for _, project := range []string{"", "0", "group/project", "1/../2", "1?x=1"} {
+	for _, project := range []string{"", "0", "group", "group/", "/group/project", "1/../2", "1?x=1"} {
 		if _, err := scm.NewGitLab(scm.GitLabOptions{API: "https://gitlab.example.com/api/v4", Project: project, Client: &http.Client{}, Tokens: scm.StaticToken("t")}); err == nil {
 			t.Errorf("%q was accepted", project)
 		}

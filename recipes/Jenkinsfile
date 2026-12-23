@@ -1,0 +1,242 @@
+// Prices what a pull request changes in your infrastructure, and says it in one
+// comment on the pull request: what the month will cost and what the change
+// adds. For a Multibranch Pipeline of Jenkins, with a repository on GitHub or
+// GitLab. It runs no coding agent and reads no model key.
+// Copy to costroid.jenkinsfile and name that as the job's script path, or merge
+// its two stages into the Jenkinsfile you have.
+// https://docs.costroid.com/other-build-systems#jenkins goes from an empty
+// repository to the first figure.
+//
+// The first stage holds your cloud's credential while it runs what the pull
+// request's branch says, this file included, so give it a credential that can
+// only read.
+
+// Installs the release named below. Its binary is checked against the release's
+// SHA256SUMS, once cosign shows Costroid's release workflow signed that file at
+// this tag and this commit.
+def installCostroid = '''
+  set +x -eu
+  fail() { echo "costroid: $1" >&2; exit 1; }
+  fetch() { curl --fail --silent --show-error --location --proto '=https' --output "$scratch/$1" "$2/$1"; }
+  release="https://github.com/Costroid/costroid/releases/download/v${COSTROID_VERSION}"
+  cosign_release="https://github.com/sigstore/cosign/releases/download/${COSIGN_VERSION}"
+  from=
+  if [ -n "${COSTROID_MIRROR:-}" ]; then
+    case ${COSTROID_MIRROR} in https://*) ;; *) fail "COSTROID_MIRROR must be an https URL" ;; esac
+    release="${COSTROID_MIRROR%/}/v${COSTROID_VERSION}"
+    cosign_release=$release
+    from=" from $release"
+  fi
+  mkdir -p "$WORKSPACE_TMP/costroid-bin"
+  scratch=$(mktemp -d "$WORKSPACE_TMP/install.XXXXXX")
+  fetch cosign-linux-amd64 "$cosign_release" ||
+    fail "could not download cosign ${COSIGN_VERSION}$from"
+  echo "${COSIGN_SHA256}  $scratch/cosign-linux-amd64" | sha256sum --check --status ||
+    fail "cosign ${COSIGN_VERSION} does not match its pinned SHA-256"
+  chmod 0755 "$scratch/cosign-linux-amd64"
+  fetch SHA256SUMS "$release" || fail "v${COSTROID_VERSION} has no SHA256SUMS$from"
+  fetch SHA256SUMS.sigstore.json "$release" || fail "v${COSTROID_VERSION} has no signature for SHA256SUMS$from"
+  set --
+  if [ -n "${COSTROID_MIRROR:-}" ]; then
+    fetch trusted_root.json "$release" || fail "v${COSTROID_VERSION} has no trusted_root.json$from"
+    echo "${SIGSTORE_TRUSTED_ROOT_SHA256}  $scratch/trusted_root.json" | sha256sum --check --status ||
+      fail "trusted_root.json$from does not match its pinned SHA-256"
+    set -- --trusted-root "$scratch/trusted_root.json"
+  fi
+  "$scratch/cosign-linux-amd64" verify-blob --bundle "$scratch/SHA256SUMS.sigstore.json" "$@" \
+    --certificate-identity "https://github.com/Costroid/costroid/.github/workflows/release.yml@refs/tags/v${COSTROID_VERSION}" \
+    --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+    --certificate-github-workflow-sha "${COSTROID_COMMIT}" "$scratch/SHA256SUMS" >&2 ||
+    fail "the signature on SHA256SUMS of v${COSTROID_VERSION} does not verify, so nothing was installed"
+  fetch costroid-linux-amd64 "$release" || fail "v${COSTROID_VERSION} has no costroid-linux-amd64$from"
+  grep ' costroid-linux-amd64$' "$scratch/SHA256SUMS" | (cd "$scratch" && sha256sum --check --status) ||
+    fail "the binary for ${COSTROID_VERSION} does not match its line in the signed SHA256SUMS"
+  install -m 0755 "$scratch/costroid-linux-amd64" "$WORKSPACE_TMP/costroid-bin/costroid"
+  rm -rf "$scratch"
+  echo "costroid: installed ${COSTROID_VERSION}$from, checked by its signature" >&2
+'''
+
+pipeline {
+  agent none
+  options {
+    skipDefaultCheckout()
+    disableConcurrentBuilds(abortPrevious: true)
+    timeout(time: 30, unit: 'MINUTES')
+  }
+  environment {
+    // Terraform or OpenTofu: the directory it runs in, from the repository's root.
+    TF_DIRECTORY = 'infra'
+    // A bundle costroid prices build wrote, by its path in the repository. Empty,
+    // the job builds the prices from the clouds' public price lists.
+    COSTROID_PRICES = ''
+    // The release to install, and the commit its tag names. Change both together.
+    COSTROID_VERSION = '1.0.0-alpha.49'
+    COSTROID_COMMIT = '67752874099d10a972b777877f13bafcbb6a5167'
+    // An https URL that holds a folder for each release, named by its tag, with the
+    // release's files, cosign and Sigstore's trusted root. Set, the install reads
+    // every file from there and reaches no other host.
+    // https://docs.costroid.com/mirror has the list.
+    COSTROID_MIRROR = ''
+    // cosign as sigstore/cosign-installer v4.1.2 pins it.
+    COSIGN_VERSION = 'v3.0.6'
+    COSIGN_SHA256 = 'c956e5dfcac53d52bcf058360d579472f0c1d2d9b69f55209e256fe7783f4c74'
+    // Sigstore's trusted root, as version 14 of the targets.json of Sigstore's TUF
+    // repository lists it. From a mirror, cosign checks the signature against it.
+    SIGSTORE_TRUSTED_ROOT_SHA256 = '6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66'
+    // Installed when the agent holds neither terraform nor tofu.
+    TERRAFORM_VERSION = '1.17.3'
+    TERRAFORM_SHA256 = 'c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510'
+    CHECKPOINT_DISABLE = '1'
+  }
+  stages {
+    // Asks your cloud what the change does and prices the answer. The answer can
+    // hold secrets, and what a build keeps can be read, so the stage writes it
+    // beside the workspace, prices it itself and deletes it. It hands on the
+    // priced rows, two notes and the commit. No step here is given the token
+    // that can comment.
+    stage('Price the change') {
+      when {
+        beforeAgent true
+        changeRequest()
+        expression { !env.CHANGE_FORK }
+      }
+      // Linux on x86-64, with git, curl, CA certificates, sha256sum and unzip.
+      agent any
+      steps {
+        checkout scm
+        sh installCostroid
+        // Jenkins can build the merge of the pull request with its target, which
+        // is a commit the host has never seen. The figures are of the head.
+        sh '''
+          set +x -eu
+          rm -rf "$WORKSPACE_TMP/costroid" costroid-rows
+          mkdir -p "$WORKSPACE_TMP/costroid" costroid-rows
+          chmod 700 "$WORKSPACE_TMP/costroid"
+          echo plan_failed >"$WORKSPACE_TMP/costroid/reason"
+          head=$(git rev-parse --verify --quiet "refs/remotes/origin/$BRANCH_NAME^{commit}") || head=
+          if [ -z "$head" ] || ! git merge-base --is-ancestor "$head" HEAD; then
+            echo "costroid: the checkout does not hold the head of $BRANCH_NAME. A newer push has a build of its own" >&2
+            exit 1
+          fi
+          echo "$head" >costroid-rows/commit
+        '''
+        // The one step your cloud's credential reaches. It changes nothing in the
+        // cloud. The plan stays out of the log. A plan that fails fails the build,
+        // and the comment still says that there is no figure.
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+          withCredentials([
+            // Name yours by its ID in Jenkins:
+            // string(credentialsId: 'costroid-aws-key-id', variable: 'AWS_ACCESS_KEY_ID'),
+            // string(credentialsId: 'costroid-aws-secret', variable: 'AWS_SECRET_ACCESS_KEY'),
+          ]) {
+            sh '''
+              set +x -eu
+              umask 077
+              private="$WORKSPACE_TMP/costroid"
+              terraform=$(command -v terraform || command -v tofu || true)
+              if [ -z "$terraform" ]; then
+                curl --fail --silent --show-error --proto '=https' --output "$private/terraform.zip" \
+                  "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip"
+                echo "${TERRAFORM_SHA256}  $private/terraform.zip" | sha256sum --check --status ||
+                  { echo "costroid: terraform ${TERRAFORM_VERSION} does not match its pinned SHA-256" >&2; exit 1; }
+                unzip -q "$private/terraform.zip" terraform -d "$private/bin"
+                terraform="$private/bin/terraform"
+              fi
+              export TF_DATA_DIR="$private/terraform"
+              cd "$TF_DIRECTORY"
+              # It reads your state, takes no lock and writes no state.
+              "$terraform" init -input=false
+              "$terraform" plan -input=false -lock=false -out="$private/plan.tfplan" >/dev/null
+              echo show_failed >"$private/reason"
+              "$terraform" show -json "$private/plan.tfplan" >"$private/answer.json"
+              mv "$private/answer.json" "$private/plan.json"
+            '''
+          }
+        }
+        // Runs when the plan failed too, and then leaves the note that says why. A
+        // plan that could not be priced does not fail the build.
+        sh '''
+          set +x -eu
+          PATH="$WORKSPACE_TMP/costroid-bin:$PATH"
+          private="$WORKSPACE_TMP/costroid"
+          rows=costroid-rows/costroid-rows.jsonl
+          if [ -f "$private/plan.json" ]; then
+            costroid infra estimate --plan "$private/plan.json" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} --replace --out "$rows" ||
+              echo "costroid: the plan was not priced, and the comment says why" >&2
+          else
+            costroid infra estimate --unavailable "$(cat "$private/reason")" --replace --out "$rows"
+          fi
+        '''
+        stash name: 'costroid-rows', includes: 'costroid-rows/**'
+      }
+      post {
+        cleanup {
+          sh 'rm -rf "$WORKSPACE_TMP/costroid" "$WORKSPACE_TMP/costroid-bin" costroid-rows'
+        }
+      }
+    }
+    // Writes the comment, and holds no cloud credential and nothing of the branch.
+    // Its result is the verdict: a change over a limit you set fails the build.
+    // When the figures cannot show that a change is within its limit, the build
+    // passes, the stage is marked and the comment says why. An agent that keeps
+    // its disk can hold what a plan left there, so give this stage a fresh one.
+    stage('Comment on the pull request') {
+      when {
+        beforeAgent true
+        changeRequest()
+        expression { !env.CHANGE_FORK }
+      }
+      agent any
+      environment {
+        // A token that can comment, as a Secret text, or the credential of a
+        // GitHub App.
+        COSTROID_TOKEN = credentials('costroid-token')
+      }
+      steps {
+        sh installCostroid
+        dir("${env.WORKSPACE_TMP}/report") {
+          deleteDir()
+          unstash 'costroid-rows'
+          script {
+            def verdict = sh(returnStatus: true, script: '''
+              set +x -eu
+              PATH="$WORKSPACE_TMP/costroid-bin:$PATH"
+              token="${COSTROID_TOKEN_PSW:-$COSTROID_TOKEN}"
+              case $CHANGE_URL in
+                */pull/*) export GITHUB_TOKEN="$token" ;;
+                */merge_requests/*) export COSTROID_GITLAB_TOKEN="$token" ;;
+                *) export COSTROID_AZURE_TOKEN="$token" ;;
+              esac
+              costroid report --rows costroid-rows/costroid-rows.jsonl --pull-request "$CHANGE_URL" --commit "$(cat costroid-rows/commit)" --exit-on-verdict
+            ''')
+            if (verdict == 3) {
+              catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE') {
+                error('Costroid could not show that this change is within a limit. The comment on the pull request says why.')
+              }
+            } else if (verdict != 0) {
+              error("Costroid ended with exit code ${verdict}. The lines above say why.")
+            }
+          }
+        }
+      }
+      post {
+        cleanup {
+          sh 'rm -rf "$WORKSPACE_TMP/report" "$WORKSPACE_TMP/costroid-bin"'
+        }
+      }
+    }
+    // A build that skips every stage succeeds, so a fork's says that nothing was
+    // checked.
+    stage('Say that a fork is not priced') {
+      when {
+        changeRequest()
+        expression { env.CHANGE_FORK }
+      }
+      steps {
+        catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE') {
+          error('This pull request comes from a fork, so Costroid ran no plan, priced nothing and holds it to no limit.')
+        }
+      }
+    }
+  }
+}

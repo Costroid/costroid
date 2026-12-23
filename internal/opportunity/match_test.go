@@ -15,7 +15,7 @@ func answer(matches string) []byte {
 const ledgerMatch = `{"opportunity_id":"opp-1","name":"RDS Extended Support","pattern":"AWS RDS Extended Support","finding_month":"2026-11","resource_ids":["` + arn + `"]}`
 
 func TestTheAnswerIsHeldToTheContract(t *testing.T) {
-	query := noted().Query()
+	query := Notes{noted()}.Query()
 	list, err := ParseList(answer(ledgerMatch), query)
 	want := List{ReadAt: "2026-12-21T09:30:00Z", Matches: []Match{{
 		OpportunityID: "opp-1", Name: "RDS Extended Support", Pattern: rds, FindingMonth: "2026-11", ResourceIDs: []string{arn},
@@ -57,13 +57,13 @@ func TestAQueryNamesEachIDOnce(t *testing.T) {
 	for _, id := range []string{strings.ToUpper(arn), other, arn + "\u0130", arn + "i\u0307"} {
 		note.Changed = append(note.Changed, Changed{Address: "x", BillID: id})
 	}
-	if got, want := note.Query().ResourceIDs, []string{arn, other, arn + "\u0130", arn + "i\u0307"}; !slices.Equal(got, want) {
+	if got, want := (Notes{note}).Query().ResourceIDs, []string{arn, other, arn + "\u0130", arn + "i\u0307"}; !slices.Equal(got, want) {
 		t.Errorf("asked %q, want %q", got, want)
 	}
 }
 
 func TestReadStatesWhatTheChangeDoes(t *testing.T) {
-	list, err := ParseList(answer(ledgerMatch), noted().Query())
+	list, err := ParseList(answer(ledgerMatch), Notes{noted()}.Query())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +95,7 @@ func TestReadStatesWhatTheChangeDoes(t *testing.T) {
 	} {
 		note := noted()
 		note.Changed[0].Wastes = c.wastes
-		got := note.Read(list)
+		got := Notes{note}.Read(list)
 		if !reflect.DeepEqual(got.Entries, c.want) || *got.PlanDisagrees != c.disagrees || *got.EntriesOmitted != 0 ||
 			got.ReadAt != list.ReadAt || got.NotRead != "" || got.Resources != note.Resources {
 			t.Errorf("%s: %+v", c.name, got)
@@ -113,7 +113,7 @@ func TestReadSortsJoinsAndBoundsTheEntries(t *testing.T) {
 		{OpportunityID: "opp-1", Name: "One `x` @you", Pattern: "P<b>", ResourceIDs: []string{arn}},
 	}}
 	var got []string
-	for _, entry := range note.Read(list).Entries {
+	for _, entry := range (Notes{note}).Read(list).Entries {
 		got = append(got, entry.Address+" "+entry.OpportunityID+" "+entry.Name+" "+entry.Pattern)
 	}
 	if want := []string{"a opp-1 One ?x? ?you P?b?", "a opp-2 Two " + rds, "b opp-1 One ?x? ?you P?b?", "b opp-2 Two " + rds}; !slices.Equal(got, want) {
@@ -125,18 +125,18 @@ func TestReadSortsJoinsAndBoundsTheEntries(t *testing.T) {
 		note.Changed = append(note.Changed, Changed{Address: fmt.Sprintf("r%02d", n), BillID: arn})
 	}
 	list.Matches = list.Matches[:1]
-	found := note.Read(list)
+	found := Notes{note}.Read(list)
 	if len(found.Entries) != maxEntries || *found.EntriesOmitted != 3 || found.Entries[0].Address != "r00" {
 		t.Errorf("%d entries from %s, %d left out", len(found.Entries), found.Entries[0].Address, *found.EntriesOmitted)
 	}
 }
 
 func TestWithoutAmountsKeepsTheObjectItCopies(t *testing.T) {
-	list, err := ParseList(answer(ledgerMatch), noted().Query())
+	list, err := ParseList(answer(ledgerMatch), Notes{noted()}.Query())
 	if err != nil {
 		t.Fatal(err)
 	}
-	found := noted().Read(list)
+	found := Notes{noted()}.Read(list)
 	copied := found.WithoutAmounts()
 	if copied.Entries[0].Change.ListCostDecrease != "" || found.Entries[0].Change.ListCostDecrease != "297.6" {
 		t.Errorf("copied %+v from %+v", copied.Entries[0].Change, found.Entries[0].Change)

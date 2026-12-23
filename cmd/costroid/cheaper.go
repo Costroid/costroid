@@ -69,11 +69,11 @@ func cheaperNote(offers estimate.CheaperOffers) *opportunity.CheaperNote {
 	return note
 }
 
-// readCheaperSettings is what the report states of the note's offers, in the
+// readCheaperSettings is what the report states of the notes' offers, in the
 // words of the rules this program carries. A costroid.yml that cannot be read
 // turns them off.
-func readCheaperSettings(note *opportunity.Note, settings *comment.Config, stderr io.Writer) *opportunity.CheaperFound {
-	if note == nil || note.Cheaper == nil {
+func readCheaperSettings(notes opportunity.Notes, settings *comment.Config, stderr io.Writer) *opportunity.CheaperFound {
+	if !slices.ContainsFunc(notes, func(note opportunity.Note) bool { return note.Cheaper != nil }) {
 		return nil
 	}
 	carried, err := mapping.ReadCheaper(mappings.Files)
@@ -88,7 +88,7 @@ func readCheaperSettings(note *opportunity.Note, settings *comment.Config, stder
 			Keeps: rule.Keeps, Now: rule.Now, Product: rule.Product, Support: rule.Support, Check: rule.Check,
 		})
 	}
-	return note.CheaperSettings(rules, func(address string) bool {
+	return notes.CheaperSettings(rules, func(address string) bool {
 		return settings == nil || settings.CheaperLeftOut(address) || settings.CheaperLeftOut(plan.BlockAddress(address))
 	})
 }

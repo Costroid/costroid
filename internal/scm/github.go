@@ -87,6 +87,10 @@ type GitHubOptions struct {
 	// has neither.
 	Limits       *Limiter
 	Installation int64
+	// AnyAccount says the token need not be GitHub Actions' own or an App's.
+	// The account it posts as is then asked for, and a refused check is
+	// ErrNoCheck, because GitHub takes one from an App alone.
+	AnyAccount bool
 }
 
 // GitHub is the Host for one repository.
@@ -97,10 +101,11 @@ type GitHub struct {
 	limits       *Limiter
 	installation int64
 	client       *http.Client
+	anyAccount   bool
 
 	mu sync.Mutex
 	// login is the account the token posts as: GitHub Actions' until a check
-	// run's answer names another App.
+	// run's answer names another App, and empty while it is not known.
 	login string
 }
 
@@ -120,6 +125,10 @@ func NewGitHub(options GitHubOptions) (*GitHub, error) {
 	if options.Client == nil {
 		return nil, errNoClient
 	}
+	login := actionsLogin
+	if options.AnyAccount {
+		login = ""
+	}
 	return &GitHub{
 		api:          strings.TrimRight(root, "/"),
 		repository:   options.Repository,
@@ -127,7 +136,8 @@ func NewGitHub(options GitHubOptions) (*GitHub, error) {
 		limits:       options.Limits,
 		installation: options.Installation,
 		client:       bounded(options.Client),
-		login:        actionsLogin,
+		login:        login,
+		anyAccount:   options.AnyAccount,
 	}, nil
 }
 
@@ -288,7 +298,11 @@ func (g *GitHub) PostCheck(ctx context.Context, check CheckRun) (int64, error) {
 			Slug string `json:"slug"`
 		} `json:"app"`
 	}
-	if err := g.do(ctx, http.MethodPost, g.repo("/check-runs"), request, &created); err != nil {
+	err := g.do(ctx, http.MethodPost, g.repo("/check-runs"), request, &created)
+	if refused := new(StatusError); g.anyAccount && errors.As(err, &refused) && refused.Status == http.StatusForbidden {
+		return 0, ErrNoCheck
+	}
+	if err != nil {
 		return 0, err
 	}
 	if created.App != nil && appSlugPattern.MatchString(created.App.Slug) {
@@ -354,6 +368,12 @@ func (g *GitHub) ownLogin() string {
 
 func (g *GitHub) findComment(ctx context.Context, pullRequest int, marker string) (int64, error) {
 	login := g.ownLogin()
+	if login == "" {
+		var err error
+		if login, err = g.askLogin(ctx); err != nil {
+			return 0, err
+		}
+	}
 	var found int64
 	err := g.eachComment(ctx, pullRequest, func(comment issueComment) bool {
 		if strings.EqualFold(comment.User.Login, login) && strings.HasPrefix(comment.Body, marker) {
