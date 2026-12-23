@@ -2,6 +2,35 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.51 (2026-12-23)
+
+### Before you move the pin
+
+- **Expect a higher figure for some plans.** Nine more AWS types have a price, and more of a Google Cloud plan is priced. What the plan costs has not changed. More of it is counted, so a `policy.infrastructure_budget` can fail where it passed.
+- If your usage file states `indexing_ocu_hours` or `search_ocu_hours` on an `aws_opensearchserverless_collection` that belongs to a collection group, move them to the `aws_opensearchserverless_collection_group`. AWS bills the group. The old place still works, and hours stated in both places count twice.
+- **`costroid serve` stops at start, with exit 2, on a `--gitlab-host` that no token could match**: one with a scheme, a port or a path, `github.com`, or an issuer that two hosts share. It used to start and refuse each token. [`docs/serve.md`](docs/serve.md#a-gitlab-on-another-port-path-or-issuer) shows how to state a port or a path.
+- On GitLab.com, `costroid:merged` in the new template also runs on a schedule and on a start by hand on the default branch. It needs no new token or scope.
+
+### What you can now do
+
+- **Price nine more AWS types**: Aurora DSQL, DMS Serverless, private connections to MSK, the VPC endpoints of OpenSearch and OpenSearch Serverless, OpenSearch Serverless collection groups, trust stores of a load balancer, the logs AWS services deliver through CloudWatch, and data protection policies of SNS. The estimate now prices 604 resource types. We found the gaps by planning 282 examples of 126 public Terraform modules.
+- **See fewer free resources named as unknown.** 2,261 types are known to have no charge of their own, up from 2,242. On Azure the maintenance windows of an AKS cluster and the sign-in settings of a container app are among them.
+- **Price a Google Cloud plan whose provider states no region.** Most published modules leave the region out, and every resource that did not state its own was named as not priced. What has one price in the whole world, such as a secret, a topic or a global address, is now priced. A part that needs the region is named with what is missing. The same holds for AWS services with one price worldwide, such as Route 53 and CloudFront.
+- **See which project's estimate is missing.** When a pull request changes several Terraform projects and one plan fails, the comment names that project if each `costroid infra estimate` has a `--project`. The Atlantis recipe gives one.
+- **Show the merged share of a GitLab.com project on Costroid Platform.** `costroid:merged` now also sends which merge requests closed without a merge in the past 14 days. Set `COSTROID_SINCE` for one start by hand to read further back. The platform marks these closures as unverified. [`docs/export.md`](docs/export.md#on-gitlab-ci) has the details.
+- **Sign in to `costroid serve` from a GitLab on another port, under a path or with an issuer of its own**, with `--gitlab-host gitlab.example.com=https://gitlab.example.com:8443`.
+
+### Fixed
+
+- A merge whose pipeline GitLab cancelled, because another push followed at once, had no merge fact. The next run of `costroid:merged` sends it.
+- The estimate said that a provider's region could not be resolved where the provider stated none.
+- With two `google` provider blocks in a plan, the first five global forwarding rules of a project were counted once for each block.
+- The estimate said that logs AWS services write to a log group have no price yet. They are priced on the flow log or the log delivery that sends them.
+
+### Not proven yet
+
+- What 1.0.0-alpha.50 lists as not proven still stands. On a self-managed GitLab CE 19.5.1 the job of a schedule printed the right closures with `--dry-run`. Nobody has sent closures or a sweep from gitlab.com yet.
+
 ## 1.0.0-alpha.50 (2026-12-23)
 
 ### Before you move the pin
