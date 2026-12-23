@@ -7,7 +7,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 ### Before you move the pin
 
 - **The monthly total of a change can move, up or down.** Where a setting has left your Terraform but still stands in the cloud, both months now take its price. `policy.infrastructure_budget` and `policy.infrastructure_increase` hold the new figures, so a check can start to fail or to pass.
-- On Azure Pipelines, take the whole template with the new pin, or run the same `init` command again with `--force`. The template you have keeps working. That replaces the file, so compare the two before you commit, and put your own edits back.
+- On Azure Pipelines the template you have keeps working. To take the new one, run the same `init` command again with `--force`. It replaces the file, so compare the two before you commit, and put your own edits back.
 
 ### What is new
 
