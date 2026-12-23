@@ -1,17 +1,17 @@
 month 2026-12, 744 hours; before 0, after 0.13
 aws_cloudwatch_log_group.class
-  unsupported: log ingestion: log_group_class is not known until apply, and the mapping gives no default; log storage: log_group_class is not known until apply, and the mapping gives no default; infrequent access ingestion: log_group_class is not known until apply, and the mapping gives no default; infrequent access storage: log_group_class is not known until apply, and the mapping gives no default; log class: Only the Standard and the Infrequent Access class are priced yet; queries and aws service logs: Queries are billed for the data they scan, and logs that AWS services write, as VPC flow logs, at prices of their own. Neither is priced yet
+  unsupported: log ingestion: log_group_class is not known until apply, and the mapping gives no default; log storage: log_group_class is not known until apply, and the mapping gives no default; infrequent access ingestion: log_group_class is not known until apply, and the mapping gives no default; infrequent access storage: log_group_class is not known until apply, and the mapping gives no default; log class: Only the Standard and the Infrequent Access class are priced yet; queries and aws service logs: Queries are billed for the data they scan, which is not priced yet. Logs that AWS services write have prices of their own, and are priced on the flow log or the log delivery that sends them
   left out log ingestion: log_group_class is not known until apply, and the mapping gives no default
   left out log storage: log_group_class is not known until apply, and the mapping gives no default
   left out infrequent access ingestion: log_group_class is not known until apply, and the mapping gives no default
   left out infrequent access storage: log_group_class is not known until apply, and the mapping gives no default
   left out log class: Only the Standard and the Infrequent Access class are priced yet.
-  left out queries and aws service logs: Queries are billed for the data they scan, and logs that AWS services write, as VPC flow logs, at prices of their own. Neither is priced yet.
+  left out queries and aws service logs: Queries are billed for the data they scan, which is not priced yet. Logs that AWS services write have prices of their own, and are priced on the flow log or the log delivery that sends them.
   note on free tier: AWS gives each account 5 GB a month of log data free, shared by all its log groups. The estimate states the list price and takes nothing off for it.
 aws_cloudwatch_log_group.delivery
-  unsupported: log class: Only the Standard and the Infrequent Access class are priced yet; queries and aws service logs: Queries are billed for the data they scan, and logs that AWS services write, as VPC flow logs, at prices of their own. Neither is priced yet
+  unsupported: log class: Only the Standard and the Infrequent Access class are priced yet; queries and aws service logs: Queries are billed for the data they scan, which is not priced yet. Logs that AWS services write have prices of their own, and are priced on the flow log or the log delivery that sends them
   left out log class: Only the Standard and the Infrequent Access class are priced yet.
-  left out queries and aws service logs: Queries are billed for the data they scan, and logs that AWS services write, as VPC flow logs, at prices of their own. Neither is priced yet.
+  left out queries and aws service logs: Queries are billed for the data they scan, which is not priced yet. Logs that AWS services write have prices of their own, and are priced on the flow log or the log delivery that sends them.
 aws_cloudwatch_metric_alarm.either
   unsupported: alarm metrics: period is not known until apply, and the mapping gives no default; high resolution alarm metrics: period is not known until apply, and the mapping gives no default
   left out alarm metrics: period is not known until apply, and the mapping gives no default

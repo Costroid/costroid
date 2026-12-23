@@ -1,0 +1,12 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AuroraDSQL
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,usageType,operation,Region Code
+DSQLSKU0000,JRTCKXETXF,DSQLSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-DSQL-DistributedProcessingUnits, invented",2026-11-01,0,Inf,DPU,0.0000112000,USD,Aurora DSQL,AuroraDSQL,EU (Frankfurt),AWS Region,EUC1-DSQL-DistributedProcessingUnits,PayPerRequest,eu-central-1
+DSQLSKU0001,JRTCKXETXF,DSQLSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-DSQL-Storage-ByteHrs, invented",2026-11-01,0,Inf,GB-Month,0.3800000000,USD,Database Storage,AuroraDSQL,EU (Frankfurt),AWS Region,EUC1-DSQL-Storage-ByteHrs,StandardStorage,eu-central-1
+DSQLSKU0002,JRTCKXETXF,DSQLSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-DSQL-PITRStorage-ByteHrs, invented",2026-11-01,0,Inf,GB-Month,0.1200000000,USD,Aurora DSQL,AuroraDSQL,EU (Frankfurt),AWS Region,EUC1-DSQL-PITRStorage-ByteHrs,PITRStorage,eu-central-1
+DSQLSKU0003,JRTCKXETXF,DSQLSKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-DSQL-Restore-Bytes, invented",2026-11-01,0,Inf,GB,0.0310000000,USD,Aurora DSQL,AuroraDSQL,EU (Frankfurt),AWS Region,EUC1-DSQL-Restore-Bytes,Restore,eu-central-1
+DSQLSKU0004,JRTCKXETXF,DSQLSKU0004.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Global-DSQL-DistributedProcessingUnits, invented",2026-11-01,0,100000,DPU,0.0000000000,USD,Aurora DSQL,AuroraDSQL,Any,AWS Region,Global-DSQL-DistributedProcessingUnits,PayPerRequest,
+DSQLSKU0005,JRTCKXETXF,DSQLSKU0005.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Global-DSQL-Storage-ByteHrs, invented",2026-11-01,0,1,GB-Month,0.0000000000,USD,Database Storage,AuroraDSQL,Any,AWS Region,Global-DSQL-Storage-ByteHrs,StandardStorage,

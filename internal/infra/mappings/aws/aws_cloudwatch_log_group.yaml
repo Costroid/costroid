@@ -42,7 +42,7 @@ not_priced:
     when: '!((configured("log_group_class") ? attr("log_group_class") : "STANDARD") in ["STANDARD", "INFREQUENT_ACCESS"])'
     reason: Only the Standard and the Infrequent Access class are priced yet.
   - name: queries and aws service logs
-    reason: Queries are billed for the data they scan, and logs that AWS services write, as VPC flow logs, at prices of their own. Neither is priced yet.
+    reason: Queries are billed for the data they scan, which is not priced yet. Logs that AWS services write have prices of their own, and are priced on the flow log or the log delivery that sends them.
   - name: free tier
     note: true
     when: usage_stated("ingested_gb") || usage_stated("stored_gb")

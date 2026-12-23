@@ -339,11 +339,12 @@ groups:
   - source:
       url: https://aws.amazon.com/kms/pricing/
       retrieved: 2026-12-20
-      for: a key is charged for the month and for its requests, not for its names, its policy or its grants
+      for: a key is charged for the month and for its requests, not for its names, its policy, its grants or the texts it encrypts, each of which is a request
       quote: "Each AWS KMS key that you create in AWS KMS costs"
     part_of: aws_kms_key
     types:
       - aws_kms_alias
+      - aws_kms_ciphertext
       - aws_kms_grant
       - aws_kms_key_policy
   - source:
@@ -1955,3 +1956,55 @@ groups:
     types:
       - aws_cloudformation_stack_instances
       - aws_cloudformation_stack_set_instance
+  - source:
+      url: https://aws.amazon.com/about-aws/whats-new/2024/03/amazon-dynamodb-resource-based-policies/
+      retrieved: 2026-12-23
+      for: a policy of a table or a stream is free
+      quote: "There is no additional cost to use the feature."
+    part_of: aws_dynamodb_table
+    types:
+      - aws_dynamodb_resource_policy
+  - source:
+      url: https://aws.amazon.com/about-aws/whats-new/2025/11/amazon-cloudfront-mutual-tls-authentication/
+      retrieved: 2026-12-23
+      for: mutual TLS and the trust store it reads are free on CloudFront
+      quote: "Mutual TLS authentication is available to all CloudFront customers at no additional cost."
+    part_of: aws_cloudfront_distribution
+    types:
+      - aws_cloudfront_trust_store
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AuroraDSQL/20261210235033/eu-central-1/index.csv
+      retrieved: 2026-12-23
+      for: what the price list of Aurora DSQL charges for a cluster, none of which is a policy, a peering or a stream; the DPUs a stream uses are among those of its cluster
+      quote: "DistributedProcessingUnits [...] PITRStorage [...] Restore [...] Storage"
+    part_of: aws_dsql_cluster
+    types:
+      - aws_dsql_cluster_peering
+      - aws_dsql_cluster_policy
+      - aws_dsql_stream
+  - source:
+      url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/trust-store-sharing.html
+      retrieved: 2026-12-23
+      for: a trust store is billed by the hour, not for its revocation lists
+      quote: "billed per hour, per trust store association with an Application Load Balancer"
+    part_of: aws_lb_trust_store
+    types:
+      - aws_lb_trust_store_revocation
+  - source:
+      url: https://aws.amazon.com/cloudwatch/pricing/
+      retrieved: 2026-12-23
+      for: a delivery is billed for the data it sends, not for the source and the destination it joins
+      quote: "you are charged based on the vended log tier per destination and any destination charges that may exist"
+    part_of: aws_cloudwatch_log_delivery
+    types:
+      - aws_cloudwatch_log_delivery_destination
+      - aws_cloudwatch_log_delivery_destination_policy
+      - aws_cloudwatch_log_delivery_source
+  - source:
+      url: https://docs.aws.amazon.com/opensearch-service/latest/developerguide/vpc-interface-endpoints.html
+      retrieved: 2026-12-23
+      for: the endpoint is billed, not the accounts that may make one
+      quote: "Standard [AWS PrivateLink interface endpoint pricing](https://aws.amazon.com/privatelink/pricing/) applies for OpenSearch Service managed VPC endpoints billed under AWS PrivateLink."
+    part_of: aws_opensearch_vpc_endpoint
+    types:
+      - aws_opensearch_authorize_vpc_endpoint_access

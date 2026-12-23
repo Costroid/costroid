@@ -1,0 +1,39 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_lb_trust_store
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-23
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSELB/20261210175411/eu-central-1/index.csv
+    retrieved: 2026-12-23
+    for: the usage type of a trust store, for an Application and for a Network Load Balancer
+    sha256: 92994093c7a511a8361c60f4a98b106af5356e2a09093166d109b64e6ae00e65
+  - url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/trust-store-sharing.html
+    retrieved: 2026-12-23
+    for: a trust store is billed by the hour for each load balancer that uses it
+    quote: "Shared trust stores incur the same standard trust store rate, billed per hour, per trust store association with an Application Load Balancer."
+usage:
+  load_balancers:
+    kind: number
+    unit: load balancers
+    description: The load balancers whose listeners use the trust store, each billed its own hours.
+let:
+  listeners: 'referred_by("aws_lb_listener", "mutual_authentication[].trust_store_arn", 0) + referred_by("aws_alb_listener", "mutual_authentication[].trust_store_arn", 0)'
+  # A listener of a Network Load Balancer speaks TLS, one of an Application Load Balancer HTTPS.
+  network: 'referrer_attr("aws_lb_listener", "mutual_authentication[].trust_store_arn", "protocol", "HTTPS") == "TLS"'
+location: region()
+components:
+  - name: trust store hours
+    service: AWSELB
+    class: ondemand
+    category: Networking
+    unit: Hours
+    where:
+      operation: 'network ? "LoadBalancing:Network" : "LoadBalancing:Application"'
+    where_ends:
+      usageType: '"TS-LoadBalancerUsage"'
+    quantity: 'month_hours() * (usage_stated("load_balancers") || listeners == 0 ? usage("load_balancers") : listeners == 1 ? 1 : usage("load_balancers", listeners, "each listener that uses the trust store is counted as a load balancer of its own"))'

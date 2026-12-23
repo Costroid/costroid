@@ -659,6 +659,8 @@ types:
     as: azurerm_email_communication_service_domain_sender_username
   Microsoft.Compute/availabilitySets:
     as: azurerm_availability_set
+  Microsoft.Compute/diskAccesses:
+    as: azurerm_disk_access
   Microsoft.Compute/diskEncryptionSets:
     as: azurerm_disk_encryption_set
   Microsoft.Compute/disks:
@@ -996,6 +998,8 @@ types:
     as: azurerm_data_protection_backup_policy_blob_storage
   Microsoft.DataProtection/backupVaults/backupResourceGuardProxies:
     as: azurerm_data_protection_backup_vault_resource_guard_association
+  Microsoft.DataProtection/resourceGuards:
+    as: azurerm_data_protection_resource_guard
   Microsoft.DBforMySQL/flexibleServers:
     as: azurerm_mysql_flexible_server
     settings:

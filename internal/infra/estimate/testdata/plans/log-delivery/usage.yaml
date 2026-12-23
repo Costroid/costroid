@@ -1,0 +1,7 @@
+version: 1
+resources:
+  aws_cloudwatch_log_delivery:
+    log_gb: 200
+  aws_cloudwatch_log_delivery.bucket:
+    log_gb: 12000
+  aws_cloudwatch_log_delivery.stream: {}

@@ -2789,6 +2789,12 @@
   "gcp:compute/network:Network": {
    "as": "google_compute_network"
   },
+  "gcp:compute/networkEdgeSecurityService:NetworkEdgeSecurityService": {
+   "as": "google_compute_network_edge_security_service",
+   "kinds": {
+    "security_policy": "string"
+   }
+  },
   "gcp:compute/networkEndpoint:NetworkEndpoint": {
    "as": "google_compute_network_endpoint"
   },

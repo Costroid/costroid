@@ -19,6 +19,20 @@ var unreleasedMark = regexp.MustCompile("In no release yet: this is on `main`, a
 // mark, or carry the mark on its own line. A release removes the marks and
 // empties this list.
 var unreleased = []struct{ page, line string }{
+	{"infrastructure.md", "| `aws_sns_topic_data_protection_policy` |"},
+	{"infrastructure.md", "| `aws_opensearchserverless_collection_group` |"},
+	{"infrastructure.md", "| `aws_opensearch_vpc_endpoint`, `aws_opensearchserverless_vpc_endpoint`, `aws_msk_vpc_connection` |"},
+	{"infrastructure.md", "| `aws_dms_replication_config` |"},
+	{"infrastructure.md", "| `aws_cloudwatch_log_delivery` |"},
+	{"infrastructure.md", "| `aws_dsql_cluster` |"},
+	{"infrastructure.md", "| `aws_lb_trust_store` |"},
+	{"infrastructure.md", "| `data_processed_gb`, `availability_zones` | `aws_opensearch_vpc_endpoint`, `aws_opensearchserverless_vpc_endpoint`, `aws_msk_vpc_connection` |"},
+	{"infrastructure.md", "| `dcu_hours` | `aws_dms_replication_config` |"},
+	{"infrastructure.md", "| `indexing_ocu_hours`, `search_ocu_hours` | `aws_opensearchserverless_collection_group` |"},
+	{"infrastructure.md", "| `log_gb` | `aws_cloudwatch_log_delivery` |"},
+	{"infrastructure.md", "| `dpus`, `storage_gb`, `recovery_storage_gb` | `aws_dsql_cluster` |"},
+	{"infrastructure.md", "| `load_balancers` | `aws_lb_trust_store` |"},
+	{"infrastructure.md", "| `scanned_gb`, `audit_report_gb` | `aws_sns_topic_data_protection_policy` |"},
 	{"infrastructure.md", "A Google resource is priced in its `region`"},
 	{"troubleshooting.md", "| `costroid: <address> is not priced: no region is stated for <address>"},
 }
