@@ -1054,8 +1054,6 @@ The answer travels as `costroid-review.md` in the `costroid-rows` artifact. A re
 
 ### Savings from a state
 
-> In no release yet: this is on `main`, after 1.0.0-alpha.51.
-
 `costroid infra savings` reads a Terraform or OpenTofu state, as [`docs/savings.md`](savings.md) describes. No line below repeats a value of the state.
 
 | Line | Meaning | Fix |
