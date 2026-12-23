@@ -23,7 +23,7 @@ var (
 	// another in front of its source is not read, so what it calls counts as a
 	// directory of its own.
 	calledModule     = regexp.MustCompile(`(?m)^\s*module\s+"[^"]*"\s*\{[^{}]*?\bsource\s*=\s*"(\.\.?(?:/[^"]*)?)"`)
-	terraformComment = regexp.MustCompile(`(?s)/\*.*?\*/|(?m:^\s*(?:#|//).*$)`)
+	terraformComment = regexp.MustCompile(`(?s:/\*.*?\*/)|(?m:^\s*(?:#|//).*$)`)
 	// ownDirectory is what the notes say of a repository whose directory init
 	// does not know.
 	ownDirectory = regexp.MustCompile(`in infra/\. Set TF_DIRECTORY in (the \w+|it) to your own directory\.`)
