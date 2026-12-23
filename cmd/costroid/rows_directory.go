@@ -20,8 +20,8 @@ const (
 	opportunityEnding = ".opportunities.json"
 )
 
-// rowsDirectory is a directory of rows files as a report reads it, one file
-// for each estimate. Estimates that run at the same moment then write to no
+// rowsDirectory is a directory of rows files as a report and an export read it,
+// one file for each estimate. Estimates that run at the same moment then write to no
 // file together, so none loses another's rows or note.
 type rowsDirectory struct {
 	rows []byte

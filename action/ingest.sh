@@ -115,7 +115,7 @@ send_to_platform() {
   [[ -n ${COSTROID_PLATFORM_TOKEN:-} ]] || warn "platform-token is empty, so no rows were sent to Costroid Platform"
   [[ -n ${COSTROID_PLATFORM_INSTALLATION_ID:-} ]] || warn "installation-id is empty, so no rows were sent to Costroid Platform"
   status=0
-  output=$("$costroid" export --rows "$COSTROID_ROWS" --platform-url "$COSTROID_PLATFORM_URL" \
+  output=$("$costroid" export --rows "$rows" --platform-url "$COSTROID_PLATFORM_URL" \
     --installation-id "$COSTROID_PLATFORM_INSTALLATION_ID" 2>&1) || status=$?
   printf '%s\n' "$output" | sed 's/^costroid: warning: /::warning::costroid: /'
   ((status == 0)) || warn "Costroid Platform did not take the rows"
@@ -124,7 +124,13 @@ send_to_platform() {
 [[ -n ${COSTROID_INGEST_URL:-}${COSTROID_PLATFORM_URL:-} ]] || warn "ingest-url and platform-url are empty, so no rows were sent"
 # An estimate that priced nothing leaves its note and can leave no rows. The
 # note's statement goes to Costroid Platform alone, because the ledger takes rows.
-[[ -s $COSTROID_ROWS || (-n ${COSTROID_PLATFORM_URL:-} && -s ${COSTROID_ROWS%.jsonl}.infrastructure.json) ]] ||
+# Where several plans each left a note, the rows file stands alone beside them,
+# and costroid export reads the directory.
+rows=$COSTROID_ROWS note=${COSTROID_ROWS%.jsonl}.infrastructure.json
+for kept in "${COSTROID_ROWS%.jsonl}"-*.infrastructure.json; do
+  [[ ! -f $kept ]] || rows=$(dirname -- "$COSTROID_ROWS") note=$kept
+done
+[[ -s $COSTROID_ROWS || (-n ${COSTROID_PLATFORM_URL:-} && -s $note) ]] ||
   warn "the run left no rows"
 if [[ -n ${COSTROID_INGEST_URL:-} && -s $COSTROID_ROWS ]]; then
   (send_to_ledger)
