@@ -201,7 +201,7 @@ Two things end that failure:
 
 It ends too when `costroid.yml` on the default branch no longer sets the limit. A limit on the run is another matter: it is judged on each run, and never carried to the next commit. A limit that the warn-only period held to a warning is not carried either.
 
-To have an estimate of the agent's own commit, make the plan in the agent's job, after its step, as [a plan in a run that a comment starts](infrastructure.md#a-plan-in-a-run-that-a-comment-starts) shows.
+To have an estimate of the agent's own commit, make the plan in the agent's job, after its step, as [a plan in a run that a comment starts](infrastructure.md#a-plan-in-a-run-that-a-comment-starts) shows. An estimate made there can clear the failure, because that job can write any row. Where the limit must hold, keep the plan in a job of its own.
 
 A comment starts your workflow as the default branch has it. So merge the patch first, and the next comment shows a figure. `costroid init --existing` says so.
 
