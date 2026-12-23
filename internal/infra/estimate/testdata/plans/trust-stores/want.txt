@@ -1,0 +1,33 @@
+month 2026-12, 744 hours; before 0, after 2023.3752
+aws_cloudfront_trust_store.site
+  free: https://aws.amazon.com/about-aws/whats-new/2025/11/amazon-cloudfront-mutual-tls-authentication/ aws_cloudfront_distribution
+aws_dynamodb_resource_policy.orders
+  free: https://aws.amazon.com/about-aws/whats-new/2024/03/amazon-dynamodb-resource-based-policies/ aws_dynamodb_table
+aws_kms_ciphertext.word
+  free: https://aws.amazon.com/kms/pricing/ aws_kms_key
+aws_lb_listener.api
+  free: https://aws.amazon.com/elasticloadbalancing/pricing/ aws_lb
+aws_lb_listener.shared[0]
+  free: https://aws.amazon.com/elasticloadbalancing/pricing/ aws_lb
+aws_lb_listener.shared[1]
+  free: https://aws.amazon.com/elasticloadbalancing/pricing/ aws_lb
+aws_lb_listener.web
+  free: https://aws.amazon.com/elasticloadbalancing/pricing/ aws_lb
+aws_lb_trust_store.api
+  after trust store hours: 744 Hours x 0.0083 USD = 6.1752 USD, ELBTSS0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_lb_trust_store.shared
+  after trust store hours: 1488 Hours x 0.9 USD = 1339.2 USD, ELBSKU0109.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: 2 resources of aws_lb_listener refer to it through mutual_authentication[].trust_store_arn, so protocol defaulted to HTTPS, load_balancers defaulted to 2: each listener that uses the trust store is counted as a load balancer of its own
+aws_lb_trust_store.spare
+  unsupported: trust store hours: load_balancers is not set in the usage file, so the quantity is not known; the price is USD 0.9 per unit Hours
+  left out trust store hours: load_balancers is not set in the usage file, so the quantity is not known; the price is USD 0.9 per unit Hours
+aws_lb_trust_store.web
+  after trust store hours: 744 Hours x 0.9 USD = 669.6 USD, ELBSKU0109.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_lb_trust_store_revocation.web
+  free: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/trust-store-sharing.html aws_lb_trust_store
+aws_sns_topic.orders
+  no fixed monthly charge
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000006 per unit Requests
+  left out other deliveries: Text messages, which each country prices, mobile push notifications and message filtering by payload have prices of their own, which are not priced yet.
+aws_sns_topic_data_protection_policy.orders
+  after scanning: 60 GB x 0.14 USD = 8.4 USD, SNSMDP0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: scanned_gb is 60, from the usage file's aws_sns_topic_data_protection_policy.orders
+  left out audit reports: audit_report_gb is not set in the usage file, so the quantity is not known; the price is USD 0.33 per unit GB

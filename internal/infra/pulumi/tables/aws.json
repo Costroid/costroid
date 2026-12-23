@@ -71,7 +71,57 @@
    "as": "aws_acmpca_policy"
   },
   "aws:alb/listener:Listener": {
-   "as": "aws_alb_listener"
+   "as": "aws_alb_listener",
+   "one": [
+    "default_action[].authenticate_cognito",
+    "default_action[].authenticate_oidc",
+    "default_action[].fixed_response",
+    "default_action[].forward",
+    "default_action[].forward[].stickiness",
+    "default_action[].jwt_validation",
+    "default_action[].redirect",
+    "mutual_authentication"
+   ],
+   "computed": [
+    "arn",
+    "default_action[].authenticate_cognito[].on_unauthenticated_request",
+    "default_action[].authenticate_cognito[].scope",
+    "default_action[].authenticate_cognito[].session_cookie_name",
+    "default_action[].authenticate_cognito[].session_timeout",
+    "default_action[].authenticate_oidc[].on_unauthenticated_request",
+    "default_action[].authenticate_oidc[].scope",
+    "default_action[].authenticate_oidc[].session_cookie_name",
+    "default_action[].authenticate_oidc[].session_timeout",
+    "default_action[].fixed_response[].status_code",
+    "default_action[].order",
+    "id",
+    "mutual_authentication",
+    "mutual_authentication[].advertise_trust_store_ca_names",
+    "protocol",
+    "region",
+    "routing_http_request_x_amzn_mtls_clientcert_header_name",
+    "routing_http_request_x_amzn_mtls_clientcert_issuer_header_name",
+    "routing_http_request_x_amzn_mtls_clientcert_leaf_header_name",
+    "routing_http_request_x_amzn_mtls_clientcert_serial_number_header_name",
+    "routing_http_request_x_amzn_mtls_clientcert_subject_header_name",
+    "routing_http_request_x_amzn_mtls_clientcert_validity_header_name",
+    "routing_http_request_x_amzn_tls_cipher_suite_header_name",
+    "routing_http_request_x_amzn_tls_version_header_name",
+    "routing_http_response_access_control_allow_credentials_header_value",
+    "routing_http_response_access_control_allow_headers_header_value",
+    "routing_http_response_access_control_allow_methods_header_value",
+    "routing_http_response_access_control_allow_origin_header_value",
+    "routing_http_response_access_control_expose_headers_header_value",
+    "routing_http_response_access_control_max_age_header_value",
+    "routing_http_response_content_security_policy_header_value",
+    "routing_http_response_server_enabled",
+    "routing_http_response_strict_transport_security_header_value",
+    "routing_http_response_x_content_type_options_header_value",
+    "routing_http_response_x_frame_options_header_value",
+    "ssl_policy",
+    "tags_all",
+    "tcp_idle_timeout_seconds"
+   ]
   },
   "aws:alb/listenerCertificate:ListenerCertificate": {
    "as": "aws_alb_listener_certificate"
@@ -1229,6 +1279,9 @@
   "aws:cloudfront/responseHeadersPolicy:ResponseHeadersPolicy": {
    "as": "aws_cloudfront_response_headers_policy"
   },
+  "aws:cloudfront/trustStore:TrustStore": {
+   "as": "aws_cloudfront_trust_store"
+  },
   "aws:cloudfront/vpcOrigin:VpcOrigin": {
    "as": "aws_cloudfront_vpc_origin"
   },
@@ -1316,6 +1369,42 @@
    "kinds": {
     "arn": "string"
    }
+  },
+  "aws:cloudwatch/logDelivery:LogDelivery": {
+   "as": "aws_cloudwatch_log_delivery",
+   "computed": [
+    "arn",
+    "field_delimiter",
+    "id",
+    "record_fields",
+    "region",
+    "s3_delivery_configuration",
+    "tags_all"
+   ]
+  },
+  "aws:cloudwatch/logDeliveryDestination:LogDeliveryDestination": {
+   "as": "aws_cloudwatch_log_delivery_destination",
+   "one": [
+    "delivery_destination_configuration"
+   ],
+   "computed": [
+    "arn",
+    "delivery_destination_type",
+    "region",
+    "tags_all"
+   ]
+  },
+  "aws:cloudwatch/logDeliveryDestinationPolicy:LogDeliveryDestinationPolicy": {
+   "as": "aws_cloudwatch_log_delivery_destination_policy"
+  },
+  "aws:cloudwatch/logDeliverySource:LogDeliverySource": {
+   "as": "aws_cloudwatch_log_delivery_source",
+   "computed": [
+    "arn",
+    "region",
+    "service",
+    "tags_all"
+   ]
   },
   "aws:cloudwatch/logDestination:LogDestination": {
    "as": "aws_cloudwatch_log_destination"
@@ -1924,6 +2013,25 @@
   "aws:dms/eventSubscription:EventSubscription": {
    "as": "aws_dms_event_subscription"
   },
+  "aws:dms/replicationConfig:ReplicationConfig": {
+   "as": "aws_dms_replication_config",
+   "one": [
+    "compute_config"
+   ],
+   "computed": [
+    "arn",
+    "compute_config[].availability_zone",
+    "compute_config[].kms_key_id",
+    "compute_config[].multi_az",
+    "compute_config[].preferred_maintenance_window",
+    "compute_config[].vpc_security_group_ids",
+    "id",
+    "region",
+    "replication_settings",
+    "resource_identifier",
+    "tags_all"
+   ]
+  },
   "aws:dms/replicationInstance:ReplicationInstance": {
    "as": "aws_dms_replication_instance",
    "one": [
@@ -2056,6 +2164,33 @@
   "aws:docdb/subnetGroup:SubnetGroup": {
    "as": "aws_docdb_subnet_group"
   },
+  "aws:dsql/cluster:Cluster": {
+   "as": "aws_dsql_cluster",
+   "one": [
+    "multi_region_properties"
+   ],
+   "computed": [
+    "arn",
+    "deletion_protection_enabled",
+    "encryption_details",
+    "force_destroy",
+    "identifier",
+    "kms_encryption_key",
+    "multi_region_properties[].clusters",
+    "region",
+    "tags_all",
+    "vpc_endpoint_service_name"
+   ]
+  },
+  "aws:dsql/clusterPeering:ClusterPeering": {
+   "as": "aws_dsql_cluster_peering"
+  },
+  "aws:dsql/clusterPolicy:ClusterPolicy": {
+   "as": "aws_dsql_cluster_policy"
+  },
+  "aws:dsql/stream:Stream": {
+   "as": "aws_dsql_stream"
+  },
   "aws:dynamodb/globalSecondaryIndex:GlobalSecondaryIndex": {
    "as": "aws_dynamodb_global_secondary_index",
    "one": [
@@ -2072,6 +2207,9 @@
     "region",
     "warm_throughput"
    ]
+  },
+  "aws:dynamodb/resourcePolicy:ResourcePolicy": {
+   "as": "aws_dynamodb_resource_policy"
   },
   "aws:dynamodb/table:Table": {
    "as": "aws_dynamodb_table",
@@ -4172,7 +4310,8 @@
     "kerberos_attributes",
     "master_instance_fleet",
     "master_instance_fleet[].launch_specifications",
-    "master_instance_group"
+    "master_instance_group",
+    "step[].hadoop_jar_step"
    ],
    "computed": [
     "arn",
@@ -5190,6 +5329,9 @@
   "aws:kms/alias:Alias": {
    "as": "aws_kms_alias"
   },
+  "aws:kms/ciphertext:Ciphertext": {
+   "as": "aws_kms_ciphertext"
+  },
   "aws:kms/externalKey:ExternalKey": {
    "as": "aws_kms_external_key",
    "computed": [
@@ -5475,7 +5617,57 @@
    ]
   },
   "aws:lb/listener:Listener": {
-   "as": "aws_lb_listener"
+   "as": "aws_lb_listener",
+   "one": [
+    "default_action[].authenticate_cognito",
+    "default_action[].authenticate_oidc",
+    "default_action[].fixed_response",
+    "default_action[].forward",
+    "default_action[].forward[].stickiness",
+    "default_action[].jwt_validation",
+    "default_action[].redirect",
+    "mutual_authentication"
+   ],
+   "computed": [
+    "arn",
+    "default_action[].authenticate_cognito[].on_unauthenticated_request",
+    "default_action[].authenticate_cognito[].scope",
+    "default_action[].authenticate_cognito[].session_cookie_name",
+    "default_action[].authenticate_cognito[].session_timeout",
+    "default_action[].authenticate_oidc[].on_unauthenticated_request",
+    "default_action[].authenticate_oidc[].scope",
+    "default_action[].authenticate_oidc[].session_cookie_name",
+    "default_action[].authenticate_oidc[].session_timeout",
+    "default_action[].fixed_response[].status_code",
+    "default_action[].order",
+    "id",
+    "mutual_authentication",
+    "mutual_authentication[].advertise_trust_store_ca_names",
+    "protocol",
+    "region",
+    "routing_http_request_x_amzn_mtls_clientcert_header_name",
+    "routing_http_request_x_amzn_mtls_clientcert_issuer_header_name",
+    "routing_http_request_x_amzn_mtls_clientcert_leaf_header_name",
+    "routing_http_request_x_amzn_mtls_clientcert_serial_number_header_name",
+    "routing_http_request_x_amzn_mtls_clientcert_subject_header_name",
+    "routing_http_request_x_amzn_mtls_clientcert_validity_header_name",
+    "routing_http_request_x_amzn_tls_cipher_suite_header_name",
+    "routing_http_request_x_amzn_tls_version_header_name",
+    "routing_http_response_access_control_allow_credentials_header_value",
+    "routing_http_response_access_control_allow_headers_header_value",
+    "routing_http_response_access_control_allow_methods_header_value",
+    "routing_http_response_access_control_allow_origin_header_value",
+    "routing_http_response_access_control_expose_headers_header_value",
+    "routing_http_response_access_control_max_age_header_value",
+    "routing_http_response_content_security_policy_header_value",
+    "routing_http_response_server_enabled",
+    "routing_http_response_strict_transport_security_header_value",
+    "routing_http_response_x_content_type_options_header_value",
+    "routing_http_response_x_frame_options_header_value",
+    "ssl_policy",
+    "tags_all",
+    "tcp_idle_timeout_seconds"
+   ]
   },
   "aws:lb/listenerCertificate:ListenerCertificate": {
    "as": "aws_lb_listener_certificate"
@@ -5519,6 +5711,21 @@
   },
   "aws:lb/targetGroupAttachment:TargetGroupAttachment": {
    "as": "aws_lb_target_group_attachment"
+  },
+  "aws:lb/trustStore:TrustStore": {
+   "as": "aws_lb_trust_store",
+   "computed": [
+    "arn",
+    "arn_suffix",
+    "id",
+    "name",
+    "name_prefix",
+    "region",
+    "tags_all"
+   ]
+  },
+  "aws:lb/trustStoreRevocation:TrustStoreRevocation": {
+   "as": "aws_lb_trust_store_revocation"
   },
   "aws:macie/customDataIdentifier:CustomDataIdentifier": {
    "as": "aws_macie2_custom_data_identifier"
@@ -5879,6 +6086,15 @@
   "aws:msk/topic:Topic": {
    "as": "aws_msk_topic"
   },
+  "aws:msk/vpcConnection:VpcConnection": {
+   "as": "aws_msk_vpc_connection",
+   "computed": [
+    "arn",
+    "id",
+    "region",
+    "tags_all"
+   ]
+  },
   "aws:mskconnect/connector:Connector": {
    "as": "aws_mskconnect_connector",
    "one": [
@@ -6145,6 +6361,9 @@
     "vpc_endpoint_association_status"
    ]
   },
+  "aws:opensearch/authorizeVpcEndpointAccess:AuthorizeVpcEndpointAccess": {
+   "as": "aws_opensearch_authorize_vpc_endpoint_access"
+  },
   "aws:opensearch/domain:Domain": {
    "as": "aws_opensearch_domain",
    "one": [
@@ -6263,6 +6482,18 @@
     "vector_options"
    ]
   },
+  "aws:opensearch/serverlessCollectionGroup:ServerlessCollectionGroup": {
+   "as": "aws_opensearchserverless_collection_group",
+   "computed": [
+    "arn",
+    "capacity_limits",
+    "created_date",
+    "generation",
+    "id",
+    "region",
+    "tags_all"
+   ]
+  },
   "aws:opensearch/serverlessLifecyclePolicy:ServerlessLifecyclePolicy": {
    "as": "aws_opensearchserverless_lifecycle_policy"
   },
@@ -6271,6 +6502,28 @@
   },
   "aws:opensearch/serverlessSecurityPolicy:ServerlessSecurityPolicy": {
    "as": "aws_opensearchserverless_security_policy"
+  },
+  "aws:opensearch/serverlessVpcEndpoint:ServerlessVpcEndpoint": {
+   "as": "aws_opensearchserverless_vpc_endpoint",
+   "computed": [
+    "id",
+    "region",
+    "security_group_ids"
+   ]
+  },
+  "aws:opensearch/vpcEndpoint:VpcEndpoint": {
+   "as": "aws_opensearch_vpc_endpoint",
+   "one": [
+    "vpc_options"
+   ],
+   "computed": [
+    "endpoint",
+    "id",
+    "region",
+    "vpc_options[].availability_zones",
+    "vpc_options[].security_group_ids",
+    "vpc_options[].vpc_id"
+   ]
   },
   "aws:opensearchingest/pipeline:Pipeline": {
    "as": "aws_osis_pipeline",
@@ -8170,6 +8423,13 @@
    "computed": [
     "auto_renew",
     "id"
+   ]
+  },
+  "aws:sns/dataProtectionPolicy:DataProtectionPolicy": {
+   "as": "aws_sns_topic_data_protection_policy",
+   "computed": [
+    "id",
+    "region"
    ]
   },
   "aws:sns/topic:Topic": {

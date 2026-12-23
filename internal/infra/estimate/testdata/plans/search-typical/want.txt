@@ -53,10 +53,9 @@ aws_opensearch_domain.vectors
   after gp3 throughput: 186 MiBps-Months x 0.09 USD = 16.74 USD, ESSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after managed storage: 650.5 GB x 0.031 USD = 20.1655 USD, ESSKU0020.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: managed_storage_gb is 650.5, from the usage file's aws_opensearch_domain.vectors
 aws_opensearchserverless_collection.agents
-  unsupported: indexing compute: indexing_ocu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.35 per unit OCU-Hours; search compute: search_ocu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.36 per unit OCU-Hours; storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.033 per unit GB-Months
-  left out indexing compute: indexing_ocu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.35 per unit OCU-Hours
-  left out search compute: search_ocu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.36 per unit OCU-Hours
+  unsupported: storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.033 per unit GB-Months
   left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.033 per unit GB-Months
+  note on compute of the group: AWS bills the compute of the collections of a group to the group. State its hours on the aws_opensearchserverless_collection_group.
 aws_opensearchserverless_collection.docs
   after indexing compute: 372 OCU-Hours x 0.35 USD = 130.2 USD, ESSKU0021.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: indexing_ocu_hours is 372, from the usage file's aws_opensearchserverless_collection.docs
   after search compute: 400.5 OCU-Hours x 0.36 USD = 144.18 USD, ESSKU0022.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: search_ocu_hours is 400.5, from the usage file's aws_opensearchserverless_collection.docs

@@ -1,13 +1,13 @@
 month 2026-12, 744 hours; before 0, after 0
 aws_sns_topic.alerts
-  unsupported: requests: fifo_topic is not known until apply, and the mapping gives no default; fifo requests: fifo_topic is not known until apply, and the mapping gives no default; fifo published data: fifo_topic is not known until apply, and the mapping gives no default; fifo deliveries: fifo_topic is not known until apply, and the mapping gives no default; fifo delivered data: fifo_topic is not known until apply, and the mapping gives no default; other deliveries: Text messages, which each country prices, mobile push notifications, message filtering by payload and message data protection have prices of their own, which are not priced yet
+  unsupported: requests: fifo_topic is not known until apply, and the mapping gives no default; fifo requests: fifo_topic is not known until apply, and the mapping gives no default; fifo published data: fifo_topic is not known until apply, and the mapping gives no default; fifo deliveries: fifo_topic is not known until apply, and the mapping gives no default; fifo delivered data: fifo_topic is not known until apply, and the mapping gives no default; other deliveries: Text messages, which each country prices, mobile push notifications and message filtering by payload have prices of their own, which are not priced yet
   left out requests: fifo_topic is not known until apply, and the mapping gives no default
   left out fifo requests: fifo_topic is not known until apply, and the mapping gives no default
   left out fifo published data: fifo_topic is not known until apply, and the mapping gives no default
   left out fifo deliveries: fifo_topic is not known until apply, and the mapping gives no default
   left out fifo delivered data: fifo_topic is not known until apply, and the mapping gives no default
   note on free requests and deliveries: AWS gives each account 1 million requests, 100,000 HTTP deliveries and 1,000 emails a month free over all its standard topics. The estimate states the list price and takes nothing off for it.
-  left out other deliveries: Text messages, which each country prices, mobile push notifications, message filtering by payload and message data protection have prices of their own, which are not priced yet.
+  left out other deliveries: Text messages, which each country prices, mobile push notifications and message filtering by payload have prices of their own, which are not priced yet.
 aws_sqs_queue.jobs
   unsupported: requests: fifo_queue is not known until apply, and the mapping gives no default
   left out requests: fifo_queue is not known until apply, and the mapping gives no default

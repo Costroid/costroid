@@ -1,0 +1,4 @@
+version: 1
+resources:
+  aws_sns_topic_data_protection_policy.orders:
+    scanned_gb: 60

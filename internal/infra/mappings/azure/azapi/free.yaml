@@ -95,3 +95,42 @@ groups:
     types:
       - Microsoft.Network/dnsResolverPolicies/dnsSecurityRules
       - Microsoft.Network/dnsResolverPolicies/virtualNetworkLinks
+  - source:
+      url: https://learn.microsoft.com/en-us/rest/api/aks/maintenance-configurations/get?view=rest-aks-2026-09-01
+      retrieved: 2026-12-23
+      for: a maintenance configuration says when a cluster may be updated; the cluster and its nodes are charged
+      quote: "Planned maintenance configuration, used to configure when updates can be deployed to a Managed Cluster."
+    part_of: azurerm_kubernetes_cluster
+    types:
+      - Microsoft.ContainerService/managedClusters/maintenanceConfigurations
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/container-apps/billing.md
+      retrieved: 2026-12-23
+      for: an app is charged for what is allocated to its replicas and for its requests, not for how people sign in to it
+      quote: "The amount of resources allocated to your container app on a per-second basis, billed in vCPU-seconds and GiB-seconds."
+    part_of: azurerm_container_app
+    types:
+      - Microsoft.App/containerApps/authConfigs
+  - source:
+      url: https://learn.microsoft.com/en-us/azure/machine-learning/how-to-connection?view=azureml-api-2
+      retrieved: 2026-12-23
+      for: a connection of a workspace is a secret in a key vault, which is charged for its operations
+      quote: "An Azure Machine Learning connection securely stores usernames and passwords as secrets in a key vault."
+    part_of: azurerm_key_vault
+    types:
+      - Microsoft.MachineLearningServices/workspaces/connections
+  - source:
+      url: https://learn.microsoft.com/en-us/azure/azure-monitor/profiler/profiler-bring-your-own-storage
+      retrieved: 2026-12-23
+      for: the link to a storage account is free, and the account is charged
+      quote: "You're responsible for all costs related to storage and networking for your BYOS storage account."
+    part_of: azurerm_storage_account
+    types:
+      - Microsoft.Insights/components/linkedStorageAccounts
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/azure-resource-manager/management/preview-features.md
+      retrieved: 2026-12-23
+      for: a registration opens a feature to a subscription, and what then uses the feature is charged
+      quote: "Preview features let you opt in to new functionality before it releases."
+    types:
+      - Microsoft.Features/featureProviders/subscriptionFeatureRegistrations

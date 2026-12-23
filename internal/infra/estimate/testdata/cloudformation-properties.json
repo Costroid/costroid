@@ -269,6 +269,12 @@
   "NodeType": "string",
   "ReplicationFactor": "integer"
  },
+ "AWS::DMS::ReplicationConfig": {
+  "ComputeConfig": "object",
+  "ComputeConfig.MinCapacityUnits": "integer",
+  "ComputeConfig.MultiAZ": "boolean",
+  "ReplicationType": "string"
+ },
  "AWS::DMS::ReplicationInstance": {
   "AllocatedStorage": "integer",
   "MultiAZ": "boolean",
@@ -779,6 +785,11 @@
   "Scheme": "string",
   "Subnets": "list"
  },
+ "AWS::ElasticLoadBalancingV2::Listener": {
+  "MutualAuthentication": "object",
+  "MutualAuthentication.TrustStoreArn": "string",
+  "Protocol": "string"
+ },
  "AWS::ElasticLoadBalancingV2::LoadBalancer": {
   "IpAddressType": "string",
   "MinimumLoadBalancerCapacity": "object",
@@ -1020,6 +1031,17 @@
   "ProvisionedConcurrencyConfig": "object",
   "ProvisionedConcurrencyConfig.ProvisionedConcurrentExecutions": "integer"
  },
+ "AWS::Logs::Delivery": {
+  "DeliveryDestinationArn": "string",
+  "DeliverySourceName": "string"
+ },
+ "AWS::Logs::DeliveryDestination": {
+  "DeliveryDestinationType": "string",
+  "OutputFormat": "string"
+ },
+ "AWS::Logs::DeliverySource": {
+  "LogType": "string"
+ },
  "AWS::Logs::LogGroup": {
   "LogGroupClass": "string"
  },
@@ -1042,6 +1064,9 @@
   "EnhancedMonitoring": "string",
   "NumberOfBrokerNodes": "integer",
   "StorageMode": "string"
+ },
+ "AWS::MSK::VpcConnection": {
+  "ClientSubnets": "list"
  },
  "AWS::MWAA::Environment": {
   "EnvironmentClass": "string",
@@ -1092,6 +1117,14 @@
  "AWS::OpenSearchServerless::Collection": {
   "CollectionGroupName": "string",
   "StandbyReplicas": "string"
+ },
+ "AWS::OpenSearchServerless::CollectionGroup": {
+  "CapacityLimits": "object",
+  "CapacityLimits.MinIndexingCapacityInOcu": "number",
+  "CapacityLimits.MinSearchCapacityInOcu": "number"
+ },
+ "AWS::OpenSearchServerless::VpcEndpoint": {
+  "SubnetIds": "list"
  },
  "AWS::OpenSearchService::Domain": {
   "ClusterConfig": "object",
@@ -1286,6 +1319,7 @@
  },
  "AWS::SNS::Topic": {
   "ArchivePolicy": "object",
+  "DataProtectionPolicy": "object",
   "FifoTopic": "boolean"
  },
  "AWS::SQS::Queue": {

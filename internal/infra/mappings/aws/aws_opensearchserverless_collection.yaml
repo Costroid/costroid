@@ -25,6 +25,10 @@ sources:
     for: a NextGen collection, which has no least compute, is in a collection group
     quote: "Scale to zero is only available for NextGen collections that are part of a collection group."
   - url: https://aws.amazon.com/opensearch-service/pricing/
+    retrieved: 2026-12-23
+    for: the compute of a collection in a group is billed to the group
+    quote: "OCUs are billed on an hourly basis on a collection group level with per-second granularity."
+  - url: https://aws.amazon.com/opensearch-service/pricing/
     retrieved: 2026-12-22
     for: collections share their compute
     quote: "All subsequent collections using the same encryption key can share those OCUs."
@@ -46,6 +50,7 @@ usage:
     unit: GB
     description: The data the collection holds on average in a month.
 let:
+  grouped: 'configured("collection_group_name")'
   first: '!configured("collection_group_name") && rank_in_region() == 1'
   shares: '!configured("collection_group_name") && rank_in_region() > 1'
   least_hours: 'attr("standby_replicas", "ENABLED") == "DISABLED" ? month_hours() / 2 : month_hours()'
@@ -60,13 +65,17 @@ not_priced:
     note: true
     when: 'shares'
     reason: AWS bills the compute of collections with the same encryption key once. The least of it is priced on the plan's first collection in the Region.
+  - name: compute of the group
+    note: true
+    when: 'grouped'
+    reason: AWS bills the compute of the collections of a group to the group. State its hours on the aws_opensearchserverless_collection_group.
 components:
   - name: indexing compute
     service: AmazonES
     class: ondemand
     category: Analytics
     unit: OCU-Hours
-    when: 'usage_stated("indexing_ocu_hours") || !first && !shares'
+    when: 'usage_stated("indexing_ocu_hours")'
     where:
       operation: '"IndexingOCU"'
     quantity: 'usage("indexing_ocu_hours")'
@@ -84,7 +93,7 @@ components:
     class: ondemand
     category: Analytics
     unit: OCU-Hours
-    when: 'usage_stated("search_ocu_hours") || !first && !shares'
+    when: 'usage_stated("search_ocu_hours")'
     where:
       operation: '"SearchOCU"'
     quantity: 'usage("search_ocu_hours")'

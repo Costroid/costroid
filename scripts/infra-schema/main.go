@@ -35,6 +35,7 @@ type block struct {
 
 type attribute struct {
 	Type       json.RawMessage `json:"type"`
+	Optional   bool            `json:"optional"`
 	NestedType *struct {
 		Attributes  map[string]attribute `json:"attributes"`
 		NestingMode string               `json:"nesting_mode"`
@@ -212,10 +213,26 @@ func attributePaths(paths map[string]string, path string, a attribute) {
 		switch kind {
 		case "list", "set", "tuple":
 			paths[path] = "list"
+			// A block a person may leave to the provider is a list of objects.
+			if a.Optional && len(collection) > 1 {
+				objectPaths(paths, path+"[].", collection[1])
+			}
 		case "map":
 			paths[path] = "map"
 		default:
 			paths[path] = "object"
 		}
+	}
+}
+
+// objectPaths adds what the elements of a list hold, when they are objects.
+func objectPaths(paths map[string]string, prefix string, element json.RawMessage) {
+	var kind string
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(element, &[]any{&kind, &fields}) != nil || kind != "object" {
+		return
+	}
+	for name, field := range fields {
+		attributePaths(paths, prefix+name, attribute{Type: field, Optional: true})
 	}
 }

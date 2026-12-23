@@ -1,0 +1,53 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_opensearchserverless_collection_group
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-23
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonES/20261210175508/eu-central-1/index.csv
+    retrieved: 2026-12-23
+    for: the usage types of the compute of a group
+    sha256: e4a1ad561e000478839bd1e8676dddd0f5d565f8add14e2143895676f56e7eb1
+  - url: https://aws.amazon.com/opensearch-service/pricing/
+    retrieved: 2026-12-23
+    for: the compute of collections in a group is billed to the group
+    quote: "OCUs are billed on an hourly basis on a collection group level with per-second granularity."
+  - url: https://aws.amazon.com/blogs/big-data/amazon-opensearch-serverless-introduces-collection-groups-to-optimize-cost-for-multi-tenant-workloads/
+    retrieved: 2026-12-23
+    for: the least compute of a group is billed at every hour
+    quote: "Minimum OCUs are charged continuously"
+usage:
+  indexing_ocu_hours:
+    kind: number
+    unit: OCU-Hours
+    description: The hours of OpenSearch compute units (OCUs) that indexing uses in a month, over all the collections of the group.
+  search_ocu_hours:
+    kind: number
+    unit: OCU-Hours
+    description: The hours of OCUs that search uses in a month, over all the collections of the group.
+let:
+  least_indexing: 'attr("capacity_limits[0].min_indexing_capacity_in_ocu", 0)'
+  least_search: 'attr("capacity_limits[0].min_search_capacity_in_ocu", 0)'
+location: region()
+by_use: 'least_indexing + least_search == 0'
+components:
+  - name: indexing compute
+    service: AmazonES
+    class: ondemand
+    category: Analytics
+    unit: OCU-Hours
+    where:
+      operation: '"IndexingOCU"'
+    quantity: 'least_indexing > 0 ? usage("indexing_ocu_hours", least_indexing * month_hours(), "it is the least compute of the group, which AWS bills at every hour") : usage("indexing_ocu_hours")'
+  - name: search compute
+    service: AmazonES
+    class: ondemand
+    category: Analytics
+    unit: OCU-Hours
+    where:
+      operation: '"SearchOCU"'
+    quantity: 'least_search > 0 ? usage("search_ocu_hours", least_search * month_hours(), "it is the least compute of the group, which AWS bills at every hour") : usage("search_ocu_hours")'
