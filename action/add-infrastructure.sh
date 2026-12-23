@@ -56,6 +56,14 @@ if [[ -n ${COSTROID_INFRASTRUCTURE_PLAN:-} && -d $COSTROID_INFRASTRUCTURE_PLAN ]
     fail "infrastructure-project names one plan, and infrastructure-plan names the directory $COSTROID_INFRASTRUCTURE_PLAN, where the path of each plan names its project: leave infrastructure-project out"
 fi
 
+# The plan HCP Terraform gives to a token that only reads holds no
+# configuration. It is read where it is, beside the .tf files, and is left there:
+# HCP Terraform has taken the secrets out.
+redacted=false
+if [[ $directory == false && -f ${COSTROID_INFRASTRUCTURE_PLAN:-} ]] && LC_ALL=C grep -q '"plan_format_version"' -- "$COSTROID_INFRASTRUCTURE_PLAN"; then
+  redacted=true
+fi
+
 # refuse says why the plan cannot be read. With infrastructure-optional true,
 # the step goes on with no plan, and names the reason, the second argument,
 # for the estimate step's note.
@@ -110,7 +118,7 @@ keep_key() {
 read_plan() {
   [[ -z ${COSTROID_INFRASTRUCTURE_FILE:-} ]] ||
     fail "name infrastructure-file or infrastructure-plan, not both: each is an estimate of the same change"
-  local plan=$COSTROID_INFRASTRUCTURE_PLAN prices=${COSTROID_INFRASTRUCTURE_PRICES:-build} start key
+  local plan=$COSTROID_INFRASTRUCTURE_PLAN json=$COSTROID_PLAN_JSON prices=${COSTROID_INFRASTRUCTURE_PRICES:-build} start key
   rm -f "$COSTROID_PLAN_JSON"
   if [[ $directory == true ]]; then
     if ! key=$(costroid prices build --for-plan "$plan" --cache-key "${usage[@]}"); then
@@ -123,16 +131,22 @@ read_plan() {
   # A saved plan is a zip, which starts with PK; JSON starts with a brace.
   start=$(LC_ALL=C head -c 64 -- "$plan" | LC_ALL=C tr -d '\000 \t\r\n' | LC_ALL=C head -c 2) || true
   case $start in
-    "{"*) (umask 077 && cp -- "$plan" "$COSTROID_PLAN_JSON") ;;
+    "{"*)
+      if [[ $redacted == true ]]; then
+        json=$plan
+      else
+        (umask 077 && cp -- "$plan" "$COSTROID_PLAN_JSON")
+      fi
+      ;;
     PK) show "$plan" ;;
     *) refuse "infrastructure-plan $plan is neither terraform show -json output nor a saved plan file: save one with terraform plan -out=plan.tfplan" not_a_plan_file ;;
   esac
   # The key also reads the plan and the usage file, so JSON that is no plan
   # is refused here, with costroid's own line above.
-  if ! key=$(costroid prices build --for-plan "$COSTROID_PLAN_JSON" --cache-key "${usage[@]}"); then
+  if ! key=$(costroid prices build --for-plan "$json" --cache-key "${usage[@]}"); then
     # Terraform saves a plan that failed too, with errored set and often no
     # resource: a plan step with no credential ends so.
-    if LC_ALL=C grep -q '"errored":[[:space:]]*true' "$COSTROID_PLAN_JSON"; then
+    if LC_ALL=C grep -q '"errored":[[:space:]]*true' "$json"; then
       refuse "infrastructure-plan $plan is of a plan that ended in an error, as the line above says: read the log of the step that plans" plan_failed
     fi
     refuse "costroid cannot read infrastructure-plan $plan or its usage file, as the line above says" plan_unreadable
@@ -161,7 +175,7 @@ estimate() {
     unavailable "$COSTROID_UNAVAILABLE"
     return
   fi
-  [[ $directory == false ]] || json=$COSTROID_INFRASTRUCTURE_PLAN
+  [[ $directory == false && $redacted == false ]] || json=$COSTROID_INFRASTRUCTURE_PLAN
   if [[ $prices == build && -e $json ]]; then
     if [[ -z ${COSTROID_PRICES_KEY:-} ]]; then
       # Nothing needs a price: no resource is one a mapping prices, or a
