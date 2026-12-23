@@ -16,18 +16,39 @@ import (
 	"github.com/Costroid/costroid/internal/cicontext"
 	"github.com/Costroid/costroid/internal/cli"
 	receipts "github.com/Costroid/costroid/internal/receipt"
+	"github.com/Costroid/costroid/internal/vcs"
 )
 
 // claudeConfigVariable names Claude Code's configuration directory, ~/.claude
 // when it is not set.
 const claudeConfigVariable = "CLAUDE_CONFIG_DIR"
 
+// receiptGroup names the subcommands of receipt, which alone prints a receipt.
+var receiptGroup = cli.Group{
+	Command: "receipt",
+	Subcommands: []cli.Row{
+		{"on", "post a receipt with each push of this clone"},
+		{"status", "say what is on, and where it is written"},
+		{"off", "remove what receipt on wrote"},
+		{"post", "bring the receipt on your pull request up to date"},
+	},
+}
+
 var receiptHelp = cli.Page{
 	Command: "receipt",
 	Summary: `receipt prints the token counts of your own Claude Code sessions on this
 branch, as a comment to post on its pull request.`,
-	Usage:    []string{"costroid receipt"},
-	Examples: []string{"costroid receipt", "costroid receipt > receipt.md"},
+	Usage: []string{
+		"costroid receipt",
+		"costroid receipt on",
+		"costroid receipt status",
+		"costroid receipt off",
+		"costroid receipt post [--claude-code] [<remote> <address>]",
+	},
+	Examples: []string{"costroid receipt", "costroid receipt > receipt.md", "costroid receipt on"},
+	Flags: []cli.Row{
+		{"--claude-code", "with post, take Claude Code's hook input on standard input, and answer it"},
+	},
 	Sections: []cli.Section{
 		{Heading: "What it reads", Body: []cli.Block{cli.Text(`It reads the session files Claude Code wrote on this machine, under
 CLAUDE_CONFIG_DIR or ~/.claude, for this repository's working trees. Of each
@@ -43,9 +64,32 @@ JSON object of counts by session, model and UTC day, with no amount and no
 working directory. Standard error says what it counted and what it left out.
 It opens no connection and posts nothing. Post the body yourself on the pull
 request, as a comment of its own; once posted, everyone who can read the pull
-request can read it. A report whose workflow asks for receipts prices the
+request can read it. receipt on posts it for you from then on. A report whose workflow asks for receipts prices the
 newest one you posted and states it on one line, apart from the run's cost.
 No budget reads it.`)}},
+		{Heading: "on, status and off", Body: []cli.Block{cli.Text(`receipt on is run once in a clone, by you, at a terminal. It shows the comment
+it would post now, who can read it and each file it writes, and does nothing
+until you type yes. No flag answers for you. From then on, each git push of a
+branch brings one comment on your own pull request up to date, and says so.
+
+Your yes stands in the clone's .git/config, which no commit can write, beside
+a pre-push hook on Git 2.54 or later. An older Git gets .git/hooks/pre-push,
+unless a hook stands there or another tool holds the hooks: receipt on then
+prints the line for you to add. A Claude Code hook in
+.claude/settings.local.json covers gh pr create, since the first push comes
+before the pull request exists. The yes ends when the repository, gh's account
+or the receipt's fields change, or when more people can read the repository.
+
+receipt status says what is on and where it is written, and links the comment.
+receipt off removes what receipt on wrote, and prints the address of each
+comment left for you to delete.`)}},
+		{Heading: "post", Body: []cli.Block{cli.Text(`post is what the hooks run. It reads and writes the pull request through gh,
+under your own sign-in, so costroid holds no token. It posts on a pull request
+you opened from a branch of the repository itself, and never on a fork's or a
+colleague's. It reads no file of the working tree. It takes at most 5 seconds
+and exits 0 whatever happens, so it never stops a push.
+git push --no-verify skips one push. A pre-push hook hands it the remote's name
+and address, as Git does.`)}},
 		{Heading: "Where it runs", Body: []cli.Block{cli.Text(`On your machine, on a branch. It refuses to run in a CI job, whose sessions
 the run's own rows already hold, and on a detached head.`)}},
 	},
@@ -54,9 +98,9 @@ the run's own rows already hold, and on a detached head.`)}},
 		{"CI, GITHUB_ACTIONS, GITLAB_CI, TF_BUILD", "a CI job, where receipt refuses to run"},
 	}},
 	Exits: []cli.Row{
-		{"0", "the receipt is printed"},
+		{"0", "the receipt is printed, or the subcommand did its work; post always"},
 		cli.UsageExit,
-		{"125", "a CI job, no repository, a detached head, or no session on the branch"},
+		{"125", "a CI job, no repository, a detached head, or no session on the branch; for on, also no terminal, no gh or no answer from GitHub"},
 	},
 	Docs: "receipt",
 }.String()
@@ -68,10 +112,24 @@ var (
 	errReceiptNoHome = cli.Stopped("neither CLAUDE_CONFIG_DIR nor HOME is set", "Claude Code writes its session files under one of them.", "Set CLAUDE_CONFIG_DIR to Claude Code's configuration directory.")
 )
 
-// receiptCommand prints the receipt of the branch checked out in the
-// working directory.
+// receiptCommand prints the receipt of the branch checked out in the working
+// directory, or runs the subcommand that posts one with each push.
 func receiptCommand(args []string, stdout, stderr io.Writer) int {
-	return printReceipt(args, os.Getenv, time.Now, locateRepository, stdout, stderr)
+	if len(args) == 0 || strings.HasPrefix(args[0], "-") {
+		return printReceipt(args, os.Getenv, time.Now, locateRepository, stdout, stderr)
+	}
+	machine := thisMachine()
+	switch args[0] {
+	case "on":
+		return machine.onCommand(args[1:], stdout, stderr)
+	case "off":
+		return machine.offCommand(args[1:], stdout, stderr)
+	case "status":
+		return machine.statusCommand(args[1:], stdout, stderr)
+	case "post":
+		return machine.postCommand(args[1:], stdout, stderr)
+	}
+	return cli.Fail(stderr, receiptGroup.Unknown(args[0]))
 }
 
 // printReceipt reads the sessions under the configuration directory getenv
@@ -100,16 +158,14 @@ func printReceipt(args []string, getenv func(string) string, now func() time.Tim
 	if err != nil {
 		return cli.Fail(stderr, err)
 	}
-	found, err := claudecode.ReadLocalSessions(config, scope.Roots)
+	found, err := readSessions(config, scope)
 	if err != nil {
-		return cli.Fail(stderr, fmt.Errorf("read Claude Code's session files under %s: %w", config, err))
+		return cli.Fail(stderr, err)
 	}
-	stated, tally, err := receipts.Collect(found.Requests, scope)
+	stated, tally, err := receipts.Collect(found, scope)
 	describeTally(stderr, scope, found, tally)
 	if errors.Is(err, receipts.ErrNoSessions) {
-		return cli.Fail(stderr, cli.Stopped(fmt.Sprintf("no Claude Code session on branch %s", scope.Branch),
-			"A request counts when its line recorded this branch and a working directory inside this repository.",
-			"Check out the pull request's branch where you worked with Claude Code, then run costroid receipt again."))
+		return cli.Fail(stderr, noSessions(scope))
 	}
 	if err != nil {
 		return cli.Fail(stderr, err)
@@ -122,6 +178,20 @@ func printReceipt(args []string, getenv func(string) string, now func() time.Tim
 		return cli.Fail(stderr, err)
 	}
 	return 0
+}
+
+func readSessions(config string, scope receipts.Scope) (claudecode.LocalSessions, error) {
+	found, err := claudecode.ReadLocalSessions(config, scope.Roots)
+	if err != nil {
+		return found, fmt.Errorf("read Claude Code's session files under %s: %w", config, err)
+	}
+	return found, nil
+}
+
+func noSessions(scope receipts.Scope) error {
+	return cli.Stopped(fmt.Sprintf("no Claude Code session on branch %s", scope.Branch),
+		"A request counts when its line recorded this branch and a working directory inside this repository.",
+		"Check out the pull request's branch where you worked with Claude Code, then run costroid receipt again.")
 }
 
 // inCI reports a CI job: one cicontext finds, or any that sets CI.
@@ -150,7 +220,12 @@ func receiptScope(find locate, now time.Time) (receipts.Scope, error) {
 	if !receipts.ValidBranch(branch) {
 		return receipts.Scope{}, cli.Stopped(fmt.Sprintf("the branch %q is not one a receipt can name", branch), "A receipt names a branch of letters, digits and . _ + - in parts joined by /.", "Run costroid receipt on a branch with such a name.")
 	}
-	scope := receipts.Scope{Branch: branch, Roots: worktrees(repo.root), Now: now}
+	head, err := gitOutput(repo.root, "rev-parse", "--verify", "--quiet", "refs/heads/"+branch)
+	head = strings.TrimSpace(head)
+	if err != nil || !vcs.IsCommit(head) {
+		return receipts.Scope{}, cli.Stopped(fmt.Sprintf("the branch %s has no commit yet", branch), "A receipt names the commit it was written for.", "Commit on the branch, then run costroid receipt again.")
+	}
+	scope := receipts.Scope{Branch: branch, Head: head, Roots: worktrees(repo.root), Now: now}
 	scope.Since = reflogStart(repo.root, branch)
 	return scope, nil
 }

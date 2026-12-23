@@ -65,7 +65,7 @@ var commands = []command{
 	{name: "doctor", where: onYourMachine, does: "check a repository", help: doctorHelp, run: withOutputs(doctorCommand)},
 	{name: "run", where: onYourMachine, does: "run an agent under a cap", help: runHelp, run: runCommand},
 	{name: "policy", where: onYourMachine, does: "give the verdict offline", help: policyHelp, run: policyCommand},
-	{name: "receipt", where: onYourMachine, does: "count your own sessions", help: receiptHelp, run: withoutContext(receiptCommand)},
+	{name: "receipt", where: onYourMachine, does: "count your own sessions", help: receiptHelp, run: withoutContext(receiptCommand), subcommands: true},
 	{name: "validate", where: onYourMachine, does: "check costroid.yml", help: validateHelp, run: validateCommand},
 	{name: "version", where: onYourMachine, does: "print the release", help: versionHelp, run: versionCommand},
 	{name: "report", where: inAWorkflowJob, does: "post the check and comment", help: reportHelp, run: reportCommand},

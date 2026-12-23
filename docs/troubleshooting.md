@@ -619,7 +619,30 @@ The check's title, the first line of the comment and the first line of the job s
 | `costroid: no Claude Code session on branch <branch>` | No request the session files hold was made on the branch, in the repository, from its lower bound on. The lines above it say what was left out, and why. It exits 125 | Check out the branch you worked on with Claude Code, or set `CLAUDE_CONFIG_DIR` to where Claude Code writes its files |
 | `costroid: the working tree is on a detached head` | A receipt is for one branch, and the working tree is on none. It exits 125 | Check out the pull request's branch |
 | `costroid: the branch <branch> is not one a receipt can name` | The branch's name holds a character outside letters, digits and `. _ + -` in parts joined by `/`. It exits 125 | Run it on a branch with such a name |
+| `costroid: the branch <branch> has no commit yet` | A receipt names the commit it was written for. It exits 125 | Commit on the branch |
 | `costroid: neither CLAUDE_CONFIG_DIR nor HOME is set` | The command cannot find Claude Code's session files. It exits 125 | Set `CLAUDE_CONFIG_DIR` |
+
+### A receipt with each push
+
+`costroid receipt on`, `off` and `post` print these on standard error. A line `post` prints inside a push never stops the push.
+
+| Line | Meaning | Fix |
+| ---- | ------- | --- |
+| `costroid: posted the counts of <count> Claude Code sessions as <account> on <address>; costroid receipt off stops this` | The comment at the address holds the branch's counts up to this push | None |
+| `costroid: no receipt posted: <why>` | Nothing was posted. The reasons: no pull request is open for the branch yet, the pull request is another account's or in a fork's parent, no session is counted on the branch, the push goes to another repository than your yes is for, nobody said yes in the clone, `gh is not on PATH`, or `gh exited <code>:` and what `gh` said | For a branch with no pull request, open it: the next push posts. For `gh`, run `gh auth status` |
+| `costroid: receipt post stopped after <seconds>, so this push may have posted no receipt` | GitHub, or reading the session files, took longer than the time a push gives it | None: the next push posts. `costroid receipt post` tries again now |
+| `costroid: warning: no receipt posted, because your yes has ended: <why>. Run costroid receipt on to agree again, or costroid receipt off` | The repository, the account `gh` is signed in as or the receipt's fields are not the ones you said yes to, or more people can read the repository than then | Run `costroid receipt on`, which shows what changed, or `costroid receipt off` |
+| `costroid: receipt on refused: nobody is at a terminal` | Standard input or standard error is a pipe or a file. It exits 125 | Run it yourself in a terminal |
+| `costroid: the remote <name> is not a repository on GitHub` | `origin`, or the only remote, names another host. It exits 125 | None: a report reads receipts on GitHub alone |
+| `costroid: gh is not on PATH` | `receipt on` posts through GitHub's own CLI. It exits 125 | Install [`gh`](https://cli.github.com) and run `gh auth login` |
+| `costroid: GitHub did not say who you are and who can read <repository>: <error>` | `gh` failed, so `receipt on` cannot show whom the comment reaches. It exits 125 | Run `gh auth status`, then `costroid receipt on` again |
+| `costroid: nothing was written, and nothing was posted` | You answered something other than `yes` | None |
+| `costroid: receipts are on in this clone for <repository>, as <account>, while it is <visibility>` | `receipt on` wrote what it listed | None |
+| `costroid: receipts are on in part: <error>` | A file could not be written. What was written before it stands. It exits 125 | Run `costroid receipt off`, correct the file, then run `costroid receipt on` again |
+| `costroid: removed what receipt on wrote in <file>` | `receipt off` took its own entries out of the file, or removed the file where nothing else was in it | None |
+| `costroid: receipts are off in this clone` | No push posts a receipt | None |
+| `costroid: receipts are off in this clone, and the comments posted stay until you delete them` | The addresses on standard output are the comments left | Delete them on GitHub, if you want them gone |
+| `costroid: the comments could not be listed: <why>. Each opens with <marker> on a pull request of yours in <repository>` | Receipts are off, and `gh` could not list the comments left | Look for them on your pull requests |
 
 ## costroid.yml
 

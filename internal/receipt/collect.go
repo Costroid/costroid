@@ -25,9 +25,11 @@ const maxCount = 1_000_000_000_000_000
 var ErrNoSessions = errors.New("receipt: no session on the branch was found")
 
 // Scope is what a receipt counts: the requests made on Branch, in a working
-// directory under one of Roots, from Since on. Now is when it is written.
+// directory under one of Roots, from Since on. Head is the commit it is
+// written for, and Now is when.
 type Scope struct {
 	Branch string
+	Head   string
 	// Roots are the repository's worktrees, as absolute paths.
 	Roots []string
 	// Since is the oldest entry of the branch's reflog, zero when it holds
@@ -68,14 +70,15 @@ type entry struct {
 	assumed     map[string]bool
 }
 
-// Collect sums the requests that count into a receipt for scope.Branch. A
+// Collect sums the requests that count into a receipt for scope.Branch, and
+// states what found holds that may belong to the branch and is not counted. A
 // request counts when its line recorded the branch and a working directory
 // inside the repository, and it was made from scope.Since on. A session that
 // moved to another branch counts up to the line where it moved.
-func Collect(requests []claudecode.LocalRequest, scope Scope) (Receipt, Tally, error) {
+func Collect(found claudecode.LocalSessions, scope Scope) (Receipt, Tally, error) {
 	var tally Tally
 	entries := map[key]*entry{}
-	for _, request := range requests {
+	for _, request := range found.Requests {
 		if counted := scope.admit(request, &tally); !counted {
 			continue
 		}
@@ -91,8 +94,16 @@ func Collect(requests []claudecode.LocalRequest, scope Scope) (Receipt, Tally, e
 	receipt := Receipt{
 		Schema:  Schema,
 		Branch:  scope.Branch,
+		Head:    scope.Head,
 		Written: scope.Now.UTC().Format(dayLayout),
 		Agents:  []string{ClaudeCode},
+		LeftOut: &LeftOut{
+			SessionsUnread:        int64(found.Unread),
+			RequestsWithoutBranch: int64(tally.NoBranch),
+			RequestsWithoutTime:   int64(tally.Untimed),
+			RequestsUnnamed:       int64(tally.Unnamed),
+			WebSearches:           tally.WebSearches,
+		},
 	}
 	if !scope.Since.IsZero() {
 		since := scope.Since.UTC().Format(dayLayout)

@@ -11,7 +11,10 @@ import (
 	"github.com/Costroid/costroid/internal/receipt/receipttest"
 )
 
-const branch = "fix/retry-backoff"
+const (
+	branch = "fix/retry-backoff"
+	head   = "4f6c1f0b2d7a9e3c5b8d0a1f2e3c4b5a69788796"
+)
 
 // Session ids of the synthetic copies, one per session.
 const (
@@ -87,8 +90,8 @@ func TestReceiptCountsOnlyTheBranchsSessions(t *testing.T) {
 	if found.Read != 6 || found.Unread != 0 {
 		t.Fatalf("read %d sessions and left %d unread, want 6 read: another project's file was opened", found.Read, found.Unread)
 	}
-	scope := Scope{Branch: branch, Roots: []string{m.root, m.worktree}, Now: today}
-	stated, tally, err := Collect(found.Requests, scope)
+	scope := Scope{Branch: branch, Head: head, Roots: []string{m.root, m.worktree}, Now: today}
+	stated, tally, err := Collect(found, scope)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,6 +102,9 @@ func TestReceiptCountsOnlyTheBranchsSessions(t *testing.T) {
 	requests := map[string]int64{}
 	for _, session := range stated.Sessions {
 		requests[session.SessionID] += session.Requests
+	}
+	if stated.Schema != Schema || stated.Head != head || *stated.LeftOut != (LeftOut{RequestsWithoutBranch: 1}) {
+		t.Errorf("the receipt is %s for %s and leaves out %+v, want what the tally counts without a branch", stated.Schema, stated.Head, stated.LeftOut)
 	}
 	if len(stated.Sessions) != 3 || requests[sessionA] != 4 || requests[sessionC] != 1 || requests[sessionD] != 3 {
 		t.Errorf("the receipt's entries: %+v", stated.Sessions)
@@ -114,14 +120,14 @@ func TestReceiptCountsOnlyTheBranchsSessions(t *testing.T) {
 	}
 
 	scope.Since = time.Date(2026, 11, 5, 0, 0, 0, 0, time.UTC)
-	bounded, tally, err := Collect(found.Requests, scope)
+	bounded, tally, err := Collect(found, scope)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if tally.Counted != 1 || tally.Earlier != 7 || len(bounded.Sessions) != 1 || bounded.Sessions[0].SessionID != sessionC || *bounded.Since != "2026-11-05" {
 		t.Errorf("bounded from 2026-11-05: tally %+v, entries %+v", tally, bounded.Sessions)
 	}
-	if _, _, err := Collect(found.Requests, Scope{Branch: "feature/none", Roots: scope.Roots, Now: today}); err != ErrNoSessions {
+	if _, _, err := Collect(found, Scope{Branch: "feature/none", Head: head, Roots: scope.Roots, Now: today}); err != ErrNoSessions {
 		t.Errorf("a branch no line recorded: %v", err)
 	}
 }
@@ -139,7 +145,7 @@ func TestReceiptHoldsNothingTheSessionSaid(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	stated, tally, err := Collect(found.Requests, Scope{Branch: branch, Roots: []string{root}, Now: today})
+	stated, tally, err := Collect(found, Scope{Branch: branch, Head: head, Roots: []string{root}, Now: today})
 	if err != nil || tally.Counted != 1 {
 		t.Fatalf("the planted session gave %+v: %v", tally, err)
 	}

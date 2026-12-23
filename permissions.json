@@ -1478,6 +1478,38 @@
       ]
     },
     {
+      "id": "gh-api-graphql-read",
+      "command": "gh api graphql",
+      "signed_in": true,
+      "access": "read",
+      "what": "your account's name, who can read the repository, the branch's open pull requests and their comments",
+      "why": "Finds your own pull request and the receipt on it, and says who can read it before you say yes.",
+      "by": [
+        "cmd/costroid/receipt_post.go"
+      ],
+      "commands": [
+        "costroid receipt on",
+        "costroid receipt post",
+        "costroid receipt status",
+        "costroid receipt off"
+      ]
+    },
+    {
+      "id": "gh-api-graphql-write",
+      "command": "gh api graphql",
+      "signed_in": true,
+      "access": "write",
+      "what": "one comment on your own pull request",
+      "why": "Brings the receipt of your own sessions up to date with each push, once `costroid receipt on` has your yes.",
+      "by": [
+        "cmd/costroid/receipt_post.go"
+      ],
+      "commands": [
+        "costroid receipt on",
+        "costroid receipt post"
+      ]
+    },
+    {
       "id": "gh-secret-set",
       "command": "gh secret set",
       "signed_in": true,

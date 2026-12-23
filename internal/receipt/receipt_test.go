@@ -274,7 +274,7 @@ var created = time.Date(2026, 11, 20, 16, 42, 7, 0, time.UTC)
 func sampleReceipt() Receipt {
 	since, tier := "2026-11-18", "standard"
 	return Receipt{
-		Schema: Schema, Branch: "fix/retry-backoff", Written: "2026-11-21", Since: &since, Agents: []string{ClaudeCode},
+		Schema: SchemaV01, Branch: "fix/retry-backoff", Written: "2026-11-21", Since: &since, Agents: []string{ClaudeCode},
 		Sessions: []Session{
 			{
 				Agent: ClaudeCode, AgentVersion: "2.1.316", SessionID: "4f1c9a70-2b1e-4c55-9a1d-7be0a3c1d2ef", Model: "claude-sonnet-5-5",

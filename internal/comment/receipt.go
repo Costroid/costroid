@@ -238,7 +238,7 @@ func (i Input) receiptLine(shown bool) string {
 	}
 	r := i.receipt()
 	if r == nil {
-		return fmt.Sprintf("No developer-machine sessions are stated for this %s, so what agents cost there is not known. The figures here are the CI run's alone. `costroid receipt`, run on the branch, prints the comment that states them.", i.request())
+		return fmt.Sprintf("No developer-machine sessions are stated for this %s, so what agents cost there is not known. The figures here are the CI run's alone. `costroid receipt on`, run once in a clone, states them with each push.", i.request())
 	}
 	author := Data(r.Author).Code()
 	if r.Refused != "" {

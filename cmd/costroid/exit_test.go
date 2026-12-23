@@ -79,8 +79,8 @@ var wrongLines = map[string]map[string]any{
 	},
 	"receipt": {
 		unknownFlag: []string{"receipt", "--frob"},
-		flagAlone:   "receipt has no flag",
-		wrongForm:   "receipt has no flag",
+		flagAlone:   "its one flag takes no value",
+		wrongForm:   []string{"receipt", "post", "--claude-code=maybe"},
 		leftOut:     "receipt needs no argument",
 		oneTooMany:  []string{"receipt", "extra"},
 	},

@@ -102,6 +102,7 @@ var documentedBlocks = map[place]held{
 	{"docs/policy.md", "A repository's own pack", "json"}:                           {test: "TestPolicyPageRunsItsPackExample", in: "internal/policy"},
 	{"docs/policy.md", "What the check says", "text"}:                               {test: "TestPolicyPageQuotesSentencesTheGoldensHold", in: "internal/comment"},
 	{"docs/policy.md", "What a verdict records", "json"}:                            {test: thisTest, in: "internal/comment"},
+	{"docs/receipt.md", "Post one with each push", "text"}:                          {test: "TestTheReceiptPageQuotesWhatAPushSays", in: thisPackage},
 	{"docs/receipt.md", "What the line says", "text"}:                               {test: thisTest, in: "internal/comment"},
 	{"docs/agents.md", "Prompt cache", "json"}:                                      {test: thisTest, in: "internal/comment"},
 	{"docs/prompt-cache.md", "A worked example", "markdown"}:                        {test: thisTest, in: "internal/comment"},
