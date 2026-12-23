@@ -170,7 +170,7 @@ func TestMissingOptionalFileSaysWhy(t *testing.T) {
 	}
 	for _, want := range []string{
 		"costroid: the infrastructure estimate is not available: there is no file at " + gone + ".",
-		"The step that writes it did not run or wrote nothing, as on a fork's pull request that gets no secret.",
+		"The step before it failed or did not run, as its log says, or a fork's pull request got no secret.",
 		"No rows were added to " + out,
 	} {
 		if !strings.Contains(stderr, want) {
@@ -181,7 +181,7 @@ func TestMissingOptionalFileSaysWhy(t *testing.T) {
 		t.Error("the rows file changed")
 	}
 	code, comment, stderr := execute(t, "report", "--rows", out, "--preview")
-	const line = "Infrastructure estimate: not available (the step that writes it did not run or wrote nothing, as on a fork's pull request that gets no secret)."
+	const line = "Infrastructure estimate: not available (the step before it failed or did not run, as its log says, or a fork's pull request got no secret)."
 	if code != 0 || strings.Count(comment, line) != 1 {
 		t.Errorf("the report on those rows: exit %d, %d lines that say why: %s%s", code, strings.Count(comment, line), comment, stderr)
 	}
@@ -193,7 +193,7 @@ func TestMissingOptionalFileSaysWhy(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Another file's rows do not say what the first one held, so its note stays.
-	if code, _, stderr := execute(t, "ingest-run", "--from", "focus="+found, "--optional", "--out", out); code != 0 || !strings.Contains(stderr, "costroid: warning: an earlier estimate for "+out+" is not available: the step that writes it did not run") {
+	if code, _, stderr := execute(t, "ingest-run", "--from", "focus="+found, "--optional", "--out", out); code != 0 || !strings.Contains(stderr, "costroid: warning: an earlier estimate for "+out+" is not available: the step before it failed or did not run") {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
 	if _, comment, _ := execute(t, "report", "--rows", out, "--preview"); !strings.Contains(comment, "Another infrastructure estimate: not available (") || !strings.Contains(comment, "Infrastructure, estimated: EUR 35.008 for 2026-12") {

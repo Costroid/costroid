@@ -12,7 +12,7 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 <details>
 <summary>Infrastructure estimate</summary>
 
-Infrastructure estimate: not available (the step that writes it did not run or wrote nothing, as on a fork's pull request that gets no secret).
+Infrastructure estimate: not available (the step before it failed or did not run, as its log says, or a fork's pull request got no secret).
 
 </details>
 
