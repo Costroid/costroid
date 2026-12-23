@@ -4,13 +4,24 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 ## 1.0.0-alpha.57 (2026-12-24)
 
+### Before you move the pin
+
+- A result object is [`costroid.result/0.26`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.26) where an infrastructure limit that failed on an earlier commit still fails the check. A reader that accepts only the versions it knows needs it.
+- In a workflow that a comment starts, make the plan after the agent's step. A plan made before it is of the default branch, and it is not priced any more. [A plan in a run that a comment starts](docs/infrastructure.md#a-plan-in-a-run-that-a-comment-starts) shows the order.
+
 ### What is new
 
 - **`costroid init` fits the workflow to a SAM app and to a CDK app.** It names the template and what `samconfig.toml` states. For a CDK app it adds the step that writes the template, for npm, yarn, pnpm or pip. Compare the settings it found with your own.
 - **Large templates and SAM apps are priced with one setting.** Name a bucket in `TEMPLATE_BUCKET`, in the recipes for GitHub, GitLab and Azure Pipelines. The job uploads the template and the code it names, and runs none of that code. The key needs `s3:GetObject` and `s3:PutObject` on `costroid/` in that bucket.
 - **The GitHub workflow for CloudFormation prices several stacks.** List them in `STACK_NAME`, as `shop jobs=infra/jobs.yaml`, where a stack may name a template of its own. A stack that AWS refuses is named in the comment, and the others keep their figures. For a CDK app, `init` lists the stacks your code names, and each is priced in the Region the code states.
 - **The estimate says what a change does to the price of use, with no usage file.** More memory for a function adds nothing to the month and makes each run dearer. The comment now says by how much, such as "the use of 8 resources costs up to 100% more", and names each usage key. It states a share only where it holds whatever the use is.
+- **An agent's push does not clear a failed infrastructure limit.** In a run that a comment, a review or an issue starts, the check goes on failing until a plan runs on the new commit or a reviewer approves it. The comment links the estimate that failed.
 - The action takes `infrastructure-project` beside a directory of plans, where it keeps the job's rows apart from an agent's. It refused.
+
+### Fixed
+
+- **A commit with no infrastructure estimate no longer reads "Within budget" beside a limit on the infrastructure.** An agent that a comment started can push a commit that no plan runs on. The check now says that the limit could not be checked, and the comment links the last estimate, with its amount and its commit.
+- A plan of the default branch is no longer priced as the pull request's. The estimate's rows name their commit, and the report reads them on that commit alone.
 
 ### How we checked it
 

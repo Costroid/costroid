@@ -214,7 +214,8 @@ inputs:
       comment names it beside each resource. The job's rows are kept as an artifact of its own, so
       jobs that run at the same moment keep theirs apart, and the report and ingest jobs then need
       plan-result. Where infrastructure-plan is a directory, each plan's path names its project, and
-      this keeps the job's rows apart alone. Empty is for a workflow with one plan and no agent.
+      this name only keeps the job's rows apart. Empty is for a workflow with one plan and no
+      agent.
     default: ""
   plan-result:
     description: >-
