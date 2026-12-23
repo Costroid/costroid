@@ -23,10 +23,6 @@ usage:
     description: The times the rules of the pack check a resource in a month.
 location: region()
 by_use: 'true'
-not_priced:
-  - name: volume
-    note: true
-    reason: The tiers count the evaluations of the whole account. The estimate starts each resource in the first tier.
 components:
   - name: conformance pack evaluations
     service: AWSConfig

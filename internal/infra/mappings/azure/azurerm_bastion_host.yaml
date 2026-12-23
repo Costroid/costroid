@@ -46,7 +46,7 @@ not_priced:
   - name: first data
     note: true
     when: 'usage_stated("internet_egress_gb") && paid'
-    reason: The first 5 GB a month of all the Bastion hosts of an account are free, and data past 10 TB costs less. The estimate counts neither.
+    reason: The first 5 GB a month of all the Bastion hosts of an account are free. The estimate states the price without them.
 components:
   - name: host
     service: Azure Bastion
@@ -81,4 +81,8 @@ components:
       skuName: sku
       meterName: sku + " Data Transfer Out"
     tier_minimum: "5"
+    tiers:
+      - {from: "10240", name: data out next 40 tb}
+      - {from: "51200", name: data out next 100 tb}
+      - {from: "153600", name: data out over 150 tb}
     quantity: usage("internet_egress_gb")

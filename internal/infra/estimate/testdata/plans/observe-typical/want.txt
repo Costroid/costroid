@@ -26,6 +26,7 @@ aws_prometheus_workspace.large
   after storage: 10 GB-Months x 0 USD = 0 USD, AMPSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 300, from the usage file's aws_prometheus_workspace.large
   after storage over 10 gb: 290 GB-Months x 0.1675 USD = 48.575 USD, AMPSKU0003.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: storage_gb is 300, from the usage file's aws_prometheus_workspace.large
   after query samples: 900000000000 Samples x 0.00000276 USD = 2484000 USD, AMPSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: query_samples is 900000000000, from the usage file's aws_prometheus_workspace.large
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on free query samples: The first 200 billion query samples a month are free for an account. The estimate prices each at its list price.
 aws_prometheus_workspace.quiet
   no fixed monthly charge

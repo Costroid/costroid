@@ -3,6 +3,7 @@ google_compute_network.seed
   free: https://cloud.google.com/vpc/pricing
 google_logging_metric.later
   after metric data: 10 MiB x 0.33 USD = 3.3 USD, C747-6D3A-D4DC150 in global, defaulted_attribute: data_points is 1310720, from the usage file's google_logging_metric.later, metric_descriptor[0].value_type defaulted to INT64
+  note on price steps: Google counts the use of the whole billing account towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on metric volume: The free part and the lower prices past 100,000 MiB are for all the metrics of a billing account together. The estimate states the first price.
 google_logging_project_bucket_config.later
   no fixed monthly charge
@@ -20,6 +21,7 @@ google_logging_project_bucket_config.zero
   note on free logs: Google keeps the first 50 GiB of each month free for each project. The estimate states the price past them.
 google_monitoring_metric_descriptor.later
   after metric data: 10 MiB x 0.33 USD = 3.3 USD, C747-6D3A-D4DC150 in global, defaulted_attribute: data_points is 1310720, from the usage file's google_monitoring_metric_descriptor.later, value_type defaulted to INT64
+  note on price steps: Google counts the use of the whole billing account towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on metric volume: The free part and the lower prices past 100,000 MiB are for all the metrics of a billing account together. The estimate states the first price.
 google_monitoring_uptime_check_config.elsewhere
   note on free executions: Google charges nothing for the first million executions of a project in a month. The estimate gives them to the checks of the plan in address order, those that exist first, as if each ran as often as this one.

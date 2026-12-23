@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 8353.20666646
+month 2026-12, 744 hours; before 0, after 8196.85999993
 azurerm_resource_group.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
 azurerm_stream_analytics_cluster.main
@@ -14,9 +14,12 @@ azurerm_stream_analytics_job.large
   after streaming units v2: 730 Hours x 0.62 USD = 452.6 USD, 902d7561-1646-52db-8e9b-f055f6e8d738/DZH318Z0BQNN/007B/Standard V2 Streaming Unit/Job/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744
   after streaming units v2 over 730 hours: 5110 Hours x 0.27 USD = 1379.7 USD, 902d7561-1646-52db-8e9b-f055f6e8d738/DZH318Z0BQNN/007B/Standard V2 Streaming Unit/Job/Consumption/730 in westeurope, assumed_usage: running_hours defaulted to 744
   after streaming units v2 over 5840 hours: 3088 Hours x 0.21 USD = 648.48 USD, 902d7561-1646-52db-8e9b-f055f6e8d738/DZH318Z0BQNN/007B/Standard V2 Streaming Unit/Job/Consumption/5840 in westeurope, assumed_usage: running_hours defaulted to 744
+  note on price steps: Azure counts the use of the whole billing profile towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 azurerm_stream_analytics_job.standard
   after streaming units: 4464 Hours x 0.17 USD = 758.88 USD, da60fe10-832a-4fce-ab39-ece2d7ba1ff4/DZH318Z0BQNN/000H/Standard Streaming Unit/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744
 azurerm_stream_analytics_job.third
-  after streaming units v2: 133.333333 Hours x 0.62 USD = 82.66666646 USD, 902d7561-1646-52db-8e9b-f055f6e8d738/DZH318Z0BQNN/007B/Standard V2 Streaming Unit/Job/Consumption/0 in westeurope, assumed_usage: running_hours is 200, from the usage file's azurerm_stream_analytics_job.third
+  after streaming units v2 over 5840 hours: 133.333333 Hours x 0.21 USD = 27.99999993 USD, 902d7561-1646-52db-8e9b-f055f6e8d738/DZH318Z0BQNN/007B/Standard V2 Streaming Unit/Job/Consumption/5840 in westeurope, assumed_usage: running_hours is 200, from the usage file's azurerm_stream_analytics_job.third
+  note on price steps: Azure counts the use of the whole billing profile towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 azurerm_stream_analytics_job.tiny
-  after streaming units v2: 248 Hours x 0.62 USD = 153.76 USD, 902d7561-1646-52db-8e9b-f055f6e8d738/DZH318Z0BQNN/007B/Standard V2 Streaming Unit/Job/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744
+  after streaming units v2 over 5840 hours: 248 Hours x 0.21 USD = 52.08 USD, 902d7561-1646-52db-8e9b-f055f6e8d738/DZH318Z0BQNN/007B/Standard V2 Streaming Unit/Job/Consumption/5840 in westeurope, assumed_usage: running_hours defaulted to 744
+  note on price steps: Azure counts the use of the whole billing profile towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.

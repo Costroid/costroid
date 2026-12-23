@@ -42,6 +42,7 @@ aws_autoscaling_group.web
   after volume gp3 throughput: 0.5126953125 GiBps-Months x 40 USD = 20.5078125 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after detailed monitoring: 36 Metrics x 0.33 USD = 11.88 USD, CWSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: detailed_monitoring_metrics is 12, from the usage file's aws_autoscaling_group.web
   after public ipv4 addresses: 2232 Hours x 0.006 USD = 13.392 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_launch_configuration.burst

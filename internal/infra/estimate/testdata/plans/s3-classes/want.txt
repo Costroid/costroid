@@ -6,6 +6,7 @@ aws_s3_bucket.class["archive-instant"]
   left out other data transfer: Data the bucket sends to another Region is priced once the usage file states cross_region_gb and cross_region_to.
 aws_s3_bucket.class["frequent"]
   after frequent access storage: 300 GB-Months x 0.026 USD = 7.8 USD, S3SKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: intelligent_tiering_frequent_gb is 300, from the usage file's aws_s3_bucket.class["frequent"]
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out requests to other classes: Requests to a class other than S3 Standard, the requests that move objects between classes, the charge for objects held for less than a class's minimum time or smaller than its minimum size, and restores from S3 Glacier Flexible Retrieval have prices of their own, which are not priced yet.
   left out other data transfer: Data the bucket sends to another Region is priced once the usage file states cross_region_gb and cross_region_to.

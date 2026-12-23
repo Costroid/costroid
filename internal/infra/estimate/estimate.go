@@ -38,6 +38,12 @@ type Options struct {
 	instead map[string]plan.Object
 	// probe, when set, asks one resource which usage keys it reads.
 	probe *probe
+	// shares, when set, collects what each part uses of a price in tiers, and
+	// each part is then priced as if it were the plan's only one.
+	shares *shares
+	// eachAlone, which only a test sets, does the last alone: it compares
+	// resources whose addresses, and so their order, are not the same.
+	eachAlone bool
 }
 
 // Result is a plan's resources, each priced or said not to be.
@@ -90,6 +96,9 @@ type Result struct {
 	ranks map[rankKey]places
 	// groups keeps what each resource's mapping answers rank_by with.
 	groups map[groupKey]string
+	// filled keeps what the plan's other parts fill of the tiers of each
+	// part, nil until one asks.
+	filled map[shareKey]decimal.Decimal
 }
 
 // GoogleStale is the days by which a bundle's Google prices may be older than
@@ -276,6 +285,8 @@ type Priced struct {
 
 	// sensitive says the plan marks a value the part reads as sensitive.
 	sensitive bool
+	// eachProject is eachProject of the price's row.
+	eachProject bool
 }
 
 // LeftOut is a part of a resource's cost left out of the total.
@@ -592,6 +603,9 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 		}
 		in.Rank, in.First = r.rank(o.Plan, resource, among, side.after, "", group)
 		in.RankAmong = func(name string) (int, string) { return r.rank(o.Plan, resource, among, side.after, name, group) }
+		in.Past = func(shares string) decimal.Decimal {
+			return r.past(o, shareKey{resource.Address, shares, side.after})
+		}
 		in.HasLocalZone = func(region string) bool { return hasLocalZone(o.Bundle, provider, region) }
 		in.SkuAttr = func(part mapping.Part, column string) (string, error) {
 			return skuAttr(o, provider, part, column)
@@ -627,12 +641,17 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 				if o.probe != nil {
 					o.probe.left = append(o.probe.left, *left)
 				}
+			case o.shares != nil && part.Shares != "":
+				o.shares.add(provider, resource, side.object, side.after, part, priced)
 			case priced.Quantity.Sign() == 0:
 				// A part of no quantity costs nothing and is no row; a
 				// price of zero, as AWS states for an instance on a
 				// Dedicated Host, is one.
 			default:
 				*side.into = append(*side.into, priced)
+				if side.after && part.Shares != "" {
+					out.noteSteps(provider, priced)
+				}
 			}
 		}
 		// The parts the mapping names and does not price are left out too,
@@ -1085,6 +1104,7 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 		SkuID: row.SkuId, SkuPriceID: row.SkuPriceId, Unit: row.PricingUnit, Provider: row.ServiceProviderName,
 		UnitPrice: unitPrice, Quantity: part.Quantity, Cost: cost,
 		Quality: part.Quality, Reasons: part.Reasons, Spot: spot(provider, row), sensitive: part.Sensitive,
+		eachProject: provider == "google" && eachProject(row),
 	}
 	if priced.Spot {
 		priced.SpotRead, _, _ = readOf(o.Bundle.Manifest, provider)

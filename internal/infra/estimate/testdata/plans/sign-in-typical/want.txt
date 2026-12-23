@@ -1,9 +1,10 @@
-month 2026-12, 744 hours; before 0, after 608121.9068
+month 2026-12, 744 hours; before 0, after 606275.9068
 aws_acmpca_certificate_authority.asked
   after certificate authority: 1 CertificateAuthorities x 0.0619 USD = 0.0619 USD, PCASKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after certificates: 1000 Certificates x 0.1683 USD = 168.3 USD, PCASKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: certificates is 15000, from the usage file's aws_acmpca_certificate_authority
   after certificates next 9000: 9000 Certificates x 0.2993 USD = 2693.7 USD, PCASKU0004.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: certificates is 15000, from the usage file's aws_acmpca_certificate_authority
   after certificates over 10000: 5000 Certificates x 0.1016 USD = 508 USD, PCASKU0004.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: certificates is 15000, from the usage file's aws_acmpca_certificate_authority
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   left out ocsp: AWS bills each certificate that is asked about over OCSP and each question. Neither is priced yet.
   note on first month: The first private authority of an account is free for 30 days. The estimate takes nothing off for it.
 aws_acmpca_certificate_authority.brief
@@ -12,9 +13,8 @@ aws_acmpca_certificate_authority.brief
   note on first month: The first private authority of an account is free for 30 days. The estimate takes nothing off for it.
 aws_acmpca_certificate_authority.main
   after certificate authority: 1 CertificateAuthorities x 0.0619 USD = 0.0619 USD, PCASKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
-  after certificates: 1000 Certificates x 0.1683 USD = 168.3 USD, PCASKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: certificates is 15000, from the usage file's aws_acmpca_certificate_authority
-  after certificates next 9000: 9000 Certificates x 0.2993 USD = 2693.7 USD, PCASKU0004.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: certificates is 15000, from the usage file's aws_acmpca_certificate_authority
-  after certificates over 10000: 5000 Certificates x 0.1016 USD = 508 USD, PCASKU0004.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: certificates is 15000, from the usage file's aws_acmpca_certificate_authority
+  after certificates over 10000: 15000 Certificates x 0.1016 USD = 1524 USD, PCASKU0004.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: certificates is 15000, from the usage file's aws_acmpca_certificate_authority
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on first month: The first private authority of an account is free for 30 days. The estimate takes nothing off for it.
 aws_cognito_identity_pool.web
   free: https://aws.amazon.com/cognito/pricing/
@@ -28,6 +28,7 @@ aws_cognito_user_pool.lite
   after lite users next 900000: 900000 Users x 0.0977 USD = 87930 USD, COGSKU0003.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: monthly_active_users is 12000000, from the usage file's aws_cognito_user_pool.lite
   after lite users next 9 million: 9000000 Users x 0.0325 USD = 292500 USD, COGSKU0003.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: monthly_active_users is 12000000, from the usage file's aws_cognito_user_pool.lite
   after lite users over 9990000: 2010000 Users x 0.1016 USD = 204216 USD, COGSKU0003.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: monthly_active_users is 12000000, from the usage file's aws_cognito_user_pool.lite
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on free users: AWS gives each account 10,000 users a month free on Lite and Essentials together, and 50 who sign in through SAML or OIDC. The estimate states the list price and takes nothing off for them.
   left out threat protection: Threat protection on the Lite plan is billed for each user on top, which is not priced yet.
   left out messages and tokens: Text messages and mail are billed by SNS and SES, and apps that sign in without a user for each token they get. Neither is priced yet.

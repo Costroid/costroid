@@ -92,10 +92,6 @@ not_priced:
     note: true
     when: 'known("name") && name == "EBS_MALWARE_PROTECTION" && on'
     reason: A scan copies the volume to a snapshot, which EBS bills on top.
-  - name: volume
-    note: true
-    when: 'on'
-    reason: Each account has price tiers of its own. The estimate reads the accounts as one, which can only make the price lower.
 components:
   - name: s3 data events
     service: AmazonGuardDuty

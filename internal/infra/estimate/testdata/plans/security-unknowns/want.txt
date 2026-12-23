@@ -24,7 +24,6 @@ aws_guardduty_detector.late
   left out lambda network logs: enable is not known until apply, and the mapping gives no default
   note on protection plans: A new detector turns on every protection plan but Runtime Monitoring, also those that no aws_guardduty_detector_feature names. Each such resource in the plan prices its own.
   note on free trial: The first 30 days of GuardDuty in an account and a Region cost nothing. The estimate shows a month after them.
-  note on volume: The tiers count what the whole account uses. The estimate starts each resource in the first tier.
 aws_guardduty_detector.source
   no fixed monthly charge
   left out management events: management_events is not set in the usage file, so the quantity is not known; the price is USD 0.00000189 per unit Events
@@ -35,7 +34,6 @@ aws_guardduty_detector.source
   left out database vcpus: database_vcpus is not set in the usage file, so the quantity is not known; the price is USD 0.2015 per unit vCPU-Months
   left out lambda network logs: lambda_network_logs_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2403 per unit GB
   note on free trial: The first 30 days of GuardDuty in an account and a Region cost nothing. The estimate shows a month after them.
-  note on volume: The tiers count what the whole account uses. The estimate starts each resource in the first tier.
 aws_guardduty_detector_feature.name
   unsupported: s3 data events: name is not known until apply, and the mapping gives no default; kubernetes audit events: name is not known until apply, and the mapping gives no default; malware scans: name is not known until apply, and the mapping gives no default; database vcpus: name is not known until apply, and the mapping gives no default; database capacity units: name is not known until apply, and the mapping gives no default; lambda network logs: name is not known until apply, and the mapping gives no default; eks runtime vcpus: name is not known until apply, and the mapping gives no default; fargate runtime vcpus: name is not known until apply, and the mapping gives no default; ec2 runtime vcpus: name is not known until apply, and the mapping gives no default; ai data events: name is not known until apply, and the mapping gives no default
   left out s3 data events: name is not known until apply, and the mapping gives no default
@@ -48,7 +46,6 @@ aws_guardduty_detector_feature.name
   left out fargate runtime vcpus: name is not known until apply, and the mapping gives no default
   left out ec2 runtime vcpus: name is not known until apply, and the mapping gives no default
   left out ai data events: name is not known until apply, and the mapping gives no default
-  note on volume: The tiers count what the whole account uses. The estimate starts each resource in the first tier.
 aws_guardduty_detector_feature.status
   unsupported: s3 data events: status is not known until apply, and the mapping gives no default; kubernetes audit events: status is not known until apply, and the mapping gives no default; malware scans: status is not known until apply, and the mapping gives no default; database vcpus: status is not known until apply, and the mapping gives no default; database capacity units: status is not known until apply, and the mapping gives no default; lambda network logs: status is not known until apply, and the mapping gives no default; eks runtime vcpus: status is not known until apply, and the mapping gives no default; fargate runtime vcpus: status is not known until apply, and the mapping gives no default; ec2 runtime vcpus: status is not known until apply, and the mapping gives no default; ai data events: status is not known until apply, and the mapping gives no default
   left out s3 data events: status is not known until apply, and the mapping gives no default
@@ -61,12 +58,10 @@ aws_guardduty_detector_feature.status
   left out fargate runtime vcpus: status is not known until apply, and the mapping gives no default
   left out ec2 runtime vcpus: status is not known until apply, and the mapping gives no default
   left out ai data events: status is not known until apply, and the mapping gives no default
-  note on volume: The tiers count what the whole account uses. The estimate starts each resource in the first tier.
 aws_guardduty_organization_configuration.late
   unsupported: management events: auto_enable_organization_members is not known until apply, and the mapping gives no default; network logs: auto_enable_organization_members is not known until apply, and the mapping gives no default
   left out management events: auto_enable_organization_members is not known until apply, and the mapping gives no default
   left out network logs: auto_enable_organization_members is not known until apply, and the mapping gives no default
-  note on volume: Each account has price tiers of its own. The estimate reads the accounts as one, which can only make the price lower.
 aws_inspector2_enabler.late
   unsupported: ec2 instances: resource_types is not known until apply, and the mapping gives no default; ec2 instances without the agent: resource_types is not known until apply, and the mapping gives no default; images pushed: resource_types is not known until apply, and the mapping gives no default; images scanned again: resource_types is not known until apply, and the mapping gives no default; functions: resource_types is not known until apply, and the mapping gives no default; code of functions: resource_types is not known until apply, and the mapping gives no default; dependency scans: resource_types is not known until apply, and the mapping gives no default; code scans: resource_types is not known until apply, and the mapping gives no default; template scans: resource_types is not known until apply, and the mapping gives no default
   left out ec2 instances: resource_types is not known until apply, and the mapping gives no default
@@ -92,26 +87,23 @@ aws_macie2_account.late
   left out buckets watched: status is not known until apply, and the mapping gives no default
   left out objects watched: status is not known until apply, and the mapping gives no default
   left out data read past the first gigabyte: status is not known until apply, and the mapping gives no default
-  note on free gigabyte: Macie reads the first gigabyte of an account each month free. The estimate takes it off each resource, and AWS gives it once.
 aws_securityhub_organization_configuration.late
   unsupported: security checks: auto_enable is not known until apply, and the mapping gives no default; findings: auto_enable is not known until apply, and the mapping gives no default; first million rule evaluations: auto_enable is not known until apply, and the mapping gives no default
   left out security checks: auto_enable is not known until apply, and the mapping gives no default
   left out findings: auto_enable is not known until apply, and the mapping gives no default
   left out first million rule evaluations: auto_enable is not known until apply, and the mapping gives no default
-  note on free amounts: AWS takes in the first 10,000 findings of an account in a Region each month free, and the estimate takes nothing off for them. It evaluates the first million rules free, which the estimate does take off.
+  note on free amounts: AWS takes in the first 10,000 findings of an account in a Region each month free, and the estimate takes nothing off for them. It evaluates the first million rules free, which the estimate takes off once for the plan.
   note on items of aws config: The checks read what AWS Config records, which its recorder is billed for.
 aws_securitylake_aws_log_source.late
   unsupported: cloudtrail data taken in: source[0].source_name is not known until apply, and the mapping gives no default; log data taken in: source[0].source_name is not known until apply, and the mapping gives no default; normalization: source[0].source_name is not known until apply, and the mapping gives no default
   left out cloudtrail data taken in: source[0].source_name is not known until apply, and the mapping gives no default
   left out log data taken in: source[0].source_name is not known until apply, and the mapping gives no default
   left out normalization: source[0].source_name is not known until apply, and the mapping gives no default
-  note on volume: The tiers count the logs of the whole account. The estimate starts each source in the first tier.
 aws_shield_protection.late
   unsupported: load balancer data out: resource_arn is not known until apply, and the mapping gives no default; address data out: resource_arn is not known until apply, and the mapping gives no default; cloudfront data out: resource_arn is not known until apply, and the mapping gives no default; accelerator data out: resource_arn is not known until apply, and the mapping gives no default
   left out load balancer data out: resource_arn is not known until apply, and the mapping gives no default
   left out address data out: resource_arn is not known until apply, and the mapping gives no default
   left out cloudfront data out: resource_arn is not known until apply, and the mapping gives no default
   left out accelerator data out: resource_arn is not known until apply, and the mapping gives no default
-  note on volume: The tiers count the data of the whole organization. The estimate starts each resource in the first tier.
 terraform_data.late
   free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

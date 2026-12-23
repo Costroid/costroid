@@ -3,6 +3,7 @@ aws_transfer_connector.orders
   after as2 messages sent: 100000 Messages x 0.2538 USD = 25380 USD, TRFSKU0020.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: as2_messages_sent is 1500000, from the usage file's aws_transfer_connector.orders
   after as2 messages sent next 900000: 900000 Messages x 0.2035 USD = 183150 USD, TRFSKU0020.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: as2_messages_sent is 1500000, from the usage file's aws_transfer_connector.orders
   after as2 messages sent over 1000000: 500000 Messages x 0.036 USD = 18000 USD, TRFSKU0020.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: as2_messages_sent is 1500000, from the usage file's aws_transfer_connector.orders
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on large as2 messages: AWS bills an AS2 message of more than 50 MB by each 50 MB of it, at a price of its own. The estimate prices every message as one of up to 50 MB.
 aws_transfer_connector.partner
   after connector calls: 5000 Executions x 0.0357 USD = 178.5 USD, TRFSKU0024.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: connector_calls is 5000, from the usage file's aws_transfer_connector.partner
@@ -13,6 +14,7 @@ aws_transfer_server.as2
   after as2 messages received: 100000 Messages x 0.214 USD = 21400 USD, TRFSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: as2_messages_received is 1200000, from the usage file's aws_transfer_server.as2
   after as2 messages received next 900000: 900000 Messages x 0.0814 USD = 73260 USD, TRFSKU0019.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: as2_messages_received is 1200000, from the usage file's aws_transfer_server.as2
   after as2 messages received over 1000000: 200000 Messages x 0.128 USD = 25600 USD, TRFSKU0019.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: as2_messages_received is 1200000, from the usage file's aws_transfer_server.as2
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on large as2 messages: AWS bills an AS2 message of more than 50 MB by each 50 MB of it, at a price of its own. The estimate prices every message as one of up to 50 MB.
   left out data transfer: Data the server sends out to the internet is billed as any data that leaves AWS, and depends on traffic the plan does not state.
 aws_transfer_server.default

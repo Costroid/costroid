@@ -21,7 +21,7 @@ azapi_resource.jump
   after further instances: 1488 Hours x 0.177 USD = 263.376 USD, bd08452f-cf67-539c-baa1-1ef7d6fb13d0/DZH318Z0CB56/005D/Standard Additional Gateway/Consumption/0 in westeurope, complete
   left out data out: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1117 per unit GB
 azapi_resource.kept
-  after capacity: 600 GB-Months x 0.0202 USD = 12.12 USD, 9854ef68-bffa-4861-8ab9-111487c5d811/DZH52C8342BE/BB5E/Cool ZRS Data Stored/Consumption/0 in westeurope, assumed_usage: storage_gb is 600, from the usage file's azapi_resource.kept
+  after capacity at one price: 600 GB-Months x 0.0202 USD = 12.12 USD, 9854ef68-bffa-4861-8ab9-111487c5d811/DZH52C8342BE/BB5E/Cool ZRS Data Stored/Consumption/0 in westeurope, assumed_usage: storage_gb is 600, from the usage file's azapi_resource.kept
   left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.2026 per unit 10000 Units
   left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0202 per unit 10000 Units
   left out data retrieval: data_retrieval_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0202 per unit GB
@@ -74,8 +74,8 @@ azapi_resource.use
   free: https://raw.githubusercontent.com/Azure/Azure-Verified-Modules/main/docs/content/help-support/telemetry.md
 azapi_resource.zone
   after zone: 1 Units x 0.57 USD = 0.57 USD, 0b608a26-f611-4232-8192-ce81b6b57194/DZH318Z0BNX0/001L/Private Zone/Consumption/0 in Zone 1, complete
+  note on price steps: Azure counts the use of the whole billing profile towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   left out queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.46 per unit 1000000 Units
-  note on zone count: Azure charges less for each DNS zone a subscription has past its first 25. The estimate counts the private zones of the plan, and no other zone of the subscription.
 azapi_resource.zone_group
   free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/private-link/private-endpoint-dns-integration.md Microsoft.Network/privateEndpoints
 azapi_resource.zone_link

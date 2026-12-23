@@ -28,11 +28,13 @@ usage:
 let:
   managed: 'configured("scaling_mode") && attr("scaling_mode") == "MANAGED"'
 location: region()
+rank_by: 'managed ? "managed" : "standard"'
 not_priced:
-  - name: several pools
-    note: true
-    when: 'managed'
-    reason: AWS bills the monthly fee once for the account in a Region. With more managed pools than one, the estimate counts it for each.
+  - name: shared fee
+    elsewhere: true
+    when: 'managed && rank_in_region() > 1'
+    priced_on: first_in_region()
+    reason: AWS bills the monthly fee once for the account in a Region. The estimate puts it on the first pool with managed addresses of the plan.
   - name: emails sent
     when: 'managed && !usage_stated("emails")'
     reason: AWS also bills each email that goes through the managed addresses. State emails to price them.
@@ -42,7 +44,7 @@ components:
     class: ondemand
     category: Integration
     unit: Months
-    when: 'managed'
+    when: 'managed && rank_in_region() == 1'
     where_ends:
       usageType: '"DIP-Managed-Acc-Sub-Hours"'
     quantity: '1'

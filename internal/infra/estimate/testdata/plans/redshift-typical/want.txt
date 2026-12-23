@@ -1,10 +1,11 @@
-month 2026-12, 744 hours; before 0, after 233856.2332
+month 2026-12, 744 hours; before 0, after 225098.3132
 aws_redshift_cluster.archive
   after nodes: 1488 Hours x 2.638 USD = 3925.344 USD, REDSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: cluster_type defaulted to multi-node
   after managed storage: 4000 GB-Months x 0.0351 USD = 140.4 USD, REDSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 4000, from the usage file's aws_redshift_cluster
   after snapshots: 51200 GB-Months x 0.1686 USD = 8632.32 USD, REDSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: snapshot_gb is 700000, from the usage file's aws_redshift_cluster.archive
   after snapshots next 450 tb: 460800 GB-Months x 0.3328 USD = 153354.24 USD, REDSKU0012.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: snapshot_gb is 700000, from the usage file's aws_redshift_cluster.archive
   after snapshots over 500 tb: 188000 GB-Months x 0.1197 USD = 22503.6 USD, REDSKU0012.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: snapshot_gb is 700000, from the usage file's aws_redshift_cluster.archive
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   left out data transfer: Copies of snapshots to another Region, data shared with one and data to the internet depend on traffic the plan does not state.
 aws_redshift_cluster.graviton
   after nodes: 2232 Hours x 1.237 USD = 2760.984 USD, REDSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
@@ -16,13 +17,13 @@ aws_redshift_cluster.main
   after managed storage: 4000 GB-Months x 0.0351 USD = 140.4 USD, REDSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 4000, from the usage file's aws_redshift_cluster
   after concurrency scaling: 14400 Seconds x 0.2899 USD = 4174.56 USD, REDSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: concurrency_scaling_seconds is 7200, from the usage file's aws_redshift_cluster.main
   after spectrum: 3.5 TB x 0.0592 USD = 0.2072 USD, REDSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: spectrum_scanned_tb is 3.5, from the usage file's aws_redshift_cluster.main
-  after snapshots: 51200 GB-Months x 0.1686 USD = 8632.32 USD, REDSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: snapshot_gb is 60000, from the usage file's aws_redshift_cluster
-  after snapshots next 450 tb: 8800 GB-Months x 0.3328 USD = 2928.64 USD, REDSKU0012.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: snapshot_gb is 60000, from the usage file's aws_redshift_cluster
+  after snapshots over 500 tb: 60000 GB-Months x 0.1197 USD = 7182 USD, REDSKU0012.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: snapshot_gb is 60000, from the usage file's aws_redshift_cluster
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   left out data transfer: Copies of snapshots to another Region, data shared with one and data to the internet depend on traffic the plan does not state.
 aws_redshift_cluster.small
   after nodes: 744 Hours x 2.33 USD = 1733.52 USD, REDSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: cluster_type defaulted to single-node
-  after snapshots: 51200 GB-Months x 0.1686 USD = 8632.32 USD, REDSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: snapshot_gb is 60000, from the usage file's aws_redshift_cluster
-  after snapshots next 450 tb: 8800 GB-Months x 0.3328 USD = 2928.64 USD, REDSKU0012.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: snapshot_gb is 60000, from the usage file's aws_redshift_cluster
+  after snapshots over 500 tb: 60000 GB-Months x 0.1197 USD = 7182 USD, REDSKU0012.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: snapshot_gb is 60000, from the usage file's aws_redshift_cluster
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   left out data transfer: Copies of snapshots to another Region, data shared with one and data to the internet depend on traffic the plan does not state.
 aws_redshiftserverless_namespace.adhoc
   after managed storage: 500 GB-Months x 0.0565 USD = 28.25 USD, REDSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 500, from the usage file's aws_redshiftserverless_namespace

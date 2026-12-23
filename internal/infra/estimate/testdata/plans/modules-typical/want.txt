@@ -30,6 +30,7 @@ module.shop.aws_cloudwatch_log_group.this
 module.shop.aws_lambda_function.this
   after requests: 1000000 Requests x 0.0000003 USD = 0.3 USD, LMBSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 1000000, from the usage file's module.shop.aws_lambda_function.this
   after duration: 12500 GB-Seconds x 0.00002 USD = 0.25 USD, LMBSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 1000000, from the usage file's module.shop.aws_lambda_function.this, average_duration_ms is 100, from the usage file's module.shop.aws_lambda_function.this
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on free tier: AWS gives each account a free amount of requests and duration a month, shared by all its functions. The estimate states the list price and takes nothing off for it.
   left out data transfer: Data the function sends out is priced as data transfer, and a response it streams for each GB past the first 6 MB, which depend on traffic the plan does not state.
 module.shop.aws_launch_template.this

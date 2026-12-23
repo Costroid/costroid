@@ -42,5 +42,8 @@ components:
     where:
       description: '"Metric Volume"'
     tier_minimum: "150"
+    tiers:
+      - {from: "100000", name: metric data next 150000 mib}
+      - {from: "250000", name: metric data over 250000 mib}
     times: "0.00000095367431640625"
     quantity: 'usage("data_points") * width'

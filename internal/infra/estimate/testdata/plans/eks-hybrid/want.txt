@@ -1,14 +1,16 @@
-month 2026-12, 744 hours; before 0, after 1453715.2896
+month 2026-12, 744 hours; before 0, after 1447158.5664
 aws_eks_cluster.edge
   after cluster hours: 744 Hours x 0.2 USD = 148.8 USD, EKSSKU0300.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after hybrid nodes: 71424 vCPU-Hours x 0.2429 USD = 17348.8896 USD, HYBSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: hybrid_node_vcpus is 96, from the usage file's aws_eks_cluster.edge
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_eks_cluster.fleet
   after cluster hours: 744 Hours x 0.2 USD = 148.8 USD, EKSSKU0300.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
-  after hybrid nodes: 576000 vCPU-Hours x 0.2429 USD = 139910.4 USD, HYBSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: hybrid_node_vcpus is 20000, from the usage file's aws_eks_cluster.fleet
+  after hybrid nodes: 504576 vCPU-Hours x 0.2429 USD = 122561.5104 USD, HYBSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: hybrid_node_vcpus is 20000, from the usage file's aws_eks_cluster.fleet
   after hybrid nodes next 576000 hours: 576000 vCPU-Hours x 0.2076 USD = 119577.6 USD, HYBSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: hybrid_node_vcpus is 20000, from the usage file's aws_eks_cluster.fleet
   after hybrid nodes next 4608000 hours: 4608000 vCPU-Hours x 0.036 USD = 165888 USD, HYBSKU0000.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: hybrid_node_vcpus is 20000, from the usage file's aws_eks_cluster.fleet
   after hybrid nodes next 5760000 hours: 5760000 vCPU-Hours x 0.0873 USD = 502848 USD, HYBSKU0000.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: hybrid_node_vcpus is 20000, from the usage file's aws_eks_cluster.fleet
-  after hybrid nodes over 11520000 hours: 3360000 vCPU-Hours x 0.1511 USD = 507696 USD, HYBSKU0000.JRTCKXETXF.C7A2D9QKRM in eu-central-1, assumed_usage: hybrid_node_vcpus is 20000, from the usage file's aws_eks_cluster.fleet
+  after hybrid nodes over 11520000 hours: 3431424 vCPU-Hours x 0.1511 USD = 518488.1664 USD, HYBSKU0000.JRTCKXETXF.C7A2D9QKRM in eu-central-1, assumed_usage: hybrid_node_vcpus is 20000, from the usage file's aws_eks_cluster.fleet
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_eks_cluster.unstated
   after cluster hours: 744 Hours x 0.2 USD = 148.8 USD, EKSSKU0300.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out hybrid nodes: Hybrid nodes are billed for each vCPU of nodes outside AWS, which the plan does not state. The usage file's hybrid_node_vcpus prices them.

@@ -37,6 +37,7 @@ azapi_resource.prefix
   after addresses: 2976 Hours x 0.00713 USD = 21.21888 USD, b6b67fad-0336-4b8d-a2cd-969736dedf7a/DZH318Z0BZ5X/000N/Standard Static IP Addresses/Consumption/0 in westeurope, complete
 azapi_resource.reach
   after tests: 1 Units x 0.337 USD = 0.337 USD, 107a126b-d7f4-42f3-8101-23aeace56c6c/DZH318Z0BNXK/000J/Standard Connection Monitor Test/Consumption/10 in westeurope, complete
+  note on price steps: Azure counts the use of the whole billing profile towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on free tests: Azure takes the first 10 tests of a month off the bill of a subscription. The estimate states the price without it.
 azapi_resource.route_server
   after route server: 744 Hours x 0.583 USD = 433.752 USD, c04389be-2395-5c89-be49-b14396a8b398/DZH318Z08MH5/0002/Basic Gateway/Consumption/0 in Global, complete

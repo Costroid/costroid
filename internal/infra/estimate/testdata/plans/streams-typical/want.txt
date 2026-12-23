@@ -1,21 +1,25 @@
-month 2026-12, 744 hours; before 0, after 601560.5265
+month 2026-12, 744 hours; before 0, after 601559.1665
 aws_kinesis_firehose_delivery_stream.docs
   after data taken in: 170 GB x 0.05 USD = 8.5 USD, FHSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 170, from the usage file's aws_kinesis_firehose_delivery_stream.docs
   after vpc delivery hours: 744 Hours x 0.02 USD = 14.88 USD, FHSKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after vpc delivery data: 170 GB x 0.021 USD = 3.57 USD, FHSKU0016.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 170, from the usage file's aws_kinesis_firehose_delivery_stream.docs
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_kinesis_firehose_delivery_stream.events
   after data taken in: 512000 GB x 0.07 USD = 35840 USD, FHSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 2100000, from the usage file's aws_kinesis_firehose_delivery_stream.events
   after data taken in next 1536 tb: 1536000 GB x 0.056 USD = 86016 USD, FHSKU0003.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: ingested_gb is 2100000, from the usage file's aws_kinesis_firehose_delivery_stream.events
   after data taken in over 2 pb: 52000 GB x 0.042 USD = 2184 USD, FHSKU0003.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: ingested_gb is 2100000, from the usage file's aws_kinesis_firehose_delivery_stream.events
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_kinesis_firehose_delivery_stream.logs
   after logs of aws services: 512000 GB x 0.17 USD = 87040 USD, FHSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: vended_logs_gb is 2100000, from the usage file's aws_kinesis_firehose_delivery_stream.logs
   after logs of aws services next 1536 tb: 1536000 GB x 0.136 USD = 208896 USD, FHSKU0004.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: vended_logs_gb is 2100000, from the usage file's aws_kinesis_firehose_delivery_stream.logs
   after logs of aws services over 2 pb: 52000 GB x 0.102 USD = 5304 USD, FHSKU0004.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: vended_logs_gb is 2100000, from the usage file's aws_kinesis_firehose_delivery_stream.logs
   after decompression: 5000 GB x 0.01 USD = 50 USD, FHSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: decompressed_gb is 5000, from the usage file's aws_kinesis_firehose_delivery_stream.logs
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_kinesis_firehose_delivery_stream.older
   after data taken in: 160 GB x 0.05 USD = 8 USD, FHSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 160, from the usage file's aws_kinesis_firehose_delivery_stream.older
   after vpc delivery hours: 2232 Hours x 0.02 USD = 44.64 USD, FHSKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: availability_zones is 3, from the usage file's aws_kinesis_firehose_delivery_stream.older
   after vpc delivery data: 160 GB x 0.021 USD = 3.36 USD, FHSKU0016.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 160, from the usage file's aws_kinesis_firehose_delivery_stream.older
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_kinesis_firehose_delivery_stream.orders
   after data taken in: 512000 GB x 0.06 USD = 30720 USD, FHSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 700000, from the usage file's aws_kinesis_firehose_delivery_stream.orders
   after data taken in next 1536 tb: 188000 GB x 0.048 USD = 9024 USD, FHSKU0002.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: ingested_gb is 700000, from the usage file's aws_kinesis_firehose_delivery_stream.orders
@@ -23,20 +27,25 @@ aws_kinesis_firehose_delivery_stream.orders
   after dynamic partitioning: 700000 GB x 0.04 USD = 28000 USD, FHSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 700000, from the usage file's aws_kinesis_firehose_delivery_stream.orders
   after partitioned objects: 250000 Objects x 0.00001 USD = 2.5 USD, FHSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: partitioned_objects is 250000, from the usage file's aws_kinesis_firehose_delivery_stream.orders
   after jq parsing: 70 Hours x 0.13 USD = 9.1 USD, FHSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: jq_hours is 70, from the usage file's aws_kinesis_firehose_delivery_stream.orders
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_kinesis_firehose_delivery_stream.search
   after data taken in: 150 GB x 0.05 USD = 7.5 USD, FHSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 150, from the usage file's aws_kinesis_firehose_delivery_stream.search
-  after logs of aws services: 20 GB x 0.17 USD = 3.4 USD, FHSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: vended_logs_gb is 20, from the usage file's aws_kinesis_firehose_delivery_stream.search
+  after logs of aws services over 2 pb: 20 GB x 0.102 USD = 2.04 USD, FHSKU0004.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: vended_logs_gb is 20, from the usage file's aws_kinesis_firehose_delivery_stream.search
   after vpc delivery hours: 1488 Hours x 0.02 USD = 29.76 USD, FHSKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after vpc delivery data: 150 GB x 0.021 USD = 3.15 USD, FHSKU0016.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 150, from the usage file's aws_kinesis_firehose_delivery_stream.search
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_kinesis_firehose_delivery_stream.tables
   after data to iceberg tables: 256000 GB x 0.08 USD = 20480 USD, FHSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 1100000, from the usage file's aws_kinesis_firehose_delivery_stream.tables
   after data to iceberg tables next 768 tb: 768000 GB x 0.064 USD = 49152 USD, FHSKU0005.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: ingested_gb is 1100000, from the usage file's aws_kinesis_firehose_delivery_stream.tables
   after data to iceberg tables over 1 pb: 76000 GB x 0.048 USD = 3648 USD, FHSKU0005.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: ingested_gb is 1100000, from the usage file's aws_kinesis_firehose_delivery_stream.tables
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on data a function adds: AWS also bills what a Lambda function adds to the records on their way to an Iceberg table, and the estimate does not count it.
 aws_kinesis_firehose_delivery_stream.tables_events
   after data to iceberg tables: 400 GB x 0.1 USD = 40 USD, FHSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 400, from the usage file's aws_kinesis_firehose_delivery_stream.tables_events
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_kinesis_firehose_delivery_stream.tables_orders
   after data to iceberg tables: 300 GB x 0.09 USD = 27 USD, FHSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 300, from the usage file's aws_kinesis_firehose_delivery_stream.tables_orders
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_kinesis_firehose_delivery_stream.warehouse
   after data to snowflake: 250 GB x 0.11 USD = 27.5 USD, FHSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 250, from the usage file's aws_kinesis_firehose_delivery_stream.warehouse
 aws_kinesis_firehose_delivery_stream.warehouse_orders
@@ -46,6 +55,7 @@ aws_kinesis_stream.audit
   after extended retention: 1488 Shard-Hours x 0.03 USD = 44.64 USD, KNSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after payload units: 40000000 Requests x 0.00000003 USD = 1.2 USD, KNSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: put_payload_units is 40000000, from the usage file's aws_kinesis_stream.audit
   after shard metrics: 14 Metrics x 0.33 USD = 4.62 USD, CWSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_kinesis_stream.carts
   after shard hours: 744 Shard-Hours x 0.02 USD = 14.88 USD, KNSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after extended retention: 744 Shard-Hours x 0.03 USD = 22.32 USD, KNSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
@@ -64,11 +74,13 @@ aws_kinesis_stream.orders
   after long term storage: 1200.5 GB-Months x 0.04 USD = 48.02 USD, KNSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: long_term_storage_gb is 1200.5, from the usage file's aws_kinesis_stream.orders
   after long term reads: 300 GB x 0.05 USD = 15 USD, KNSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: long_term_read_gb is 300, from the usage file's aws_kinesis_stream.orders
   after shard metrics: 8 Metrics x 0.33 USD = 2.64 USD, CWSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_kinesis_stream.week
   after shard hours: 744 Shard-Hours x 0.02 USD = 14.88 USD, KNSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after extended retention: 744 Shard-Hours x 0.03 USD = 22.32 USD, KNSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after shard metrics: 1 Metrics x 0.33 USD = 0.33 USD, CWSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out payload units: put_payload_units is not set in the usage file, so the quantity is not known; the price is USD 0.00000003 per unit Requests
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_kinesis_stream_consumer.billing
   after consumer hours: 2976 ConsumerShard-Hours x 0.06 USD = 178.56 USD, KNSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after data read: 700 GB x 0.07 USD = 49 USD, KNSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: read_gb is 700, from the usage file's aws_kinesis_stream_consumer.billing

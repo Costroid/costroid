@@ -159,7 +159,7 @@ func TestAChangeSetCostsWhatTheSamePlanDoes(t *testing.T) {
 			if err != nil {
 				t.Fatalf("%s: %v\n%s", dir, err, side.usage)
 			}
-			result, err := Run(Options{Plan: side.plan, Mappings: f.mappings, Usage: u, Bundle: f.bundle, At: estimatetest.At})
+			result, err := Run(Options{Plan: side.plan, Mappings: f.mappings, Usage: u, Bundle: f.bundle, At: estimatetest.At, eachAlone: true})
 			if err != nil {
 				t.Fatalf("%s: %v", dir, err)
 			}

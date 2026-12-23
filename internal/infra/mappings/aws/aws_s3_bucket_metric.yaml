@@ -45,4 +45,8 @@ components:
     where_ending:
       usageType: '"CW:MetricMonitorUsage"'
     tier_minimum: "0"
+    tiers:
+      - {from: "10000", name: request metrics next 240000}
+      - {from: "250000", name: request metrics next 750000}
+      - {from: "1000000", name: request metrics over 1000000}
     quantity: 'usage("metrics", 16, "the filter is taken to send all 16 request metrics in every hour of the month")'

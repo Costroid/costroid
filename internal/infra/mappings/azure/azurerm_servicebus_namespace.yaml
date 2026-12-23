@@ -49,9 +49,6 @@ let:
   premium: 'known("sku") && attr("sku") == "Premium"'
   # Azure charges the base once for each subscription, so it is on the first Standard namespace of the plan.
   first: 'rank_in_region("sku") == 1'
-  # What the base charge does not include.
-  operations: 'usage("operations") - (first ? 13000000 : 0)'
-  connections: 'usage("brokered_connections") - (first ? 1000 : 0)'
 bill_id:
   value: attr("id")
 not_priced:
@@ -100,78 +97,61 @@ components:
       meterName: '"Basic Messaging Operations"'
     times: "0.000001"
     quantity: usage("operations")
-  - name: operations
+  - name: included operations
     service: Service Bus
     class: ondemand
     category: Integration
     unit: 1000000 Units
-    when: 'standard && (!usage_stated("operations") || operations > 0)'
+    when: 'standard && usage_stated("operations")'
+    where:
+      productName: '"Service Bus"'
+      skuName: '"Standard"'
+      meterName: '"Standard Messaging Operations"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "13", name: operations}
+      - {from: "100", name: second tier operations}
+      - {from: "2500", name: third tier operations}
+    times: "0.000001"
+    quantity: usage("operations")
+  - name: operations past 13 million
+    service: Service Bus
+    class: ondemand
+    category: Integration
+    unit: 1000000 Units
+    when: 'standard && !usage_stated("operations")'
     where:
       productName: '"Service Bus"'
       skuName: '"Standard"'
       meterName: '"Standard Messaging Operations"'
     tier_minimum: "13"
     times: "0.000001"
-    quantity: 'operations < 87000000 ? operations : 87000000'
-  - name: second tier operations
-    service: Service Bus
-    class: ondemand
-    category: Integration
-    unit: 1000000 Units
-    when: 'standard && usage_stated("operations") && operations > 87000000'
-    where:
-      productName: '"Service Bus"'
-      skuName: '"Standard"'
-      meterName: '"Standard Messaging Operations"'
-    tier_minimum: "100"
-    times: "0.000001"
-    quantity: 'operations < 2487000000 ? operations - 87000000 : 2400000000'
-  - name: third tier operations
-    service: Service Bus
-    class: ondemand
-    category: Integration
-    unit: 1000000 Units
-    when: 'standard && usage_stated("operations") && operations > 2487000000'
-    where:
-      productName: '"Service Bus"'
-      skuName: '"Standard"'
-      meterName: '"Standard Messaging Operations"'
-    tier_minimum: "2500"
-    times: "0.000001"
-    quantity: 'operations - 2487000000'
-  - name: connections
+    quantity: usage("operations")
+  - name: included connections
     service: Service Bus
     class: ondemand
     category: Integration
     unit: Units
-    when: 'standard && (!usage_stated("brokered_connections") || connections > 0)'
+    when: 'standard && usage_stated("brokered_connections")'
+    where:
+      productName: '"Service Bus"'
+      skuName: '"Standard"'
+      meterName: '"Standard Brokered Connection"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "1000", name: connections}
+      - {from: "100000", name: second tier connections}
+      - {from: "500000", name: third tier connections}
+    quantity: usage("brokered_connections")
+  - name: connections past 1000
+    service: Service Bus
+    class: ondemand
+    category: Integration
+    unit: Units
+    when: 'standard && !usage_stated("brokered_connections")'
     where:
       productName: '"Service Bus"'
       skuName: '"Standard"'
       meterName: '"Standard Brokered Connection"'
     tier_minimum: "1000"
-    quantity: 'connections < 99000 ? connections : 99000'
-  - name: second tier connections
-    service: Service Bus
-    class: ondemand
-    category: Integration
-    unit: Units
-    when: 'standard && usage_stated("brokered_connections") && connections > 99000'
-    where:
-      productName: '"Service Bus"'
-      skuName: '"Standard"'
-      meterName: '"Standard Brokered Connection"'
-    tier_minimum: "100000"
-    quantity: 'connections < 499000 ? connections - 99000 : 400000'
-  - name: third tier connections
-    service: Service Bus
-    class: ondemand
-    category: Integration
-    unit: Units
-    when: 'standard && usage_stated("brokered_connections") && connections > 499000'
-    where:
-      productName: '"Service Bus"'
-      skuName: '"Standard"'
-      meterName: '"Standard Brokered Connection"'
-    tier_minimum: "500000"
-    quantity: 'connections - 499000'
+    quantity: usage("brokered_connections")

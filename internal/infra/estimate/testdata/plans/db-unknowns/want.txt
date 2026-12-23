@@ -183,6 +183,7 @@ aws_redshift_cluster.later
   left out data transfer: Copies of snapshots to another Region, data shared with one and data to the internet depend on traffic the plan does not state.
 aws_redshift_cluster_snapshot.later
   after snapshot storage: 10 GB-Months x 0.1686 USD = 1.686 USD, REDSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: node_type of the aws_redshift_cluster that cluster_identifier refers to is not known until apply, so node_type defaulted to ra3, storage_gb is 10, from the usage file's aws_redshift_cluster_snapshot.later
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   left out snapshot storage of rg nodes: node_type of the aws_redshift_cluster that cluster_identifier refers to decides, and is not known until apply
 aws_redshift_snapshot_copy.later
   after data copied: 10 GB x 0.3464 USD = 3.464 USD, RSCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: copied_gb is 10, from the usage file's aws_redshift_snapshot_copy.later

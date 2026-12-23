@@ -34,9 +34,11 @@ aws_s3_bucket_metadata_configuration.small
   note on tables: S3 Tables bills the storage of the metadata tables and the queries on them.
 aws_s3_bucket_metric.all
   after request metrics: 16 Metrics x 0.33 USD = 5.28 USD, CWSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: metrics defaulted to 16: the filter is taken to send all 16 request metrics in every hour of the month
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on free metrics: AWS gives each account ten custom metrics free. The estimate states the list price and takes nothing off for them.
 aws_s3_bucket_metric.some
   after request metrics: 5 Metrics x 0.33 USD = 1.65 USD, CWSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: metrics is 5, from the usage file's aws_s3_bucket_metric.some
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on free metrics: AWS gives each account ten custom metrics free. The estimate states the list price and takes nothing off for them.
 aws_s3_bucket_replication_configuration.far
   after data to another region: 700 GB x 0.024 USD = 16.8 USD, DTSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: replicated_to is us-east-1, from the usage file's aws_s3_bucket_replication_configuration.far, replicated_gb is 700, from the usage file's aws_s3_bucket_replication_configuration

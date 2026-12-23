@@ -42,4 +42,8 @@ components:
       skuName: '"Standard"'
       meterName: '"Standard Connection Monitor Test"'
     tier_minimum: "10"
+    tiers:
+      - {from: "240010", name: tests past 240000}
+      - {from: "750010", name: tests past 750000}
+      - {from: "1000010", name: tests past 1 million}
     quantity: 'tests'

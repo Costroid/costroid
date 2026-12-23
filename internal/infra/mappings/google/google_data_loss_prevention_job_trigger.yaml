@@ -34,18 +34,34 @@ usage:
 let:
   hybrid: 'attr("inspect_job", []).size() > 0 && attr("inspect_job[0].storage_config", []).size() > 0 && attr("inspect_job[0].storage_config[0].hybrid_options", []).size() > 0'
 not_priced:
-  - name: tiers
+  - name: free data
     note: true
-    reason: The free first GiB and the lower prices past 50 TiB, or past 1 TiB of a hybrid job, are for all the jobs of a billing account together. The estimate states the first price.
+    reason: Google takes the first GiB of each month off the bill of a billing account, for all its jobs together. The estimate states the price without it.
 components:
   - name: data inspected
     service: Cloud Data Loss Prevention
     class: ondemand
     category: Security
     unit: GiB
+    when: '!hybrid'
     where:
-      description: 'hybrid ? "Hybrid Content Bytes Inspected" : "Storage Bytes Inspected"'
+      description: '"Storage Bytes Inspected"'
     tier_minimum: "1"
+    tiers:
+      - {from: "51200", name: data inspected past 50 tib}
+      - {from: "512000", name: data inspected past 500 tib}
+    quantity: usage("inspected_gb")
+  - name: hybrid data inspected
+    service: Cloud Data Loss Prevention
+    class: ondemand
+    category: Security
+    unit: GiB
+    when: 'hybrid'
+    where:
+      description: '"Hybrid Content Bytes Inspected"'
+    tier_minimum: "1"
+    tiers:
+      - {from: "1024", name: hybrid data inspected past 1 tib}
     quantity: usage("inspected_gb")
   - name: data transformed
     service: Cloud Data Loss Prevention
@@ -56,4 +72,7 @@ components:
     where:
       description: '"Storage Bytes Transformed"'
     tier_minimum: "1"
+    tiers:
+      - {from: "51200", name: data transformed past 50 tib}
+      - {from: "512000", name: data transformed past 500 tib}
     quantity: usage("transformed_gb")

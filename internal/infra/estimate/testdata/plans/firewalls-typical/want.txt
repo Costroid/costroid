@@ -59,6 +59,7 @@ aws_wafv2_web_acl.shop
   after fraud control requests past 5 million: 10000000 Requests x 0.0005 USD = 5000 USD, WFSKU0010.JRTCKXETXF.8EEUB22XNJ in eu-central-1, assumed_usage: fraud_control_requests is 31000000, from the usage file's aws_wafv2_web_acl.shop
   after fraud control requests past 15 million: 15000000 Requests x 0.0003 USD = 4500 USD, WFSKU0010.JRTCKXETXF.JGXEUEZG2E in eu-central-1, assumed_usage: fraud_control_requests is 31000000, from the usage file's aws_wafv2_web_acl.shop
   after fraud control requests past 30 million: 1000000 Requests x 0.0001 USD = 100 USD, WFSKU0010.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: fraud_control_requests is 31000000, from the usage file's aws_wafv2_web_acl.shop
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on price change: From February 1, 2027 AWS bills each resource a web ACL protects and its requests, and no longer web ACLs and rules.
   note on free requests of bot control: AWS gives the first 10 million requests a month free at the common level of Bot Control, and the first million at the targeted one. The estimate states the list price and takes nothing off for it.
 aws_wafv2_web_acl.site

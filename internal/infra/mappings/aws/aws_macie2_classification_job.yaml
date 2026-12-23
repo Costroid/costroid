@@ -27,10 +27,6 @@ usage:
     description: The gigabytes, once unpacked, that the runs of the job read in a month.
 location: region()
 by_use: 'true'
-not_priced:
-  - name: free gigabyte
-    note: true
-    reason: Macie reads the first gigabyte of an account each month free. The estimate takes it off each resource, and AWS gives it once.
 components:
   - name: first gigabyte read
     service: AmazonMacie

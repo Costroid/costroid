@@ -82,6 +82,7 @@ google_apigee_organization.main
   after second tier standard api calls: 450000000 Units x 0.0000219 USD = 9855 USD, 51F5-3835-DC5750000000 in global, assumed_usage: standard_calls is 620000000, from the usage file's google_apigee_organization.main
   after third tier standard api calls: 120000000 Units x 0.0000173 USD = 2076 USD, 51F5-3835-DC57500000000 in global, assumed_usage: standard_calls is 620000000, from the usage file's google_apigee_organization.main
   after extensible api calls: 12000000 Units x 0.000137 USD = 1644 USD, 996D-CFBC-27C20 in global, assumed_usage: extensible_calls is 12000000, from the usage file's google_apigee_organization.main
+  note on price steps: Google counts the use of the whole billing account towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   left out data transfer: The addresses, forwarding rules and data that Apigee uses on the network are charged, and are not priced here.
 google_apigee_organization.trial
   note on evaluation: An evaluation organization costs nothing for 60 days.

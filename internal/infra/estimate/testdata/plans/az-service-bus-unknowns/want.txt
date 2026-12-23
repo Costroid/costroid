@@ -3,14 +3,17 @@ azurerm_resource_group.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
 azurerm_servicebus_namespace.allowed
   after base: 744 Hours x 0.0187 USD = 13.9128 USD, 9d0c5c5c-f0ff-48c2-8c68-9ee7ffd306af/DZH318Z0BQN0/0052/Standard Base Unit/Consumption/0 in westeurope, complete
+  after included operations: 13 1000000 Units x 0 USD = 0 USD, 2a9992f8-e914-490b-a7a6-6d21ba55acda/DZH318Z0BQN0/0052/Standard Messaging Operations/Consumption/0 in westeurope, assumed_usage: operations is 13000000, from the usage file's azurerm_servicebus_namespace.allowed
+  after included connections: 1000 Units x 0 USD = 0 USD, 85f84482-123e-44a9-a2d5-cb53f2abe0f8/DZH318Z0BQN0/0052/Standard Brokered Connection/Consumption/0 in westeurope, assumed_usage: brokered_connections is 1000, from the usage file's azurerm_servicebus_namespace.allowed
+  note on price steps: Azure counts the use of the whole billing profile towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on base charge: Azure charges the base once for each subscription, with 13 million operations and 1,000 connections a month. A subscription that has a Standard namespace already pays it.
 azurerm_servicebus_namespace.placeless
-  left out operations: location is not known until apply, and the mapping gives no default
-  left out connections: location is not known until apply, and the mapping gives no default
+  left out included operations: location is not known until apply, and the mapping gives no default
+  left out connections past 1000: location is not known until apply, and the mapping gives no default
   priced on azurerm_servicebus_namespace.allowed, shared base charge: Azure charges the base of the Standard tier once for each subscription. The estimate puts it on the first Standard namespace of the plan.
 azurerm_servicebus_namespace.tierless
-  unsupported: base, messaging units, basic operations, operations and connections: sku decides, and is not known until apply
-  left out base, messaging units, basic operations, operations and connections: sku decides, and is not known until apply
+  unsupported: base, messaging units, basic operations, operations past 13 million and connections past 1000: sku decides, and is not known until apply
+  left out base, messaging units, basic operations, operations past 13 million and connections past 1000: sku decides, and is not known until apply
 azurerm_servicebus_namespace.unsized
   unsupported: messaging units: capacity is not known until apply, and the mapping gives no default
   left out messaging units: capacity is not known until apply, and the mapping gives no default

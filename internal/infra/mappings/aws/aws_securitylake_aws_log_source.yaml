@@ -34,10 +34,6 @@ not_priced:
     note: true
     when: 'attr("source[0].regions", []).size() > 1'
     reason: A source can name several Regions, each with prices of its own. The estimate prices all the data in the Region of the resource.
-  - name: volume
-    note: true
-    when: '!(source in ["CLOUD_TRAIL_MGMT", "LAMBDA_EXECUTION", "S3_DATA"])'
-    reason: The tiers count the logs of the whole account. The estimate starts each source in the first tier.
 components:
   - name: cloudtrail data taken in
     service: AmazonSecurityLake

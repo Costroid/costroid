@@ -111,6 +111,8 @@ let:
   kind: 'algorithm == "EXTERNAL_SYMMETRIC_ENCRYPTION" ? "symmetric" : algorithm in table("kinds") ? table("kinds")[algorithm] : "asymmetric"'
   priced: 'level == "HSM" ? algorithm in table("hsm") : level == "SOFTWARE" ? algorithm in table("kinds") : level in ["EXTERNAL", "EXTERNAL_VPC"] && kind != "MAC"'
   version_sku: 'level == "HSM" ? "Active HSM " + table("hsm")[algorithm] + " key versions" : "Active " + (level == "SOFTWARE" ? "software " : "external ") + kind + " key versions"'
+  # The key versions whose price is lower past the first 2,000.
+  falls: 'level == "HSM" && !(table("hsm")[algorithm] in ["symmetric", "MAC", "RSA 2048 bit"])'
 not_priced:
   - name: algorithm
     when: 'told && !priced'
@@ -121,8 +123,20 @@ components:
     class: ondemand
     category: Security
     unit: Months
-    when: 'priced'
+    when: 'priced && !falls'
     where:
       description: 'version_sku'
     tier_minimum: "0"
+    quantity: 1
+  - name: advanced hsm version
+    service: Cloud Key Management Service (KMS)
+    class: ondemand
+    category: Security
+    unit: Months
+    when: 'priced && falls'
+    where:
+      description: 'version_sku'
+    tier_minimum: "0"
+    tiers:
+      - {from: "2000", name: advanced hsm version past 2000}
     quantity: 1

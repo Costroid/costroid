@@ -28,32 +28,18 @@ usage:
     description: The queries a month the zone answers.
 bill_id:
   value: attr("id")
-not_priced:
-  - name: zone count
-    note: true
-    reason: Azure charges less for each DNS zone a subscription has past its first 25. The estimate counts the private zones of the plan, and no other zone of the subscription.
 components:
   - name: zone
     service: Azure DNS
     class: ondemand
     category: Networking
     unit: Units
-    when: rank_in_region() <= 25
     where:
       productName: '"Azure DNS"'
       meterName: '"Private Zone"'
     tier_minimum: "0"
-    quantity: 1
-  - name: zone past 25
-    service: Azure DNS
-    class: ondemand
-    category: Networking
-    unit: Units
-    when: rank_in_region() > 25
-    where:
-      productName: '"Azure DNS"'
-      meterName: '"Private Zone"'
-    tier_minimum: "25"
+    tiers:
+      - {from: "25", name: zone past 25}
     quantity: 1
   - name: queries
     service: Azure DNS
