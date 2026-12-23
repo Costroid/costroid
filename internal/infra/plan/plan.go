@@ -1450,7 +1450,8 @@ func (p *Plan) Stands(r Resource, values Object, name string, beside ...string) 
 			return false
 		}
 	case json.Number:
-		if number, err := value.Float64(); err != nil || number == 0 {
+		// It is 0 when no digit before the exponent is another.
+		if digits, _, _ := strings.Cut(strings.ToLower(value.String()), "e"); !strings.ContainsAny(digits, "123456789") {
 			return false
 		}
 	}

@@ -543,7 +543,7 @@ func TestStandsTellsAValueTheProviderKept(t *testing.T) {
 		"resource_changes": [
 		{"address": "aws_glue_job.j", "mode": "managed", "type": "aws_glue_job", "name": "j", "change": {"actions": ["update"],
 			"before": {"id": "j", "timeout": 1, "max_capacity": 4, "glue_version": "5.0", "number_of_workers": 0, "connections": [], "execution_class": "", "role_arn": "old", "worker_type": "G.1X", "security_configuration": "other"},
-			"after": {"id": "j", "timeout": 5, "max_capacity": 4, "glue_version": "5.0", "number_of_workers": 0, "connections": [], "execution_class": "", "role_arn": "old", "security_configuration": "other"},
+			"after": {"id": "j", "timeout": 5, "max_capacity": 4, "glue_version": "5.0", "number_of_workers": 0, "max_retries": 0.0e5, "maintenance_window": 10, "connections": [], "execution_class": "", "role_arn": "old", "security_configuration": "other"},
 			"after_unknown": {"worker_type": true, "arn": true}}},
 		{"address": "aws_iam_role.r", "mode": "managed", "type": "aws_iam_role", "name": "r", "change": {"actions": ["delete", "create"], "before": {"id": "old"}, "after": {}, "after_unknown": {"id": true}}},
 		{"address": "aws_iam_role.s", "mode": "managed", "type": "aws_iam_role", "name": "s", "change": {"actions": ["no-op"], "before": {"id": "other"}, "after": {"id": "other"}, "after_unknown": {}}}]}`)
@@ -565,6 +565,8 @@ func TestStandsTellsAValueTheProviderKept(t *testing.T) {
 		{"max_capacity", []string{"worker_type"}, false},
 		{"timeout", []string{"worker_type"}, true},
 		{"number_of_workers", nil, false},
+		{"max_retries", nil, false},
+		{"maintenance_window", nil, true},
 		{"connections", nil, false},
 		{"execution_class", nil, false},
 		{"arn", nil, false},
