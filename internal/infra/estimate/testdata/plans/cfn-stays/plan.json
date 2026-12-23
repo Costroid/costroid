@@ -1,0 +1,67 @@
+{
+ "Changes": [
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Modify",
+    "LogicalResourceId": "Web",
+    "PhysicalResourceId": "site-web",
+    "ResourceType": "AWS::ECS::Service",
+    "Replacement": "False",
+    "Scope": [],
+    "Details": [],
+    "BeforeContext": "{\"Properties\":{\"Cluster\":\"site\",\"LaunchType\":\"FARGATE\",\"DesiredCount\":\"2\",\"TaskDefinition\":\"arn:aws:ecs:eu-central-1:123456789012:task-definition/site:3\"}}",
+    "AfterContext": "{\"Properties\":{\"Cluster\":\"site\",\"LaunchType\":\"FARGATE\",\"DesiredCount\":\"4\",\"TaskDefinition\":\"arn:aws:ecs:eu-central-1:123456789012:task-definition/site:3\"}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Modify",
+    "LogicalResourceId": "Workers",
+    "PhysicalResourceId": "site-workers",
+    "ResourceType": "AWS::AutoScaling::AutoScalingGroup",
+    "Replacement": "False",
+    "Scope": [],
+    "Details": [],
+    "BeforeContext": "{\"Properties\":{\"MinSize\":\"1\",\"MaxSize\":\"9\",\"DesiredCapacity\":\"2\",\"LaunchTemplate\":{\"LaunchTemplateId\":\"lt-00000000000000001\",\"Version\":\"4\"}}}",
+    "AfterContext": "{\"Properties\":{\"MinSize\":\"1\",\"MaxSize\":\"9\",\"DesiredCapacity\":\"6\",\"LaunchTemplate\":{\"LaunchTemplateId\":\"lt-00000000000000001\",\"Version\":\"4\"}}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Reader",
+    "ResourceType": "AWS::RDS::DBInstance",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"Engine\":\"aurora-postgresql\",\"DBClusterIdentifier\":\"site-data\",\"DBInstanceClass\":\"db.r7g.large\"}}"
+   }
+  }
+ ],
+ "ChangeSetName": "costroid",
+ "ChangeSetId": "arn:aws:cloudformation:eu-central-1:123456789012:changeSet/costroid/00000000-0000-4000-9000-0000000000c1",
+ "StackId": "arn:aws:cloudformation:eu-central-1:123456789012:stack/site/00000000-0000-4000-8000-0000000000c1",
+ "StackName": "site",
+ "CreationTime": "2026-12-15T12:00:00.000000+00:00",
+ "ExecutionStatus": "AVAILABLE",
+ "Status": "CREATE_COMPLETE",
+ "Parameters": [
+  {
+   "ParameterKey": "Cpu",
+   "ParameterValue": "512"
+  }
+ ],
+ "NotificationARNs": [],
+ "RollbackConfiguration": {},
+ "Capabilities": [],
+ "IncludeNestedStacks": false
+}
+{
+ "TemplateBody": "Parameters:\n  Cpu: {Type: String}\nResources:\n  Task:\n    Type: AWS::ECS::TaskDefinition\n    Properties: {Cpu: !Ref Cpu, Memory: 1024, RequiresCompatibilities: [FARGATE], NetworkMode: awsvpc}\n  Web:\n    Type: AWS::ECS::Service\n    Properties: {Cluster: site, LaunchType: FARGATE, DesiredCount: 4, TaskDefinition: !Ref Task}\n  Template:\n    Type: AWS::EC2::LaunchTemplate\n    Properties:\n      LaunchTemplateData:\n        InstanceType: m7i.large\n        BlockDeviceMappings:\n          - {DeviceName: /dev/xvda, Ebs: {VolumeType: gp3, VolumeSize: 30}}\n  Workers:\n    Type: AWS::AutoScaling::AutoScalingGroup\n    Properties:\n      MinSize: 1\n      MaxSize: 9\n      DesiredCapacity: 6\n      LaunchTemplate: {LaunchTemplateId: !Ref Template, Version: !GetAtt Template.LatestVersionNumber}\n  Data:\n    Type: AWS::RDS::DBCluster\n    Properties: {Engine: aurora-postgresql, EngineVersion: \"16.6\", StorageType: aurora-iopt1}\n  Reader:\n    Type: AWS::RDS::DBInstance\n    Properties: {Engine: aurora-postgresql, DBClusterIdentifier: !Ref Data, DBInstanceClass: db.r7g.large}\n",
+ "StagesAvailable": [
+  "Original",
+  "Processed"
+ ]
+}

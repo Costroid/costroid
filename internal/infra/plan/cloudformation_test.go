@@ -276,6 +276,82 @@ func TestAPhysicalIDTellsWhatAResourceNames(t *testing.T) {
 	}
 }
 
+// TestAResourceThatStaysTellsThoseThatReferToIt reads a service, whose change
+// alone the change set lists, with the task it runs, which only the template
+// states. The task is in the plan for the service and is no resource of it.
+func TestAResourceThatStaysTellsThoseThatReferToIt(t *testing.T) {
+	service := contextJSON(`{"TaskDefinition":"arn:aws:ecs:eu-central-1:123456789012:task-definition/web:7"}`)
+	web := aChange{"Action": "Modify", "LogicalResourceId": "Web", "PhysicalResourceId": "web", "ResourceType": "AWS::ECS::Service", "BeforeContext": service, "AfterContext": service}
+	parameters := map[string]any{"Parameters": []any{
+		map[string]any{"ParameterKey": "Cpu", "ParameterValue": "512"},
+		map[string]any{"ParameterKey": "Stored", "ParameterValue": "/site/cpu", "ResolvedValue": "2048"},
+		map[string]any{"ParameterKey": "Hidden", "ParameterValue": "****"},
+	}}
+	for name, c := range map[string]struct{ task, resources, cpu string }{
+		"a number":                        {"{Cpu: 256}", "Task: %s", "256"},
+		"a parameter":                     {"{Cpu: !Ref Cpu}", "Task: %s", "512"},
+		"a parameter kept in a store":     {"{Cpu: !Ref Stored}", "Task: %s", "2048"},
+		"a parameter that is not shown":   {"{Cpu: !Ref Hidden}", "Task: %s", "unknown"},
+		"a parameter of no value":         {"{Cpu: !Ref Missing}", "Task: %s", "unknown"},
+		"a value that takes working out":  {"{Cpu: !If [Busy, 512, 256]}", "Task: %s", "unknown"},
+		"a type that is not read":         {"{Cpu: 256}", "Task: {Type: 'Custom::Task', Properties: {Cpu: 256}}\n  Spare: %s", "none"},
+		"a resource the template has not": {"{Cpu: 256}", "Spare: %s", "none"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			template := "Resources:\n  Web: {Type: 'AWS::ECS::Service', Properties: {TaskDefinition: !Ref Task}}\n  " +
+				fmt.Sprintf(c.resources, "{Type: 'AWS::ECS::TaskDefinition', Properties: "+c.task+"}") + "\n"
+			p := parsed(t, changeSetOf(t, "shop", parameters, web), templateJSON(t, template))
+			if len(p.Resources) != 1 || p.Stacks.Whole {
+				t.Errorf("the plan has %d resources, want the one that changes, and is whole %t", len(p.Resources), p.Stacks.Whole)
+			}
+			got := "none"
+			if task, ok := p.Referenced(at(t, p, "shop/Web"), "task_definition", "aws_ecs_task_definition"); ok {
+				switch v, _ := task.property("cpu"); v.State {
+				case Known:
+					got = fmt.Sprint(v.Raw)
+				case Unknown:
+					got = "unknown"
+				}
+			}
+			if got != c.cpu {
+				t.Errorf("the service's task has cpu %s, want %s", got, c.cpu)
+			}
+		})
+	}
+}
+
+// TestAResourceBehindAConditionGivesWayToOneThatChanges has a service choose
+// between two tasks. Of the one that the change set does not list nobody knows
+// whether the stack has it.
+func TestAResourceBehindAConditionGivesWayToOneThatChanges(t *testing.T) {
+	const task = "{Type: 'AWS::ECS::TaskDefinition', Properties: {Cpu: 256}}"
+	template := templateJSON(t, "Resources:\n  Web: {Type: 'AWS::ECS::Service', Properties: {TaskDefinition: !If [Busy, !Ref New, !Ref Old]}}\n  New: "+task+"\n  Old: "+task+"\n")
+	web := added("Web", "AWS::ECS::Service", `{"TaskDefinition":"{{changeSet:KNOWN_AFTER_APPLY}}"}`)
+	names := func(p *Plan) string {
+		return p.ReferencedAddress(at(t, p, "shop/Web"), "task_definition", "aws_ecs_task_definition")
+	}
+	if got := names(parsed(t, changeSetOf(t, "shop", nil, web, added("New", "AWS::ECS::TaskDefinition", `{"Cpu":"512"}`)), template)); got != "shop/New" {
+		t.Errorf("the service names %q, want the task that is new", got)
+	}
+	if got := names(parsed(t, changeSetOf(t, "shop", nil, web), template)); got != "" {
+		t.Errorf("the service names %q, and nobody knows which of the two it is", got)
+	}
+}
+
+// TestWhatElseRefersToAResourceThatStaysIsNotKnown asks for the instances of a
+// cluster that stays: a change set lists none of those that stay with it.
+func TestWhatElseRefersToAResourceThatStaysIsNotKnown(t *testing.T) {
+	template := templateJSON(t, "Resources:\n  Reader: {Type: 'AWS::RDS::DBInstance', Properties: {DBClusterIdentifier: !Ref Data}}\n  Data: {Type: 'AWS::RDS::DBCluster', Properties: {Engine: aurora-mysql}}\n")
+	p := parsed(t, changeSetOf(t, "shop", nil, added("Reader", "AWS::RDS::DBInstance", `{"Engine":"aurora-mysql","DBClusterIdentifier":"data"}`)), template)
+	reader := at(t, p, "shop/Reader")
+	if got := p.ReferencedAddress(reader, "cluster_identifier", "aws_rds_cluster"); got != "shop/Data" {
+		t.Fatalf("the instance names %q", got)
+	}
+	if found, known := p.ReferencedReferrers(reader, "cluster_identifier", "aws_rds_cluster", reader.Type, "cluster_identifier", true); known {
+		t.Errorf("the cluster is said to have %d instances", len(found))
+	}
+}
+
 // TestAReferenceGoesThroughNestedStacks passes a resource of a stack to one
 // nested in it as a parameter, and one of the nested stack out as an output.
 func TestAReferenceGoesThroughNestedStacks(t *testing.T) {
