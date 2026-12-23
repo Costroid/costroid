@@ -74,7 +74,7 @@ costroid:terraform:
     TF_DIRECTORY: environments/production
 ```
 
-If your `.gitlab-ci.yml` lists its own `stages` without `test`, set `stage` on `.costroid-plan` and on `.costroid-agent` to one of yours in the same way. GitLab checks the stage of every job in the template, those that never run for you included.
+If your `.gitlab-ci.yml` lists its own `stages` without `test`, `init` puts the jobs in one of yours, `plan` where there is one, and says which. A stage that another file lists is one it does not see. To choose the stage yourself, set `stage` on `.costroid-plan` and on `.costroid-agent` to one of yours in the same way. GitLab checks the stage of every job in the template, those that never run for you included.
 
 - **Terraform.** The job installs the Terraform it pins, or uses the `terraform` or `tofu` your image holds. Name such an image in `COSTROID_JOB_IMAGE`. Where your repository runs OpenTofu, `init` sets `TERRAFORM_DISTRIBUTION` to `opentofu`, and the job takes `tofu` alone: the one in the image, or the one it pins. The plan runs with `-lock=false`, so it takes no lock and writes no state.
 - **Terragrunt.** One job plans the units that differ from where the merge request starts, and those it removes. One note states the sum of them all, and its table names the unit beside each resource. The job installs the Terragrunt it pins, or uses the `terragrunt` your image holds, and runs the tool the bullet above describes. It fetches the whole history, with `GIT_DEPTH: "0"`, to tell what changed. [The guide's part on Terragrunt](infrastructure.md#terragrunt) has the command, and says what a unit that fails does.

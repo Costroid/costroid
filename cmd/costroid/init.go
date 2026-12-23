@@ -1042,10 +1042,6 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 		if deployed == "" {
 			flags.terraform = findTerraform(repo.root)
 			flags.terraform.host = flags.host
-			if flags.host == azureHost {
-				// Its pipelines give a job no environment of these yet.
-				flags.terraform.environments = nil
-			}
 			flags.directory = flags.terraform.directory()
 			flags.settings = readPlan(repo.root, flags.terraform)
 			if flags.host != githubHost && flags.terraform.terragrunt {
@@ -1071,6 +1067,15 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 	if err != nil {
 		return cli.Fail(stderr, err)
 	}
+	staged := ""
+	if flags.host == gitlabHost {
+		own := readPipeline(repo.root)
+		recipe, staged = own.inStage(recipe)
+		if slices.Contains(own.variables, "TF_HTTP_ADDRESS") {
+			// The plan's job gets it too, as every job of the pipeline does.
+			flags.settings.missing = slices.DeleteFunc(flags.settings.missing, func(setting string) bool { return setting == "address" })
+		}
+	}
 	out := filepath.FromSlash(initOut[flags.host])
 	if flags.out != "" {
 		if out, err = repo.place(flags.out); err != nil {
@@ -1095,7 +1100,10 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 			return cli.Fail(stderr, err)
 		}
 		if other != "" {
-			return cli.Fail(stderr, fmt.Errorf("%s posts the costroid check already, and a second workflow would write over it: set infrastructure-plan on its run or read step instead", other))
+			return cli.Fail(stderr, fmt.Errorf("%s posts the costroid check already, and a second workflow would write over it: set infrastructure-plan on its run or read step instead, as https://docs.costroid.com/infrastructure#price-a-plan-in-the-action shows", other))
+		}
+		if !flags.force && reportsAgent(repo.file(out)) {
+			return cli.Fail(stderr, fmt.Errorf("%s reports what an agent's run cost, and --force would replace it: set infrastructure-plan on its run or read step instead, as https://docs.costroid.com/infrastructure#price-a-plan-in-the-action shows", shown))
 		}
 	}
 	var connect []byte
@@ -1159,6 +1167,9 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 			changed = append(changed, gitlabCI)
 		}
 		fmt.Fprintln(said, include.line)
+		if staged != "" {
+			fmt.Fprintln(said, staged)
+		}
 	}
 	if flow == nil {
 		printNextSteps(said, repo, flags, changed, recipe)
@@ -1234,6 +1245,13 @@ func reportingWorkflow(root, out string) (string, error) {
 		}
 	}
 	return "", nil
+}
+
+// reportsAgent is true for a workflow that runs an agent under Costroid, or
+// reads the run of one.
+func reportsAgent(file string) bool {
+	source, err := os.ReadFile(file)
+	return err == nil && actionPin.Match(source) && agentStage.Match(source)
 }
 
 // connectRecipeName is the shipped workflow that binds the owner to Costroid
@@ -1391,6 +1409,8 @@ func pinRecipe(name string, source []byte, release pin, flags initFlags) ([]byte
 	}
 	if azure {
 		settings = append(settings, azureProjectLines(flags.settings.jobs)...)
+		settings = append(settings, environmentLines(inCapitals(flags.settings.alone.variables()), "  ")...)
+		settings = append(settings, flags.settings.workspaceLines(azureHost)...)
 	} else {
 		settings = append(settings, gitlabProjectLines(flags.settings.jobs)...)
 		settings = append(settings, environmentLines(flags.settings.alone.variables(), "    ")...)
@@ -1652,7 +1672,7 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 		}
 	} else if flags.host == azureHost {
 		fmt.Fprint(said, "\n"+wrap(flags.terraform.needsOf(cmp.Or(azurePlanNeeds[flags.plan], azurePlanNeeds[terraformPlan])), usageWidth)+"\n"+wrap(azureCredential, usageWidth))
-		for _, note := range flags.terraform.notes() {
+		for _, note := range append(flags.terraform.notes(), flags.settings.notes(azureHost)...) {
 			fmt.Fprint(said, "\n"+wrap(note, usageWidth))
 		}
 	} else if flags.host == gitlabHost {

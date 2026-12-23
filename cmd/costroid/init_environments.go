@@ -321,9 +321,20 @@ func (e planEnvironment) variables() []string {
 	return lines
 }
 
+// inCapitals writes the names of variables as Azure Pipelines passes them to a
+// script, which the pipeline's own step hands to Terraform.
+func inCapitals(variables []string) []string {
+	var lines []string
+	for _, line := range variables {
+		name, value, _ := strings.Cut(line, ":")
+		lines = append(lines, strings.ToUpper(name)+":"+value)
+	}
+	return lines
+}
+
 var (
-	planInit       = regexp.MustCompile(`(?m)^( +)terraform init -input=false$`)
-	gitlabPlanInit = regexp.MustCompile(`(?m)^( +)"\$terraform" init -input=false$`)
+	planInit         = regexp.MustCompile(`(?m)^( +)terraform init -input=false$`)
+	templatePlanInit = regexp.MustCompile(`(?m)^( +)"\$terraform" init -input=false$`)
 )
 
 // workspaceLines end the step where a state has no workspace of the name.
@@ -334,12 +345,12 @@ func (s terraformSettings) workspaceLines(host string) []recipeLine {
 	if s.alone.workspace == "" && !slices.ContainsFunc(s.jobs, func(j planJob) bool { return j.workspace != "" }) {
 		return nil
 	}
-	if host == gitlabHost {
-		return []recipeLine{{gitlabPlanInit, `TF_WORKSPACE="" "$$terraform" init -input=false
-      # Terraform would make a workspace that is not there, and plan all as new.
-      if [ -n "$${TF_WORKSPACE:-}" ] && ! TF_WORKSPACE="" "$$terraform" workspace list | tr -d ' *' | grep -xF "$$TF_WORKSPACE" >/dev/null; then
-        fail "the state has no workspace $$TF_WORKSPACE: write the name of the one that holds it in .gitlab/costroid.yml"
-      fi`}}
+	if host != githubHost {
+		return []recipeLine{{templatePlanInit, `TF_WORKSPACE="" "$$terraform" init -input=false
+${1}# Terraform would make a workspace that is not there, and plan all as new.
+${1}if [ -n "$${TF_WORKSPACE:-}" ] && ! TF_WORKSPACE="" "$$terraform" workspace list | tr -d ' *' | grep -xF "$$TF_WORKSPACE" >/dev/null; then
+${1}  fail "the state has no workspace $$TF_WORKSPACE: write the name of the one that holds it in ` + initOut[host] + `"
+${1}fi`}}
 	}
 	return []recipeLine{{planInit, `TF_WORKSPACE="" terraform init -input=false
           # Terraform would make a workspace that is not there, and plan all as new.
@@ -371,7 +382,7 @@ func (f foundTerraform) stateLacks(j planJob) []string {
 // to every plan. Where there are several, the ones that tell states apart
 // cannot be the same.
 func (f foundTerraform) sharesState(settings []string) bool {
-	if f.host != githubHost && f.host != gitlabHost {
+	if initOut[f.host] == "" {
 		return false
 	}
 	if len(f.directories) == 1 && len(f.environments[f.directories[0]]) < 2 {
@@ -381,7 +392,7 @@ func (f foundTerraform) sharesState(settings []string) bool {
 		return false
 	}
 	// On GitLab a variable of the project takes the place of the job's own.
-	return f.host == githubHost || !slices.ContainsFunc(slices.Concat(slices.Collect(maps.Values(f.environments))...), func(e planEnvironment) bool { return len(e.init) > 0 })
+	return f.host != gitlabHost || !slices.ContainsFunc(slices.Concat(slices.Collect(maps.Values(f.environments))...), func(e planEnvironment) bool { return len(e.init) > 0 })
 }
 
 // lacks are what a plan needs that init cannot write: a setting of its state, a

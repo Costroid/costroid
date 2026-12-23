@@ -39,7 +39,7 @@ costroid demo --state capped   # a run stopped at its cap; also failure and skip
 
 Already running an agent? [Add Costroid to its workflow](#add-it-to-the-workflow-you-have). If not, this sets one up: Claude Code reviews each push, and Costroid posts the cost.
 
-You need a repository on GitHub, the GitHub CLI signed in, and an Anthropic API key. Each push runs Claude Code on that key, capped at USD 5 a run. From the root of your repository:
+You need a GitHub repository, the GitHub CLI signed in, and an Anthropic API key. Each push runs Claude Code on that key, capped at USD 5 a run. From the root of your repository:
 
 ```sh
 costroid init github --agent claude --pr
@@ -47,14 +47,14 @@ costroid init github --agent claude --pr
 
 On a Claude subscription, pass `--agent claude-code-action --auth subscription`, and paste the token `claude setup-token` prints.
 
-It writes the workflow and [`costroid.yml`](docs/configuration.md), asks for the key, opens a pull request and prints the comment's address. Without `--pr` it only writes the files. `--post-review` posts the review too.
+It writes the workflow and [`costroid.yml`](docs/configuration.md), asks for the key, opens a pull request and prints the comment's address. Without `--pr` it only writes files.
 
 The first comment says `No budget set`. To hold the check to one, set `policy.run_budget_usd` in `costroid.yml` below the cap, and merge the file.
 
 ## Without installing anything
 
 1. Copy [`github-claude-code.yml`](recipes/github-claude-code.yml), or [`github-codex.yml`](recipes/github-codex.yml) for Codex, to `.github/workflows/costroid.yml`.
-2. Set its one secret, `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`. Each push spends on it, up to USD 5 a run.
+2. Set its secret, `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`. Each push spends on it, up to USD 5 a run.
 3. Open a pull request.
 
 On private repositories, [`harden-runner`](docs/recipes.md#egress-in-the-agents-job) limits egress only with StepSecurity's subscription.
@@ -70,6 +70,8 @@ git apply costroid.patch
 ```
 
 [The patch](docs/existing-workflow.md) adds a `read` step, a `report` job and, where your Claude step has no cap, one of USD 5.
+
+Runs from `@claude` comments [are not reported yet](docs/existing-workflow.md#which-events-report).
 
 ## A run on your machine
 

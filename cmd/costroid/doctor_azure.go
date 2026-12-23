@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"maps"
 	"os"
 	"path"
@@ -190,6 +191,16 @@ func gitlabSettingLines(root string, template installTemplate) []finding {
 		}
 	}
 	return eachDirectoryLines(root, template, settings)
+}
+
+// gitlabStageLines fail a template whose jobs are in a stage the pipeline does
+// not have.
+func gitlabStageLines(root string, template installTemplate) []finding {
+	pipeline := readPipeline(root)
+	if !pipeline.lacksStage() || !templateStageLine.Match(template.source) {
+		return nil
+	}
+	return []finding{fail(fmt.Sprintf("%s lists no stage %s, which the jobs of %s are in, so GitLab refuses the whole pipeline", gitlabCI, templateStage, template.path), "set stage on .costroid-plan and on .costroid-agent in "+gitlabCI+" to one of yours, such as "+pipeline.stage())}
 }
 
 // eachDirectoryLines hold a template's settings to the repository, and each
