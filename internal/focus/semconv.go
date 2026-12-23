@@ -16,6 +16,10 @@ const (
 	AttributeTask     = "focus.task.id"
 )
 
+// AttributeWebSearches counts the web searches a request ran, on a span of
+// Costroid's. The GenAI conventions name no key for them.
+const AttributeWebSearches = "costroid.web_searches"
+
 // taskSeparator joins a task id's repository and pull request. Neither tag
 // can hold it, so a task id splits at its one separator into both, as written.
 const taskSeparator = "#"

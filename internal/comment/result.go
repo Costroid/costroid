@@ -194,6 +194,16 @@ type BlockFigure struct {
 	Rows             int               `json:"rows"`
 	FallbackRows     int               `json:"fallback_rows"`
 	Tokens           map[string]string `json:"tokens,omitempty"`
+	// WebSearches are the web searches the figure holds rows for, nil when it
+	// holds none or amounts are withheld.
+	WebSearches *BlockSearches `json:"web_searches,omitempty"`
+}
+
+// BlockSearches are a figure's web searches: their number, and their part of
+// its list cost.
+type BlockSearches struct {
+	Count    string `json:"count"`
+	ListCost string `json:"list_cost"`
 }
 
 // BlockCap is the run's cap beside the figure it holds. The fields after
@@ -263,10 +273,13 @@ func Result(input Input) (string, error) {
 // alone holds, as 0.20 an infrastructure_increase result, the reason
 // no_agent or a plan that failed, and 0.21 an estimate of only the resources
 // that change, a change set with no change, a commit with no project to plan,
-// an opportunity that names its project or cheaper settings.
+// an opportunity that names its project or cheaper settings, and 0.22 a
+// figure with web searches.
 func (i Input) block() (string, error) {
 	block := i.withReceipts(i.fields(), i.Amounts == AmountsShown)
 	switch {
+	case addedIn(addedValues("", block), schemaV022):
+		block.Schema = schemaV022
 	case block.CheaperSettings != nil, addedIn(addedValues("", block), schemaV021):
 		block.Schema = schemaV021
 	case addedIn(addedValues("", block), schemaV020):
@@ -337,6 +350,9 @@ func (i Input) fields() Block {
 		if shown {
 			line.ListCost = figure.Cost.String()
 			line.Tokens = tokenStrings(figure.Tokens)
+			if figure.Searched.ran() {
+				line.WebSearches = &BlockSearches{Count: figure.Searched.Count.String(), ListCost: figure.Searched.Cost.String()}
+			}
 		}
 		block.Figures = append(block.Figures, line)
 	}
@@ -361,6 +377,8 @@ func (i Input) fields() Block {
 	block.Estimates = i.blockEstimates(shown)
 	block.EstimatesOmitted = i.Ledger.Infrastructure.FiguresOmitted
 	switch added := addedValues("", block); {
+	case addedIn(added, schemaV022):
+		block.Schema = schemaV022
 	case block.CheaperSettings != nil, addedIn(added, schemaV021):
 		block.Schema = schemaV021
 	case addedIn(added, schemaV020):
@@ -508,6 +526,11 @@ func (b Block) ApprovedConclusion(approval *Approval) string {
 // opportunity, and cheaper_settings. This release writes it for every object
 // that holds one of them, and the two reasons of a rule only stand beside
 // covers.
+//
+// 0.22 holds the fields of 0.21, with cheaper_settings and opportunities only
+// when the report states them, and web_searches of a figure: how many it holds
+// rows for and their part of its list cost. This release writes it for every
+// object whose figures state one, which no copy that withholds amounts does.
 const (
 	schemaV05  = "costroid.result/0.5"
 	schemaV06  = "costroid.result/0.6"
@@ -524,18 +547,19 @@ const (
 	schemaV019 = "costroid.result/0.19"
 	schemaV020 = "costroid.result/0.20"
 	schemaV021 = "costroid.result/0.21"
+	schemaV022 = "costroid.result/0.22"
 )
 
 var (
 	// postedSchemas are the versions this release writes into a check run.
-	postedSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021}
+	postedSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022}
 	// readSchemas are the versions ParseResult reads, oldest first: every
 	// version a check run can carry.
 	readSchemas = append([]string{schemaV05, schemaV06, schemaV07, schemaV08}, postedSchemas...)
 	// writtenSchemas are the versions this release writes, oldest first: the
 	// posted ones and 0.15, the object of a recording, which is printed and
 	// never posted.
-	writtenSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021}
+	writtenSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022}
 	// knownSchemas order every version this release names, oldest first.
 	knownSchemas = append([]string{schemaV05, schemaV06, schemaV07, schemaV08}, writtenSchemas...)
 )
@@ -609,7 +633,7 @@ func (b Block) encode() (string, error) {
 		object = blockV07{Block: b}
 	case schemaV08, schemaV09:
 		object = blockV09{Block: b}
-	case schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021:
+	case schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022:
 		if len(b.Estimates) == 0 {
 			object = blockV09{Block: b}
 		}
@@ -713,10 +737,10 @@ func ParseResult(text string) (Block, error) {
 	if block.Schema == schema && len(block.Estimates) == 0 {
 		return Block{}, fmt.Errorf("comment: the result object states no estimate, and a release writes %s only for an object that states one", schema)
 	}
-	if (block.Schema == schemaV016 || block.Schema == schemaV017 || block.Schema == schemaV018 || block.Schema == schemaV019 || block.Schema == schemaV020 || block.Schema == schemaV021) && block.RowsOrigin != "" {
+	if (block.Schema == schemaV016 || block.Schema == schemaV017 || block.Schema == schemaV018 || block.Schema == schemaV019 || block.Schema == schemaV020 || block.Schema == schemaV021 || block.Schema == schemaV022) && block.RowsOrigin != "" {
 		return Block{}, fmt.Errorf("comment: the result object states rows_origin %q, and no job posts the object of a recording", string(Clean(block.RowsOrigin)))
 	}
-	for _, version := range []string{schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV019, schemaV020, schemaV021} {
+	for _, version := range []string{schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV019, schemaV020, schemaV021, schemaV022} {
 		if block.Schema == version && !addedIn(added, version) {
 			return Block{}, fmt.Errorf("comment: the result object holds nothing only %s defines, and a release writes %s only for an object that does", version, version)
 		}
@@ -840,6 +864,9 @@ func addedValues(object string, block Block) []addedValue {
 			found = append(found, addedValue{"the estimate reason " + estimate.Reason, schemaV020})
 		}
 	}
+	if slices.ContainsFunc(block.Figures, func(figure BlockFigure) bool { return figure.WebSearches != nil }) {
+		found = append(found, addedValue{"the field figures.web_searches", schemaV022})
+	}
 	if block.Opportunities != nil && slices.ContainsFunc(block.Opportunities.Entries, func(entry opportunity.Entry) bool { return entry.Project != "" }) {
 		found = append(found, addedValue{"the field opportunities.entries.project", schemaV021})
 	}
@@ -911,6 +938,7 @@ func addedValues(object string, block Block) []addedValue {
 // none.
 func Reconclude(block Block, approval *Approval, amounts Amounts, previous int64) (CheckOutput, error) {
 	verdict := block.verdict()
+	searches := block.budgetSearches().over(block.Policy, amounts == AmountsShown)
 	conclusion := block.ApprovedConclusion(approval)
 	block.Conclusion = &conclusion
 	encoded, err := block.encode()
@@ -935,6 +963,7 @@ func Reconclude(block Block, approval *Approval, amounts Amounts, previous int64
 		approval:        approval,
 		besideEstimates: slices.ContainsFunc(block.Estimates, func(estimate BlockEstimate) bool { return estimate.Reason == "" }),
 		request:         RequestNoun(AccountGitHub),
+		searches:        searches,
 	}.sentence()
 	summary := fmt.Sprintf("**%s**\n\n%s\n\nCheck run %d carries this report in full.\n", sentence, line, previous)
 	return CheckOutput{Title: sentence, Summary: summary, Text: fenced(encoded)}, nil
@@ -946,7 +975,7 @@ func (b Block) withoutAmounts() Block {
 	b.Amounts = amountsWithheld
 	b.Figures = slices.Clone(b.Figures)
 	for index := range b.Figures {
-		b.Figures[index].ListCost, b.Figures[index].Tokens = "", nil
+		b.Figures[index].ListCost, b.Figures[index].Tokens, b.Figures[index].WebSearches = "", nil, nil
 	}
 	b.Cap, b.Lifetime, b.AgentStated, b.CheaperSettings = nil, nil, nil, nil
 	b.Policy = blockVerdict(b.Policy, false)

@@ -20,12 +20,12 @@ var (
 )
 
 // basisNames are the words that name a basis after an amount: each label
-// whole, as it reads with and without web searches left out, and the first
+// whole, as it reads with and without web searches, all or some, left out, and the first
 // word of each, which a sum over several bases uses.
 func basisNames() (whole, first string) {
 	var labels, words []string
 	for _, basis := range basisOrder {
-		labels = append(labels, regexp.QuoteMeta(basisLabels[basis]), regexp.QuoteMeta(BasisLabel(basis, true)))
+		labels = append(labels, regexp.QuoteMeta(basisLabels[basis]), regexp.QuoteMeta(BasisLabel(basis, true, false)), regexp.QuoteMeta(BasisLabel(basis, true, true)))
 		word, _, _ := strings.Cut(basisLabels[basis], ",")
 		words = append(words, regexp.QuoteMeta(word))
 	}
@@ -60,6 +60,11 @@ func basisForms() []basisForm {
 		// they cost at list and what the run comes to with them.
 		form("searches", `\b[0-9]+ web search(?:es are| is) left out of AMOUNT\b`),
 		form("searches", `^At list (?:they cost|it costs) AMOUNT, so the run comes to AMOUNT with (?:them|it)$`),
+		// The web searches a cost holds: their part of it, which the form of a
+		// cost has read already, and what they cost at list where they took it
+		// over a limit.
+		form("searches", `\b[0-9]+ web search(?:es are| is) AMOUNT of ~`),
+		form("searches", `'s [0-9]+ web search(?:es)?, which cost AMOUNT at list, took it over\.?$`),
 		// A baseline: at list, then which runs it is the P95 or the median of.
 		form("baseline", `\bAMOUNT at list (?:P95 of this agent's latest [0-9]+ runs|median of earlier runs)`),
 		// An amount a person set, named by what it is: a budget, a limit or a
@@ -106,8 +111,9 @@ var (
 )
 
 // pricedRow marks a row of a figure's arithmetic: a price from the catalog,
-// beside the price id that names it and the tokens it was multiplied by.
-var pricedRow = regexp.MustCompile(`\| ` + amountForm + ` per (?:million|[0-9]+) tokens \|`)
+// beside the price id that names it and the tokens or the searches it was
+// multiplied by.
+var pricedRow = regexp.MustCompile(`\| ` + amountForm + ` per (?:(?:million|[0-9]+) tokens|1000 searches) \|`)
 
 // unbasedAmounts lists every amount in text a person reads that states no
 // basis: in a sentence or a fold's label, none of basisForms beside it, and

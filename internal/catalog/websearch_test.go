@@ -17,13 +17,13 @@ func TestTheEmbeddedSheetsPriceAWebSearch(t *testing.T) {
 	}
 	day := time.Date(2026, 12, 23, 0, 0, 0, 0, time.UTC)
 	for _, provider := range []string{"anthropic", "openai"} {
-		each, ok, err := c.WebSearch(provider, day)
-		if err != nil || !ok || each.String() != "0.01" {
-			t.Errorf("%s: %s, %t, %v", provider, each, ok, err)
+		price, ok, err := c.WebSearch(provider, day)
+		if err != nil || !ok || price.ListUnitPrice.String() != "10" || price.PricingUnit != "1000 Requests" || price.SkuPriceID != provider+":fee:web-search" {
+			t.Errorf("%s: %+v, %t, %v", provider, price, ok, err)
 		}
 	}
-	if each, ok, err := c.WebSearch("google", day); err != nil || ok {
-		t.Errorf("google: %s, %t, %v", each, ok, err)
+	if price, ok, err := c.WebSearch("google", day); err != nil || ok {
+		t.Errorf("google: %+v, %t, %v", price, ok, err)
 	}
 	if _, _, err := c.WebSearch("nobody", day); err == nil {
 		t.Error("a provider with no sheet has a price")
@@ -39,14 +39,14 @@ func TestAWebSearchTakesTheFeeThatHoldsInTheUnitItKnows(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for day, want := range map[string]string{"2026-12-31": "0.01", "2027-01-01": ""} {
+	for day, want := range map[string]string{"2026-12-31": "c", "2027-01-01": ""} {
 		at, err := time.Parse(time.DateOnly, day)
 		if err != nil {
 			t.Fatal(err)
 		}
-		each, ok, err := c.WebSearch("anthropic", at)
-		if err != nil || ok != (want != "") || ok && each.String() != want {
-			t.Errorf("%s: %s, %t, %v", day, each, ok, err)
+		price, ok, err := c.WebSearch("anthropic", at)
+		if err != nil || ok != (want != "") || price.SkuPriceID != want {
+			t.Errorf("%s: %+v, %t, %v", day, price, ok, err)
 		}
 	}
 }

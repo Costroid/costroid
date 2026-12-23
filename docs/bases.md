@@ -29,15 +29,25 @@ A run read as one set of rows per model sums each model's requests, so the sum n
 
 ### Web searches
 
-A model provider can run a web search for the agent with its own tool. Anthropic and OpenAI each charge for the search itself, beside the tokens. The rows hold tokens alone, so a run that searched cost more than its rows come to.
+> In no release yet: this is on `main`, after 1.0.0-alpha.51. That release leaves web searches out of the cost and says so beside it.
 
-Costroid never calls such an amount Measured. The comment and the terminal label it "Tokens only, web searches left out", and say how many searches ran, what they cost at the catalog's price, and what the run comes to with them:
+A model provider can run a web search for the agent with its own tool. Anthropic and OpenAI each charge for the search itself, beside the tokens. A request that searched has one row more, of the class `web_search`, with the number of its searches at the price of the catalog's fee row. The cost, every budget and limit, the cap, the pull request's total and the action's `cost` output all count it. The comment's folded details say what part of the cost it is:
 
 ```text
-3 web searches are left out of USD 0.0517: they are priced apart from the tokens. At list they cost USD 0.03, so the run comes to USD 0.0817 with them. The budgets of this check do not count web searches.
+3 web searches are USD 0.03 of USD 0.0817 at list (Measured).
 ```
 
-The rows' basis stays `measured`, and one row of each request that searched notes the searches in `ChargeDescription`. The result object, the action's outputs and the policy's budgets hold the token cost alone. A total over a pull request's runs names the searches of this run and cannot name an earlier run's. Where the catalog states no price for a search, the comment gives the count and no amount.
+A search is no token, so no token count holds one. The result object states a figure's searches apart, as `web_searches`.
+
+Where the tokens alone keep a limit and the searches break it, the verdict says so:
+
+```text
+**Over budget: this run cost USD 0.0817 at list (Measured), over the USD 0.06 run budget. This run's 3 web searches, which cost USD 0.03 at list, took it over.**
+```
+
+Raise the limit in `costroid.yml` by what your runs spend on searches, or turn the search tool off in the agent.
+
+Google's sheet states no price for a search. Where the catalog has none, no row can hold the search, so one row of the request notes it. Costroid never calls such an amount Measured: the comment and the terminal label it "Tokens only, web searches left out", with the number of searches and no amount. The rows of 1.0.0-alpha.50 and 1.0.0-alpha.51 note every search so, with the price, and a report on them still says what the run comes to with them.
 
 Costroid reads the count from Claude Code, Codex and Copilot CLI, as [`docs/adapters.md`](adapters.md) says for each. gh-aw's usage artifact states tokens alone, so a search an engine's provider ran there cannot be seen.
 

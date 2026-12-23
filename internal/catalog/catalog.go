@@ -225,18 +225,18 @@ func (c *Catalog) Lookup(q Query) (Price, error) {
 // The fee row that prices a provider's own web search tool, and the one unit
 // this reader takes it in.
 const (
-	webSearchFee  = "web_search"
-	perThousand   = "1000 Requests"
-	thousandPower = 3
+	webSearchFee = "web_search"
+	perThousand  = focus.SearchPricingUnit
 )
 
-// WebSearch is what one web search costs on the provider's own search tool
-// beside the tokens, by the sheet's fee row that holds on the day. It is false
-// when the sheet states none, or states it by another unit.
-func (c *Catalog) WebSearch(provider string, at time.Time) (decimal.Decimal, bool, error) {
+// WebSearch is the price of a web search on the provider's own search tool,
+// which it bills beside the tokens, by the sheet's fee row that holds on the
+// day: its id, its unit and what 1,000 searches cost. It is false when the
+// sheet states none, or states it by another unit.
+func (c *Catalog) WebSearch(provider string, at time.Time) (focus.Price, bool, error) {
 	s, ok := c.sheets[provider]
 	if !ok {
-		return decimal.Decimal{}, false, fmt.Errorf("catalog: no sheet for provider %q", provider)
+		return focus.Price{}, false, fmt.Errorf("catalog: no sheet for provider %q", provider)
 	}
 	for i := range s.Rows {
 		r := &s.Rows[i]
@@ -245,11 +245,11 @@ func (c *Catalog) WebSearch(provider string, at time.Time) (decimal.Decimal, boo
 		}
 		price, err := decimal.Parse(r.ListUnitPrice)
 		if err != nil {
-			return decimal.Decimal{}, false, fmt.Errorf("catalog: %s: %w", r.SkuPriceID, err)
+			return focus.Price{}, false, fmt.Errorf("catalog: %s: %w", r.SkuPriceID, err)
 		}
-		return price.DivPow10(thousandPower), true, nil
+		return focus.Price{SkuPriceID: r.SkuPriceID, PricingUnit: r.PricingUnit, ListUnitPrice: price}, true, nil
 	}
-	return decimal.Decimal{}, false, nil
+	return focus.Price{}, false, nil
 }
 
 // unitPrice is the first unit_price row that answers the query, nil when

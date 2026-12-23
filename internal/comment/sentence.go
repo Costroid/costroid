@@ -53,7 +53,9 @@ type telling struct {
 	moves string
 	// partial are the currencies and bases whose figures leave web searches
 	// out.
-	partial map[spendKey]bool
+	partial map[spendKey]string
+	// searches are the web searches the run's budgets count.
+	searches overSearches
 }
 
 // recordingShown reports figures that are the demo's recorded run's: a
@@ -72,6 +74,7 @@ func (i Input) telling() telling {
 		besideEstimates: len(i.Ledger.Infrastructure.Figures) > 0,
 		request:         i.request(),
 		partial:         i.Ledger.partial(),
+		searches:        i.searches(),
 	}
 	if i.approved() {
 		told.approval = i.Approval
@@ -118,6 +121,8 @@ type claim struct {
 	// limit is what the figure is held to, and closing what was checked or
 	// what follows.
 	limit, closing string
+	// searches says the run's web searches took it over the limit.
+	searches string
 }
 
 func (c claim) text(said cut, withheld bool) string {
@@ -126,6 +131,9 @@ func (c claim) text(said cut, withheld bool) string {
 		text += c.limit
 	}
 	text += "."
+	if said.limit && c.searches != "" {
+		text += " " + c.searches
+	}
 	if said.closing && c.closing != "" {
 		text += " " + c.closing
 	}
@@ -300,6 +308,7 @@ func (b telling) overClaim(result policy.Result, said cut) claim {
 		over.state = "Model not on the list"
 	}
 	over.figure, over.limit = b.against(result, said, true)
+	over.searches = b.searches.sentence(result.Rule, b.subject())
 	switch {
 	case b.forkRows:
 		over.state += ", on a fork's own rows"
@@ -324,6 +333,7 @@ func (b telling) overClaim(result policy.Result, said cut) claim {
 func (b telling) demotedClaim(result policy.Result, said cut) claim {
 	demoted := claim{state: "Over " + leadNouns[result.Rule] + ", demoted to a warning"}
 	demoted.figure, demoted.limit = b.against(result, said, true)
+	demoted.searches = b.searches.sentence(result.Rule, b.subject())
 	demoted.closing = "After " + demotedUntil(*result.Demoted) + " this fails the check."
 	return demoted
 }

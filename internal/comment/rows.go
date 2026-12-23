@@ -30,6 +30,8 @@ const (
 	// informationalUnit is the PricingUnit of a class that repeats tokens a
 	// billed class counts.
 	informationalUnit = "Informational Tokens"
+	// searchesPerUnit is how many searches one focus.SearchPricingUnit holds.
+	searchesPerUnit = 1000
 	// maxRequests bounds the requests kept per currency and basis for the
 	// overshoot. Past it the overshoot in tokens is not stated.
 	maxRequests = 100000
@@ -47,6 +49,9 @@ var (
 		focus.InputUncached, focus.CacheRead, focus.CacheWrite5m, focus.CacheWrite30m,
 		focus.CacheWrite1h, focus.CacheWrite12h, focus.Output, focus.ReasoningOutput, focus.CachedInputReported,
 	}
+	// rowClasses are every class a row can carry, in the order a trace lists
+	// them.
+	rowClasses = append(slices.Clone(tokenClasses), focus.WebSearch)
 )
 
 // Figure is the exact sum of ListCost over rows that share a currency, a basis
@@ -74,19 +79,24 @@ type Figure struct {
 	// Subscription is true when every row of the figure notes a run that
 	// proved a subscription login.
 	Subscription bool
-	// Searches are the web searches the rows note, which Cost leaves out.
-	Searches Searches
+	// Searched are the web searches the figure has rows for, which Cost holds
+	// and no token count does.
+	Searched Searches
+	// SearchesLeft are the web searches the rows note, which Cost leaves out.
+	SearchesLeft Searches
 }
 
-// Trace is the rows of one Figure that share a catalog, a token class and a
-// price. Cost is UnitPrice times Tokens over the size of Unit, exactly.
+// Trace is the rows of one Figure that share a catalog, a class and a price.
+// Cost is UnitPrice times Tokens over the size of Unit, exactly. On a line of
+// web searches Tokens counts them.
 type Trace struct {
 	Catalog   Data
 	Class     focus.TokenClass
 	PriceID   Data
 	UnitPrice decimal.Decimal
-	// Unit is a count of tokens, or informationalUnit for a class that carries
-	// no price. Both forms are checked, so Unit is never free text.
+	// Unit is a count of tokens, informationalUnit for a class that carries no
+	// price, or focus.SearchPricingUnit for web searches. Each form is
+	// checked, so Unit is never free text.
 	Unit   string
 	Tokens decimal.Decimal
 	Cost   decimal.Decimal
@@ -400,11 +410,11 @@ func (t *tally) add(line []byte) error {
 	}
 	entry.proxyCaps[parsed.proxyCap()] = struct{}{}
 	if searches, noted := focus.WebSearchesNoted(parsed.ChargeDescription); noted {
-		left := Searches{Count: searches.Count, Cost: searches.Cost()}
+		left := Searches{Count: decimal.FromInt(searches.Count), Cost: searches.Cost()}
 		if searches.Each == nil {
-			left.Unpriced = searches.Count
+			left.Unpriced = left.Count
 		}
-		entry.figure.Searches.add(left)
+		entry.figure.SearchesLeft.add(left)
 	}
 	if parsed.subscription() {
 		entry.subscriptionRows++
@@ -448,7 +458,11 @@ func (f *figureTally) add(priced Trace) {
 	}
 	line.Tokens = line.Tokens.Add(priced.Tokens)
 	line.Cost = line.Cost.Add(priced.Cost)
-	f.figure.Tokens[priced.Class] = f.figure.Tokens[priced.Class].Add(priced.Tokens)
+	if priced.Class == focus.WebSearch {
+		f.figure.Searched.add(Searches{Count: priced.Tokens, Cost: priced.Cost})
+	} else {
+		f.figure.Tokens[priced.Class] = f.figure.Tokens[priced.Class].Add(priced.Tokens)
+	}
 	if priced.Catalog != "" {
 		f.catalogs[priced.Catalog] = struct{}{}
 	}
@@ -479,7 +493,7 @@ func (t *tally) logRequest(key spendKey, parsed row, priced Trace) {
 	log.classes[priced.Class] = true
 	last := &log.requests[len(log.requests)-1]
 	last.cost = last.cost.Add(priced.Cost)
-	if !priced.Class.Informational() {
+	if !priced.Class.Informational() && priced.Class != focus.WebSearch {
 		last.tokens = last.tokens.Add(priced.Tokens)
 	}
 }
@@ -527,8 +541,8 @@ func (r row) arithmetic() (Trace, error) {
 		return Trace{}, err
 	}
 	class := focus.TokenClass(r.SkuMeter)
-	if !slices.Contains(tokenClasses, class) {
-		return Trace{}, fmt.Errorf("SkuMeter %q is not a token class", string(Clean(r.SkuMeter)))
+	if !slices.Contains(rowClasses, class) {
+		return Trace{}, fmt.Errorf("SkuMeter %q is not a class of an agent's row", string(Clean(r.SkuMeter)))
 	}
 	size, err := unitSize(class, r.PricingUnit)
 	if err != nil {
@@ -540,19 +554,28 @@ func (r row) arithmetic() (Trace, error) {
 	if cost.Cmp(price.Mul(quantity)) != 0 {
 		return Trace{}, fmt.Errorf("ListCost %s is not ListUnitPrice %s times PricingQuantity %s", cost, price, quantity)
 	}
+	if class == focus.WebSearch && (tokens.Sign() == 0 || tokens.Scale() > 0) {
+		return Trace{}, fmt.Errorf("ConsumedQuantity %s of the class %s is not a whole number of searches", tokens, class)
+	}
 	if class.Informational() && cost.Sign() != 0 {
 		return Trace{}, fmt.Errorf("the informational class %s carries ListCost %s", class, cost)
 	}
 	return Trace{Catalog: r.catalog(), Class: class, PriceID: Clean(r.SkuPriceID), UnitPrice: price, Unit: r.PricingUnit, Tokens: tokens, Cost: cost}, nil
 }
 
-// unitSize is the number of tokens one PricingUnit holds.
+// unitSize is the number of tokens, or of web searches, one PricingUnit holds.
 func unitSize(class focus.TokenClass, unit string) (decimal.Decimal, error) {
 	if class.Informational() {
 		if unit != informationalUnit {
 			return decimal.Decimal{}, fmt.Errorf("PricingUnit of the informational class %s is not %q", class, informationalUnit)
 		}
 		return decimal.FromInt(1), nil
+	}
+	if class == focus.WebSearch {
+		if unit != focus.SearchPricingUnit {
+			return decimal.Decimal{}, fmt.Errorf("PricingUnit of the class %s is not %q", class, focus.SearchPricingUnit)
+		}
+		return decimal.FromInt(searchesPerUnit), nil
 	}
 	match := pricingUnitPattern.FindStringSubmatch(unit)
 	if match == nil {
@@ -740,7 +763,7 @@ func (f *figureTally) withTrace() Figure {
 	slices.SortFunc(figure.Trace, func(a, b Trace) int {
 		return cmp.Or(
 			cmp.Compare(a.Catalog, b.Catalog),
-			cmp.Compare(slices.Index(tokenClasses, a.Class), slices.Index(tokenClasses, b.Class)),
+			cmp.Compare(slices.Index(rowClasses, a.Class), slices.Index(rowClasses, b.Class)),
 			cmp.Compare(a.PriceID, b.PriceID),
 			a.UnitPrice.Cmp(b.UnitPrice),
 		)

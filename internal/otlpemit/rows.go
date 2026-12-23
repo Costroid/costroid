@@ -35,7 +35,7 @@ const maxLineBytes = 1 << 20
 var classOrder = []focus.TokenClass{
 	focus.InputUncached, focus.CacheRead,
 	focus.CacheWrite5m, focus.CacheWrite1h, focus.CacheWrite30m, focus.CacheWrite12h,
-	focus.Output, focus.ReasoningOutput, focus.CachedInputReported,
+	focus.Output, focus.ReasoningOutput, focus.CachedInputReported, focus.WebSearch,
 }
 
 // row holds the columns of a rows line that a span reads.
@@ -62,11 +62,12 @@ type request struct {
 	start, end      time.Time
 	currency        string
 	cost            decimal.Decimal
-	tokens          map[focus.TokenClass]int64
-	tags            map[string]string
-	serviceTier     string
-	catalogVersion  string
-	rowIDs          []string
+	// tokens counts each class: tokens, or the searches of web_search.
+	tokens         map[focus.TokenClass]int64
+	tags           map[string]string
+	serviceTier    string
+	catalogVersion string
+	rowIDs         []string
 	// key is what every row of the request shares.
 	key string
 	// last is the place in classOrder of the request's last row.
@@ -138,7 +139,7 @@ func withoutMeasuredCost(data []byte) ([]byte, error) {
 func (r *row) request() (*request, error) {
 	place := slices.Index(classOrder, r.SkuMeter)
 	if place < 0 {
-		return nil, fmt.Errorf("SkuMeter %q is no token class", r.SkuMeter)
+		return nil, fmt.Errorf("SkuMeter %q is no token class and not web_search", r.SkuMeter)
 	}
 	provider, rest, found := strings.Cut(r.SkuID, "/")
 	cut := strings.LastIndex(rest, "/")
@@ -147,7 +148,7 @@ func (r *row) request() (*request, error) {
 	}
 	tokens, err := strconv.ParseInt(r.ConsumedQuantity, 10, 64)
 	if err != nil || tokens < 0 {
-		return nil, fmt.Errorf("ConsumedQuantity %q is not a whole number of tokens", r.ConsumedQuantity)
+		return nil, fmt.Errorf("ConsumedQuantity %q is not a whole number", r.ConsumedQuantity)
 	}
 	cost, err := decimal.Parse(r.ListCost)
 	if err != nil {
@@ -162,7 +163,9 @@ func (r *row) request() (*request, error) {
 		return nil, fmt.Errorf("ChargePeriodEnd: %w", err)
 	}
 	tags := maps.Clone(r.Tags)
-	delete(tags, focus.TagAssumedTTL)
+	for _, own := range classTags {
+		delete(tags, own)
+	}
 	next := &request{
 		provider:       provider,
 		model:          rest[:cut],
@@ -181,8 +184,11 @@ func (r *row) request() (*request, error) {
 	return next, nil
 }
 
-// key joins every column the rows of one request share. A tag a single class
-// carries, costroid/assumed_ttl, is left out.
+// classTags are the tags that some classes of a request carry and others do not.
+var classTags = []string{focus.TagAssumedTTL, focus.TagUncachedUnitPrice}
+
+// key joins every column the rows of one request share. The classTags are left
+// out.
 func (r *row) key(next *request) string {
 	parts := []string{
 		next.provider, next.model, r.ChargePeriodStart, r.ChargePeriodEnd, r.BillingCurrency,

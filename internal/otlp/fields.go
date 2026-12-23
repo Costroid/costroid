@@ -42,7 +42,7 @@ var allowed = set(
 	"service.name", "service.version", "app.version",
 	"vcs.repository.url.full", "vcs.change.id", "vcs.ref.head.revision", "cicd.pipeline.run.id",
 	focus.AttributeWorkload, focus.AttributeTask,
-	keyCostBasis, keyCostBasisOld, "costroid.enforcement_grade",
+	keyCostBasis, keyCostBasisOld, "costroid.enforcement_grade", focus.AttributeWebSearches,
 	"gen_ai.provider.name", "gen_ai.system", "gen_ai.operation.name",
 	"gen_ai.request.model", "gen_ai.response.model", "gen_ai.response.id",
 	"gen_ai.conversation.id", "session.id", "gen_ai.agent.name", "gen_ai.agent.version",

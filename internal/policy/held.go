@@ -187,7 +187,7 @@ func (h *rowHolder) priced(line []byte, row heldRow, provider, want string, clas
 	if err != nil {
 		return nil, nil
 	}
-	tokens, err := decimal.Parse(row.ConsumedQuantity)
+	consumed, err := decimal.Parse(row.ConsumedQuantity)
 	if err != nil {
 		return nil, nil
 	}
@@ -196,11 +196,18 @@ func (h *rowHolder) priced(line []byte, row heldRow, provider, want string, clas
 	if row.RegionID != nil {
 		region = *row.RegionID
 	}
-	price, err := prices.Lookup(catalog.Query{
+	var price catalog.Price
+	if class == focus.WebSearch {
+		// The provider charges for a search by the search, whatever the model.
+		fee, stated, err := prices.WebSearch(provider, start)
+		if err != nil || !stated {
+			return nil, nil
+		}
+		price.SkuPriceID, price.PricingUnit, price.ListUnitPrice = fee.SkuPriceID, fee.PricingUnit, fee.ListUnitPrice
+	} else if price, err = prices.Lookup(catalog.Query{
 		Provider: provider, Model: want, Class: class, ServiceTier: tier, Region: region,
 		ContextInputTokens: context, At: start,
-	})
-	if err != nil {
+	}); err != nil {
 		return nil, nil
 	}
 	var columns map[string]json.RawMessage
@@ -208,7 +215,7 @@ func (h *rowHolder) priced(line []byte, row heldRow, provider, want string, clas
 		return nil, nil
 	}
 	reported, _ := row.Tags.Text(focus.TagModel)
-	cost := price.ListUnitPrice.Mul(tokens.DivPow10(6))
+	cost := price.ListUnitPrice.Mul(focus.PricingQuantity(class, consumed))
 	effective := decimal.Decimal{}
 	if basis, _ := row.Tags.Text(focus.TagCostBasis); basis == string(focus.Measured) {
 		effective = cost
@@ -272,7 +279,7 @@ func (r heldRow) tier(provider string) (string, int64) {
 // new price follow the head.
 func described(description, reported, want string, class focus.TokenClass, price catalog.Price, region string) string {
 	notes := strings.Split(description, "; ")
-	kept := []string{want + " " + string(class) + " tokens"}
+	kept := []string{focus.DescriptionHead(want, class)}
 	if want != reported {
 		kept = append(kept, focus.MappedNote(want))
 	}

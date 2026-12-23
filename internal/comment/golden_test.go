@@ -396,6 +396,7 @@ func goldenStates(t *testing.T) map[string]Input {
 	searched := searchedInput(t)
 	states["web-searches"] = searched
 	states["web-searches-withheld"] = withheld(searched)
+	states["web-searches-left-out"] = earlierSearchedInput(t)
 	unpricedSearch := realInput(t)
 	unpricedSearch.Ledger = ledgerOf(t, searchedFields("list_equivalent", focus.WebSearches{Count: 1}))
 	states["web-searches-unpriced"] = unpricedSearch
