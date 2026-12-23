@@ -4,7 +4,7 @@
 
 Your repository is on GitHub, GitLab or Azure Repos, and something else plans it: Jenkins, Atlantis, or a build system of another make. Costroid prices the plan there too, and writes one comment on the pull request: what the month will cost, and what the change adds. It runs no coding agent, reads no model key and deploys nothing.
 
-Nobody has run this against a real Jenkins server or a real Atlantis server yet. [What was tested](#tested-so-far) says what stood in for them.
+Nobody has run this on a Jenkins server yet. It ran on a real Atlantis server, with recorded plans and a recorded GitHub. [What was tested](#tested-so-far) has the details.
 
 - [Jenkins](#jenkins) takes a file that `costroid init` writes.
 - [Atlantis](#atlantis) takes one step after each plan and one hook after them all, in the server's own configuration.
@@ -184,4 +184,4 @@ policy:
 Tests in the repository run with every change to Costroid, and hold the journey of a pull request against recorded servers of GitHub, GitLab and Azure DevOps, with no build system's variables set: a first comment, an edit on the second push, a plan that failed, a change over its limit, a closed pull request, another commit and a fork.
 
 - **Jenkins.** On 2026-12-23 the file ran whole in [Jenkinsfile Runner](https://hub.docker.com/r/jenkins/jenkinsfile-runner), the Jenkins project's own image that runs one pipeline and ends, with a recorded plan and a recorded GitHub. Seven cases passed: within a limit, over it, with none set, a build of the merge, a plan that failed, a newer push and a fork. Costroid's own binary stood in for the install from a release. Nobody has run it on a Jenkins server with a Multibranch Pipeline.
-- **Atlantis.** Each step and the hook run in a test as Atlantis 0.50.0's source runs them. `go test -tags atlantis -v ./e2e/atlantis` starts the real server against a recorded GitHub, and nobody has run that yet.
+- **Atlantis.** On 2026-12-23 the recipe ran on a real Atlantis 0.50.0 server, in its own image. GitHub was recorded, and a script stood in for Terraform. It held two pull requests that share a project: two projects within a limit, one of them planned again, a project the other pull request had locked, a plan that failed, and a change over its limit. `go test -tags atlantis -v ./e2e/atlantis` runs it again. Nobody has run it with a real cloud and a real GitHub.

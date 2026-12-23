@@ -300,6 +300,8 @@ esac
 	free.Close()
 	_, port, _ := net.SplitHostPort(a.address)
 	host := strings.TrimPrefix(a.server.URL, "https://")
+	// The allowlist names a repository by its host's name, with no port.
+	hostName, _, _ := net.SplitHostPort(host)
 	shared := []string{"--network", "host", "-v", filepath.Join(root, "ca.pem") + ":/etc/recorded-ca.pem:ro", "-e", "SSL_CERT_FILE=/etc/recorded-ca.pem"}
 	probe := append(append([]string{"run", "--rm"}, shared...), "--entrypoint", "curl", name, "--silent", "--show-error", "--cacert", "/etc/recorded-ca.pem", a.server.URL)
 	if output, err := exec.Command("docker", probe...).CombinedOutput(); err != nil {
@@ -315,7 +317,7 @@ esac
 	arguments = append(arguments, "-v", estimatetest.Bundle(t)+":/prices:ro",
 		"-e", "COSTROID_PRICES=/prices", "-e", "GIT_SSL_CAINFO=/etc/recorded-ca.pem", "-e", "ATLANTIS_PORT="+port,
 		"-e", "ATLANTIS_GH_TOKEN="+a.stub.Token, "-e", "ATLANTIS_GH_WEBHOOK_SECRET="+secret,
-		name, "server", "--gh-user="+account, "--gh-hostname="+host, "--repo-allowlist="+host+"/"+scmtest.Repository,
+		name, "server", "--gh-user="+account, "--gh-hostname="+host, "--repo-allowlist="+hostName+"/"+scmtest.Repository,
 		"--atlantis-url=http://"+a.address, "--repo-config=/etc/atlantis/repos.yaml", "--tf-download=false", "--log-level=debug")
 	a.container = strings.TrimSpace(run(t, "docker", arguments...))
 	t.Cleanup(func() {
