@@ -157,6 +157,9 @@ func TestInitLeavesOutThePlansThatWouldFail(t *testing.T) {
 		"a/main.tf":    vpc,
 		"b/main.tf":    vpc + "provider \"aws\" {\n  profile = \"shop\"\n}\n",
 		"c/main.tf":    vpc + "resource \"acme_thing\" \"a\" {\n}\n",
+		"d/main.tf":    vpc + inBucket + "resource \"acme_thing\" \"a\" {\n}\n",
+		"d/dev.tfvars": "a = 1\n", "d/dev.tfbackend": "bucket = \"b\"\nregion = \"r\"\n", "d/prod.tfbackend": oneState,
+		"e/main.tf":    vpc + sizeAsked + "terraform {\n  cloud {\n    organization = \"shop\"\n  }\n}\n",
 		"dns/main.tf":  "resource \"cloudflare_record\" \"a\" {\n}\n",
 		"none/main.tf": sizeAsked,
 	})
@@ -164,9 +167,9 @@ func TestInitLeavesOutThePlansThatWouldFail(t *testing.T) {
 		t.Errorf("the workflow reads:\n%s", workflow)
 	}
 	for _, want := range []string{
-		"runs terraform in a. init found 3 directories and wrote one. The others: b and c.",
+		"runs terraform in a. init found 6 plans to make and wrote one. The others: b, c, d (prod and dev) and e.",
 		"init left out dns and none: they hold no resource of AWS, Azure or Google Cloud that a plan could show, or are modules for others to call.",
-		"The workflow leaves out the plans that would fail as they stand: b needs a profile of the AWS CLI, which the job has not. c needs the host and the credential of acme.",
+		"The workflow leaves out the plans that would fail as they stand: b needs a profile of the AWS CLI, which the job has not. c needs the host and the credential of acme. d needs the host and the credential of acme, and key for the state. e needs the host and the credential of HCP Terraform.",
 	} {
 		if !strings.Contains(said, want) {
 			t.Errorf("init does not say %q: %s", want, said)

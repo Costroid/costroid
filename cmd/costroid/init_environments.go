@@ -382,15 +382,15 @@ func (f foundTerraform) sharesState(settings []string) bool {
 	return f.host == githubHost || !slices.ContainsFunc(slices.Concat(slices.Collect(maps.Values(f.environments))...), func(e planEnvironment) bool { return len(e.init) > 0 })
 }
 
-// lack is what a plan needs that init cannot write: a setting of its state, a
-// profile, or a service it does not know. It is empty where nothing is missing.
-func (f foundTerraform) lack(j planJob) string {
+// lacks are what a plan needs that init cannot write: a setting of its state, a
+// profile, or a service it does not know.
+func (f foundTerraform) lacks(j planJob) []string {
 	needs := f.wants[j.directory]
 	if needs == nil {
-		return ""
+		return nil
 	}
 	if inWorkspace(needs) {
-		return "the host and the credential of HCP Terraform"
+		return []string{"the host and the credential of HCP Terraform"}
 	}
 	var lacks []string
 	if settings := f.stateLacks(j); len(settings) > 0 && !f.sharesState(settings) {
@@ -404,7 +404,7 @@ func (f foundTerraform) lack(j planJob) string {
 	if len(others.unknown) > 0 {
 		lacks = append(lacks, "the host and the credential of "+joinNames(others.unknown))
 	}
-	return strings.Join(lacks, ", and ")
+	return lacks
 }
 
 // jobs are the plans the workflow makes side by side, and left the ones it does
@@ -416,7 +416,7 @@ func (f foundTerraform) jobs() (planned, left []planJob) {
 		return nil, nil
 	}
 	var all [][]planJob
-	ready := func(j planJob) bool { return nameable(j.directory) && f.lack(j) == "" }
+	ready := func(j planJob) bool { return nameable(j.directory) && len(f.lacks(j)) == 0 }
 	some := false
 	for _, directory := range f.directories {
 		var of []planJob

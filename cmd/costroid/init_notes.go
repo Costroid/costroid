@@ -51,23 +51,33 @@ func (f foundTerraform) notes() []string {
 		notes = append(notes, "init left out "+countedDirectories(f.aside)+": "+itOrThey(len(f.aside), "it holds", "they hold")+" no resource of AWS, Azure or Google Cloud that a plan could show, or "+itOrThey(len(f.aside), "is a module", "are modules")+" for others to call.")
 	}
 	planned, left := f.jobs()
-	var lacks []string
-	of := map[string][]string{}
-	for _, job := range append(slices.Clone(planned), left...) {
-		lack := f.lack(job)
+	// Directories that lack the same are named together, each with what any of
+	// its environments lacks.
+	var all, lacks []string
+	missing, of := map[string][]string{}, map[string][]string{}
+	for _, job := range slices.Concat(planned, left) {
+		if !slices.Contains(all, job.directory) {
+			all = append(all, job.directory)
+		}
+		for _, one := range f.lacks(job) {
+			if !slices.Contains(missing[job.directory], one) {
+				missing[job.directory] = append(missing[job.directory], one)
+			}
+		}
+	}
+	for _, directory := range all {
+		lack := strings.Join(missing[directory], ", and ")
 		if lack == "" || f.environments == nil {
 			continue
 		}
 		if !slices.Contains(lacks, lack) {
 			lacks = append(lacks, lack)
 		}
-		if !slices.Contains(of[lack], job.directory) {
-			of[lack] = append(of[lack], job.directory)
-		}
+		of[lack] = append(of[lack], directory)
 	}
 	if len(lacks) > 0 {
 		said := "init cannot know all that these plans need, so they fail until you write it: "
-		if slices.ContainsFunc(planned, func(j planJob) bool { return f.lack(j) == "" }) {
+		if slices.ContainsFunc(planned, func(j planJob) bool { return len(f.lacks(j)) == 0 }) {
 			said = "The workflow leaves out the plans that would fail as they stand: "
 		}
 		for i, lack := range lacks {
