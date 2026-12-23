@@ -200,9 +200,45 @@ func send(ctx context.Context, client *http.Client, method, root, path, authoriz
 	}, in, out)
 }
 
-// exchange makes one request with the host's own headers. Its errors name the
-// method and the path, never the credential.
+// gatewayPause is the wait before a request a gateway dropped is sent again.
+const gatewayPause = 500 * time.Millisecond
+
+// gatewayFailed reports a 502, 503 or 504: a proxy in front of the host
+// answered, not the host, and the next request usually passes.
+func gatewayFailed(err error) bool {
+	refused := new(StatusError)
+	return errors.As(err, &refused) && refused.RetryAfter == 0 &&
+		(refused.Status == http.StatusBadGateway || refused.Status == http.StatusServiceUnavailable || refused.Status == http.StatusGatewayTimeout)
+}
+
+// twice makes a request, and makes it once more after a gateway's failure. It
+// is for a request that may reach the host twice: a read, or a check run,
+// whose newest of one name and commit counts.
+func twice(ctx context.Context, once func() error) error {
+	err := once()
+	if !gatewayFailed(err) {
+		return err
+	}
+	select {
+	case <-ctx.Done():
+		return err
+	case <-time.After(gatewayPause):
+	}
+	return once()
+}
+
+// exchange makes one request with the host's own headers, a read once more
+// when a gateway dropped it. Its errors name the method and the path, never
+// the credential.
 func exchange(ctx context.Context, client *http.Client, method, root, path string, headers map[string]string, in, out any) error {
+	once := func() error { return exchangeOnce(ctx, client, method, root, path, headers, in, out) }
+	if method != http.MethodGet {
+		return once()
+	}
+	return twice(ctx, once)
+}
+
+func exchangeOnce(ctx context.Context, client *http.Client, method, root, path string, headers map[string]string, in, out any) error {
 	var body io.Reader
 	if in != nil {
 		encoded, err := json.Marshal(in)
@@ -298,7 +334,7 @@ func (g *GitHub) PostCheck(ctx context.Context, check CheckRun) (int64, error) {
 			Slug string `json:"slug"`
 		} `json:"app"`
 	}
-	err := g.do(ctx, http.MethodPost, g.repo("/check-runs"), request, &created)
+	err := twice(ctx, func() error { return g.do(ctx, http.MethodPost, g.repo("/check-runs"), request, &created) })
 	if refused := new(StatusError); g.anyAccount && errors.As(err, &refused) && refused.Status == http.StatusForbidden {
 		return 0, ErrNoCheck
 	}
