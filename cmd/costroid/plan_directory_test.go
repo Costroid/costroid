@@ -102,6 +102,24 @@ func TestEstimatePricesEachPlanOfADirectory(t *testing.T) {
 	}
 }
 
+// TestTheCommentNamesTheOnlyPlanOfADirectory estimates the one unit a pull
+// request changes. A repository can hold many, so the comment says which it is,
+// as it does not for one plan named by its file.
+func TestTheCommentNamesTheOnlyPlanOfADirectory(t *testing.T) {
+	bundle, directory, rows := estimatetest.Bundle(t), t.TempDir(), filepath.Join(t.TempDir(), "rows.jsonl")
+	plansIn(t, directory, map[string]string{"units.json": `[{"Name": "live/dev/app", "Result": "succeeded"}]`, "@HEAD/live/dev/app/tfplan.json": "update"})
+	args := []string{"infra", "estimate", "--prices", bundle, "--at", "2026-12-15T12:00:00Z", "--out", rows, "--replace", "--plan"}
+	const named = "| `live/dev/app` | `aws_instance.app` |"
+	done(t, append(args, directory)...)
+	if comment, _ := previewed(t, rows); !strings.Contains(comment, named) || !strings.Contains(comment, "- In `live/dev/app`, `aws_nat_gateway.main`, ") {
+		t.Errorf("the comment does not name the unit:\n%s", comment)
+	}
+	done(t, append(args, filepath.Join(directory, "@HEAD/live/dev/app/tfplan.json"), "--project", "live/dev/app")...)
+	if comment, _ := previewed(t, rows); strings.Contains(comment, "live/dev/app") {
+		t.Errorf("the comment names the project of a plan that stands alone:\n%s", comment)
+	}
+}
+
 // TestAPlanThatCannotBeReadLeavesTheOthersTheirFigures holds a directory where
 // one plan is not one. The command fails unless the estimate is optional.
 func TestAPlanThatCannotBeReadLeavesTheOthersTheirFigures(t *testing.T) {

@@ -117,6 +117,10 @@ type EstimateNote struct {
 	// could not show.
 	UsageFiles     []string `json:"usage_files,omitempty"`
 	UsageFilesMore int      `json:"usage_files_more,omitempty"`
+	// Directory says that the plans came as a directory of projects. One plan
+	// of it is one of many, so the comment names its project though it stands
+	// alone. An earlier release passes over it.
+	Directory bool `json:"directory,omitempty"`
 }
 
 // MissingProject is a project whose estimate is not available, and why.
@@ -406,6 +410,7 @@ func (u EstimateNote) With(later EstimateNote) EstimateNote {
 		both.Projects, both.ProjectsMore = u.projectsWith(later)
 	}
 	both.Statement = u.statementWith(later)
+	both.Directory = u.Directory || later.Directory
 	both.Missing, both.More, both.ByUse = nil, 0, 0
 	both.UnpricedChanges, both.UnpricedChangesMore = nil, 0
 	both.Free, both.PartOf, both.FromBill = 0, 0, nil
@@ -505,7 +510,7 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 		}
 	case partsLeftOut:
 		if note.Reason != "" || len(note.Projects)+note.ProjectsMore != 0 || len(note.Missing) > MaxMissing || len(note.UnpricedChanges) > MaxUnpriced || len(note.FromBill) > maxBillMonths ||
-			len(note.Missing)+note.ByUse+note.Free+note.PartOf+len(note.UnpricedChanges)+len(note.FromBill)+len(note.UsageFiles)+note.UsageFilesMore == 0 && note.Statement == nil {
+			len(note.Missing)+note.ByUse+note.Free+note.PartOf+len(note.UnpricedChanges)+len(note.FromBill)+len(note.UsageFiles)+note.UsageFilesMore == 0 && note.Statement == nil && !note.Directory {
 			return EstimateNote{}, errors.New("focusfile: the note of parts left out is not in its one form")
 		}
 		for _, part := range note.Missing {

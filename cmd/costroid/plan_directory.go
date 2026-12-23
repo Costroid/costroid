@@ -166,6 +166,7 @@ func (d plansFound) neededBy(usagePath string, moment time.Time, stderr io.Write
 // others nothing: the rows file's note says that it is not in the figure.
 func estimatePlans(ctx context.Context, ask estimateAsk, flags ingestRunFlags, stdout, stderr io.Writer) error {
 	source, root := flags.estimate.source, ask.planPath
+	flags.estimate.directory = true
 	found, err := readPlanDirectory(root)
 	if err == nil && len(found.projects) == 0 && !found.reported {
 		err = fmt.Errorf("the directory %s %w", root, errNoPlans)
