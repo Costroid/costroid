@@ -35,11 +35,6 @@ type estimateFlags struct {
 // is: the rows are not a run's. Every row is checked before one is written, so
 // a refused file adds nothing.
 func ingestEstimate(flags ingestRunFlags, stderr io.Writer) error {
-	// A note an earlier command left would say an estimate this one reads is
-	// not available.
-	if err := os.Remove(estimateNotePath(flags.out)); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return err
-	}
 	kind, path := flags.source.kind.name, flags.source.path
 	info, err := os.Lstat(path)
 	switch {
@@ -78,6 +73,7 @@ func ingestEstimate(flags ingestRunFlags, stderr io.Writer) error {
 		return err
 	}
 	summarizeEstimate(stderr, path, flags.out, estimate, rows.Bytes())
+	sayEarlierMissing(flags.out, stderr)
 	return nil
 }
 
@@ -132,16 +128,46 @@ func estimateNotePath(rows string) string {
 }
 
 // writeEstimateNote leaves the note the report reads to say the estimate is
-// not available. A note that cannot be written costs the comment its line and
-// nothing else, so it is a warning.
+// not available. The rows file can hold several estimates, and has one note,
+// so what an earlier one said stays in it. A note that cannot be written costs
+// the comment its line and nothing else, so it is a warning.
 func writeEstimateNote(flags ingestRunFlags, note focusfile.EstimateNote, stderr io.Writer) {
+	if earlier := readEstimateNote(rowsFile{path: flags.out}, stderr); earlier != nil {
+		note = earlier.With(note)
+	}
 	text, err := json.Marshal(note)
 	if err == nil {
-		err = writeNew(estimateNotePath(flags.out), string(text)+"\n")
+		err = replaceNote(estimateNotePath(flags.out), string(text)+"\n")
 	}
 	if err != nil {
 		fmt.Fprintf(stderr, "costroid: warning: the note that the estimate is not available was not written, so the comment will not say so: %v\n", err)
 	}
+}
+
+// replaceNote writes a note in one rename, so a stop midway leaves the note
+// that was there, and a link in its place is replaced and never followed.
+func replaceNote(path, text string) error {
+	temporary, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(temporary.Name())
+	_, err = temporary.WriteString(text)
+	if err := errors.Join(err, temporary.Chmod(0o644), temporary.Close()); err != nil {
+		return err
+	}
+	return os.Rename(temporary.Name(), path)
+}
+
+// sayEarlierMissing warns, once rows are added, that an earlier estimate of the
+// same rows file is missing, because the report then judges no limit by the
+// rows that are there.
+func sayEarlierMissing(rows string, stderr io.Writer) {
+	note := readEstimateNote(rowsFile{path: rows}, stderr)
+	if note == nil || note.Sentence() == "" || note.Reason == focusfile.ReasonUnchanged {
+		return
+	}
+	fmt.Fprintf(stderr, "costroid: warning: an earlier estimate for %s is not available: %s. The report will say so. To start again, remove that file and %s\n", rows, note.Sentence(), estimateNotePath(rows))
 }
 
 // appendRows adds whole lines to the end of the rows file, and creates it

@@ -192,14 +192,15 @@ func TestMissingOptionalFileSaysWhy(t *testing.T) {
 	if err := os.WriteFile(found, []byte(estimateFile), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if code, _, stderr := execute(t, "ingest-run", "--from", "focus="+found, "--optional", "--out", out); code != 0 {
+	// Another file's rows do not say what the first one held, so its note stays.
+	if code, _, stderr := execute(t, "ingest-run", "--from", "focus="+found, "--optional", "--out", out); code != 0 || !strings.Contains(stderr, "costroid: warning: an earlier estimate for "+out+" is not available: the step that writes it did not run") {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
-	if _, err := os.Stat(estimateNotePath(out)); !os.IsNotExist(err) {
-		t.Errorf("the note outlived the estimate it was about: %v", err)
+	if _, comment, _ := execute(t, "report", "--rows", out, "--preview"); !strings.Contains(comment, "Another infrastructure estimate: not available (") || !strings.Contains(comment, "Infrastructure, estimated: EUR 35.008 for 2026-12") {
+		t.Errorf("the report once another file is read: %s", comment)
 	}
-	if _, comment, _ := execute(t, "report", "--rows", out, "--preview"); strings.Contains(comment, line) || !strings.Contains(comment, "Infrastructure, estimated: EUR 35.008 for 2026-12") {
-		t.Errorf("the report once the file is there: %s", comment)
+	if err := os.Remove(estimateNotePath(out)); err != nil {
+		t.Fatal(err)
 	}
 	if err := os.WriteFile(out, before, 0o644); err != nil {
 		t.Fatal(err)

@@ -168,7 +168,7 @@ func infraCommand(ctx context.Context, args []string, stdout, stderr io.Writer) 
 	return 0
 }
 
-func infraEstimate(ctx context.Context, args []string, now func() time.Time, stdout, stderr io.Writer) error {
+func infraEstimate(ctx context.Context, args []string, now func() time.Time, stdout, stderr io.Writer) (failed error) {
 	set := flag.NewFlagSet("infra estimate", flag.ContinueOnError)
 	planPath := set.String("plan", "", "")
 	pricesDir := set.String("prices", "", "")
@@ -217,14 +217,19 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 		}
 	}
 	flags := ingestRunFlags{out: *out, estimate: estimateFlags{source: *source, optional: *optional}}
+	reason := focusfile.ReasonPlanUnreadable
 	if *out != "" {
-		// A note an earlier command left would say an estimate this one
-		// writes is not available.
-		for _, path := range []string{estimateNotePath(*out), opportunityNotePath(*out)} {
-			if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
-				return err
-			}
+		// The note of the resources to ask about is of one plan.
+		if err := os.Remove(opportunityNotePath(*out)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
 		}
+		// The rows file can hold other estimates, and none of them says that
+		// this one is missing.
+		defer func() {
+			if failed != nil {
+				writeEstimateNote(flags, focusfile.NotAvailableFor(*source, reason), stderr)
+			}
+		}()
 	}
 	if *unavailable != "" {
 		note := focusfile.NotAvailableFor(*source, *unavailable)
@@ -239,6 +244,7 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 		writeEstimateNote(flags, focusfile.NotAvailable(*source), stderr)
 		return nil
 	case errors.Is(err, fs.ErrNotExist):
+		reason = focusfile.ReasonNoFile
 		return fmt.Errorf("plan %s does not exist: write it with terraform show -json plan.bin > %s, or pass --optional where that step can be skipped", *planPath, *planPath)
 	case err != nil:
 		return err
@@ -275,9 +281,11 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 	var bundle *prices.Bundle
 	if *pricesDir == "" {
 		if bundle, err = pricesForPlan(ctx, needs, now, stderr); err != nil {
+			reason = focusfile.ReasonPricesNotBuilt
 			return err
 		}
 	} else if bundle, err = prices.Open(*pricesDir, trust); err != nil {
+		reason = focusfile.ReasonNoPriceBundle
 		return fmt.Errorf("prices %s: %w", *pricesDir, err)
 	}
 	options := estimate.Options{Plan: p, Mappings: mappingSet, Usage: file, Bundle: bundle, At: moment}
@@ -365,6 +373,7 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 	if missing, byUse, unpriced := missingParts(result); len(missing)+byUse+free+partOf+len(unpriced) > 0 {
 		writeEstimateNote(flags, focusfile.LeftOut(*source, missing, byUse).WithoutCharge(free, partOf).WithUnpriced(unpriced), stderr)
 	}
+	sayEarlierMissing(*out, stderr)
 	if err := writeOpportunityNote(*out, options, result, namesOpportunities(ci, stderr)); err != nil {
 		// The rows stand without it: the report then reads no opportunity.
 		fmt.Fprintf(stderr, "costroid: warning: the report will read no savings opportunity: %v\n", err)

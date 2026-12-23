@@ -31,6 +31,24 @@ func standsWithin(result policy.Result) bool {
 	return result.Outcome == policy.Pass || result.Reason == policy.ReasonUnverifiedRows
 }
 
+// estimateMissing says why an estimate the workflow named is not among those
+// an infrastructure rule was held to, so that no report takes the others for
+// the whole. It is empty when none is missing. A change set that changes
+// nothing adds nothing, so it is missing from a budget for the month and not
+// from a limit on the increase.
+func (b Block) estimateMissing(rule string) string {
+	if !slices.Contains(infrastructureRules, rule) {
+		return ""
+	}
+	for _, estimate := range b.Estimates {
+		if estimate.Reason == "" || estimate.Reason == focusfile.ReasonUnchanged && rule == policy.RuleInfrastructureIncrease {
+			continue
+		}
+		return focusfile.EstimateNote{Reason: estimate.Reason}.Sentence()
+	}
+	return ""
+}
+
 // noAgent is the sentence for a workflow that runs no agent, when no rule is
 // broken: the infrastructure rule the estimate stands within, else the
 // estimate itself with what the change moves, else why there is none.
@@ -128,7 +146,7 @@ func (i Input) ChangesNothing() bool {
 // resource a limit holds that has no price, and for stale prices: each says
 // less than the limit asks.
 func (i Input) PlanWithin() bool {
-	if !i.infrastructureAlone() || i.EstimateNote != nil && i.EstimateNote.Reason != "" {
+	if !i.infrastructureAlone() {
 		return false
 	}
 	budget, limited := false, false
@@ -140,6 +158,9 @@ func (i Input) PlanWithin() bool {
 		budget = budget || result.Rule == policy.RuleInfrastructureBudget
 	}
 	figures := i.Ledger.Infrastructure
+	if note := i.EstimateNote; note != nil && note.Reason != "" && (budget || note.Reason != focusfile.ReasonUnchanged) {
+		return false
+	}
 	if !limited || len(figures.Figures) == 0 || figures.FiguresOmitted > 0 {
 		return false
 	}

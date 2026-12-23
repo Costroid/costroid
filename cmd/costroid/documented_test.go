@@ -83,6 +83,7 @@ var documentedBlocks = map[place]held{
 	{"docs/infrastructure.md", "Azure resources of the azapi provider", "hcl"}:      {test: "TestTheGuideListsTheAzureTypesWithAPrice", in: "internal/infra/estimate"},
 	{"docs/infrastructure.md", "What the comment shows", "markdown"}:                {test: thisTest, in: "internal/comment"},
 	{"docs/infrastructure.md", "What the comment shows", "json"}:                    {test: thisTest, in: "internal/comment"},
+	{"docs/infrastructure.md", "Several estimates in one rows file", "markdown"}:    {test: "TestAMissingEstimateIsNotForgottenBesideAnother", in: thisPackage},
 	{"docs/infrastructure.md", "A fork's pull request", "text"}:                     {test: thisTest, in: thisPackage},
 	{"docs/infrastructure.md", "A fork's pull request", "markdown"}:                 {test: thisTest, in: "internal/comment"},
 	{"docs/infrastructure.md", "What the comment adds", "markdown"}:                 {test: thisTest, in: "internal/comment"},
