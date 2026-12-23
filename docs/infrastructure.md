@@ -100,7 +100,7 @@ Each line is one charge. `UNIT PRICE` is the provider's list price in USD, and t
 costroid: aws_nat_gateway.main, data processed, is left out: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.052 per unit GB
 ```
 
-Write the ones that matter to you in `costroid-usage.yaml`, in the directory you run the command from. The command on the table's last line [writes that file for you](#write-the-usage-file), with every key the plan asks for. Here one key is enough:
+Write the ones that matter to you in `costroid-usage.yaml`, in the directory you run the command from or beside the plan. The command on the table's last line [writes that file for you](#write-the-usage-file), with every key the plan asks for. Here one key is enough:
 
 ```yaml
 version: 1
@@ -116,9 +116,11 @@ aws_nat_gateway.main  data processed       500 GB        USD 0.052    USD 26.00 
 USD 161.102 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 0b1de62dcc2918d0.
 ```
 
+Where both places hold a file, the one in the directory you run the command from is read. Standard error names the file, and so does the comment on a pull request.
+
 ### Write the usage file
 
-You need not look the keys up. One command writes `costroid-usage.yaml`, or the file `--usage` names, with a line for each key the plan's resources ask for:
+You need not look the keys up. One command writes `costroid-usage.yaml`, or the file `--usage` names, with a line for each key the plan's resources ask for. Where the estimate already reads one beside the plan, the command adds to that one:
 
 ```sh
 costroid infra usage --plan plan.json
@@ -521,7 +523,7 @@ With `--prices`, `infra estimate` reads only the plan, the usage file and the bu
 | `--plan FILE`              | The plan, as `terraform show -json` or `tofu show -json` writes it, the answer of [a Bicep or ARM what-if](#estimate-a-bicep-or-arm-deployment), [a CloudFormation change set](#estimate-a-cloudformation-sam-or-cdk-stack), or [a Pulumi preview](#estimate-a-pulumi-stack). |
 | `--prices DIR`             | A bundle `costroid prices build` wrote, or the `--out` of a build. [`docs/prices.md`](prices.md) describes it    |
 | `--out FILE`               | The rows file the rows are added to. Without it, a table goes to standard output                                |
-| `--usage FILE`             | The usage file. `costroid-usage.yaml` in the working directory when it is there                                  |
+| `--usage FILE`             | The usage file. Without it, `costroid-usage.yaml` in the working directory, or else the one beside the plan       |
 | `--at TIME`                | A moment of the month to price, such as `2026-12-15T12:00:00Z`. Now unless given                                 |
 | `--trust-key FILE`         | The public key the bundle must be signed with. An unsigned bundle is then refused                                |
 | `--source NAME`            | `costroid/cost_source` of the rows. `infrastructure` unless given                                                |
@@ -2798,7 +2800,7 @@ The cache key names the release, the prices and the day. GitHub keeps a cache en
 
 When a provider's price list does not answer, the bundle the cache kept on an earlier day is used, and the step says which. Set `COSTROID_PRICE_LIST` on the job to read a mirror of the price list instead. A runner that reaches no price list names a bundle it keeps, with `infrastructure-prices`. Before the action reads a bundle the cache gave, it checks every shard against its manifest's SHA-256; a bundle that does not match is set aside with a warning and the prices are built again.
 
-`infrastructure-optional` and `infrastructure-source` work as they do for a file, and a `costroid-usage.yaml` in the workspace is read as the usage file. The step refuses, with exit code 125 and a line that names the input, each plan in the table. With `infrastructure-optional: "true"`, each lets the job go on, and the comment says the estimate is not available, with the reason of the table's last column:
+`infrastructure-optional` and `infrastructure-source` work as they do for a file, and a `costroid-usage.yaml` at the root of the workspace is read as the usage file. Where the root holds none, the one beside the plan is read. The step's log and the comment name the file. The step refuses, with exit code 125 and a line that names the input, each plan in the table. With `infrastructure-optional: "true"`, each lets the job go on, and the comment says the estimate is not available, with the reason of the table's last column:
 
 | The step refuses | The comment says it is not available because |
 | --- | --- |

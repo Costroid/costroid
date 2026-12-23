@@ -436,6 +436,7 @@ runs:
       shell: bash
       env:
         COSTROID_INFRASTRUCTURE_STEP: estimate
+        COSTROID_INFRASTRUCTURE_PLAN: ${{ inputs.infrastructure-plan }}
         COSTROID_INFRASTRUCTURE_PRICES: ${{ inputs.infrastructure-prices }}
         COSTROID_INFRASTRUCTURE_SOURCE: ${{ inputs.infrastructure-source }}
         COSTROID_INFRASTRUCTURE_PROJECT: ${{ inputs.infrastructure-project }}

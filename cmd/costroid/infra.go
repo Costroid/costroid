@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"maps"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"text/tabwriter"
@@ -65,7 +66,7 @@ var infraUsage = cli.Page{
 		{"--plan FILE", "the plan as terraform show -json or tofu show -json writes it, or the JSON of az deployment group what-if --no-pretty-print for a Bicep file or an ARM template, or of aws cloudformation describe-change-set --include-property-values for a stack, or of pulumi preview --json --show-sames for one of Pulumi's"},
 		{"--prices DIR", "a bundle costroid prices build wrote, or the --out of a build; without it, estimate builds the prices the plan needs and keeps them for the day"},
 		{"--out FILE", "the rows file the estimate's rows are added to, as JSON lines; without it, a table goes to stdout"},
-		{"--usage FILE", "the quantities the plan does not state; " + defaultUsageFile + " in the working directory when it is there. infra usage writes this file"},
+		{"--usage FILE", "the quantities the plan does not state; " + defaultUsageFile + " in the working directory, or beside the plan, when it is there. infra usage writes this file"},
 		{"--at TIME", "a moment of the month to price, as 2006-01-02T15:04:05Z; now unless given"},
 		{"--trust-key FILE", "the public key the bundle must be signed with; an unsigned bundle is then refused"},
 		{"--source NAME", "what the estimate came from, in costroid/cost_source; infrastructure unless given"},
@@ -280,9 +281,13 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 	if err != nil {
 		return err
 	}
-	file, err := readUsage(*usagePath, mappingSet)
+	of.usage = usageFile(*usagePath, *planPath)
+	file, err := readUsage(of.usage, mappingSet)
 	if err != nil {
 		return err
+	}
+	if of.usage != "" {
+		cli.Say(stderr, "costroid: read the usage file %s\n", of.usage)
 	}
 	trust, err := readTrustKey(*trustKey)
 	if err != nil {
@@ -346,7 +351,7 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 		fmt.Fprintf(stderr, "costroid: warning: the Google prices of bundle %s were read on %s, %d days before the plan, and Google may change a price any day. Build them again with COSTROID_GCP_API_KEY set: costroid prices build --provider google --region %s --service '%s' --out DIR\n",
 			result.BundleID, result.GoogleFrom.Format("2006-01-02"), result.GoogleAge, strings.Join(result.GoogleRegions, ","), strings.Join(result.GoogleServices, ","))
 	}
-	advice := usageAdvice(result, file, *planPath, *pricesDir, *usagePath)
+	advice := usageAdvice(result, file, *planPath, *pricesDir, of.usage)
 	if *out == "" {
 		printEstimate(stdout, result)
 		if advice != "" {
@@ -361,12 +366,15 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 }
 
 // estimated is what an estimate's rows take beside its result: the plan, its
-// path and its bytes, the shape the flags give each row and the account.
+// path and its bytes, the shape the flags give each row, the account and the
+// usage file.
 type estimated struct {
 	path    string
 	plan    []byte
 	shape   focus.Shape
 	billing string
+	// usage is the usage file the estimate read, empty when it read none.
+	usage string
 }
 
 // leaveEstimate adds the result's rows to the rows file, and leaves the notes
@@ -401,8 +409,8 @@ func leaveEstimate(options estimate.Options, result *estimate.Result, of estimat
 		}
 	}
 	var partly *focusfile.EstimateNote
-	if parts, byUse, unpriced := missingParts(result, flags.estimate.project); len(parts)+byUse+free+partOf+len(unpriced)+len(billed) > 0 {
-		note := focusfile.LeftOut(source, parts, byUse).WithoutCharge(free, partOf).WithUnpriced(unpriced).WithBill(billed)
+	if parts, byUse, unpriced := missingParts(result, flags.estimate.project); len(parts)+byUse+free+partOf+len(unpriced)+len(billed) > 0 || of.usage != "" {
+		note := focusfile.LeftOut(source, parts, byUse).WithoutCharge(free, partOf).WithUnpriced(unpriced).WithBill(billed).WithUsageFile(fromHere(of.usage))
 		partly = &note
 	}
 	sayAddedBefore(flags, of.plan, stderr)
@@ -625,7 +633,7 @@ func usageAdvice(r *estimate.Result, file *usagefile.File, planPath, pricesDir, 
 	if pricesDir != "" {
 		say += " --prices " + shellWord(pricesDir)
 	}
-	if usagePath != "" {
+	if usagePath != "" && usagePath != defaultUsageFile {
 		say += " --usage " + shellWord(usagePath)
 	}
 	return say + " writes a usage file with a line for each"
@@ -704,19 +712,46 @@ func noCharge(r *estimate.Result, partOf bool) (n int, types string) {
 	return n, strings.Join(listed, ", ")
 }
 
-// readUsage reads the usage file named, or the one in the working directory
-// when none is named and it is there. Without one, every quantity a plan
-// does not state is left out, or takes its mapping's fallback.
-func readUsage(name string, set *mapping.Set) (*usagefile.File, error) {
-	path := name
+// usageFile is the usage file an estimate of the plan reads: the one named, or
+// else the one in the working directory, or else the one beside the plan. It is
+// empty when there is none.
+func usageFile(name, planPath string) string {
+	if name != "" {
+		return name
+	}
+	for _, path := range []string{defaultUsageFile, filepath.Join(filepath.Dir(planPath), defaultUsageFile)} {
+		// One that is there and cannot be read is an error of the read.
+		if _, err := os.Stat(path); !errors.Is(err, fs.ErrNotExist) {
+			return path
+		}
+	}
+	return ""
+}
+
+// fromHere is a path as the working directory writes it, for the comment, where
+// a repository's root says more than a runner's own directories.
+func fromHere(path string) string {
+	if !filepath.IsAbs(path) {
+		return filepath.ToSlash(path)
+	}
+	here, err := os.Getwd()
+	if err != nil {
+		return filepath.ToSlash(path)
+	}
+	if relative, err := filepath.Rel(here, path); err == nil && filepath.IsLocal(relative) {
+		path = relative
+	}
+	return filepath.ToSlash(path)
+}
+
+// readUsage reads the usage file usageFile found. Without one, every quantity
+// a plan does not state is left out, or takes its mapping's fallback.
+func readUsage(path string, set *mapping.Set) (*usagefile.File, error) {
 	if path == "" {
-		path = defaultUsageFile
+		return &usagefile.File{}, nil
 	}
 	data, err := os.ReadFile(path)
-	switch {
-	case name == "" && errors.Is(err, fs.ErrNotExist):
-		return &usagefile.File{}, nil
-	case err != nil:
+	if err != nil {
 		return nil, fmt.Errorf("usage file: %w", err)
 	}
 	file, err := usagefile.Parse(data)
