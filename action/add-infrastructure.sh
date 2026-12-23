@@ -48,12 +48,12 @@ if [[ -n ${COSTROID_INFRASTRUCTURE_PLAN:-} && ! -e costroid-usage.yaml ]]; then
   [[ ! -e $beside ]] || usage=(--usage "$beside")
 fi
 
-# A directory holds a plan of each project in it, and is read where it is.
+# A directory holds a plan of each project in it, and is read where it is. The
+# path of each plan names its project, so infrastructure-project names only the
+# artifact that keeps this job's rows apart.
 directory=false
 if [[ -n ${COSTROID_INFRASTRUCTURE_PLAN:-} && -d $COSTROID_INFRASTRUCTURE_PLAN ]]; then
-  directory=true
-  [[ ${#project[@]} -eq 0 ]] ||
-    fail "infrastructure-project names one plan, and infrastructure-plan names the directory $COSTROID_INFRASTRUCTURE_PLAN, where the path of each plan names its project: leave infrastructure-project out"
+  directory=true project=()
 fi
 
 # The plan HCP Terraform gives to a token that only reads holds no

@@ -3019,7 +3019,7 @@ git apply costroid.patch
       plan-result: ${{ needs.plan.result }}
 ```
 
-- **`infrastructure-project`** on the plan's step names the plan in the comment, and keeps its rows apart from the agent's.
+- **`infrastructure-project`** on the plan's step names the plan in the comment, and keeps its rows apart from the agent's. Of [several stacks](#several-stacks), each is named by itself.
 - **One of the two fails.** The other keeps its figure, and the comment says why the first has none.
 - **The pins of Costroid** in the workflow move to the release you ran `init` with. An earlier release cannot read two jobs.
 - **A run that [a comment starts](existing-workflow.md#which-events-report)** makes no plan. Its comment states the estimate that an earlier report gave the same commit, and says so. On a commit that no plan was priced for, it says that there is no estimate.

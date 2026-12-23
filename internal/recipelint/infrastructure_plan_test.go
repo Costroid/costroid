@@ -587,7 +587,7 @@ func TestLintKeepsTheProjectsOfAMatrixTogether(t *testing.T) {
 // first. Each time the log names the file and both of the plan's steps read it.
 // TestActionPricesEachPlanOfADirectory gives the action the directory
 // Terragrunt keeps the plans of a run in. It prices each, leaves them where
-// they are, and refuses a name for one project.
+// they are. A name given for the job keeps its rows apart and names no project.
 func TestActionPricesEachPlanOfADirectory(t *testing.T) {
 	s := newShell(t)
 	costroidOnPath(t, s)
@@ -616,9 +616,12 @@ func TestActionPricesEachPlanOfADirectory(t *testing.T) {
 	if note := read(t, filepath.Join(s.root, "costroid-rows.infrastructure.json")); !strings.Contains(note, `"edge"`) || !strings.Contains(note, "plan_failed") {
 		t.Errorf("the note reads %s", note)
 	}
-	r.inputs["inputs.infrastructure-project"] = "dev"
-	if code, said, _ := r.both("", ""); code != 125 || !strings.Contains(said, "infrastructure-project names one plan, and infrastructure-plan names the directory ") {
-		t.Errorf("a project beside a directory: exit %d: %s", code, said)
+	r.inputs["inputs.infrastructure-project"] = "dev edge"
+	if code, said, _ := r.both("", ""); code != 0 {
+		t.Fatalf("a name beside a directory: exit %d: %s", code, said)
+	}
+	if again := read(t, filepath.Join(s.root, "costroid-rows.jsonl")); strings.Contains(again, `"dev edge"`) || !strings.Contains(again, `"costroid/project":"prod"`) {
+		t.Errorf("the name of the job names a project:\n%.900s", again)
 	}
 	r = newPlanRun(t, s, t.TempDir(), estimatetest.Bundle(t))
 	r.inputs["inputs.infrastructure-optional"] = "true"

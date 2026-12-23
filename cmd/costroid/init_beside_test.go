@@ -90,13 +90,14 @@ func TestInitAddsAPlanToTheWorkflowOfAnAgent(t *testing.T) {
 			files   map[string]string
 			project string
 		}{
-			"one directory":       {map[string]string{"infra/main.tf": aws}, "${{ env.TF_DIRECTORY }}"},
-			"the root":            {map[string]string{"main.tf": aws}, "root"},
-			"several directories": {map[string]string{"dev/main.tf": aws, "prod/main.tf": aws}, "${{ matrix.directory }}"},
-			"more than ten":       {many, "${{ matrix.directory }}"},
-			"Pulumi":              {map[string]string{"Pulumi.yaml": "name: shop\nruntime: nodejs\n"}, "${{ env.PULUMI_STACK }}"},
-			"Bicep":               {map[string]string{"infra/main.bicep": "param x string\n"}, "${{ env.BICEP_FILE }}"},
-			"CloudFormation":      {map[string]string{"template.yaml": "AWSTemplateFormatVersion: '2010-09-09'\nResources: {}\n"}, "${{ env.STACK_NAME }}"},
+			"one directory":         {map[string]string{"infra/main.tf": aws}, "${{ env.TF_DIRECTORY }}"},
+			"the root":              {map[string]string{"main.tf": aws}, "root"},
+			"several directories":   {map[string]string{"dev/main.tf": aws, "prod/main.tf": aws}, "${{ matrix.directory }}"},
+			"more than ten":         {many, "${{ matrix.directory }}"},
+			"Pulumi":                {map[string]string{"Pulumi.yaml": "name: shop\nruntime: nodejs\n"}, "${{ env.PULUMI_STACK }}"},
+			"Bicep":                 {map[string]string{"infra/main.bicep": "param x string\n"}, "${{ env.BICEP_FILE }}"},
+			"two stacks of the CDK": {map[string]string{"cdk.json": "{}", "bin/shop.js": "new cdk.Stack(app, 'Shop');\nnew cdk.Stack(app, 'Jobs');\n"}, "${{ env.STACK_NAME }}"},
+			"CloudFormation":        {map[string]string{"template.yaml": "AWSTemplateFormatVersion: '2010-09-09'\nResources: {}\n"}, "${{ env.STACK_NAME }}"},
 		} {
 			t.Run(name+", "+planned, func(t *testing.T) {
 				patched, said := besidePatch(t, workflow, c.files)
