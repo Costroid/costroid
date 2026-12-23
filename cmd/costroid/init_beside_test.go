@@ -48,7 +48,7 @@ func reportingAgent(t *testing.T, recipe string, args ...string) string {
 
 // besidePatch runs init for a plan in a repository that holds the workflow and
 // the files, and gives the workflow with the patch in it.
-func besidePatch(t *testing.T, workflow string, files map[string]string) (patched, said string) {
+func besidePatch(t *testing.T, workflow string, files map[string]string, args ...string) (patched, said string) {
 	t.Helper()
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, agentsFile), workflow)
@@ -56,7 +56,7 @@ func besidePatch(t *testing.T, workflow string, files map[string]string) (patche
 		writeFile(t, filepath.Join(root, filepath.FromSlash(file)), text)
 	}
 	before := tree(t, root)
-	code, patch, stderr := runInit(t, root, releaseBuild, costroid.Recipes, githubHost, "--agent", noAgent)
+	code, patch, stderr := runInit(t, root, releaseBuild, costroid.Recipes, append([]string{githubHost, "--agent", noAgent}, args...)...)
 	if code != 0 {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
@@ -157,6 +157,34 @@ func TestInitAddsAPlanToTheWorkflowOfAnAgent(t *testing.T) {
 					t.Errorf("init says %s", said)
 				}
 			})
+		}
+	}
+}
+
+// TestAPlanBesideAnAgentCanTurnReceiptsOn has one patch add the plan and the
+// receipts. The report alone reads receipts, and a workflow that states the
+// input keeps its own word.
+func TestAPlanBesideAnAgentCanTurnReceiptsOn(t *testing.T) {
+	files := map[string]string{"main.tf": "provider \"aws\" {\n  region = \"us-east-1\"\n}\n"}
+	for name, c := range map[string]struct {
+		workflow string
+		added    int
+	}{
+		"a step":           {reportingAgent(t, ""), 1},
+		"a call":           {reportingAgent(t, "", "--report-workflow"), 1},
+		"beside an ingest": {reportingAgent(t, "", "--platform-url", "https://app.example.com"), 1},
+		"on already":       {reportingAgent(t, "", "--receipts"), 0},
+	} {
+		plain, _ := besidePatch(t, c.workflow, files)
+		patched, said := besidePatch(t, c.workflow, files, "--receipts")
+		if added := strings.Count(patched, receiptsInput) - strings.Count(plain, receiptsInput); added != c.added || strings.Count(patched, receiptsInput) != 1 {
+			t.Errorf("%s: %d inputs added, want %d:\n%s", name, added, c.added, patched)
+		}
+		if findings := recipelint.LintBytes(agentsFile, []byte(patched)).Findings; len(findings) != len(recipelint.LintBytes(agentsFile, []byte(c.workflow)).Findings) {
+			t.Errorf("%s: %v", name, findings)
+		}
+		if !strings.Contains(said, receiptSteps) {
+			t.Errorf("%s: init says %s", name, said)
 		}
 	}
 }
