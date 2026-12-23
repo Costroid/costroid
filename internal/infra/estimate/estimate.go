@@ -153,6 +153,9 @@ type Resource struct {
 	// goneByDefault names its parts before the change that are gone with the
 	// defaults of what the change takes out. Nothing says that they do not stay.
 	goneByDefault []string
+	// usedBefore says one of its parts before the change has a price and waits
+	// for its quantity.
+	usedBefore bool
 
 	// FromBill are the quantities after the change that come from a bill, as
 	// the usage file holds them.
@@ -710,8 +713,8 @@ func (r *Result) asks(o Options, m *mapping.Mapping, provider string, resource p
 	in.SkuAttr = func(part mapping.Part, column string) (string, error) {
 		return skuAttr(o, provider, part, column)
 	}
-	if o.probe != nil && o.probe.before != after {
-		in.Usage, in.Asked = o.probe.usage(in.Usage), o.probe.heard
+	if o.probe != nil && (o.probe.both || o.probe.before != after) {
+		in.Usage, in.Asked = o.probe.usage(in.Usage), o.probe.hears(after)
 	}
 	if after && o.probe == nil {
 		in.Usage = noting(in.Usage, noted)
@@ -765,6 +768,9 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 			return r.past(o, shareKey{resource.Address, shares, side.after})
 		})
 		for _, part := range parts {
+			if o.probe != nil && part.Undecided {
+				o.probe.refused = true
+			}
 			if part.Undecided && side.after {
 				out.leaveUndecided(part.Component, part.Unsupported)
 				continue
@@ -774,6 +780,9 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 				continue
 			}
 			priced, left := r.lookup(o, provider, part.Location, part)
+			if o.probe != nil && left != nil && !left.ByUse {
+				o.probe.refused = true
+			}
 			switch {
 			case left != nil && side.after:
 				out.LeftOut = append(out.LeftOut, *left)
@@ -786,6 +795,7 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 				}
 			case left != nil:
 				out.unpricedBefore = append(out.unpricedBefore, left.Component)
+				out.usedBefore = out.usedBefore || left.Missing != nil
 				if o.probe != nil {
 					o.probe.left = append(o.probe.left, *left)
 				}
@@ -802,6 +812,10 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 					out.noteSteps(provider, priced, r.unfilled)
 				}
 			}
+		}
+		if o.probe != nil && o.probe.both {
+			// Only what is priced is compared.
+			continue
 		}
 		// The parts the mapping names and does not price are left out too,
 		// each with its reason, so the person sees every one.

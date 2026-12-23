@@ -246,6 +246,33 @@ The configuration in a plan is the one after the change. What a resource used be
 
 A resource that a `removed` block forgets with `destroy = false` goes on running, so it stays in the month after the change. When the same change makes it again, the old one is `aws_instance.web (kept)`.
 
+### What a change does to the price of use
+
+A function has no monthly charge, so twice the memory adds nothing to the month. It still makes each millisecond cost twice as much. The estimate says so with no usage file, because that holds however often the function runs. The comment on a change that doubles the memory of one function, and moves one table to the infrequent-access class, opens with it:
+
+```markdown
+**Infrastructure, estimated: USD 0.00 for 2026-12. The change does not move it, but the use of 2 resources costs from 57.1% less to 100% more.**
+```
+
+The folded section says which use it is, by its [usage key](#every-key). The command prints the same on standard error:
+
+```markdown
+At the same use, the change moves what a unit of it costs, and no figure here holds that:
+
+- `average_duration_ms` of `aws_lambda_function.resize` costs 100% more.
+- `write_request_units` of `aws_dynamodb_table.orders` costs 33.3% more.
+- `read_request_units` of `aws_dynamodb_table.orders` costs 25% more.
+- `storage_gb` of `aws_dynamodb_table.orders` costs 57.1% less.
+```
+
+The estimate prices each resource that the change edits or replaces twice, before the change and after it, with the same use on both sides.
+
+- `up to 100% more` is the most that the whole use of a resource can cost more. How much it is depends on the mix: a function that runs for a short time pays mostly for its runs, which cost what they did.
+- `has a new cost for its use` is a use that cost nothing before, as the requests of a table that moves from capacity to requests.
+- Where a price falls with volume, the share is that of the first units that cost anything. Where the use decides how far the price moves, the line says that and states no share.
+- A use that the usage file states is in the figure, and has no line here.
+- [`policy.infrastructure_increase`](#hold-what-a-change-adds) holds amounts, so it does not count these shares. State the use in [the usage file](#the-usage-file) to have it count them.
+
 ## Estimate a Bicep or ARM deployment
 
 A team that deploys Azure with Bicep, or with ARM templates, needs no Terraform. Azure's own `what-if` compares the file with what runs and changes nothing, and the estimate reads its answer.
@@ -3118,7 +3145,7 @@ A SAM app needs nothing else: no `sam build`, no language on the runner and no m
 - Whoever can push a branch can have the template name any file on the runner, the job's key among them. So let only those who may hold that key read `costroid/`.
 - A function that is a container image has no file to upload. For such an app, run `sam build` in a step of its own. Then make the change set with `sam deploy --no-execute-changeset --no-fail-on-empty-changeset --stack-name "$STACK_NAME"` in place of `aws cloudformation deploy`, and name the bucket, the image repository and the capabilities as your deployment does. The rest of the step reads its answer as it is.
 
-A function has no monthly charge. The first comment says so, and that it leaves out what the use costs. State the use of all of them in [`costroid-usage.yaml`](#the-usage-file) in the repository's root, and the comment says what more memory or another architecture adds a month:
+A function has no monthly charge, so the first comment says only [by how much the price of its use moves](#what-a-change-does-to-the-price-of-use). State the use of all of them in [`costroid-usage.yaml`](#the-usage-file) in the repository's root, and the comment says what more memory or another architecture adds a month:
 
 ```yaml
 version: 1
@@ -3271,7 +3298,7 @@ When a plan has two or more resources that cost only what their use adds, the co
 8 resources have no fixed monthly charge, and no figure here holds what their use adds. The estimate's log names the usage-file keys that state it.
 ```
 
-When a part waits for a value, one more line names the command that writes the usage file.
+When the change moves [the price of that use](#what-a-change-does-to-the-price-of-use), a list says by how much. When a part waits for a value, one more line names the command that writes the usage file.
 
 ```markdown
 `costroid infra usage --plan plan.json` writes a usage file with a line for each value the plan does not hold.

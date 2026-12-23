@@ -417,6 +417,12 @@ func estimatePlan(ctx context.Context, ask estimateAsk, flags ingestRunFlags, st
 		cli.Say(stderr, "costroid: note: %s\n", result.Unsigned)
 	}
 	sayLeftOut(stderr, result)
+	uses, err := result.UseMoves(options)
+	if err != nil {
+		return err
+	}
+	of.use = useMoves(uses, flags.estimate.project)
+	sayUse(stderr, of.use)
 	if result.Early > 0 {
 		verb := "start"
 		if result.Early == 1 {
@@ -465,6 +471,8 @@ type estimated struct {
 	billing string
 	// usage is the usage file the estimate read, empty when it read none.
 	usage string
+	// use is what the change does to the price of the use left out.
+	use []focusfile.UseMove
 }
 
 // planStatement says what the plan of an estimate that priced no part came to, for
@@ -518,8 +526,8 @@ func leaveEstimate(options estimate.Options, result *estimate.Result, of estimat
 		stated = planStatement(ci, flags.estimate, outcome)
 	}
 	var partly *focusfile.EstimateNote
-	if parts, byUse, unpriced := missingParts(result, flags.estimate.project); stated != nil || of.usage != "" || flags.estimate.directory || len(parts)+byUse+free+partOf+len(unpriced)+len(billed) > 0 {
-		note := focusfile.LeftOut(source, parts, byUse).WithoutCharge(free, partOf).WithUnpriced(unpriced).WithBill(billed).WithUsageFile(fromHere(of.usage))
+	if parts, byUse, unpriced := missingParts(result, flags.estimate.project); stated != nil || of.usage != "" || flags.estimate.directory || len(parts)+byUse+free+partOf+len(unpriced)+len(billed)+len(of.use) > 0 {
+		note := focusfile.LeftOut(source, parts, byUse).WithUse(of.use, usedResources(of.use)).WithoutCharge(free, partOf).WithUnpriced(unpriced).WithBill(billed).WithUsageFile(fromHere(of.usage))
 		note.Statement, note.Directory = stated, flags.estimate.directory
 		partly = &note
 	}
@@ -715,6 +723,36 @@ func missingParts(r *estimate.Result, project string) (parts []focusfile.Missing
 		}
 	}
 	return parts, byUse, unpriced
+}
+
+// useMoves are the moves of the price of use as the note names them.
+func useMoves(moves []estimate.UseMove, project string) []focusfile.UseMove {
+	var out []focusfile.UseMove
+	for _, move := range moves {
+		of := focusfile.UseMove{Project: project, Resource: estimate.RowAddress(move.Address), Type: move.Type, Count: 1, Key: move.Key, Price: move.Price}
+		if move.Price == focusfile.UsePriceMoves {
+			of.Percent = move.Percent.String()
+		}
+		out = append(out, of)
+	}
+	return out
+}
+
+// usedResources counts the resources that the moves are of.
+func usedResources(moves []focusfile.UseMove) int {
+	resources := map[string]bool{}
+	for _, move := range moves {
+		resources[move.Resource] = true
+	}
+	return len(resources)
+}
+
+// sayUse says what the change does to the price of the use left out, on one
+// line for the resources of a type that move alike.
+func sayUse(stderr io.Writer, moves []focusfile.UseMove) {
+	for _, move := range focusfile.AllUse(moves) {
+		cli.Say(stderr, "costroid: at the same use, %s\n", move.Sentence(func(name string) string { return name }))
+	}
 }
 
 // usageAdvice names the command that writes the usage file, when a part waits

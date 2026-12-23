@@ -175,6 +175,14 @@ Amounts are withheld, because `comment.show_cost` or the repository's visibility
 
 {{end -}}
 {{end -}}
+{{if .Use}}{{.UseLead}}
+
+{{range .Use}}- {{.}}
+{{end}}
+{{if .UseMore}}{{.UseMore}}
+
+{{end -}}
+{{end -}}
 {{if .ByUse}}{{.ByUse}}
 
 {{end -}}
