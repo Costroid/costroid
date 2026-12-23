@@ -39,7 +39,7 @@ func groupedOffers(offers []estimate.CheaperOffer) []opportunity.CheaperOffer {
 	var groups []*group
 	placed := map[string]*group{}
 	for _, one := range offers {
-		noted := opportunity.CheaperOffer{Address: estimate.RowAddress(one.Address), Instances: 1, Rule: one.Rule, Runs: one.Runs, Quality: one.Quality.String()}
+		noted := opportunity.CheaperOffer{Address: estimate.RowAddress(one.Address), Construct: estimate.RowAddress(one.Construct), Instances: 1, Rule: one.Rule, Runs: one.Runs, Quality: one.Quality.String()}
 		if !one.Until.IsZero() {
 			noted.Until = opportunity.Instant(one.Until)
 		}
@@ -51,7 +51,7 @@ func groupedOffers(offers []estimate.CheaperOffer) []opportunity.CheaperOffer {
 			key = append(key, written.Path, string(written.From), string(written.To))
 		}
 		if same := placed[strings.Join(key, "\n")]; same != nil {
-			same.offer.Address, same.offer.Instances = estimate.RowAddress(block), same.offer.Instances+1
+			same.offer.Address, same.offer.Construct, same.offer.Instances = estimate.RowAddress(block), "", same.offer.Instances+1
 			same.offer.Quality, same.less = opportunity.Worse(same.offer.Quality, noted.Quality), same.less.Add(one.Less)
 			continue
 		}

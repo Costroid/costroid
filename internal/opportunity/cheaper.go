@@ -31,7 +31,9 @@ const maxSettings = 4
 // resources of it that take the same settings.
 type CheaperOffer struct {
 	// Address is the resource's, and the block's where Instances is above 1.
-	Address   string           `json:"address"`
+	Address string `json:"address"`
+	// Construct is the path of the CDK construct that makes the resource.
+	Construct string           `json:"construct,omitempty"`
 	Instances int              `json:"instances"`
 	Rule      string           `json:"rule"`
 	Runs      bool             `json:"already_runs,omitempty"`
@@ -82,6 +84,9 @@ func (n *CheaperNote) check() error {
 func (o CheaperOffer) check() error {
 	if !bounded(o.Address, maxAddress) || !rulePattern.MatchString(o.Rule) || o.Instances < 1 || o.Instances > 1_000_000 {
 		return errors.New("a cheaper setting has no resource or no rule")
+	}
+	if o.Construct != "" && !bounded(o.Construct, maxAddress) {
+		return errors.New("a cheaper setting's construct is longer than an address")
 	}
 	if len(o.Settings) == 0 || len(o.Settings) > maxSettings {
 		return errors.New("a cheaper setting names no setting")
@@ -158,6 +163,7 @@ type CheaperEntry struct {
 	// names one.
 	Project     string           `json:"project,omitempty"`
 	Address     string           `json:"address"`
+	Construct   string           `json:"construct,omitempty"`
 	Instances   int              `json:"instances"`
 	Rule        string           `json:"rule"`
 	AlreadyRuns bool             `json:"already_runs"`
@@ -192,7 +198,7 @@ func (n Note) addCheaper(found *CheaperFound, rules []CheaperRule, leftOut func(
 		}
 		entry := CheaperEntry{
 			Project: n.Project,
-			Address: address, Instances: offer.Instances, Rule: rule.Name, AlreadyRuns: offer.Runs, Settings: offer.Settings,
+			Address: address, Construct: CleanAddress(offer.Construct), Instances: offer.Instances, Rule: rule.Name, AlreadyRuns: offer.Runs, Settings: offer.Settings,
 			Page: rule.Page, PageRead: rule.Read, Check: []string{}, Words: rule,
 			Change: Change{
 				Currency: n.Currency, ChargePeriodStart: n.Start, ChargePeriodEnd: n.End, CostBasis: "estimate",

@@ -606,3 +606,33 @@ func TestAChangeSetWithNoChangeIsToldFromOneThatFailed(t *testing.T) {
 		t.Errorf("beside one that changes a server: %d resources", len(p.Resources))
 	}
 }
+
+// TestAResourceNamesItsConstruct reads the path that the CDK writes into a
+// template beside each resource, and none where a template states no text there
+// or there is no template.
+func TestAResourceNamesItsConstruct(t *testing.T) {
+	const template = `{"Resources":{
+		"OrdersA9B65338":{"Type":"AWS::RDS::DBInstance","Properties":{"DBSubnetGroupName":{"Ref":"Group"}},"Metadata":{"aws:cdk:path":"Shop/Orders/Resource"}},
+		"Group":{"Type":"AWS::RDS::DBSubnetGroup","Properties":{},"Metadata":{"aws:cdk:path":"Shop/Orders/SubnetGroup/Default"}},
+		"Web":{"Type":"AWS::EC2::Instance","Properties":{},"Metadata":{"aws:cdk:path":["Shop/Web"]}},
+		"Data":{"Type":"AWS::EC2::Volume","Properties":{},"Metadata":"Shop/Data"}}}`
+	of := func(p *Plan) map[string]string {
+		constructs := map[string]string{}
+		for _, r := range p.Resources {
+			if r.CloudFormation.Construct != "" {
+				constructs[r.Address] = r.CloudFormation.Construct
+			}
+		}
+		return constructs
+	}
+	set := changeSetOf(t, "shop", nil,
+		aChange{"Action": "Modify", "LogicalResourceId": "OrdersA9B65338", "ResourceType": "AWS::RDS::DBInstance", "Replacement": "False", "PhysicalResourceId": "orders",
+			"BeforeContext": contextJSON(`{"AllocatedStorage":"100"}`), "AfterContext": contextJSON(`{"AllocatedStorage":"200"}`)},
+		added("Web", "AWS::EC2::Instance", anInstance), added("Data", "AWS::EC2::Volume", `{"Size":8}`))
+	if got, want := of(parsed(t, set, templateJSON(t, template))), map[string]string{"shop/OrdersA9B65338": "Shop/Orders/Resource"}; !maps.Equal(got, want) {
+		t.Errorf("the constructs are %v, want %v", got, want)
+	}
+	if got := of(parsed(t, set)); len(got) != 0 {
+		t.Errorf("with no template the constructs are %v", got)
+	}
+}

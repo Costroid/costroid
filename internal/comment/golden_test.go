@@ -529,6 +529,7 @@ func goldenStates(t *testing.T) map[string]Input {
 	maps.Copy(states, cheaperStates(t))
 	maps.Copy(states, avoidableStates(t))
 	maps.Copy(states, pastMostStates(t))
+	maps.Copy(states, stackStates(t))
 	maps.Copy(states, projectStates(t))
 
 	for name, input := range opportunityStates(t, neutral) {

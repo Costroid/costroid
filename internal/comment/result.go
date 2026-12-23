@@ -293,11 +293,14 @@ func (i Input) result() (string, error) {
 // no_agent or a plan that failed, and 0.21 an estimate of only the resources
 // that change, a change set with no change, a commit with no project to plan,
 // an opportunity that names its project or cheaper settings, 0.22 a figure
-// with web searches, 0.23 avoidable charges, and 0.24 an estimate of plans a
-// run left out because the change reaches more than it makes.
+// with web searches, 0.23 avoidable charges, 0.24 an estimate of plans a run
+// left out because the change reaches more than it makes, and 0.25 a construct
+// or an opportunity's setting in no form of an attribute of Terraform.
 func (i Input) block() (string, error) {
 	block := i.withReceipts(i.fields(), i.Amounts == AmountsShown)
 	switch {
+	case addedIn(addedValues("", block), schemaV025):
+		block.Schema = schemaV025
 	case addedIn(addedValues("", block), schemaV024):
 		block.Schema = schemaV024
 	case block.AvoidableCharges != nil:
@@ -401,6 +404,8 @@ func (i Input) fields() Block {
 	block.Estimates = i.blockEstimates(shown)
 	block.EstimatesOmitted = i.Ledger.Infrastructure.FiguresOmitted
 	switch added := addedValues("", block); {
+	case addedIn(added, schemaV025):
+		block.Schema = schemaV025
 	case addedIn(added, schemaV024):
 		block.Schema = schemaV024
 	case block.AvoidableCharges != nil:
@@ -567,6 +572,12 @@ func (b Block) ApprovedConclusion(approval *Approval) string {
 // 0.24 holds the fields of 0.23, with avoidable_charges only when the report
 // states them, and the reason past_most of an estimate that was not available.
 // This release writes it for every object that holds the reason.
+//
+// 0.25 holds the fields of 0.24, with past_most only where an estimate states
+// it. An opportunity's setting there can be a name of a template's or a
+// program's, and an opportunity and a cheaper setting can name the construct
+// that makes their resource. This release writes it for every object that
+// holds either.
 const (
 	schemaV05  = "costroid.result/0.5"
 	schemaV06  = "costroid.result/0.6"
@@ -586,18 +597,19 @@ const (
 	schemaV022 = "costroid.result/0.22"
 	schemaV023 = "costroid.result/0.23"
 	schemaV024 = "costroid.result/0.24"
+	schemaV025 = "costroid.result/0.25"
 )
 
 var (
 	// postedSchemas are the versions this release writes into a check run.
-	postedSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024}
+	postedSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025}
 	// readSchemas are the versions ParseResult reads, oldest first: every
 	// version a check run can carry.
 	readSchemas = append([]string{schemaV05, schemaV06, schemaV07, schemaV08}, postedSchemas...)
 	// writtenSchemas are the versions this release writes, oldest first: the
 	// posted ones and 0.15, the object of a recording, which is printed and
 	// never posted.
-	writtenSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024}
+	writtenSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025}
 	// knownSchemas order every version this release names, oldest first.
 	knownSchemas = append([]string{schemaV05, schemaV06, schemaV07, schemaV08}, writtenSchemas...)
 )
@@ -671,7 +683,7 @@ func (b Block) encode() (string, error) {
 		object = blockV07{Block: b}
 	case schemaV08, schemaV09:
 		object = blockV09{Block: b}
-	case schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024:
+	case schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025:
 		if len(b.Estimates) == 0 {
 			object = blockV09{Block: b}
 		}
@@ -775,10 +787,10 @@ func ParseResult(text string) (Block, error) {
 	if block.Schema == schema && len(block.Estimates) == 0 {
 		return Block{}, fmt.Errorf("comment: the result object states no estimate, and a release writes %s only for an object that states one", schema)
 	}
-	if (block.Schema == schemaV016 || block.Schema == schemaV017 || block.Schema == schemaV018 || block.Schema == schemaV019 || block.Schema == schemaV020 || block.Schema == schemaV021 || block.Schema == schemaV022 || block.Schema == schemaV023 || block.Schema == schemaV024) && block.RowsOrigin != "" {
+	if (block.Schema == schemaV016 || block.Schema == schemaV017 || block.Schema == schemaV018 || block.Schema == schemaV019 || block.Schema == schemaV020 || block.Schema == schemaV021 || block.Schema == schemaV022 || block.Schema == schemaV023 || block.Schema == schemaV024 || block.Schema == schemaV025) && block.RowsOrigin != "" {
 		return Block{}, fmt.Errorf("comment: the result object states rows_origin %q, and no job posts the object of a recording", string(Clean(block.RowsOrigin)))
 	}
-	for _, version := range []string{schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024} {
+	for _, version := range []string{schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025} {
 		if block.Schema == version && !addedIn(added, version) {
 			return Block{}, fmt.Errorf("comment: the result object holds nothing only %s defines, and a release writes %s only for an object that does", version, version)
 		}
@@ -910,6 +922,17 @@ func addedValues(object string, block Block) []addedValue {
 	}
 	if block.Opportunities != nil && slices.ContainsFunc(block.Opportunities.Entries, func(entry opportunity.Entry) bool { return entry.Project != "" }) {
 		found = append(found, addedValue{"the field opportunities.entries.project", schemaV021})
+	}
+	if block.Opportunities != nil {
+		if slices.ContainsFunc(block.Opportunities.Entries, func(entry opportunity.Entry) bool { return entry.Construct != "" }) {
+			found = append(found, addedValue{"the field opportunities.entries.construct", schemaV025})
+		}
+		if slices.ContainsFunc(block.Opportunities.Entries, opportunity.Entry.SetsNoAttribute) {
+			found = append(found, addedValue{"an opportunity's setting in no form of an attribute of Terraform", schemaV025})
+		}
+	}
+	if block.CheaperSettings != nil && slices.ContainsFunc(block.CheaperSettings.Entries, func(entry opportunity.CheaperEntry) bool { return entry.Construct != "" }) {
+		found = append(found, addedValue{"the field cheaper_settings.entries.construct", schemaV025})
 	}
 	if block.Policy == nil {
 		return found

@@ -54,7 +54,7 @@ func (i Input) opportunityParagraphs(shown bool) []string {
 			told[entry.OpportunityID] = true
 			paragraphs = append(paragraphs, i.actedOn(entry, several))
 		default:
-			paragraphs = append(paragraphs, fmt.Sprintf("%s is named by the opportunity %s on Costroid Platform.", capital(inProject(entry.Project, several))+span(entry.Address), span(entry.Name)))
+			paragraphs = append(paragraphs, fmt.Sprintf("%s is named by the opportunity %s on Costroid Platform.", capital(inProject(entry.Project, several))+ofConstruct(entry.Address, entry.Construct), span(entry.Name)))
 		}
 	}
 	if past += *orZero(i.Opportunities.EntriesOmitted); past > 0 {
@@ -74,9 +74,18 @@ func orZero(count *int) *int {
 // holds no backtick.
 func span(text string) string { return "`" + text + "`" }
 
+// ofConstruct writes the address of a resource as a code span, and after it the
+// CDK construct that makes it, which is what its author knows it by.
+func ofConstruct(address, construct string) string {
+	if construct == "" {
+		return span(address)
+	}
+	return span(address) + " (construct " + span(construct) + ")"
+}
+
 func offered(entry opportunity.Entry, shown bool) string {
 	words, known := wasteWords[entry.Pattern]
-	text := fmt.Sprintf("%s is named by the opportunity %s on Costroid Platform", span(entry.Address), span(entry.Name))
+	text := fmt.Sprintf("%s is named by the opportunity %s on Costroid Platform", ofConstruct(entry.Address, entry.Construct), span(entry.Name))
 	if known {
 		text += ", and this change leaves it in " + words.cost + "."
 	} else {
@@ -137,7 +146,7 @@ func (i Input) actedOn(first opportunity.Entry, several bool) string {
 		if entry.State != opportunity.Acts || entry.OpportunityID != first.OpportunityID {
 			continue
 		}
-		address := span(entry.Address)
+		address := ofConstruct(entry.Address, entry.Construct)
 		if several && entry.Project != "" {
 			address += " in " + span(entry.Project)
 		}

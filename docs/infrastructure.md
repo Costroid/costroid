@@ -1560,6 +1560,17 @@ No comment on a pull request shows the id.
 
 A part that the bill charges under a resource no plan states, such as a public address under its network interface, has no id. The forms are those of [FOCUS's public sample data](https://github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS-Sample-Data), whose names are masked, and the bucket's is from an AWS bill. The queries of [AWS's dashboard for Extended Support](https://github.com/aws-solutions-library-samples/cloud-intelligence-dashboards-framework/blob/f64aeb77b61ac26c3a06975a84ab41a0baaad583/dashboards/extended-support-cost-projection/extended-support-cost-projection.yaml) read a search domain, a cache group's nodes and a Multi-AZ cluster's instances from the Cost and Usage Report. Microsoft states [the id of every Azure resource](https://learn.microsoft.com/en-us/azure/cost-management-billing/automate/understand-usage-details-fields). A bill can spell an id in other letter case, so compare without regard to it.
 
+A [CloudFormation change set](#estimate-a-cloudformation-sam-or-cdk-stack) states no ARN. It states the id that the stack knows a resource by, such as a database's name, and the ARN of the stack, which holds the Region and the account. Costroid makes the resource's ARN of the three, in the form that AWS's own pages give for the type. A change set does not tell the id on the bill for these types, so nothing is asked about them:
+
+| CloudFormation type | Why |
+| ------------------- | --- |
+| `AWS::RDS::DBCluster`, `AWS::DocDB::DBCluster` | The bill names a cluster by an id that AWS makes |
+| `AWS::ElastiCache::ReplicationGroup` | The bill names each node |
+| `AWS::EC2::EIP` | The ARN holds the id of the allocation, and a stack names an address by the address |
+| `AWS::RedshiftServerless::Namespace` | The ARN holds an id that AWS makes |
+| `AWS::EC2::Snapshot`, `AWS::RDS::ClusterSnapshot` | AWS does not say what a stack names one by |
+| `AWS::WAFv2::WebACL` for CloudFront | AWS's pages show the ARN of a web ACL of a Region alone |
+
 [Costroid Platform](export.md#costroid-platform) takes the column from `integration/v0.13` on.
 
 ### The usage file
@@ -3393,7 +3404,7 @@ An address without an index, such as `aws_ebs_volume.data`, stands for every ins
 
 Costroid Platform finds costs in your bill that a setting can end, such as RDS Extended Support, and keeps each kind as an opportunity. When a pull request's plan changes a resource that an open opportunity names, the report can say so, on the pull request where the setting is one line away.
 
-The report has to name a resource by the id the bill writes for it. [The id on the bill](#the-id-on-the-bill) lists the types whose id Costroid knows, once an export has shown its form. That release knows no type's id, so its report asks nothing and its result says `no_resource`.
+The report has to name a resource by the id the bill writes for it. [The id on the bill](#the-id-on-the-bill) lists the types whose id Costroid knows, once an export has shown its form. Nothing is asked about a resource of another type.
 
 It takes three steps:
 
@@ -3408,6 +3419,14 @@ When the change keeps the cost, the comment names the setting that ends it and w
 ```
 
 The figure is Costroid's own estimate. It prices the planned resource twice from the same bundle, with that one setting changed, and states the difference. It is a list price, never a verified saving, and it is in no total. Where a part has no price, or rests on a value the plan does not state, the comment names the setting and gives no figure. Costroid checks the price of a setting, not whether your database or your application can take it: a new major version of an engine is a migration to plan and test.
+
+The setting has the name that the file you write gives it: `engine_version` in Terraform, `Properties.EngineVersion` in a CloudFormation template and `engineVersion` in a Pulumi program. The CDK writes into its template which construct makes each resource, and the comment names it beside the resource, so you know where in the program the setting is:
+
+```markdown
+`shop/OrdersA9B65338` (construct `Shop/Orders/Resource`) is named by the opportunity `AWS RDS Extended Support (USD)` on Costroid Platform, and this change leaves it in Extended Support. Setting `Properties.EngineVersion` to `15` would cost USD 297.60 a month less at list price (estimated for 2026-12, prices of 2026-12-15). Standard support for `15` ends on 2028-02-29.
+```
+
+The [cheaper settings](#cheaper-settings) name the construct too. The estimate reads it from the template that `aws cloudformation get-template` gives, so write that beside the change set, as [the commands above](#estimate-a-cloudformation-sam-or-cdk-stack) do.
 
 When the change ends the cost, the comment says so. After the merge, [`costroid merged`](export.md#the-opportunities-a-pull-request-names) reads the comment and sends the opportunity's id with the merge fact, and the platform measures the saving from there. Nobody writes anything. On GitLab the comment gives a line to add to the merge request's description before the merge, because a job's own token there cannot read notes.
 

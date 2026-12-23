@@ -15,6 +15,9 @@ import (
 // for.
 type Touched struct {
 	Address string
+	// Construct is the path of the CDK construct that makes the resource, empty
+	// when no template states one.
+	Construct string
 	// BillID is the id the bill writes for the resource before the change.
 	BillID string
 	Wastes []Waste
@@ -124,13 +127,21 @@ func (r *Result) Touched(o Options, limit int) (Touches, error) {
 		if err != nil {
 			return Touches{}, fmt.Errorf("%s: %w", resource.Address, err)
 		}
-		touched := Touched{Address: resource.Address, BillID: id, Wastes: wastes}
+		touched := Touched{Address: resource.Address, Construct: constructOf(resource), BillID: id, Wastes: wastes}
 		if touched.Set, touched.Billed, err = o.settled(m, resource, priced); err != nil {
 			return Touches{}, fmt.Errorf("%s: %w", resource.Address, err)
 		}
 		out.Resources = append(out.Resources, touched)
 	}
 	return out, nil
+}
+
+// constructOf is the construct that a stack's template says makes the resource.
+func constructOf(resource plan.Resource) string {
+	if resource.CloudFormation == nil {
+		return ""
+	}
+	return resource.CloudFormation.Construct
 }
 
 // settled answers the settings the rules of the mapping can change on the

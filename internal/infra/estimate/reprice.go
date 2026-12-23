@@ -19,8 +19,8 @@ type Repriced struct {
 	// Remedy is the remedy's name in the resource type's mapping, and
 	// Pattern the waste it ends.
 	Remedy, Pattern string
-	// Setting and Value are the attribute to change and the value to give
-	// it. Both are empty when Refused is NoValue.
+	// Setting is the setting to change, by its name in the form the resource is
+	// written in, and Value the value to give it. Both are empty when Refused is NoValue.
 	Setting, Value string
 	// Until, when set, is the moment from which Value ends the cost no
 	// longer: the moment after its last day of standard support, from the
@@ -114,12 +114,18 @@ func Reprice(o Options, address string) ([]Repriced, error) {
 		if err != nil {
 			return nil, err
 		}
+		written := o.words(resource)(resource.Setting(remedy.Setting))
+		if written == "" {
+			answer.Refused, answer.Reason = NoValue, "the form the resource is written in has no "+remedy.Setting
+			out = append(out, answer)
+			continue
+		}
 		if holds(repriced, remedy.Parts) {
 			answer.Refused, answer.Reason = NoValue, fmt.Sprintf("%s %s does not end the cost", remedy.Setting, to.Value)
 			out = append(out, answer)
 			continue
 		}
-		answer.Setting, answer.Value, answer.Until = remedy.Setting, to.Value, to.Until
+		answer.Setting, answer.Value, answer.Until = written, to.Value, to.Until
 		answer.compare(m, planned, repriced)
 		out = append(out, answer)
 	}
