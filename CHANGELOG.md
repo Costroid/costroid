@@ -30,7 +30,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 - A test takes each setting that can stay behind out of every Terraform test plan that states it, one at a time, and holds both months to the plan that states it. The providers of Azure and Google planned their 11 kinds of resource from a state we wrote. Nothing was applied in a cloud.
 - The Azure step that `init` writes ran with Terraform 1.17.3 on our own machine. No pipeline ran in an Azure DevOps organization or on GitLab.com.
-- In a Pulumi preview, a setting that leaves the program is still priced at its default after the change. The preview does not write the value the provider keeps.
+- In a Pulumi preview, the `aws`, `azure` and `gcp` providers keep the value of a setting that leaves the program, and both months have it. With `aws-native` and `azure-native` the month after the change has the default.
 
 ## 1.0.0-alpha.54 (2026-12-24)
 
