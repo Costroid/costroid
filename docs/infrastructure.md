@@ -503,6 +503,7 @@ A resource is called by its type and its name, as `aws:ec2:Instance::web`. The c
 
 - **A value only the update knows** is named. It never counts as zero.
 - **The region** comes from the resource, then from its provider, then from the configuration of the stack, as `aws:region`.
+- **A property you take out of the program** can stay in the cloud. The `aws`, `azure` and `gcp` providers keep a value that the cloud also fills in, such as the IOPS of a gp3 volume, and the preview does not mention it. Costroid reads it from the state, so both months have it. With `aws-native` and `azure-native` the change takes the property away, and the month after it has the default.
 - **A component** has no cost of its own. The resources in it do.
 - **A resource with `protect`** is priced as any other.
 - **Several stacks** go in one file, one preview after the other.
