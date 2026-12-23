@@ -116,7 +116,11 @@ func logged(t *testing.T, allow []string, gitlabHosts ...string) []logEntry {
 	t.Helper()
 	var buffer bytes.Buffer
 	gate := egress.New(allow, failingCounters())
-	logAllowlist(slog.New(slog.NewJSONHandler(&buffer, nil)), gate, issuersOf(serveOptions{gitlabHosts: gitlabHosts}))
+	issuers, err := gitlabIssuers(gitlabHosts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	logAllowlist(slog.New(slog.NewJSONHandler(&buffer, nil)), gate, issuersOf(serveOptions{gitlabs: issuers}))
 	var entries []logEntry
 	decoder := json.NewDecoder(&buffer)
 	for decoder.More() {
@@ -153,6 +157,13 @@ func TestServeLogsTheListOnceAndNamesEachIssuerItMisses(t *testing.T) {
 
 func TestServeNamesAHostOnce(t *testing.T) {
 	if entries := logged(t, nil, "gitlab.com"); len(entries) != 3 {
+		t.Fatalf("%+v", entries)
+	}
+}
+
+func TestServeNamesTheHostAStatedIssuersKeysAreReadFrom(t *testing.T) {
+	entries := logged(t, []string{"token.actions.githubusercontent.com", "gitlab.com"}, "gitlab.example=https://keys.example:8443/gitlab")
+	if len(entries) != 2 || entries[1].Host != "keys.example" || entries[1].Issuer != "https://keys.example:8443/gitlab" {
 		t.Fatalf("%+v", entries)
 	}
 }

@@ -52,6 +52,30 @@ Each binding joins this instance's one tenant: the tenant a binding stated besid
 
 No command ends a binding. A binding by id dropped from the command line stays in the ledger, and its owner's tokens are still taken. A binding by login dropped from the command line is no longer carried over: its login's tokens are refused, and the ids it carried over stay bound.
 
+### A GitLab on another port, path or issuer
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.50.
+
+`--gitlab-host` takes the host's name, as `CI_SERVER_HOST` holds it in that instance's jobs: no port and no path. The service then trusts tokens whose issuer is `https://` and that name. Some instances state another issuer:
+
+| The GitLab | The issuer its tokens state |
+| --- | --- |
+| On another port, under a path or on `http` | Its own address, which `CI_SERVER_URL` holds |
+| With `ci_id_tokens_issuer_url` set in `gitlab.rb` | That address |
+
+The service refuses such a token with `401` `AUTH_TOKEN_INVALID`, and its log says `oidc: unknown issuer`. State the issuer after the host, exactly as the tokens write it:
+
+```sh
+costroid serve --gitlab-host gitlab.example.com=https://gitlab.example.com:8443 \
+  --bind gitlab-namespace:4410287@gitlab.example.com \
+  --egress-allow gitlab.example.com
+```
+
+- The binding names the host, never the issuer. Rows keep the host's name too, as in `gitlab.example.com/tools/widgets`.
+- The service reads the signing keys at the issuer's `/oauth/discovery/keys`, so the issuer's host is the one the egress allowlist needs. An instance that is not public can publish its keys at that address of another host, as GitLab [describes](https://docs.gitlab.com/ci/cloud_services/aws/#configure-a-non-public-gitlab-instance) (read 2026-12-23).
+- With an `http://` issuer the keys cross the network unprotected. Whoever can change that traffic can put a key of their own in, and then sign tokens for any project on that GitLab. Use `https` where you can.
+- One issuer answers for one host. To move an instance to a new issuer, state the host twice, once with each, until no job holds an old token.
+
 ### A rename
 
 A repository keeps its id when it or its owner is renamed, and every CI token states that id: `repository_id` on GitHub, `project_id` on GitLab. The service keeps the id beside the repository's name on each row, attestation, spend, failing verdict, demotion and request write id a CI token sends, and notes each name a token of a bound owner presents for it. A token then reads every name its repository's id has carried in the tenant, and leaves out what another repository's id stated under any of them. So a pull request open across a rename reads its rows from both sides of it, in the view, the verdict and the gateway's count. A spend stated after the rename is kept for a key attested before it, and each rule's override record and demotion carry on.
@@ -360,7 +384,7 @@ GitLab's token: `ref` is "the source branch ref" in a merge request pipeline, an
 
 A token without both ids, or with one in another form, answers `401` `AUTH_TOKEN_INVALID`. GitHub's ids are read as JSON strings of digits, the form the [integration contract](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.7) reads; GitHub's reference does not show their form. GitLab's page writes both as strings of digits [3]. No real GitLab token has been read, so the service also takes the same digits as a JSON number. GitHub says these ids "do not change between renames of entities" [1]. GitLab's `namespace_id` is the "Namespace ID of the project running the job", the project's own namespace, a subgroup's where the project is in one, and in a merge request pipeline it is the source project's, as `project_path` is [3].
 
-GitHub Enterprise can issue tokens from its own URL [9], and the service does not trust one by default. A GitLab instance other than gitlab.com takes `--gitlab-host`.
+GitHub Enterprise can issue tokens from its own URL [9], and the service does not trust one by default. A GitLab instance other than gitlab.com takes `--gitlab-host`, and [states its issuer](#a-gitlab-on-another-port-path-or-issuer) there when it is not `https://` and its host.
 
 1. https://docs.github.com/en/actions/reference/security/oidc
 2. https://token.actions.githubusercontent.com/.well-known/openid-configuration

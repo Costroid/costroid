@@ -90,10 +90,19 @@ func GitHub() Issuer {
 
 // GitLab is a GitLab instance's CI issuer, given its host name.
 func GitLab(host string) Issuer {
+	return GitLabAt(host, "https://"+host)
+}
+
+// GitLabAt is the CI issuer of a GitLab instance whose tokens state another
+// issuer than https:// and its host: one on another port, under a path, on
+// http, or set by GitLab's ci_id_tokens issuer_url. Its keys are read below
+// that issuer, where GitLab serves them and where its documentation has an
+// instance with an issuer of its own publish them.
+func GitLabAt(host, issuer string) Issuer {
 	return Issuer{
 		Kind:    GitLabCI,
-		URL:     "https://" + host,
-		JWKSURL: "https://" + host + "/oauth/discovery/keys",
+		URL:     issuer,
+		JWKSURL: strings.TrimRight(issuer, "/") + "/oauth/discovery/keys",
 		Host:    host,
 	}
 }
