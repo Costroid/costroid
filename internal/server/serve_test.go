@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"context"
+	"crypto/rsa"
 	"encoding/base64"
 	"encoding/json"
 	"net"
@@ -16,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/Costroid/costroid/internal/cli"
+	"github.com/Costroid/costroid/internal/oidc/oidctest"
 	"github.com/Costroid/costroid/internal/store"
 	"github.com/Costroid/costroid/internal/store/storetest"
 )
@@ -60,10 +62,85 @@ func TestServeRefusesABindThatIsNotAnOwner(t *testing.T) {
 		{"--bind", "gitlab-namespace:4410287@github.com"},
 		{"--bind", "gitlab-namespace:4410287@gitlab.example.com"},
 		{"--gitlab-host", "gitlab.example.com", "--bind", "gitlab-namespace:4410287@GitLab.example.com"},
+		{"--gitlab-host", "gitlab.example.com=https://other.example.com", "--bind", "gitlab-namespace:4410287@other.example.com"},
 	} {
 		var stderr bytes.Buffer
 		if code := Main(context.Background(), args, new(bytes.Buffer), &stderr); code != cli.ExitUsage {
 			t.Errorf("%v: exit %d: %s", args, code, stderr.String())
+		}
+	}
+}
+
+func TestServeRefusesAGitLabHostNoTokenCouldName(t *testing.T) {
+	for _, hosts := range [][]string{
+		{"https://gitlab.example.com"},
+		{"gitlab.example.com:8443"},
+		{"example.com/gitlab"},
+		{"github.com"},
+		{"github.com=https://gitlab.example.com"},
+		{"gitlab.com=https://gitlab.example.com"},
+		{"token.actions.githubusercontent.com"},
+		{"gitlab.example.com=https://token.actions.githubusercontent.com"},
+		{"gitlab.example.com=https://gitlab.com"},
+		{"gitlab.example.com="},
+		{"gitlab.example.com=gitlab.example.com:8443"},
+		{"gitlab.example.com=ftp://gitlab.example.com"},
+		{"gitlab.example.com=https://"},
+		{"gitlab.example.com=https://user@gitlab.example.com"},
+		{"gitlab.example.com=https://gitlab.example.com?a=b"},
+		{"one.example.com=https://keys.example.com", "two.example.com=https://keys.example.com"},
+	} {
+		var args []string
+		for _, host := range hosts {
+			args = append(args, "--gitlab-host", host)
+		}
+		var stderr bytes.Buffer
+		if code := Main(context.Background(), args, new(bytes.Buffer), &stderr); code != cli.ExitUsage || !strings.Contains(stderr.String(), "--gitlab-host ") {
+			t.Errorf("%v: exit %d: %s", hosts, code, stderr.String())
+		}
+	}
+}
+
+// TestServeTakesTheTokensOfAGitLabWithAnIssuerOfItsOwn starts serve beside a
+// GitLab on a port, under a path and on http. The host alone trusts another
+// issuer, so its tokens are refused. With the issuer stated, a token binds the
+// namespace on the host's name, and the keys are read below the issuer.
+func TestServeTakesTheTokensOfAGitLabWithAnIssuerOfItsOwn(t *testing.T) {
+	gitlab := oidctest.New(t)
+	issuer := gitlab.URL() + "/gitlab"
+	gitlab.Answer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/gitlab/oauth/discovery/keys" {
+			http.NotFound(w, r)
+			return
+		}
+		oidctest.WriteKeySet(w, map[string]*rsa.PublicKey{oidctest.KeyID: &gitlab.Key.PublicKey})
+	}))
+	token := gitlab.Token(map[string]any{
+		"iss": issuer, "aud": audience, "exp": time.Now().Add(time.Hour).Unix(), "namespace_id": "4410287",
+		"project_path": "acme/widgets", "pipeline_id": "991", "sha": acmeSHA, "user_login": "gl-dev", "pipeline_source": "push",
+	})
+	for _, tc := range []struct {
+		flag string
+		want int
+	}{
+		{"127.0.0.1", http.StatusUnauthorized},
+		{"127.0.0.1=" + issuer, http.StatusOK},
+	} {
+		serveEnv(t, storetest.New(t))
+		address, log, stop := startServe(t, anyPort, "--gitlab-host", tc.flag, "--bind", "gitlab-namespace:4410287@127.0.0.1", "--egress-allow", "127.0.0.1")
+		request, err := http.NewRequest(http.MethodGet, "http://"+address+"/v1/pulls/7?repo=127.0.0.1/acme/widgets", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		request.Header.Set("Authorization", "Bearer "+token)
+		response, err := http.DefaultClient.Do(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = response.Body.Close()
+		stop()
+		if response.StatusCode != tc.want {
+			t.Errorf("--gitlab-host %s: status %d, want %d\n%s", tc.flag, response.StatusCode, tc.want, log)
 		}
 	}
 }
