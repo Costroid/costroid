@@ -75,7 +75,7 @@ costroid:terraform:
 
 If your `.gitlab-ci.yml` lists its own `stages` without `test`, set `stage` on `.costroid-plan` and on `.costroid-agent` to one of yours in the same way. GitLab checks the stage of every job in the template, those that never run for you included.
 
-- **Terraform.** The job installs the Terraform it pins, or uses the `terraform` or `tofu` your image holds. Name such an image in `COSTROID_JOB_IMAGE`. The plan runs with `-lock=false`, so it takes no lock and writes no state.
+- **Terraform.** The job installs the Terraform it pins, or uses the `terraform` or `tofu` your image holds. Name such an image in `COSTROID_JOB_IMAGE`. Where your repository runs OpenTofu, `init` sets `TERRAFORM_DISTRIBUTION` to `opentofu`, and the job takes `tofu` alone: the one in the image, or the one it pins. The plan runs with `-lock=false`, so it takes no lock and writes no state.
 - **Pulumi.** The job runs `pulumi install` and then `pulumi preview`, in Pulumi's image for TypeScript and JavaScript. For another language, name [Pulumi's image for it](https://hub.docker.com/u/pulumi), such as `pulumi/pulumi-python`, in `COSTROID_PLAN_IMAGE`, pinned by its digest.
 - **CloudFormation.** The job makes a change set, reads it and deletes it. [The guide's notes](infrastructure.md#price-a-cloudformation-stack-on-each-pull-request) on new stacks, parameters and large templates hold here too. For SAM or the CDK, build the template in a job of its own with no credential, keep it as that job's artifact, and add that job to `needs` of `costroid:cloudformation`.
 - **Bicep.** With no parameters file, take out the line that builds it and the `--parameters` line. For ARM templates, take out both `build` lines and name your own files.
@@ -292,7 +292,7 @@ The jobs download more than Costroid. Each host has a setting that names your ow
 | ---- | ------------ | --------------------- |
 | Docker Hub, and `mcr.microsoft.com` for Bicep | The runner, for the image | `COSTROID_JOB_IMAGE`, and `COSTROID_PLAN_IMAGE` for Pulumi, CloudFormation and Bicep |
 | `github.com`, `release-assets.githubusercontent.com`, `tuf-repo-cdn.sigstore.dev` | Every job, to install Costroid | `COSTROID_MIRROR`, as [`docs/mirror.md`](mirror.md) shows |
-| `releases.hashicorp.com` | `costroid:terraform`, for Terraform itself | An image that holds `terraform` or `tofu` |
+| `releases.hashicorp.com`, or `github.com` and `release-assets.githubusercontent.com` for OpenTofu | `costroid:terraform`, for the tool itself | An image that holds `terraform` or `tofu` |
 | `registry.terraform.io` and `releases.hashicorp.com`, or `registry.opentofu.org` and `github.com` | `init`, for providers and modules | A [provider mirror](https://developer.hashicorp.com/terraform/cli/config/config-file#provider-installation), in a file that `TF_CLI_CONFIG_FILE` names |
 | `registry.npmjs.org`, or your language's own, and `get.pulumi.com` | `pulumi install`, for packages and providers | Your package registry, and an image that holds the providers |
 | `api.pulumi.com` | `costroid:pulumi`, for the state | `PULUMI_BACKEND_URL` |

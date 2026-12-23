@@ -77,6 +77,10 @@ type terraformSettings struct {
 	registers bool
 	// oidc signs the plan in with the job's ID token, in place of a stored key.
 	oidc bool
+	// opentofu plans with OpenTofu, and versionFile names the file that states
+	// the release of the tool.
+	opentofu    bool
+	versionFile string
 }
 
 // readPlan reads the settings from the Terraform in the directories found.
@@ -84,6 +88,10 @@ func readPlan(root string, found foundTerraform) terraformSettings {
 	var settings terraformSettings
 	var clouds []string
 	asked := map[string]string{}
+	settings.opentofu, settings.versionFile = found.opentofu, terraformVersion
+	if found.opentofu {
+		settings.versionFile = openTofuVersion
+	}
 	for _, directory := range found.directories {
 		files, err := os.ReadDir(filepath.Join(root, filepath.FromSlash(directory)))
 		if err != nil {
@@ -112,12 +120,12 @@ func readPlan(root string, found foundTerraform) terraformSettings {
 	}
 	if settings.projects, _ = found.projects(); len(settings.projects) == 0 {
 		if directory := found.directory(); directory != "" {
-			settings.version = releaseAsked(root, directory, asked[directory])
+			settings.version = releaseAsked(root, directory, settings.versionFile, asked[directory])
 		}
 		return settings
 	}
 	for _, directory := range settings.projects {
-		settings.versions = append(settings.versions, cmp.Or(releaseAsked(root, directory, asked[directory]), "latest"))
+		settings.versions = append(settings.versions, cmp.Or(releaseAsked(root, directory, settings.versionFile, asked[directory]), "latest"))
 	}
 	if one := slices.Compact(slices.Clone(settings.versions)); len(one) == 1 {
 		settings.versions = nil
@@ -128,12 +136,12 @@ func readPlan(root string, found foundTerraform) terraformSettings {
 	return settings
 }
 
-// releaseAsked is the release of Terraform a directory's configuration asks
-// for: the one a .terraform-version file names, there or at the root, or else
-// what its required_version states.
-func releaseAsked(root, directory, required string) string {
+// releaseAsked is the release of the tool a directory's configuration asks for:
+// the one versionFile names, there or at the root, or else what its
+// required_version states.
+func releaseAsked(root, directory, versionFile, required string) string {
 	for _, at := range []string{directory, "."} {
-		file := filepath.Join(root, filepath.FromSlash(at), ".terraform-version")
+		file := filepath.Join(root, filepath.FromSlash(at), versionFile)
 		// A link or a pipe under that name is not opened.
 		if held, err := os.Lstat(file); err != nil || !held.Mode().IsRegular() {
 			continue

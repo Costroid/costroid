@@ -142,7 +142,7 @@ func azureProjectLines(projects []string) []recipeLine {
 // directory, several or none.
 func (f foundTerraform) needsOf(shipped string) string {
 	if planned, left := f.projects(); len(planned) > 0 {
-		return projectNeeds(shipped, planned, left)
+		return f.named(projectNeeds(shipped, planned, left))
 	}
 	return f.needs(shipped)
 }

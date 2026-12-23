@@ -39,6 +39,8 @@ var notRun = []string{"modules", "examples", "example", "tests", "testdata", "fi
 type foundTerraform struct {
 	directories []string
 	terragrunt  bool
+	// opentofu says that they run OpenTofu.
+	opentofu bool
 }
 
 // directory is the one directory found, when a pipeline can name it. It is empty
@@ -62,6 +64,18 @@ func nameable(directory string) bool {
 // needs writes a note of the shipped directory for what init found: the one
 // directory, or why init named none.
 func (f foundTerraform) needs(shipped string) string {
+	return f.named(f.shippedNeeds(shipped))
+}
+
+// named names in a note the tool the repository runs.
+func (f foundTerraform) named(note string) string {
+	if f.opentofu {
+		return openTofuNeeds.Replace(note)
+	}
+	return note
+}
+
+func (f foundTerraform) shippedNeeds(shipped string) string {
 	directory := f.directory()
 	switch {
 	case directory != "" || !ownDirectory.MatchString(shipped):
@@ -90,6 +104,7 @@ const namedDirectories = 4
 func findTerraform(root string) foundTerraform {
 	holds, called := map[string]bool{}, map[string]bool{}
 	terragrunt := false
+	tofu := map[string]bool{}
 	// A directory that cannot be read names no file, and is no reason to stop.
 	_ = filepath.WalkDir(root, func(file string, entry fs.DirEntry, err error) error {
 		if err != nil {
@@ -115,6 +130,9 @@ func findTerraform(root string) foundTerraform {
 		}
 		directory := filepath.ToSlash(within)
 		holds[directory] = true
+		if strings.HasSuffix(name, ".tofu") || strings.HasSuffix(name, ".tofu.json") {
+			tofu[directory] = true
+		}
 		// A link or a pipe under such a name is not opened.
 		if entry.Type().IsRegular() {
 			for _, module := range modulesOf(file) {
@@ -134,7 +152,8 @@ func findTerraform(root string) foundTerraform {
 		}
 	}
 	slices.Sort(own)
-	return foundTerraform{directories: own, terragrunt: terragrunt}
+	opentofu := openTofuRuns(root, own, slices.ContainsFunc(own, func(directory string) bool { return tofu[directory] }))
+	return foundTerraform{directories: own, terragrunt: terragrunt, opentofu: opentofu}
 }
 
 // modulesOf reads the directories the module blocks of a file name.

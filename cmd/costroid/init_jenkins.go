@@ -100,6 +100,9 @@ func initJenkins(repo repository, flags initFlags, build buildInfo, recipes fs.F
 	if len(planned) > 0 {
 		settings = append(settings, recipeLine{jenkinsPlanDirectory, "'" + strings.Join(planned, ", ") + "'"})
 	}
+	if found.opentofu {
+		settings = append(settings, recipeLine{planDistribution, "opentofu"})
+	}
 	if source, err = setLines(jenkinsRecipe, source, settings); err != nil {
 		return cli.Fail(stderr, err)
 	}
@@ -126,7 +129,7 @@ func initJenkins(repo repository, flags initFlags, build buildInfo, recipes fs.F
 	}
 	needs := found.needs(jenkinsNeeds)
 	if len(planned) > 0 {
-		needs = jenkinsProjectNeeds(planned, left)
+		needs = found.named(jenkinsProjectNeeds(planned, left))
 	}
 	if deployedWith(repo.root) != "" {
 		needs = jenkinsOther

@@ -269,9 +269,14 @@ costroid:terraform:
     # The directory terraform runs in, from the repository's root. For several, see
     # https://docs.costroid.com/gitlab-infrastructure#several-directories.
     TF_DIRECTORY: infra
-    # Installed when the image holds neither terraform nor tofu.
+    # What plans: terraform, or opentofu. The first takes a tofu where there is no
+    # terraform.
+    TERRAFORM_DISTRIBUTION: terraform
+    # Installed when the image does not hold it.
     TERRAFORM_VERSION: 1.17.3
     TERRAFORM_SHA256: c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510
+    OPENTOFU_VERSION: 1.13.13
+    OPENTOFU_SHA256: fd5382d25a14f19fd03c6190407bd1e940492b81cbf72c00a6d0743a0eba7068
     CHECKPOINT_DISABLE: "1"
   rules:
     - if: $CI_PIPELINE_SOURCE != "merge_request_event"
@@ -281,14 +286,22 @@ costroid:terraform:
     - if: $COSTROID_AGENT == "none" && $COSTROID_PLAN == "terraform"
   script:
     - |
-      terraform=$(command -v terraform || command -v tofu || true)
+      case "$TERRAFORM_DISTRIBUTION" in
+        terraform)
+          tool=terraform release=$TERRAFORM_VERSION sum=$TERRAFORM_SHA256
+          from="https://releases.hashicorp.com/terraform/${release}/terraform_${release}_linux_amd64.zip" ;;
+        opentofu)
+          tool=tofu release=$OPENTOFU_VERSION sum=$OPENTOFU_SHA256
+          from="https://github.com/opentofu/opentofu/releases/download/v${release}/tofu_${release}_linux_amd64.zip" ;;
+        *) fail "TERRAFORM_DISTRIBUTION is terraform or opentofu, not $TERRAFORM_DISTRIBUTION" ;;
+      esac
+      terraform=$(command -v "$tool" || command -v tofu || true)
       if [ -z "$terraform" ]; then
-        curl --fail --silent --show-error --proto '=https' --output "$private/terraform.zip" \
-          "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip"
-        echo "${TERRAFORM_SHA256}  $private/terraform.zip" | sha256sum --check --status ||
-          fail "terraform ${TERRAFORM_VERSION} does not match its pinned SHA-256"
-        unzip -q "$private/terraform.zip" terraform -d "$private/bin"
-        terraform="$private/bin/terraform"
+        curl --fail --silent --show-error --location --proto '=https' --output "$private/$tool.zip" "$from"
+        echo "$sum  $private/$tool.zip" | sha256sum --check --status ||
+          fail "$tool $release does not match its pinned SHA-256"
+        unzip -q "$private/$tool.zip" "$tool" -d "$private/bin"
+        terraform="$private/bin/$tool"
       fi
       export TF_DATA_DIR="$private/terraform"
       cd "$TF_DIRECTORY"

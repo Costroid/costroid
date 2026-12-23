@@ -317,7 +317,7 @@ func TestInitWithNoAgentPricesWhatTheRepositoryDeploys(t *testing.T) {
 		needs, runs string
 		secrets     []string
 	}{
-		"Terraform":      {planRecipeNeeds, "terraform plan", []string{"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"}},
+		"Terraform":      {planRecipeNeeds, " plan -input=false -lock=false ", []string{"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"}},
 		"Bicep":          {bicepRecipeNeeds, "az deployment group what-if", []string{"AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET", "AZURE_TENANT_ID", "AZURE_SUBSCRIPTION_ID"}},
 		"Pulumi":         {pulumiRecipeNeeds, "pulumi preview", []string{"PULUMI_ACCESS_TOKEN", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"}},
 		"CloudFormation": {stackRecipeNeeds, "aws cloudformation deploy", []string{"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"}},
@@ -359,8 +359,9 @@ func TestInitWithNoAgentPricesWhatTheRepositoryDeploys(t *testing.T) {
 		if code != 0 {
 			t.Fatalf("%s: exit %d: %s", name, code, stderr)
 		}
-		said, want, directory := stdout+stderr, forms[c.want], findTerraform(root).directory()
-		if flat := strings.Join(strings.Fields(said), " "); !strings.Contains(flat, inDirectory(want.needs, directory)) || strings.Count(said, "gh secret set ") != len(want.secrets) {
+		found := findTerraform(root)
+		said, want, directory := stdout+stderr, forms[c.want], found.directory()
+		if flat := strings.Join(strings.Fields(said), " "); !strings.Contains(flat, found.named(inDirectory(want.needs, directory))) || strings.Count(said, "gh secret set ") != len(want.secrets) {
 			t.Errorf("%s: init says:\n%s", name, said)
 		}
 		for _, secret := range want.secrets {
@@ -381,7 +382,7 @@ func TestInitWithNoAgentPricesWhatTheRepositoryDeploys(t *testing.T) {
 		}
 		plan := strings.ToLower(c.want)
 		said = strings.Join(strings.Fields(stdout+stderr), " ")
-		for _, sentence := range []string{inDirectory(gitlabPlanNeeds[plan], directory), gitlabPlanToken} {
+		for _, sentence := range []string{found.named(inDirectory(gitlabPlanNeeds[plan], directory)), gitlabPlanToken} {
 			if sentence == "" || !strings.Contains(said, sentence) {
 				t.Errorf("%s: on GitLab, init does not say %q:\n%s", name, sentence, said)
 			}
@@ -418,7 +419,8 @@ func deployedPlanOnAzure(t *testing.T, name, root string) string {
 		settings[match[1]] = match[2]
 	}
 	said := strings.Join(strings.Fields(stdout+stderr), " ")
-	for _, sentence := range []string{inDirectory(azurePlanNeeds[settings["plan"]], findTerraform(root).directory()), azureCredential, fmt.Sprintf(azureProjectSteps, initOut[azureHost]), "git add " + initOut[azureHost]} {
+	found := findTerraform(root)
+	for _, sentence := range []string{found.named(inDirectory(azurePlanNeeds[settings["plan"]], found.directory())), azureCredential, fmt.Sprintf(azureProjectSteps, initOut[azureHost]), "git add " + initOut[azureHost]} {
 		if sentence == "" || !strings.Contains(said, sentence) {
 			t.Errorf("%s: on Azure DevOps, init does not say %q:\n%s", name, sentence, stderr)
 		}
