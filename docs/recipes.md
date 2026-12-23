@@ -48,9 +48,11 @@ include:
 # Only if your stages list has no stage named test.
 .costroid-agent:
   stage: build
+.costroid-plan:
+  stage: build
 ```
 
-The agent's jobs run in the stage `test`. If your `.gitlab-ci.yml` lists its own `stages` without `test`, set `stage` on `.costroid-agent` to one of yours, as above. `costroid:ingest` and `costroid:report` run in `.post`, which every pipeline has.
+The agent's jobs run in the stage `test`, and `costroid:merged` beside them. If your `.gitlab-ci.yml` lists its own `stages` without `test`, set `stage` on `.costroid-agent` and on `.costroid-plan` to one of yours, as above. GitLab checks the stage of every job in the template, those that never run for you included. `costroid:ingest` and `costroid:report` run in `.post`, which every pipeline has.
 
 The template pins one release in `COSTROID_VERSION` and the commit its tag names in `COSTROID_COMMIT`. It installs cosign at a pinned checksum, verifies that Costroid's release workflow signed the release's `SHA256SUMS` at that tag and that commit, and checks the binary against its line in that file, as [`docs/verify.md`](verify.md) describes. A tag can be moved and a commit cannot, so change the two together. Every job runs in `COSTROID_JOB_IMAGE`, which holds what the install needs, so no job runs a package manager to install Costroid. On a runner with no outbound access, `COSTROID_MIRROR` names a mirror the install reads every file from, as [`docs/mirror.md`](mirror.md) shows. Nothing is set by hand except `COSTROID_CREDENTIAL`, if you reconcile. Set `ANTHROPIC_API_KEY` or `CODEX_API_KEY` too, scoped to the environment `costroid-agent`, so the key reaches the agent's job alone. `COSTROID_AGENT` picks the agent. It reads `claude` unless you set `codex`.
 
