@@ -301,6 +301,891 @@ artifact-refused	`9f2c6e1`
 artifact-refused	`costroid-rows`
 artifact-refused	`extra/rows.jsonl`
 artifact-refused	`notes.txt`
+avoidable-charge	0.052
+avoidable-charge	1
+avoidable-charge	118.42
+avoidable-charge	164.27
+avoidable-charge	2026-12
+avoidable-charge	45.85
+avoidable-charge	9
+avoidable-charge	Estimate
+avoidable-charge	Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.
+avoidable-charge	USD 0.052
+avoidable-charge	USD 118.42
+avoidable-charge	USD 164.27
+avoidable-charge	USD 45.85
+avoidable-charge	](https://app.costroid.com/?installation=github%3A58120394)
+avoidable-charge	](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html)
+avoidable-charge	](https://docs.costroid.com/export)
+avoidable-charge	](https://docs.costroid.com/policy)
+avoidable-charge	](https://github.com/example/widgets/actions/runs/19203384756)
+avoidable-charge	`9f2c6e1`
+avoidable-charge	`HCP Terraform cost estimation`
+avoidable-charge	`aws_nat_gateway.main`
+avoidable-charge	`ce-W4qN7rTzK2pXv8Lc`
+avoidable-charge-beside-cheaper-settings	0.052
+avoidable-charge-beside-cheaper-settings	1
+avoidable-charge-beside-cheaper-settings	118.42
+avoidable-charge-beside-cheaper-settings	164.27
+avoidable-charge-beside-cheaper-settings	178.12
+avoidable-charge-beside-cheaper-settings	2026-12
+avoidable-charge-beside-cheaper-settings	3
+avoidable-charge-beside-cheaper-settings	35.70
+avoidable-charge-beside-cheaper-settings	45.85
+avoidable-charge-beside-cheaper-settings	9
+avoidable-charge-beside-cheaper-settings	Estimate
+avoidable-charge-beside-cheaper-settings	Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.
+avoidable-charge-beside-cheaper-settings	USD 0.052
+avoidable-charge-beside-cheaper-settings	USD 118.42
+avoidable-charge-beside-cheaper-settings	USD 164.27
+avoidable-charge-beside-cheaper-settings	USD 178.12
+avoidable-charge-beside-cheaper-settings	USD 35.70
+avoidable-charge-beside-cheaper-settings	USD 45.85
+avoidable-charge-beside-cheaper-settings	](https://app.costroid.com/?installation=github%3A58120394)
+avoidable-charge-beside-cheaper-settings	](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html)
+avoidable-charge-beside-cheaper-settings	](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html)
+avoidable-charge-beside-cheaper-settings	](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html)
+avoidable-charge-beside-cheaper-settings	](https://docs.costroid.com/export)
+avoidable-charge-beside-cheaper-settings	](https://docs.costroid.com/policy)
+avoidable-charge-beside-cheaper-settings	](https://github.com/example/widgets/actions/runs/19203384756)
+avoidable-charge-beside-cheaper-settings	`15`
+avoidable-charge-beside-cheaper-settings	`9f2c6e1`
+avoidable-charge-beside-cheaper-settings	`HCP Terraform cost estimation`
+avoidable-charge-beside-cheaper-settings	`aws_ebs_volume.data`
+avoidable-charge-beside-cheaper-settings	`aws_nat_gateway.zone`
+avoidable-charge-beside-cheaper-settings	`ce-W4qN7rTzK2pXv8Lc`
+avoidable-charge-beside-cheaper-settings	`gp2`
+avoidable-charge-beside-cheaper-settings	`gp3`
+avoidable-charge-beside-cheaper-settings	`module.db.aws_db_instance.orders`
+avoidable-charge-beside-cheaper-settings	`type`
+avoidable-charge-beside-web-searches	0.0217
+avoidable-charge-beside-web-searches	0.03
+avoidable-charge-beside-web-searches	0.0517
+avoidable-charge-beside-web-searches	0.052
+avoidable-charge-beside-web-searches	0.06
+avoidable-charge-beside-web-searches	0.08
+avoidable-charge-beside-web-searches	0.0817
+avoidable-charge-beside-web-searches	0.1017
+avoidable-charge-beside-web-searches	10.00
+avoidable-charge-beside-web-searches	1000
+avoidable-charge-beside-web-searches	1000000
+avoidable-charge-beside-web-searches	13
+avoidable-charge-beside-web-searches	2
+avoidable-charge-beside-web-searches	2.1.316
+avoidable-charge-beside-web-searches	2026-11-01
+avoidable-charge-beside-web-searches	2026-11-06
+avoidable-charge-beside-web-searches	2026-11-19
+avoidable-charge-beside-web-searches	3
+avoidable-charge-beside-web-searches	7
+avoidable-charge-beside-web-searches	Measured
+avoidable-charge-beside-web-searches	Over budget: this run cost USD 0.0817 at list (Measured), over the USD 0.06 run budget. This run's 3 web searches, which cost USD 0.03 at list, took it over.
+avoidable-charge-beside-web-searches	Pull request budget: USD 0.1017 at list (Measured) over this pull request's runs is over the USD 0.08 budget.
+avoidable-charge-beside-web-searches	Run budget: USD 0.06, from `policy.run_budget_usd` in `costroid.yml`.
+avoidable-charge-beside-web-searches	USD 0.0217
+avoidable-charge-beside-web-searches	USD 0.03
+avoidable-charge-beside-web-searches	USD 0.0517
+avoidable-charge-beside-web-searches	USD 0.052
+avoidable-charge-beside-web-searches	USD 0.06
+avoidable-charge-beside-web-searches	USD 0.08
+avoidable-charge-beside-web-searches	USD 0.0817
+avoidable-charge-beside-web-searches	USD 0.1017
+avoidable-charge-beside-web-searches	USD 10.00
+avoidable-charge-beside-web-searches	](https://app.costroid.com/?installation=github%3A58120394)
+avoidable-charge-beside-web-searches	](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html)
+avoidable-charge-beside-web-searches	](https://docs.costroid.com/accuracy)
+avoidable-charge-beside-web-searches	](https://docs.costroid.com/approval)
+avoidable-charge-beside-web-searches	](https://docs.costroid.com/export)
+avoidable-charge-beside-web-searches	](https://docs.costroid.com/policy)
+avoidable-charge-beside-web-searches	](https://github.com/example/widgets/actions/runs/19203384756)
+avoidable-charge-beside-web-searches	`0.1.0`
+avoidable-charge-beside-web-searches	`9f2c6e1`
+avoidable-charge-beside-web-searches	`anthropic:claude-opus-5-5:global:standard:all:output`
+avoidable-charge-beside-web-searches	`anthropic:fee:web-search`
+avoidable-charge-beside-web-searches	`aws_nat_gateway.main`
+avoidable-charge-beside-web-searches	`claude-code`
+avoidable-charge-beside-web-searches	`claude-opus-5-5`
+avoidable-charge-beside-web-searches	`costroid.yml`
+avoidable-charge-beside-web-searches	`output`
+avoidable-charge-beside-web-searches	`policy.run_budget_usd`
+avoidable-charge-beside-web-searches	`web_search`
+avoidable-charge-beside-web-searches	| the wrapper stops the process at the cap |
+avoidable-charge-more	0.052
+avoidable-charge-more	1
+avoidable-charge-more	118.42
+avoidable-charge-more	164.27
+avoidable-charge-more	2
+avoidable-charge-more	2026-12
+avoidable-charge-more	45.85
+avoidable-charge-more	9
+avoidable-charge-more	Estimate
+avoidable-charge-more	Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.
+avoidable-charge-more	USD 0.052
+avoidable-charge-more	USD 118.42
+avoidable-charge-more	USD 164.27
+avoidable-charge-more	USD 45.85
+avoidable-charge-more	](https://app.costroid.com/?installation=github%3A58120394)
+avoidable-charge-more	](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-ddb.html)
+avoidable-charge-more	](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html)
+avoidable-charge-more	](https://docs.costroid.com/export)
+avoidable-charge-more	](https://docs.costroid.com/policy)
+avoidable-charge-more	](https://github.com/example/widgets/actions/runs/19203384756)
+avoidable-charge-more	`9f2c6e1`
+avoidable-charge-more	`HCP Terraform cost estimation`
+avoidable-charge-more	`aws_nat_gateway.main`
+avoidable-charge-more	`ce-W4qN7rTzK2pXv8Lc`
+avoidable-charge-withheld	1
+avoidable-charge-withheld	2026-12
+avoidable-charge-withheld	9
+avoidable-charge-withheld	Infrastructure, estimated in USD for 2026-12. Amounts are withheld here.
+avoidable-charge-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+avoidable-charge-withheld	](https://docs.costroid.com/export)
+avoidable-charge-withheld	](https://docs.costroid.com/policy)
+avoidable-charge-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+avoidable-charge-withheld	`9f2c6e1`
+avoidable-charge-withheld	`HCP Terraform cost estimation`
+avoidable-charge-withheld	`ce-W4qN7rTzK2pXv8Lc`
+avoidable-charge-withheld	`hcp-terraform`
+changes-only	1
+changes-only	118.42
+changes-only	164.27
+changes-only	2026-12
+changes-only	45.85
+changes-only	9
+changes-only	Estimate
+changes-only	Infrastructure, estimated: USD 164.27 for 2026-12, for the resources that change. The change adds USD 45.85 a month.
+changes-only	USD 118.42
+changes-only	USD 164.27
+changes-only	USD 45.85
+changes-only	](https://app.costroid.com/?installation=github%3A58120394)
+changes-only	](https://docs.costroid.com/export)
+changes-only	](https://docs.costroid.com/policy)
+changes-only	](https://github.com/example/widgets/actions/runs/19203384756)
+changes-only	`9f2c6e1`
+changes-only	`HCP Terraform cost estimation`
+changes-only	`ce-W4qN7rTzK2pXv8Lc`
+changes-only-beside-an-agent	0.0000008
+changes-only-beside-an-agent	0.000136
+changes-only-beside-an-agent	0.00015605
+changes-only-beside-an-agent	0.000436875
+changes-only-beside-an-agent	0.00089
+changes-only-beside-an-agent	0.001619725
+changes-only-beside-an-agent	0.01
+changes-only-beside-an-agent	0.10
+changes-only-beside-an-agent	0.125
+changes-only-beside-an-agent	0.20
+changes-only-beside-an-agent	0.50
+changes-only-beside-an-agent	1
+changes-only-beside-an-agent	118.42
+changes-only-beside-an-agent	121
+changes-only-beside-an-agent	15605
+changes-only-beside-an-agent	164.27
+changes-only-beside-an-agent	19
+changes-only-beside-an-agent	200.00
+changes-only-beside-an-agent	2026-12
+changes-only-beside-an-agent	2026-12-21
+changes-only-beside-an-agent	272
+changes-only-beside-an-agent	3495
+changes-only-beside-an-agent	4.998380275
+changes-only-beside-an-agent	4450
+changes-only-beside-an-agent	45.85
+changes-only-beside-an-agent	5.00
+changes-only-beside-an-agent	8
+changes-only-beside-an-agent	9
+changes-only-beside-an-agent	Estimate
+changes-only-beside-an-agent	List-equivalent, not billed
+changes-only-beside-an-agent	USD 0.0000008
+changes-only-beside-an-agent	USD 0.000136
+changes-only-beside-an-agent	USD 0.00015605
+changes-only-beside-an-agent	USD 0.000436875
+changes-only-beside-an-agent	USD 0.00089
+changes-only-beside-an-agent	USD 0.001619725
+changes-only-beside-an-agent	USD 0.01
+changes-only-beside-an-agent	USD 0.10
+changes-only-beside-an-agent	USD 0.125
+changes-only-beside-an-agent	USD 0.20
+changes-only-beside-an-agent	USD 0.50
+changes-only-beside-an-agent	USD 118.42
+changes-only-beside-an-agent	USD 164.27
+changes-only-beside-an-agent	USD 200.00
+changes-only-beside-an-agent	USD 4.998380275
+changes-only-beside-an-agent	USD 45.85
+changes-only-beside-an-agent	USD 5.00
+changes-only-beside-an-agent	Within limit, by the job's own figures: an infrastructure estimate adds USD 45.85 a month for 2026-12, within the USD 200.00 infrastructure increase limit. Nothing outside the job checked the figures, so the check is neutral.
+changes-only-beside-an-agent	](https://app.costroid.com/?installation=github%3A58120394)
+changes-only-beside-an-agent	](https://docs.costroid.com/accuracy)
+changes-only-beside-an-agent	](https://docs.costroid.com/export)
+changes-only-beside-an-agent	](https://docs.costroid.com/policy)
+changes-only-beside-an-agent	](https://github.com/example/widgets/actions/runs/19203384756)
+changes-only-beside-an-agent	`0.4.8`
+changes-only-beside-an-agent	`9f2c6e1`
+changes-only-beside-an-agent	`HCP Terraform cost estimation`
+changes-only-beside-an-agent	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+changes-only-beside-an-agent	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+changes-only-beside-an-agent	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+changes-only-beside-an-agent	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+changes-only-beside-an-agent	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+changes-only-beside-an-agent	`anthropic:informational:cached_input_reported`
+changes-only-beside-an-agent	`anthropic:informational:reasoning_output`
+changes-only-beside-an-agent	`cache_read`
+changes-only-beside-an-agent	`cache_write_1h`
+changes-only-beside-an-agent	`cache_write_5m`
+changes-only-beside-an-agent	`cached_input_reported`
+changes-only-beside-an-agent	`ce-W4qN7rTzK2pXv8Lc`
+changes-only-beside-an-agent	`claude-code`
+changes-only-beside-an-agent	`claude-haiku-5-5`
+changes-only-beside-an-agent	`costroid.yml`
+changes-only-beside-an-agent	`hcp-terraform`
+changes-only-beside-an-agent	`input_uncached`
+changes-only-beside-an-agent	`output`
+changes-only-beside-an-agent	`reasoning_output`
+changes-only-beside-an-agent	| client-side estimate, can pass the cap |
+changes-only-budget-over	1
+changes-only-budget-over	118.42
+changes-only-budget-over	150.00
+changes-only-budget-over	164.27
+changes-only-budget-over	2026-12
+changes-only-budget-over	45.85
+changes-only-budget-over	9
+changes-only-budget-over	Estimate
+changes-only-budget-over	Over budget: an infrastructure estimate is USD 164.27 for 2026-12, for the resources that change, over the USD 150.00 infrastructure budget.
+changes-only-budget-over	USD 118.42
+changes-only-budget-over	USD 150.00
+changes-only-budget-over	USD 164.27
+changes-only-budget-over	USD 45.85
+changes-only-budget-over	](https://app.costroid.com/?installation=github%3A58120394)
+changes-only-budget-over	](https://docs.costroid.com/approval)
+changes-only-budget-over	](https://docs.costroid.com/export)
+changes-only-budget-over	](https://docs.costroid.com/policy)
+changes-only-budget-over	](https://github.com/example/widgets/actions/runs/19203384756)
+changes-only-budget-over	`9f2c6e1`
+changes-only-budget-over	`HCP Terraform cost estimation`
+changes-only-budget-over	`ce-W4qN7rTzK2pXv8Lc`
+changes-only-budget-over	`hcp-terraform`
+changes-only-budget-over-withheld	1
+changes-only-budget-over-withheld	2026-12
+changes-only-budget-over-withheld	9
+changes-only-budget-over-withheld	Over budget: an infrastructure estimate is over the infrastructure budget. Amounts are withheld here.
+changes-only-budget-over-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+changes-only-budget-over-withheld	](https://docs.costroid.com/approval)
+changes-only-budget-over-withheld	](https://docs.costroid.com/export)
+changes-only-budget-over-withheld	](https://docs.costroid.com/policy)
+changes-only-budget-over-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+changes-only-budget-over-withheld	`9f2c6e1`
+changes-only-budget-over-withheld	`HCP Terraform cost estimation`
+changes-only-budget-over-withheld	`ce-W4qN7rTzK2pXv8Lc`
+changes-only-budget-over-withheld	`hcp-terraform`
+changes-only-budget-under	1
+changes-only-budget-under	118.42
+changes-only-budget-under	164.27
+changes-only-budget-under	2026-12
+changes-only-budget-under	45.85
+changes-only-budget-under	500.00
+changes-only-budget-under	9
+changes-only-budget-under	Estimate
+changes-only-budget-under	Infrastructure, estimated: USD 164.27 for 2026-12, for the resources that change. The change adds USD 45.85 a month.
+changes-only-budget-under	USD 118.42
+changes-only-budget-under	USD 164.27
+changes-only-budget-under	USD 45.85
+changes-only-budget-under	USD 500.00
+changes-only-budget-under	](https://app.costroid.com/?installation=github%3A58120394)
+changes-only-budget-under	](https://docs.costroid.com/export)
+changes-only-budget-under	](https://docs.costroid.com/policy)
+changes-only-budget-under	](https://github.com/example/widgets/actions/runs/19203384756)
+changes-only-budget-under	`9f2c6e1`
+changes-only-budget-under	`HCP Terraform cost estimation`
+changes-only-budget-under	`ce-W4qN7rTzK2pXv8Lc`
+changes-only-increase-over	1
+changes-only-increase-over	118.42
+changes-only-increase-over	164.27
+changes-only-increase-over	2026-12
+changes-only-increase-over	40.00
+changes-only-increase-over	45.85
+changes-only-increase-over	9
+changes-only-increase-over	Estimate
+changes-only-increase-over	Over limit: an infrastructure estimate adds USD 45.85 a month for 2026-12, over the USD 40.00 infrastructure increase limit.
+changes-only-increase-over	USD 118.42
+changes-only-increase-over	USD 164.27
+changes-only-increase-over	USD 40.00
+changes-only-increase-over	USD 45.85
+changes-only-increase-over	](https://app.costroid.com/?installation=github%3A58120394)
+changes-only-increase-over	](https://docs.costroid.com/approval)
+changes-only-increase-over	](https://docs.costroid.com/export)
+changes-only-increase-over	](https://docs.costroid.com/policy)
+changes-only-increase-over	](https://github.com/example/widgets/actions/runs/19203384756)
+changes-only-increase-over	`9f2c6e1`
+changes-only-increase-over	`HCP Terraform cost estimation`
+changes-only-increase-over	`ce-W4qN7rTzK2pXv8Lc`
+changes-only-increase-over	`hcp-terraform`
+changes-only-increase-under	1
+changes-only-increase-under	118.42
+changes-only-increase-under	164.27
+changes-only-increase-under	200.00
+changes-only-increase-under	2026-12
+changes-only-increase-under	45.85
+changes-only-increase-under	9
+changes-only-increase-under	Estimate
+changes-only-increase-under	USD 118.42
+changes-only-increase-under	USD 164.27
+changes-only-increase-under	USD 200.00
+changes-only-increase-under	USD 45.85
+changes-only-increase-under	Within limit, by the job's own figures: an infrastructure estimate adds USD 45.85 a month for 2026-12, within the USD 200.00 infrastructure increase limit. Nothing outside the job checked the figures, so the check is neutral.
+changes-only-increase-under	](https://app.costroid.com/?installation=github%3A58120394)
+changes-only-increase-under	](https://docs.costroid.com/export)
+changes-only-increase-under	](https://docs.costroid.com/policy)
+changes-only-increase-under	](https://github.com/example/widgets/actions/runs/19203384756)
+changes-only-increase-under	`9f2c6e1`
+changes-only-increase-under	`HCP Terraform cost estimation`
+changes-only-increase-under	`ce-W4qN7rTzK2pXv8Lc`
+changes-only-increase-under	`hcp-terraform`
+changes-only-withheld	1
+changes-only-withheld	2026-12
+changes-only-withheld	9
+changes-only-withheld	Infrastructure, estimated in USD for 2026-12, for the resources that change. Amounts are withheld here.
+changes-only-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+changes-only-withheld	](https://docs.costroid.com/export)
+changes-only-withheld	](https://docs.costroid.com/policy)
+changes-only-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+changes-only-withheld	`9f2c6e1`
+changes-only-withheld	`HCP Terraform cost estimation`
+changes-only-withheld	`ce-W4qN7rTzK2pXv8Lc`
+changes-only-withheld	`hcp-terraform`
+cheaper-settings	0.0000008
+cheaper-settings	0.000136
+cheaper-settings	0.00015605
+cheaper-settings	0.000436875
+cheaper-settings	0.00089
+cheaper-settings	0.001619725
+cheaper-settings	0.01
+cheaper-settings	0.10
+cheaper-settings	0.125
+cheaper-settings	0.20
+cheaper-settings	0.50
+cheaper-settings	1
+cheaper-settings	118.42
+cheaper-settings	121
+cheaper-settings	131.688
+cheaper-settings	15605
+cheaper-settings	164.27
+cheaper-settings	19
+cheaper-settings	2
+cheaper-settings	2026-12
+cheaper-settings	2026-12-21
+cheaper-settings	2028-02-29
+cheaper-settings	272
+cheaper-settings	297.60
+cheaper-settings	32.234375
+cheaper-settings	3495
+cheaper-settings	4.998380275
+cheaper-settings	4450
+cheaper-settings	45.85
+cheaper-settings	5.00
+cheaper-settings	8
+cheaper-settings	9
+cheaper-settings	Estimate
+cheaper-settings	List-equivalent, not billed
+cheaper-settings	No budget set: this run cost USD 0.001619725 at list (List-equivalent, not billed). No rule decides this check.
+cheaper-settings	USD 0.0000008
+cheaper-settings	USD 0.000136
+cheaper-settings	USD 0.00015605
+cheaper-settings	USD 0.000436875
+cheaper-settings	USD 0.00089
+cheaper-settings	USD 0.001619725
+cheaper-settings	USD 0.01
+cheaper-settings	USD 0.10
+cheaper-settings	USD 0.125
+cheaper-settings	USD 0.20
+cheaper-settings	USD 0.50
+cheaper-settings	USD 118.42
+cheaper-settings	USD 131.688
+cheaper-settings	USD 164.27
+cheaper-settings	USD 297.60
+cheaper-settings	USD 32.234375
+cheaper-settings	USD 4.998380275
+cheaper-settings	USD 45.85
+cheaper-settings	USD 5.00
+cheaper-settings	](https://app.costroid.com/?installation=github%3A58120394)
+cheaper-settings	](https://aws.amazon.com/elasticache/faqs/)
+cheaper-settings	](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html)
+cheaper-settings	](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html)
+cheaper-settings	](https://docs.costroid.com/accuracy)
+cheaper-settings	](https://docs.costroid.com/export)
+cheaper-settings	](https://docs.costroid.com/policy)
+cheaper-settings	](https://github.com/example/widgets/actions/runs/19203384756)
+cheaper-settings	`0.4.8`
+cheaper-settings	`15`
+cheaper-settings	`250`
+cheaper-settings	`3600`
+cheaper-settings	`9f2c6e1`
+cheaper-settings	`HCP Terraform cost estimation`
+cheaper-settings	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+cheaper-settings	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+cheaper-settings	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+cheaper-settings	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+cheaper-settings	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+cheaper-settings	`anthropic:informational:cached_input_reported`
+cheaper-settings	`anthropic:informational:reasoning_output`
+cheaper-settings	`aws_ebs_volume.data`
+cheaper-settings	`aws_elasticache_serverless_cache.pages`
+cheaper-settings	`cache_read`
+cheaper-settings	`cache_write_1h`
+cheaper-settings	`cache_write_5m`
+cheaper-settings	`cached_input_reported`
+cheaper-settings	`ce-W4qN7rTzK2pXv8Lc`
+cheaper-settings	`claude-code`
+cheaper-settings	`claude-haiku-5-5`
+cheaper-settings	`engine`
+cheaper-settings	`gp2`
+cheaper-settings	`gp3`
+cheaper-settings	`hcp-terraform`
+cheaper-settings	`input_uncached`
+cheaper-settings	`iops`
+cheaper-settings	`module.db.aws_db_instance.orders`
+cheaper-settings	`output`
+cheaper-settings	`reasoning_output`
+cheaper-settings	`throughput`
+cheaper-settings	`type`
+cheaper-settings	`valkey`
+cheaper-settings	| client-side estimate, can pass the cap |
+cheaper-settings-class	0.0000008
+cheaper-settings-class	0.000136
+cheaper-settings-class	0.00015605
+cheaper-settings-class	0.000436875
+cheaper-settings-class	0.00089
+cheaper-settings-class	0.001619725
+cheaper-settings-class	0.01
+cheaper-settings-class	0.10
+cheaper-settings-class	0.125
+cheaper-settings-class	0.20
+cheaper-settings-class	0.50
+cheaper-settings-class	1
+cheaper-settings-class	118.42
+cheaper-settings-class	121
+cheaper-settings-class	15605
+cheaper-settings-class	164.27
+cheaper-settings-class	19
+cheaper-settings-class	2026-12
+cheaper-settings-class	2026-12-21
+cheaper-settings-class	27.528
+cheaper-settings-class	272
+cheaper-settings-class	29.76
+cheaper-settings-class	3495
+cheaper-settings-class	4.998380275
+cheaper-settings-class	4450
+cheaper-settings-class	45.85
+cheaper-settings-class	5.00
+cheaper-settings-class	8
+cheaper-settings-class	9
+cheaper-settings-class	Estimate
+cheaper-settings-class	List-equivalent, not billed
+cheaper-settings-class	No budget set: this run cost USD 0.001619725 at list (List-equivalent, not billed). No rule decides this check.
+cheaper-settings-class	USD 0.0000008
+cheaper-settings-class	USD 0.000136
+cheaper-settings-class	USD 0.00015605
+cheaper-settings-class	USD 0.000436875
+cheaper-settings-class	USD 0.00089
+cheaper-settings-class	USD 0.001619725
+cheaper-settings-class	USD 0.01
+cheaper-settings-class	USD 0.10
+cheaper-settings-class	USD 0.125
+cheaper-settings-class	USD 0.20
+cheaper-settings-class	USD 0.50
+cheaper-settings-class	USD 118.42
+cheaper-settings-class	USD 164.27
+cheaper-settings-class	USD 27.528
+cheaper-settings-class	USD 29.76
+cheaper-settings-class	USD 4.998380275
+cheaper-settings-class	USD 45.85
+cheaper-settings-class	USD 5.00
+cheaper-settings-class	](https://app.costroid.com/?installation=github%3A58120394)
+cheaper-settings-class	](https://aws.amazon.com/blogs/database/key-considerations-in-moving-to-graviton2-for-amazon-rds-and-amazon-aurora-databases/)
+cheaper-settings-class	](https://docs.costroid.com/accuracy)
+cheaper-settings-class	](https://docs.costroid.com/export)
+cheaper-settings-class	](https://docs.costroid.com/policy)
+cheaper-settings-class	](https://github.com/example/widgets/actions/runs/19203384756)
+cheaper-settings-class	`0.4.8`
+cheaper-settings-class	`9f2c6e1`
+cheaper-settings-class	`HCP Terraform cost estimation`
+cheaper-settings-class	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+cheaper-settings-class	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+cheaper-settings-class	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+cheaper-settings-class	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+cheaper-settings-class	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+cheaper-settings-class	`anthropic:informational:cached_input_reported`
+cheaper-settings-class	`anthropic:informational:reasoning_output`
+cheaper-settings-class	`aws_db_instance.stock`
+cheaper-settings-class	`aws_rds_cluster_instance.shop`
+cheaper-settings-class	`cache_read`
+cheaper-settings-class	`cache_write_1h`
+cheaper-settings-class	`cache_write_5m`
+cheaper-settings-class	`cached_input_reported`
+cheaper-settings-class	`ce-W4qN7rTzK2pXv8Lc`
+cheaper-settings-class	`claude-code`
+cheaper-settings-class	`claude-haiku-5-5`
+cheaper-settings-class	`db.r6g.large`
+cheaper-settings-class	`db.t4g.medium`
+cheaper-settings-class	`hcp-terraform`
+cheaper-settings-class	`input_uncached`
+cheaper-settings-class	`instance_class`
+cheaper-settings-class	`output`
+cheaper-settings-class	`reasoning_output`
+cheaper-settings-class	| client-side estimate, can pass the cap |
+cheaper-settings-made	0.0000008
+cheaper-settings-made	0.000136
+cheaper-settings-made	0.00015605
+cheaper-settings-made	0.000436875
+cheaper-settings-made	0.00089
+cheaper-settings-made	0.001619725
+cheaper-settings-made	0.01
+cheaper-settings-made	0.10
+cheaper-settings-made	0.125
+cheaper-settings-made	0.20
+cheaper-settings-made	0.50
+cheaper-settings-made	1
+cheaper-settings-made	118.42
+cheaper-settings-made	12.40
+cheaper-settings-made	121
+cheaper-settings-made	15605
+cheaper-settings-made	164.27
+cheaper-settings-made	19
+cheaper-settings-made	2
+cheaper-settings-made	2026-12
+cheaper-settings-made	2026-12-21
+cheaper-settings-made	272
+cheaper-settings-made	3495
+cheaper-settings-made	4.998380275
+cheaper-settings-made	4450
+cheaper-settings-made	45.85
+cheaper-settings-made	5.00
+cheaper-settings-made	8
+cheaper-settings-made	9
+cheaper-settings-made	9.50
+cheaper-settings-made	Estimate
+cheaper-settings-made	List-equivalent, not billed
+cheaper-settings-made	No budget set: this run cost USD 0.001619725 at list (List-equivalent, not billed). No rule decides this check.
+cheaper-settings-made	USD 0.0000008
+cheaper-settings-made	USD 0.000136
+cheaper-settings-made	USD 0.00015605
+cheaper-settings-made	USD 0.000436875
+cheaper-settings-made	USD 0.00089
+cheaper-settings-made	USD 0.001619725
+cheaper-settings-made	USD 0.01
+cheaper-settings-made	USD 0.10
+cheaper-settings-made	USD 0.125
+cheaper-settings-made	USD 0.20
+cheaper-settings-made	USD 0.50
+cheaper-settings-made	USD 118.42
+cheaper-settings-made	USD 12.40
+cheaper-settings-made	USD 164.27
+cheaper-settings-made	USD 4.998380275
+cheaper-settings-made	USD 45.85
+cheaper-settings-made	USD 5.00
+cheaper-settings-made	USD 9.50
+cheaper-settings-made	](https://app.costroid.com/?installation=github%3A58120394)
+cheaper-settings-made	](https://aws.amazon.com/ec2/previous-generation/)
+cheaper-settings-made	](https://docs.aws.amazon.com/ec2/latest/instancetypes/pg.html)
+cheaper-settings-made	](https://docs.costroid.com/accuracy)
+cheaper-settings-made	](https://docs.costroid.com/export)
+cheaper-settings-made	](https://docs.costroid.com/policy)
+cheaper-settings-made	](https://github.com/example/widgets/actions/runs/19203384756)
+cheaper-settings-made	`0.4.8`
+cheaper-settings-made	`9f2c6e1`
+cheaper-settings-made	`HCP Terraform cost estimation`
+cheaper-settings-made	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+cheaper-settings-made	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+cheaper-settings-made	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+cheaper-settings-made	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+cheaper-settings-made	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+cheaper-settings-made	`anthropic:informational:cached_input_reported`
+cheaper-settings-made	`anthropic:informational:reasoning_output`
+cheaper-settings-made	`aws_launch_template.pool`
+cheaper-settings-made	`aws_launch_template.web`
+cheaper-settings-made	`cache_read`
+cheaper-settings-made	`cache_write_1h`
+cheaper-settings-made	`cache_write_5m`
+cheaper-settings-made	`cached_input_reported`
+cheaper-settings-made	`ce-W4qN7rTzK2pXv8Lc`
+cheaper-settings-made	`claude-code`
+cheaper-settings-made	`claude-haiku-5-5`
+cheaper-settings-made	`hcp-terraform`
+cheaper-settings-made	`i3.xlarge`
+cheaper-settings-made	`input_uncached`
+cheaper-settings-made	`instance_type`
+cheaper-settings-made	`m5.large`
+cheaper-settings-made	`output`
+cheaper-settings-made	`reasoning_output`
+cheaper-settings-made	| client-side estimate, can pass the cap |
+cheaper-settings-more	0.0000008
+cheaper-settings-more	0.000136
+cheaper-settings-more	0.00015605
+cheaper-settings-more	0.000436875
+cheaper-settings-more	0.00089
+cheaper-settings-more	0.001619725
+cheaper-settings-more	0.01
+cheaper-settings-more	0.10
+cheaper-settings-more	0.125
+cheaper-settings-more	0.20
+cheaper-settings-more	0.50
+cheaper-settings-more	1
+cheaper-settings-more	118.42
+cheaper-settings-more	121
+cheaper-settings-more	131.688
+cheaper-settings-more	15605
+cheaper-settings-more	164.27
+cheaper-settings-more	178.56
+cheaper-settings-more	19
+cheaper-settings-more	2026-12
+cheaper-settings-more	2026-12-21
+cheaper-settings-more	2028-02-29
+cheaper-settings-more	272
+cheaper-settings-more	297.60
+cheaper-settings-more	3495
+cheaper-settings-more	4
+cheaper-settings-more	4.998380275
+cheaper-settings-more	4450
+cheaper-settings-more	45.85
+cheaper-settings-more	5.00
+cheaper-settings-more	8
+cheaper-settings-more	9
+cheaper-settings-more	Estimate
+cheaper-settings-more	List-equivalent, not billed
+cheaper-settings-more	No budget set: this run cost USD 0.001619725 at list (List-equivalent, not billed). No rule decides this check.
+cheaper-settings-more	USD 0.0000008
+cheaper-settings-more	USD 0.000136
+cheaper-settings-more	USD 0.00015605
+cheaper-settings-more	USD 0.000436875
+cheaper-settings-more	USD 0.00089
+cheaper-settings-more	USD 0.001619725
+cheaper-settings-more	USD 0.01
+cheaper-settings-more	USD 0.10
+cheaper-settings-more	USD 0.125
+cheaper-settings-more	USD 0.20
+cheaper-settings-more	USD 0.50
+cheaper-settings-more	USD 118.42
+cheaper-settings-more	USD 131.688
+cheaper-settings-more	USD 164.27
+cheaper-settings-more	USD 178.56
+cheaper-settings-more	USD 297.60
+cheaper-settings-more	USD 4.998380275
+cheaper-settings-more	USD 45.85
+cheaper-settings-more	USD 5.00
+cheaper-settings-more	](https://app.costroid.com/?installation=github%3A58120394)
+cheaper-settings-more	](https://aws.amazon.com/blogs/database/amazon-elasticache-and-amazon-memorydb-announce-support-for-valkey/)
+cheaper-settings-more	](https://aws.amazon.com/elasticache/faqs/)
+cheaper-settings-more	](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html)
+cheaper-settings-more	](https://docs.costroid.com/accuracy)
+cheaper-settings-more	](https://docs.costroid.com/export)
+cheaper-settings-more	](https://docs.costroid.com/policy)
+cheaper-settings-more	](https://github.com/example/widgets/actions/runs/19203384756)
+cheaper-settings-more	`0.4.8`
+cheaper-settings-more	`15`
+cheaper-settings-more	`7.2`
+cheaper-settings-more	`9f2c6e1`
+cheaper-settings-more	`HCP Terraform cost estimation`
+cheaper-settings-more	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+cheaper-settings-more	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+cheaper-settings-more	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+cheaper-settings-more	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+cheaper-settings-more	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+cheaper-settings-more	`anthropic:informational:cached_input_reported`
+cheaper-settings-more	`anthropic:informational:reasoning_output`
+cheaper-settings-more	`aws_elasticache_serverless_cache.pages`
+cheaper-settings-more	`aws_memorydb_cluster.profiles`
+cheaper-settings-more	`cache_read`
+cheaper-settings-more	`cache_write_1h`
+cheaper-settings-more	`cache_write_5m`
+cheaper-settings-more	`cached_input_reported`
+cheaper-settings-more	`ce-W4qN7rTzK2pXv8Lc`
+cheaper-settings-more	`claude-code`
+cheaper-settings-more	`claude-haiku-5-5`
+cheaper-settings-more	`engine`
+cheaper-settings-more	`hcp-terraform`
+cheaper-settings-more	`input_uncached`
+cheaper-settings-more	`module.db.aws_db_instance.orders`
+cheaper-settings-more	`output`
+cheaper-settings-more	`reasoning_output`
+cheaper-settings-more	`valkey`
+cheaper-settings-more	| client-side estimate, can pass the cap |
+cheaper-settings-new	0.0000008
+cheaper-settings-new	0.000136
+cheaper-settings-new	0.00015605
+cheaper-settings-new	0.000436875
+cheaper-settings-new	0.00089
+cheaper-settings-new	0.001619725
+cheaper-settings-new	0.01
+cheaper-settings-new	0.10
+cheaper-settings-new	0.125
+cheaper-settings-new	0.20
+cheaper-settings-new	0.50
+cheaper-settings-new	1
+cheaper-settings-new	118.42
+cheaper-settings-new	121
+cheaper-settings-new	15605
+cheaper-settings-new	164.27
+cheaper-settings-new	19
+cheaper-settings-new	2026-12
+cheaper-settings-new	2026-12-21
+cheaper-settings-new	2028-02-29
+cheaper-settings-new	272
+cheaper-settings-new	297.60
+cheaper-settings-new	3495
+cheaper-settings-new	4.998380275
+cheaper-settings-new	4450
+cheaper-settings-new	45.85
+cheaper-settings-new	5.00
+cheaper-settings-new	8
+cheaper-settings-new	9
+cheaper-settings-new	Estimate
+cheaper-settings-new	List-equivalent, not billed
+cheaper-settings-new	No budget set: this run cost USD 0.001619725 at list (List-equivalent, not billed). No rule decides this check.
+cheaper-settings-new	USD 0.0000008
+cheaper-settings-new	USD 0.000136
+cheaper-settings-new	USD 0.00015605
+cheaper-settings-new	USD 0.000436875
+cheaper-settings-new	USD 0.00089
+cheaper-settings-new	USD 0.001619725
+cheaper-settings-new	USD 0.01
+cheaper-settings-new	USD 0.10
+cheaper-settings-new	USD 0.125
+cheaper-settings-new	USD 0.20
+cheaper-settings-new	USD 0.50
+cheaper-settings-new	USD 118.42
+cheaper-settings-new	USD 164.27
+cheaper-settings-new	USD 297.60
+cheaper-settings-new	USD 4.998380275
+cheaper-settings-new	USD 45.85
+cheaper-settings-new	USD 5.00
+cheaper-settings-new	](https://app.costroid.com/?installation=github%3A58120394)
+cheaper-settings-new	](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html)
+cheaper-settings-new	](https://docs.costroid.com/accuracy)
+cheaper-settings-new	](https://docs.costroid.com/export)
+cheaper-settings-new	](https://docs.costroid.com/policy)
+cheaper-settings-new	](https://github.com/example/widgets/actions/runs/19203384756)
+cheaper-settings-new	`0.4.8`
+cheaper-settings-new	`15`
+cheaper-settings-new	`9f2c6e1`
+cheaper-settings-new	`HCP Terraform cost estimation`
+cheaper-settings-new	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+cheaper-settings-new	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+cheaper-settings-new	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+cheaper-settings-new	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+cheaper-settings-new	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+cheaper-settings-new	`anthropic:informational:cached_input_reported`
+cheaper-settings-new	`anthropic:informational:reasoning_output`
+cheaper-settings-new	`cache_read`
+cheaper-settings-new	`cache_write_1h`
+cheaper-settings-new	`cache_write_5m`
+cheaper-settings-new	`cached_input_reported`
+cheaper-settings-new	`ce-W4qN7rTzK2pXv8Lc`
+cheaper-settings-new	`claude-code`
+cheaper-settings-new	`claude-haiku-5-5`
+cheaper-settings-new	`engine_version`
+cheaper-settings-new	`hcp-terraform`
+cheaper-settings-new	`input_uncached`
+cheaper-settings-new	`module.db.aws_db_instance.orders`
+cheaper-settings-new	`output`
+cheaper-settings-new	`reasoning_output`
+cheaper-settings-new	| client-side estimate, can pass the cap |
+cheaper-settings-unknown	0.0000008
+cheaper-settings-unknown	0.000136
+cheaper-settings-unknown	0.00015605
+cheaper-settings-unknown	0.000436875
+cheaper-settings-unknown	0.00089
+cheaper-settings-unknown	0.001619725
+cheaper-settings-unknown	0.01
+cheaper-settings-unknown	0.10
+cheaper-settings-unknown	0.125
+cheaper-settings-unknown	0.20
+cheaper-settings-unknown	0.50
+cheaper-settings-unknown	1
+cheaper-settings-unknown	118.42
+cheaper-settings-unknown	121
+cheaper-settings-unknown	15605
+cheaper-settings-unknown	164.27
+cheaper-settings-unknown	19
+cheaper-settings-unknown	2026-12
+cheaper-settings-unknown	2026-12-21
+cheaper-settings-unknown	272
+cheaper-settings-unknown	3495
+cheaper-settings-unknown	4.998380275
+cheaper-settings-unknown	4450
+cheaper-settings-unknown	45.85
+cheaper-settings-unknown	5.00
+cheaper-settings-unknown	8
+cheaper-settings-unknown	9
+cheaper-settings-unknown	Estimate
+cheaper-settings-unknown	List-equivalent, not billed
+cheaper-settings-unknown	No budget set: this run cost USD 0.001619725 at list (List-equivalent, not billed). No rule decides this check.
+cheaper-settings-unknown	USD 0.0000008
+cheaper-settings-unknown	USD 0.000136
+cheaper-settings-unknown	USD 0.00015605
+cheaper-settings-unknown	USD 0.000436875
+cheaper-settings-unknown	USD 0.00089
+cheaper-settings-unknown	USD 0.001619725
+cheaper-settings-unknown	USD 0.01
+cheaper-settings-unknown	USD 0.10
+cheaper-settings-unknown	USD 0.125
+cheaper-settings-unknown	USD 0.20
+cheaper-settings-unknown	USD 0.50
+cheaper-settings-unknown	USD 118.42
+cheaper-settings-unknown	USD 164.27
+cheaper-settings-unknown	USD 4.998380275
+cheaper-settings-unknown	USD 45.85
+cheaper-settings-unknown	USD 5.00
+cheaper-settings-unknown	](https://app.costroid.com/?installation=github%3A58120394)
+cheaper-settings-unknown	](https://docs.costroid.com/accuracy)
+cheaper-settings-unknown	](https://docs.costroid.com/export)
+cheaper-settings-unknown	](https://docs.costroid.com/policy)
+cheaper-settings-unknown	](https://github.com/example/widgets/actions/runs/19203384756)
+cheaper-settings-unknown	`0.4.8`
+cheaper-settings-unknown	`9f2c6e1`
+cheaper-settings-unknown	`HCP Terraform cost estimation`
+cheaper-settings-unknown	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+cheaper-settings-unknown	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+cheaper-settings-unknown	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+cheaper-settings-unknown	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+cheaper-settings-unknown	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+cheaper-settings-unknown	`anthropic:informational:cached_input_reported`
+cheaper-settings-unknown	`anthropic:informational:reasoning_output`
+cheaper-settings-unknown	`cache_read`
+cheaper-settings-unknown	`cache_write_1h`
+cheaper-settings-unknown	`cache_write_5m`
+cheaper-settings-unknown	`cached_input_reported`
+cheaper-settings-unknown	`ce-W4qN7rTzK2pXv8Lc`
+cheaper-settings-unknown	`claude-code`
+cheaper-settings-unknown	`claude-haiku-5-5`
+cheaper-settings-unknown	`hcp-terraform`
+cheaper-settings-unknown	`input_uncached`
+cheaper-settings-unknown	`output`
+cheaper-settings-unknown	`reasoning_output`
+cheaper-settings-unknown	| client-side estimate, can pass the cap |
+cheaper-settings-withheld	1
+cheaper-settings-withheld	19
+cheaper-settings-withheld	2026-12
+cheaper-settings-withheld	2026-12-21
+cheaper-settings-withheld	9
+cheaper-settings-withheld	List-equivalent, not billed
+cheaper-settings-withheld	No budget set: this run was priced at list (List-equivalent, not billed). No rule decides this check. Amounts are withheld here.
+cheaper-settings-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+cheaper-settings-withheld	](https://docs.costroid.com/accuracy)
+cheaper-settings-withheld	](https://docs.costroid.com/export)
+cheaper-settings-withheld	](https://docs.costroid.com/policy)
+cheaper-settings-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+cheaper-settings-withheld	`0.4.8`
+cheaper-settings-withheld	`9f2c6e1`
+cheaper-settings-withheld	`HCP Terraform cost estimation`
+cheaper-settings-withheld	`cache_read`
+cheaper-settings-withheld	`cache_write_1h`
+cheaper-settings-withheld	`cache_write_5m`
+cheaper-settings-withheld	`cached_input_reported`
+cheaper-settings-withheld	`ce-W4qN7rTzK2pXv8Lc`
+cheaper-settings-withheld	`claude-code`
+cheaper-settings-withheld	`claude-haiku-5-5`
+cheaper-settings-withheld	`comment.show_cost: false`
+cheaper-settings-withheld	`hcp-terraform`
+cheaper-settings-withheld	`input_uncached`
+cheaper-settings-withheld	`output`
+cheaper-settings-withheld	`reasoning_output`
+cheaper-settings-withheld	| client-side estimate, can pass the cap |
 codex-stopped-overshoot	0.001
 codex-stopped-overshoot	0.00128
 codex-stopped-overshoot	0.0045056
@@ -3616,6 +4501,7 @@ opportunity-acts	USD 5.00
 opportunity-acts	Within budget, by the job's own figures: this run cost USD 0.001619725 at list (List-equivalent, not billed) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.
 opportunity-acts	](https://app.costroid.com/?installation=github%3A58120394)
 opportunity-acts	](https://docs.costroid.com/accuracy)
+opportunity-acts	](https://docs.costroid.com/export#the-opportunities-a-pull-request-names)
 opportunity-acts	](https://docs.costroid.com/export)
 opportunity-acts	](https://docs.costroid.com/policy)
 opportunity-acts	](https://github.com/example/widgets/actions/runs/19203384756)
@@ -3635,6 +4521,7 @@ opportunity-acts	`cache_write_5m`
 opportunity-acts	`cached_input_reported`
 opportunity-acts	`claude-code`
 opportunity-acts	`claude-haiku-5-5`
+opportunity-acts	`costroid merged`
 opportunity-acts	`costroid.yml`
 opportunity-acts	`input_uncached`
 opportunity-acts	`module.db.aws_db_instance.billing`
@@ -3643,6 +4530,73 @@ opportunity-acts	`output`
 opportunity-acts	`policy.run_budget_usd`
 opportunity-acts	`reasoning_output`
 opportunity-acts	| client-side estimate, can pass the cap |
+opportunity-acts-listed	0.0000008
+opportunity-acts-listed	0.000136
+opportunity-acts-listed	0.00015605
+opportunity-acts-listed	0.000436875
+opportunity-acts-listed	0.00089
+opportunity-acts-listed	0.001619725
+opportunity-acts-listed	0.01
+opportunity-acts-listed	0.10
+opportunity-acts-listed	0.125
+opportunity-acts-listed	0.20
+opportunity-acts-listed	0.50
+opportunity-acts-listed	121
+opportunity-acts-listed	15605
+opportunity-acts-listed	19
+opportunity-acts-listed	2026-12-20
+opportunity-acts-listed	2026-12-21
+opportunity-acts-listed	272
+opportunity-acts-listed	3495
+opportunity-acts-listed	4.998380275
+opportunity-acts-listed	4450
+opportunity-acts-listed	5.00
+opportunity-acts-listed	8
+opportunity-acts-listed	List-equivalent, not billed
+opportunity-acts-listed	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
+opportunity-acts-listed	USD 0.0000008
+opportunity-acts-listed	USD 0.000136
+opportunity-acts-listed	USD 0.00015605
+opportunity-acts-listed	USD 0.000436875
+opportunity-acts-listed	USD 0.00089
+opportunity-acts-listed	USD 0.001619725
+opportunity-acts-listed	USD 0.01
+opportunity-acts-listed	USD 0.10
+opportunity-acts-listed	USD 0.125
+opportunity-acts-listed	USD 0.20
+opportunity-acts-listed	USD 0.50
+opportunity-acts-listed	USD 4.998380275
+opportunity-acts-listed	USD 5.00
+opportunity-acts-listed	Within budget, by the job's own figures: this run cost USD 0.001619725 at list (List-equivalent, not billed) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.
+opportunity-acts-listed	](https://app.costroid.com/?installation=github%3A58120394)
+opportunity-acts-listed	](https://docs.costroid.com/accuracy)
+opportunity-acts-listed	](https://docs.costroid.com/export#the-opportunities-a-pull-request-names)
+opportunity-acts-listed	](https://docs.costroid.com/export)
+opportunity-acts-listed	](https://docs.costroid.com/policy)
+opportunity-acts-listed	](https://github.com/example/widgets/actions/runs/19203384756)
+opportunity-acts-listed	`0.4.8`
+opportunity-acts-listed	`9f2c6e1`
+opportunity-acts-listed	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+opportunity-acts-listed	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+opportunity-acts-listed	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+opportunity-acts-listed	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+opportunity-acts-listed	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+opportunity-acts-listed	`anthropic:informational:cached_input_reported`
+opportunity-acts-listed	`anthropic:informational:reasoning_output`
+opportunity-acts-listed	`cache_read`
+opportunity-acts-listed	`cache_write_1h`
+opportunity-acts-listed	`cache_write_5m`
+opportunity-acts-listed	`cached_input_reported`
+opportunity-acts-listed	`claude-code`
+opportunity-acts-listed	`claude-haiku-5-5`
+opportunity-acts-listed	`costroid merged`
+opportunity-acts-listed	`costroid.yml`
+opportunity-acts-listed	`input_uncached`
+opportunity-acts-listed	`module.db.aws_db_instance.orders`
+opportunity-acts-listed	`output`
+opportunity-acts-listed	`policy.run_budget_usd`
+opportunity-acts-listed	`reasoning_output`
+opportunity-acts-listed	| client-side estimate, can pass the cap |
 opportunity-acts-stated	0.0000008
 opportunity-acts-stated	0.000136
 opportunity-acts-stated	0.00015605
@@ -5544,6 +6498,209 @@ pack-rule-warns-withheld	`output`
 pack-rule-warns-withheld	`over_team_estimate`
 pack-rule-warns-withheld	`reasoning_output`
 pack-rule-warns-withheld	| client-side estimate, can pass the cap |
+part-only	1
+part-only	118.42
+part-only	164.27
+part-only	2026-12
+part-only	45.85
+part-only	9
+part-only	Estimate
+part-only	Infrastructure, estimated: USD 164.27 for 2026-12, for part of the resources. The change adds USD 45.85 a month.
+part-only	USD 118.42
+part-only	USD 164.27
+part-only	USD 45.85
+part-only	](https://app.costroid.com/?installation=github%3A58120394)
+part-only	](https://docs.costroid.com/export)
+part-only	](https://docs.costroid.com/policy)
+part-only	](https://github.com/example/widgets/actions/runs/19203384756)
+part-only	`9f2c6e1`
+part-only	`HCP Terraform cost estimation`
+part-only	`ce-W4qN7rTzK2pXv8Lc`
+part-only-beside-an-agent	0.0000008
+part-only-beside-an-agent	0.000136
+part-only-beside-an-agent	0.00015605
+part-only-beside-an-agent	0.000436875
+part-only-beside-an-agent	0.00089
+part-only-beside-an-agent	0.001619725
+part-only-beside-an-agent	0.01
+part-only-beside-an-agent	0.10
+part-only-beside-an-agent	0.125
+part-only-beside-an-agent	0.20
+part-only-beside-an-agent	0.50
+part-only-beside-an-agent	1
+part-only-beside-an-agent	118.42
+part-only-beside-an-agent	121
+part-only-beside-an-agent	15605
+part-only-beside-an-agent	164.27
+part-only-beside-an-agent	19
+part-only-beside-an-agent	200.00
+part-only-beside-an-agent	2026-12
+part-only-beside-an-agent	2026-12-21
+part-only-beside-an-agent	272
+part-only-beside-an-agent	3495
+part-only-beside-an-agent	4.998380275
+part-only-beside-an-agent	4450
+part-only-beside-an-agent	45.85
+part-only-beside-an-agent	5.00
+part-only-beside-an-agent	8
+part-only-beside-an-agent	9
+part-only-beside-an-agent	Estimate
+part-only-beside-an-agent	List-equivalent, not billed
+part-only-beside-an-agent	Not decided: the infrastructure increase limit could not be checked. This run cost USD 0.001619725 at list (List-equivalent, not billed).
+part-only-beside-an-agent	USD 0.0000008
+part-only-beside-an-agent	USD 0.000136
+part-only-beside-an-agent	USD 0.00015605
+part-only-beside-an-agent	USD 0.000436875
+part-only-beside-an-agent	USD 0.00089
+part-only-beside-an-agent	USD 0.001619725
+part-only-beside-an-agent	USD 0.01
+part-only-beside-an-agent	USD 0.10
+part-only-beside-an-agent	USD 0.125
+part-only-beside-an-agent	USD 0.20
+part-only-beside-an-agent	USD 0.50
+part-only-beside-an-agent	USD 118.42
+part-only-beside-an-agent	USD 164.27
+part-only-beside-an-agent	USD 200.00
+part-only-beside-an-agent	USD 4.998380275
+part-only-beside-an-agent	USD 45.85
+part-only-beside-an-agent	USD 5.00
+part-only-beside-an-agent	](https://app.costroid.com/?installation=github%3A58120394)
+part-only-beside-an-agent	](https://docs.costroid.com/accuracy)
+part-only-beside-an-agent	](https://docs.costroid.com/export)
+part-only-beside-an-agent	](https://docs.costroid.com/policy)
+part-only-beside-an-agent	](https://github.com/example/widgets/actions/runs/19203384756)
+part-only-beside-an-agent	`0.4.8`
+part-only-beside-an-agent	`9f2c6e1`
+part-only-beside-an-agent	`HCP Terraform cost estimation`
+part-only-beside-an-agent	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+part-only-beside-an-agent	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+part-only-beside-an-agent	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+part-only-beside-an-agent	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+part-only-beside-an-agent	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+part-only-beside-an-agent	`anthropic:informational:cached_input_reported`
+part-only-beside-an-agent	`anthropic:informational:reasoning_output`
+part-only-beside-an-agent	`cache_read`
+part-only-beside-an-agent	`cache_write_1h`
+part-only-beside-an-agent	`cache_write_5m`
+part-only-beside-an-agent	`cached_input_reported`
+part-only-beside-an-agent	`ce-W4qN7rTzK2pXv8Lc`
+part-only-beside-an-agent	`claude-code`
+part-only-beside-an-agent	`claude-haiku-5-5`
+part-only-beside-an-agent	`costroid.yml`
+part-only-beside-an-agent	`hcp-terraform`
+part-only-beside-an-agent	`input_uncached`
+part-only-beside-an-agent	`output`
+part-only-beside-an-agent	`reasoning_output`
+part-only-beside-an-agent	| client-side estimate, can pass the cap |
+part-only-budget-over	1
+part-only-budget-over	118.42
+part-only-budget-over	150.00
+part-only-budget-over	164.27
+part-only-budget-over	2026-12
+part-only-budget-over	45.85
+part-only-budget-over	9
+part-only-budget-over	Estimate
+part-only-budget-over	Over budget: an infrastructure estimate is USD 164.27 for 2026-12, for part of the resources, over the USD 150.00 infrastructure budget.
+part-only-budget-over	USD 118.42
+part-only-budget-over	USD 150.00
+part-only-budget-over	USD 164.27
+part-only-budget-over	USD 45.85
+part-only-budget-over	](https://app.costroid.com/?installation=github%3A58120394)
+part-only-budget-over	](https://docs.costroid.com/approval)
+part-only-budget-over	](https://docs.costroid.com/export)
+part-only-budget-over	](https://docs.costroid.com/policy)
+part-only-budget-over	](https://github.com/example/widgets/actions/runs/19203384756)
+part-only-budget-over	`9f2c6e1`
+part-only-budget-over	`HCP Terraform cost estimation`
+part-only-budget-over	`ce-W4qN7rTzK2pXv8Lc`
+part-only-budget-over	`hcp-terraform`
+part-only-budget-over-withheld	1
+part-only-budget-over-withheld	2026-12
+part-only-budget-over-withheld	9
+part-only-budget-over-withheld	Over budget: an infrastructure estimate is over the infrastructure budget. Amounts are withheld here.
+part-only-budget-over-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+part-only-budget-over-withheld	](https://docs.costroid.com/approval)
+part-only-budget-over-withheld	](https://docs.costroid.com/export)
+part-only-budget-over-withheld	](https://docs.costroid.com/policy)
+part-only-budget-over-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+part-only-budget-over-withheld	`9f2c6e1`
+part-only-budget-over-withheld	`HCP Terraform cost estimation`
+part-only-budget-over-withheld	`ce-W4qN7rTzK2pXv8Lc`
+part-only-budget-over-withheld	`hcp-terraform`
+part-only-budget-under	1
+part-only-budget-under	118.42
+part-only-budget-under	164.27
+part-only-budget-under	2026-12
+part-only-budget-under	45.85
+part-only-budget-under	500.00
+part-only-budget-under	9
+part-only-budget-under	Estimate
+part-only-budget-under	Infrastructure, estimated: USD 164.27 for 2026-12, for part of the resources. The change adds USD 45.85 a month.
+part-only-budget-under	USD 118.42
+part-only-budget-under	USD 164.27
+part-only-budget-under	USD 45.85
+part-only-budget-under	USD 500.00
+part-only-budget-under	](https://app.costroid.com/?installation=github%3A58120394)
+part-only-budget-under	](https://docs.costroid.com/export)
+part-only-budget-under	](https://docs.costroid.com/policy)
+part-only-budget-under	](https://github.com/example/widgets/actions/runs/19203384756)
+part-only-budget-under	`9f2c6e1`
+part-only-budget-under	`HCP Terraform cost estimation`
+part-only-budget-under	`ce-W4qN7rTzK2pXv8Lc`
+part-only-increase-over	1
+part-only-increase-over	118.42
+part-only-increase-over	164.27
+part-only-increase-over	2026-12
+part-only-increase-over	40.00
+part-only-increase-over	45.85
+part-only-increase-over	9
+part-only-increase-over	Estimate
+part-only-increase-over	Over limit: an infrastructure estimate adds USD 45.85 a month for 2026-12, for part of the resources, over the USD 40.00 infrastructure increase limit.
+part-only-increase-over	USD 118.42
+part-only-increase-over	USD 164.27
+part-only-increase-over	USD 40.00
+part-only-increase-over	USD 45.85
+part-only-increase-over	](https://app.costroid.com/?installation=github%3A58120394)
+part-only-increase-over	](https://docs.costroid.com/approval)
+part-only-increase-over	](https://docs.costroid.com/export)
+part-only-increase-over	](https://docs.costroid.com/policy)
+part-only-increase-over	](https://github.com/example/widgets/actions/runs/19203384756)
+part-only-increase-over	`9f2c6e1`
+part-only-increase-over	`HCP Terraform cost estimation`
+part-only-increase-over	`ce-W4qN7rTzK2pXv8Lc`
+part-only-increase-over	`hcp-terraform`
+part-only-increase-under	1
+part-only-increase-under	118.42
+part-only-increase-under	164.27
+part-only-increase-under	200.00
+part-only-increase-under	2026-12
+part-only-increase-under	45.85
+part-only-increase-under	9
+part-only-increase-under	Estimate
+part-only-increase-under	Infrastructure, estimated: USD 164.27 for 2026-12, for part of the resources. The change adds USD 45.85 a month.
+part-only-increase-under	USD 118.42
+part-only-increase-under	USD 164.27
+part-only-increase-under	USD 200.00
+part-only-increase-under	USD 45.85
+part-only-increase-under	](https://app.costroid.com/?installation=github%3A58120394)
+part-only-increase-under	](https://docs.costroid.com/export)
+part-only-increase-under	](https://docs.costroid.com/policy)
+part-only-increase-under	](https://github.com/example/widgets/actions/runs/19203384756)
+part-only-increase-under	`9f2c6e1`
+part-only-increase-under	`HCP Terraform cost estimation`
+part-only-increase-under	`ce-W4qN7rTzK2pXv8Lc`
+part-only-withheld	1
+part-only-withheld	2026-12
+part-only-withheld	9
+part-only-withheld	Infrastructure, estimated in USD for 2026-12, for part of the resources. Amounts are withheld here.
+part-only-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+part-only-withheld	](https://docs.costroid.com/export)
+part-only-withheld	](https://docs.costroid.com/policy)
+part-only-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+part-only-withheld	`9f2c6e1`
+part-only-withheld	`HCP Terraform cost estimation`
+part-only-withheld	`ce-W4qN7rTzK2pXv8Lc`
+part-only-withheld	`hcp-terraform`
 pass-shown	0.10
 pass-shown	1
 pass-shown	1000000
@@ -5936,6 +7093,249 @@ prices-unpriced	`openai:fallback:output`
 prices-unpriced	`output`
 prices-unpriced	`prices.models`
 prices-unpriced	| the wrapper stops the process at the cap |
+projects-none	No infrastructure estimate: no project of this change was planned at this commit, so there is nothing to price.
+projects-none	](https://app.costroid.com/?installation=github%3A58120394)
+projects-none	](https://docs.costroid.com/export)
+projects-none	](https://docs.costroid.com/policy)
+projects-none	](https://github.com/example/widgets/actions/runs/19203384756)
+projects-none	`9f2c6e1`
+projects-none-with-an-agent	0.0000008
+projects-none-with-an-agent	0.000136
+projects-none-with-an-agent	0.00015605
+projects-none-with-an-agent	0.000436875
+projects-none-with-an-agent	0.00089
+projects-none-with-an-agent	0.001619725
+projects-none-with-an-agent	0.01
+projects-none-with-an-agent	0.10
+projects-none-with-an-agent	0.125
+projects-none-with-an-agent	0.20
+projects-none-with-an-agent	0.50
+projects-none-with-an-agent	121
+projects-none-with-an-agent	15605
+projects-none-with-an-agent	19
+projects-none-with-an-agent	2026-12-21
+projects-none-with-an-agent	272
+projects-none-with-an-agent	3495
+projects-none-with-an-agent	4.998380275
+projects-none-with-an-agent	4450
+projects-none-with-an-agent	5.00
+projects-none-with-an-agent	8
+projects-none-with-an-agent	List-equivalent, not billed
+projects-none-with-an-agent	No budget set: this run cost USD 0.001619725 at list (List-equivalent, not billed). No rule decides this check.
+projects-none-with-an-agent	USD 0.0000008
+projects-none-with-an-agent	USD 0.000136
+projects-none-with-an-agent	USD 0.00015605
+projects-none-with-an-agent	USD 0.000436875
+projects-none-with-an-agent	USD 0.00089
+projects-none-with-an-agent	USD 0.001619725
+projects-none-with-an-agent	USD 0.01
+projects-none-with-an-agent	USD 0.10
+projects-none-with-an-agent	USD 0.125
+projects-none-with-an-agent	USD 0.20
+projects-none-with-an-agent	USD 0.50
+projects-none-with-an-agent	USD 4.998380275
+projects-none-with-an-agent	USD 5.00
+projects-none-with-an-agent	](https://app.costroid.com/?installation=github%3A58120394)
+projects-none-with-an-agent	](https://docs.costroid.com/accuracy)
+projects-none-with-an-agent	](https://docs.costroid.com/export)
+projects-none-with-an-agent	](https://docs.costroid.com/policy)
+projects-none-with-an-agent	](https://github.com/example/widgets/actions/runs/19203384756)
+projects-none-with-an-agent	`0.4.8`
+projects-none-with-an-agent	`9f2c6e1`
+projects-none-with-an-agent	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+projects-none-with-an-agent	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+projects-none-with-an-agent	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+projects-none-with-an-agent	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+projects-none-with-an-agent	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+projects-none-with-an-agent	`anthropic:informational:cached_input_reported`
+projects-none-with-an-agent	`anthropic:informational:reasoning_output`
+projects-none-with-an-agent	`cache_read`
+projects-none-with-an-agent	`cache_write_1h`
+projects-none-with-an-agent	`cache_write_5m`
+projects-none-with-an-agent	`cached_input_reported`
+projects-none-with-an-agent	`claude-code`
+projects-none-with-an-agent	`claude-haiku-5-5`
+projects-none-with-an-agent	`input_uncached`
+projects-none-with-an-agent	`output`
+projects-none-with-an-agent	`reasoning_output`
+projects-none-with-an-agent	| client-side estimate, can pass the cap |
+projects-past-the-most	164.27
+projects-past-the-most	2
+projects-past-the-most	2.00
+projects-past-the-most	20.00
+projects-past-the-most	200.00
+projects-past-the-most	2026-12
+projects-past-the-most	328.54
+projects-past-the-most	5.00
+projects-past-the-most	7.00
+projects-past-the-most	Estimate
+projects-past-the-most	Not decided, because another estimate is missing: an infrastructure estimate adds USD 7.00 a month for 2026-12, within the USD 200.00 infrastructure increase limit. The change reaches more than ten plans, and one run makes ten.
+projects-past-the-most	USD 164.27
+projects-past-the-most	USD 2.00
+projects-past-the-most	USD 20.00
+projects-past-the-most	USD 200.00
+projects-past-the-most	USD 328.54
+projects-past-the-most	USD 5.00
+projects-past-the-most	USD 7.00
+projects-past-the-most	](https://app.costroid.com/?installation=github%3A58120394)
+projects-past-the-most	](https://docs.costroid.com/export)
+projects-past-the-most	](https://docs.costroid.com/policy)
+projects-past-the-most	](https://github.com/example/widgets/actions/runs/19203384756)
+projects-past-the-most	`9f2c6e1`
+projects-past-the-most	`HCP Terraform cost estimation`
+projects-past-the-most	`app dev`
+projects-past-the-most	`app prod`
+projects-past-the-most	`aws_instance.web`
+projects-past-the-most	`data dev`
+projects-past-the-most	`dns dev`
+projects-past-the-most	`edge dev`
+projects-past-the-most	`hcp-terraform`
+projects-past-the-most	`jobs dev`
+projects-past-the-most	`web prod`
+projects-past-the-most-beside-an-avoidable-charge	0.052
+projects-past-the-most-beside-an-avoidable-charge	164.27
+projects-past-the-most-beside-an-avoidable-charge	2
+projects-past-the-most-beside-an-avoidable-charge	2.00
+projects-past-the-most-beside-an-avoidable-charge	20.00
+projects-past-the-most-beside-an-avoidable-charge	200.00
+projects-past-the-most-beside-an-avoidable-charge	2026-12
+projects-past-the-most-beside-an-avoidable-charge	328.54
+projects-past-the-most-beside-an-avoidable-charge	5.00
+projects-past-the-most-beside-an-avoidable-charge	7.00
+projects-past-the-most-beside-an-avoidable-charge	Estimate
+projects-past-the-most-beside-an-avoidable-charge	Not decided, because another estimate is missing: an infrastructure estimate adds USD 7.00 a month for 2026-12, within the USD 200.00 infrastructure increase limit. The change reaches more than ten plans, and one run makes ten.
+projects-past-the-most-beside-an-avoidable-charge	USD 0.052
+projects-past-the-most-beside-an-avoidable-charge	USD 164.27
+projects-past-the-most-beside-an-avoidable-charge	USD 2.00
+projects-past-the-most-beside-an-avoidable-charge	USD 20.00
+projects-past-the-most-beside-an-avoidable-charge	USD 200.00
+projects-past-the-most-beside-an-avoidable-charge	USD 328.54
+projects-past-the-most-beside-an-avoidable-charge	USD 5.00
+projects-past-the-most-beside-an-avoidable-charge	USD 7.00
+projects-past-the-most-beside-an-avoidable-charge	](https://app.costroid.com/?installation=github%3A58120394)
+projects-past-the-most-beside-an-avoidable-charge	](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html)
+projects-past-the-most-beside-an-avoidable-charge	](https://docs.costroid.com/export)
+projects-past-the-most-beside-an-avoidable-charge	](https://docs.costroid.com/policy)
+projects-past-the-most-beside-an-avoidable-charge	](https://github.com/example/widgets/actions/runs/19203384756)
+projects-past-the-most-beside-an-avoidable-charge	`9f2c6e1`
+projects-past-the-most-beside-an-avoidable-charge	`HCP Terraform cost estimation`
+projects-past-the-most-beside-an-avoidable-charge	`app dev`
+projects-past-the-most-beside-an-avoidable-charge	`app prod`
+projects-past-the-most-beside-an-avoidable-charge	`aws_instance.web`
+projects-past-the-most-beside-an-avoidable-charge	`aws_nat_gateway.main`
+projects-past-the-most-beside-an-avoidable-charge	`data dev`
+projects-past-the-most-beside-an-avoidable-charge	`dns dev`
+projects-past-the-most-beside-an-avoidable-charge	`edge dev`
+projects-past-the-most-beside-an-avoidable-charge	`hcp-terraform`
+projects-past-the-most-beside-an-avoidable-charge	`jobs dev`
+projects-past-the-most-beside-an-avoidable-charge	`web prod`
+projects-past-the-most-withheld	2
+projects-past-the-most-withheld	2026-12
+projects-past-the-most-withheld	Not decided, because another estimate is missing: an infrastructure estimate adds no more than the infrastructure increase limit allows. The change reaches more than ten plans, and one run makes ten. Amounts are withheld here.
+projects-past-the-most-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+projects-past-the-most-withheld	](https://docs.costroid.com/export)
+projects-past-the-most-withheld	](https://docs.costroid.com/policy)
+projects-past-the-most-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+projects-past-the-most-withheld	`9f2c6e1`
+projects-past-the-most-withheld	`HCP Terraform cost estimation`
+projects-past-the-most-withheld	`app dev`
+projects-past-the-most-withheld	`app prod`
+projects-past-the-most-withheld	`aws_instance.web`
+projects-past-the-most-withheld	`data dev`
+projects-past-the-most-withheld	`dns dev`
+projects-past-the-most-withheld	`edge dev`
+projects-past-the-most-withheld	`hcp-terraform`
+projects-past-the-most-withheld	`jobs dev`
+projects-past-the-most-withheld	`web prod`
+projects-several	0.052
+projects-several	12.40
+projects-several	164.27
+projects-several	2
+projects-several	2.00
+projects-several	20.00
+projects-several	200.00
+projects-several	2026-12
+projects-several	328.54
+projects-several	5.00
+projects-several	7.00
+projects-several	Estimate
+projects-several	USD 0.052
+projects-several	USD 12.40
+projects-several	USD 164.27
+projects-several	USD 2.00
+projects-several	USD 20.00
+projects-several	USD 200.00
+projects-several	USD 328.54
+projects-several	USD 5.00
+projects-several	USD 7.00
+projects-several	Within limit, by the job's own figures: an infrastructure estimate adds USD 7.00 a month for 2026-12, within the USD 200.00 infrastructure increase limit. Nothing outside the job checked the figures, so the check is neutral.
+projects-several	](https://app.costroid.com/?installation=github%3A58120394)
+projects-several	](https://docs.aws.amazon.com/ec2/latest/instancetypes/pg.html)
+projects-several	](https://docs.costroid.com/export)
+projects-several	](https://docs.costroid.com/policy)
+projects-several	](https://github.com/example/widgets/actions/runs/19203384756)
+projects-several	`9f2c6e1`
+projects-several	`GB`
+projects-several	`HCP Terraform cost estimation`
+projects-several	`aws_instance.web`
+projects-several	`aws_launch_template.web`
+projects-several	`aws_nat_gateway.main`
+projects-several	`costroid infra usage --plan plan.json`
+projects-several	`data_processed_gb`
+projects-several	`hcp-terraform`
+projects-several	`instance_type`
+projects-several	`live/shop staging`
+projects-several	`m5.large`
+projects-several	`network`
+projects-several-opportunities	164.27
+projects-several-opportunities	2.00
+projects-several-opportunities	20.00
+projects-several-opportunities	200.00
+projects-several-opportunities	2026-12
+projects-several-opportunities	328.54
+projects-several-opportunities	5.00
+projects-several-opportunities	7.00
+projects-several-opportunities	Estimate
+projects-several-opportunities	USD 164.27
+projects-several-opportunities	USD 2.00
+projects-several-opportunities	USD 20.00
+projects-several-opportunities	USD 200.00
+projects-several-opportunities	USD 328.54
+projects-several-opportunities	USD 5.00
+projects-several-opportunities	USD 7.00
+projects-several-opportunities	Within limit, by the job's own figures: an infrastructure estimate adds USD 7.00 a month for 2026-12, within the USD 200.00 infrastructure increase limit. Nothing outside the job checked the figures, so the check is neutral.
+projects-several-opportunities	](https://app.costroid.com/?installation=github%3A58120394)
+projects-several-opportunities	](https://docs.costroid.com/export#the-opportunities-a-pull-request-names)
+projects-several-opportunities	](https://docs.costroid.com/export)
+projects-several-opportunities	](https://docs.costroid.com/policy)
+projects-several-opportunities	](https://github.com/example/widgets/actions/runs/19203384756)
+projects-several-opportunities	`9f2c6e1`
+projects-several-opportunities	`AWS RDS Extended Support (USD)`
+projects-several-opportunities	`HCP Terraform cost estimation`
+projects-several-opportunities	`Idle databases (USD)`
+projects-several-opportunities	`aws_instance.web`
+projects-several-opportunities	`costroid merged`
+projects-several-opportunities	`hcp-terraform`
+projects-several-opportunities	`live/shop staging`
+projects-several-opportunities	`module.db.aws_db_instance.billing`
+projects-several-opportunities	`module.db.aws_db_instance.orders`
+projects-several-opportunities	`network`
+projects-several-withheld	2
+projects-several-withheld	2026-12
+projects-several-withheld	Within limit, by the job's own figures: an infrastructure estimate adds no more than the infrastructure increase limit allows. Nothing outside the job checked the figures, so the check is neutral. Amounts are withheld here.
+projects-several-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+projects-several-withheld	](https://docs.costroid.com/export)
+projects-several-withheld	](https://docs.costroid.com/policy)
+projects-several-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+projects-several-withheld	`9f2c6e1`
+projects-several-withheld	`HCP Terraform cost estimation`
+projects-several-withheld	`aws_instance.web`
+projects-several-withheld	`aws_nat_gateway.main`
+projects-several-withheld	`costroid infra usage --plan plan.json`
+projects-several-withheld	`data_processed_gb`
+projects-several-withheld	`hcp-terraform`
+projects-several-withheld	`live/shop staging`
+projects-several-withheld	`network`
 prompt-cache-cost-more	0
 prompt-cache-cost-more	0.0002
 prompt-cache-cost-more	0.002
@@ -6775,6 +8175,72 @@ recorded-run-withheld	`input_uncached`
 recorded-run-withheld	`output`
 recorded-run-withheld	`reasoning_output`
 recorded-run-withheld	| client-side estimate, can pass the cap |
+stack-unchanged	No infrastructure estimate: the template changes nothing in the stack, so there is nothing to price.
+stack-unchanged	](https://app.costroid.com/?installation=github%3A58120394)
+stack-unchanged	](https://docs.costroid.com/export)
+stack-unchanged	](https://docs.costroid.com/policy)
+stack-unchanged	](https://github.com/example/widgets/actions/runs/19203384756)
+stack-unchanged	`9f2c6e1`
+stack-unchanged-with-an-agent	0.0000008
+stack-unchanged-with-an-agent	0.000136
+stack-unchanged-with-an-agent	0.00015605
+stack-unchanged-with-an-agent	0.000436875
+stack-unchanged-with-an-agent	0.00089
+stack-unchanged-with-an-agent	0.001619725
+stack-unchanged-with-an-agent	0.01
+stack-unchanged-with-an-agent	0.10
+stack-unchanged-with-an-agent	0.125
+stack-unchanged-with-an-agent	0.20
+stack-unchanged-with-an-agent	0.50
+stack-unchanged-with-an-agent	121
+stack-unchanged-with-an-agent	15605
+stack-unchanged-with-an-agent	19
+stack-unchanged-with-an-agent	2026-12-21
+stack-unchanged-with-an-agent	272
+stack-unchanged-with-an-agent	3495
+stack-unchanged-with-an-agent	4.998380275
+stack-unchanged-with-an-agent	4450
+stack-unchanged-with-an-agent	5.00
+stack-unchanged-with-an-agent	8
+stack-unchanged-with-an-agent	List-equivalent, not billed
+stack-unchanged-with-an-agent	No budget set: this run cost USD 0.001619725 at list (List-equivalent, not billed). No rule decides this check.
+stack-unchanged-with-an-agent	USD 0.0000008
+stack-unchanged-with-an-agent	USD 0.000136
+stack-unchanged-with-an-agent	USD 0.00015605
+stack-unchanged-with-an-agent	USD 0.000436875
+stack-unchanged-with-an-agent	USD 0.00089
+stack-unchanged-with-an-agent	USD 0.001619725
+stack-unchanged-with-an-agent	USD 0.01
+stack-unchanged-with-an-agent	USD 0.10
+stack-unchanged-with-an-agent	USD 0.125
+stack-unchanged-with-an-agent	USD 0.20
+stack-unchanged-with-an-agent	USD 0.50
+stack-unchanged-with-an-agent	USD 4.998380275
+stack-unchanged-with-an-agent	USD 5.00
+stack-unchanged-with-an-agent	](https://app.costroid.com/?installation=github%3A58120394)
+stack-unchanged-with-an-agent	](https://docs.costroid.com/accuracy)
+stack-unchanged-with-an-agent	](https://docs.costroid.com/export)
+stack-unchanged-with-an-agent	](https://docs.costroid.com/policy)
+stack-unchanged-with-an-agent	](https://github.com/example/widgets/actions/runs/19203384756)
+stack-unchanged-with-an-agent	`0.4.8`
+stack-unchanged-with-an-agent	`9f2c6e1`
+stack-unchanged-with-an-agent	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+stack-unchanged-with-an-agent	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+stack-unchanged-with-an-agent	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+stack-unchanged-with-an-agent	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+stack-unchanged-with-an-agent	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+stack-unchanged-with-an-agent	`anthropic:informational:cached_input_reported`
+stack-unchanged-with-an-agent	`anthropic:informational:reasoning_output`
+stack-unchanged-with-an-agent	`cache_read`
+stack-unchanged-with-an-agent	`cache_write_1h`
+stack-unchanged-with-an-agent	`cache_write_5m`
+stack-unchanged-with-an-agent	`cached_input_reported`
+stack-unchanged-with-an-agent	`claude-code`
+stack-unchanged-with-an-agent	`claude-haiku-5-5`
+stack-unchanged-with-an-agent	`input_uncached`
+stack-unchanged-with-an-agent	`output`
+stack-unchanged-with-an-agent	`reasoning_output`
+stack-unchanged-with-an-agent	| client-side estimate, can pass the cap |
 subscription	0.000008
 subscription	0.000009
 subscription	0.00012
@@ -7058,6 +8524,142 @@ warn-withheld	`output`
 warn-withheld	`policy`
 warn-withheld	`reasoning_output`
 warn-withheld	| client-side estimate, can pass the cap |
+web-searches	0.0217
+web-searches	0.03
+web-searches	0.0517
+web-searches	0.06
+web-searches	0.08
+web-searches	0.0817
+web-searches	0.1017
+web-searches	10.00
+web-searches	1000
+web-searches	1000000
+web-searches	13
+web-searches	2
+web-searches	2.1.316
+web-searches	2026-11-01
+web-searches	2026-11-06
+web-searches	2026-11-19
+web-searches	3
+web-searches	7
+web-searches	Measured
+web-searches	Over budget: this run cost USD 0.0817 at list (Measured), over the USD 0.06 run budget. This run's 3 web searches, which cost USD 0.03 at list, took it over.
+web-searches	Pull request budget: USD 0.1017 at list (Measured) over this pull request's runs is over the USD 0.08 budget.
+web-searches	Run budget: USD 0.06, from `policy.run_budget_usd` in `costroid.yml`.
+web-searches	USD 0.0217
+web-searches	USD 0.03
+web-searches	USD 0.0517
+web-searches	USD 0.06
+web-searches	USD 0.08
+web-searches	USD 0.0817
+web-searches	USD 0.1017
+web-searches	USD 10.00
+web-searches	](https://app.costroid.com/?installation=github%3A58120394)
+web-searches	](https://docs.costroid.com/accuracy)
+web-searches	](https://docs.costroid.com/approval)
+web-searches	](https://docs.costroid.com/export)
+web-searches	](https://docs.costroid.com/policy)
+web-searches	](https://github.com/example/widgets/actions/runs/19203384756)
+web-searches	`0.1.0`
+web-searches	`9f2c6e1`
+web-searches	`anthropic:claude-opus-5-5:global:standard:all:output`
+web-searches	`anthropic:fee:web-search`
+web-searches	`claude-code`
+web-searches	`claude-opus-5-5`
+web-searches	`costroid.yml`
+web-searches	`output`
+web-searches	`policy.run_budget_usd`
+web-searches	`web_search`
+web-searches	| the wrapper stops the process at the cap |
+web-searches-left-out	0.0083
+web-searches-left-out	0.03
+web-searches-left-out	0.0517
+web-searches-left-out	0.06
+web-searches-left-out	0.0717
+web-searches-left-out	0.08
+web-searches-left-out	0.0817
+web-searches-left-out	1
+web-searches-left-out	1000000
+web-searches-left-out	13
+web-searches-left-out	2
+web-searches-left-out	2.1.316
+web-searches-left-out	2026-11-01
+web-searches-left-out	2026-11-06
+web-searches-left-out	2026-11-19
+web-searches-left-out	3
+web-searches-left-out	7
+web-searches-left-out	Pull request budget: unchecked rows cannot satisfy a budget.
+web-searches-left-out	Run budget: USD 0.06, from `policy.run_budget_usd` in `costroid.yml`.
+web-searches-left-out	USD 0.0083
+web-searches-left-out	USD 0.03
+web-searches-left-out	USD 0.0517
+web-searches-left-out	USD 0.06
+web-searches-left-out	USD 0.0717
+web-searches-left-out	USD 0.08
+web-searches-left-out	USD 0.0817
+web-searches-left-out	Within budget, by the job's own figures: this run cost USD 0.0517 at list (Tokens only, web searches left out) of the USD 0.06 run budget. Nothing outside the job checked the figures, so the check is neutral.
+web-searches-left-out	](https://app.costroid.com/?installation=github%3A58120394)
+web-searches-left-out	](https://docs.costroid.com/accuracy)
+web-searches-left-out	](https://docs.costroid.com/export)
+web-searches-left-out	](https://docs.costroid.com/policy)
+web-searches-left-out	](https://github.com/example/widgets/actions/runs/19203384756)
+web-searches-left-out	`0.1.0`
+web-searches-left-out	`9f2c6e1`
+web-searches-left-out	`anthropic:claude-opus-5-5:global:standard:all:output`
+web-searches-left-out	`claude-code`
+web-searches-left-out	`claude-opus-5-5`
+web-searches-left-out	`costroid.yml`
+web-searches-left-out	`output`
+web-searches-left-out	`policy.run_budget_usd`
+web-searches-left-out	| the wrapper stops the process at the cap |
+web-searches-unpriced	0.0517
+web-searches-unpriced	1
+web-searches-unpriced	1000000
+web-searches-unpriced	2026-11-01
+web-searches-unpriced	4.9483
+web-searches-unpriced	5.00
+web-searches-unpriced	List-equivalent, not billed
+web-searches-unpriced	No budget set: this run cost USD 0.0517 at list (List-equivalent, not billed, web searches left out). No rule decides this check.
+web-searches-unpriced	USD 0.0517
+web-searches-unpriced	USD 4.9483
+web-searches-unpriced	USD 5.00
+web-searches-unpriced	](https://app.costroid.com/?installation=github%3A58120394)
+web-searches-unpriced	](https://docs.costroid.com/accuracy)
+web-searches-unpriced	](https://docs.costroid.com/export)
+web-searches-unpriced	](https://docs.costroid.com/policy)
+web-searches-unpriced	](https://github.com/example/widgets/actions/runs/19203384756)
+web-searches-unpriced	`0.1.0`
+web-searches-unpriced	`9f2c6e1`
+web-searches-unpriced	`anthropic:claude-opus-5-5:global:standard:all:output`
+web-searches-unpriced	`claude-code`
+web-searches-unpriced	`claude-opus-5-5`
+web-searches-unpriced	`output`
+web-searches-unpriced	| the wrapper stops the process at the cap |
+web-searches-withheld	13
+web-searches-withheld	2
+web-searches-withheld	2.1.316
+web-searches-withheld	2026-11-01
+web-searches-withheld	2026-11-06
+web-searches-withheld	2026-11-19
+web-searches-withheld	7
+web-searches-withheld	Measured
+web-searches-withheld	Over budget: this run is over its run budget, priced at list (Measured). This run's web searches took it over. Amounts are withheld here.
+web-searches-withheld	Pull request budget: this pull request's runs are over the budget.
+web-searches-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+web-searches-withheld	](https://docs.costroid.com/accuracy)
+web-searches-withheld	](https://docs.costroid.com/approval)
+web-searches-withheld	](https://docs.costroid.com/export)
+web-searches-withheld	](https://docs.costroid.com/policy)
+web-searches-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+web-searches-withheld	`0.1.0`
+web-searches-withheld	`9f2c6e1`
+web-searches-withheld	`claude-code`
+web-searches-withheld	`claude-opus-5-5`
+web-searches-withheld	`comment.show_cost: false`
+web-searches-withheld	`costroid.yml`
+web-searches-withheld	`output`
+web-searches-withheld	`web_search`
+web-searches-withheld	| the wrapper stops the process at the cap |
 withheld-unsettled	19
 withheld-unsettled	2026-12-21
 withheld-unsettled	List-equivalent, not billed
