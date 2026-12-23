@@ -77,7 +77,7 @@ func TestInitWritesTheTerraformDirectory(t *testing.T) {
 		for _, at := range []struct{ files, writes, says string }{
 			{"environments/prod/main.tf", "environments/prod", "runs terraform in environments/prod/, the one directory of Terraform init found. If you run it in another, set TF_DIRECTORY in "},
 			{"main.tf examples/a/main.tf", ".", "runs terraform in the repository's root, the one directory of Terraform init found. If you run it in another, set TF_DIRECTORY in "},
-			{"dev/main.tf prod/main.tf", "infra", "runs terraform in infra/. Set TF_DIRECTORY in "},
+			{"-dev/main.tf prod/main.tf", "infra", "runs terraform in infra/. Set TF_DIRECTORY in "},
 		} {
 			files := map[string]string{}
 			for _, file := range strings.Fields(at.files) {

@@ -580,6 +580,7 @@ var reportHelp = cli.Page{
 	Usage: []string{
 		"costroid report --rows rows.jsonl [--budget-usd N] [--installation-id ID]",
 		"                [--agent-result RESULT] [--json] [--exit-on-verdict]",
+		"costroid report --rows DIRECTORY --agent-result none --plan-result RESULT",
 		"costroid report --preview --rows rows.jsonl",
 		"costroid report --recorded RUN_ID,DATE --rows rows.jsonl",
 		"costroid report --rows FILE_OR_DIRECTORY --pull-request URL --commit SHA",
@@ -598,6 +599,7 @@ var reportHelp = cli.Page{
 		{"--budget-usd N", "the run's cap in USD, read only when the run left no result object"},
 		{"--installation-id ID", "the GitHub App installation, github:<id> or the bare number; GitLab uses the project id"},
 		{"--agent-result RESULT", "the agent job's result: success, failure, cancelled or skipped, or none where the workflow runs no agent"},
+		{"--plan-result RESULT", "on GitHub Actions, with a directory of rows, the result of the job that plans one project in each of its runs: with any but success, the comment says that a plan is missing"},
 		{"--json", "print the result object on stdout"},
 		{"--exit-on-verdict", "on GitLab CI, exit 1 on a failure verdict and 3 on a neutral one, but 0 on a whole plan within its limit; on Azure Pipelines too"},
 		{"--preview", "print the comment as Markdown and post nothing"},
@@ -688,6 +690,7 @@ figures. https://docs.costroid.com/agents describes the object.`), resultFileHel
 		{commitVariable, "the head commit, when --commit is not given"},
 		{installationVariable, "the installation, when --installation-id is not given"},
 		{agentResultVariable, "the agent job's result, when --agent-result is not given"},
+		{planResultVariable, "the result of the job that plans the projects, when --plan-result is not given"},
 		{receiptsVariable, "true reads the receipt the pull request's author posted; the action's receipts input sets it"},
 		{platformVariable, "Costroid Platform's origin, for the account link"},
 		ciEnvironment,

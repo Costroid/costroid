@@ -239,6 +239,47 @@ func TestInstallTakesTheRowsAndTheRunObjectOrNoArtifact(t *testing.T) {
 	}
 }
 
+// TestInstallTakesTheRowsOfEveryProject gives the report and the ingest stage
+// what the jobs of a matrix keep: rows and a note for each project, by a digest
+// of its name. The ledger is sent one file, so the rows are joined for it. A
+// workflow of one plan has no such files, and one of several no other.
+func TestInstallTakesTheRowsOfEveryProject(t *testing.T) {
+	const one, two = "costroid-rows-0123456789abcdef", "costroid-rows-fedcba9876543210"
+	kept := map[string]string{one + ".jsonl": "{\"a\":1}\n", one + ".infrastructure.json": "{}", two + ".jsonl": "{\"b\":2}\n", two + ".opportunities.json": "{}"}
+	install := func(stage, result string, files map[string]string) (*release, int, string) {
+		r := newRelease(t)
+		rowsIn(t, r.root, files)
+		code, output := r.install("COSTROID_STAGE="+stage, "COSTROID_VERSION="+testVersion, "COSTROID_SHA256="+sumOf(releaseBinary), "COSTROID_PLAN_RESULT="+result)
+		return r, code, output
+	}
+	for stage, joined := range map[string]bool{"report": false, "ingest": true} {
+		r, code, output := install(stage, "failure", kept)
+		if code != 0 || !r.installed() {
+			t.Fatalf("%s: exit %d: %s", stage, code, output)
+		}
+		held, err := os.ReadFile(filepath.Join(r.root, "costroid-rows-in", "costroid-rows.jsonl"))
+		if joined && string(held) != "{\"a\":1}\n{\"b\":2}\n" || !joined && !os.IsNotExist(err) {
+			t.Errorf("%s: the joined rows read %q, %v", stage, held, err)
+		}
+	}
+	if r, code, output := install("ingest", "failure", nil); code != 0 || read(t, filepath.Join(r.root, "costroid-rows-in", "costroid-rows.jsonl")) != "" {
+		t.Errorf("no project kept anything: exit %d: %s", code, output)
+	}
+	for name, c := range map[string]struct {
+		result string
+		files  map[string]string
+	}{
+		"projects in a workflow of one plan": {"", kept},
+		"an agent's rows beside projects":    {"success", map[string]string{"costroid-rows.jsonl": "{}\n"}},
+		"a run object of a project":          {"success", map[string]string{one + ".run.json": "{}"}},
+		"a name that is no digest":           {"success", map[string]string{"costroid-rows-prod.jsonl": "{}\n"}},
+	} {
+		if r, code, output := install("ingest", c.result, c.files); code != 1 || r.installed() || !strings.Contains(output, "besides the rows") {
+			t.Errorf("%s: exit %d: %s", name, code, output)
+		}
+	}
+}
+
 // The stages that install only refuse a stage, never an artifact: their rows
 // are their own.
 func TestOtherStagesNeverReadTheArtifactDirectory(t *testing.T) {
@@ -270,7 +311,7 @@ func TestTheIntegrationTokenReachesTheTwoStepsThatNeedIt(t *testing.T) {
 	if want := []string{"Report on the pull request: COSTROID_PLATFORM_TOKEN", "Send the rows to the ledger: COSTROID_PLATFORM_TOKEN"}; !slices.Equal(given, want) {
 		t.Errorf("the token reaches %v, want %v", given, want)
 	}
-	if kept := scalarField(field(actionSteps(t)["Keep the rows"].node, "with"), "path"); !strings.Contains(kept, "/costroid-rows.opportunities.json\n") {
+	if kept := scalarField(field(actionSteps(t)["Keep the rows"].node, "with"), "path"); !strings.Contains(kept, "/costroid-rows${{ steps.project.outputs.suffix }}.opportunities.json\n") {
 		t.Errorf("the run stage keeps %s", kept)
 	}
 }

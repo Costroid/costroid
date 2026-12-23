@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 )
 
@@ -49,10 +48,15 @@ func (f foundTerraform) directory() string {
 	if f.terragrunt || len(f.directories) != 1 {
 		return ""
 	}
-	if own := f.directories[0]; own == "." || plainDirectory.MatchString(own) && !yamlWord.MatchString(own) {
+	if own := f.directories[0]; nameable(own) {
 		return own
 	}
 	return ""
+}
+
+// nameable says whether a pipeline can name the directory as it is.
+func nameable(directory string) bool {
+	return directory == "." || plainDirectory.MatchString(directory) && !yamlWord.MatchString(directory)
 }
 
 // needs writes a note of the shipped directory for what init found: the one
@@ -69,20 +73,11 @@ func (f foundTerraform) needs(shipped string) string {
 	case len(f.directories) == 1:
 		return fmt.Sprintf("init found Terraform in %q alone, a name it does not write for you. ", f.directories[0]) + shipped
 	}
-	var names []string
-	for _, directory := range f.directories[:min(len(f.directories), namedDirectories)] {
-		if directory == "." {
-			directory = "the root"
-		} else if !plainDirectory.MatchString(directory) {
-			directory = strconv.Quote(directory)
-		}
-		names = append(names, directory)
-	}
+	named := listedDirectories(f.directories[:min(len(f.directories), namedDirectories)])
 	if more := len(f.directories) - namedDirectories; more > 0 {
-		names = append(names, fmt.Sprintf("%d more", more))
+		named = strings.Replace(named, " and ", ", ", 1) + fmt.Sprintf(" and %d more", more)
 	}
-	last := len(names) - 1
-	return fmt.Sprintf("init found Terraform in %d directories, %s and %s, and the file it wrote plans one. ", len(f.directories), strings.Join(names[:last], ", "), names[last]) + shipped
+	return fmt.Sprintf("init found Terraform in %d directories, %s, and the file it wrote plans one. ", len(f.directories), named) + shipped
 }
 
 // namedDirectories is how many directories a note names before it counts the

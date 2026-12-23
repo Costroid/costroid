@@ -2446,7 +2446,7 @@ The step needs no permission the agent's job does not hold. [`recipes/github-cla
 Terraform needs one credential, for your cloud, to read your resources and your state while it plans. The workflow gives it to the plan step alone. Costroid's step starts after that one, never gets the credential, and reads the saved plan and a public price list. The plan stays on the runner.
 
 1. Run `costroid init github --agent none`, or copy the recipe to `.github/workflows/costroid.yml`.
-2. Set `TF_DIRECTORY` in the workflow to the directory you run `terraform` in. `init` writes it where one directory alone holds Terraform, apart from modules, examples and tests. Otherwise the file says `infra`, and `init` names the directories it found.
+2. Set `TF_DIRECTORY` in the workflow to the directory you run `terraform` in. `init` writes it where one directory alone holds Terraform, apart from modules, examples and tests. Where [several directories](#several-directories) do, it writes a job for each. Otherwise the file says `infra`, and `init` says why.
 3. Set the repository secrets of the plan step, which `init` lists, to [a credential that can only read](#make-a-credential-that-can-only-read). For AWS they are `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. The plan runs with `-lock=false`, so it writes no state lock.
 4. Open a pull request.
 
@@ -2552,7 +2552,37 @@ The comment then says that there is no estimate, and the log of the plan step sa
 | `Terraform does not have the necessary permissions to register Resource Providers` | Version 4 of Azure's provider asks for more than reading. Set `ARM_RESOURCE_PROVIDER_REGISTRATIONS: none` in the step's `env`. |
 | `domain not allowed`, in the log of `harden-runner` | Add the host to `allowed-endpoints`: your private registry, or `app.terraform.io:443` where HCP Terraform keeps your state. That state also needs a token, in `TF_TOKEN_app_terraform_io` in the step's `env`. |
 
-The workflow plans one directory. In a repository with one directory for each environment, name the one whose cost you want on the pull request.
+### Several directories
+
+Many repositories hold a directory for each environment, or for each part of the system. `init` then writes a job for each, up to ten, and names the ones it left out. One comment states the sum of all of them, and its table names the directory beside each resource. The [limits you set](#the-policy) hold the sum.
+
+To add a directory by hand, list yours under `matrix` in the `plan` job, and take out the `env` block at the top of the workflow:
+
+```yaml
+  plan:
+    strategy:
+      # A plan that fails leaves the others their figures.
+      fail-fast: false
+      matrix:
+        directory:
+          - environments/dev
+          - environments/prod
+    env:
+      TF_DIRECTORY: ${{ matrix.directory }}
+```
+
+Then three lines tell the plans apart:
+
+- `infrastructure-project: ${{ matrix.directory }}` beside `infrastructure-plan`, in the `plan` job. It names the project in the comment, and keeps each job's rows apart.
+- `plan-result: ${{ needs.plan.result }}` beside `stage: ingest`, and beside `agent-result` in the `report` job. Both jobs then read every project's rows.
+
+`costroid lint` names the line that is missing.
+
+In a report step of your own, `costroid report --rows <directory> --agent-result none --plan-result <result>` does what `plan-result` does.
+
+- **A plan that fails.** The others keep their figures. The comment names the directory that has none and why, and no limit counts as kept.
+- **One credential for all.** Each job signs in with the same secrets. Where each environment has a cloud account of its own, let that credential assume a role in each, in the directory's provider block.
+- **More than ten.** Each directory is a job on a runner at each push. Leave out the ones whose cost you do not watch.
 
 ### What gets no estimate
 

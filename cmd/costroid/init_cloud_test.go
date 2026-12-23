@@ -128,7 +128,7 @@ func TestInitKeepsTheTerraformTheRepositoryAsksFor(t *testing.T) {
 		"a file beside it":            {map[string]string{"infra/main.tf": asks("~> 1.9.0"), "infra/.terraform-version": "1.9.8\n"}, "1.9.8"},
 		"a file at the root":          {map[string]string{"infra/main.tf": "", ".terraform-version": "1.9.8"}, "1.9.8"},
 		"a file that names no number": {map[string]string{"infra/main.tf": "", ".terraform-version": "latest\n"}, ""},
-		"two directories":             {map[string]string{"dev/main.tf": asks("1.9.8"), "prod/main.tf": asks("1.9.8")}, ""},
+		"two directories":             {map[string]string{"dev/main.tf": asks("1.9.8"), "prod/main.tf": asks("1.9.8")}, "1.9.8"},
 		"nothing":                     {map[string]string{"infra/main.tf": ""}, ""},
 	} {
 		workflow, _ := initPlanWorkflow(t, c.files)
@@ -151,8 +151,8 @@ func TestInitSaysWhyItNamesNoDirectory(t *testing.T) {
 	for _, c := range []struct{ files, says string }{
 		{"", "init found no directory of Terraform to plan: it leaves out modules, examples and tests. The plan step"},
 		{"modules/network/main.tf", "init found no directory of Terraform to plan: "},
-		{"dev/main.tf prod/main.tf", "init found Terraform in 2 directories, dev and prod, and the file it wrote plans one. The plan step"},
-		{"a/a.tf b/a.tf c/a.tf d/a.tf e/a.tf main.tf", "init found Terraform in 6 directories, the root, a, b, c and 2 more, and "},
+		{"dev/main.tf -prod/main.tf", `init found Terraform in 2 directories, "-prod" and dev, and the file it wrote plans one. The plan step`},
+		{"-a/a.tf -b/a.tf -c/a.tf -d/a.tf -e/a.tf main.tf", `init found Terraform in 6 directories, "-a", "-b", "-c", "-d" and 2 more, and `},
 		{"live/terragrunt.hcl", "This repository runs Terraform through Terragrunt, "},
 		{"-prod/main.tf", `init found Terraform in "-prod" alone, a name it does not write for you. `},
 	} {

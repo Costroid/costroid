@@ -72,11 +72,19 @@ STAGES
 # report then says the run left no rows. In stage report a refused artifact is
 # deleted, an empty directory takes its place, and the step outputs refused and
 # refused_count tell the report what it held.
+#
+# With a plan's result, each project's job kept an artifact of its own, and the
+# entries are their rows and notes, each named by a digest of the project. Stage
+# ingest sends one file, so the rows of all are joined there.
 check_rows() {
   local LC_ALL=C dir=$RUNNER_TEMP/costroid-rows-in entry kind count=0 names="" answer=false
+  local kept='^costroid-rows\.(jsonl|(run|infrastructure|opportunities)\.json)$'
+  if [[ -n ${COSTROID_PLAN_RESULT:-} ]]; then
+    kept='^costroid-rows-[0-9a-f]{16}\.(jsonl|(infrastructure|opportunities)\.json)$'
+  fi
   mkdir -p "$dir"
   while IFS= read -r -d '' entry && IFS= read -r -d '' kind; do
-    if [[ $kind == f && ($entry == costroid-rows.jsonl || $entry == costroid-rows.run.json || $entry == costroid-rows.infrastructure.json || $entry == costroid-rows.opportunities.json) ]]; then
+    if [[ $kind == f && $entry =~ $kept ]]; then
       continue
     fi
     if [[ $kind == f && $entry == costroid-review.md && ($COSTROID_STAGE == ingest || ${COSTROID_POST_REVIEW:-false} == true) ]]; then
@@ -92,6 +100,10 @@ check_rows() {
     rm -- "$dir/costroid-review.md"
   fi
   if ((count == 0)); then
+    if [[ -n ${COSTROID_PLAN_RESULT:-} && $COSTROID_STAGE == ingest ]]; then
+      find "$dir" -name '*.jsonl' -print0 | sort -z | xargs -0 -r cat -- >"$RUNNER_TEMP/costroid-rows-joined"
+      mv -- "$RUNNER_TEMP/costroid-rows-joined" "$dir/costroid-rows.jsonl"
+    fi
     return
   fi
   if [[ $COSTROID_STAGE != report ]]; then

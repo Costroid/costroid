@@ -14,7 +14,8 @@ import (
 // that keeps no rows, a source name the command refuses, an optional setting
 // that is neither true nor false, a format the action does not read, a
 // currency where the format states its own or none where it states none, a
-// format or currency beside a plan, or prices without one.
+// format or currency beside a plan, prices without one, or projects whose rows
+// the report cannot tell apart or does not read.
 const RuleInfrastructureFile = "infrastructure-file"
 
 const (
@@ -25,6 +26,8 @@ const (
 	infrastructureCurrencyInput = "infrastructure-currency"
 	infrastructurePlanInput     = "infrastructure-plan"
 	infrastructurePricesInput   = "infrastructure-prices"
+	infrastructureProjectInput  = "infrastructure-project"
+	planResultInput             = "plan-result"
 )
 
 // The formats infrastructure-format names.
@@ -64,7 +67,7 @@ func estimateGaps(step *yaml.Node) []estimateGap {
 		if stage == estimateStage {
 			return append(gaps, estimateGap{step, "stage estimate reads infrastructure-plan or infrastructure-file, and neither is set, so the step fails: set infrastructure-plan to the plan your plan step saves"})
 		}
-		for _, name := range []string{infrastructureFormatInput, infrastructureCurrencyInput, infrastructureSourceInput, infrastructureOptionalInput, infrastructurePricesInput} {
+		for _, name := range []string{infrastructureFormatInput, infrastructureCurrencyInput, infrastructureSourceInput, infrastructureOptionalInput, infrastructurePricesInput, infrastructureProjectInput} {
 			if input := field(with, name); input != nil {
 				gaps = append(gaps, estimateGap{input, name + " is set and neither infrastructure-file nor infrastructure-plan is, so no estimate is read: set infrastructure-plan to the plan your plan step saves"})
 			}
@@ -81,7 +84,13 @@ func estimateGaps(step *yaml.Node) []estimateGap {
 				gaps = append(gaps, estimateGap{input, name + " is for infrastructure-file, and a plan's rows state the price list's own currency, so it does nothing: remove it"})
 			}
 		}
+		if project := set(field(with, infrastructureProjectInput)); project != nil && stage != estimateStage {
+			gaps = append(gaps, estimateGap{project, "infrastructure-project is for stage estimate, and stage " + stage + " keeps one file of rows whatever it says, so it does nothing: remove it"})
+		}
 		return append(gaps, sourceGaps(with)...)
+	}
+	if project := set(field(with, infrastructureProjectInput)); project != nil {
+		gaps = append(gaps, estimateGap{project, "infrastructure-project names the project of infrastructure-plan, and the rows of infrastructure-file name none, so the step fails: remove it"})
 	}
 	if !rowStages[stage] {
 		gaps = append(gaps, estimateGap{file, "infrastructure-file is set on stage " + stage + ", which keeps no rows, so the estimate never reaches the report: set it on the step whose stage is run, read or estimate"})
@@ -91,6 +100,49 @@ func estimateGaps(step *yaml.Node) []estimateGap {
 	}
 	gaps = append(gaps, sourceGaps(with)...)
 	return append(gaps, formatGaps(with, file)...)
+}
+
+// projectGaps lists what parts the plans of a job from the report: jobs of a
+// matrix that keep their rows under one name, of which GitHub takes the first
+// alone, and a job that reads the rows and is not told that each project has
+// its own.
+func projectGaps(root, job *yaml.Node) []estimateGap {
+	estimates, projects := 0, 0
+	for _, other := range entries(field(root, "jobs")) {
+		for _, step := range sequence(field(other.value, "steps")) {
+			if costroidStage(step) != estimateStage {
+				continue
+			}
+			estimates++
+			if set(field(field(step, "with"), infrastructureProjectInput)) != nil {
+				projects++
+			}
+		}
+	}
+	var gaps []estimateGap
+	reads := func(at, with *yaml.Node) {
+		result := set(field(with, planResultInput))
+		switch {
+		case result == nil && projects > 0:
+			gaps = append(gaps, estimateGap{at, "a step of this workflow sets infrastructure-project, so each project's rows are kept apart, and this job reads none of them: set plan-result to that job's result, such as ${{ needs.plan.result }}"})
+		case result != nil && estimates > 0 && projects == 0:
+			gaps = append(gaps, estimateGap{result, "plan-result has this job read the rows of each project, and no step of this workflow sets infrastructure-project, so it finds none: set it on the step whose stage is estimate, or remove plan-result"})
+		}
+	}
+	if callsReportWorkflow(job) {
+		reads(field(job, "uses"), field(job, "with"))
+	}
+	for _, step := range sequence(field(job, "steps")) {
+		switch with := field(step, "with"); costroidStage(step) {
+		case "report", "ingest":
+			reads(step, with)
+		case estimateStage:
+			if field(field(job, "strategy"), "matrix") != nil && set(field(with, infrastructureProjectInput)) == nil {
+				gaps = append(gaps, estimateGap{step, "each job of the matrix keeps its rows under one name, and GitHub takes the first alone: set infrastructure-project to what tells the jobs apart, such as ${{ matrix.directory }}"})
+			}
+		}
+	}
+	return gaps
 }
 
 // set is an input that is there and not empty, or nil.
@@ -148,6 +200,9 @@ func (l *linter) estimateInputs(root, job *yaml.Node) {
 			l.add(gap.node, RuleInfrastructureFile, "%s", gap.message)
 		}
 	}
+	for _, gap := range projectGaps(root, job) {
+		l.add(gap.node, RuleInfrastructureFile, "%s", gap.message)
+	}
 	for _, gap := range planHostGaps(root, job) {
 		l.note(gap.node, RulePlanHosts, "%s", gap.message)
 	}
@@ -160,6 +215,9 @@ func (l *linter) customerEstimateInputs(root, job *yaml.Node) {
 		for _, gap := range estimateGaps(step) {
 			l.flag(gap.node, Note, RuleInfrastructureFile, "%s", gap.message)
 		}
+	}
+	for _, gap := range projectGaps(root, job) {
+		l.flag(gap.node, Note, RuleInfrastructureFile, "%s", gap.message)
 	}
 	for _, gap := range planHostGaps(root, job) {
 		l.flag(gap.node, Note, RulePlanHosts, "%s", gap.message)
