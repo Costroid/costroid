@@ -193,7 +193,9 @@ inputs:
       prices the plan's resources from AWS's and Azure's public price lists, and from Google
       Cloud's with an API key in COSTROID_GCP_API_KEY, and their rows join the agent's as
       infrastructure-file's do. A saved plan is read with terraform show -json, or tofu show
-      -json, in its own directory, where init ran. Name infrastructure-file or this, not both.
+      -json, in its own directory, where init ran. A directory holds the JSON of several plans,
+      each a project named after its path, as terragrunt run --all --json-out-dir writes it.
+      Name infrastructure-file or this, not both.
       Empty reads none. docs/infrastructure.md describes it.
     default: ""
   infrastructure-project:
