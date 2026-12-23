@@ -17,8 +17,12 @@ import (
 var contractV14 = contract{Version: "0.14", TagSet: "tags/v0.8", FocusRow: "focus-row/v0.13"}
 
 // gitLabMergedContracts are the versions merged sends by from GitLab CI,
-// newest first. A run token goes by the first alone.
-var gitLabMergedContracts = append([]contract{contractV14}, mergedContracts...)
+// newest first. A run token goes by the first two alone.
+var gitLabMergedContracts = append([]contract{contractV15, contractV14}, mergedContracts[1:]...)
+
+// takesGitLabToken reports a version that takes GitLab's ID token with a merge
+// fact.
+func (c contract) takesGitLabToken() bool { return c == contractV15 || c == contractV14 }
 
 // mergeTokenVariable holds the ID token of a GitLab job that runs merged.
 const mergeTokenVariable = "COSTROID_PLATFORM_RUN_TOKEN"
@@ -27,7 +31,7 @@ const mergeTokenVariable = "COSTROID_PLATFORM_RUN_TOKEN"
 // alone, because GitLab names no other commit of a push to a job, and each
 // merge there is a push of its own.
 func mergedOnGitLab(ctx context.Context, flags mergedFlags, client *http.Client, getenv func(string) string, send mergedSend) int {
-	push, skip, err := readGitLabPush(getenv, flags.dryRun)
+	push, skip, err := readGitLabPush(getenv, flags)
 	switch {
 	case err != nil:
 		return cli.Fail(send.stderr, err)
@@ -45,8 +49,12 @@ func mergedOnGitLab(ctx context.Context, flags mergedFlags, client *http.Client,
 		return cli.Fail(send.stderr, err)
 	}
 	send.gitLab, send.refProtected = true, getenv("CI_COMMIT_REF_PROTECTED")
+	versions := gitLabMergedContracts
+	if ownGitLab(send.installation) != "" {
+		versions = []contract{contractV15}
+	}
 	return send.run(ctx, host, push, since, now, flags.dryRun, func() int {
-		_, code := send.negotiate(ctx, gitLabMergedContracts)
+		_, code := send.negotiate(ctx, versions)
 		if code != 0 {
 			return code
 		}
@@ -58,12 +66,21 @@ func mergedOnGitLab(ctx context.Context, flags mergedFlags, client *http.Client,
 }
 
 // readGitLabPush reads the push, or the schedule or start by hand, from GitLab
-// CI. Any other pipeline, and a tag's, returns the reason it sends nothing. A
-// self-managed instance is refused, except on a dry run, which asks GitLab
-// alone.
-func readGitLabPush(getenv func(string) string, dryRun bool) (pushRun, string, error) {
-	if host := getenv("CI_SERVER_HOST"); host != gitLabDotCom && !dryRun {
-		return pushRun{}, "", fmt.Errorf("CI_SERVER_HOST is %q, and Costroid Platform binds a GitLab namespace only on gitlab.com, so it takes no merge fact from here", host)
+// CI. Any other pipeline, and a tag's, returns the reason it sends nothing.
+// The ids of a GitLab other than gitlab.com hold its host's digits, and its
+// facts go under the installation of that host alone.
+func readGitLabPush(getenv func(string) string, flags mergedFlags) (pushRun, string, error) {
+	host, repositoryID := gitLabHost(getenv), "gitlab-"
+	if host != gitLabDotCom {
+		repositoryID += hostDigits(host) + "-"
+	}
+	if own := gitlabInstanceKind + host; !flags.dryRun {
+		switch {
+		case host != gitLabDotCom && flags.installation != own:
+			return pushRun{}, "", fmt.Errorf("CI_SERVER_HOST is %q, so this job sends under --installation-id %s, not %s", host, own, flags.installation)
+		case host == gitLabDotCom && ownGitLab(flags.installation) != "":
+			return pushRun{}, "", fmt.Errorf("--installation-id is %s, and this job runs on gitlab.com: pass gitlab-namespace: and the number in CI_PROJECT_NAMESPACE_ID", flags.installation)
+		}
 	}
 	source := getenv("CI_PIPELINE_SOURCE")
 	if !slices.Contains([]string{"push", "schedule", "web"}, source) {
@@ -86,7 +103,7 @@ func readGitLabPush(getenv func(string) string, dryRun bool) (pushRun, string, e
 		return pushRun{}, "", fmt.Errorf("CI_PIPELINE_ID is %q and CI_JOB_ID %q, not numbers, so no sweep id can be derived", pipeline, job)
 	}
 	return pushRun{
-		repo: run.Repository, repositoryID: "gitlab-" + project, tip: tip, commits: []string{tip}, push: source == "push",
+		repo: run.Repository, repositoryID: repositoryID + project, tip: tip, commits: []string{tip}, push: source == "push",
 		runID: pipeline, attempt: job,
 	}, "", nil
 }
@@ -107,7 +124,7 @@ func gitLabMergedHost(client *http.Client, getenv func(string) string) (*scm.Git
 // without it sends its facts without a run token, as one on GitHub does.
 func gitLabRunToken(getenv func(string) string, version contract) (string, error) {
 	token := getenv(mergeTokenVariable)
-	if version != contractV14 || token == "" {
+	if !version.takesGitLabToken() || token == "" {
 		return "", nil
 	}
 	if !compactJWSPattern.MatchString(token) {

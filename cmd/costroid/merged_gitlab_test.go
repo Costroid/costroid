@@ -73,7 +73,7 @@ func TestMergedOnGitLabSendsTheFactWithTheJobsIDToken(t *testing.T) {
 	if want := `{"schema":"costroid.merged/0.1","merge_id":"gitlab-4242-12","pull_request":12,"status":201,"run_identity":"token_verified","ref":"refs/heads/main"}` + "\n"; stdout != want {
 		t.Errorf("--json printed %q, want %q", stdout, want)
 	}
-	if want := []string{"GET /api/integration/v0.14/identity", "PUT /api/integration/v0.14/merges/" + gitLabMergeID, "PUT /api/integration/v0.14/sweeps/" + gitLabSweepID}; !slices.Equal(stub.requests, want) {
+	if want := []string{"GET /api/integration/v0.15/identity", "GET /api/integration/v0.14/identity", "PUT /api/integration/v0.14/merges/" + gitLabMergeID, "PUT /api/integration/v0.14/sweeps/" + gitLabSweepID}; !slices.Equal(stub.requests, want) {
 		t.Errorf("requests %q, want %q", stub.requests, want)
 	}
 	sent := stub.puts[0].Header
@@ -164,8 +164,8 @@ func TestMergedOnGitLabThatHasNothingToSendAsksThePlatformNothing(t *testing.T) 
 			"costroid: on GitLab CI merged sends the merge facts of a push and the closures of a push, a schedule or a start by hand, and CI_PIPELINE_SOURCE is \"merge_request_event\", so nothing was sent\n"},
 		"a tag": {map[string]string{"CI_COMMIT_BRANCH": ""}, 0,
 			"costroid: on GitLab CI merged runs in the pipeline of a branch, and this pipeline is for a tag, so nothing was sent\n"},
-		"a self-managed GitLab": {map[string]string{"CI_SERVER_HOST": "gitlab.example"}, exitFailure,
-			"costroid: CI_SERVER_HOST is \"gitlab.example\", and Costroid Platform binds a GitLab namespace only on gitlab.com, so it takes no merge fact from here\n"},
+		"a GitLab of the team's own under a namespace": {map[string]string{"CI_SERVER_HOST": "gitlab.example"}, exitFailure,
+			"costroid: CI_SERVER_HOST is \"gitlab.example\", so this job sends under --installation-id gitlab-instance:gitlab.example, not gitlab-namespace:4410287\n"},
 		"no job token": {map[string]string{"CI_JOB_TOKEN": ""}, exitFailure,
 			"costroid: CI_JOB_TOKEN is not set: run merged in a GitLab CI job, which GitLab gives one\n"},
 		"no job's number": {map[string]string{"CI_JOB_ID": ""}, exitFailure,
@@ -334,7 +334,7 @@ func TestMergedOnGitLabSaysWhyItSentNoSweep(t *testing.T) {
 func TestMergedOnGitLabDryRunReachesGitLabAlone(t *testing.T) {
 	stub := newV14MergeStub(t)
 	code, stdout, stderr := stub.merged(t, gitLabPushEnv(gitLabMerges(t), map[string]string{"CI_SERVER_HOST": "gitlab.example", platformTokenVariable: ""}), "--installation-id", mergeNamespace, "--dry-run")
-	want := `{"schema":"costroid.merged-fact/0.1","merge_id":"gitlab-4242-12","document":` + strings.Replace(gitLabMergedFact, "gitlab.com/", "gitlab.example/", 1) + "}\n"
+	want := `{"schema":"costroid.merged-fact/0.1","merge_id":"gitlab-1822b35e810d-4242-12","document":` + strings.Replace(gitLabMergedFact, "gitlab.com/", "gitlab.example/", 1) + "}\n"
 	if code != 0 || stdout != want || stderr != "costroid: --dry-run printed 1 merge facts and sent none\n" || len(stub.requests) != 0 {
 		t.Errorf("exit %d, stdout %q, want %q, stderr %q, requests %q", code, stdout, want, stderr, stub.requests)
 	}
@@ -359,16 +359,20 @@ func TestTheGitLabTemplateRunsMergedAsItReadsItsJob(t *testing.T) {
 	if err := yaml.Unmarshal([]byte(readFile(t, filepath.Join(repositoryRoot, "recipes", "gitlab-ci.yml"))), &template); err != nil {
 		t.Fatal(err)
 	}
-	filled := strings.NewReplacer(`"`, "", "$COSTROID_PLATFORM_URL", "https://app.costroid.com", "$CI_PROJECT_NAMESPACE_ID", "4410287",
+	filled := strings.NewReplacer(`"`, "", "$COSTROID_PLATFORM_URL", "https://app.costroid.com", "$installation", mergeNamespace,
 		"$COSTROID_PLATFORM_AUDIENCE", "https://app.costroid.com/tenants/"+testTenant)
+	const installation = `installation="gitlab-namespace:$CI_PROJECT_NAMESPACE_ID"
+[ "$CI_SERVER_HOST" = gitlab.com ] || installation="gitlab-instance:$CI_SERVER_HOST"
+`
 	if len(template.Merged.Script) != 1 || len(template.Merged.IDTokens) != 1 {
 		t.Fatalf("the job holds %+v", template.Merged)
 	}
 	for expansion, since := range map[string]string{"": "", "--since 2026-09-07": "2026-09-07"} {
-		line, optional := strings.CutSuffix(template.Merged.Script[0], ` ${COSTROID_SINCE:+--since "$COSTROID_SINCE"}`)
+		script, named := strings.CutPrefix(template.Merged.Script[0], installation)
+		line, optional := strings.CutSuffix(script, " ${COSTROID_SINCE:+--since \"$COSTROID_SINCE\"}\n")
 		words, found := strings.CutPrefix(filled.Replace(line)+" "+expansion, "costroid merged ")
 		flags, err := parseMerged(strings.Fields(words), io.Discard, io.Discard)
-		if !found || !optional || err != nil || flags.installation != mergeNamespace || flags.since != since {
+		if !named || !found || !optional || err != nil || flags.installation != mergeNamespace || flags.since != since {
 			t.Errorf("the job runs %q: %+v, %v", template.Merged.Script[0], flags, err)
 		}
 	}

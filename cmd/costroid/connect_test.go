@@ -322,7 +322,7 @@ func TestConnectRefusesAnInstallationTheJobCannotProve(t *testing.T) {
 		want string
 	}{
 		{"another owner on GitHub", stub.githubEnv(), []string{"--installation-id", "github-owner:1"}, exitFailure, "costroid: --installation-id is github-owner:1, and this job runs under github-owner:" + testOwner + ": a job proves only its own owner\n" + seeTroubleshooting},
-		{"an App installation", stub.githubEnv(), []string{"--installation-id", "github:58120394"}, exitUsage, "costroid: --installation-id must be github-owner:<id> or gitlab-namespace:<id>, the ids a CI job proves\n" + seeUsage("connect")},
+		{"an App installation", stub.githubEnv(), []string{"--installation-id", "github:58120394"}, exitUsage, "costroid: --installation-id must be github-owner:<id> or gitlab-namespace:<id>, the ids a CI job proves, or gitlab-instance:<host>, a GitLab you run\n" + seeUsage("connect")},
 		{"no id outside CI", map[string]string{platformTokenVariable: testIntegrationToken}, nil, exitFailure, "costroid: outside GitHub Actions and GitLab CI, connect needs --installation-id, and only reads whether it is bound\n" + seeTroubleshooting},
 		{"a name for the owner", map[string]string{"GITHUB_ACTIONS": "true", "GITHUB_REPOSITORY_OWNER_ID": "example"}, nil, exitFailure, "costroid: GITHUB_REPOSITORY_OWNER_ID is \"example\", not an owner's number\n" + seeTroubleshooting},
 	} {
@@ -355,27 +355,6 @@ func TestConnectGitLabNamesTheAudienceItNeeds(t *testing.T) {
 	want := "costroid: COSTROID_PLATFORM_PROOF is empty, so this job has no proof: give the job an ID token of that name with aud " + testAudience + "\n" + seeTroubleshooting
 	if code != exitFailure || stderr != want || len(stub.proofs) != 0 {
 		t.Errorf("exit %d, %d proofs, stderr %q, want %q", code, len(stub.proofs), stderr, want)
-	}
-}
-
-// TestConnectRefusesSelfManagedGitLab stops a GitLab job that is not on
-// gitlab.com before it asks the platform anything. Only gitlab.com's
-// namespace ids are unique, so only they bind.
-func TestConnectRefusesSelfManagedGitLab(t *testing.T) {
-	for _, host := range []string{"gitlab.example.com", "", "GitLab.com", "gitlab.com.example.net"} {
-		t.Run(host, func(t *testing.T) {
-			stub := newConnectStub(t)
-			env := gitlabEnv()
-			env["CI_SERVER_HOST"] = host
-			code, stdout, stderr := stub.connect(t, env)
-			want := "costroid: CI_SERVER_HOST is \"" + host + "\", and Costroid Platform binds a GitLab namespace only on gitlab.com, because a self-managed instance's namespace ids are not unique\n" + seeTroubleshooting
-			if code != exitFailure || stdout != "" || stderr != want {
-				t.Errorf("exit %d, stdout %q, stderr %q, want stderr %q", code, stdout, stderr, want)
-			}
-			if stub.identity != 0 || len(stub.proofs) != 0 {
-				t.Errorf("%d identity requests and %d proofs, want none", stub.identity, len(stub.proofs))
-			}
-		})
 	}
 }
 

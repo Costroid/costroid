@@ -124,6 +124,16 @@ func TestGitLabExportNamesTheBatchForItsRows(t *testing.T) {
 	}
 }
 
+// On a GitLab a team runs, the rows go under the server and not the namespace,
+// whose number another server has too.
+func TestGitLabExportNamesAServerOfTheTeamsOwn(t *testing.T) {
+	s, env := exportShell(t, "{}\n")
+	code, output, argv := s.exportJobRun(append(env, "CI_SERVER_HOST=gitlab.example.com")...)
+	if want := []string{"--installation-id", "gitlab-instance:gitlab.example.com", "--batch-id"}; code != 0 || len(argv) != 9 || !slices.Equal(argv[5:8], want) {
+		t.Errorf("exit %d, costroid ran with %q: %s", code, argv, output)
+	}
+}
+
 // A job that sends nothing says why. One that needs a change of its settings
 // exits 1, which allow_failure shows as a warning, and one with no rows passes.
 func TestGitLabExportSaysWhyItSentNothing(t *testing.T) {
@@ -131,9 +141,8 @@ func TestGitLabExportSaysWhyItSentNothing(t *testing.T) {
 		rows, env, line string
 		code            int
 	}{
-		"no token":     {"{}\n", platformTokenVariable + "=", "costroid: " + platformTokenVariable + " does not reach this job, so no rows were sent to Costroid Platform: set it with the environment scope costroid-connect, and not protected", 1},
-		"self-managed": {"{}\n", "CI_SERVER_HOST=gitlab.example", "costroid: Costroid Platform binds namespaces of gitlab.com alone, so the rows of gitlab.example were not sent: unset COSTROID_PLATFORM_URL", 1},
-		"no rows":      {"", "", "costroid: this pipeline left no rows to send to Costroid Platform", 0},
+		"no token": {"{}\n", platformTokenVariable + "=", "costroid: " + platformTokenVariable + " does not reach this job, so no rows were sent to Costroid Platform: set it with the environment scope costroid-connect, and not protected", 1},
+		"no rows":  {"", "", "costroid: this pipeline left no rows to send to Costroid Platform", 0},
 	} {
 		t.Run(name, func(t *testing.T) {
 			s, env := exportShell(t, test.rows)

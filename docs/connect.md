@@ -1,6 +1,6 @@
 # Connect an owner to Costroid Platform
 
-`costroid export` sends rows to Costroid Platform under an installation: the GitHub owner or the GitLab.com namespace the rows came through. The platform takes a batch only under an installation its tenant holds, and answers `409 INSTALLATION_NOT_BOUND` to any other. `costroid connect` binds the installation, with a proof that the CI system signs.
+`costroid export` sends rows to Costroid Platform under an installation: the GitHub owner or the GitLab.com namespace the rows came through, or [a GitLab you run](#on-a-gitlab-you-run). The platform takes a batch only under an installation its tenant holds, and answers `409 INSTALLATION_NOT_BOUND` to any other. `costroid connect` binds the installation, with a proof that the CI system signs.
 
 The rules it follows are the contract's: [`integration/v0.2`, Identity](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.2#identity).
 
@@ -53,7 +53,7 @@ Then add a daily pipeline schedule on the default branch, and keep that branch p
 
 The template holds this job already, in the environment `costroid-connect`, and runs it once `COSTROID_PLATFORM_URL` and `COSTROID_PLATFORM_AUDIENCE` are set. [`docs/export.md`](export.md#bind-the-owner) lists its variables.
 
-`connect` binds a namespace only when `CI_SERVER_HOST` is `gitlab.com`. GitLab states that this variable is "the host of the GitLab instance URL, without protocol or port" ([predefined variables](https://docs.gitlab.com/ci/variables/predefined_variables/), read 2026-11-08). A self-managed instance numbers its own namespaces, so its ids are not unique, and the contract takes no proof it issues. There `connect` stops with one line and sends nothing.
+`connect` binds a namespace only when `CI_SERVER_HOST` is `gitlab.com`. GitLab states that this variable is "the host of the GitLab instance URL, without protocol or port" ([predefined variables](https://docs.gitlab.com/ci/variables/predefined_variables/), read 2026-11-08). A self-managed instance numbers its own namespaces, so its ids are not unique, and the contract takes no proof it issues. [On a GitLab you run](#on-a-gitlab-you-run) says how its projects send.
 
 When `COSTROID_PLATFORM_PROOF` is empty, `connect` stops and prints the audience to set, with the tenant's id in it.
 
@@ -71,6 +71,26 @@ costroid:export:
   environment:
     name: costroid-export
 ```
+
+## On a GitLab you run
+
+A GitLab server of your own needs no proof and no daily schedule. An administrator of your organization adds it once on Costroid Platform's CI integration page, under **Your own GitLab**, by its host alone, such as `gitlab.example.com`. The whole server is then one installation, `gitlab-instance:gitlab.example.com`, for every project on it.
+
+Set the three variables that [Bind the owner](export.md#bind-the-owner) lists. The token needs `identity:read`, `rows:write` and `merges:write`, and no `installations:write`. The template's jobs name the server from `CI_SERVER_HOST`, and there is nothing else to set. Your runners call Costroid Platform. It never calls your GitLab, so the server can stand behind a firewall.
+
+`costroid:connect` binds nothing there. It says whether your organization holds the server, and so does this command on your own machine, whose line names the tenant:
+
+```sh
+costroid connect --platform-url https://app.costroid.com --installation-id gitlab-instance:gitlab.example.com
+```
+
+Whoever holds the token can send rows and merges under the server's name, and no proof says otherwise. So rows, closures and sweeps from it are stored as `unverified`. A merge fact goes with the job's ID token.
+
+To have merges verified, the administrator opens `/oauth/discovery/keys` on your GitLab in a browser and pastes what it shows under **Signing keys**, beside the server. These are public keys. The pull request then reads **Verified by your GitLab** once `costroid:merged` has run in the push to a protected default branch that holds the merge. Paste them again when your GitLab signs with a new key.
+
+When the platform holds no signing key of your server for a token, `costroid merged` sends the fact again without the token, says so, and the fact is stored as `unverified` too.
+
+The platform must state [`integration/v0.15`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.15#a-gitlab-the-tenant-runs). To one that does not, the commands send nothing and say why.
 
 ## When it sends nothing
 
@@ -100,7 +120,7 @@ Each line starts with `costroid:`. A refusal names the platform's status and cod
 | `INSTALLATION_PROOF_EXPIRED` | The proof is past its window or older than the binding's last change, so run the job again for a new one. |
 | `INSTALLATION_PROOF_SUBJECT_MISMATCH` | The proof names another owner than `<installation>`, so run costroid connect in a job of that owner. |
 | `INSTALLATION_PROOF_CLAIMS_INVALID`, `INSTALLATION_PROOF_SIGNATURE_INVALID`, `INSTALLATION_PROOF_MISSING` | The proof is not the ID token the CI system issued, so pass the job's own token unchanged. |
-| `INSTALLATION_PROOF_ISSUER_UNTRUSTED` | The platform trusts proofs from GitHub Actions and GitLab.com only, so a self-managed GitLab or GitHub Enterprise Server cannot bind. |
+| `INSTALLATION_PROOF_ISSUER_UNTRUSTED` | The platform trusts proofs from GitHub Actions and GitLab.com only, so GitHub Enterprise Server cannot bind. |
 | `INSTALLATION_PROOF_KEYS_UNAVAILABLE` | The platform could not read the CI system's keys, so run the job again. |
 | `AUTH_TOKEN_INVALID` | The integration token is unknown, expired or revoked, so create one on Costroid Platform. |
 | `AUTH_TOKEN_SCOPE` | The integration token needs identity:read and installations:write. |
@@ -111,7 +131,7 @@ A code outside this table gets a sentence that points here, and the contract's [
 
 | Exit code | Meaning |
 | --------- | ------- |
-| 0 | The installation is bound to the token's tenant |
+| 0 | The installation is bound to the token's tenant, or the tenant holds [the GitLab you run](#on-a-gitlab-you-run) |
 | 1 | The platform refused, and the line names its code |
 | 2 | The command line is wrong |
 | 125 | `connect` could not read its input, get a proof or reach the platform |

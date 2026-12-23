@@ -1316,8 +1316,8 @@ var twoMeanings = map[string]map[string]string{
 	},
 	"--installation-id": {
 		"report":    "github:<id> or the bare number",
-		"export":    "github:<id>, github-owner:<id> or gitlab-namespace:<id>",
-		"merged":    "github:<id>, github-owner:<id> or gitlab-namespace:<id>",
+		"export":    "github:<id>, github-owner:<id>, gitlab-namespace:<id> or gitlab-instance:<host>",
+		"merged":    "github:<id>, github-owner:<id>, gitlab-namespace:<id> or gitlab-instance:<host>",
 		"reconcile": "github:<id>, github-owner:<id> or gitlab-namespace:<id>",
 		"connect":   "github-owner:<id> or gitlab-namespace:<id>",
 	},
