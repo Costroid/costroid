@@ -1,0 +1,76 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_opensearchserverless_vpc_endpoint
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-23
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261214171413/eu-central-1/index.csv
+    retrieved: 2026-12-23
+    for: the usage types of the hours and the data of an interface endpoint, and the quantity tiers from 1,048,576 and 5,242,880 GB
+    sha256: 69b75750481cddfa3f593fd63a64e7aa2620d40b787fc35b235ef6db17d7a77b
+  - url: https://aws.amazon.com/blogs/big-data/network-connectivity-patterns-for-the-next-generation-of-amazon-opensearch-serverless/
+    retrieved: 2026-12-23
+    for: private access to a collection is billed as interface endpoints
+    quote: "You pay for the interface endpoints you already need for private access, and local DNS resolution adds nothing."
+  - url: https://docs.aws.amazon.com/opensearch-service/latest/developerguide/serverless-vpc.html
+    retrieved: 2026-12-23
+    for: the endpoint has a network interface in each subnet
+    quote: "We create an endpoint network interface in each subnet that you specify for the interface endpoint."
+  - url: https://docs.aws.amazon.com/opensearch-service/latest/developerguide/serverless-vpc.html
+    retrieved: 2026-12-23
+    for: the endpoint brings a private hosted zone, which the account pays for
+    quote: "The private hosted zone that OpenSearch Serverless creates and attaches to the VPC is managed by the service, but it shows up in your Amazon Route 53 resources and is billed to your account."
+  - url: https://aws.amazon.com/privatelink/pricing/
+    retrieved: 2026-12-23
+    for: an interface endpoint is billed for each Availability Zone it is in
+    quote: "You will be billed for each hour that your VPC endpoint remains provisioned in each Availability Zone"
+  - url: https://docs.aws.amazon.com/vpc/latest/privatelink/create-interface-endpoint.html
+    retrieved: 2026-12-23
+    for: an endpoint takes one subnet a zone, so its subnets count its zones
+    quote: "You can't select multiple subnets from the same Availability Zone."
+  - url: https://aws.amazon.com/privatelink/pricing/
+    retrieved: 2026-12-23
+    for: the data an endpoint processes is billed by the GB
+    quote: "Data processing charges apply for each Gigabyte processed through the VPC endpoint"
+location: 'location_of_subnets("subnet_ids")'
+usage:
+  data_processed_gb:
+    kind: number
+    unit: GB
+    description: The data the endpoint processes in a month, in both directions.
+  availability_zones:
+    kind: number
+    unit: zones
+    description: The Availability Zones of the endpoint when the plan does not tell its subnets, each billed its own hours.
+not_priced:
+  - name: private hosted zone
+    reason: AWS makes a private hosted zone of Route 53 with the endpoint and bills it to the account. It is not a resource of the plan and is not priced.
+components:
+  - name: endpoint hours
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: Hours
+    where:
+      Group: '"VPCE:VpcEndpoint"'
+    where_ends:
+      usageType: '"VpcEndpoint-Hours"'
+    quantity: 'month_hours() * (zones_of_subnets("subnet_ids") > 0 ? zones_of_subnets("subnet_ids") : known("subnet_ids") && attr("subnet_ids", []).size() > 0 ? attr("subnet_ids", []).size() : usage("availability_zones"))'
+  - name: data processed
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: GB
+    where:
+      Group: '"VPCE:VpcEndpoint"'
+    where_ends:
+      usageType: '"VpcEndpoint-Bytes"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "1048576", name: data processed next 4 pb}
+      - {from: "5242880", name: data processed over 5 pb}
+    quantity: 'usage("data_processed_gb")'

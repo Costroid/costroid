@@ -5,7 +5,7 @@ aws_sns_topic.alerts
   after email deliveries: 20000 Notifications x 0.00003 USD = 0.6 USD, SNSSKU0002.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: email_deliveries is 20000, from the usage file's aws_sns_topic.alerts
   after firehose deliveries: 30000000 Messages x 0.00000025 USD = 7.5 USD, SNSSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: firehose_deliveries is 30000000, from the usage file's aws_sns_topic.alerts
   note on free requests and deliveries: AWS gives each account 1 million requests, 100,000 HTTP deliveries and 1,000 emails a month free over all its standard topics. The estimate states the list price and takes nothing off for it.
-  left out other deliveries: Text messages, which each country prices, mobile push notifications, message filtering by payload and message data protection have prices of their own, which are not priced yet.
+  left out other deliveries: Text messages, which each country prices, mobile push notifications and message filtering by payload have prices of their own, which are not priced yet.
 aws_sns_topic.ledger
   after fifo requests: 1000000 Requests x 0.0000004 USD = 0.4 USD, SNSSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 1000000, from the usage file's aws_sns_topic.ledger
   after fifo published data: 2 GB x 0.022 USD = 0.044 USD, SNSSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: published_gb is 2, from the usage file's aws_sns_topic.ledger

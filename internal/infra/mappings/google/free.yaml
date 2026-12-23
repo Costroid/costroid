@@ -1645,3 +1645,11 @@ groups:
       - google_network_security_gateway_security_policy
       - google_network_security_gateway_security_policy_rule
       - google_network_security_url_lists
+  - source:
+      url: https://docs.cloud.google.com/armor/docs/advanced-network-ddos
+      retrieved: 2026-12-23
+      for: an edge service is where a security policy attaches; with one, the public VMs of its region count towards the subscription to Cloud Armor Enterprise, which is not priced
+      quote: "a resource to which you can attach security policies of type `CLOUD_ARMOR_NETWORK`."
+    unless: [security_policy]
+    types:
+      - google_compute_network_edge_security_service

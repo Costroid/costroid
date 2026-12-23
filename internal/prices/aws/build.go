@@ -55,7 +55,7 @@ var Services = []string{
 	"AmazonKinesisFirehose", "AmazonMQ", "AmazonMSK", "AmazonMWAA", "AmazonMacie",
 	"AmazonMemoryDB", "AmazonNeptune", "AmazonPrometheus", "AmazonRDS", "AmazonRedshift",
 	"AmazonRoute53", "AmazonS3", "AmazonSES", "AmazonSNS", "AmazonSageMaker",
-	"AmazonSecurityLake", "AmazonStates", "AmazonVPC", "CodeBuild", "ElasticMapReduce",
+	"AmazonSecurityLake", "AmazonStates", "AmazonVPC", "AuroraDSQL", "CodeBuild", "ElasticMapReduce",
 	"auditmanager", "awskms", "awswaf",
 }
 

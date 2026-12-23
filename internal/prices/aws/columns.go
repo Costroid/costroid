@@ -120,7 +120,7 @@ var units = map[string]string{
 	"IOPS-Mo": "IOPS-Months", "PIOPS-Mo": "IOPS-Months", "GiBps-mo": "GiBps-Months", "MBPS-Mo": "MiBps-Months", "MiBps-Mo": "MiBps-Months", "IOs": "Requests",
 	"vCPU-Hours": "vCPU-Hours", "vCPU-hour": "vCPU-Hours", "vCPU-Hour": "vCPU-Hours", "vCPU-Seconds": "vCPU-Seconds",
 	"ACU-Hr": "ACU-Hours", "ACU-Hours": "ACU-Hours", "ACU-hour": "ACU-Hours",
-	"DCU-Hr": "DCU-Hours", "NCU-hr": "NCU-Hours", "RPU-Hr": "RPU-Hours", "seconds": "Seconds", "Terabytes": "TB",
+	"DCU-Hr": "DCU-Hours", "DPU": "DPUs", "NCU-hr": "NCU-Hours", "RPU-Hr": "RPU-Hours", "seconds": "Seconds", "Terabytes": "TB",
 	"ConsumerShardHour": "ConsumerShard-Hours", "ShardHour": "Shard-Hours", "StreamHr": "Stream-Hours",
 	"OCU-hours": "OCU-Hours", "LCU-Hrs": "LCU-Hours", "ReservedLCU-Hr": "LCU-Hours",
 	"Requests": "Requests", "Request": "Requests", "API Requests": "Requests", "API Request": "Requests", "API Calls": "Requests", "Operations": "Requests", "PutRequest": "Requests",

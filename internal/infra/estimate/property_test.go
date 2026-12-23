@@ -365,7 +365,7 @@ func together(kind string) bool {
 		"azapi_",
 		"aws_autoscaling_group",
 		"aws_bedrock_",
-		"aws_cloudwatch_log_group",
+		"aws_cloudwatch_log_",
 		"aws_db_",
 		"aws_dynamodb_",
 		"aws_ecs_",
@@ -598,7 +598,9 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // and what an app of Amplify stores and serves have one price each. So have an
 // hour of fast restores, of a mirrored interface and of a peering, an analysis
 // of the network, and what Lambda Web and the snapshots of a MicroVM use. So
-// have an operation of a CloudFormation hook and a query a DNS firewall reads.
+// have an operation of a CloudFormation hook and a query a DNS firewall reads,
+// what a data protection policy of SNS scans, and each part of an Aurora DSQL
+// cluster.
 //
 // Azure: Microsoft states a NAT gateway's prices once, under Global, charges
 // the hour whatever the gateway is attached to, and prices its two SKUs alike.
@@ -613,7 +615,7 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // or a channel. The backlog of any Pub/Sub subscription, an access of any
 // secret, a request to any 2nd generation function, the backups of any Redis
 // cluster, a firewall endpoint and the VMs of a firewall policy have one price.
-var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "aws_ec2_transit_gateway_vpc_attachment": true, "aws_ec2_transit_gateway_peering_attachment": true,
+var chosenByNothing = map[string]bool{"aws_dsql_cluster": true, "aws_sns_topic_data_protection_policy": true, "aws_cloudwatch_composite_alarm": true, "aws_ec2_transit_gateway_vpc_attachment": true, "aws_ec2_transit_gateway_peering_attachment": true,
 	"aws_ec2_transit_gateway_connect": true, "aws_backup_framework": true, "aws_backup_logically_air_gapped_vault": true, "aws_backup_restore_testing_plan": true, "aws_backup_vault": true, "aws_efs_file_system backups": true,
 	"aws_ec2_client_vpn_endpoint connection hours": true, "aws_ec2_client_vpn_network_association": true, "aws_vpn_concentrator": true, "aws_eks_fargate_profile": true, "aws_s3_bucket": true,
 	"aws_dx_private_virtual_interface data out": true, "aws_emrcontainers_virtual_cluster": true, "aws_emrserverless_application storage past 20 gb": true, "aws_grafana_workspace": true, "aws_prometheus_workspace": true, "aws_synthetics_canary": true,

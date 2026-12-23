@@ -1,0 +1,28 @@
+month 2026-12, 744 hours; before 0, after 1526.297
+aws_msk_vpc_connection.orders
+  after endpoint hours: 1488 Hours x 0.013 USD = 19.344 USD, VPCSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  after data processed: 5000 GB x 0.012 USD = 60 USD, VPCSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, data_processed_gb is 5000, from the usage file's aws_msk_vpc_connection.orders
+aws_opensearch_authorize_vpc_endpoint_access.partner
+  free: https://docs.aws.amazon.com/opensearch-service/latest/developerguide/vpc-interface-endpoints.html aws_opensearch_vpc_endpoint
+aws_opensearch_vpc_endpoint.logs
+  after endpoint hours: 2232 Hours x 0.013 USD = 29.016 USD, VPCSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.012 per unit GB
+aws_opensearchserverless_collection.docs
+  after storage: 25 GB-Months x 0.033 USD = 0.825 USD, ESSKU0024.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 25, from the usage file's aws_opensearchserverless_collection.docs
+  note on compute of the group: AWS bills the compute of the collections of a group to the group. State its hours on the aws_opensearchserverless_collection_group.
+aws_opensearchserverless_collection_group.asleep
+  unsupported: indexing compute: indexing_ocu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.35 per unit OCU-Hours; search compute: search_ocu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.36 per unit OCU-Hours
+  left out indexing compute: indexing_ocu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.35 per unit OCU-Hours
+  left out search compute: search_ocu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.36 per unit OCU-Hours
+aws_opensearchserverless_collection_group.busy
+  after indexing compute: 1488 OCU-Hours x 0.35 USD = 520.8 USD, ESSKU0021.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: indexing_ocu_hours defaulted to 1488: it is the least compute of the group, which AWS bills at every hour
+  after search compute: 1488 OCU-Hours x 0.36 USD = 535.68 USD, ESSKU0022.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: search_ocu_hours defaulted to 1488: it is the least compute of the group, which AWS bills at every hour
+aws_opensearchserverless_collection_group.stated
+  after indexing compute: 1000 OCU-Hours x 0.35 USD = 350 USD, ESSKU0021.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: indexing_ocu_hours is 1000, from the usage file's aws_opensearchserverless_collection_group.stated
+  left out search compute: search_ocu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.36 per unit OCU-Hours
+aws_opensearchserverless_vpc_endpoint.docs
+  after endpoint hours: 744 Hours x 0.013 USD = 9.672 USD, VPCSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, availability_zones is 1, from the usage file's aws_opensearchserverless_vpc_endpoint.docs
+  after data processed: 80 GB x 0.012 USD = 0.96 USD, VPCSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, data_processed_gb is 80, from the usage file's aws_opensearchserverless_vpc_endpoint.docs
+  left out private hosted zone: AWS makes a private hosted zone of Route 53 with the endpoint and bills it to the account. It is not a resource of the plan and is not priced.
+terraform_data.subnets
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

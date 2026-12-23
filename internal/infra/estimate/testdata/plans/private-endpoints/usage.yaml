@@ -1,0 +1,11 @@
+version: 1
+resources:
+  aws_msk_vpc_connection.orders:
+    data_processed_gb: 5000
+  aws_opensearchserverless_vpc_endpoint.docs:
+    availability_zones: 1
+    data_processed_gb: 80
+  aws_opensearchserverless_collection_group.stated:
+    indexing_ocu_hours: 1000
+  aws_opensearchserverless_collection.docs:
+    storage_gb: 25

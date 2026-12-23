@@ -476,6 +476,8 @@ types:
     as: aws_cloudfront_public_key
   AWS::CloudFront::ResponseHeadersPolicy:
     as: aws_cloudfront_response_headers_policy
+  AWS::CloudFront::TrustStore:
+    as: aws_cloudfront_trust_store
   AWS::CloudFront::VpcOrigin:
     as: aws_cloudfront_vpc_origin
   AWS::CloudTrail::Trail:
@@ -635,6 +637,17 @@ types:
     as: aws_dms_endpoint
   AWS::DMS::EventSubscription:
     as: aws_dms_event_subscription
+  AWS::DMS::ReplicationConfig:
+    as: aws_dms_replication_config
+    settings:
+      compute_config:
+        from: ComputeConfig
+        items:
+          min_capacity_units: {from: MinCapacityUnits, later: true}
+          multi_az: {from: MultiAZ, later: true}
+      replication_type: ReplicationType
+    ignores:
+      start_replication: "CloudFormation has no property that starts a replication."
   AWS::DMS::ReplicationInstance:
     as: aws_dms_replication_instance
     settings:
@@ -645,6 +658,10 @@ types:
     as: aws_dms_replication_subnet_group
   AWS::DMS::ReplicationTask:
     as: aws_dms_replication_task
+  AWS::DSQL::Cluster:
+    as: aws_dsql_cluster
+  AWS::DSQL::Stream:
+    as: aws_dsql_stream
   AWS::Detective::Graph:
     as: aws_detective_graph
   AWS::Detective::MemberInvitation:
@@ -1526,6 +1543,12 @@ types:
       dns_name: "The template names no such value: AWS tells it after the deployment."
   AWS::ElasticLoadBalancingV2::Listener:
     as: aws_lb_listener
+    settings:
+      mutual_authentication:
+        from: MutualAuthentication
+        items:
+          trust_store_arn: {from: TrustStoreArn, to: [aws_lb_trust_store]}
+      protocol: {from: Protocol, later: true}
   AWS::ElasticLoadBalancingV2::ListenerCertificate:
     as: aws_lb_listener_certificate
   AWS::ElasticLoadBalancingV2::ListenerRule:
@@ -1549,6 +1572,10 @@ types:
       dns_name: "The template names no such value: AWS tells it after the deployment."
   AWS::ElasticLoadBalancingV2::TargetGroup:
     as: aws_lb_target_group
+  AWS::ElasticLoadBalancingV2::TrustStore:
+    as: aws_lb_trust_store
+  AWS::ElasticLoadBalancingV2::TrustStoreRevocation:
+    as: aws_lb_trust_store_revocation
   AWS::Elasticsearch::Domain:
     as: aws_elasticsearch_domain
     settings:
@@ -2018,6 +2045,20 @@ types:
       provisioned_concurrent_executions: ProvisionedConcurrencyConfig.ProvisionedConcurrentExecutions
   AWS::Lambda::WebFunction:
     as: aws_lambdaweb_function
+  AWS::Logs::Delivery:
+    as: aws_cloudwatch_log_delivery
+    settings:
+      delivery_destination_arn: {from: DeliveryDestinationArn, to: [aws_cloudwatch_log_delivery_destination]}
+      delivery_source_name: {from: DeliverySourceName, to: [aws_cloudwatch_log_delivery_source]}
+  AWS::Logs::DeliveryDestination:
+    as: aws_cloudwatch_log_delivery_destination
+    settings:
+      delivery_destination_type: {from: DeliveryDestinationType, later: true}
+      output_format: {from: OutputFormat, later: true}
+  AWS::Logs::DeliverySource:
+    as: aws_cloudwatch_log_delivery_source
+    settings:
+      log_type: {from: LogType, later: true}
   AWS::Logs::Destination:
     as: aws_cloudwatch_log_destination
   AWS::Logs::LogGroup:
@@ -2077,6 +2118,10 @@ types:
     as: aws_msk_serverless_cluster
   AWS::MSK::Topic:
     as: aws_msk_topic
+  AWS::MSK::VpcConnection:
+    as: aws_msk_vpc_connection
+    settings:
+      client_subnets: {from: ClientSubnets, to: [aws_subnet]}
   AWS::MWAA::Environment:
     as: aws_mwaa_environment
     settings:
@@ -2181,12 +2226,24 @@ types:
       standby_replicas: {from: StandbyReplicas, later: true}
     ignores:
       arn: "The template names no such value: AWS tells it after the deployment."
+  AWS::OpenSearchServerless::CollectionGroup:
+    as: aws_opensearchserverless_collection_group
+    settings:
+      capacity_limits:
+        from: CapacityLimits
+        items:
+          min_indexing_capacity_in_ocu: {from: MinIndexingCapacityInOcu, later: true}
+          min_search_capacity_in_ocu: {from: MinSearchCapacityInOcu, later: true}
   AWS::OpenSearchServerless::LifecyclePolicy:
     as: aws_opensearchserverless_lifecycle_policy
   AWS::OpenSearchServerless::SecurityConfig:
     as: aws_opensearchserverless_security_config
   AWS::OpenSearchServerless::SecurityPolicy:
     as: aws_opensearchserverless_security_policy
+  AWS::OpenSearchServerless::VpcEndpoint:
+    as: aws_opensearchserverless_vpc_endpoint
+    settings:
+      subnet_ids: {from: SubnetIds, to: [aws_subnet]}
   AWS::OpenSearchService::Domain:
     as: aws_opensearch_domain
     settings:
@@ -2571,6 +2628,11 @@ types:
       fifo_topic: {from: FifoTopic, default: false}
     ignores:
       arn: "The template names no such value: AWS tells it after the deployment."
+    also:
+      DataProtectionPolicy:
+        as: aws_sns_topic_data_protection_policy
+        ignores:
+          policy: "The property is the policy itself, and holds no attribute by that name."
   AWS::SNS::TopicInlinePolicy:
     as: aws_sns_topic_policy
   AWS::SNS::TopicPolicy:
