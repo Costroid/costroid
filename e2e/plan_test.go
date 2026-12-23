@@ -76,7 +76,7 @@ func TestAPlanTravelsThroughTheActionIntoTheCommentAndTheBudget(t *testing.T) {
 	output, estimated := step("estimate", "COSTROID_INFRASTRUCTURE_STEP=estimate", "COSTROID_INFRASTRUCTURE_SOURCE=",
 		"COSTROID_PRICES_DIR="+filepath.Join(temp, "costroid-prices"), "COSTROID_PRICES_KEY="+read["cache-key"],
 		"COSTROID_PRICES_HIT=", "COSTROID_PRICES_RESTORED=", "COSTROID_PRICE_LIST="+server.URL, "COSTROID_ROWS="+rows)
-	if estimated["built"] != "true" || !strings.Contains(output, "costroid: reading AmazonEC2 eu-central-1, ") || !strings.Contains(output, "estimated, from infrastructure, 5 rows") {
+	if estimated["built"] != "true" || !strings.Contains(output, "costroid: reading AmazonEC2 eu-central-1, ") || !strings.Contains(output, "estimated, from infrastructure, 6 rows") {
 		t.Fatalf("the estimate step: outputs %v:\n%s", estimated, output)
 	}
 	if _, err := os.Stat(filepath.Join(temp, "costroid-plan.json")); !os.IsNotExist(err) {
@@ -110,7 +110,7 @@ func TestAPlanTravelsThroughTheActionIntoTheCommentAndTheBudget(t *testing.T) {
 		t.Errorf("the plan's changed resources read %+v in the result object, and the plan states the bill's id of two of the three", block.Opportunities)
 	}
 	if block.Schema != "costroid.result/0.19" || len(block.Estimates) != 1 || block.Estimates[0].Source != "infrastructure" ||
-		block.Estimates[0].Basis != "estimate" || block.Estimates[0].Currency != "USD" || block.Estimates[0].Rows != 5 {
+		block.Estimates[0].Basis != "estimate" || block.Estimates[0].Currency != "USD" || block.Estimates[0].Rows != 6 {
 		t.Errorf("the check run's result object reads %s", report.check)
 	}
 
