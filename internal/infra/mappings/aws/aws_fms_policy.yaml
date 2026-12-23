@@ -40,7 +40,7 @@ let:
   policy: 'attr("security_service_policy_data[0].type")'
   web: 'policy == "WAF" || policy == "WAFV2"'
   subscriber: 'usage_stated("shield_advanced") && usage("shield_advanced") == "yes"'
-  edge: 'web && (configured("resource_type") && attr("resource_type") == "AWS::CloudFront::Distribution" || configured("resource_type_list") && "AWS::CloudFront::Distribution" in attr("resource_type_list"))'
+  edge: 'web && (stands("resource_type", "resource_type_list") && attr("resource_type") == "AWS::CloudFront::Distribution" || stands("resource_type_list", "resource_type") && "AWS::CloudFront::Distribution" in attr("resource_type_list"))'
 location: 'edge ? "aws-other" : region()'
 not_priced:
   - name: fee of shield advanced

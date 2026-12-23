@@ -1264,6 +1264,19 @@ const (
 	// configured(path) says whether the configuration sets an attribute.
 	configuredFunction = "configured"
 	configuredSet      = "configured_set"
+	// stands(name, beside...) says whether the resource has a value of its
+	// own at an attribute: the configuration sets it, or the provider kept the
+	// one it had, which holds while the attributes beside it stay as they are.
+	standsFunction = "stands"
+	standsKept     = "stands_kept"
+	// unlinked(type, path) says a resource of the type referred to this one
+	// at path before the change, and none does after it.
+	unlinkedFunction = "unlinked"
+	unlinkedFrom     = "unlinked_from"
+	// named_in(type, path) says a resource of the type holds this one's id at
+	// path, which its configuration need not say.
+	namedInFunction = "named_in"
+	namedInOne      = "named_in_one"
 	// ref_state(path, type, attribute) says what the plan tells of an
 	// attribute of the resource the path refers to.
 	refStateFunction = "ref_state"
@@ -1365,6 +1378,9 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.GlobalMacro(knownFunction, 1, knownMacro(paths, knownFunction, zoneKnown)),
 			cel.GlobalMacro(knownLaterFunction, 1, knownMacro(paths, knownLaterFunction, laterPath)),
 			cel.GlobalMacro(configuredFunction, 1, topLevelMacro(paths, configuredFunction, configuredSet)),
+			cel.GlobalVarArgMacro(standsFunction, standsMacro(paths)),
+			cel.GlobalMacro(unlinkedFunction, 2, referredByMacro(schema, unlinkedFunction, unlinkedFrom)),
+			cel.GlobalMacro(namedInFunction, 2, referredByMacro(schema, namedInFunction, namedInOne)),
 			cel.GlobalMacro(rankFunction, 1, topLevelMacro(paths, rankFunction, rankAmong)),
 			cel.GlobalMacro(firstFunction, 1, topLevelMacro(paths, firstFunction, firstAmong)),
 			cel.GlobalMacro(refStateFunction, 3, refStateMacro(schema, paths)),
@@ -1396,6 +1412,12 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.Overload("ref_count_number_path_type", []*cel.Type{cel.StringType, cel.StringType}, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(configuredSet,
 			cel.Overload("configured_set_name", []*cel.Type{cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
+		cel.Function(standsKept,
+			cel.Overload("stands_kept_names", []*cel.Type{cel.ListType(cel.StringType)}, cel.BoolType, cel.LateFunctionBinding())),
+		cel.Function(unlinkedFrom,
+			cel.Overload("unlinked_from_type_path", []*cel.Type{cel.StringType, cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
+		cel.Function(namedInOne,
+			cel.Overload("named_in_one_type_path", []*cel.Type{cel.StringType, cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
 		cel.Function(referrerAddress,
 			cel.Overload("referrer_address_type_path", []*cel.Type{cel.StringType, cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
 		cel.Function(firstFunction,
@@ -1875,6 +1897,23 @@ func topLevelMacro(paths map[string]string, function, call string) cel.MacroFact
 			return nil, eh.NewError(args[0].ID(), "the provider's schema defines no top-level attribute "+name)
 		}
 		return eh.NewCall(call, args...), nil
+	}
+}
+
+// standsMacro turns stands(name, beside...) into the function that answers it,
+// checking that each is a top-level attribute.
+func standsMacro(paths map[string]string) cel.MacroFactory {
+	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
+		if len(args) == 0 {
+			return nil, eh.NewError(0, standsFunction+" takes the attribute it asks for")
+		}
+		top := topLevelMacro(paths, standsFunction, "")
+		for n := range args {
+			if _, err := top(eh, nil, args[n:]); err != nil {
+				return nil, err
+			}
+		}
+		return eh.NewCall(standsKept, eh.NewList(args...)), nil
 	}
 }
 
@@ -2474,6 +2513,15 @@ type Input struct {
 	// Configured says whether the resource's configuration sets a top-level
 	// attribute, which configured() answers.
 	Configured func(name string) bool
+	// Stands says whether the resource has a value of its own at a top-level
+	// attribute, which stands() answers.
+	Stands func(name string, beside ...string) bool
+	// Unlinked says whether the last reference of a resource of a type at a
+	// path goes with the change, which unlinked() answers.
+	Unlinked func(resourceType, path string) bool
+	// NamedIn says whether a resource of a type holds this one's id at a path,
+	// which named_in() answers.
+	NamedIn func(resourceType, path string) bool
 	// Refers says whether the configuration gives the attribute at path a
 	// value that may wait for the apply, as another resource's, rather than
 	// write it out, pass in one the plan knows or leave it to the provider.
@@ -2837,6 +2885,20 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 		},
 		configuredSet: func(_ string, args ...ref.Val) ref.Val {
 			return types.Bool(e.in.Configured != nil && e.in.Configured(string(args[0].(types.String))))
+		},
+		standsKept: func(_ string, args ...ref.Val) ref.Val {
+			names, err := args[0].ConvertToNative(reflect.TypeFor[[]string]())
+			if err != nil {
+				return types.WrapErr(err)
+			}
+			asked := names.([]string)
+			return types.Bool(e.in.Stands != nil && e.in.Stands(asked[0], asked[1:]...))
+		},
+		unlinkedFrom: func(_ string, args ...ref.Val) ref.Val {
+			return types.Bool(e.in.Unlinked != nil && e.in.Unlinked(string(args[0].(types.String)), string(args[1].(types.String))))
+		},
+		namedInOne: func(_ string, args ...ref.Val) ref.Val {
+			return types.Bool(e.in.NamedIn != nil && e.in.NamedIn(string(args[0].(types.String)), string(args[1].(types.String))))
 		},
 		referredByCount: func(_ string, args ...ref.Val) ref.Val {
 			other, path := string(args[0].(types.String)), string(args[1].(types.String))

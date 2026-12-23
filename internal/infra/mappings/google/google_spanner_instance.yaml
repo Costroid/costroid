@@ -56,12 +56,12 @@ usage:
     description: The data of the databases kept on HDD, counted the same way.
 let:
   regional: 'attr("config").contains("regional-")'
-  trial: '(configured("instance_type") ? attr("instance_type") : "PROVISIONED") == "FREE_INSTANCE"'
+  trial: '(stands("instance_type") ? attr("instance_type") : "PROVISIONED") == "FREE_INSTANCE"'
   paid: 'regional && !trial'
-  edition: 'configured("edition") ? attr("edition") : attr("edition", "STANDARD", "the plan states no edition, and Standard costs the least")'
+  edition: 'stands("edition") ? attr("edition") : attr("edition", "STANDARD", "the plan states no edition, and Standard costs the least")'
   scaled: 'attr("autoscaling_config", []).size() > 0'
   least: 'known("autoscaling_config[0].autoscaling_limits[0].min_processing_units") || known_later("autoscaling_config[0].autoscaling_limits[0].min_processing_units") ? attr("autoscaling_config[0].autoscaling_limits[0].min_processing_units") : attr("autoscaling_config[0].autoscaling_limits[0].min_nodes") * 1000'
-  units: 'scaled ? usage("processing_units", least, "the fewest its autoscaling keeps") : configured("processing_units") ? attr("processing_units") : attr("num_nodes") * 1000'
+  units: 'scaled ? usage("processing_units", least, "the fewest its autoscaling keeps") : stands("processing_units", "num_nodes") ? attr("processing_units") : attr("num_nodes") * 1000'
 not_priced:
   - name: free trial
     note: true

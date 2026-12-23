@@ -30,8 +30,8 @@ let:
   machine: 'attr("machine_type", "e2-micro")'
   told: '!configured("machine_type") || known("machine_type")'
   # 200 Mbps, the least a connector can state, are the two instances it has at the least.
-  fewest: 'configured("min_instances") ? attr("min_instances") : configured("min_throughput") ? attr("min_throughput") / 100 : 2'
-  stated: '(!configured("min_instances") || known("min_instances")) && (!configured("min_throughput") || known("min_throughput"))'
+  fewest: 'stands("min_instances", "min_throughput") ? attr("min_instances") : stands("min_throughput", "min_instances") ? attr("min_throughput") / 100 : 2'
+  stated: '(!stands("min_instances", "min_throughput") || known("min_instances")) && (!stands("min_throughput", "min_instances") || known("min_throughput"))'
   count: 'stated ? usage("instances", fewest, "the fewest it runs") : usage("instances", 2, "the fewest it runs is not known until apply, and a connector runs two at the least")'
 not_priced:
   - name: machine type

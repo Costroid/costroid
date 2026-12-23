@@ -39,7 +39,7 @@ bill_id:
   value: attr("arn")
 not_priced:
   - name: log class
-    when: '!((configured("log_group_class") ? attr("log_group_class") : "STANDARD") in ["STANDARD", "INFREQUENT_ACCESS"])'
+    when: '!((stands("log_group_class") ? attr("log_group_class") : "STANDARD") in ["STANDARD", "INFREQUENT_ACCESS"])'
     reason: Only the Standard and the Infrequent Access class are priced yet.
   - name: queries and aws service logs
     reason: Queries are billed for the data they scan, which is not priced yet. Logs that AWS services write have prices of their own, and are priced on the flow log or the log delivery that sends them.
@@ -53,7 +53,7 @@ components:
     class: ondemand
     category: Management and Governance
     unit: GB
-    when: '(configured("log_group_class") ? attr("log_group_class") : "STANDARD") == "STANDARD"'
+    when: '(stands("log_group_class") ? attr("log_group_class") : "STANDARD") == "STANDARD"'
     where:
       Region Code: region()
     where_ending:
@@ -64,7 +64,7 @@ components:
     class: ondemand
     category: Management and Governance
     unit: GB-Months
-    when: '(configured("log_group_class") ? attr("log_group_class") : "STANDARD") == "STANDARD"'
+    when: '(stands("log_group_class") ? attr("log_group_class") : "STANDARD") == "STANDARD"'
     where:
       Region Code: region()
     where_ending:
@@ -75,7 +75,7 @@ components:
     class: ondemand
     category: Management and Governance
     unit: GB
-    when: '(configured("log_group_class") ? attr("log_group_class") : "STANDARD") == "INFREQUENT_ACCESS"'
+    when: '(stands("log_group_class") ? attr("log_group_class") : "STANDARD") == "INFREQUENT_ACCESS"'
     where:
       Region Code: region()
     where_ending:
@@ -86,7 +86,7 @@ components:
     class: ondemand
     category: Management and Governance
     unit: GB-Months
-    when: '(configured("log_group_class") ? attr("log_group_class") : "STANDARD") == "INFREQUENT_ACCESS"'
+    when: '(stands("log_group_class") ? attr("log_group_class") : "STANDARD") == "INFREQUENT_ACCESS"'
     where:
       Region Code: region()
     where_ending:

@@ -94,7 +94,7 @@ location: region()
 not_priced:
   - name: hours of a cluster that ends
     note: true
-    when: '!usage_stated("running_hours") && (configured("auto_termination_policy") || configured("keep_job_flow_alive_when_no_steps") && !attr("keep_job_flow_alive_when_no_steps"))'
+    when: '!usage_stated("running_hours") && (configured("auto_termination_policy") || stands("keep_job_flow_alive_when_no_steps") && !attr("keep_job_flow_alive_when_no_steps"))'
     reason: The plan says that the cluster ends when its work is done or when it is idle. The estimate counts every hour of the month until running_hours in the usage file says how many it runs.
   - name: spot prices
     note: true

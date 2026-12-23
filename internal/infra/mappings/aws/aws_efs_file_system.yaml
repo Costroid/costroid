@@ -78,7 +78,7 @@ usage:
     unit: GB
     description: The backups that AWS Backup keeps of the file system, in warm storage, on average in a month.
 let:
-  one_zone: 'configured("availability_zone_name")'
+  one_zone: 'stands("availability_zone_name")'
   mode: 'attr("throughput_mode", "bursting")'
   elastic: 'mode == "elastic"'
   archives: 'values("lifecycle_policy[].transition_to_archive").exists(days, days != "")'

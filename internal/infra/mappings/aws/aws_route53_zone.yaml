@@ -46,7 +46,7 @@ bill_id:
     - names: [hosted zone]
 not_priced:
   - name: accelerated recovery
-    when: 'configured("enable_accelerated_recovery") && attr("enable_accelerated_recovery")'
+    when: 'stands("enable_accelerated_recovery") && attr("enable_accelerated_recovery")'
     reason: A zone with accelerated recovery is billed an hourly charge on top of its price, which the price list read does not state.
 components:
   - name: hosted zone

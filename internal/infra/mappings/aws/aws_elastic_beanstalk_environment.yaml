@@ -56,7 +56,7 @@ let:
   later: 'settings.map(s, !has(s.value), s.name)'
   size_later: '"EnvironmentType" in later || "MinSize" in later && !usage_stated("instances")'
   balancer_later: '["EnvironmentType", "LoadBalancerType", "LoadBalancerIsShared"].exists(n, n in later)'
-  system: 'configured("solution_stack_name") && attr("solution_stack_name").contains("Windows") || configured("platform_arn") && attr("platform_arn").contains("Windows") ? "Windows" : "Linux"'
+  system: 'stands("solution_stack_name", "platform_arn") && attr("solution_stack_name").contains("Windows") || stands("platform_arn", "solution_stack_name") && attr("platform_arn").contains("Windows") ? "Windows" : "Linux"'
 location: region()
 not_priced:
   - name: spot prices of the environment

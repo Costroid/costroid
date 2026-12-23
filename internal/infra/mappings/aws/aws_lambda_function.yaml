@@ -86,7 +86,7 @@ components:
     unit: Requests
     when: '!configured("capacity_provider_config")'
     where:
-      Group: '"AWS-Lambda-Requests" + ((configured("architectures") && "arm64" in attr("architectures")) ? "-ARM" : "")'
+      Group: '"AWS-Lambda-Requests" + ((stands("architectures") && "arm64" in attr("architectures")) ? "-ARM" : "")'
       Region Code: region()
     quantity: 'usage("requests")'
   - name: duration
@@ -94,7 +94,7 @@ components:
     class: ondemand
     category: Compute
     unit: GB-Seconds
-    when: '!configured("capacity_provider_config") && !((configured("architectures") && "arm64" in attr("architectures")))'
+    when: '!configured("capacity_provider_config") && !((stands("architectures") && "arm64" in attr("architectures")))'
     where:
       Group: '"AWS-Lambda-Duration"'
       Region Code: region()
@@ -109,7 +109,7 @@ components:
     class: ondemand
     category: Compute
     unit: GB-Seconds
-    when: '!configured("capacity_provider_config") && (configured("architectures") && "arm64" in attr("architectures"))'
+    when: '!configured("capacity_provider_config") && (stands("architectures") && "arm64" in attr("architectures"))'
     where:
       Group: '"AWS-Lambda-Duration-ARM"'
       Region Code: region()
@@ -126,7 +126,7 @@ components:
     unit: GB-Seconds
     when: '!configured("capacity_provider_config") && (configured("ephemeral_storage") ? attr("ephemeral_storage[0].size") : 512) > 512'
     where:
-      Group: '"AWS-Lambda-Storage-Duration" + ((configured("architectures") && "arm64" in attr("architectures")) ? "-ARM" : "")'
+      Group: '"AWS-Lambda-Storage-Duration" + ((stands("architectures") && "arm64" in attr("architectures")) ? "-ARM" : "")'
       Region Code: region()
     quantity: 'usage("requests") * usage("average_duration_ms") * ((configured("ephemeral_storage") ? attr("ephemeral_storage[0].size") : 512) - 512)'
     per: "1024000"

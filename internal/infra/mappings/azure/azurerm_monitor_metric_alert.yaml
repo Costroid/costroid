@@ -33,7 +33,7 @@ usage:
 let:
   enabled: 'attr("enabled", true)'
   # The provider asks for the kind of resource unless the rule watches one resource.
-  one_scope: '!configured("target_resource_type")'
+  one_scope: '!configured("target_resource_type") && !(stands("target_resource_type") && known("scopes") && (attr("scopes").size() > 1 || !attr("scopes")[0].contains("/providers/")))'
   resources: 'one_scope ? 1 : attr("scopes").size()'
   metrics: 'attr("criteria", []).size() + attr("dynamic_criteria", []).size()'
   split: 'attr("criteria", []).exists(c, c.dimension.size() > 0) || attr("dynamic_criteria", []).exists(c, c.dimension.size() > 0)'

@@ -105,6 +105,8 @@ func TestNoPartGoesWithoutALineWhenAValueWaitsForTheApply(t *testing.T) {
 					top, _, _ := strings.Cut(strings.ReplaceAll(path, "[", "."), ".")
 					configured, refers := in.Configured, in.Refers
 					in.Configured = func(name string) bool { return name == top || configured(name) }
+					stands := in.Stands
+					in.Stands = func(name string, beside ...string) bool { return name == top || stands(name, beside...) }
 					attribute := strings.SplitN(path, `["`, 2)[0]
 					in.Refers = func(asked string) bool {
 						if asked == attribute || later && strings.HasPrefix(asked, attribute) {

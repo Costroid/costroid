@@ -292,7 +292,7 @@ components:
       armSkuName: attr("sku_name")
     vm_system: '(attr("os_profile", []).size() > 0 && attr("os_profile[0].windows_configuration", []).size() > 0) && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? "Windows" : "Linux"'
     unsold: '"VM of size " + attr("sku_name") + ((attr("os_profile", []).size() > 0 && attr("os_profile[0].windows_configuration", []).size() > 0) && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? " with Windows" : "")'
-    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", (configured("instances") ? attr("instances") : 0)), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : (configured("instances") ? attr("instances") : 0)) * month_hours()'
+    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", (stands("instances") ? attr("instances") : 0)), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : (stands("instances") ? attr("instances") : 0)) * month_hours()'
   - name: spot compute
     service: Virtual Machines
     class: ondemand
@@ -305,7 +305,7 @@ components:
       meterName: '" Spot"'
     vm_system: '(attr("os_profile", []).size() > 0 && attr("os_profile[0].windows_configuration", []).size() > 0) && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? "Windows" : "Linux"'
     unsold: '"Spot VM of size " + attr("sku_name") + ((attr("os_profile", []).size() > 0 && attr("os_profile[0].windows_configuration", []).size() > 0) && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? " with Windows" : "")'
-    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", (configured("instances") ? attr("instances") : 0)), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : (configured("instances") ? attr("instances") : 0)) * month_hours()'
+    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", (stands("instances") ? attr("instances") : 0)), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : (stands("instances") ? attr("instances") : 0)) * month_hours()'
   - name: red hat licence
     service: Virtual Machines Licenses
     class: ondemand
@@ -317,7 +317,7 @@ components:
       productName: '"Red Hat Enterprise Linux"'
       skuName: 'vcpus + " vCPU VM"'
     unsold: '"Red Hat Enterprise Linux for " + vcpus + " vCPUs"'
-    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", (configured("instances") ? attr("instances") : 0)), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : (configured("instances") ? attr("instances") : 0)) * month_hours()'
+    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", (stands("instances") ? attr("instances") : 0)), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : (stands("instances") ? attr("instances") : 0)) * month_hours()'
   - name: sql server licence
     service: Virtual Machines Licenses
     class: ondemand
@@ -329,7 +329,7 @@ components:
       productName: sql_product
       skuName: 'sql_vcpus + " vCPU VM"'
     unsold: 'sql_product + " for " + vcpus + " vCPUs"'
-    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", (configured("instances") ? attr("instances") : 0)), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : (configured("instances") ? attr("instances") : 0)) * month_hours()'
+    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", (stands("instances") ? attr("instances") : 0)), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : (stands("instances") ? attr("instances") : 0)) * month_hours()'
   - name: os disk
     service: Storage
     class: ondemand
@@ -339,7 +339,7 @@ components:
     where:
       productName: table("products")[table("kinds")[attr("os_disk[0].storage_account_type")]]
       meterName: 'table("kinds")[attr("os_disk[0].storage_account_type")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("os_disk[0].storage_account_type")] == "S" ? 32 : 4, attr("os_disk[0].disk_size_gb")), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " " + attr("os_disk[0].storage_account_type").split("_")[1] + " Disk"'
-    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", (configured("instances") ? attr("instances") : 0)), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : (configured("instances") ? attr("instances") : 0))'
+    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", (stands("instances") ? attr("instances") : 0)), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : (stands("instances") ? attr("instances") : 0))'
   - name: os disk transactions
     service: Storage
     class: ondemand
@@ -360,7 +360,7 @@ components:
     where:
       productName: table("products")[table("kinds")[attr("data_disk[0].storage_account_type")]]
       meterName: 'table("kinds")[attr("data_disk[0].storage_account_type")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("data_disk[0].storage_account_type")] == "S" ? 32 : 4, attr("data_disk[0].disk_size_gb")), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " " + attr("data_disk[0].storage_account_type").split("_")[1] + " Disk"'
-    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", (configured("instances") ? attr("instances") : 0)), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : (configured("instances") ? attr("instances") : 0))'
+    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", (stands("instances") ? attr("instances") : 0)), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : (stands("instances") ? attr("instances") : 0))'
   - name: data disk 2
     service: Storage
     class: ondemand
@@ -370,7 +370,7 @@ components:
     where:
       productName: table("products")[table("kinds")[attr("data_disk[1].storage_account_type")]]
       meterName: 'table("kinds")[attr("data_disk[1].storage_account_type")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("data_disk[1].storage_account_type")] == "S" ? 32 : 4, attr("data_disk[1].disk_size_gb")), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " " + attr("data_disk[1].storage_account_type").split("_")[1] + " Disk"'
-    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", (configured("instances") ? attr("instances") : 0)), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : (configured("instances") ? attr("instances") : 0))'
+    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", (stands("instances") ? attr("instances") : 0)), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : (stands("instances") ? attr("instances") : 0))'
   - name: data disk 3
     service: Storage
     class: ondemand
@@ -380,7 +380,7 @@ components:
     where:
       productName: table("products")[table("kinds")[attr("data_disk[2].storage_account_type")]]
       meterName: 'table("kinds")[attr("data_disk[2].storage_account_type")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("data_disk[2].storage_account_type")] == "S" ? 32 : 4, attr("data_disk[2].disk_size_gb")), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " " + attr("data_disk[2].storage_account_type").split("_")[1] + " Disk"'
-    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", (configured("instances") ? attr("instances") : 0)), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : (configured("instances") ? attr("instances") : 0))'
+    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", (stands("instances") ? attr("instances") : 0)), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : (stands("instances") ? attr("instances") : 0))'
   - name: data disk 4
     service: Storage
     class: ondemand
@@ -390,7 +390,7 @@ components:
     where:
       productName: table("products")[table("kinds")[attr("data_disk[3].storage_account_type")]]
       meterName: 'table("kinds")[attr("data_disk[3].storage_account_type")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("data_disk[3].storage_account_type")] == "S" ? 32 : 4, attr("data_disk[3].disk_size_gb")), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " " + attr("data_disk[3].storage_account_type").split("_")[1] + " Disk"'
-    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", (configured("instances") ? attr("instances") : 0)), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : (configured("instances") ? attr("instances") : 0))'
+    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", (stands("instances") ? attr("instances") : 0)), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : (stands("instances") ? attr("instances") : 0))'
   - name: ultra disk compatibility
     service: Storage
     class: ondemand
@@ -401,7 +401,7 @@ components:
       productName: '"Ultra Disks"'
       skuName: '"Ultra LRS"'
       meterName: '"Ultra LRS Reservation per vCPU Provisioned"'
-    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", (configured("instances") ? attr("instances") : 0)), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : (configured("instances") ? attr("instances") : 0)) * cel.bind(n, attr("sku_name").split("_")[1], cel.bind(p, n.matches("^[A-Z][0-9]") ? 1 : n.matches("^[A-Z]{2}[0-9]") ? 2 : 3, cel.bind(l, (n.substring(p).matches("^[0-9]{3}") ? 3 : n.substring(p).matches("^[0-9]{2}") ? 2 : 1), n.substring(p + l).startsWith("-") ? cel.bind(q, p + l + 1, int(n.substring(q, q + (n.substring(q).matches("^[0-9]{3}") ? 3 : n.substring(q).matches("^[0-9]{2}") ? 2 : 1)))) : int(n.substring(p, p + l))))) * month_hours()'
+    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", (stands("instances") ? attr("instances") : 0)), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : (stands("instances") ? attr("instances") : 0)) * cel.bind(n, attr("sku_name").split("_")[1], cel.bind(p, n.matches("^[A-Z][0-9]") ? 1 : n.matches("^[A-Z]{2}[0-9]") ? 2 : 3, cel.bind(l, (n.substring(p).matches("^[0-9]{3}") ? 3 : n.substring(p).matches("^[0-9]{2}") ? 2 : 1), n.substring(p + l).startsWith("-") ? cel.bind(q, p + l + 1, int(n.substring(q, q + (n.substring(q).matches("^[0-9]{3}") ? 3 : n.substring(q).matches("^[0-9]{2}") ? 2 : 1)))) : int(n.substring(p, p + l))))) * month_hours()'
   - name: public ip
     service: Virtual Network
     class: ondemand
@@ -411,7 +411,7 @@ components:
     where:
       productName: '"IP Addresses"'
       meterName: '(attr("network_interface[0].ip_configuration[0].public_ip_address[0].sku_name", "") == "Standard_Global" ? "Global" : "Standard") + " IPv4 Static Public IP"'
-    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", (configured("instances") ? attr("instances") : 0)), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : (configured("instances") ? attr("instances") : 0)) * month_hours()'
+    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", (stands("instances") ? attr("instances") : 0)), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : (stands("instances") ? attr("instances") : 0)) * month_hours()'
   - name: internet data transfer
     service: Bandwidth
     class: ondemand

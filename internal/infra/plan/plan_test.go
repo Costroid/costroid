@@ -535,6 +535,60 @@ func TestReferencedFollowsTheSameAttributeOfAResourceBetween(t *testing.T) {
 	}
 }
 
+// TestStandsTellsAValueTheProviderKept reads attributes that the configuration
+// leaves out, of a resource that stays and of what goes beside it.
+func TestStandsTellsAValueTheProviderKept(t *testing.T) {
+	data := []byte(`{"format_version": "1.2", "configuration": {"root_module": {"resources": [
+		{"address": "aws_glue_job.j", "mode": "managed", "type": "aws_glue_job", "name": "j", "expressions": {"timeout": {"constant_value": 5}, "worker_type": {"references": ["var.kind"]}}}]}},
+		"resource_changes": [
+		{"address": "aws_glue_job.j", "mode": "managed", "type": "aws_glue_job", "name": "j", "change": {"actions": ["update"],
+			"before": {"id": "j", "timeout": 1, "max_capacity": 4, "glue_version": "5.0", "number_of_workers": 0, "connections": [], "execution_class": "", "role_arn": "old", "worker_type": "G.1X", "security_configuration": "other"},
+			"after": {"id": "j", "timeout": 5, "max_capacity": 4, "glue_version": "5.0", "number_of_workers": 0, "connections": [], "execution_class": "", "role_arn": "old", "security_configuration": "other"},
+			"after_unknown": {"worker_type": true, "arn": true}}},
+		{"address": "aws_iam_role.r", "mode": "managed", "type": "aws_iam_role", "name": "r", "change": {"actions": ["delete", "create"], "before": {"id": "old"}, "after": {}, "after_unknown": {"id": true}}},
+		{"address": "aws_iam_role.s", "mode": "managed", "type": "aws_iam_role", "name": "s", "change": {"actions": ["no-op"], "before": {"id": "other"}, "after": {"id": "other"}, "after_unknown": {}}}]}`)
+	p, err := Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	job := p.Resources[0]
+	for _, c := range []struct {
+		name   string
+		beside []string
+		want   bool
+	}{
+		{"timeout", nil, true},
+		{"worker_type", nil, true},
+		{"max_capacity", nil, true},
+		{"max_capacity", []string{"glue_version"}, true},
+		{"max_capacity", []string{"glue_version", "timeout"}, false},
+		{"max_capacity", []string{"worker_type"}, false},
+		{"timeout", []string{"worker_type"}, true},
+		{"number_of_workers", nil, false},
+		{"connections", nil, false},
+		{"execution_class", nil, false},
+		{"arn", nil, false},
+		{"description", nil, false},
+		{"role_arn", nil, false},
+		{"security_configuration", nil, true},
+	} {
+		if got := p.Stands(job, job.After, c.name, c.beside...); got != c.want {
+			t.Errorf("Stands(%s, beside %q) = %t, want %t", c.name, c.beside, got, c.want)
+		}
+	}
+	before, was := p.Stood(job)
+	if !before.Stands(was, was.After, "max_capacity", "timeout", "worker_type") || !before.Stands(was, was.After, "role_arn") {
+		t.Error("before the change, a value is not said to stand")
+	}
+	offered, err := job.After.With("worker_type", "G.2X")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Stands(job, offered, "max_capacity", "worker_type") {
+		t.Error("a value stands beside another that an offered change sets")
+	}
+}
+
 // TestConfiguredTellsWhatTheConfigurationSets reads the attributes each
 // resource's configuration sets, known or not, and follows references to
 // another resource's configuration and, hop by hop, to its subnets.

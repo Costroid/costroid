@@ -66,7 +66,7 @@ not_priced:
     reason: The fleet adds machines when builds wait, up to max_capacity. They are priced once the usage file states machines.
   - name: builds past the fleet
     charge: use
-    when: 'configured("overflow_behavior") && attr("overflow_behavior") == "ON_DEMAND"'
+    when: 'stands("overflow_behavior") && attr("overflow_behavior") == "ON_DEMAND"'
     reason: Builds that find no free machine run on demand and are billed by the minute.
   - name: disk of the instance
     when: 'size == "CUSTOM_INSTANCE_TYPE" && attr("compute_configuration[0].disk", 0) > 0'

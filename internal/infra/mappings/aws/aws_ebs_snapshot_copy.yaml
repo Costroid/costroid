@@ -56,7 +56,7 @@ components:
     class: ondemand
     category: Storage
     unit: GB-Months
-    when: '(configured("storage_tier") ? attr("storage_tier") : "standard") != "archive"'
+    when: '(stands("storage_tier") ? attr("storage_tier") : "standard") != "archive"'
     where_ends:
       usageType: '"EBS:SnapshotUsage"'
     quantity: usage("storage_gb")
@@ -65,7 +65,7 @@ components:
     class: ondemand
     category: Storage
     unit: GB-Months
-    when: '(configured("storage_tier") ? attr("storage_tier") : "standard") == "archive"'
+    when: '(stands("storage_tier") ? attr("storage_tier") : "standard") == "archive"'
     where_ends:
       usageType: '"EBS:SnapshotArchiveStorage"'
     quantity: usage("storage_gb")
@@ -74,7 +74,7 @@ components:
     class: ondemand
     category: Storage
     unit: GB
-    when: '(configured("storage_tier") ? attr("storage_tier") : "standard") == "archive"'
+    when: '(stands("storage_tier") ? attr("storage_tier") : "standard") == "archive"'
     where_ends:
       usageType: '"EBS:SnapshotArchiveRetrieval"'
     quantity: usage("archive_retrieval_gb")

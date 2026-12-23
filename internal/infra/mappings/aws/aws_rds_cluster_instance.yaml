@@ -95,8 +95,8 @@ let:
   major: 'attr("engine") + " " + (version.contains("mysql_aurora.") ? version.split("mysql_aurora.")[1].split(".")[0] : attr("engine") == "aurora-mysql" && version.startsWith("8.0") ? "3" : attr("engine") == "aurora-mysql" && version.startsWith("5.7") ? "2" : version.split(".")[0])'
   serverless: 'attr("instance_class") == "db.serverless"'
   advanced: 'ref_attr("cluster_identifier", "aws_rds_cluster", "database_insights_mode", "standard") == "advanced"'
-  insights_on: 'configured("performance_insights_enabled") ? attr("performance_insights_enabled") : ref_attr("cluster_identifier", "aws_rds_cluster", "performance_insights_enabled", false)'
-  retention: 'configured("performance_insights_retention_period") ? attr("performance_insights_retention_period") : ref_attr("cluster_identifier", "aws_rds_cluster", "performance_insights_retention_period", 7)'
+  insights_on: 'stands("performance_insights_enabled") ? attr("performance_insights_enabled") : ref_attr("cluster_identifier", "aws_rds_cluster", "performance_insights_enabled", false)'
+  retention: 'stands("performance_insights_retention_period", "performance_insights_enabled") ? attr("performance_insights_retention_period") : ref_attr("cluster_identifier", "aws_rds_cluster", "performance_insights_retention_period", 7)'
   kept: '!advanced && insights_on && retention > 7'
   months: '(retention + 30) / 31'
 location: 'known("availability_zone") ? location("availability_zone") : configured("db_subnet_group_name") ? location_of_subnets_via("db_subnet_group_name", "aws_db_subnet_group", "subnet_ids") : location_of_subnets_via("cluster_identifier", "aws_rds_cluster", "db_subnet_group_name", "aws_db_subnet_group", "subnet_ids")'
@@ -177,7 +177,7 @@ not_priced:
     when: 'attr("engine") in table("operations") && !(major in table("extended_support_names")) && major != attr("engine") + " latest"'
     reason: The version is not in the table of support dates this release holds, so whether the instance pays for Extended Support is not known.
   - name: extended support of an unknown version
-    when: 'attr("engine") in table("operations") && !configured("engine_version") && ref_state("cluster_identifier", "aws_rds_cluster", "engine_version") == "unresolved" && ref_attr("cluster_identifier", "aws_rds_cluster", "engine_lifecycle_support", "open-source-rds-extended-support") != "open-source-rds-extended-support-disabled"'
+    when: 'attr("engine") in table("operations") && !stands("engine_version") && ref_state("cluster_identifier", "aws_rds_cluster", "engine_version") == "unresolved" && ref_attr("cluster_identifier", "aws_rds_cluster", "engine_lifecycle_support", "open-source-rds-extended-support") != "open-source-rds-extended-support-disabled"'
     reason: The cluster the instance belongs to is not in the plan, so whether the instance pays for Extended Support, and at which price, is not known.
   - name: enhanced monitoring storage
     when: attr("monitoring_interval", 0) > 0 && usage_stated("enhanced_monitoring_gb")

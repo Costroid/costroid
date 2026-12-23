@@ -864,6 +864,15 @@ func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Obje
 		Configured: func(name string) bool {
 			return object.Given(name) || p.Configured(resource, name)
 		},
+		Stands: func(name string, beside ...string) bool {
+			return p.Stands(resource, object, name, beside...)
+		},
+		Unlinked: func(resourceType, path string) bool {
+			return p.Unlinked(resource, resourceType, path)
+		},
+		NamedIn: func(resourceType, path string) bool {
+			return p.NamedIn(resource, resourceType, path)
+		},
 		Refers: func(path string) bool {
 			return p.Refers(resource, path)
 		},

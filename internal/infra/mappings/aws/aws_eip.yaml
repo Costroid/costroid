@@ -40,7 +40,14 @@ sources:
     retrieved: 2026-12-21
     for: an IPAM pool can hold addresses of either kind, so the price of an address from one is not known
     quote: "The ID of an IPAM pool which has an Amazon-provided or BYOIP public IPv4 CIDR provisioned to it."
-location: 'configured("network_border_group") ? attr("network_border_group") : region()'
+let:
+  taken: 'referred_by("aws_eip_association", "allocation_id", 0) + referred_by("aws_nat_gateway", "allocation_id", 0) + referred_by("aws_nat_gateway", "secondary_allocation_ids[]", 0) + referred_by("aws_nat_gateway", "availability_zone_address[].allocation_ids[]", 0) + referred_by("aws_lb", "subnet_mapping[].allocation_id", 0) + referred_by("aws_alb", "subnet_mapping[].allocation_id", 0) > 0'
+  # What an address is attached to stands in it, also where another resource or
+  # someone outside the configuration attached it. The plan shows that until the
+  # apply, though the change removes what attached it.
+  released: 'unlinked("aws_eip_association", "allocation_id") || unlinked("aws_nat_gateway", "allocation_id") || unlinked("aws_nat_gateway", "secondary_allocation_ids[]") || unlinked("aws_nat_gateway", "availability_zone_address[].allocation_ids[]") || unlinked("aws_lb", "subnet_mapping[].allocation_id") || unlinked("aws_alb", "subnet_mapping[].allocation_id")'
+  in_use: 'configured("instance") || configured("network_interface") || taken || (stands("instance") || stands("network_interface") && !(known("instance") && attr("instance") != "")) && !released'
+location: 'stands("network_border_group") ? attr("network_border_group") : region()'
 # The bill charges an address in use under the network interface that has it.
 bill_id:
   value: attr("arn")
@@ -48,11 +55,11 @@ bill_id:
     - names: [address in use]
 not_priced:
   - name: address from an ipam pool
-    when: 'configured("ipam_pool_id") && ref_state("ipam_pool_id", "aws_vpc_ipam_pool", "public_ip_source") != "known"'
+    when: 'stands("ipam_pool_id") && ref_state("ipam_pool_id", "aws_vpc_ipam_pool", "public_ip_source") != "known"'
     reason: An IPAM pool holds either addresses the customer brought, which cost nothing, or a contiguous block from Amazon, which has a price of its own, and the plan does not say which.
   - name: address from a pool of the plan
     elsewhere: true
-    when: 'configured("ipam_pool_id") && ref_state("ipam_pool_id", "aws_vpc_ipam_pool", "public_ip_source") == "known"'
+    when: 'stands("ipam_pool_id") && ref_state("ipam_pool_id", "aws_vpc_ipam_pool", "public_ip_source") == "known"'
     reason: The addresses of a pool cost nothing when the customer brought them, and are billed on the pool's aws_vpc_ipam_pool_cidr when Amazon provides them.
 components:
   - name: address in use
@@ -60,7 +67,7 @@ components:
     class: ondemand
     category: Networking
     unit: Hours
-    when: '!configured("customer_owned_ipv4_pool") && !configured("ipam_pool_id") && (!configured("public_ipv4_pool") || attr("public_ipv4_pool") == "amazon") && (configured("instance") || configured("network_interface") || referred_by("aws_eip_association", "allocation_id", 0) + referred_by("aws_nat_gateway", "allocation_id", 0) + referred_by("aws_nat_gateway", "secondary_allocation_ids[]", 0) + referred_by("aws_nat_gateway", "availability_zone_address[].allocation_ids[]", 0) + referred_by("aws_lb", "subnet_mapping[].allocation_id", 0) + referred_by("aws_alb", "subnet_mapping[].allocation_id", 0) > 0)'
+    when: '!configured("customer_owned_ipv4_pool") && !stands("ipam_pool_id") && (!stands("public_ipv4_pool") || attr("public_ipv4_pool") == "amazon") && in_use'
     where:
       Group: '"VPCPublicIPv4Address"'
     where_ends:
@@ -71,7 +78,7 @@ components:
     class: ondemand
     category: Networking
     unit: Hours
-    when: '!configured("customer_owned_ipv4_pool") && !configured("ipam_pool_id") && (!configured("public_ipv4_pool") || attr("public_ipv4_pool") == "amazon") && !(configured("instance") || configured("network_interface") || referred_by("aws_eip_association", "allocation_id", 0) + referred_by("aws_nat_gateway", "allocation_id", 0) + referred_by("aws_nat_gateway", "secondary_allocation_ids[]", 0) + referred_by("aws_nat_gateway", "availability_zone_address[].allocation_ids[]", 0) + referred_by("aws_lb", "subnet_mapping[].allocation_id", 0) + referred_by("aws_alb", "subnet_mapping[].allocation_id", 0) > 0)'
+    when: '!configured("customer_owned_ipv4_pool") && !stands("ipam_pool_id") && (!stands("public_ipv4_pool") || attr("public_ipv4_pool") == "amazon") && !in_use'
     where:
       Group: '"VPCPublicIPv4Address"'
     where_ends:

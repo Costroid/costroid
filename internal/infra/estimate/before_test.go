@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/Costroid/costroid/internal/infra/plan"
@@ -440,6 +441,11 @@ func TestTheMonthBeforeAChangeIsOfWhatStoodThen(t *testing.T) {
 		mixed    = `"mixed_instances_policy": [{"instances_distribution": [{"on_demand_percentage_above_base_capacity": 100}], "launch_template": [{"launch_template_specification": [{"launch_template_id": "lt-1", "version": "$Default"}], "override": [{"instance_type": "m7i.xlarge", "weighted_capacity": "", "instance_requirements": []}]}]}]`
 		few      = `{"id": "web", "desired_capacity": 2, "min_size": 2, "max_size": 2, "availability_zones": ["eu-central-1a"], "launch_template": %s, ` + mixed + `}`
 		nodes    = `{"id": "n", "cluster_name": "c", "node_group_name": %q, "scaling_config": [{"desired_size": 2, "max_size": 2, "min_size": 2}]%s}`
+		cache    = `{"id": "c", "node_type": "cache.r7g.large", "engine": "valkey", "num_node_groups": %d, "replicas_per_node_group": 1, "num_cache_clusters": 2}`
+		shown    = `{"id": "i-1", "instance_type": "m7i.xlarge", "associate_public_ip_address": true, "root_block_device": [{"volume_type": "gp3", "volume_size": 8}]}`
+		server   = `{"instance_type": {"constant_value": "m7i.xlarge"}}`
+		held     = `{"id": "eipalloc-1", "allocation_id": "eipalloc-1", "domain": "vpc", "instance": "i-1", "network_interface": "eni-1"}`
+		attaches = `{"instance_id": {"references": ["aws_instance.web.id", "aws_instance.web"]}, "allocation_id": {"references": ["aws_eip.web.id", "aws_eip.web"]}}`
 		source   = `{"id": "m", "event_source_arn": "arn:aws:sqs:eu-central-1:123456789012:orders", "provisioned_poller_config": %s}`
 	)
 	quote := func(revision string) string { return `"` + arn + revision + `"` }
@@ -523,6 +529,32 @@ func TestTheMonthBeforeAChangeIsOfWhatStoodThen(t *testing.T) {
 		{"nodes made again without their type", "148.8", "74.4", "", planText(
 			planning{"aws_eks_node_group.n", "delete create", fmt.Sprintf(nodes, "n", `, "instance_types": ["m7i.large"]`), fmt.Sprintf(nodes, "m", ""), `{"id": true, "instance_types": true}`, `{"cluster_name": {}, "node_group_name": {}, "scaling_config": [{"desired_size": {}, "max_size": {}, "min_size": {}}]}`},
 		), nil},
+		{"nodes whose type leaves the configuration", "148.8", "148.8", "", planText(
+			planning{"aws_eks_node_group.n", "no-op", fmt.Sprintf(nodes, "n", `, "instance_types": ["m7i.large"]`), fmt.Sprintf(nodes, "n", `, "instance_types": ["m7i.large"]`), "", `{"cluster_name": {}, "node_group_name": {}, "scaling_config": [{"desired_size": {}, "max_size": {}, "min_size": {}}]}`},
+		), nil},
+		{"a log group whose class leaves the configuration", "350", "350", "resources:\n  aws_cloudwatch_log_group.audit:\n    ingested_gb: 1000\n    stored_gb: 1000\n", planText(
+			planning{"aws_cloudwatch_log_group.audit", "update", `{"id": "audit", "name": "audit", "retention_in_days": 7, "log_group_class": "INFREQUENT_ACCESS"}`, `{"id": "audit", "name": "audit", "retention_in_days": 30, "log_group_class": "INFREQUENT_ACCESS"}`, "", `{"name": {}, "retention_in_days": {}}`},
+		), nil},
+		{"a cache whose count of nodes stays in the state beside its shards", "334.8", "1004.4", "", planText(
+			planning{"aws_elasticache_replication_group.c", "update", fmt.Sprintf(cache, 1), fmt.Sprintf(cache, 3), "", `{"node_type": {}, "engine": {}, "num_node_groups": {}, "replicas_per_node_group": {}}`},
+		), nil},
+		// An address in use costs 744 x 0.006, and an idle one 744 x 0.004. The
+		// instance is 744 x 0.217 and 8 x 0.08 of storage, and has no other public address
+		// while it holds this one.
+		{"an address that an association takes over from its instance", "166.55", "166.55", "", planText(
+			planning{"aws_instance.web", "no-op", shown, shown, "", server},
+			planning{"aws_eip.web", "no-op", held, held, "", `{}`},
+			planning{"aws_eip_association.web", "create", "", `{"instance_id": "i-1", "allocation_id": "eipalloc-1"}`, `{"id": true}`, attaches},
+		), nil},
+		{"an address whose association goes", "166.55", "169.53", "", planText(
+			planning{"aws_instance.web", "no-op", shown, shown, "", server},
+			planning{"aws_eip.web", "no-op", held, held, "", `{}`},
+			planning{"aws_eip_association.web", "delete", `{"id": "eipassoc-1", "instance_id": "i-1", "allocation_id": "eipalloc-1"}`, "", "", ""},
+		), nil},
+		{"an address whose instance goes", "166.55", "2.98", "", planText(
+			planning{"aws_instance.web", "delete", shown, "", "", ""},
+			planning{"aws_eip.web", "no-op", held, held, "", `{}`},
+		), nil},
 	} {
 		file := &usage.File{}
 		if c.usage != "" {
@@ -542,6 +574,107 @@ func TestTheMonthBeforeAChangeIsOfWhatStoodThen(t *testing.T) {
 		}
 		if !slices.Equal(oneSide, c.oneSide) {
 			t.Errorf("%s: %q have a price after the change alone, want %q", c.name, oneSide, c.oneSide)
+		}
+	}
+}
+
+// TestASettingThatLeavesTheConfigurationIsPricedAsItStands takes each setting
+// that a mapping reads with stands() out of the configuration of a resource
+// that stays, one at a time. The provider keeps its value, so no price moves.
+func TestASettingThatLeavesTheConfigurationIsPricedAsItStands(t *testing.T) {
+	f := newFixture(t)
+	reads := map[string][]string{}
+	files, err := filepath.Glob("../mappings/*/*.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	asked := regexp.MustCompile(`\bstands\("(\w+)"`)
+	for _, name := range files {
+		data, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, found := range asked.FindAllSubmatch(data, -1) {
+			kind := strings.TrimSuffix(filepath.Base(name), ".yaml")
+			reads[kind] = append(reads[kind], string(found[1]))
+		}
+	}
+	// Azure fills in the type of what an alert watches, so one that stands says
+	// less than one the configuration states.
+	delete(reads, "azurerm_monitor_metric_alert")
+	var tried atomic.Int64
+	eachGolden(t, func(t *testing.T, dir string) {
+		doc := readDocument(t, dir)
+		if doc.ofStack() || doc.ofPreview() || doc.ofWhatIf() {
+			t.Skip()
+		}
+		applied, _ := doc.applied()
+		state := doc.with(remade(applied, func(inner map[string]any) map[string]any {
+			if inner["after"] == nil {
+				return nil
+			}
+			return map[string]any{"actions": []any{"no-op"}, "before": inner["after"], "after": inner["after"], "after_unknown": map[string]any{}}
+		}))
+		file := usageOf(t, dir)
+		var stated map[string]string
+		for address, block := range doc.blocks() {
+			kind, _, _ := strings.Cut(address[len(block.module):], ".")
+			for _, name := range slices.Compact(slices.Sorted(slices.Values(reads[kind]))) {
+				if block.expressions[name] == nil {
+					continue
+				}
+				if stated == nil {
+					stated = sideText(estimateOf(t, f, state, file), true)
+				}
+				without := documentOf(t, state)
+				delete(without.blocks()[address].expressions, name)
+				result := estimateOf(t, f, without.with(without.changes()), file)
+				for _, after := range []bool{false, true} {
+					if got := sideText(result, after); !maps.Equal(got, stated) {
+						t.Errorf("%s without %s, after the change %t:\n%v\nwith it:\n%v", address, name, after, got, stated)
+					}
+				}
+				tried.Add(1)
+			}
+		}
+	})
+	if raceSlowdown == 1 && tried.Load() < 40 {
+		t.Errorf("%d settings were taken out, want 40 or more", tried.Load())
+	}
+}
+
+// TestAHealthCheckIsReadByTheNameAWSGives prices a health check that a change
+// set takes away. The name in it says that it was of a load balancer, or of
+// something else on AWS, which no resource of the stack tells.
+func TestAHealthCheckIsReadByTheNameAWSGives(t *testing.T) {
+	f := newFixture(t)
+	for name, want := range map[string]string{
+		"web-1234567890.eu-central-1.elb.amazonaws.com":           "",
+		"dualstack.web-1234567890.eu-central-1.elb.amazonaws.com": "",
+		"web-1234567890abcdef.elb.eu-central-1.amazonaws.com":     "",
+		"Web-1234567890.cn-north-1.elb.amazonaws.com.cn.":         "",
+		"ec2-192-0-2-1.eu-central-1.compute.amazonaws.com":        "health check",
+		"d111111abcdef8.cloudfront.net":                           "health check",
+		// Nothing tells whose name these are: they may be of a load balancer.
+		"elb.amazonaws.com.example.com": "not told",
+		"www.example.com":               "not told",
+	} {
+		result := estimateOf(t, f, fmt.Appendf(nil, `{"ChangeSetId": "arn:aws:cloudformation:eu-central-1:111122223333:changeSet/x/1", "ChangeSetName": "x", "StackId": "arn:aws:cloudformation:eu-central-1:111122223333:stack/web/1",
+			"StackName": "web", "Status": "CREATE_COMPLETE", "CreationTime": "2026-12-01T00:00:00+00:00", "Changes": [{"Type": "Resource", "ResourceChange": {"Action": "Remove", "LogicalResourceId": "Check", "PhysicalResourceId": "hc-1", "ResourceType": "AWS::Route53::HealthCheck",
+			"BeforeContext": "{\"Properties\":{\"HealthCheckConfig\":{\"Type\":\"HTTP\",\"FullyQualifiedDomainName\":\"%s\"}}}"}}]}
+			{"TemplateBody": {"Resources": {}}}
+			`, name), &usage.File{})
+		var parts []string
+		for _, r := range result.Resources {
+			for _, part := range r.Before {
+				parts = append(parts, part.Component)
+			}
+			if len(r.unpricedBefore) > 0 {
+				parts = append(parts, "not told")
+			}
+		}
+		if got := strings.Join(parts, ", "); got != want {
+			t.Errorf("a check of %s is priced as %q, want %q\n%s", name, got, want, summary(result))
 		}
 	}
 }

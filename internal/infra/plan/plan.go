@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -74,6 +75,12 @@ type Plan struct {
 	// a type, so that a plan of thousands of them is not read once for each.
 	answering sync.Mutex
 	answers   map[question]*answer
+	// gone are the ids that no resource has after the change, read when first
+	// asked for.
+	gone map[string]bool
+	// held are the texts that the resources of a type hold at a path, read when
+	// first asked for.
+	held map[question]map[string]bool
 
 	providers map[string]provider
 	variables map[string]any
@@ -419,6 +426,7 @@ func newPlan() *Plan {
 		absent:       map[string][]Resource{},
 		links:        map[int]*linked{},
 		answers:      map[question]*answer{},
+		held:         map[question]map[string]bool{},
 	}
 }
 
@@ -1414,6 +1422,104 @@ func (p *Plan) Configured(r Resource, name string) bool {
 	}
 	p.unreadFor(r)
 	return p.set[r.configAddress][name] && !p.leftUnset(r, name)
+}
+
+// Stands says whether r has a value of its own at the attribute name: the
+// configuration sets it, or the provider kept the one it had. A configuration
+// that no longer states a setting the provider also computes, such as the
+// architectures of a function, leaves the setting as it is.
+//
+// The value kept is not told where the change gives r another value at one of
+// beside. A provider then shows the old value until the apply, though the new
+// one of the other attribute decides it, as the size of a disk does its tier.
+// Nor is one that names a resource the change deletes or replaces. A 0 and an empty text
+// are what a provider writes for an attribute its cloud leaves out.
+//
+// values are the attributes of r, which may be those of an offered change.
+func (p *Plan) Stands(r Resource, values Object, name string, beside ...string) bool {
+	if values.Given(name) || p.Configured(r, name) {
+		return true
+	}
+	kept, err := values.Get(name)
+	if err != nil || kept.State != Known || !holdsValue(kept.Raw) || r.Azure != nil && r.Azure.As != "" {
+		return false
+	}
+	switch value := kept.Raw.(type) {
+	case string:
+		if value == "" || p.goes(value) {
+			return false
+		}
+	case json.Number:
+		if number, err := value.Float64(); err != nil || number == 0 {
+			return false
+		}
+	}
+	return !slices.ContainsFunc(beside, func(other string) bool {
+		was, wasErr := r.Before.Get(other)
+		is, isErr := values.Get(other)
+		return wasErr != nil || isErr != nil || was.State != is.State || !reflect.DeepEqual(was.Raw, is.Raw)
+	})
+}
+
+// goes says id is that of a resource the change deletes or replaces.
+func (p *Plan) goes(id string) bool {
+	p.answering.Lock()
+	defer p.answering.Unlock()
+	if p.gone == nil {
+		p.gone = map[string]bool{}
+		for _, r := range p.Resources {
+			was, err := r.Before.Get("id")
+			own, isText := was.Raw.(string)
+			if err != nil || !isText {
+				continue
+			}
+			if is, err := r.After.Get("id"); err == nil && is.Raw != own {
+				p.gone[own] = true
+			}
+		}
+	}
+	return p.gone[id]
+}
+
+// NamedIn says a resource of resourceType holds the id of r at path, whether or
+// not its configuration names r there, as an address holds the instance that
+// another resource attached it to.
+func (p *Plan) NamedIn(r Resource, resourceType, path string) bool {
+	id, err := r.After.Get("id")
+	own, isText := id.Raw.(string)
+	if err != nil || !isText || own == "" {
+		return false
+	}
+	p.answering.Lock()
+	defer p.answering.Unlock()
+	at := question{from: resourceType, path: path}
+	ids, read := p.held[at]
+	if !read {
+		ids = map[string]bool{}
+		for _, other := range p.ofType[resourceType] {
+			if value, err := other.After.Get(path); err == nil {
+				if text, isText := value.Raw.(string); isText {
+					ids[text] = true
+				}
+			}
+		}
+		p.held[at] = ids
+	}
+	return ids[own]
+}
+
+// Unlinked says a resource of resourceType referred to r at path before the
+// change, and none does after it.
+func (p *Plan) Unlinked(r Resource, resourceType, path string) bool {
+	before, was := p.Stood(r)
+	if before == p {
+		return false
+	}
+	if found, _ := before.referrers(was, resourceType, path); len(found) == 0 {
+		return false
+	}
+	found, _ := p.referrers(r, resourceType, path)
+	return len(found) == 0
 }
 
 // ReferencedConfigured says whether the configuration of the resource of

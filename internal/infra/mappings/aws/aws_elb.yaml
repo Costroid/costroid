@@ -122,7 +122,7 @@ components:
     class: ondemand
     category: Networking
     unit: Hours
-    when: '(configured("internal") ? !attr("internal") : true)'
+    when: '(stands("internal") ? !attr("internal") : true)'
     where:
       Group: '"VPCPublicIPv4Address"'
     where_ends:
@@ -133,7 +133,7 @@ components:
     class: ondemand
     category: Networking
     unit: GB
-    when: '(configured("internal") ? !attr("internal") : true)'
+    when: '(stands("internal") ? !attr("internal") : true)'
     where:
       Transfer Type: '"AWS Outbound"'
       To Location: '"External"'
