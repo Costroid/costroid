@@ -411,7 +411,7 @@ type infrastructureView struct {
 	// ShowChanges says a row states what the change moves, so the table has
 	// a column for it.
 	ShowChanges bool
-	// ShowProjects says the report is of several projects, so the table has a
+	// ShowProjects says the report names its projects, so the table has a
 	// column that names each row's.
 	ShowProjects bool
 	Rows         []infrastructureRowView
@@ -760,10 +760,11 @@ func usageRead(note *focusfile.EstimateNote) string {
 	return said + names[0] + "."
 }
 
-// severalProjects says that the report is of two projects or more by name, so
-// that an address alone does not say which resource is meant.
+// severalProjects says that an address alone does not say which resource is
+// meant: the report is of two projects or more by name, or of one out of a
+// directory of them.
 func (i Input) severalProjects() bool {
-	if i.manyProjects {
+	if i.manyProjects || i.EstimateNote != nil && i.EstimateNote.Directory {
 		return true
 	}
 	names := map[string]bool{"": true}
