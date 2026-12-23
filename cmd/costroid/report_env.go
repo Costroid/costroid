@@ -162,6 +162,9 @@ type reportTarget struct {
 	planMissing bool
 	// plansEnded says that the same status was read and has not failed.
 	plansEnded bool
+	// earlier is what earlier reports said of the commit and this one keeps,
+	// empty but on a run that a person's words started.
+	earlier comment.Earlier
 }
 
 // targetFromEnvironment selects the adapter. A job on a known CI system gets an

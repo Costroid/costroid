@@ -10,6 +10,7 @@ import (
 
 	"github.com/Costroid/costroid/internal/cicontext"
 	"github.com/Costroid/costroid/internal/comment"
+	"github.com/Costroid/costroid/internal/history"
 	"github.com/Costroid/costroid/internal/scm"
 	"github.com/Costroid/costroid/internal/vcs"
 )
@@ -169,4 +170,26 @@ func notABranchHead(ctx context.Context, heads scm.ForkHeads, commit string) err
 		return errors.New("the head commit is the head of a branch of this repository")
 	}
 	return nil
+}
+
+// readEarlier reads what earlier reports said of the commit that a run a
+// person's words started keeps. One comment must not turn a failed check green,
+// so nothing is posted when the newest check cannot be read. A run that made no
+// plan, as unplanned says, must not take away the estimate the commit has, and
+// one that did states its own.
+func readEarlier(ctx context.Context, reporter scm.Reporter, commit string, unplanned bool) (comment.Earlier, error) {
+	host, ok := reporter.(scm.History)
+	if !ok {
+		return comment.Earlier{}, errors.New("this host cannot read the checks of a commit")
+	}
+	ctx, cancel := context.WithTimeout(ctx, lifetimeTimeout)
+	defer cancel()
+	before, err := history.Before(ctx, host, commit)
+	if err != nil {
+		return comment.Earlier{}, fmt.Errorf("what an earlier report said of this commit could not be read: %w", err)
+	}
+	if !unplanned {
+		before = comment.Earlier{Failed: before.Failed, FailedRules: before.FailedRules}
+	}
+	return before, nil
 }
