@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -13,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Costroid/costroid/internal/comment"
 	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
 	"github.com/Costroid/costroid/internal/opportunity"
@@ -23,6 +25,7 @@ const (
 	ledgerARN     = "arn:aws:rds:eu-central-1:123456789012:db:ledger"
 	ledgerAddress = "aws_db_instance.ledger"
 	matchesPath   = "/api/integration/v0.11/opportunity-matches"
+	listedPath    = "/api/integration/v0.18/opportunity-matches"
 	ledgerMatches = `{"read_at":"2026-12-21T09:30:00Z","matches":[{"opportunity_id":"opp-1","name":"RDS Extended Support","pattern":"AWS RDS Extended Support","finding_month":"2026-11","resource_ids":["` + ledgerARN + `"]}]}`
 )
 
@@ -33,6 +36,9 @@ type matcher struct {
 	answer turn
 	// wait, when set, holds each answer until it is closed.
 	wait chan struct{}
+	// listed, when set, is what the platform answers by integration/v0.18.
+	// Unset, it speaks no later version than 0.11.
+	listed string
 
 	mu       sync.Mutex
 	requests []string
@@ -52,6 +58,14 @@ func newMatcher(t *testing.T, status int, body string) *matcher {
 		m.mu.Unlock()
 		if m.wait != nil {
 			<-m.wait
+		}
+		if r.URL.Path == listedPath {
+			if m.listed == "" {
+				refuse(w, http.StatusNotFound, "NOT_FOUND")
+				return
+			}
+			io.WriteString(w, m.listed)
+			return
 		}
 		w.WriteHeader(m.answer.status)
 		io.WriteString(w, m.answer.body)
@@ -161,9 +175,9 @@ func TestTheReportAsksThePlatformOnceAndStatesWhatTheChangeDoes(t *testing.T) {
 		not   []string
 	}{
 		{"offer", ledgerNote(opportunity.Kept), nil, opportunity.Offer, []string{"Setting `engine_version` to `15` would cost USD 297.60 a month less at list price", "opportunity `RDS Extended Support`"}, []string{line}},
-		{"acts", ledgerNote(opportunity.Ended), "Moves the ledger to 16.\n", opportunity.Acts, []string{"This change ends Extended Support on `" + ledgerAddress + "`", line, "add this line to the pull request's description"}, []string{"USD 297.60"}},
+		{"acts", ledgerNote(opportunity.Ended), "Moves the ledger to 16.\n", opportunity.Acts, []string{"This change ends Extended Support on `" + ledgerAddress + "`", "has sent it.", " opp-1 -->"}, []string{"USD 297.60", line}},
 		{"acts, with the line", ledgerNote(opportunity.Ended), "Moves the ledger to 16.\r\n\r\n" + line + "\r\n", opportunity.Acts, []string{"Costroid Platform measures the saving after the merge."}, []string{line}},
-		{"acts, with another's line", ledgerNote(opportunity.Ended), "Costroid-Opportunity: opp-2\n", opportunity.Acts, []string{line, "add this line"}, []string{"opp-2"}},
+		{"acts, with another's line", ledgerNote(opportunity.Ended), "Costroid-Opportunity: opp-2\n", opportunity.Acts, []string{"has sent it."}, []string{"opp-2"}},
 		{"named", unknown, nil, opportunity.Named, []string{"`" + ledgerAddress + "` is named by the opportunity `RDS Extended Support` on Costroid Platform."}, []string{line}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -186,7 +200,7 @@ func TestTheReportAsksThePlatformOnceAndStatesWhatTheChangeDoes(t *testing.T) {
 					t.Errorf("%q in\n%s", never, prose)
 				}
 			}
-			if !slices.Equal(m.requests, []string{"POST " + matchesPath}) || m.tokens[0] != "Bearer "+testIntegrationToken {
+			if !slices.Equal(m.requests, []string{"POST " + listedPath, "POST " + matchesPath}) || m.tokens[0] != "Bearer "+testIntegrationToken {
 				t.Errorf("asked %v", m.requests)
 			}
 			if want := `{"resource_ids":["` + ledgerARN + `"]}`; m.bodies[0] != want {
@@ -199,6 +213,41 @@ func TestTheReportAsksThePlatformOnceAndStatesWhatTheChangeDoes(t *testing.T) {
 	}
 	if err := breaks(t, contractSchema(t, contractV11, "OpportunityMatchList"), ledgerMatches); err != nil {
 		t.Errorf("the stub's answer is not the contract's: %v", err)
+	}
+}
+
+// TestAChangeThatMakesAnEntryOfAListIsSaidAndNamed runs a plan's note against a
+// platform of integration/v0.18, whose answer holds a waste and an entry.
+func TestAChangeThatMakesAnEntryOfAListIsSaidAndNamed(t *testing.T) {
+	const listed = `{"read_at":"2026-12-21T09:30:00Z","matches":[` +
+		`{"opportunity_id":"opp-1","name":"RDS Extended Support","pattern":"AWS RDS Extended Support","finding_month":"2026-11","named_on":null,"resources":null,"changes":null,"resource_ids":["` + ledgerARN + `"]},` +
+		`{"opportunity_id":"opp-7","name":"aws_db_instance.ledger","pattern":null,"finding_month":null,"named_on":"2026-12-20","resources":1,"changes":[{"rule":"rds_to_graviton","settings":[{"path":"instance_class","to":"db.m8g.large"}]}],"resource_ids":["` + ledgerARN + `"]}]}`
+	if err := breaks(t, contractSchema(t, contractV18, "OpportunityMatchList"), listed); err != nil {
+		t.Fatalf("the stub's answer is not the contract's: %v", err)
+	}
+	for class, want := range map[string][]string{"db.m8g.large": {opportunity.Offer, opportunity.Acts}, "db.m8g.xlarge": {opportunity.Offer}} {
+		note := ledgerNote(opportunity.Kept)
+		note.Changed[0].NameSettings([]opportunity.Set{{Path: "instance_class", To: opportunity.SettingValue(class), Changed: true}}, []string{ledgerARN})
+		stub := reportEnvironment(t, describedEvent(t, nil, 1))
+		stub.SetPrivate(true)
+		m := newMatcher(t, http.StatusOK, ledgerMatches)
+		m.listed = listed
+		withPlatform(t, m)
+		found, body, stderr := reportFound(t, stub, notedRows(t, note))
+		var states []string
+		for _, entry := range found.Entries {
+			states = append(states, entry.State)
+		}
+		if !slices.Equal(states, want) || !slices.Equal(m.requests, []string{"POST " + listedPath}) {
+			t.Errorf("%s: found %+v, asked %q: %s", class, found, m.requests, stderr)
+		}
+		acts := len(want) == 2
+		if says := strings.Contains(body, "This change makes the cheaper setting on `aws_db_instance.ledger`"); says != acts || slices.Contains(opportunity.Reported(body, comment.Marker, headCommit), "opp-7") != acts {
+			t.Errorf("%s: the comment says it %t:\n%s", class, says, body)
+		}
+		if err := breaks(t, contractSchema(t, contractV18, "OpportunityMatchQuery"), m.bodies[0]); err != nil {
+			t.Errorf("the query is not the contract's: %v", err)
+		}
 	}
 }
 
@@ -245,14 +294,14 @@ func TestNoAnswerChangesTheCheck(t *testing.T) {
 		{"turned off", kept, turn{200, ledgerMatches}, func(_ *testing.T, stub *scmtest.Stub) {
 			stub.Files[configFile] = "comment:\n  opportunities: false\n"
 		}, false, opportunity.Withheld, 0, "comment.opportunities is off"},
-		{"an earlier platform", kept, refusal(404, "NOT_FOUND"), nil, false, opportunity.Version, 1, "does not speak integration/v0.11"},
-		{"a token without the scope", kept, refusal(403, "AUTH_TOKEN_SCOPE"), nil, false, opportunity.Scope, 1, "does not hold opportunities:read"},
-		{"a revoked token", kept, refusal(401, "AUTH_TOKEN_INVALID"), nil, false, opportunity.Scope, 1, "AUTH_TOKEN_INVALID"},
-		{"a refused query", kept, refusal(422, "OPPORTUNITY_MATCH_INVALID"), nil, false, opportunity.Unreachable, 1, "OPPORTUNITY_MATCH_INVALID"},
-		{"a platform that is down", kept, turn{503, ""}, nil, false, opportunity.Unreachable, 1, "503"},
-		{"an answer that is not one", kept, turn{200, "<!doctype html>"}, nil, false, opportunity.Unreachable, 1, "cannot be read"},
-		{"an answer with an amount", kept, turn{200, strings.Replace(ledgerMatches, `"finding_month"`, `"estimated_monthly_saving":"12.00","finding_month"`, 1)}, nil, false, opportunity.Unreachable, 1, "cannot be read"},
-		{"a redirect", kept, turn{302, ""}, nil, false, opportunity.Unreachable, 1, "no savings opportunity was read"},
+		{"an earlier platform", kept, refusal(404, "NOT_FOUND"), nil, false, opportunity.Version, 2, "does not speak integration/v0.11"},
+		{"a token without the scope", kept, refusal(403, "AUTH_TOKEN_SCOPE"), nil, false, opportunity.Scope, 2, "does not hold opportunities:read"},
+		{"a revoked token", kept, refusal(401, "AUTH_TOKEN_INVALID"), nil, false, opportunity.Scope, 2, "AUTH_TOKEN_INVALID"},
+		{"a refused query", kept, refusal(422, "OPPORTUNITY_MATCH_INVALID"), nil, false, opportunity.Unreachable, 2, "OPPORTUNITY_MATCH_INVALID"},
+		{"a platform that is down", kept, turn{503, ""}, nil, false, opportunity.Unreachable, 2, "503"},
+		{"an answer that is not one", kept, turn{200, "<!doctype html>"}, nil, false, opportunity.Unreachable, 2, "cannot be read"},
+		{"an answer with an amount", kept, turn{200, strings.Replace(ledgerMatches, `"finding_month"`, `"estimated_monthly_saving":"12.00","finding_month"`, 1)}, nil, false, opportunity.Unreachable, 2, "cannot be read"},
+		{"a redirect", kept, turn{302, ""}, nil, false, opportunity.Unreachable, 2, "no savings opportunity was read"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			head := 1
@@ -419,6 +468,69 @@ func TestInfraEstimateLeavesTheNoteBesideItsRows(t *testing.T) {
 				}
 			} else if len(note.Changed) != 1 || note.Changed[0].Address != "aws_db_instance.main" || note.Changed[0].BillID != ledgerARN {
 				t.Errorf("the note names %+v", note.Changed)
+			}
+		})
+	}
+}
+
+// ofCDK is a file of a CDK stack's change set and its template, whose database
+// the change moves from the version to another and gives more storage. The
+// construct that makes it is in the template alone. stated are the properties
+// it has beside those every database here has.
+func ofCDK(t *testing.T, from, to, stated string) string {
+	t.Helper()
+	database := func(version string, size int) string {
+		return fmt.Sprintf(`{"DBInstanceIdentifier":"ledger","DBInstanceClass":"db.m7g.large","Engine":"postgres","EngineVersion":%q,"LicenseModel":"postgresql-license","AllocatedStorage":"%d","StorageType":"gp3","MultiAZ":false%s}`, version, size, stated)
+	}
+	return writeTemp(t, "change-set.json", fmt.Sprintf(`{"ChangeSetId":"arn:aws:cloudformation:eu-central-1:123456789012:changeSet/pr/1","ChangeSetName":"pr","StackName":"shop",
+"StackId":"arn:aws:cloudformation:eu-central-1:123456789012:stack/shop/1","Status":"CREATE_COMPLETE","CreationTime":"2026-12-15T12:00:00+00:00",
+"Changes":[{"Type":"Resource","ResourceChange":{"Action":"Modify","Replacement":"False","LogicalResourceId":"LedgerA9B65338","PhysicalResourceId":"ledger","ResourceType":"AWS::RDS::DBInstance",
+"BeforeContext":%q,"AfterContext":%q}}]}
+{"TemplateBody":{"Resources":{"LedgerA9B65338":{"Type":"AWS::RDS::DBInstance","Properties":%s,"Metadata":{"aws:cdk:path":"Shop/Ledger/Resource"}}}}}`,
+		`{"Properties":`+database(from, 100)+`}`, `{"Properties":`+database(to, 200)+`}`, database(to, 200)))
+}
+
+// TestAChangeSetIsAskedAboutAsAPlanIs runs a change set from the estimate to
+// the comment. The report asks about the ARN made of the id, the Region and the
+// account, and names the setting and the construct as the CDK program does.
+func TestAChangeSetIsAskedAboutAsAPlanIs(t *testing.T) {
+	bundle := estimatetest.Bundle(t)
+	const named = "`shop/LedgerA9B65338` (construct `Shop/Ledger/Resource`)"
+	const zone = `,"AvailabilityZone":"eu-central-1a","EngineLifecycleSupport":"open-source-rds-extended-support"`
+	for _, c := range []struct{ name, from, to, stated, state, says string }{
+		{"stays in Extended Support", "11.22", "11.22", zone, opportunity.Offer, named + " is named by the opportunity `RDS Extended Support` on Costroid Platform, and this change leaves it in Extended Support. Setting `Properties.EngineVersion` to `15` would cost USD 297.60 a month less at list price"},
+		{"states no more than it must", "11.22", "11.22", "", opportunity.Offer, "would cost USD 297.60 a month less at list price (estimated for 2026-12, prices of 2026-12-15). The figure takes a default for a value the plan does not state."},
+		{"is upgraded", "11.22", "16.6", zone, opportunity.Acts, "This change ends Extended Support on " + named + ", which the opportunity `RDS Extended Support` names."},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			stub := reportEnvironment(t, describedEvent(t, nil, 1))
+			stub.SetPrivate(true)
+			m := newMatcher(t, http.StatusOK, ledgerMatches)
+			withPlatform(t, m)
+			changes, rows := ofCDK(t, c.from, c.to, c.stated), agentRows(t)
+			t.Chdir(t.TempDir())
+			if err := os.WriteFile(configFile, []byte("comment:\n  opportunities: true\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if code, _, stderr := execute(t, "infra", "estimate", "--plan", changes, "--prices", bundle, "--at", "2026-12-15T12:00:00Z", "--out", rows); code != 0 {
+				t.Fatalf("exit %d: %s", code, stderr)
+			}
+			note, err := opportunity.ParseNote([]byte(readFile(t, opportunityNotePath(rows))))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(note.Changed) != 1 || note.Changed[0].BillID != ledgerARN {
+				t.Fatalf("the note names %+v", note)
+			}
+			found, body, stderr := reportFound(t, stub, rows)
+			if found == nil || len(found.Entries) != 1 || found.Entries[0].State != c.state || found.Entries[0].Construct != "Shop/Ledger/Resource" {
+				t.Fatalf("found %+v: %s", found, stderr)
+			}
+			if !strings.Contains(body, c.says) || !strings.Contains(body, `"schema": "costroid.result/0.25"`) {
+				t.Errorf("no %q in\n%s", c.says, body)
+			}
+			if want := `{"resource_ids":["` + ledgerARN + `"]}`; m.bodies[0] != want {
+				t.Errorf("sent %s, want %s", m.bodies[0], want)
 			}
 		})
 	}

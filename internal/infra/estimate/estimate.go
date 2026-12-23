@@ -474,6 +474,18 @@ func freeOf(p *plan.Plan, mappings *mapping.Set, resource plan.Resource) (free m
 	return free, charged, true
 }
 
+// costs says a resource is there on one side of the change and may cost
+// something. One of a type that only an attribute turns a charge on for costs
+// nothing on a side that does not have it.
+func (o Options) costs(resource plan.Resource, after bool) bool {
+	object, there := sideOf(resource, after)
+	free, listed := o.Mappings.Free(resource.Provider, resource.Type)
+	if !there || !listed || free.Always() || free.Charged(object) != "" {
+		return there
+	}
+	return after && free.Waits(object, func(path string) bool { return o.Plan.Refers(resource, path) }) != ""
+}
+
 // changesNoPrice is freeOf for a resource of the azapi provider that changes
 // one something else makes. It has no charge of its own when it sets nothing
 // that a price of the other's type reads, or when that type is free, and when
@@ -512,7 +524,12 @@ func (r *Resource) readBody(of *plan.Body) {
 	for _, part := range of.UnreadAfter {
 		r.LeftOut = append(r.LeftOut, LeftOut{Component: part.Name, Reason: part.Reason})
 	}
-	for _, note := range of.Notes {
+	r.note(of.Notes)
+}
+
+// note adds facts about the change that no attribute states.
+func (r *Resource) note(notes []plan.Part) {
+	for _, note := range notes {
 		r.LeftOut = append(r.LeftOut, LeftOut{Component: note.Name, Reason: note.Reason, Note: true})
 	}
 }
@@ -633,18 +650,21 @@ func sideOf(resource plan.Resource, after bool) (plan.Object, bool) {
 // asks is what the mapping reads of the resource on one side of the change. It
 // keeps in noted each quantity of a bill that the mapping asks for.
 func (r *Result) asks(o Options, m *mapping.Mapping, provider string, resource plan.Resource, after bool, noted *[]FromBill) mapping.Input {
-	object, _ := sideOf(resource, after)
-	in := inPlace(o.Plan, o.Usage, resource, object, after, r.Hours, o.At)
+	p := o.Plan
+	if !after {
+		p, resource = p.Stood(resource)
+	}
+	in := inPlace(p, o.Usage, resource, resource.After, r.Hours, o.At)
 	if after && len(o.instead) > 0 {
 		in.Referenced = o.referencedInstead(resource, in.Referenced)
 	}
-	group := func(of plan.Resource, object plan.Object) string { return r.rankGroup(o, m, of, object, after) }
+	group := func(of plan.Resource, object plan.Object) string { return r.rankGroup(o, p, m, of, object, after) }
 	among := in.Region
 	if m.OnePlace() {
 		among = everywhere
 	}
-	in.RankMissed = o.Plan.Missed(func() { in.Rank, in.First = r.rank(o.Plan, resource, among, after, "", group) })
-	in.RankAmong = func(name string) (int, string) { return r.rank(o.Plan, resource, among, after, name, group) }
+	in.RankMissed = p.Missed(func() { in.Rank, in.First = r.rank(p, resource, among, after, "", group) })
+	in.RankAmong = func(name string) (int, string) { return r.rank(p, resource, among, after, name, group) }
 	in.HasLocalZone = func(region string) bool { return hasLocalZone(o.Bundle, provider, region) }
 	in.SkuAttr = func(part mapping.Part, column string) (string, error) {
 		return skuAttr(o, provider, part, column)
@@ -684,7 +704,7 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 		after bool
 	}{{&out.Before, false}, {&out.After, true}}
 	for _, side := range sides {
-		if _, there := sideOf(resource, side.after); !there {
+		if !o.costs(resource, side.after) {
 			continue
 		}
 		read, found := o.kept(resource, side.after)
@@ -761,6 +781,7 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 	if of := resource.Body(); of != nil {
 		out.readBody(of)
 	}
+	out.note(resource.Notes)
 	// A resource whose cost another resource prices, as a node template
 	// whose nodes its node group prices, is not unsupported though it has
 	// no row of its own.
@@ -810,18 +831,19 @@ func noting(file func(string) (mapping.Value, bool), noted *[]FromBill) func(str
 // inPlace is input for a resource in the region of regionOf. One whose region
 // the plan does not tell keeps the parts that have a price for the whole world,
 // as a secret or a global address.
-func inPlace(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Object, after bool, hours int, at time.Time) mapping.Input {
+func inPlace(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Object, hours int, at time.Time) mapping.Input {
 	region, err := regionOf(p, resource, object)
-	in := input(p, u, resource, object, after, region, hours, at)
+	in := input(p, u, resource, object, region, hours, at)
 	if err != nil {
 		in.NoRegion = err.Error()
 	}
 	return in
 }
 
-// input is what a mapping reads of one side of a resource, but for whether
-// the prices hold a Local Zone, which the caller answers.
-func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Object, after bool, region string, hours int, at time.Time) mapping.Input {
+// input is what a mapping reads of a resource as it is in p, but for whether
+// the prices hold a Local Zone, which the caller answers. What it was before
+// the change is in the plan of plan.Stood.
+func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Object, region string, hours int, at time.Time) mapping.Input {
 	return mapping.Input{
 		Missed: p.Missed, Address: resource.Address, Type: resource.Type, After: object, MonthHours: hours,
 		Usage: func(key string) (mapping.Value, bool) {
@@ -842,6 +864,18 @@ func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Obje
 		Configured: func(name string) bool {
 			return object.Given(name) || p.Configured(resource, name)
 		},
+		Stands: func(name string, beside ...string) bool {
+			return p.Stands(resource, object, name, beside...)
+		},
+		Unlinked: func(resourceType, path string) bool {
+			return p.Unlinked(resource, resourceType, path)
+		},
+		ReferencedMoves: func(path, resourceType, name string) bool {
+			return p.ReferencedMoves(resource, path, resourceType, name)
+		},
+		NamedIn: func(resourceType, path string) bool {
+			return p.NamedIn(resource, resourceType, path)
+		},
 		Refers: func(path string) bool {
 			return p.Refers(resource, path)
 		},
@@ -861,25 +895,25 @@ func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Obje
 			return p.ReferencedRefers(resource, path, resourceType, attribute)
 		},
 		Referring: func(resourceType, path string) (int, bool) {
-			return p.Referring(resource, resourceType, path, after)
+			return p.Referring(resource, resourceType, path)
 		},
 		Referrers: func(resourceType, path string) ([]plan.Object, bool) {
-			return p.Referrers(resource, resourceType, path, after)
+			return p.Referrers(resource, resourceType, path)
 		},
 		ReferrerByKey: func(resourceType, path string) (from, to string) {
-			return p.ReferrerByKey(resource, resourceType, path, after)
+			return p.ReferrerByKey(resource, resourceType, path)
 		},
 		OfType: func(resourceType string) []mapping.Other {
-			return ofType(p, resource, resourceType, after)
+			return ofType(p, resource, resourceType)
 		},
 		RefReferrers: func(path, resourceType, other, otherPath string) ([]plan.Object, bool) {
-			return p.ReferencedReferrers(resource, path, resourceType, other, otherPath, after)
+			return p.ReferencedReferrers(resource, path, resourceType, other, otherPath)
 		},
 		RefReferrerByKey: func(path, resourceType, other, otherPath string) (from, to string) {
-			return p.ReferencedReferrerByKey(resource, path, resourceType, other, otherPath, after)
+			return p.ReferencedReferrerByKey(resource, path, resourceType, other, otherPath)
 		},
 		ReferrerAddresses: func(resourceType, path string) ([]string, bool) {
-			return p.ReferrerAddresses(resource, resourceType, path, after)
+			return p.ReferrerAddresses(resource, resourceType, path)
 		},
 		RefCount: func(path, resourceType string) int {
 			return p.RefCount(resource, path, resourceType)
@@ -999,22 +1033,22 @@ type rankGroup struct{ text, missed string }
 
 // rankGroup answers what the mapping's rank_by says of a resource, which is
 // asked once for each side.
-func (r *Result) rankGroup(o Options, m *mapping.Mapping, resource plan.Resource, object plan.Object, after bool) string {
+func (r *Result) rankGroup(o Options, p *plan.Plan, m *mapping.Mapping, resource plan.Resource, object plan.Object, after bool) string {
 	if m.RankBy == "" {
 		return ""
 	}
 	key := groupKey{resource.Address, after}
 	group, found := r.groups[key]
 	if !found {
-		group.missed = o.Plan.Missed(func() {
-			group.text = m.RankGroup(input(o.Plan, o.Usage, resource, object, after, "", r.Hours, o.At))
+		group.missed = p.Missed(func() {
+			group.text = m.RankGroup(input(p, o.Usage, resource, object, "", r.Hours, o.At))
 		})
 		if r.groups == nil {
 			r.groups = map[groupKey]rankGroup{}
 		}
 		r.groups[key] = group
 	}
-	o.Plan.Miss(group.missed)
+	p.Miss(group.missed)
 	return group.text
 }
 
@@ -1033,14 +1067,10 @@ const everywhere = "*"
 // together.
 func (r *Result) rank(p *plan.Plan, resource plan.Resource, region string, after bool, name string, group func(plan.Resource, plan.Object) string) (int, string) {
 	stated := func(of plan.Resource) (plan.Object, string) {
-		object := of.Before
-		if after {
-			object = of.After
-		}
 		if name == "" {
-			return object, ""
+			return of.After, ""
 		}
-		return object, knownText(object, name)
+		return of.After, knownText(of.After, name)
 	}
 	own, text := stated(resource)
 	key := rankKey{resource.Type, providers[resource.Provider], region, after, name, text, group(resource, own)}
@@ -1049,7 +1079,7 @@ func (r *Result) rank(p *plan.Plan, resource plan.Resource, region string, after
 		var standing, created []string
 		missed := p.Missed(func() {
 			for _, other := range p.Resources {
-				if other.Type != key.kind || providers[other.Provider] != key.provider || after && other.Deletes() || !after && other.Creates() {
+				if other.Type != key.kind || providers[other.Provider] != key.provider || other.Deletes() {
 					continue
 				}
 				p.Miss(other.Untold)
@@ -1083,19 +1113,15 @@ func (r *Result) rank(p *plan.Plan, resource plan.Resource, region string, after
 }
 
 // ofType answers the plan's resources of a type of the provider of resource,
-// as they are on one side of the change.
-func ofType(p *plan.Plan, resource plan.Resource, resourceType string, after bool) []mapping.Other {
+// as they stand in it.
+func ofType(p *plan.Plan, resource plan.Resource, resourceType string) []mapping.Other {
 	var found []mapping.Other
 	for _, other := range p.Resources {
-		if other.Type != resourceType || providers[other.Provider] != providers[resource.Provider] || after && other.Deletes() || !after && other.Creates() {
+		if other.Type != resourceType || providers[other.Provider] != providers[resource.Provider] || other.Deletes() {
 			continue
 		}
 		p.Miss(other.Untold)
-		object := other.Before
-		if after {
-			object = other.After
-		}
-		found = append(found, mapping.Other{Object: object, Configured: func(name string) bool { return p.Configured(other, name) }})
+		found = append(found, mapping.Other{Object: other.After, Configured: func(name string) bool { return p.Configured(other, name) }})
 	}
 	return found
 }

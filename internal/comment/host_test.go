@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/Costroid/costroid/internal/focusfile"
+	"github.com/Costroid/costroid/internal/opportunity"
 )
 
 // asGitLab is a state's report as GitLab's note carries it: no check run, and
@@ -62,6 +63,11 @@ func TestTheNounFollowsTheHost(t *testing.T) {
 		for surface := range gitHub {
 			pulls := nounCount(gitHub[surface], "pull request")
 			said += pulls
+			if strings.Contains(gitLab[surface], opportunity.LineKey) {
+				// A job's token on GitLab reads no notes, so the note alone
+				// asks for a line in the description.
+				pulls++
+			}
 			if merges := nounCount(gitLab[surface], "merge request"); merges != pulls || nounCount(gitLab[surface], "pull request") != 0 {
 				t.Errorf("%s: GitHub's %s says \"pull request\" %d times, and GitLab's says \"merge request\" %d times and \"pull request\" %d times:\n%s",
 					name, surface, pulls, merges, nounCount(gitLab[surface], "pull request"), gitLab[surface])

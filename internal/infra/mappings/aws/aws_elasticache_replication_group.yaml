@@ -69,10 +69,10 @@ let:
   engine: 'attr("engine", "redis")'
   operation: 'engine == "valkey" ? "CreateCacheCluster:Valkey" : "CreateCacheCluster:0002"'
   node_type: 'attr("node_type")'
-  copied: 'configured("global_replication_group_id")'
+  copied: 'stands("global_replication_group_id")'
   typed: '!copied || known("node_type")'
   replicas: 'values("node_group_configuration[].replica_count")'
-  nodes: 'usage_stated("nodes") ? usage("nodes") : configured("num_cache_clusters") ? attr("num_cache_clusters") : configured("node_group_configuration") && replicas.size() == attr("node_group_configuration", []).size() ? replicas.size() + sum(replicas) : attr("num_node_groups", 1) * (attr("replicas_per_node_group", 0) + 1)'
+  nodes: 'usage_stated("nodes") ? usage("nodes") : stands("num_cache_clusters", "num_node_groups", "replicas_per_node_group", "node_group_configuration") ? attr("num_cache_clusters") : configured("node_group_configuration") && replicas.size() == attr("node_group_configuration", []).size() ? replicas.size() + sum(replicas) : attr("num_node_groups", 1) * (attr("replicas_per_node_group", 0) + 1)'
   redis: 'engine == "redis"'
   version_known: 'redis && known("engine_version")'
   major: 'attr("engine_version").split(".")[0]'
@@ -98,6 +98,14 @@ tables:
       "5": "2029-02-01T00:00:00Z"
       "6": "2030-02-01T00:00:00Z"
 location: region()
+# 7.1 is the last version of Redis OSS, for the node types ElastiCache lists
+# beside it. A global datastore is upgraded as a whole.
+remedies:
+  elasticache_extended_support:
+    pattern: AWS ElastiCache Extended Support
+    parts: [extended support, extended support year 3]
+    setting: engine_version
+    value: '!global_store && node_type.matches("^cache[.](t3|t4g|m4|m5|m6g|m7g|r4|r5|r6g|r6gd|r7g|c7gn)[.]") ? "7.1" : ""'
 # The bill names the nodes of a group, orders-001 or orders-0001-001, and not
 # the group. FOCUS's public sample data has such rows.
 bill_id:
@@ -135,7 +143,7 @@ components:
     class: ondemand
     category: Databases
     unit: Hours
-    when: 'typed && configured("durability") && attr("durability") == "sync"'
+    when: 'typed && stands("durability") && attr("durability") == "sync"'
     where:
       operation: 'operation'
     where_ends:

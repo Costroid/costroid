@@ -121,15 +121,17 @@
         "pull-requests": "read"
       },
       "what": "the pull request's comments",
-      "why": "Finds the comment Costroid posted earlier, so it is edited and never posted twice, and the author's receipt where receipts are on.",
+      "why": "Finds the comment Costroid posted earlier, so it is edited and never posted twice, and the author's receipt where receipts are on. After a merge, reads which savings opportunities the report says the change acts on.",
       "by": [
         "scm.GitHub.UpsertComment",
         "scm.GitHub.HasComment",
-        "scm.GitHub.AuthorComments"
+        "scm.GitHub.AuthorComments",
+        "scm.GitHub.ReportComments"
       ],
       "commands": [
         "costroid report",
-        "costroid review --post"
+        "costroid review --post",
+        "costroid merged"
       ],
       "source": {
         "kind": "page",
@@ -2632,6 +2634,7 @@
         "pull-requests": {
           "level": "read",
           "calls": [
+            "list-comments",
             "list-pull-requests",
             "list-commit-pulls"
           ],

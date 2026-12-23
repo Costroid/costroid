@@ -115,6 +115,7 @@ type mergeStub struct {
 	requests []string
 	puts     []*http.Request
 	bodies   [][]byte
+	reads    []string
 	audience []string
 }
 
@@ -178,6 +179,15 @@ func (s *mergeStub) serve(w http.ResponseWriter, r *http.Request) {
 		s.bodies = append(s.bodies, body.Bytes())
 		version := s.states[prefix]
 		s.answer(w, r, version, strings.TrimPrefix(rest, "/merges/"), body.Bytes())
+	case r.Method == http.MethodGet && strings.HasPrefix(rest, "/merges/"):
+		s.reads = append(s.reads, rest)
+		id := strings.TrimPrefix(rest, "/merges/")
+		held, found := s.held[id]
+		if !found {
+			refuse(w, http.StatusNotFound, mergeFactNotFound)
+			return
+		}
+		w.Write(s.fact(id, held, s.grades[id], s.states[prefix]))
 	default:
 		http.Error(w, "", http.StatusNotFound)
 	}
@@ -223,12 +233,18 @@ func (s *mergeStub) answer(w http.ResponseWriter, r *http.Request, version contr
 		w.Write([]byte(`{"error":{"code":"MERGE_FACT_CONFLICT","message":"` + document.Repo + ` pull request already holds a different fact."}}`))
 		return
 	}
+	w.WriteHeader(status)
+	w.Write(s.fact(id, s.held[id], grade, version))
+}
+
+// fact is the MergeFact the stub answers for a held document.
+func (s *mergeStub) fact(id string, document mergeDocument, grade string, version contract) []byte {
 	fact := map[string]any{
 		"merge_id": id, "repo": document.Repo, "pull_request": document.PullRequest,
 		"merged_at": document.MergedAt, "merge_commit_sha": document.MergeCommitSHA, "run_identity": grade,
 	}
-	if held := s.held[id].Opportunities; version.takesOpportunities() && len(held) > 0 {
-		fact["opportunities"] = held
+	if version.takesOpportunities() && len(document.Opportunities) > 0 {
+		fact["opportunities"] = document.Opportunities
 	}
 	if version != contractV05 {
 		fact["ref"] = nil
@@ -241,8 +257,7 @@ func (s *mergeStub) answer(w http.ResponseWriter, r *http.Request, version contr
 	if err := s.facts[version].Validate(instance); err != nil {
 		s.t.Errorf("the stub answers what integration/v%s's MergeFact refuses: %v\n%s", version.Version, err, stored)
 	}
-	w.WriteHeader(status)
-	w.Write(stored)
+	return stored
 }
 
 // sameFact compares two documents as the contract does: the ids of

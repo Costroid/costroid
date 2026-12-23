@@ -25,7 +25,12 @@ const leftOut = "which HCP Terraform leaves out of the plan"
 // reader that meets one answers what it answers for a plan that does not tell,
 // and the gap is noted here, so that Missed can say of any reading whether the
 // whole plan might have given another. It is nil for a whole plan.
+//
+// A plan of what stood before a change has them too, for a reference that
+// nothing proves.
 type gaps struct {
+	// redacted says the plan is a redacted one.
+	redacted bool
 	// files says why a module's .tf files were not read, by its prefix.
 	files map[string]string
 	// met is the first gap met since Missed asked.
@@ -35,7 +40,9 @@ type gaps struct {
 }
 
 // Missed runs read, which asks the plan and its resources, and answers what a
-// redacted plan left out of what it asked. It is empty for any other plan.
+// redacted plan left out of what it asked. It is empty for any other plan, but
+// for one of what stood before a change, which can leave out what a resource
+// referred to.
 func (p *Plan) Missed(read func()) string {
 	if p.gaps == nil {
 		read()
@@ -52,6 +59,17 @@ func (p *Plan) Missed(read func()) string {
 // Miss notes a gap that a reader met and kept the answer of, for Missed. It
 // does nothing for a whole plan.
 func (p *Plan) Miss(why string) { p.gaps.meet(why) }
+
+func (g *gaps) isRedacted() bool { return g != nil && g.redacted }
+
+// redactedGaps are the gaps that the sensitive values of a redacted plan are
+// noted in, nil for any other plan.
+func (p *Plan) redactedGaps() *gaps {
+	if !p.gaps.isRedacted() {
+		return nil
+	}
+	return p.gaps
+}
 
 func (g *gaps) meet(why string) {
 	if g != nil {
@@ -97,7 +115,7 @@ func (g *gaps) unread(prefix string) string {
 // empty where it was, and for a resource the change deletes, whose block is no
 // longer in files that were all read.
 func (p *Plan) unreadFor(r Resource) string {
-	if p.gaps == nil {
+	if l := p.links[r.n]; !p.gaps.isRedacted() || l != nil && l.whole {
 		return ""
 	}
 	if _, found := p.configured[r.configAddress]; found {
@@ -131,7 +149,7 @@ func (p *Plan) output(prefix, name string) (stated, bool) {
 // configuration was not read, or when the body it states for the azapi
 // provider holds a sensitive value: the body is read as a whole.
 func (p *Plan) withhold(r *Resource, azapi bool) {
-	if p.gaps == nil {
+	if !p.gaps.isRedacted() {
 		return
 	}
 	r.Untold = p.unreadFor(*r)

@@ -255,7 +255,7 @@ func TestAWhatIfStatesWhatEveryResourceHas(t *testing.T) {
 	if _, ok := p.Referenced(orders, "server_id", "azurerm_mssql_server"); !ok {
 		t.Error("the database names no server")
 	}
-	databases, ok := p.ReferrerAddresses(p.ofType["azurerm_mssql_server"][0], "azurerm_mssql_database", "server_id", true)
+	databases, ok := p.ReferrerAddresses(p.ofType["azurerm_mssql_server"][0], "azurerm_mssql_database", "server_id")
 	if of := p.ofType["azurerm_mssql_server"][0].Address; !ok || len(databases) != 3 || of != "Microsoft.Sql/servers/shop, which the deployment does not touch" {
 		t.Errorf("%q names %q, %v", of, databases, ok)
 	}
@@ -424,7 +424,7 @@ func TestAWhatIfRefersByID(t *testing.T) {
 		{"one only the deployment tells", []string{frontend("[reference('x').id]")}, 0, false},
 	} {
 		p := whatIfOfChanges(t, inspect, edge(c.items...))
-		n, known := p.Referring(at(t, p, "Microsoft.Network/loadBalancers/inspect"), "azurerm_lb", path, true)
+		n, known := p.Referring(at(t, p, "Microsoft.Network/loadBalancers/inspect"), "azurerm_lb", path)
 		if n != c.want || known != c.known {
 			t.Errorf("%s: %d, %v, want %d, %v", c.name, n, known, c.want, c.known)
 		}
@@ -434,7 +434,7 @@ func TestAWhatIfRefersByID(t *testing.T) {
 		"": true, `, "properties": {}`: true, `, "properties": {"frontendIPConfigurations": "[x]"}`: false, `, "properties": "[x]"`: false,
 	} {
 		p := whatIfOfChanges(t, inspect, created(aGroup+lb+"edge", stated, ""))
-		if n, known := p.Referring(at(t, p, "Microsoft.Network/loadBalancers/inspect"), "azurerm_lb", path, true); n != 0 || known != want {
+		if n, known := p.Referring(at(t, p, "Microsoft.Network/loadBalancers/inspect"), "azurerm_lb", path); n != 0 || known != want {
 			t.Errorf("a load balancer with %q: %d, %v, want 0, %v", stated, n, known, want)
 		}
 	}

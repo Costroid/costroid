@@ -593,7 +593,7 @@ components:
     class: ondemand
     category: Networking
     unit: Hours
-    when: 'public_address != "false" && referred_by("aws_eip", "instance", 0) + referred_by("aws_eip_association", "instance_id", 0) == 0'
+    when: 'public_address != "false" && referred_by("aws_eip", "instance", 0) + referred_by("aws_eip_association", "instance_id", 0) == 0 && (!named_in("aws_eip", "instance") || unlinked("aws_eip_association", "instance_id"))'
     where:
       Group: '"VPCPublicIPv4Address"'
     where_ends:

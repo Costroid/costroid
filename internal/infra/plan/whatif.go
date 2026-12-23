@@ -121,6 +121,20 @@ func (w whatIfResult) plan() (*Plan, error) {
 	slices.Sort(p.WhatIf.Codes)
 	p.WhatIf.Codes = slices.Compact(p.WhatIf.Codes)
 
+	if err := w.read(p, false); err != nil {
+		return nil, err
+	}
+	stood := p.earlier()
+	if err := w.read(stood, true); err != nil {
+		return nil, err
+	}
+	p.from(stood)
+	return p, nil
+}
+
+// read adds the resources of the result to p, or with before those that stand
+// before the deployment, each as it is then.
+func (w whatIfResult) read(p *Plan, before bool) error {
 	resources := w.resources()
 	byID := map[string]*whatIfResource{}
 	for _, r := range resources {
@@ -133,8 +147,11 @@ func (w whatIfResult) plan() (*Plan, error) {
 		r.configAddress = fmt.Sprintf("%s.r%d", azapiResource, n)
 		r.steps = []addressStep{{name: r.configAddress}}
 		r.Before, r.After = r.object(r.change.Before, byID), r.object(r.change.After, byID)
+		if before && !r.Creates() {
+			r.Actions, r.After = []string{"no-op"}, r.Before
+		}
 		if err := r.fromAzapi(); err != nil {
-			return nil, err
+			return err
 		}
 		if r.Azure == nil {
 			r.Type = cmp.Or(r.kind, "resource")
@@ -147,19 +164,24 @@ func (w whatIfResult) plan() (*Plan, error) {
 	}
 	types, err := azapiTypes()
 	if err != nil {
-		return nil, err
+		return err
+	}
+	if before {
+		resources = slices.DeleteFunc(resources, func(r *whatIfResource) bool { return r.Creates() })
+		maps.DeleteFunc(byID, func(_ string, r *whatIfResource) bool { return r.Creates() })
 	}
 	for _, r := range resources {
 		p.linkWhatIf(r, types, byID)
-		p.ofType[r.Type] = append(p.ofType[r.Type], r.Resource)
-		p.configuredAt[r.configAddress] = append(p.configuredAt[r.configAddress], r.Resource)
+		p.add(r.Resource)
 		if r.untouched {
-			p.WhatIf.Untouched++
-			continue
+			// It is there for those that refer to it.
+			p.Resources = p.Resources[:len(p.Resources)-1]
+			if !before {
+				p.WhatIf.Untouched++
+			}
 		}
-		p.Resources = append(p.Resources, r.Resource)
 	}
-	return p, nil
+	return nil
 }
 
 // whatIfResource is a resource of the result on its way to one of the plan.

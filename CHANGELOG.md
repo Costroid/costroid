@@ -2,6 +2,37 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.54 (2026-12-23)
+
+### Before you move the pin
+
+- **`policy.infrastructure_increase` holds the right difference, so a check can start to fail.** The wrong figure that 1.0.0-alpha.53 names is cured. The limit is the same, and the month before the change is now right. A change that adds more than its limit and passed before does not pass now.
+- The month after the change is higher where a `removed` block forgets a resource with `destroy = false`. That resource goes on running, and `policy.infrastructure_budget` now counts it too.
+- Costroid's comment on GitHub can end with one more hidden line, which names the opportunities of Costroid Platform that the change acts on. It holds their ids and the commit, and no amount. If you do not use Costroid Platform, nothing changes here.
+
+### What is new
+
+- **Nobody has to copy a line any more to have a saving measured.** When a change ends the cost that an opportunity on Costroid Platform names, `costroid merged` tells the platform after the merge, and the platform measures the saving from there. It reads the ids from Costroid's own comment on the last commit of the pull request, so it needs no new permission. This is for GitHub. On GitLab the line still goes in the description, because a job's own token there cannot read the comments.
+- **The report knows the cheaper settings you follow.** Add a list from `costroid infra savings` to Costroid Platform, and a pull request that makes one of its settings says so. It says so only when the plan gives every resource of the entry each setting the list names. This needs a Costroid Platform that takes `integration/v0.18`.
+
+### Fixed
+
+- **The month before a change is priced from what stood then.** It was priced as if the change were made already, for a resource that takes its price from another one. Doubling the launch template of a group of 4 `m7i.large` instances read as no change. At the prices of our tests it adds USD 348.19 a month. This was wrong for:
+  - A change to a launch template, a task definition, a cluster or any other resource that another one takes its price from.
+  - A resource whose block the change removes. An ECS service had no cost before the change, and an Infrequent Access log group had the price of a standard one.
+  - A setting that turns a charge on. The provisioned pollers of a Lambda event source had a cost on the side that has none.
+
+  This holds for plans of Terraform and OpenTofu, change sets of CloudFormation, previews of Pulumi and the what-if of Azure.
+- The same holds for a setting that the change takes out of the configuration. An ECS service that left `launch_type = "FARGATE"` for a Spot capacity provider had no cost before the change. A group of 2 that left a mixed instances policy of `m7i.xlarge` for its `m7i.large` template read as no change. At our test prices it takes USD 174.10 a month off.
+- An ECS service or task set that stands with a launch type and names none in its configuration is priced by the one it has, on both sides. It had no cost.
+- **A resource that the plan forgets stays in the month after.** It read as deleted. Where the same change makes it again, the old one is listed beside the new one, as `aws_instance.web (kept)`.
+- Where the state does not tell which resource another one used before the change, the part has no price before it. The comment names it, and no figure is guessed.
+
+### How we checked it
+
+- Each of our 580 test plans of Terraform is held against its own reverse: the month before one is the month after the other. Where a plan does not state enough for that, the part has no price and is named, and never another figure. The same plans are held again as change sets and as previews. No plan of a company was read.
+- The built command ran against a Costroid Platform on the same machine, with invented data. The report named the settings of a list, and `costroid merged` sent their ids. A merge in a real GitHub workflow has not been tried.
+
 ## 1.0.0-alpha.53 (2026-12-23)
 
 ### A wrong figure that is not cured yet

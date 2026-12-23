@@ -145,7 +145,7 @@ let:
   by_name: 'ref_state("launch_template[].id", "aws_launch_template", "id") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "id") != "unresolved"'
   template_known: 'configured("launch_template") && (by_name ? ref_state("launch_template[].name", "aws_launch_template", "name") : ref_state("launch_template[].id", "aws_launch_template", "name")) != "unresolved"'
   template_type: '(by_name ? ref_state("launch_template[].name", "aws_launch_template", "instance_type") : ref_state("launch_template[].id", "aws_launch_template", "instance_type")) == "unset" ? "t3.medium" : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "instance_type") : ref_attr("launch_template[].id", "aws_launch_template", "instance_type")'
-  capacity_type: 'configured("capacity_type") ? attr("capacity_type") : "ON_DEMAND"'
+  capacity_type: 'stands("capacity_type") ? attr("capacity_type") : "ON_DEMAND"'
   monitored: '(by_name ? ref_state("launch_template[].name", "aws_launch_template", "monitoring[0].enabled") : ref_state("launch_template[].id", "aws_launch_template", "monitoring[0].enabled")) == "unset" ? false : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "monitoring[0].enabled") : ref_attr("launch_template[].id", "aws_launch_template", "monitoring[0].enabled")'
   devices: '(by_name ? ref_state("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_state("launch_template[].id", "aws_launch_template", "block_device_mappings")) == "unset" ? [] : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings")'
   disks: 'template_known ? devices.size() : 0'
@@ -159,8 +159,8 @@ let:
   volume_throughput: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput")'
   cpu_credits: 'template_known && (by_name ? ref_state("launch_template[].name", "aws_launch_template", "credit_specification[0].cpu_credits") : ref_state("launch_template[].id", "aws_launch_template", "credit_specification[0].cpu_credits")) != "unset" ? (by_name ? ref_attr("launch_template[].name", "aws_launch_template", "credit_specification[0].cpu_credits") : ref_attr("launch_template[].id", "aws_launch_template", "credit_specification[0].cpu_credits")) : node_type.startsWith("t2.") ? "standard" : "unlimited"'
   public_address: '(by_name ? ref_state("launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") : ref_state("launch_template[].id", "aws_launch_template", "network_interfaces[0].associate_public_ip_address")) == "unset" ? "" : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") : ref_attr("launch_template[].id", "aws_launch_template", "network_interfaces[0].associate_public_ip_address")'
-  node_type: 'configured("instance_types") ? string(attr("instance_types")[0]) : configured("launch_template") ? template_type : "t3.medium"'
-  node_system: 'configured("ami_type") && attr("ami_type") != "CUSTOM" ? (attr("ami_type").startsWith("WINDOWS_") ? "Windows" : "Linux") : usage("operating_system", "Linux")'
+  node_type: 'stands("instance_types") ? string(attr("instance_types")[0]) : configured("launch_template") ? template_type : "t3.medium"'
+  node_system: 'stands("ami_type") && attr("ami_type") != "CUSTOM" ? (attr("ami_type").startsWith("WINDOWS_") ? "Windows" : "Linux") : usage("operating_system", "Linux")'
   nodes: 'attr("scaling_config[0].desired_size")'
 location: location_of_subnets("subnet_ids")
 not_priced:
@@ -173,7 +173,7 @@ not_priced:
     reason: Nodes in a Capacity Block for ML are paid for up front with the block, whose price is not in the price list.
   - name: instance types past the first
     note: true
-    when: 'configured("instance_types") && attr("instance_types").size() > 1 && capacity_type in ["ON_DEMAND", "SPOT"]'
+    when: 'stands("instance_types") && attr("instance_types").size() > 1 && capacity_type in ["ON_DEMAND", "SPOT"]'
     reason: The nodes are priced as the first type of the list, which EKS launches On-Demand nodes as while AWS has it to give. The others, launched when it has not, or for Spot nodes where AWS has more to spare, may cost more or less.
   - name: node volume
     when: '!configured("launch_template") && usage("node_volume_type", "") == ""'
@@ -244,7 +244,7 @@ components:
       Volume API Name: 'usage("node_volume_type")'
     where_ends:
       usageType: '"EBS:VolumeUsage." + usage("node_volume_type")'
-    quantity: '(configured("disk_size") ? attr("disk_size") : node_system == "Windows" ? 50 : 20) * nodes'
+    quantity: '(stands("disk_size") ? attr("disk_size") : node_system == "Windows" ? 50 : 20) * nodes'
   - name: volume
     service: AmazonEC2
     class: ondemand
@@ -350,7 +350,7 @@ components:
     class: ondemand
     category: Compute
     unit: vCPU-Hours
-    when: 'capacity_type == "ON_DEMAND" && (template_known || configured("instance_types") || !configured("launch_template")) && node_type.startsWith("t") && cpu_credits == "unlimited"'
+    when: 'capacity_type == "ON_DEMAND" && (template_known || stands("instance_types") || !configured("launch_template")) && node_type.startsWith("t") && cpu_credits == "unlimited"'
     where:
       Product Family: '"CPU Credits"'
       Operating System: 'node_system == "Windows" ? "Windows" : "Linux"'

@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -57,13 +58,29 @@ type Plan struct {
 	// Resources are the managed resources the plan names, in its order.
 	Resources []Resource
 
-	// ofType and configuredAt hold the same resources by type and by
-	// configuration address, which a reference is followed through.
-	ofType, configuredAt map[string][]Resource
+	// ofType and configuredAt hold those that stand after the change by type
+	// and by configuration address, which a reference is followed through.
+	// absent holds the others by configuration address.
+	ofType, configuredAt, absent map[string][]Resource
+	// number is that of the last resource taken, counted from 1.
+	number int
+	// stood is the plan of what stood before the change, nil for a plan of what
+	// stands, and was the place in it of each resource, by its number.
+	stood *Plan
+	was   map[int]int
+	// links are what the resources refer to where the configuration does not
+	// tell, by their numbers.
+	links map[int]*linked
 	// answers keeps what refers to what, found once for all the resources of
 	// a type, so that a plan of thousands of them is not read once for each.
 	answering sync.Mutex
 	answers   map[question]*answer
+	// gone are the ids that no resource has after the change, read when first
+	// asked for.
+	gone map[string]bool
+	// held are the texts that the resources of a type hold at a path, read when
+	// first asked for.
+	held map[question]map[string]bool
 
 	providers map[string]provider
 	variables map[string]any
@@ -95,7 +112,8 @@ type Plan struct {
 	forEach            map[string]stated
 	// read are the data resources the plan's prior state holds.
 	read []readResource
-	// gaps is set for a redacted plan, which leaves out what others state.
+	// gaps is set for a redacted plan, which leaves out what others state, and
+	// for one of what stood before a change.
 	gaps *gaps
 }
 
@@ -133,6 +151,11 @@ type Resource struct {
 	// cloud itself has Azure or CloudFormation set too.
 	Pulumi *Pulumi
 
+	// Notes are facts about the change that no attribute states.
+	Notes []Part
+
+	// n is the number of the resource in its plan.
+	n int
 	// region is the Region of a resource whose plan states it beside it.
 	region        string
 	configAddress string
@@ -144,10 +167,10 @@ type Resource struct {
 	steps []addressStep
 }
 
-// Deletes says the change leaves the resource gone: deleted, or forgotten,
-// which leaves it running outside this configuration.
+// Deletes says the change leaves the resource gone. One the plan forgets goes on
+// running outside its configuration, and is a no-op here.
 func (r Resource) Deletes() bool {
-	return len(r.Actions) == 1 && (r.Actions[0] == "delete" || r.Actions[0] == "forget")
+	return len(r.Actions) == 1 && r.Actions[0] == "delete"
 }
 
 // Body is what the body of a resource written in another provider's form or in
@@ -346,7 +369,7 @@ func ParseBeside(data []byte, directory string) (*Plan, error) {
 	p := newPlan()
 	if doc.FormatVersion == "" && doc.RedactedVersion != "" {
 		doc.FormatVersion = doc.RedactedVersion
-		p.gaps = &gaps{answers: map[question]string{}}
+		p.gaps = &gaps{redacted: true, answers: map[question]string{}}
 	}
 	major, _, _ := strings.Cut(doc.FormatVersion, ".")
 	if major != "1" {
@@ -379,36 +402,8 @@ func ParseBeside(data []byte, directory string) (*Plan, error) {
 	}
 	p.configure("", doc.Configuration.RootModule, 0)
 	p.state(doc.PriorState.Values.RootModule, 0)
-	azapi := false
-	for _, change := range doc.ResourceChanges {
-		if change.Mode != "managed" {
-			continue
-		}
-		r := Resource{
-			Address:       change.Address,
-			Type:          change.Type,
-			Provider:      source(change.ProviderName),
-			Actions:       change.Change.Actions,
-			Before:        Object{value: change.Change.Before, sensitive: change.Change.BeforeSensitive},
-			After:         Object{value: change.Change.After, unknown: change.Change.AfterUnknown, sensitive: change.Change.AfterSensitive},
-			configAddress: BlockAddress(change.Address),
-			steps:         stepsOf(change.Address),
-		}
-		ofAzapi := r.ofAzapi()
-		p.withhold(&r, ofAzapi)
-		if ofAzapi {
-			if err := r.fromAzapi(); err != nil {
-				return nil, err
-			}
-			azapi = true
-		}
-		r.Before.gaps, r.After.gaps = p.gaps, p.gaps
-		p.add(r)
-	}
-	if azapi {
-		if err := p.linkAzapi(); err != nil {
-			return nil, err
-		}
+	if err := p.take(doc.ResourceChanges); err != nil {
+		return nil, err
 	}
 	return p, nil
 }
@@ -428,13 +423,22 @@ func newPlan() *Plan {
 		forEach:      map[string]stated{},
 		ofType:       map[string][]Resource{},
 		configuredAt: map[string][]Resource{},
+		absent:       map[string][]Resource{},
+		links:        map[int]*linked{},
 		answers:      map[question]*answer{},
+		held:         map[question]map[string]bool{},
 	}
 }
 
 // add takes a resource into the plan.
 func (p *Plan) add(r Resource) {
+	p.number++
+	r.n = p.number
 	p.Resources = append(p.Resources, r)
+	if r.Deletes() {
+		p.absent[r.configAddress] = append(p.absent[r.configAddress], r)
+		return
+	}
 	p.ofType[r.Type] = append(p.ofType[r.Type], r)
 	p.configuredAt[r.configAddress] = append(p.configuredAt[r.configAddress], r)
 }
@@ -448,6 +452,7 @@ const maxModuleDepth = 64
 func (p *Plan) Types() []string {
 	named := maps.Clone(p.ofType)
 	for _, r := range p.Resources {
+		named[r.Type] = nil
 		if r.Azure != nil {
 			named[r.Azure.As] = nil
 		}
@@ -642,7 +647,7 @@ func (p *Plan) Region(r Resource) (string, error) {
 		if text, ok := p.variables[name].(string); ok && text != "" {
 			return text, nil
 		}
-		if p.gaps != nil {
+		if p.gaps.isRedacted() {
 			why := "its provider reads the region from variable " + name + ", " + leftOut
 			p.gaps.meet(why)
 			return "", errors.New(why)
@@ -895,7 +900,7 @@ func (p *Plan) SubnetZones(r Resource, object Object, paths ...string) (zones []
 	for _, path := range paths {
 		// A path that refers to nothing and states no id, as a block the
 		// configuration leaves out, names no subnet.
-		refs := p.referencesFrom(r)[strings.ReplaceAll(path, "[].", ".")]
+		refs := p.refs(r, strings.ReplaceAll(path, "[].", "."))
 		targets, ok := p.follow(prefix, "", refs, 0)
 		if !ok {
 			return nil, false
@@ -931,7 +936,7 @@ func (p *Plan) SubnetZones(r Resource, object Object, paths ...string) (zones []
 
 // Referenced answers the resource of resourceType that the attribute at
 // path of r refers to in the configuration, through the inputs of module
-// calls: its attributes after the change, or before one that deletes it. ok
+// calls: its attributes after the change. ok
 // is false unless the reference names exactly one resource instance of the
 // type that the plan holds: a literal identifier, a data source, a module's
 // output or a list of several is not resolved, so the caller never guesses
@@ -946,7 +951,7 @@ func (p *Plan) Referenced(r Resource, path, resourceType string) (Object, bool) 
 	if !ok {
 		return Object{}, false
 	}
-	return other.side(), true
+	return other.After, true
 }
 
 // ReferencedAddress is the address of the resource Referenced answers, empty
@@ -962,7 +967,7 @@ func (p *Plan) ReferencedAddress(r Resource, path, resourceType string) string {
 // ReferrerResources is Referrers with the resources themselves, those the
 // change leaves, each once.
 func (p *Plan) ReferrerResources(r Resource, resourceType, path string) ([]Resource, bool) {
-	found, known := p.referrers(r, resourceType, path, true)
+	found, known := p.referrers(r, resourceType, path)
 	named := map[string]bool{}
 	var out []Resource
 	for _, other := range found {
@@ -1000,12 +1005,11 @@ func (p *Plan) SubnetZonesVia(r Resource, hops []Hop, paths ...string) (zones []
 		}
 		r = next
 	}
-	return p.SubnetZones(r, r.side(), paths...)
+	return p.SubnetZones(r, r.After, paths...)
 }
 
 // Referring counts the resources of resourceType whose attribute at path
-// refers to r, on one side of the change: after it, those it does not
-// delete; before it, those it does not create. A path inside a block, as
+// refers to r. A path inside a block, as
 // frontend_ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id,
 // counts each instance of the block that refers to r. It is false when the
 // plan does not resolve the reference of one of them that names a resource
@@ -1013,19 +1017,19 @@ func (p *Plan) SubnetZonesVia(r Resource, hops []Hop, paths ...string) (zones []
 //
 // A reference that picks one of several with each.key or count.index is read
 // as Referenced reads it, and ReferrerByKey answers whether one was.
-func (p *Plan) Referring(r Resource, resourceType, path string, after bool) (int, bool) {
-	found, known := p.referrers(r, resourceType, path, after)
+func (p *Plan) Referring(r Resource, resourceType, path string) (int, bool) {
+	found, known := p.referrers(r, resourceType, path)
 	return len(found), known
 }
 
 // Referrers answers the attributes of the resources of resourceType whose
-// attribute at path refers to r, on one side of the change, as Referring
+// attribute at path refers to r, as Referring
 // counts them, each once for each reference.
-func (p *Plan) Referrers(r Resource, resourceType, path string, after bool) ([]Object, bool) {
-	found, known := p.referrers(r, resourceType, path, after)
+func (p *Plan) Referrers(r Resource, resourceType, path string) ([]Object, bool) {
+	found, known := p.referrers(r, resourceType, path)
 	objects := make([]Object, len(found))
 	for i, other := range found {
-		objects[i] = other.side()
+		objects[i] = other.After
 	}
 	return objects, known
 }
@@ -1033,18 +1037,18 @@ func (p *Plan) Referrers(r Resource, resourceType, path string, after bool) ([]O
 // ReferencedReferrers is Referrers for the resource of resourceType that the
 // attribute at path of r refers to, as the instances of the cluster a proxy
 // serves. It is false when that reference is not resolved too.
-func (p *Plan) ReferencedReferrers(r Resource, path, resourceType, other, otherPath string, after bool) ([]Object, bool) {
+func (p *Plan) ReferencedReferrers(r Resource, path, resourceType, other, otherPath string) ([]Object, bool) {
 	found, _, ok := p.referenced(r, path, resourceType, true)
 	if !ok {
 		return nil, false
 	}
-	return p.Referrers(found, other, otherPath, after)
+	return p.Referrers(found, other, otherPath)
 }
 
 // ReferrerAddresses answers the addresses of the resources Referrers
 // answers, each once.
-func (p *Plan) ReferrerAddresses(r Resource, resourceType, path string, after bool) ([]string, bool) {
-	found, known := p.referrers(r, resourceType, path, after)
+func (p *Plan) ReferrerAddresses(r Resource, resourceType, path string) ([]string, bool) {
+	found, known := p.referrers(r, resourceType, path)
 	addresses := make([]string, len(found))
 	for i, other := range found {
 		addresses[i] = other.Address
@@ -1057,8 +1061,8 @@ func (p *Plan) ReferrerAddresses(r Resource, resourceType, path string, after bo
 // read as: r where one was read so, else another copy of r's block, as then r
 // was read not to be meant. Both are empty when what Referring answers for r
 // took no such reading.
-func (p *Plan) ReferrerByKey(r Resource, resourceType, path string, after bool) (from, to string) {
-	found := p.ask(r, resourceType, path, after)
+func (p *Plan) ReferrerByKey(r Resource, resourceType, path string) (from, to string) {
+	found := p.ask(r, resourceType, path)
 	if found == nil {
 		return "", ""
 	}
@@ -1071,18 +1075,18 @@ func (p *Plan) ReferrerByKey(r Resource, resourceType, path string, after bool) 
 
 // ReferencedReferrerByKey is ReferrerByKey for what ReferencedReferrers
 // answers.
-func (p *Plan) ReferencedReferrerByKey(r Resource, path, resourceType, other, otherPath string, after bool) (from, to string) {
+func (p *Plan) ReferencedReferrerByKey(r Resource, path, resourceType, other, otherPath string) (from, to string) {
 	found, _, ok := p.referenced(r, path, resourceType, true)
 	if !ok {
 		return "", ""
 	}
-	return p.ReferrerByKey(found, other, otherPath, after)
+	return p.ReferrerByKey(found, other, otherPath)
 }
 
 // referrers answers the resources of resourceType whose attribute at path
 // refers to r, each once for each reference, as Referring counts them.
-func (p *Plan) referrers(r Resource, resourceType, path string, after bool) ([]Resource, bool) {
-	found := p.ask(r, resourceType, path, after)
+func (p *Plan) referrers(r Resource, resourceType, path string) ([]Resource, bool) {
+	found := p.ask(r, resourceType, path)
 	if found == nil {
 		return nil, false
 	}
@@ -1092,11 +1096,11 @@ func (p *Plan) referrers(r Resource, resourceType, path string, after bool) ([]R
 // ask answers the question of what refers to the resources of r's type, and
 // keeps the answer. It is nil for a resource whose referrers the plan does not
 // list.
-func (p *Plan) ask(r Resource, resourceType, path string, after bool) *answer {
+func (p *Plan) ask(r Resource, resourceType, path string) *answer {
 	if r.stays {
 		return nil
 	}
-	asked := question{from: resourceType, path: path, to: r.Type, after: after}
+	asked := question{from: resourceType, path: path, to: r.Type}
 	p.answering.Lock()
 	defer p.answering.Unlock()
 	found, known := p.answers[asked]
@@ -1114,10 +1118,9 @@ func (p *Plan) ask(r Resource, resourceType, path string, after bool) *answer {
 }
 
 // question asks which resources of type from refer to those of type to,
-// through the attribute at path, on one side of the change.
+// through the attribute at path.
 type question struct {
 	from, path, to string
-	after          bool
 }
 
 // answer holds, by the address of each resource asked about, the resources
@@ -1161,25 +1164,19 @@ func (p *Plan) refer(asked question) *answer {
 		// The body of a resource may hold what the type of a mapping makes
 		// as resources of their own. It then stands for each of them.
 		body := r.Body()
-		if body == nil || asked.after && r.Deletes() || !asked.after && r.Creates() {
+		if body == nil {
 			continue
 		}
-		inside := body.before
-		if asked.after {
-			inside = body.after
-		}
-		if inside[asked.from].unknown {
+		if body.after[asked.from].unknown {
 			return nil
 		}
-		for range inside[asked.from].count {
+		for range body.after[asked.from].count {
 			found.add(r, r, false)
 		}
 	}
 	for _, other := range p.ofType[asked.from] {
-		if asked.after && other.Deletes() || !asked.after && other.Creates() {
-			continue
-		}
 		p.gaps.meet(other.Untold)
+		p.unproven(other, strings.TrimSuffix(key, "[]"), true)
 		if isList {
 			// Each item of a list of texts may name a resource, as a NAT
 			// gateway's nat_ips names its addresses, in a block or not:
@@ -1202,7 +1199,7 @@ func (p *Plan) refer(asked question) *answer {
 			continue
 		}
 		if strings.Contains(key, ".") {
-			for _, refs := range p.blocksOf(other)[key] {
+			for _, refs := range p.blocksOf(other, key) {
 				target, byKey, ok := p.resolve(other, refs, asked.to, true)
 				switch {
 				case ok:
@@ -1219,21 +1216,24 @@ func (p *Plan) refer(asked question) *answer {
 		switch {
 		case ok:
 			found.add(other, target, byKey)
-		case p.names(other, asked.path) && !p.resolves(other, p.referencesFrom(other)[key], asked.to):
+		case p.names(other, asked.path) && !p.resolves(other, p.refs(other, key), asked.to):
 			return nil
 		}
 	}
 	return found
 }
 
-// blocksOf answers what the attributes of each instance of r's blocks refer
-// to.
-func (p *Plan) blocksOf(r Resource) map[string][][]string {
+// blocksOf answers what the attribute at path of each instance of a block of r
+// refers to.
+func (p *Plan) blocksOf(r Resource, path string) [][]string {
+	if l := p.links[r.n]; l.told(path) {
+		return l.blocks[path]
+	}
 	if r.Azure != nil && r.Azure.As != "" {
-		return r.Azure.blocks
+		return r.Azure.blocks[path]
 	}
 	p.unreadFor(r)
-	return p.blocks[r.configAddress]
+	return p.blocks[r.configAddress][path]
 }
 
 // targets answers the distinct resources the references of r's attribute
@@ -1241,12 +1241,12 @@ func (p *Plan) blocksOf(r Resource) map[string][][]string {
 // reference goes through a value the plan does not resolve.
 func (p *Plan) targets(r Resource, path string) ([]target, bool) {
 	prefix := strings.TrimSuffix(r.configAddress, configName(r.configAddress))
-	found, ok := p.follow(prefix, "", p.referencesFrom(r)[path], 0)
+	found, ok := p.follow(prefix, "", p.refs(r, path), 0)
 	if !ok {
 		return nil, false
 	}
 	slices.SortFunc(found, func(a, b target) int {
-		return cmp.Or(cmp.Compare(a.address, b.address), cmp.Compare(a.key, b.key), cmp.Compare(a.inside, b.inside))
+		return cmp.Or(cmp.Compare(a.address, b.address), cmp.Compare(a.key, b.key), cmp.Compare(a.inside, b.inside), cmp.Compare(a.is, b.is))
 	})
 	return slices.Compact(found), true
 }
@@ -1255,6 +1255,9 @@ func (p *Plan) targets(r Resource, path string) ([]target, bool) {
 // instance when the target picks one. r is then in the module instance from
 // is in, or in one that calls it.
 func (t target) names(r, from Resource) bool {
+	if t.is != 0 {
+		return r.n == t.is
+	}
 	if r.configAddress != t.address || t.key != "" && r.key() != t.key {
 		return false
 	}
@@ -1299,11 +1302,28 @@ func (p *Plan) RefCount(r Resource, path, resourceType string) int {
 // target_resource_id, refers to another resource than one of the type asked
 // for, and the plan knows it. resourceType is the type asked for.
 func (p *Plan) resolves(r Resource, refs []string, resourceType string) bool {
-	if targets, ok := p.follow("", "", refs, 0); p.matched() && ok && len(refs) > 0 && len(p.among(targets, resourceType)) == 0 {
+	byValue := len(refs) > 0 && strings.HasPrefix(refs[0], ofPlan)
+	if targets, ok := p.follow("", "", refs, 0); (p.matched() || byValue) && ok && len(refs) > 0 && len(p.among(targets, resourceType)) == 0 {
+		return true
+	}
+	if p.namesAbsent(r, refs) {
 		return true
 	}
 	_, _, ok := p.resolve(r, refs, "", true)
 	return ok
+}
+
+// namesAbsent says refs, of an attribute of r, name resources that do not stand
+// on this side of the change, and no other.
+func (p *Plan) namesAbsent(r Resource, refs []string) bool {
+	if len(p.absent) == 0 {
+		return false
+	}
+	targets, ok := p.follow(strings.TrimSuffix(r.configAddress, configName(r.configAddress)), "", refs, 0)
+	return ok && len(targets) > 0 && !slices.ContainsFunc(targets, func(t target) bool {
+		named := func(other Resource) bool { return t.names(other, r) }
+		return !slices.ContainsFunc(p.absent[t.address], named) || slices.ContainsFunc(p.configuredAt[t.address], named)
+	})
 }
 
 // among answers those of the targets that may be of a type. A name in a state
@@ -1313,7 +1333,7 @@ func (p *Plan) resolves(r Resource, refs []string, resourceType string) bool {
 // for tells which is meant. Every target of another plan is its reference's
 // own.
 func (p *Plan) among(targets []target, resourceType string) []target {
-	if !p.matched() || resourceType == "" {
+	if resourceType == "" || !p.matched() && !slices.ContainsFunc(targets, func(t target) bool { return t.is != 0 }) {
 		return targets
 	}
 	return slices.DeleteFunc(slices.Clone(targets), func(t target) bool {
@@ -1338,7 +1358,7 @@ func (p *Plan) Refers(r Resource, path string) bool {
 	}
 	path = indexes.ReplaceAllString(path, "")
 	prefix := strings.TrimSuffix(r.configAddress, configName(r.configAddress))
-	return p.waits(prefix, p.referencesFrom(r)[strings.ReplaceAll(path, "[].", ".")], 0) ||
+	return p.waits(prefix, p.refs(r, strings.ReplaceAll(path, "[].", ".")), 0) ||
 		slices.ContainsFunc(p.blocks[r.configAddress][path], func(refs []string) bool { return p.waits(prefix, refs, 0) })
 }
 
@@ -1378,7 +1398,7 @@ func (p *Plan) names(r Resource, path string) bool {
 	if r.Azure != nil && r.Azure.later[path] {
 		return true
 	}
-	return len(p.referencesFrom(r)[strings.ReplaceAll(path, "[].", ".")]) > 0
+	return len(p.refs(r, strings.ReplaceAll(path, "[].", "."))) > 0
 }
 
 // Hop is one step of a reference: the attribute that refers to a resource,
@@ -1395,8 +1415,132 @@ func (p *Plan) Configured(r Resource, name string) bool {
 	if r.Azure != nil && r.Azure.As != "" {
 		return r.Azure.given[name]
 	}
+	if l := p.links[r.n]; l != nil {
+		if set, told := l.set[name]; told || l.whole {
+			return set
+		}
+	}
 	p.unreadFor(r)
 	return p.set[r.configAddress][name] && !p.leftUnset(r, name)
+}
+
+// Stands says whether r has a value of its own at the attribute name: the
+// configuration sets it, or the provider kept the one it had. A configuration
+// that no longer states a setting the provider also computes, such as the
+// architectures of a function, leaves the setting as it is.
+//
+// The value kept is not told where the change gives r another value at one of
+// beside. A provider then shows the old value until the apply, though the new
+// one of the other attribute decides it, as the size of a disk does its tier.
+// Nor is one that names a resource the change deletes or replaces. A 0 and an empty text
+// are what a provider writes for an attribute its cloud leaves out.
+//
+// values are the attributes of r, which may be those of an offered change.
+func (p *Plan) Stands(r Resource, values Object, name string, beside ...string) bool {
+	if values.Given(name) || p.Configured(r, name) {
+		return true
+	}
+	kept, err := values.Get(name)
+	if err != nil || kept.State != Known || !holdsValue(kept.Raw) || r.Azure != nil && r.Azure.As != "" {
+		return false
+	}
+	switch value := kept.Raw.(type) {
+	case string:
+		if value == "" || p.goes(value) {
+			return false
+		}
+	case json.Number:
+		// It is 0 when no digit before the exponent is another.
+		if digits, _, _ := strings.Cut(strings.ToLower(value.String()), "e"); !strings.ContainsAny(digits, "123456789") {
+			return false
+		}
+	}
+	return !slices.ContainsFunc(beside, func(other string) bool {
+		was, wasErr := r.Before.Get(other)
+		is, isErr := values.Get(other)
+		return wasErr != nil || isErr != nil || was.State != is.State || !reflect.DeepEqual(was.Raw, is.Raw)
+	})
+}
+
+// goes says id is that of a resource the change deletes or replaces.
+func (p *Plan) goes(id string) bool {
+	p.answering.Lock()
+	defer p.answering.Unlock()
+	if p.gone == nil {
+		p.gone = map[string]bool{}
+		for _, r := range p.Resources {
+			was, err := r.Before.Get("id")
+			own, isText := was.Raw.(string)
+			if err != nil || !isText {
+				continue
+			}
+			if is, err := r.After.Get("id"); err == nil && is.Raw != own {
+				p.gone[own] = true
+			}
+		}
+	}
+	return p.gone[id]
+}
+
+// NamedIn says a resource of resourceType holds the id of r at path, whether or
+// not its configuration names r there, as an address holds the instance that
+// another resource attached it to.
+func (p *Plan) NamedIn(r Resource, resourceType, path string) bool {
+	id, err := r.After.Get("id")
+	own, isText := id.Raw.(string)
+	if err != nil || !isText || own == "" {
+		return false
+	}
+	p.answering.Lock()
+	defer p.answering.Unlock()
+	at := question{from: resourceType, path: path}
+	ids, read := p.held[at]
+	if !read {
+		ids = map[string]bool{}
+		for _, other := range p.ofType[resourceType] {
+			if value, err := other.After.Get(path); err == nil {
+				if text, isText := value.Raw.(string); isText {
+					ids[text] = true
+				}
+			}
+		}
+		p.held[at] = ids
+	}
+	return ids[own]
+}
+
+// Unlinked says a resource of resourceType referred to r at path before the
+// change, and none does after it.
+func (p *Plan) Unlinked(r Resource, resourceType, path string) bool {
+	before, was := p.Stood(r)
+	if before == p {
+		return false
+	}
+	if found, _ := before.referrers(was, resourceType, path); len(found) == 0 {
+		return false
+	}
+	found, _ := p.referrers(r, resourceType, path)
+	return len(found) == 0
+}
+
+// ReferencedMoves says whether the change gives the resource of resourceType
+// that the attribute at path of r refers to another value at the attribute name,
+// or makes r refer to one that has another value. A resource that takes the
+// setting over shows its old value until the apply, as the instances of a
+// database cluster do.
+func (p *Plan) ReferencedMoves(r Resource, path, resourceType, name string) bool {
+	before, was := p.Stood(r)
+	if before == p {
+		return false
+	}
+	is, ok := p.Referenced(r, path, resourceType)
+	had, stood := before.Referenced(was, path, resourceType)
+	if !ok || !stood {
+		return false
+	}
+	to, err := is.Get(name)
+	from, wasErr := had.Get(name)
+	return err == nil && wasErr == nil && (to.State != from.State || !reflect.DeepEqual(to.Raw, from.Raw))
 }
 
 // ReferencedConfigured says whether the configuration of the resource of
@@ -1417,7 +1561,7 @@ func (p *Plan) referenced(r Resource, path, resourceType string, ownKey bool) (f
 	of := r
 	name := strings.ReplaceAll(path, "[].", ".")
 	for range maxInputDepth {
-		refs := p.referencesFrom(r)[name]
+		refs := p.refs(r, name)
 		if found, picked, ok := p.resolve(r, refs, resourceType, ownKey); ok {
 			return found, byKey || picked, true
 		}
@@ -1431,7 +1575,9 @@ func (p *Plan) referenced(r Resource, path, resourceType string, ownKey bool) (f
 		}
 		r, byKey = between, byKey || picked
 	}
-	found, _, ok = p.onlyOne(of, path, resourceType)
+	if found, _, ok = p.onlyOne(of, path, resourceType); !ok {
+		p.unproven(of, name, false)
+	}
 	return found, false, ok
 }
 
@@ -1457,7 +1603,7 @@ func (p *Plan) resolve(r Resource, refs []string, resourceType string, ownKey bo
 	// Terraform lists a reference with and without its attribute, as
 	// aws_rds_cluster.main[1].id and aws_rds_cluster.main[1]: one target.
 	slices.SortFunc(targets, func(a, b target) int {
-		return cmp.Or(cmp.Compare(a.address, b.address), cmp.Compare(a.key, b.key), cmp.Compare(a.inside, b.inside))
+		return cmp.Or(cmp.Compare(a.address, b.address), cmp.Compare(a.key, b.key), cmp.Compare(a.inside, b.inside), cmp.Compare(a.is, b.is))
 	})
 	targets = p.among(slices.Compact(targets), resourceType)
 	if !ok || len(targets) != 1 {
@@ -1553,6 +1699,8 @@ type target struct {
 	address, key string
 	ownKey       bool
 	inside       string
+	// is, when set, is the number of the one resource the reference names.
+	is int
 }
 
 // follow answers the resources refs name, in the module at prefix, through
@@ -1575,6 +1723,10 @@ func (p *Plan) follow(prefix, inside string, refs []string, depth int) ([]target
 	ownKey := len(slices.Compact(picks)) == 1 && (picks[0] == "each.key" || picks[0] == "count.index")
 	for i, ref := range refs {
 		if slices.ContainsFunc(neutral, func(n string) bool { return strings.HasPrefix(ref, n) }) {
+			continue
+		}
+		if t, one := targetOf(ref); one {
+			through = append(through, t)
 			continue
 		}
 		// Terraform lists var.subnets[0] and then var.subnets: one
@@ -1694,11 +1846,7 @@ func (p *Plan) targetZones(from Resource, t target) ([]string, bool) {
 
 // subnetZone answers the zone of a subnet the plan makes, changes or keeps.
 func subnetZone(r Resource) (string, bool) {
-	side := r.After
-	if r.Deletes() {
-		side = r.Before
-	}
-	value, err := side.Get("availability_zone")
+	value, err := r.After.Get("availability_zone")
 	if err != nil || value.State != Known {
 		return "", false
 	}
@@ -1710,7 +1858,10 @@ func subnetZone(r Resource) (string, bool) {
 // reads from its prior state, sorted, each once.
 func (p *Plan) Zones() []string {
 	found := map[string]bool{}
-	for _, r := range p.ofType["aws_subnet"] {
+	for _, r := range p.Resources {
+		if r.Type != "aws_subnet" {
+			continue
+		}
 		for _, side := range []Object{r.Before, r.After} {
 			if value, err := side.Get("availability_zone"); err == nil && value.State == Known {
 				if zone, ok := value.Raw.(string); ok && zone != "" {

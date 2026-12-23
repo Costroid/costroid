@@ -263,7 +263,7 @@ func TestEachItemOfAListThatRefersToAResourceCounts(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		count, known := p.Referring(p.Resources[0], "azurerm_network_interface", "ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id", true)
+		count, known := p.Referring(p.Resources[0], "azurerm_network_interface", "ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id")
 		if !known || count != c.count {
 			t.Errorf("%s: %d, known %v, want %d", c.name, count, known, c.count)
 		}
@@ -297,8 +297,9 @@ func TestTheRulesALoadBalancerHoldsCount(t *testing.T) {
 			t.Fatal(err)
 		}
 		edge := p.Resources[slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Type == "azurerm_lb" })]
-		was, wasKnown := p.Referring(edge, "azurerm_lb_rule", "loadbalancer_id", false)
-		is, known := p.Referring(edge, "azurerm_lb_rule", "loadbalancer_id", true)
+		stood, before := p.Stood(edge)
+		was, wasKnown := stood.Referring(before, "azurerm_lb_rule", "loadbalancer_id")
+		is, known := p.Referring(edge, "azurerm_lb_rule", "loadbalancer_id")
 		if was != c.was || !wasKnown || is != c.is || known != c.known {
 			t.Errorf("%s: %d before, known %v, and %d after, known %v", c.name, was, wasKnown, is, known)
 		}

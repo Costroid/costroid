@@ -168,7 +168,7 @@ func (s *mergedSend) readSweep(ctx context.Context, host endedHost, run sweepRun
 				fmt.Fprintf(s.stderr, "costroid: warning: %s names %s %d merged with no merge commit, so the sweep sends no merge fact for it\n", s.host(), s.noun(), pull.Number)
 			case pull.Merged:
 				plan.merges = append(plan.merges, mergedAs(run.repo, run.repositoryID, scm.MergedPull{
-					Number: pull.Number, MergedAt: pull.MergedAt, MergeCommitSHA: pull.MergeCommitSHA, Body: pull.Body,
+					Number: pull.Number, MergedAt: pull.MergedAt, MergeCommitSHA: pull.MergeCommitSHA, Body: pull.Body, HeadSHA: pull.HeadSHA,
 				}))
 			default:
 				plan.closures = append(plan.closures, closure{
@@ -275,6 +275,15 @@ func (s *mergedSend) sweep(ctx context.Context, run sweepRun, plan sweepPlan, se
 // token names its commit, and a push job's token_verified fact replaces it.
 func (s *mergedSend) sweptMerge(ctx context.Context, fact mergeFact) (code int, done, held bool) {
 	pull := fmt.Sprintf("merge %s, %s %d of %s", fact.id, s.noun(), fact.document.PullRequest, fact.document.Repo)
+	if s.readsReports() {
+		held, err := s.asHeld(ctx, &fact)
+		if err != nil {
+			return cli.Fail(s.stderr, err), false, false
+		}
+		if held {
+			return 0, true, true
+		}
+	}
 	status, data, err := s.put(ctx, fact)
 	var refused *refusal
 	switch {
@@ -307,6 +316,46 @@ func (s *mergedSend) sweptMerge(ctx context.Context, fact mergeFact) (code int, 
 	cli.Say(s.stderr, "costroid: %s: no push job sent it, so the sweep did; stored as %s\n", pull, stored.RunIdentity)
 	s.printOpportunities(fact)
 	return 0, true, false
+}
+
+// asHeld gives a merge fact the sweep read the opportunities it goes with. A
+// fact the platform holds keeps the ones it holds, where the description names
+// no other, so what a report said is read from the host once for each merge
+// and not in every sweep of the span. held says that the platform holds the
+// fact as it is and that this run could not raise its grade.
+func (s *mergedSend) asHeld(ctx context.Context, fact *mergeFact) (held bool, err error) {
+	_, data, err := s.closureRequest(ctx, http.MethodGet, "/merges/"+fact.id, nil, false, "merge "+fact.id)
+	var refused *refusal
+	switch {
+	case errors.As(err, &refused) && refused.code == mergeFactNotFound:
+		s.readReport(ctx, fact)
+		return false, nil
+	case errors.As(err, &refused):
+		// The fact meets the same refusal, and it is stated there.
+		return false, nil
+	case err != nil:
+		return false, err
+	}
+	var stored struct {
+		mergeDocument
+		storedFact
+	}
+	if json.Unmarshal(data, &stored) != nil || !stored.graded() ||
+		slices.ContainsFunc(fact.document.Opportunities, func(id string) bool { return !slices.Contains(stored.Opportunities, id) }) {
+		return false, nil
+	}
+	document := fact.document
+	document.Opportunities = stored.Opportunities
+	if !document.equal(stored.mergeDocument) {
+		return false, nil
+	}
+	fact.document = document
+	if !stored.verified() && s.runToken != "" && document.MergeCommitSHA == s.tip {
+		return false, nil
+	}
+	ref, _ := stored.branch(s.version)
+	s.printJSON(mergedAnswer{MergeID: fact.id, PullRequest: document.PullRequest, Status: http.StatusOK, RunIdentity: stored.RunIdentity, Ref: ref})
+	return true, nil
 }
 
 // heldClosures asks which of the numbers hold a closure, a hundred at a time.

@@ -90,6 +90,15 @@ func opportunityStates(t *testing.T, base Input) map[string]Input {
 		"opportunity-named":               read(noteOf(map[string]opportunity.Waste{ordersDB: kept, billingDB: offered}), answerOf(extended, name, supported, ordersDB), answerOf(idle, "Idle databases (USD)", "Idle databases", billingDB)),
 		"opportunity-plan-disagrees":      read(noteOf(map[string]opportunity.Waste{ordersDB: {Change: opportunity.Absent}}), answerOf(extended, name, supported, ordersDB)),
 	}
+	graviton := noteOf(map[string]opportunity.Waste{ordersDB: ended})
+	graviton.Changed[0].Wastes = nil
+	graviton.Changed[0].NameSettings([]opportunity.Set{{Path: "instance_class", To: opportunity.SettingValue("db.m8g.large"), Changed: true}}, []string{billID(ordersDB)})
+	var listed opportunity.Match
+	if err := json.Unmarshal([]byte(`{"opportunity_id":"`+idle+`","name":"`+ordersDB+`","pattern":null,"finding_month":null,"named_on":"2026-12-20","resources":1,`+
+		`"changes":[{"rule":"rds_to_graviton","settings":[{"path":"instance_class","to":"db.m8g.large"}]}],"resource_ids":["`+billID(ordersDB)+`"]}`), &listed); err != nil {
+		t.Fatal(err)
+	}
+	states["opportunity-acts-listed"] = read(graviton, listed)
 	states["opportunity-offer-withheld"] = withheld(states["opportunity-offer"])
 	stated := states["opportunity-acts"]
 	stated.StatedOpportunities = []string{extended}
@@ -187,14 +196,15 @@ func TestAReportOfAPlanIsWrittenAsV019(t *testing.T) {
 // TestTheCommentSaysWhatTheChangeDoesAboutAnOpportunity reads the paragraphs
 // of each state.
 func TestTheCommentSaysWhatTheChangeDoesAboutAnOpportunity(t *testing.T) {
-	line := "add this line to the pull request's description:\n\n```\nCostroid-Opportunity: " + extended + "\n```"
+	const sent = " Costroid Platform measures the saving after the merge, once [`costroid merged`](https://docs.costroid.com/export#the-opportunities-a-pull-request-names) has sent it."
 	named := "`" + ordersDB + "` is named by the opportunity `AWS RDS Extended Support (USD)` on Costroid Platform"
 	want := map[string][]string{
 		"opportunity-offer":               {named + ", and this change leaves it in Extended Support. Setting `engine_version` to `15` would cost USD 297.60 a month less at list price (estimated for 2026-12, prices of 2026-12-15). Standard support for `15` ends on 2028-02-29."},
 		"opportunity-offer-assumed-usage": {named + ", and this change leaves it in Extended Support. Setting `engine_version` to `15` would cost USD 297.60 a month less at list price (estimated with assumed usage for 2026-12, prices of 2026-12-15). Standard support for `15` ends on 2028-02-29."},
 		"opportunity-offer-withheld":      {named + ", and this change leaves it in Extended Support. Setting `engine_version` to `15` would end that cost. Standard support for `15` ends on 2028-02-29."},
 		"opportunity-offer-no-figure":     {named + ", and this change leaves it in Extended Support. Setting `engine_version` to `15` would end that cost. Costroid states no figure for it, because a part of the resource has no price. Standard support for `15` ends on 2028-02-29."},
-		"opportunity-acts":                {"This change ends Extended Support on `" + billingDB + "` and `" + ordersDB + "`, which the opportunity `AWS RDS Extended Support (USD)` names. To have Costroid Platform measure the saving after the merge, " + line},
+		"opportunity-acts":                {"This change ends Extended Support on `" + billingDB + "` and `" + ordersDB + "`, which the opportunity `AWS RDS Extended Support (USD)` names." + sent},
+		"opportunity-acts-listed":         {"This change makes the cheaper setting on `" + ordersDB + "` that the opportunity `" + ordersDB + "` names, from the list of 2026-12-20." + sent},
 		"opportunity-acts-stated":         {"This change ends Extended Support on `" + billingDB + "` and `" + ordersDB + "`, which the opportunity `AWS RDS Extended Support (USD)` names. Costroid Platform measures the saving after the merge."},
 		"opportunity-named":               {"`" + billingDB + "` is named by the opportunity `Idle databases (USD)` on Costroid Platform.", named + "."},
 		"opportunity-plan-disagrees":      nil,
@@ -227,8 +237,30 @@ func TestTheCommentSaysWhatTheChangeDoesAboutAnOpportunity(t *testing.T) {
 func TestAGitLabNoteAsksForTheLineInTheMergeRequest(t *testing.T) {
 	input := opportunityStates(t, goldenStates(t)["neutral-shown"])["opportunity-acts"]
 	input.AccountHost = AccountGitLab
-	if got := input.opportunityParagraphs(true); len(got) != 1 || !strings.Contains(got[0], "the merge request's description") {
+	line := "add this line to the merge request's description:\n\n```\nCostroid-Opportunity: " + extended + "\n```"
+	if got := input.opportunityParagraphs(true); len(got) != 1 || !strings.Contains(got[0], line) || input.acted() != "" {
 		t.Errorf("a GitLab note reads %q", got)
+	}
+}
+
+// TestTheCommentsLastLineNamesWhatTheChangeActsOn: costroid merged reads it
+// there after the merge, for the head the report is on.
+func TestTheCommentsLastLineNamesWhatTheChangeActsOn(t *testing.T) {
+	for name, input := range opportunityStates(t, goldenStates(t)["neutral-shown"]) {
+		var want []string
+		if strings.HasPrefix(name, "opportunity-acts") {
+			want = []string{extended}
+		}
+		if name == "opportunity-acts-listed" {
+			want = []string{idle}
+		}
+		text, err := Comment(input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := opportunity.Reported(text, Marker, input.HeadSHA); !slices.Equal(got, want) || strings.Contains(text, "costroid:opportunities") != (want != nil) {
+			t.Errorf("%s: the comment names %q, want %q", name, got, want)
+		}
 	}
 }
 
@@ -249,6 +281,26 @@ func TestManyOpportunitiesStayInsideTheCommentsLimit(t *testing.T) {
 	}
 	for _, problem := range goldenProblems(input, renderState(t, input)) {
 		t.Error(problem)
+	}
+}
+
+// TestAnOfferNamesTheFeeInItsProvidersWords reads the offers of fees whose
+// value has a day it lasts until, and of one whose value has none.
+func TestAnOfferNamesTheFeeInItsProvidersWords(t *testing.T) {
+	for _, c := range []struct{ pattern, setting, value, until, want string }{
+		{"AWS EKS Extended Support", "version", "1.36", "2027-08-02T00:00:00Z",
+			"and this change leaves it in extended support. Setting `version` to `1.36` would end that cost. Standard support for `1.36` ends on 2027-08-01."},
+		{"AWS OpenSearch Extended Support", "engine_version", "OpenSearch_2.19", "2028-11-07T00:00:00Z",
+			"and this change leaves it in Extended Support. Setting `engine_version` to `OpenSearch_2.19` would end that cost. Standard support for `OpenSearch_2.19` ends on 2028-11-06."},
+		{"Azure PostgreSQL Extended Support", "version", "16", "",
+			"and this change leaves it in extended support. Setting `version` to `16` would end that cost."},
+	} {
+		got := offered(opportunity.Entry{
+			Address: "a", Name: "An opportunity", Pattern: c.pattern, Setting: c.setting, Value: c.value, ValueUntil: c.until, Change: &opportunity.Change{},
+		}, false)
+		if !strings.HasSuffix(got, ", "+c.want) {
+			t.Errorf("%s: %q, want it to end %q", c.pattern, got, c.want)
+		}
 	}
 }
 

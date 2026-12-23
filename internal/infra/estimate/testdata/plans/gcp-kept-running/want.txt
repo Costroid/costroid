@@ -1,0 +1,21 @@
+month 2026-12, 744 hours; before 7417.9776, after 7417.9776
+google_alloydb_instance.reports
+  before vcpus: 1488 Hours x 0.127 USD = 188.976 USD, 2C7E-90B4-F1A60 in europe-west3, complete
+  before memory: 11904 GiB-Hours x 0.0217 USD = 258.3168 USD, E85D-3A1F-06C90 in europe-west3, complete
+  after vcpus: 1488 Hours x 0.127 USD = 188.976 USD, 2C7E-90B4-F1A60 in europe-west3, complete
+  after memory: 11904 GiB-Hours x 0.0217 USD = 258.3168 USD, E85D-3A1F-06C90 in europe-west3, complete
+  left out data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced.
+google_dataproc_metastore_service.tables
+  before service tier: 744 Hours x 4.57 USD = 3400.08 USD, 59CB-3C44-50350 in global, complete
+  after service tier: 744 Hours x 4.57 USD = 3400.08 USD, 59CB-3C44-50350 in global, complete
+google_spanner_instance.orders
+  before compute capacity: 4464 Hours x 0.79 USD = 3526.56 USD, B82E-19F5-C3A00 in europe-west3, complete
+  after compute capacity: 4464 Hours x 0.79 USD = 3526.56 USD, B82E-19F5-C3A00 in europe-west3, complete
+  left out ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+  left out backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region.
+google_vpc_access_connector.link
+  before vcpus: 744 Hours x 0.0386 USD = 28.7184 USD, C921-088E-792A0 in europe-west3, defaulted_attribute: instances defaulted to 4: the fewest it runs
+  before memory: 2976 GiB-Hours x 0.00515 USD = 15.3264 USD, 7D80-F9E4-6A440 in europe-west3, defaulted_attribute: instances defaulted to 4: the fewest it runs
+  after vcpus: 744 Hours x 0.0386 USD = 28.7184 USD, C921-088E-792A0 in europe-west3, defaulted_attribute: instances defaulted to 4: the fewest it runs
+  after memory: 2976 GiB-Hours x 0.00515 USD = 15.3264 USD, 7D80-F9E4-6A440 in europe-west3, defaulted_attribute: instances defaulted to 4: the fewest it runs
+  left out data transfer: Data sent through the connector is charged as a VM sends it, by where it goes. It is not priced.

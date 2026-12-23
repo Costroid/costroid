@@ -1,6 +1,6 @@
 # Read a result from an agent
 
-Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.24`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.24). An object states its own version in `schema`.
+Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.25`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.25). An object states its own version in `schema`.
 
 ## Where the object is
 
@@ -66,6 +66,8 @@ An object is [`costroid.result/0.21`](https://github.com/Costroid/costroid-schem
 
 An object is [`costroid.result/0.24`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.24), whatever else it holds, when the reason of an entry of `estimates` is `past_most`: the pull request changes more plans than one run makes. The figures beside it are of the plans the run made, so they are not the whole.
 
+An object is [`costroid.result/0.25`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.25), whatever else it holds, when it names a resource's `construct`, when an opportunity's `setting` has a name that no attribute of Terraform has, such as `Properties.EngineVersion`, or when the `quality` of its `change` is `defaulted_attribute`: a part of the figure is priced on a default, because the plan does not state a value. `construct` is the path of the CDK construct that makes the resource, as in `Shop/Orders/Resource`, and stands beside the `address` of an entry of `opportunities` or `cheaper_settings`. It is there only when the template states one.
+
 ```json
 {
   "agent": "claude-code",
@@ -99,7 +101,7 @@ The comment's copy that withholds amounts keeps `hit_rate`, and drops `tokens`, 
 
 ## Savings opportunities
 
-`opportunities` says which savings opportunities of Costroid Platform name a resource the pull request changes, and what the change does about each. An object holds it when the run's job priced a Terraform plan with `costroid infra estimate`, and is then [`costroid.result/0.19`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.19). [`docs/infrastructure.md`](infrastructure.md#savings-opportunities) says when a report asks.
+`opportunities` says which savings opportunities of Costroid Platform name a resource the pull request changes, and what the change does about each. `pattern` is the kind of cost that was found on the bill, or for an entry of a list of cheaper settings the name of its rule. An object holds it when the run's job priced a Terraform plan with `costroid infra estimate`, and is then [`costroid.result/0.19`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.19). [`docs/infrastructure.md`](infrastructure.md#savings-opportunities) says when a report asks.
 
 `resources` is always there. It counts the plan's resources of a type Costroid prices, each once: `asked`, and the reasons for the rest. When nothing was read, `not_read` says why and stands beside `resources` alone. No `not_read` and an empty `entries` means the platform answered, and no open opportunity names a resource it was asked about.
 
@@ -108,7 +110,7 @@ Each entry holds an `address`, an `opportunity_id` and a `state`:
 | `state` | What the change does | What to do |
 | ------- | -------------------- | ---------- |
 | `offer` | Leaves the cost. `setting` and `value` end it, until `value_until` where that is stated | Weigh the setting. `change.list_cost_decrease` is an estimate at list price for one month, which a copy that withholds amounts leaves out, and `change_reason` says why there is none |
-| `acts`  | Ends the cost | Add `Costroid-Opportunity: <opportunity_id>` to the pull request's description, on a line of its own |
+| `acts`  | Ends the cost, or makes the setting a list names | Nothing on GitHub, where [`costroid merged`](export.md#the-opportunities-a-pull-request-names) sends it after the merge. On GitLab, add `Costroid-Opportunity: <opportunity_id>` to the merge request's description, on a line of its own |
 | `named` | Costroid cannot tell | Read the opportunity on Costroid Platform |
 
 ```json

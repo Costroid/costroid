@@ -41,7 +41,9 @@
 // virtual machines of the kind a reservation holds: one whose path is not
 // known until apply is left out, at defaulted_attribute.
 // month_days() is the days of the month priced, for a
-// price stated a day, as month_hours() is its hours. rank_in_region() is the
+// price stated a day, as month_hours() is its hours. own_arn() is the ARN that a
+// change set tells of a resource whose type in the provider states none, and
+// empty otherwise. rank_in_region() is the
 // resource's place among the plan's resources of its type in its region,
 // counted from 1, those that stand before the change first and then in address
 // order, for a price the first few share, or with a
@@ -96,7 +98,8 @@
 // remedies names, for a kind of waste, the one setting that ends it: the
 // waste's pattern, the components that are its cost, the attribute to
 // change and, as a CEL text, the value to give it. An empty text says no
-// value ends the cost. first_lasting(table, prefix, months) reads a table
+// value ends the cost. A remedy with neither says that another resource's
+// setting ends it, as the version of an Aurora instance is its cluster's. first_lasting(table, prefix, months) reads a table
 // of moments: of the keys that start with the prefix it answers the rest of
 // the one whose moment comes first among those at least the months after the
 // day of at(), as the oldest major version with a year of standard support
@@ -246,10 +249,11 @@ type Remedy struct {
 	// Parts are the components the waste's cost is: a resource with none of
 	// them has nothing to remedy.
 	Parts []string `yaml:"parts"`
-	// Setting is the top-level text attribute to change.
+	// Setting is the top-level text attribute to change, empty when another
+	// resource holds the setting that ends the cost.
 	Setting string `yaml:"setting"`
-	// Value, a CEL text, is the value to give it, empty when none ends the
-	// cost.
+	// Value, a CEL text, is the value to give it, and answers an empty text
+	// when none ends the cost.
 	Value string `yaml:"value"`
 
 	value cel.Program
@@ -1077,13 +1081,18 @@ func parse(files fs.FS, file string, schema schemaFile, common map[string]Table,
 		switch {
 		case !usageName.MatchString(name) || !patternText.MatchString(remedy.Pattern) || len(remedy.Parts) == 0:
 			return nil, fail("remedy %q needs a name in lower-case words joined by _, the pattern it remedies and the parts that are its cost", name)
-		case resource.Paths[remedy.Setting] != "string" || strings.ContainsAny(remedy.Setting, ".["):
+		case (remedy.Setting == "") != (remedy.Value == ""):
+			return nil, fail("remedy %s names a setting and its value together, or neither", name)
+		case remedy.Setting != "" && (resource.Paths[remedy.Setting] != "string" || strings.ContainsAny(remedy.Setting, ".[")):
 			return nil, fail("remedy %s changes %q, which is no top-level text attribute of %s", name, remedy.Setting, m.Type)
 		}
 		for _, part := range remedy.Parts {
 			if !names[part] {
 				return nil, fail("remedy %s ends the part %q, and no component has that name", name, part)
 			}
+		}
+		if remedy.Setting == "" {
+			continue
 		}
 		if remedy.value, err = programs.compile(remedy.Value, cel.StringType); err != nil {
 			return nil, fail("remedy %s, value: %v", name, err)
@@ -1156,6 +1165,9 @@ const (
 	locationFunction   = "location"
 	regionFunction     = "region"
 	monthHoursFunction = "month_hours"
+	// own_arn() is the ARN of a resource whose type in the provider states
+	// none, where a change set tells it, and empty otherwise.
+	ownARNFunction = "own_arn"
 	// month_days() is the days of the month priced, for a price stated by
 	// the day.
 	monthDaysFunction = "month_days"
@@ -1264,10 +1276,28 @@ const (
 	// configured(path) says whether the configuration sets an attribute.
 	configuredFunction = "configured"
 	configuredSet      = "configured_set"
+	// stands(name, beside...) says whether the resource has a value of its
+	// own at an attribute: the configuration sets it, or the provider kept the
+	// one it had, which holds while the attributes beside it stay as they are.
+	standsFunction = "stands"
+	standsKept     = "stands_kept"
+	// unlinked(type, path) says a resource of the type referred to this one
+	// at path before the change, and none does after it.
+	unlinkedFunction = "unlinked"
+	unlinkedFrom     = "unlinked_from"
+	// named_in(type, path) says a resource of the type holds this one's id at
+	// path, which its configuration need not say.
+	namedInFunction = "named_in"
+	namedInOne      = "named_in_one"
 	// ref_state(path, type, attribute) says what the plan tells of an
 	// attribute of the resource the path refers to.
 	refStateFunction = "ref_state"
 	refStateText     = "ref_state_text"
+	// ref_moves(path, type, attribute) says the change gives the resource the
+	// path refers to another value there. A setting this one takes over from it
+	// then shows its old value until the apply.
+	refMovesFunction = "ref_moves"
+	refMovesTo       = "ref_moves_to"
 	// referred_by(type, path) counts the plan's resources of the type whose
 	// attribute at path refers to this one, as a load balancer's rules.
 	referredByFunction = "referred_by"
@@ -1365,9 +1395,13 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.GlobalMacro(knownFunction, 1, knownMacro(paths, knownFunction, zoneKnown)),
 			cel.GlobalMacro(knownLaterFunction, 1, knownMacro(paths, knownLaterFunction, laterPath)),
 			cel.GlobalMacro(configuredFunction, 1, topLevelMacro(paths, configuredFunction, configuredSet)),
+			cel.GlobalVarArgMacro(standsFunction, standsMacro(paths)),
+			cel.GlobalMacro(unlinkedFunction, 2, referredByMacro(schema, unlinkedFunction, unlinkedFrom)),
+			cel.GlobalMacro(namedInFunction, 2, referredByMacro(schema, namedInFunction, namedInOne)),
 			cel.GlobalMacro(rankFunction, 1, topLevelMacro(paths, rankFunction, rankAmong)),
 			cel.GlobalMacro(firstFunction, 1, topLevelMacro(paths, firstFunction, firstAmong)),
-			cel.GlobalMacro(refStateFunction, 3, refStateMacro(schema, paths)),
+			cel.GlobalMacro(refStateFunction, 3, refAttributeMacro(schema, paths, refStateFunction, refStateText)),
+			cel.GlobalMacro(refMovesFunction, 3, refAttributeMacro(schema, paths, refMovesFunction, refMovesTo)),
 			cel.GlobalMacro(refCountFunction, 2, refCountMacro(schema, paths)),
 			cel.GlobalMacro(referredByFunction, 2, referredByMacro(schema, referredByFunction, referredByCount)),
 			cel.GlobalMacro(referredByFunction, 3, referredByMacro(schema, referredByFunction, referredByCount)),
@@ -1396,6 +1430,14 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.Overload("ref_count_number_path_type", []*cel.Type{cel.StringType, cel.StringType}, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(configuredSet,
 			cel.Overload("configured_set_name", []*cel.Type{cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
+		cel.Function(refMovesTo,
+			cel.Overload("ref_moves_to_path_type_attribute", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
+		cel.Function(standsKept,
+			cel.Overload("stands_kept_names", []*cel.Type{cel.ListType(cel.StringType)}, cel.BoolType, cel.LateFunctionBinding())),
+		cel.Function(unlinkedFrom,
+			cel.Overload("unlinked_from_type_path", []*cel.Type{cel.StringType, cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
+		cel.Function(namedInOne,
+			cel.Overload("named_in_one_type_path", []*cel.Type{cel.StringType, cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
 		cel.Function(referrerAddress,
 			cel.Overload("referrer_address_type_path", []*cel.Type{cel.StringType, cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
 		cel.Function(firstFunction,
@@ -1444,6 +1486,8 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.Overload("location_of_zone_zone", []*cel.Type{cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
 		cel.Function(regionFunction,
 			cel.Overload("region", nil, cel.StringType, cel.LateFunctionBinding())),
+		cel.Function(ownARNFunction,
+			cel.Overload("own_arn", nil, cel.StringType, cel.LateFunctionBinding())),
 		cel.Function(monthHoursFunction,
 			cel.Overload("month_hours", nil, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(monthDaysFunction,
@@ -1788,7 +1832,7 @@ func referenceOf(eh parser.ExprHelper, schema schemaFile, paths map[string]strin
 	return path, other, nil
 }
 
-// alternativesOf checks the first two arguments of ref_attr and ref_state as
+// alternativesOf checks the first two arguments of ref_attr, ref_state and ref_moves as
 // referenceOf does, where the path may be several, as the resource may name
 // the other in more than one attribute: "launch_template[].id or
 // launch_template[].name".
@@ -1875,6 +1919,23 @@ func topLevelMacro(paths map[string]string, function, call string) cel.MacroFact
 			return nil, eh.NewError(args[0].ID(), "the provider's schema defines no top-level attribute "+name)
 		}
 		return eh.NewCall(call, args...), nil
+	}
+}
+
+// standsMacro turns stands(name, beside...) into the function that answers it,
+// checking that each is a top-level attribute.
+func standsMacro(paths map[string]string) cel.MacroFactory {
+	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
+		if len(args) == 0 {
+			return nil, eh.NewError(0, standsFunction+" takes the attribute it asks for")
+		}
+		top := topLevelMacro(paths, standsFunction, "")
+		for n := range args {
+			if _, err := top(eh, nil, args[n:]); err != nil {
+				return nil, err
+			}
+		}
+		return eh.NewCall(standsKept, eh.NewList(args...)), nil
 	}
 }
 
@@ -2028,27 +2089,28 @@ func ofReferrer(eh parser.ExprHelper, schema schemaFile, function string, args [
 	return other, attribute, resource.Paths[indexes.ReplaceAllString(attribute, "[]")], nil
 }
 
-// refStateMacro turns ref_state(path, type, attribute) into what the plan
-// tells of the attribute of the resource the path refers to: "unresolved"
-// when the plan does not resolve the reference to one resource, "known"
-// when it knows the value, "unknown" when the other resource's
+// refAttributeMacro turns ref_state(path, type, attribute) and ref_moves(path,
+// type, attribute) into the calls that answer them, checking that the schemas
+// define the paths. ref_state answers what the plan tells of the attribute of
+// the resource the path refers to: "unresolved" when the plan does not resolve
+// the reference to one resource, "known" when it knows the value, "unknown" when the other resource's
 // configuration sets the attribute to a value not known until apply, and
 // "unset" when it leaves the attribute to the provider. It lowers no
 // quality.
-func refStateMacro(schema schemaFile, paths map[string]string) cel.MacroFactory {
+func refAttributeMacro(schema schemaFile, paths map[string]string, function, call string) cel.MacroFactory {
 	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
-		other, err := alternativesOf(eh, schema, paths, refStateFunction, args)
+		other, err := alternativesOf(eh, schema, paths, function, args)
 		if err != nil {
 			return nil, err
 		}
-		attribute, err := literal(eh, refStateFunction, args[2:])
+		attribute, err := literal(eh, function, args[2:])
 		if err != nil {
 			return nil, err
 		}
 		if _, ok := schema.Types[other].Paths[indexes.ReplaceAllString(attribute, "[]")]; !ok {
 			return nil, eh.NewError(args[2].ID(), fmt.Sprintf("the provider's schema defines no attribute %s of %s", attribute, other))
 		}
-		return eh.NewCall(refStateText, args...), nil
+		return eh.NewCall(call, args...), nil
 	}
 }
 
@@ -2474,6 +2536,18 @@ type Input struct {
 	// Configured says whether the resource's configuration sets a top-level
 	// attribute, which configured() answers.
 	Configured func(name string) bool
+	// Stands says whether the resource has a value of its own at a top-level
+	// attribute, which stands() answers.
+	Stands func(name string, beside ...string) bool
+	// Unlinked says whether the last reference of a resource of a type at a
+	// path goes with the change, which unlinked() answers.
+	Unlinked func(resourceType, path string) bool
+	// ReferencedMoves says whether the change moves an attribute of the resource
+	// a path refers to, which ref_moves() answers.
+	ReferencedMoves func(path, resourceType, name string) bool
+	// NamedIn says whether a resource of a type holds this one's id at a path,
+	// which named_in() answers.
+	NamedIn func(resourceType, path string) bool
 	// Refers says whether the configuration gives the attribute at path a
 	// value that may wait for the apply, as another resource's, rather than
 	// write it out, pass in one the plan knows or leave it to the provider.
@@ -2745,6 +2819,15 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			}
 			return types.String(e.in.Region)
 		},
+		ownARNFunction: func(string, ...ref.Val) ref.Val {
+			value, err := e.in.After.Get("arn")
+			text, told := value.Raw.(string)
+			if err != nil || !told || value.State != plan.Known {
+				return types.String("")
+			}
+			e.sensitive = e.sensitive || value.Sensitive
+			return types.String(text)
+		},
 		monthHoursFunction: func(string, ...ref.Val) ref.Val {
 			return types.Int(e.in.MonthHours)
 		},
@@ -2837,6 +2920,23 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 		},
 		configuredSet: func(_ string, args ...ref.Val) ref.Val {
 			return types.Bool(e.in.Configured != nil && e.in.Configured(string(args[0].(types.String))))
+		},
+		standsKept: func(_ string, args ...ref.Val) ref.Val {
+			names, err := args[0].ConvertToNative(reflect.TypeFor[[]string]())
+			if err != nil {
+				return types.WrapErr(err)
+			}
+			asked := names.([]string)
+			return types.Bool(e.in.Stands != nil && e.in.Stands(asked[0], asked[1:]...))
+		},
+		unlinkedFrom: func(_ string, args ...ref.Val) ref.Val {
+			return types.Bool(e.in.Unlinked != nil && e.in.Unlinked(string(args[0].(types.String)), string(args[1].(types.String))))
+		},
+		refMovesTo: func(_ string, args ...ref.Val) ref.Val {
+			return types.Bool(e.in.ReferencedMoves != nil && e.in.ReferencedMoves(string(args[0].(types.String)), string(args[1].(types.String)), string(args[2].(types.String))))
+		},
+		namedInOne: func(_ string, args ...ref.Val) ref.Val {
+			return types.Bool(e.in.NamedIn != nil && e.in.NamedIn(string(args[0].(types.String)), string(args[1].(types.String))))
 		},
 		referredByCount: func(_ string, args ...ref.Val) ref.Val {
 			other, path := string(args[0].(types.String)), string(args[1].(types.String))
@@ -4130,8 +4230,11 @@ type Answer struct {
 // sensitive, which the answer would tell, or no value that ends the cost.
 func (m *Mapping) RemedyValue(name string, in Input) (answer Answer, why string, err error) {
 	remedy, ok := m.Remedies[name]
-	if !ok {
+	switch {
+	case !ok:
 		return Answer{}, "", fmt.Errorf("%s names no remedy %s", m.file, name)
+	case remedy.Setting == "":
+		return Answer{}, "no setting of the resource itself ends the cost", nil
 	}
 	return m.text(remedy.value, in, "no value of "+remedy.Setting+" ends the cost")
 }

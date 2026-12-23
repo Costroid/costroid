@@ -31,7 +31,9 @@ const maxSettings = 4
 // resources of it that take the same settings.
 type CheaperOffer struct {
 	// Address is the resource's, and the block's where Instances is above 1.
-	Address   string           `json:"address"`
+	Address string `json:"address"`
+	// Construct is the path of the CDK construct that makes the resource.
+	Construct string           `json:"construct,omitempty"`
 	Instances int              `json:"instances"`
 	Rule      string           `json:"rule"`
 	Runs      bool             `json:"already_runs,omitempty"`
@@ -50,13 +52,6 @@ type CheaperSetting struct {
 	From json.RawMessage `json:"from"`
 	To   json.RawMessage `json:"to"`
 }
-
-// Defaulted is the quality of a figure with a part priced on a default. An
-// opportunity has no such figure, and an offer of a rule's states it.
-const Defaulted = "defaulted_attribute"
-
-// cheaperQualities are the qualities of an offer's figure, the best first.
-var cheaperQualities = []string{Complete, AssumedUsage, Defaulted}
 
 var (
 	rulePattern  = regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`)
@@ -83,6 +78,9 @@ func (o CheaperOffer) check() error {
 	if !bounded(o.Address, maxAddress) || !rulePattern.MatchString(o.Rule) || o.Instances < 1 || o.Instances > 1_000_000 {
 		return errors.New("a cheaper setting has no resource or no rule")
 	}
+	if o.Construct != "" && !bounded(o.Construct, maxAddress) {
+		return errors.New("a cheaper setting's construct is longer than an address")
+	}
 	if len(o.Settings) == 0 || len(o.Settings) > maxSettings {
 		return errors.New("a cheaper setting names no setting")
 	}
@@ -95,7 +93,7 @@ func (o CheaperOffer) check() error {
 		return errors.New("a cheaper setting holds until no instant")
 	}
 	less, err := decimal.Parse(o.Less)
-	if err != nil || !lessPattern.MatchString(o.Less) || less.Sign() <= 0 || !slices.Contains(cheaperQualities, o.Quality) {
+	if err != nil || !lessPattern.MatchString(o.Less) || less.Sign() <= 0 || !slices.Contains(qualities, o.Quality) {
 		return errors.New("a cheaper setting's figure is no amount above zero of a quality the report knows")
 	}
 	return nil
@@ -113,7 +111,7 @@ func SettingValue(value any) json.RawMessage {
 
 // Worse is the worse of two qualities of an offer's figure.
 func Worse(a, b string) string {
-	return cheaperQualities[max(slices.Index(cheaperQualities, a), slices.Index(cheaperQualities, b), 0)]
+	return qualities[max(slices.Index(qualities, a), slices.Index(qualities, b), 0)]
 }
 
 // CheaperRule is what a report says of a rule the program carries. None of it
@@ -158,6 +156,7 @@ type CheaperEntry struct {
 	// names one.
 	Project     string           `json:"project,omitempty"`
 	Address     string           `json:"address"`
+	Construct   string           `json:"construct,omitempty"`
 	Instances   int              `json:"instances"`
 	Rule        string           `json:"rule"`
 	AlreadyRuns bool             `json:"already_runs"`
@@ -192,7 +191,7 @@ func (n Note) addCheaper(found *CheaperFound, rules []CheaperRule, leftOut func(
 		}
 		entry := CheaperEntry{
 			Project: n.Project,
-			Address: address, Instances: offer.Instances, Rule: rule.Name, AlreadyRuns: offer.Runs, Settings: offer.Settings,
+			Address: address, Construct: CleanAddress(offer.Construct), Instances: offer.Instances, Rule: rule.Name, AlreadyRuns: offer.Runs, Settings: offer.Settings,
 			Page: rule.Page, PageRead: rule.Read, Check: []string{}, Words: rule,
 			Change: Change{
 				Currency: n.Currency, ChargePeriodStart: n.Start, ChargePeriodEnd: n.End, CostBasis: "estimate",

@@ -66,17 +66,29 @@ func (n Notes) Encode() (string, error) {
 	return string(text), nil
 }
 
-// Asked is the notes with no more resources named than one query takes. The
-// ones past it are counted, as a plan's own are.
+// Asked is the notes with no more ids named than one query takes. The
+// resources past it are counted, as a plan's own are. A withheld note names
+// none, and counts one id for each resource.
 func (n Notes) Asked() Notes {
 	asked, left := slices.Clone(n), MaxAsked
 	for i := range asked {
 		note := &asked[i]
-		if past := note.Resources.Asked - left; past > 0 {
-			note.Resources.Asked, note.Resources.PastBound = left, note.Resources.PastBound+past
-			note.Changed = note.Changed[:min(len(note.Changed), left)]
+		fits := 0
+		for ; fits < note.Resources.Asked; fits++ {
+			ids := 1
+			if fits < len(note.Changed) {
+				ids += len(note.Changed[fits].MoreBillIDs)
+			}
+			if ids > left {
+				break
+			}
+			left -= ids
 		}
-		left -= note.Resources.Asked
+		if past := note.Resources.Asked - fits; past > 0 {
+			note.Resources.Asked, note.Resources.PastBound = fits, note.Resources.PastBound+past
+			note.Changed = note.Changed[:min(len(note.Changed), fits)]
+			left = 0
+		}
 	}
 	return asked
 }
@@ -102,16 +114,27 @@ func (n Notes) Withheld() bool {
 }
 
 // Query names each id of the notes once. Two addresses can hold one id, as a
-// resource imported twice does.
+// resource imported twice does. The ids of the settings come after those of
+// the resources, and the ones past what a query takes are left out.
 func (n Notes) Query() Query {
 	var query Query
 	seen := map[string]bool{}
+	add := func(ids ...string) {
+		for _, id := range ids {
+			if !seen[fold(id)] && len(query.ResourceIDs) < MaxAsked {
+				seen[fold(id)] = true
+				query.ResourceIDs = append(query.ResourceIDs, id)
+			}
+		}
+	}
 	for _, note := range n {
 		for _, resource := range note.Changed {
-			if id := fold(resource.BillID); !seen[id] {
-				seen[id] = true
-				query.ResourceIDs = append(query.ResourceIDs, resource.BillID)
-			}
+			add(resource.billIDs()...)
+		}
+	}
+	for _, note := range n {
+		for _, resource := range note.Changed {
+			add(resource.Billed...)
 		}
 	}
 	return query
@@ -123,6 +146,11 @@ func (n Notes) Read(list List) *Found {
 	for _, note := range n {
 		read, disagree := note.read(list)
 		entries, disagrees = append(entries, read...), disagrees+disagree
+	}
+	for _, match := range list.Matches {
+		if match.ofList() {
+			entries = append(entries, n.made(match)...)
+		}
 	}
 	slices.SortStableFunc(entries, func(a, b Entry) int {
 		return cmp.Or(cmp.Compare(a.Address, b.Address), cmp.Compare(a.OpportunityID, b.OpportunityID), cmp.Compare(a.Project, b.Project))

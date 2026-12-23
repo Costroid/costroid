@@ -39,4 +39,4 @@ components:
     where:
       Directory Type: '"Microsoft AD"'
       Directory Size: 'edition'
-    quantity: '(configured("desired_number_of_domain_controllers") ? attr("desired_number_of_domain_controllers") : 2) * month_hours()'
+    quantity: '(stands("desired_number_of_domain_controllers") ? attr("desired_number_of_domain_controllers") : 2) * month_hours()'

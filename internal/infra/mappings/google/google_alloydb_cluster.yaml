@@ -36,7 +36,7 @@ usage:
     unit: GiB
     description: The automated and continuous backups of the cluster, on average over the month. A google_alloydb_backup of the plan states its own.
 let:
-  trial: '(configured("subscription_type") ? attr("subscription_type") : "STANDARD") == "TRIAL"'
+  trial: '(stands("subscription_type") ? attr("subscription_type") : "STANDARD") == "TRIAL"'
 not_priced:
   - name: free trial
     note: true

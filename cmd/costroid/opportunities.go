@@ -41,6 +41,10 @@ const (
 // document's opportunities.
 var contractV11 = contract{Version: "0.11", TagSet: "tags/v0.7", FocusRow: "focus-row/v0.11"}
 
+// contractV18 is version 0.16 whose POST /opportunity-matches also answers the
+// entries of a list of cheaper settings, each with the settings to write.
+var contractV18 = contract{Version: "0.18", TagSet: "tags/v0.9", FocusRow: "focus-row/v0.14"}
+
 // opportunityNotePath is where infra estimate leaves, for the report, what
 // the plan does to the resources an opportunity can name.
 func opportunityNotePath(rows string) string {
@@ -134,13 +138,22 @@ func opportunityNote(result *estimate.Result, touches estimate.Touches, named bo
 		return note
 	}
 	for _, resource := range touches.Resources {
-		changed := opportunity.Changed{Address: estimate.RowAddress(resource.Address), BillID: resource.BillID}
+		changed := opportunity.Changed{Address: estimate.RowAddress(resource.Address), Construct: estimate.RowAddress(resource.Construct), BillID: resource.BillIDs[0], MoreBillIDs: resource.BillIDs[1:]}
 		for _, waste := range resource.Wastes {
 			changed.Wastes = append(changed.Wastes, notedWaste(waste))
 		}
+		changed.NameSettings(settingsOf(resource), resource.Billed)
 		note.Changed = append(note.Changed, changed)
 	}
 	return note
+}
+
+func settingsOf(resource estimate.Touched) []opportunity.Set {
+	var set []opportunity.Set
+	for _, one := range resource.Set {
+		set = append(set, opportunity.Set{Path: one.Path, To: opportunity.SettingValue(one.To), Changed: one.Changed})
+	}
+	return set
 }
 
 // maxLessPlaces are the decimal places the result's figure can hold.
@@ -290,7 +303,7 @@ func cannotAsk(ctx context.Context, target reportTarget, pull pullContext, setti
 		return opportunity.Unreachable, platformVariable + " is not an https origin"
 	}
 	asked.origin = origin
-	asked.under(contractV11)
+	asked.under(contractV18)
 	// The client follows no redirect, so the token reaches the origin alone.
 	asked.client = &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	return "", ""
@@ -321,16 +334,11 @@ func (p platform) opportunities(ctx context.Context, notes opportunity.Notes) (*
 		return opportunity.NotReadFor(reason, notes.Resources()), err
 	}
 	query := notes.Query()
-	body, err := json.Marshal(query)
-	if err != nil {
-		return unread(opportunity.Unreachable, err)
+	data, err := p.askMatches(ctx, query)
+	if refused := new(refusal); errors.As(err, &refused) && refused.status == http.StatusNotFound {
+		p.under(contractV11)
+		data, err = p.askMatches(ctx, query)
 	}
-	request, err := p.request(ctx, http.MethodPost, "/opportunity-matches", bytes.NewReader(body))
-	if err != nil {
-		return unread(opportunity.Unreachable, err)
-	}
-	request.Header.Set("Content-Type", "application/json")
-	_, data, err := p.doUpTo(request, "the opportunity query", maxOpportunityAnswer)
 	var refused *refusal
 	switch {
 	case errors.As(err, &refused) && refused.status == http.StatusNotFound:
@@ -347,6 +355,20 @@ func (p platform) opportunities(ctx context.Context, notes opportunity.Notes) (*
 		return unread(opportunity.Unreachable, fmt.Errorf("the platform's answer cannot be read: %w", err))
 	}
 	return notes.Read(list), nil
+}
+
+func (p platform) askMatches(ctx context.Context, query opportunity.Query) ([]byte, error) {
+	body, err := json.Marshal(query)
+	if err != nil {
+		return nil, err
+	}
+	request, err := p.request(ctx, http.MethodPost, "/opportunity-matches", bytes.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	request.Header.Set("Content-Type", "application/json")
+	_, data, err := p.doUpTo(request, "the opportunity query", maxOpportunityAnswer)
+	return data, err
 }
 
 // statedOpportunities says which of the opportunities found the pull request's

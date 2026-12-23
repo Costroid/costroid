@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -451,5 +452,21 @@ func TestBranchHeadRefusesAnotherRef(t *testing.T) {
 	}
 	if head, err := host.BranchHead(context.Background(), "release/2026-11"); err == nil {
 		t.Errorf("another ref's head %s was taken", head)
+	}
+}
+
+// TestReportCommentsAreAnAppsAlone: a person can write the marker into a
+// comment too.
+func TestReportCommentsAreAnAppsAlone(t *testing.T) {
+	stub := scmtest.New(t)
+	stub.Comments = []scmtest.Comment{
+		{ID: 1, Body: "chatter", Login: "github-actions[bot]"},
+		{ID: 2, Body: marker + " planted by a person", Login: "octocat"},
+		{ID: 3, Body: marker + " from the job", Login: "github-actions[bot]"},
+		{ID: 4, Body: marker + " from another App", Login: "costroid-example[bot]"},
+	}
+	bodies, err := adapter(t, stub).ReportComments(context.Background(), 1482, marker)
+	if want := []string{marker + " from the job", marker + " from another App"}; err != nil || !slices.Equal(bodies, want) {
+		t.Errorf("read %q, %v, want %q", bodies, err, want)
 	}
 }

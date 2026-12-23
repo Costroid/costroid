@@ -327,9 +327,10 @@ func TestRefStateAndConfiguredTellWhatThePlanSays(t *testing.T) {
 		}
 	}
 	for fields, want := range map[string]string{
-		`where: {Kind: 'configured("nope") ? "a" : "b"'}`:            "the provider's schema defines no top-level attribute nope",
-		`where: {Kind: 'ref_state("pool", "example_pool", "nope")'}`: "no attribute nope of example_pool",
-		`where: {Kind: 'ref_state("size", "example_pool", "tier")'}`: "no text attribute size that refers to a resource",
+		`where: {Kind: 'configured("nope") ? "a" : "b"'}`:                        "the provider's schema defines no top-level attribute nope",
+		`where: {Kind: 'ref_state("pool", "example_pool", "nope")'}`:             "no attribute nope of example_pool",
+		`where: {Kind: 'ref_moves("pool", "example_pool", "nope") ? "a" : "b"'}`: "no attribute nope of example_pool",
+		`where: {Kind: 'ref_state("size", "example_pool", "tier")'}`:             "no text attribute size that refers to a resource",
 	} {
 		if _, err := load(t, testMapping(fields, `quantity: "1"`)); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: %v, want %q", fields, err, want)

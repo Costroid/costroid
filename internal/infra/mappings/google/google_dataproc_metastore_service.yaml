@@ -58,7 +58,7 @@ let:
   factor: 'scaled ? (known("scaling_config[0].autoscaling_config[0].limit_config") || known_later("scaling_config[0].autoscaling_config[0].limit_config") ? quantities("scaling_config[0].autoscaling_config[0].limit_config[].min_scaling_factor", "100m", "m") : 100) : sized ? int(table("sizes")[size]) : quantities("scaling_config[].scaling_factor", "0", "m")'
 not_priced:
   - name: capacity
-    when: '!scaling && !configured("tier")'
+    when: '!scaling && !stands("tier", "scaling_config")'
     reason: The configuration states neither a scaling_config nor a tier, and Google sets the service's capacity. Set one of them to have the service priced.
   - name: instance size
     when: 'known("scaling_config[0].instance_size") && !scaled && !(size in table("sizes"))'
@@ -94,7 +94,7 @@ components:
     class: ondemand
     category: Analytics
     unit: Hours
-    when: '!scaling && configured("tier") && attr("tier") in table("tiers")'
+    when: '!scaling && stands("tier", "scaling_config") && attr("tier") in table("tiers")'
     where:
       description: 'table("tiers")[attr("tier")]'
     quantity: month_hours()

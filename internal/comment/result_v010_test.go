@@ -202,7 +202,7 @@ func TestResultWithoutAnEstimateIsWhatItWas(t *testing.T) {
 	stated := 0
 	for name, input := range states {
 		if len(input.Ledger.Infrastructure.Figures) > 0 || input.estimateUnavailable() != "" {
-			if !addedIn021(input) && input.AvoidableCharges == nil && !addedIn024(input) {
+			if !addedIn021(input) && input.AvoidableCharges == nil && !addedIn024(input) && !addedIn025(input) {
 				stated++
 			}
 			continue

@@ -42,7 +42,7 @@ func (i Input) cheaperParagraphs(shown bool) []string {
 
 func cheaperParagraph(entry opportunity.CheaperEntry) string {
 	words, change := entry.Words, entry.Change
-	resource, together := span(entry.Address), ""
+	resource, together := ofConstruct(entry.Address, entry.Construct), ""
 	if entry.Instances > 1 {
 		resource, together = fmt.Sprintf("%d of %s", entry.Instances, resource), " together"
 	}
@@ -98,7 +98,7 @@ func cheaperParagraph(entry opportunity.CheaperEntry) string {
 	case opportunity.AssumedUsage:
 		text += " The figure rests on assumed usage."
 	case opportunity.Defaulted:
-		text += " The figure takes a default for a value the plan does not state."
+		text += onADefault
 	}
 	return text
 }

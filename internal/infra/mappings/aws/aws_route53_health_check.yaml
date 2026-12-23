@@ -40,6 +40,14 @@ sources:
     retrieved: 2026-12-22
     for: a check that states no interval has the usual one of 30 seconds
     quote: "the default value is `30` seconds."
+  - url: https://docs.aws.amazon.com/elasticloadbalancing/latest/classic/using-domain-names-with-elb.html
+    retrieved: 2026-11-11
+    for: the name AWS gives a load balancer ends in elb.amazonaws.com
+    quote: "your load balancer receives a DNS name such as `my-loadbalancer-1234567890.us-west-2.elb.amazonaws.com`"
+  - url: https://docs.aws.amazon.com/elasticloadbalancing/latest/network/network-load-balancers.html
+    retrieved: 2026-12-17
+    for: the name of a Network Load Balancer ends in the Region after elb
+    quote: "Each Network Load Balancer receives a default Domain Name System (DNS) name with the following syntax: `name`-`id`.elb.`region`.amazonaws.com."
 usage:
   endpoint:
     kind: text
@@ -49,8 +57,11 @@ let:
   # A check of other checks or of a metric has no endpoint.
   kind_known: known("type")
   calls: 'kind_known && !(attr("type") in ["CALCULATED", "CLOUDWATCH_METRIC", "RECOVERY_CONTROL"])'
-  on_balancer: 'calls && (ref_state("fqdn", "aws_lb", "dns_name") != "unresolved" || ref_state("fqdn", "aws_alb", "dns_name") != "unresolved" || ref_state("fqdn", "aws_elb", "dns_name") != "unresolved")'
-  on_aws: '!calls || ref_state("ip_address", "aws_eip", "public_ip") != "unresolved" || ref_state("ip_address", "aws_instance", "public_ip") != "unresolved" || ref_state("fqdn", "aws_instance", "public_dns") != "unresolved" || ref_state("fqdn", "aws_cloudfront_distribution", "domain_name") != "unresolved" || usage("endpoint", "aws") == "aws"'
+  # A name that AWS gives says what is checked where no resource of the plan does.
+  host: '!known_later("fqdn") && known("fqdn") ? attr("fqdn").lowerAscii() : ""'
+  by_aws: 'host.matches("[.](amazonaws[.]com([.]cn)?|cloudfront[.]net)[.]?$")'
+  on_balancer: 'calls && (host.matches("[.]elb([.][a-z0-9-]+)?[.]amazonaws[.]com([.]cn)?[.]?$") || !by_aws && (ref_state("fqdn", "aws_lb", "dns_name") != "unresolved" || ref_state("fqdn", "aws_alb", "dns_name") != "unresolved" || ref_state("fqdn", "aws_elb", "dns_name") != "unresolved"))'
+  on_aws: '!calls || by_aws || ref_state("ip_address", "aws_eip", "public_ip") != "unresolved" || ref_state("ip_address", "aws_instance", "public_ip") != "unresolved" || ref_state("fqdn", "aws_instance", "public_dns") != "unresolved" || ref_state("fqdn", "aws_cloudfront_distribution", "domain_name") != "unresolved" || usage("endpoint", "aws") == "aws"'
   features: '(attr("type") in ["HTTPS", "HTTPS_STR_MATCH"] ? 1 : 0) + (attr("type") in ["HTTP_STR_MATCH", "HTTPS_STR_MATCH"] ? 1 : 0) + (attr("request_interval", 30) == 10 ? 1 : 0) + (attr("measure_latency", false) ? 1 : 0)'
 location: '"aws-other"'
 by_use: on_balancer

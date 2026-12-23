@@ -240,6 +240,12 @@ Then start it once by hand from the Actions tab, for the first file.
 
 Plan against the state of what already runs, and the plan holds both sides. The line under the table then states the month before the change and after it, and the pull request's comment states the difference. [`policy.infrastructure_increase`](#hold-what-a-change-adds) holds that difference to an amount.
 
+The month before the change is the month of what stood then. An Auto Scaling group takes its price from its launch template, and an ECS service from its task definition. Before the change, each is priced from the one it used then, as it was then, also when the change edits or deletes it.
+
+The configuration in a plan is the one after the change. What a resource used before is read from the ids, the ARNs and the names in the state. Where they do not tell, the part has no price before the change. The comment then names it among [those the increase leaves out](#hold-what-a-change-adds).
+
+A resource that a `removed` block forgets with `destroy = false` goes on running, so it stays in the month after the change. When the same change makes it again, the old one is `aws_instance.web (kept)`.
+
 ## Estimate a Bicep or ARM deployment
 
 A team that deploys Azure with Bicep, or with ARM templates, needs no Terraform. Azure's own `what-if` compares the file with what runs and changes nothing, and the estimate reads its answer.
@@ -971,6 +977,12 @@ An RDS instance names a subnet group, not a zone, unless it states `availability
 
 An Aurora instance with no zone and no subnet group of its own is in its cluster's subnet group. `location_of_subnets_via("cluster_identifier", "aws_rds_cluster", "db_subnet_group_name", "aws_db_subnet_group", "subnet_ids")` follows each reference in turn, the instance's to its cluster and the cluster's to its subnet group, so an instance whose cluster is in Istanbul is left out and named with the cluster. `configured("db_subnet_group_name")` tells whether the configuration sets the attribute at all, known or not, so the mapping follows the instance's own subnet group when it names one.
 
+A setting can leave the configuration and stay in the cloud. The provider computes the architectures of a Lambda function when the configuration states none, so taking `architectures = ["arm64"]` out of it leaves the function on Arm. The plan shows the value and no change. `stands("architectures")` is true when the configuration sets the attribute or the resource keeps the value it had, and the function is priced as Arm before the change and after it. A new function that states none has the default. Where another attribute decides the value, the mapping names it too: `stands("processing_units", "num_nodes")` of a Spanner instance no longer holds once the change gives `num_nodes` another value, because the plan shows the old processing units until the apply.
+
+Another resource can decide the setting. An Aurora cluster turns Performance Insights on for its instances, and an instance shows its old value until the apply. `ref_moves("cluster_identifier", "aws_rds_cluster", "performance_insights_enabled")` is true when the change gives the cluster another value, and an instance whose own configuration leaves the setting out then takes the cluster's.
+
+What an Elastic IP address is attached to stays in its state too, whichever resource attached it. `unlinked("aws_eip_association", "allocation_id")` says that the change removes the association, so the address is idle after it. `named_in("aws_eip", "instance")` tells an instance that an address holds it, so its public address is counted once.
+
 An Aurora instance's price depends on its cluster's storage. `ref_attr("cluster_identifier", "aws_rds_cluster", "storage_type", "aurora")` reads the `storage_type` of the cluster the instance refers to. When the plan does not tell which cluster that is, because the identifier is a literal or names more than one, or the cluster's `storage_type` is not known until apply, the default stands in and the part is at `defaulted_attribute`, with the reason. With no default, the part is not priced. It never guesses another cluster. `ref_state("cluster_identifier", "aws_rds_cluster", "engine_version")` says which of these holds: `unresolved` when the plan does not tell the cluster, `unknown` when the cluster's attribute is not known until apply, `unset` when the configuration does not set it, and `known`. An instance in a module called with `count` or `for_each` reads its cluster as unresolved, as the plan's configuration does not say which instance of the module each reference means, and takes the defaults.
 
 Extended Support is billed for each vCPU and hour. `sku_attr("instance hours", "vCPU")` reads the vCPUs the instance hours' price states, from the price list, so a class AWS adds later needs no table. The mapping holds the days each major version's year 1 and year 3 pricing start and its Extended Support ends, from AWS's release calendars with the day they were read. A PostgreSQL 13 instance with 2 vCPUs pays 1,488 vCPU-hours in December 2026 at year 1 pricing; Multi-AZ doubles that. An instance enrolled with `engine_lifecycle_support` left unset pays it, as AWS enrols it by default. An `engine_version` that the configuration sets but the plan does not know until apply names Extended Support as left out, as the version decides whether it is paid and at which price. So does an Aurora instance whose cluster is not in the plan.
@@ -1547,6 +1559,17 @@ No comment on a pull request shows the id.
 | `azurerm_app_configuration`, `azurerm_application_gateway`, `azurerm_container_group`, `azurerm_container_registry`, `azurerm_dns_zone`, `azurerm_express_route_circuit`, `azurerm_fabric_capacity`, `azurerm_key_vault`, `azurerm_kubernetes_cluster`, `azurerm_lb`, `azurerm_linux_virtual_machine`, `azurerm_linux_virtual_machine_scale_set`, `azurerm_log_analytics_workspace`, `azurerm_logic_app_workflow`, `azurerm_managed_disk`, `azurerm_monitor_action_group`, `azurerm_mssql_database`, `azurerm_mssql_elasticpool`, `azurerm_mysql_flexible_server`, `azurerm_orchestrated_virtual_machine_scale_set`, `azurerm_private_dns_zone`, `azurerm_private_endpoint`, `azurerm_public_ip`, `azurerm_service_plan`, `azurerm_servicebus_namespace`, `azurerm_storage_account`, `azurerm_storage_sync`, `azurerm_synapse_spark_pool`, `azurerm_synapse_workspace`, `azurerm_virtual_machine`, `azurerm_virtual_machine_scale_set`, `azurerm_virtual_network_gateway`, `azurerm_windows_virtual_machine`, `azurerm_windows_virtual_machine_scale_set` | The resource's id in Azure Resource Manager. A virtual machine's disk has its own |
 
 A part that the bill charges under a resource no plan states, such as a public address under its network interface, has no id. The forms are those of [FOCUS's public sample data](https://github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS-Sample-Data), whose names are masked, and the bucket's is from an AWS bill. The queries of [AWS's dashboard for Extended Support](https://github.com/aws-solutions-library-samples/cloud-intelligence-dashboards-framework/blob/f64aeb77b61ac26c3a06975a84ab41a0baaad583/dashboards/extended-support-cost-projection/extended-support-cost-projection.yaml) read a search domain, a cache group's nodes and a Multi-AZ cluster's instances from the Cost and Usage Report. Microsoft states [the id of every Azure resource](https://learn.microsoft.com/en-us/azure/cost-management-billing/automate/understand-usage-details-fields). A bill can spell an id in other letter case, so compare without regard to it.
+
+A [CloudFormation change set](#estimate-a-cloudformation-sam-or-cdk-stack) states no ARN. It states the id that the stack knows a resource by, such as a database's name, and the ARN of the stack, which holds the Region and the account. Costroid makes the resource's ARN of the three, in the form that AWS's own pages give for the type. A change set does not tell the id on the bill for these types, so nothing is asked about them:
+
+| CloudFormation type | Why |
+| ------------------- | --- |
+| `AWS::RDS::DBCluster`, `AWS::DocDB::DBCluster` | The bill names a cluster by an id that AWS makes |
+| `AWS::ElastiCache::ReplicationGroup` | The bill names each node |
+| `AWS::EC2::EIP` | The ARN holds the id of the allocation, and a stack names an address by the address |
+| `AWS::RedshiftServerless::Namespace` | The ARN holds an id that AWS makes |
+| `AWS::EC2::Snapshot`, `AWS::RDS::ClusterSnapshot` | AWS does not say what a stack names one by |
+| `AWS::WAFv2::WebACL` for CloudFront | AWS's pages show the ARN of a web ACL of a Region alone |
 
 [Costroid Platform](export.md#costroid-platform) takes the column from `integration/v0.13` on.
 
@@ -3381,12 +3404,27 @@ An address without an index, such as `aws_ebs_volume.data`, stands for every ins
 
 Costroid Platform finds costs in your bill that a setting can end, such as RDS Extended Support, and keeps each kind as an opportunity. When a pull request's plan changes a resource that an open opportunity names, the report can say so, on the pull request where the setting is one line away.
 
-The report has to name a resource by the id the bill writes for it. [The id on the bill](#the-id-on-the-bill) lists the types whose id Costroid knows, once an export has shown its form. That release knows no type's id, so its report asks nothing and its result says `no_resource`.
+The report has to name a resource by the id the bill writes for it. [The id on the bill](#the-id-on-the-bill) lists the types whose id Costroid knows, once an export has shown its form. Nothing is asked about a resource of another type.
+
+These are the costs Costroid knows a remedy for. Each is what a provider charges for a version past its standard support:
+
+| Opportunity | Resource types | Setting, as Terraform names it |
+| ----------- | -------------- | ------- |
+| `AWS DocumentDB Extended Support` | `aws_docdb_cluster_instance` | None of its own: the version is the cluster's |
+| `AWS EKS Extended Support` | `aws_eks_cluster` | `version` |
+| `AWS ElastiCache Extended Support` | `aws_elasticache_cluster`, `aws_elasticache_replication_group` | `engine_version` |
+| `AWS OpenSearch Extended Support` | `aws_opensearch_domain`, `aws_elasticsearch_domain` | `engine_version`, `elasticsearch_version` |
+| `AWS RDS Extended Support` | `aws_db_instance`, `aws_rds_cluster` that is a Multi-AZ cluster | `engine_version` |
+| `AWS RDS Extended Support` of Aurora | `aws_rds_cluster_instance` | None of its own: the version is the cluster's |
+| `Azure MySQL Extended Support` | `azurerm_mysql_flexible_server` | `version` |
+| `Azure PostgreSQL Extended Support` | `azurerm_postgresql_flexible_server` | `version` |
+
+An instance of Aurora or DocumentDB pays for its cluster's version. A pull request that upgrades the cluster ends the cost of its instances, and the comment names them, also where the plan leaves them as they are. The fees of Cloud SQL and GKE are [in the estimate](#what-it-prices), and no opportunity is matched to them yet, because Costroid does not know the ids Google's bill writes for them.
 
 It takes three steps:
 
-1. The step that runs `costroid infra estimate --out` leaves a second note beside the rows, `costroid-rows.opportunities.json` beside `costroid-rows.jsonl`. It names each resource the plan changes, its id on the bill, and whether the change keeps, ends or never had the cost. It names at most 200, and counts the rest, and the report asks about at most 200 of all the plans together. A resource the plan creates has no id on the bill yet, and one the plan leaves as it is is not named: both are counted.
-2. The report job sends those ids, and nothing else, to `POST /opportunity-matches` of [`integration/v0.11`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.11). The platform answers with the opportunities that name them, and with no amount. The agent's job never holds the token.
+1. The step that runs `costroid infra estimate --out` leaves a second note beside the rows, `costroid-rows.opportunities.json` beside `costroid-rows.jsonl`. It names each resource the plan changes, its id on the bill, and whether the change keeps, ends or never had the cost. Of a resource that has a [cheaper setting](#cheaper-settings) it also holds the value that setting has after the change. The bill can charge a resource under several ids, as a cache group under its nodes. The note holds at most 200 ids and counts the resources past them, and the report asks about at most 200 ids of all the plans together. A resource the plan creates has no id on the bill yet, and one the plan leaves as it is, with the same cost, is not named: both are counted.
+2. The report job sends those ids, and nothing else, to `POST /opportunity-matches` of `integration/v0.18`, or of [`integration/v0.11`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.11) where the platform speaks no later one. The platform answers with the opportunities that name them, and with no amount. The agent's job never holds the token.
 3. The comment says what the change does.
 
 When the change keeps the cost, the comment names the setting that ends it and what the resource would cost less:
@@ -3395,17 +3433,27 @@ When the change keeps the cost, the comment names the setting that ends it and w
 `module.db.aws_db_instance.orders` is named by the opportunity `AWS RDS Extended Support (USD)` on Costroid Platform, and this change leaves it in Extended Support. Setting `engine_version` to `15` would cost USD 297.60 a month less at list price (estimated for 2026-12, prices of 2026-12-15). Standard support for `15` ends on 2028-02-29.
 ```
 
-The figure is Costroid's own estimate. It prices the planned resource twice from the same bundle, with that one setting changed, and states the difference. It is a list price, never a verified saving, and it is in no total. Where a part has no price, or rests on a value the plan does not state, the comment names the setting and gives no figure. Costroid checks the price of a setting, not whether your database or your application can take it: a new major version of an engine is a migration to plan and test.
+The figure is Costroid's own estimate. It prices the planned resource twice from the same bundle, with that one setting changed, and states the difference. It is a list price, never a verified saving, and it is in no total. Where a part is priced on a default, because the plan does not state a value, the comment says so beside the figure. Where a part has no price, it names the setting and gives no figure. Costroid checks the price of a setting, not whether your database or your application can take it: a new major version of an engine is a migration to plan and test.
 
-When the change ends the cost, the comment gives a line to add to the pull request's description:
+The setting has the name that the file you write gives it: `engine_version` in Terraform, `Properties.EngineVersion` in a CloudFormation template and `engineVersion` in a Pulumi program. The CDK writes into its template which construct makes each resource, and the comment names it beside the resource, so you know where in the program the setting is:
 
 ```markdown
-Costroid-Opportunity: 3f6c2a8e-91d4-4b0f-a2e7-5c18d9b04e61
+`shop/OrdersA9B65338` (construct `Shop/Orders/Resource`) is named by the opportunity `AWS RDS Extended Support (USD)` on Costroid Platform, and this change leaves it in Extended Support. Setting `Properties.EngineVersion` to `15` would cost USD 297.60 a month less at list price (estimated for 2026-12, prices of 2026-12-15). Standard support for `15` ends on 2028-02-29.
 ```
 
-When the pull request merges, [`costroid merged`](export.md#the-opportunities-a-pull-request-names) sends the id with the merge fact, and the platform measures the saving from there. Write the line before the merge: one added later is refused.
+The [cheaper settings](#cheaper-settings) name the construct too. The estimate reads it from the template that `aws cloudformation get-template` gives, so write that beside the change set, as [the commands above](#estimate-a-cloudformation-sam-or-cdk-stack) do.
+
+When the change ends the cost, the comment says so. After the merge, [`costroid merged`](export.md#the-opportunities-a-pull-request-names) reads the comment and sends the opportunity's id with the merge fact, and the platform measures the saving from there. Nobody writes anything. On GitLab the comment gives a line to add to the merge request's description before the merge, because a job's own token there cannot read notes.
 
 Costroid never edits the description, and never accepts or closes an opportunity. When an opportunity names a resource and Costroid knows no setting for it, the comment says only that. When the plan shows that the resource does not have the cost, the finding is older than the resource, and only the machine block counts it.
+
+An opportunity can also come from a list of cheaper settings that [`costroid infra savings`](savings.md) made and a person added on Costroid Platform. A platform that speaks `integration/v0.18` answers with what the list says to write, and Costroid compares it with the plan. The report says that the change makes it only when the plan gives every resource of the entry each of those settings:
+
+```markdown
+This change makes the cheaper setting on `module.db.aws_db_instance.orders` that the opportunity `module.db.aws_db_instance.orders` names, from the list of 2026-12-20. Costroid Platform measures the saving after the merge, once [`costroid merged`](https://docs.costroid.com/export#the-opportunities-a-pull-request-names) has sent it.
+```
+
+Where the plan makes a part of it, or another setting, the report says nothing of that entry. [Cheaper settings](#cheaper-settings) still offers what is left.
 
 The comment holds at most five such paragraphs, and the machine block 20 entries. The block's `opportunities` states them, as [`docs/agents.md`](agents.md#savings-opportunities) describes. The check's verdict never reads them: it is the same whatever the platform answers, and when it does not answer within 5 seconds.
 

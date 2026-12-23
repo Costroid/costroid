@@ -93,6 +93,8 @@ type stood struct {
 	// written is the type as the state has it, and values its attributes.
 	written string
 	values  map[string]any
+	// ref is a reference to it.
+	ref string
 	// from tells the provider configuration the state says the resource uses.
 	from string
 }
@@ -288,7 +290,7 @@ func (s *standing) take(mode, address, deposed, kind, provider string, values ma
 			Before: object, After: object,
 			configAddress: at, steps: []addressStep{{name: at}},
 		},
-		written: kind, values: values, from: provider,
+		written: kind, values: values, ref: at + ".id", from: provider,
 	})
 	s.all[len(s.all)-1].from = s.group + provider
 }
@@ -464,8 +466,13 @@ func holdsValue(value any) bool {
 
 // linking finds what the attributes of one resource refer to.
 type linking struct {
-	of         *stood
-	named      map[string][]*stood
+	of    *stood
+	named map[string][]*stood
+	// parents says an id of Azure's names each resource it is a part of too.
+	parents bool
+	// doubts, when set, notes the paths at which one text names several
+	// resources of a type that may each be the one meant.
+	doubts     *doubts
 	set        map[string]bool
 	references map[string][]string
 	blocks     map[string][][]string
@@ -508,6 +515,9 @@ func (l linking) block(path string, value any) {
 }
 
 func (l linking) add(path string, refs []string) {
+	if l.doubts != nil && l.doubts.met {
+		l.doubts.at[path], l.doubts.met = true, false
+	}
 	for _, ref := range refs {
 		if !slices.Contains(l.references[path], ref) {
 			l.references[path] = append(l.references[path], ref)
@@ -539,13 +549,16 @@ func (l linking) refs(text string) []string {
 	found := l.named[id]
 	// A part of a resource of Azure's, as a frontend of a load balancer, has
 	// the id of the resource with its own behind it.
-	for len(found) == 0 && strings.HasPrefix(id, "/subscriptions/") && strings.Count(id, "/") > 9 {
+	for (len(found) == 0 || l.parents) && strings.HasPrefix(id, "/subscriptions/") && strings.Count(id, "/") > 9 {
 		id = id[:strings.LastIndex(id[:strings.LastIndex(id, "/")], "/")]
-		found = l.named[id]
+		found = append(slices.Clip(found), l.named[id]...)
+	}
+	if l.doubts != nil {
+		found = l.doubts.nearest(l.of, found)
 	}
 	for _, other := range found {
 		if other != l.of {
-			refs = append(refs, other.configAddress+".id")
+			refs = append(refs, other.ref)
 		}
 	}
 	return refs

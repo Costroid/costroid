@@ -18,6 +18,9 @@ import (
 // mapping.CheaperRules offers other settings for, at a lower list price.
 type CheaperOffer struct {
 	Address string
+	// Construct is the path of the CDK construct that makes the resource, empty
+	// when no template states one.
+	Construct string
 	// Rule is the rule's name.
 	Rule string
 	// Runs says the resource runs before the change, and the change does not
@@ -122,7 +125,7 @@ func (r *Result) cheaper(o Options, m *mapping.Mapping, rule mapping.Cheaper, re
 	if runs && (rule.Running == mapping.RunsNone && o.Plan.Standing == nil || rule.StackReplaces && resource.CloudFormation != nil) {
 		return nil, true, nil
 	}
-	in := inPlace(o.Plan, o.Usage, resource, resource.After, true, r.Hours, o.At)
+	in := inPlace(o.Plan, o.Usage, resource, resource.After, r.Hours, o.At)
 	// A reference that picks one of several by the resource's own key counts as
 	// stated here, as it does for the ones that pay.
 	in.ReferrerByKey = nil
@@ -130,7 +133,7 @@ func (r *Result) cheaper(o Options, m *mapping.Mapping, rule mapping.Cheaper, re
 	if found == nil || err != nil {
 		return nil, known, err
 	}
-	offer = &CheaperOffer{Address: resource.Address, Rule: rule.Name, Runs: runs, Until: found.Until, by: rule, values: found.Values}
+	offer = &CheaperOffer{Address: resource.Address, Construct: constructOf(resource), Rule: rule.Name, Runs: runs, Until: found.Until, by: rule, values: found.Values}
 	changed := resource
 	for n, value := range found.Values {
 		stated, err := resource.After.Get(value.Path)

@@ -100,11 +100,13 @@ func TestNoPartGoesWithoutALineWhenAValueWaitsForTheApply(t *testing.T) {
 					continue
 				}
 				names := func(object plan.Object, later bool) []string {
-					in := input(p, stated, resource, object, true, region, 744, time.Date(2026, time.December, 15, 12, 0, 0, 0, time.UTC))
+					in := input(p, stated, resource, object, region, 744, time.Date(2026, time.December, 15, 12, 0, 0, 0, time.UTC))
 					in.HasLocalZone = func(string) bool { return true }
 					top, _, _ := strings.Cut(strings.ReplaceAll(path, "[", "."), ".")
 					configured, refers := in.Configured, in.Refers
 					in.Configured = func(name string) bool { return name == top || configured(name) }
+					stands := in.Stands
+					in.Stands = func(name string, beside ...string) bool { return name == top || stands(name, beside...) }
 					attribute := strings.SplitN(path, `["`, 2)[0]
 					in.Refers = func(asked string) bool {
 						if asked == attribute || later && strings.HasPrefix(asked, attribute) {

@@ -26,7 +26,7 @@ usage:
     unit: Certificates
     description: The certificates the authority issues in a month.
 let:
-  short: 'configured("usage_mode") && attr("usage_mode") == "SHORT_LIVED_CERTIFICATE"'
+  short: 'stands("usage_mode") && attr("usage_mode") == "SHORT_LIVED_CERTIFICATE"'
 location: region()
 not_priced:
   - name: ocsp

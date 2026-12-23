@@ -44,7 +44,7 @@ usage:
 let:
   deployment: 'table("deployments")[attr("deployment_type")]'
   pool: 'attr("deployment_type").startsWith("MULTI_AZ") ? "MAZ" : "SAZ_2N"'
-  throughput: 'configured("throughput_capacity_per_ha_pair") ? attr("throughput_capacity_per_ha_pair") * attr("ha_pairs", 1) : attr("throughput_capacity")'
+  throughput: 'stands("throughput_capacity_per_ha_pair", "throughput_capacity") ? attr("throughput_capacity_per_ha_pair") * attr("ha_pairs", 1) : attr("throughput_capacity")'
   paid_iops: 'attr("disk_iops_configuration[0].mode", "AUTOMATIC") == "USER_PROVISIONED" ? attr("disk_iops_configuration[0].iops") - attr("storage_capacity") * 3 : 0'
 tables:
   deployments:

@@ -1,0 +1,16 @@
+month 2026-12, 744 hours; before 1262.0441216, after 1262.0441216
+azurerm_managed_disk.busy
+  before premium ssd v2 capacity: 95232 GiB-Hours x 0.0001808 USD = 17.2179456 USD, cd495fb2-0e28-4a74-8a02-8247e3bdb128/DZH9A1F395A7/A7B7/Premium LRS Provisioned Capacity/Consumption/0 in westeurope, complete
+  before premium ssd v2 iops: 3720000 Hours x 0.00001136 USD = 42.2592 USD, da343828-648e-4ad3-89b6-77281c608a44/DZH5F9937279/A53A/Premium LRS Provisioned IOPS/Consumption/3000.0 in westeurope, complete
+  before premium ssd v2 throughput: 130200 Hours x 0.00009168 USD = 11.936736 USD, a0ea4f3c-6bc5-4f6f-8d59-f25592a660da/DZH27E498FB4/04A1/Premium LRS Provisioned Throughput (MBps)/Consumption/125 in westeurope, complete
+  after premium ssd v2 capacity: 95232 GiB-Hours x 0.0001808 USD = 17.2179456 USD, cd495fb2-0e28-4a74-8a02-8247e3bdb128/DZH9A1F395A7/A7B7/Premium LRS Provisioned Capacity/Consumption/0 in westeurope, complete
+  after premium ssd v2 iops: 3720000 Hours x 0.00001136 USD = 42.2592 USD, da343828-648e-4ad3-89b6-77281c608a44/DZH5F9937279/A53A/Premium LRS Provisioned IOPS/Consumption/3000.0 in westeurope, complete
+  after premium ssd v2 throughput: 130200 Hours x 0.00009168 USD = 11.936736 USD, a0ea4f3c-6bc5-4f6f-8d59-f25592a660da/DZH27E498FB4/04A1/Premium LRS Provisioned Throughput (MBps)/Consumption/125 in westeurope, complete
+azurerm_managed_disk.faster
+  before disk: 1 Months x 208.208 USD = 208.208 USD, 2eb0f417-0fbf-4419-8dd7-1ce6da8492a1/DZHC8E2B9C80/A058/P30 LRS Disk/Consumption/0 in westeurope, complete
+  after disk: 1 Months x 208.208 USD = 208.208 USD, 2eb0f417-0fbf-4419-8dd7-1ce6da8492a1/DZHC8E2B9C80/A058/P30 LRS Disk/Consumption/0 in westeurope, complete
+azurerm_redis_cache.sessions
+  before cache: 744 Hours x 0.641 USD = 476.904 USD, 283f166f-fa2b-4466-aaca-e77b730e70c5/DZH318Z0BQGP/006J/P1 Cache/Consumption/0 in westeurope, complete
+  before additional replicas: 1488 Hours x 0.33973 USD = 505.51824 USD, 4ca7716f-b795-4753-81da-ede8f856c2b5/DZH318Z0BQGP/006J/P1 Cache Instance/Consumption/0 in westeurope, complete
+  after cache: 744 Hours x 0.641 USD = 476.904 USD, 283f166f-fa2b-4466-aaca-e77b730e70c5/DZH318Z0BQGP/006J/P1 Cache/Consumption/0 in westeurope, complete
+  after additional replicas: 1488 Hours x 0.33973 USD = 505.51824 USD, 4ca7716f-b795-4753-81da-ede8f856c2b5/DZH318Z0BQGP/006J/P1 Cache Instance/Consumption/0 in westeurope, complete

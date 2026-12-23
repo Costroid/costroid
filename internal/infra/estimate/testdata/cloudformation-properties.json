@@ -56,7 +56,8 @@
   "SourceConfiguration.CodeRepository": "object"
  },
  "AWS::AppSync::Api": {
-  "EventConfig": "object"
+  "EventConfig": "object",
+  "EventConfig.LogConfig": "object"
  },
  "AWS::AppSync::ApiCache": {
   "Type": "string"
@@ -94,6 +95,7 @@
   "LaunchTemplate": "object",
   "LaunchTemplate.LaunchTemplateId": "string",
   "LaunchTemplate.LaunchTemplateName": "string",
+  "MaxSize": "string",
   "MinSize": "string",
   "MixedInstancesPolicy": "object",
   "MixedInstancesPolicy.InstancesDistribution": "object",
@@ -531,7 +533,8 @@
  "AWS::ECS::ExpressGatewayService": {
   "Cpu": "string",
   "Memory": "string",
-  "ScalingTarget": "object"
+  "ScalingTarget": "object",
+  "ScalingTarget.MinTaskCount": "integer"
  },
  "AWS::ECS::Service": {
   "CapacityProviderStrategy": "list",

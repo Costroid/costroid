@@ -34,8 +34,8 @@ sources:
     quote: "`Large` by default."
 let:
   managed: 'attr("type", "SimpleAD") == "MicrosoftAD"'
-  size: 'configured("size") ? attr("size") : "Large"'
-  edition: 'configured("edition") ? attr("edition") : "Enterprise"'
+  size: 'stands("size") ? attr("size") : "Large"'
+  edition: 'stands("edition") ? attr("edition") : "Enterprise"'
 location: region()
 not_priced:
   - name: data transfer
@@ -56,7 +56,7 @@ components:
     where:
       Directory Type: '"Microsoft AD"'
       Directory Size: 'edition'
-    quantity: '(configured("desired_number_of_domain_controllers") ? attr("desired_number_of_domain_controllers") : 2) * month_hours()'
+    quantity: '(stands("desired_number_of_domain_controllers") ? attr("desired_number_of_domain_controllers") : 2) * month_hours()'
   - name: directory hours
     service: AWSDirectoryService
     class: ondemand
