@@ -26,6 +26,8 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "#### The change at each SKU"},
 	{"otlp.md", "| `costroid.web_searches` |"},
 	{"reconcile.md", "Web searches are no tokens,"},
+	{"infrastructure.md", "| `aws_ebs_volume` that states no `type` |"},
+	{"infrastructure.md", "| `azurerm_service_plan` of size `S1` to `S3`"},
 }
 
 // latestRelease is the version of the first release CHANGELOG.md describes.

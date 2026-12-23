@@ -34,14 +34,25 @@ var offered = map[string]struct {
 		"azurerm_postgresql_flexible_server.orders azure_postgresql_extended_support: version 12 to 16, USD 419.3184 less, complete",
 		"azurerm_postgresql_flexible_server.stock azure_postgresql_extended_support: version 13 to 16, USD 209.6592 less, complete",
 	}, unstated: 2},
+	"az-plan-typical": {offers: []string{
+		"azurerm_service_plan.scaled app_service_to_premium_v3: sku_name P1v2 to P0v3, USD 209.808 less, defaulted_attribute",
+		"azurerm_service_plan.shop app_service_to_premium_v3: sku_name S1 to P0v3, USD 71.424 less, complete",
+	}},
+	"az-plan-unknowns": {offers: []string{
+		"azurerm_service_plan.scaled app_service_to_premium_v3: sku_name P1v2 to P0v3, USD 209.808 less, defaulted_attribute",
+	}},
 	"cache-typical": {offers: []string{
 		"aws_elasticache_replication_group.old elasticache_group_extended_support: engine_version 5.0.6 to 7.1, USD 223.2 less, complete",
 		"aws_elasticache_replication_group.tiered elasticache_redis_to_valkey: engine redis to valkey, engine_version 7.1 to 7.2, USD 502.2 less, complete",
 	}, unstated: 5},
+	"cfn-defaults": {offers: []string{
+		"bare/Disk ebs_gp2_to_gp3: Properties.VolumeType <nil> to gp3, Properties.Iops <nil> to 3000, Properties.Throughput <nil> to 128, USD 0.2828125 less, defaulted_attribute",
+	}, unstated: 1},
 	"cheaper-settings": {offers: []string{
 		`aws_ebs_volume.data["a"] ebs_gp2_to_gp3: type gp2 to gp3, iops <nil> to 3600, throughput <nil> to 250, USD 16.1171875 less, complete`,
 		`aws_ebs_volume.data["b"] ebs_gp2_to_gp3: type gp2 to gp3, iops <nil> to 3600, throughput <nil> to 250, USD 16.1171875 less, complete`,
 		"aws_ebs_volume.ledger ebs_io1_to_io2: type io1 to io2, USD 156 less, complete",
+		"aws_ebs_volume.plain ebs_gp2_to_gp3: type <nil> to gp3, iops <nil> to 3000, throughput <nil> to 128, USD 1.0828125 less, defaulted_attribute",
 		"aws_ebs_volume.scratch ebs_gp2_to_gp3: type gp2 to gp3, iops <nil> to 3000, throughput <nil> to 128, USD 1.8828125 less, complete",
 		"aws_elasticache_cluster.session elasticache_cluster_extended_support: engine_version 5.0.6 to 7.1, USD 111.6 less, complete",
 		"aws_elasticache_serverless_cache.pages elasticache_serverless_redis_to_valkey: engine redis to valkey, major_engine_version 7 to 7, USD 131.688 less, assumed_usage",
@@ -64,7 +75,8 @@ var offered = map[string]struct {
 	"cheaper-settings-running": {offers: []string{
 		"aws_db_instance.orders rds_postgres_extended_support: engine_version 13.20 to 15, USD 297.6 less, complete, until 2028-03-01, already runs",
 		"aws_ebs_volume.data ebs_gp2_to_gp3: type gp2 to gp3, iops 900 to 3600, throughput 0 to 250, USD 16.1171875 less, complete, already runs",
-	}, unstated: 2},
+		"aws_ebs_volume.plain ebs_gp2_to_gp3: type <nil> to gp3, iops <nil> to 3600, throughput <nil> to 250, USD 16.1171875 less, defaulted_attribute",
+	}, unstated: 1},
 	"cluster-typical": {offers: []string{
 		"aws_rds_cluster.events rds_cluster_postgres_extended_support: engine_version 13.20 to 15, USD 446.4 less, defaulted_attribute, until 2028-03-01",
 		"aws_rds_cluster.forum aurora_mysql_extended_support: engine_version 5.7.mysql_aurora.2.12.4 to 8.0, USD 297.6 less, defaulted_attribute, until 2028-05-01",
@@ -80,6 +92,9 @@ var offered = map[string]struct {
 		"google_container_cluster.shop gke_extended_period: min_master_version 1.32 to 1.36, USD 530.472 less, complete, until 2027-08-09",
 		"google_container_cluster.stock gke_extended_period: min_master_version 1.33.5-gke.1080000 to 1.36, USD 530.472 less, complete, until 2027-08-09",
 	}, unstated: 2},
+	"hosts-reservations": {offers: []string{
+		"aws_ebs_volume.plain ebs_gp2_to_gp3: type <nil> to gp3, iops <nil> to 3000, throughput <nil> to 128, USD 0.6828125 less, defaulted_attribute",
+	}, unstated: 1},
 	"instance-templates": {offers: []string{
 		"aws_launch_template.older launch_template_gp2_to_gp3: block_device_mappings[0].ebs[0].volume_type gp2 to gp3, block_device_mappings[0].ebs[0].iops <nil> to 3000, block_device_mappings[0].ebs[0].throughput <nil> to 250, USD 15.1171875 less, complete",
 		"aws_launch_template.older launch_template_previous_generation: instance_type m4.large to m5.large, USD 3.72 less, defaulted_attribute",
@@ -116,8 +131,9 @@ var offered = map[string]struct {
 		"google_sql_database_instance.stock cloud_sql_postgres_extended_support: database_version POSTGRES_13 to POSTGRES_15, USD 1411.8144 less, complete, until 2028-02-01",
 	}},
 	"unknowns": {offers: []string{
+		"aws_ebs_volume.logs ebs_gp2_to_gp3: type <nil> to gp3, iops <nil> to 3000, throughput <nil> to 250, USD 15.1171875 less, defaulted_attribute",
 		"aws_instance.worker ec2_root_gp2_to_gp3: root_block_device[0].volume_type gp2 to gp3, root_block_device[0].iops <nil> to 3000, root_block_device[0].throughput <nil> to 128, USD 0.2828125 less, defaulted_attribute",
-	}, unstated: 1},
+	}},
 }
 
 // offerLine writes an offer as offered has it.
@@ -209,6 +225,9 @@ func TestAnUnstatedValueLeavesTheOfferOut(t *testing.T) {
 	f := newFixture(t)
 	rules := rulesByName(t)
 	for golden, want := range offered {
+		if strings.HasPrefix(golden, "cfn-") {
+			continue // A change set has no marks like a plan's.
+		}
 		t.Run(golden, func(t *testing.T) {
 			t.Parallel()
 			dir := filepath.Join("testdata", "plans", golden)
@@ -246,6 +265,65 @@ func TestAnUnstatedValueLeavesTheOfferOut(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestOnlyATypeLeftOutIsReadAsGp2: AWS makes a volume with no type gp2, and
+// a type the plan cannot tell may be any.
+func TestOnlyATypeLeftOutIsReadAsGp2(t *testing.T) {
+	f := newFixture(t)
+	for _, mark := range []string{"after_unknown", "after_sensitive"} {
+		doc := readDocument(t, filepath.Join("testdata", "plans", "cheaper-settings"))
+		markAt(t, doc, "aws_ebs_volume.scratch", "type", mark)
+		found, lines := cheaper(t, optionsOf(t, f, doc, estimatetest.At))
+		if text := strings.Join(lines, "\n"); strings.Contains(text, "aws_ebs_volume.scratch ") || !strings.Contains(text, "aws_ebs_volume.plain ") {
+			t.Errorf("%s: offers\n%s\nwant one of plain and none of scratch", mark, text)
+		}
+		if found.Unknown != 1 {
+			t.Errorf("%s: %d resources leave a value out, want 1", mark, found.Unknown)
+		}
+	}
+}
+
+// TestPremiumV3TakesThePlaceOfEachOlderSize prices one plan by its size and
+// system. The fixture has Premium v3 above Standard on Windows, as Azure does.
+func TestPremiumV3TakesThePlaceOfEachOlderSize(t *testing.T) {
+	f := newFixture(t)
+	for _, c := range []struct {
+		size, system string
+		runs         bool
+		want         string
+	}{
+		{"S1", "Linux", false, "sku_name S1 to P0v3, USD 71.424 less"},
+		{"P1v2", "Linux", false, "sku_name P1v2 to P0v3, USD 139.872 less"},
+		{"P1v2", "Linux", true, ""},
+		{"S1", "Windows", false, ""},
+		{"P1v3", "Linux", false, ""},
+		{"B1", "Linux", false, ""},
+	} {
+		doc := readDocument(t, filepath.Join("testdata", "plans", "az-plan-typical"))
+		after := afterOf(t, doc, "azurerm_service_plan.shop")
+		after["sku_name"], after["os_type"] = c.size, c.system
+		if c.runs {
+			for _, resource := range doc.changes() {
+				if resource["address"] == "azurerm_service_plan.shop" {
+					change := resource["change"].(map[string]any)
+					before := maps.Clone(after)
+					before["worker_count"] = 1
+					change["actions"], change["before"] = []any{"update"}, before
+				}
+			}
+		}
+		_, lines := cheaper(t, optionsOf(t, f, doc, estimatetest.At))
+		got := ""
+		for _, line := range lines {
+			if strings.HasPrefix(line, "azurerm_service_plan.shop ") {
+				got = line
+			}
+		}
+		if (got == "") != (c.want == "") || !strings.Contains(got, c.want) {
+			t.Errorf("%s on %s, running %t: %q, want %q", c.size, c.system, c.runs, got, c.want)
+		}
 	}
 }
 
@@ -372,6 +450,9 @@ func TestTheOffersNameTheSettingsAsTheResourceIsWritten(t *testing.T) {
 		}},
 		{"az-azapi-data", `"version":"8.0.21"`, `"version":"5.7"`, []string{
 			"azapi_resource.mysql azure_mysql_extended_support: body.properties.version 5.7 to 8.4, USD 195.9696 less, complete",
+		}},
+		{"az-azapi-apps", `"name":"P1V3"`, `"name":"P1v2"`, []string{
+			"azapi_resource.site app_service_to_premium_v3: body.sku.name P1v2 to P0v3, USD 209.808 less, complete",
 		}},
 	} {
 		t.Run(c.golden+" "+c.with, func(t *testing.T) {

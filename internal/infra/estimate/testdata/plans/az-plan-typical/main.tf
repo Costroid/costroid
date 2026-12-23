@@ -38,6 +38,16 @@ resource "azurerm_service_plan" "test" {
   worker_count        = 1
 }
 
+# Premium v3 costs less than Standard on Linux, and more on Windows.
+resource "azurerm_service_plan" "shop" {
+  name                = "shop"
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+  os_type             = "Linux"
+  sku_name            = "S1"
+  worker_count        = 2
+}
+
 resource "azurerm_service_plan" "try" {
   name                = "try"
   resource_group_name = azurerm_resource_group.main.name
