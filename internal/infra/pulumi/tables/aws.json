@@ -1012,7 +1012,29 @@
    ]
   },
   "aws:batch/jobDefinition:JobDefinition": {
-   "as": "aws_batch_job_definition"
+   "as": "aws_batch_job_definition",
+   "one": [
+    "eks_properties",
+    "eks_properties[].pod_properties",
+    "eks_properties[].pod_properties[].containers[].resources",
+    "eks_properties[].pod_properties[].containers[].security_context",
+    "eks_properties[].pod_properties[].init_containers[].resources",
+    "eks_properties[].pod_properties[].init_containers[].security_context",
+    "eks_properties[].pod_properties[].metadata",
+    "eks_properties[].pod_properties[].volumes[].empty_dir",
+    "eks_properties[].pod_properties[].volumes[].host_path",
+    "eks_properties[].pod_properties[].volumes[].secret",
+    "retry_strategy",
+    "timeout"
+   ],
+   "computed": [
+    "arn",
+    "arn_prefix",
+    "id",
+    "region",
+    "revision",
+    "tags_all"
+   ]
   },
   "aws:batch/jobQueue:JobQueue": {
    "as": "aws_batch_job_queue"
