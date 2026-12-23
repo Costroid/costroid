@@ -1,0 +1,296 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/tags/v0.9/tags.schema.json",
+  "title": "Costroid per-PR tag set, version 0.9",
+  "description": "The value of the FOCUS Tags column on a Costroid row. Every Costroid key carries the costroid/ prefix. Keys without the prefix are user-defined tags and pass through, except on the hosted ingest path, costroid serve, which drops them and counts them by name.",
+  "type": "object",
+  "properties": {
+    "costroid/repo": {
+      "description": "The repository: host and path, no scheme, in lower case, the whole string with its host. Maps to vcs.repository.url.full.",
+      "type": "string",
+      "pattern": "^[a-z0-9.-]+(/[a-z0-9._~%-]+){1,8}$",
+      "maxLength": 256
+    },
+    "costroid/pr": {
+      "description": "The pull request or merge request number, as a string. Maps to vcs.change.id.",
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,19}$"
+    },
+    "costroid/commit_sha": {
+      "description": "The head commit: 40 hexadecimal characters for SHA-1, 64 for SHA-256, lower case. Maps to vcs.ref.head.revision.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+    },
+    "costroid/workflow_run_id": {
+      "description": "The CI run. Maps to cicd.pipeline.run.id.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+    },
+    "costroid/session_id": {
+      "description": "The agent session. It joins a row and never earns exact. Maps to gen_ai.conversation.id, with session.id as its alias.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+    },
+    "costroid/agent": {
+      "description": "The agent, lower-case kebab: claude-code, codex, copilot, cursor, opencode. Maps to gen_ai.agent.name.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 64
+    },
+    "costroid/agent_version": {
+      "description": "The agent's own version string. Maps to gen_ai.agent.version.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._+-]{1,64}$"
+    },
+    "costroid/model": {
+      "description": "The model that served the request. Maps to gen_ai.response.model, then gen_ai.request.model.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:/@-]{1,128}$"
+    },
+    "costroid/cost_source": {
+      "description": "What produced the figure. Open by design: agent_stream, agent_session_file, otlp and provider_report are defined here, and an adapter names itself.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+([_-][a-z0-9]+)*$",
+      "maxLength": 64
+    },
+    "costroid/cost_basis": { "$ref": "#/$defs/costBasis" },
+    "costroid/attribution_grade": { "$ref": "#/$defs/attributionGrade" },
+    "costroid/enforcement_grade": { "$ref": "#/$defs/enforcementGrade" },
+    "costroid/run_identity": { "$ref": "#/$defs/runIdentity" },
+    "costroid/assumed_ttl": { "$ref": "#/$defs/assumedTtl" },
+    "costroid/work_item": {
+      "description": "The issue the run worked on, by its key: an upper-case project key, a hyphen and a number, as in ENG-142. The caller names it.",
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]*-[1-9][0-9]*$",
+      "maxLength": 64
+    },
+    "costroid/arm": {
+      "description": "The arm of an experiment the run belongs to. The caller names it.",
+      "$ref": "#/$defs/label"
+    },
+    "costroid/team": {
+      "description": "The team the run is counted to. The caller names it.",
+      "$ref": "#/$defs/label"
+    },
+    "costroid/workload": {
+      "description": "The workload the run is counted to, when the repository's costroid.yml or the caller names one. Without it the run's workload is its agent. Maps to focus.workload.id.",
+      "$ref": "#/$defs/label"
+    },
+    "costroid/uncached_unit_price": {
+      "description": "On a cache read or cache write row: the list price of the same model's uncached input, for the same service tier, region and context tier, from the catalog release that priced the row, in the row's PricingUnit and currency. Absent when the catalog priced no uncached input for that query. Has no OpenTelemetry attribute.",
+      "type": "string",
+      "pattern": "^[0-9]{1,26}(\\.[0-9]{1,12})?$"
+    },
+    "costroid/repo_visibility": { "$ref": "#/$defs/repoVisibility" },
+    "costroid/origin": { "$ref": "#/$defs/origin" },
+    "costroid/estimate_quality": { "$ref": "#/$defs/estimateQuality" },
+    "costroid/price_bundle": {
+      "description": "The price bundle an infrastructure estimate was priced from: the bundle id, 16 hexadecimal characters, then @sha256: and the SHA-256 of the bundle's manifest, lower case.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}@sha256:[0-9a-f]{64}$"
+    },
+    "costroid/resource": {
+      "description": "On an infrastructure estimate's row: the address of the resource the row prices a part of, as the plan names it. A character outside the allowlist is replaced by ?, and an address past 256 characters is cut and ends in a digest. Has no OpenTelemetry attribute.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9 .,:;()'=_/+?#\\[\\]\"-]{1,256}$"
+    },
+    "costroid/monthly_change": {
+      "description": "On the first of a resource's rows: the resource's monthly list cost after the change minus its cost before, over the parts that have a price, in the row's BillingCurrency. Below zero when the change takes away. A part with no price, or with a price on one side of the change alone, is left out, because nobody knows what the change does to its cost. Has no OpenTelemetry attribute.",
+      "type": "string",
+      "pattern": "^-?[0-9]{1,26}(\\.[0-9]{1,12})?$"
+    },
+    "costroid/sku_monthly_change": {
+      "description": "On each of a resource's rows: what the change does to the monthly list cost of the row's part at the row's SkuId, in the row's BillingCurrency. Below zero on the row of a SKU the part leaves. Those of a resource's rows add up to its costroid/monthly_change. Absent on a row whose part has a price on one side of the change alone. Has no OpenTelemetry attribute.",
+      "type": "string",
+      "pattern": "^-?[0-9]{1,26}(\\.[0-9]{1,12})?$"
+    },
+    "costroid/project": {
+      "description": "On an infrastructure estimate's row: the project whose plan was priced, as the caller names it, when the caller names one. A character outside the allowlist is replaced by ?, and a name past 64 characters is cut and ends in a digest. Has no OpenTelemetry attribute.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9 .,:()'=_/+?#\\[\\]\"-]{1,64}$"
+    }
+  },
+  "required": [
+    "costroid/cost_source",
+    "costroid/cost_basis",
+    "costroid/attribution_grade",
+    "costroid/enforcement_grade",
+    "costroid/run_identity"
+  ],
+  "propertyNames": {
+    "anyOf": [
+      {
+        "enum": [
+          "costroid/repo",
+          "costroid/pr",
+          "costroid/commit_sha",
+          "costroid/workflow_run_id",
+          "costroid/session_id",
+          "costroid/agent",
+          "costroid/agent_version",
+          "costroid/model",
+          "costroid/cost_source",
+          "costroid/cost_basis",
+          "costroid/attribution_grade",
+          "costroid/enforcement_grade",
+          "costroid/run_identity",
+          "costroid/assumed_ttl",
+          "costroid/work_item",
+          "costroid/arm",
+          "costroid/team",
+          "costroid/workload",
+          "costroid/uncached_unit_price",
+          "costroid/repo_visibility",
+          "costroid/origin",
+          "costroid/estimate_quality",
+          "costroid/price_bundle",
+          "costroid/resource",
+          "costroid/monthly_change",
+          "costroid/sku_monthly_change",
+          "costroid/project"
+        ]
+      },
+      { "not": { "pattern": "^costroid/" } }
+    ]
+  },
+  "additionalProperties": { "type": ["string", "number", "boolean", "null"] },
+  "allOf": [
+    {
+      "description": "A row whose run identity was not token-verified is unattributed.",
+      "if": {
+        "properties": { "costroid/run_identity": { "const": "unverified" } },
+        "required": ["costroid/run_identity"]
+      },
+      "then": {
+        "properties": { "costroid/attribution_grade": { "const": "unattributed" } }
+      }
+    },
+    {
+      "description": "An exact join names the repository, the pull request, the commit and the run.",
+      "if": {
+        "properties": { "costroid/attribution_grade": { "const": "exact" } },
+        "required": ["costroid/attribution_grade"]
+      },
+      "then": {
+        "required": [
+          "costroid/repo",
+          "costroid/pr",
+          "costroid/commit_sha",
+          "costroid/workflow_run_id"
+        ]
+      }
+    },
+    {
+      "description": "A windowed join names the repository, because the repository is part of the join.",
+      "if": {
+        "properties": { "costroid/attribution_grade": { "const": "windowed" } },
+        "required": ["costroid/attribution_grade"]
+      },
+      "then": { "required": ["costroid/repo"] }
+    },
+    {
+      "description": "A row from a developer's machine is never a run's row: it names its session and no CI run, read from the agent's session file, at the list-equivalent basis, unattributed, unverified and held by nothing.",
+      "if": {
+        "properties": { "costroid/origin": { "const": "developer_machine" } },
+        "required": ["costroid/origin"]
+      },
+      "then": {
+        "required": ["costroid/session_id", "costroid/agent", "costroid/model"],
+        "properties": {
+          "costroid/cost_source": { "const": "agent_session_file" },
+          "costroid/cost_basis": { "const": "list_equivalent" },
+          "costroid/attribution_grade": { "const": "unattributed" },
+          "costroid/enforcement_grade": { "const": "none" },
+          "costroid/run_identity": { "const": "unverified" }
+        },
+        "not": { "required": ["costroid/workflow_run_id"] }
+      }
+    },
+    {
+      "description": "A recorded row is a row of a run's agent, as the run wrote it: it names its agent and its model, and no other tag takes a fixed value.",
+      "if": {
+        "properties": { "costroid/origin": { "const": "recording" } },
+        "required": ["costroid/origin"]
+      },
+      "then": { "required": ["costroid/agent", "costroid/model"] }
+    },
+    {
+      "description": "An estimate priced from a price bundle names the bundle and its quality, both or neither, and its basis is estimate.",
+      "if": {
+        "anyOf": [
+          { "required": ["costroid/estimate_quality"] },
+          { "required": ["costroid/price_bundle"] }
+        ]
+      },
+      "then": {
+        "required": ["costroid/estimate_quality", "costroid/price_bundle"],
+        "properties": { "costroid/cost_basis": { "const": "estimate" } }
+      }
+    },
+    {
+      "description": "Only an estimate names a resource, a project or a change.",
+      "if": {
+        "anyOf": [
+          { "required": ["costroid/resource"] },
+          { "required": ["costroid/monthly_change"] },
+          { "required": ["costroid/sku_monthly_change"] },
+          { "required": ["costroid/project"] }
+        ]
+      },
+      "then": {
+        "properties": { "costroid/cost_basis": { "const": "estimate" } }
+      }
+    },
+    {
+      "description": "A change is a resource's, so the row names the resource.",
+      "if": {
+        "anyOf": [
+          { "required": ["costroid/monthly_change"] },
+          { "required": ["costroid/sku_monthly_change"] }
+        ]
+      },
+      "then": { "required": ["costroid/resource"] }
+    }
+  ],
+  "$defs": {
+    "costBasis": {
+      "description": "What the figure is. One value for each accuracy label.",
+      "enum": ["measured", "list_equivalent", "estimate", "billed", "derived"]
+    },
+    "attributionGrade": {
+      "description": "How the row is joined to the pull request. A property of the join, not of the agent.",
+      "enum": ["exact", "windowed", "unattributed"]
+    },
+    "enforcementGrade": {
+      "description": "What held the run to its budget.",
+      "enum": ["gateway-precheck", "agent-flag", "wrapper-watchdog", "provider", "none"]
+    },
+    "runIdentity": {
+      "description": "Whether the run identity was verified from the CI system's token.",
+      "enum": ["token_verified", "unverified"]
+    },
+    "assumedTtl": {
+      "description": "The cache lifetime an adapter's rule assigned, because the source did not state one. Absent when the source stated it. Has no OpenTelemetry attribute.",
+      "enum": ["5m", "1h", "30m", "12h"]
+    },
+    "repoVisibility": {
+      "description": "Who can read the repository, as the CI system states it to the job. Absent when the CI system does not state it. This version maps it to no OpenTelemetry attribute.",
+      "enum": ["public", "private", "internal"]
+    },
+    "origin": {
+      "description": "What the row is when it is not a run's own row to send and store: a row counted on a developer's machine, or a row of a run that was recorded and is shipped with the program. Absent on a run's own row. This version maps it to no OpenTelemetry attribute.",
+      "enum": ["developer_machine", "recording"]
+    },
+    "estimateQuality": {
+      "description": "How much of an infrastructure estimate's part the plan stated. complete: every value it read came from the plan. assumed_usage: a quantity or a choice came from the usage file or the mapping's fallback. defaulted_attribute: a value the plan did not know took the mapping's default. A part that cannot be priced has no row.",
+      "enum": ["complete", "assumed_usage", "defaulted_attribute"]
+    },
+    "label": {
+      "description": "A value a caller names: the character allowlist every string from a pull request passes, at most 128 characters, and never a provider key.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/+_-]*$",
+      "maxLength": 128,
+      "not": { "type": "string", "pattern": "^sk-" }
+    }
+  }
+}

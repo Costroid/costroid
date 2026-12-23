@@ -228,6 +228,12 @@ func (t *infrastructureTally) add(parsed row) error {
 	figure.Cost = figure.Cost.Add(cost)
 	figure.Rows++
 	notes := focusfile.ReadNotes(parsed.ChargeDescription)
+	name := focusfile.Resource(parsed.ChargeDescription)
+	if increase := notes.Increase(); focusfile.IsLeftMeter(parsed.SkuMeter) && cost.Sign() == 0 && increase != nil && increase.Sign() == 0 && t.isLast(key, name, Data(notes.Project)) {
+		// The row says that the resource leaves a SKU, which is no part of what
+		// the resource costs after the change.
+		return nil
+	}
 	figure.Stated.add(notes, quality)
 	t.count++
 	if notes.Project != "" && len(t.projects) < maxProjects && !slices.Contains(t.projects, notes.Project) {
@@ -235,7 +241,7 @@ func (t *infrastructureTally) add(parsed row) error {
 	}
 	row := InfrastructureRow{
 		Project:  Data(notes.Project),
-		Resource: cleanAddress(focusfile.Resource(parsed.ChargeDescription)),
+		Resource: cleanAddress(name),
 		Service:  cleanWords(parsed.ServiceName),
 		Currency: parsed.BillingCurrency,
 		Basis:    basis,
@@ -243,8 +249,14 @@ func (t *infrastructureTally) add(parsed row) error {
 		Cost:     cost,
 		SpotRead: notes.SpotRead,
 	}
-	t.hold(key, focusfile.Resource(parsed.ChargeDescription), row, notes.Increase())
+	t.hold(key, name, row, notes.Increase())
 	return nil
+}
+
+// isLast says that the row read last is one of the resource named.
+func (t *infrastructureTally) isLast(key infrastructureKey, name string, project Data) bool {
+	last := len(t.resources) - 1
+	return last >= 0 && name != "" && t.resources[last].name == name && t.resources[last].project == project && t.resources[last].key == key
 }
 
 // hold puts a row with the others of its resource. A resource keeps no more
@@ -252,7 +264,7 @@ func (t *infrastructureTally) add(parsed row) error {
 // it shows, so a file of any size is read in little memory.
 func (t *infrastructureTally) hold(key infrastructureKey, name string, row InfrastructureRow, change *decimal.Decimal) {
 	last := len(t.resources) - 1
-	if last < 0 || name == "" || t.resources[last].name != name || t.resources[last].project != row.Project || t.resources[last].key != key {
+	if !t.isLast(key, name, row.Project) {
 		if len(t.resources) == 2*maxInfrastructureRows {
 			t.resources = byChange(t.resources)[:maxInfrastructureRows]
 		}

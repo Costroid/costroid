@@ -539,6 +539,31 @@ func TestTheResourcesTheChangeMovesMostComeFirst(t *testing.T) {
 	}
 }
 
+// TestARowOfASKULeftTakesNoLineOfTheTable reads an instance that moves to
+// another size and a volume the change takes away with the speed it paid for.
+// The rows of the SKUs they leave state no cost after the change, so the table
+// holds one line for each, and the volume's states what goes.
+func TestARowOfASKULeftTakesNoLineOfTheTable(t *testing.T) {
+	at := func(meter, row string) string {
+		return strings.Replace(row, `"ServiceName"`, `"SkuMeter":"`+meter+`","ServiceName"`, 1)
+	}
+	read := readStated(t,
+		at("compute", statedRow("aws_instance.app", "60", "75", "-15")),
+		at("compute, no longer used", statedRow("aws_instance.app", "0", "0", "0")),
+		at("storage, no longer used", statedRow("aws_ebs_volume.old", "0", "9", "-9")),
+		at("iops, no longer used", statedRow("aws_ebs_volume.old", "0", "0", "0")),
+	)
+	if len(read.Rows) != 2 || read.RowsOmitted != 0 {
+		t.Fatalf("the table holds %d rows and leaves out %d", len(read.Rows), read.RowsOmitted)
+	}
+	for n, row := range read.view(true, true, true, false).Rows {
+		want := []string{"`aws_instance.app` USD 60.00 -USD 15.00", "`aws_ebs_volume.old` USD 0.00 -USD 9.00"}[n]
+		if got := fmt.Sprintf("%s %s %s", row.Resource, row.Amount, row.Change); got != want {
+			t.Errorf("row %d reads %s, want %s", n+1, got, want)
+		}
+	}
+}
+
 // TestRowsThatStateNoChangeKeepTheirOrder holds a FOCUS file's rows, which
 // state no change, to the order of the file and to a table with no column for
 // the change, past the resources the tally holds at once.
