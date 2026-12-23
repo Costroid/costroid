@@ -40,7 +40,7 @@ usage:
   snapshot_storage_gb:
     kind: number
     unit: GB
-    description: The gigabytes of snapshots held on average in a month, a whole number.
+    description: The gigabytes of snapshots held on average in a month.
 let:
   image: 'ref_state("image_arn", "aws_lambdamicrovms_image", "cpu_configuration[0].architecture")'
   architecture: 'image == "known" ? (ref_attr("image_arn", "aws_lambdamicrovms_image", "cpu_configuration[0].architecture") == "ARM_64" ? "arm64" : "x86_64") : usage("architecture")'

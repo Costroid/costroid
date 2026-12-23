@@ -29,7 +29,7 @@ usage:
   run_seconds:
     kind: number
     unit: seconds
-    description: The seconds a month the group runs, for a group that does not restart always, a whole number.
+    description: The seconds a month the group runs, for a group that does not restart always.
 let:
   # A group that restarts always runs all month.
   seconds: 'attr("restart_policy", "Always") == "Always" ? month_hours() * 3600 : usage("run_seconds")'

@@ -26,7 +26,7 @@ usage:
   image_gb:
     kind: number
     unit: GB
-    description: "The space one replica of the image takes, a whole number: what its disks have in use, not their size."
+    description: "The space one replica of the image takes: what its disks have in use, not their size."
 let:
   full: 'attr("replication_mode", "Full") == "Full"'
 not_priced:

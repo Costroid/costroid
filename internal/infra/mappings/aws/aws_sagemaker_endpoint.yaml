@@ -44,7 +44,7 @@ usage:
   instances:
     kind: number
     unit: instances
-    description: The instances each variant runs on average in a month, a whole number, for an endpoint that scales. Without it, the variant's initial_instance_count.
+    description: The instances each variant runs on average in a month, for an endpoint that scales. Without it, the variant's initial_instance_count.
   data_in_gb:
     kind: number
     unit: GB

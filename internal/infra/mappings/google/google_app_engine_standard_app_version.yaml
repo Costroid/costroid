@@ -34,7 +34,7 @@ usage:
   instance_hours:
     kind: number
     unit: hours
-    description: The instance hours a month past those of the instances the plan keeps running, a whole number.
+    description: The instance hours a month past those of the instances the plan keeps running.
   internet_egress_gb:
     kind: number
     unit: GiB

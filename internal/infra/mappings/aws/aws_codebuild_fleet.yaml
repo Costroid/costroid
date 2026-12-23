@@ -36,7 +36,7 @@ usage:
   machines:
     kind: number
     unit: machines
-    description: The machines of the fleet on average in a month, a whole number, when it scales past base_capacity.
+    description: The machines of the fleet on average in a month, when it scales past base_capacity.
   machine:
     kind: text
     description: The machine that CodeBuild picks for the attributes, as the price list writes it, such as 36cpu.72gib or 72cpu.144gib.NVME.

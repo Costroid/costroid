@@ -32,7 +32,7 @@ usage:
   tasks:
     kind: number
     unit: tasks
-    description: The tasks the service runs on average in a month, a whole number. Without it, the least its scaling keeps.
+    description: The tasks the service runs on average in a month. Without it, the least its scaling keeps.
   load_balancers:
     kind: number
     unit: load balancers

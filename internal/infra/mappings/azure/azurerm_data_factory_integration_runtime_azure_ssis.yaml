@@ -30,7 +30,7 @@ usage:
   running_hours:
     kind: number
     unit: hours
-    description: The hours a month the runtime is started, a whole number. All its nodes run for as long. 744 is a month of 31 days.
+    description: The hours a month the runtime is started. All its nodes run for as long. 744 is a month of 31 days.
 let:
   size: 'attr("node_size").replace("Standard_", "").replace("_", " ")'
 not_priced:

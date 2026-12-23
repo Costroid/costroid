@@ -24,7 +24,7 @@ usage:
   snapshot_storage_gb:
     kind: number
     unit: GB
-    description: The gigabytes of the image and its versions held on average in a month, a whole number.
+    description: The gigabytes of the image and its versions held on average in a month.
 location: region()
 by_use: 'true'
 not_priced:

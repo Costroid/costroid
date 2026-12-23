@@ -33,7 +33,7 @@ usage:
   backup_storage_gb:
     kind: number
     unit: GiB
-    description: The backups of the cluster, on average over the month, a whole number.
+    description: The backups of the cluster, on average over the month.
 tables:
   nodes:
     description: The name of each node type in Google's list of SKUs.

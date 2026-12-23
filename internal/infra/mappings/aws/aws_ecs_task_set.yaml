@@ -100,7 +100,7 @@ usage:
   spot_price_percent:
     kind: number
     unit: percent
-    description: What the Fargate Spot tasks are expected to cost, in percent of the regular Fargate price, a whole number such as 40. AWS's price list holds no Spot price, so without it the estimate takes 100, the most they can cost.
+    description: What the Fargate Spot tasks are expected to cost, in percent of the regular Fargate price, such as 40. AWS's price list holds no Spot price, so without it the estimate takes 100, the most they can cost.
   fargate_tasks:
     kind: number
     unit: tasks

@@ -212,13 +212,64 @@ func TestAValueTheMappingCannotPriceIsNamed(t *testing.T) {
 	}
 }
 
+// TestAQuantityMultipliesByAFraction reads a usage number with a fraction
+// where the quantity only multiplies by it, and refuses it wherever a whole
+// number would give another answer.
+func TestAQuantityMultipliesByAFraction(t *testing.T) {
+	both := []string{`both: 'usage("hours") * 3'`}
+	stated := map[string]Value{}
+	for key, number := range map[string]string{"hours": "2.5", "gb": "0.1"} {
+		value := decimal.MustParse(number)
+		stated[key] = Value{Number: &value, From: "example_disk"}
+	}
+	for _, tc := range []struct {
+		let            []string
+		quantity, want string
+	}{
+		{nil, `usage("hours") * 2`, "5"},
+		{nil, `month_hours() * (usage("hours") * 2)`, "3720"},
+		{nil, `usage("hours") * usage("gb") * 7`, "1.75"},
+		{nil, `usage("hours", 4) * 2`, "5"},
+		{nil, `usage_stated("hours") ? usage("hours") * 2 : 9`, "5"},
+		{nil, `2 * (usage_stated("gb") ? usage("hours") : 3 * usage("hours"))`, "5"},
+		{nil, `2 * (usage_stated("gb") ? 4 : usage("hours"))`, "8"},
+		{both, `both * 2`, "15"},
+		{nil, `usage("hours") * usage("hours")`, ""},
+		{both, `both * usage("hours")`, ""},
+		{nil, `usage("hours") * (usage("hours") > 2 ? 5 : 1)`, ""},
+		{[]string{`many: 'usage("hours") > 2 ? 5 : 1'`}, `usage("hours") * many`, ""},
+		{nil, `usage("hours") * 2 + 1`, ""},
+		{nil, `usage("hours") * 2 / 4`, ""},
+		{nil, `math.greatest(usage("hours"), 1) * 2`, ""},
+		{nil, `cel.bind(h, usage("hours"), h * h)`, ""},
+	} {
+		text := testMapping(`where: {Kind: '"x"'}`, `quantity: '`+tc.quantity+`'`)
+		if tc.let != nil {
+			text = letMapping(tc.let, `where: {Kind: '"x"'}`, `quantity: '`+tc.quantity+`'`)
+		}
+		set, err := load(t, strings.Replace(text, "usage:\n", "usage:\n  gb:\n    kind: number\n    unit: GB\n    description: GB a month.\n", 1))
+		if err != nil {
+			t.Fatalf("%s: %v", tc.quantity, err)
+		}
+		m, _ := set.Lookup("example/cloud", "example_disk")
+		part := evaluate(t, m, `{}`, `{}`, stated)
+		if tc.want == "" {
+			if !strings.Contains(part.Unsupported, "states hours as 2.5, and the mapping counts it in whole hours") {
+				t.Errorf("%s: %s, %q", tc.quantity, part.Quantity, part.Unsupported)
+			}
+		} else if part.Unsupported != "" || part.Quantity.Cmp(decimal.MustParse(tc.want)) != 0 {
+			t.Errorf("%s: %s, %q; want %s", tc.quantity, part.Quantity, part.Unsupported, tc.want)
+		}
+	}
+}
+
 func TestAQuantityIsExactAndCountsWholeUnits(t *testing.T) {
 	half, whole := decimal.MustParse("2.5"), decimal.MustParse("3.0")
 	alone := mustLoad(t, `where: {Kind: '"x"'}`, `quantity: usage("hours")`)
 	if part := evaluate(t, alone, `{}`, `{}`, map[string]Value{"hours": {Number: &half, From: "example_disk"}}); part.Quantity.String() != "2.5" {
 		t.Errorf("a usage number on its own: %+v", part)
 	}
-	inSum := mustLoad(t, `where: {Kind: '"x"'}`, `quantity: usage("hours") * 2`)
+	inSum := mustLoad(t, `where: {Kind: '"x"'}`, `quantity: usage("hours") + 3`)
 	if part := evaluate(t, inSum, `{}`, `{}`, map[string]Value{"hours": {Number: &whole, From: "example_disk"}}); part.Quantity.String() != "6" {
 		t.Errorf("a whole usage number in a sum: %+v", part)
 	}

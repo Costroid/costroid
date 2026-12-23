@@ -34,7 +34,7 @@ usage:
   devices:
     kind: number
     unit: devices
-    description: The devices an Edge job is deployed to, a whole number.
+    description: The devices an Edge job is deployed to.
 let:
   edge: 'attr("type", "Cloud") == "Edge"'
   alone: '!edge && !configured("stream_analytics_cluster_id")'

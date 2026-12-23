@@ -22,11 +22,11 @@ usage:
   virtual_networks:
     kind: number
     unit: networks
-    description: The virtual networks a configuration of this manager is deployed to, on average over the month, a whole number. A network with several configurations counts once.
+    description: The virtual networks a configuration of this manager is deployed to, on average over the month. A network with several configurations counts once.
   managed_ips:
     kind: number
     unit: addresses
-    description: The addresses in use in the networks that its address pools manage, on average over the month, a whole number.
+    description: The addresses in use in the networks that its address pools manage, on average over the month.
   reachability_analyses:
     kind: number
     unit: analyses

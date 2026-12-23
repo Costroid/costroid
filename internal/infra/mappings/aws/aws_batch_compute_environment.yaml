@@ -43,7 +43,7 @@ usage:
   spot_price_percent:
     kind: number
     unit: percent
-    description: What the Spot instances are expected to cost, in percent of the On-Demand price, a whole number such as 40. AWS's price list holds no Spot price, so without it the estimate takes 100, the most they can cost.
+    description: What the Spot instances are expected to cost, in percent of the On-Demand price, such as 40. AWS's price list holds no Spot price, so without it the estimate takes 100, the most they can cost.
   operating_system:
     kind: text
     values: [Linux, Windows, RHEL, SUSE, Red Hat Enterprise Linux with HA, Ubuntu Pro]

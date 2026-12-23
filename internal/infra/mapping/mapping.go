@@ -412,8 +412,9 @@ type Component struct {
 	// names, for every mapping alike.
 	VMSystem string `yaml:"vm_system"`
 	// Quantity is a CEL int: how many units a month. A usage number with a
-	// fraction can be a quantity only on its own, as usage("data_gb"): CEL
-	// has no decimal, so the engine reads that one value exactly itself.
+	// fraction can be a quantity on its own, as usage("data_gb"), or a factor
+	// of one, as 2 * usage("data_gb"): CEL has no decimal, so the engine
+	// multiplies by that value itself. Any other sum reads whole numbers.
 	Quantity string `yaml:"quantity"`
 	// Times, a decimal, multiplies the quantity, as 0.0009765625 turns MiBps
 	// into the 1,024ths of a GiBps a price states.
@@ -455,9 +456,8 @@ type Component struct {
 	where, whereEnds, whereStarts    map[string]cel.Program
 	whereEnding, whereNotEnding      map[string]cel.Program
 	vmSystem                         cel.Program
-	// alone is the usage key the quantity is on its own, empty when the
-	// quantity is any other expression.
-	alone      string
+	// factors are the usage keys the quantity only multiplies by.
+	factors    map[string]bool
 	times, per *decimal.Decimal
 }
 
@@ -911,7 +911,7 @@ func parse(files fs.FS, file string, schema schemaFile, common map[string]Table,
 		if c.LeftOut != "" {
 			c.Quantity = "0"
 		}
-		if c.quantity, c.alone, err = programs.quantity(c.Quantity); err != nil {
+		if c.quantity, c.factors, err = programs.quantity(c.Quantity); err != nil {
 			return nil, fail("%s: %v", what("quantity"), err)
 		}
 		if c.Times != "" {
@@ -2099,10 +2099,10 @@ func subnetPaths(eh parser.ExprHelper, paths map[string]string, name string, arg
 // let names, and it notes each name one reads.
 type compiler struct {
 	env *cel.Env
-	// let is the program of each name, and alone the usage key a name is on
-	// its own.
+	// let is the program of each name, and usage how each name reads the
+	// usage keys.
 	let   map[string]cel.Program
-	alone map[string]string
+	usage map[string]usageRead
 	read  map[string]bool
 	// places are the let names that read a path with [each], by themselves
 	// or through another name. each says the expression compiled is of a
@@ -2120,7 +2120,7 @@ const eachPlace = "[each]"
 // reads, and declares each to the environment as the kind its expression
 // answers.
 func newCompiler(env *cel.Env, let map[string]string) (*compiler, error) {
-	c := &compiler{env: env, let: map[string]cel.Program{}, alone: map[string]string{}, read: map[string]bool{}, places: map[string]bool{}}
+	c := &compiler{env: env, let: map[string]cel.Program{}, usage: map[string]usageRead{}, read: map[string]bool{}, places: map[string]bool{}}
 	reads := map[string][]string{}
 	for _, name := range slices.Sorted(maps.Keys(let)) {
 		if !usageName.MatchString(name) {
@@ -2166,7 +2166,7 @@ func newCompiler(env *cel.Env, let map[string]string) (*compiler, error) {
 		if c.env, err = c.env.Extend(cel.Variable(name, checked.OutputType())); err != nil {
 			return fmt.Errorf("let %s: %w", name, err)
 		}
-		c.let[name], c.alone[name] = program, c.usageAlone(checked)
+		c.let[name], c.usage[name] = program, c.usageRead(checked.NativeRep().Expr())
 		c.places[name] = strings.Contains(let[name], eachPlace)
 		for _, other := range reads[name] {
 			c.read[other] = true
@@ -2244,29 +2244,80 @@ func (c *compiler) check(expression string, want *cel.Type) (*cel.Ast, error) {
 	return checked, nil
 }
 
-// quantity compiles a quantity, an int, and answers the usage key it is on
-// its own, if it is one: usage("key"), with or without a fallback, or a name
-// that states it.
-func (c *compiler) quantity(expression string) (cel.Program, string, error) {
+// quantity compiles a quantity, an int, and answers the usage keys it only
+// multiplies by.
+func (c *compiler) quantity(expression string) (cel.Program, map[string]bool, error) {
 	checked, err := c.check(expression, cel.IntType)
 	if err != nil {
-		return nil, "", err
+		return nil, nil, err
 	}
+	read := c.usageRead(checked.NativeRep().Expr())
+	maps.DeleteFunc(read.factors, func(key string, _ bool) bool { return read.counted[key] })
 	program, err := c.program(checked)
-	return program, c.usageAlone(checked), err
+	return program, read.factors, err
 }
 
-// usageAlone answers the usage key an expression is on its own, empty when it
-// is any other expression.
-func (c *compiler) usageAlone(checked *cel.Ast) string {
-	switch e := checked.NativeRep().Expr(); {
-	case e.Kind() == ast.IdentKind:
-		return c.alone[e.AsIdent()]
-	case e.Kind() == ast.CallKind && e.AsCall().FunctionName() == usageNumber:
-		key, _ := e.AsCall().Args()[0].AsLiteral().(types.String)
-		return string(key)
+// usageRead is how an expression reads the usage keys. A key among factors
+// multiplies its answer once wherever it is read, as x does in 2 * x and in
+// a ? x : 0, so twice the key is twice the answer. A key among counted is
+// read in some other way. A key can be in both.
+type usageRead struct {
+	factors, counted map[string]bool
+}
+
+// usageRead says how an expression reads the usage keys, itself and through
+// the let names it reads.
+func (c *compiler) usageRead(e ast.Expr) usageRead {
+	read := usageRead{factors: map[string]bool{}, counted: map[string]bool{}}
+	take := func(other usageRead) {
+		maps.Copy(read.factors, other.factors)
+		maps.Copy(read.counted, other.counted)
 	}
-	return ""
+	switch {
+	case e.Kind() == ast.IdentKind:
+		take(c.usage[e.AsIdent()])
+		return read
+	case e.Kind() == ast.CallKind && e.AsCall().FunctionName() == operators.Multiply:
+		one, other := c.usageRead(e.AsCall().Args()[0]), c.usageRead(e.AsCall().Args()[1])
+		take(one)
+		take(other)
+		for key := range one.factors {
+			if other.factors[key] {
+				read.counted[key] = true
+			}
+		}
+		return read
+	case e.Kind() == ast.CallKind && e.AsCall().FunctionName() == operators.Conditional:
+		args := e.AsCall().Args()
+		take(c.usageRead(args[1]))
+		take(c.usageRead(args[2]))
+		c.count(args[0], read.counted)
+		return read
+	case e.Kind() == ast.CallKind && e.AsCall().FunctionName() == usageNumber:
+		args := e.AsCall().Args()
+		key, _ := args[0].AsLiteral().(types.String)
+		read.factors[string(key)] = true
+		for _, fallback := range args[1:] {
+			c.count(fallback, read.counted)
+		}
+		return read
+	}
+	c.count(e, read.counted)
+	return read
+}
+
+// count adds every usage number an expression reads to counted.
+func (c *compiler) count(e ast.Expr, counted map[string]bool) {
+	ast.PostOrderVisit(e, ast.NewExprVisitor(func(e ast.Expr) {
+		switch {
+		case e.Kind() == ast.IdentKind:
+			maps.Copy(counted, c.usage[e.AsIdent()].factors)
+			maps.Copy(counted, c.usage[e.AsIdent()].counted)
+		case e.Kind() == ast.CallKind && e.AsCall().FunctionName() == usageNumber:
+			key, _ := e.AsCall().Args()[0].AsLiteral().(types.String)
+			counted[string(key)] = true
+		}
+	}))
 }
 
 // Other is another resource of the plan.
@@ -2445,10 +2496,11 @@ type evaluation struct {
 	sensitive bool
 	notSet    string
 	failed    string
-	// alone is the usage key the quantity is on its own, and exact the
-	// value it read, which may hold a fraction.
-	alone string
-	exact *decimal.Decimal
+	// factors are the usage keys the quantity only multiplies by, and exact
+	// the values with a fraction it read of them. The program reads 1 in
+	// the place of each.
+	factors map[string]bool
+	exact   map[string]decimal.Decimal
 	// until is the moment first_lasting read for the key it answered.
 	until time.Time
 	// done are the resource's parts evaluated before this one, which
@@ -3433,9 +3485,12 @@ func (e *evaluation) usage(_ string, args ...ref.Val) ref.Val {
 			if n, whole := wholeNumber(*value.Number); whole {
 				return n
 			}
-			if key == e.alone {
-				e.exact = value.Number
-				return types.Int(0)
+			if e.factors[key] {
+				if e.exact == nil {
+					e.exact = map[string]decimal.Decimal{}
+				}
+				e.exact[key] = *value.Number
+				return types.Int(1)
 			}
 			e.failed = fmt.Sprintf("the usage file's %s states %s as %s, and the mapping counts it in whole %s", value.From, key, value.Number, e.m.Usage[key].Unit)
 			return errStop
@@ -3679,14 +3734,14 @@ func (m *Mapping) price(c Component, e *evaluation) ([]Part, error) {
 		}
 	}
 	// Only the quantity reads a usage number with a fraction, and
-	// only when it is that number alone.
-	e.alone = c.alone
+	// only when it multiplies by that number.
+	e.factors = c.factors
 	if out, ok := e.run(c.quantity, vars); ok {
 		if part.Quantity, err = quantity(out); err != nil {
 			e.failed = err.Error()
 		}
-		if e.exact != nil {
-			part.Quantity = *e.exact
+		for _, value := range e.exact {
+			part.Quantity = part.Quantity.Mul(value)
 		}
 		if c.times != nil {
 			part.Quantity = part.Quantity.Mul(*c.times)

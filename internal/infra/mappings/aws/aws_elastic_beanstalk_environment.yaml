@@ -28,7 +28,7 @@ usage:
   instances:
     kind: number
     unit: instances
-    description: The instances the environment runs on average in a month, a whole number. Without it, its MinSize.
+    description: The instances the environment runs on average in a month. Without it, its MinSize.
   instance_type:
     kind: text
     description: The type of the instances, such as t3.small, for an environment whose settings state none. AWS then picks one by the account and the Region.

@@ -77,7 +77,7 @@ usage:
   pod_memory_gb:
     kind: number
     unit: GiB
-    description: The memory an Autopilot cluster's general-purpose pods request, on average over the month, in whole GiB.
+    description: The memory an Autopilot cluster's general-purpose pods request, on average over the month, in GiB.
 let:
   extended_channel: 'known("release_channel[0].channel") && attr("release_channel[0].channel", "") == "EXTENDED"'
   # The version the plan asks for, and the one the cluster runs: the later of

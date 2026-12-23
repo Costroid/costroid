@@ -41,11 +41,11 @@ usage:
   average_duration_ms:
     kind: number
     unit: milliseconds
-    description: How long a run of an express workflow is billed for on average, in whole milliseconds. AWS rounds each run up to the next 100.
+    description: How long a run of an express workflow is billed for on average, in milliseconds. AWS rounds each run up to the next 100.
   memory_mb:
     kind: number
     unit: MB
-    description: The memory a run of an express workflow is billed for on average, in whole MB. AWS rounds it up to the next 64.
+    description: The memory a run of an express workflow is billed for on average, in MB. AWS rounds it up to the next 64.
 let:
   express: 'configured("type") && attr("type") == "EXPRESS"'
 bill_id:

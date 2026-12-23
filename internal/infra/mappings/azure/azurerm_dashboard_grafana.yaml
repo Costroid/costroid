@@ -33,7 +33,7 @@ usage:
   active_users:
     kind: number
     unit: users
-    description: The people who use the workspace in a month and no other workspace of its subscription, a whole number.
+    description: The people who use the workspace in a month and no other workspace of its subscription.
 let:
   # An X2 takes twice the units of an X1, for the workspace and its standby.
   scale: '{"X1": 1, "X2": 2}[attr("sku_size")]'

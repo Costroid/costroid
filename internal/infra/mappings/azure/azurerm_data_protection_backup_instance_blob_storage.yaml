@@ -33,7 +33,7 @@ usage:
   write_operations:
     kind: number
     unit: operations
-    description: The writes a month Azure Backup makes to the vault, a whole number.
+    description: The writes a month Azure Backup makes to the vault.
   backup_gb:
     kind: number
     unit: GB

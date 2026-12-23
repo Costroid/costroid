@@ -104,7 +104,7 @@ usage:
   spot_price_percent:
     kind: number
     unit: percent
-    description: What the group's Spot nodes are expected to cost, in percent of the On-Demand price, a whole number such as 40. AWS's price list holds no Spot price, so without it the estimate takes 100, the most they can cost.
+    description: What the group's Spot nodes are expected to cost, in percent of the On-Demand price, such as 40. AWS's price list holds no Spot price, so without it the estimate takes 100, the most they can cost.
   public_ipv4_addresses:
     kind: number
     unit: addresses

@@ -54,7 +54,7 @@ usage:
   average_duration_ms:
     kind: number
     unit: milliseconds
-    description: How long a run is billed for on average, in whole milliseconds, starting the function included.
+    description: How long a run is billed for on average, in milliseconds, starting the function included.
 bill_id:
   value: attr("arn")
 not_priced:
