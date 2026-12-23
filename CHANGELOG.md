@@ -21,6 +21,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - **A setting that the change takes out of the configuration is priced by the value it keeps.** A provider leaves many settings as they are when the configuration no longer states them, as the architectures of a Lambda function. Both months took the default, so the total was wrong and the difference right. An Elastic IP address attached by another resource is in use, and a health check of a load balancer costs nothing in a change set that takes it away.
 - A database instance follows a setting its cluster changes, a scaling group follows a new minimum or maximum, and a node pool follows its cluster's zones.
 - **An ECS Express service in a CloudFormation change set has a price for its tasks when it states a scaling target.** It had none, and the report said so.
+- **A Pulumi preview that changes a resource, such as a launch template, no longer loses the price of what uses it.** Before, an Auto Scaling group whose launch template changed had no price after the change, and the estimate showed too little.
 - An AlloyDB instance that names no machine type is priced as the default machine. It had no price where the state held an empty name.
 - `init github --agent none` told a team whose workflow already reports an agent to pass `--force`, which would replace that workflow. It now says where in it the plan goes.
 - On GitLab, `init` no longer asks for the address of the state where `.gitlab-ci.yml` sets `TF_HTTP_ADDRESS`.
