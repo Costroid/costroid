@@ -357,7 +357,7 @@ aws cloudformation get-template "$@" --template-stage Processed --output json >>
 costroid infra estimate --plan changes.json
 ```
 
-`--include-property-values` has the change set state the properties of each resource. Without them there is nothing to price, and the command says so. The template after the change set tells which new resource another one names, such as the server of an address. Both can hold values of your resources, so do not commit the file. The estimate prints:
+`--include-property-values` has the change set state the properties of each resource. Without them there is nothing to price, and the command says so. The template after the change set tells which resource another one names, such as the server of an address. Both can hold values of your resources, so do not commit the file. The estimate prints:
 
 ```text
 RESOURCE      PART                 QUANTITY      UNIT PRICE  MONTHLY    QUALITY
@@ -399,7 +399,8 @@ A resource is called by its stack and its logical ID, as `shop/Web`, one of a ne
 | `Import`, `SyncWithActual` | The month's cost. The change adds nothing |
 | A replacement that keeps the old resource | Both: the new one, and the old one as `shop/Data (kept)` |
 
-- **A change set lists the resources that change.** The month's cost is theirs. The estimate leaves out what stays as it is, and says so on standard error, in its total and in the comment. What the change adds is not affected. A budget for the month can fail on such an estimate and [never pass on it](#the-policy). A new stack changes in every resource, so its estimate is whole.
+- **A change set lists the resources that change.** The month's cost is theirs. The estimate leaves out what stays as it is, and says so on standard error, in its total and in the comment. A budget for the month can fail on such an estimate and [never pass on it](#the-policy). A new stack changes in every resource, so its estimate is whole.
+- **A resource that changes can take its price from one that stays.** An ECS service costs what its task definition asks for, an Auto Scaling group what its launch template does, and an Aurora instance has another price in an I/O-Optimized cluster. Costroid reads the one that stays from the template after the change set, with the stack's parameters, and adds it to no figure. Without the template, or where a condition or another function sets the value, the part it decides is named or takes a stated default.
 - **A value only the deployment knows**, such as an instance type from the Parameter Store, is named. It never counts as zero.
 - **A nested stack** has a change set of its own. Describe it too and write it to the same file. One that is not in the file is named.
 - **Several stacks** go in one file, one after the other. One that has no change beside others that do is left out.
@@ -451,7 +452,7 @@ pulumi preview --json --show-sames > preview.json
 costroid infra estimate --plan preview.json
 ```
 
-`--show-sames` lists the resources that stay as they are. Without it the estimate has only those that change. The estimate prints:
+`--show-sames` lists the resources that stay as they are. Without it the estimate has only those that change, and cannot price a part that one of the others decides. The estimate prints:
 
 ```text
 RESOURCE                            PART                 QUANTITY      UNIT PRICE  MONTHLY    QUALITY
@@ -509,7 +510,7 @@ A resource is called by its type and its name, as `aws:ec2:Instance::web`. The c
 - **A component** has no cost of its own. The resources in it do.
 - **A resource with `protect`** is priced as any other.
 - **Several stacks** go in one file, one preview after the other.
-- **A preview made without `--show-sames`** lists only the resources that change. The total and the comment then say `for the resources that change`, and a budget for the month can fail on them and [never pass](#the-policy). What the change adds is not affected.
+- **A preview made without `--show-sames`** lists only the resources that change. The total and the comment then say `for the resources that change`, and a budget for the month can fail on them and [never pass](#the-policy). What the change adds can lack a part whose price a resource that stays decides, such as the task definition of an ECS service. Standard error names it.
 - **A preview that ended in an error** is priced for what it lists, and the total and the comment say `for part of the resources`. Neither a budget for the month nor [a limit on what the change adds](#hold-what-a-change-adds) can pass on it. One that lists nothing is refused, and the command exits 125.
 - **A saved plan or a stack export** is not a preview, and is refused by name.
 
@@ -2435,6 +2436,8 @@ The check and the comment then open with the estimate:
 **Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.**
 ```
 
+To see a first comment before you make a key, leave out step 3. In place of step 2, save the `main.tf` of [a first figure](#a-first-figure) as `infra/main.tf`. It plans a server and a NAT gateway with no AWS account.
+
 The check is neutral until you set a limit. [Hold what a change adds](#hold-what-a-change-adds) sets one on the change, and [the policy](#the-policy) one on the whole month. The check then opens with that rule, and fails when a pull request goes over it.
 
 ### Sign in another way
@@ -2785,12 +2788,13 @@ costroid infra estimate --plan shop.json --project shop --out costroid-rows.json
 
 The name is part of each row too, in `ChargeDescription` and in the row's id. Letters, digits, spaces and the characters of paths and addresses, such as `/`, `.` and `[0]`, stay as they are. Any other character becomes a question mark. A name longer than 64 characters is cut, and ends in a digest of the whole.
 
-When one of them is missing, the others are not the whole, and the report says so. The title starts with `Not decided`, and the check stays `neutral`:
+When one of them is missing, the others are not the whole, and the report says so. With a limit, the title starts with `Not decided`, and the check stays `neutral`:
 
 ```markdown
 Not decided, because another estimate is missing: an infrastructure estimate takes USD 18.88 a month off for 2026-12, within the USD 200.00 infrastructure increase limit. The plan ended in an error, so it holds nothing to price, as the job log says.
 ```
 
+- With no limit, the title states the sum of the estimates that are there. A line under it says that another one is not available, and why.
 - The two notes beside the rows hold what each estimate said: the parts it left out, the resources it names and its [cheaper settings](#cheaper-settings). The comment shows the largest settings of all of them.
 - The order does not matter. The note beside the rows stays when a later command adds rows, and that command warns that an earlier estimate is missing.
 - An `infra estimate --out` that fails leaves the note too, so a job that goes on after it cannot pass for a whole one.

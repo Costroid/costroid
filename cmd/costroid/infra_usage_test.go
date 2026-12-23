@@ -136,6 +136,8 @@ func TestInfraUsageExplainsAKeyOnce(t *testing.T) {
 
 func TestInfraUsageWithoutPrices(t *testing.T) {
 	plan := goldenPlan(t, "typical")
+	// Prices an estimate kept today would be read.
+	keptUnder(t)
 	t.Chdir(t.TempDir())
 	code, stdout, stderr := execute(t, "infra", "usage", "--plan", plan)
 	if code != 0 || stdout != "Wrote 11 keys for 2 resources to costroid-usage.yaml, each empty until you fill it in.\n" || stderr != "" {
