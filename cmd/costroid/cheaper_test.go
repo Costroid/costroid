@@ -152,6 +152,29 @@ func TestTheDocsListEveryRule(t *testing.T) {
 	}
 }
 
+// TestAPreviewOfAPlanReadsAsTheReportDoes prints the comment of a plan that a
+// person priced on their own machine. It speaks of no agent and names the
+// cheaper settings, as the report of a job does, and the costroid.yml in the
+// directory leaves them out.
+func TestAPreviewOfAPlanReadsAsTheReportDoes(t *testing.T) {
+	bundle, plan := estimatetest.Bundle(t), goldenPlan(t, "cheaper-settings")
+	t.Chdir(t.TempDir())
+	done(t, "infra", "estimate", "--plan", plan, "--prices", bundle, "--at", "2026-12-15T12:00:00Z", "--out", "rows.jsonl")
+	const offer = "`aws_instance.index` would cost USD 595.20 a month less at list price"
+	for _, c := range []struct {
+		config string
+		offers bool
+	}{{"", true}, {"comment:\n  cheaper_settings: false\n", false}, {"comment: [\n", false}} {
+		if c.config != "" {
+			writeFile(t, configFile, c.config)
+		}
+		_, body, stderr := execute(t, "report", "--preview", "--rows", "rows.jsonl")
+		if !strings.HasPrefix(body, "<!-- costroid:comment -->\n**Infrastructure, estimated: USD ") || strings.Contains(body, "No figure") || strings.Contains(body, offer) != c.offers {
+			t.Errorf("with the settings %q the preview reads\n%s%s", c.config, body, stderr)
+		}
+	}
+}
+
 // TestEveryPlanKeepsItsCheaperSettings reports two plans of one pull request,
 // from one rows file and from a directory of two: neither plan's note takes
 // the other's place, and a plan priced again counts once.
