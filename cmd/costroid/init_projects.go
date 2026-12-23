@@ -69,7 +69,7 @@ func (s terraformSettings) projectLines() []recipeLine {
 	var matrix strings.Builder
 	matrix.WriteString("    strategy:\n      # A plan that fails leaves the others their figures.\n      fail-fast: false\n      matrix:\n")
 	matrix.WriteString("        # The directories terraform runs in, from the repository's root. Each has\n        # a job of its own.\n")
-	if s.versions == nil {
+	if s.versions == nil && !s.hcp.plans {
 		matrix.WriteString("        directory:\n")
 		for _, directory := range s.projects {
 			matrix.WriteString("          - " + directory + "\n")
@@ -77,7 +77,13 @@ func (s terraformSettings) projectLines() []recipeLine {
 	} else {
 		matrix.WriteString("        include:\n")
 		for i, directory := range s.projects {
-			fmt.Fprintf(&matrix, "          - directory: %s\n            terraform: %q\n", directory, s.versions[i])
+			matrix.WriteString("          - directory: " + directory + "\n")
+			if s.versions != nil {
+				fmt.Fprintf(&matrix, "            terraform: %q\n", s.versions[i])
+			}
+			if s.hcp.plans {
+				matrix.WriteString("            workspace: " + s.hcp.workspaceOf(directory) + "\n")
+			}
 		}
 	}
 	matrix.WriteString("    env:\n      TF_DIRECTORY: ${{ matrix.directory }}\n")

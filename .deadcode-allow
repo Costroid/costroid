@@ -12,3 +12,4 @@
 2026-12-01 internal/policy.WidenPackTimeForTests only a test binary's TestMain calls it; a program that did would run customer packs past the 2 seconds
 2026-12-15 internal/prices.ReadShard only a test reads a shard without its manifest; a program reads one through prices.Open, which checks its SHA-256 first
 2026-12-15 internal/prices.readAll only ReadShard calls it, and only a test calls ReadShard
+2026-12-23 internal/infra/plan.Parse only a test reads a plan without its directory; a program reads one through plan.ParseBeside, which finds the .tf files a redacted plan needs
