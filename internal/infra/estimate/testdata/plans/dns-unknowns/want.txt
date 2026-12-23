@@ -3,7 +3,7 @@ google_compute_network.seed
   free: https://cloud.google.com/vpc/pricing
 google_dns_managed_zone.later
   after zone: 1 Months x 0.271 USD = 0.271 USD, 92B1-97BE-F2A50 in global, complete
+  note on price steps: Google counts the use of the whole billing account towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   left out queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.00000053 per unit Units
-  note on zone count: Google charges less for each zone a billing account has past its first 25. The estimate counts the zones of the plan, and no other zone of the account.
 google_dns_record_set.near
   unsupported: routing_policy is set, which has a charge Costroid does not price yet

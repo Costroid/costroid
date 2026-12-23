@@ -92,6 +92,7 @@ azapi_resource.spark
 azapi_resource.stream
   after streaming units v2: 730 Hours x 0.62 USD = 452.6 USD, 902d7561-1646-52db-8e9b-f055f6e8d738/DZH318Z0BQNN/007B/Standard V2 Streaming Unit/Job/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744
   after streaming units v2 over 730 hours: 162.8 Hours x 0.27 USD = 43.956 USD, 902d7561-1646-52db-8e9b-f055f6e8d738/DZH318Z0BQNN/007B/Standard V2 Streaming Unit/Job/Consumption/730 in westeurope, assumed_usage: running_hours defaulted to 744
+  note on price steps: Azure counts the use of the whole billing profile towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 azapi_resource.vault
   no fixed monthly charge
   left out operations: operations is not set in the usage file, so the quantity is not known; the price is USD 0.0412 per unit 10000 Units

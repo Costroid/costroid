@@ -79,6 +79,7 @@ aws_redshift_cluster_snapshot.large
   after snapshot storage: 51200 GB-Months x 0.1686 USD = 8632.32 USD, REDSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the plan does not tell the aws_redshift_cluster that cluster_identifier refers to, so node_type defaulted to ra3, storage_gb is 600000, from the usage file's aws_redshift_cluster_snapshot.large
   after snapshot storage next 450 tb: 460800 GB-Months x 0.3328 USD = 153354.24 USD, REDSKU0012.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, defaulted_attribute: the plan does not tell the aws_redshift_cluster that cluster_identifier refers to, so node_type defaulted to ra3, storage_gb is 600000, from the usage file's aws_redshift_cluster_snapshot.large
   after snapshot storage over 500 tb: 88000 GB-Months x 0.1197 USD = 10533.6 USD, REDSKU0012.JRTCKXETXF.D42MF2PVJS in eu-central-1, defaulted_attribute: the plan does not tell the aws_redshift_cluster that cluster_identifier refers to, so node_type defaulted to ra3, storage_gb is 600000, from the usage file's aws_redshift_cluster_snapshot.large
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_redshift_cluster_snapshot.new
   after snapshot storage of rg nodes: 500 GB-Months x 0.0764 USD = 38.2 USD, REDSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 500, from the usage file's aws_redshift_cluster_snapshot.new
 aws_redshift_snapshot_copy.large
@@ -86,5 +87,6 @@ aws_redshift_snapshot_copy.large
   after snapshot storage: 51200 GB-Months x 0.1606 USD = 8222.72 USD, RSUSKU0000.JRTCKXETXF.6YS6EN2CT7 in us-east-1, assumed_usage: storage_gb is 600000, from the usage file's aws_redshift_snapshot_copy.large
   after snapshot storage next 450 tb: 460800 GB-Months x 0.0452 USD = 20828.16 USD, RSUSKU0000.JRTCKXETXF.PGHJ3S3EYE in us-east-1, assumed_usage: storage_gb is 600000, from the usage file's aws_redshift_snapshot_copy.large
   after snapshot storage over 500 tb: 88000 GB-Months x 0.2573 USD = 22642.4 USD, RSUSKU0000.JRTCKXETXF.D42MF2PVJS in us-east-1, assumed_usage: storage_gb is 600000, from the usage file's aws_redshift_snapshot_copy.large
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_redshiftserverless_snapshot.reports
   after snapshot storage: 64 GB-Months x 0.2779 USD = 17.7856 USD, REDSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 64, from the usage file's aws_redshiftserverless_snapshot

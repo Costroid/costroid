@@ -18,7 +18,7 @@ sources:
     quote: "Compute is billed at 1 ms granularity."
   - url: https://aws.amazon.com/lambda/pricing/
     retrieved: 2026-12-21
-    for: the tiers count the duration of all of an account's functions on one architecture together, so one function reaches a cheaper tier later here than on a bill
+    for: the tiers count the duration of all of an account's functions on one architecture together, as the estimate counts those of a plan
     quote: "applied to aggregate monthly duration of your functions running on the same architecture"
   - url: https://aws.amazon.com/lambda/pricing/
     retrieved: 2026-12-21

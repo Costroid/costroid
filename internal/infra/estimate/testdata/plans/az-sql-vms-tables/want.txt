@@ -87,9 +87,11 @@ azurerm_mssql_virtual_machine.replica
   free: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/virtual-machines/windows/sql-server-iaas-agent-extension-automate-management.md azurerm_windows_virtual_machine
 azurerm_network_connection_monitor.main
   after tests: 8 Units x 0.337 USD = 2.696 USD, 107a126b-d7f4-42f3-8101-23aeace56c6c/DZH318Z0BNXK/000J/Standard Connection Monitor Test/Consumption/10 in westeurope, complete
+  note on price steps: Azure counts the use of the whole billing profile towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on free tests: Azure takes the first 10 tests of a month off the bill of a subscription. The estimate states the price without it.
 azurerm_network_connection_monitor.many
   after tests: 4 Units x 0.337 USD = 1.348 USD, 107a126b-d7f4-42f3-8101-23aeace56c6c/DZH318Z0BNXK/000J/Standard Connection Monitor Test/Consumption/10 in westeurope, complete
+  note on price steps: Azure counts the use of the whole billing profile towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on free tests: Azure takes the first 10 tests of a month off the bill of a subscription. The estimate states the price without it.
 azurerm_resource_group.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

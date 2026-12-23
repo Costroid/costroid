@@ -105,6 +105,10 @@ usage:
     unit: GiB
     description: The size of the VM's first disk, when the template does not state it. A disk made from an image takes the image's size, which the plan does not know until apply.
 not_priced:
+  - name: free data transfer
+    note: true
+    when: usage_stated("internet_egress_gb")
+    reason: Google sends the first GiB of each month to the internet free on the Premium Tier, and the first 200 GiB on the Standard Tier, for all the resources of a billing account together. The estimate states the price without it.
   - name: instance template
     when: '!(told)'
     reason: The plan does not hold the instance template the VM is made from, or does not tell its machine type, so the VM is not priced.
@@ -305,6 +309,9 @@ components:
     where_ending:
       description: '" to " + usage("internet_egress_to", "Western Europe", "the usage file does not say where the data goes")'
     tier_minimum: "1"
+    tiers:
+      - {from: "1024", name: internet data transfer next 9 tib}
+      - {from: "10240", name: internet data transfer over 10 tib}
     unsold: '"data transfer from there to " + usage("internet_egress_to", "Western Europe", "the usage file does not say where the data goes")'
     quantity: usage("internet_egress_gb")
   - name: standard tier internet data transfer
@@ -316,6 +323,9 @@ components:
     where_starts:
       description: '"Network Standard Data Transfer Out to Internet from "'
     tier_minimum: "200"
+    tiers:
+      - {from: "10240", name: standard tier data next 140 tib}
+      - {from: "153600", name: standard tier data over 150 tib}
     unsold: '"Standard Tier data transfer to the internet"'
     quantity: usage("internet_egress_gb")
   - name: data to other zones

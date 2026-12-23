@@ -1,9 +1,9 @@
 version: 1
 resources:
   azurerm_linux_virtual_machine.north:
-    internet_egress_gb: 12.5
+    internet_egress_gb: 8000
   azurerm_linux_virtual_machine_scale_set.web:
-    internet_egress_gb: 2000
+    internet_egress_gb: 9000
   azurerm_kubernetes_cluster.main:
     internet_egress_gb: 300
   azurerm_service_plan.apps:

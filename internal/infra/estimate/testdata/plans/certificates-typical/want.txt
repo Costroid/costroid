@@ -416,8 +416,10 @@ google_privateca_ca_pool.devices
   after certificates issued: 50000 Units x 0.44 USD = 22000 USD, A2D6-0B97-3E5C0 in global, assumed_usage: certificates is 120000, from the usage file's google_privateca_ca_pool.devices
   after certificates past 50000: 50000 Units x 0.047 USD = 2350 USD, A2D6-0B97-3E5C50000 in global, assumed_usage: certificates is 120000, from the usage file's google_privateca_ca_pool.devices
   after certificates past 100000: 20000 Units x 0.0014 USD = 28 USD, A2D6-0B97-3E5C100000 in global, assumed_usage: certificates is 120000, from the usage file's google_privateca_ca_pool.devices
+  note on price steps: Google counts the use of the whole billing account towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 google_privateca_ca_pool.internal
   after certificates issued: 400 Units x 0.74 USD = 296 USD, D41F-86C2-7B0E0 in global, assumed_usage: certificates is 400, from the usage file's google_privateca_ca_pool.internal
+  note on price steps: Google counts the use of the whole billing account towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 google_privateca_certificate_authority.devices
   after authority: 1 Months x 31 USD = 31 USD, 17AC-5D90-E2B30 in global, complete
 google_privateca_certificate_authority.internal

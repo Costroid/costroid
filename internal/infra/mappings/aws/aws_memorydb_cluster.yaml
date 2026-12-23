@@ -47,11 +47,6 @@ let:
   suffix: 'valkey ? ":Valkey" : ""'
   nodes: 'usage_stated("nodes") ? usage("nodes") : attr("num_shards", 1) * (attr("num_replicas_per_shard", 1) + 1)'
 location: region()
-not_priced:
-  - name: free data written
-    note: true
-    when: 'valkey && usage_stated("data_written_gb")'
-    reason: AWS counts the first 10 TB a month, which are free on Valkey, over all of an account's clusters in a Region. The estimate counts them for each cluster alone, so several clusters can cost more on a bill than here.
 components:
   - name: nodes
     service: AmazonMemoryDB

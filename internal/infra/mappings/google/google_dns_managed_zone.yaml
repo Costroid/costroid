@@ -30,30 +30,18 @@ usage:
     kind: number
     unit: queries
     description: The queries a month the zone answers.
-not_priced:
-  - name: zone count
-    note: true
-    reason: Google charges less for each zone a billing account has past its first 25. The estimate counts the zones of the plan, and no other zone of the account.
 components:
   - name: zone
     service: Cloud DNS
     class: ondemand
     category: Networking
     unit: Months
-    when: rank_in_region() <= 25
     where:
       description: '"ManagedZone"'
     tier_minimum: "0"
-    quantity: 1
-  - name: zone past 25
-    service: Cloud DNS
-    class: ondemand
-    category: Networking
-    unit: Months
-    when: rank_in_region() > 25
-    where:
-      description: '"ManagedZone"'
-    tier_minimum: "25"
+    tiers:
+      - {from: "25", name: zone past 25}
+      - {from: "10000", name: zone past 10000}
     quantity: 1
   - name: queries
     service: Cloud DNS

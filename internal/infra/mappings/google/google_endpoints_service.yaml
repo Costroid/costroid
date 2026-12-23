@@ -40,4 +40,6 @@ components:
     where:
       description: '"Operations"'
     tier_minimum: "2000000"
+    tiers:
+      - {from: "1000000000", name: api calls past 1 billion}
     quantity: usage("api_calls")

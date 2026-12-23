@@ -3,6 +3,7 @@ aws_route53_resolver_endpoint.in
   after network interfaces: 2232 Hours x 0.201 USD = 448.632 USD, RSVSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after queries: 1000000000 Queries x 0.00000643 USD = 6430 USD, RSVSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: queries is 1100000000, from the usage file's aws_route53_resolver_endpoint.in
   after queries over 1 billion: 100000000 Queries x 0.00000683 USD = 683 USD, RSVSKU0002.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: queries is 1100000000, from the usage file's aws_route53_resolver_endpoint.in
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_route53_resolver_endpoint.out
   after network interfaces: 1488 Hours x 0.201 USD = 299.088 USD, RSVSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.00000643 per unit Queries
@@ -13,12 +14,12 @@ aws_service_discovery_instance.legacy
   after registered resource: 1 Resources x 0.0866 USD = 0.0866 USD, MAPSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
 aws_service_discovery_private_dns_namespace.app
   after hosted zone: 1 HostedZones x 0.6 USD = 0.6 USD, R53SKU0000.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
-  note on zones past 25: AWS charges less for each hosted zone an account has past its first 25. The estimate counts the private DNS namespaces of the plan, and no other zone of the account.
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_service_discovery_public_dns_namespace.app
   after hosted zone: 1 HostedZones x 0.6 USD = 0.6 USD, R53SKU0000.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
   after queries: 1000000000 Queries x 0.0000005 USD = 500 USD, R53SKU0001.JRTCKXETXF.6YS6EN2CT7 in aws-other, assumed_usage: queries is 1200000000, from the usage file's aws_service_discovery_public_dns_namespace
   after queries over 1 billion: 200000000 Queries x 0.0000003 USD = 60 USD, R53SKU0001.JRTCKXETXF.PGHJ3S3EYE in aws-other, assumed_usage: queries is 1200000000, from the usage file's aws_service_discovery_public_dns_namespace
-  note on zones past 25: AWS charges less for each hosted zone an account has past its first 25. The estimate counts the public DNS namespaces of the plan, and no other zone of the account.
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_service_discovery_service.api
   after registered resources: 12 Resources x 0.0866 USD = 1.0392 USD, MAPSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: registered_resources is 12, from the usage file's aws_service_discovery_service
   note on dns queries: Route 53 bills the queries over DNS to a public namespace on its hosted zone.

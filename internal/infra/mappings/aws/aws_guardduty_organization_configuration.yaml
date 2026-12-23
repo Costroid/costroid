@@ -42,10 +42,6 @@ not_priced:
     charge: use
     when: 'known("auto_enable_organization_members") && on && configured("datasources")'
     reason: The data sources that the deprecated block turns on are billed for what they read. State them on aws_guardduty_organization_configuration_feature, which has a price for each.
-  - name: volume
-    note: true
-    when: 'on'
-    reason: Each account has price tiers of its own. The estimate reads the accounts as one, which can only make the price lower.
 components:
   - name: management events
     service: AmazonGuardDuty

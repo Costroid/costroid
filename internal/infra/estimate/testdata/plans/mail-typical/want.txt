@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 1065.64757
+month 2026-12, 744 hours; before 0, after 1065.60097
 aws_ses_domain_dkim.news
   free: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSES/20261218182116/eu-central-1/index.csv aws_sesv2_email_identity
 aws_ses_domain_identity.news
@@ -23,6 +23,7 @@ aws_sesv2_account_vdm_attributes.all
   after emails watched: 10000000 Units x 0.00000474 USD = 47.4 USD, SESSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: emails is 150000000, from the usage file's aws_sesv2_account_vdm_attributes.all
   after emails watched next 90 million: 90000000 Units x 0.00000518 USD = 466.2 USD, SESSKU0013.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: emails is 150000000, from the usage file's aws_sesv2_account_vdm_attributes.all
   after emails watched over 100 million: 50000000 Units x 0.00000232 USD = 116 USD, SESSKU0013.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: emails is 150000000, from the usage file's aws_sesv2_account_vdm_attributes.all
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on pricing plans: An account on an SES pricing plan pays for these emails at the price of its plan. The estimate states the price without one.
   note on questions: AWS bills the questions asked on the dashboard past a free number each month. The estimate leaves them out.
 aws_sesv2_configuration_set.shop
@@ -39,10 +40,9 @@ aws_sesv2_dedicated_ip_pool.managed
   after emails next 40 million: 40000000 Units x 0.00000568 USD = 227.2 USD, SESSKU0010.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: emails is 120000000, from the usage file's aws_sesv2_dedicated_ip_pool.managed
   after emails next 50 million: 50000000 Units x 0.00000134 USD = 67 USD, SESSKU0010.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: emails is 120000000, from the usage file's aws_sesv2_dedicated_ip_pool.managed
   after emails over 100 million: 20000000 Units x 0.00000412 USD = 82.4 USD, SESSKU0010.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: emails is 120000000, from the usage file's aws_sesv2_dedicated_ip_pool.managed
-  note on several pools: AWS bills the monthly fee once for the account in a Region. With more managed pools than one, the estimate counts it for each.
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_sesv2_dedicated_ip_pool.quiet
-  after managed addresses: 1 Months x 0.0466 USD = 0.0466 USD, SESSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
-  note on several pools: AWS bills the monthly fee once for the account in a Region. With more managed pools than one, the estimate counts it for each.
+  priced on aws_sesv2_dedicated_ip_pool.managed, shared fee: AWS bills the monthly fee once for the account in a Region. The estimate puts it on the first pool with managed addresses of the plan.
   left out emails sent: AWS also bills each email that goes through the managed addresses. State emails to price them.
 aws_sesv2_dedicated_ip_pool.standard
   free: https://docs.aws.amazon.com/ses/latest/dg/dedicated-ip.html aws_sesv2_dedicated_ip_assignment

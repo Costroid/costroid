@@ -26,10 +26,6 @@ usage:
     unit: Invocations
     description: The times the schedule runs in a month, retries included.
 location: region()
-not_priced:
-  - name: free invocations
-    note: true
-    reason: The free invocations of a month are shared by all the schedules of an account. The estimate prices each schedule as the only one.
 components:
   - name: invocations
     service: AWSEvents

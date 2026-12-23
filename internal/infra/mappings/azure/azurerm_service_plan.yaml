@@ -53,6 +53,10 @@ sources:
     for: a Flex Consumption plan has none either, but for its apps' always ready instances
     quote: "When running in _on demand_ mode, you are billed only for the amount of time your function code is executing on your available instances. In on demand mode, no minimum instance count is required."
   - url: https://azure.microsoft.com/en-us/pricing/details/bandwidth/
+    retrieved: 2026-12-23
+    for: the free amount is every customer's, over all regions, so it is said beside the price and not taken off
+    quote: "the first 100 GB/month of egressed data for free to all customers in all Azure regions"
+  - url: https://azure.microsoft.com/en-us/pricing/details/bandwidth/
     retrieved: 2026-12-22
     for: data to another region is charged to the sender, at one price inside a continent and another out of it
     quote: "Between regions within Europe [...] From Europe to other continents [...] Outbound data transfer is charged at the normal rate and inbound data transfer is free."
@@ -208,6 +212,10 @@ not_priced:
   - name: instances on dedicated hosts
     when: 'on_hosts'
     reason: The environment of the plan is on dedicated hosts, which are priced on it. Azure adds a rate for each vCore of the instances, which its page does not state, so they are not priced.
+  - name: free data transfer
+    note: true
+    when: usage_stated("internet_egress_gb")
+    reason: Azure sends the first 100 GB of each month to the internet free, over all the resources of a customer together. The estimate states the price without it.
   - name: other data transfer
     reason: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
   - name: data to a region not named
@@ -343,6 +351,11 @@ components:
       productName: '"Rtn Preference: MGN"'
       meterName: '"Standard Data Transfer Out"'
     tier_minimum: "100"
+    tiers:
+      - {from: "10335", name: internet data transfer next 40 tb}
+      - {from: "51295", name: internet data transfer next 100 tb}
+      - {from: "153695", name: internet data transfer next 350 tb}
+      - {from: "512095", name: internet data transfer over 500 tb}
     quantity: usage("internet_egress_gb")
   - name: data to another region
     service: Bandwidth

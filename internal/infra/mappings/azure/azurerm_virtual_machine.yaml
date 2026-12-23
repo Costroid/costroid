@@ -81,6 +81,10 @@ sources:
     for: the vCPUs of the D, DS, Dv2 and DSv2 sizes, whose number is not their vCPUs
     quote: "|**Standard_DS3_v2** |4   |14  |28  |1000 |16000"
   - url: https://azure.microsoft.com/en-us/pricing/details/bandwidth/
+    retrieved: 2026-12-23
+    for: the free amount is every customer's, over all regions, so it is said beside the price and not taken off
+    quote: "the first 100 GB/month of egressed data for free to all customers in all Azure regions"
+  - url: https://azure.microsoft.com/en-us/pricing/details/bandwidth/
     retrieved: 2026-12-22
     for: data to another region is charged to the sender, at one price inside a continent and another out of it
     quote: "Between regions within Europe [...] From Europe to other continents [...] Outbound data transfer is charged at the normal rate and inbound data transfer is free."
@@ -199,6 +203,10 @@ not_priced:
   - name: ultra disk compatibility
     when: 'attr("additional_capabilities", []).size() > 0 && attr("additional_capabilities[0].ultra_ssd_enabled", false) && !(attr("storage_data_disk", []).size() == 0 && referred_by("azurerm_virtual_machine_data_disk_attachment", "virtual_machine_id") == 0)'
     reason: A VM that can take Ultra Disks pays a reservation charge for each vCPU while no Ultra Disk is attached, and whether an attached disk is an Ultra Disk is not read yet. It is not priced.
+  - name: free data transfer
+    note: true
+    when: usage_stated("internet_egress_gb")
+    reason: Azure sends the first 100 GB of each month to the internet free, over all the resources of a customer together. The estimate states the price without it.
   - name: other data transfer
     reason: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
   - name: data to a region not named
@@ -302,6 +310,11 @@ components:
       productName: '"Rtn Preference: MGN"'
       meterName: '"Standard Data Transfer Out"'
     tier_minimum: "100"
+    tiers:
+      - {from: "10335", name: internet data transfer next 40 tb}
+      - {from: "51295", name: internet data transfer next 100 tb}
+      - {from: "153695", name: internet data transfer next 350 tb}
+      - {from: "512095", name: internet data transfer over 500 tb}
     quantity: usage("internet_egress_gb")
   - name: data to another region
     service: Bandwidth

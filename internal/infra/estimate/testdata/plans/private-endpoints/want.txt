@@ -2,6 +2,7 @@ month 2026-12, 744 hours; before 0, after 1526.297
 aws_msk_vpc_connection.orders
   after endpoint hours: 1488 Hours x 0.013 USD = 19.344 USD, VPCSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
   after data processed: 5000 GB x 0.012 USD = 60 USD, VPCSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, data_processed_gb is 5000, from the usage file's aws_msk_vpc_connection.orders
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_opensearch_authorize_vpc_endpoint_access.partner
   free: https://docs.aws.amazon.com/opensearch-service/latest/developerguide/vpc-interface-endpoints.html aws_opensearch_vpc_endpoint
 aws_opensearch_vpc_endpoint.logs
@@ -23,6 +24,7 @@ aws_opensearchserverless_collection_group.stated
 aws_opensearchserverless_vpc_endpoint.docs
   after endpoint hours: 744 Hours x 0.013 USD = 9.672 USD, VPCSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, availability_zones is 1, from the usage file's aws_opensearchserverless_vpc_endpoint.docs
   after data processed: 80 GB x 0.012 USD = 0.96 USD, VPCSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, data_processed_gb is 80, from the usage file's aws_opensearchserverless_vpc_endpoint.docs
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   left out private hosted zone: AWS makes a private hosted zone of Route 53 with the endpoint and bills it to the account. It is not a resource of the plan and is not priced.
 terraform_data.subnets
   free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

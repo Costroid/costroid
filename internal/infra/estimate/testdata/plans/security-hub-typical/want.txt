@@ -1,21 +1,18 @@
-month 2026-12, 744 hours; before 0, after 1942065.3672075
+month 2026-12, 744 hours; before 0, after 1860498.6401775
 aws_detective_graph.main
   after data taken in: 1000 GB x 0.1428 USD = 142.8 USD, DTVSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 12000, from the usage file's aws_detective_graph.main
   after data taken in next 4000: 4000 GB x 0.2158 USD = 863.2 USD, DTVSKU0001.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: ingested_gb is 12000, from the usage file's aws_detective_graph.main
   after data taken in next 5000: 5000 GB x 0.2 USD = 1000 USD, DTVSKU0001.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: ingested_gb is 12000, from the usage file's aws_detective_graph.main
   after data taken in over 10000: 2000 GB x 0.3353 USD = 670.6 USD, DTVSKU0001.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: ingested_gb is 12000, from the usage file's aws_detective_graph.main
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on free trial: The first 30 days of Detective in an account cost nothing. The estimate shows a month after them.
 aws_detective_member.team
-  after data taken in: 1000 GB x 0.1428 USD = 142.8 USD, DTVSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 12000, from the usage file's aws_detective_member.team
-  after data taken in next 4000: 4000 GB x 0.2158 USD = 863.2 USD, DTVSKU0001.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: ingested_gb is 12000, from the usage file's aws_detective_member.team
-  after data taken in next 5000: 5000 GB x 0.2 USD = 1000 USD, DTVSKU0001.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: ingested_gb is 12000, from the usage file's aws_detective_member.team
-  after data taken in over 10000: 2000 GB x 0.3353 USD = 670.6 USD, DTVSKU0001.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: ingested_gb is 12000, from the usage file's aws_detective_member.team
+  after data taken in over 10000: 12000 GB x 0.3353 USD = 4023.6 USD, DTVSKU0001.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: ingested_gb is 12000, from the usage file's aws_detective_member.team
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on free trial: The first 30 days of Detective in an account cost nothing. The estimate shows a month after them.
 aws_detective_organization_configuration.all
-  after data taken in: 1000 GB x 0.1428 USD = 142.8 USD, DTVSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 12000, from the usage file's aws_detective_organization_configuration.all
-  after data taken in next 4000: 4000 GB x 0.2158 USD = 863.2 USD, DTVSKU0001.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: ingested_gb is 12000, from the usage file's aws_detective_organization_configuration.all
-  after data taken in next 5000: 5000 GB x 0.2 USD = 1000 USD, DTVSKU0001.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: ingested_gb is 12000, from the usage file's aws_detective_organization_configuration.all
-  after data taken in over 10000: 2000 GB x 0.3353 USD = 670.6 USD, DTVSKU0001.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: ingested_gb is 12000, from the usage file's aws_detective_organization_configuration.all
+  after data taken in over 10000: 12000 GB x 0.3353 USD = 4023.6 USD, DTVSKU0001.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: ingested_gb is 12000, from the usage file's aws_detective_organization_configuration.all
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on free trial: The first 30 days of Detective in an account cost nothing. The estimate shows a month after them.
 aws_detective_organization_configuration.none
   priced elsewhere no new accounts: The organization adds no account to the graph by itself, and the setting costs nothing.
@@ -67,33 +64,24 @@ aws_macie2_account.main
   after data read: 49999 GB x 0.1004 USD = 5019.8996 USD, MACSKU0006.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_account.main
   after data read next 450000: 450000 GB x 0.3799 USD = 170955 USD, MACSKU0006.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_account.main
   after data read over 500000: 20000 GB x 0.2948 USD = 5896 USD, MACSKU0006.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_account.main
-  note on free gigabyte: Macie reads the first gigabyte of an account each month free. The estimate takes it off each resource, and AWS gives it once.
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_macie2_account.paused
   priced elsewhere paused: Macie is paused. AWS bills nothing for it until it is enabled.
 aws_macie2_classification_job.weekly
-  after first gigabyte read: 1 GB x 0 USD = 0 USD, MACSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_classification_job.weekly
-  after data read: 49999 GB x 0.1004 USD = 5019.8996 USD, MACSKU0006.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_classification_job.weekly
-  after data read next 450000: 450000 GB x 0.3799 USD = 170955 USD, MACSKU0006.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_classification_job.weekly
-  after data read over 500000: 20000 GB x 0.2948 USD = 5896 USD, MACSKU0006.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_classification_job.weekly
-  note on free gigabyte: Macie reads the first gigabyte of an account each month free. The estimate takes it off each resource, and AWS gives it once.
+  after data read over 500000: 520000 GB x 0.2948 USD = 153296 USD, MACSKU0006.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_classification_job.weekly
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_macie2_member.paused
   priced elsewhere paused: Macie is paused. AWS bills nothing for it until it is enabled.
 aws_macie2_member.team
   after buckets watched: 372 Bucket-Days x 0.1542 USD = 57.3624 USD, MACSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: buckets is 12, from the usage file's aws_macie2_member.team
   after objects watched: 93000000 Object-Days x 0.00000141 USD = 131.13 USD, MACSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: objects is 3000000, from the usage file's aws_macie2_member.team
-  after first gigabyte read: 1 GB x 0 USD = 0 USD, MACSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_member.team
-  after data read: 49999 GB x 0.1004 USD = 5019.8996 USD, MACSKU0006.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_member.team
-  after data read next 450000: 450000 GB x 0.3799 USD = 170955 USD, MACSKU0006.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_member.team
-  after data read over 500000: 20000 GB x 0.2948 USD = 5896 USD, MACSKU0006.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_member.team
-  note on free gigabyte: Macie reads the first gigabyte of an account each month free. The estimate takes it off each resource, and AWS gives it once.
+  after data read over 500000: 520000 GB x 0.2948 USD = 153296 USD, MACSKU0006.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_member.team
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_macie2_organization_configuration.all
   after buckets watched: 12400 Bucket-Days x 0.1542 USD = 1912.08 USD, MACSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: buckets is 400, from the usage file's aws_macie2_organization_configuration.all
   after objects watched: 6200000000 Object-Days x 0.00000141 USD = 8742 USD, MACSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: objects is 200000000, from the usage file's aws_macie2_organization_configuration.all
-  after first gigabyte read: 1 GB x 0 USD = 0 USD, MACSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_organization_configuration.all
-  after data read: 49999 GB x 0.1004 USD = 5019.8996 USD, MACSKU0006.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_organization_configuration.all
-  after data read next 450000: 450000 GB x 0.3799 USD = 170955 USD, MACSKU0006.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_organization_configuration.all
-  after data read over 500000: 20000 GB x 0.2948 USD = 5896 USD, MACSKU0006.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_organization_configuration.all
-  note on free gigabyte: Macie reads the first gigabyte of an account each month free. The estimate takes it off each resource, and AWS gives it once.
+  after data read over 500000: 520000 GB x 0.2948 USD = 153296 USD, MACSKU0006.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_organization_configuration.all
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_macie2_organization_configuration.none
   priced elsewhere no new accounts: The organization turns Macie on for no account by itself, and the setting costs nothing.
 aws_securityhub_account.main
@@ -105,7 +93,8 @@ aws_securityhub_account.main
   after rule evaluations: 99000000 Evaluations x 0.00000624 USD = 617.76 USD, SHBSKU0009.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: rule_evaluations is 1500000000, from the usage file's aws_securityhub_account.main
   after rule evaluations next 900000000: 900000000 Evaluations x 0.00000211 USD = 1899 USD, SHBSKU0009.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: rule_evaluations is 1500000000, from the usage file's aws_securityhub_account.main
   after rule evaluations over 1000000000: 500000000 Evaluations x 0.00000398 USD = 1990 USD, SHBSKU0009.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: rule_evaluations is 1500000000, from the usage file's aws_securityhub_account.main
-  note on free amounts: AWS takes in the first 10,000 findings of an account in a Region each month free, and the estimate takes nothing off for them. It evaluates the first million rules free, which the estimate does take off.
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
+  note on free amounts: AWS takes in the first 10,000 findings of an account in a Region each month free, and the estimate takes nothing off for them. It evaluates the first million rules free, which the estimate takes off once for the plan.
   note on items of aws config: The checks read what AWS Config records, which its recorder is billed for.
 aws_securityhub_account_v2.plan
   after ec2 instances: 14880 Hours x 0.0608 USD = 904.704 USD, SHBSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ec2_instances is 20, from the usage file's aws_securityhub_account_v2.plan
@@ -121,28 +110,25 @@ aws_securityhub_account_v2.plan
   after runtime vcpus: 500 vCPU-Months x 0.0974 USD = 48.7 USD, SHBSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: runtime_vcpus is 5200, from the usage file's aws_securityhub_account_v2.plan
   after runtime vcpus next 4500: 4500 vCPU-Months x 0.0429 USD = 193.05 USD, SHBSKU0010.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: runtime_vcpus is 5200, from the usage file's aws_securityhub_account_v2.plan
   after runtime vcpus over 5000: 200 vCPU-Months x 0.2921 USD = 58.42 USD, SHBSKU0010.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: runtime_vcpus is 5200, from the usage file's aws_securityhub_account_v2.plan
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on free trial: The first 30 days of the plan in an account and a Region cost nothing. The estimate shows a month after them.
   note on services it includes: The plan includes the scans of Amazon Inspector and the checks of Security Hub CSPM. State them here and not on their own resources too.
   left out scans of machine images and other clouds: Machine images, Azure and Google Cloud have prices of their own, which are not priced yet.
 aws_securityhub_member.team
   priced elsewhere the member account: A member costs nothing by itself. The checks and findings of the account are priced on its own aws_securityhub_account.
 aws_securityhub_organization_configuration.central
-  after security checks: 1000 Checks x 0.00000717 USD = 0.00717 USD, SHBSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: security_checks is 1000, from the usage file's aws_securityhub_organization_configuration.central
+  after security checks over 500000: 1000 Checks x 0.00000594 USD = 0.00594 USD, SHBSKU0008.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: security_checks is 1000, from the usage file's aws_securityhub_organization_configuration.central
   after findings: 50 Events x 0.00000175 USD = 0.0000875 USD, SHBSKU0007.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: findings is 50, from the usage file's aws_securityhub_organization_configuration.central
-  after first million rule evaluations: 1000000 Evaluations x 0 USD = 0 USD, SHBSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: rule_evaluations is 2000000, from the usage file's aws_securityhub_organization_configuration.central
-  after rule evaluations: 1000000 Evaluations x 0.00000624 USD = 6.24 USD, SHBSKU0009.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: rule_evaluations is 2000000, from the usage file's aws_securityhub_organization_configuration.central
-  note on free amounts: AWS takes in the first 10,000 findings of an account in a Region each month free, and the estimate takes nothing off for them. It evaluates the first million rules free, which the estimate does take off.
+  after rule evaluations over 1000000000: 2000000 Evaluations x 0.00000398 USD = 7.96 USD, SHBSKU0009.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: rule_evaluations is 2000000, from the usage file's aws_securityhub_organization_configuration.central
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
+  note on free amounts: AWS takes in the first 10,000 findings of an account in a Region each month free, and the estimate takes nothing off for them. It evaluates the first million rules free, which the estimate takes off once for the plan.
   note on items of aws config: The checks read what AWS Config records, which its recorder is billed for.
 aws_securityhub_organization_configuration.local
-  after security checks: 100000 Checks x 0.00000717 USD = 0.717 USD, SHBSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: security_checks is 620000, from the usage file's aws_securityhub_organization_configuration.local
-  after security checks next 400000: 400000 Checks x 0.0000081 USD = 3.24 USD, SHBSKU0008.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: security_checks is 620000, from the usage file's aws_securityhub_organization_configuration.local
-  after security checks over 500000: 120000 Checks x 0.00000594 USD = 0.7128 USD, SHBSKU0008.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: security_checks is 620000, from the usage file's aws_securityhub_organization_configuration.local
+  after security checks over 500000: 620000 Checks x 0.00000594 USD = 3.6828 USD, SHBSKU0008.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: security_checks is 620000, from the usage file's aws_securityhub_organization_configuration.local
   after findings: 12000 Events x 0.00000175 USD = 0.021 USD, SHBSKU0007.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: findings is 12000, from the usage file's aws_securityhub_organization_configuration.local
-  after first million rule evaluations: 1000000 Evaluations x 0 USD = 0 USD, SHBSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: rule_evaluations is 1500000000, from the usage file's aws_securityhub_organization_configuration.local
-  after rule evaluations: 99000000 Evaluations x 0.00000624 USD = 617.76 USD, SHBSKU0009.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: rule_evaluations is 1500000000, from the usage file's aws_securityhub_organization_configuration.local
-  after rule evaluations next 900000000: 900000000 Evaluations x 0.00000211 USD = 1899 USD, SHBSKU0009.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: rule_evaluations is 1500000000, from the usage file's aws_securityhub_organization_configuration.local
-  after rule evaluations over 1000000000: 500000000 Evaluations x 0.00000398 USD = 1990 USD, SHBSKU0009.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: rule_evaluations is 1500000000, from the usage file's aws_securityhub_organization_configuration.local
-  note on free amounts: AWS takes in the first 10,000 findings of an account in a Region each month free, and the estimate takes nothing off for them. It evaluates the first million rules free, which the estimate does take off.
+  after rule evaluations over 1000000000: 1500000000 Evaluations x 0.00000398 USD = 5970 USD, SHBSKU0009.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: rule_evaluations is 1500000000, from the usage file's aws_securityhub_organization_configuration.local
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
+  note on free amounts: AWS takes in the first 10,000 findings of an account in a Region each month free, and the estimate takes nothing off for them. It evaluates the first million rules free, which the estimate takes off once for the plan.
   note on items of aws config: The checks read what AWS Config records, which its recorder is billed for.
 aws_securityhub_organization_configuration.none
   priced elsewhere no new accounts: The organization turns Security Hub on for no account by itself, and the setting costs nothing.

@@ -9,6 +9,7 @@ aws_s3_bucket.apart
 aws_s3_bucket.cooling
   after standard storage: 100 GB-Months x 0.025 USD = 2.5 USD, S3SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 100, from the usage file's aws_s3_bucket.cooling
   after put requests: 1000 Requests x 0.000006 USD = 0.006 USD, S3SKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: put_requests is 1000, from the usage file's aws_s3_bucket.cooling
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   left out get requests: get_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000005 per unit Requests
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out storage in other classes: The bucket has lifecycle rules, which can move objects to a cheaper storage class, and the usage file states no storage in one.

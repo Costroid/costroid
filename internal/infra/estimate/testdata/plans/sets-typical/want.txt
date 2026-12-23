@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 12778.612
+month 2026-12, 744 hours; before 0, after 12766.612
 aws_ecs_service.web
   priced elsewhere tasks of task sets: The service's deployment controller is external, so its tasks run in its task sets, which are priced as aws_ecs_task_set.
 aws_ecs_task_definition.reports
@@ -15,6 +15,7 @@ aws_ecs_task_set.blue
   after storage past 20 gb: 89280 GB-Hours x 0.0002 USD = 17.856 USD, ECSSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after public ipv4 addresses: 2976 Hours x 0.006 USD = 17.856 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after internet egress: 300 GB x 0.08 USD = 24 USD, DTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: internet_egress_gb is 300, from the usage file's aws_ecs_task_set.blue
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
   left out other data transfer: Data the task set's tasks send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_ecs_task_set.default
@@ -65,12 +66,13 @@ aws_ecs_task_set.undecided
 aws_ecs_task_set.worker
   after vcpu: 1488 Hours x 0.05 USD = 74.4 USD, ECSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_tasks is 4, from the usage file's aws_ecs_task_set.worker
   after memory: 2976 Hours x 0.006 USD = 17.856 USD, ECSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_tasks is 4, from the usage file's aws_ecs_task_set.worker
-  after internet egress: 10240 GB x 0.08 USD = 819.2 USD, DTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: internet_egress_gb is 200000, from the usage file's aws_ecs_task_set.worker
+  after internet egress: 9940 GB x 0.08 USD = 795.2 USD, DTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: internet_egress_gb is 200000, from the usage file's aws_ecs_task_set.worker
   after internet egress next 40 tb: 40960 GB x 0.075 USD = 3072 USD, DTSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: internet_egress_gb is 200000, from the usage file's aws_ecs_task_set.worker
   after internet egress next 100 tb: 102400 GB x 0.06 USD = 6144 USD, DTSKU0000.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: internet_egress_gb is 200000, from the usage file's aws_ecs_task_set.worker
-  after internet egress over 150 tb: 46400 GB x 0.04 USD = 1856 USD, DTSKU0000.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: internet_egress_gb is 200000, from the usage file's aws_ecs_task_set.worker
+  after internet egress over 150 tb: 46700 GB x 0.04 USD = 1868 USD, DTSKU0000.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: internet_egress_gb is 200000, from the usage file's aws_ecs_task_set.worker
   left out spot vcpu: fargate_spot_tasks is not set in the usage file, so the quantity is not known; the price is USD 0.05 per unit Hours
   left out spot memory: fargate_spot_tasks is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on spot prices: AWS's price list holds no Spot price. The Spot tasks are priced at the regular Fargate price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
   note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
   left out other data transfer: Data the task set's tasks send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.

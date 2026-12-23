@@ -44,4 +44,6 @@ components:
     where_ends:
       usageType: '"Shield-Monthly-Fee"'
     tier_minimum: "0"
+    tiers:
+      - {from: "1", name: monthly fee past the first}
     quantity: '1'
