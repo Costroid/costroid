@@ -31,6 +31,7 @@ The pages follow `main`. A part marked as on `main` is not in the release the re
 - [`policy.md`](policy.md): hold a pull request to budgets, a ceiling and a model list.
 - [`required-check.md`](required-check.md): make the `costroid` check required on a branch.
 - [`approval.md`](approval.md): let a reviewer approve a failed check.
+- [`claude-approvals.md`](claude-approvals.md): require `costroid` beside Claude Approvals, one check on the change and one on its cost.
 - [`gitlab.md`](gitlab.md): fail a merge request's pipeline on its cost.
 - [`gitlab-infrastructure.md`](gitlab-infrastructure.md): price the infrastructure each merge request changes, with no agent.
 - [`azure-devops.md`](azure-devops.md): price the infrastructure each pull request in Azure Repos changes, with no agent.

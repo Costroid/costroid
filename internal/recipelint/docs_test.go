@@ -1,6 +1,7 @@
 package recipelint
 
 import (
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,6 +12,10 @@ import (
 	"testing"
 	"time"
 	"unicode"
+
+	"go.yaml.in/yaml/v3"
+
+	"github.com/Costroid/costroid/internal/policy"
 )
 
 const (
@@ -586,5 +591,63 @@ func TestChangelogMatchesTags(t *testing.T) {
 		if !listed[version] {
 			t.Errorf("the tag v%s has no entry", version)
 		}
+	}
+}
+
+// TestTheApprovalsPageHoldsBothChecks reads the three files the page asks a
+// reader to save: a policy for the change that covers the cost check's own
+// files, a policy Costroid accepts, and a ruleset that requires both checks,
+// each from the app that posts it.
+func TestTheApprovalsPageHoldsBothChecks(t *testing.T) {
+	page := read(t, "../../docs/claude-approvals.md")
+	change := yamlBlock.FindStringSubmatch(section(t, page, "The rules for the change"))
+	cost := yamlBlock.FindStringSubmatch(section(t, page, "The rules for its cost"))
+	_, after, opened := strings.Cut(section(t, page, "Require both"), "\n```json\n")
+	ruleset, _, closed := strings.Cut(after, "\n```\n")
+	if change == nil || cost == nil || !opened || !closed {
+		t.Fatal("the page lacks one of its three files")
+	}
+
+	var approvals struct {
+		Version int
+		Rules   []struct{ Paths []string }
+	}
+	if err := yaml.Unmarshal([]byte(change[1]), &approvals); err != nil {
+		t.Fatal(err)
+	}
+	if approvals.Version != 1 || len(approvals.Rules) != 1 || !slices.Equal(approvals.Rules[0].Paths, []string{"**"}) {
+		t.Errorf("the rule for the change does not cover every file, costroid.yml and the workflows among them: %+v", approvals)
+	}
+
+	settings, err := policy.ParseSettings([]byte(cost[1]))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, budget := range []string{"run_budget_usd", "pr_budget_usd"} {
+		if _, set := settings.Amounts[budget]; !set {
+			t.Errorf("costroid.yml on the page sets no %s", budget)
+		}
+	}
+
+	type check struct {
+		Context       string `json:"context"`
+		IntegrationID int    `json:"integration_id"`
+	}
+	var branch struct {
+		Enforcement string
+		Rules       []struct {
+			Type       string
+			Parameters struct {
+				Checks []check `json:"required_status_checks"`
+			}
+		}
+	}
+	if err := json.Unmarshal([]byte(ruleset), &branch); err != nil {
+		t.Fatal(err)
+	}
+	want := []check{{"Claude Approvals", 1236702}, {"costroid", 15368}}
+	if branch.Enforcement != "active" || len(branch.Rules) != 1 || branch.Rules[0].Type != "required_status_checks" ||
+		!slices.Equal(branch.Rules[0].Parameters.Checks, want) {
+		t.Errorf("the ruleset does not require both checks: %+v", branch)
 	}
 }

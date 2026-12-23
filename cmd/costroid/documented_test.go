@@ -63,6 +63,7 @@ var documentedBlocks = map[place]held{
 	{"docs/bases.md", "Web searches", "text"}:                                       {test: thisTest, in: "internal/comment"},
 	{"docs/catalog.md", "A price that ended", "text"}:                               {test: "TestVersionWarnsOfEachPriceThatEnded", in: thisPackage},
 	{"docs/catalog.md", "A service tier that ended", "text"}:                        {test: "TestDoctorAndVersionNameALapsedTier", in: thisPackage},
+	{"docs/claude-approvals.md", "Require both", "json"}:                            {test: "TestTheApprovalsPageHoldsBothChecks", in: "internal/recipelint"},
 	{"docs/comment-example.md", "Costroid", "json"}:                                 {test: "TestDocsExampleIsTheRenderedCommentForARealRowsFile", in: "internal/comment"},
 	{"docs/existing-workflow.md", "On `openai/codex-action`", "diff"}:               {test: "TestInitExistingMatchesTheCodexDocs", in: thisPackage},
 	{"docs/configuration.md", "A policy pack", "text"}:                              {test: thisTest, in: thisPackage},
