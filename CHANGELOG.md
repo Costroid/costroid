@@ -7,6 +7,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 ### What you can now do
 
 - **Find the savings in what already runs.** `terraform show -json | costroid infra savings -` reads a Terraform or OpenTofu state and names the settings that do the same for less. It says what each saves a month at list price, what to write, and what the next apply does to the resource. It reads several states together, and `--json` gives each setting to a script or an agent. The state stays on your machine. [`docs/savings.md`](docs/savings.md) shows the screen.
+- **Look a saving up on your bill.** `costroid infra savings --json` also gives, under `to_follow`, each change with the ids your bill charges it under, so a tool can read what the resource cost before and after. An entry with no such id says why.
 
 ### Fixed
 
