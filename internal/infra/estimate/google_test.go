@@ -303,3 +303,59 @@ func TestAGoogleResourceWhosePricesWaitForAKeySaysSo(t *testing.T) {
 		}
 	}
 }
+
+// TestABigtableInstanceOfAnOlderProviderIsEnterprise prices the plan of a
+// provider that knows no editions as the one of the same instance that states
+// the default: the plan leaves the attribute out altogether.
+func TestABigtableInstanceOfAnOlderProviderIsEnterprise(t *testing.T) {
+	f := newFixture(t)
+	cost := func(edition string) string {
+		p, err := plan.Parse([]byte(`{"format_version": "1.2", "resource_changes": [{"address": "google_bigtable_instance.a", "mode": "managed", "type": "google_bigtable_instance",
+  "provider_name": "registry.terraform.io/hashicorp/google", "change": {"actions": ["create"], "before": null, "after_unknown": {},
+  "after": {` + edition + `"cluster": [{"zone": "europe-west3-a", "num_nodes": 2, "storage_type": "SSD"}]}}}]}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		result, err := Run(Options{Plan: p, Mappings: f.mappings, Usage: &usage.File{}, Bundle: f.bundle, At: estimatetest.At})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if priced := result.Resources[0].After; len(priced) != 1 || len(priced[0].Reasons) > 0 {
+			t.Fatalf("with %q: %+v", edition, result.Resources[0])
+		}
+		_, after := result.Totals()
+		return after.String()
+	}
+	older, stated, plus := cost(""), cost(`"edition": "ENTERPRISE", `), cost(`"edition": "ENTERPRISE_PLUS", `)
+	if older != stated || older == plus {
+		t.Errorf("%s with no edition, %s for Enterprise and %s for Enterprise Plus", older, stated, plus)
+	}
+}
+
+// TestTheFirstFiveGlobalRulesAreOfTheWholeProject puts the price that covers
+// five rules on one of two, though each stands under a provider block of
+// another region: a global rule is in none.
+func TestTheFirstFiveGlobalRulesAreOfTheWholeProject(t *testing.T) {
+	rule := func(name string) string {
+		return `{"address": "google_compute_global_forwarding_rule.` + name + `", "mode": "managed", "type": "google_compute_global_forwarding_rule",
+  "provider_name": "registry.terraform.io/hashicorp/google", "change": {"actions": ["create"], "before": null, "after_unknown": {},
+  "after": {"load_balancing_scheme": "EXTERNAL_MANAGED", "target": "projects/p/global/targetHttpProxies/a"}}}`
+	}
+	p, err := plan.Parse([]byte(`{"format_version": "1.2", "resource_changes": [` + rule("a") + `, ` + rule("b") + `],
+"configuration": {"provider_config": {
+  "google": {"full_name": "registry.terraform.io/hashicorp/google", "expressions": {"region": {"constant_value": "europe-west3"}}},
+  "google.second": {"full_name": "registry.terraform.io/hashicorp/google", "expressions": {"region": {"constant_value": "europe-west1"}}}},
+"root_module": {"resources": [{"address": "google_compute_global_forwarding_rule.a", "provider_config_key": "google"},
+  {"address": "google_compute_global_forwarding_rule.b", "provider_config_key": "google.second"}]}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := newFixture(t)
+	result, err := Run(Options{Plan: p, Mappings: f.mappings, Usage: &usage.File{}, Bundle: f.bundle, At: estimatetest.At})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a, b := result.Resources[0], result.Resources[1]; len(a.After) != 1 || len(b.After) != 0 {
+		t.Errorf("the first rule has %d prices and the second %d, want 1 and 0", len(a.After), len(b.After))
+	}
+}

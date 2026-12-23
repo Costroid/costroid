@@ -186,7 +186,8 @@ func (r Resource) Creates() bool {
 
 type provider struct {
 	fullName string
-	region   expression
+	// region is nil when the configuration states none.
+	region *expression
 }
 
 type expression struct {
@@ -211,7 +212,7 @@ type document struct {
 		ProviderConfig map[string]struct {
 			FullName    string `json:"full_name"`
 			Expressions struct {
-				Region expression `json:"region"`
+				Region *expression `json:"region"`
 			} `json:"expressions"`
 		} `json:"provider_config"`
 		RootModule module `json:"root_module"`
@@ -589,6 +590,9 @@ func (p *Plan) Region(r Resource) (string, error) {
 		return "", fmt.Errorf("the plan names %d configurations of provider %s, and does not say which one %s uses", len(candidates), r.Provider, r.Address)
 	}
 	region := candidates[0].region
+	if region == nil {
+		return "", fmt.Errorf("no region is stated for %s or for its provider, and a plan file does not hold one that an environment variable or the provider's own settings give: set region in the provider block", r.Address)
+	}
 	if text, ok := region.ConstantValue.(string); ok && text != "" {
 		return text, nil
 	}

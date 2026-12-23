@@ -569,7 +569,7 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 	}
 	// refused says a part after the change has no price for a reason other
 	// than a quantity no one gave.
-	refused, byUse := false, false
+	refused, byUse, noRegion := false, false, ""
 	sides := []struct {
 		object plan.Object
 		into   *[]Priced
@@ -579,12 +579,9 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 		if side.after && resource.Deletes() || !side.after && resource.Creates() {
 			continue
 		}
-		region, err := regionOf(o.Plan, resource, side.object)
-		if err != nil {
-			out.Unsupported = err.Error()
-			return out, nil
-		}
-		in := input(o.Plan, o.Usage, resource, side.object, side.after, region, r.Hours, o.At)
+		in := inPlace(o.Plan, o.Usage, resource, side.object, side.after, r.Hours, o.At)
+		region := in.Region
+		noRegion = cmp.Or(noRegion, in.NoRegion)
 		if side.after && len(o.instead) > 0 {
 			in.Referenced = o.referencedInstead(resource, in.Referenced)
 		}
@@ -688,6 +685,9 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 			reasons = append(reasons, left.Component+": "+strings.TrimSuffix(left.Reason, "."))
 		}
 		out.Unsupported = strings.Join(reasons, "; ")
+		if noRegion != "" && slices.ContainsFunc(out.LeftOut, func(left LeftOut) bool { return left.Reason == noRegion }) {
+			out.Unsupported, out.LeftOut = noRegion, nil
+		}
 		// Prices set aside for want of a key are the one cause the person
 		// can act on, so the resource names it alone.
 		if slices.ContainsFunc(out.LeftOut, func(left LeftOut) bool { return !left.Note && left.Reason == google.NeedsKey }) {
@@ -707,6 +707,18 @@ func (r *Resource) noting(file func(string) (mapping.Value, bool)) func(string) 
 		}
 		return value, ok
 	}
+}
+
+// inPlace is input for a resource in the region of regionOf. One whose region
+// the plan does not tell keeps the parts that have a price for the whole world,
+// as a secret or a global address.
+func inPlace(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Object, after bool, hours int, at time.Time) mapping.Input {
+	region, err := regionOf(p, resource, object)
+	in := input(p, u, resource, object, after, region, hours, at)
+	if err != nil {
+		in.NoRegion = err.Error()
+	}
+	return in
 }
 
 // input is what a mapping reads of one side of a resource, but for whether
@@ -918,7 +930,7 @@ func (r *Result) rank(p *plan.Plan, resource plan.Resource, region string, after
 				continue
 			}
 			object, holds := stated(other)
-			if place, err := regionOf(p, other, object); err == nil && (place == region || region == everywhere) && holds == text && group(other, object) == key.group {
+			if place, err := regionOf(p, other, object); (region == everywhere || err == nil && place == region) && holds == text && group(other, object) == key.group {
 				addresses = append(addresses, other.Address)
 			}
 		}
