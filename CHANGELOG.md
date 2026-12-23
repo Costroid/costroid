@@ -17,6 +17,8 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
   - A setting that turns a charge on. The provisioned pollers of a Lambda event source had a cost on the side that has none.
 
   This holds for plans of Terraform and OpenTofu, change sets of CloudFormation, previews of Pulumi and the what-if of Azure.
+- The same holds for a setting that the change takes out of the configuration. An ECS service that left `launch_type = "FARGATE"` for a Spot capacity provider had no cost before the change. A group of 2 that left a mixed instances policy of `m7i.xlarge` for its `m7i.large` template read as no change. At our test prices it takes USD 174.10 a month off.
+- An ECS service or task set that stands with a launch type and names none in its configuration is priced by the one it has, on both sides. It had no cost.
 - **A resource that the plan forgets stays in the month after.** It read as deleted. Where the same change makes it again, the old one is listed beside the new one, as `aws_instance.web (kept)`.
 - Where the state does not tell which resource another one used before the change, the part has no price before it. The comment names it, and no figure is guessed.
 
