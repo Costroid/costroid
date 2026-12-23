@@ -2,8 +2,10 @@ package main
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -83,6 +85,58 @@ func TestReplaceLeavesTheNewestEstimateAlone(t *testing.T) {
 	}
 	if code, _, _ := execute(t, "infra", "estimate", "--replace", "--plan", broken, "--out", rows); code == 0 || files() != "project.infrastructure.json" {
 		t.Errorf("exit %d, and the directory holds %s", code, files())
+	}
+}
+
+// TestAPlanAddedTwiceIsSaid adds one plan to one file again. Its rows still
+// count, because two workspaces can have the same plan, and the warning names
+// the two flags that say which of the two it is.
+func TestAPlanAddedTwiceIsSaid(t *testing.T) {
+	plan, added := projectPlan(t), func(rows string, more ...string) (string, int) {
+		t.Helper()
+		_, _, stderr := execute(t, more...)
+		return stderr, strings.Count(readFile(t, rows), "\n")
+	}
+	t.Chdir(t.TempDir())
+	rows := filepath.Join(t.TempDir(), "rows.jsonl")
+	once := slices.DeleteFunc(plan(rows), func(arg string) bool { return arg == "--replace" })
+	named := func(project string) []string { return append(slices.Clone(once), "--project", project) }
+	const says = "already holds rows of this plan, and the report adds both up"
+	stderr, first := added(rows, once...)
+	if strings.Contains(stderr, says) {
+		t.Errorf("the first says: %s", stderr)
+	}
+	if stderr, all := added(rows, once...); !strings.Contains(stderr, "costroid: warning: "+rows+" "+says) || all != 2*first {
+		t.Errorf("the second: %d rows of %d: %s", all, first, stderr)
+	}
+	for _, project := range []string{"network", "shop"} {
+		if stderr, _ := added(rows, named(project)...); strings.Contains(stderr, says) {
+			t.Errorf("the project %s says: %s", project, stderr)
+		}
+	}
+	if stderr, _ := added(rows, named("shop")...); !strings.Contains(stderr, says) {
+		t.Errorf("a project added twice: %s", stderr)
+	}
+	if stderr, all := added(rows, append(named("shop"), "--replace")...); strings.Contains(stderr, says) || all != first {
+		t.Errorf("--replace leaves %d rows of %d: %s", all, first, stderr)
+	}
+	// Only a name makes ids of its own.
+	ids := func(arguments []string) map[string]bool {
+		held := map[string]bool{}
+		done(t, append(arguments, "--replace")...)
+		for _, part := range strings.Split(readFile(t, rows), `"x_CostroidRowId":"`)[1:] {
+			held[part[:64]] = true
+		}
+		return held
+	}
+	bare, network, shop := ids(once), ids(named("network")), ids(named("shop"))
+	for id := range bare {
+		if network[id] || shop[id] {
+			t.Errorf("two projects share the row id %s", id)
+		}
+	}
+	if again := ids(named(" ")); !maps.Equal(again, bare) || len(network) != len(bare) {
+		t.Errorf("no name gives %v, want %v", again, bare)
 	}
 }
 

@@ -199,6 +199,15 @@ func walks() map[string]func(context.Context, *walker) {
 
 		"scm.GitLab.PostCheck":   func(ctx context.Context, w *walker) { _, _ = w.gitlab().PostCheck(ctx, scm.CheckRun{}) },
 		"scm.GitLab.UpdateCheck": func(ctx context.Context, w *walker) { _ = w.gitlab().UpdateCheck(ctx, 1, scm.CheckRun{}) },
+		"scm.GitLab.HasComment": func(ctx context.Context, w *walker) {
+			w.answer = func(request *http.Request) string {
+				if strings.HasSuffix(request.URL.Path, "/user") {
+					return `{"id":7}`
+				}
+				return `[]`
+			}
+			_, _ = w.gitlab().HasComment(ctx, 3, walkMarker)
+		},
 		"scm.GitLab.UpsertComment": func(ctx context.Context, w *walker) {
 			for _, notes := range []string{`[]`, `[{"id":9,"body":"` + walkMarker + `","author":{"id":7}}]`} {
 				w.answer = func(request *http.Request) string {

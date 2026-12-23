@@ -42,6 +42,8 @@ const (
 	ReasonNothingPriced  = "nothing_priced"
 	// ReasonUnchanged is no fault: the change set holds no change.
 	ReasonUnchanged = "infrastructure_unchanged"
+	// ReasonNoProject is no fault either: the commit leaves no project to plan.
+	ReasonNoProject = "no_project"
 )
 
 // reasonSentences are the reasons a note can state, each with the words the
@@ -59,6 +61,7 @@ var reasonSentences = map[string]string{
 	ReasonPriceKeyNotSet: "the plan's Google Cloud resources need an API key to be priced, and the step had none, as on a fork's pull request that gets no secret",
 	ReasonNothingPriced:  "each resource of the plan is free or is one Costroid does not price yet, as the job log says",
 	ReasonUnchanged:      "the template changes nothing in the stack, so there is nothing to price",
+	ReasonNoProject:      "no project of this change was planned at this commit, so there is nothing to price",
 }
 
 // Reason says whether a reason is on the closed list.
@@ -104,6 +107,9 @@ const MaxUnpriced = 5
 // UnpricedPart is a part of a resource the change adds or changes that has no
 // price. No part is the whole resource.
 type UnpricedPart struct {
+	// Project is the project whose plan holds the resource, when the estimate
+	// names one.
+	Project  string `json:"project,omitempty"`
 	Resource string `json:"resource"`
 	Part     string `json:"part,omitempty"`
 }
@@ -113,6 +119,8 @@ func (p UnpricedPart) check() error {
 	switch {
 	case !address(p.Resource):
 		return errors.New("a part's resource is not an address")
+	case p.Project != "" && !IsProjectName(p.Project):
+		return errors.New("a part's project is not a name an estimate writes")
 	case p.Part != "" && (len(p.Part) > maxMissingName || !partName.MatchString(p.Part)):
 		return errors.New("a part's name is not one a mapping gives")
 	}
@@ -169,6 +177,9 @@ func (u EstimateNote) NoCharge() string {
 // quantity: the resource, the part, the usage key that gives it, and the
 // unit price it would be priced at.
 type MissingPart struct {
+	// Project is the project whose plan holds the resource, when the estimate
+	// names one.
+	Project   string `json:"project,omitempty"`
 	Resource  string `json:"resource"`
 	Part      string `json:"part"`
 	Key       string `json:"usage_key"`
@@ -245,10 +256,12 @@ func (u EstimateNote) With(later EstimateNote) EstimateNote {
 	return both
 }
 
-// weight orders the notes by how little they leave known: parts left out, no
-// change, nothing priced, and an estimate that was not made.
+// weight orders the notes by how little they leave known: no project, parts
+// left out, no change, nothing priced, and an estimate that was not made.
 func (u EstimateNote) weight() int {
 	switch u.Reason {
+	case ReasonNoProject:
+		return -1
 	case "":
 		return 0
 	case ReasonUnchanged:
@@ -326,6 +339,8 @@ func (p MissingPart) check() error {
 	switch {
 	case !address(p.Resource):
 		return errors.New("a part's resource is not an address")
+	case p.Project != "" && !IsProjectName(p.Project):
+		return errors.New("a part's project is not a name an estimate writes")
 	case len(p.Part) > maxMissingName || !partName.MatchString(p.Part):
 		return errors.New("a part's name is not one a mapping gives")
 	case len(p.Key) > maxMissingName || !missingName.MatchString(p.Key):

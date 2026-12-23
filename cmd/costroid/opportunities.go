@@ -67,7 +67,7 @@ func namesOpportunities(ci cicontext.Context, stderr io.Writer) bool {
 
 // writeOpportunityNote leaves the note beside the rows, with those of the
 // other plans whose rows are in the file.
-func writeOpportunityNote(rows string, options estimate.Options, result *estimate.Result, plan []byte, named bool) error {
+func writeOpportunityNote(flags ingestRunFlags, options estimate.Options, result *estimate.Result, plan []byte, named bool) error {
 	touches, err := result.Touched(options, opportunity.MaxAsked)
 	if err != nil {
 		return err
@@ -77,10 +77,9 @@ func writeOpportunityNote(rows string, options estimate.Options, result *estimat
 		return err
 	}
 	note := opportunityNote(result, touches, named)
-	digest := sha256.Sum256(plan)
-	note.Plan = hex.EncodeToString(digest[:])
+	note.Plan, note.Project = planDigest(plan), flags.estimate.project
 	note.Cheaper = cheaperNote(offers)
-	path := opportunityNotePath(rows)
+	path := opportunityNotePath(flags.out)
 	earlier, err := parseOpportunityNotes(path)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
@@ -90,6 +89,12 @@ func writeOpportunityNote(rows string, options estimate.Options, result *estimat
 		return fmt.Errorf("the note of the resources the plan changes: %w", err)
 	}
 	return replaceNote(path, text)
+}
+
+// planDigest names a plan by the SHA-256 of its bytes.
+func planDigest(plan []byte) string {
+	digest := sha256.Sum256(plan)
+	return hex.EncodeToString(digest[:])
 }
 
 // dropOpportunityNote removes, before an estimate, the note beside its rows

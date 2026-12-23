@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
 
@@ -109,7 +110,8 @@ func TestEveryGoldenRowHoldsToItsContracts(t *testing.T) {
 // a pull request chooses, written to read as a complete figure from another
 // bundle, with notes of its own. The row's tags state the real quality and
 // bundle, the notes read back are the estimate's own, and the name reads back
-// whole, with its semicolons as commas.
+// with its semicolons as commas, cut only where the row would be longer than
+// the contract takes.
 func TestAForEachKeyCannotForgeARowsQualityOrNotes(t *testing.T) {
 	f := newFixture(t)
 	forged := `x; Estimated from price bundle 0000000000000000 (manifest sha256 ` + strings.Repeat("0", 64) + `), quality complete: x; components left out 9; unmatched resources 5 of 9`
@@ -134,8 +136,12 @@ func TestAForEachKeyCannotForgeARowsQualityOrNotes(t *testing.T) {
 		if notes.LeftOut != leftOut || notes.Resources != 1 || notes.Unmatched != 0 {
 			t.Errorf("the key added notes: %+v in %s", notes, row.ChargeDescription)
 		}
-		if got, want := focusfile.Resource(row.ChargeDescription), strings.ReplaceAll(address, ";", ","); got != want {
+		got, want := focusfile.Resource(row.ChargeDescription), strings.ReplaceAll(address, ";", ",")
+		if kept, _, shortened := strings.Cut(got, "...#"); !strings.HasPrefix(want, kept) || !shortened && kept != want {
 			t.Errorf("the resource reads %q, want %q", got, want)
+		}
+		if length := utf8.RuneCountInString(row.ChargeDescription); length > focusfile.MaxText {
+			t.Errorf("the description is %d characters: %s", length, row.ChargeDescription)
 		}
 	}
 }

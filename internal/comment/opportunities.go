@@ -35,6 +35,7 @@ func (i Input) opportunityParagraphs(shown bool) []string {
 		return nil
 	}
 	var paragraphs []string
+	several := i.severalProjects()
 	told, past := map[string]bool{}, 0
 	for _, entry := range i.Opportunities.Entries {
 		if entry.State == opportunity.Acts && told[entry.OpportunityID] {
@@ -46,14 +47,14 @@ func (i Input) opportunityParagraphs(shown bool) []string {
 		}
 		switch entry.State {
 		case opportunity.Offer:
-			paragraphs = append(paragraphs, offered(entry, shown))
+			paragraphs = append(paragraphs, capital(inProject(entry.Project, several))+offered(entry, shown))
 		case opportunity.Acts:
 			// One line in the description serves every resource the
 			// opportunity names.
 			told[entry.OpportunityID] = true
-			paragraphs = append(paragraphs, i.actedOn(entry))
+			paragraphs = append(paragraphs, i.actedOn(entry, several))
 		default:
-			paragraphs = append(paragraphs, fmt.Sprintf("%s is named by the opportunity %s on Costroid Platform.", span(entry.Address), span(entry.Name)))
+			paragraphs = append(paragraphs, fmt.Sprintf("%s is named by the opportunity %s on Costroid Platform.", capital(inProject(entry.Project, several))+span(entry.Address), span(entry.Name)))
 		}
 	}
 	if past += *orZero(i.Opportunities.EntriesOmitted); past > 0 {
@@ -114,11 +115,18 @@ func basisOf(entry opportunity.Entry) string {
 // actedOn says that the change ends the cost an opportunity is about, on
 // each resource of the report's it names, and what line has the platform
 // measure it.
-func (i Input) actedOn(first opportunity.Entry) string {
+func (i Input) actedOn(first opportunity.Entry, several bool) string {
 	var addresses []string
 	for _, entry := range i.Opportunities.Entries {
-		if entry.State == opportunity.Acts && entry.OpportunityID == first.OpportunityID && !slices.Contains(addresses, span(entry.Address)) {
-			addresses = append(addresses, span(entry.Address))
+		if entry.State != opportunity.Acts || entry.OpportunityID != first.OpportunityID {
+			continue
+		}
+		address := span(entry.Address)
+		if several && entry.Project != "" {
+			address += " in " + span(entry.Project)
+		}
+		if !slices.Contains(addresses, address) {
+			addresses = append(addresses, address)
 		}
 	}
 	cost := "the cost"

@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -20,6 +21,10 @@ type RowOptions struct {
 	// Tags are the CI system's join keys.
 	Tags           map[string]string
 	BillingAccount string
+	// Project is the project the plan is of, as focusfile.ProjectName writes
+	// it, empty when no one named it. A name is part of each row's id, so two
+	// workspaces with the same plan have rows of their own.
+	Project string
 	// Plan is the plan's bytes, which, with the source and the run, make
 	// each row's id.
 	Plan []byte
@@ -40,12 +45,18 @@ const (
 // of each resource states its monthly cost before the change and the change,
 // and every other row states zero for both, so the rows add up to the
 // plan's. A resource that costs only what its use adds has no row, but a
-// plan with no other row gets one at zero for the first of them. The first
+// plan with no other row gets one at zero for the first of them. So does a
+// plan whose every resource is known and costs nothing by itself: its estimate
+// is zero, and not one that is missing. A plan with no price has no row only
+// when Costroid does not know what one of its resources costs. The first
 // row of all counts the resources no price matched, the parts left out, and
 // the parts the change adds or changes that have no price.
 func (r *Result) Rows(o RowOptions) []focus.Row {
 	digest := sha256.Sum256(o.Plan)
 	standIn := strings.Join([]string{o.Source, o.Tags[focus.TagCommitSHA], o.Tags[focus.TagWorkflowRunID], hex.EncodeToString(digest[:]), r.BundleID}, ":")
+	if o.Project != "" {
+		standIn += ":" + o.Project
+	}
 	type entry struct {
 		address string
 		part    Priced
@@ -83,7 +94,14 @@ func (r *Result) Rows(o RowOptions) []focus.Row {
 		}
 	}
 	if len(entries) == 0 {
-		if part, address, ok := r.unused(); ok {
+		part, address, ok := r.unused()
+		if !ok && r.CostsNothing() {
+			part, address, ok = Priced{Component: "no charge of its own"}, "", true
+			if sorted := r.Sorted(); len(sorted) > 0 {
+				address = sorted[0].Address
+			}
+		}
+		if ok {
 			prior, change := decimal.Decimal{}, decimal.Decimal{}
 			entries = append(entries, entry{address, part, focusfile.Notes{Prior: &prior, Change: &change}})
 		}
@@ -97,10 +115,19 @@ func (r *Result) Rows(o RowOptions) []focus.Row {
 	}
 	rows := make([]focus.Row, 0, len(entries))
 	for _, e := range entries {
-		e.notes.Covers = r.Covers
+		e.notes.Covers, e.notes.Project = r.Covers, o.Project
 		rows = append(rows, r.row(o, standIn, e.address, e.part, e.notes))
 	}
 	return rows
+}
+
+// CostsNothing says that each resource of the plan is known, and that none has
+// a charge by itself, before the change or after it.
+func (r *Result) CostsNothing() bool {
+	return !slices.ContainsFunc(r.Resources, func(resource Resource) bool {
+		return resource.Unsupported != "" || resource.ByUse || resource.Missed() > 0 ||
+			len(resource.Before)+len(resource.After)+len(resource.unpricedBefore)+len(resource.notPricedBefore) > 0
+	})
 }
 
 // ended is the part of a resource whose cost the change ends: nothing, at
@@ -137,7 +164,9 @@ func (r *Result) unused() (Priced, string, bool) {
 }
 
 func (r *Result) row(o RowOptions, standIn, address string, part Priced, notes focusfile.Notes) focus.Row {
-	notes.Priced = &focusfile.Priced{BundleID: r.BundleID, ManifestSHA256: r.ManifestSHA256, Quality: part.Quality.String()}
+	if r.BundleID != "" {
+		notes.Priced = &focusfile.Priced{BundleID: r.BundleID, ManifestSHA256: r.ManifestSHA256, Quality: part.Quality.String()}
+	}
 	if !part.SpotRead.IsZero() {
 		notes.SpotRead = part.SpotRead.Format(time.DateOnly)
 	}
@@ -165,6 +194,10 @@ func (r *Result) row(o RowOptions, standIn, address string, part Priced, notes f
 // bundle it was priced from, which no tag the CI system names replaces.
 func (r *Result) tags(o RowOptions, part Priced) map[string]string {
 	tags := focusfile.EstimateTags(o.Source, o.Tags)
+	if r.BundleID == "" {
+		// The plan needed no price, so no bundle was built for it.
+		return tags
+	}
 	tags[focus.TagEstimateQuality] = part.Quality.String()
 	tags[focus.TagPriceBundle] = r.BundleID + "@sha256:" + r.ManifestSHA256
 	return tags
@@ -189,15 +222,38 @@ func shortened(address string) string {
 	if utf8.RuneCountInString(address) <= maxAddress {
 		return address
 	}
+	return cut(address, keptAddress+digestEnding)
+}
+
+// digestEnding is the length of "...#" and 12 digits.
+const digestEnding = 16
+
+// cut is an address in length characters, the last of them its digest's.
+func cut(address string, length int) string {
+	if utf8.RuneCountInString(address) <= length {
+		return address
+	}
 	digest := sha256.Sum256([]byte(address))
-	return string([]rune(address)[:keptAddress]) + "...#" + hex.EncodeToString(digest[:])[:12]
+	return string([]rune(address)[:length-digestEnding]) + "...#" + hex.EncodeToString(digest[:])[:12]
 }
 
 // describe writes ChargeDescription. Past the row contract's 512
 // characters, it drops reasons from the end until it fits, and says how many
-// it dropped. No note holds the separator between notes.
+// it dropped, and then cuts the address shorter. No note holds the separator
+// between notes.
 func describe(address string, notes focusfile.Notes, reasons []string) string {
+	whole := address
 	address = shortened(address)
+	fitting := func() string {
+		text := notes.DescribeName(address)
+		if past := utf8.RuneCountInString(text) - focusfile.MaxText; past > 0 {
+			text = notes.DescribeName(cut(whole, max(utf8.RuneCountInString(address)-past, digestEnding+1)))
+		}
+		return text
+	}
+	if notes.Priced == nil {
+		return fitting()
+	}
 	clauses := make([]string, len(reasons))
 	for n, reason := range reasons {
 		clauses[n] = strings.ReplaceAll(reason, ";", ",")
@@ -212,8 +268,10 @@ func describe(address string, notes focusfile.Notes, reasons []string) string {
 		case dropped > 0:
 			notes.Priced.Reasons += fmt.Sprintf(", and %d more", dropped)
 		}
-		text := notes.DescribeName(address)
-		if utf8.RuneCountInString(text) <= focusfile.MaxText || kept == 0 {
+		if kept == 0 {
+			return fitting()
+		}
+		if text := notes.DescribeName(address); utf8.RuneCountInString(text) <= focusfile.MaxText {
 			return text
 		}
 	}

@@ -50,10 +50,15 @@ workflows:
               if command -v "$terraform$ATLANTIS_TERRAFORM_VERSION" >/dev/null; then
                 terraform="$terraform$ATLANTIS_TERRAFORM_VERSION"
               fi
+              # The comment names the project beside each resource when there are several.
+              project="${PROJECT_NAME:-$REPO_REL_DIR}"
+              if [ "$WORKSPACE" != default ]; then
+                project="$project $WORKSPACE"
+              fi
               json=$(mktemp)
               trap 'rm -f "$json"' EXIT
               if "$terraform" show -json "$PLANFILE" >"$json"; then
-                costroid infra estimate --plan "$json" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} --replace --out "$COSTROID_ROWS" || true
+                costroid infra estimate --plan "$json" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} --project "$project" --replace --out "$COSTROID_ROWS" || true
               else
                 costroid infra estimate --unavailable show_failed --replace --out "$COSTROID_ROWS"
               fi

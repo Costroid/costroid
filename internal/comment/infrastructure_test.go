@@ -148,7 +148,7 @@ func TestCommentWithoutInfrastructureRowsIsUnchanged(t *testing.T) {
 	if compared < 50 {
 		t.Errorf("compared %d goldens, fewer than the 50 the states held before the section", compared)
 	}
-	if ledger := realLedger(t); len(ledger.Infrastructure.Figures) != 0 || ledger.Infrastructure.view(true, true, true) != nil {
+	if ledger := realLedger(t); len(ledger.Infrastructure.Figures) != 0 || ledger.Infrastructure.view(true, true, true, false) != nil {
 		t.Error("the agent's rows read as infrastructure")
 	}
 }
@@ -501,7 +501,7 @@ func TestTheResourcesTheChangeMovesMostComeFirst(t *testing.T) {
 	if len(read.Rows) != maxInfrastructureRows || read.RowsOmitted != 104-maxInfrastructureRows {
 		t.Fatalf("the table holds %d rows and leaves out %d", len(read.Rows), read.RowsOmitted)
 	}
-	table := read.view(true, true, true).Rows
+	table := read.view(true, true, true, false).Rows
 	for n, want := range []infrastructureRowView{
 		{Resource: "`aws_instance.gone`", Amount: "USD 0.00", Change: "-USD 300.00"},
 		{Resource: "`aws_db_instance.grown`", Amount: "USD 90.00", Change: "+USD 50.00"},
@@ -534,7 +534,7 @@ func TestRowsThatStateNoChangeKeepTheirOrder(t *testing.T) {
 			t.Errorf("row %d is %s, want %s", n, row.Resource, want)
 		}
 	}
-	if view := read.view(true, true, true); view.ShowChanges || len(view.Rows) != maxInfrastructureRows {
+	if view := read.view(true, true, true, false); view.ShowChanges || len(view.Rows) != maxInfrastructureRows {
 		t.Errorf("the table holds %d rows and a column for the change: %v", len(view.Rows), view.ShowChanges)
 	}
 }
@@ -552,7 +552,7 @@ func TestAFigureInTheOpenIsNotSaidTwice(t *testing.T) {
 	if len(open) != 4 || open[3] != "1 more infrastructure figure is in the section below." {
 		t.Fatalf("the open lines read %q", open)
 	}
-	section := strings.Join(read.view(true, true, true).Lines, "\n")
+	section := strings.Join(read.view(true, true, true, false).Lines, "\n")
 	for _, want := range []string{
 		"The USD figure for 2026-12, from `estimator-0`: Before the change the estimate was USD 0.50 a month. Rows by quality: complete 1.",
 		"Infrastructure, estimated: USD 1.00 for 2026-12, from `estimator-3`.\nBefore the change the estimate was USD 0.50 a month. The change adds USD 0.50 a month to the estimate. Rows by quality: complete 1.",
@@ -567,7 +567,7 @@ func TestAFigureInTheOpenIsNotSaidTwice(t *testing.T) {
 	if lines := read.openLines(false, false); lines != nil {
 		t.Errorf("a comment that withholds amounts opens %q", lines)
 	}
-	if withheld := read.view(false, true, true).Lines; len(withheld) != 8 || !strings.HasPrefix(withheld[0], "Infrastructure, estimated, in USD for 2026-12, from `estimator-0`.") {
+	if withheld := read.view(false, true, true, false).Lines; len(withheld) != 8 || !strings.HasPrefix(withheld[0], "Infrastructure, estimated, in USD for 2026-12, from `estimator-0`.") {
 		t.Errorf("the withheld section reads %q", withheld)
 	}
 }

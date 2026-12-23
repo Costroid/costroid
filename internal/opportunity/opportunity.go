@@ -66,6 +66,9 @@ type Resources struct {
 
 // Entry is one resource and one opportunity that names it.
 type Entry struct {
+	// Project is the project whose plan holds the resource, when the estimate
+	// names one.
+	Project       string `json:"project,omitempty"`
 	Address       string `json:"address"`
 	OpportunityID string `json:"opportunity_id"`
 	Name          string `json:"name"`

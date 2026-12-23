@@ -38,10 +38,15 @@ func ParseNotes(data []byte) (Notes, error) {
 }
 
 // With is the notes of one rows file and one more. It takes the place of an
-// earlier note of the same plan, so no resource is named or offered a setting twice.
+// earlier note of the same plan and project, so no resource is named or offered a setting twice.
 func (n Notes) With(note Note) Notes {
-	others := slices.DeleteFunc(slices.Clone(n), func(other Note) bool { return other.Plan == note.Plan })
+	others := slices.DeleteFunc(slices.Clone(n), func(other Note) bool { return other.Plan == note.Plan && other.Project == note.Project })
 	return append(others, note)
+}
+
+// Of says whether one of the notes is of the plan and project.
+func (n Notes) Of(plan, project string) bool {
+	return slices.ContainsFunc(n, func(note Note) bool { return note.Plan == plan && note.Project == project })
 }
 
 // Encode writes the notes, one to a line.
@@ -119,7 +124,7 @@ func (n Notes) Read(list List) *Found {
 		entries, disagrees = append(entries, read...), disagrees+disagree
 	}
 	slices.SortStableFunc(entries, func(a, b Entry) int {
-		return cmp.Or(cmp.Compare(a.Address, b.Address), cmp.Compare(a.OpportunityID, b.OpportunityID))
+		return cmp.Or(cmp.Compare(a.Address, b.Address), cmp.Compare(a.OpportunityID, b.OpportunityID), cmp.Compare(a.Project, b.Project))
 	})
 	if past := len(entries) - maxEntries; past > 0 {
 		entries, omitted = entries[:maxEntries], past
@@ -138,7 +143,7 @@ func (n Notes) CheaperSettings(rules []CheaperRule, leftOut func(address string)
 	}
 	slices.SortStableFunc(found.Entries, func(a, b CheaperEntry) int {
 		// Two currencies have no order, so each stands apart.
-		return cmp.Or(cmp.Compare(a.Change.Currency, b.Change.Currency), CompareLess(b.Change.ListCostDecrease, a.Change.ListCostDecrease), cmp.Compare(a.Address, b.Address), cmp.Compare(a.Rule, b.Rule))
+		return cmp.Or(cmp.Compare(a.Change.Currency, b.Change.Currency), CompareLess(b.Change.ListCostDecrease, a.Change.ListCostDecrease), cmp.Compare(a.Address, b.Address), cmp.Compare(a.Rule, b.Rule), cmp.Compare(a.Project, b.Project))
 	})
 	if past := len(found.Entries) - maxEntries; past > 0 {
 		found.Entries, found.EntriesOmitted = found.Entries[:maxEntries], found.EntriesOmitted+past

@@ -27,11 +27,12 @@ func (i Input) cheaperParagraphs(shown bool) []string {
 		return nil
 	}
 	var paragraphs []string
+	several := i.severalProjects()
 	for _, entry := range i.CheaperSettings.Entries {
 		if len(paragraphs) == maxCheaperSettings || opportunity.CompareLess(entry.Change.ListCostDecrease, leastCheaper) < 0 {
 			break
 		}
-		paragraphs = append(paragraphs, cheaperParagraph(entry))
+		paragraphs = append(paragraphs, capital(inProject(entry.Project, several)+cheaperParagraph(entry)))
 	}
 	if past := len(i.CheaperSettings.Entries) + i.CheaperSettings.EntriesOmitted - len(paragraphs); past > 0 && len(paragraphs) == maxCheaperSettings {
 		paragraphs[len(paragraphs)-1] += fmt.Sprintf(" The machine block counts %d more like these.", past)
@@ -46,7 +47,7 @@ func cheaperParagraph(entry opportunity.CheaperEntry) string {
 		resource, together = fmt.Sprintf("%d of %s", entry.Instances, resource), " together"
 	}
 	if words.MadeFrom {
-		resource, together = "The instances made from "+resource, " together"
+		resource, together = "the instances made from "+resource, " together"
 	}
 	less := fmt.Sprintf("would%s cost %s a month less at list price", together, Money(change.Currency, change.ListCostDecrease))
 	last := settingText(entry.Settings[len(entry.Settings)-1].To)

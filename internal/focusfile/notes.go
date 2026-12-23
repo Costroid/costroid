@@ -20,6 +20,7 @@ const NotStated = notStated
 // back, so each has one fixed form. No name or id holds the separator
 // between notes, so none can add a note of its own.
 const (
+	projectNote        = "project "
 	priorNote          = "prior monthly cost "
 	changeNote         = "monthly change "
 	oneSidedNote       = "change priced on one side "
@@ -79,6 +80,9 @@ func Narrower(a, b string) string {
 // before the change and the change itself, the resources it could not match
 // to a price, and whether the workflow, not the estimate, stated the currency.
 type Notes struct {
+	// Project is the project whose plan holds the resource, as ProjectName
+	// writes it, and empty when the estimate names none.
+	Project string
 	// Prior and Change are nil when the estimate states neither.
 	Prior, Change *decimal.Decimal
 	// OneSided is how much of Change comes from parts with a price on one
@@ -142,13 +146,22 @@ func (n Notes) Describe(id string) string {
 
 // DescribeName writes ChargeDescription for an estimate of the resource
 // named, as a plan addresses it: the name, then each note the estimate
-// states.
+// states. An estimate of a plan with no resource names none.
 func (n Notes) DescribeName(name string) string {
+	if name == "" {
+		return n.describe("")
+	}
 	return n.describe(resourceNameNote + oneNote(name))
 }
 
 func (n Notes) describe(resource string) string {
-	notes := []string{resource}
+	var notes []string
+	if resource != "" {
+		notes = append(notes, resource)
+	}
+	if n.Project != "" {
+		notes = append(notes, projectNote+n.Project)
+	}
 	if n.Priced != nil {
 		notes = append(notes, n.Priced.String())
 	}
@@ -198,6 +211,8 @@ func ReadNotes(description string) Notes {
 			notes.Covers = Narrower(notes.Covers, CoversChanges)
 		case note == partNote:
 			notes.Covers = Narrower(notes.Covers, CoversPart)
+		case strings.HasPrefix(note, projectNote) && IsProjectName(strings.TrimPrefix(note, projectNote)):
+			notes.Project = strings.TrimPrefix(note, projectNote)
 		case strings.HasPrefix(note, priorNote):
 			prior = readSigned(strings.TrimPrefix(note, priorNote), false)
 		case strings.HasPrefix(note, changeNote):

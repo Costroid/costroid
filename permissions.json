@@ -682,7 +682,8 @@
       "what": "the token's own user",
       "why": "Reads the token's own user, so only a note that user wrote is ever edited.",
       "by": [
-        "scm.GitLab.UpsertComment"
+        "scm.GitLab.UpsertComment",
+        "scm.GitLab.HasComment"
       ],
       "commands": [
         "costroid report",
@@ -708,7 +709,8 @@
       "what": "the merge request's notes",
       "why": "Finds the note Costroid posted earlier, so it is edited and never posted twice.",
       "by": [
-        "scm.GitLab.UpsertComment"
+        "scm.GitLab.UpsertComment",
+        "scm.GitLab.HasComment"
       ],
       "commands": [
         "costroid report",

@@ -30,7 +30,7 @@ On GitLab CI, `costroid report --exit-on-verdict` ends with the verdict: 0 on `s
 
 One `neutral` verdict exits 0: a workflow that runs no agent, whose whole plan is priced and within every limit set on it. Nothing outside the job checked the figures, so the verdict stays `neutral` and the note says so. [`gitlab-infrastructure.md`](gitlab-infrastructure.md#the-exit-code-of-the-report) lists what keeps such a report at 3. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
-A change set or a what-if that holds no change exits 0 too, where `policy.infrastructure_increase` is the only limit set: nothing is added, so nothing can pass it. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+A change set or a what-if that holds no change exits 0 too, where `policy.infrastructure_increase` is the only limit set: nothing is added, so nothing can pass it. So does one whose resources all have no charge of their own. A report on a commit that left no project to plan exits 0 where the status `--plan-status` names passed. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
 On Azure Pipelines the flag gives the same codes. [`azure-devops.md`](azure-devops.md#what-the-comment-says) says how the pipeline turns a 3 into a warning. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 

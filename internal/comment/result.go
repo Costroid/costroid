@@ -262,7 +262,8 @@ func Result(input Input) (string, error) {
 // recording, which only 0.15 states, or it holds a value a later version
 // alone holds, as 0.20 an infrastructure_increase result, the reason
 // no_agent or a plan that failed, and 0.21 an estimate of only the resources
-// that change, a change set with no change or cheaper settings.
+// that change, a change set with no change, a commit with no project to plan,
+// an opportunity that names its project or cheaper settings.
 func (i Input) block() (string, error) {
 	block := i.withReceipts(i.fields(), i.Amounts == AmountsShown)
 	switch {
@@ -500,12 +501,13 @@ func (b Block) ApprovedConclusion(approval *Approval) string {
 // reason and its two fields. This release writes it for every object that
 // holds that result, whatever else the object holds.
 //
-// 0.21 holds the fields of 0.20, an estimate's covers, the reason
-// infrastructure_unchanged of one that was not available, the reason
-// changes_only of an infrastructure_budget result and the reason part_only of
-// that rule and of infrastructure_increase, and cheaper_settings. This release
-// writes it for every object that holds the first, the second or the last, and
-// the two others only stand beside the first.
+// 0.21 holds the fields of 0.20, an estimate's covers, the reasons
+// infrastructure_unchanged and no_project of one that was not available, the
+// reason changes_only of an infrastructure_budget result and the reason
+// part_only of that rule and of infrastructure_increase, the project of an
+// opportunity, and cheaper_settings. This release writes it for every object
+// that holds one of them, and the two reasons of a rule only stand beside
+// covers.
 const (
 	schemaV05  = "costroid.result/0.5"
 	schemaV06  = "costroid.result/0.6"
@@ -828,7 +830,7 @@ func addedValues(object string, block Block) []addedValue {
 		if estimate.Reason == focusfile.ReasonPriceKeyNotSet {
 			found = append(found, addedValue{"the estimate reason " + estimate.Reason, schemaV018})
 		}
-		if estimate.Reason == focusfile.ReasonUnchanged {
+		if estimate.Reason == focusfile.ReasonUnchanged || estimate.Reason == focusfile.ReasonNoProject {
 			found = append(found, addedValue{"the estimate reason " + estimate.Reason, schemaV021})
 		}
 		if estimate.Covers != "" {
@@ -837,6 +839,9 @@ func addedValues(object string, block Block) []addedValue {
 		if estimate.Reason == focusfile.ReasonPlanFailed {
 			found = append(found, addedValue{"the estimate reason " + estimate.Reason, schemaV020})
 		}
+	}
+	if block.Opportunities != nil && slices.ContainsFunc(block.Opportunities.Entries, func(entry opportunity.Entry) bool { return entry.Project != "" }) {
+		found = append(found, addedValue{"the field opportunities.entries.project", schemaV021})
 	}
 	if block.Policy == nil {
 		return found

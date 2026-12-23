@@ -50,7 +50,7 @@ var infraUsage = cli.Page{
 		"costroid infra estimate --plan FILE [--prices DIR] [--out rows.jsonl]",
 		"                        [--usage FILE] [--at TIME] [--trust-key FILE]",
 		"                        [--source NAME] [--optional] [--unavailable REASON]",
-		"                        [--replace] [--billing-account ID]",
+		"                        [--project NAME] [--replace] [--billing-account ID]",
 		"                        [--tag KEY=VALUE]... [--focus-profile strict]",
 		"costroid infra usage --plan FILE [--prices DIR] [--usage FILE]",
 	},
@@ -68,6 +68,7 @@ var infraUsage = cli.Page{
 		{"--at TIME", "a moment of the month to price, as 2006-01-02T15:04:05Z; now unless given"},
 		{"--trust-key FILE", "the public key the bundle must be signed with; an unsigned bundle is then refused"},
 		{"--source NAME", "what the estimate came from, in costroid/cost_source; infrastructure unless given"},
+		{"--project NAME", "the project the plan is of, which the comment names beside a resource where one report holds several"},
 		{"--optional", "with --out, add no rows and say why when the plan's file is not there"},
 		{"--unavailable REASON", "with --out, read no plan, add no rows and leave the note that the estimate is not available for REASON, as the action does for a plan it cannot read or price"},
 		{"--replace", "with --out, make the file hold this estimate alone: what an earlier one left there goes, its note too, so the newest plan of a project counts and no other"},
@@ -90,7 +91,9 @@ and the part's quality, one of these.`),
 part its mapping does not price yet, such as data transfer, are named and left
 out of the figure, never priced at zero. A resource the plan changes states its
 monthly cost before the change and the change. With --out, the comment states
-the figure, the change, what was left out and the rows' qualities.
+the figure, the change, what was left out and the rows' qualities. A plan whose
+resources are all known, and have no charge of their own, is an estimate of
+zero.
 
 With --prices, the prices come only from the bundle, and estimate makes no
 network call. Without it, estimate reads the providers' public price lists for
@@ -178,6 +181,7 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 	at := set.String("at", "", "")
 	trustKey := set.String("trust-key", "", "")
 	source := set.String("source", focusfile.DefaultSource, "")
+	project := set.String("project", "", "")
 	optional := set.Bool("optional", false, "")
 	unavailable := set.String("unavailable", "", "")
 	replace := set.Bool("replace", false, "")
@@ -220,7 +224,7 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 			return mistaken(fmt.Errorf("--at %q: %w", *at, err))
 		}
 	}
-	flags := ingestRunFlags{out: *out, estimate: estimateFlags{source: *source, optional: *optional, alone: *replace}}
+	flags := ingestRunFlags{out: *out, estimate: estimateFlags{source: *source, project: focusfile.ProjectName(*project), optional: *optional, alone: *replace}}
 	reason := focusfile.ReasonPlanUnreadable
 	if *out != "" {
 		if err := dropOpportunityNote(flags); err != nil {
@@ -238,6 +242,9 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 	}
 	if *unavailable != "" {
 		note := focusfile.NotAvailableFor(*source, *unavailable)
+		if *unavailable == focusfile.ReasonNoProject {
+			return sayNothingToPrice(note, flags, stderr)
+		}
 		cli.Say(stderr, "costroid: the infrastructure estimate is not available: %s. No rows were added to %s\n", note.Sentence(), *out)
 		return noteNotEstimated(flags, note, stderr)
 	}
@@ -252,6 +259,7 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 	case err != nil:
 		return err
 	}
+	of := estimated{path: *planPath, plan: data, shape: shape, billing: *billing}
 	p, err := parsePlan(*planPath, data)
 	if errors.Is(err, plan.ErrUnchanged) {
 		return sayUnchanged(*planPath, flags, stdout, stderr)
@@ -277,7 +285,7 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 			return err
 		}
 		if len(needs) == 0 {
-			return estimateWithoutPrices(estimate.Options{Plan: p, Mappings: mappingSet, Usage: file, Bundle: prices.Empty(), At: moment}, *planPath, flags, stdout, stderr)
+			return estimateWithoutPrices(estimate.Options{Plan: p, Mappings: mappingSet, Usage: file, Bundle: prices.Empty(), At: moment}, of, flags, stdout, stderr)
 		}
 	}
 	var bundle *prices.Bundle
@@ -340,47 +348,86 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 	if advice != "" {
 		cli.Say(stderr, "costroid: %s\n", advice)
 	}
+	return leaveEstimate(options, result, of, flags, stderr)
+}
+
+// estimated is what an estimate's rows take beside its result: the plan, its
+// path and its bytes, the shape the flags give each row and the account.
+type estimated struct {
+	path    string
+	plan    []byte
+	shape   focus.Shape
+	billing string
+}
+
+// leaveEstimate adds the result's rows to the rows file, and leaves the notes
+// beside it. Where Costroid knows the cost of no resource, it leaves the note
+// that there is no estimate.
+func leaveEstimate(options estimate.Options, result *estimate.Result, of estimated, flags ingestRunFlags, stderr io.Writer) error {
+	source := flags.estimate.source
+	missing := func(note focusfile.EstimateNote) error {
+		cli.Say(stderr, "costroid: the infrastructure estimate is not available: %s. No rows were added to %s\n", note.Sentence(), flags.out)
+		return noteNotEstimated(flags, note, stderr)
+	}
 	if result.WaitForKey > 0 && !pricedAny(result) {
 		// The key is the one cause the person can act on, so it is the
 		// reason, though resources no mapping prices may stand beside.
-		note := focusfile.NotAvailableFor(*source, focusfile.ReasonPriceKeyNotSet)
-		cli.Say(stderr, "costroid: the infrastructure estimate is not available: %s. No rows were added to %s\n", note.Sentence(), *out)
-		return noteNotEstimated(flags, note, stderr)
-	}
-	free, partOf := withoutCharge(result)
-	if unmatched, _ := countLeftOut(result); len(result.Resources) > 0 && unmatched+free+partOf == len(result.Resources) {
-		note := focusfile.NotAvailableFor(*source, focusfile.ReasonNothingPriced).WithoutCharge(free, partOf)
-		cli.Say(stderr, "costroid: the infrastructure estimate is not available: %s. No rows were added to %s\n", note.Sentence(), *out)
-		return noteNotEstimated(flags, note, stderr)
+		return missing(focusfile.NotAvailableFor(source, focusfile.ReasonPriceKeyNotSet))
 	}
 	ci := readCI(stderr)
-	tags := ci.Tags()
-	if *billing == "" {
-		warnAccount(stderr, accountFlags{billing: billing, credential: new(string)})
+	written := result.Rows(estimate.RowOptions{Source: source, Tags: ci.Tags(), BillingAccount: of.billing, Project: flags.estimate.project, Plan: of.plan})
+	free, partOf := withoutCharge(result)
+	if len(written) == 0 {
+		return missing(focusfile.NotAvailableFor(source, focusfile.ReasonNothingPriced).WithoutCharge(free, partOf))
+	}
+	if of.billing == "" {
+		warnAccount(stderr, accountFlags{billing: &of.billing, credential: new(string)})
 	}
 	var rows bytes.Buffer
-	writer := focus.NewWriter(focus.Shaped(&rows, shape))
-	written := result.Rows(estimate.RowOptions{Source: *source, Tags: tags, BillingAccount: *billing, Plan: data})
+	writer := focus.NewWriter(focus.Shaped(&rows, of.shape))
 	for _, row := range written {
 		if err := writer.Write(row); err != nil {
-			return fmt.Errorf("plan %s: %w", *planPath, err)
+			return fmt.Errorf("plan %s: %w", of.path, err)
 		}
 	}
 	var partly *focusfile.EstimateNote
-	if missing, byUse, unpriced := missingParts(result); len(missing)+byUse+free+partOf+len(unpriced) > 0 {
-		note := focusfile.LeftOut(*source, missing, byUse).WithoutCharge(free, partOf).WithUnpriced(unpriced)
+	if parts, byUse, unpriced := missingParts(result, flags.estimate.project); len(parts)+byUse+free+partOf+len(unpriced) > 0 {
+		note := focusfile.LeftOut(source, parts, byUse).WithoutCharge(free, partOf).WithUnpriced(unpriced)
 		partly = &note
 	}
+	sayAddedBefore(flags, of.plan, stderr)
 	if err := addEstimate(flags, rows.Bytes(), partly, stderr); err != nil {
 		return err
 	}
-	summarizeEstimate(stderr, *planPath, *out, readEstimate{rows: written, from: "price bundle " + result.BundleID}, rows.Bytes())
-	sayEarlierMissing(*out, stderr)
-	if err := writeOpportunityNote(*out, options, result, data, namesOpportunities(ci, stderr)); err != nil {
+	if result.CostsNothing() {
+		cli.Say(stderr, "costroid: no resource of %s has a charge of its own, so the estimate is zero. Its one row was added to %s\n", of.path, flags.out)
+	} else {
+		summarizeEstimate(stderr, of.path, flags.out, readEstimate{rows: written, from: "price bundle " + result.BundleID}, rows.Bytes())
+	}
+	sayEarlierMissing(flags.out, stderr)
+	if result.BundleID == "" {
+		// Nothing needed a price, so no setting and no opportunity has one.
+		return nil
+	}
+	if err := writeOpportunityNote(flags, options, result, of.plan, namesOpportunities(ci, stderr)); err != nil {
 		// The rows stand without it: the report then reads no opportunity.
 		fmt.Fprintf(stderr, "costroid: warning: the report will read no savings opportunity: %v\n", err)
 	}
 	return nil
+}
+
+// sayAddedBefore warns that the rows file holds rows of the plan already. They
+// are not taken away: two workspaces can have the same plan.
+func sayAddedBefore(flags ingestRunFlags, plan []byte, stderr io.Writer) {
+	info, err := os.Stat(flags.out)
+	if flags.estimate.alone || err != nil || info.Size() == 0 {
+		return
+	}
+	earlier, err := parseOpportunityNotes(opportunityNotePath(flags.out))
+	if err != nil || !earlier.Of(planDigest(plan), flags.estimate.project) {
+		return
+	}
+	fmt.Fprintf(stderr, "costroid: warning: %s already holds rows of this plan, and the report adds both up. Pass --replace when this is the same project again, or --project with a name for each project\n", flags.out)
 }
 
 // sayWhatIf says what the result of a what-if leaves out: the modules Azure
@@ -454,6 +501,11 @@ func sayUnchanged(planPath string, flags ingestRunFlags, stdout, stderr io.Write
 		fmt.Fprintf(stdout, "The change set %s holds no change: %s.\n", planPath, note.Sentence())
 		return nil
 	}
+	return sayNothingToPrice(note, flags, stderr)
+}
+
+// sayNothingToPrice leaves a note whose reason is no fault.
+func sayNothingToPrice(note focusfile.EstimateNote, flags ingestRunFlags, stderr io.Writer) error {
 	cli.Say(stderr, "costroid: there is no infrastructure estimate: %s. No rows were added to %s\n", note.Sentence(), flags.out)
 	return noteNotEstimated(flags, note, stderr)
 }
@@ -468,22 +520,23 @@ func failedPreview(path string, p *plan.Plan) error {
 }
 
 // estimateWithoutPrices says what each resource is of a plan that needs no
-// price, whose build therefore wrote no bundle, and leaves the note that
-// none is priced.
-func estimateWithoutPrices(options estimate.Options, planPath string, flags ingestRunFlags, stdout, stderr io.Writer) error {
+// price, whose build therefore wrote no bundle.
+func estimateWithoutPrices(options estimate.Options, of estimated, flags ingestRunFlags, stdout, stderr io.Writer) error {
 	result, err := estimate.Run(options)
 	if err != nil {
 		return err
 	}
 	sayLeftOut(stderr, result)
 	if flags.out == "" {
-		fmt.Fprintf(stdout, "No resource of plan %s needs a price, so there is no monthly figure.\n", planPath)
+		if result.CostsNothing() {
+			fmt.Fprintf(stdout, "No resource of plan %s has a charge of its own, so the estimate is zero.\n", of.path)
+		} else {
+			fmt.Fprintf(stdout, "No resource of plan %s needs a price, so there is no monthly figure.\n", of.path)
+		}
 		sayNoCharge(stdout, result)
 		return nil
 	}
-	note := focusfile.NotAvailableFor(flags.estimate.source, focusfile.ReasonNothingPriced).WithoutCharge(withoutCharge(result))
-	cli.Say(stderr, "costroid: the infrastructure estimate is not available: %s. No rows were added to %s\n", note.Sentence(), flags.out)
-	return noteNotEstimated(flags, note, stderr)
+	return leaveEstimate(options, result, of, flags, stderr)
 }
 
 // pricedAny says a part of some resource is priced, before or after the
@@ -506,7 +559,7 @@ func nonePriced(r *estimate.Result) bool {
 // with its unit price, for the comment's list. A plan with several resources
 // that cost only what their use adds counts them, and their parts are not
 // in the list, so it stays short.
-func missingParts(r *estimate.Result) (parts []focusfile.MissingPart, byUse int, unpriced []focusfile.UnpricedPart) {
+func missingParts(r *estimate.Result, project string) (parts []focusfile.MissingPart, byUse int, unpriced []focusfile.UnpricedPart) {
 	for _, resource := range r.Resources {
 		if resource.ByUse {
 			byUse++
@@ -517,7 +570,7 @@ func missingParts(r *estimate.Result) (parts []focusfile.MissingPart, byUse int,
 	}
 	for _, resource := range r.Sorted() {
 		for _, part := range resource.Unpriced {
-			unpriced = append(unpriced, focusfile.UnpricedPart{Resource: estimate.RowAddress(resource.Address), Part: part})
+			unpriced = append(unpriced, focusfile.UnpricedPart{Project: project, Resource: estimate.RowAddress(resource.Address), Part: part})
 		}
 		if resource.ByUse && byUse > 0 {
 			continue
@@ -527,7 +580,7 @@ func missingParts(r *estimate.Result) (parts []focusfile.MissingPart, byUse int,
 				continue
 			}
 			parts = append(parts, focusfile.MissingPart{
-				Resource: estimate.RowAddress(resource.Address), Part: left.Component, Key: left.Missing.Key,
+				Project: project, Resource: estimate.RowAddress(resource.Address), Part: left.Component, Key: left.Missing.Key,
 				Currency: left.Missing.Currency, UnitPrice: left.Missing.UnitPrice.String(), Unit: left.Missing.Unit,
 			})
 		}

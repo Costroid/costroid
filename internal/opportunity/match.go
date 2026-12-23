@@ -78,6 +78,7 @@ func (n Note) read(list List) (entries []Entry, disagrees int) {
 				continue
 			}
 			entry := Entry{
+				Project: n.Project,
 				Address: clean(resource.Address, outsideAddress, maxAddress), OpportunityID: match.OpportunityID,
 				Name: clean(match.Name, outsideName, maxName), Pattern: clean(match.Pattern, outsideName, maxPattern),
 				State: Named,

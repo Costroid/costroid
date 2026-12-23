@@ -12,6 +12,7 @@ import (
 
 	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/focus"
+	"github.com/Costroid/costroid/internal/focusfile"
 )
 
 // MaxNoteBytes bounds the note a report reads: MaxAsked resources, each id
@@ -27,6 +28,8 @@ const MaxNoteBytes = 1 << 20
 type Note struct {
 	// Plan is the SHA-256 of the plan the note is of.
 	Plan string `json:"plan_sha256"`
+	// Project is the project the plan is of, when the estimate names one.
+	Project string `json:"project,omitempty"`
 	// PriceBundle, Currency, Start, End and PricesFrom say how the figures
 	// were made: the bundle and its manifest's digest, the month priced with
 	// End exclusive, and the day the oldest price list was published.
@@ -112,6 +115,9 @@ func ParseNote(data []byte) (Note, error) {
 func (n Note) check() error {
 	if !planPattern.MatchString(n.Plan) {
 		return errors.New("it names no plan")
+	}
+	if n.Project != "" && !focusfile.IsProjectName(n.Project) {
+		return errors.New("it names a project in no form an estimate writes")
 	}
 	if !bundlePattern.MatchString(n.PriceBundle) || !currencyPattern.MatchString(n.Currency) {
 		return errors.New("it names no price bundle or no currency")

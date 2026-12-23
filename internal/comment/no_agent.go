@@ -139,6 +139,31 @@ func (i Input) ChangesNothing() bool {
 		!slices.ContainsFunc(i.Verdict.Results, func(result policy.Result) bool { return result.Rule != policy.RuleInfrastructureIncrease })
 }
 
+// NothingPlanned reports a workflow with no agent that says no project of the
+// change was planned at this commit, and whose rows hold none.
+func (i Input) NothingPlanned() bool {
+	return i.State == NoRows && i.Reason == NoAgent && !i.refused() && len(i.Ledger.Infrastructure.Figures) == 0 &&
+		i.EstimateNote != nil && i.EstimateNote.Reason == focusfile.ReasonNoProject
+}
+
+// WithNothingPlanned takes from the verdict of a report where nothing was
+// planned the rules Costroid carries: each reads a figure, and there is none to
+// read. The check passes when plansEnded says that the build system's own
+// status of the plans has not failed. The word of the job alone leaves it
+// neutral. A customer's pack answers for itself.
+func (i Input) WithNothingPlanned(plansEnded bool) Input {
+	if !i.NothingPlanned() || !i.infrastructureAlone() || configSentence(*i.Verdict, "") != "" {
+		return i
+	}
+	verdict := *i.Verdict
+	verdict.Results = []policy.Result{}
+	if verdict.Conclusion = policy.Neutral; plansEnded {
+		verdict.Conclusion = policy.Success
+	}
+	i.Verdict = &verdict
+	return i
+}
+
 // PlanWithin reports a workflow with no agent whose plan stands within every
 // limit set on it, by the job's own figures, with nothing else in the report
 // left to prove. The check stays neutral, as nothing outside the job checked

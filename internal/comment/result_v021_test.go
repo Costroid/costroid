@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/Costroid/costroid/internal/focusfile"
+	"github.com/Costroid/costroid/internal/opportunity"
 	"github.com/Costroid/costroid/internal/policy"
 )
 
@@ -23,16 +24,20 @@ var resultV021SchemaPath = filepath.Join("testdata", "result-v0.21.schema.json")
 // Costroid/costroid-schemas:
 //
 //	git show main:result/v0.21/result.schema.json | sha256sum
-const resultV021SchemaSHA256 = "98efeb942cda0504bb4d14254ee4589e5cb5eb36070df775763fd9264fb12899"
+const resultV021SchemaSHA256 = "ff8be5fecdea0e364abd48c23b22f69da2f6ddc86788421e525bd4c91ac8a8f0"
 
 // addedIn021 reports whether the report holds what only a result/v0.21 object
 // does: an estimate that leaves resources out, one of a change set with no
-// change, or cheaper settings.
+// change, one of a commit with no project, cheaper settings, or an opportunity
+// that names its project.
 func addedIn021(input Input) bool {
-	if note := input.EstimateNote; note != nil && note.Reason == focusfile.ReasonUnchanged {
+	if note := input.EstimateNote; note != nil && (note.Reason == focusfile.ReasonUnchanged || note.Reason == focusfile.ReasonNoProject) {
 		return true
 	}
 	if input.CheaperSettings != nil {
+		return true
+	}
+	if input.Opportunities != nil && slices.ContainsFunc(input.Opportunities.Entries, func(entry opportunity.Entry) bool { return entry.Project != "" }) {
 		return true
 	}
 	return slices.ContainsFunc(input.Ledger.Infrastructure.Figures, func(f InfrastructureFigure) bool { return f.Stated.Covers != "" })

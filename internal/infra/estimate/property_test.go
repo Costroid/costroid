@@ -535,7 +535,7 @@ var freePrices = []string{
 // TestNoRowCostsNothingUnlessItsPriceIsNothing reads every golden's rows: a
 // row's cost is its unit price times its quantity, and a row of no cost
 // states a price of zero, as one for a removed resource does, or is the one
-// row of a plan whose resources have no fixed charge.
+// row of a plan whose resources have no fixed charge or no charge at all.
 func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 	f := newFixture(t)
 	for _, dir := range goldens(t) {
@@ -547,7 +547,7 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 			if row.ListCost.Sign() == 0 && row.ListUnitPrice.Sign() != 0 {
 				t.Errorf("%s costs nothing at a price of %s", row.ChargeDescription, row.ListUnitPrice)
 			}
-			if row.ListCost.Sign() == 0 && row.SkuMeter != "removed" && row.SkuMeter != "fixed monthly charge" && !slices.ContainsFunc(freePrices, func(id string) bool { return strings.HasPrefix(row.SkuPriceID, id) }) {
+			if row.ListCost.Sign() == 0 && row.SkuMeter != "removed" && row.SkuMeter != "fixed monthly charge" && row.SkuMeter != "no charge of its own" && !slices.ContainsFunc(freePrices, func(id string) bool { return strings.HasPrefix(row.SkuPriceID, id) }) {
 				t.Errorf("%s costs nothing, and of the bundle's prices of the goldens only %q are zero", row.ChargeDescription, freePrices)
 			}
 		}

@@ -115,6 +115,17 @@ func (g *GitLab) UpsertComment(ctx context.Context, mergeRequest int, marker, bo
 	return g.do(ctx, http.MethodPut, fmt.Sprintf("%s/%d", notes, id), content, nil)
 }
 
+// HasComment reports whether the token's own user wrote a note that opens with
+// marker, as UpsertComment finds one. It writes nothing.
+func (g *GitLab) HasComment(ctx context.Context, mergeRequest int, marker string) (bool, error) {
+	author, err := g.currentUser(ctx)
+	if err != nil {
+		return false, err
+	}
+	id, err := g.findNote(ctx, mergeRequest, author, marker)
+	return id != 0, err
+}
+
 func (g *GitLab) currentUser(ctx context.Context) (int64, error) {
 	var user struct {
 		ID int64 `json:"id"`

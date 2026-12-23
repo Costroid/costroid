@@ -160,6 +160,8 @@ type reportTarget struct {
 	// planMissing says that a plan of the pull request ended in an error, by
 	// the status the job names, whatever the rows hold.
 	planMissing bool
+	// plansEnded says that the same status was read and has not failed.
+	plansEnded bool
 }
 
 // targetFromEnvironment selects the adapter. A job on a known CI system gets an

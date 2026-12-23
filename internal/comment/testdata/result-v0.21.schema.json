@@ -235,7 +235,7 @@
       "type": "object",
       "properties": {
         "entries": {
-          "description": "One entry per block of the configuration, rule and set of values, the largest list_cost_decrease first, then by address and rule, each by byte. Two entries can name one resource. Their figures are each worked out alone and are never added.",
+          "description": "One entry per block of the configuration, rule and set of values, the largest list_cost_decrease first, then by address, rule and project, each by byte. Two entries can name one resource. Their figures are each worked out alone and are never added.",
           "type": "array",
           "maxItems": 20,
           "items": {
@@ -839,7 +839,7 @@
       }
     },
     {
-      "description": "A version 0.21 object holds something version 0.20 cannot: an estimate that does not cover every resource, one not available for the reason infrastructure_unchanged, or cheaper settings.",
+      "description": "A version 0.21 object holds something version 0.20 cannot: an estimate that does not cover every resource, one not available for the reason infrastructure_unchanged or no_project, an opportunity of a project it names, or cheaper settings.",
       "anyOf": [
         {
           "required": [
@@ -879,7 +879,34 @@
                 ],
                 "properties": {
                   "reason": {
-                    "const": "infrastructure_unchanged"
+                    "enum": [
+                      "infrastructure_unchanged",
+                      "no_project"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "required": [
+            "opportunities"
+          ],
+          "properties": {
+            "opportunities": {
+              "type": "object",
+              "required": [
+                "entries"
+              ],
+              "properties": {
+                "entries": {
+                  "type": "array",
+                  "contains": {
+                    "type": "object",
+                    "required": [
+                      "project"
+                    ]
                   }
                 }
               }
@@ -2726,7 +2753,7 @@
           "$ref": "#/$defs/name"
         },
         "reason": {
-          "description": "Why it was not available. The list is closed. no_file: the file was not there, because the step that writes it did not run or wrote nothing, as on a fork's pull request that gets no secret. not_a_plan_file: the plan the workflow names is neither terraform show -json output nor a saved plan file. plan_failed: the plan ended in an error, so it holds nothing to price, as the job log says. plan_unreadable: Costroid could not read the plan or its usage file, as the job log says. no_terraform: the plan is a saved plan, and neither terraform nor tofu is on the runner's PATH to read it. show_failed: terraform show -json could not read the saved plan, as the job log says. no_price_bundle: the prices the workflow names hold no price bundle. prices_not_built: the prices the plan needs could not be built, as the job log says, and the cache kept none. price_key_not_set: the plan's Google Cloud resources need an API key to be priced, and the step had none, as on a fork's pull request that gets no secret. nothing_priced: no resource of the plan is one Costroid prices yet, as the job log says. infrastructure_unchanged: the change set holds no change, so the template changes nothing in the stack and there is nothing to price.",
+          "description": "Why it was not available. The list is closed. no_file: the file was not there, because the step that writes it did not run or wrote nothing, as on a fork's pull request that gets no secret. not_a_plan_file: the plan the workflow names is neither terraform show -json output nor a saved plan file. plan_failed: the plan ended in an error, so it holds nothing to price, as the job log says. plan_unreadable: Costroid could not read the plan or its usage file, as the job log says. no_terraform: the plan is a saved plan, and neither terraform nor tofu is on the runner's PATH to read it. show_failed: terraform show -json could not read the saved plan, as the job log says. no_price_bundle: the prices the workflow names hold no price bundle. prices_not_built: the prices the plan needs could not be built, as the job log says, and the cache kept none. price_key_not_set: the plan's Google Cloud resources need an API key to be priced, and the step had none, as on a fork's pull request that gets no secret. nothing_priced: no resource of the plan is one Costroid prices yet, as the job log says. infrastructure_unchanged: the change set holds no change, so the template changes nothing in the stack and there is nothing to price. no_project: no project of the pull request was planned at this commit, so there is nothing to price.",
           "enum": [
             "no_file",
             "not_a_plan_file",
@@ -2738,7 +2765,8 @@
             "prices_not_built",
             "price_key_not_set",
             "nothing_priced",
-            "infrastructure_unchanged"
+            "infrastructure_unchanged",
+            "no_project"
           ]
         }
       },
@@ -3193,7 +3221,7 @@
           "$ref": "#/$defs/instant"
         },
         "entries": {
-          "description": "One entry per resource and opportunity, sorted by address, then opportunity_id, each by byte.",
+          "description": "One entry per resource and opportunity, sorted by address, then opportunity_id and project, each by byte.",
           "type": "array",
           "maxItems": 20,
           "items": {
@@ -3323,6 +3351,9 @@
       "description": "One resource the pull request changes that one open opportunity names.",
       "type": "object",
       "properties": {
+        "project": {
+          "$ref": "#/$defs/project"
+        },
         "address": {
           "description": "The resource's address in the plan. Every character outside the allowlist is replaced by ?, and an address past 256 characters is cut as an estimate row's is. The id the bill writes is never stated.",
           "type": "string",
@@ -3489,10 +3520,18 @@
       ],
       "additionalProperties": false
     },
+    "project": {
+      "description": "The project whose plan holds the resource, as the estimate names it. Written as an address is: every character outside the allowlist is replaced by ?, and a name past 64 characters is cut and ends in a digest. Absent when the estimate names no project.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9 .,:;()'=_/+?#\\[\\]\"-]{1,64}$"
+    },
     "cheaperSetting": {
       "description": "One block of the configuration that one rule offers other settings for.",
       "type": "object",
       "properties": {
+        "project": {
+          "$ref": "#/$defs/project"
+        },
         "address": {
           "description": "The resource's address in the plan. Where instances is above 1 it is the block's, with no instance key. Written as an opportunity's address is.",
           "type": "string",

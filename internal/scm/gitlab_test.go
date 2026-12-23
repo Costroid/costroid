@@ -42,6 +42,20 @@ func TestStickyNoteIsCreatedOnceAndEditedInPlace(t *testing.T) {
 	}
 }
 
+func TestAGitLabNoteIsFoundWithoutAWrite(t *testing.T) {
+	stub := scmtest.NewGitLab(t)
+	host := gitLabAdapter(t, stub)
+	if found, err := host.HasComment(context.Background(), mergeRequest, marker); err != nil || found || len(stub.Writes()) != 0 {
+		t.Errorf("before the first: found %v, %v, writes %v", found, err, stub.Writes())
+	}
+	if err := host.UpsertComment(context.Background(), mergeRequest, marker, marker+" first"); err != nil {
+		t.Fatal(err)
+	}
+	if found, err := host.HasComment(context.Background(), mergeRequest, marker); err != nil || !found || len(stub.Writes()) != 1 {
+		t.Errorf("after the first: found %v, %v, writes %v", found, err, stub.Writes())
+	}
+}
+
 func TestStickyNoteIsFoundPastTheFirstPage(t *testing.T) {
 	stub := scmtest.NewGitLab(t)
 	for index := range 250 {

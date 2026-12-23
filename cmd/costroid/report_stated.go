@@ -171,6 +171,7 @@ type statedHost interface {
 	scm.Reporter
 	scm.PullReader
 	scm.StatusReader
+	scm.CommentFinder
 	policy.Branches
 }
 
@@ -226,14 +227,16 @@ func gitHubAPI(server string) string {
 func asked(host statedHost) scm.Reporter {
 	plain := struct {
 		scm.Reporter
+		scm.CommentFinder
 		policy.Branches
-	}{host, host}
+	}{host, host, host}
 	if threads, ok := host.(scm.ThreadReporter); ok {
 		return struct {
 			scm.Reporter
+			scm.CommentFinder
 			policy.Branches
 			scm.ThreadReporter
-		}{host, host, threads}
+		}{host, host, host, threads}
 	}
 	return plain
 }

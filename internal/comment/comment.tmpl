@@ -195,22 +195,22 @@ Amounts are withheld, because `comment.show_cost` or the repository's visibility
 <summary>Infrastructure rows</summary>
 
 {{if .ShowChanges -}}
-| Resource | Service | Period | Amount | Monthly change | Basis |
-| --- | --- | --- | --- | --- | --- |
+| {{if .ShowProjects}}Project | {{end}}Resource | Service | Period | Amount | Monthly change | Basis |
+| {{if .ShowProjects}}--- | {{end}}--- | --- | --- | --- | --- | --- |
 {{range .Rows -}}
-| {{.Resource}} | {{.Service}} | {{.Period}} | {{.Amount}} | {{.Change}} | {{.Basis}} |
+| {{with .Project}}{{.}} | {{end}}{{.Resource}} | {{.Service}} | {{.Period}} | {{.Amount}} | {{.Change}} | {{.Basis}} |
 {{end}}
 {{- else if .ShowAmounts -}}
-| Resource | Service | Period | Amount | Basis |
-| --- | --- | --- | --- | --- |
+| {{if .ShowProjects}}Project | {{end}}Resource | Service | Period | Amount | Basis |
+| {{if .ShowProjects}}--- | {{end}}--- | --- | --- | --- | --- |
 {{range .Rows -}}
-| {{.Resource}} | {{.Service}} | {{.Period}} | {{.Amount}} | {{.Basis}} |
+| {{with .Project}}{{.}} | {{end}}{{.Resource}} | {{.Service}} | {{.Period}} | {{.Amount}} | {{.Basis}} |
 {{end}}
 {{- else -}}
-| Resource | Service | Period |
-| --- | --- | --- |
+| {{if .ShowProjects}}Project | {{end}}Resource | Service | Period |
+| {{if .ShowProjects}}--- | {{end}}--- | --- | --- |
 {{range .Rows -}}
-| {{.Resource}} | {{.Service}} | {{.Period}} |
+| {{with .Project}}{{.}} | {{end}}{{.Resource}} | {{.Service}} | {{.Period}} |
 {{end}}
 {{- end}}
 {{- if .RowsOmitted}}

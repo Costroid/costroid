@@ -443,7 +443,7 @@ costroid infra estimate --plan plan.json --prices prices --out costroid-rows.jso
 
 `prices build --for-plan` reads the plan as the estimate will, and builds only the prices its resources need: for a plan of instances in eu-central-1, that region's price lists of EC2, of VPC, which states public IPv4 addresses, and of data transfer. A plan of Azure resources, or of both, gets Azure's prices the same way, from the Retail Prices API. A plan with a subnet in a Local Zone of such a region also gets the Local Zone's prices of the same services, so a resource whose zone the plan does not know is priced as the next sections say. The same bundle serves later plans that need no other prices.
 
-With `--prices`, `infra estimate` reads only the plan, the usage file and the bundle, and makes no network call. A plan that needs no price gets no bundle, and `infra estimate` then says what each resource is, that there is no figure, and exits 0. For any other plan, a `--prices` directory that holds no bundle ends the command with 125.
+With `--prices`, `infra estimate` reads only the plan, the usage file and the bundle, and makes no network call. A plan that needs no price gets no bundle, and `infra estimate` then says what each resource is and exits 0. When it knows every resource, and none has a charge of its own, [the estimate is zero](#a-plan-that-costs-nothing). For any other plan, a `--prices` directory that holds no bundle ends the command with 125.
 
 | Flag                       | What it does                                                                                                     |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -455,6 +455,8 @@ With `--prices`, `infra estimate` reads only the plan, the usage file and the bu
 | `--trust-key FILE`         | The public key the bundle must be signed with. An unsigned bundle is then refused                                |
 | `--source NAME`            | `costroid/cost_source` of the rows. `infrastructure` unless given                                                |
 | `--optional`               | With `--out`, when the plan's file is not there, add no rows, say why and exit 0                                 |
+| `--project NAME`           | The project the plan is of, for [a report of several projects](#several-estimates-in-one-rows-file). In no release yet: this is on `main`, after 1.0.0-alpha.49. |
+| `--replace`                | With `--out`, make the file hold this estimate alone. In no release yet: this is on `main`, after 1.0.0-alpha.49. |
 | `--billing-account ID`     | `BillingAccountId` of every row                                                                                  |
 | `--tag`, `--focus-profile` | As for the agent's rows                                                                                           |
 
@@ -486,6 +488,16 @@ Costroid takes this from the file and guesses nothing:
 - OpenTofu does not, and neither does an earlier Terraform. In their plans, a resource that runs today and has no action was left out, so the estimate says so. A new resource that `-target` or `-exclude` leaves out is not in the file at all, and the estimate cannot tell.
 
 Plan without `-target` and `-exclude` in the workflow that comments.
+
+### A plan that costs nothing
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+A plan can hold only resources that have no charge of their own, such as roles, subnets and security groups. When Costroid knows every one of them, the estimate is zero and passes any limit. With `--out`, one row of zero states it, and names the first of the resources.
+
+- **A resource Costroid does not price yet.** With no price beside it there is no estimate, and the comment says so. It is never counted as zero.
+- **A resource that costs what its use adds.** Its row is zero as well, and the comment names the usage that would price it.
+- **A change set or a what-if of free resources.** It adds nothing, so it passes [a limit on what a change adds](#hold-what-a-change-adds). It does not say what the rest of the stack costs, so a budget for the month stays undecided.
 
 ### What it prices
 
@@ -2314,6 +2326,8 @@ Such an action signs in the whole job. The role's short-lived credential then st
 **No infrastructure estimate: the plan ended in an error, so it holds nothing to price, as the job log says.**
 ```
 
+- **A push that skips the workflow.** If you add a `paths` filter, a later push can take the last infrastructure file out of the pull request. The workflow then does not run, and the comment keeps the figures of the commit before. Leave the path filter off the job that reports, or an earlier comment stands. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
 ### Beside an agent's workflow
 
 Costroid writes one check and one comment on a pull request. Where a workflow of the repository runs an agent under Costroid already, set `infrastructure-plan` in that one, as [Price a plan in the action](#price-a-plan-in-the-action) shows, and leave this recipe out. `costroid init` refuses to write a second.
@@ -2554,7 +2568,7 @@ When a provider's price list does not answer, the bundle the cache kept on an ea
 | A bundle path that holds no bundle | the prices the workflow names hold no price bundle |
 | Prices that cannot be built, with no bundle in the cache | the prices the plan needs could not be built, as the job log says, and the cache kept none |
 
-Naming both `infrastructure-file` and `infrastructure-plan` always fails the step, since each is an estimate of the same change. A plan with no resource a mapping prices builds nothing and adds no rows, with or without `infrastructure-optional`: the job log names each resource, and the comment says the estimate is not available because each resource of the plan is free or is one Costroid does not price yet. [`docs/troubleshooting.md`](troubleshooting.md#running-the-agent) lists each line.
+Naming both `infrastructure-file` and `infrastructure-plan` always fails the step, since each is an estimate of the same change. A plan with no resource a mapping prices builds no prices, with or without `infrastructure-optional`, and the job log names each resource. When one of them is of a type Costroid does not price yet, it adds no rows, and the comment says the estimate is not available because each resource of the plan is free or is one Costroid does not price yet. When all of them are free, [the estimate is zero](#a-plan-that-costs-nothing). [`docs/troubleshooting.md`](troubleshooting.md#running-the-agent) lists each line.
 
 A part left out because the usage file does not state its quantity is listed in the comment under the infrastructure figures, at most five of them, each with the usage key that would price it and its unit price:
 
@@ -2606,6 +2620,22 @@ The note holds a reason from a closed list and the source, and nothing else. The
 
 A job can add several estimates to one rows file, such as the plans of three directories, one command after the other. Their rows are added up for each source, and the limits hold the sum. Give each its own `--source` to hold and show them apart.
 
+Name each project, and the comment names it beside every resource when the file holds more than one:
+
+```sh
+costroid infra estimate --plan network.json --project network --out costroid-rows.jsonl
+costroid infra estimate --plan shop.json --project shop --out costroid-rows.jsonl
+```
+
+```markdown
+| Project | Resource | Service | Period | Amount | Monthly change | Basis |
+| --- | --- | --- | --- | --- | --- | --- |
+| `live/shop staging` | `aws_instance.web` | `HCP Terraform cost estimation` | 2026-12 | USD 164.27 | +USD 5.00 | Estimated |
+| `network` | `aws_instance.web` | `HCP Terraform cost estimation` | 2026-12 | USD 164.27 | +USD 2.00 | Estimated |
+```
+
+The name is part of each row too, in `ChargeDescription` and in the row's id. Letters, digits, spaces and the characters of paths and addresses, such as `/`, `.` and `[0]`, stay as they are. Any other character becomes a question mark. A name longer than 64 characters is cut, and ends in a digest of the whole.
+
 When one of them is missing, the others are not the whole, and the report says so. The title starts with `Not decided`, and the check stays `neutral`:
 
 ```markdown
@@ -2617,7 +2647,7 @@ Not decided, because another estimate is missing: an infrastructure estimate tak
 - An `infra estimate --out` that fails leaves the note too, so a job that goes on after it cannot pass for a whole one.
 - An estimate that is over a limit still fails the check.
 - A change set that changes nothing adds nothing, so a limit on the increase is still decided. A budget for the month is not, because nobody knows what that stack costs.
-- The rows of a plan estimated twice are added twice. With `--replace`, the newest estimate is the whole of the file, as [Any other build system](other-build-systems.md#any-other-build-system) shows.
+- The rows of a plan estimated twice are added twice, and the command warns of it. With `--replace`, the newest estimate is the whole of the file, as [Any other build system](other-build-systems.md#any-other-build-system) shows.
 - To start again, remove the rows file and the notes beside it.
 
 ## Cheaper settings

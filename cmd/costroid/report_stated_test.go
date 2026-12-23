@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -379,6 +380,53 @@ func TestAnAppsTokenPostsTheCheckToo(t *testing.T) {
 	}
 }
 
+// TestACommitWithNothingToPlanTakesBackAnEarlierComment reports a plan over its
+// limit, then a commit that leaves nothing to plan: the comment of the first
+// is edited. With an App the check passes where the status of the plans has not
+// failed, and is neutral on the word of the job alone.
+func TestACommitWithNothingToPlanTakesBackAnEarlierComment(t *testing.T) {
+	const says = "no project of this change was planned at this commit, so there is nothing to price"
+	onEachHost(t, func(t *testing.T, host recordedHost) {
+		rows := filepath.Join(t.TempDir(), "rows.jsonl")
+		done(t, "infra", "estimate", "--unavailable", "no_project", "--replace", "--out", rows)
+		report := func(rows string) string {
+			code, _, stderr := execute(t, "report", "--rows", rows, "--pull-request", host.page, "--commit", headCommit, "--exit-on-verdict")
+			if code != 0 {
+				t.Errorf("%s: exit %d: %s", rows, code, stderr)
+			}
+			return stderr
+		}
+		if stderr := report(rows); len(host.comments()) != 0 || !strings.Contains(stderr, "has no comment of an earlier one, so none is posted") {
+			t.Errorf("with no comment to edit: %v: %s", host.comments(), stderr)
+		}
+		report(statedPlan(t))
+		report(rows)
+		if posted := host.comments(); len(posted) != 1 || !strings.Contains(posted[0], says) || strings.Contains(posted[0], "Within budget") {
+			t.Errorf("%d comments: %v", len(posted), posted)
+		}
+	})
+	t.Run("an App's check", func(t *testing.T) {
+		withoutBuildSystem(t)
+		stub := scmtest.New(t)
+		stub.App = "costroid-check"
+		stub.Head, stub.HeadRepository, stub.BaseBranch, stub.Branches["main"] = headCommit, scmtest.Repository, "main", baseHead
+		stub.FilesAt[baseHead] = infrastructureLimit("50")
+		t.Setenv(gitHubTokenVariable, stub.Token)
+		report := []string{"report", "--pull-request", stub.Server.URL + "/" + scmtest.Repository + "/pull/7", "--commit", headCommit, "--exit-on-verdict", "--rows"}
+		stated := filepath.Join(t.TempDir(), "rows.jsonl")
+		done(t, "infra", "estimate", "--unavailable", "no_project", "--out", stated)
+		done(t, append(report, stated)...)
+		done(t, append(report, t.TempDir(), "--plan-status", "builds/plan")...)
+		if len(stub.Checks) != 2 || stub.Checks[0].Conclusion != "neutral" || stub.Checks[1].Conclusion != "success" || len(stub.Comments) != 0 {
+			t.Errorf("%d comments and checks %+v", len(stub.Comments), stub.Checks)
+		}
+		stub.Statuses = append(stub.Statuses, scmtest.CommitStatus{Commit: headCommit, Name: "builds/plan", State: "failure"})
+		if code, _, stderr := execute(t, append(report, t.TempDir(), "--plan-status", "builds/plan")...); code != exitVerdictNeutral || len(stub.Checks) != 3 || stub.Checks[2].Conclusion != "neutral" || len(stub.Comments) != 1 {
+			t.Errorf("with a plan that failed: exit %d, checks %+v: %s", code, stub.Checks, stderr)
+		}
+	})
+}
+
 // TestAPlanThatNeverCameIsReadFromItsStatus names a status that says whether
 // every plan ended well. The rows hold one plan within its limit throughout.
 func TestAPlanThatNeverCameIsReadFromItsStatus(t *testing.T) {
@@ -394,11 +442,11 @@ func TestAPlanThatNeverCameIsReadFromItsStatus(t *testing.T) {
 		}
 		nothing := func(when string, exit int, says string) {
 			t.Helper()
-			if code, stderr := report(); code != exit || !strings.Contains(stderr, says) || len(host.writes()) != 0 {
-				t.Errorf("%s: exit %d, %v: %s", when, code, host.writes(), stderr)
+			if code, stderr := report(); code != exit || !strings.Contains(stderr, says) || len(host.comments()) != 0 {
+				t.Errorf("%s: exit %d, %v: %s", when, code, host.comments(), stderr)
 			}
 		}
-		nothing("no plan and no status", 0, "no plan of the pull request was priced and none failed, so nothing is posted")
+		nothing("no plan and no status", 0, "has no comment of an earlier one, so none is posted")
 		if err := os.Rename(statedPlan(t), rows+"/shop.jsonl"); err != nil {
 			t.Fatal(err)
 		}

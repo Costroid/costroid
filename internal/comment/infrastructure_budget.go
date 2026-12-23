@@ -140,9 +140,10 @@ func (i Input) unpricedChanges() string {
 	count := i.Verdict.Results[index].UnpricedChanges
 	var names []string
 	if i.EstimateNote != nil {
+		several := i.severalProjects()
 		for _, part := range i.EstimateNote.UnpricedChanges[:min(len(i.EstimateNote.UnpricedChanges), count)] {
 			// The note's reader holds a part's name to lower-case words.
-			name := cleanAddress(part.Resource).Code()
+			name := inProject(part.Project, several) + cleanAddress(part.Resource).Code()
 			if part.Part != "" {
 				name += ", " + part.Part
 			}

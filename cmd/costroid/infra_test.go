@@ -655,8 +655,45 @@ func TestAPlanOfFreeAndPayPerUseResourcesSaysSoInFewLines(t *testing.T) {
 	if note.Free != 3 || note.PartOf != 1 || !strings.Contains(table, "\n"+note.NoCharge()+"\n") {
 		t.Errorf("the note counts %d free and %d of another, and the table reads:\n%s", note.Free, note.PartOf, table)
 	}
-	if _, _, rows, note = run(free...); rows != "" || note.Reason != focusfile.ReasonNothingPriced || note.Free != 3 || note.PartOf != 1 {
+	if _, _, rows, note = run(free...); strings.Count(rows, "\n") != 1 || !strings.Contains(rows, `; prior monthly cost 0; monthly change 0; unmatched resources 0 of 4"`) || note.Reason != "" || note.Free != 3 || note.PartOf != 1 {
 		t.Errorf("a plan of free resources: note %+v, rows:\n%s", note, rows)
+	}
+	if _, _, rows, note = run(append(free, resource("google_unknown_thing", "a", "{}"))...); rows != "" || note.Reason != focusfile.ReasonNothingPriced || note.Free != 3 || note.PartOf != 1 {
+		t.Errorf("a plan of free resources and one nobody knows: note %+v, rows:\n%s", note, rows)
+	}
+}
+
+// TestAPlanThatCostsNothingIsAnEstimateOfZero prices plans whose every resource
+// is known to cost nothing, and one with no resource at all, with a bundle and
+// without: each adds one row at zero, and a row that needed no bundle names
+// none. The comment then holds a whole plan to its limits.
+func TestAPlanThatCostsNothingIsAnEstimateOfZero(t *testing.T) {
+	free := writeTemp(t, "free.json", `{"format_version":"1.2","terraform_version":"1.17.3","resource_changes":[{"address":"aws_iam_role.one","mode":"managed","type":"aws_iam_role","provider_name":"registry.terraform.io/hashicorp/aws","change":{"actions":["create"],"before":null,"after":{},"after_unknown":{}}}]}`)
+	empty := writeTemp(t, "empty.json", `{"format_version":"1.2","terraform_version":"1.17.3","planned_values":{"root_module":{}}}`)
+	for name, c := range map[string]struct {
+		plan, prices, describes string
+		bundle                  bool
+	}{
+		"with a bundle": {free, estimatetest.Bundle(t), "resource name aws_iam_role.one; project iam; Estimated from price bundle ", true},
+		"with none":     {free, filepath.Join(t.TempDir(), "none"), "resource name aws_iam_role.one; project iam; prior monthly cost 0; monthly change 0; unmatched resources 0 of 1", false},
+		"no resource":   {empty, filepath.Join(t.TempDir(), "none"), "project iam; prior monthly cost 0; monthly change 0", false},
+	} {
+		rows := filepath.Join(t.TempDir(), "rows.jsonl")
+		code, _, stderr := execute(t, "infra", "estimate", "--plan", c.plan, "--prices", c.prices, "--project", "iam", "--out", rows)
+		if code != 0 || !strings.Contains(stderr, "costroid: no resource of "+c.plan+" has a charge of its own, so the estimate is zero. Its one row was added to "+rows+"\n") {
+			t.Errorf("%s: exit %d: %s", name, code, stderr)
+		}
+		if code, stdout, stderr := execute(t, "infra", "estimate", "--plan", c.plan, "--prices", c.prices); !c.bundle && (code != 0 || !strings.HasPrefix(stdout, "No resource of plan "+c.plan+" has a charge of its own, so the estimate is zero.\n")) {
+			t.Errorf("%s: the table: exit %d, %s%s", name, code, stdout, stderr)
+		}
+		row := readFile(t, rows)
+		if strings.Count(row, "\n") != 1 || !strings.Contains(row, `"ChargeDescription":"`+c.describes) || !strings.Contains(row, `"ListCost":"0"`) ||
+			strings.Contains(row, "costroid/price_bundle") != c.bundle || strings.Contains(row, "costroid/estimate_quality") != c.bundle {
+			t.Errorf("%s: the rows are %s", name, row)
+		}
+		if comment, _ := previewed(t, rows); !strings.Contains(comment, "Infrastructure, estimated: USD 0.00 for ") {
+			t.Errorf("%s: the comment reads\n%s", name, comment)
+		}
 	}
 }
 
@@ -744,7 +781,7 @@ func TestTheInfrastructurePageUsageFileAndCommandsHold(t *testing.T) {
 			lines++
 			set := flag.NewFlagSet("infra estimate", flag.ContinueOnError)
 			set.SetOutput(io.Discard)
-			for _, name := range []string{"plan", "prices", "out", "usage", "at", "trust-key", "source", "billing-account", "tag", "focus-profile", "unavailable"} {
+			for _, name := range []string{"plan", "prices", "out", "usage", "at", "trust-key", "source", "project", "billing-account", "tag", "focus-profile", "unavailable"} {
 				set.String(name, "", "")
 			}
 			set.Bool("optional", false, "")

@@ -332,8 +332,47 @@ func TestAtlantisFailsTheHookWhenNobodyCanReadWhy(t *testing.T) {
 
 func TestAtlantisWithNoProjectPostsNothing(t *testing.T) {
 	server := newAtlantis(t)
-	if passed, _, output := server.plan(""); !passed || len(server.host.Writes()) != 0 || !strings.Contains(output, "no plan of the pull request was priced and none failed") {
-		t.Errorf("passed %v, the host saw %v: %s", passed, server.host.Writes(), output)
+	if passed, status, output := server.plan(""); !passed || status != "" || len(server.host.Comments) != 0 || !strings.Contains(output, "no project was planned at this commit and pull request 7 has no comment of an earlier one, so none is posted") {
+		t.Errorf("passed %v, %q, %d comments: %s", passed, status, len(server.host.Comments), output)
+	}
+}
+
+// TestAtlantisTakesBackTheFiguresOfAnEarlierCommit pushes a commit that is over
+// the limit, then one that leaves no project to plan, then one that plans again.
+func TestAtlantisTakesBackTheFiguresOfAnEarlierCommit(t *testing.T) {
+	server := newAtlantis(t)
+	server.limit("50")
+	push := func(commit string) {
+		server.head = commit
+		server.host.Between(func() { server.host.Head = commit })
+	}
+	if passed, _, output := server.plan("", shop); passed || !strings.Contains(server.comment(), "Over budget") {
+		t.Fatalf("over the limit the hook passes: %s", output)
+	}
+	push(laterCommit)
+	passed, status, output := server.plan("")
+	people, _, _ := strings.Cut(server.comment(), "<summary>Machine")
+	if !passed || status != "" || !strings.Contains(people, "no project of this change was planned at this commit, so there is nothing to price") ||
+		!strings.Contains(people, "commit `"+laterCommit[:7]+"`") || strings.Contains(people, "USD") {
+		t.Errorf("passed %v, %q: %s\n%s", passed, status, output, people)
+	}
+	push(headCommit)
+	if passed, _, output := server.plan("", shop); passed || !strings.Contains(server.comment(), "Over budget") {
+		t.Errorf("planned again, the hook passes: %s", output)
+	}
+}
+
+// TestAtlantisNamesTheProjectBesideEachResource plans one configuration as three
+// projects: one with a name, one Atlantis knows by its directory and workspace
+// alone, and one that no one can name in Markdown.
+func TestAtlantisNamesTheProjectBesideEachResource(t *testing.T) {
+	server := newAtlantis(t)
+	odd := atlantisProject{directory: "live/a`b|c", workspace: "default"}
+	server.plan("", network, staging, odd)
+	for _, row := range []string{"| Project | Resource |", "| `network` | `", "| `shop staging` | `", "| `live/a?b?c` | `"} {
+		if comment := server.comment(); !strings.Contains(comment, "\n"+row) {
+			t.Errorf("the comment has no row %q:\n%s", row, comment)
+		}
 	}
 }
 

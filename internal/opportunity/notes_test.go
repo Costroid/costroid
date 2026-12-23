@@ -34,6 +34,16 @@ func TestNotesStandOneToALineAndOneToAPlan(t *testing.T) {
 	if got := read.With(again); !reflect.DeepEqual(got, Notes{second, again}) || !reflect.DeepEqual(read, Notes{first, second}) {
 		t.Errorf("the plan's second note leaves %+v, and the notes it joins are %+v", got, read)
 	}
+	// Two workspaces of one project can have the same plan.
+	staging := first
+	staging.Project = "shop staging"
+	if got := read.With(staging); !reflect.DeepEqual(got, Notes{first, second, staging}) || !got.Of(first.Plan, "shop staging") || got.Of(second.Plan, "shop staging") {
+		t.Errorf("another project's note of the plan leaves %+v", got)
+	}
+	staging.Project = "a `name`"
+	if _, err := (Notes{staging}).Encode(); err == nil {
+		t.Error("a note that names a project no estimate writes was written")
+	}
 	for name, data := range map[string]string{
 		"nothing": "", "an empty line": text + "\n", "a second that is no note": text + "{}\n",
 		"a note too long": strings.Repeat(" ", MaxNoteBytes) + text, "too many": strings.Repeat(text, MaxNotesBytes/len(text)+1),

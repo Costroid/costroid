@@ -22,6 +22,8 @@ import (
 type estimateFlags struct {
 	// source is costroid/cost_source on every row.
 	source string
+	// project is the project a plan is of, as focusfile.ProjectName writes it.
+	project string
 	// currency is the code of the amounts of an estimate that states none.
 	currency string
 	// optional says a file that is not there adds no rows and ends the
@@ -211,7 +213,7 @@ func replaceNote(path, text string) error {
 // rows that are there.
 func sayEarlierMissing(rows string, stderr io.Writer) {
 	note := readEstimateNote(rowsFile{path: rows}, stderr)
-	if note == nil || note.Sentence() == "" || note.Reason == focusfile.ReasonUnchanged {
+	if note == nil || note.Sentence() == "" || note.Reason == focusfile.ReasonUnchanged || note.Reason == focusfile.ReasonNoProject {
 		return
 	}
 	fmt.Fprintf(stderr, "costroid: warning: an earlier estimate for %s is not available: %s. The report will say so. To start again, remove that file and %s\n", rows, note.Sentence(), estimateNotePath(rows))

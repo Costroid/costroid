@@ -44,6 +44,9 @@ func ruleLabel(rule, request string) string {
 
 // capital is text with its first letter in upper case.
 func capital(text string) string {
+	if text == "" {
+		return ""
+	}
 	return strings.ToUpper(text[:1]) + text[1:]
 }
 
@@ -305,7 +308,7 @@ func (i Input) policyNotes() string {
 		return "No policy ran on this change."
 	}
 	var notes []string
-	if unruled(*i.Verdict) {
+	if unruled(*i.Verdict) && !i.NothingPlanned() {
 		notes = append(notes, noRuleApplied(i.configRead(), i.Verdict.Config == policy.ConfigAbsent))
 	}
 	notes = append(notes, passNotes(*i.Verdict, i.forkRows)...)

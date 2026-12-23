@@ -385,9 +385,10 @@ func reportCommand(ctx context.Context, args []string, std stdio) int {
 		case target.planMissing:
 			input = withPlanMissing(input)
 		case err == nil && flags.rows.directory != nil && flags.rows.directory.empty:
-			cli.Say(stderr, "costroid: no plan of the pull request was priced and none failed, so nothing is posted\n")
-			return 0
+			note := focusfile.NotAvailableFor(focusfile.DefaultSource, focusfile.ReasonNoProject)
+			input.EstimateNote = &note
 		}
+		target.plansEnded = err == nil && flags.stated.planStatus != "" && !target.planMissing
 	}
 	input.HeadSHA = target.pull.head
 	posted := false
@@ -406,6 +407,9 @@ func reportCommand(ctx context.Context, args []string, std stdio) int {
 	conclusion := input.Conclusion()
 	neutral := posted && conclusion == policy.Neutral
 	switch {
+	case posted && conclusion != policy.Failure && input.NothingPlanned():
+		cli.Say(stderr, "costroid: no project was planned at this commit, which no limit holds back, so the report exits 0\n")
+		return 0
 	case neutral && input.PlanWithin():
 		cli.Say(stderr, "costroid: the whole plan is within its limit by the job's own figures, so the verdict is neutral and the report exits 0\n")
 		return 0
@@ -498,7 +502,11 @@ func inputFrom(flags reportFlags, read func(rowsFile) (rowsReading, error), stde
 	if err != nil {
 		fmt.Fprintf(stderr, "costroid: warning: %v\n", err)
 	}
-	stated := readRunReason(flags.rows, stderr)
+	stated, note := readRunReason(flags.rows, stderr), readEstimateNote(flags.rows, stderr)
+	if note != nil && note.Reason == focusfile.ReasonNoProject && len(rows.ledger.Infrastructure.Figures) > 0 {
+		// A project was priced, so the word that there is none is of no use.
+		note = nil
+	}
 	input := comment.Input{
 		Ledger:         rows.ledger,
 		State:          rows.state,
@@ -513,7 +521,7 @@ func inputFrom(flags reportFlags, read func(rowsFile) (rowsReading, error), stde
 		RowsSHA256:     rows.rowsSHA256,
 		RowsFileSHA256: rows.fileSHA256,
 		Recorded:       flags.recorded,
-		EstimateNote:   readEstimateNote(flags.rows, stderr),
+		EstimateNote:   note,
 		Accuracy:       &accuracy.Built,
 	}
 	return withAgentResult(input, flags.agentResult, stderr)
@@ -916,6 +924,7 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 		}, stderr)
 		input.Approval = reportApproval(ctx, host, pull, input.Verdict, stderr)
 	}
+	input = input.WithNothingPlanned(target.plansEnded)
 	input.Opportunities = found()
 	input.StatedOpportunities = statedOpportunities(input.Opportunities, pull.description)
 	input = postInputCheck(ctx, host, input, stderr)
@@ -1029,6 +1038,20 @@ func postComment(ctx context.Context, host scm.Reporter, input comment.Input, li
 		fmt.Fprintf(stderr, "costroid: comment not posted: %s\n", cli.Plain(err))
 		return false
 	}
+	noun := comment.RequestNoun(input.AccountHost)
+	if finder, ok := host.(scm.CommentFinder); ok && input.NothingPlanned() && input.Conclusion() != policy.Failure {
+		// The comment of an earlier commit must not stand as this one's. Where
+		// there is none, there is nothing to say.
+		found, err := finder.HasComment(ctx, pullRequest, comment.Marker)
+		if err != nil {
+			fmt.Fprintf(stderr, "costroid: comment not posted: %s\n", cli.Plain(err))
+			return false
+		}
+		if !found {
+			cli.Say(stderr, "costroid: no project was planned at this commit and %s %d has no comment of an earlier one, so none is posted\n", noun, pullRequest)
+			return true
+		}
+	}
 	upsert := host.UpsertComment
 	if threads, ok := host.(scm.ThreadReporter); ok {
 		upsert = func(ctx context.Context, pullRequest int, marker, body string) error {
@@ -1039,7 +1062,7 @@ func postComment(ctx context.Context, host scm.Reporter, input comment.Input, li
 		fmt.Fprintf(stderr, "costroid: comment not posted: %s\n", cli.Plain(err))
 		return false
 	}
-	cli.Say(stderr, "costroid: comment on %s %d\n", comment.RequestNoun(input.AccountHost), pullRequest)
+	cli.Say(stderr, "costroid: comment on %s %d\n", noun, pullRequest)
 	return true
 }
 

@@ -78,8 +78,8 @@ func TestAFreeResourceIsNoMissingPrice(t *testing.T) {
 			t.Errorf("%s: %+v", r.Address, r)
 		}
 	}
-	if rows := result.Rows(RowOptions{}); len(rows) != 0 {
-		t.Errorf("%d rows, want none", len(rows))
+	if rows := result.Rows(RowOptions{}); len(rows) != 1 || rows[0].SkuMeter != "no charge of its own" || rows[0].ListCost.Sign() != 0 {
+		t.Errorf("the rows are %+v, want one that says the plan costs nothing", rows)
 	}
 	if needs, unmapped, err := Needs(p, f.mappings, &usage.File{}, estimatetest.At); err != nil || len(needs) != 0 || len(unmapped) != 0 {
 		t.Errorf("needs %v, unmapped %v, %v", needs, unmapped, err)

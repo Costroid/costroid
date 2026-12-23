@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -72,6 +73,8 @@ func TestTheNoteOffGitHubSaysEveryStateOfAPlan(t *testing.T) {
 	part := writeTemp(t, "part.json", strings.Replace(whole, `"complete":true`, `"complete":false`, 1))
 	unchanged := writeTemp(t, "unchanged.json", `{"Changes": []}`)
 	free := writeTemp(t, "free.json", `{"format_version":"1.2","terraform_version":"1.17.3","resource_changes":[{"address":"terraform_data.one","mode":"managed","type":"terraform_data","provider_name":"terraform.io/builtin/terraform","change":{"actions":["create"],"before":null,"after":{},"after_unknown":{}}}]}`)
+	unknown := writeTemp(t, "unknown.json", strings.NewReplacer(`]}`, `,{"address":"aws_workspaces_workspace.logs","mode":"managed","type":"aws_workspaces_workspace","provider_name":"registry.terraform.io/hashicorp/aws","change":{"actions":["create"],"before":null,"after":{},"after_unknown":{}}}]}`).Replace(strings.TrimSpace(readFile(t, free))))
+	freeStack := writeTemp(t, "free-stack.json", `{"StackId": "arn:aws:cloudformation:eu-central-1:123456789012:stack/shop/1", "ChangeSetId": "arn:aws:cloudformation:eu-central-1:123456789012:changeSet/costroid/1", "StackName": "shop", "Status": "CREATE_COMPLETE", "Changes": [{"Type": "Resource", "ResourceChange": {"Action": "Add", "LogicalResourceId": "Role", "ResourceType": "AWS::IAM::Role", "Scope": [], "Details": [], "AfterContext": "{\"Properties\":{}}"}}]}`)
 	limit := func(rule, amount string) string {
 		return "policy:\n  " + rule + ":\n    amount: " + amount + "\n    currency: USD\n  enforce: true\n"
 	}
@@ -95,7 +98,11 @@ func TestTheNoteOffGitHubSaysEveryStateOfAPlan(t *testing.T) {
 		{"part of the resources", plan(part), limit("infrastructure_increase", "200"), 3, "", "could not be judged"},
 		{"the plan failed", []string{"--unavailable", "plan_failed"}, limit("infrastructure_budget", "200"), 3, "**No infrastructure estimate: the plan ended in an error, so it holds nothing to price, as the job log says.**", ""},
 		{"no price list answered", []string{"--unavailable", "prices_not_built"}, limit("infrastructure_budget", "200"), 3, "**No infrastructure estimate: the prices the plan needs could not be built, as the job log says", ""},
-		{"nothing priced", plan(free), limit("infrastructure_budget", "200"), 3, "**No infrastructure estimate: each resource of the plan is free or is one Costroid does not price yet, as the job log says", ""},
+		{"nothing priced", plan(unknown), limit("infrastructure_budget", "200"), 3, "**No infrastructure estimate: each resource of the plan is free or is one Costroid does not price yet, as the job log says", ""},
+		{"nothing costs anything", plan(free), limit("infrastructure_budget", "200"), 0, "**Within budget, by the job's own figures: an infrastructure estimate is USD 0.00 for 2026-12, within the USD 200.00 infrastructure budget.", "1 resource is known and has no charge of its own: it is free."},
+		{"a change set of free resources, with a limit on the increase", plan(freeStack), limit("infrastructure_increase", "200"), 0, "**Within limit, by the job's own figures: an infrastructure estimate adds nothing for 2026-12,", ""},
+		{"a change set of free resources, with a budget", plan(freeStack), limit("infrastructure_budget", "200"), 3, "", "an estimate holds only the resources that change, so whether the whole month is within the USD 200.00 budget could not be judged"},
+		{"no project planned", []string{"--unavailable", "no_project"}, limit("infrastructure_budget", "200"), 0, "", ""},
 		{"nothing changed, with a limit on the increase", plan(unchanged), limit("infrastructure_increase", "200"), 0, "", "the template changes nothing in the stack, so there is nothing to price"},
 		{"nothing changed, with both limits", plan(unchanged), limit("infrastructure_increase", "200") + "  infrastructure_budget:\n    amount: 200\n    currency: USD\n", 3, "", "the template changes nothing in the stack, so there is nothing to price"},
 		{"nothing changed, with no limit", plan(unchanged), "", 3, "", "the template changes nothing in the stack, so there is nothing to price"},
@@ -118,6 +125,12 @@ func TestTheNoteOffGitHubSaysEveryStateOfAPlan(t *testing.T) {
 			}
 			code, _, stderr := execute(t, "report", "--rows", rows, "--exit-on-verdict")
 			posted := notes()
+			if slices.Contains(state.estimate, "no_project") {
+				if code != 0 || len(posted) != 0 || !strings.Contains(stderr, "no project was planned at this commit, which no limit holds back") {
+					t.Errorf("exit %d, %d notes: %s", code, len(posted), stderr)
+				}
+				return
+			}
 			if len(posted) != 1 {
 				t.Fatalf("%d notes: %s", len(posted), stderr)
 			}

@@ -27,7 +27,13 @@ type Infrastructure struct {
 	// then the rest in the order of the file. RowsOmitted counts the others.
 	Rows        []InfrastructureRow
 	RowsOmitted int
+	// Projects are the projects the rows name, the first maxProjects of them:
+	// enough to say whether there are several.
+	Projects []string
 }
+
+// maxProjects bounds the names of projects a tally holds.
+const maxProjects = 2
 
 // InfrastructureFigure is one currency, basis, source and period's sum.
 type InfrastructureFigure struct {
@@ -108,6 +114,9 @@ func (s *StatedNotes) add(notes focusfile.Notes, quality string) {
 // InfrastructureRow is one row: what the figure is for, the period it covers
 // and its amount.
 type InfrastructureRow struct {
+	// Project is the project whose plan holds the resource, empty when the row
+	// names none.
+	Project  Data
 	Resource Data
 	Service  Data
 	Currency string
@@ -127,10 +136,11 @@ type InfrastructureRow struct {
 // in the file. change adds up what they state the change moves, nil when none
 // states it.
 type infrastructureResource struct {
-	key    infrastructureKey
-	name   string
-	rows   []InfrastructureRow
-	change *decimal.Decimal
+	key     infrastructureKey
+	project Data
+	name    string
+	rows    []InfrastructureRow
+	change  *decimal.Decimal
 }
 
 // Period is a row's charge period, as the row states it. The end is
@@ -181,6 +191,7 @@ type infrastructureTally struct {
 	// last. count is every row, the ones no longer held included.
 	resources []infrastructureResource
 	count     int
+	projects  []string
 }
 
 // add reads one row that is not an agent's. A row whose basis, amount or
@@ -219,7 +230,11 @@ func (t *infrastructureTally) add(parsed row) error {
 	notes := focusfile.ReadNotes(parsed.ChargeDescription)
 	figure.Stated.add(notes, quality)
 	t.count++
+	if notes.Project != "" && len(t.projects) < maxProjects && !slices.Contains(t.projects, notes.Project) {
+		t.projects = append(t.projects, notes.Project)
+	}
 	row := InfrastructureRow{
+		Project:  Data(notes.Project),
 		Resource: cleanAddress(focusfile.Resource(parsed.ChargeDescription)),
 		Service:  cleanWords(parsed.ServiceName),
 		Currency: parsed.BillingCurrency,
@@ -237,11 +252,11 @@ func (t *infrastructureTally) add(parsed row) error {
 // it shows, so a file of any size is read in little memory.
 func (t *infrastructureTally) hold(key infrastructureKey, name string, row InfrastructureRow, change *decimal.Decimal) {
 	last := len(t.resources) - 1
-	if last < 0 || name == "" || t.resources[last].name != name || t.resources[last].key != key {
+	if last < 0 || name == "" || t.resources[last].name != name || t.resources[last].project != row.Project || t.resources[last].key != key {
 		if len(t.resources) == 2*maxInfrastructureRows {
 			t.resources = byChange(t.resources)[:maxInfrastructureRows]
 		}
-		t.resources = append(t.resources, infrastructureResource{key: key, name: name})
+		t.resources = append(t.resources, infrastructureResource{key: key, project: row.Project, name: name})
 		last = len(t.resources) - 1
 	}
 	resource := &t.resources[last]
@@ -326,6 +341,7 @@ func (t *infrastructureTally) infrastructure() Infrastructure {
 		FiguresOmitted: len(figures) - shown,
 		Rows:           rows,
 		RowsOmitted:    t.count - len(rows),
+		Projects:       t.projects,
 	}
 }
 
@@ -378,14 +394,18 @@ type infrastructureView struct {
 	ShowAmounts bool
 	// ShowChanges says a row states what the change moves, so the table has
 	// a column for it.
-	ShowChanges  bool
+	ShowChanges bool
+	// ShowProjects says the report is of several projects, so the table has a
+	// column that names each row's.
+	ShowProjects bool
 	Rows         []infrastructureRowView
 	RowsOmitted  int
 	LinesOmitted int
 }
 
 type infrastructureRowView struct {
-	Resource, Service, Period, Amount, Change, Basis string
+	// Project is empty where the table has no column for it.
+	Project, Resource, Service, Period, Amount, Change, Basis string
 }
 
 // apart says, once, that the section's figures are not added to the agent's,
@@ -406,15 +426,16 @@ const (
 // it names each figure's basis, currency, period and source without its
 // amount, and says where the amounts are: checkRuns is false off GitHub, which
 // alone has a check run. agent is false where the workflow runs none, so there
-// is no agent's figure to keep these apart from.
-func (i Infrastructure) view(shown, checkRuns, agent bool) *infrastructureView {
+// is no agent's figure to keep these apart from, and projects is true of a
+// report of several.
+func (i Infrastructure) view(shown, checkRuns, agent, projects bool) *infrastructureView {
 	if len(i.Figures) == 0 {
 		return nil
 	}
 	// The figures openLines states are not said twice: the section holds what
 	// it leaves unsaid of them.
 	open := func(n int) bool { return shown && n < maxOpenInfrastructure }
-	section := &infrastructureView{ShowAmounts: shown, Apart: apartLine, RowsOmitted: i.RowsOmitted, LinesOmitted: i.FiguresOmitted}
+	section := &infrastructureView{ShowAmounts: shown, Apart: apartLine, ShowProjects: projects, RowsOmitted: i.RowsOmitted, LinesOmitted: i.FiguresOmitted}
 	currencies := map[string]bool{}
 	for n, figure := range i.Figures {
 		currencies[figure.Currency] = true
@@ -447,6 +468,12 @@ func (i Infrastructure) view(shown, checkRuns, agent bool) *infrastructureView {
 	}
 	for _, row := range i.Rows {
 		cells := infrastructureRowView{Resource: notStatedCell, Service: notStatedCell, Period: row.Period.String()}
+		if projects {
+			cells.Project = notStatedCell
+			if row.Project != "" {
+				cells.Project = row.Project.Code()
+			}
+		}
 		if row.Resource != "" {
 			cells.Resource = row.Resource.Code()
 		}
@@ -661,8 +688,9 @@ func (s StatedNotes) qualityCounts() string {
 const missingLead = "Left out until the usage file states their quantities:"
 
 // withMissing adds the note's parts left out to the section, the unit
-// prices only when amounts are shown.
-func (v *infrastructureView) withMissing(note *focusfile.EstimateNote, shown bool) {
+// prices only when amounts are shown, and each part's project when the report
+// is of several.
+func (v *infrastructureView) withMissing(note *focusfile.EstimateNote, shown, projects bool) {
 	if v == nil || note == nil {
 		return
 	}
@@ -680,7 +708,7 @@ func (v *infrastructureView) withMissing(note *focusfile.EstimateNote, shown boo
 	v.MissingLead = missingLead
 	for _, part := range note.Missing {
 		// The note's reader holds a part's name to lower-case words.
-		line := fmt.Sprintf("%s, %s: %s", cleanAddress(part.Resource).Code(), part.Part, Clean(part.Key).Code())
+		line := fmt.Sprintf("%s, %s: %s", capital(inProject(part.Project, projects))+cleanAddress(part.Resource).Code(), part.Part, Clean(part.Key).Code())
 		if shown {
 			line += fmt.Sprintf(", at %s per %s", Money(part.Currency, part.UnitPrice), Clean(part.Unit).Code())
 		}
@@ -689,6 +717,43 @@ func (v *infrastructureView) withMissing(note *focusfile.EstimateNote, shown boo
 	if note.More > 0 {
 		v.MissingMore = fmt.Sprintf("%d more %s left out the same way, and the estimate's log names %s.", note.More, plural(note.More, "part is", "parts are"), plural(note.More, "it", "each"))
 	}
+}
+
+// severalProjects says that the report is of two projects or more by name, so
+// that an address alone does not say which resource is meant.
+func (i Input) severalProjects() bool {
+	names := map[string]bool{"": true}
+	for _, name := range i.Ledger.Infrastructure.Projects {
+		names[name] = true
+	}
+	if i.EstimateNote != nil {
+		for _, part := range i.EstimateNote.Missing {
+			names[part.Project] = true
+		}
+		for _, part := range i.EstimateNote.UnpricedChanges {
+			names[part.Project] = true
+		}
+	}
+	if i.Opportunities != nil {
+		for _, entry := range i.Opportunities.Entries {
+			names[entry.Project] = true
+		}
+	}
+	if i.CheaperSettings != nil {
+		for _, entry := range i.CheaperSettings.Entries {
+			names[entry.Project] = true
+		}
+	}
+	return len(names) > 2
+}
+
+// inProject names a resource's project before its address, where the report is
+// of several and the estimate names this one.
+func inProject(project string, several bool) string {
+	if !several || project == "" {
+		return ""
+	}
+	return "in " + span(project) + ", "
 }
 
 // estimateUnavailable is the line that says an estimate the workflow named was

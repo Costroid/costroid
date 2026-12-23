@@ -148,6 +148,9 @@ type NotOffered struct {
 
 // CheaperEntry is one block of the configuration and one rule.
 type CheaperEntry struct {
+	// Project is the project whose plan holds the block, when the estimate
+	// names one.
+	Project     string           `json:"project,omitempty"`
 	Address     string           `json:"address"`
 	Instances   int              `json:"instances"`
 	Rule        string           `json:"rule"`
@@ -182,6 +185,7 @@ func (n Note) addCheaper(found *CheaperFound, rules []CheaperRule, leftOut func(
 			continue
 		}
 		entry := CheaperEntry{
+			Project: n.Project,
 			Address: address, Instances: offer.Instances, Rule: rule.Name, AlreadyRuns: offer.Runs, Settings: offer.Settings,
 			Page: rule.Page, PageRead: rule.Read, Check: []string{}, Words: rule,
 			Change: Change{

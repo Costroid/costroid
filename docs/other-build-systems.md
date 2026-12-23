@@ -85,7 +85,8 @@ A GitHub App's server has no token to hand on, so set `GITHUB_TOKEN` there. The 
 - **At the same moment.** Each project has a file of its own, so parallel plans lose nothing.
 - **A plan that never came.** When one project fails, or another pull request has locked it, the comment says that an estimate is missing and calls nothing within its limit. The hook learns that from Atlantis' own status, `atlantis/plan`, which covers every project of the pull request. If you set `--vcs-status-name`, set it by its variable, `ATLANTIS_VCS_STATUS_NAME`, so the hook sees it.
 - **Where the rows stay.** In `costroid` under `ATLANTIS_DATA_DIR`, for 90 days. If you name the data directory by `--data-dir`, or run more than one replica, set `COSTROID_STATE` to a directory that is kept as Atlantis' data is.
-- **The table.** It names each resource by its address in its project. Two projects with the same address show it twice.
+- **The table.** With more than one project, each resource stands beside the project it is in: the name in `atlantis.yaml`, or else its directory, and the workspace when it is not `default`.
+- **A push that leaves nothing to plan.** The comment of an earlier commit then says that no project was planned, and its figures go. A pull request that never had a comment gets none.
 
 ### The hook's result
 
@@ -128,8 +129,9 @@ The address says which host it is:
 Costroid asks the host for that pull request before it writes anything. It must be open, its head must be the commit you state, and it must not come from a fork. Otherwise nothing is posted and a line says which of the three it was, so a wrong number seldom reaches another team's pull request. A build that a newer push has overtaken posts nothing, and the newer one speaks. The limits are read from the `costroid.yml` of the target branch the host names, and no setting of the build can change them.
 
 - **Keep the two commands apart where you can.** A plan runs the branch's code. Run the report in a job of its own that holds the token and no code, and hand it the rows file with the notes beside it, `costroid-rows.*`.
-- **Several projects.** Give each a file of its own in one directory, `rows/network.jsonl` and `rows/shop.jsonl`, and name the directory: `--rows rows`. The comment is of their sum, and shows the largest [cheaper settings](infrastructure.md#cheaper-settings) of them all. A project planned again replaces its own file, because of `--replace`.
+- **Several projects.** Give each a file of its own in one directory, `rows/network.jsonl` and `rows/shop.jsonl`, and name the directory: `--rows rows`. Name the project as well, with `--project network`, and the comment names it beside each resource. The comment is of their sum, and shows the largest [cheaper settings](infrastructure.md#cheaper-settings) of them all. A project planned again replaces its own file, because of `--replace`.
 - **A project whose estimate never ran.** The report cannot know of it from the files. Write the `--unavailable` note before each plan, and let the estimate replace it. If your system leaves a commit status that passes when every plan ended well, name it with `--plan-status`, and the report reads it from the host.
+- **A push that leaves nothing to plan.** A pull request can drop its last infrastructure change, and the figures of the commit before would then stand. Run the report all the same, on a directory that is empty: `--rows rows`. An earlier comment then says that no project was planned. With `--plan-status` and a status that passed, the report exits 0. Without it, `costroid infra estimate --unavailable no_project --replace --out <file>` says the same for a report of one file, and it exits 3. Leave the path filter off the job that reports, or an earlier comment stands.
 - **On GitHub Actions** the two flags are refused, because the job's own event names its pull request. On GitLab CI and Azure Pipelines they win over the job's own variables, which serves a repository on another host.
 
 ### Price another kind of plan
@@ -163,7 +165,7 @@ The token goes to the host in the address and to no other, over https, and follo
 
 | Exit code | What happened |
 | --------- | ------------- |
-| 0 | Every plan was priced whole and is within every limit you set |
+| 0 | Every plan was priced whole and is within every limit you set, or the status `--plan-status` names passed and no project was planned |
 | 1 | The change is over a limit |
 | 3 | The comment is posted, and nothing shows that the change is within a limit: you set none, a plan failed or leaves resources out, or a price could not be read |
 | 125 | Nothing was posted, and the line on standard error says why |
