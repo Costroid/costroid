@@ -135,7 +135,7 @@ func renderPermissions(m Manifest) string {
 	out.WriteString("## Every call\n\n")
 	rows := [][]string{{"Call", "Host", "Needs", "Made by", "Why", "Basis"}}
 	for _, call := range m.Calls {
-		rows = append(rows, []string{callName(call), hostName(call.Host), needs(call.Permissions), codeList(call.Commands), call.Why, basis(call.Source, call.Unverified)})
+		rows = append(rows, []string{callName(call), hostName(call.Host), callNeeds(call), codeList(call.Commands), call.Why, basis(call.Source, call.Unverified)})
 	}
 	writeTable(&out, rows)
 	out.WriteString("## Steps of other publishers\n\n")
@@ -285,6 +285,15 @@ func orNothing(items []string) string {
 		return "nothing"
 	}
 	return strings.Join(items, "; ")
+}
+
+// callNeeds is what a call asks of its token. One that names no permission is
+// signed by the App itself, or takes the token of any person.
+func callNeeds(call Call) string {
+	if len(call.Permissions) == 0 && !strings.HasPrefix(call.Path, "/app/") {
+		return "a person's token, no permission"
+	}
+	return needs(call.Permissions)
 }
 
 // needs names permissions as a reader sets them: a workflow's permission and

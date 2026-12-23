@@ -209,8 +209,9 @@ func TestEveryPlanKeepsItsCheaperSettings(t *testing.T) {
 			t.Errorf("a project whose newest plan failed leaves %d entries", entries)
 		}
 		price(t, plans[1], shop, "--replace")
-		if entries, _ := offered(t, directory); entries != 2 {
-			t.Errorf("the same plan in two files leaves %d entries", entries)
+		// Two workspaces planned in the same second can have the same plan.
+		if entries, _ := offered(t, directory); entries != 4 {
+			t.Errorf("two projects with the same plan leave %d entries", entries)
 		}
 		// One note that is off its form costs its own part alone.
 		if err := os.WriteFile(opportunityNotePath(shop), []byte("{"), 0o644); err != nil {

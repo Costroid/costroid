@@ -195,9 +195,9 @@ func readOpportunityNotes(rows rowsFile, stderr io.Writer) opportunity.Notes {
 		if err != nil && !errors.Is(err, fs.ErrNotExist) {
 			fmt.Fprintf(stderr, "costroid: warning: the note %s is ignored, so no savings opportunity is read: %v\n", path, err)
 		}
-		for _, note := range read {
-			notes = notes.With(note)
-		}
+		// Two files are two projects, even where two workspaces planned in the
+		// same second gave the same plan.
+		notes = append(notes, read...)
 	}
 	return notes.Asked()
 }
