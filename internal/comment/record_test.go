@@ -104,6 +104,8 @@ func readRecord(t *testing.T, path, sep string, valueFirst bool) map[string][]st
 // now, folded or not. Moving a line under a fold keeps its facts. Dropping one
 // fails here, so a figure, a grade, a basis or a reason never leaves the
 // comment without a line removed from the record by hand.
+// A state the record holds nothing of fails too, so a new state is guarded
+// from the change that adds it.
 func TestNoFactLeavesTheComment(t *testing.T) {
 	states := goldenStates(t)
 	recorded := readRecord(t, factsFile, "\t", false)
@@ -118,6 +120,9 @@ func TestNoFactLeavesTheComment(t *testing.T) {
 		}
 		text := readable(body)
 		facts := recorded[name]
+		if len(facts) == 0 && !*update {
+			t.Errorf("%s records no fact of the state %s, rerun with -update", factsFile, name)
+		}
 		for _, fact := range facts {
 			if !strings.Contains(text, fact) {
 				t.Errorf("%s: the comment no longer states %q", name, fact)
