@@ -98,7 +98,7 @@ func cheaperParagraph(entry opportunity.CheaperEntry) string {
 	case opportunity.AssumedUsage:
 		text += " The figure rests on assumed usage."
 	case opportunity.Defaulted:
-		text += " The figure takes a default for a value the plan does not state."
+		text += onADefault
 	}
 	return text
 }

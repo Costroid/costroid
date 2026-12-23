@@ -475,11 +475,12 @@ func TestInfraEstimateLeavesTheNoteBesideItsRows(t *testing.T) {
 
 // ofCDK is a file of a CDK stack's change set and its template, whose database
 // the change moves from the version to another and gives more storage. The
-// construct that makes it is in the template alone.
-func ofCDK(t *testing.T, from, to string) string {
+// construct that makes it is in the template alone. stated are the properties
+// it has beside those every database here has.
+func ofCDK(t *testing.T, from, to, stated string) string {
 	t.Helper()
 	database := func(version string, size int) string {
-		return fmt.Sprintf(`{"DBInstanceIdentifier":"ledger","DBInstanceClass":"db.m7g.large","Engine":"postgres","EngineVersion":%q,"LicenseModel":"postgresql-license","AllocatedStorage":"%d","StorageType":"gp3","MultiAZ":false,"AvailabilityZone":"eu-central-1a","EngineLifecycleSupport":"open-source-rds-extended-support"}`, version, size)
+		return fmt.Sprintf(`{"DBInstanceIdentifier":"ledger","DBInstanceClass":"db.m7g.large","Engine":"postgres","EngineVersion":%q,"LicenseModel":"postgresql-license","AllocatedStorage":"%d","StorageType":"gp3","MultiAZ":false%s}`, version, size, stated)
 	}
 	return writeTemp(t, "change-set.json", fmt.Sprintf(`{"ChangeSetId":"arn:aws:cloudformation:eu-central-1:123456789012:changeSet/pr/1","ChangeSetName":"pr","StackName":"shop",
 "StackId":"arn:aws:cloudformation:eu-central-1:123456789012:stack/shop/1","Status":"CREATE_COMPLETE","CreationTime":"2026-12-15T12:00:00+00:00",
@@ -495,16 +496,18 @@ func ofCDK(t *testing.T, from, to string) string {
 func TestAChangeSetIsAskedAboutAsAPlanIs(t *testing.T) {
 	bundle := estimatetest.Bundle(t)
 	const named = "`shop/LedgerA9B65338` (construct `Shop/Ledger/Resource`)"
-	for _, c := range []struct{ name, from, to, state, says string }{
-		{"stays in Extended Support", "11.22", "11.22", opportunity.Offer, named + " is named by the opportunity `RDS Extended Support` on Costroid Platform, and this change leaves it in Extended Support. Setting `Properties.EngineVersion` to `15` would cost USD 297.60 a month less at list price"},
-		{"is upgraded", "11.22", "16.6", opportunity.Acts, "This change ends Extended Support on " + named + ", which the opportunity `RDS Extended Support` names."},
+	const zone = `,"AvailabilityZone":"eu-central-1a","EngineLifecycleSupport":"open-source-rds-extended-support"`
+	for _, c := range []struct{ name, from, to, stated, state, says string }{
+		{"stays in Extended Support", "11.22", "11.22", zone, opportunity.Offer, named + " is named by the opportunity `RDS Extended Support` on Costroid Platform, and this change leaves it in Extended Support. Setting `Properties.EngineVersion` to `15` would cost USD 297.60 a month less at list price"},
+		{"states no more than it must", "11.22", "11.22", "", opportunity.Offer, "would cost USD 297.60 a month less at list price (estimated for 2026-12, prices of 2026-12-15). The figure takes a default for a value the plan does not state."},
+		{"is upgraded", "11.22", "16.6", zone, opportunity.Acts, "This change ends Extended Support on " + named + ", which the opportunity `RDS Extended Support` names."},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			stub := reportEnvironment(t, describedEvent(t, nil, 1))
 			stub.SetPrivate(true)
 			m := newMatcher(t, http.StatusOK, ledgerMatches)
 			withPlatform(t, m)
-			changes, rows := ofCDK(t, c.from, c.to), agentRows(t)
+			changes, rows := ofCDK(t, c.from, c.to, c.stated), agentRows(t)
 			t.Chdir(t.TempDir())
 			if err := os.WriteFile(configFile, []byte("comment:\n  opportunities: true\n"), 0o644); err != nil {
 				t.Fatal(err)

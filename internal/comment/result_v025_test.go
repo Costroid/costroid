@@ -21,7 +21,7 @@ var resultV025SchemaPath = filepath.Join("testdata", "result-v0.25.schema.json")
 // Costroid/costroid-schemas:
 //
 //	git show main:result/v0.25/result.schema.json | sha256sum
-const resultV025SchemaSHA256 = "5df4c42a82820a8fb24c44c6d464abddfb84c8c1118702aff4c5d2e45dc0242f"
+const resultV025SchemaSHA256 = "6065bd086be1a11acedd00bcb4e27eb89f59e457e77e630eeb370e0d0c860da8"
 
 // TestResultV025SchemaCopyMatchesItsDigest holds the copied result/v0.25
 // schema to the published file byte for byte, and the keys of the object to the
@@ -55,18 +55,22 @@ const (
 )
 
 // stackStates are reports of a change set: of a template that a person wrote,
-// and of one that a CDK program made, whose resources have a construct.
+// and of one that a CDK program made, whose resources have a construct. The
+// last two are of a Terraform plan, whose offer has a part priced on a default.
 func stackStates(t *testing.T) map[string]Input {
 	t.Helper()
 	offered := opportunity.Waste{Change: opportunity.Kept, Setting: "Properties.EngineVersion", Value: "15", ValueUntil: "2028-03-01T00:00:00Z", Less: "297.6", Quality: opportunity.Complete}
-	of := func(construct string, waste opportunity.Waste) Input {
-		note := noteOf(map[string]opportunity.Waste{stackDB: waste})
+	defaulted := offered
+	defaulted.Setting, defaulted.Quality = "engine_version", opportunity.Defaulted
+	at := func(address, construct string, waste opportunity.Waste) Input {
+		note := noteOf(map[string]opportunity.Waste{address: waste})
 		note.Changed[0].Construct = construct
 		input := realInput(t)
 		input.Opportunities = opportunity.Notes{note}.Read(opportunity.List{ReadAt: "2026-12-21T20:40:11Z",
-			Matches: []opportunity.Match{answerOf(extended, supported+" (USD)", supported, stackDB)}})
+			Matches: []opportunity.Match{answerOf(extended, supported+" (USD)", supported, address)}})
 		return input
 	}
+	of := func(construct string, waste opportunity.Waste) Input { return at(stackDB, construct, waste) }
 	disk := cheaperOffer("shop/Data1B2C3D4E", "ebs_gp2_to_gp3", "Properties.VolumeType", "gp2", "gp3", "32.234375")
 	disk.Construct = "Shop/Data"
 	cheaper := withHCPEstimate(t, realInput(t), hcpEstimateLines(t, "USD"))
@@ -78,19 +82,25 @@ func stackStates(t *testing.T) map[string]Input {
 		"stack-acts-construct":    of(ordersL, opportunity.Waste{Change: opportunity.Ended}),
 		"stack-named-construct":   of("Shop/<b>Orders`/Resource", opportunity.Waste{Change: opportunity.Kept}),
 		"stack-cheaper-construct": cheaper,
+
+		"opportunity-offer-on-a-default":          at(ordersDB, "", defaulted),
+		"opportunity-offer-on-a-default-withheld": withheld(at(ordersDB, "", defaulted)),
 	}
 }
 
 // addedIn025 reports whether the report holds what only a result/v0.25 object
-// does: a construct, or an opportunity's setting that is no attribute's name.
+// does: a construct, an opportunity's setting that is no attribute's name, or
+// its figure with a part priced on a default.
 func addedIn025(input Input) bool {
-	return input.Opportunities != nil && slices.ContainsFunc(input.Opportunities.Entries, func(entry opportunity.Entry) bool { return entry.Construct != "" || entry.SetsNoAttribute() }) ||
+	return input.Opportunities != nil && slices.ContainsFunc(input.Opportunities.Entries, func(entry opportunity.Entry) bool {
+		return entry.Construct != "" || entry.SetsNoAttribute() || entry.OnADefault()
+	}) ||
 		input.CheaperSettings != nil && slices.ContainsFunc(input.CheaperSettings.Entries, func(entry opportunity.CheaperEntry) bool { return entry.Construct != "" })
 }
 
 // TestAStacksWordsAreWrittenAsV025 holds each object to the copied schema,
 // reads it and writes it again byte for byte. An object that says it is older is
-// refused, and so is a 0.25 object that holds none of a stack's words. The same
+// refused, and so is a 0.25 object that holds nothing new in it. The same
 // change in Terraform's words is written as before.
 func TestAStacksWordsAreWrittenAsV025(t *testing.T) {
 	schema := compileSchemaFile(t, resultV025SchemaPath)
@@ -135,13 +145,14 @@ func TestAStacksWordsAreWrittenAsV025(t *testing.T) {
 		t.Errorf("an offer in Terraform's words is not written as 0.19:\n%s", plain)
 	}
 	if _, err := ParseResult(fenced(strings.Replace(plain, `"`+schemaV019+`"`, `"`+schemaV025+`"`, 1))); err == nil || !strings.Contains(err.Error(), "holds nothing only costroid.result/0.25 defines") {
-		t.Errorf("a 0.25 object with none of a stack's words: %v", err)
+		t.Errorf("a 0.25 object that 0.19 can state: %v", err)
 	}
 }
 
 // TestTheCommentNamesTheConstruct reads what the comment calls a resource of a
 // stack: its address, and the construct where one made it, with the characters
-// that a code span cannot hold replaced.
+// that a code span cannot hold replaced. It reads too that a figure on a
+// default says so.
 func TestTheCommentNamesTheConstruct(t *testing.T) {
 	const named = "`shop/OrdersA9B65338` (construct `Shop/Orders/Resource`)"
 	want := map[string]string{
@@ -151,6 +162,9 @@ func TestTheCommentNamesTheConstruct(t *testing.T) {
 		"stack-acts-construct":    "This change ends Extended Support on " + named + ", which the opportunity",
 		"stack-named-construct":   "`shop/OrdersA9B65338` (construct `Shop/?b?Orders?/Resource`) is named by the opportunity",
 		"stack-cheaper-construct": "`shop/Data1B2C3D4E` (construct `Shop/Data`) would cost USD 32.234375 a month less at list price with `Properties.VolumeType` set to `gp3`.",
+
+		"opportunity-offer-on-a-default":          "Setting `engine_version` to `15` would cost USD 297.60 a month less at list price (estimated for 2026-12, prices of 2026-12-15). The figure takes a default for a value the plan does not state. Standard support for `15` ends on 2028-02-29.",
+		"opportunity-offer-on-a-default-withheld": "Setting `engine_version` to `15` would end that cost. Standard support for `15` ends on 2028-02-29.",
 	}
 	for name, input := range stackStates(t) {
 		body, err := Comment(input)

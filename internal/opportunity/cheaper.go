@@ -53,13 +53,6 @@ type CheaperSetting struct {
 	To   json.RawMessage `json:"to"`
 }
 
-// Defaulted is the quality of a figure with a part priced on a default. An
-// opportunity has no such figure, and an offer of a rule's states it.
-const Defaulted = "defaulted_attribute"
-
-// cheaperQualities are the qualities of an offer's figure, the best first.
-var cheaperQualities = []string{Complete, AssumedUsage, Defaulted}
-
 var (
 	rulePattern  = regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`)
 	pathPattern  = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_.\[\]]{0,95}$`)
@@ -100,7 +93,7 @@ func (o CheaperOffer) check() error {
 		return errors.New("a cheaper setting holds until no instant")
 	}
 	less, err := decimal.Parse(o.Less)
-	if err != nil || !lessPattern.MatchString(o.Less) || less.Sign() <= 0 || !slices.Contains(cheaperQualities, o.Quality) {
+	if err != nil || !lessPattern.MatchString(o.Less) || less.Sign() <= 0 || !slices.Contains(qualities, o.Quality) {
 		return errors.New("a cheaper setting's figure is no amount above zero of a quality the report knows")
 	}
 	return nil
@@ -118,7 +111,7 @@ func SettingValue(value any) json.RawMessage {
 
 // Worse is the worse of two qualities of an offer's figure.
 func Worse(a, b string) string {
-	return cheaperQualities[max(slices.Index(cheaperQualities, a), slices.Index(cheaperQualities, b), 0)]
+	return qualities[max(slices.Index(qualities, a), slices.Index(qualities, b), 0)]
 }
 
 // CheaperRule is what a report says of a rule the program carries. None of it

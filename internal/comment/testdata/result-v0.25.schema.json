@@ -870,7 +870,7 @@
       }
     },
     {
-      "description": "A version 0.25 object holds something version 0.24 cannot: the construct that makes a resource, or an opportunity's setting in a form that no attribute of Terraform has, as Properties.EngineVersion of a CloudFormation template.",
+      "description": "A version 0.25 object holds something version 0.24 cannot: the construct that makes a resource, an opportunity's setting in a form that no attribute of Terraform has, as Properties.EngineVersion of a CloudFormation template, or an opportunity's figure of the quality defaulted_attribute.",
       "anyOf": [
         {
           "required": [
@@ -903,6 +903,24 @@
                             "not": {
                               "type": "string",
                               "pattern": "^[a-z][a-z0-9_]{0,62}$"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "required": [
+                          "change"
+                        ],
+                        "properties": {
+                          "change": {
+                            "type": "object",
+                            "required": [
+                              "quality"
+                            ],
+                            "properties": {
+                              "quality": {
+                                "const": "defaulted_attribute"
+                              }
                             }
                           }
                         }
@@ -3444,7 +3462,7 @@
           "$ref": "#/$defs/settingChange"
         },
         "change_reason": {
-          "description": "Why an offer has no figure. The list is closed. unsupported: a part of the resource has no price, as it is or with the setting changed. defaulted_attribute: a part is priced on a default because the plan does not state a value. not_lower: the resource costs no less with the setting changed.",
+          "description": "Why an offer has no figure. The list is closed. unsupported: a part of the resource has no price, as it is or with the setting changed. defaulted_attribute: a part is priced on a default because the plan does not state a value, for which a writer of version 0.25 states the figure and its quality. not_lower: the resource costs no less with the setting changed.",
           "enum": [
             "unsupported",
             "defaulted_attribute",
@@ -3543,10 +3561,11 @@
           }
         },
         "quality": {
-          "description": "The worst quality of the parts priced, as costroid/estimate_quality names it. A part of a worse quality leaves the offer without a figure.",
+          "description": "The worst quality of the parts priced, as costroid/estimate_quality names it. defaulted_attribute, since version 0.25: one of them is priced on a default, because the plan does not state a value.",
           "enum": [
             "complete",
-            "assumed_usage"
+            "assumed_usage",
+            "defaulted_attribute"
           ]
         },
         "price_bundle": {
