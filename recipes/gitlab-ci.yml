@@ -84,8 +84,10 @@ variables:
       rm -rf "$scratch"
       echo "costroid: installed ${COSTROID_VERSION}$from, checked by its signature" >&2
 
-# The agent's jobs run in the stage test. To use another stage of your
-# pipeline, set stage on .costroid-agent in the file that includes this one.
+# The agent's jobs run in the stage test, and costroid:merged beside them. To
+# use another stage of your pipeline, set stage on .costroid-agent in the file
+# that includes this one. Set it on .costroid-plan too where you have no stage
+# test, because GitLab checks the stage of every job.
 .costroid-agent:
   extends: .costroid-install
   stage: test
@@ -493,10 +495,13 @@ costroid:report:
 # default branch, when COSTROID_PLATFORM_URL and COSTROID_PLATFORM_AUDIENCE are
 # set. Scope COSTROID_PLATFORM_TOKEN to the environment costroid-connect, which
 # this job, costroid:export and costroid:merged share, so no agent's job reads it.
+# The job does not wait for the rest of the pipeline. It stands in .post, so that
+# no job of yours waits for it when it fails.
 # https://docs.costroid.com/export has the details.
 costroid:connect:
   extends: .costroid-install
   stage: .post
+  needs: []
   timeout: 5 minutes
   environment:
     name: costroid-connect
@@ -574,10 +579,11 @@ costroid:export:
 # further back. It asks GitLab under the job's own token, and the job's ID token
 # proves the project, the branch and the commit. The token in
 # COSTROID_PLATFORM_TOKEN needs merges:write for it. The job does not wait for
-# the rest of the pipeline, and never fails it.
+# the rest of the pipeline, and never fails it. GitLab starts no pipeline whose
+# jobs all stand in .post, so this one takes the stage of the agent's jobs.
 costroid:merged:
   extends: .costroid-install
-  stage: .post
+  stage: !reference [.costroid-agent, stage]
   needs: []
   allow_failure: true
   timeout: 5 minutes
