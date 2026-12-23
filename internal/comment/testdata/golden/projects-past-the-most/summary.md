@@ -1,0 +1,1 @@
+**Not decided, because another estimate is missing: an infrastructure estimate adds USD 7.00 a month for 2026-12, within the USD 200.00 infrastructure increase limit. The change reaches more than ten plans, and one run makes ten.**

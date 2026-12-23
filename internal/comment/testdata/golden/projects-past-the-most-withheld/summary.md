@@ -1,0 +1,1 @@
+**Not decided, because another estimate is missing: an infrastructure estimate adds no more than the infrastructure increase limit allows. The change reaches more than ten plans, and one run makes ten. Amounts are withheld here.**

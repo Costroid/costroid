@@ -86,7 +86,7 @@ A `costroid-usage.yaml` in the repository's root is read as [the usage file](inf
 
 ### Several directories
 
-Many repositories hold a directory for each environment, or for each part of the system. `init` then writes one job for each, up to ten, and names the ones it left out. One note states them all. The table of the note names the project beside each resource, and [the limits you set](infrastructure.md#the-policy) hold the sum of all of them.
+Many repositories hold a directory for each environment, or for each part of the system. `init` then writes one job for each. One note states them all. The table of the note names the project beside each resource, and [the limits you set](infrastructure.md#the-policy) hold the sum of all of them.
 
 To list them yourself, give the job a matrix, in the template or in the file that includes it:
 
@@ -99,6 +99,7 @@ costroid:terraform:
 
 - **Environments.** Where one directory has a file of values or of the state's settings for each environment, `init` writes an entry for each. `TF_CLI_ARGS_init` and `TF_CLI_ARGS_plan` give Terraform the files, and `COSTROID_PROJECT` is the name in the note. [The guide](infrastructure.md#what-a-plan-needs-beside-its-files) says what else `init` looks for.
 - **Workspaces.** Put `TF_WORKSPACE` beside `TF_DIRECTORY` in the matrix, and each workspace is a project of its own. `init` writes it where one backend holds the state of every environment.
+- **More than ten plans.** `init` writes them as a list, `COSTROID_PLANS`, in a first job, `costroid:changed`. That job finds the ones the merge request changes, and ten jobs plan ten of them at most, production first. GitLab makes the jobs of a pipeline before the first one runs, so there are always ten. The first job leaves each one's variables in a file, with the flag `--variables` of `costroid infra changed`, and one with nothing to plan ends in seconds, before it installs anything. [The guide](infrastructure.md#more-than-ten-plans) says what changes a plan, and what the note says of the ones past ten.
 - **Other plans.** The jobs for Pulumi, CloudFormation and Bicep take a matrix too. List `PULUMI_STACK` with `PULUMI_DIRECTORY`, `STACK_NAME` with `TEMPLATE_FILE`, or `AZURE_RESOURCE_GROUP` with the two Bicep files. The note names each project by its stack or its resource group.
 - **A plan that fails.** The others keep their figures. The note names the project that has none and why, and no limit counts as kept.
 - **One credential for all.** Each job reads the same variables. Where each environment has a cloud account of its own, let that credential assume a role in each, in the directory's provider block.

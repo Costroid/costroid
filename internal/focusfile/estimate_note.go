@@ -41,6 +41,9 @@ const (
 	ReasonPricesNotBuilt = "prices_not_built"
 	ReasonPriceKeyNotSet = "price_key_not_set"
 	ReasonNothingPriced  = "nothing_priced"
+	// ReasonPastMost is of a plan the change reaches and the run left out,
+	// because it reaches more of them than one run makes.
+	ReasonPastMost = "past_most"
 	// ReasonUnchanged is no fault: the change set holds no change.
 	ReasonUnchanged = "infrastructure_unchanged"
 	// ReasonNoProject is no fault either: the commit leaves no project to plan.
@@ -61,6 +64,7 @@ var reasonSentences = map[string]string{
 	ReasonPricesNotBuilt: "the prices the plan needs could not be built, as the job log says, and the cache kept none",
 	ReasonPriceKeyNotSet: "the plan's Google Cloud resources need an API key to be priced, and the step had none, as on a fork's pull request that gets no secret",
 	ReasonNothingPriced:  "each resource of the plan is free or is one Costroid does not price yet, as the job log says",
+	ReasonPastMost:       "the change reaches more than ten plans, and one run makes ten",
 	ReasonUnchanged:      "the template changes nothing in the stack, so there is nothing to price",
 	ReasonNoProject:      "no project of this change was planned at this commit, so there is nothing to price",
 }
@@ -394,6 +398,18 @@ func NotAvailable(source string) EstimateNote {
 // a reason on the closed list.
 func NotAvailableFor(source, reason string) EstimateNote {
 	return EstimateNote{Estimate: notAvailable, Reason: reason, Source: source}
+}
+
+// PastMost is the note for the projects a run left out because the change
+// reaches more of them than it plans, the first MaxMissing of them named.
+func PastMost(source string, projects []string) EstimateNote {
+	note := NotAvailableFor(source, ReasonPastMost)
+	named := projects[:min(len(projects), MaxMissing)]
+	for _, project := range named {
+		note.Projects = append(note.Projects, MissingProject{Project: project, Reason: ReasonPastMost})
+	}
+	note.ProjectsMore = bounded(len(projects) - len(named))
+	return note
 }
 
 // With is the one note of two estimates whose rows are in the same file, this

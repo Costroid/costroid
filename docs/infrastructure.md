@@ -2682,7 +2682,7 @@ You may give `terraform init` and `terraform plan` more than your files say: a v
 
 ### Several directories
 
-Many repositories hold a directory for each environment, or for each part of the system. `init` then writes a job for each, up to ten, and names the ones it left out. One comment states the sum of all of them, and its table names the directory beside each resource. The [limits you set](#the-policy) hold the sum. A directory in which every resource belongs to a service Costroid does not price is left out too, and `init` names it.
+Many repositories hold a directory for each environment, or for each part of the system. `init` then writes a job for each. Of [more than ten](#more-than-ten-plans), a pull request runs the ones it changes. One comment states the sum of all of them, and its table names the directory beside each resource. The [limits you set](#the-policy) hold the sum. A directory in which every resource belongs to a service Costroid does not price is left out too, and `init` names it.
 
 To add a directory by hand, list yours under `matrix` in the `plan` job, and take out the `env` block at the top of the workflow:
 
@@ -2731,7 +2731,36 @@ In a report step of your own, `costroid report --rows <directory> --agent-result
 
 - **A plan that fails.** The others keep their figures. The comment names the directory that has none and why, and no limit counts as kept.
 - **One credential for all.** Each job signs in with the same secrets. Where each environment has a cloud account of its own, let that credential assume a role in each, in the directory's provider block.
-- **More than ten.** Each plan is a job on a runner at each push. `init` writes the first environment of every directory before the second of any. Leave out the ones whose cost you do not watch.
+
+### More than ten plans
+
+Each plan is a job on a runner at each push. In a repository of more than ten, `init` writes the list of them, on GitHub and [GitLab](gitlab-infrastructure.md#several-directories). A first job, `changed`, then starts the ones a pull request changes:
+
+```yaml
+env:
+  PLANS: |
+    - directory: network
+    - directory: app
+      environment: prod
+      plan: -var-file=prod.tfvars
+    - directory: app
+      environment: dev
+      plan: -var-file=dev.tfvars
+```
+
+An entry holds what an entry of the [matrix](#several-directories) does. The job checks out two levels of history and runs this command, which prints the entries for the matrix as JSON:
+
+```sh
+git diff --no-renames --name-only -z HEAD^1 HEAD |
+  costroid infra changed --plans plans.yml --files - --out costroid-rows.jsonl
+```
+
+- **What changes a plan.** A file of its directory, of a local module it calls, or a file its `init` and `plan` name. So does a file or a directory the Terraform names by its path, such as `file("${path.module}/../policy.json")`, and what a link leads to. A file of another plan's directory does not, nor one that only another environment is given.
+- **More than ten changed.** The run makes ten, those of production first. The comment names the first five of the others and counts the rest, the job's log names them all, and no limit counts as kept.
+- **None changed.** No plan runs, the check says so and passes. A comment that an earlier push left says so too, and a pull request with none gets none.
+- **What the sum is of.** The plans the pull request changes, and not the whole repository. A limit on the month's total holds that sum.
+- **A new directory.** Add it to the list. The job plans nothing that is not there. The list can hold 128 KB, as Linux allows one variable, which is about 800 plans.
+- **A plan it cannot read whole.** Where a file of Terraform does not parse, each pull request counts as a change of the plan, and the log says so.
 
 ### Terragrunt
 
