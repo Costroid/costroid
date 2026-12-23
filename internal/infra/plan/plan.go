@@ -344,7 +344,7 @@ func Parse(data []byte) (*Plan, error) {
 		return nil, fmt.Errorf("the plan's format_version is %q, and this release reads 1.x", doc.FormatVersion)
 	}
 	if doc.Values != nil {
-		return nil, errors.New("the file is a state, which holds what runs and no change: costroid infra savings reads it, and this command takes a plan")
+		return nil, errors.New("the file is a state, which holds what runs and no change. This command takes a plan, and costroid infra savings reads a state")
 	}
 	p := newPlan()
 	p.FormatVersion, p.Version, p.Errored = doc.FormatVersion, doc.TerraformVersion, doc.Errored

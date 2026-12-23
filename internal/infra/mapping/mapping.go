@@ -106,7 +106,8 @@
 //
 // bill_id is a CEL text over the resource's attributes before the change: the
 // id the provider writes for the resource on the bill, FOCUS's ResourceId. A
-// rule with off states why it answers nothing yet.
+// rule with off states why it answers nothing yet. Its parts name the ones the
+// bill charges under other ids: value is one, and values a list of them.
 package mapping
 
 import (
@@ -256,7 +257,8 @@ type Remedy struct {
 
 // BillID is how the bill names a resource.
 type BillID struct {
-	// Value, a CEL text, reads the resource's attributes.
+	// Value, a CEL text, reads the resource's attributes. Empty, the bill
+	// charges nothing under an id of the resource's own.
 	Value string `yaml:"value"`
 	// Off, when set, says why the rule answers nothing yet.
 	Off string `yaml:"off"`
@@ -276,6 +278,9 @@ type BilledPart struct {
 	// Value, a CEL text, is the id. In a component with each, it reads the
 	// block. Empty, no id the plan states is known to be the bill's.
 	Value string `yaml:"value"`
+	// Values, a CEL list of texts, stands in place of Value where the bill
+	// divides the part between several ids, as those of a cache's nodes.
+	Values string `yaml:"values"`
 
 	value cel.Program
 }
@@ -1086,8 +1091,10 @@ func parse(files fs.FS, file string, schema schemaFile, common map[string]Table,
 		m.Remedies[name] = remedy
 	}
 	if m.BillID != nil {
-		if m.BillID.value, err = programs.compile(m.BillID.Value, cel.StringType); err != nil {
-			return nil, fail("bill_id: %v", err)
+		if m.BillID.Value != "" || len(m.BillID.Parts) == 0 {
+			if m.BillID.value, err = programs.compile(m.BillID.Value, cel.StringType); err != nil {
+				return nil, fail("bill_id: %v", err)
+			}
 		}
 		for n := range m.BillID.Parts {
 			part := &m.BillID.Parts[n]
@@ -1099,12 +1106,18 @@ func parse(files fs.FS, file string, schema schemaFile, common map[string]Table,
 					return nil, fail("bill_id names the part %q, and no component's name starts so", name)
 				}
 			}
-			if part.Value == "" {
+			expression, form := part.Value, cel.StringType
+			switch {
+			case part.Values != "" && part.Value != "":
+				return nil, fail("bill_id, part %s has both a value and values", part.Names[0])
+			case part.Values != "":
+				expression, form = part.Values, cel.ListType(cel.StringType)
+			case part.Value == "":
 				continue
 			}
 			// Only a component priced once for each block has a block to read.
 			programs.each = !slices.ContainsFunc(m.Components, func(c Component) bool { return part.names(c.Name) && c.Each == nil })
-			part.value, err = programs.compile(part.Value, cel.StringType)
+			part.value, err = programs.compile(expression, form)
 			programs.each = false
 			if err != nil {
 				return nil, fail("bill_id, part %s: %v", part.Names[0], err)
@@ -2553,9 +2566,9 @@ type Part struct {
 	// Unsold names what the part is, for the sentence that says a
 	// location's price list sells none; empty when the mapping names none.
 	Unsold string
-	// BillID is the id the bill charges the part under, empty when the plan
-	// does not state it or no rule tells it.
-	BillID string
+	// BillIDs are the ids the bill charges the part under, none when the plan
+	// does not state them all or no rule tells them.
+	BillIDs []string
 	// Withheld, when set, says why the part is left out of the total though
 	// its price is known.
 	Withheld string
@@ -3842,7 +3855,7 @@ func (m *Mapping) price(c Component, e *evaluation) ([]Part, error) {
 	}
 	e.finish(&part)
 	if e.failed == "" && e.notSet == "" {
-		if part.BillID, err = m.partBillID(c.Name, e); err != nil {
+		if part.BillIDs, err = m.partBillIDs(c.Name, e); err != nil {
 			return nil, err
 		}
 		if len(c.Tiers) == 0 {
@@ -3865,30 +3878,47 @@ func (m *Mapping) price(c Component, e *evaluation) ([]Part, error) {
 	return []Part{part}, nil
 }
 
-// partBillID answers the id the bill charges a component under, or empty. It
+// partBillIDs answers the ids the bill charges a component under, or none. It
 // is evaluated for itself: an id that cannot be told changes nothing of the
 // price.
-func (m *Mapping) partBillID(component string, e *evaluation) (string, error) {
+func (m *Mapping) partBillIDs(component string, e *evaluation) ([]string, error) {
 	if m.BillID == nil || m.BillID.Off != "" {
-		return "", nil
+		return nil, nil
 	}
 	program := m.BillID.value
 	if n := slices.IndexFunc(m.BillID.Parts, func(part BilledPart) bool { return part.names(component) }); n >= 0 {
 		program = m.BillID.Parts[n].value
 	}
 	if program == nil {
-		return "", nil
+		return nil, nil
 	}
 	own := &evaluation{in: e.in, m: m, block: e.block}
 	vars, err := own.variables()
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	out, ok := own.run(program, vars)
 	if !ok || own.sensitive || own.quality != Complete {
-		return "", nil
+		return nil, nil
 	}
-	return m.billed(string(out.(types.String))), nil
+	texts := []ref.Val{out}
+	if several, is := out.(traits.Lister); is {
+		texts = nil
+		for it := several.Iterator(); it.HasNext() == types.True; {
+			texts = append(texts, it.Next())
+		}
+	}
+	var ids []string
+	for _, one := range texts {
+		// A value of the plan that is no text makes no id.
+		text, _ := one.(types.String)
+		id := m.billed(string(text))
+		if id == "" {
+			return nil, nil
+		}
+		ids = append(ids, id)
+	}
+	return ids, nil
 }
 
 // billed is the id when it can be one a bill writes for a resource, and
@@ -4080,11 +4110,28 @@ func (m *Mapping) RemedyValue(name string, in Input) (answer Answer, why string,
 	return m.text(remedy.value, in, "no value of "+remedy.Setting+" ends the cost")
 }
 
+// HasBillID says that a rule gives the id the bill writes for a resource
+// itself, and not for its parts alone.
+func (m *Mapping) HasBillID() bool {
+	return m.BillID != nil && (m.BillID.value != nil || m.BillID.Off != "")
+}
+
+// HasBillIDFor says that a rule gives the ids the bill charges a component under.
+func (m *Mapping) HasBillIDFor(component string) bool {
+	if m.BillID == nil || m.BillID.Off != "" {
+		return false
+	}
+	if n := slices.IndexFunc(m.BillID.Parts, func(part BilledPart) bool { return part.names(component) }); n >= 0 {
+		return m.BillID.Parts[n].value != nil
+	}
+	return m.BillID.value != nil
+}
+
 // BillIDOf answers the id the bill writes for one resource, or why there is
 // none. In holds the resource's attributes before the change.
 func (m *Mapping) BillIDOf(in Input) (id, why string, err error) {
 	switch {
-	case m.BillID == nil:
+	case !m.HasBillID():
 		return "", "no rule gives the id the bill writes for " + m.Type, nil
 	case m.BillID.Off != "":
 		return "", m.BillID.Off, nil

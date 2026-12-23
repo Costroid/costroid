@@ -129,6 +129,9 @@ var (
 	outsideName    = regexp.MustCompile(`[^A-Za-z0-9 .,:;()'=_/+?-]`)
 )
 
+// CleanAddress is an address as the report's object holds it.
+func CleanAddress(address string) string { return clean(address, outsideAddress, maxAddress) }
+
 func clean(text string, outside *regexp.Regexp, limit int) string {
 	if utf8.RuneCountInString(text) > limit {
 		text = string([]rune(text)[:limit])

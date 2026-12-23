@@ -40,6 +40,10 @@ sources:
     retrieved: 2026-12-22
     for: the names of the price of extended support, and of a second, free meter
     quote: 'productName "Azure Database for Postgres Extended Support", meterName "Extended Support vCore" and "Extd Spprt Free Tier", unitOfMeasure "1 Hour"'
+  - url: https://learn.microsoft.com/en-us/azure/cost-management-billing/automate/understand-usage-details-fields
+    retrieved: 2026-12-23
+    for: the bill names a server by its id in Azure Resource Manager
+    quote: "Unique identifier of the Azure Resource Manager resource."
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   backup_storage_gb:
@@ -85,6 +89,8 @@ tables:
     values:
       Standard_B1ms: B1MS
       Standard_B2s: B2S
+bill_id:
+  value: attr("id")
 not_priced:
   - name: extended support of an unstated version
     when: '!known("version")'

@@ -200,7 +200,7 @@ func (r Resource) moves() []moved {
 // of what it cost before.
 func ended(resource Resource) Priced {
 	first := resource.Before[0]
-	part := Priced{Component: "removed", BillID: first.BillID, Service: first.Service, Category: first.Category, Region: first.Region, Provider: first.Provider}
+	part := Priced{Component: "removed", BillIDs: first.BillIDs, Service: first.Service, Category: first.Category, Region: first.Region, Provider: first.Provider}
 	for _, before := range resource.Before {
 		if before.Quality > part.Quality {
 			part.Quality, part.Reasons = before.Quality, before.Reasons
@@ -248,8 +248,8 @@ func (r *Result) row(o RowOptions, standIn, address string, part Priced, notes f
 	if part.Spot {
 		row.PricingCategory = focus.PricingDynamic
 	}
-	if part.BillID != "" && address != "" && keptPrivate(o.Tags[focus.TagRepoVisibility]) {
-		row.ResourceID = &part.BillID
+	if len(part.BillIDs) == 1 && address != "" && keptPrivate(o.Tags[focus.TagRepoVisibility]) {
+		row.ResourceID = &part.BillIDs[0]
 	}
 	if part.Unit != "" {
 		row.ListUnitPrice, row.ContractedUnitPrice = part.UnitPrice, part.UnitPrice

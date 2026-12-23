@@ -91,5 +91,133 @@
   "look_at": [],
   "avoidable_charges": [],
   "unpriced": [],
-  "condition_unknown": 0
+  "condition_unknown": 0,
+  "to_follow": {
+    "as_of": "2026-12-15T12:00:00Z",
+    "currency": "USD",
+    "entries": [
+      {
+        "bill_ids": [
+          "arn:aws:rds:eu-central-1:123456789012:db:orders"
+        ],
+        "no_bill_id": null,
+        "list_cost_decrease": "148.8",
+        "quality": "complete",
+        "changes": [
+          {
+            "address": "aws_db_instance.orders",
+            "instances": 1,
+            "rule": "rds_postgres_extended_support",
+            "settings": [
+              {
+                "path": "engine_version",
+                "from": "13.20",
+                "to": "15"
+              },
+              {
+                "path": "allow_major_version_upgrade",
+                "from": null,
+                "to": true
+              }
+            ],
+            "add": null,
+            "page": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html",
+            "page_read": "2026-12-22"
+          }
+        ]
+      },
+      {
+        "bill_ids": [
+          "vol-a",
+          "vol-b"
+        ],
+        "no_bill_id": null,
+        "list_cost_decrease": "32.234375",
+        "quality": "complete",
+        "changes": [
+          {
+            "address": "aws_ebs_volume.data",
+            "instances": 2,
+            "rule": "ebs_gp2_to_gp3",
+            "settings": [
+              {
+                "path": "type",
+                "from": "gp2",
+                "to": "gp3"
+              },
+              {
+                "path": "iops",
+                "from": 3600,
+                "to": 3600
+              },
+              {
+                "path": "throughput",
+                "from": 0,
+                "to": 250
+              }
+            ],
+            "add": null,
+            "page": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+            "page_read": "2026-12-21"
+          }
+        ]
+      },
+      {
+        "bill_ids": [
+          "i-1"
+        ],
+        "no_bill_id": null,
+        "list_cost_decrease": "3.72",
+        "quality": "assumed_usage",
+        "changes": [
+          {
+            "address": "aws_instance.web",
+            "instances": 1,
+            "rule": "ec2_previous_generation",
+            "settings": [
+              {
+                "path": "instance_type",
+                "from": "m4.large",
+                "to": "m5.large"
+              }
+            ],
+            "add": null,
+            "page": "https://docs.aws.amazon.com/ec2/latest/instancetypes/pg.html",
+            "page_read": "2026-12-21"
+          }
+        ]
+      },
+      {
+        "bill_ids": [
+          "arn:aws:ec2:eu-central-1:123456789012:natgateway/nat-1"
+        ],
+        "no_bill_id": null,
+        "list_cost_decrease": null,
+        "quality": null,
+        "changes": [
+          {
+            "address": "aws_nat_gateway.main",
+            "instances": 1,
+            "rule": "nat_gateway_data_to_s3",
+            "settings": [],
+            "add": {
+              "type": "aws_vpc_endpoint",
+              "settings": [
+                {
+                  "path": "service_name",
+                  "to": "com.amazonaws.eu-central-1.s3"
+                },
+                {
+                  "path": "vpc_endpoint_type",
+                  "to": "Gateway"
+                }
+              ]
+            },
+            "page": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html",
+            "page_read": "2026-12-20"
+          }
+        ]
+      }
+    ]
+  }
 }

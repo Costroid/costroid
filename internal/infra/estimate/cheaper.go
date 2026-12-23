@@ -38,6 +38,8 @@ type CheaperOffer struct {
 	// it without. Both are of an offer on a plan read from states.
 	Applies string
 	Also    []CheaperSetting
+	// Billed are the ids the bill charges under what the settings change.
+	Billed OnBill
 
 	// by is the rule, and values what it gives, in the attributes' own names.
 	by     mapping.Cheaper
@@ -237,7 +239,7 @@ func (r *Result) lower(o Options, rule mapping.Cheaper, offer *CheaperOffer, pay
 	if d.refused != "" {
 		return nil, true, nil
 	}
-	offer.Less = d.less
+	offer.Less, offer.Billed = d.less, billedUnder(rule, both)
 	return offer, true, nil
 }
 
@@ -330,18 +332,20 @@ func (o Options) referencedInstead(resource plan.Resource, planned func(path, re
 // sides. One that is, as the storage of a database whose version changes, is no
 // part of the difference, whatever its price rests on.
 func qualityOf(planned, changed []Priced) mapping.Quality {
-	same := func(a, b Priced) bool {
-		return a.Component == b.Component && a.SkuPriceID == b.SkuPriceID && a.Quantity.Cmp(b.Quantity) == 0 && a.Cost.Cmp(b.Cost) == 0
-	}
 	worst := mapping.Complete
 	for _, sides := range [][2][]Priced{{planned, changed}, {changed, planned}} {
 		for _, part := range sides[0] {
-			if !slices.ContainsFunc(sides[1], func(other Priced) bool { return same(part, other) }) {
+			if !slices.ContainsFunc(sides[1], part.same) {
 				worst = max(worst, part.Quality)
 			}
 		}
 	}
 	return worst
+}
+
+// same says that a part costs the same amount for the same thing.
+func (p Priced) same(other Priced) bool {
+	return p.Component == other.Component && p.SkuPriceID == other.SkuPriceID && p.Quantity.Cmp(other.Quantity) == 0 && p.Cost.Cmp(other.Cost) == 0
 }
 
 // plainly is a value the plan states as a CheaperSetting writes it, nil for

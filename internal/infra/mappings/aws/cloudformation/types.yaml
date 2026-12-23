@@ -1504,6 +1504,9 @@ types:
       num_node_groups: {from: NumNodeGroups, later: true}
       replicas_per_node_group: {from: ReplicasPerNodeGroup, later: true}
       snapshot_retention_limit: SnapshotRetentionLimit
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
+      member_clusters: "The template names no such value: AWS tells it after the deployment."
   AWS::ElastiCache::ServerlessCache:
     as: aws_elasticache_serverless_cache
     settings:
@@ -1600,6 +1603,7 @@ types:
           volume_type: {from: VolumeType, later: true}
       elasticsearch_version: ElasticsearchVersion
     ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
       ebs_options.throughput: "CloudFormation has no property for the throughput of an Elasticsearch domain."
   AWS::EventSchemas::Registry:
     as: aws_schemas_registry
@@ -2277,6 +2281,8 @@ types:
           volume_size: VolumeSize
           volume_type: {from: VolumeType, later: true}
       engine_version: {from: EngineVersion, later: true}
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
   AWS::Organizations::Account:
     as: aws_organizations_account
   AWS::Organizations::Organization:
@@ -2328,6 +2334,7 @@ types:
       performance_insights_retention_period: {from: PerformanceInsightsRetentionPeriod, later: true}
       storage_type: {from: StorageType, later: true}
     ignores:
+      cluster_members: "The template names no such value: AWS tells it after the deployment."
       arn: "The template names no such value: AWS tells it after the deployment."
       cluster_resource_id: "The template names no such value: AWS tells it after the deployment."
   AWS::RDS::DBClusterEndpoint:

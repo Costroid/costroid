@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/Costroid/costroid/main/cmd/costroid/testdata/objects/savings.schema.json",
+  "$id": "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/savings/v0.1/savings.schema.json",
   "title": "What costroid infra savings --json prints, version 0.1",
-  "description": "What the resources of one Terraform state or more cost in a calendar month at list price, and the settings that do the same for less. Amounts are estimates for one month, exact, as decimal text. None is a saving made. It holds the names of resources and of settings with their values, and no value the state marks as sensitive.",
+  "description": "What the resources of one Terraform state or more cost in a calendar month at list price, and the settings that do the same for less. Amounts are estimates for one month, exact, as decimal text. None is a saving made. It holds the names of resources, the ids their provider gave them, and settings with their values, and no value the state marks as sensitive.",
   "type": "object",
   "properties": {
     "schema": {
@@ -91,6 +91,9 @@
       "description": "How many resources leave out a value that tells whether a cheaper setting fits.",
       "type": "integer",
       "minimum": 0
+    },
+    "to_follow": {
+      "$ref": "#/$defs/to_follow"
     }
   },
   "required": [
@@ -108,7 +111,8 @@
     "look_at",
     "avoidable_charges",
     "unpriced",
-    "condition_unknown"
+    "condition_unknown",
+    "to_follow"
   ],
   "additionalProperties": false,
   "$defs": {
@@ -632,6 +636,259 @@
         "type",
         "reason"
       ],
+      "additionalProperties": false
+    },
+    "to_follow": {
+      "description": "The same changes, as a tool that reads the bill needs them. It stands for itself: such a tool needs nothing else of the object, and no name of a state is in it.",
+      "type": "object",
+      "properties": {
+        "as_of": {
+          "description": "The moment the prices and the ends of support are of, in UTC. It is when the list was made, unless --at named another.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        },
+        "currency": {
+          "description": "The currency of every amount. All of them are in one.",
+          "const": "USD"
+        },
+        "entries": {
+          "description": "One entry for what a bill can show as one, the largest first and those with no amount last. No id is in two of them.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/followed"
+          }
+        }
+      },
+      "required": [
+        "as_of",
+        "currency",
+        "entries"
+      ],
+      "additionalProperties": false
+    },
+    "followed": {
+      "description": "Everything that is charged under the same ids. A bill cannot tell two changes of one resource apart.",
+      "type": "object",
+      "properties": {
+        "bill_ids": {
+          "description": "The ids the bill charges it under, whole. Compare them without regard to letter case. Empty where one of them is not known.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "uniqueItems": true
+        },
+        "no_bill_id": {
+          "description": "Why bill_ids is empty, and null where it is not. form_unknown: no public page or bill shows how a bill names a resource of this kind. not_in_state: the state leaves out what the id is made of. new_resources: the change reaches resources that do not run yet.",
+          "enum": [
+            null,
+            "form_unknown",
+            "not_in_state",
+            "new_resources"
+          ]
+        },
+        "list_cost_decrease": {
+          "description": "What all the changes take off in the month at list price. Null for a charge by use.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^[0-9]+(\\.[0-9]+)?$"
+            }
+          ]
+        },
+        "quality": {
+          "description": "What the amount rests on, as under change, and null where there is none.",
+          "enum": [
+            null,
+            "complete",
+            "assumed_usage",
+            "defaulted_attribute"
+          ]
+        },
+        "changes": {
+          "description": "The changes that make the amount together.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/followed_change"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "bill_ids",
+        "no_bill_id",
+        "list_cost_decrease",
+        "quality",
+        "changes"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "no_bill_id": {
+                "const": null
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "bill_ids": {
+                "minItems": 1
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "bill_ids": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "list_cost_decrease": {
+                "const": null
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "quality": {
+                "const": null
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "quality": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "followed_change": {
+      "type": "object",
+      "properties": {
+        "address": {
+          "description": "The resource's address in the state, without an index where instances is above 1.",
+          "type": "string",
+          "minLength": 1
+        },
+        "instances": {
+          "description": "How many instances of the resource the entry stands for.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "rule": {
+          "description": "The rule, by a name that keeps its meaning.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "settings": {
+          "description": "The settings to write, all together, with those the provider refuses the change without. Empty where add is not null.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/setting"
+          }
+        },
+        "add": {
+          "description": "A free resource to add in place of a setting to write.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "description": "Its type.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "settings": {
+                  "description": "What it states.",
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "description": "The attribute.",
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "to": {
+                        "description": "Its value.",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "path",
+                      "to"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "type",
+                "settings"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "page": {
+          "description": "The provider's page the rule comes from.",
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "page_read": {
+          "description": "The day it was read.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        }
+      },
+      "required": [
+        "address",
+        "instances",
+        "rule",
+        "settings",
+        "add",
+        "page",
+        "page_read"
+      ],
+      "if": {
+        "properties": {
+          "add": {
+            "const": null
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "settings": {
+            "minItems": 1
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "settings": {
+            "maxItems": 0
+          }
+        }
+      },
       "additionalProperties": false
     }
   }
