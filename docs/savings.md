@@ -1,7 +1,5 @@
 # Find the savings in what already runs
 
-> In no release yet: this is on `main`, after 1.0.0-alpha.51.
-
 `costroid infra savings` reads a Terraform or OpenTofu state and names the settings that do the same for less. It is one command and one screen. For each setting it says what it saves a month at list price, what to write, and what the next apply does to the resource.
 
 ## What leaves your machine
