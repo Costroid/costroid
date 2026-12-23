@@ -88,6 +88,7 @@ var unreleased = []struct{ page, line string }{
 	{"troubleshooting.md", "| `costroid: nothing was posted on the pull request"},
 	{"troubleshooting.md", "| `costroid: warning: no rows are read from the directory"},
 	{"troubleshooting.md", "Where a Jenkinsfile installs Costroid"},
+	{"troubleshooting.md", "On GitHub and GitLab, `doctor` also holds"},
 	{"troubleshooting.md", "| `Next: open a request, as https://docs.costroid.com/other-build-systems"},
 	{"infrastructure.md", "- [Price infrastructure on each merge request]"},
 	{"recipes.md", "Set to `none`, the same template runs no agent"},

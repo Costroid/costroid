@@ -30,7 +30,7 @@ At start the service waits for Postgres while it does not answer yet: its name d
 
 ### Upgrade
 
-Upgrade the service before the CLI or the Action that send it rows. A service refuses a `costroid/` tag that is newer than it is, and a later release may write one, as `costroid/uncached_unit_price` arrived with the prompt-cache figures. Such a row rejects the whole request with `422` `ROW_INVALID` and `a costroid/ tag this version does not define`, and nothing in it is stored. The `ingest` stage does not send refused rows again, so a run sent to an older service stays out of the ledger. Its rows are still in the run's `costroid-rows` artifact for the artifact's retention.
+Upgrade the service before the CLI or the Action that send it rows. A service refuses a `costroid/` tag or a column that is newer than it is, and a later release may write one, as `costroid/uncached_unit_price` arrived with the prompt-cache figures. Such a row rejects the whole request with `422` `ROW_INVALID` and `a costroid/ tag this version does not define`, or `<column> is not a column of the row contract`, and nothing in it is stored. The `ingest` stage does not send refused rows again, so a run sent to an older service stays out of the ledger. Its rows are still in the run's `costroid-rows` artifact for the artifact's retention.
 
 ## Bind an owner by its id
 

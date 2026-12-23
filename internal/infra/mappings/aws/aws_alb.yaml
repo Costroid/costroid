@@ -101,7 +101,7 @@ usage:
   cross_zone_gb:
     kind: number
     unit: GB
-    description: The data the load balancer sends to other Availability Zones of its own Region in a month. AWS bills it at both ends, so the estimate counts each GB twice.
+    description: The data a Network Load Balancer sends to other Availability Zones of its own Region in a month. AWS bills it at both ends, so the estimate counts each GB twice. AWS charges nothing for it on an application one, so leave it empty there.
   cross_region_gb:
     kind: number
     unit: GB
