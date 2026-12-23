@@ -1,14 +1,16 @@
-**Within budget, by the job's own figures: this run is within its run budget, priced at list (Tokens only, web searches left out). Nothing outside the job checked the figures, so the check is neutral. Amounts are withheld here.**
+**Over budget: this run is over its run budget, priced at list (Measured). This run's web searches took it over. Amounts are withheld here.**
 
-Pull request budget: unchecked rows cannot satisfy a budget. This pull request's runs are within the budget. The total is at list (Tokens only, web searches left out).
+Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
+
+Pull request budget: this pull request's runs are over the budget. The total is at list (Measured). This run's web searches took it over.
+
+[The approval page](https://docs.costroid.com/approval) says how a reviewer approves a failed check.
 
 ### Costroid
 
 | Basis | Catalog | Enforcement |
 | --- | --- | --- |
-| Tokens only, web searches left out | `0.1.0` | the wrapper stops the process at the cap |
-
-Web searches are left out: they are priced apart from the tokens, and the figures count tokens alone. The budgets of this check do not count web searches.
+| Measured | `0.1.0` | the wrapper stops the process at the cap |
 
 Amounts and token counts are off on this public repository (`comment.show_cost: false`). The step's outputs and the check run's machine block carry them.
 

@@ -2,13 +2,17 @@ package run
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/Costroid/costroid/internal/adapter"
 	"github.com/Costroid/costroid/internal/adapter/claudecode"
+	"github.com/Costroid/costroid/internal/catalog"
 	"github.com/Costroid/costroid/internal/focus"
 )
 
@@ -25,11 +29,10 @@ import (
 //	3 web searches x USD 10 per 1000               = 0.03
 //	what the run cost, its own total_cost_usd      = 0.0817
 const (
-	searchedOpus   = `"claude-opus-5-5":{"inputTokens":2000,"outputTokens":1000,"cacheReadInputTokens":8500,"cacheCreationInputTokens":4000,"cacheCreationEphemeral5mInputTokens":4000,`
-	searchedHaiku  = `"claude-haiku-5-5":{"inputTokens":15000,"outputTokens":1000,"cacheReadInputTokens":0,"cacheCreationInputTokens":0,`
-	searchedTokens = "0.0517"
-	searchedNote   = "web searches left out: 3, at USD 0.01 each"
-	searchedID     = "00000000-0000-4000-8000-0000000000e1"
+	searchedOpus  = `"claude-opus-5-5":{"inputTokens":2000,"outputTokens":1000,"cacheReadInputTokens":8500,"cacheCreationInputTokens":4000,"cacheCreationEphemeral5mInputTokens":4000,`
+	searchedHaiku = `"claude-haiku-5-5":{"inputTokens":15000,"outputTokens":1000,"cacheReadInputTokens":0,"cacheCreationInputTokens":0,`
+	searchedTotal = "0.0817"
+	searchedID    = "00000000-0000-4000-8000-0000000000e1"
 )
 
 // readSearched reads an execution file of an init line, one assistant message
@@ -75,11 +78,30 @@ func searchedLine(searches string) string {
 		`"cache_creation":{"ephemeral_5m_input_tokens":4000,"ephemeral_1h_input_tokens":0},"server_tool_use":` + searches + `}}}`
 }
 
-// TestARunsWebSearchesAreNeverPartOfAWholeCost holds each place Claude Code
-// states a search to one answer: the rows come to the tokens, one row notes
-// the three searches the total leaves out, and the two together are the run's
-// own total.
-func TestARunsWebSearchesAreNeverPartOfAWholeCost(t *testing.T) {
+// searchesOf are the rows of web searches, and how many searches they count. No
+// row may leave one out.
+func searchesOf(t *testing.T, rows []map[string]any) (searches []map[string]any, count int64) {
+	t.Helper()
+	for _, row := range rows {
+		if strings.Contains(row["ChargeDescription"].(string), "left out") {
+			t.Errorf("a row leaves searches out: %v", row["ChargeDescription"])
+		}
+		if row["SkuMeter"] != string(focus.WebSearch) {
+			continue
+		}
+		ran, err := strconv.ParseInt(row["ConsumedQuantity"].(string), 10, 64)
+		if err != nil {
+			t.Fatal(err)
+		}
+		searches, count = append(searches, row), count+ran
+	}
+	return searches, count
+}
+
+// TestARunsWebSearchesArePartOfItsCost holds each place Claude Code states a
+// search to one answer: a row for each request that searched, three searches
+// in all, and rows that come to the run's own total.
+func TestARunsWebSearchesArePartOfItsCost(t *testing.T) {
 	const noUsage = `{"input_tokens":2000}`
 	for name, tc := range map[string]struct {
 		result  string
@@ -97,36 +119,26 @@ func TestARunsWebSearchesAreNeverPartOfAWholeCost(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			read, rows := readSearched(t, tc.result, tc.session...)
-			if got := read.ListTotal.String(); got != searchedTokens {
-				t.Errorf("the tokens come to USD %s, want %s", got, searchedTokens)
+			if got := read.ListTotal.String(); got != searchedTotal || !read.PricedSearches || read.UnpricedSearches != 0 {
+				t.Errorf("the run comes to USD %s, want %s; %d searches have no price", got, searchedTotal, read.UnpricedSearches)
 			}
-			if left := read.LeftOut; left.WebSearches != 3 || left.Cost.String() != "0.03" || left.Unpriced != 0 {
-				t.Errorf("left out %+v", left)
+			searches, count := searchesOf(t, rows)
+			if count != 3 {
+				t.Errorf("the rows count %d searches", count)
 			}
-			if got := read.ListTotal.Add(read.LeftOut.Cost).String(); got != "0.0817" {
-				t.Errorf("with the searches the run comes to USD %s", got)
-			}
-			var noted int64
-			for _, row := range rows {
-				searches, _ := focus.WebSearchesNoted(row["ChargeDescription"].(string))
-				noted += searches.Count
-			}
-			if noted != 3 {
-				t.Errorf("the rows note %d searches", noted)
+			for _, row := range searches {
+				if row["ListUnitPrice"] != "10" || row["SkuPriceId"] != "anthropic:fee:web-search" || row["ConsumedUnit"] != "Requests" || row["PricingUnit"] != "1000 Requests" {
+					t.Errorf("a row of searches reads %v", row)
+				}
 			}
 		})
 	}
 }
 
-func TestARunWithNoWebSearchNotesNone(t *testing.T) {
+func TestARunWithNoWebSearchHasNoRowOfOne(t *testing.T) {
 	read, rows := readSearched(t, searchedResult(`{"server_tool_use":{"web_search_requests":0,"web_fetch_requests":4}}`, `"webSearchRequests":0`, `"webSearchRequests":0`))
-	if read.LeftOut.WebSearches != 0 {
-		t.Errorf("left out %+v", read.LeftOut)
-	}
-	for _, row := range rows {
-		if strings.Contains(row["ChargeDescription"].(string), "web search") {
-			t.Errorf("%v", row["ChargeDescription"])
-		}
+	if searches, count := searchesOf(t, rows); len(searches) != 0 || count != 0 || read.PricedSearches || read.UnpricedSearches != 0 {
+		t.Errorf("a run without a search has %d rows of them", len(searches))
 	}
 }
 
@@ -139,8 +151,53 @@ func TestSearchesDoNotHideAContextTier(t *testing.T) {
 	_, rows := perRunRows(t, assistantLine("claude-haiku-5-5", standardGlobal),
 		resultLine(`"claude-haiku-5-5":{"inputTokens":100001,"outputTokens":1000,"webSearchRequests":3,"costUSD":0.0405001}`))
 	wantRow(t, rows, "claude-haiku-5-5 input_uncached", "anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached", "0.1",
-		"Claude Code's own figure for it, USD 0.0405001 less USD 0.03 for its web searches, is its tokens at the prices up to 100000 input tokens", searchedNote)
-	if got := rowsTotal(t, rows).String(); got != "0.0105001" {
+		"Claude Code's own figure for it, USD 0.0405001 less USD 0.03 for its web searches, is its tokens at the prices up to 100000 input tokens")
+	if got := rowsTotal(t, rows).String(); got != "0.0405001" {
 		t.Errorf("the rows come to USD %s", got)
+	}
+}
+
+// TestARowOfWebSearchesReadsAsTheContractSays holds a request that ran three
+// searches, whose model the repository prices as another, to focus-row/v0.14:
+// the request's own columns, the fee's price, no token property, no context
+// tier in its notes, and an id that hashes the class.
+func TestARowOfWebSearchesReadsAsTheContractSays(t *testing.T) {
+	prices := pinned(t)
+	names, problems := prices.Names([]catalog.Entry{{Name: "team-opus", PriceAs: "anthropic/claude-opus-5-5"}})
+	if len(problems) != 0 {
+		t.Fatal(problems)
+	}
+	builder := rowBuilder{catalog: prices, agent: "claude-code", enforcement: adapter.Enforcement{Grade: adapter.GradeNone, Note: "none: held by nothing"}, credential: "ci-key", names: names}
+	request := adapter.Request{ID: "req_1", Provider: "anthropic", Model: "team-opus", ServiceTier: "standard", Start: pricedOn, End: pricedOn.Add(time.Second),
+		Tokens: adapter.Tokens{Output: 1000}, WebSearches: 3, Grain: adapter.PerRequest}
+	rows, err := builder.rows(adapter.Report{CostBasis: focus.Measured, CostSource: "agent_stream", SessionID: searchedID, Requests: []adapter.Request{request}})
+	if err != nil || len(rows) != 2 {
+		t.Fatalf("%d rows: %v", len(rows), err)
+	}
+	tokens, searches := rows[0], rows[1]
+	if err := searches.Check(); err != nil {
+		t.Error(err)
+	}
+	for column, got := range map[string][2]string{
+		"ChargeDescription":    {searches.ChargeDescription, "claude-opus-5-5 web searches; priced as claude-opus-5-5 by prices.models in costroid.yml; none: held by nothing"},
+		"ConsumedQuantity":     {searches.ConsumedQuantity.String() + " " + searches.ConsumedUnit, "3 Requests"},
+		"PricingQuantity":      {searches.PricingQuantity.String() + " of " + searches.PricingUnit, "0.003 of 1000 Requests"},
+		"ListCost":             {searches.ListCost.String(), "0.03"},
+		"EffectiveCost":        {searches.EffectiveCost.String(), "0.03"},
+		"SkuId":                {searches.SkuID, "anthropic/claude-opus-5-5/web_search"},
+		"SkuPriceDetails":      {fmt.Sprintf("%+v", *searches.SkuPriceDetails), fmt.Sprintf("%+v", focus.SkuPriceDetails{ModelID: "claude-opus-5-5"})},
+		"x_CostroidRowId":      {searches.RowID, focus.RowIdentity("req_1", focus.WebSearch)},
+		"x_CostroidRequestKey": {*searches.RequestKey, *tokens.RequestKey},
+		"Tags":                 {fmt.Sprint(searches.Tags), fmt.Sprint(tokens.Tags)},
+	} {
+		if got[0] != got[1] {
+			t.Errorf("%s reads %q, want %q", column, got[0], got[1])
+		}
+	}
+	// Google's sheet states no price for a search, so no row can.
+	request.Provider, request.Model = "google", "gemini-3.1-pro-preview"
+	rows, err = builder.rows(adapter.Report{CostBasis: focus.Measured, CostSource: "agent_stream", Requests: []adapter.Request{request}})
+	if err != nil || len(rows) != 1 || !strings.Contains(rows[0].ChargeDescription, "web searches left out: 3, with no price in the catalog") || unpricedSearches(rows) != 3 {
+		t.Errorf("%+v: %v", rows, err)
 	}
 }

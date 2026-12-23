@@ -1,6 +1,6 @@
 # Read a result from an agent
 
-Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.21`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.21). An object states its own version in `schema`.
+Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.22`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.22). An object states its own version in `schema`.
 
 ## Where the object is
 
@@ -51,6 +51,12 @@ Each entry of `figures` is one currency, one basis and one pair of grades. Figur
 Amounts and token counts are decimal strings. `reasoning_output` and `cached_input_reported` repeat tokens that `output` and `cache_read` already count, so they are not added to them.
 
 `cost_basis` says what the amount is: `measured` from an API key's usage, `list_equivalent` for a subscription run at list price, which nobody billed. `enforcement_grade` says what held the run to its cap, and [`adapters.md`](adapters.md) defines each grade. `run_identity` reads `unverified` on every object a CI job writes, because the agent's own job wrote the rows.
+
+### The web searches of a figure
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.51. That release leaves web searches out of the cost, and no object holds them.
+
+A provider charges for each web search its own tool runs, and `list_cost` and every budget hold that charge. No token count does, so an entry whose rows hold searches states them as `web_searches`, such as `{ "count": "3", "list_cost": "0.03" }`, and the object is then [`costroid.result/0.22`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.22). `list_cost` less `web_searches.list_cost` is what the tokens cost.
 
 ## Prompt cache
 

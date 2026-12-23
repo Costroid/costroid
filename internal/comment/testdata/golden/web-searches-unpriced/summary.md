@@ -8,7 +8,7 @@ Unchecked: the agent's own job wrote these figures, and nothing outside it check
 | --- | --- | --- |
 | USD 0.0517 | List-equivalent, not billed, web searches left out | the wrapper stops the process at the cap |
 
-1 web search is left out of USD 0.0517, and the catalog states no price for it, so the run cost more than that. The budgets of this check do not count web searches.
+1 web search is left out of USD 0.0517, and the catalog states no price for it, so the run cost more than that. The budgets of this check do not count them.
 
 <details>
 <summary>Cap, policy, agents, models, catalog and tokens</summary>

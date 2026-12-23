@@ -57,11 +57,11 @@ var enforcementGrades = map[string]bool{
 	enforcementGateway: true, "agent-flag": true, "wrapper-watchdog": true, "provider": true, enforcementNone: true,
 }
 
-// classes lists the token classes a row may carry.
+// classes lists the token classes a row may carry, and web_search.
 var classes = map[focus.TokenClass]bool{
 	focus.InputUncached: true, focus.CacheRead: true, focus.CacheWrite5m: true, focus.CacheWrite1h: true,
 	focus.CacheWrite30m: true, focus.CacheWrite12h: true, focus.Output: true, focus.ReasoningOutput: true,
-	focus.CachedInputReported: true,
+	focus.CachedInputReported: true, focus.WebSearch: true,
 }
 
 // charge is one row's raw facts, as either ingest path read them. It holds no
@@ -298,6 +298,16 @@ func (s *Server) price(c *charge, joined joinResult) (store.Record, error) {
 
 func (s *Server) applyPrice(priced *focus.Charge, c *charge) error {
 	start, _ := focus.ChargePeriod(c.start, c.end)
+	if c.class == focus.WebSearch {
+		// A provider charges for a search by the search, whatever the model,
+		// the tier or the length of the context.
+		fee, stated, err := s.Catalog.WebSearch(c.provider, start)
+		if err != nil || !stated {
+			return refuse(http.StatusUnprocessableEntity, codeUnknownPrice, "The catalog has no price for this row's web searches.")
+		}
+		priced.Price = &fee
+		return nil
+	}
 	price, err := s.Catalog.Lookup(catalog.Query{
 		Provider:           c.provider,
 		Model:              c.model,

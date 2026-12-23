@@ -60,7 +60,7 @@ const commitCap = "GitHub lists at most 250 commits of a pull request, so these 
 // sentences states each figure, then what the figures leave out. request is
 // the host's word for a change, and partial are the bases of this run's
 // figures that leave web searches out, so a total that adds one does too.
-func (l Lifetime) sentences(request string, partial map[spendKey]bool) []string {
+func (l Lifetime) sentences(request string, partial map[spendKey]string) []string {
 	shown := l.Figures[:min(len(l.Figures), maxLifetimeFigures)]
 	var lines []string
 	for _, figure := range shown {

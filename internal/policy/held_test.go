@@ -61,3 +61,30 @@ func TestHoldingKeepsEveryOtherLineAsItWas(t *testing.T) {
 		t.Errorf("%+v", found)
 	}
 }
+
+// TestHoldingPricesWebSearchesByTheSearch holds a request's row of searches to
+// the statement's model. The searches keep the provider's own fee, 10 USD for
+// 1,000, whatever the model, and the row stays one of searches.
+func TestHoldingPricesWebSearchesByTheSearch(t *testing.T) {
+	searched := `{"BillingCurrency":"USD","ChargePeriodStart":"2026-11-01T00:00:00Z","ConsumedQuantity":"3","ConsumedUnit":"Requests","ChargeDescription":"corp-haiku web searches","SkuId":"anthropic/corp-haiku/web_search","SkuMeter":"web_search","SkuPriceId":"anthropic:fee:web-search","PricingQuantity":"0.003","PricingUnit":"1000 Requests","ListUnitPrice":"10","ListCost":"0.03","Tags":{"costroid/agent":"claude-code","costroid/model":"corp-haiku","costroid/cost_basis":"measured"}}`
+	prices, err := heldCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	names, problems := prices.Names([]catalog.Entry{{Name: "corp-haiku", PriceAs: "anthropic/claude-haiku-5-5"}})
+	if len(problems) != 0 {
+		t.Fatal(problems)
+	}
+	held, _, err := HoldRows([]byte(searched+"\n"), names, heldCatalog)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`"SkuId":"anthropic/claude-haiku-5-5/web_search"`, `"SkuPriceId":"anthropic:fee:web-search"`, `"ListCost":"0.03"`,
+		`"PricingQuantity":"0.003"`, `"EffectiveCost":"0.03"`, `"ChargeDescription":"claude-haiku-5-5 web searches; priced as claude-haiku-5-5`,
+	} {
+		if !strings.Contains(string(held), want) {
+			t.Errorf("the row holds no %s: %s", want, held)
+		}
+	}
+}

@@ -147,6 +147,62 @@ func TestEmitRoundTripsThroughDecoder(t *testing.T) {
 	}
 }
 
+// TestASpanCountsItsRequestsWebSearches adds to the first recorded request the
+// row of its searches, and to its cache rows the price of uncached input that
+// a run states on them. The request stays one span: its cost is the tokens'
+// and the searches', the searches are a whole number, and serve's decoder
+// reads the same number back.
+func TestASpanCountsItsRequestsWebSearches(t *testing.T) {
+	lines := strings.SplitN(string(readFile(t, runRows)), "\n", 6)
+	cached := strings.NewReplacer(`"Tags":{`, `"Tags":{"costroid/uncached_unit_price":"0.1",`)
+	for i, line := range lines[:5] {
+		if strings.Contains(line, `"SkuMeter":"cache_`) {
+			lines[i] = cached.Replace(line)
+		}
+	}
+	var search map[string]any
+	if err := json.Unmarshal([]byte(lines[0]), &search); err != nil {
+		t.Fatal(err)
+	}
+	for column, value := range map[string]any{
+		"ChargeDescription": "claude-haiku-5-5 web searches", "ConsumedQuantity": "3", "ConsumedUnit": "Requests",
+		"ContractedCost": "0.03", "ContractedUnitPrice": "10", "ListCost": "0.03", "ListUnitPrice": "10",
+		"PricingQuantity": "0.003", "PricingUnit": focus.SearchPricingUnit,
+		"SkuId": "anthropic/claude-haiku-5-5/web_search", "SkuMeter": "web_search", "SkuPriceId": "anthropic:fee:web-search",
+		"x_CostroidRowId": focus.RowIdentity("searched", focus.WebSearch),
+	} {
+		search[column] = value
+	}
+	row, err := json.Marshal(search)
+	if err != nil {
+		t.Fatal(err)
+	}
+	spans := spansOf(t, []byte(strings.Join(slices.Insert(lines, 5, string(row)), "\n")))
+	if len(spans) != len(runRequests) {
+		t.Fatalf("%d spans, want %d", len(spans), len(runRequests))
+	}
+	for encoding, body := range bodies(t, spans) {
+		read := jsonSpanAttributes
+		if encoding == otlp.Protobuf {
+			read = protobufSpanAttributes
+		}
+		first := read(t, body)[0]
+		if got := first["costroid.web_searches"]; got != (attributeValue{"intValue", `"3"`}) {
+			t.Errorf("%s: the searches read %+v", encodingName(encoding), got)
+		}
+		if got := first[keyCostAmount].text; got != `"0.03079059"` {
+			t.Errorf("%s: the cost reads %s, want the tokens' 0.00079059 and the searches' 0.03", encodingName(encoding), got)
+		}
+		batch, err := otlp.Parse(body, encoding, otlp.Traces)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Contains(batch.Usage[0].Counts, otlp.Count{Class: focus.WebSearch, Tokens: 3}) {
+			t.Errorf("%s: serve reads %+v", encodingName(encoding), batch.Usage[0].Counts)
+		}
+	}
+}
+
 // TestServeReadsEmittedCostAttributes feeds the spans to the decoder serve
 // reads OTLP with, and holds each request's cost basis and enforcement grade
 // to its rows'. The Codex request's rows are measured, which a decoder that

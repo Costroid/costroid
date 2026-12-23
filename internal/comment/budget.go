@@ -22,7 +22,9 @@ type capCheck struct {
 	cost     decimal.Decimal
 	basis    string
 	// partial are the bases of figures that leave web searches out.
-	partial   map[spendKey]bool
+	partial map[spendKey]string
+	// searched are the web searches the cost holds.
+	searched  Searches
 	remainder decimal.Decimal
 	overshoot decimal.Decimal
 	// overshootTokens is nil when the rows hold too many requests to keep.
@@ -40,6 +42,7 @@ func (i Input) capCheck() *capCheck {
 		if figure.Currency == budgetCurrency {
 			bases[figure.Basis] = true
 			check.cost = check.cost.Add(figure.Cost)
+			check.searched.add(figure.Searched)
 			check.basis = figure.Basis
 		}
 	}
@@ -162,7 +165,11 @@ func (c *capCheck) over() string {
 	if c.overshootTokens != nil {
 		over += fmt.Sprintf(" and %s tokens", c.overshootTokens)
 	}
-	return over + " over the cap."
+	over += " over the cap."
+	if c.searched.took(c.cost, c.amount) {
+		over += " " + tookOver("this run")
+	}
+	return over
 }
 
 // Reconciliation is the last reconciliation of one credential's day.

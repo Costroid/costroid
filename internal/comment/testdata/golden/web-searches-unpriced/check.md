@@ -14,7 +14,7 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 | --- | --- | --- |
 | USD 0.0517 | List-equivalent, not billed, web searches left out | the wrapper stops the process at the cap |
 
-1 web search is left out of USD 0.0517, and the catalog states no price for it, so the run cost more than that. The budgets of this check do not count web searches.
+1 web search is left out of USD 0.0517, and the catalog states no price for it, so the run cost more than that. The budgets of this check do not count them.
 
 <details>
 <summary>Cap, policy, agents, models and catalog</summary>
