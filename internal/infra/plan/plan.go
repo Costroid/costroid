@@ -124,6 +124,10 @@ type Resource struct {
 	// region is the Region of a resource whose plan states it beside it.
 	region        string
 	configAddress string
+	// stays says the resource is one that a change set leaves out, because it
+	// stays as it is, and that is known from the template beside it. The plan
+	// does not list what else refers to it.
+	stays bool
 	// steps are the modules and the resource its address goes through.
 	steps []addressStep
 }
@@ -979,8 +983,12 @@ func (p *Plan) referrers(r Resource, resourceType, path string, after bool) ([]R
 }
 
 // ask answers the question of what refers to the resources of r's type, and
-// keeps the answer.
+// keeps the answer. It is nil for a resource whose referrers the plan does not
+// list.
 func (p *Plan) ask(r Resource, resourceType, path string, after bool) *answer {
+	if r.stays {
+		return nil
+	}
 	asked := question{from: resourceType, path: path, to: r.Type, after: after}
 	p.answering.Lock()
 	defer p.answering.Unlock()
