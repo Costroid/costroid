@@ -28,6 +28,9 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - **Plan with no cloud key stored in your repository.** `costroid init --agent none --auth oidc` writes a plan that signs in to AWS, Azure or Google Cloud with the job's own token. [`docs/infrastructure.md`](docs/infrastructure.md#sign-in-with-no-stored-key) has the commands that make each cloud trust it.
 - **Make a credential that can only read.** The guide now has the commands for AWS, Azure and Google Cloud, and [lists what each cloud's reading role leaves out](docs/infrastructure.md#make-a-credential-that-can-only-read).
 - **Plan with OpenTofu.** `costroid init --agent none` sees which of the two a repository runs and writes the plan for it. On GitLab, Azure DevOps and Jenkins the setting is `TERRAFORM_DISTRIBUTION`.
+- **Price a plan that HCP Terraform makes.** Where your configuration keeps its state in a workspace there, `costroid init github --agent none` writes a workflow that starts a plan in the workspace and prices it. The job holds one token and no key of your cloud. [`docs/infrastructure.md`](docs/infrastructure.md#plans-in-hcp-terraform) says which token.
+- **Price every unit a pull request changes with Terragrunt.** `costroid init github --agent none` writes one job that plans those units and no other. One comment states the sum of them, and names the unit beside each resource. [`docs/infrastructure.md`](docs/infrastructure.md#terragrunt) has the command.
+- **Price a directory of plans at once.** `costroid infra estimate --plan`, `costroid prices build --for-plan` and the action's `infrastructure-plan` take a directory. Each plan in it is [a project named after its path](docs/infrastructure.md#a-directory-of-plans).
 
 ### Fixed
 
@@ -40,6 +43,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 - `--auth oidc` has not signed in to a real account of any cloud. Its steps for AWS and Google Cloud ran against stand-ins on our own machine. The one for Azure has not run.
 - The workflows for several directories and for OpenTofu have not run on GitHub or Azure DevOps. The ones for several directories ran on a real GitLab and a real Jenkins.
+- The workflow for HCP Terraform ran with the real Terraform and OpenTofu against a stand-in server, and not against HCP Terraform itself. The one for Terragrunt ran with the real Terragrunt on our own machine, with units that hold no resource of a cloud.
 - No plan of a public module met the conditions for the offer of Premium SSD v2, so only our own test plans have shown it.
 - The searches, the change at each SKU and the word that a plan has no price are held to the published `integration/v0.16`. No batch of it has gone to a live platform yet.
 
