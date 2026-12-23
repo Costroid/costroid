@@ -101,11 +101,7 @@ func (r *Result) cheaper(o Options, m *mapping.Mapping, rule mapping.Cheaper, re
 	if runs && (rule.Running == mapping.RunsNone || rule.StackReplaces && resource.CloudFormation != nil) {
 		return nil, true, nil
 	}
-	region, err := regionOf(o.Plan, resource, resource.After)
-	if err != nil {
-		return nil, false, err
-	}
-	found, known, err := m.OfferOf(rule, input(o.Plan, o.Usage, resource, resource.After, true, region, r.Hours, o.At))
+	found, known, err := m.OfferOf(rule, inPlace(o.Plan, o.Usage, resource, resource.After, true, r.Hours, o.At))
 	if found == nil || err != nil {
 		return nil, known, err
 	}

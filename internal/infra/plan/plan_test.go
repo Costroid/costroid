@@ -263,22 +263,24 @@ func TestAPlanThatStatesNoCompleteIsReadByItsState(t *testing.T) {
 func TestTheRegionComesFromAVariableOrIsSaidUnknown(t *testing.T) {
 	plan := func(region string) string {
 		return `{"format_version":"1.2","variables":{"region":{"value":"eu-west-1"}},
-"configuration":{"provider_config":{"aws":{"full_name":"registry.terraform.io/hashicorp/aws","expressions":{"region":` + region + `}}},
+"configuration":{"provider_config":{"aws":{"full_name":"registry.terraform.io/hashicorp/aws","expressions":{` + region + `}}},
 "root_module":{"resources":[{"address":"aws_instance.a","provider_config_key":"aws"}]}},
 "resource_changes":[{"address":"aws_instance.a","mode":"managed","type":"aws_instance","provider_name":"registry.terraform.io/hashicorp/aws","change":{"actions":["create"],"after":{}}}]}`
 	}
-	for expression, want := range map[string]string{
-		`{"constant_value":"eu-central-1"}`: "eu-central-1",
-		`{"references":["var.region"]}`:     "eu-west-1",
-		`{"references":["local.region"]}`:   "",
+	for expression, c := range map[string]struct{ want, why string }{
+		`"region":{"constant_value":"eu-central-1"}`: {"eu-central-1", ""},
+		`"region":{"references":["var.region"]}`:     {"eu-west-1", ""},
+		`"region":{"references":["local.region"]}`:   {"", "states its region in a way the plan does not resolve"},
+		`"region":{}`:                      {"", "states its region in a way the plan does not resolve"},
+		`"project":{"constant_value":"a"}`: {"", "no region is stated for aws_instance.a or for its provider"},
 	} {
 		p, err := Parse([]byte(plan(expression)))
 		if err != nil {
 			t.Fatal(err)
 		}
 		region, err := p.Region(p.Resources[0])
-		if region != want || (want == "") != (err != nil) {
-			t.Errorf("%s: %q, %v, want %q", expression, region, err, want)
+		if region != c.want || (c.why == "") != (err == nil) || err != nil && !strings.Contains(err.Error(), c.why) {
+			t.Errorf("%s: %q, %v, want %q, %q", expression, region, err, c.want, c.why)
 		}
 	}
 }
