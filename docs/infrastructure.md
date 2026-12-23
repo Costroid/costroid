@@ -2452,11 +2452,12 @@ Terraform needs one credential, for your cloud, to read your resources and your 
 3. Set the repository secrets of the plan step, which `init` lists, to [a credential that can only read](#make-a-credential-that-can-only-read). For AWS they are `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. The plan runs with `-lock=false`, so it writes no state lock. Or [store no key at all](#sign-in-with-no-stored-key).
 4. Open a pull request.
 
-`init` reads three more things from your repository:
+`init` reads four more things from your repository:
 
 - **The cloud.** Where all of it is Azure's or all of it Google Cloud's, the workflow signs in there and reaches that cloud's hosts. Terraform of several clouds gets AWS's sign-in, and [the table below](#sign-in-another-way) has the others'.
 - **The version.** The workflow installs the newest Terraform. Where `required_version` asks for one release, such as `1.9.8`, or the patches of one minor, such as `~> 1.9.0`, it installs that. A `.terraform-version` file comes first.
 - **OpenTofu.** The workflow installs and runs `tofu` where the lock files name `registry.opentofu.org`. With no lock file, a `.tofu` file or an `.opentofu-version` file says the same, and the second names the version.
+- **HCP Terraform.** Where a `cloud` block or a `remote` backend keeps the state in a workspace, [the workspace makes the plan](#plans-in-hcp-terraform). Modules from its private registry get the token they need.
 
 If your organization allows only some actions, [allow these first](recipes.md#where-an-organization-allows-only-some-actions).
 
@@ -2626,7 +2627,10 @@ The comment then says that there is no estimate, and the log of the plan step sa
 | `Unsupported Terraform Core version`, or `Unsupported OpenTofu Core version` | Under `hashicorp/setup-terraform`, add a `with` block whose `terraform_version` names yours. Under `opentofu/setup-opentofu` it is `tofu_version`. |
 | `AccessDenied`, `AuthorizationFailed` or `Error 403` | The credential signs in and may not read what the log names. Add that read to it. [Make a credential that can only read](#make-a-credential-that-can-only-read) lists what the clouds' own reading roles leave out. |
 | `Terraform does not have the necessary permissions to register Resource Providers` | Version 4 of Azure's provider asks for more than reading. Set `ARM_RESOURCE_PROVIDER_REGISTRATIONS: none` in the step's `env`. |
-| `domain not allowed`, in the log of `harden-runner` | Add the host to `allowed-endpoints`: your private registry, or `app.terraform.io:443` where HCP Terraform keeps your state. That state also needs a token, in `TF_TOKEN_app_terraform_io` in the step's `env`. |
+| `domain not allowed`, in the log of `harden-runner` | Add the host to `allowed-endpoints`: your private registry, or a host your providers call. |
+| `Required token could not be found` | HCP Terraform or Terraform Enterprise holds the state or a module. Run `init` again, or follow [Plans in HCP Terraform](#plans-in-hcp-terraform). |
+| `The log names no run of HCP Terraform` | The workspace leaves the plan to the job. [Where the job plans](#where-the-job-plans) has the step for it. |
+| `curl: (22) The requested URL returned error: 404`, after a plan in HCP Terraform | The token has no admin permission on the workspace. HCP Terraform gives the plan's JSON to no other. |
 
 ### Several directories
 
@@ -2659,6 +2663,31 @@ In a report step of your own, `costroid report --rows <directory> --agent-result
 - **A plan that fails.** The others keep their figures. The comment names the directory that has none and why, and no limit counts as kept.
 - **One credential for all.** Each job signs in with the same secrets. Where each environment has a cloud account of its own, let that credential assume a role in each, in the directory's provider block.
 - **More than ten.** Each directory is a job on a runner at each push. Leave out the ones whose cost you do not watch.
+
+### Plans in HCP Terraform
+
+A workspace in HCP Terraform makes the plan itself, with its own variables and its own sign-in to your cloud. The workflow `init` writes then starts one, waits for it and prices it. The job holds no key of your cloud, and one secret:
+
+```sh
+gh secret set TF_API_TOKEN
+```
+
+- **The token.** Make a team in HCP Terraform, give it admin permission on the workspaces you price and on no other, and use the team's token. HashiCorp gives the JSON of a plan to [no smaller permission](https://developer.hashicorp.com/terraform/cloud-docs/workspaces/run/cli), because it holds values the log hides. Such a token can also apply, and anyone who can push a branch to the repository can use it. The workflow only plans.
+- **The run.** It is a speculative plan, which HCP Terraform can never apply. It works beside a workspace that is connected to your repository, and in one that is not. A connected one also plans the pull request itself, so each push then has two runs there.
+- **Terraform Enterprise.** The same, at the `hostname` your configuration names. The runner must reach it.
+
+#### Where the job plans
+
+A workspace whose execution mode is Local keeps the state, and leaves the plan to the job. The job then signs in to your cloud too. `costroid init github --agent none --auth oidc` writes that, with [no stored key](#sign-in-with-no-stored-key). For a stored key, add the secrets of [your cloud](#sign-in-another-way) to the plan step, and let its script end so:
+
+```sh
+terraform init -input=false
+terraform plan -input=false -lock=false -out=plan.tfplan
+```
+
+Then set `infrastructure-plan` to `${{ env.TF_DIRECTORY }}/plan.tfplan`.
+
+On GitLab, Azure DevOps and Jenkins our files plan in the job. They need a workspace of this kind, and `TF_TOKEN_app_terraform_io` beside your cloud's credential.
 
 ### What gets no estimate
 

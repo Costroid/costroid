@@ -1031,6 +1031,10 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 			flags.terraform = findTerraform(repo.root)
 			flags.directory = flags.terraform.directory()
 			flags.settings = readPlan(repo.root, flags.terraform)
+			if flags.auth == oidcAuth {
+				// The job signs in to the cloud, so it is the job that plans.
+				flags.settings.hcp.plans = false
+			}
 		}
 	}
 	source, err := fs.ReadFile(recipes, path.Join("recipes", name))
@@ -1282,6 +1286,9 @@ func buildRecipe(name string, source []byte, release pin, flags initFlags) ([]by
 	recipe = dropCopyInstruction(recipe)
 	if flags.auth == oidcAuth && flags.host == githubHost {
 		recipe = rewordHeader(recipe, tokenHeader.Replace)
+	}
+	if flags.settings.hcp.plans && flags.host == githubHost {
+		recipe = rewordHeader(recipe, hcpHeader.Replace)
 	}
 	if flags.postReview {
 		if recipe, err = addPostReview(name, recipe); err != nil {
@@ -1594,6 +1601,7 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 		if flags.auth == oidcAuth {
 			needs = oidcNeeds(needs, githubHost, of, flags.settings.cloud)
 		}
+		needs = flags.settings.hcp.needs(needs, flags.settings.cloud, flags.auth == oidcAuth)
 		fmt.Fprint(said, "\n"+wrap(flags.terraform.needsOf(needs), usageWidth))
 	}
 	commands := repo.climb()

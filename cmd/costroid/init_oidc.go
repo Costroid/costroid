@@ -162,6 +162,10 @@ var oidcMay = map[string]string{
 	pulumiRecipe: "can only read",
 }
 
+// googlePriceKey is what init says of the key to Google's prices, where the
+// plan needs no key of the project.
+const googlePriceKey = " COSTROID_GCP_API_KEY opens Google's public price list and nothing in your project: " + cli.Documentation + "/infrastructure#make-a-google-api-key shows how to make one."
+
 // oidcNeeds is what init leaves to the person where the plan signs in with the
 // job's ID token. shipped is what it says of a stored key, of which the part
 // that names the settings stays. recipe is the one of GitHub that plans with
@@ -191,7 +195,7 @@ func oidcNeeds(shipped, host, recipe, cloud string) string {
 	case recipe == pulumiRecipe:
 		said += " PULUMI_ACCESS_TOKEN is still a secret. A preview runs the program of the branch beside it, so use a token that can only preview the stack."
 	case cloud == "google":
-		said += " COSTROID_GCP_API_KEY opens Google's public price list and nothing in your project: " + cli.Documentation + "/infrastructure#make-a-google-api-key shows how to make one."
+		said += googlePriceKey
 	}
 	return ownSettings.FindString(shipped) + said
 }

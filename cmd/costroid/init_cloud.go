@@ -55,6 +55,7 @@ var (
 	planHostsNote   = regexp.MustCompile(`(?m)^( +# Block mode: the job reaches only these hosts\. ).*(?:\n +#.*)*$`)
 	planHosts       = regexp.MustCompile(`(?m)^( +)\*\.amazonaws\.com:443$`)
 	planCredential  = regexp.MustCompile(`(?m)^( +)AWS_ACCESS_KEY_ID: .*\n +AWS_SECRET_ACCESS_KEY: .*$`)
+	awsSecrets      = regexp.MustCompile(`(?m)^() +AWS_ACCESS_KEY_ID: .*\n +AWS_SECRET_ACCESS_KEY: .*\n`)
 	estimateInputs  = regexp.MustCompile(`(?m)^( +)with:\n +stage: estimate$`)
 	setupTerraform  = regexp.MustCompile(`(?m)^(?: +#.*\n)*( +- uses: hashicorp/setup-terraform@.*)$`)
 )
@@ -81,12 +82,15 @@ type terraformSettings struct {
 	// the release of the tool.
 	opentofu    bool
 	versionFile string
+	// hcp is what the Terraform reads from HCP Terraform.
+	hcp hcpTerraform
 }
 
 // readPlan reads the settings from the Terraform in the directories found.
 func readPlan(root string, found foundTerraform) terraformSettings {
 	var settings terraformSettings
 	var clouds []string
+	var uses []hcpUse
 	asked := map[string]string{}
 	settings.opentofu, settings.versionFile = found.opentofu, terraformVersion
 	if found.opentofu {
@@ -97,6 +101,7 @@ func readPlan(root string, found foundTerraform) terraformSettings {
 		if err != nil {
 			continue
 		}
+		var use hcpUse
 		for _, file := range files {
 			if name := file.Name(); !file.Type().IsRegular() || !strings.HasSuffix(name, ".tf") && !strings.HasSuffix(name, ".tofu") {
 				continue
@@ -105,6 +110,7 @@ func readPlan(root string, found foundTerraform) terraformSettings {
 			for _, match := range cloudBlock.FindAllSubmatch(source, -1) {
 				clouds = append(clouds, strings.Replace(string(match[1])+string(match[2]), "azapi", "azurerm", 1))
 			}
+			use.read(source)
 			settings.registers = settings.registers || ownRegistration.Match(source)
 			if match := stateBackend.FindSubmatch(source); match != nil {
 				settings.state = string(match[1])
@@ -113,7 +119,9 @@ func readPlan(root string, found foundTerraform) terraformSettings {
 				asked[directory] = strings.TrimPrefix(strings.Replace(string(match[1]), "~>", "~", 1), "=") + string(match[2])
 			}
 		}
+		uses = append(uses, use)
 	}
+	settings.hcp = usesOf(uses)
 	slices.Sort(clouds)
 	if clouds = slices.Compact(clouds); len(clouds) == 1 {
 		settings.cloud = clouds[0]
@@ -161,8 +169,13 @@ func (s terraformSettings) lines() []recipeLine {
 	} else if s.version != "" {
 		lines = append(lines, recipeLine{setupTerraform, "\n        with:\n          terraform_version: \"" + s.version + "\""})
 	}
+	lines = append(lines, s.hcp.lines()...)
 	signIn, ok := planSignIns[s.cloud]
 	if !ok {
+		if s.hcp.plans {
+			// The workspace holds the cloud's credential.
+			lines = append(lines, recipeLine{awsSecrets, ""})
+		}
 		return lines
 	}
 	hosts := signIn.hosts
@@ -185,8 +198,12 @@ func (s terraformSettings) lines() []recipeLine {
 	lines = append(lines,
 		recipeLine{planHostsNote, "The last ones are\n      # Terraform's and the cloud's own."},
 		recipeLine{planHosts, strings.Join(hosts, "\n            ")},
-		recipeLine{planCredential, strings.Join(credential, "\n          ")},
 	)
+	if s.hcp.plans {
+		lines = append(lines, recipeLine{awsSecrets, ""})
+	} else {
+		lines = append(lines, recipeLine{planCredential, strings.Join(credential, "\n          ")})
+	}
 	if signIn.priceKey != "" {
 		lines = append(lines, recipeLine{estimateInputs, "env:\n          " + fromSecret(signIn.priceKey) + "\n        with:\n          stage: estimate"})
 	}
