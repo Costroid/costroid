@@ -74,6 +74,8 @@ type Figure struct {
 	// Subscription is true when every row of the figure notes a run that
 	// proved a subscription login.
 	Subscription bool
+	// Searches are the web searches the rows note, which Cost leaves out.
+	Searches Searches
 }
 
 // Trace is the rows of one Figure that share a catalog, a token class and a
@@ -397,6 +399,13 @@ func (t *tally) add(line []byte) error {
 		return err
 	}
 	entry.proxyCaps[parsed.proxyCap()] = struct{}{}
+	if searches, noted := focus.WebSearchesNoted(parsed.ChargeDescription); noted {
+		left := Searches{Count: searches.Count, Cost: searches.Cost()}
+		if searches.Each == nil {
+			left.Unpriced = searches.Count
+		}
+		entry.figure.Searches.add(left)
+	}
 	if parsed.subscription() {
 		entry.subscriptionRows++
 	}

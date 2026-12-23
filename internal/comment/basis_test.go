@@ -20,11 +20,12 @@ var (
 )
 
 // basisNames are the words that name a basis after an amount: each label
-// whole, and the first word of each, which a sum over several bases uses.
+// whole, as it reads with and without web searches left out, and the first
+// word of each, which a sum over several bases uses.
 func basisNames() (whole, first string) {
 	var labels, words []string
 	for _, basis := range basisOrder {
-		labels = append(labels, regexp.QuoteMeta(basisLabels[basis]))
+		labels = append(labels, regexp.QuoteMeta(basisLabels[basis]), regexp.QuoteMeta(BasisLabel(basis, true)))
 		word, _, _ := strings.Cut(basisLabels[basis], ",")
 		words = append(words, regexp.QuoteMeta(word))
 	}
@@ -55,6 +56,10 @@ func basisForms() []basisForm {
 	return []basisForm{
 		// A cost: at list, then its basis, or the bases it adds, in brackets.
 		form("cost", `\bAMOUNT at list \((?:`+whole+`|(?:`+first+`)(?:, (?:`+first+`))* and (?:`+first+`) together|every basis together)\)`),
+		// The web searches a cost leaves out: the cost named again, then what
+		// they cost at list and what the run comes to with them.
+		form("searches", `\b[0-9]+ web search(?:es are| is) left out of AMOUNT\b`),
+		form("searches", `^At list (?:they cost|it costs) AMOUNT, so the run comes to AMOUNT with (?:them|it)$`),
 		// A baseline: at list, then which runs it is the P95 or the median of.
 		form("baseline", `\bAMOUNT at list (?:P95 of this agent's latest [0-9]+ runs|median of earlier runs)`),
 		// An amount a person set, named by what it is: a budget, a limit or a

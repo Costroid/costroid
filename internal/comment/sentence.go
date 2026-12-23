@@ -51,6 +51,9 @@ type telling struct {
 	// moves says what the change moves in the report's one infrastructure
 	// figure, empty when there are several or the rows do not say.
 	moves string
+	// partial are the currencies and bases whose figures leave web searches
+	// out.
+	partial map[spendKey]bool
 }
 
 // recordingShown reports figures that are the demo's recorded run's: a
@@ -68,6 +71,7 @@ func (i Input) telling() telling {
 		forkRows:        i.forkRows,
 		besideEstimates: len(i.Ledger.Infrastructure.Figures) > 0,
 		request:         i.request(),
+		partial:         i.Ledger.partial(),
 	}
 	if i.approved() {
 		told.approval = i.Approval
@@ -556,14 +560,14 @@ func allowedIncrease(result policy.Result, shown bool) string {
 
 // totalBases are the bases a pull request's total adds, in basisOrder. Empty
 // when the object states no total.
-func (b Block) totalBases() []string {
+func (b telling) totalBases() []string {
 	var bases []string
 	if b.Lifetime != nil {
 		for _, basis := range basisOrder {
 			if slices.ContainsFunc(b.Lifetime.Figures, func(figure BlockLifetimeFigure) bool {
 				return figure.Currency == budgetCurrency && figure.CostBasis == basis
 			}) {
-				bases = append(bases, basis)
+				bases = append(bases, markedBasis(b.partial, budgetCurrency, basis))
 			}
 		}
 	}
@@ -578,11 +582,11 @@ func atList(bases []string) string {
 	case 0:
 		return " at list (every basis together)"
 	case 1:
-		return " at list (" + basisLabels[bases[0]] + ")"
+		return " at list (" + basisLabel(bases[0]) + ")"
 	}
 	labels := make([]string, len(bases))
 	for index, basis := range bases {
-		labels[index], _, _ = strings.Cut(basisLabels[basis], ",")
+		labels[index], _, _ = strings.Cut(basisLabel(basis), ",")
 	}
 	return " at list (" + listed(labels, 0) + " together)"
 }
@@ -609,7 +613,7 @@ func (b Block) subject() string {
 }
 
 // priced ends a figure that names no amount with how the run was priced.
-func (b Block) priced(said cut) string {
+func (b telling) priced(said cut) string {
 	if len(b.Figures) == 0 {
 		return ""
 	}
@@ -618,11 +622,11 @@ func (b Block) priced(said cut) string {
 
 // figures lists the first figures of the run and counts the rest. Withheld,
 // it lists each basis once and no amount.
-func (b Block) figures(said cut) string {
+func (b telling) figures(said cut) string {
 	shown := b.Amounts == amountsShown
 	var clauses []string
 	for _, figure := range b.Figures {
-		clause := "at list (" + basisLabels[figure.CostBasis] + ")"
+		clause := "at list (" + basisLabel(markedBasis(b.partial, figure.Currency, figure.CostBasis)) + ")"
 		switch {
 		case shown:
 			clause = Money(figure.Currency, figure.ListCost) + " " + clause

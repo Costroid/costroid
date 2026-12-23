@@ -11,7 +11,7 @@ Every amount Costroid shows carries a basis: what the amount was computed from, 
 | List-equivalent, from a receipt | `list_equivalent` | Token counts the pull request's author stated in a receipt of their own Claude Code sessions, priced at list from the pinned catalog the report carries | Nothing checked the counts. The receipt cannot say how the sessions billed, so the line says "at list" and never "not billed". No budget reads it, and it is never added to the run's figure | `costroid report`, from a receipt `costroid receipt` printed and the author posted. [`docs/receipt.md`](receipt.md) says what it reads |
 | Derived         | `derived`         | Token counts priced at a rate derived from a GPU's hourly cost divided by its measured throughput, for a model you host | As good as the throughput measurement behind the rate                                                                           | No command yet. The catalog holds no derived rate                                                                                                              |
 
-`costroid run` and the comment print `measured` as Measured and `list_equivalent` as "List-equivalent, not billed". The comment prints an estimate on a line of its own under the agent's figure, as "Infrastructure, estimated", and Billed and Derived as such. The ledger stores an `estimate` row as its sender states it, apart from the agent's spend, and refuses a row whose basis is `billed` or `derived`.
+`costroid run` and the comment print `measured` as Measured, unless the amount leaves [web searches](#web-searches) out, and `list_equivalent` as "List-equivalent, not billed". The comment prints an estimate on a line of its own under the agent's figure, as "Infrastructure, estimated", and Billed and Derived as such. The ledger stores an `estimate` row as its sender states it, apart from the agent's spend, and refuses a row whose basis is `billed` or `derived`.
 
 ## Where two bases meet
 
@@ -26,6 +26,20 @@ The token counts come from the agent's own stream or files, read as [`docs/adapt
 The amount is the tokens times the catalog's list price. A contract discount, a commitment or a credit makes your bill differ. `costroid reconcile` compares the list amount with the provider's cost report within 10% and splits the difference into named causes.
 
 A run read as one set of rows per model sums each model's requests, so the sum never selects a long-context tier. Claude Code's own figure for the model chooses the tier. When nothing shows the tier, the highest tier the sum could reach prices the rows, they say so, and the amount may read high. [`docs/adapters.md`](adapters.md#claude-code) has the rule.
+
+### Web searches
+
+A model provider can run a web search for the agent with its own tool. Anthropic and OpenAI each charge for the search itself, beside the tokens. The rows hold tokens alone, so a run that searched cost more than its rows come to.
+
+Costroid never calls such an amount Measured. The comment and the terminal label it "Tokens only, web searches left out", and say how many searches ran, what they cost at the catalog's price, and what the run comes to with them:
+
+```text
+3 web searches are left out of USD 0.0517: they are priced apart from the tokens. At list they cost USD 0.03, so the run comes to USD 0.0817 with them. The budgets of this check do not count web searches.
+```
+
+The rows' basis stays `measured`, and one row of each request that searched notes the searches in `ChargeDescription`. The result object, the action's outputs and the policy's budgets hold the token cost alone. A total over a pull request's runs names the searches of this run and cannot name an earlier run's. Where the catalog states no price for a search, the comment gives the count and no amount.
+
+Costroid reads the count from Claude Code, Codex and Copilot CLI, as [`docs/adapters.md`](adapters.md) says for each. gh-aw's usage artifact states tokens alone, so a search an engine's provider ran there cannot be seen.
 
 ## List-equivalent
 

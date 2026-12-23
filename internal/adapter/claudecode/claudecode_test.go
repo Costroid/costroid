@@ -569,7 +569,7 @@ func TestResultWithUnknownFieldsAndNullTotalsIsRead(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := adapter.Tokens{InputUncached: 3, CacheRead: 100, CacheWrite5m: 40, CacheWrite1h: 60, Output: 20, CachedInputReported: 100}
-	if len(report.Requests) != 1 || report.Requests[0].Tokens != want {
+	if len(report.Requests) != 1 || report.Requests[0].Tokens != want || report.Requests[0].WebSearches != 2 {
 		t.Fatalf("%+v", report.Requests)
 	}
 	session := &Session{}

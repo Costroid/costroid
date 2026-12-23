@@ -513,12 +513,6 @@ func runResult(stderr io.Writer, record runRecord) (string, error) {
 	return comment.Result(input)
 }
 
-// labels are the accuracy labels a wrapped run can carry.
-var labels = map[focus.CostBasis]string{
-	focus.Measured:       "Measured",
-	focus.ListEquivalent: "List-equivalent, not billed",
-}
-
 // runCurrency is the currency of a run's cap and of the cost it is held to.
 const runCurrency = "USD"
 
@@ -562,10 +556,26 @@ func summarizeRows(w io.Writer, out, object, catalogVersion string, result run.R
 	}
 	// A run with no rows measured nothing, so it states no cost.
 	if result.Rows > 0 {
-		cli.Say(w, "costroid: %s at list (%s)\n", comment.Money(runCurrency, result.ListTotal.String()), labels[report.CostBasis])
+		cli.Say(w, "costroid: %s at list (%s)\n", comment.Money(runCurrency, result.ListTotal.String()), comment.BasisLabel(string(report.CostBasis), result.LeftOut.WebSearches > 0))
 	}
+	warnSearches(w, result)
 	for _, model := range result.FallbackModels {
 		warnFallback(w, catalogVersion, model)
+	}
+}
+
+// warnSearches says how many web searches the run's cost leaves out, what they
+// cost and what the run comes to with them. A warning, so --quiet keeps it.
+func warnSearches(w io.Writer, result run.Result) {
+	left := result.LeftOut
+	total := comment.Money(runCurrency, result.ListTotal.String())
+	switch {
+	case left.WebSearches == 0:
+	case left.Unpriced > 0:
+		fmt.Fprintf(w, "costroid: warning: web searches left out of %s: %d, and the catalog states no price for them, so the run cost more than that\n", total, left.WebSearches)
+	default:
+		fmt.Fprintf(w, "costroid: warning: web searches left out of %s: %d, which cost %s at list, so the run comes to %s with them\n",
+			total, left.WebSearches, comment.Money(runCurrency, left.Cost.String()), comment.Money(runCurrency, result.ListTotal.Add(left.Cost).String()))
 	}
 }
 

@@ -114,6 +114,7 @@ type row struct {
 	FallbackBasis             string   `json:"FallbackBasis"`
 	ModifierKind              string   `json:"ModifierKind"`
 	Multiplier                string   `json:"Multiplier"`
+	FeeName                   string   `json:"FeeName"`
 	AppliesToModels           []string `json:"AppliesToModels"`
 	AppliesToTokenClasses     []string `json:"AppliesToTokenClasses"`
 	// follows is set by Parse on a unit_price row that takes over from an
@@ -219,6 +220,36 @@ func (c *Catalog) Lookup(q Query) (Price, error) {
 		}
 	}
 	return Price{}, fmt.Errorf("%w: %s %s %s", ErrNoPrice, q.Provider, q.Model, q.Class)
+}
+
+// The fee row that prices a provider's own web search tool, and the one unit
+// this reader takes it in.
+const (
+	webSearchFee  = "web_search"
+	perThousand   = "1000 Requests"
+	thousandPower = 3
+)
+
+// WebSearch is what one web search costs on the provider's own search tool
+// beside the tokens, by the sheet's fee row that holds on the day. It is false
+// when the sheet states none, or states it by another unit.
+func (c *Catalog) WebSearch(provider string, at time.Time) (decimal.Decimal, bool, error) {
+	s, ok := c.sheets[provider]
+	if !ok {
+		return decimal.Decimal{}, false, fmt.Errorf("catalog: no sheet for provider %q", provider)
+	}
+	for i := range s.Rows {
+		r := &s.Rows[i]
+		if r.RowType != "fee" || r.FeeName != webSearchFee || r.PricingUnit != perThousand || !s.holdsOn(r, at) {
+			continue
+		}
+		price, err := decimal.Parse(r.ListUnitPrice)
+		if err != nil {
+			return decimal.Decimal{}, false, fmt.Errorf("catalog: %s: %w", r.SkuPriceID, err)
+		}
+		return price.DivPow10(thousandPower), true, nil
+	}
+	return decimal.Decimal{}, false, nil
 }
 
 // unitPrice is the first unit_price row that answers the query, nil when

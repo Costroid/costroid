@@ -32,6 +32,7 @@ var shownParts = []struct {
 	{docstest.Place{Page: "docs/infrastructure.md", Heading: "A fork's pull request", Language: "markdown"}, []string{"infrastructure-not-available"}, nil},
 	{docstest.Place{Page: "docs/infrastructure.md", Heading: "What the comment adds", Language: "markdown"}, []string{"infrastructure-hcp-terraform", "infrastructure-hcp-terraform"}, nil},
 	{docstest.Place{Page: "docs/receipt.md", Heading: "What the line says", Language: "text"}, []string{"receipt", "receipt-none"}, nil},
+	{docstest.Place{Page: "docs/bases.md", Heading: "Web searches", Language: "text"}, []string{"web-searches"}, nil},
 	{docstest.Place{Page: "docs/infrastructure.md", Heading: "Hold what a change adds", Language: "markdown"}, []string{"infrastructure-increase-over"}, nil},
 	{docstest.Place{Page: "docs/infrastructure.md", Heading: "Price a plan with no agent", Language: "markdown"}, []string{"no-agent"}, nil},
 	{docstest.Place{Page: "docs/gitlab-infrastructure.md", Heading: "A first figure", Language: "markdown"}, []string{"no-agent"}, nil},

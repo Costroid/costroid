@@ -316,6 +316,7 @@ func (b *requestBuilder) addResponse(id string, line sessionLine) error {
 	request.Region = region(u.InferenceGeo)
 	request.ContextInputTokens = context
 	request.Tokens, request.AssumedWrite = tokens, assumed
+	request.WebSearches = u.WebSearches
 	return nil
 }
 
@@ -333,6 +334,7 @@ type usage struct {
 	CacheCreated   int64
 	CacheCreation  *cacheCreation
 	ThinkingTokens int64
+	WebSearches    int64
 	ServiceTier    string
 	InferenceGeo   string
 	Speed          string
@@ -363,6 +365,7 @@ func readResponse(raw json.RawMessage) (usage, string, error) {
 		CacheCreated  json.RawMessage `json:"cache_creation_input_tokens"`
 		CacheCreation json.RawMessage `json:"cache_creation"`
 		Details       json.RawMessage `json:"output_tokens_details"`
+		ServerTools   json.RawMessage `json:"server_tool_use"`
 		ServiceTier   json.RawMessage `json:"service_tier"`
 		InferenceGeo  json.RawMessage `json:"inference_geo"`
 		Speed         json.RawMessage `json:"speed"`
@@ -385,6 +388,9 @@ func readResponse(raw json.RawMessage) (usage, string, error) {
 		return usage{}, "", err
 	}
 	if u.ThinkingTokens, err = readThinking(fields.Details); err != nil {
+		return usage{}, "", err
+	}
+	if u.WebSearches, err = readWebSearches(fields.ServerTools); err != nil {
 		return usage{}, "", err
 	}
 	for _, count := range counts {
@@ -449,6 +455,26 @@ func readThinking(raw json.RawMessage) (int64, error) {
 		return 0, fmt.Errorf("usage output_tokens_details thinking_tokens: %w", err)
 	}
 	return thinking, nil
+}
+
+// readWebSearches reads how many searches Anthropic ran for the response with
+// its own search tool. Absent or null states none. The object also counts web
+// fetches, which carry no charge of their own.
+func readWebSearches(raw json.RawMessage) (int64, error) {
+	if len(raw) == 0 || string(raw) == "null" {
+		return 0, nil
+	}
+	var fields struct {
+		WebSearches json.RawMessage `json:"web_search_requests"`
+	}
+	if !isObject(raw) || json.Unmarshal(raw, &fields) != nil {
+		return 0, fmt.Errorf("usage server_tool_use %s is not an object", shown(raw))
+	}
+	searches, err := wholeCount(fields.WebSearches)
+	if err != nil {
+		return 0, fmt.Errorf("usage server_tool_use web_search_requests: %w", err)
+	}
+	return searches, nil
 }
 
 // optionalText reads a text field. Absent and null are empty; any other value

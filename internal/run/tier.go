@@ -48,24 +48,44 @@ func (b rowBuilder) withContextTier(request adapter.Request) (adapter.Request, e
 		return adapter.Request{}, err
 	}
 	head := fmt.Sprintf("this model's input of %d tokens is a sum over its requests, which selects no context tier", request.ContextInputTokens)
-	stated := evidence.USD
+	stated, figure, err := b.tokensFigure(request)
+	if err != nil {
+		return adapter.Request{}, err
+	}
 	var note string
 	switch {
 	case stated == nil:
 		note = fmt.Sprintf("%s; %s states no figure for it, so its context tier is unknown, and the prices above %d input tokens apply, which may read high", head, evidence.Agent, *high.floor)
 	case sameFigure(*stated, low.total):
-		note = fmt.Sprintf("%s; %s's own figure for it, USD %s, is its tokens at the prices up to %d input tokens, so that tier prices them", head, evidence.Agent, stated, low.top)
+		note = fmt.Sprintf("%s; %s's own figure for it, %s, is its tokens at the prices up to %d input tokens, so that tier prices them", head, evidence.Agent, figure, low.top)
 		request.ContextInputTokens = 0
 	case sameFigure(*stated, high.total):
-		note = fmt.Sprintf("%s; %s's own figure for it, USD %s, is its tokens at the prices above %d input tokens, so that tier prices them", head, evidence.Agent, stated, *high.floor)
+		note = fmt.Sprintf("%s; %s's own figure for it, %s, is its tokens at the prices above %d input tokens, so that tier prices them", head, evidence.Agent, figure, *high.floor)
 	default:
-		note = fmt.Sprintf("%s; %s's own figure for it, USD %s, is its tokens at neither tier's prices, so its context tier is unknown, and the prices above %d input tokens apply, which may read high", head, evidence.Agent, stated, *high.floor)
+		note = fmt.Sprintf("%s; %s's own figure for it, %s, is its tokens at neither tier's prices, so its context tier is unknown, and the prices above %d input tokens apply, which may read high", head, evidence.Agent, figure, *high.floor)
 	}
 	if request.Note != "" {
 		note = request.Note + "; " + note
 	}
 	request.Note = note
 	return request, nil
+}
+
+// tokensFigure is the agent's own figure for an entry's tokens alone, and that
+// figure in words. The agent's figure holds the web searches too, so what the
+// catalog says they cost is taken off it. It is nil when the agent states none.
+func (b rowBuilder) tokensFigure(request adapter.Request) (*decimal.Decimal, string, error) {
+	stated := request.TierEvidence.USD
+	if stated == nil {
+		return nil, "", nil
+	}
+	words := "USD " + stated.String()
+	searches, err := b.webSearches(request)
+	if err != nil || searches.Cost().Sign() == 0 {
+		return stated, words, err
+	}
+	tokens := stated.Sub(searches.Cost())
+	return &tokens, words + " less USD " + searches.Cost().String() + " for its web searches", nil
 }
 
 // tiered is what an entry's billed tokens come to at the context tier its

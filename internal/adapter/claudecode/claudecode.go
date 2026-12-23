@@ -150,6 +150,7 @@ type modelUsage struct {
 	FiveMinute   int64 `json:"cacheCreationEphemeral5mInputTokens"`
 	OneHour      int64 `json:"cacheCreationEphemeral1hInputTokens"`
 	Thinking     int64 `json:"thinkingTokens"`
+	WebSearches  int64 `json:"webSearchRequests"`
 	// context is the model's whole input: uncached, read and written.
 	context int64
 	// stated is Claude Code's own figure for these tokens at list price, its
@@ -165,7 +166,9 @@ type Session struct {
 	apiKeySource string
 	cwd          string
 	totals       map[string]modelUsage
-	sawResult    bool
+	// searches counts the web searches the last result's own usage states.
+	searches  int64
+	sawResult bool
 	// unreadResult is why the last result line could not be read. Nil when it
 	// was read, or when no result line came.
 	unreadResult error
@@ -238,6 +241,13 @@ func (s *Session) Finish() (adapter.Report, error) {
 	report, run, err := s.finishRun()
 	if err != nil {
 		return report, err
+	}
+	if last := len(report.Requests) - 1; last >= 0 {
+		missing := s.searches
+		for _, request := range report.Requests {
+			missing -= request.WebSearches
+		}
+		report.Requests[last].WebSearches += max(missing, 0)
 	}
 	nested, warnings := s.nestedSessions(run)
 	report.Nested = nested
@@ -325,6 +335,7 @@ func (s *Session) finishRun() (adapter.Report, transcript, error) {
 			return report, run, err
 		}
 		requests = append(requests, more...)
+		statedSearches(requests, s.totals)
 	}
 	if !s.sawResult {
 		reportInFlight(&report, run.inFlight)
@@ -458,6 +469,24 @@ func (s *Session) sideRequests(side map[string]bool, outside map[string]modelUsa
 	return requests, nil
 }
 
+// statedSearches adds the web searches the totals count beyond the entries'
+// own to the model's last entry. Claude Code runs a search in a request of
+// its own, which no session file line may hold, and its totals count it.
+func statedSearches(requests []adapter.Request, totals map[string]modelUsage) {
+	for model, usage := range totals {
+		missing, last := usage.WebSearches, -1
+		for i, request := range requests {
+			if request.Model == model {
+				missing -= request.WebSearches
+				last = i
+			}
+		}
+		if missing > 0 && last >= 0 {
+			requests[last].WebSearches += missing
+		}
+	}
+}
+
 // perModel is one entry per model in the result's totals, at the tier and
 // region the model's stream messages stated.
 func (s *Session) perModel() ([]adapter.Request, error) {
@@ -492,6 +521,7 @@ func (s *Session) modelEntry(model string, usage modelUsage, tier, where, note s
 		ContextInputTokens: usage.context,
 		Grain:              adapter.PerRun,
 		Tokens:             tokens,
+		WebSearches:        usage.WebSearches,
 		AssumedWrite:       assumed,
 		Note:               note,
 		TierEvidence:       &adapter.TierEvidence{Agent: "Claude Code", USD: usage.stated},

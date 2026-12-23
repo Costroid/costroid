@@ -58,13 +58,14 @@ func FigureCost(figure BlockFigure) (decimal.Decimal, error) {
 const commitCap = "GitHub lists at most 250 commits of a pull request, so these totals can leave out later commits."
 
 // sentences states each figure, then what the figures leave out. request is
-// the host's word for a change.
-func (l Lifetime) sentences(request string) []string {
+// the host's word for a change, and partial are the bases of this run's
+// figures that leave web searches out, so a total that adds one does too.
+func (l Lifetime) sentences(request string, partial map[spendKey]bool) []string {
 	shown := l.Figures[:min(len(l.Figures), maxLifetimeFigures)]
 	var lines []string
 	for _, figure := range shown {
 		line := fmt.Sprintf("Across this %s: %s at list (%s), from %d %s",
-			request, Money(figure.Currency, figure.Cost.String()), basisLabels[figure.Basis], figure.Reports, plural(figure.Reports, "report", "reports"))
+			request, Money(figure.Currency, figure.Cost.String()), basisLabel(markedBasis(partial, figure.Currency, figure.Basis)), figure.Reports, plural(figure.Reports, "report", "reports"))
 		if figure.Undigested && figure.Reports > 1 {
 			line += ", which may include a repeated report"
 		}
@@ -103,7 +104,7 @@ func CommentWithLifetime(input Input, lifetime *Lifetime) (string, error) {
 	data.Block = fenced(block)
 	if lifetime != nil && input.Amounts == AmountsShown {
 		totals := plural(min(len(lifetime.Figures), maxLifetimeFigures), "total", "totals")
-		data.setBeside("this "+input.request()+"'s "+totals, lifetime.sentences(input.request())...)
+		data.setBeside("this "+input.request()+"'s "+totals, lifetime.sentences(input.request(), input.Ledger.partial())...)
 	}
 	return render("comment", data)
 }

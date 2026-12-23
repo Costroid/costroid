@@ -197,7 +197,7 @@ func (i Input) receiptLine(shown bool) string {
 	} else {
 		line += sessions + ", priced" + atList([]string{receiptBasis}) + ", " + stated + "."
 	}
-	line += " No budget reads this figure, and it is not added to the run's."
+	line += " It counts tokens alone, never a web search. No budget reads this figure, and it is not added to the run's."
 	if r.Held > 0 {
 		line += fmt.Sprintf(" %d %s the run's own rows also hold %s left out of it.", r.Held, plural(r.Held, "session", "sessions"), plural(r.Held, "is", "are"))
 	}

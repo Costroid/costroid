@@ -104,6 +104,9 @@ type usageRecord struct {
 	} `json:"accounting"`
 	// end is when Copilot wrote the record, the event's timestamp.
 	end time.Time
+	// searches counts the web searches the provider ran for the request,
+	// which the assistant message after the record holds.
+	searches int64
 }
 
 // modelMetric is one model's totals in session.shutdown.
@@ -192,6 +195,14 @@ func (f *sessionFile) read(line []byte) error {
 		}
 		record.Usage.end = end
 		f.records = append(f.records, record.Usage)
+	case "assistant.message":
+		// A message is never usage, so one that does not decode stops nothing.
+		var message struct {
+			ServerTools serverTools `json:"serverTools"`
+		}
+		if last := len(f.records) - 1; last >= 0 && json.Unmarshal(e.Data, &message) == nil {
+			f.records[last].searches += message.ServerTools.searches()
+		}
 	case "session.shutdown":
 		var totals shutdown
 		if err := json.Unmarshal(e.Data, &totals); err != nil {
@@ -439,6 +450,7 @@ func (r usageRecord) request(keyed bool, names catalog.Names) (adapter.Request, 
 		ContextInputTokens: r.InputTokens,
 		Grain:              adapter.PerRequest,
 		Tokens:             tokens,
+		WebSearches:        r.searches,
 		AssumedWrite:       assumed,
 	}
 	if request.ID == "" {
