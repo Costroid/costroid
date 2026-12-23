@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/Costroid/costroid/internal/infra/usage"
@@ -21,7 +22,7 @@ import (
 // Pulumi, which name it otherwise.
 func TestASpotRequestIsPricedAsItsInstance(t *testing.T) {
 	f := newFixture(t)
-	read := func(dir, kind string) []Resource {
+	read := func(t *testing.T, dir, kind string) []Resource {
 		doc := readDocument(t, dir)
 		data, err := json.Marshal(retyped(map[string]any(doc), kind))
 		if err != nil {
@@ -37,13 +38,13 @@ func TestASpotRequestIsPricedAsItsInstance(t *testing.T) {
 		result := estimateOf(t, f, []byte(strings.ReplaceAll(string(data), "aws_instance.", kind+".")), file)
 		return slices.DeleteFunc(result.Sorted(), func(r Resource) bool { return r.Type != kind })
 	}
-	seen := 0
-	for _, dir := range goldens(t) {
+	var seen atomic.Int64
+	eachGolden(t, func(t *testing.T, dir string) {
 		name := filepath.Base(dir)
 		if doc := readDocument(t, dir); strings.HasPrefix(name, "spot-") || strings.HasPrefix(name, "instance-templates") || doc.ofStack() || doc.ofPreview() {
-			continue
+			return
 		}
-		instances, requests := read(dir, "aws_instance"), read(dir, "aws_spot_instance_request")
+		instances, requests := read(t, dir, "aws_instance"), read(t, dir, "aws_spot_instance_request")
 		if len(instances) != len(requests) {
 			t.Fatalf("%s: %d instances and %d requests", dir, len(instances), len(requests))
 		}
@@ -52,11 +53,11 @@ func TestASpotRequestIsPricedAsItsInstance(t *testing.T) {
 			if !slices.Equal(got, want) {
 				t.Errorf("%s: %s is priced as\n%s\nand as a request as\n%s", dir, instance.Address, strings.Join(want, "\n"), strings.Join(got, "\n"))
 			}
-			seen++
+			seen.Add(1)
 		}
-	}
-	if seen < 40 {
-		t.Errorf("the goldens hold %d instances, too few to compare", seen)
+	})
+	if seen.Load() < 40/raceSlowdown {
+		t.Errorf("the goldens hold %d instances, too few to compare", seen.Load())
 	}
 }
 

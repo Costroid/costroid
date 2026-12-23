@@ -73,7 +73,7 @@ func TestEveryGoldenRowHoldsToItsContracts(t *testing.T) {
 	schema := compileContract(t)
 	f := newFixture(t)
 	ci := map[string]string{focus.TagRepo: "example/app", focus.TagPR: "7", focus.TagCommitSHA: strings.Repeat("a", 40), focus.TagWorkflowRunID: "1"}
-	for _, dir := range goldens(t) {
+	eachGolden(t, func(t *testing.T, dir string) {
 		result, data := f.run(t, dir)
 		var out bytes.Buffer
 		w := focus.NewWriter(&out)
@@ -84,7 +84,7 @@ func TestEveryGoldenRowHoldsToItsContracts(t *testing.T) {
 		}
 		if out.Len() == 0 {
 			// A plan of which nothing is priced makes no row.
-			continue
+			return
 		}
 		for n, line := range strings.Split(strings.TrimSuffix(out.String(), "\n"), "\n") {
 			instance, err := jsonschema.UnmarshalJSON(strings.NewReader(line))
@@ -102,7 +102,7 @@ func TestEveryGoldenRowHoldsToItsContracts(t *testing.T) {
 				t.Errorf("%s row %d names the bundle %q, want %q", filepath.Base(dir), n+1, row.Tags[focus.TagPriceBundle], want)
 			}
 		}
-	}
+	})
 }
 
 // TestAForEachKeyCannotForgeARowsQualityOrNotes names an instance by a key

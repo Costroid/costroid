@@ -237,27 +237,25 @@ func TestTheRowsNameTheBundleTheyCameFrom(t *testing.T) {
 // then read by eye against the invented prices.
 func TestTheGoldenPlansPriceAsTheirWantFilesSay(t *testing.T) {
 	f := newFixture(t)
-	for _, dir := range goldens(t) {
-		t.Run(filepath.Base(dir), func(t *testing.T) {
-			result, data := f.run(t, dir)
-			for name, got := range wants(t, result, data) {
-				path := filepath.Join(dir, name)
-				if *update {
-					if err := os.WriteFile(path, got, 0o644); err != nil {
-						t.Fatal(err)
-					}
-					continue
-				}
-				want, err := os.ReadFile(path)
-				if err != nil {
+	eachGolden(t, func(t *testing.T, dir string) {
+		result, data := f.run(t, dir)
+		for name, got := range wants(t, result, data) {
+			path := filepath.Join(dir, name)
+			if *update {
+				if err := os.WriteFile(path, got, 0o644); err != nil {
 					t.Fatal(err)
 				}
-				if !bytes.Equal(got, want) {
-					t.Errorf("%s differs:\n%s", path, got)
-				}
+				continue
 			}
-		})
-	}
+			want, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.Equal(got, want) {
+				t.Errorf("%s differs:\n%s", path, got)
+			}
+		}
+	})
 }
 
 // bundleNames are the names of a bundle in a row's ChargeDescription.
