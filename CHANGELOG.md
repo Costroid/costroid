@@ -2,6 +2,34 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.55 (2026-12-23)
+
+### Before you move the pin
+
+- **The monthly total of a change can move, up or down.** Where a setting has left your Terraform but still stands in the cloud, both months now take its price. `policy.infrastructure_budget` and `policy.infrastructure_increase` hold the new figures, so a check can start to fail or to pass.
+- On Azure Pipelines, take the whole template with the new pin, or run the same `init` command again with `--force`. The template you have keeps working. That replaces the file, so compare the two before you commit, and put your own edits back.
+
+### What is new
+
+- **`init` writes a plan for each environment on Azure Pipelines too, and names the values no file gives.** It did so on GitHub and GitLab alone. On Azure DevOps, one directory with a file of values for each environment got one plan, which failed every time.
+- **On GitLab, `init` puts its jobs in a stage your pipeline has, and `doctor` fails a template in a stage it lacks.** GitLab refuses a whole pipeline when one job names a stage that `stages` leaves out, so our template could stop your own jobs too.
+- **A row says when Claude Code's reply ended early.** Claude Code 2.1.349 and later marks a reply it stopped reading or that broke off, and says that the output count of one can be an estimate. `costroid serve` now keeps that word on each row of the request. The price is worked out as before.
+- **A page for teams that use Claude Approvals.** [`docs/claude-approvals.md`](docs/claude-approvals.md) sets up both checks, one on who approves a change and one on what its agent cost. Neither reads the other. We have not run the two together.
+
+### Fixed
+
+- **A setting that the change takes out of the configuration is priced by the value it keeps.** A provider leaves many settings as they are when the configuration no longer states them, as the architectures of a Lambda function. Both months took the default, so the total was wrong and the difference right. An Elastic IP address attached by another resource is in use, and a health check of a load balancer costs nothing in a change set that takes it away.
+- A database instance follows a setting its cluster changes, a scaling group follows a new minimum or maximum, and a node pool follows its cluster's zones.
+- An AlloyDB instance that names no machine type is priced as the default machine. It had no price where the state held an empty name.
+- `init github --agent none` told a team whose workflow already reports an agent to pass `--force`, which would replace that workflow. It now says where in it the plan goes.
+- On GitLab, `init` no longer asks for the address of the state where `.gitlab-ci.yml` sets `TF_HTTP_ADDRESS`.
+
+### How we checked it
+
+- A test takes each setting that can stay behind out of every Terraform test plan that states it, one at a time, and holds both months to the plan that states it. The providers of Azure and Google planned their 11 kinds of resource from a state we wrote. Nothing was applied in a cloud.
+- The Azure step that `init` writes ran with Terraform 1.17.3 on our own machine. No pipeline ran in an Azure DevOps organization or on GitLab.com.
+- In a Pulumi preview, a setting that leaves the program is still priced at its default after the change. The preview does not write the value the provider keeps.
+
 ## 1.0.0-alpha.54 (2026-12-23)
 
 ### Before you move the pin
