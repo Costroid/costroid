@@ -76,7 +76,7 @@ costroid:export:
 
 A GitLab server of your own needs no proof and no daily schedule. An administrator of your organization adds it once on Costroid Platform's CI integration page, under **Your own GitLab**, by its host alone, such as `gitlab.example.com`. The whole server is then one installation, `gitlab-instance:gitlab.example.com`, for every project on it.
 
-Set the three variables that [Bind the owner](export.md#bind-the-owner) lists. The token needs `identity:read`, `rows:write` and `merges:write`, and no `installations:write`. The template's jobs name the server from `CI_SERVER_HOST`, and there is nothing else to set. Your runners call Costroid Platform. It never calls your GitLab, so the server can stand behind a firewall.
+Set the three variables that [Bind the owner](export.md#bind-the-owner) lists. The token needs `identity:read`, `rows:write` and `merges:write`, and no `installations:write`. The template's jobs name the server from `CI_SERVER_HOST`. A push to the default branch needs one job of yours in a stage other than `.post`, as [On GitLab CI](export.md#on-gitlab-ci) says. Your runners call Costroid Platform. It never calls your GitLab, so the server can stand behind a firewall.
 
 `costroid:connect` binds nothing there. It says whether your organization holds the server, and so does this command on your own machine, whose line names the tenant:
 

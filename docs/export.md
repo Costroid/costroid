@@ -343,7 +343,7 @@ costroid merged --dry-run
 
 #### On GitLab CI
 
-The template's job `costroid:merged` sends the merge facts of a project. It runs on each push to the default branch, under the same three variables as `costroid:connect`, which [Bind the owner](#bind-the-owner) lists. Give the token `merges:write` beside its other scopes. There is nothing else to set up: the job asks GitLab with its own `CI_JOB_TOKEN`, which may read a commit's merge requests ([CI/CD job token](https://docs.gitlab.com/ci/jobs/ci_job_token/), read 2026-12-23).
+The template's job `costroid:merged` sends the merge facts of a project. It runs on each push to the default branch, under the same three variables as `costroid:connect`, which [Bind the owner](#bind-the-owner) lists. Give the token `merges:write` beside its other scopes. The job runs in `.post`, and GitLab starts no pipeline that holds jobs of `.pre` or `.post` alone. So a push to the default branch needs one job of yours in another stage, or no merge is sent and nothing says so. There is no other credential to set up: the job asks GitLab with its own `CI_JOB_TOKEN`, which may read a commit's merge requests ([CI/CD job token](https://docs.gitlab.com/ci/jobs/ci_job_token/), read 2026-12-23).
 
 ```json
 {"repo":"gitlab.com/example/tools/widgets","pull_request":12,"merged_at":"2026-11-21T10:07:52Z","merge_commit_sha":"9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d"}
