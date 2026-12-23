@@ -1799,6 +1799,245 @@ fail-withheld	`input_uncached`
 fail-withheld	`output`
 fail-withheld	`reasoning_output`
 fail-withheld	| client-side estimate, can pass the cap |
+fails-on-an-earlier-commit	0.0000008
+fails-on-an-earlier-commit	0.000136
+fails-on-an-earlier-commit	0.00015605
+fails-on-an-earlier-commit	0.000436875
+fails-on-an-earlier-commit	0.00089
+fails-on-an-earlier-commit	0.001619725
+fails-on-an-earlier-commit	0.01
+fails-on-an-earlier-commit	0.10
+fails-on-an-earlier-commit	0.125
+fails-on-an-earlier-commit	0.20
+fails-on-an-earlier-commit	0.50
+fails-on-an-earlier-commit	121
+fails-on-an-earlier-commit	15605
+fails-on-an-earlier-commit	164.27
+fails-on-an-earlier-commit	19
+fails-on-an-earlier-commit	2026-12
+fails-on-an-earlier-commit	2026-12-21
+fails-on-an-earlier-commit	272
+fails-on-an-earlier-commit	3495
+fails-on-an-earlier-commit	4.998380275
+fails-on-an-earlier-commit	4450
+fails-on-an-earlier-commit	5.00
+fails-on-an-earlier-commit	8
+fails-on-an-earlier-commit	Failed by an infrastructure limit on an earlier commit: this commit has no infrastructure estimate. This run cost USD 0.001619725 at list (List-equivalent, not billed). Run the plan on this commit, or approve it.
+fails-on-an-earlier-commit	List-equivalent, not billed
+fails-on-an-earlier-commit	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
+fails-on-an-earlier-commit	Run budget: unchecked rows cannot satisfy a budget.
+fails-on-an-earlier-commit	USD 0.0000008
+fails-on-an-earlier-commit	USD 0.000136
+fails-on-an-earlier-commit	USD 0.00015605
+fails-on-an-earlier-commit	USD 0.000436875
+fails-on-an-earlier-commit	USD 0.00089
+fails-on-an-earlier-commit	USD 0.001619725
+fails-on-an-earlier-commit	USD 0.01
+fails-on-an-earlier-commit	USD 0.10
+fails-on-an-earlier-commit	USD 0.125
+fails-on-an-earlier-commit	USD 0.20
+fails-on-an-earlier-commit	USD 0.50
+fails-on-an-earlier-commit	USD 164.27
+fails-on-an-earlier-commit	USD 4.998380275
+fails-on-an-earlier-commit	USD 5.00
+fails-on-an-earlier-commit	](https://app.costroid.com/?installation=github%3A58120394)
+fails-on-an-earlier-commit	](https://docs.costroid.com/accuracy)
+fails-on-an-earlier-commit	](https://docs.costroid.com/approval)
+fails-on-an-earlier-commit	](https://docs.costroid.com/export)
+fails-on-an-earlier-commit	](https://docs.costroid.com/policy)
+fails-on-an-earlier-commit	](https://github.com/example/widgets/actions/runs/19203384756)
+fails-on-an-earlier-commit	](https://github.com/example/widgets/runs/88001)
+fails-on-an-earlier-commit	`0.4.8`
+fails-on-an-earlier-commit	`4444444`
+fails-on-an-earlier-commit	`9f2c6e1`
+fails-on-an-earlier-commit	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+fails-on-an-earlier-commit	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+fails-on-an-earlier-commit	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+fails-on-an-earlier-commit	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+fails-on-an-earlier-commit	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+fails-on-an-earlier-commit	`anthropic:informational:cached_input_reported`
+fails-on-an-earlier-commit	`anthropic:informational:reasoning_output`
+fails-on-an-earlier-commit	`cache_read`
+fails-on-an-earlier-commit	`cache_write_1h`
+fails-on-an-earlier-commit	`cache_write_5m`
+fails-on-an-earlier-commit	`cached_input_reported`
+fails-on-an-earlier-commit	`claude-code`
+fails-on-an-earlier-commit	`claude-haiku-5-5`
+fails-on-an-earlier-commit	`costroid.yml`
+fails-on-an-earlier-commit	`input_uncached`
+fails-on-an-earlier-commit	`output`
+fails-on-an-earlier-commit	`policy.run_budget_usd`
+fails-on-an-earlier-commit	`reasoning_output`
+fails-on-an-earlier-commit	| client-side estimate, can pass the cap |
+fails-on-an-earlier-commit-approved	0.0000008
+fails-on-an-earlier-commit-approved	0.000136
+fails-on-an-earlier-commit-approved	0.00015605
+fails-on-an-earlier-commit-approved	0.000436875
+fails-on-an-earlier-commit-approved	0.00089
+fails-on-an-earlier-commit-approved	0.001619725
+fails-on-an-earlier-commit-approved	0.01
+fails-on-an-earlier-commit-approved	0.10
+fails-on-an-earlier-commit-approved	0.125
+fails-on-an-earlier-commit-approved	0.20
+fails-on-an-earlier-commit-approved	0.50
+fails-on-an-earlier-commit-approved	121
+fails-on-an-earlier-commit-approved	15605
+fails-on-an-earlier-commit-approved	164.27
+fails-on-an-earlier-commit-approved	19
+fails-on-an-earlier-commit-approved	2026-11-12
+fails-on-an-earlier-commit-approved	2026-12
+fails-on-an-earlier-commit-approved	2026-12-21
+fails-on-an-earlier-commit-approved	272
+fails-on-an-earlier-commit-approved	3495
+fails-on-an-earlier-commit-approved	4.998380275
+fails-on-an-earlier-commit-approved	4450
+fails-on-an-earlier-commit-approved	5.00
+fails-on-an-earlier-commit-approved	8
+fails-on-an-earlier-commit-approved	Failed by an infrastructure limit on an earlier commit, approved by octocat: this commit has no infrastructure estimate. This run cost USD 0.001619725 at list (List-equivalent, not billed). The approval covers commit 9f2c6e1 and ends with a new push.
+fails-on-an-earlier-commit-approved	List-equivalent, not billed
+fails-on-an-earlier-commit-approved	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
+fails-on-an-earlier-commit-approved	Run budget: unchecked rows cannot satisfy a budget.
+fails-on-an-earlier-commit-approved	USD 0.0000008
+fails-on-an-earlier-commit-approved	USD 0.000136
+fails-on-an-earlier-commit-approved	USD 0.00015605
+fails-on-an-earlier-commit-approved	USD 0.000436875
+fails-on-an-earlier-commit-approved	USD 0.00089
+fails-on-an-earlier-commit-approved	USD 0.001619725
+fails-on-an-earlier-commit-approved	USD 0.01
+fails-on-an-earlier-commit-approved	USD 0.10
+fails-on-an-earlier-commit-approved	USD 0.125
+fails-on-an-earlier-commit-approved	USD 0.20
+fails-on-an-earlier-commit-approved	USD 0.50
+fails-on-an-earlier-commit-approved	USD 164.27
+fails-on-an-earlier-commit-approved	USD 4.998380275
+fails-on-an-earlier-commit-approved	USD 5.00
+fails-on-an-earlier-commit-approved	](https://app.costroid.com/?installation=github%3A58120394)
+fails-on-an-earlier-commit-approved	](https://docs.costroid.com/accuracy)
+fails-on-an-earlier-commit-approved	](https://docs.costroid.com/export)
+fails-on-an-earlier-commit-approved	](https://docs.costroid.com/policy)
+fails-on-an-earlier-commit-approved	](https://github.com/example/widgets/actions/runs/19203384756)
+fails-on-an-earlier-commit-approved	](https://github.com/example/widgets/runs/88001)
+fails-on-an-earlier-commit-approved	`0.4.8`
+fails-on-an-earlier-commit-approved	`4444444`
+fails-on-an-earlier-commit-approved	`9f2c6e1`
+fails-on-an-earlier-commit-approved	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+fails-on-an-earlier-commit-approved	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+fails-on-an-earlier-commit-approved	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+fails-on-an-earlier-commit-approved	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+fails-on-an-earlier-commit-approved	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+fails-on-an-earlier-commit-approved	`anthropic:informational:cached_input_reported`
+fails-on-an-earlier-commit-approved	`anthropic:informational:reasoning_output`
+fails-on-an-earlier-commit-approved	`cache_read`
+fails-on-an-earlier-commit-approved	`cache_write_1h`
+fails-on-an-earlier-commit-approved	`cache_write_5m`
+fails-on-an-earlier-commit-approved	`cached_input_reported`
+fails-on-an-earlier-commit-approved	`claude-code`
+fails-on-an-earlier-commit-approved	`claude-haiku-5-5`
+fails-on-an-earlier-commit-approved	`costroid.yml`
+fails-on-an-earlier-commit-approved	`input_uncached`
+fails-on-an-earlier-commit-approved	`octocat`
+fails-on-an-earlier-commit-approved	`output`
+fails-on-an-earlier-commit-approved	`policy.run_budget_usd`
+fails-on-an-earlier-commit-approved	`reasoning_output`
+fails-on-an-earlier-commit-approved	| client-side estimate, can pass the cap |
+fails-on-an-earlier-commit-plan-refused	0.0000008
+fails-on-an-earlier-commit-plan-refused	0.000136
+fails-on-an-earlier-commit-plan-refused	0.00015605
+fails-on-an-earlier-commit-plan-refused	0.000436875
+fails-on-an-earlier-commit-plan-refused	0.00089
+fails-on-an-earlier-commit-plan-refused	0.001619725
+fails-on-an-earlier-commit-plan-refused	0.01
+fails-on-an-earlier-commit-plan-refused	0.10
+fails-on-an-earlier-commit-plan-refused	0.125
+fails-on-an-earlier-commit-plan-refused	0.20
+fails-on-an-earlier-commit-plan-refused	0.50
+fails-on-an-earlier-commit-plan-refused	121
+fails-on-an-earlier-commit-plan-refused	15605
+fails-on-an-earlier-commit-plan-refused	164.27
+fails-on-an-earlier-commit-plan-refused	19
+fails-on-an-earlier-commit-plan-refused	2026-12
+fails-on-an-earlier-commit-plan-refused	2026-12-21
+fails-on-an-earlier-commit-plan-refused	272
+fails-on-an-earlier-commit-plan-refused	3495
+fails-on-an-earlier-commit-plan-refused	4.998380275
+fails-on-an-earlier-commit-plan-refused	4450
+fails-on-an-earlier-commit-plan-refused	5.00
+fails-on-an-earlier-commit-plan-refused	8
+fails-on-an-earlier-commit-plan-refused	Failed by an infrastructure limit on an earlier commit: this commit has no infrastructure estimate. This run cost USD 0.001619725 at list (List-equivalent, not billed). Run the plan on this commit, or approve it.
+fails-on-an-earlier-commit-plan-refused	List-equivalent, not billed
+fails-on-an-earlier-commit-plan-refused	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
+fails-on-an-earlier-commit-plan-refused	Run budget: unchecked rows cannot satisfy a budget.
+fails-on-an-earlier-commit-plan-refused	USD 0.0000008
+fails-on-an-earlier-commit-plan-refused	USD 0.000136
+fails-on-an-earlier-commit-plan-refused	USD 0.00015605
+fails-on-an-earlier-commit-plan-refused	USD 0.000436875
+fails-on-an-earlier-commit-plan-refused	USD 0.00089
+fails-on-an-earlier-commit-plan-refused	USD 0.001619725
+fails-on-an-earlier-commit-plan-refused	USD 0.01
+fails-on-an-earlier-commit-plan-refused	USD 0.10
+fails-on-an-earlier-commit-plan-refused	USD 0.125
+fails-on-an-earlier-commit-plan-refused	USD 0.20
+fails-on-an-earlier-commit-plan-refused	USD 0.50
+fails-on-an-earlier-commit-plan-refused	USD 164.27
+fails-on-an-earlier-commit-plan-refused	USD 4.998380275
+fails-on-an-earlier-commit-plan-refused	USD 5.00
+fails-on-an-earlier-commit-plan-refused	](https://app.costroid.com/?installation=github%3A58120394)
+fails-on-an-earlier-commit-plan-refused	](https://docs.costroid.com/accuracy)
+fails-on-an-earlier-commit-plan-refused	](https://docs.costroid.com/approval)
+fails-on-an-earlier-commit-plan-refused	](https://docs.costroid.com/export)
+fails-on-an-earlier-commit-plan-refused	](https://docs.costroid.com/policy)
+fails-on-an-earlier-commit-plan-refused	](https://github.com/example/widgets/actions/runs/19203384756)
+fails-on-an-earlier-commit-plan-refused	](https://github.com/example/widgets/runs/88001)
+fails-on-an-earlier-commit-plan-refused	`0.4.8`
+fails-on-an-earlier-commit-plan-refused	`4444444`
+fails-on-an-earlier-commit-plan-refused	`9f2c6e1`
+fails-on-an-earlier-commit-plan-refused	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+fails-on-an-earlier-commit-plan-refused	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+fails-on-an-earlier-commit-plan-refused	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+fails-on-an-earlier-commit-plan-refused	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+fails-on-an-earlier-commit-plan-refused	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+fails-on-an-earlier-commit-plan-refused	`anthropic:informational:cached_input_reported`
+fails-on-an-earlier-commit-plan-refused	`anthropic:informational:reasoning_output`
+fails-on-an-earlier-commit-plan-refused	`cache_read`
+fails-on-an-earlier-commit-plan-refused	`cache_write_1h`
+fails-on-an-earlier-commit-plan-refused	`cache_write_5m`
+fails-on-an-earlier-commit-plan-refused	`cached_input_reported`
+fails-on-an-earlier-commit-plan-refused	`claude-code`
+fails-on-an-earlier-commit-plan-refused	`claude-haiku-5-5`
+fails-on-an-earlier-commit-plan-refused	`costroid.yml`
+fails-on-an-earlier-commit-plan-refused	`input_uncached`
+fails-on-an-earlier-commit-plan-refused	`output`
+fails-on-an-earlier-commit-plan-refused	`policy.run_budget_usd`
+fails-on-an-earlier-commit-plan-refused	`reasoning_output`
+fails-on-an-earlier-commit-plan-refused	| client-side estimate, can pass the cap |
+fails-on-an-earlier-commit-withheld	19
+fails-on-an-earlier-commit-withheld	2026-12
+fails-on-an-earlier-commit-withheld	2026-12-21
+fails-on-an-earlier-commit-withheld	Failed by an infrastructure limit on an earlier commit: this commit has no infrastructure estimate. This run was priced at list (List-equivalent, not billed). Run the plan on this commit, or approve it. Amounts are withheld here.
+fails-on-an-earlier-commit-withheld	List-equivalent, not billed
+fails-on-an-earlier-commit-withheld	Run budget: unchecked rows cannot satisfy a budget.
+fails-on-an-earlier-commit-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+fails-on-an-earlier-commit-withheld	](https://docs.costroid.com/accuracy)
+fails-on-an-earlier-commit-withheld	](https://docs.costroid.com/approval)
+fails-on-an-earlier-commit-withheld	](https://docs.costroid.com/export)
+fails-on-an-earlier-commit-withheld	](https://docs.costroid.com/policy)
+fails-on-an-earlier-commit-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+fails-on-an-earlier-commit-withheld	](https://github.com/example/widgets/runs/88001)
+fails-on-an-earlier-commit-withheld	`0.4.8`
+fails-on-an-earlier-commit-withheld	`4444444`
+fails-on-an-earlier-commit-withheld	`9f2c6e1`
+fails-on-an-earlier-commit-withheld	`cache_read`
+fails-on-an-earlier-commit-withheld	`cache_write_1h`
+fails-on-an-earlier-commit-withheld	`cache_write_5m`
+fails-on-an-earlier-commit-withheld	`cached_input_reported`
+fails-on-an-earlier-commit-withheld	`claude-code`
+fails-on-an-earlier-commit-withheld	`claude-haiku-5-5`
+fails-on-an-earlier-commit-withheld	`comment.show_cost: false`
+fails-on-an-earlier-commit-withheld	`costroid.yml`
+fails-on-an-earlier-commit-withheld	`input_uncached`
+fails-on-an-earlier-commit-withheld	`output`
+fails-on-an-earlier-commit-withheld	`reasoning_output`
+fails-on-an-earlier-commit-withheld	| client-side estimate, can pass the cap |
 fallback-price	0.10
 fallback-price	1000000
 fallback-price	175.10
@@ -4213,6 +4452,102 @@ keeps-an-estimate-withheld	`input_uncached`
 keeps-an-estimate-withheld	`output`
 keeps-an-estimate-withheld	`reasoning_output`
 keeps-an-estimate-withheld	| client-side estimate, can pass the cap |
+last-estimate-on-an-earlier-commit	0.0000008
+last-estimate-on-an-earlier-commit	0.000136
+last-estimate-on-an-earlier-commit	0.00015605
+last-estimate-on-an-earlier-commit	0.000436875
+last-estimate-on-an-earlier-commit	0.00089
+last-estimate-on-an-earlier-commit	0.001619725
+last-estimate-on-an-earlier-commit	0.01
+last-estimate-on-an-earlier-commit	0.10
+last-estimate-on-an-earlier-commit	0.125
+last-estimate-on-an-earlier-commit	0.20
+last-estimate-on-an-earlier-commit	0.50
+last-estimate-on-an-earlier-commit	121
+last-estimate-on-an-earlier-commit	15605
+last-estimate-on-an-earlier-commit	164.27
+last-estimate-on-an-earlier-commit	19
+last-estimate-on-an-earlier-commit	2026-12
+last-estimate-on-an-earlier-commit	2026-12-21
+last-estimate-on-an-earlier-commit	272
+last-estimate-on-an-earlier-commit	3495
+last-estimate-on-an-earlier-commit	4.998380275
+last-estimate-on-an-earlier-commit	4450
+last-estimate-on-an-earlier-commit	5.00
+last-estimate-on-an-earlier-commit	8
+last-estimate-on-an-earlier-commit	List-equivalent, not billed
+last-estimate-on-an-earlier-commit	Not decided: this commit has no infrastructure estimate, so the infrastructure increase limit could not be checked. This run cost USD 0.001619725 at list (List-equivalent, not billed).
+last-estimate-on-an-earlier-commit	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
+last-estimate-on-an-earlier-commit	Run budget: unchecked rows cannot satisfy a budget.
+last-estimate-on-an-earlier-commit	USD 0.0000008
+last-estimate-on-an-earlier-commit	USD 0.000136
+last-estimate-on-an-earlier-commit	USD 0.00015605
+last-estimate-on-an-earlier-commit	USD 0.000436875
+last-estimate-on-an-earlier-commit	USD 0.00089
+last-estimate-on-an-earlier-commit	USD 0.001619725
+last-estimate-on-an-earlier-commit	USD 0.01
+last-estimate-on-an-earlier-commit	USD 0.10
+last-estimate-on-an-earlier-commit	USD 0.125
+last-estimate-on-an-earlier-commit	USD 0.20
+last-estimate-on-an-earlier-commit	USD 0.50
+last-estimate-on-an-earlier-commit	USD 164.27
+last-estimate-on-an-earlier-commit	USD 4.998380275
+last-estimate-on-an-earlier-commit	USD 5.00
+last-estimate-on-an-earlier-commit	](https://app.costroid.com/?installation=github%3A58120394)
+last-estimate-on-an-earlier-commit	](https://docs.costroid.com/accuracy)
+last-estimate-on-an-earlier-commit	](https://docs.costroid.com/export)
+last-estimate-on-an-earlier-commit	](https://docs.costroid.com/policy)
+last-estimate-on-an-earlier-commit	](https://github.com/example/widgets/actions/runs/19203384756)
+last-estimate-on-an-earlier-commit	](https://github.com/example/widgets/runs/88001)
+last-estimate-on-an-earlier-commit	`0.4.8`
+last-estimate-on-an-earlier-commit	`4444444`
+last-estimate-on-an-earlier-commit	`9f2c6e1`
+last-estimate-on-an-earlier-commit	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+last-estimate-on-an-earlier-commit	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+last-estimate-on-an-earlier-commit	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+last-estimate-on-an-earlier-commit	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+last-estimate-on-an-earlier-commit	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+last-estimate-on-an-earlier-commit	`anthropic:informational:cached_input_reported`
+last-estimate-on-an-earlier-commit	`anthropic:informational:reasoning_output`
+last-estimate-on-an-earlier-commit	`cache_read`
+last-estimate-on-an-earlier-commit	`cache_write_1h`
+last-estimate-on-an-earlier-commit	`cache_write_5m`
+last-estimate-on-an-earlier-commit	`cached_input_reported`
+last-estimate-on-an-earlier-commit	`claude-code`
+last-estimate-on-an-earlier-commit	`claude-haiku-5-5`
+last-estimate-on-an-earlier-commit	`costroid.yml`
+last-estimate-on-an-earlier-commit	`input_uncached`
+last-estimate-on-an-earlier-commit	`output`
+last-estimate-on-an-earlier-commit	`policy.run_budget_usd`
+last-estimate-on-an-earlier-commit	`reasoning_output`
+last-estimate-on-an-earlier-commit	| client-side estimate, can pass the cap |
+last-estimate-on-an-earlier-commit-withheld	19
+last-estimate-on-an-earlier-commit-withheld	2026-12
+last-estimate-on-an-earlier-commit-withheld	2026-12-21
+last-estimate-on-an-earlier-commit-withheld	List-equivalent, not billed
+last-estimate-on-an-earlier-commit-withheld	Not decided: this commit has no infrastructure estimate, so the infrastructure increase limit could not be checked. This run was priced at list (List-equivalent, not billed). Amounts are withheld here.
+last-estimate-on-an-earlier-commit-withheld	Run budget: unchecked rows cannot satisfy a budget.
+last-estimate-on-an-earlier-commit-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+last-estimate-on-an-earlier-commit-withheld	](https://docs.costroid.com/accuracy)
+last-estimate-on-an-earlier-commit-withheld	](https://docs.costroid.com/export)
+last-estimate-on-an-earlier-commit-withheld	](https://docs.costroid.com/policy)
+last-estimate-on-an-earlier-commit-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+last-estimate-on-an-earlier-commit-withheld	](https://github.com/example/widgets/runs/88001)
+last-estimate-on-an-earlier-commit-withheld	`0.4.8`
+last-estimate-on-an-earlier-commit-withheld	`4444444`
+last-estimate-on-an-earlier-commit-withheld	`9f2c6e1`
+last-estimate-on-an-earlier-commit-withheld	`cache_read`
+last-estimate-on-an-earlier-commit-withheld	`cache_write_1h`
+last-estimate-on-an-earlier-commit-withheld	`cache_write_5m`
+last-estimate-on-an-earlier-commit-withheld	`cached_input_reported`
+last-estimate-on-an-earlier-commit-withheld	`claude-code`
+last-estimate-on-an-earlier-commit-withheld	`claude-haiku-5-5`
+last-estimate-on-an-earlier-commit-withheld	`comment.show_cost: false`
+last-estimate-on-an-earlier-commit-withheld	`costroid.yml`
+last-estimate-on-an-earlier-commit-withheld	`input_uncached`
+last-estimate-on-an-earlier-commit-withheld	`output`
+last-estimate-on-an-earlier-commit-withheld	`reasoning_output`
+last-estimate-on-an-earlier-commit-withheld	| client-side estimate, can pass the cap |
 lifetime	0.0000008
 lifetime	0.000136
 lifetime	0.00015605
@@ -4731,6 +5066,70 @@ no-cap-held	`openai:gpt-5.5:global:standard:output`
 no-cap-held	`output`
 no-cap-held	`policy.run_budget_usd`
 no-cap-held	| no cap held the run |
+no-estimate-on-this-commit	0.0000008
+no-estimate-on-this-commit	0.000136
+no-estimate-on-this-commit	0.00015605
+no-estimate-on-this-commit	0.000436875
+no-estimate-on-this-commit	0.00089
+no-estimate-on-this-commit	0.001619725
+no-estimate-on-this-commit	0.01
+no-estimate-on-this-commit	0.10
+no-estimate-on-this-commit	0.125
+no-estimate-on-this-commit	0.20
+no-estimate-on-this-commit	0.50
+no-estimate-on-this-commit	121
+no-estimate-on-this-commit	15605
+no-estimate-on-this-commit	19
+no-estimate-on-this-commit	2026-12-21
+no-estimate-on-this-commit	272
+no-estimate-on-this-commit	3495
+no-estimate-on-this-commit	4.998380275
+no-estimate-on-this-commit	4450
+no-estimate-on-this-commit	5.00
+no-estimate-on-this-commit	8
+no-estimate-on-this-commit	List-equivalent, not billed
+no-estimate-on-this-commit	Not decided: this commit has no infrastructure estimate, so the infrastructure increase limit could not be checked. This run cost USD 0.001619725 at list (List-equivalent, not billed).
+no-estimate-on-this-commit	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
+no-estimate-on-this-commit	Run budget: unchecked rows cannot satisfy a budget.
+no-estimate-on-this-commit	USD 0.0000008
+no-estimate-on-this-commit	USD 0.000136
+no-estimate-on-this-commit	USD 0.00015605
+no-estimate-on-this-commit	USD 0.000436875
+no-estimate-on-this-commit	USD 0.00089
+no-estimate-on-this-commit	USD 0.001619725
+no-estimate-on-this-commit	USD 0.01
+no-estimate-on-this-commit	USD 0.10
+no-estimate-on-this-commit	USD 0.125
+no-estimate-on-this-commit	USD 0.20
+no-estimate-on-this-commit	USD 0.50
+no-estimate-on-this-commit	USD 4.998380275
+no-estimate-on-this-commit	USD 5.00
+no-estimate-on-this-commit	](https://app.costroid.com/?installation=github%3A58120394)
+no-estimate-on-this-commit	](https://docs.costroid.com/accuracy)
+no-estimate-on-this-commit	](https://docs.costroid.com/export)
+no-estimate-on-this-commit	](https://docs.costroid.com/policy)
+no-estimate-on-this-commit	](https://github.com/example/widgets/actions/runs/19203384756)
+no-estimate-on-this-commit	`0.4.8`
+no-estimate-on-this-commit	`9f2c6e1`
+no-estimate-on-this-commit	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+no-estimate-on-this-commit	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+no-estimate-on-this-commit	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+no-estimate-on-this-commit	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+no-estimate-on-this-commit	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+no-estimate-on-this-commit	`anthropic:informational:cached_input_reported`
+no-estimate-on-this-commit	`anthropic:informational:reasoning_output`
+no-estimate-on-this-commit	`cache_read`
+no-estimate-on-this-commit	`cache_write_1h`
+no-estimate-on-this-commit	`cache_write_5m`
+no-estimate-on-this-commit	`cached_input_reported`
+no-estimate-on-this-commit	`claude-code`
+no-estimate-on-this-commit	`claude-haiku-5-5`
+no-estimate-on-this-commit	`costroid.yml`
+no-estimate-on-this-commit	`input_uncached`
+no-estimate-on-this-commit	`output`
+no-estimate-on-this-commit	`policy.run_budget_usd`
+no-estimate-on-this-commit	`reasoning_output`
+no-estimate-on-this-commit	| client-side estimate, can pass the cap |
 no-figures-agent_skipped	No agent run: the workflow skipped the agent's job on this pull request, so there is no cost to report.
 no-figures-agent_skipped	](https://app.costroid.com/?installation=github%3A58120394)
 no-figures-agent_skipped	](https://docs.costroid.com/export)

@@ -310,6 +310,12 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 		cli.Say(stderr, "costroid: the infrastructure estimate is not available: %s. No rows were added to %s\n", note.Sentence(), *out)
 		return noteNotEstimated(flags, note, stderr)
 	}
+	if *out != "" {
+		var taken bool
+		if flags, taken, err = holdToCommit(flags, *planPath, stderr); err != nil || !taken {
+			return err
+		}
+	}
 	ask := estimateAsk{planPath: *planPath, pricesDir: *pricesDir, usagePath: *usagePath, trustKey: *trustKey, moment: moment, shape: shape, billing: *billing, now: now}
 	if info, err := os.Stat(*planPath); err == nil && info.IsDir() {
 		if *project != "" {
@@ -494,7 +500,7 @@ func leaveEstimate(options estimate.Options, result *estimate.Result, of estimat
 		// reason, though resources no mapping prices may stand beside.
 		return missing(focusfile.NotAvailableFor(source, focusfile.ReasonPriceKeyNotSet))
 	}
-	ci := readCI(stderr)
+	ci := flags.estimate.ci(stderr)
 	written := result.Rows(estimate.RowOptions{Source: source, Tags: ci.Tags(), BillingAccount: of.billing, Project: flags.estimate.project, Plan: of.plan})
 	free, partOf := withoutCharge(result)
 	billed := fromBill(result)
@@ -634,7 +640,7 @@ func sayUnchanged(planPath string, flags ingestRunFlags, stdout, stderr io.Write
 
 // sayNothingToPrice leaves a note whose reason is no fault.
 func sayNothingToPrice(note focusfile.EstimateNote, flags ingestRunFlags, stderr io.Writer) error {
-	note.Statement = planStatement(readCI(stderr), flags.estimate, focusfile.NoCostChange)
+	note.Statement = planStatement(flags.estimate.ci(stderr), flags.estimate, focusfile.NoCostChange)
 	cli.Say(stderr, "costroid: there is no infrastructure estimate: %s. No rows were added to %s\n", note.Sentence(), flags.out)
 	return noteNotEstimated(flags, note, stderr)
 }

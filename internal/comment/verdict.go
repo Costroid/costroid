@@ -170,7 +170,7 @@ func (i Input) otherRules(shown, attribution bool) []string {
 	if i.Verdict == nil {
 		return nil
 	}
-	decided, ruled := deciding(i.Verdict)
+	decided, ruled := i.telling().deciding()
 	_, packDecides := packDeciding(i.Verdict, i.State)
 	stated := !packDecides && ruled && named(decided) && (i.State == Reported || broken(decided))
 	if i.Reason == NoAgent && !packDecides && (!ruled || !broken(decided)) {

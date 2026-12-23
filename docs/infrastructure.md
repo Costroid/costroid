@@ -2995,9 +2995,21 @@ git apply costroid.patch
 - **`infrastructure-project`** on the plan's step names the plan in the comment, and keeps its rows apart from the agent's.
 - **One of the two fails.** The other keeps its figure, and the comment says why the first has none.
 - **The pins of Costroid** in the workflow move to the release you ran `init` with. An earlier release cannot read two jobs.
-- **A run that [a comment starts](existing-workflow.md#which-events-report)** makes no plan. Its comment states the estimate that an earlier report gave the same commit, and says so. On a commit that no plan was priced for, it says that there is no estimate.
+- **A run that [a comment starts](existing-workflow.md#which-events-report)** makes no plan. Its comment states the estimate that an earlier report gave the same commit, and says so. On a commit that no plan was priced for, it says that there is no estimate and links the last one. A limit that the last one broke [still fails the check](existing-workflow.md#a-push-by-the-agent-itself).
 
 Where the agent's job makes the plan itself, set `infrastructure-plan` on its run or read step, as [Price a plan in the action](#price-a-plan-in-the-action) shows. Terragrunt needs that way too, because it makes its plans in one job.
+
+#### A plan in a run that a comment starts
+
+A job that a comment starts begins on the default branch. A plan made there is of the default branch, and its price says nothing of the pull request. So Costroid takes an estimate on such a run only when the checkout shows which commit it is of:
+
+- The working directory is a Git repository, and the commit checked out there is not the default branch's.
+- The plan file was written after that commit was checked out or made. So the plan's step comes after the agent's.
+- That commit is still the newest of the pull request when the report is made. An agent that pushes after the plan leaves its commit with no estimate.
+
+Any other plan is not priced. The job's log says why, the comment says that nothing shows the plan to be of the newest commit, and no limit counts as kept. The rule holds for `infrastructure-plan` and `infrastructure-file` alike, on `issue_comment`, `issues` and the two review events. A push and `pull_request` are as before.
+
+The plan runs what the agent wrote, beside your cloud's credential. A job of its own, on `pull_request`, keeps the two apart, and is what `init` writes.
 
 In a workflow of your own, two settings make the difference. `stage: estimate` prices `infrastructure-plan`, or reads `infrastructure-file`, and keeps the rows with no agent. `agent-result: none` tells the report that the workflow runs none.
 

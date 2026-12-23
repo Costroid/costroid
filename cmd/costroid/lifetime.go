@@ -32,6 +32,18 @@ type earlierRuns struct {
 	lifetime *comment.Lifetime
 	earlier  *policy.Lifetime
 	baseline *policy.Baseline
+	// estimate is the last infrastructure estimate of an earlier commit, for a
+	// report that has none.
+	estimate *comment.LastEstimate
+	// unread is why nobody can say whether an earlier commit has one.
+	unread error
+}
+
+// limitsInfrastructure reports a verdict that holds an infrastructure rule.
+func limitsInfrastructure(verdict *policy.Verdict) bool {
+	return verdict != nil && slices.ContainsFunc(verdict.Results, func(result policy.Result) bool {
+		return result.Rule == policy.RuleInfrastructureBudget || result.Rule == policy.RuleInfrastructureIncrease
+	})
 }
 
 // readLifetime reads the pull request's earlier check runs and, when a rule
@@ -49,7 +61,7 @@ func readLifetime(ctx context.Context, host scm.Reporter, pull pullContext, inpu
 	own, err := ownReport(input)
 	if err != nil {
 		fmt.Fprintf(stderr, "costroid: warning: the pull request's total is left out: %v\n", err)
-		return earlierRuns{}
+		return earlierRuns{unread: err}
 	}
 	var (
 		runs        earlierRuns
@@ -57,8 +69,12 @@ func readLifetime(ctx context.Context, host scm.Reporter, pull pullContext, inpu
 		group       sync.WaitGroup
 	)
 	group.Go(func() { runs.baseline, baselineErr = mergedBaseline(ctx, host, pull, own) })
-	lifetime, earlier, err := pullRunsOf(ctx, newHistoryCache(checks), pull.pullRequest, pull.head, own)
+	cached := newHistoryCache(checks)
+	lifetime, earlier, err := pullRunsOf(ctx, cached, pull.pullRequest, pull.head, own)
 	group.Wait()
+	if runs.unread = err; err == nil && len(input.Ledger.Infrastructure.Figures) == 0 {
+		runs.estimate, runs.unread = history.LastEstimate(ctx, cached, pull.pullRequest, pull.head)
+	}
 	if err != nil {
 		fmt.Fprintf(stderr, "costroid: warning: the pull request's total is left out: %v\n", err)
 	} else {

@@ -259,6 +259,27 @@ func TestActionPricesAPlanIntoTheRows(t *testing.T) {
 	}
 }
 
+// TestTheActionsCopyOfAPlanKeepsItsTime copies the plan as the action does. The
+// estimate refuses a plan older than the checkout, so a copy that is newer than
+// its plan would pass for one of the commit.
+func TestTheActionsCopyOfAPlanKeepsItsTime(t *testing.T) {
+	s := newShell(t)
+	costroidOnPath(t, s)
+	planFile := filepath.Join(s.root, "plan.json")
+	write(t, planFile, goldenPlan(t, "lb-typical"))
+	made := time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)
+	if err := os.Chtimes(planFile, made, made); err != nil {
+		t.Fatal(err)
+	}
+	if code, output, _ := newPlanRun(t, s, planFile, estimatetest.Bundle(t)).step("Read the infrastructure plan", nil); code != 0 {
+		t.Fatalf("exit %d:\n%s", code, output)
+	}
+	kept, err := os.Stat(filepath.Join(s.root, "costroid-plan.json"))
+	if err != nil || !kept.ModTime().Equal(made) {
+		t.Errorf("the copy is of %v (%v), and the plan of %v", kept.ModTime(), err, made)
+	}
+}
+
 // TestActionLeavesTheKeyNoteForAGooglePlanWithoutIt prices the gce-minimal
 // golden through the action's own steps with no COSTROID_GCP_API_KEY, as on
 // a fork's pull request that gets no secret. The job goes on: the build sets

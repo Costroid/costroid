@@ -327,6 +327,9 @@ type Input struct {
 	// again. The details and a paragraph under the table say so, and the
 	// result object keeps the figures as they were priced again.
 	Prices Prices
+	// LastEstimate is the estimate of an earlier commit, which a comment names
+	// where the report's own commit has none. No rule reads it.
+	LastEstimate *LastEstimate
 	// earlier is what earlier reports said of this commit and this one keeps,
 	// as WithEarlier sets it.
 	earlier Earlier
@@ -726,6 +729,9 @@ func (i Input) view() view {
 		result.InfrastructureLines = append(result.InfrastructureLines, earlier...)
 	} else {
 		result.setBeside("infrastructure estimate", earlier...)
+	}
+	if last := i.lastEstimate(shown); last != "" {
+		result.InfrastructureLines = append(result.InfrastructureLines, last)
 	}
 	result.Infrastructure = i.Ledger.Infrastructure.view(shown, result.CheckRuns, i.Reason != NoAgent, projects)
 	result.Infrastructure.withMissing(i.EstimateNote, shown, projects)

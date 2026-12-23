@@ -120,13 +120,12 @@ func TestEveryProjectInTheFileIsCounted(t *testing.T) {
 }
 
 // TestCommentWithoutInfrastructureRowsIsUnchanged renders every golden state
-// with no row outside an agent's and no note of a missing estimate, and holds
-// its comment to the golden's bytes,
-// with no word of the section, so the section appears only beside its rows.
+// with no row outside an agent's, no note of a missing estimate and no limit on
+// one, and holds its comment to the golden's bytes, with no word of the section, so the section appears only beside its rows.
 func TestCommentWithoutInfrastructureRowsIsUnchanged(t *testing.T) {
 	compared := 0
 	for name, input := range goldenStates(t) {
-		if len(input.Ledger.Infrastructure.Figures) > 0 || input.EstimateNote != nil || input.earlier.Estimated != 0 {
+		if len(input.Ledger.Infrastructure.Figures) > 0 || input.EstimateNote != nil || input.earlier.Estimated != 0 || holdsInfrastructureIncrease(input) {
 			continue
 		}
 		body, err := CommentWithLifetime(input, input.Lifetime)

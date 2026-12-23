@@ -202,12 +202,12 @@ func TestResultWithoutAnEstimateIsWhatItWas(t *testing.T) {
 	stated := 0
 	for name, input := range states {
 		if len(input.Ledger.Infrastructure.Figures) > 0 || input.estimateUnavailable() != "" {
-			if !addedIn021(input) && input.AvoidableCharges == nil && !addedIn024(input) && !addedIn025(input) {
+			if !addedIn021(input) && input.AvoidableCharges == nil && !addedIn024(input) && !addedIn025(input) && !addedIn026(input) {
 				stated++
 			}
 			continue
 		}
-		if holdsP95(input) || holdsPack(input) || holdsReceipt(input) || holdsDemotion(input) || readsARecording(input) || holdsInfrastructureBudget(input) || holdsInfrastructureIncrease(input) || holdsCache(input) || input.Opportunities != nil || input.Reason == NoAgent || addedIn022(input) || input.AvoidableCharges != nil || addedIn025(input) {
+		if holdsP95(input) || holdsPack(input) || holdsReceipt(input) || holdsDemotion(input) || readsARecording(input) || holdsInfrastructureBudget(input) || holdsInfrastructureIncrease(input) || holdsCache(input) || input.Opportunities != nil || input.Reason == NoAgent || addedIn022(input) || input.AvoidableCharges != nil || addedIn025(input) || addedIn026(input) {
 			continue
 		}
 		for file, object := range machineBlocks(t, input) {

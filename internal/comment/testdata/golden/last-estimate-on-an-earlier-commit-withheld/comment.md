@@ -1,0 +1,134 @@
+<!-- costroid:comment -->
+**Not decided: this commit has no infrastructure estimate, so the infrastructure increase limit could not be checked. This run was priced at list (List-equivalent, not billed). Amounts are withheld here.**
+
+Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
+
+Run budget: unchecked rows cannot satisfy a budget. The run is within the budget. Infrastructure increase: the rows hold no infrastructure estimate, so the rule did not run.
+
+### Costroid
+
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
+
+| Basis | Enforcement |
+| --- | --- |
+| List-equivalent, not billed | client-side estimate, can pass the cap |
+
+This commit has no infrastructure estimate. [The last one](https://github.com/example/widgets/runs/88001) is on commit `4444444`, estimated in USD for 2026-12, over the infrastructure increase limit.
+
+Amounts are off on this public repository (`comment.show_cost: false`). The rows and the check run's machine block carry them.
+
+<details>
+<summary>Policy, agents, models and catalog</summary>
+
+A change to `costroid.yml` in this pull request applies after the merge, because the verdict reads the base branch's file.
+
+Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.8`, prices read 2026-12-21.
+
+Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic API key, and this run is not that, so no day on [the accuracy page](https://docs.costroid.com/accuracy) speaks for these figures. Nothing has compared this run with a provider's report.
+
+</details>
+
+<details>
+<summary>Token classes behind line 1</summary>
+
+| Catalog | Token class |
+| --- | --- |
+| `0.4.8` | `input_uncached` |
+| `0.4.8` | `cache_read` |
+| `0.4.8` | `cache_write_5m` |
+| `0.4.8` | `cache_write_1h` |
+| `0.4.8` | `output` |
+| `0.4.8` | `reasoning_output` |
+| `0.4.8` | `cached_input_reported` |
+
+Token counts are withheld with the amounts. The rows carry them, and the check run's machine block carries the amounts.
+
+</details>
+
+Costroid is the cost check for pull requests. [How the check decides](https://docs.costroid.com/policy)
+
+[Costroid Platform (not open yet)](https://app.costroid.com/?installation=github%3A58120394) · [Export to your FinOps platform or warehouse](https://docs.costroid.com/export)
+
+<details>
+<summary>Machine block, copied from check run 16873409921</summary>
+
+```json
+{
+  "schema": "costroid.result/0.20",
+  "check_run_id": 16873409921,
+  "conclusion": "neutral",
+  "state": "reported",
+  "agent_error": null,
+  "agent_skipped": null,
+  "head_sha": "9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d",
+  "ci_run": null,
+  "rows_sha256": null,
+  "rows_file_sha256": null,
+  "amounts": "withheld",
+  "rows": 19,
+  "run_identity": "unverified",
+  "figures": [
+    {
+      "currency": "USD",
+      "cost_basis": "list_equivalent",
+      "attribution_grade": "unattributed",
+      "enforcement_grade": "agent-flag",
+      "rows": 19,
+      "fallback_rows": 0
+    }
+  ],
+  "figures_omitted": 0,
+  "cap": null,
+  "data": {
+    "agents": [
+      "claude-code"
+    ],
+    "models": [
+      "claude-haiku-5-5"
+    ],
+    "models_omitted": 0,
+    "catalog_versions": [
+      "0.4.8"
+    ],
+    "fallback_models": [],
+    "fallback_models_omitted": 0,
+    "fallback_price_ids": [],
+    "fallback_price_ids_omitted": 0
+  },
+  "lifetime": null,
+  "agent_stated": null,
+  "recorded": null,
+  "policy": {
+    "conclusion": "neutral",
+    "trust": "unverified",
+    "pack_sha256": "f4c1ead8c3a3aee90df046f4f8b98f5092c0daf02fbd877779383f8635d0c6e0",
+    "config_sha256": "15b2b46a9535fec0e351b3248402043c8b861ce1a55ac357155e6f3aebf07860",
+    "config_ref": "1111111111111111111111111111111111111111",
+    "config": "found",
+    "config_from_base": true,
+    "evaluated_at": "2026-11-12T09:00:00Z",
+    "warn_only": {
+      "active": false,
+      "reason": "ended",
+      "started": "2026-11-02T09:00:00Z",
+      "ends": "2026-11-09T09:00:00Z"
+    },
+    "results": [
+      {
+        "rule": "run_budget",
+        "outcome": "unproven",
+        "reason": "unverified_rows"
+      },
+      {
+        "rule": "infrastructure_increase",
+        "outcome": "unproven",
+        "reason": "no_estimate",
+        "limit_currency": "USD"
+      }
+    ],
+    "joinable_rows": 0
+  }
+}
+```
+
+</details>

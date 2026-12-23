@@ -181,10 +181,27 @@ The second, third and fourth come from a person who writes on the pull request, 
 
 Each run posts its own check, and GitHub shows the last one. So a run that a comment or a review starts keeps two things that an earlier report said of the same commit:
 
-- **A failed check stays failed.** One cheap comment does not clear it. The comment on the pull request links the check that failed and names the rules it broke. A push makes a new commit, which is judged by itself, and [an approval](approval.md) clears the check as it does any other.
+- **A failed check stays failed.** One cheap comment does not clear it. The comment on the pull request links the check that failed and names the rules it broke. A push of yours makes a new commit, which is judged by itself, and [an approval](approval.md) clears the check as it does any other.
 - **The infrastructure estimate stays.** Such a run makes no plan, so the comment states the estimate of the report that has one, with a link to it. The limits on the infrastructure read as they did there.
 
 When GitHub does not say what the earlier check concluded, nothing is posted, so the failed check stays in its place.
+
+### A push by the agent itself
+
+An agent that a comment started can push to the pull request. GitHub starts no workflow for a push made with the job's own token, so no plan runs on that commit. The newest commit then has no infrastructure estimate, and the report says so.
+
+- **The title.** Where `costroid.yml` sets an infrastructure limit, it opens "Not decided: this commit has no infrastructure estimate". It never reads "Within budget" because the run alone was cheap.
+- **The comment** links the last estimate of the pull request, with its commit, its amount and each limit it broke.
+- **An infrastructure limit that failed stays failed.** When the last estimate broke one, the check on the agent's commit fails too, and its title opens "Failed by an infrastructure limit on an earlier commit". The agent's push alone does not clear it.
+
+Two things end that failure:
+
+1. **A plan of this commit.** Push a commit of your own, or close the pull request and open it again. Either starts your `pull_request` workflow, and its report is judged by itself.
+2. **An approval.** [A reviewer approves the commit](approval.md), as for any failed check. The approval is of that commit alone, so the agent's next push needs another.
+
+It ends too when `costroid.yml` on the default branch no longer sets the limit. A limit on the run is another matter: it is judged on each run, and never carried to the next commit. A limit that the warn-only period held to a warning is not carried either.
+
+To have an estimate of the agent's own commit, make the plan in the agent's job, after its step, as [a plan in a run that a comment starts](infrastructure.md#a-plan-in-a-run-that-a-comment-starts) shows.
 
 A comment starts your workflow as the default branch has it. So merge the patch first, and the next comment shows a figure. `costroid init --existing` says so.
 

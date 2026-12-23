@@ -1,6 +1,7 @@
 package comment
 
 import (
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -8,6 +9,7 @@ import (
 	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/policy"
+	"github.com/Costroid/costroid/internal/vcs"
 )
 
 // Earlier is what the reports before this one said of the same commit, which a
@@ -19,23 +21,36 @@ type Earlier struct {
 	// it.
 	Failed      int64
 	FailedRules []string
+	// FailedCommit is the earlier commit that check run is on, where an
+	// infrastructure limit failed there and this commit has no estimate. It is
+	// empty for a check run on the report's own commit.
+	FailedCommit string
 	// Estimated is the check run whose rows the estimates are, 0 for none.
 	Estimated        int64
 	Estimates        []BlockEstimate
 	EstimatesOmitted int
 	// Limits are the results of the infrastructure rules on the estimates.
 	Limits []policy.Result
+	// Held says that a limit failed on them and the check did not, as on a
+	// fork's own rows.
+	Held bool
+	// Judged says that the report's own commit has a report already that kept no
+	// failure of an earlier commit, as the one a push starts. A push is judged
+	// by itself.
+	Judged bool
 	// ActsOn are the ids of the opportunities that check run says the change
 	// acts on. The comment names them again, because it takes the place of the
 	// one costroid merged would have read them from.
 	ActsOn []string
 }
 
-// BlockEarlier names the check runs on this commit that a report took a
-// failure or the estimates from. Only a result/0.25 object holds it.
+// BlockEarlier names the check runs that a report took a failure or the
+// estimates from: on this commit, or on FailedHeadSHA where it names one. No
+// object before result/0.25 holds it, and none before 0.26 FailedHeadSHA.
 type BlockEarlier struct {
-	FailedCheckRunID    int64 `json:"failed_check_run_id,omitempty"`
-	EstimatesCheckRunID int64 `json:"estimates_check_run_id,omitempty"`
+	FailedCheckRunID    int64  `json:"failed_check_run_id,omitempty"`
+	FailedHeadSHA       string `json:"failed_head_sha,omitempty"`
+	EstimatesCheckRunID int64  `json:"estimates_check_run_id,omitempty"`
 }
 
 // block is what the object states of it, nil when the report took nothing.
@@ -43,13 +58,15 @@ func (e Earlier) block() *BlockEarlier {
 	if e.Failed == 0 && e.Estimated == 0 {
 		return nil
 	}
-	return &BlockEarlier{FailedCheckRunID: e.Failed, EstimatesCheckRunID: e.Estimated}
+	return &BlockEarlier{FailedCheckRunID: e.Failed, FailedHeadSHA: e.FailedCommit, EstimatesCheckRunID: e.Estimated}
 }
 
 // Failure is the check run that failed, by the object check run id carries,
 // and the rules it failed. A report that keeps an earlier failure names that
-// check run and no rule. It is 0 on an object that did not fail. An approval
-// leaves the failure of the policy as it is, and so does this.
+// check run and no rule. It is 0 on an object that did not fail, and on one
+// that keeps the failure of an earlier commit: the next report reads that commit
+// itself. An approval leaves the failure of the policy as it is, and so does
+// this.
 func (b Block) Failure(id int64) (check int64, rules []string) {
 	if b.Policy != nil {
 		for _, result := range b.Policy.Results {
@@ -60,6 +77,8 @@ func (b Block) Failure(id int64) (check int64, rules []string) {
 	}
 	switch {
 	case b.verdict() != policy.Failure && b.RunReason != ArtifactRefused:
+		return 0, nil
+	case b.keepsFailure() && b.Earlier.FailedHeadSHA != "":
 		return 0, nil
 	case b.keepsFailure():
 		return b.Earlier.FailedCheckRunID, nil
@@ -90,6 +109,7 @@ func (b Block) Estimated(id int64) (Earlier, bool) {
 		for _, result := range b.Policy.Results {
 			if slices.Contains(infrastructureRules, result.Rule) && limitWellFormed(result) {
 				taken.Limits = append(taken.Limits, result)
+				taken.Held = taken.Held || result.Outcome == policy.Fail && b.verdict() != policy.Failure
 			}
 		}
 	}
@@ -149,7 +169,7 @@ func (i Input) WithEarlier(earlier Earlier) Input {
 				// The warn-only period has ended since.
 				limit.Outcome, limit.HeldByWarnOnly = policy.Fail, false
 			}
-			if verdict.Results[index] = limit; limit.Outcome == policy.Fail {
+			if verdict.Results[index] = limit; limit.Outcome == policy.Fail && !earlier.Held {
 				verdict.Conclusion = policy.Failure
 			}
 		}
@@ -159,6 +179,46 @@ func (i Input) WithEarlier(earlier Earlier) Input {
 	}
 	i.Verdict, i.earlier = &verdict, earlier
 	return i
+}
+
+// WithLastEstimate names the last estimate of an earlier commit where this one
+// has none. In a run that a person's comment or review started, as started
+// says, a limit that failed there still fails the check: the agent's own push
+// must not clear it. An estimate of this commit does, and so do an approval of
+// it, a report that a push starts, and a limit that is set no more.
+func (i Input) WithLastEstimate(last *LastEstimate, started bool) Input {
+	i.LastEstimate = last
+	switch {
+	case !started || last == nil || last.Held || last.Judged || last.figure(true) == "" || !vcs.IsCommit(last.Commit):
+		return i
+	case i.refused() || i.recorded() != nil || i.Verdict == nil || i.Verdict.WarnOnly.Active:
+		return i
+	case i.earlier.block() != nil || len(i.Ledger.Infrastructure.Figures) > 0:
+		return i
+	}
+	rules := last.failedLimits(i.Verdict)
+	if len(rules) == 0 {
+		return i
+	}
+	i.earlier.Failed, i.earlier.FailedRules, i.earlier.FailedCommit = last.Estimated, rules, last.Commit
+	verdict := *i.Verdict
+	verdict.Conclusion = policy.Failure
+	i.Verdict = &verdict
+	return i
+}
+
+// failedLimits are the infrastructure rules that failed on the estimate and
+// have none to read in the verdict.
+func (l LastEstimate) failedLimits(verdict *policy.Verdict) []string {
+	var rules []string
+	for _, limit := range l.Limits {
+		if limit.Outcome == policy.Fail && slices.ContainsFunc(verdict.Results, func(result policy.Result) bool {
+			return result.Rule == limit.Rule && result.Reason == policy.ReasonNoEstimate
+		}) {
+			rules = append(rules, limit.Rule)
+		}
+	}
+	return rules
 }
 
 // keepsFailure reports an object whose failure is an earlier report's.
@@ -184,12 +244,21 @@ func (i Input) keepsFailure() bool {
 // notCleared says what a run that a person's words start leaves as it is.
 const notCleared = "A run that a comment or a review starts does not clear it."
 
+// noEstimate says that nobody priced the infrastructure at the commit.
+const noEstimate = "this commit has no infrastructure estimate"
+
 // keptFailure is the sentence for a run that broke no rule on a commit an earlier
 // report failed.
 func (b telling) keptFailure(said cut) claim {
 	kept := claim{state: "Failed by an earlier report on this commit", figure: "this run has no figures", closing: notCleared}
 	if b.State == Reported {
 		kept.figure = b.runCost(said)
+	}
+	if b.Earlier.FailedHeadSHA != "" {
+		kept.state, kept.closing = "Failed by an infrastructure limit on an earlier commit", "Run the plan on this commit, or approve it."
+		if kept.figure = noEstimate; b.State == Reported {
+			kept.figure += ". " + capital(b.runCost(said))
+		}
 	}
 	if b.approval != nil {
 		kept.state += ", approved by " + b.approval.Approver
@@ -204,6 +273,9 @@ func (b telling) keptFailure(said cut) claim {
 func (i Input) earlierFailure() string {
 	if i.earlier.Failed == 0 {
 		return ""
+	}
+	if i.earlier.FailedCommit != "" {
+		return i.earlierCommitFailure()
 	}
 	said := func(rule string) bool {
 		return i.earlier.Failed == i.earlier.Estimated && slices.ContainsFunc(i.earlier.Limits, func(limit policy.Result) bool {
@@ -228,6 +300,21 @@ func (i Input) earlierFailure() string {
 		on = " on " + listed(nouns, 0)
 	}
 	return i.checkLink("An earlier report", i.earlier.Failed) + " on this commit failed" + on + "." + clears
+}
+
+// earlierCommitFailure is the paragraph on a limit that failed on an earlier
+// commit: the estimate that broke it, why it stands, and the two ways out.
+func (i Input) earlierCommitFailure() string {
+	var nouns []string
+	for _, rule := range i.earlier.FailedRules {
+		nouns = append(nouns, "the "+ruleNoun(rule, i.request()))
+	}
+	text := i.checkLink("The last infrastructure estimate", i.earlier.Failed) + " of this " + i.request() + ", on commit `" + i.earlier.FailedCommit[:shortCommitLength] + "`, failed on " + listed(nouns, 0) +
+		i.LastEstimate.figure(i.Amounts == AmountsShown) + ". " + capital(noEstimate) + ", and a push by an agent that a comment or a review started does not clear the failure."
+	if !i.approved() {
+		text += " Run the plan on this commit, or have a reviewer approve it."
+	}
+	return text
 }
 
 // earlierEstimates are the lines for the estimates of an earlier report, in the
@@ -262,6 +349,72 @@ func (i Input) earlierEstimates(shown bool) []string {
 		lines = append(lines, "The change acts on "+strconv.Itoa(acts)+" "+plural(acts, "opportunity", "opportunities")+" of Costroid Platform, which that report names.")
 	}
 	return lines
+}
+
+// LastEstimate is the newest infrastructure estimate a report gave an earlier
+// commit of the pull request, for a report whose own commit has none.
+type LastEstimate struct {
+	Commit string
+	Earlier
+}
+
+// lastEstimate is the line that says the commit has no estimate and names the
+// last one, with each limit it broke. It is empty where the commit has one,
+// where the job says that there was nothing to price, and where no earlier
+// commit had one.
+func (i Input) lastEstimate(shown bool) string {
+	last := i.LastEstimate
+	switch {
+	case last == nil || !vcs.IsCommit(last.Commit) || i.refused() || i.recorded() != nil:
+		return ""
+	case len(i.Ledger.Infrastructure.Figures) > 0 || i.earlier.Estimated != 0:
+		return ""
+	case i.earlier.FailedCommit != "":
+		// The reason under the verdict says it.
+		return ""
+	case i.EstimateNote != nil && (i.EstimateNote.Reason == focusfile.ReasonNoProject || i.EstimateNote.Reason == focusfile.ReasonUnchanged):
+		return ""
+	}
+	figure := last.figure(shown)
+	if figure == "" {
+		return ""
+	}
+	var over []string
+	for _, limit := range last.Limits {
+		if limit.Reason == policy.ReasonOverLimit {
+			over = append(over, "the "+ruleNoun(limit.Rule, i.request()))
+		}
+	}
+	if len(over) > 0 {
+		figure += ", over " + listed(over, 0)
+	}
+	return capital(noEstimate) + ". " + i.checkLink("The last one", last.Estimated) + " is on commit `" + last.Commit[:shortCommitLength] + "`" + figure + "."
+}
+
+// figure is the estimate's first figure and how many more there are, after the
+// words that name it. It is empty when it has none.
+func (l LastEstimate) figure(shown bool) string {
+	at := slices.IndexFunc(l.Estimates, func(estimate BlockEstimate) bool { return estimate.Reason == "" })
+	if at < 0 {
+		return ""
+	}
+	estimate := l.Estimates[at]
+	period, _ := estimate.period()
+	figure := ": " + Money(estimate.Currency, estimate.ListCost) + " estimated"
+	if !shown {
+		figure = ", estimated in " + estimate.Currency
+	}
+	figure += " for " + period.String() + aside(estimate.Covers)
+	more := l.EstimatesOmitted
+	for _, other := range l.Estimates[at+1:] {
+		if other.Reason == "" {
+			more++
+		}
+	}
+	if more > 0 {
+		figure += fmt.Sprintf(", and %d more %s", more, plural(more, "figure", "figures"))
+	}
+	return figure
 }
 
 // checkLink links text to a check run's page. GitHub shows a check run at

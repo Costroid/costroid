@@ -37,6 +37,9 @@ type estimateFlags struct {
 	// directory says the plan is one of a directory of them, so the comment
 	// names its project.
 	directory bool
+	// commit is the commit the estimate is of, where the event does not name
+	// it, and empty where it does.
+	commit string
 	// began is when the command began, before it read a plan.
 	began time.Time
 }
@@ -59,6 +62,10 @@ func ingestEstimate(flags ingestRunFlags, stderr io.Writer) error {
 		return err
 	case !info.Mode().IsRegular():
 		return fmt.Errorf("%s %s is not a regular file: write the estimate to a file of its own", kind, path)
+	}
+	flags, taken, err := holdToCommit(flags, path, stderr)
+	if err != nil || !taken {
+		return err
 	}
 	file, err := os.Open(path)
 	if err != nil {
@@ -102,7 +109,7 @@ type readEstimate struct {
 func readFocusEstimate(file io.Reader, flags ingestRunFlags, stderr io.Writer) (readEstimate, error) {
 	read, err := focusfile.Read(file, focusfile.Options{
 		Source:         flags.estimate.source,
-		Tags:           readCI(stderr).Tags(),
+		Tags:           flags.estimate.ci(stderr).Tags(),
 		BillingAccount: *flags.account.billing,
 	})
 	if err != nil {
@@ -118,7 +125,7 @@ func readHCPTerraformEstimate(file io.Reader, flags ingestRunFlags, stderr io.Wr
 	estimate, row, err := hcpterraform.Read(file, hcpterraform.Options{
 		Currency:       flags.estimate.currency,
 		Source:         flags.estimate.source,
-		Tags:           readCI(stderr).Tags(),
+		Tags:           flags.estimate.ci(stderr).Tags(),
 		BillingAccount: *flags.account.billing,
 	})
 	if err != nil {

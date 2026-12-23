@@ -201,7 +201,7 @@ func Before(ctx context.Context, host scm.History, sha string) (comment.Earlier,
 	for index, check := range checks {
 		block, err := comment.ParseResult(check.Text)
 		if err != nil && index == 0 {
-			return comment.Earlier{}, fmt.Errorf("history: check run %d, the newest: %w", check.ID, err)
+			return comment.Earlier{}, fmt.Errorf("history: check run %d, the newest: %w: %w", check.ID, errUnread, err)
 		}
 		if err != nil || block.HeadSHA != sha || block.Recorded != nil {
 			continue
@@ -216,6 +216,9 @@ func Before(ctx context.Context, host scm.History, sha string) (comment.Earlier,
 		// The object that states the estimates first holds what they found.
 		before.ActsOn = blocks[before.Estimated].ActsOn()
 	}
+	if posted, ok := blocks[newest]; ok {
+		before.Judged = posted.Earlier == nil || posted.Earlier.FailedHeadSHA == ""
+	}
 	failed, rules := blocks[newest].Failure(newest)
 	if taken := blocks[newest].Earlier; taken != nil && failed == newest {
 		// A limit that the estimates broke failed the check they are of first.
@@ -229,6 +232,38 @@ func Before(ctx context.Context, host scm.History, sha string) (comment.Earlier,
 	}
 	before.Failed, before.FailedRules = failed, rules
 	return before, nil
+}
+
+// errUnread marks a newest check run whose object cannot be read.
+var errUnread = errors.New("its object cannot be read")
+
+// LastEstimate reads the newest infrastructure estimate that a report gave a
+// commit of the pull request other than head, and nil when head has one of its
+// own or no commit has. A commit whose newest check cannot be read is passed
+// over, so an older failure stands and is never lost.
+func LastEstimate(ctx context.Context, host scm.History, number int, head string) (*comment.LastEstimate, error) {
+	commits, _, err := host.PullCommits(ctx, number)
+	if err != nil {
+		return nil, err
+	}
+	judged := false
+	commits = append(slices.DeleteFunc(slices.Clone(commits), func(sha string) bool { return sha == head }), head)
+	for _, sha := range slices.Backward(commits) {
+		found, err := Before(ctx, host, sha)
+		switch {
+		case errors.Is(err, errUnread):
+		case err != nil:
+			return nil, err
+		case sha == head && found.Estimated != 0:
+			return nil, nil
+		case sha == head:
+			judged = found.Judged
+		case found.Estimated != 0:
+			found.Judged = judged
+			return &comment.LastEstimate{Commit: sha, Earlier: found}, nil
+		}
+	}
+	return nil, nil
 }
 
 // Read adds up the reports on every commit of the pull request and own, this
