@@ -79,6 +79,8 @@ func basisForms() []basisForm {
 		// moves it by: the estimate is their basis.
 		form("infrastructure", `\bthe estimate was AMOUNT a month\b`),
 		form("infrastructure", `^The rest of the difference, AMOUNT a month, is of parts\b`),
+		// The last estimate of an earlier commit, for a report that has none.
+		form("infrastructure", `: AMOUNT estimated for `),
 		// The estimate the infrastructure budget's verdict names.
 		form("infrastructure", `\ban infrastructure estimate is AMOUNT for `),
 		// What the change adds to it, which the infrastructure increase's names.

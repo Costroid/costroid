@@ -44,6 +44,10 @@ const (
 	// ReasonPastMost is of a plan the change reaches and the run left out,
 	// because it reaches more of them than one run makes.
 	ReasonPastMost = "past_most"
+	// ReasonOtherCommit is of an estimate that nothing shows to be of the
+	// commit under review, as one that a comment's run made of the default
+	// branch.
+	ReasonOtherCommit = "other_commit"
 	// ReasonUnchanged is no fault: the change set holds no change.
 	ReasonUnchanged = "infrastructure_unchanged"
 	// ReasonNoProject is no fault either: the commit leaves no project to plan.
@@ -65,6 +69,7 @@ var reasonSentences = map[string]string{
 	ReasonPriceKeyNotSet: "the plan's Google Cloud resources need an API key to be priced, and the step had none, as on a fork's pull request that gets no secret",
 	ReasonNothingPriced:  "each resource of the plan is free or is one Costroid does not price yet, as the job log says",
 	ReasonPastMost:       "the change reaches more than ten plans, and one run makes ten",
+	ReasonOtherCommit:    "nothing shows that the plan is of the newest commit, as the job log says",
 	ReasonUnchanged:      "the template changes nothing in the stack, so there is nothing to price",
 	ReasonNoProject:      "no project of this change was planned at this commit, so there is nothing to price",
 }

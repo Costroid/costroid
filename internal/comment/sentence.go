@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/Costroid/costroid/internal/decimal"
+	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/policy"
 )
 
@@ -147,7 +148,7 @@ const refusedSentence = "No figure (artifact_refused): the rows artifact held fi
 
 func (b telling) sentenceAt(said cut) string {
 	withheld := b.Amounts != amountsShown
-	decided, ruled := deciding(b.Policy)
+	decided, ruled := b.deciding()
 	pack, packDecides := packDeciding(b.Policy, b.State)
 	switch {
 	case b.RunReason == ArtifactRefused:
@@ -204,6 +205,29 @@ func deciding(verdict *policy.Verdict) (policy.Result, bool) {
 		return policy.Result{}, false
 	}
 	return slices.MinFunc(verdict.Results, func(a, b policy.Result) int { return rank(a) - rank(b) }), true
+}
+
+// deciding is the verdict's deciding result, but for a run within its limits
+// beside an infrastructure limit with no estimate to hold. That limit comes
+// first: a reader of the title alone would take it for kept.
+func (b telling) deciding() (policy.Result, bool) {
+	decided, ruled := deciding(b.Policy)
+	if ruled && decided.Reason == policy.ReasonUnverifiedRows {
+		if at := slices.IndexFunc(b.Policy.Results, b.unestimated); at >= 0 {
+			return b.Policy.Results[at], true
+		}
+	}
+	return decided, ruled
+}
+
+// unestimated reports an infrastructure limit that read no estimate, unless
+// the job says that there was nothing to price.
+func (b Block) unestimated(result policy.Result) bool {
+	return result.Outcome == policy.Unproven && result.Reason == policy.ReasonNoEstimate &&
+		!slices.ContainsFunc(b.Estimates, func(estimate BlockEstimate) bool {
+			return estimate.Reason == focusfile.ReasonNoProject ||
+				estimate.Reason == focusfile.ReasonUnchanged && result.Rule == policy.RuleInfrastructureIncrease
+		})
 }
 
 // broken reports a result that found its limit passed or a model off the
@@ -449,6 +473,8 @@ func (b telling) keptClaim(result policy.Result, said cut) claim {
 		return b.undecided(fmt.Sprintf("the P95 limit needs %d earlier runs of this agent and %d reached the check, so the rule did not run", policy.MinP95Runs, baselineRuns(result)), said)
 	case result.Rule == policy.RuleCustomerPack:
 		return b.undecided(b.packUnproven(result), said)
+	case b.unestimated(result):
+		return b.undecided(noEstimate+", so the "+ruleNoun(result.Rule, b.request)+" could not be checked", said)
 	default:
 		return b.undecided("the "+ruleNoun(result.Rule, b.request)+" could not be checked", said)
 	}

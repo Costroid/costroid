@@ -93,7 +93,7 @@ func stackStates(t *testing.T) map[string]Input {
 // construct, an opportunity's setting that is no attribute's name, or its figure
 // with a part priced on a default.
 func addedIn025(input Input) bool {
-	return input.earlier.block() != nil || input.Opportunities != nil && slices.ContainsFunc(input.Opportunities.Entries, func(entry opportunity.Entry) bool {
+	return input.earlier.block() != nil && input.earlier.FailedCommit == "" || input.Opportunities != nil && slices.ContainsFunc(input.Opportunities.Entries, func(entry opportunity.Entry) bool {
 		return entry.Construct != "" || entry.SetsNoAttribute() || entry.OnADefault()
 	}) ||
 		input.CheaperSettings != nil && slices.ContainsFunc(input.CheaperSettings.Entries, func(entry opportunity.CheaperEntry) bool { return entry.Construct != "" })

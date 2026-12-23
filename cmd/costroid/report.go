@@ -414,7 +414,13 @@ func reportCommand(ctx context.Context, args []string, std stdio) int {
 			target.pull, err = bindAgentBranch(ctx, target.host, written)
 		default:
 			target.pull, err = bindWrittenPull(ctx, target.host, event, written, os.Getenv("GITHUB_REPOSITORY"))
-			if err == nil {
+		}
+		target.started = onWritten
+		if err == nil && onWritten {
+			flags, input = heldToHead(flags, input, target.pull.head, stderr)
+			if !written.onIssue {
+				// A plan of another commit is none of this one.
+				unplanned = unplanned || input.EstimateNote != nil && input.EstimateNote.Reason == focusfile.ReasonOtherCommit
 				target.earlier, err = readEarlier(ctx, target.host, target.pull.head, unplanned)
 			}
 		}
@@ -574,6 +580,10 @@ func inputFrom(flags reportFlags, read func(rowsFile) (rowsReading, error), stde
 // when there is none. The agent's job wrote it, so a link, a large file or
 // a note off its one form is ignored with a warning.
 func readEstimateNote(rows rowsFile, stderr io.Writer) *focusfile.EstimateNote {
+	if rows.otherCommit {
+		note := focusfile.NotAvailableFor(focusfile.DefaultSource, focusfile.ReasonOtherCommit)
+		return &note
+	}
 	if rows.directory != nil {
 		return rows.directory.note
 	}
@@ -1032,7 +1042,11 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 			baseline: runs.baseline,
 			measured: measuredReports(runs.lifetime),
 		}, stderr)
-		input = input.WithEarlier(target.earlier)
+		if target.started && runs.unread != nil && target.earlier.Estimated == 0 && len(input.Ledger.Infrastructure.Figures) == 0 && limitsInfrastructure(input.Verdict) {
+			fmt.Fprintf(stderr, "costroid: not posted: whether an infrastructure limit failed on an earlier commit could not be read: %s\n", cli.Plain(runs.unread))
+			return input, false
+		}
+		input = input.WithEarlier(target.earlier).WithLastEstimate(runs.estimate, target.started)
 		input.Approval = reportApproval(ctx, host, pull, input.Verdict, stderr)
 	}
 	input = input.WithNothingPlanned(target.plansEnded)

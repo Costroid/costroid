@@ -202,6 +202,7 @@ func statedLess(less decimal.Decimal) decimal.Decimal {
 func readOpportunityNotes(rows rowsFile, stderr io.Writer) opportunity.Notes {
 	var paths []string
 	switch {
+	case rows.otherCommit:
 	case rows.directory != nil:
 		paths = rows.directory.opportunities
 	case !rows.onStandardInput():

@@ -169,6 +169,8 @@ type reportTarget struct {
 	// earlier is what earlier reports said of the commit and this one keeps,
 	// empty but on a run that a person's words started.
 	earlier comment.Earlier
+	// started says that a person's words started the run.
+	started bool
 }
 
 // targetFromEnvironment selects the adapter. A job on a known CI system gets an

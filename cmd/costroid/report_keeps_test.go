@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -30,12 +31,14 @@ const (
 func reportedCommit(t *testing.T, settings string) *reviewedRepository {
 	t.Helper()
 	inPullRequest(t)
+	setEvent(t, "pull_request", pullEvent(pushedCommit))
 	directory := agentAndPlan(t, projectPlan(t))
 	repository := &reviewedRepository{Stub: writtenEnvironment(t, "issue_comment", "dana")}
 	server := httptest.NewServer(repository)
 	t.Cleanup(server.Close)
 	t.Setenv("GITHUB_API_URL", server.URL)
 	repository.Author = pullAuthor
+	repository.Pulls = []scmtest.Pull{{Number: 7, State: "open", HeadSHA: pushedCommit, Commits: []string{pushedCommit}}}
 	repository.FilesAt[defaultCommit] = map[string]string{"costroid.yml": settings}
 	if code, _, stderr := execute(t, "report", "--rows", directory, "--agent-result", "success", "--plan-result", "success"); code != 0 || len(repository.Checks) != 1 {
 		t.Fatalf("exit %d, %d checks: %s", code, len(repository.Checks), stderr)
@@ -100,10 +103,9 @@ func TestACheapCommentDoesNotClearAFailedCheck(t *testing.T) {
 		t.Errorf("a commit whose approval is gone concludes %s", check.Conclusion)
 	}
 
-	const next = "6666666666666666666666666666666666666666"
-	repository.Head, repository.Branches["queue"] = next, next
+	pushOver(repository, agentCommit)
 	check, block, body := commentRun(t, repository, "--plan-result", "skipped")
-	if check.HeadSHA != next || check.Conclusion != policy.Neutral || block.Earlier != nil || strings.Contains(body, "91.68") {
+	if check.HeadSHA != agentCommit || check.Conclusion != policy.Neutral || block.Earlier != nil || strings.Contains(body, planCost) {
 		t.Errorf("the next commit concludes %s and names %+v:\n%s", check.Conclusion, block.Earlier, body)
 	}
 }
@@ -147,6 +149,7 @@ func TestACommentKeepsTheEstimateOfItsCommit(t *testing.T) {
 // the comment that stands at the merge, so that one has to name it too.
 func TestACommentKeepsWhatTheMergeReads(t *testing.T) {
 	inPullRequest(t)
+	setEvent(t, "pull_request", pullEvent(pushedCommit))
 	directory := agentAndPlan(t, projectPlan(t))
 	note, err := ledgerNote(opportunity.Ended).Encode()
 	if err != nil {
@@ -155,6 +158,7 @@ func TestACommentKeepsWhatTheMergeReads(t *testing.T) {
 	writeFile(t, opportunityNotePath(filepath.Join(directory, planFile)), note)
 	stub := writtenEnvironment(t, "issue_comment", "dana")
 	stub.SetPrivate(true)
+	stub.Pulls = []scmtest.Pull{{Number: 7, State: "open", HeadSHA: pushedCommit, Commits: []string{pushedCommit}}}
 	stub.FilesAt[defaultCommit] = map[string]string{"costroid.yml": planLimit}
 	withPlatform(t, newMatcher(t, http.StatusOK, ledgerMatches))
 	if code, _, stderr := execute(t, "report", "--rows", directory, "--agent-result", "success", "--plan-result", "success"); code != 0 {
@@ -173,6 +177,127 @@ func TestACommentKeepsWhatTheMergeReads(t *testing.T) {
 	}
 	if commentRun(t, repository, "--plan-result", "failure"); named() != nil {
 		t.Errorf("beside a plan that failed, the comment names %q", named())
+	}
+}
+
+// agentCommit is what the agent of a comment's run pushes: no plan was made for
+// it.
+const agentCommit = "6666666666666666666666666666666666666666"
+
+// pushOver moves the pull request on to a commit no plan was made for.
+func pushOver(repository *reviewedRepository, head string) {
+	pull := scmtest.Pull{Number: 7, State: "open", HeadSHA: head, Commits: []string{head}}
+	if len(repository.Pulls) > 0 {
+		pull.Commits = append(slices.Clone(repository.Pulls[0].Commits), head)
+	}
+	repository.Pulls = []scmtest.Pull{pull}
+	repository.Head, repository.Branches["queue"] = head, head
+}
+
+const (
+	failsBefore = "Failed by an infrastructure limit on an earlier commit: this commit has no infrastructure estimate. This run cost USD "
+	saysBefore  = "[The last infrastructure estimate](https://github.com/example/widgets/runs/1001) of this pull request, on commit `4444444`, failed on the infrastructure budget: USD 91.68 estimated for 2026-12. This commit has no infrastructure estimate, and a push by an agent that a comment or a review started does not clear the failure. Run the plan on this commit, or have a reviewer approve it."
+)
+
+// TestAnAgentsPushDoesNotClearAnInfrastructureLimit fails a commit on the
+// infrastructure budget, and then reports two runs whose agent pushed another
+// that no plan was made for, and one that pushed a third. A run on the push of a
+// person is judged by itself, and so is a limit no longer set.
+func TestAnAgentsPushDoesNotClearAnInfrastructureLimit(t *testing.T) {
+	for name, args := range map[string][]string{"skipped": {"--plan-result", "skipped"}, "failed": {"--plan-result", "failure"}, "none": nil} {
+		repository := reportedCommit(t, planLimit)
+		if first := repository.Checks[0]; first.Conclusion != policy.Failure || first.HeadSHA != pushedCommit {
+			t.Fatalf("%s: the push's check concludes %s on %s", name, first.Conclusion, first.HeadSHA)
+		}
+		for _, head := range []string{agentCommit, agentCommit, "7777777777777777777777777777777777777777"} {
+			if repository.Head != head {
+				pushOver(repository, head)
+			}
+			check, block, body := commentRun(t, repository, args...)
+			if check.HeadSHA != head || check.Conclusion != policy.Failure || !strings.HasPrefix(check.Title, failsBefore) || !strings.HasSuffix(check.Title, "Run the plan on this commit, or approve it.") || !strings.Contains(body, saysBefore) {
+				t.Errorf("%s, on %s: the check concludes %s, %q:\n%s", name, head[:7], check.Conclusion, check.Title, body)
+			}
+			if want := (comment.BlockEarlier{FailedCheckRunID: 1001, FailedHeadSHA: pushedCommit}); block.Earlier == nil || *block.Earlier != want {
+				t.Errorf("%s: the object names %+v", name, block.Earlier)
+			}
+		}
+	}
+}
+
+// TestWhatClearsAnInfrastructureLimitOfAnEarlierCommit takes each way out.
+func TestWhatClearsAnInfrastructureLimitOfAnEarlierCommit(t *testing.T) {
+	const undecided = "Not decided: this commit has no infrastructure estimate, so the infrastructure budget could not be checked. "
+	setup := func() *reviewedRepository {
+		repository := reportedCommit(t, planLimit)
+		pushOver(repository, agentCommit)
+		return repository
+	}
+	judged := func(way string, repository *reviewedRepository, title string) string {
+		t.Helper()
+		check, block, body := commentRun(t, repository)
+		if check.Conclusion != policy.Neutral || !strings.HasPrefix(check.Title, title) || block.Earlier != nil {
+			t.Errorf("%s: the check concludes %s, %q, and names %+v", way, check.Conclusion, check.Title, block.Earlier)
+		}
+		return body
+	}
+
+	repository := setup()
+	repository.Reviews = []map[string]any{review(31, approver, "APPROVED", agentCommit, time.Now().Add(-time.Hour))}
+	check, block, body := commentRun(t, repository)
+	if check.Conclusion != policy.Neutral || !strings.HasPrefix(check.Title, "Failed by an infrastructure limit on an earlier commit, approved by "+approver+": ") || block.Earlier == nil || strings.Contains(body, "Run the plan on this commit") {
+		t.Errorf("an approval: the check concludes %s, %q, and names %+v:\n%s", check.Conclusion, check.Title, block.Earlier, body)
+	}
+	repository.Reviews[0] = review(31, approver, "APPROVED", pushedCommit, time.Now().Add(-time.Hour))
+	if check, _, _ = commentRun(t, repository); check.Conclusion != policy.Failure {
+		t.Errorf("an approval of the earlier commit: the check concludes %s", check.Conclusion)
+	}
+
+	repository = setup()
+	repository.FilesAt[defaultCommit]["costroid.yml"] = "policy:\n  enforce: true\n  run_budget_usd: 5\n"
+	body = judged("a limit that is set no more", repository, "Within budget, by the job's own figures: ")
+	if want := "This commit has no infrastructure estimate. [The last one](https://github.com/example/widgets/runs/1001) is on commit `4444444`: USD 91.68 estimated for 2026-12, over the infrastructure budget."; !strings.Contains(body, want) {
+		t.Errorf("the comment does not say %q:\n%s", want, body)
+	}
+
+	// The report of a push stands on the commit, and says nothing of the limit.
+	repository = setup()
+	name, event := os.Getenv("GITHUB_EVENT_NAME"), os.Getenv("GITHUB_EVENT_PATH")
+	setEvent(t, "pull_request", pullEvent(agentCommit))
+	repository.FilesAt[baseCommit] = map[string]string{"costroid.yml": planLimit}
+	if !strings.Contains(judged("a push", repository, undecided), "[The last one](") {
+		t.Error("a push's report does not name the last estimate")
+	}
+	t.Setenv("GITHUB_EVENT_NAME", name)
+	t.Setenv("GITHUB_EVENT_PATH", event)
+	judged("a comment after the push's report", repository, undecided)
+}
+
+// TestOnlyALimitOnTheInfrastructureOutlastsAPush leaves a limit on the run to
+// each run.
+func TestOnlyALimitOnTheInfrastructureOutlastsAPush(t *testing.T) {
+	repository := reportedCommit(t, runLimit)
+	if repository.Checks[0].Conclusion != policy.Failure {
+		t.Fatalf("the first run concludes %s", repository.Checks[0].Conclusion)
+	}
+	pushOver(repository, agentCommit)
+	check, block, body := commentRun(t, repository)
+	if check.Conclusion != policy.Neutral || !strings.HasPrefix(check.Title, "Within budget") || block.Earlier != nil || !strings.Contains(body, "This commit has no infrastructure estimate. [The last one](") {
+		t.Errorf("the check concludes %s, %q, and names %+v:\n%s", check.Conclusion, check.Title, block.Earlier, body)
+	}
+}
+
+// TestNothingIsPostedWhenAnEarlierCommitCannotBeRead holds the report back where
+// a limit on the infrastructure may have failed before, and nowhere else.
+func TestNothingIsPostedWhenAnEarlierCommitCannotBeRead(t *testing.T) {
+	for settings, posts := range map[string]bool{planLimit: false, runLimit: true} {
+		repository := reportedCommit(t, settings)
+		pushOver(repository, agentCommit)
+		repository.Fail["GET /repos/example/widgets/commits/"+pushedCommit+"/check-runs"] = http.StatusBadGateway
+		before := len(repository.Checks)
+		code, _, stderr := execute(t, "report", "--rows", cheapRun(t), "--agent-result", "success")
+		if said := strings.Contains(stderr, "costroid: not posted: whether an infrastructure limit failed on an earlier commit could not be read: "); code != 0 || said == posts || (len(repository.Checks) > before) != posts {
+			t.Errorf("exit %d, %d checks: %s", code, len(repository.Checks), stderr)
+		}
 	}
 }
 

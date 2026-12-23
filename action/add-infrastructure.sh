@@ -141,6 +141,8 @@ read_plan() {
     PK) show "$plan" ;;
     *) refuse "infrastructure-plan $plan is neither terraform show -json output nor a saved plan file: save one with terraform plan -out=plan.tfplan" not_a_plan_file ;;
   esac
+  # The estimate holds the plan's own time to that of the last checkout.
+  [[ $redacted == true ]] || touch -r "$plan" -- "$COSTROID_PLAN_JSON"
   # The key also reads the plan and the usage file, so JSON that is no plan
   # is refused here, with costroid's own line above.
   if ! key=$(costroid prices build --for-plan "$json" --cache-key "${usage[@]}"); then

@@ -1,6 +1,6 @@
 # Read a result from an agent
 
-Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.25`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.25). An object states its own version in `schema`.
+Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.26`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.26). An object states its own version in `schema`.
 
 ## Where the object is
 
@@ -69,6 +69,8 @@ An object is [`costroid.result/0.24`](https://github.com/Costroid/costroid-schem
 An object is [`costroid.result/0.25`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.25), whatever else it holds, when it states `earlier`: what a run that a person's comment or review started keeps of the reports before it on the same commit. `failed_check_run_id` names the check run that failed, and `policy.conclusion` is `failure` because of it. `estimates_check_run_id` names the check run whose `estimates` these are, so a reader that adds estimates up counts them once.
 
 It is `costroid.result/0.25` too when it names a resource's `construct`, when an opportunity's `setting` has a name that no attribute of Terraform has, such as `Properties.EngineVersion`, or when the `quality` of its `change` is `defaulted_attribute`: a part of the figure is priced on a default, because the plan does not state a value. `construct` is the path of the CDK construct that makes the resource, as in `Shop/Orders/Resource`, and stands beside the `address` of an entry of `opportunities` or `cheaper_settings`. It is there only when the template states one.
+
+An object is [`costroid.result/0.26`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.26), whatever else it holds, when `earlier` states `failed_head_sha`. `failed_check_run_id` is then a check run on that earlier commit: an infrastructure limit failed there, and no later commit has an estimate. The rule's own result stays `unproven` with the reason `no_estimate`. An object is 0.26 too when the reason of an entry of `estimates` is `other_commit`: nothing showed that the plan was of the newest commit, so it was not priced.
 
 ```json
 {

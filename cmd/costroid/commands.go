@@ -283,6 +283,9 @@ type rowsFile struct {
 	// names, nil when it priced no row again. Every later reading is of
 	// these bytes, and the rows keep their name.
 	priced []byte
+	// otherCommit says that the rows are held without an estimate's, which is
+	// of another commit, so no note of that estimate is read either.
+	otherCommit bool
 	// directory is what the directory holds that --rows names for a report
 	// or an export, nil when it names none.
 	directory *rowsDirectory
