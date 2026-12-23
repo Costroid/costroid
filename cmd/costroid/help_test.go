@@ -478,6 +478,10 @@ func TestEveryHelpExampleParsesWithItsCommandsFlags(t *testing.T) {
 	for _, entry := range commands {
 		for _, example := range pageExamples(entry.help) {
 			t.Run(example, func(t *testing.T) {
+				// What another program writes can come in on a pipe.
+				if _, piped, found := strings.Cut(example, " | "); found {
+					example = piped
+				}
 				holdCommandLine(t, flags, shellWords(t, example))
 			})
 		}
@@ -1326,6 +1330,7 @@ var twoMeanings = map[string]map[string]string{
 		"report":       "print the result object on stdout",
 		"result":       "print the result object whole",
 		"policy":       "print the verdict as the machine block carries it",
+		"infra":        "with savings, print one object",
 		"merged":       "print one object per fact sent",
 		"egress":       "print the counters as one JSON object",
 		"doctor":       "print the checks as one JSON object",

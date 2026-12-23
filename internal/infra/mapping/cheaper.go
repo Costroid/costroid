@@ -36,9 +36,27 @@ const (
 	RunsNone = "none"
 )
 
+// When a change reaches a resource that runs.
+const (
+	// ApplyAtOnce is with the next apply.
+	ApplyAtOnce = "at_once"
+	// ApplyInWindow is in the next maintenance window, and at once where the
+	// resource sets ApplyImmediately.
+	ApplyInWindow = "maintenance_window"
+	// ApplyToNew is never: the instances made after it have the change.
+	ApplyToNew = "new_instances"
+)
+
+// ApplyImmediately is the attribute that makes AWS wait for no window.
+const ApplyImmediately = "apply_immediately"
+
+// CheckDrivers is the check that the image has the drivers a newer instance
+// type needs.
+const CheckDrivers = "image_drivers"
+
 // cheaperChecks are the kinds of thing a rule can leave to a person. The list
 // is result/v0.21's.
-var cheaperChecks = []string{"client_library", "engine_upgrade", "image_drivers"}
+var cheaperChecks = []string{"client_library", "engine_upgrade", CheckDrivers}
 
 // Cheaper is one rule: which resources of a type it is for, the settings it
 // offers them, and the words a report says it in.
@@ -90,6 +108,10 @@ type Cheaper struct {
 	// StackReplaces says that CloudFormation replaces a resource that runs for
 	// the change, so one that a stack holds gets no offer.
 	StackReplaces bool `yaml:"stack_replaces"`
+	// Apply is what the next apply does to a resource that runs, and Look is
+	// there in its place where such a resource gets no figure.
+	Apply Apply `yaml:"apply"`
+	Look  Look  `yaml:"look"`
 	// Now and Product are the words of an upgrade: what the resource does now,
 	// as "pays for Extended Support", and what its new version is a version of.
 	Now     string `yaml:"now"`
@@ -107,6 +129,29 @@ type Cheaper struct {
 	when cel.Program
 }
 
+// Apply is what a change of settings does to a resource that runs.
+type Apply struct {
+	// When is ApplyAtOnce, ApplyInWindow or ApplyToNew.
+	When string `yaml:"when"`
+	// Does says what happens to the resource meanwhile, Steps that the
+	// provider takes a new version one at a time, and Before what has to be
+	// done first, each as a sentence true by Page.
+	Does   string `yaml:"does"`
+	Steps  string `yaml:"steps"`
+	Before string `yaml:"before"`
+	Page   string `yaml:"page"`
+	// Also are the settings the provider refuses the change without, which
+	// cost nothing and change nothing else.
+	Also []CheaperSetting `yaml:"also"`
+}
+
+// Look is why a person looks at a change of a resource that runs before it
+// has a figure: what it can lose, or what a state does not say.
+type Look struct {
+	Why  string `yaml:"why"`
+	Page string `yaml:"page"`
+}
+
 // Payer is a type whose resources pay for the settings of the one they name,
 // as the instances of a database cluster do for the cluster's version.
 type Payer struct {
@@ -120,6 +165,9 @@ type Payer struct {
 	// Unlike are the payer's attributes that must be stated and must not match
 	// the expression, as the instance classes a newer version does not run on.
 	Unlike map[string]string `yaml:"unlike"`
+	// KeepsItsOwn says that one that runs holds the settings itself, so a
+	// change of the other resource does not reach it.
+	KeepsItsOwn bool `yaml:"keeps_its_own"`
 }
 
 // Paths are the attributes of Through, each on its own.
@@ -201,6 +249,9 @@ func (c Cheaper) unsound() string {
 	if c.MadeFrom && (len(c.PaidBy) == 0 || c.Running != RunsNone) {
 		return "needs paid_by and running: none where made_from is set"
 	}
+	if why := c.unsoundApply(); why != "" {
+		return why
+	}
 	for _, payer := range c.PaidBy {
 		if !typeName.MatchString(payer.Type) || payer.Through == "" {
 			return "needs a type and through of each it is paid by"
@@ -220,6 +271,26 @@ func (c Cheaper) unsound() string {
 		if !slices.Contains(cheaperChecks, kind) || !cheaperSentence.MatchString(words) || !strings.HasSuffix(words, ".") {
 			return "needs each check to be one a report knows, and the end of a sentence"
 		}
+	}
+	return ""
+}
+
+// unsoundApply says what a rule lacks of what it says on a resource that runs.
+func (c Cheaper) unsoundApply() string {
+	sentence := func(words string) bool {
+		return cheaperSentence.MatchString(words) && strings.HasSuffix(words, ".")
+	}
+	if c.Look != (Look{}) {
+		if c.Running != RunsNone || c.Apply.When != "" || !sentence(c.Look.Why) || !cheaperPage.MatchString(c.Look.Page) {
+			return "needs why, a sentence, and page under look, running: none and no apply"
+		}
+		return ""
+	}
+	if !slices.Contains([]string{ApplyAtOnce, ApplyInWindow, ApplyToNew}, c.Apply.When) || (c.Apply.When == ApplyToNew) != c.MadeFrom {
+		return "needs apply with when: at_once, maintenance_window, or new_instances where made_from is set, or look in its place"
+	}
+	if !sentence(c.Apply.Does) || c.Apply.Before != "" && !sentence(c.Apply.Before) || c.Apply.Steps != "" && !sentence(c.Apply.Steps) || !cheaperPage.MatchString(c.Apply.Page) {
+		return "needs does, a sentence, and page under apply"
 	}
 	return ""
 }
@@ -251,9 +322,11 @@ func (m *Mapping) addCheaper(rule Cheaper, programs *compiler, paths map[string]
 			return fmt.Errorf("when: %w", err)
 		}
 	}
-	rule.Set = slices.Clone(rule.Set)
-	for n := range rule.Set {
-		set := &rule.Set[n]
+	if rule.Apply.When == ApplyInWindow && paths[ApplyImmediately] != "bool" {
+		return fmt.Errorf("waits for a maintenance window, and %s has no %s", m.Type, ApplyImmediately)
+	}
+	rule.Set, rule.Apply.Also = slices.Clone(rule.Set), slices.Clone(rule.Apply.Also)
+	for _, set := range slices.Concat(pointers(rule.Set), pointers(rule.Apply.Also)) {
 		kind, known := celTypes[paths[indexes.ReplaceAllString(set.Path, "[]")]]
 		if !cheaperPath.MatchString(set.Path) || !known {
 			return fmt.Errorf("sets %q, which is no text, number or bool attribute of %s", set.Path, m.Type)
@@ -264,6 +337,14 @@ func (m *Mapping) addCheaper(rule Cheaper, programs *compiler, paths map[string]
 	}
 	m.Cheaper = append(m.Cheaper, rule)
 	return nil
+}
+
+func pointers(settings []CheaperSetting) []*CheaperSetting {
+	all := make([]*CheaperSetting, len(settings))
+	for n := range settings {
+		all[n] = &settings[n]
+	}
+	return all
 }
 
 // partsOf refuses a part the rule names that none of the mappings has.
@@ -315,7 +396,9 @@ type CheaperValue struct {
 // moment from which the values keep the cost away no longer.
 type CheaperOffer struct {
 	Values []CheaperValue
-	Until  time.Time
+	// Also are the values the provider refuses the change without.
+	Also  []CheaperValue
+	Until time.Time
 }
 
 // OfferOf answers what the rule offers one resource after the change, nil
@@ -357,6 +440,13 @@ func (m *Mapping) OfferOf(rule Cheaper, in Input) (offer *CheaperOffer, known bo
 			return nil, true, nil
 		}
 		offer.Values = append(offer.Values, CheaperValue{Path: set.Path, To: to.Value()})
+	}
+	for _, set := range rule.Apply.Also {
+		to, _, err := set.to.Eval(vars)
+		if err != nil {
+			return nil, false, fmt.Errorf("%s: rule %s, %s: %w", CheaperRules, rule.Name, set.Path, err)
+		}
+		offer.Also = append(offer.Also, CheaperValue{Path: set.Path, To: to.Value()})
 	}
 	offer.Until = e.until
 	return offer, true, nil

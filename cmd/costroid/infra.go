@@ -42,6 +42,7 @@ var infraGroup = cli.Group{
 	Subcommands: []cli.Row{
 		{"estimate", "price a plan's resources and write them as rows"},
 		{"usage", "write a usage file with each key the plan's resources ask for"},
+		{"savings", "name the cheaper settings for what a Terraform state already runs"},
 	},
 	Example: []string{"costroid infra estimate --plan plan.json"},
 }
@@ -59,12 +60,15 @@ var infraUsage = cli.Page{
 		"                        [--source NAME] [--replace]",
 		"costroid infra usage --plan FILE [--prices DIR] [--usage FILE]",
 		"                     [--platform-url URL]",
+		"costroid infra savings [--all] [--json] [--prices DIR] [--usage FILE]",
+		"                       [--at TIME] [--trust-key FILE] STATE...",
 	},
 	Examples: []string{
 		"costroid infra estimate --plan plan.json",
 		"costroid infra estimate --plan plan.json --prices prices \\",
 		"    --usage costroid-usage.yaml --out rows.jsonl",
 		"costroid infra usage --plan plan.json",
+		"terraform show -json | costroid infra savings -",
 	},
 	Flags: slices.Concat([]cli.Row{
 		{"--plan FILE", "the plan as terraform show -json or tofu show -json writes it, or the JSON of az deployment group what-if --no-pretty-print for a Bicep file or an ARM template, or of aws cloudformation describe-change-set --include-property-values for a stack, or of pulumi preview --json --show-sames for one of Pulumi's; or a directory of plans, each a project named after its path, as terragrunt run --all --json-out-dir writes it"},
@@ -80,6 +84,8 @@ var infraUsage = cli.Page{
 		{"--replace", "with --out, make the file hold this estimate alone: what an earlier one left there goes, its note too, so the newest plan of a project counts and no other"},
 		{"--billing-account ID", "the account the resources are billed to"},
 		{"--platform-url URL", "with usage, Costroid Platform's https origin, to fill the file from your own bill"},
+		{"--all", "with savings, name every setting and not the five that save the most"},
+		{"--json", "with savings, print one object, costroid.savings/0.1, with every setting and exact amounts"},
 	}, rowFlagRows),
 	Sections: []cli.Section{
 		{Heading: "estimate", Body: []cli.Block{
@@ -123,6 +129,23 @@ of three or more others of its kind, in the section typical. A value of your own
 under resources comes first. Each run writes both sections again. It sends the
 resources' ids and the ids of their prices, and gets no amount back.`),
 		}},
+		{Heading: "savings", Body: []cli.Block{
+			cli.Text(`savings reads what runs, from a Terraform or OpenTofu state, and names the
+settings that do the same for less. A state holds secrets. It is read on your
+machine, is sent and saved nowhere, and no error repeats a value of it. Without
+--prices, savings asks the providers' public price lists for the prices of a
+service in a region, as estimate does, and says nothing else of your state.
+
+STATE is a file, or - for stdin: what terraform show -json or terraform state
+pull prints, or a saved plan's JSON, whose state before the change is read. Name
+one file for each environment to read them together, with one sum.
+
+Each setting comes with what it saves a month at list price, what to write, when
+the change reaches a resource that runs and what happens to it then, what to
+check first, and the provider's page. A change that can lose data, or that needs
+what a state does not say, is named to look at, with no figure. savings changes
+nothing.`),
+		}},
 		{Heading: "The usage file", Body: []cli.Block{
 			cli.Text(`The usage file states what a plan cannot: the data a gateway processes, an
 instance's operating system, a volume's I/O requests. Each key under resources
@@ -153,14 +176,15 @@ OIDC token. Azure Pipelines' variables are read too.`)}},
 		{priceListVariable, "without --prices, a mirror of AWS's price list, or provider=URL items, comma-separated, read in place of the providers' own"},
 	}},
 	Exits: []cli.Row{
-		{"0", "the rows are added or the table printed, the usage file holds every key the plan asks for, no resource of the plan needs a price, or, with --optional, the plan's file was not there"},
+		{"0", "the rows are added, or the table or the savings printed, the usage file holds every key the plan asks for, no resource of the plan needs a price, or, with --optional, the plan's file was not there"},
 		cli.UsageExit,
 		{"125", "not done, and the line on stderr says why"},
 	},
 	Docs: "infrastructure",
 }.String()
 
-func infraCommand(ctx context.Context, args []string, stdout, stderr io.Writer) int {
+func infraCommand(ctx context.Context, args []string, std stdio) int {
+	stdout, stderr := std.stdout, std.stderr
 	if len(args) == 0 {
 		fmt.Fprint(stdout, infraGroup)
 		return exitUsage
@@ -171,6 +195,8 @@ func infraCommand(ctx context.Context, args []string, stdout, stderr io.Writer) 
 		err = infraEstimate(ctx, args[1:], time.Now, stdout, stderr)
 	case "usage":
 		err = infraUsageFile(ctx, args[1:], time.Now, stdout, stderr)
+	case "savings":
+		err = infraSavings(ctx, args[1:], time.Now, std.stdin, stdout, stderr)
 	case "help", "-h", "--help":
 		fmt.Fprint(stdout, infraUsage)
 		return 0

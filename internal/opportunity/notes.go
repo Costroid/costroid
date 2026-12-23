@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 )
 
@@ -137,6 +138,16 @@ func (n Notes) Read(list List) *Found {
 // another release and is left out, as is one leftOut says the repository turns
 // off, which is counted.
 func (n Notes) CheaperSettings(rules []CheaperRule, leftOut func(address string) bool) *CheaperFound {
+	return n.cheaperSettings(rules, leftOut, maxEntries)
+}
+
+// EveryCheaperSetting is CheaperSettings with no bound on the entries, for a
+// person who asks for all of them.
+func (n Notes) EveryCheaperSetting(rules []CheaperRule, leftOut func(address string) bool) *CheaperFound {
+	return n.cheaperSettings(rules, leftOut, math.MaxInt)
+}
+
+func (n Notes) cheaperSettings(rules []CheaperRule, leftOut func(address string) bool, most int) *CheaperFound {
 	found := &CheaperFound{Entries: []CheaperEntry{}}
 	for _, note := range n {
 		note.addCheaper(found, rules, leftOut)
@@ -145,8 +156,8 @@ func (n Notes) CheaperSettings(rules []CheaperRule, leftOut func(address string)
 		// Two currencies have no order, so each stands apart.
 		return cmp.Or(cmp.Compare(a.Change.Currency, b.Change.Currency), CompareLess(b.Change.ListCostDecrease, a.Change.ListCostDecrease), cmp.Compare(a.Address, b.Address), cmp.Compare(a.Rule, b.Rule), cmp.Compare(a.Project, b.Project))
 	})
-	if past := len(found.Entries) - maxEntries; past > 0 {
-		found.Entries, found.EntriesOmitted = found.Entries[:maxEntries], found.EntriesOmitted+past
+	if past := len(found.Entries) - most; past > 0 {
+		found.Entries, found.EntriesOmitted = found.Entries[:most], found.EntriesOmitted+past
 	}
 	if len(found.Entries) == 0 && found.NotOffered.TurnedOff > 0 {
 		// The ones past the note's bound were turned off with the rest.
