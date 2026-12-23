@@ -30,7 +30,7 @@ You need a GitLab project with a runner for Docker images, and `costroid` as [`d
 
 2. [Give the report a token](recipes.md#give-the-report-a-token): a project access token with the Reporter role and the `api` scope. Store it as the CI/CD variable `COSTROID_GITLAB_TOKEN`, masked, not protected, with the environment scope `costroid-report`.
 3. Commit the files to the default branch and push.
-4. On a new branch, save the `main.tf` of [the infrastructure guide](infrastructure.md#a-first-figure) as `infra/main.tf`. It plans a server and a NAT gateway with no AWS account.
+4. On a new branch, save the `main.tf` of [the infrastructure guide](infrastructure.md#a-first-figure) as `infra/main.tf`. If `init` found a directory of yours, set `TF_DIRECTORY` to `infra` for this first try. The file plans a server and a NAT gateway with no AWS account.
 5. Push the branch and open a merge request.
 
 The job `costroid:terraform` plans the file and prices it from AWS's public price list. The job `costroid:report` then posts the note. It opens with the cost of the month and what the change adds. Here both are USD 135.102 by the prices of 2026-12-22, because all of the plan is new. A change to what runs already reads like this:
@@ -59,7 +59,7 @@ Then set the CI/CD variable `COSTROID_GATE` to `true`, so a change over the limi
 
 | `COSTROID_PLAN` | The job | Set in it |
 | --------------- | ------- | --------- |
-| `terraform` | `costroid:terraform` | `TF_DIRECTORY`, the directory you run `terraform` in |
+| `terraform` | `costroid:terraform` | `TF_DIRECTORY`, the directory you run `terraform` in. `init` sets it when one directory alone holds Terraform |
 | `pulumi` | `costroid:pulumi` | `PULUMI_DIRECTORY`, and `PULUMI_STACK` as `organization/project/stack` |
 | `cloudformation` | `costroid:cloudformation` | `TEMPLATE_FILE`, `STACK_NAME` and `AWS_REGION` |
 | `bicep` | `costroid:bicep` | `BICEP_FILE`, `BICEP_PARAMETERS` and `AZURE_RESOURCE_GROUP` |

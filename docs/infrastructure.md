@@ -2426,7 +2426,7 @@ The step needs no permission the agent's job does not hold. [`recipes/github-cla
 Terraform needs one credential, for your cloud, to read your resources and your state while it plans. The workflow gives it to the plan step alone. Costroid's step starts after that one, never gets the credential, and reads the saved plan and a public price list. The plan stays on the runner.
 
 1. Run `costroid init github --agent none`, or copy the recipe to `.github/workflows/costroid.yml`.
-2. Set `TF_DIRECTORY` in the workflow to the directory you run `terraform` in.
+2. Set `TF_DIRECTORY` in the workflow to the directory you run `terraform` in. `init` writes it where one directory alone holds Terraform, apart from modules, examples and tests. Otherwise the file says `infra`.
 3. Set the two repository secrets of the plan step, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, to a key that can read and change nothing. The plan runs with `-lock=false`, so it writes no state lock.
 4. Open a pull request.
 
@@ -2436,7 +2436,7 @@ The check and the comment then open with the estimate:
 **Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.**
 ```
 
-To see a first comment before you make a key, leave out step 3. In place of step 2, save the `main.tf` of [a first figure](#a-first-figure) as `infra/main.tf`. It plans a server and a NAT gateway with no AWS account.
+To see a first comment before you make a key, leave out step 3. In place of step 2, set `TF_DIRECTORY` to `infra` and save the `main.tf` of [a first figure](#a-first-figure) as `infra/main.tf`. It plans a server and a NAT gateway with no AWS account.
 
 The check is neutral until you set a limit. [Hold what a change adds](#hold-what-a-change-adds) sets one on the change, and [the policy](#the-policy) one on the whole month. The check then opens with that rule, and fails when a pull request goes over it.
 

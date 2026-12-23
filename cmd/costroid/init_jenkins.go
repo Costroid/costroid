@@ -90,7 +90,12 @@ func initJenkins(repo repository, flags initFlags, build buildInfo, recipes fs.F
 	if err != nil {
 		return cli.Fail(stderr, fmt.Errorf("read the shipped recipe: %w", err))
 	}
-	if source, err = setLines(jenkinsRecipe, source, []recipeLine{{jenkinsVersion, "'" + release.version + "'"}, {jenkinsCommit, "'" + release.commit + "'"}}); err != nil {
+	settings := []recipeLine{{jenkinsVersion, "'" + release.version + "'"}, {jenkinsCommit, "'" + release.commit + "'"}}
+	directory := terraformDirectory(repo.root)
+	if directory != "" {
+		settings = append(settings, recipeLine{jenkinsPlanDirectory, "'" + directory + "'"})
+	}
+	if source, err = setLines(jenkinsRecipe, source, settings); err != nil {
 		return cli.Fail(stderr, err)
 	}
 	out, err := repo.place(cmp.Or(flags.out, filepath.Join(repo.root, jenkinsOut)))
@@ -114,7 +119,7 @@ func initJenkins(repo repository, flags initFlags, build buildInfo, recipes fs.F
 	if wrote {
 		changed = append(changed, configFile)
 	}
-	needs := jenkinsNeeds
+	needs := inDirectory(jenkinsNeeds, directory)
 	if deployedWith(repo.root) != "" {
 		needs = jenkinsOther
 	}

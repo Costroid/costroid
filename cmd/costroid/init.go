@@ -493,6 +493,9 @@ type initFlags struct {
 	// plan is what the template of GitLab or of Azure Pipelines prices with
 	// no agent, which init reads from the repository.
 	plan string
+	// directory is the one the repository runs Terraform in, or empty when init
+	// cannot tell.
+	directory string
 }
 
 func parseInit(args []string, stdout, stderr io.Writer) (initFlags, error) {
@@ -1011,6 +1014,9 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 		} else {
 			name = cmp.Or(deployed, name)
 		}
+		if deployed == "" {
+			flags.directory = terraformDirectory(repo.root)
+		}
 	}
 	source, err := fs.ReadFile(recipes, path.Join("recipes", name))
 	if err != nil {
@@ -1296,7 +1302,11 @@ func pinRecipe(name string, source []byte, release pin, flags initFlags) ([]byte
 			return nil, fmt.Errorf("recipes/%s pins no %s", name, costroidActionPath)
 		}
 		source = actionPin.ReplaceAllLiteral(source, []byte(release.uses()))
-		return workflowPin.ReplaceAllLiteral(source, []byte(release.reportWorkflow())), nil
+		source = workflowPin.ReplaceAllLiteral(source, []byte(release.reportWorkflow()))
+		if flags.directory == "" {
+			return source, nil
+		}
+		return setLines(name, source, []recipeLine{{planDirectory, flags.directory}})
 	}
 	settings := []recipeLine{{gitlabVersion, release.version}, {gitlabCommit, release.commit}}
 	plan := azurePlanDefault
@@ -1306,6 +1316,9 @@ func pinRecipe(name string, source []byte, release pin, flags initFlags) ([]byte
 	}
 	if flags.plan != "" {
 		settings = append(settings, recipeLine{plan, flags.plan})
+	}
+	if flags.directory != "" {
+		settings = append(settings, recipeLine{planDirectory, flags.directory})
 	}
 	return setLines(name, source, settings)
 }
@@ -1535,13 +1548,13 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 		case bytes.Contains(recipe, []byte("\n  PULUMI_STACK: ")):
 			needs = pulumiRecipeNeeds
 		}
-		fmt.Fprint(said, "\n"+wrap(needs, usageWidth))
+		fmt.Fprint(said, "\n"+wrap(inDirectory(needs, flags.directory), usageWidth))
 	}
 	commands := repo.climb()
 	if flags.host == gitlabHost && flags.agent == noAgent {
-		fmt.Fprint(said, "\n"+wrap(gitlabPlanNeeds[flags.plan], usageWidth)+"\n"+wrap(gitlabPlanToken, usageWidth))
+		fmt.Fprint(said, "\n"+wrap(inDirectory(gitlabPlanNeeds[flags.plan], flags.directory), usageWidth)+"\n"+wrap(gitlabPlanToken, usageWidth))
 	} else if flags.host == azureHost {
-		fmt.Fprint(said, "\n"+wrap(azurePlanNeeds[flags.plan], usageWidth)+"\n"+wrap(azureCredential, usageWidth))
+		fmt.Fprint(said, "\n"+wrap(inDirectory(azurePlanNeeds[flags.plan], flags.directory), usageWidth)+"\n"+wrap(azureCredential, usageWidth))
 	} else if flags.host == gitlabHost {
 		fmt.Fprint(said, "\n"+wrap(fmt.Sprintf("Set %s as a CI/CD variable scoped to the environment costroid-agent, and COSTROID_GITLAB_TOKEN scoped to costroid-report. https://docs.costroid.com/recipes#give-the-report-a-token says which token. Every merge request needs the label %s.", gitlabKeys[flags.agent], agentLabel), usageWidth))
 	} else {

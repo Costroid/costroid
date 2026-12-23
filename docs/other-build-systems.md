@@ -28,7 +28,7 @@ On GitHub Actions, GitLab CI and Azure Pipelines, use their own recipes: [GitHub
 2. Commit both to the default branch and push.
 3. In Jenkins, add [a token that can comment](#the-token) as a Secret text with the ID `costroid-token`. The credential of a GitHub App works in its place, with the permissions strategy that passes on all of the installation's.
 4. Create a Multibranch Pipeline for the repository. Set its script path to `costroid.jenkinsfile`, and let it discover the pull requests of the repository itself.
-5. On a new branch, save the `main.tf` of [the infrastructure guide](infrastructure.md#a-first-figure) as `infra/main.tf`. It plans a server and a NAT gateway with no AWS account.
+5. On a new branch, save the `main.tf` of [the infrastructure guide](infrastructure.md#a-first-figure) as `infra/main.tf`. If `init` found a directory of yours, set `TF_DIRECTORY` to `infra` for this first try. The file plans a server and a NAT gateway with no AWS account.
 6. Push the branch and open a pull request.
 
 The stage `Price the change` plans the file and prices it from AWS's public price list. The stage `Comment on the pull request` then writes the comment, which opens with the month and the change. The next push edits it.
@@ -37,7 +37,7 @@ The stage `Price the change` plans the file and prices it from AWS's public pric
 
 ### Your own repository
 
-- **The directory.** Set `TF_DIRECTORY` to the directory you run `terraform` in. The stage uses the `terraform` or `tofu` the agent holds, or installs the Terraform it pins. The plan runs with `-lock=false`, so it takes no lock and writes no state.
+- **The directory.** Set `TF_DIRECTORY` to the directory you run `terraform` in. `init` writes it where one directory alone holds Terraform, apart from modules, examples and tests. Otherwise the file says `infra`. The stage uses the `terraform` or `tofu` the agent holds, or installs the Terraform it pins. The plan runs with `-lock=false`, so it takes no lock and writes no state.
 - **The credential of your cloud.** Add it to Jenkins, and name it in the file's `withCredentials`. That block stands around the one step that plans. Give it [a key that can only read](infrastructure.md#price-a-plan-with-no-agent). Where the agent has a role of its own, delete the two example lines.
 - **A pipeline you have.** Copy the two stages, the third for forks, the `environment` and the install script into your `Jenkinsfile`. The report needs none of the first stage but its `costroid-rows` directory.
 - **An agent that reaches only your network.** Set `COSTROID_MIRROR`, as [`docs/mirror.md`](mirror.md) shows, and `COSTROID_PRICES` to [a bundle built elsewhere](gitlab-infrastructure.md#no-price-list-in-reach).
