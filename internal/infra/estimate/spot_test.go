@@ -56,7 +56,9 @@ func TestASpotRequestIsPricedAsItsInstance(t *testing.T) {
 			seen.Add(1)
 		}
 	})
-	if seen.Load() < 40/raceSlowdown {
+	// The third of the goldens the race detector holds changes with each golden
+	// added, and how many instances it has says nothing.
+	if raceSlowdown == 1 && seen.Load() < 40 {
 		t.Errorf("the goldens hold %d instances, too few to compare", seen.Load())
 	}
 }
