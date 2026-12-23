@@ -1,6 +1,7 @@
 package comment
 
 import (
+	"encoding/json"
 	"slices"
 	"strings"
 	"testing"
@@ -237,5 +238,45 @@ func TestALinkNeedsTheRunsPage(t *testing.T) {
 		if got := (Input{RunURL: page}).checkLink("report", earlierCheck); got != want {
 			t.Errorf("%q links as %q, want %q", page, got, want)
 		}
+	}
+}
+
+// TestWhatAReportTakesIsWrittenAsV025 holds each object to the copied schema,
+// reads it and writes it again byte for byte. An object that says it is older is
+// refused, and so is a 0.25 object that takes nothing.
+func TestWhatAReportTakesIsWrittenAsV025(t *testing.T) {
+	schema := compileSchemaFile(t, resultV025SchemaPath)
+	for name, input := range earlierStates(t) {
+		for copied, object := range copies(t, input) {
+			var block Block
+			if err := json.Unmarshal([]byte(object), &block); err != nil {
+				t.Fatal(err)
+			}
+			if err := resultSchemaErrors(schema, object); err != nil || block.Schema != schemaV025 {
+				t.Errorf("%s, %s: written as %s, which breaks result/v0.25: %v\n%s", name, copied, block.Schema, err, object)
+			}
+		}
+		object, err := Result(input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		block, err := ParseResult(fenced(object))
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if again, err := block.encode(); err != nil || again != object {
+			t.Errorf("%s: written again as\n%s\nwant\n%s (%v)", name, again, object, err)
+		}
+		older := strings.Replace(object, `"`+schemaV025+`"`, `"`+schemaV024+`"`, 1)
+		if _, err := ParseResult(fenced(older)); err == nil || !strings.Contains(err.Error(), "the field earlier, which only costroid.result/0.25 defines") {
+			t.Errorf("%s, stated as 0.24: %v", name, err)
+		}
+	}
+	object, err := Result(goldenStates(t)["neutral-shown"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ParseResult(fenced(strings.Replace(object, `"`+schemaV09+`"`, `"`+schemaV025+`"`, 1))); err == nil || !strings.Contains(err.Error(), "holds nothing only costroid.result/0.25 defines") {
+		t.Errorf("an object that takes nothing, stated as 0.25: %v", err)
 	}
 }

@@ -298,7 +298,8 @@ func (i Input) result() (string, error) {
 // an opportunity that names its project or cheaper settings, 0.22 a figure
 // with web searches, 0.23 avoidable charges, 0.24 an estimate of plans a run
 // left out because the change reaches more than it makes, and 0.25 what the
-// report takes from an earlier one on the same commit.
+// report takes from an earlier one on the same commit, a construct, or an
+// opportunity's setting in no form of an attribute of Terraform.
 func (i Input) block() (string, error) {
 	block := i.withReceipts(i.fields(), i.Amounts == AmountsShown)
 	switch {
@@ -585,8 +586,10 @@ func (b Block) ApprovedConclusion(approval *Approval) string {
 //
 // 0.25 holds the fields of 0.24, with past_most only where an estimate states
 // it, and earlier: the check runs on the same commit that the report takes a
-// failure or the estimates from. This release writes it for every object that
-// holds the field.
+// failure or the estimates from. An opportunity's setting there can be a name
+// of a template's or a program's, and an opportunity and a cheaper setting can
+// name the construct that makes their resource. This release writes it for
+// every object that holds one of them.
 const (
 	schemaV05  = "costroid.result/0.5"
 	schemaV06  = "costroid.result/0.6"
@@ -935,6 +938,17 @@ func addedValues(object string, block Block) []addedValue {
 	}
 	if block.Opportunities != nil && slices.ContainsFunc(block.Opportunities.Entries, func(entry opportunity.Entry) bool { return entry.Project != "" }) {
 		found = append(found, addedValue{"the field opportunities.entries.project", schemaV021})
+	}
+	if block.Opportunities != nil {
+		if slices.ContainsFunc(block.Opportunities.Entries, func(entry opportunity.Entry) bool { return entry.Construct != "" }) {
+			found = append(found, addedValue{"the field opportunities.entries.construct", schemaV025})
+		}
+		if slices.ContainsFunc(block.Opportunities.Entries, opportunity.Entry.SetsNoAttribute) {
+			found = append(found, addedValue{"an opportunity's setting in no form of an attribute of Terraform", schemaV025})
+		}
+	}
+	if block.CheaperSettings != nil && slices.ContainsFunc(block.CheaperSettings.Entries, func(entry opportunity.CheaperEntry) bool { return entry.Construct != "" }) {
+		found = append(found, addedValue{"the field cheaper_settings.entries.construct", schemaV025})
 	}
 	if block.Policy == nil {
 		return found

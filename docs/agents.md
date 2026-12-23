@@ -68,6 +68,8 @@ An object is [`costroid.result/0.24`](https://github.com/Costroid/costroid-schem
 
 An object is [`costroid.result/0.25`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.25), whatever else it holds, when it states `earlier`: what a run that a person's comment or review started keeps of the reports before it on the same commit. `failed_check_run_id` names the check run that failed, and `policy.conclusion` is `failure` because of it. `estimates_check_run_id` names the check run whose `estimates` these are, so a reader that adds estimates up counts them once.
 
+An object is [`costroid.result/0.25`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.25), whatever else it holds, also when it names a resource's `construct`, or when an opportunity's `setting` has a name that no attribute of Terraform has, such as `Properties.EngineVersion`. `construct` is the path of the CDK construct that makes the resource, as in `Shop/Orders/Resource`, and stands beside the `address` of an entry of `opportunities` or `cheaper_settings`. It is there only when the template states one.
+
 ```json
 {
   "agent": "claude-code",

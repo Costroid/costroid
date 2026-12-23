@@ -55,9 +55,11 @@ type Note struct {
 
 // Changed is one resource the pull request changes.
 type Changed struct {
-	Address string  `json:"address"`
-	BillID  string  `json:"bill_id"`
-	Wastes  []Waste `json:"wastes,omitempty"`
+	Address string `json:"address"`
+	// Construct is the path of the CDK construct that makes the resource.
+	Construct string  `json:"construct,omitempty"`
+	BillID    string  `json:"bill_id"`
+	Wastes    []Waste `json:"wastes,omitempty"`
 	// Set are settings that a list of cheaper ones can name, as they stand after
 	// a change that makes one of them or more, and Billed the ids the bill
 	// charges for them. Both are there or neither.
@@ -106,7 +108,6 @@ var (
 	bundlePattern   = regexp.MustCompile(`^[0-9a-f]{16}@sha256:[0-9a-f]{64}$`)
 	currencyPattern = regexp.MustCompile(`^[A-Z]{3}$`)
 	instantPattern  = regexp.MustCompile(`^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$`)
-	settingPattern  = regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`)
 	lessPattern     = regexp.MustCompile(`^[0-9]{1,26}(\.[0-9]{1,12})?$`)
 	qualities       = []string{Complete, AssumedUsage}
 	reasons         = []string{"unsupported", "defaulted_attribute", "not_lower"}
@@ -157,6 +158,9 @@ func (n Note) check() error {
 	for _, resource := range n.Changed {
 		if !bounded(resource.Address, maxAddress) || !bounded(resource.BillID, maxBillID) {
 			return errors.New("a resource has no address or no id")
+		}
+		if resource.Construct != "" && !bounded(resource.Construct, maxAddress) {
+			return errors.New("a resource's construct is longer than an address")
 		}
 		for _, waste := range resource.Wastes {
 			if err := waste.check(); err != nil {
@@ -215,7 +219,7 @@ func (w Waste) check() error {
 		}
 		return nil
 	}
-	if w.Change != Kept || !settingPattern.MatchString(w.Setting) || len(w.Value) > focus.MaxDataLength || !focus.DataPattern.MatchString(w.Value) {
+	if w.Change != Kept || !pathPattern.MatchString(w.Setting) || len(w.Value) > focus.MaxDataLength || !focus.DataPattern.MatchString(w.Value) {
 		return errors.New("a setting is not one a remedy gives")
 	}
 	if w.ValueUntil != "" && !instantPattern.MatchString(w.ValueUntil) {

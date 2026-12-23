@@ -42,7 +42,7 @@ func (i Input) cheaperParagraphs(shown bool) []string {
 
 func cheaperParagraph(entry opportunity.CheaperEntry) string {
 	words, change := entry.Words, entry.Change
-	resource, together := span(entry.Address), ""
+	resource, together := ofConstruct(entry.Address, entry.Construct), ""
 	if entry.Instances > 1 {
 		resource, together = fmt.Sprintf("%d of %s", entry.Instances, resource), " together"
 	}

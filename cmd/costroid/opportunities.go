@@ -138,7 +138,7 @@ func opportunityNote(result *estimate.Result, touches estimate.Touches, named bo
 		return note
 	}
 	for _, resource := range touches.Resources {
-		changed := opportunity.Changed{Address: estimate.RowAddress(resource.Address), BillID: resource.BillID}
+		changed := opportunity.Changed{Address: estimate.RowAddress(resource.Address), Construct: estimate.RowAddress(resource.Construct), BillID: resource.BillID}
 		for _, waste := range resource.Wastes {
 			changed.Wastes = append(changed.Wastes, notedWaste(waste))
 		}

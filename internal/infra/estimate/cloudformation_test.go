@@ -1055,7 +1055,7 @@ func TestAStackStatesWhatIsInsideABlock(t *testing.T) {
 
 // TestEveryIDTheBillNamesByAnARNHasAFormOrAReason holds the table of ARNs to the
 // mappings: a type is in it when, and only when, the id on its bill is made of
-// its ARN.
+// its ARN. The guide names each type that has none.
 func TestEveryIDTheBillNamesByAnARNHasAFormOrAReason(t *testing.T) {
 	text, err := fs.ReadFile(mappings.Files, plan.CloudFormationARNs)
 	if err != nil {
@@ -1071,6 +1071,15 @@ func TestEveryIDTheBillNamesByAnARNHasAFormOrAReason(t *testing.T) {
 	set, err := shipped()
 	if err != nil {
 		t.Fatal(err)
+	}
+	guide, err := os.ReadFile("../../../docs/infrastructure.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name := range file.None {
+		if !strings.Contains(string(guide), "`"+name+"`") {
+			t.Errorf("the guide does not say that %s has no ARN to tell", name)
+		}
 	}
 	readsARN := func(as string) bool {
 		m, ok := set.Lookup("hashicorp/aws", as)

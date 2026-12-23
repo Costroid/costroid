@@ -54,6 +54,9 @@ const customResource = "AWS::CloudFormation::CustomResource"
 type CloudFormation struct {
 	// Type is the CloudFormation type, as AWS::EC2::EIP.
 	Type string
+	// Construct is the path of the construct that makes the resource, which
+	// the CDK writes into the template, empty when no template states one.
+	Construct string
 	Body
 }
 
@@ -707,9 +710,14 @@ func nestedUntold(of stackChange, byID map[string]*changeSet) string {
 	return ""
 }
 
+// constructPath is the key of a resource's Metadata under which the CDK writes
+// the path of the construct that makes it.
+const constructPath = "aws:cdk:path"
+
 // make makes the resource of a change, and those Terraform makes of its parts.
 func (s *stacks) make(set *changeSet, of stackChange, address string, actions []string, before, after context, notes []Part) []*Resource {
-	stated := &CloudFormation{Type: of.Type, Body: Body{at: map[string]string{}, Notes: notes}}
+	construct, _ := member(member(member(set.template["Resources"], of.LogicalID), "Metadata"), constructPath).(string)
+	stated := &CloudFormation{Type: of.Type, Construct: construct, Body: Body{at: map[string]string{}, Notes: notes}}
 	r := &Resource{Address: address, Type: of.Type, Provider: AWSCloudFormation, Actions: actions, CloudFormation: stated}
 	if strings.HasPrefix(of.Type, "Custom::") {
 		r.Type = customResource
@@ -873,7 +881,7 @@ func (s *stacks) parts(owner *Resource, t azapiType, property string, set *chang
 		case !isThere:
 			r.Actions = []string{"delete"}
 		}
-		r.CloudFormation = &CloudFormation{Type: of.Type, Body: Body{at: map[string]string{}}}
+		r.CloudFormation = &CloudFormation{Type: of.Type, Construct: owner.CloudFormation.Construct, Body: Body{at: map[string]string{}}}
 		s.translate(r, t, set, of, sides[0], sides[1], propertiesOf+"."+path)
 		if !r.Deletes() && sides[1].unknown == true {
 			r.CloudFormation.UntoldAfter = path + " is not known until the apply, and the price depends on it"
