@@ -4,6 +4,10 @@
 
 {{.}}
 {{- end}}
+{{- with .Receipt}}
+
+{{.}}
+{{- end}}
 {{- end -}}
 
 {{- define "facts" -}}
@@ -111,15 +115,6 @@ Amounts are withheld, because `comment.show_cost` or the repository's visibility
 {{template "trace" .}}
 {{- end}}
 {{- end}}
-{{- end -}}
-
-{{- define "receipt" -}}
-<details>
-<summary>{{.ReceiptSummary}}</summary>
-
-{{.Receipt}}
-
-</details>
 {{- end -}}
 
 {{- define "beside" -}}
@@ -333,10 +328,6 @@ The machine block has no room in this comment. {{if .CheckRunID}}Check run {{.Ch
 {{.FiguresOmitted}} more lines are left out of this table.
 
 {{end -}}
-{{if .Receipt -}}
-{{template "receipt" .}}
-
-{{end -}}
 {{if .ShowAmounts -}}
 {{template "details" .}}
 {{- else if .AmountsOff -}}
@@ -348,7 +339,5 @@ Amounts and token counts are withheld, because `comment.show_cost` or the reposi
 
 {{.Accuracy}}
 {{- end}}
-{{else if .Receipt}}
-{{template "receipt" .}}
 {{end -}}
 {{end -}}

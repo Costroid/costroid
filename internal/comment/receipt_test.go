@@ -41,14 +41,25 @@ var receiptCreated = time.Date(2026, 11, 20, 16, 42, 7, 0, time.UTC)
 
 func readReceipt() *Receipt {
 	return &Receipt{
-		CommentID: receiptCommentID, CreatedAt: receiptCreated, SHA256: receiptDigest, Author: receiptAuthor,
+		CommentID: receiptCommentID, CreatedAt: receiptCreated, Stated: receiptCreated, SHA256: receiptDigest, Author: receiptAuthor,
 		Sessions: 2, FirstDay: "2026-11-18", LastDay: "2026-11-20",
 		Figures: []ReceiptFigure{{Currency: "USD", Cost: decimal.MustParse("11.4619213"), Rows: 12}},
 	}
 }
 
 func refusedReceipt(reason ReceiptReason) *Receipt {
-	return &Receipt{CommentID: receiptCommentID, CreatedAt: receiptCreated, SHA256: receiptDigest, Author: receiptAuthor, Refused: reason}
+	return &Receipt{CommentID: receiptCommentID, CreatedAt: receiptCreated, Stated: receiptCreated, SHA256: receiptDigest, Author: receiptAuthor, Refused: reason}
+}
+
+// partReceipt is a receipt its author edited two days later that holds a part
+// of the work: it names what it leaves out, two commits came after it, and
+// another person has commits on the pull request.
+func partReceipt() *Receipt {
+	part := readReceipt()
+	part.Stated = receiptCreated.Add(48 * time.Hour)
+	part.LeftOut = ReceiptLeftOut{SessionsUnread: 2, RequestsWithoutBranch: 14, WebSearches: 1}
+	part.Behind, part.Others = 2, 1
+	return part
 }
 
 // withReceipt is the report on pull request 7 of example/widgets, whose
@@ -59,13 +70,14 @@ func withReceipt(input Input, stated *Receipt) Input {
 	return input
 }
 
-// receiptStates are the four golden states of a receipt, beside the neutral
-// report: read, none posted, refused because it was edited, and read with
-// amounts withheld.
+// receiptStates are the five golden states of a receipt, beside the neutral
+// report: read, read and only a part of the work, none posted, refused because
+// another account edited it, and read with amounts withheld.
 func receiptStates(base Input) map[string]Input {
 	read := withReceipt(base, readReceipt())
 	return map[string]Input{
 		"receipt":          read,
+		"receipt-part":     withReceipt(base, partReceipt()),
 		"receipt-none":     withReceipt(base, nil),
 		"receipt-refused":  withReceipt(base, refusedReceipt(ReceiptEdited)),
 		"receipt-withheld": withheld(read),
@@ -75,7 +87,7 @@ func receiptStates(base Input) map[string]Input {
 // receiptVariants are what a report can hold beside its own rows: a receipt
 // read, each refusal, and none posted where the workflow asked.
 func receiptVariants() map[string]*Receipt {
-	variants := map[string]*Receipt{"read": readReceipt(), "none posted": nil}
+	variants := map[string]*Receipt{"read": readReceipt(), "read in part": partReceipt(), "none posted": nil}
 	for reason := range receiptReasons {
 		variants[string(reason)] = refusedReceipt(reason)
 	}
@@ -212,7 +224,7 @@ func TestCommentWithoutAReceiptIsUnchanged(t *testing.T) {
 }
 
 func noReceiptLine(input Input) string {
-	return fmt.Sprintf("No developer-machine sessions stated for this %s. The figures here are the CI run's alone.", input.request())
+	return fmt.Sprintf("No developer-machine sessions are stated for this %s, so what agents cost there is not known. The figures here are the CI run's alone. `costroid receipt`, run on the branch, prints the comment that states them.", input.request())
 }
 
 // TestMachineBlockPinsTheReceiptsComment reads the receipt's entry in each
@@ -478,10 +490,11 @@ func TestEveryVersionAReleasePostsIsRead(t *testing.T) {
 func TestTheReceiptLineSaysWhoStatedItAndThatNothingCheckedIt(t *testing.T) {
 	states := receiptStates(goldenStates(t)["neutral-shown"])
 	want := map[string]string{
-		"receipt":          "Developer-machine sessions, unchecked: USD 11.4619213 at list (List-equivalent, not billed), 2 sessions of Claude Code from 2026-11-18 to 2026-11-20 (UTC), as `octocat` stated them in [a comment](https://github.com/example/widgets/pull/7#issuecomment-2471000001) on 2026-11-20. It counts tokens alone, never a web search. No budget reads this figure, and it is not added to the run's.",
-		"receipt-withheld": "Developer-machine sessions, unchecked: 2 sessions of Claude Code from 2026-11-18 to 2026-11-20 (UTC), priced at list (List-equivalent, not billed), as `octocat` stated them in [a comment](https://github.com/example/widgets/pull/7#issuecomment-2471000001) on 2026-11-20. It counts tokens alone, never a web search. No budget reads this figure, and it is not added to the run's. Amounts are withheld here.",
-		"receipt-refused":  "No developer-machine figure (receipt_edited): the receipt `octocat` posted was edited after it was posted, so its sessions were not read. A new count is a new comment. The verdict reads no receipt.",
-		"receipt-none":     "No developer-machine sessions stated for this pull request. The figures here are the CI run's alone.",
+		"receipt":          "Developer-machine sessions, unchecked: USD 11.4619213 at list (List-equivalent, not billed), 2 sessions of Claude Code from 2026-11-18 to 2026-11-20 (UTC), as `octocat` stated them in [a comment](https://github.com/example/widgets/pull/7#issuecomment-2471000001) on 2026-11-20. One machine, Claude Code alone. It counts tokens alone, never a web search. No budget reads this figure, and it is not added to the run's.",
+		"receipt-withheld": "Developer-machine sessions, unchecked: 2 sessions of Claude Code from 2026-11-18 to 2026-11-20 (UTC), priced at list (List-equivalent, not billed), as `octocat` stated them in [a comment](https://github.com/example/widgets/pull/7#issuecomment-2471000001) on 2026-11-20. One machine, Claude Code alone. It counts tokens alone, never a web search. No budget reads this figure, and it is not added to the run's. Amounts are withheld here.",
+		"receipt-part":     "Developer-machine sessions, unchecked: USD 11.4619213 at list (List-equivalent, not billed), 2 sessions of Claude Code from 2026-11-18 to 2026-11-20 (UTC), as `octocat` stated them in [a comment](https://github.com/example/widgets/pull/7#issuecomment-2471000001) on 2026-11-22. One machine, Claude Code alone. It leaves out 2 sessions it could not read, 14 requests with no branch recorded and 1 web search. It was written 2 commits before this head. 1 other account has commits on this pull request, and no session of theirs is in it. No budget reads this figure, and it is not added to the run's.",
+		"receipt-refused":  "No developer-machine figure (receipt_edited): the receipt `octocat` posted was last edited by another account, or by one GitHub does not name, so its sessions were not read. A new count is a new comment. The verdict reads no receipt.",
+		"receipt-none":     "No developer-machine sessions are stated for this pull request, so what agents cost there is not known. The figures here are the CI run's alone. `costroid receipt`, run on the branch, prints the comment that states them.",
 	}
 	for name, line := range want {
 		r := renderState(t, states[name])

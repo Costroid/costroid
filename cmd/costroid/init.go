@@ -41,15 +41,15 @@ to.`,
 		"costroid init [github|gitlab] --agent AGENT [--out PATH] [--force]",
 		"              [--action-ref SHA] [--skills]",
 		"costroid init github --agent AGENT [--post-review] [--platform-url URL]",
-		"              [--pr [--key-env NAME | --keep-org-secret]]",
+		"              [--pr [--key-env NAME | --keep-org-secret]] [--receipts]",
 		"costroid init github --agent claude-code-action --auth subscription",
 		"costroid init github --agent none --auth oidc",
-		"costroid init github --agent none [--platform-url URL]",
+		"costroid init github --agent none [--platform-url URL] [--receipts]",
 		"costroid init azure --agent none [--out PATH] [--force]",
 		"costroid init --ci jenkins [--out PATH] [--force]",
 		"costroid init github --existing PATH [--action-ref SHA] [--post-review]",
 		"              [--platform-url URL] [--budget-usd AMOUNT] [--agent AGENT]",
-		"              [--report-workflow]",
+		"              [--report-workflow] [--receipts]",
 	},
 	Examples: []string{
 		"costroid init github --agent claude",
@@ -70,6 +70,7 @@ to.`,
 		{"--action-ref SHA", "the commit of Costroid's action to pin"},
 		{"--skills", "write the skill for Codex and Claude Code"},
 		{"--post-review", "post the agent's answer as a second comment"},
+		{"--receipts", "have the report state the agent sessions developers ran on their own machines"},
 		{"--platform-url URL", "Costroid Platform's address, for the ingest job"},
 		{"--pr", "run the commands that are left and open the pull request"},
 		{"--key-env NAME", "the environment variable that holds the agent's key, for --pr"},
@@ -139,6 +140,12 @@ one step stays the default.`)}},
 		{Heading: "What it can add", Body: []cli.Block{cli.Text(`--post-review adds post-review: "true" to the agent's step and the report's
 step, so the agent's own answer is posted as a second comment. https://docs.costroid.com/review
 says what that comment shows.
+
+--receipts adds receipts: "true" to the report's step on GitHub. The report then
+reads the newest comment of the pull request's author that costroid receipt
+printed, and states what those sessions cost at list prices on a line of its
+own, apart from the run's figure. No budget reads that line. Where nobody posted
+one, the line says so. https://docs.costroid.com/receipt says what a receipt holds.
 
 --platform-url names Costroid Platform's address. init prints the command that
 sets it as the repository variable COSTROID_PLATFORM_URL, which the recipe's
@@ -326,10 +333,12 @@ var (
 	gitlabBudget     = regexp.MustCompile(`(?m)^ +COSTROID_BUDGET_USD: "?([0-9]+(?:\.[0-9]+)?)"?$`)
 	agentStage       = regexp.MustCompile(`(?m)^( +)stage: (?:run|read)\n`)
 	reportStage      = regexp.MustCompile(`(?m)^( +)stage: report\n`)
-	variableName     = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
-	plainAmount      = regexp.MustCompile(`^[0-9]+(?:\.[0-9]+)?$`)
-	secretName       = regexp.MustCompile(`\$\{\{\s*secrets\.([A-Za-z_][A-Za-z0-9_]*)\s*\}\}`)
-	apiKeyInput      = regexp.MustCompile(`(?m)^( +)anthropic_api_key: \$\{\{ secrets\.ANTHROPIC_API_KEY \}\}$`)
+	// reportCalled is a job's call of the report workflow, up to its inputs.
+	reportCalled = regexp.MustCompile(`(?m)^( +)uses: ` + regexp.QuoteMeta(reportWorkflowPath) + `@[^\n]*\n +with:\n`)
+	variableName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+	plainAmount  = regexp.MustCompile(`^[0-9]+(?:\.[0-9]+)?$`)
+	secretName   = regexp.MustCompile(`\$\{\{\s*secrets\.([A-Za-z_][A-Za-z0-9_]*)\s*\}\}`)
+	apiKeyInput  = regexp.MustCompile(`(?m)^( +)anthropic_api_key: \$\{\{ secrets\.ANTHROPIC_API_KEY \}\}$`)
 	// copyInstruction is a recipe header's sentence that tells a reader where
 	// to copy the file, which init has done.
 	copyInstruction = regexp.MustCompile(`Copy (?:to|into) .*?(?:\.(?: |$)|, then )`)
@@ -506,7 +515,8 @@ func initRepository(find locate, build buildInfo, recipes fs.FS, pr prSettings, 
 type initFlags struct {
 	host, ci, agent, auth, out, existing, actionRef string
 	keyEnv, platformURL, budgetUSD                  string
-	force, postReview, skills, pr, keepOrg          bool
+	force, postReview, receipts, skills             bool
+	pr, keepOrg                                     bool
 	reportWorkflow                                  bool
 	// plan is what the template of GitLab or of Azure Pipelines prices with
 	// no agent, which init reads from the repository.
@@ -535,6 +545,7 @@ func parseInit(args []string, stdout, stderr io.Writer) (initFlags, error) {
 	set.StringVar(&flags.actionRef, "action-ref", "", "the commit of Costroid's action to pin")
 	set.BoolVar(&flags.force, "force", false, "replace a file that exists")
 	set.BoolVar(&flags.postReview, "post-review", false, "post the agent's answer as a second comment")
+	set.BoolVar(&flags.receipts, "receipts", false, "have the report state the agent sessions developers ran on their own machines")
 	set.StringVar(&flags.platformURL, "platform-url", "", "Costroid Platform's address, for the ingest job")
 	set.BoolVar(&flags.skills, "skills", false, "write the skill for Codex and Claude Code")
 	set.BoolVar(&flags.pr, "pr", false, "run the commands that are left and open the pull request")
@@ -623,6 +634,8 @@ func (f initFlags) checkHost() error {
 		return errors.New("--pr opens a pull request with gh, which works on GitHub alone")
 	case f.postReview:
 		return errors.New("--post-review posts the agent's answer on GitHub alone")
+	case f.receipts:
+		return errors.New("--receipts has the report read receipts, which it does on GitHub alone")
 	case f.platformURL != "":
 		return errors.New("--platform-url sets a GitHub repository variable: on GitLab, set the CI/CD variables https://docs.costroid.com/export lists")
 	}
@@ -1354,6 +1367,11 @@ func buildRecipe(name string, source []byte, release pin, flags initFlags) ([]by
 			return nil, err
 		}
 	}
+	if flags.receipts {
+		if recipe, err = addReceipts(name, recipe); err != nil {
+			return nil, err
+		}
+	}
 	if flags.auth != subscriptionAuth {
 		return recipe, nil
 	}
@@ -1370,9 +1388,43 @@ func addPostReview(name string, recipe []byte) ([]byte, error) {
 		if count := len(stage.FindAllIndex(recipe, -1)); count != 1 {
 			return nil, fmt.Errorf("recipes/%s has %d steps whose stage matches %s, want 1", name, count, stage)
 		}
-		recipe = stage.ReplaceAll(recipe, []byte("${0}${1}post-review: \"true\"\n"))
+		recipe = stage.ReplaceAll(recipe, []byte("${0}${1}"+postReviewInput+"\n"))
 	}
 	return recipe, nil
+}
+
+// The inputs --post-review and --receipts add.
+const (
+	postReviewInput = `post-review: "true"`
+	receiptsInput   = `receipts: "true"`
+)
+
+// addReceipts has the report of a GitHub recipe read receipts: the input goes
+// on the report's step, after its stage, or first in the call of the report
+// workflow.
+func addReceipts(name string, recipe []byte) ([]byte, error) {
+	if count := len(reportStage.FindAllIndex(recipe, -1)) + len(reportCalled.FindAllIndex(recipe, -1)); count != 1 {
+		return nil, fmt.Errorf("recipes/%s reports in %d places, want 1", name, count)
+	}
+	recipe = reportStage.ReplaceAll(recipe, []byte("${0}${1}"+receiptsInput+"\n"))
+	return reportCalled.ReplaceAll(recipe, []byte("${0}${1}  "+receiptsInput+"\n")), nil
+}
+
+// reportInputs are the inputs the flags add to the report's step.
+func (f initFlags) reportInputs() []string {
+	inputs := f.agentInputs()
+	if f.receipts {
+		inputs = append(inputs, receiptsInput)
+	}
+	return inputs
+}
+
+// agentInputs are the inputs the flags add to the agent's step.
+func (f initFlags) agentInputs() []string {
+	if f.postReview {
+		return []string{postReviewInput}
+	}
+	return nil
 }
 
 // pinRecipe rewrites a shipped recipe's Costroid pins to release. On GitLab
@@ -1787,9 +1839,13 @@ func printProgram(said io.Writer, flags initFlags, recipe []byte) {
 	}
 }
 
-// printAfterSteps says what the platform needs beyond its variable, when the
+// printAfterSteps says what each developer does for the report to read a
+// receipt, what the platform needs beyond its variable, when the
 // agent's label is needed, and why the first comment names no budget.
 func printAfterSteps(said io.Writer, flags initFlags, changed []string, recipe []byte) {
+	if flags.receipts {
+		fmt.Fprint(said, "\n"+wrap(receiptSteps, usageWidth))
+	}
 	if flags.platformURL != "" {
 		fmt.Fprint(said, "\n"+wrap(connectNeeds, usageWidth))
 	}
@@ -2063,17 +2119,16 @@ type workflowPatch struct {
 	onBranch bool
 }
 
-// addInputs adds post-review after a block's stage line when postReview is
-// set, and the cap's lines after the line that opens with capAfter, each in
-// that line's indentation.
-func addInputs(block []string, postReview bool, capAfter string, cap []string) []string {
-	out := make([]string, 0, len(block)+len(cap)+1)
+// addInputs adds inputs after a block's stage line, and the cap's lines after
+// the line that opens with capAfter, each in that line's indentation.
+func addInputs(block, inputs []string, capAfter string, cap []string) []string {
+	out := make([]string, 0, len(block)+len(cap)+len(inputs))
 	for _, line := range block {
 		out = append(out, line)
 		trimmed := strings.TrimLeft(line, " ")
 		indent := line[:len(line)-len(trimmed)]
-		if postReview && strings.HasPrefix(trimmed, "stage: ") {
-			out = append(out, indent+`post-review: "true"`)
+		if strings.HasPrefix(trimmed, "stage: ") {
+			out = append(out, indented(indent, inputs)...)
 		}
 		if capAfter != "" && strings.HasPrefix(trimmed, capAfter) {
 			out = append(out, indented(indent, cap)...)
@@ -2081,6 +2136,10 @@ func addInputs(block []string, postReview bool, capAfter string, cap []string) [
 	}
 	return out
 }
+
+// receiptSteps is what --receipts leaves to each developer, and who reads what
+// they post.
+const receiptSteps = "Each developer runs costroid receipt on the branch of their own pull request and posts what it prints as a comment there. Everyone who can read the pull request can read it: session ids, days, models and token counts, and no prompt, path or code. Until its author posts one, the report says that no developer-machine sessions are stated. https://docs.costroid.com/receipt says more."
 
 // platformNeeds is what the ingest job needs besides the variable, and
 // connectNeeds the same once init wrote the connect workflow.
@@ -2100,6 +2159,9 @@ func printExistingPatch(repo repository, flags initFlags, release pin, recipes f
 	}
 	if bytes.Contains(source, []byte(costroidActionPath+"@")) {
 		cli.Say(stderr, "costroid: %s already calls %s, so init has nothing to add\n", shown, costroidActionPath)
+		if flags.receipts {
+			cli.Say(stderr, "costroid: to have its report read receipts, add %s under with: on the step whose stage is report, or on the job that calls %s\n", receiptsInput, reportWorkflowPath)
+		}
 		return 0
 	}
 	lines, endsWithNewline := splitLines(source)
@@ -2142,6 +2204,9 @@ func printExistingPatch(repo repository, flags initFlags, release pin, recipes f
 	}
 	for _, note := range eventNotes(source, patch.appSignIn, patch.onBranch) {
 		fmt.Fprint(said, "\n"+wrap(note, usageWidth))
+	}
+	if flags.receipts {
+		fmt.Fprint(said, "\n"+wrap(receiptSteps, usageWidth))
 	}
 	if flags.platformURL != "" {
 		fmt.Fprint(said, "\n"+wrap("The ingest job holds id-token: write and reads the platform's address from a repository variable. Set it with:", usageWidth))
@@ -2261,9 +2326,9 @@ func existingEdits(source []byte, lines []string, release pin, flags initFlags) 
 		if err != nil {
 			return workflowPatch{}, err
 		}
-		added = append(added, addInputs(read, flags.postReview, "", nil)...)
+		added = append(added, addInputs(read, flags.agentInputs(), "", nil)...)
 	} else {
-		added = append(added, addInputs(readStep(dash, unit, stepID, release), flags.postReview, "execution-file:", readCap)...)
+		added = append(added, addInputs(readStep(dash, unit, stepID, release), flags.agentInputs(), "execution-file:", readCap)...)
 	}
 	var report []string
 	if step.action.uses == claudeCodeAction && startsOnIssue(source) {
@@ -2274,9 +2339,9 @@ func existingEdits(source []byte, lines []string, release pin, flags initFlags) 
 	}
 	condition := reportCondition(source, step.jobKey.Value, patch.onBranch)
 	if flags.reportWorkflow {
-		report = reportCall(jobIndent, unit, reportName, step.jobKey.Value, condition, release, flags.postReview, reportCap)
+		report = reportCall(jobIndent, unit, reportName, step.jobKey.Value, condition, release, flags.reportInputs(), reportCap)
 	} else {
-		report = addInputs(reportJob(jobIndent, unit, reportName, step.jobKey.Value, condition, release), flags.postReview, "stage: report", reportCap)
+		report = addInputs(reportJob(jobIndent, unit, reportName, step.jobKey.Value, condition, release), flags.reportInputs(), "stage: report", reportCap)
 	}
 	if patch.onBranch {
 		// The agent's result is the last input of both forms.
@@ -2804,7 +2869,7 @@ func reportJob(indent, unit int, name, agentJob, condition string, release pin) 
 // reportCall is docs/existing-workflow.md's report job in one call: the
 // report workflow at the read step's commit, given the inputs the report
 // job's step takes, in the same order.
-func reportCall(indent, unit int, name, agentJob, condition string, release pin, postReview bool, cap []string) []string {
+func reportCall(indent, unit int, name, agentJob, condition string, release pin, inputs, cap []string) []string {
 	at := func(level int) string { return strings.Repeat(" ", indent+level*unit) }
 	lines := []string{
 		at(0) + name + ":",
@@ -2817,9 +2882,7 @@ func reportCall(indent, unit int, name, agentJob, condition string, release pin,
 		at(1) + "uses: " + release.reportWorkflow(),
 		at(1) + "with:",
 	}
-	if postReview {
-		lines = append(lines, at(2)+`post-review: "true"`)
-	}
+	lines = append(lines, indented(at(2), inputs)...)
 	lines = append(lines, indented(at(2), cap)...)
 	return append(lines, at(2)+"agent-result: ${{ needs."+agentJob+".result }}")
 }

@@ -41,7 +41,7 @@ The receipt holds one entry per session, model, service tier and region: the req
 
 What a receipt cannot see, so its count can read low: planning on the base branch before the branch existed, a session on another machine, in another clone or in a container, a session Claude Code deleted under its `cleanupPeriodDays` setting, a session that wrote no file, and a request Claude Code wrote to no session file. Work on the branch unrelated to the change counts, so it can read high. A receipt is never evidence that a pull request was cheap.
 
-The receipt's contract is [`receipt/v0.1`](https://github.com/Costroid/costroid-schemas/tree/main/receipt/v0.1): every string is a closed word, a day or a pattern, and a key the contract does not define refuses the whole receipt. A receipt states counts and never an amount.
+The receipt's contract is [`receipt/v0.1`](https://github.com/Costroid/costroid-schemas/tree/main/receipt/v0.1), or [`receipt/v0.2`](https://github.com/Costroid/costroid-schemas/tree/main/receipt/v0.2), which adds the commit the receipt was written for and counts what it leaves out. The report reads both, and `costroid receipt` prints the first in this release. In each, every string is a closed word, a day or a pattern, and a key the contract does not define refuses the whole receipt. A receipt states counts and never an amount.
 
 ## Turn it on
 
@@ -55,38 +55,66 @@ A workflow asks for receipts with `receipts: "true"` on the step that uses `Cost
 
 It is off by default, and only the report's step reads it: `costroid lint-recipes` and `costroid lint` name a step of another stage that sets it. The report job needs no permission it does not hold: it lists the pull request's comments already to find its own.
 
+### Have init write it
+
+`costroid init github --agent <agent> --receipts` writes the workflow with that line in place, for any agent and for `none`, which prices infrastructure alone. For a workflow you already run, `costroid init github --existing <workflow> --receipts` prints a patch that holds it. Where the report is one call to [Costroid's report workflow](existing-workflow.md#the-report-job-in-one-call), the line goes under that job's `with:`. GitLab, Azure DevOps and Jenkins refuse the flag, because the report reads receipts on GitHub alone.
+
+One person turns this on for the repository. Each developer still posts their own receipt.
+
+### Which comment is read
+
 The report reads the newest comment that opens with `<!-- costroid:receipt -->` and that the pull request's author posted. It reads no other account's comment, and never takes Costroid's own comment for a receipt. A fork's pull request gets no receipt in this release, and neither does a merge request on GitLab.
 
 The line appears on the first report after the comment is posted: push a commit, or re-run the report job. A receipt posted, edited or deleted after a report leaves that report as it was.
 
+### When the comment was edited
+
+The author can edit the comment in place of posting a new one. The next report asks GitHub who last edited it. When GitHub names the pull request's author, the report reads the text that edit left, and the line states the day of the edit. When GitHub names another account or an App, or names no one, the receipt is refused for `receipt_edited`: anyone who can write to the repository can edit another person's comment, and the counts would no longer be the author's. It is refused too when GitHub does not answer, and the report's log says so. Versions up to 1.0.0-alpha.55 refuse every edited receipt.
+
 ## What the line says
 
-The comment, the check run's summary and the job summary carry the same line under the run's figures, in a folded section labelled `Developer-machine sessions`:
+The comment, the check run's summary and the job summary carry the same line right under the verdict, above the run's figures:
 
 ```text
-Developer-machine sessions, unchecked: USD 11.4619213 at list (List-equivalent, not billed), 2 sessions of Claude Code from 2026-11-18 to 2026-11-20 (UTC), as `octocat` stated them in [a comment](https://github.com/example/widgets/pull/7#issuecomment-2471000001) on 2026-11-20. It counts tokens alone, never a web search. No budget reads this figure, and it is not added to the run's.
+Developer-machine sessions, unchecked: USD 11.4619213 at list (List-equivalent, not billed), 2 sessions of Claude Code from 2026-11-18 to 2026-11-20 (UTC), as `octocat` stated them in [a comment](https://github.com/example/widgets/pull/7#issuecomment-2471000001) on 2026-11-20. One machine, Claude Code alone. It counts tokens alone, never a web search. No budget reads this figure, and it is not added to the run's.
 ```
 
 Every figure, login, day and link in that line is an example.
 
 The report prices the counts at the catalog its own binary carries, never at a price the receipt states. The basis is list-equivalent: a session file does not say how the session was billed. A model the catalog does not name takes a [fallback price](catalog.md#the-fallback-tier), never zero. A session the run's own rows also hold is left out of the receipt, so no session counts twice: `sessions`, in the line and in the result object, counts the sessions read after those are left out, and the line names how many were left out when any were.
 
-The provider charges for each web search its own tool ran beside the tokens. A receipt has no field for them, so the line never holds them. `costroid receipt` warns on standard error how many it found.
+The provider charges for each web search its own tool ran beside the tokens. A receipt has no field for them, so the figure never holds them, and the line says so. `costroid receipt` warns on standard error how many it found.
 
 Where the workflow asks for receipts and the author posted none, the line says so:
 
 ```text
-No developer-machine sessions stated for this pull request. The figures here are the CI run's alone.
+No developer-machine sessions are stated for this pull request, so what agents cost there is not known. The figures here are the CI run's alone. `costroid receipt`, run on the branch, prints the comment that states them.
 ```
+
+On a pull request that an App opened, such as an update of a dependency, the line is left out.
+
+### What the figure is a part of
+
+A receipt is one machine's count, so the line never calls it the cost of the change. It says what it knows to be missing:
+
+| The line says                                                  | When                                                                                      |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `One machine, Claude Code alone.`                              | Always                                                                                    |
+| `It leaves out 2 sessions it could not read and …`             | The receipt counts sessions or requests it left out, and names the reason for each        |
+| `It was written 2 commits before this head.`                   | The receipt names its commit, and commits followed it                                     |
+| `It was written for a commit this pull request does not list.` | The branch was rewritten since                                                            |
+| `1 other account has commits on this pull request, and …`      | GitHub ties a commit to a person other than the author. Commits of an App are not counted |
+
+The second, third and fourth need a receipt of version 0.2. The two figures, the run's and the receipt's, are never added, and no share of one in the other is stated.
 
 A receipt the report refuses reads none of its sessions, and the line says why:
 
-| Code                   | Why                                                                                         |
-| ---------------------- | ------------------------------------------------------------------------------------------- |
-| `receipt_edited`       | The comment was edited after it was posted. A new count is a new comment                    |
-| `receipt_other_branch` | The receipt names another branch than the pull request's                                    |
-| `receipt_invalid`      | The comment is not a valid receipt. `costroid receipt` prints a valid one                   |
-| `receipts_off`         | `costroid.yml` on the base branch turns receipts off                                        |
+| Code                   | Why                                                                                 |
+| ---------------------- | ----------------------------------------------------------------------------------- |
+| `receipt_edited`       | Another account edited the comment last, or GitHub names no one. Post a new comment |
+| `receipt_other_branch` | The receipt names another branch than the pull request's                            |
+| `receipt_invalid`      | The comment is not a valid receipt. `costroid receipt` prints a valid one           |
+| `receipts_off`         | `costroid.yml` on the base branch turns receipts off                                |
 
 Where amounts are withheld, the line names the sessions, the days and the comment, and no amount.
 

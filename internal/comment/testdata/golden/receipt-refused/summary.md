@@ -1,17 +1,12 @@
 **Within budget, by the job's own figures: this run cost USD 0.001619725 at list (List-equivalent, not billed) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.**
 
+No developer-machine figure (receipt_edited): the receipt `octocat` posted was last edited by another account, or by one GitHub does not name, so its sessions were not read. A new count is a new comment. The verdict reads no receipt.
+
 ### Costroid
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
 | USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
-
-<details>
-<summary>Developer-machine sessions</summary>
-
-No developer-machine figure (receipt_edited): the receipt `octocat` posted was edited after it was posted, so its sessions were not read. A new count is a new comment. The verdict reads no receipt.
-
-</details>
 
 <details>
 <summary>Cap, budget, policy, agents, models, catalog and tokens</summary>
