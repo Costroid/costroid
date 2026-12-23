@@ -19,7 +19,7 @@ Amounts are off on this public repository (`comment.show_cost: false`). The rows
 <details>
 <summary>Infrastructure estimate</summary>
 
-Infrastructure, estimated, in USD for 2026-12, as [the report before this one](https://github.com/example/widgets/runs/88001) on the same commit states it.
+Infrastructure, estimated, in USD for 2026-12, as [an earlier report](https://github.com/example/widgets/runs/88001) on the same commit states it.
 
 </details>
 

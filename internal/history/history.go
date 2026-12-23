@@ -212,7 +212,17 @@ func Before(ctx context.Context, host scm.History, sha string) (comment.Earlier,
 			before = estimate
 		}
 	}
+	if before.Estimated != 0 {
+		// The object that states the estimates first holds what they found.
+		before.ActsOn = blocks[before.Estimated].ActsOn()
+	}
 	failed, rules := blocks[newest].Failure(newest)
+	if taken := blocks[newest].Earlier; taken != nil && failed == newest {
+		// A limit that the estimates broke failed the check they are of first.
+		if first, same := blocks[taken.EstimatesCheckRunID].Failure(taken.EstimatesCheckRunID); first != 0 && slices.Equal(same, rules) {
+			failed = first
+		}
+	}
 	if held, ok := blocks[failed]; ok && failed != newest {
 		// The newest keeps the failure of one before it, which says of what.
 		_, rules = held.Failure(failed)

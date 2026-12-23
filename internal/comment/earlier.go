@@ -25,6 +25,10 @@ type Earlier struct {
 	EstimatesOmitted int
 	// Limits are the results of the infrastructure rules on the estimates.
 	Limits []policy.Result
+	// ActsOn are the ids of the opportunities that check run says the change
+	// acts on. The comment names them again, because it takes the place of the
+	// one costroid merged would have read them from.
+	ActsOn []string
 }
 
 // BlockEarlier names the check runs on this commit that a report took a
@@ -90,6 +94,15 @@ func (b Block) Estimated(id int64) (Earlier, bool) {
 		}
 	}
 	return taken, true
+}
+
+// ActsOn are the ids of the opportunities the object says the change acts on,
+// each once.
+func (b Block) ActsOn() []string {
+	if b.Opportunities == nil {
+		return nil
+	}
+	return actsOn(b.Opportunities.Entries)
 }
 
 // wellFormed holds an estimate of a check run's object to what a report writes.
@@ -220,7 +233,7 @@ func (i Input) earlierFailure() string {
 // earlierEstimates are the lines for the estimates of an earlier report, in the
 // place and the words of this run's own. The check run holds the table.
 func (i Input) earlierEstimates(shown bool) []string {
-	source := ", as " + i.checkLink("the report before this one", i.earlier.Estimated) + " on the same commit states it."
+	source := ", as " + i.checkLink("an earlier report", i.earlier.Estimated) + " on the same commit states it."
 	var lines []string
 	missing := ""
 	for _, estimate := range i.earlier.Estimates {
@@ -244,6 +257,9 @@ func (i Input) earlierEstimates(shown bool) []string {
 	}
 	if missing != "" {
 		lines = append(lines, missing)
+	}
+	if acts := len(i.earlier.ActsOn); acts > 0 && len(lines) > 0 {
+		lines = append(lines, "The change acts on "+strconv.Itoa(acts)+" "+plural(acts, "opportunity", "opportunities")+" of Costroid Platform, which that report names.")
 	}
 	return lines
 }
