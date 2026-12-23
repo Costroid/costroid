@@ -1417,8 +1417,8 @@ func TestInitSwitchesToExistingForAnAgentWorkflow(t *testing.T) {
 }
 
 // The Claude GitHub App's installer writes two workflows, one that a mention
-// starts and one that a pull request starts. init reads the second, which the
-// report can post on.
+// starts and one that a pull request starts. init reads the second, which runs
+// on each push, and names the first.
 func TestInitReadsTheOneWorkflowAPullRequestStarts(t *testing.T) {
 	mention := strings.Replace(mentionWorkflow, "  pull_request:\n    types: [opened, synchronize]\n", "", 1)
 	root := t.TempDir()
@@ -1427,6 +1427,9 @@ func TestInitReadsTheOneWorkflowAPullRequestStarts(t *testing.T) {
 	code, stdout, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github")
 	if code != 0 || !strings.HasPrefix(stdout, "--- a/.github/workflows/claude-code-review.yml\n") {
 		t.Errorf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+	if want := "costroid: .github/workflows/claude.yml runs an agent too: once this patch is in, costroid init github --existing .github/workflows/claude.yml prints the one for it\n"; !strings.Contains(stderr, want) {
+		t.Errorf("init says nothing of the other workflow:\n%s", stderr)
 	}
 }
 
@@ -1633,36 +1636,44 @@ func TestInitNamesTheBasisForASubscriptionWorkflow(t *testing.T) {
 	}
 }
 
-// A workflow that no pull_request event starts gets the patch and a note
-// that its report job never runs. One that a pull request starts, or that
-// another workflow calls, gets no such note.
-func TestInitExistingSaysWhenNoPullRequestStartsTheWorkflow(t *testing.T) {
+// The report job runs on what starts the workflow, and init says what it
+// leaves out: a run no pull request is known for, and what to merge first.
+func TestInitExistingReportsOnTheEventsThatStartTheWorkflow(t *testing.T) {
 	onPullRequest := "on:\n  issue_comment:\n    types: [created]\n  issues:\n    types: [opened]\n  pull_request:\n    types: [opened, synchronize]\n"
 	if !strings.Contains(mentionWorkflow, onPullRequest) {
 		t.Fatal("mentionWorkflow no longer holds the on block this test rewrites")
 	}
+	written := reportCondition([]byte(mentionWorkflow), "claude")
+	if written == pullRequestOnly || !strings.Contains(written, "needs.claude.result != 'skipped'") {
+		t.Fatalf("the condition of a workflow a comment starts reads %s", written)
+	}
 	for _, test := range []struct {
-		label, on string
-		says      bool
+		label, on, condition string
+		notes                []string
 	}{
-		{"comments and a pull request", onPullRequest, false},
-		{"comments alone", "on:\n  issue_comment:\n    types: [created]\n  issues:\n    types: [opened]\n", true},
-		{"a list without it", "on: [issue_comment, pull_request_review]\n", true},
-		{"a list with it", "on: [issue_comment, pull_request]\n", false},
-		{"one other event", "on: issue_comment\n", true},
-		{"pull_request_target alone", "on:\n  pull_request_target:\n", true},
-		{"called by another workflow", "on:\n  workflow_call:\n", false},
+		{"comments, issues and a pull request", onPullRequest, written, []string{issueRuns}},
+		{"comments and issues", "on:\n  issue_comment:\n    types: [created]\n  issues:\n    types: [opened]\n", written, []string{defaultBranchRuns, issueRuns}},
+		{"a list of comments and reviews", "on: [issue_comment, pull_request_review]\n", written, []string{defaultBranchRuns}},
+		{"a list with a pull request", "on: [issue_comment, pull_request]\n", written, nil},
+		{"a review alone", "on: pull_request_review\n", written, []string{defaultBranchRuns}},
+		{"issues alone", "on: issues\n", pullRequestOnly, []string{noPullRequestEvent}},
+		{"pull_request_target alone", "on:\n  pull_request_target:\n", pullRequestOnly, []string{noPullRequestEvent}},
+		{"a pull request alone", "on: pull_request\n", pullRequestOnly, nil},
+		{"called by another workflow", "on:\n  workflow_call:\n", pullRequestOnly, nil},
 	} {
 		t.Run(test.label, func(t *testing.T) {
 			root := t.TempDir()
 			name := workflowDir + "/claude.yml"
 			writeFile(t, filepath.Join(root, name), strings.Replace(mentionWorkflow, onPullRequest, test.on, 1))
 			code, patch, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--existing", name)
-			if code != 0 || !strings.Contains(patch, pullRequestOnly) {
+			if code != 0 || !strings.Contains(patch, "    if: "+test.condition+"\n") {
 				t.Fatalf("exit %d, stderr %q, patch:\n%s", code, stderr, patch)
 			}
-			if flat := strings.Join(strings.Fields(stderr), " "); strings.Contains(flat, noPullRequestEvent) != test.says {
-				t.Errorf("the note is there: %t, want %t:\n%s", !test.says, test.says, stderr)
+			flat := strings.Join(strings.Fields(stderr), " ")
+			for _, note := range []string{noPullRequestEvent, defaultBranchRuns, issueRuns} {
+				if says, want := strings.Contains(flat, note), slices.Contains(test.notes, note); says != want {
+					t.Errorf("the note %q is there: %t, want %t:\n%s", note, says, want, stderr)
+				}
 			}
 		})
 	}
@@ -1721,11 +1732,13 @@ func TestInitAuthSubscriptionWritesTheOAuthRecipe(t *testing.T) {
 	}
 }
 
+// The report job runs on what starts the agent on a pull request, and on
+// nothing else.
 func TestExistingReportJobRunsOnlyOnPullRequests(t *testing.T) {
-	for _, test := range []struct{ label, workflow, job string }{
-		{"claude-code-action on mentions", mentionWorkflow, "claude"},
-		{"claude-code-action", existingReview, "review"},
-		{"codex-action", existingCodexReview, "review"},
+	for _, test := range []struct{ label, workflow, job, condition string }{
+		{"claude-code-action on mentions", mentionWorkflow, "claude", "always() && (github.event_name == 'pull_request' || needs.claude.result != 'skipped' && (github.event.issue.pull_request || startsWith(github.event_name, 'pull_request_review')))"},
+		{"claude-code-action", existingReview, "review", "always() && github.event_name == 'pull_request'"},
+		{"codex-action", existingCodexReview, "review", "always() && github.event_name == 'pull_request'"},
 	} {
 		t.Run(test.label, func(t *testing.T) {
 			root := t.TempDir()
@@ -1737,7 +1750,7 @@ func TestExistingReportJobRunsOnlyOnPullRequests(t *testing.T) {
 			}
 			patched := applyPatch(t, name, test.workflow, patch)
 			report := decodeYAML(t, patched)["jobs"].(map[string]any)["report"].(map[string]any)
-			if report["if"] != "always() && github.event_name == 'pull_request'" || report["needs"] != test.job {
+			if report["if"] != test.condition || report["needs"] != test.job {
 				t.Errorf("the report job runs on %v, after %v", report["if"], report["needs"])
 			}
 		})

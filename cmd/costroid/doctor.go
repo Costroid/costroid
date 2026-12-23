@@ -1298,10 +1298,10 @@ func platformFailure(what string, err error) finding {
 // jobLines are what only a GitHub Actions job sees.
 func jobLines(root string, host doctorHost) []finding {
 	var lines []finding
-	if event := host.getenv("GITHUB_EVENT_NAME"); event == "pull_request" {
-		lines = append(lines, ok("the event is pull_request"))
+	if event := host.getenv("GITHUB_EVENT_NAME"); event == reportEvent || isWrittenEvent(event) {
+		lines = append(lines, ok("the event is %s", event))
 	} else {
-		lines = append(lines, warn("the event is "+event+", and costroid report posts only on pull_request", "run the report job on pull_request"))
+		lines = append(lines, warn("the event is "+event+", and costroid report posts only on pull_request, and on a comment or a review on a pull request", "run the report job on one of them"))
 	}
 	lines = append(lines, forkLine(host))
 	if host.getenv("ACTIONS_ID_TOKEN_REQUEST_URL") != "" {

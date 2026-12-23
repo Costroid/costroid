@@ -116,7 +116,7 @@ own workflow. Merge the patch, and the next pull request shows one.
 +
 +  report:
 +    needs: claude
-+    if: always() && github.event_name == 'pull_request'
++    if: always() && (github.event_name == 'pull_request' || needs.claude.result != 'skipped' && (github.event.issue.pull_request || startsWith(github.event_name, 'pull_request_review')))
 +    runs-on: ubuntu-24.04
 +    timeout-minutes: 5
 +    permissions:
@@ -142,6 +142,8 @@ USD 5.00, and gives the read step and the report job that cap. To change the
 cap, change it in claude_args, in claude-args and in both budget-usd inputs.
 Figures will read List-equivalent, not billed: a subscription sends no bill for
 its tokens.
+
+A run that an issue starts has no pull request yet, so it is not reported.
 == the platform: exit 0
 -- stdout --
 --- a/.github/workflows/review.yml

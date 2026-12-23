@@ -71,7 +71,7 @@ git apply costroid.patch
 
 [The patch](docs/existing-workflow.md) adds a `read` step, a `report` job and, where your Claude step has no cap, one of USD 5.
 
-Runs from `@claude` comments [are not reported yet](docs/existing-workflow.md#which-events-report).
+It also reports runs [that `@claude` comments start](docs/existing-workflow.md#which-events-report).
 
 ## A run on your machine
 

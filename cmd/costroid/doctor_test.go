@@ -419,7 +419,7 @@ func TestDoctorInCIReadsTheEventAndTheJob(t *testing.T) {
 	}
 	_, stdout, _ := runDoctor(t, root, host, "--ci")
 	for _, want := range []string{
-		"warn: the event is issue_comment, and costroid report posts only on pull_request: ",
+		"ok: the event is issue_comment",
 		"warn: the pull request's head is the fork someone/widgets, which receives no secrets and cannot post the check: add recipes/github-follow-up.yml, which posts it from acme/widgets",
 		"ok: this job does not hold id-token: write",
 		"ok: job agent of .github/workflows/costroid.yml declares permissions contents: read",
@@ -534,7 +534,7 @@ func TestListingRecipeLints(t *testing.T) {
 	}
 	for index, want := range []string{
 		strings.Join(readStep(0, 2, addedStepID, release), "\n") + "\n",
-		strings.Join(reportJob(0, 2, "report", "review", release), "\n") + "\n",
+		strings.Join(reportJob(0, 2, "report", "review", pullRequestOnly, release), "\n") + "\n",
 	} {
 		if got := blocks[index+1][1]; got != want {
 			t.Errorf("block %d is not what costroid init --existing adds:\n%s\nwant:\n%s", index+1, got, want)

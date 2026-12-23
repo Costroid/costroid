@@ -209,8 +209,9 @@ const (
 	stackRecipe  = "github-cloudformation-change-set.yml"
 	pulumiRecipe = "github-pulumi-preview.yml"
 
-	// pullRequestOnly is the report job's condition in a patch. The report
-	// posts on pull_request alone, so no other event starts a runner for it.
+	// pullRequestOnly is the report job's condition in a patch of a workflow
+	// that no person's words start, so no other event starts a runner for it.
+	// reportCondition has the one of the others.
 	pullRequestOnly = "always() && github.event_name == 'pull_request'"
 
 	// subscriptionBasis is what a run on a Claude subscription's token reads.
@@ -493,6 +494,9 @@ func initRepository(find locate, build buildInfo, recipes fs.FS, pr prSettings, 
 	if switched {
 		cli.Say(stderr, "costroid: %s already runs %s, so init prints the patch that reports from it, as --existing %s does\n", filepath.ToSlash(flags.existing), actionFor(flags.agent).uses, filepath.ToSlash(flags.existing))
 	}
+	for _, workflow := range flags.later {
+		cli.Say(stderr, "costroid: %s runs an agent too: once this patch is in, costroid init github --existing %s prints the one for it\n", workflow, workflow)
+	}
 	if flags.existing != "" {
 		return printExistingPatch(repo, flags, release, recipes, stdout, stderr)
 	}
@@ -513,6 +517,9 @@ type initFlags struct {
 	directory string
 	terraform foundTerraform
 	settings  terraformSettings
+	// later are the workflows that run an agent too, where init prints the
+	// patch of one of them.
+	later []string
 }
 
 func parseInit(args []string, stdout, stderr io.Writer) (initFlags, error) {
@@ -655,9 +662,14 @@ func resolveTarget(repo repository, flags initFlags, recipes fs.FS) (initFlags, 
 			return flags, false, err
 		}
 		if len(found) > 1 {
-			// The report posts on a pull request alone, so of several workflows
-			// the one a pull request starts is the one to report from.
+			// The one a push to a pull request starts runs on each of them, so it
+			// comes first, and init names the others.
 			if started := slices.DeleteFunc(slices.Clone(found), func(w existingWorkflow) bool { return !w.onPullRequest }); len(started) == 1 {
+				for _, workflow := range found {
+					if workflow.path != started[0].path {
+						flags.later = append(flags.later, filepath.ToSlash(workflow.path))
+					}
+				}
 				found = started
 			}
 		}
@@ -977,7 +989,7 @@ func existingWorkflows(root string) ([]existingWorkflow, error) {
 		}
 		_, jobs := mappingPair(document.Content[0], "jobs")
 		if steps := agentSteps(jobs, ""); len(steps) > 0 {
-			found = append(found, existingWorkflow{path: filepath.Join(directory, name), action: steps[0].action, onPullRequest: startsOnPullRequest(source)})
+			found = append(found, existingWorkflow{path: filepath.Join(directory, name), action: steps[0].action, onPullRequest: startsOnPush(source)})
 		}
 	}
 	return found, nil
@@ -2103,10 +2115,8 @@ func printExistingPatch(repo repository, flags initFlags, release pin, recipes f
 	if bytes.Contains(source, []byte("claude_code_oauth_token")) {
 		fmt.Fprint(said, wrap(subscriptionBasis, usageWidth))
 	}
-	if !startsOnPullRequest(source) {
-		fmt.Fprint(said, "\n"+wrap(noPullRequestEvent, usageWidth))
-	} else if patch.appSignIn {
-		fmt.Fprint(said, "\n"+wrap(appSkipsChange, usageWidth))
+	for _, note := range eventNotes(source, patch.appSignIn) {
+		fmt.Fprint(said, "\n"+wrap(note, usageWidth))
 	}
 	if flags.platformURL != "" {
 		fmt.Fprint(said, "\n"+wrap("The ingest job holds id-token: write and reads the platform's address from a repository variable. Set it with:", usageWidth))
@@ -2125,41 +2135,6 @@ func printExistingPatch(repo repository, flags initFlags, release pin, recipes f
 // workflow file that differs from the default branch's, and the action then
 // ends without a run.
 const appSkipsChange = "The pull request that adds this patch shows no figure. claude-code-action signs in as the Claude GitHub App here, and it skips a pull request that changes its own workflow. Merge the patch, and the next pull request shows one."
-
-// noPullRequestEvent is what --existing says of a workflow no pull_request
-// event starts: the patch applies, and its report job never runs.
-const noPullRequestEvent = "This workflow does not start on pull_request, the one event the report job posts on, so as it stands the patch's report job never runs, and no check or comment is posted. https://docs.costroid.com/existing-workflow#which-events-report says more."
-
-// startsOnPullRequest reports whether a run of the workflow can carry the
-// pull_request event. A workflow another workflow calls runs on its caller's
-// event, and an on block that cannot be read is not judged, so both report
-// true.
-func startsOnPullRequest(source []byte) bool {
-	var document yaml.Node
-	if err := yaml.Unmarshal(source, &document); err != nil || len(document.Content) != 1 {
-		return true
-	}
-	_, on := mappingPair(document.Content[0], "on")
-	if on == nil {
-		return true
-	}
-	var events []string
-	switch on.Kind {
-	case yaml.ScalarNode:
-		events = []string{on.Value}
-	case yaml.SequenceNode:
-		for _, event := range on.Content {
-			events = append(events, event.Value)
-		}
-	case yaml.MappingNode:
-		for i := 0; i+1 < len(on.Content); i += 2 {
-			events = append(events, on.Content[i].Value)
-		}
-	default:
-		return true
-	}
-	return slices.Contains(events, "pull_request") || slices.Contains(events, "workflow_call")
-}
 
 // existingConnect is the connect workflow the --existing patch creates when
 // --platform-url is given, pinned as its other blocks are. left is true when
@@ -2266,10 +2241,11 @@ func existingEdits(source []byte, lines []string, release pin, flags initFlags) 
 		added = append(added, addInputs(readStep(dash, unit, stepID, release), flags.postReview, "execution-file:", readCap)...)
 	}
 	var report []string
+	condition := reportCondition(source, step.jobKey.Value)
 	if flags.reportWorkflow {
-		report = reportCall(jobIndent, unit, reportName, step.jobKey.Value, release, flags.postReview, reportCap)
+		report = reportCall(jobIndent, unit, reportName, step.jobKey.Value, condition, release, flags.postReview, reportCap)
 	} else {
-		report = addInputs(reportJob(jobIndent, unit, reportName, step.jobKey.Value, release), flags.postReview, "stage: report", reportCap)
+		report = addInputs(reportJob(jobIndent, unit, reportName, step.jobKey.Value, condition, release), flags.postReview, "stage: report", reportCap)
 	}
 	jobsAdded := append([]string{""}, report...)
 	if flags.platformURL != "" {
@@ -2765,15 +2741,15 @@ func codexReadStep(dash, unit int, stepID, home string, release pin) ([]string, 
 	}, nil
 }
 
-// reportJob is docs/existing-workflow.md's second block. It runs on
-// pull_request alone: on any other event the report posts nothing.
-func reportJob(indent, unit int, name, agentJob string, release pin) []string {
+// reportJob is docs/existing-workflow.md's second block, under the condition
+// reportCondition gives.
+func reportJob(indent, unit int, name, agentJob, condition string, release pin) []string {
 	at := func(level int) string { return strings.Repeat(" ", indent+level*unit) }
 	step := at(2) + "  "
 	return []string{
 		at(0) + name + ":",
 		at(1) + "needs: " + agentJob,
-		at(1) + "if: " + pullRequestOnly,
+		at(1) + "if: " + condition,
 		at(1) + "runs-on: ubuntu-24.04",
 		at(1) + "timeout-minutes: 5",
 		at(1) + "permissions:",
@@ -2791,12 +2767,12 @@ func reportJob(indent, unit int, name, agentJob string, release pin) []string {
 // reportCall is docs/existing-workflow.md's report job in one call: the
 // report workflow at the read step's commit, given the inputs the report
 // job's step takes, in the same order.
-func reportCall(indent, unit int, name, agentJob string, release pin, postReview bool, cap []string) []string {
+func reportCall(indent, unit int, name, agentJob, condition string, release pin, postReview bool, cap []string) []string {
 	at := func(level int) string { return strings.Repeat(" ", indent+level*unit) }
 	lines := []string{
 		at(0) + name + ":",
 		at(1) + "needs: " + agentJob,
-		at(1) + "if: " + pullRequestOnly,
+		at(1) + "if: " + condition,
 		at(1) + "permissions:",
 		at(2) + "checks: write",
 		at(2) + "contents: read",
