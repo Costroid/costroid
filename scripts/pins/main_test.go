@@ -41,10 +41,11 @@ func TestReportNamesEachPinWithANewerRelease(t *testing.T) {
 	text := "    COSIGN_VERSION: v3.0.6\n    COSIGN_SHA256: 00\n" +
 		"    TERRAFORM_VERSION: 1.17.3\n    TERRAFORM_SHA256: 00\n" +
 		"    OPENTOFU_VERSION: 1.13.12\n    OPENTOFU_SHA256: 00\n" +
+		"    TERRAGRUNT_VERSION: 1.2.4\n    TERRAGRUNT_SHA256: 00\n" +
 		"    BICEP_VERSION: 0.48.1\n    BICEP_SHA256: 00\n" +
 		"    COSTROID_PLAN_IMAGE: amazon/aws-cli:2.44.7" + digest +
 		"    COSTROID_PLAN_IMAGE: mcr.microsoft.com/azure-cli:2.94.1" + digest
-	pins, err := pinned(text, "\tterragruntVersion = \"1.2.4\"\n")
+	pins, err := pinned(text)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,17 +53,17 @@ func TestReportNamesEachPinWithANewerRelease(t *testing.T) {
 	current := report(&out, pins, recorded)
 	const want = `Terraform 1.17.3 is the newest release
 OpenTofu 1.13.12: 1.13.13 is out
+Terragrunt 1.2.4: 1.2.5 is out
 Bicep 0.48.1: 0.50.24 is out
 The image amazon/aws-cli 2.44.7 is the newest release
 The image mcr.microsoft.com/azure-cli 2.94.1: 2.95.0 is out
-Terragrunt 1.2.4: 1.2.5 is out
 `
 	if out.String() != want || current {
 		t.Errorf("current %t, and the report reads\n%s", current, out.String())
 	}
 
 	out.Reset()
-	if !report(&out, []pin{pins[0], pins[3]}, recorded) {
+	if !report(&out, []pin{pins[0], pins[4]}, recorded) {
 		t.Errorf("two pins at their newest release are called behind:\n%s", out.String())
 	}
 }
@@ -70,7 +71,7 @@ Terragrunt 1.2.4: 1.2.5 is out
 // TestReportFailsOnWhatItCannotRead holds the check to saying so: a host
 // that answers nothing, and a version its publisher does not list.
 func TestReportFailsOnWhatItCannotRead(t *testing.T) {
-	pins, err := pinned("    COSTROID_PLAN_IMAGE: example/none:1.0.0"+digest+"    TERRAFORM_VERSION: 1.17.9\n    TERRAFORM_SHA256: 00\n", "")
+	pins, err := pinned("    COSTROID_PLAN_IMAGE: example/none:1.0.0" + digest + "    TERRAFORM_VERSION: 1.17.9\n    TERRAFORM_SHA256: 00\n")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,25 +93,21 @@ func TestEveryPlanningPinOfTheTemplateIsWatched(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	source, err := os.ReadFile("../../" + terragrunt)
-	if err != nil {
-		t.Fatal(err)
-	}
-	pins, err := pinned(string(text), string(source))
+	pins, err := pinned(string(text))
 	if err != nil {
 		t.Fatal(err)
 	}
 	images := len(regexp.MustCompile(`(?m)^ +COSTROID_PLAN_IMAGE:`).FindAll(text, -1))
-	sums := len(regexp.MustCompile(`(?m)^ +(TERRAFORM|OPENTOFU|BICEP)_SHA256:`).FindAll(text, -1))
-	if images != 3 || sums != 3 || len(pins) != images+sums+1 {
-		t.Errorf("the template pins %d images and %d tools, init pins Terragrunt, and %d are watched", images, sums, len(pins))
+	sums := len(regexp.MustCompile(`(?m)^ +(TERRAFORM|OPENTOFU|TERRAGRUNT|BICEP)_SHA256:`).FindAll(text, -1))
+	if images != 3 || sums != 4 || len(pins) != images+sums {
+		t.Errorf("the template pins %d images and %d tools, and %d are watched", images, sums, len(pins))
 	}
 	for _, p := range pins {
 		if !version.MatchString(p.version) {
 			t.Errorf("%s is pinned at %q, which names no release", p.name, p.version)
 		}
 	}
-	if _, err := pinned("    OTHER_VERSION: 1.0.0\n    OTHER_SHA256: 00\n", ""); err == nil || !strings.Contains(err.Error(), "OTHER_VERSION") {
+	if _, err := pinned("    OTHER_VERSION: 1.0.0\n    OTHER_SHA256: 00\n"); err == nil || !strings.Contains(err.Error(), "OTHER_VERSION") {
 		t.Errorf("a tool with no list of releases is let through: %v", err)
 	}
 }

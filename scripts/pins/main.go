@@ -1,9 +1,8 @@
 // Command pins reads the tools and images the GitLab template pins for the
 // jobs that plan, and says which have a newer release: Terraform, OpenTofu,
-// Bicep and the image of each plan. It reads the Terragrunt costroid init pins
-// in a workflow for GitHub too. It changes nothing. A person moves a pin,
-// with the SHA-256 or the digest that goes with it. Run it from the
-// repository's root:
+// Terragrunt, Bicep and the image of each plan. It changes nothing. A person
+// moves a pin, with the SHA-256 or the digest that goes with it. Run it from
+// the repository's root:
 //
 //	go run ./scripts/pins
 //
@@ -25,20 +24,13 @@ import (
 	"time"
 )
 
-const (
-	template   = "recipes/gitlab-ci.yml"
-	terragrunt = "cmd/costroid/init_terragrunt.go"
-)
+const template = "recipes/gitlab-ci.yml"
 
 func main() {
 	text, err := os.ReadFile(template)
-	var source []byte
-	if err == nil {
-		source, err = os.ReadFile(terragrunt)
-	}
 	if err == nil {
 		var pins []pin
-		if pins, err = pinned(string(text), string(source)); err == nil && !report(os.Stdout, pins, read) {
+		if pins, err = pinned(string(text)); err == nil && !report(os.Stdout, pins, read) {
 			os.Exit(1)
 		}
 	}
@@ -62,7 +54,6 @@ type getter func(address, token string, into any) error
 var (
 	toolVersion = regexp.MustCompile(`(?m)^ +([A-Z]+)_VERSION: (\S+)\n +[A-Z]+_SHA256: `)
 	planImage   = regexp.MustCompile(`(?m)^ +COSTROID_PLAN_IMAGE: ([^\s:@]+):([^\s@]+)@sha256:[0-9a-f]{64}$`)
-	inWorkflow  = regexp.MustCompile(`terragruntVersion = "([^"]+)"`)
 	version     = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)
 )
 
@@ -120,10 +111,9 @@ var tools = map[string]pin{
 // runs. A release of Costroid moves them.
 var installed = []string{"COSIGN"}
 
-// pinned finds the pins in the template, and Terragrunt's in the source of
-// init. A tool it does not know is an
+// pinned finds the pins in the template. A tool it does not know is an
 // error, so that a new one joins the check with the template.
-func pinned(text, source string) ([]pin, error) {
+func pinned(text string) ([]pin, error) {
 	var pins []pin
 	for _, match := range toolVersion.FindAllStringSubmatch(text, -1) {
 		if slices.Contains(installed, match[1]) {
@@ -141,11 +131,6 @@ func pinned(text, source string) ([]pin, error) {
 		pins = append(pins, pin{name: "The image " + image, version: match[2], released: func(get getter) ([]string, error) {
 			return tags(get, image)
 		}})
-	}
-	if match := inWorkflow.FindStringSubmatch(source); match != nil {
-		tool := tools["TERRAGRUNT"]
-		tool.version = match[1]
-		pins = append(pins, tool)
 	}
 	if len(pins) == 0 {
 		return nil, errors.New("no pin found in " + template)

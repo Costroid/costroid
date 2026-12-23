@@ -63,11 +63,12 @@ A policy starts no build for a draft pull request. The build starts once the dra
 
 ## Price your own repository
 
-The parameter `plan`, at the top of the file, names what the repository deploys with. `costroid init` sets it from the files it finds: `terraform` where there are any `.tf` files, then `pulumi`, `bicep` and `cloudformation`. The variables under it say where:
+The parameter `plan`, at the top of the file, names what the repository deploys with. `costroid init` sets it from the files it finds: `terragrunt` where there is a `terragrunt.hcl`, `terraform` where there are any `.tf` files, then `pulumi`, `bicep` and `cloudformation`. The variables under it say where:
 
 | `plan` | Set |
 | ------ | --- |
 | `terraform` | `TF_DIRECTORY`, the directory you run `terraform` in. `init` sets it, or [a matrix of several](#several-directories) |
+| `terragrunt` | Nothing. The job plans every unit the pull request changes |
 | `pulumi` | `PULUMI_DIRECTORY`, and `PULUMI_STACK` as `organization/project/stack` |
 | `cloudformation` | `TEMPLATE_FILE`, `STACK_NAME` and `AWS_REGION` |
 | `bicep` | `BICEP_FILE`, `BICEP_PARAMETERS` and `AZURE_RESOURCE_GROUP` |
@@ -75,6 +76,7 @@ The parameter `plan`, at the top of the file, names what the repository deploys 
 Set them in the file. A pull request's build takes each parameter's default, so change the default. For two stacks, [give the job a matrix](#several-directories). A second pipeline would write to the same comment, and the later build's figures would stand.
 
 - **Terraform.** The job installs the Terraform it pins, or uses the `terraform` or `tofu` the agent holds. Where your repository runs OpenTofu, `init` sets `TERRAFORM_DISTRIBUTION` to `opentofu`, and the job takes `tofu` alone: the one the agent holds, or the one it pins. The plan runs with `-lock=false`, so it takes no lock and writes no state. Give your own variables in a `.tfvars` file: Azure Pipelines passes a variable to a script under a name in capitals, so `TF_VAR_region` would arrive as `TF_VAR_REGION`.
+- **Terragrunt.** One job plans the units that differ from the target branch, and those the pull request removes. One comment states the sum of them all, and where several change its table names the unit beside each resource. The job installs the Terragrunt it pins, or uses the `terragrunt` the agent holds, and runs the tool the bullet above describes. It compares the merge that the build checks out with the target branch's side of it, so keep `fetchDepth: 2`. [The guide's part on Terragrunt](infrastructure.md#terragrunt) has the command, and says what a unit that fails does.
 - **Modules in a private repository.** The checkout leaves no token behind (`persistCredentials: false`), so `terraform init` cannot fetch a module from another private repository unless you give it a credential for that.
 - **Pulumi.** The job runs `pulumi install` and then `pulumi preview`. The agent must hold Pulumi and what your program is written in.
 - **CloudFormation.** The job makes a change set, reads it and deletes it. [The guide's notes](infrastructure.md#price-a-cloudformation-stack-on-each-pull-request) on new stacks, parameters and large templates hold here too. For SAM or the CDK, build the template in a job of its own with no credential, and hand it on as an artifact.
@@ -218,6 +220,7 @@ The jobs download more than Costroid. Each host has a setting that names your ow
 | `dev.azure.com`, and [the hosts Microsoft lists](https://learn.microsoft.com/en-us/azure/devops/organizations/security/allow-list-ip-url?view=azure-devops) | The agent, the checkout, the artifact and Costroid's comment | Your Azure DevOps Server |
 | `github.com`, `release-assets.githubusercontent.com`, `tuf-repo-cdn.sigstore.dev` | Both jobs, to install Costroid | `COSTROID_MIRROR`, as [`docs/mirror.md`](mirror.md) shows |
 | `releases.hashicorp.com`, or `github.com` and `release-assets.githubusercontent.com` for OpenTofu | The tool that plans, unless the agent holds it | An agent that holds it |
+| `github.com` and `release-assets.githubusercontent.com` | Terragrunt, unless the agent holds it | An agent that holds it |
 | `registry.terraform.io` and `releases.hashicorp.com`, or `registry.opentofu.org` and `github.com` | `init`, for providers and modules | A [provider mirror](https://developer.hashicorp.com/terraform/cli/config/config-file#provider-installation), in a file that `TF_CLI_CONFIG_FILE` names |
 | `registry.npmjs.org`, or your language's own, and `get.pulumi.com` | `pulumi install`, for packages and providers | Your package registry, and an agent that holds the providers |
 | `api.pulumi.com` | Pulumi, for the state | `PULUMI_BACKEND_URL` |

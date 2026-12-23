@@ -76,14 +76,30 @@ func terragruntLines(version string) []recipeLine {
 	}
 }
 
-// terragruntNeeds words the note on the recipe for Terragrunt.
+// terragruntNeeds words the note on a recipe for Terragrunt, whose first two
+// sentences are of the one directory the recipe plans.
 func terragruntNeeds(shipped string) string {
-	const said = "This repository runs Terraform through Terragrunt, so one job plans every unit a pull request changes, and one comment states them all. "
-	return said + ownDirectoryNote.ReplaceAllString(shipped, "") + " " + cli.Documentation + "/infrastructure#terragrunt says more."
+	who, change, answer := "one job", "a pull request", "comment"
+	switch {
+	case strings.HasPrefix(shipped, "The job costroid:terraform "):
+		who, change, answer = "the job costroid:terragrunt", "a merge request", "note"
+	case strings.HasPrefix(shipped, "The pipeline "):
+		who = "the pipeline"
+	case strings.HasPrefix(shipped, "The file "):
+		who = "the file"
+	}
+	rest := ownDirectoryNote.ReplaceAllString(shipped, "")
+	if then, ok := strings.CutPrefix(rest, "Then "); ok {
+		rest = strings.ToUpper(then[:1]) + then[1:]
+	}
+	if rest != "" {
+		rest += " "
+	}
+	return "This repository runs Terraform through Terragrunt, so " + who + " plans every unit " + change + " changes, and one " + answer + " states them all. " + rest + cli.Documentation + "/infrastructure#terragrunt says more."
 }
 
 // ownDirectoryNote is what a note says of the directory the recipe plans.
-var ownDirectoryNote = regexp.MustCompile(`^The plan step runs terraform in infra/\. Set TF_DIRECTORY in the workflow to your own directory\. `)
+var ownDirectoryNote = regexp.MustCompile(`^(?:The plan step|The job costroid:terraform|The pipeline|The file) runs terraform in infra/\. Set TF_DIRECTORY in (?:the workflow|the template|the file|it) to your own directory\. ?`)
 
 // readTerragrunt reads the cloud and the backend from the files of
 // Terragrunt, whose units often generate both.
