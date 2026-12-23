@@ -38,6 +38,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - **See which project's estimate is missing.** When a pull request changes several Terraform projects and one plan fails, the comment names that project if each `costroid infra estimate` has a `--project`. The Atlantis recipe gives one.
 - **Show the merged share of a GitLab.com project on Costroid Platform.** `costroid:merged` now also sends which merge requests closed without a merge in the past 14 days. Set `COSTROID_SINCE` for one start by hand to read further back. The job's ID token goes with them. [`docs/export.md`](docs/export.md#on-gitlab-ci) has the details.
 - **Send rows and merges from a GitLab you run to Costroid Platform.** An administrator adds the server once, by its host, on the CI integration page. It needs no proof and no daily job, and the platform never calls your GitLab. With the server's public keys pasted there too, a merge reads "Verified by your GitLab". [`docs/connect.md`](docs/connect.md#on-a-gitlab-you-run) has the steps.
+- **Set up a Terraform repository of Azure or Google Cloud with one command.** `costroid init github --agent none` now writes that cloud's sign-in, and the Terraform version the repository asks for. Where it finds several directories, or none, it says so and names them.
 - **Sign in to `costroid serve` from a GitLab on another port, under a path or with an issuer of its own**, with `--gitlab-host gitlab.example.com=https://gitlab.example.com:8443`.
 
 ### Fixed
@@ -52,6 +53,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - On GitLab, a project whose push to the default branch starts no other job now sends its merges. Before, GitLab started no pipeline there.
 - A merge or a close that came after the job's token goes with the next run of `costroid merged`, which says how many wait. Costroid Platform refuses them under the earlier token.
 - The estimate said that a provider's region could not be resolved where the provider stated none.
+- The comment for a missing plan blamed a fork's pull request alone. It now says that the step before it failed or did not run, as its log says.
 - With two `google` provider blocks in a plan, the first five global forwarding rules of a project were counted once for each block.
 - The estimate said that logs AWS services write to a log group have no price yet. They are priced on the flow log or the log delivery that sends them.
 
