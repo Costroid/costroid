@@ -18,6 +18,8 @@ permissions: {}
 
 env:
   # The template, from the repository's root, and the stack it is deployed to.
+  # For several, list them with a space between, each with a template of its
+  # own where it has one: shop jobs=infra/jobs.yaml
   TEMPLATE_FILE: template.yaml
   STACK_NAME: my-stack
   AWS_REGION: us-east-1
@@ -58,41 +60,67 @@ jobs:
       # A change set holds the resources before the change and after it, and
       # changes nothing until someone executes it. This step alone gets the
       # credential. A stack that runs keeps the parameters it has. For others,
-      # add --parameter-overrides as your deployment has them. The change set is
-      # deleted at the end, and one that fails leaves no file.
+      # add --parameter-overrides as your deployment has them. Each change set is
+      # deleted once it is read. A stack that AWS refuses fails the job and costs
+      # the others nothing: the comment names it beside their figures.
       - name: Change set
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
         run: |
           umask 077
-          template=$TEMPLATE_FILE
-          set --
-          if [ -n "$TEMPLATE_BUCKET" ]; then
-            # Uploads what the template names as files too, such as a function's
-            # code as it stands in the repository. Nothing builds or runs it.
-            set -- --s3-bucket "$TEMPLATE_BUCKET" --s3-prefix costroid
-            aws cloudformation package --template-file "$template" "$@" --output-template-file "$RUNNER_TEMP/template.yaml" >"$RUNNER_TEMP/made.txt"
-            template=$RUNNER_TEMP/template.yaml
-          fi
-          aws cloudformation deploy --no-execute-changeset --no-fail-on-empty-changeset "$@" \
-            --stack-name "$STACK_NAME" \
-            --template-file "$template" \
-            --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM CAPABILITY_AUTO_EXPAND >"$RUNNER_TEMP/made.txt"
-          change_set=$(sed -n 's|.*\(arn:[^ ]*:changeSet/[^ ]*\).*|\1|p' "$RUNNER_TEMP/made.txt")
-          if grep -q '^No changes to deploy' "$RUNNER_TEMP/made.txt"; then
-            echo "The template changes nothing in $STACK_NAME, and the comment says so."
-            echo '{"Changes": []}' >"$RUNNER_TEMP/change-set.json"
-            exit 0
-          fi
-          if [ -z "$change_set" ]; then
-            echo "::error::The AWS CLI names no change set, so there is nothing to price."
-            exit 1
-          fi
-          trap 'aws cloudformation delete-change-set --change-set-name "$change_set"' EXIT
-          aws cloudformation describe-change-set --change-set-name "$change_set" --include-property-values --output json >"$RUNNER_TEMP/answer.json"
-          aws cloudformation get-template --change-set-name "$change_set" --template-stage Processed --output json >>"$RUNNER_TEMP/answer.json"
-          mv "$RUNNER_TEMP/answer.json" "$RUNNER_TEMP/change-set.json"
+          plans=$RUNNER_TEMP/change-set failed=0 refused=
+          for stack in ${STACK_NAME:?names no stack}; do
+            template=$TEMPLATE_FILE
+            case $stack in *=*) template=${stack#*=} stack=${stack%%=*} ;; esac
+            # One stack leaves a file, and each of several a file in a directory.
+            kept=$plans
+            case $STACK_NAME in
+              *[[:space:]]*)
+                kept=$plans/$stack/plan.json
+                mkdir -p "$plans/$stack"
+                ;;
+            esac
+            set +e
+            (
+              set -e
+              set --
+              if [ -n "$TEMPLATE_BUCKET" ]; then
+                # Uploads what the template names as files too, such as a function's
+                # code as it stands in the repository. Nothing builds or runs it.
+                set -- --s3-bucket "$TEMPLATE_BUCKET" --s3-prefix costroid
+                aws cloudformation package --template-file "$template" "$@" --output-template-file "$RUNNER_TEMP/template.yaml" >"$RUNNER_TEMP/made.txt"
+                template=$RUNNER_TEMP/template.yaml
+              fi
+              aws cloudformation deploy --no-execute-changeset --no-fail-on-empty-changeset "$@" \
+                --stack-name "$stack" \
+                --template-file "$template" \
+                --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM CAPABILITY_AUTO_EXPAND >"$RUNNER_TEMP/made.txt"
+              change_set=$(sed -n 's|.*\(arn:[^ ]*:changeSet/[^ ]*\).*|\1|p' "$RUNNER_TEMP/made.txt")
+              if grep -q '^No changes to deploy' "$RUNNER_TEMP/made.txt"; then
+                echo "The template changes nothing in $stack."
+                echo '{"Changes": []}' >"$kept"
+                exit 0
+              fi
+              if [ -z "$change_set" ]; then
+                echo "::error::The AWS CLI names no change set, so there is nothing to price."
+                exit 1
+              fi
+              trap 'aws cloudformation delete-change-set --change-set-name "$change_set"' EXIT
+              aws cloudformation describe-change-set --change-set-name "$change_set" --include-property-values --output json >"$RUNNER_TEMP/answer.json"
+              aws cloudformation get-template --change-set-name "$change_set" --template-stage Processed --output json >>"$RUNNER_TEMP/answer.json"
+              mv "$RUNNER_TEMP/answer.json" "$kept"
+            )
+            answered=$?
+            set -e
+            if [ "$answered" -ne 0 ]; then
+              echo "::error::There is no change set of $stack to price, as the lines above say."
+              failed=$answered
+              refused="$refused${refused:+,}{\"Name\":\"$stack\",\"Result\":\"failed\"}"
+            fi
+          done
+          if [ -d "$plans" ]; then echo "[$refused]" >"$plans/stacks.json"; fi
+          exit "$failed"
       # Builds the prices the change needs from AWS's public price list and
       # prices it. The change set, which can hold values of your resources,
       # stays on the runner. When it cannot be priced, the comment says why.
@@ -101,7 +129,7 @@ jobs:
         uses: Costroid/costroid/action@2ab2799e658d04f8f63e42e5935016fc7f029d6b # v1.0.0-alpha.53
         with:
           stage: estimate
-          infrastructure-plan: ${{ runner.temp }}/change-set.json
+          infrastructure-plan: ${{ runner.temp }}/change-set
           infrastructure-optional: "true"
           billing-account: ${{ github.repository_owner }}
 

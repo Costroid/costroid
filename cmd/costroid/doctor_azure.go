@@ -122,15 +122,15 @@ func azureSettingLines(root string, templates []installTemplate) []finding {
 // planSettingLines hold the settings of the pipeline's plan to the repository.
 // A value that holds a variable is known only in the build.
 func planSettingLines(root, file string, settings map[string]string) []finding {
+	if settings["plan"] == templatePlans[stackRecipe] {
+		return stackSettingLines(root, file, settings)
+	}
 	plan := planSettings[settings["plan"]]
 	var lines []finding
 	for _, name := range plan.paths {
 		value := settings[name]
-		if value == "" || strings.Contains(value, "$") {
-			continue
-		}
-		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(value))); err != nil && !writtenByCDK(root, value) {
-			lines = append(lines, warn(file+" sets "+name+" to "+value+", which this repository does not hold", "set it to your own path, from the repository's root"))
+		if why := notHeld(root, value); why != "" {
+			lines = append(lines, warn(file+" sets "+name+" to "+value+why, "set it to your own path, from the repository's root"))
 		}
 	}
 	for name, shipped := range plan.names {
@@ -138,9 +138,53 @@ func planSettingLines(root, file string, settings map[string]string) []finding {
 			lines = append(lines, warn(file+" still sets "+name+" to "+settings[name]+", the example's", "set it to your own"))
 		}
 	}
-	if bucket, stated := settings[stackBucket]; stated && bucket == "" && settings["plan"] == templatePlans[stackRecipe] {
-		if why := wantsBucket(filepath.Join(root, filepath.FromSlash(settings[stackTemplate]))); why != "" {
-			lines = append(lines, warn(file+" names no bucket in "+stackBucket+", and "+why, "set it to a bucket that the key can write to, as "+cli.Documentation+"/infrastructure#large-templates-and-sam says"))
+	return lines
+}
+
+// notHeld says that the repository does not hold a path a setting names, empty
+// for one it holds. A value that holds a variable is known only in the build.
+func notHeld(root, value string) string {
+	if value == "" || strings.Contains(value, "$") {
+		return ""
+	}
+	if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(value))); err == nil || writtenByCDK(root, value) {
+		return ""
+	}
+	return ", which this repository does not hold"
+}
+
+// stackSettingLines hold the settings of a plan of CloudFormation to the
+// repository. STACK_NAME may list several stacks, and one with a template of
+// its own is written stack=template.
+func stackSettingLines(root, file string, settings map[string]string) []finding {
+	const ownPath = "set it to your own path, from the repository's root"
+	names := strings.Fields(settings[stackName])
+	var lines []finding
+	var templates []string
+	if len(names) == 0 || slices.ContainsFunc(names, func(entry string) bool { return !strings.Contains(entry, "=") }) {
+		templates = append(templates, settings[stackTemplate])
+		if why := notHeld(root, templates[0]); why != "" {
+			lines = append(lines, warn(file+" sets "+stackTemplate+" to "+templates[0]+why, ownPath))
+		}
+	}
+	for _, entry := range names {
+		stack, template, own := strings.Cut(entry, "=")
+		if slices.Contains(planSettings[settings["plan"]].names[stackName], stack) {
+			lines = append(lines, warn(file+" still sets "+stackName+" to "+stack+", the example's", "set it to your own"))
+		}
+		if own {
+			templates = append(templates, template)
+			if why := notHeld(root, template); why != "" {
+				lines = append(lines, warn(file+" gives the stack "+stack+" the template "+template+why, ownPath))
+			}
+		}
+	}
+	if bucket, stated := settings[stackBucket]; stated && bucket == "" {
+		for _, template := range templates {
+			if why := wantsBucket(filepath.Join(root, filepath.FromSlash(template))); why != "" {
+				lines = append(lines, warn(file+" names no bucket in "+stackBucket+", and "+why, "set it to a bucket that the key can write to, as "+cli.Documentation+"/infrastructure#large-templates-and-sam says"))
+				break
+			}
 		}
 	}
 	return lines

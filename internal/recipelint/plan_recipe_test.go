@@ -1,6 +1,7 @@
 package recipelint
 
 import (
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -270,7 +271,7 @@ esac
 			"STACK_NAME=shop", "TEMPLATE_FILE=infra/my template.yaml", "TEMPLATE_BUCKET=" + c.bucket,
 		}
 		printed, err := command.CombinedOutput()
-		kept, unread := os.ReadFile(filepath.Join(temp, "change-set.json"))
+		kept, unread := os.ReadFile(filepath.Join(temp, "change-set"))
 		if (err == nil) != c.passes || (unread == nil) != (c.kept != "") || string(kept) != c.kept {
 			t.Errorf("aws %q fails, says %q: %v, the file %q, %v\n%s", c.fails, c.says, err, kept, unread, printed)
 		}
@@ -305,6 +306,62 @@ esac
 		}
 		if strings.Contains(asked, "execute-change-set") {
 			t.Errorf("the step executes the change set:\n%s", asked)
+		}
+	}
+}
+
+// TestTheChangeSetStepReadsEachStackOfAList runs the step with more than one
+// stack against a stand-in for aws. Each stack leaves a file of its own, and a
+// template of its own is the one it is read from. One that AWS refuses fails the
+// step, and the list beside the others names it and no other.
+func TestTheChangeSetStepReadsEachStackOfAList(t *testing.T) {
+	script := planScript(t, stackRecipe, "Change set")
+	const aws = `#!/bin/sh
+printf '%s\n' "$*" >>"$RUNNER_TEMP/asked"
+set -- "$2" "$@"
+case "$1 $*" in
+"deploy "*"--stack-name $REFUSES "*) echo "An error occurred (ValidationError)" >&2; exit 254 ;;
+"deploy "*"--stack-name same "*) echo 'No changes to deploy. Stack same is up to date' ;;
+"deploy "*) printf '%s\n' "$*" | sed 's|.*--stack-name \([^ ]*\) .*|describe-change-set --change-set-name arn:aws:cloudformation:eu-central-1:111122223333:changeSet/\1/1|' ;;
+"describe-change-set "* | "get-template "*) printf '{"%s":"%s"}\n' "$1" "$(printf '%s' "$*" | sed 's|.*changeSet/\([^/]*\)/1.*|\1|')" ;;
+esac
+`
+	const list = "shop jobs=infra/jobs.yaml\n same"
+	answers := func(stack string) string {
+		return `{"describe-change-set":"` + stack + `"}` + "\n" + `{"get-template":"` + stack + `"}` + "\n"
+	}
+	for refuses, want := range map[string]map[string]string{
+		"none": {"shop/plan.json": answers("shop"), "jobs/plan.json": answers("jobs"), "same/plan.json": "{\"Changes\": []}\n", "stacks.json": "[]\n"},
+		"shop": {"jobs/plan.json": answers("jobs"), "same/plan.json": "{\"Changes\": []}\n", "stacks.json": `[{"Name":"shop","Result":"failed"}]` + "\n"},
+		"same": {"shop/plan.json": answers("shop"), "jobs/plan.json": answers("jobs"), "stacks.json": `[{"Name":"same","Result":"failed"}]` + "\n"},
+	} {
+		bin, temp := t.TempDir(), t.TempDir()
+		if err := os.WriteFile(filepath.Join(bin, "aws"), []byte(aws), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		command := exec.Command("bash", "-e", "-c", script)
+		command.Env = []string{"PATH=" + bin + ":" + os.Getenv("PATH"), "RUNNER_TEMP=" + temp, "REFUSES=" + refuses, "STACK_NAME=" + list, "TEMPLATE_FILE=template.yaml", "TEMPLATE_BUCKET="}
+		printed, err := command.CombinedOutput()
+		if (err == nil) != (refuses == "none") || (refuses != "none") != strings.Contains(string(printed), "::error::There is no change set of "+refuses+" to price") {
+			t.Errorf("aws refuses %s: %v\n%s", refuses, err, printed)
+		}
+		kept := map[string]string{}
+		for _, name := range []string{"shop/plan.json", "jobs/plan.json", "same/plan.json", "stacks.json"} {
+			if data, err := os.ReadFile(filepath.Join(temp, "change-set", name)); err == nil {
+				kept[name] = string(data)
+			}
+		}
+		if !maps.Equal(kept, want) {
+			t.Errorf("aws refuses %s: the step leaves %q, want %q\n%s", refuses, kept, want, printed)
+		}
+		asked := read(t, filepath.Join(temp, "asked"))
+		for _, each := range []string{"--stack-name shop --template-file template.yaml ", "--stack-name jobs --template-file infra/jobs.yaml ", "--stack-name same --template-file template.yaml "} {
+			if !strings.Contains(asked, each) {
+				t.Errorf("aws was not asked with %q:\n%s", each, asked)
+			}
+		}
+		if made, deleted := strings.Count(asked, "describe-change-set"), strings.Count(asked, "delete-change-set"); made != deleted {
+			t.Errorf("aws refuses %s: %d change sets were made and %d deleted:\n%s", refuses, made, deleted, asked)
 		}
 	}
 }

@@ -150,6 +150,8 @@ case "$*" in *what-if*) echo '{}' ;; *" deploy "*) echo 'No changes to deploy' ;
 				}
 			}
 			command := exec.Command("bash", "-e", "-c", script)
+			command.Dir = t.TempDir()
+			writeFile(t, filepath.Join(command.Dir, "cdk.out", "manifest.json"), `{"artifacts": {"shop": {"environment": "aws://unknown-account/unknown-region", "properties": {}}}}`)
 			command.Env = []string{
 				"PATH=" + bin + ":" + os.Getenv("PATH"), "RUNNER_TEMP=" + temp, "ANSWER=" + answer,
 				"STACK_NAME=shop", "AWS_REGION=eu-west-1",
