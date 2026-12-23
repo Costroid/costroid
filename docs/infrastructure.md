@@ -136,7 +136,9 @@ resources:
     data_processed_gb:
 ```
 
-Fill in the keys you know and run `infra estimate` again. An empty key states nothing: the estimate still names its part as left out, or says what it assumes. Commit the file, and the action reads it too.
+Fill in the keys you know and run `infra estimate` again. An empty key states nothing: the estimate still names its part as left out, or says what it assumes.
+
+To have the action read the file too, commit it at the repository's root, wherever your Terraform is. The action reads no other place, and says nothing of a file it did not find. With Terraform in `infra`, run both commands from the root, as `costroid infra usage --plan infra/plan.json`.
 
 In an entry, the words that pick a price of the whole resource come first, such as the operating system, then the numbers whose next unit costs the most. A word that only serves one number, such as the Region its data goes to, stands below that number. An entry whose keys are all explained at an earlier one says so once. The first line the command prints names the three keys that cost the most. The prices beside the keys are those of the bundle on the day the file was written. They only put the keys in order: the estimate reads its own bundle. Without `--prices`, it reads the prices [an estimate kept today](#without-a-price-build-of-your-own), and states no price when there are none.
 
@@ -2425,9 +2427,16 @@ The step needs no permission the agent's job does not hold. [`recipes/github-cla
 Terraform needs one credential, for your cloud, to read your resources and your state while it plans. The workflow gives it to the plan step alone. Costroid's step starts after that one, never gets the credential, and reads the saved plan and a public price list. The plan stays on the runner.
 
 1. Run `costroid init github --agent none`, or copy the recipe to `.github/workflows/costroid.yml`.
-2. Set `TF_DIRECTORY` in the workflow to the directory you run `terraform` in. `init` writes it where one directory alone holds Terraform, apart from modules, examples and tests. Otherwise the file says `infra`.
-3. Set the two repository secrets of the plan step, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, to a key that can read and change nothing. The plan runs with `-lock=false`, so it writes no state lock.
+2. Set `TF_DIRECTORY` in the workflow to the directory you run `terraform` in. `init` writes it where one directory alone holds Terraform, apart from modules, examples and tests. Otherwise the file says `infra`, and `init` names the directories it found.
+3. Set the repository secrets of the plan step, which `init` lists, to a credential that can read and change nothing. For AWS they are `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. The plan runs with `-lock=false`, so it writes no state lock.
 4. Open a pull request.
+
+`init` reads two more things from your Terraform:
+
+- **The cloud.** Where all of it is Azure's or all of it Google Cloud's, the workflow signs in there and reaches that cloud's hosts. Terraform of several clouds gets AWS's sign-in, and [the table below](#sign-in-another-way) has the others'.
+- **The version.** The workflow installs the newest Terraform. Where `required_version` asks for one release, such as `1.9.8`, or the patches of one minor, such as `~> 1.9.0`, it installs that. A `.terraform-version` file comes first.
+
+If your organization allows only some actions, [allow these first](recipes.md#where-an-organization-allows-only-some-actions).
 
 The check and the comment then open with the estimate:
 
@@ -2441,7 +2450,7 @@ The check is neutral until you set a limit. [Hold what a change adds](#hold-what
 
 ### Sign in another way
 
-For another cloud, change the plan step's `env` and the last lines of `allowed-endpoints`:
+For another cloud than the one `init` wrote, change the plan step's `env` and the last lines of `allowed-endpoints`:
 
 | Cloud | The plan step's `env` | The hosts |
 | ----- | --------------------- | --------- |
@@ -2466,6 +2475,20 @@ To sign in with a role in place of a key, give the job `id-token: write` and put
 ```
 
 Such an action signs in the whole job. The role's short-lived credential then stands in the environment of every later step, Costroid's among them. Costroid does not read it, and a role that can only read is still the right one.
+
+### When the plan step fails
+
+The comment then says that there is no estimate, and the log of the plan step says why. These are the usual reasons in a repository's first run:
+
+| The plan step's log says | What to do |
+| --- | --- |
+| `No valid credential sources found`, or `unable to build authorizer for Resource Manager API` | The secret is not set, or its name is not the one the workflow reads. Run `costroid doctor`, which lists the secrets that are missing. |
+| `No such file or directory`, for the working directory | Set `TF_DIRECTORY` to a directory of the repository. |
+| `No value for required variable` | Terraform reads no `prod.tfvars` by itself. Add `-var-file=prod.tfvars` to the `terraform plan` line, or set `TF_VAR_<name>` in the step's `env`, from a secret where the value is one. |
+| `Unsupported Terraform Core version` | Under `hashicorp/setup-terraform`, add a `with` block whose `terraform_version` names yours. |
+| `domain not allowed`, in the log of `harden-runner` | Add the host to `allowed-endpoints`: your private registry, or `app.terraform.io:443` where HCP Terraform keeps your state. That state also needs a token, in `TF_TOKEN_app_terraform_io` in the step's `env`. |
+
+The workflow plans one directory. In a repository with one directory for each environment, name the one whose cost you want on the pull request.
 
 ### What gets no estimate
 
@@ -2704,7 +2727,7 @@ When a provider's price list does not answer, the bundle the cache kept on an ea
 
 | The step refuses | The comment says it is not available because |
 | --- | --- |
-| A plan that is not there | the step that writes it did not run or wrote nothing, as on a fork's pull request that gets no secret |
+| A plan that is not there | the step before it failed or did not run, as its log says, or a fork's pull request got no secret |
 | A file that is neither JSON nor a saved plan | the plan the workflow names is neither terraform show -json output nor a saved plan file |
 | A saved plan with no `terraform` or `tofu` on `PATH` | the plan is a saved plan, and neither terraform nor tofu is on the runner's PATH to read it |
 | A saved plan `show -json` cannot read | terraform show -json could not read the saved plan, as the job log says |
@@ -2748,13 +2771,13 @@ The note beside the rows carries the list and the counts, as it carries a reason
 When the estimator step does not run, as on a fork's pull request whose workflow holds no cloud key, it writes no file. With `--optional`, the command then adds no rows, prints why, and exits 0, so the job does not fail:
 
 ```text
-costroid: the infrastructure estimate is not available: there is no file at infrastructure.csv. The step that writes it did not run or wrote nothing, as on a fork's pull request that gets no secret. No rows were added to costroid-rows.jsonl
+costroid: the infrastructure estimate is not available: there is no file at infrastructure.csv. The step before it failed or did not run, as its log says, or a fork's pull request got no secret. No rows were added to costroid-rows.jsonl
 ```
 
 The command leaves a note beside the rows file, `costroid-rows.infrastructure.json` beside `costroid-rows.jsonl`, and the action keeps it in the artifact with the rows. The report reads it, and the comment prints one line under the agent's figures, in a folded section labelled `Infrastructure estimate`:
 
 ```markdown
-Infrastructure estimate: not available (the step that writes it did not run or wrote nothing, as on a fork's pull request that gets no secret).
+Infrastructure estimate: not available (the step before it failed or did not run, as its log says, or a fork's pull request got no secret).
 ```
 
 The note holds a reason from a closed list, the source and the project when `--project` names one, and nothing else. The reasons are `no_file`, and the action's own for a plan, which [Price a plan in the action](#price-a-plan-in-the-action) lists. The run's result object beside the rows does not carry it. The report's machine block states it as the last entry of `estimates`, `{"source": "infrastructure", "reason": "no_file"}`, with no amount. The GitLab template keeps `costroid-rows.infrastructure.json` in the agent job's `artifacts`, beside the other two files.
