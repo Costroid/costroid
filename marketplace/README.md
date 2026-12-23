@@ -1,6 +1,6 @@
 # Costroid cost check
 
-Costroid is the cost check for pull requests. It runs a coding agent under a budget, or reads what a `claude-code-action` run cost, records the cost per token class as FOCUS rows, and posts the figure on the pull request. This action is `Costroid/costroid/action` at the commit of `__RELEASE_TAG__`, with the same inputs and outputs.
+Costroid is the cost check for pull requests, for teams that run Claude Code, Codex or another AI coding agent in CI. It runs the agent under a cap, or reads what a `claude-code-action` run cost, records the cost per token class as FOCUS rows, and posts the figure on the pull request. This action is `Costroid/costroid/action` at the commit of `__RELEASE_TAG__`, with the same inputs and outputs.
 
 Newest release: [`__RELEASE_TAG__`](https://github.com/Costroid/costroid/releases/tag/__RELEASE_TAG__), at Costroid commit `__RELEASE_COMMIT__`. The Marketplace's version menu can name an older release until this one is published there. [The commit to pin](#the-commit-to-pin) says which commit runs this one.
 
@@ -9,6 +9,8 @@ Newest release: [`__RELEASE_TAG__`](https://github.com/Costroid/costroid/release
 Each pull request gets one check, `costroid`, and one comment. The comment's first line states what the run cost and on what basis. For a recorded run of Claude Code 2.1.316 under `claude-code-action` on 2026-11-07, it reads:
 
 > Within budget, by the job's own figures: this run cost USD 0.0391529 at list (Measured) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.
+
+A neutral check is grey and blocks no merge. It is never green, because the agent's own job wrote the figures. [The glossary](https://github.com/Costroid/costroid/blob/__RELEASE_TAG__/docs/glossary.md) explains the comment's words.
 
 The figure equals the `total_cost_usd` the run itself reported. [The recording's notes](https://github.com/Costroid/costroid/blob/__RELEASE_TAG__/cmd/costroid/demo/README.md) say how its rows were read, and [the whole comment](https://github.com/Costroid/costroid/blob/__RELEASE_TAG__/docs/comment-example.md) is what Costroid renders from them. `costroid demo` prints it.
 
@@ -23,6 +25,8 @@ The `report` stage sets `cost`, `currency`, `cost_basis`, `enforcement_grade`, `
 3. Open a pull request.
 
 Each push to the pull request runs the agent again, with a cap of USD 5 for each run. [The Codex recipe](https://github.com/Costroid/costroid/blob/__RELEASE_TAG__/recipes/github-codex.yml) runs Codex the same way.
+
+The comment shows the cost alone. [`post-review`](https://github.com/Costroid/costroid/blob/__RELEASE_TAG__/docs/review.md) posts the agent's review too. A first comment reads "No budget set", until `costroid.yml` on the default branch sets [`policy.run_budget_usd`](https://github.com/Costroid/costroid/blob/__RELEASE_TAG__/docs/configuration.md).
 
 From the root of your repository, `costroid init github --agent claude` writes this workflow to `.github/workflows/costroid.yml`, once [`costroid` is installed](https://github.com/Costroid/costroid/blob/__RELEASE_TAG__/docs/install.md). Pasted as it stands, it runs as well:
 

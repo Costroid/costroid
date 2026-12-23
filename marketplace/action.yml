@@ -17,7 +17,8 @@ inputs:
       report in one job, which gives the agent's job the report's permissions, so the recipes
       never use it. install installs costroid and does nothing else, so a later step can run it,
       as the fork follow-up recipe does. It has no default, and an empty stage fails the step with
-      the list of stages.
+      the list of stages. Stage run also needs prompt, budget-usd, api-key and
+      minimum-agent-version.
     required: true
   version:
     description: >-
@@ -47,13 +48,15 @@ inputs:
     description: claude or codex.
     default: claude
   prompt:
-    description: The prompt. Never build it from pull request text or from a comment.
+    description: >-
+      Needed for stage run. The agent's prompt. Never build it from pull request text or from a
+      comment.
     default: ""
   agent-args:
     description: Extra arguments for the agent, one per line.
     default: ""
   minimum-agent-version:
-    description: The lowest agent version this run accepts.
+    description: Needed for stage run. The lowest agent version this run accepts, such as 2.1.316.
     default: ""
   agent-version:
     description: >-
@@ -63,9 +66,9 @@ inputs:
     default: ""
   budget-usd:
     description: >-
-      The run's budget in USD. For stage read, the cap the claude-code-action step gave Claude
-      Code as --max-budget-usd in its claude_args. Leave it empty with codex-home: codex-action
-      takes no cap, and the read stage refuses one.
+      Needed for stage run. The run's cap in USD, such as "5". For stage read, the cap the
+      claude-code-action step gave Claude Code as --max-budget-usd in its claude_args. Leave it
+      empty with codex-home: codex-action takes no cap, and the read stage refuses one.
     default: ""
   execution-file:
     description: For stage read, the execution_file output of the claude-code-action step.
@@ -89,7 +92,9 @@ inputs:
       log. A public repository's log is public, so leave it false there.
     default: "false"
   api-key:
-    description: The provider key. It reaches the agent's step and no other.
+    description: >-
+      Needed for stage run. The provider key, from a secret. It reaches the agent's step and no
+      other.
     default: ""
   billing-account:
     description: >-

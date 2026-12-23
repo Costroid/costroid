@@ -307,11 +307,16 @@ func TestReadmeInstallsBeforeItRunsCostroid(t *testing.T) {
 
 // TestReadmeFirstCommandsRunWithNoKey runs each command of the README's first
 // block as a reader would after the install, with no key and in no
-// repository, then the command that writes the workflow, the first of the
-// block under it, in a new git repository with no remote.
+// repository, then the one command under it, init --pr: as it stands beside
+// stubs of gh and git, and without --pr, where it writes the workflow alone,
+// in a new git repository with no remote.
 func TestReadmeFirstCommandsRunWithNoKey(t *testing.T) {
 	first := readmeCommands(t, "First commands")
-	workflow := readmeCommands(t, "Try it on a pull request")[0]
+	block := readmeCommands(t, "Try it on a pull request")
+	if len(block) != 1 || !strings.HasSuffix(block[0], " --pr") {
+		t.Fatalf("the block under the first commands holds %q, want one init command that ends in --pr", block)
+	}
+	workflow := strings.TrimSuffix(block[0], " --pr")
 	noKeyNoSettings(t)
 	t.Chdir(t.TempDir())
 	if _, err := locateRepository(); !errors.Is(err, errNoRepository) {
@@ -345,6 +350,12 @@ func TestReadmeFirstCommandsRunWithNoKey(t *testing.T) {
 		if _, err := os.Stat(name); err != nil {
 			t.Errorf("%s did not write %s: %v", workflow, name, err)
 		}
+	}
+
+	installFakes(t)
+	t.Setenv("TEST_AGENT_KEY", "sk-ant-test-0123456789")
+	if code, output := runPR(t, t.TempDir(), testPR, append(strings.Fields(block[0])[2:], "--key-env", "TEST_AGENT_KEY")...); code != 0 || !strings.Contains(output, "costroid: the run posted its comment at "+fakeComment+"\n") {
+		t.Errorf("%s exited %d and does not print the comment's address:\n%s", block[0], code, output)
 	}
 }
 
@@ -389,7 +400,7 @@ func TestReadmePastedRecipesNeedNoInstall(t *testing.T) {
 	for _, link := range linked {
 		names = append(names, link[1])
 	}
-	if want := []string{"github-claude-code-action.yml", "github-codex-action.yml"}; !slices.Equal(names, want) {
+	if want := []string{"github-claude-code.yml", "github-codex.yml"}; !slices.Equal(names, want) {
 		t.Fatalf("the section offers %v, want %v", names, want)
 	}
 	pin := pinnedRelease(t)

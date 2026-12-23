@@ -7,6 +7,7 @@ The pages follow `main`. A part marked as on `main` is not in the release the re
 ## Try it
 
 - [`comment-example.md`](comment-example.md): the comment a pull request gets, as `costroid demo --markdown` prints it.
+- [`glossary.md`](glossary.md): what the words on the comment and the check mean.
 - [`install.md`](install.md): install the binary, check it and write the workflow.
 - [`mirror.md`](mirror.md): install from a mirror, on a runner with no outbound access.
 - [`lint.md`](lint.md): judge the agent workflows a repository already has.

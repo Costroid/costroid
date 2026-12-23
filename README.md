@@ -1,6 +1,8 @@
 # Costroid
 
-Costroid is the cost check for pull requests. An agent's own cost figure is an estimate, so Costroid prices the run's tokens from a pinned, [dated catalog](docs/catalog.md) and posts the figure, with its basis, on the pull request. A recorded run on 2026-11-07:
+Costroid is the cost check for pull requests. It is for teams that run Claude Code, Codex or another AI coding agent in GitHub Actions or GitLab CI: each pull request shows what its agent run cost, against a budget if you set one. It also [prices a Terraform plan](#price-a-terraform-plan).
+
+An agent's own cost figure is an estimate, so Costroid prices the run's tokens from a pinned, [dated catalog](docs/catalog.md). A recorded run on 2026-11-07:
 
 ```text
 Within budget, by the job's own figures: this run cost USD 0.0391529 at list
@@ -8,11 +10,13 @@ Within budget, by the job's own figures: this run cost USD 0.0391529 at list
 figures, so the check is neutral.
 ```
 
-[The whole comment](docs/comment-example.md) is one page.
+A neutral check is grey and blocks no merge. It is never green, because the agent's own job wrote the figures. Over a budget you set, it warns for the first days, then fails. See [the whole comment](docs/comment-example.md) and [what its words mean](docs/glossary.md).
+
+Costroid is free, open source, in pre-release and needs no account. Your provider bills the agent's tokens.
 
 ## Install
 
-On Linux or macOS, with `curl`:
+On Linux or macOS, with `curl`. On Windows, use WSL:
 
 ```sh
 curl -fsSLO https://github.com/Costroid/costroid/releases/download/v1.0.0-alpha.49/costroid-install.sh
@@ -20,7 +24,7 @@ cat costroid-install.sh
 sh costroid-install.sh
 ```
 
-The script checks the release's signature and checksum, then puts one binary in `$HOME/.local/bin`. [`docs/install.md`](docs/install.md) installs it by hand, with Go, or runs it from the image.
+The script checks the release's signature, then puts one binary in `$HOME/.local/bin`. [`docs/install.md`](docs/install.md) has other ways.
 
 ## First commands
 
@@ -29,33 +33,29 @@ They need no key and spend nothing:
 ```sh
 costroid demo                  # the whole comment a pull request gets, from a recorded run
 costroid demo --state capped   # a run stopped at its cap; also failure and skipped
-costroid demo --markdown       # the same comment as the Markdown the report posts
-costroid demo --out rows.jsonl # the recorded run's rows, for costroid policy --rows rows.jsonl
 ```
 
 ## Try it on a pull request
 
-You need a repository on GitHub, the GitHub CLI signed in, and an Anthropic API key. `init` prints the commands left, and `--pr` runs them:
+Already running an agent? [Add Costroid to its workflow](#add-it-to-the-workflow-you-have). If not, this sets one up: Claude Code reviews each push, and Costroid posts the cost.
+
+You need a repository on GitHub, the GitHub CLI signed in, and an Anthropic API key, not a Claude subscription. Each push runs Claude Code on that key, capped at USD 5 a run. From the root of your repository:
 
 ```sh
-costroid init github --agent claude
-gh secret set ANTHROPIC_API_KEY
-git switch -c try-costroid
-git add .github/workflows/costroid.yml costroid.yml
-git commit -m "Add the costroid check"
-git push --set-upstream origin try-costroid
-gh pr create --fill
+costroid init github --agent claude --pr
 ```
 
-The first comment says `No budget set`: a budget in `costroid.yml` applies once the file is merged.
+It writes the workflow and [`costroid.yml`](docs/configuration.md), asks for the key, opens a pull request and prints the comment's address. Without `--pr` it only writes the files. The comment shows the cost alone: add `--post-review` to post the review too.
+
+The first comment says `No budget set`. The cap stops a run; a budget decides the check. To add one, set `policy.run_budget_usd` in `costroid.yml` below the cap, and merge the file.
 
 ## Without installing anything
 
-1. Copy a recipe to `.github/workflows/costroid.yml`: [`github-claude-code-action.yml`](recipes/github-claude-code-action.yml), capped at USD 5 a run, or [`github-codex-action.yml`](recipes/github-codex-action.yml), uncapped.
-2. Set its one secret, `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`.
+1. Copy [`github-claude-code.yml`](recipes/github-claude-code.yml), or [`github-codex.yml`](recipes/github-codex.yml) for Codex, to `.github/workflows/costroid.yml`.
+2. Set its one secret, `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`. Each push spends on it, up to USD 5 a run.
 3. Open a pull request.
 
-Costroid's action installs its own binary. On private repositories, [`harden-runner`](docs/recipes.md#egress-in-the-agents-job) limits egress only with StepSecurity's subscription.
+On private repositories, [`harden-runner`](docs/recipes.md#egress-in-the-agents-job) limits egress only with StepSecurity's subscription.
 
 ## Add it to the workflow you have
 
@@ -67,7 +67,7 @@ costroid init github --existing .github/workflows/claude.yml > costroid.patch
 git apply costroid.patch
 ```
 
-[The patch](docs/existing-workflow.md) adds a `read` step and a `report` job.
+[The patch](docs/existing-workflow.md) adds a `read` step, a `report` job and, where your Claude step has no cap, one of USD 5.
 
 ## A run on your machine
 

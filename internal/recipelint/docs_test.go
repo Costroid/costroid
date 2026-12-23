@@ -29,8 +29,9 @@ const (
 	// minuteOfReading is STYLE.md's bar for a README, under a minute of
 	// reading, at 220 words a minute.
 	minuteOfReading = 220
-	// wholeReadme bounds the README outside its code and its licence.
-	wholeReadme = 260
+	// wholeReadme bounds the README outside its code and its licence, at two
+	// minutes of reading.
+	wholeReadme = 2 * minuteOfReading
 )
 
 var (

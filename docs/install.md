@@ -1,6 +1,6 @@
 # Install
 
-`costroid` is one static binary for Linux and macOS. Install it from the release, check it, then let `costroid init` write the workflow for your repository. Hosting the ledger is optional, and [`docs/ledger.md`](ledger.md) sets it up.
+`costroid` is one static binary for Linux and macOS. On Windows, run each command here inside WSL. Install it from the release, check it, then let `costroid init` write the workflow for your repository. Hosting the ledger is optional, and [`docs/ledger.md`](ledger.md) sets it up.
 
 ## In one step
 
