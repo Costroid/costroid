@@ -343,7 +343,7 @@ func Parse(data []byte) (*Plan, error) {
 			Actions:       change.Change.Actions,
 			Before:        Object{value: change.Change.Before, sensitive: change.Change.BeforeSensitive},
 			After:         Object{value: change.Change.After, unknown: change.Change.AfterUnknown, sensitive: change.Change.AfterSensitive},
-			configAddress: configAddress(change.Address),
+			configAddress: BlockAddress(change.Address),
 			steps:         stepsOf(change.Address),
 		}
 		if r.ofAzapi() {
@@ -496,7 +496,9 @@ func blockReferences(out map[string][][]string, path string, raw json.RawMessage
 // ["a"], which the configuration's addresses do not carry.
 var instanceKey = regexp.MustCompile(`\[(?:[0-9]+|"(?:[^"\\]|\\.)*")\]`)
 
-func configAddress(address string) string {
+// BlockAddress is the address of the block of the configuration a resource is
+// an instance of: the resource's own without its instance keys.
+func BlockAddress(address string) string {
 	return instanceKey.ReplaceAllString(address, "")
 }
 
@@ -618,26 +620,53 @@ func (o Object) Get(path string) (Value, error) {
 	return Value{State: Known, Raw: value, Sensitive: marked(sensitive)}, nil
 }
 
-// With answers the attributes with one top-level attribute set to a text the
-// plan then knows and does not mark sensitive. The object itself is not
-// changed.
-func (o Object) With(name, text string) Object {
-	set := func(side, to any) any {
-		attributes, isMap := side.(map[string]any)
-		if !isMap && side != nil {
-			// One mark that covers the whole resource stays as it is.
-			return side
-		}
-		copied := make(map[string]any, len(attributes)+1)
-		maps.Copy(copied, attributes)
-		if to == nil {
-			delete(copied, name)
-		} else {
-			copied[name] = to
-		}
+// With answers the attributes with the one at path set to a text, an int64 or
+// a bool the plan then knows and does not mark sensitive. A block the path goes
+// through that is not there is made. The object itself is not changed.
+func (o Object) With(path string, value any) (Object, error) {
+	steps, err := parsePath(path)
+	if err != nil {
+		return Object{}, err
+	}
+	if whole, isNumber := value.(int64); isNumber {
+		value = json.Number(strconv.FormatInt(whole, 10))
+	}
+	o.value = replaced(o.value, steps, value)
+	o.unknown, o.sensitive = cleared(o.unknown, steps), cleared(o.sensitive, steps)
+	return o, nil
+}
+
+// replaced is a copy of the value with the one the steps lead to set.
+func replaced(value any, steps []step, to any) any {
+	if len(steps) == 0 {
+		return to
+	}
+	next := replaced(descend(value, steps[0]), steps[1:], to)
+	if key := steps[0].key; key != "" {
+		of, _ := value.(map[string]any)
+		copied := make(map[string]any, len(of)+1)
+		maps.Copy(copied, of)
+		copied[key] = next
 		return copied
 	}
-	return Object{value: set(o.value, text), unknown: set(o.unknown, nil), sensitive: set(o.sensitive, nil)}
+	of, _ := value.([]any)
+	copied := make([]any, max(len(of), steps[0].index+1))
+	copy(copied, of)
+	copied[steps[0].index] = next
+	return copied
+}
+
+// cleared is a copy of a mark with the one the steps lead to taken out. One
+// mark that covers more than that stays as it is.
+func cleared(mark any, steps []step) any {
+	under := descend(mark, steps[0])
+	if under == nil {
+		return mark
+	}
+	if len(steps) > 1 {
+		return replaced(mark, steps[:1], cleared(under, steps[1:]))
+	}
+	return replaced(mark, steps, nil)
 }
 
 // marked says a sensitivity mark covers the value or any part of it.
@@ -1400,7 +1429,7 @@ func (p *Plan) targetZones(from Resource, t target) ([]string, bool) {
 	var zones []string
 	if strings.Contains(t.address, "data.") {
 		for _, read := range p.read {
-			if read.kind != "aws_subnet" || configAddress(read.address) != t.address || t.key != "" && read.address != t.address+t.key {
+			if read.kind != "aws_subnet" || BlockAddress(read.address) != t.address || t.key != "" && read.address != t.address+t.key {
 				continue
 			}
 			zone, ok := read.values["availability_zone"].(string)

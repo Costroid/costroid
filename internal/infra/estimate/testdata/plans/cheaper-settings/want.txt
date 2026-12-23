@@ -1,0 +1,37 @@
+month 2026-12, 744 hours; before 0, after 7122.3
+aws_ebs_volume.data["a"]
+  after storage: 1200 GB-Months x 0.1 USD = 120 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_ebs_volume.data["b"]
+  after storage: 1200 GB-Months x 0.1 USD = 120 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_ebs_volume.journal
+  after storage: 800 GB-Months x 0.12 USD = 96 USD, EUC1SKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after io1 iops: 32000 IOPS-Months x 0.065 USD = 2080 USD, EUC1SKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_ebs_volume.ledger
+  after storage: 800 GB-Months x 0.12 USD = 96 USD, EUC1SKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after io1 iops: 40000 IOPS-Months x 0.065 USD = 2600 USD, EUC1SKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_ebs_volume.middle
+  after storage: 171 GB-Months x 0.1 USD = 17.1 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_ebs_volume.scratch
+  after storage: 100 GB-Months x 0.1 USD = 10 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_elasticache_cluster.session
+  after nodes: 744 Hours x 0.18 USD = 133.92 USD, ECSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after extended support: 744 Hours x 0.15 USD = 111.6 USD, ECSKU0027.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out clients in other zones: Data between the cache and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+aws_elasticache_serverless_cache.pages
+  after stored data: 744 GB-Hours x 0.19 USD = 141.36 USD, ECSKU0034.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_mb defaulted to 1000
+  left out processing units: processing_units is not set in the usage file, so the quantity is not known; the price is USD 0.000000006 per unit ElastiCacheProcessingUnits
+aws_instance.index
+  after compute: 744 Hours x 1.2 USD = 892.8 USD, EUC1SKU0058.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, tenancy defaulted to default
+  after root volume: 20 GB-Months x 0.08 USD = 1.6 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_instance.web
+  after compute: 744 Hours x 0.13 USD = 96.72 USD, EUC1SKU0056.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, tenancy defaulted to default
+  after root volume: 100 GB-Months x 0.1 USD = 10 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_memorydb_cluster.profiles
+  after nodes: 1488 Hours x 0.4 USD = 595.2 USD, MDBSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data written: data_written_gb is not set in the usage file, so the quantity is not known; the price is USD 0.25 per unit GB

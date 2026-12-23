@@ -76,6 +76,8 @@ func basisForms() []basisForm {
 		form("infrastructure", `\bThe change (?:adds AMOUNT a month to|takes AMOUNT a month off) the estimate\b`),
 		// What a setting an opportunity's offer names would take off.
 		form("offer", `\bwould cost AMOUNT a month less at list price \(estimated `),
+		// What a cheaper setting would take off: the list price is its basis.
+		form("offer", `\bwould (?:together )?cost AMOUNT a month less at list price(?:$| with )`),
 		// A figure a source states about itself, which Costroid did not compute.
 		form("stated", `\bstated AMOUNT `),
 	}

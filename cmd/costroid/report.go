@@ -825,7 +825,9 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 	input.Amounts = shown
 	found := func() *opportunity.Found { return nil }
 	if input.Refused == nil && input.Recorded == nil {
-		found = askOpportunities(ctx, target, pull, settings, readOpportunityNote(rows, stderr), stderr)
+		note := readOpportunityNote(rows, stderr)
+		found = askOpportunities(ctx, target, pull, settings, note, stderr)
+		input.CheaperSettings = readCheaperSettings(note, settings, stderr)
 	}
 	commits := policy.Commits{Base: pull.settingsRef(), Head: pull.head, PullRequest: pull.pullRequest > 0}
 	base := readBaseConfig(ctx, host, commits)

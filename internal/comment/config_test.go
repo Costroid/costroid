@@ -112,3 +112,45 @@ func TestOpportunitiesFollowTheRepositoryUntilTheFileSaysOtherwise(t *testing.T)
 		}
 	}
 }
+
+// TestCheaperSettingsAreOnUntilTheFileSaysOtherwise reads
+// comment.cheaper_settings unset, set each way, with addresses to leave out,
+// and off its form, which turns them all off with a warning.
+func TestCheaperSettingsAreOnUntilTheFileSaysOtherwise(t *testing.T) {
+	const data, search = "aws_ebs_volume.data", "module.search.aws_opensearch_domain.logs"
+	on := "comment:\n  cheaper_settings: "
+	for document, want := range map[string]struct {
+		data, search bool
+		warnings     int
+	}{
+		"":                                       {true, true, 0},
+		"comment:\n":                             {true, true, 0},
+		"comment:\n  show_cost: false\n":         {true, true, 0},
+		on + "true\n":                            {true, true, 0},
+		on + "false\n":                           {false, false, 0},
+		on + "no\n":                              {false, false, 1},
+		on + "maybe\n":                           {false, false, 1},
+		on + "\n":                                {false, false, 1},
+		on + "[aws_ebs_volume.data]\n":           {false, false, 1},
+		on + "{}\n":                              {false, false, 1},
+		on + "{except: []}\n":                    {true, true, 0},
+		on + "{except: [aws_ebs_volume.data]}\n": {false, true, 0},
+		on + "{except: [aws_ebs_volume]}\n":      {true, true, 0},
+		on + "{except: [module.search.*]}\n":     {true, false, 0},
+		on + "{except: [\"*\"]}\n":               {false, false, 0},
+		on + "{except: [module.*.aws_opensearch_domain.logs]}\n":       {false, false, 1},
+		on + "{except: aws_ebs_volume.data}\n":                         {false, false, 1},
+		on + "{except: [3]}\n":                                         {false, false, 1},
+		on + "{except: [\"\"]}\n":                                      {false, false, 1},
+		on + "{except: [], more: 1}\n":                                 {false, false, 1},
+		on + "{except: [" + strings.Repeat("a, ", maxExcept) + "a]}\n": {false, false, 1},
+	} {
+		config, warnings, err := ParseConfig([]byte(document))
+		if err != nil {
+			t.Fatalf("%q: %v", document, err)
+		}
+		if got := !config.CheaperLeftOut(data); got != want.data || !config.CheaperLeftOut(search) != want.search || len(warnings) != want.warnings || !config.ShowCost && !strings.Contains(document, "show_cost") {
+			t.Errorf("%.80q: data %t, search %t, warnings %q; want %+v", document, got, !config.CheaperLeftOut(search), warnings, want)
+		}
+	}
+}

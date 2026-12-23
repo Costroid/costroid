@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/result/v0.21/result.schema.json",
   "title": "Costroid result object, version 0.21",
-  "description": "What one Costroid report says about one run: figures per currency and basis, token counts by class, grades, the cap the run was given, the pull request's total, the agent's own figure in its own unit, the recorded run a report shows in place of the pull request's own, the infrastructure estimates a workflow added beside the agent's rows, apart from the figures, the P95 limit, the repository's own policy pack and its results, the receipt of developer-machine sessions the pull request's author posted, apart from the figures, a rule demoted by its override rate, whether the rows are a recorded run shipped with the program, the infrastructure budget in the currency it states, what a change may add to an infrastructure estimate, whether an estimate holds only the resources that change, how well the prompt cache worked on each model, the savings opportunities that name a resource the pull request changes, and a reason when there are no figures. costroid run --json and costroid report --json print it, and the check run's machine block carries it. An object is written as version 0.21 when an estimate covers only the resources that change, or was not available because the change set changes nothing. Any other object is written as version 0.20 when its verdict holds an infrastructure_increase result, when the workflow runs no agent, or when its estimate was not available because the plan ended in an error. Any other object is written as version 0.19 when it holds opportunities. Any other object is written as version 0.18 when its estimate was not available because a price key was not set or the prices could not be built. Any other object that holds a prompt-cache figure is written as version 0.17. An object that holds no prompt-cache figure is written as version 0.16 when it holds an infrastructure_budget result, as version 0.15 when its rows are a recording, as version 0.14 when it holds a demoted rule, as version 0.13 when it holds a receipt, as version 0.12 when it holds a pack, as version 0.11 when it holds a run_p95 result, and otherwise as version 0.10, or as version 0.9 when it states no estimate.",
+  "description": "What one Costroid report says about one run: figures per currency and basis, token counts by class, grades, the cap the run was given, the pull request's total, the agent's own figure in its own unit, the recorded run a report shows in place of the pull request's own, the infrastructure estimates a workflow added beside the agent's rows, apart from the figures, the P95 limit, the repository's own policy pack and its results, the receipt of developer-machine sessions the pull request's author posted, apart from the figures, a rule demoted by its override rate, whether the rows are a recorded run shipped with the program, the infrastructure budget in the currency it states, what a change may add to an infrastructure estimate, whether an estimate holds only the resources that change, how well the prompt cache worked on each model, the savings opportunities that name a resource the pull request changes, the settings that give at least the same for a lower list price, and a reason when there are no figures. costroid run --json and costroid report --json print it, and the check run's machine block carries it. An object is written as version 0.21 when an estimate covers only the resources that change, or was not available because the change set changes nothing, or when it holds cheaper settings. Any other object is written as version 0.20 when its verdict holds an infrastructure_increase result, when the workflow runs no agent, or when its estimate was not available because the plan ended in an error. Any other object is written as version 0.19 when it holds opportunities. Any other object is written as version 0.18 when its estimate was not available because a price key was not set or the prices could not be built. Any other object that holds a prompt-cache figure is written as version 0.17. An object that holds no prompt-cache figure is written as version 0.16 when it holds an infrastructure_budget result, as version 0.15 when its rows are a recording, as version 0.14 when it holds a demoted rule, as version 0.13 when it holds a receipt, as version 0.12 when it holds a pack, as version 0.11 when it holds a run_p95 result, and otherwise as version 0.10, or as version 0.9 when it states no estimate.",
   "type": "object",
   "properties": {
     "schema": {
@@ -229,6 +229,52 @@
       "else": {
         "$ref": "#/$defs/opportunitiesRead"
       }
+    },
+    "cheaper_settings": {
+      "description": "The settings that give at least the same for a lower list price, for resources the pull request adds or changes. Every rule comes from the provider's own page. Every figure is an estimate at list price of a change the plan does not make. It is no part of figures, estimates, cap, lifetime or policy, and nothing adds it to any of those. Absent when no rule had anything to say, and in a copy that withholds amounts.",
+      "type": "object",
+      "properties": {
+        "entries": {
+          "description": "One entry per block of the configuration, rule and set of values, the largest list_cost_decrease first, then by address and rule, each by byte. Two entries can name one resource. Their figures are each worked out alone and are never added.",
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/cheaperSetting"
+          }
+        },
+        "entries_omitted": {
+          "description": "The entries past the first 20.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "not_offered": {
+          "description": "What a rule could have an offer for and has none.",
+          "type": "object",
+          "properties": {
+            "condition_unknown": {
+              "description": "The resources whose plan does not state a value a rule reads, or marks it sensitive, each counted once.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "turned_off": {
+              "description": "The offers that comment.cheaper_settings in costroid.yml leaves out, counted once per resource and rule.",
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "condition_unknown",
+            "turned_off"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "entries",
+        "entries_omitted",
+        "not_offered"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -787,12 +833,13 @@
                 }
               }
             }
-          }
+          },
+          "cheaper_settings": false
         }
       }
     },
     {
-      "description": "A version 0.21 object holds something version 0.20 cannot: an estimate that does not cover every resource, or one not available for the reason infrastructure_unchanged.",
+      "description": "A version 0.21 object holds something version 0.20 cannot: an estimate that does not cover every resource, one not available for the reason infrastructure_unchanged, or cheaper settings.",
       "anyOf": [
         {
           "required": [
@@ -838,6 +885,11 @@
               }
             }
           }
+        },
+        {
+          "required": [
+            "cheaper_settings"
+          ]
         }
       ]
     },
@@ -3432,6 +3484,192 @@
         "charge_period_start",
         "charge_period_end",
         "cost_basis",
+        "quality",
+        "price_bundle"
+      ],
+      "additionalProperties": false
+    },
+    "cheaperSetting": {
+      "description": "One block of the configuration that one rule offers other settings for.",
+      "type": "object",
+      "properties": {
+        "address": {
+          "description": "The resource's address in the plan. Where instances is above 1 it is the block's, with no instance key. Written as an opportunity's address is.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9 .,:;()'=_/+?#\\[\\]\"-]{1,256}$"
+        },
+        "instances": {
+          "description": "The resources of the block the offer is for. The change is the sum over them.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "rule": {
+          "description": "The rule's name. It keeps its meaning from release to release.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$"
+        },
+        "already_runs": {
+          "description": "Whether the resource runs before the change. False for one the change creates or replaces.",
+          "type": "boolean"
+        },
+        "settings": {
+          "description": "What to set, all of it together. The first is the one the offer is about, and the rest keep what the resource had.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/$defs/cheaperValue"
+          }
+        },
+        "page": {
+          "description": "The provider's page the rule comes from.",
+          "type": "string",
+          "maxLength": 256,
+          "pattern": "^https://[A-Za-z0-9._~/#%=?&-]+$"
+        },
+        "page_read": {
+          "description": "The day the page was read.",
+          "$ref": "#/$defs/day"
+        },
+        "check": {
+          "description": "What a person looks at first. Empty when the rule leaves nothing to a person. The list is closed. client_library: the application's client, and the modules it calls, work with the other engine. engine_upgrade: the application or the workloads run on the other version. image_drivers: the machine image holds the drivers the other machine type needs.",
+          "type": "array",
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "client_library",
+              "engine_upgrade",
+              "image_drivers"
+            ]
+          }
+        },
+        "until": {
+          "description": "Until when the values keep the cost away, exclusive: for a version, the moment after its last day of standard support. Null when they have no end date.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/instant"
+            }
+          ]
+        },
+        "change": {
+          "description": "Its figure is always there: a rule makes no offer where a part it changes has no price.",
+          "$ref": "#/$defs/cheaperChange"
+        }
+      },
+      "required": [
+        "address",
+        "instances",
+        "rule",
+        "already_runs",
+        "settings",
+        "page",
+        "page_read",
+        "check",
+        "until",
+        "change"
+      ],
+      "additionalProperties": false
+    },
+    "cheaperValue": {
+      "description": "One setting and the value to give it.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "The setting's name in the form the resource is written in, with an index where a block needs one: root_block_device[0].volume_type in Terraform.",
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[A-Za-z][A-Za-z0-9_.\\[\\]]*$"
+        },
+        "from": {
+          "description": "What the plan states now. Null when it states nothing, or something this field cannot hold.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/name"
+            },
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        },
+        "to": {
+          "description": "The value to give it.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/name"
+            },
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "from",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    "cheaperChange": {
+      "description": "What the resources would cost less with every one of the settings changed: the cost after the planned change, less the cost with them changed too, both priced from one bundle at list price. The plan does not make this change, so the figure is in no estimate and no total.",
+      "type": "object",
+      "properties": {
+        "currency": {
+          "$ref": "#/$defs/currency"
+        },
+        "charge_period_start": {
+          "$ref": "#/$defs/instant"
+        },
+        "charge_period_end": {
+          "description": "Exclusive, and after charge_period_start.",
+          "$ref": "#/$defs/instant"
+        },
+        "cost_basis": {
+          "description": "Always estimate.",
+          "const": "estimate"
+        },
+        "list_cost_decrease": {
+          "description": "Above zero, summed over the instances. A part with no price that the settings end is not in it, so it is the least they take off.",
+          "$ref": "#/$defs/decimal",
+          "not": {
+            "$ref": "#/$defs/zero"
+          }
+        },
+        "quality": {
+          "description": "The worst quality of the parts that the settings change, as costroid/estimate_quality names it. defaulted_attribute: one of them is priced on a default, because the plan does not state a value.",
+          "enum": [
+            "complete",
+            "assumed_usage",
+            "defaulted_attribute"
+          ]
+        },
+        "price_bundle": {
+          "description": "The price bundle, as costroid/price_bundle of tags/v0.7 writes it: its id, then @sha256: and the SHA-256 of its manifest.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}@sha256:[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "currency",
+        "charge_period_start",
+        "charge_period_end",
+        "cost_basis",
+        "list_cost_decrease",
         "quality",
         "price_bundle"
       ],

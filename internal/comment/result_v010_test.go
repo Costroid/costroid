@@ -366,7 +366,13 @@ func allBlockKeys() []string {
 // blockKeysBefore019 are Block's JSON keys, sorted, but opportunities, which
 // only result/v0.19 holds.
 func blockKeysBefore019() []string {
-	return slices.DeleteFunc(everyBlockKey(), func(key string) bool { return key == "opportunities" })
+	return slices.DeleteFunc(blockKeysBefore021(), func(key string) bool { return key == "opportunities" })
+}
+
+// blockKeysBefore021 are Block's JSON keys, sorted, but cheaper_settings,
+// which only result/v0.21 holds.
+func blockKeysBefore021() []string {
+	return slices.DeleteFunc(everyBlockKey(), func(key string) bool { return key == "cheaper_settings" })
 }
 
 // everyBlockKey are Block's JSON keys, sorted.

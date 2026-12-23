@@ -1,6 +1,7 @@
 package plan
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
@@ -154,8 +155,8 @@ func TestRefersFollowsAVariableToWhatIsPassedIn(t *testing.T) {
 // attribute reads as before.
 func TestWithSetsOneAttributeAndLeavesTheObjectAsItWas(t *testing.T) {
 	p, err := Parse([]byte(`{"format_version": "1.2", "resource_changes": [{"address": "aws_db_instance.a", "mode": "managed", "type": "aws_db_instance",
-"provider_name": "registry.terraform.io/hashicorp/aws", "change": {"actions": ["create"], "after": {"engine": "postgres", "size": 20},
-"after_unknown": {"version": true}, "after_sensitive": {"engine": true, "size": true}}}]}`))
+"provider_name": "registry.terraform.io/hashicorp/aws", "change": {"actions": ["create"], "after": {"engine": "postgres", "size": 20, "disk": [{"type": "gp2"}, {"type": "io1"}]},
+"after_unknown": {"version": true, "disk": [{"iops": true, "key": true}, {}]}, "after_sensitive": {"engine": true, "size": true}}}]}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,14 +168,29 @@ func TestWithSetsOneAttributeAndLeavesTheObjectAsItWas(t *testing.T) {
 		}
 		return value
 	}
-	changed := object.With("version", "14").With("engine", "mysql")
-	for path, want := range map[string]Value{"version": {Raw: "14"}, "engine": {Raw: "mysql"}, "size": read(object, "size")} {
+	changed := object
+	for _, set := range []struct {
+		path string
+		to   any
+	}{{"version", "14"}, {"engine", "mysql"}, {"disk[0].iops", int64(3000)}, {"credits[0].kind", "standard"}, {"on", true}} {
+		if changed, err = changed.With(set.path, set.to); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for path, want := range map[string]Value{
+		"version": {Raw: "14"}, "engine": {Raw: "mysql"}, "size": read(object, "size"), "on": {Raw: true},
+		"disk[0].iops": {Raw: json.Number("3000")}, "disk[0].type": {Raw: "gp2"}, "disk[0].key": {State: Unknown}, "disk[1].type": {Raw: "io1"},
+		"credits[0].kind": {Raw: "standard"},
+	} {
 		if got := read(changed, path); got != want {
 			t.Errorf("%s: %+v, want %+v", path, got, want)
 		}
 	}
-	if version, engine := read(object, "version"), read(object, "engine"); version.State != Unknown || engine.Raw != "postgres" || !engine.Sensitive {
-		t.Errorf("the object changed: %+v, %+v", version, engine)
+	if version, engine, iops := read(object, "version"), read(object, "engine"), read(object, "disk[0].iops"); version.State != Unknown || engine.Raw != "postgres" || !engine.Sensitive || iops.State != Unknown {
+		t.Errorf("the object changed: %+v, %+v, %+v", version, engine, iops)
+	}
+	if _, err := object.With("disk[", "gp3"); err == nil {
+		t.Error("a malformed path was set")
 	}
 }
 

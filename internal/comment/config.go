@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
@@ -20,6 +21,21 @@ type Config struct {
 	// Opportunities is comment.opportunities, nil when the file does not set
 	// it, and false when its value is not a switch.
 	Opportunities *bool
+	// CheaperSettingsOff is true when comment.cheaper_settings turns every
+	// cheaper setting off, or is of no form this release reads, and
+	// CheaperExcept are the addresses its except list leaves out.
+	CheaperSettingsOff bool
+	CheaperExcept      []string
+}
+
+// CheaperLeftOut says whether the file leaves the cheaper settings of a
+// resource out. An entry of the except list is an address as the comment
+// writes it, or the start of one before a *.
+func (c Config) CheaperLeftOut(address string) bool {
+	return c.CheaperSettingsOff || slices.ContainsFunc(c.CheaperExcept, func(entry string) bool {
+		start, open := strings.CutSuffix(entry, "*")
+		return entry == address || open && strings.HasPrefix(address, start)
+	})
 }
 
 // OpportunitiesOn says whether a report states the savings opportunities that
@@ -45,7 +61,7 @@ var reservedKeys = map[string]bool{
 // The policy's own parser names its keys, so the two never drift apart.
 var knownKeys = map[string]map[string]bool{
 	"":         {"comment": true, "policy": true, "approval": true, policy.PackKey: true, "prices": true, "workload": true},
-	"comment":  {"show_cost": true, "receipts": true, "opportunities": true},
+	"comment":  {"show_cost": true, "receipts": true, "opportunities": true, "cheaper_settings": true},
 	"prices":   {"models": true},
 	"policy":   keySet(policy.Keys()),
 	"approval": keySet(policy.ApprovalKeys()),
@@ -104,7 +120,57 @@ func ParseConfig(data []byte) (Config, []string, error) {
 		}
 		config.Opportunities = &opportunities
 	}
+	except, word, err := readExcept(&root)
+	warnings = append(warnings, word...)
+	if err != nil {
+		warnings = append(warnings, fmt.Sprintf("costroid: warning: no cheaper setting is stated: %s", strings.TrimPrefix(err.Error(), "comment: ")))
+	}
+	config.CheaperSettingsOff, config.CheaperExcept = except == nil, except
 	return config, warnings, nil
+}
+
+// maxExcept bounds the except list of comment.cheaper_settings, and
+// maxExceptEntry one address of it, in bytes.
+const (
+	maxExcept      = 200
+	maxExceptEntry = 512
+)
+
+// readExcept reads comment.cheaper_settings: a switch, or a mapping whose
+// except lists the addresses to leave out. It answers nil when every cheaper
+// setting is off, and an empty list when none is.
+func readExcept(root *yaml.Node) (except []string, warnings []string, err error) {
+	section := child(root, "comment")
+	if section == nil || child(section, "cheaper_settings") == nil {
+		return []string{}, nil, nil
+	}
+	value := child(section, "cheaper_settings")
+	if value.Kind != yaml.MappingNode {
+		on, warnings, err := readSwitch(root, "cheaper_settings")
+		switch {
+		case err != nil:
+			return nil, warnings, errors.New("comment: comment.cheaper_settings in costroid.yml must be true, false, or a mapping with except")
+		case !on:
+			return nil, warnings, nil
+		}
+		return []string{}, warnings, nil
+	}
+	list := child(value, "except")
+	off := fmt.Errorf("comment: comment.cheaper_settings in costroid.yml must hold except alone, a list of up to %d addresses, each a text of up to %d bytes with a * at its end or none", maxExcept, maxExceptEntry)
+	if len(value.Content) != 2 || list == nil || list.Kind != yaml.SequenceNode || len(list.Content) > maxExcept {
+		return nil, nil, off
+	}
+	except = []string{}
+	for _, entry := range list.Content {
+		if entry.Kind == yaml.AliasNode {
+			entry = entry.Alias
+		}
+		if entry.Kind != yaml.ScalarNode || entry.Tag != "!!str" || entry.Value == "" || len(entry.Value) > maxExceptEntry || strings.Contains(strings.TrimSuffix(entry.Value, "*"), "*") {
+			return nil, nil, off
+		}
+		except = append(except, entry.Value)
+	}
+	return except, nil, nil
 }
 
 // readSwitch reads one of the comment's switches, true when absent. A YAML

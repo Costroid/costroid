@@ -10,6 +10,7 @@
 - [Price infrastructure on each merge request](gitlab-infrastructure.md) does the same on GitLab, for Terraform, Pulumi, CloudFormation and Bicep. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 - [Price infrastructure on Azure DevOps](azure-devops.md) does it on each pull request in Azure Repos. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 - [Price a plan in the action](#price-a-plan-in-the-action) puts it beside the cost of the agent your workflow runs.
+- [Cheaper settings](#cheaper-settings) names a setting that costs less on the resources a pull request changes. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 - [What it prices](#what-it-prices) lists each resource type and what is left out of it.
 - [The usage file](#the-usage-file) states what a plan cannot, such as the gigabytes a gateway carries.
 - [The command](#the-command) reads an estimate that another tool made.
@@ -210,7 +211,7 @@ Microsoft.Web/serverfarms.plan  instance hours          1488 Hours  USD 0.163   
 Microsoft.Web/serverfarms.plan  internet data transfer                                       left out
 Microsoft.Web/serverfarms.plan  other data transfer                                          left out
 
-USD 360.84 a month for 2026-12 (744 hours), USD 121.272 before the change, from price bundle 9a156d893299e4d1.
+USD 360.84 a month for 2026-12 (744 hours), USD 121.272 before the change, from price bundle 13dde741ec4557ca.
 ```
 
 The unit prices of this example are made up. Yours are Azure's list prices of the day. The change adds USD 239.568 a month here: the cache and the second instance. The site `shop-web` runs on the plan and has no charge of its own.
@@ -284,7 +285,7 @@ shop/Web      root volume          50 GB-Months  USD 0.08    USD 4.00   defaulte
 shop/Web      internet egress                                           left out
 shop/Web      other data transfer                                       left out
 
-USD 83.364 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 9a156d893299e4d1.
+USD 83.364 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 13dde741ec4557ca.
 ```
 
 The unit prices of this example are made up. Yours are AWS's list prices of the day, in the stack's own Region.
@@ -378,7 +379,7 @@ aws:ec2:Instance::web               other data transfer                         
 aws:secretsmanager:Secret::api-key  secret               1 Secrets     USD 0.50    USD 0.50   complete
 aws:secretsmanager:Secret::api-key  requests                                                  left out
 
-USD 83.364 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 9a156d893299e4d1.
+USD 83.364 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 13dde741ec4557ca.
 ```
 
 The unit prices of this example are made up. Yours are the list prices of the day, in the region of the stack.
@@ -2597,6 +2598,80 @@ Infrastructure estimate: not available (the step that writes it did not run or w
 ```
 
 The note holds a reason from a closed list and the source, and nothing else. The reasons are `no_file`, and the action's own for a plan, which [Price a plan in the action](#price-a-plan-in-the-action) lists. The run's result object beside the rows does not carry it. The report's machine block states it as the last entry of `estimates`, `{"source": "infrastructure", "reason": "no_file"}`, with no amount. A later command that reads the file removes the note. The GitLab template keeps `costroid-rows.infrastructure.json` in the agent job's `artifacts`, beside the other two files.
+
+## Cheaper settings
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+When a pull request adds or changes a resource that has a cheaper setting, the comment names the setting, what it would cost less and what stays the same:
+
+```markdown
+2 of `aws_ebs_volume.data` would together cost USD 32.234375 a month less at list price with `type` set to `gp3`, `iops` to `3600` and `throughput` to `250`. It keeps the IOPS and the throughput that `gp2` gives at this size ([page](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html)).
+```
+
+It needs no token, no bill and no Costroid Platform. The step that runs `costroid infra estimate --out` prices the planned resource a second time from the same bundle, with those settings changed, and leaves the difference in the note beside the rows, `costroid-rows.opportunities.json`. The figure is an estimate at list price for one month. It is in no total, and it is never a saving made. The check's verdict never reads it.
+
+The comment holds the three largest, each of 1 a month or more in the estimate's currency. The machine block holds 20 under `cheaper_settings`, as [`docs/agents.md`](agents.md#cheaper-settings) describes. A comment that [withholds amounts](configuration.md) names none.
+
+### What is offered
+
+Each rule comes from the provider's own page, which the comment links. These are the rules:
+
+| Resource | Offered | When it already runs | The provider's page |
+| -------- | ------- | -------------------- | ------------------- |
+| `aws_ebs_volume`, and the root volume of an `aws_instance` | `gp2` to `gp3`, with the IOPS and the throughput `gp2` gives at the size | Offered | [Amazon EBS](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html) |
+| `aws_ebs_volume` | `io1` above 32,000 IOPS to `io2` | Offered | [Amazon EBS](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html) |
+| `aws_opensearch_domain` | `gp2` to `gp3`, on `t3`, `c5`, `m5` and `r5` instances and the Graviton types from the sixth generation | Not offered | [AWS](https://aws.amazon.com/blogs/big-data/lower-your-amazon-opensearch-service-storage-cost-with-gp3-amazon-ebs-volumes/) |
+| `aws_instance` | `m4`, `c4` and `r4` up to `4xlarge` to the same size of `m5`, `c5` and `r5` | Not offered | [Amazon EC2](https://docs.aws.amazon.com/ec2/latest/instancetypes/pg.html) |
+| `aws_instance` | `i2` to the same size of `i3` | Not offered | [Amazon EC2](https://aws.amazon.com/ec2/previous-generation/) |
+| `aws_elasticache_replication_group`, `aws_elasticache_serverless_cache` | Redis OSS 7 to Valkey | An upgrade | [Amazon ElastiCache](https://aws.amazon.com/elasticache/faqs/) |
+| `aws_memorydb_cluster` | Redis OSS 7 to Valkey | An upgrade | [AWS](https://aws.amazon.com/blogs/database/amazon-elasticache-and-amazon-memorydb-announce-support-for-valkey/) |
+| `aws_db_instance` with PostgreSQL or MySQL | A version with standard support | An upgrade | [Amazon RDS](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html) |
+| `aws_eks_cluster` | A version with standard support | An upgrade | [Amazon EKS](https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html) |
+| `aws_elasticache_cluster`, `aws_elasticache_replication_group` | Redis OSS 7.1 | An upgrade | [Amazon ElastiCache](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/extended-support-charges.html) |
+| `aws_opensearch_domain` | A version with standard support | An upgrade | [Amazon OpenSearch Service](https://docs.aws.amazon.com/opensearch-service/latest/developerguide/what-is.html) |
+| `google_sql_database_instance` that states the edition `ENTERPRISE` | A version with standard support | An upgrade | [PostgreSQL](https://docs.cloud.google.com/sql/docs/postgres/db-versions), [MySQL](https://docs.cloud.google.com/sql/docs/mysql/db-versions) |
+| `google_container_cluster` | A version with standard support | An upgrade | [GKE](https://cloud.google.com/kubernetes-engine/pricing) |
+| `azurerm_postgresql_flexible_server` | PostgreSQL 16 | An upgrade | [Microsoft](https://learn.microsoft.com/en-us/azure/postgresql/configure-maintain/extended-support) |
+| `azurerm_mysql_flexible_server` | MySQL 8.4 | An upgrade | [Microsoft](https://learn.microsoft.com/en-us/azure/mysql/concepts-version-policy) |
+
+An offer needs all of this:
+
+- The pull request adds the resource or changes it. One the plan leaves as it is gets no offer.
+- The plan states every value the rule reads. Where one is unknown until the apply, or marked sensitive, there is no offer, and the machine block counts the resource.
+- The resource, priced again, costs less. From 171 to 250 GiB, `gp3` with what `gp2` gave costs more, so no offer is made.
+- Every part of the resource that has a price today has one with the new setting.
+
+A CloudFormation change set, a Bicep or ARM what-if and a Pulumi preview get the same offers, and the comment then names the settings as that file does. CloudFormation replaces an instance whose root volume changes its type, and can replace an OpenSearch domain whose version changes, so a change set gets neither offer for one that already runs.
+
+### Before you take one
+
+Costroid checks the price of a setting. It does not check whether your application can take it, so the comment says what to check first.
+
+For a resource that already runs, "An upgrade" in the table means that the comment says so in those words:
+
+```markdown
+`module.db.aws_db_instance.orders` pays for Extended Support. PostgreSQL `15` would cost USD 297.60 a month less at list price. It is an upgrade to plan and test, and standard support for `15` ends on 2028-02-29. The instance class and the storage stay as they are ([page](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html)).
+```
+
+- **A newer version of a database.** Test the application on a copy first. Terraform refuses a new major version of an `aws_db_instance` until `allow_major_version_upgrade` is `true`. A parameter group belongs to one version, so the newer version needs its own.
+- **Kubernetes.** A control plane moves one minor version at a time. The comment names the version that ends the fee, which can be several upgrades away. Upgrade the nodes and the add-ons with it.
+- **Valkey.** It reads the commands of Redis OSS 7. Check that the client library works with it, and give the cache a parameter group of the Valkey family.
+- **A newer instance type.** `m5`, `c5`, `r5` and `i3` present their disks as NVMe devices or need the ENA driver, so an old image may not start. Check the image first.
+
+### Leave one out
+
+`comment.cheaper_settings` in `costroid.yml` turns them off, all or by address:
+
+```yaml
+comment:
+  cheaper_settings:
+    except:
+      - module.db.aws_db_instance.orders
+      - module.legacy.*
+```
+
+An address without an index, such as `aws_ebs_volume.data`, stands for every instance of the resource. A `*` at the end takes every address that starts with the text before it. `cheaper_settings: false` turns off every offer. The machine block counts what is left out.
 
 ## Savings opportunities
 

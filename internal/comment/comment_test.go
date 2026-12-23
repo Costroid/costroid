@@ -694,11 +694,12 @@ func TestThousandsOfDistinctStringsStayInsideGitHubsLimit(t *testing.T) {
 // The most that stands open on any surface of a golden state, outside every
 // fold and outside the table: paragraphs, the comment's heading and its two
 // closing lines among them, and words. Both are what the goldens reach today,
-// in the state of a demoted rule beside a failing one with amounts withheld,
-// so a paragraph added in the open there fails the count.
+// the paragraphs in the state of a demoted rule beside a failing one with
+// amounts withheld and the words in that of three cheaper settings, so a
+// paragraph added in the open there fails the count.
 const (
 	maxOpenParagraphs = 10
-	maxOpenWords      = 203
+	maxOpenWords      = 226
 	// defaultOpenParagraphs is what the default comment holds in the open, a
 	// run within its budget on rows the agent's job wrote: the sentence, the
 	// heading, the line that names the run, and the two closing lines.

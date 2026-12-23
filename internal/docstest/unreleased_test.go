@@ -848,6 +848,11 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `operations`, `messages`, `query_units` | `azurerm_digital_twins_instance`"},
 	{"infrastructure.md", "| `ingested_gb`, `queried_gb` | `azurerm_log_analytics_workspace_table`"},
 	{"infrastructure.md", "| `long_term_gb`         | `azurerm_log_analytics_workspace_table`"},
+	{"infrastructure.md", "- [Cheaper settings]"},
+	{"infrastructure.md", "## Cheaper settings"},
+	{"agents.md", "## Cheaper settings"},
+	{"configuration.md", "| `comment.cheaper_settings` |"},
+	{"troubleshooting.md", "| `costroid: warning: no cheaper setting is stated: "},
 }
 
 // latestRelease is the version of the first release CHANGELOG.md describes.

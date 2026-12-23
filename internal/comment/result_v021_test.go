@@ -23,13 +23,16 @@ var resultV021SchemaPath = filepath.Join("testdata", "result-v0.21.schema.json")
 // Costroid/costroid-schemas:
 //
 //	git show main:result/v0.21/result.schema.json | sha256sum
-const resultV021SchemaSHA256 = "ff3b36f38fd64b6408fa7c7e071d4257bf01ea0929cea21b86f20a4a1789ce44"
+const resultV021SchemaSHA256 = "98efeb942cda0504bb4d14254ee4589e5cb5eb36070df775763fd9264fb12899"
 
 // addedIn021 reports whether the report holds what only a result/v0.21 object
-// does: an estimate that leaves resources out, or one of a change set with no
-// change.
+// does: an estimate that leaves resources out, one of a change set with no
+// change, or cheaper settings.
 func addedIn021(input Input) bool {
 	if note := input.EstimateNote; note != nil && note.Reason == focusfile.ReasonUnchanged {
+		return true
+	}
+	if input.CheaperSettings != nil {
 		return true
 	}
 	return slices.ContainsFunc(input.Ledger.Infrastructure.Figures, func(f InfrastructureFigure) bool { return f.Stated.Covers != "" })

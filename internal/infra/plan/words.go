@@ -125,6 +125,20 @@ func (r Resource) Words(sentence string) string {
 	return sentence
 }
 
+// Setting is what the form the resource is written in calls the attribute at
+// path, empty for one it does not have.
+func (r Resource) Setting(path string) string {
+	body := r.Body()
+	if body == nil || r.Azure == nil && r.CloudFormation == nil && body.attributes == nil {
+		return path
+	}
+	property := body.Property(path)
+	if r.Pulumi != nil {
+		return r.Pulumi.words(property)
+	}
+	return property
+}
+
 var (
 	// inBody is a property of an Azure body or of a CloudFormation resource,
 	// which Pulumi writes without the names around it.

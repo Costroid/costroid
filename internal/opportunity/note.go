@@ -38,6 +38,10 @@ type Note struct {
 	Withheld  bool      `json:"withheld,omitempty"`
 	Resources Resources `json:"resources"`
 	Changed   []Changed `json:"changed,omitempty"`
+	// Cheaper is what the rules offer the resources the plan adds or changes,
+	// nil when they had nothing to say. It names no id of the bill, so a
+	// withheld note holds it too.
+	Cheaper *CheaperNote `json:"cheaper_settings,omitempty"`
 }
 
 // Changed is one resource the pull request changes.
@@ -131,7 +135,7 @@ func (n Note) check() error {
 			}
 		}
 	}
-	return nil
+	return n.Cheaper.check()
 }
 
 func (w Waste) check() error {

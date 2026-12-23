@@ -1409,13 +1409,13 @@ func (p *Plan) parents(r Resource, refs []string) []string {
 			out = append(out, ref)
 			continue
 		}
-		out = append(out, p.references[prefix+configAddress(other)]["parent_id"]...)
+		out = append(out, p.references[prefix+BlockAddress(other)]["parent_id"]...)
 	}
 	// Terraform lists the resource of such a reference beside it.
 	return slices.DeleteFunc(out, func(ref string) bool {
 		return slices.Contains(refs, ref+".parent_id") ||
 			slices.ContainsFunc(refs, func(full string) bool {
-				return strings.HasSuffix(full, ".parent_id") && configAddress(full) == ref+".parent_id"
+				return strings.HasSuffix(full, ".parent_id") && BlockAddress(full) == ref+".parent_id"
 			})
 	})
 }

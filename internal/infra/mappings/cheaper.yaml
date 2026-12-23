@@ -1,0 +1,303 @@
+# Settings that give at least the same for a lower list price. Each rule comes
+# from the provider's own page. A report offers one only where the plan states
+# every value the rule reads, and where the resource, priced again with the
+# settings changed, costs less.
+#
+# now, product, keeps and check are words a report writes, so each is a whole
+# clause or sentence and holds nothing of the plan.
+schema: costroid.cheaper/v1
+rules:
+  # gp3 comes with 3,000 IOPS and 125 MiB/s, and gp2 gives 3 IOPS a GiB, with
+  # bursts to 3,000, and 128 or 250 MiB/s by its size. The offer buys what gp2
+  # gave, so from 171 to 250 GiB it costs more, and there is none.
+  - name: ebs_gp2_to_gp3
+    type: aws_ebs_volume
+    when: attr("type") == "gp2"
+    set:
+      - {path: type, to: '"gp3"'}
+      - {path: iops, to: 'math.greatest(3000, math.least(attr("size") * 3, 16000))'}
+      - {path: throughput, to: 'attr("size") > 170 ? 250 : 128'}
+    keeps: It keeps the IOPS and the throughput that `gp2` gives at this size.
+    page: https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html
+    read: 2026-12-21
+    running: same
+  - name: ec2_root_gp2_to_gp3
+    type: aws_instance
+    when: attr("root_block_device[0].volume_type") == "gp2"
+    set:
+      - {path: 'root_block_device[0].volume_type', to: '"gp3"'}
+      - {path: 'root_block_device[0].iops', to: 'math.greatest(3000, math.least(attr("root_block_device[0].volume_size") * 3, 16000))'}
+      - {path: 'root_block_device[0].throughput', to: 'attr("root_block_device[0].volume_size") > 170 ? 250 : 128'}
+    keeps: It keeps the IOPS and the throughput that `gp2` gives at this size.
+    page: https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html
+    read: 2026-12-21
+    running: same
+    stack_replaces: true
+
+  # A version past its standard support pays Extended Support. The version
+  # offered is the oldest that keeps standard support for a year more, or the
+  # one that keeps it longest.
+  - name: rds_postgres_extended_support
+    type: aws_db_instance
+    when: attr("engine") == "postgres"
+    parts: [extended support, extended support year 3]
+    set:
+      - {path: engine_version, to: 'first_lasting("extended_support_starts", "postgres ", 12)'}
+    keeps: The instance class and the storage stay as they are.
+    page: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html
+    read: 2026-12-22
+    running: upgrade
+    now: pays for Extended Support
+    product: PostgreSQL
+    support: true
+    check:
+      engine_upgrade: the application and any parameter group fit the newer version.
+  - name: rds_mysql_extended_support
+    type: aws_db_instance
+    when: attr("engine") == "mysql"
+    parts: [extended support, extended support year 3]
+    set:
+      - {path: engine_version, to: 'first_lasting("extended_support_starts", "mysql ", 12)'}
+    keeps: The instance class and the storage stay as they are.
+    page: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html
+    read: 2026-12-22
+    running: upgrade
+    now: pays for Extended Support
+    product: MySQL
+    support: true
+    check:
+      engine_upgrade: the application and any parameter group fit the newer version.
+  # Amazon EKS gives a version 14 months of standard support, so a year more
+  # would name the newest alone.
+  - name: eks_extended_support
+    type: aws_eks_cluster
+    parts: [extended support]
+    set:
+      - {path: version, to: 'first_lasting("standard_support_ends", "", 6)'}
+    keeps: The cluster stays the same but for its version.
+    page: https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html
+    read: 2026-12-22
+    running: upgrade
+    now: pays for extended support
+    product: Kubernetes
+    support: true
+    check:
+      engine_upgrade: the workloads and the add-ons run on the newer version.
+  - name: elasticache_group_extended_support
+    type: aws_elasticache_replication_group
+    parts: [extended support, extended support year 3]
+    set:
+      - {path: engine_version, to: '"7.1"'}
+    keeps: The engine, the node type and the number of nodes stay as they are.
+    page: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/extended-support-charges.html
+    read: 2026-12-17
+    running: upgrade
+    now: pays for Extended Support
+    product: Redis OSS
+    check:
+      engine_upgrade: the application and any parameter group fit the newer version.
+  - name: elasticache_cluster_extended_support
+    type: aws_elasticache_cluster
+    parts: [extended support, extended support year 3]
+    set:
+      - {path: engine_version, to: '"7.1"'}
+    keeps: The engine, the node type and the number of nodes stay as they are.
+    page: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/extended-support-charges.html
+    read: 2026-12-17
+    running: upgrade
+    now: pays for Extended Support
+    product: Redis OSS
+    check:
+      engine_upgrade: the application and any parameter group fit the newer version.
+  # The versions of one major number leave standard support together, so the
+  # lowest of them that still has it is offered.
+  - name: opensearch_extended_support
+    type: aws_opensearch_domain
+    when: attr("engine_version").contains("_")
+    parts: [extended support, extended support data nodes]
+    set:
+      - path: engine_version
+        to: 'cel.bind(major, attr("engine_version").split(".")[0] + ".", cel.bind(next, first_lasting("extended_support_starts", major, 12), next == "" ? "" : major + next))'
+    keeps: The instances and the storage stay as they are.
+    page: https://docs.aws.amazon.com/opensearch-service/latest/developerguide/what-is.html
+    read: 2026-12-20
+    running: upgrade
+    stack_replaces: true
+    now: pays for Extended Support
+    product: The version
+    support: true
+    check:
+      engine_upgrade: the application and its client work with the newer version.
+  # An instance that does not state its edition gets Enterprise Plus with a
+  # newer version, which costs more, so the plan must state Enterprise.
+  - name: cloud_sql_postgres_extended_support
+    type: google_sql_database_instance
+    when: attr("settings[0].edition") == "ENTERPRISE" && attr("database_version").startsWith("POSTGRES_")
+    parts: [extended support]
+    set:
+      - path: database_version
+        to: 'cel.bind(next, first_lasting("extended_support_starts", "POSTGRES_", 12), next == "" ? "" : "POSTGRES_" + next)'
+    keeps: The machine type and the storage stay as they are.
+    page: https://docs.cloud.google.com/sql/docs/postgres/db-versions
+    read: 2026-12-22
+    running: upgrade
+    now: pays for extended support
+    product: The version
+    support: true
+    check:
+      engine_upgrade: the application runs on the newer version.
+  # Google has set no day for the extended support of MySQL 8.4.
+  - name: cloud_sql_mysql_extended_support
+    type: google_sql_database_instance
+    when: attr("settings[0].edition") == "ENTERPRISE" && attr("database_version").startsWith("MYSQL_")
+    parts: [extended support]
+    set:
+      - {path: database_version, to: '"MYSQL_8_4"'}
+    keeps: The machine type and the storage stay as they are.
+    page: https://docs.cloud.google.com/sql/docs/mysql/db-versions
+    read: 2026-12-16
+    running: upgrade
+    now: pays for extended support
+    product: The version
+    check:
+      engine_upgrade: the application runs on the newer version.
+  - name: gke_extended_period
+    type: google_container_cluster
+    parts: [extended period fee]
+    set:
+      - {path: min_master_version, to: 'first_lasting("standard_support_ends", "", 6)'}
+    keeps: The cluster stays on the Extended channel.
+    page: https://cloud.google.com/kubernetes-engine/pricing
+    read: 2026-12-22
+    running: upgrade
+    now: pays the fee of the extended period
+    product: Kubernetes
+    support: true
+    check:
+      engine_upgrade: the workloads run on the newer version.
+  # Microsoft has set no day for the versions after 14, and the PostgreSQL
+  # community ends its support of 15 in November 2027.
+  - name: azure_postgresql_extended_support
+    type: azurerm_postgresql_flexible_server
+    parts: [extended support]
+    set:
+      - {path: version, to: '"16"'}
+    keeps: The size and the storage stay as they are.
+    page: https://learn.microsoft.com/en-us/azure/postgresql/configure-maintain/extended-support
+    read: 2026-12-07
+    running: upgrade
+    now: pays for extended support
+    product: PostgreSQL
+    check:
+      engine_upgrade: the application and the server's extensions run on the newer version.
+  - name: azure_mysql_extended_support
+    type: azurerm_mysql_flexible_server
+    parts: [extended support]
+    set:
+      - {path: version, to: '"8.4"'}
+    keeps: The size and the storage stay as they are.
+    page: https://learn.microsoft.com/en-us/azure/mysql/concepts-version-policy
+    read: 2026-11-26
+    running: upgrade
+    now: pays for extended support
+    product: MySQL
+    check:
+      engine_upgrade: the application runs on the newer version.
+
+  # Valkey 7.2 takes over from Redis OSS 7. A global datastore moves as a whole,
+  # which one resource's settings do not say.
+  - name: elasticache_redis_to_valkey
+    type: aws_elasticache_replication_group
+    when: attr("engine") == "redis" && attr("engine_version").startsWith("7.") && !global_store
+    set:
+      - {path: engine, to: '"valkey"'}
+      - {path: engine_version, to: '"7.2"'}
+    keeps: The node type and the number of nodes stay as they are.
+    page: https://aws.amazon.com/elasticache/faqs/
+    read: 2026-12-11
+    running: upgrade
+    now: runs Redis OSS
+    product: Valkey
+    check:
+      client_library: the client and any parameter group work with Valkey.
+  - name: elasticache_serverless_redis_to_valkey
+    type: aws_elasticache_serverless_cache
+    when: attr("engine") == "redis" && attr("major_engine_version") == "7"
+    set:
+      - {path: engine, to: '"valkey"'}
+      - {path: major_engine_version, to: '"7"'}
+    keeps: The limits of the cache stay as they are.
+    page: https://aws.amazon.com/elasticache/faqs/
+    read: 2026-12-11
+    running: upgrade
+    now: runs Redis OSS
+    product: Valkey
+    check:
+      client_library: the client works with Valkey.
+  - name: memorydb_redis_to_valkey
+    type: aws_memorydb_cluster
+    when: attr("engine") == "redis" && attr("engine_version").startsWith("7.")
+    becomes: {data written: data written to valkey}
+    set:
+      - {path: engine, to: '"valkey"'}
+      - {path: engine_version, to: '"7.2"'}
+    keeps: The node type and the number of nodes stay as they are.
+    page: https://aws.amazon.com/blogs/database/amazon-elasticache-and-amazon-memorydb-announce-support-for-valkey/
+    read: 2026-11-01
+    running: upgrade
+    now: runs Redis OSS
+    product: Valkey
+    check:
+      client_library: the client and any parameter group work with Valkey.
+
+  # Up to 32,000 IOPS the two cost the same.
+  - name: ebs_io1_to_io2
+    type: aws_ebs_volume
+    when: attr("type") == "io1" && attr("iops") > 32000
+    set:
+      - {path: type, to: '"io2"'}
+    keeps: The size and the IOPS stay as they are, and AWS states a higher durability for `io2`.
+    page: https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html
+    read: 2026-12-21
+    running: same
+
+  # The sizes with the same vCPUs, and at least the memory, the network and the
+  # bandwidth to EBS. The larger ones of m4, c4 and r4 have no such size. t2 is
+  # not here: a t3 in standard mode starts with no launch credits.
+  - name: ec2_previous_generation
+    type: aws_instance
+    when: 'attr("instance_type").matches("^(m4|c4|r4)[.](large|xlarge|2xlarge|4xlarge)$") && (!configured("tenancy") || attr("tenancy") != "host")'
+    set:
+      - {path: instance_type, to: 'attr("instance_type").replace("4.", "5.")'}
+    keeps: The newer type has the same vCPUs and at least the memory.
+    page: https://docs.aws.amazon.com/ec2/latest/instancetypes/pg.html
+    read: 2026-12-21
+    running: none
+    check:
+      image_drivers: the image needs the NVMe and ENA drivers.
+  - name: ec2_i2_to_i3
+    type: aws_instance
+    when: 'attr("instance_type").matches("^i2[.](xlarge|2xlarge|4xlarge|8xlarge)$") && (!configured("tenancy") || attr("tenancy") != "host")'
+    set:
+      - {path: instance_type, to: 'attr("instance_type").replace("i2.", "i3.")'}
+    keeps: The newer type has the same vCPUs and memory, and more local storage.
+    page: https://aws.amazon.com/ec2/previous-generation/
+    read: 2026-11-30
+    running: none
+    check:
+      image_drivers: the image needs the NVMe and ENA drivers.
+
+  # A gp3 volume of a domain comes with more IOPS and throughput as it grows.
+  # The offer states what gp2 gives, and pays for what of it is not included.
+  # What a running domain does while its volumes change is not on a page read.
+  - name: opensearch_gp2_to_gp3
+    type: aws_opensearch_domain
+    when: 'attr("ebs_options[0].volume_type") == "gp2" && attr("cluster_config[0].instance_type").matches("^(t3|c5|m5|r5|[cmr][678]g)[.]")'
+    set:
+      - {path: 'ebs_options[0].volume_type', to: '"gp3"'}
+      - {path: 'ebs_options[0].iops', to: 'math.greatest(3000, math.least(attr("ebs_options[0].volume_size") * 3, 16000))'}
+      - {path: 'ebs_options[0].throughput', to: 'attr("ebs_options[0].volume_size") > 170 ? 250 : 128'}
+    keeps: It keeps the IOPS and the throughput that `gp2` gives at this size.
+    page: https://aws.amazon.com/blogs/big-data/lower-your-amazon-opensearch-service-storage-cost-with-gp3-amazon-ebs-volumes/
+    read: 2026-12-22
+    running: none

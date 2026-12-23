@@ -1,0 +1,201 @@
+package comment
+
+import (
+	"encoding/json"
+	"fmt"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/Costroid/costroid/internal/infra/mapping"
+	"github.com/Costroid/costroid/internal/infra/mappings"
+	"github.com/Costroid/costroid/internal/opportunity"
+)
+
+// carriedRules are the rules the program carries, as a report reads them.
+func carriedRules(t *testing.T) []opportunity.CheaperRule {
+	t.Helper()
+	carried, err := mapping.ReadCheaper(mappings.Files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rules []opportunity.CheaperRule
+	for _, rule := range carried {
+		rules = append(rules, opportunity.CheaperRule{
+			Name: rule.Name, Page: rule.Page, Read: rule.Read,
+			Keeps: rule.Keeps, Now: rule.Now, Product: rule.Product, Support: rule.Support, Check: rule.Check,
+		})
+	}
+	return rules
+}
+
+// cheaperOffer is an offer of one setting, as infra estimate notes it.
+func cheaperOffer(address, rule, path, from, to, less string) opportunity.CheaperOffer {
+	return opportunity.CheaperOffer{
+		Address: address, Instances: 1, Rule: rule, Less: less, Quality: opportunity.Complete,
+		Settings: []opportunity.CheaperSetting{{Path: path, From: opportunity.SettingValue(from), To: opportunity.SettingValue(to)}},
+	}
+}
+
+func cheaperFound(t *testing.T, note opportunity.CheaperNote) *opportunity.CheaperFound {
+	t.Helper()
+	whole := noteOf(nil)
+	whole.Cheaper = &note
+	text, err := whole.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	read, err := opportunity.ParseNote([]byte(text))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return read.CheaperSettings(carriedRules(t), func(string) bool { return false })
+}
+
+// cheaperStates are reports with cheaper settings: of a block of two volumes,
+// of a database that runs and of one that is new, on assumed usage and on a
+// default, of more than the comment states, and of none with a resource that
+// leaves a value out.
+func cheaperStates(t *testing.T) map[string]Input {
+	t.Helper()
+	disks := cheaperOffer("aws_ebs_volume.data", "ebs_gp2_to_gp3", "type", "gp2", "gp3", "32.234375")
+	disks.Instances = 2
+	disks.Settings = append(disks.Settings,
+		opportunity.CheaperSetting{Path: "iops", From: opportunity.SettingValue(nil), To: opportunity.SettingValue(3600)},
+		opportunity.CheaperSetting{Path: "throughput", From: opportunity.SettingValue(nil), To: opportunity.SettingValue(250)})
+	orders := cheaperOffer("module.db.aws_db_instance.orders", "rds_postgres_extended_support", "engine_version", "13.20", "15", "297.6")
+	orders.Until = "2028-03-01T00:00:00Z"
+	fresh := orders
+	orders.Runs, fresh.Quality = true, opportunity.Defaulted
+	pages := cheaperOffer("aws_elasticache_serverless_cache.pages", "elasticache_serverless_redis_to_valkey", "engine", "redis", "valkey", "131.688")
+	pages.Quality = opportunity.AssumedUsage
+	cache := cheaperOffer("aws_memorydb_cluster.profiles", "memorydb_redis_to_valkey", "engine", "redis", "valkey", "178.56")
+	cache.Settings = append(cache.Settings, cheaperOffer("a", "b", "engine_version", "7.1", "7.2", "1").Settings...)
+	cache.Runs = true
+	small := cheaperOffer("aws_ebs_volume.small", "ebs_io1_to_io2", "type", "io1", "io2", "0.99")
+
+	states := map[string]Input{}
+	for name, note := range map[string]opportunity.CheaperNote{
+		"cheaper-settings":         {Offers: []opportunity.CheaperOffer{orders, pages, disks}, Unknown: 1},
+		"cheaper-settings-new":     {Offers: []opportunity.CheaperOffer{fresh, small}},
+		"cheaper-settings-more":    {Offers: []opportunity.CheaperOffer{small, disks, orders, cache, pages}, Omitted: 2},
+		"cheaper-settings-unknown": {Unknown: 3},
+	} {
+		input := withHCPEstimate(t, realInput(t), hcpEstimateLines(t, "USD"))
+		input.CheaperSettings = cheaperFound(t, note)
+		states[name] = input
+	}
+	states["cheaper-settings-withheld"] = withheld(states["cheaper-settings"])
+	return states
+}
+
+// TestTheCommentStatesTheCheaperSettings reads the paragraphs of each state.
+// The comment holds each in the open, and a copy that withholds amounts none.
+func TestTheCommentStatesTheCheaperSettings(t *testing.T) {
+	const rds = "The instance class and the storage stay as they are ([page](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html))."
+	orders := "`module.db.aws_db_instance.orders` pays for Extended Support. PostgreSQL `15` would cost USD 297.60 a month less at list price. It is an upgrade to plan and test, and standard support for `15` ends on 2028-02-29. " + rds
+	pages := "`aws_elasticache_serverless_cache.pages` would cost USD 131.688 a month less at list price with `engine` set to `valkey`. The limits of the cache stay as they are ([page](https://aws.amazon.com/elasticache/faqs/)). Check first: the client works with Valkey. The figure rests on assumed usage."
+	want := map[string][]string{
+		"cheaper-settings": {orders, pages,
+			"2 of `aws_ebs_volume.data` would together cost USD 32.234375 a month less at list price with `type` set to `gp3`, `iops` to `3600` and `throughput` to `250`. It keeps the IOPS and the throughput that `gp2` gives at this size ([page](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html))."},
+		"cheaper-settings-new": {
+			"`module.db.aws_db_instance.orders` would cost USD 297.60 a month less at list price with `engine_version` set to `15`. Standard support for `15` ends on 2028-02-29. " + rds + " Check first: the application and any parameter group fit the newer version. The figure takes a default for a value the plan does not state."},
+		"cheaper-settings-more": {orders,
+			"`aws_memorydb_cluster.profiles` runs Redis OSS. Valkey `7.2` would cost USD 178.56 a month less at list price. It is an upgrade to plan and test. The node type and the number of nodes stay as they are ([page](https://aws.amazon.com/blogs/database/amazon-elasticache-and-amazon-memorydb-announce-support-for-valkey/)).",
+			pages + " The machine block counts 4 more like these."},
+		"cheaper-settings-unknown":  nil,
+		"cheaper-settings-withheld": nil,
+	}
+	states := cheaperStates(t)
+	if len(states) != len(want) {
+		t.Fatalf("%d states, and %d are told", len(states), len(want))
+	}
+	for name, input := range states {
+		if got := input.cheaperParagraphs(input.Amounts == AmountsShown); !slices.Equal(got, want[name]) {
+			t.Errorf("%s reads\n%s\nwant\n%s", name, strings.Join(got, "\n\n"), strings.Join(want[name], "\n\n"))
+		}
+		comment, err := Comment(input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, paragraph := range want[name] {
+			if !strings.Contains(visiblePart(comment), "\n"+paragraph+"\n") {
+				t.Errorf("%s: the comment does not say in the open\n%s", name, paragraph)
+			}
+		}
+		if len(want[name]) == 0 && strings.Contains(visiblePart(comment), "at list price") {
+			t.Errorf("%s: the comment states a cheaper setting", name)
+		}
+	}
+}
+
+// TestCheaperSettingsAreWrittenAsV021 holds the objects of each state to the
+// copied schema. They change neither the check's conclusion nor its title, and
+// a copy that withholds amounts is the object the same report writes without
+// them.
+func TestCheaperSettingsAreWrittenAsV021(t *testing.T) {
+	schema := compileSchemaFile(t, resultV021SchemaPath)
+	for name, input := range cheaperStates(t) {
+		without := input
+		without.CheaperSettings = nil
+		if input.Conclusion() != without.Conclusion() || VerdictSentence(input) != VerdictSentence(without) {
+			t.Errorf("%s: the cheaper settings change the check's conclusion or its title", name)
+		}
+		before := copies(t, without)
+		for copied, object := range copies(t, input) {
+			var block Block
+			if err := json.Unmarshal([]byte(object), &block); err != nil {
+				t.Fatal(err)
+			}
+			if block.Amounts != amountsShown {
+				if object != before[copied] {
+					t.Errorf("%s, %s: a withheld copy states them:\n%s", name, copied, object)
+				}
+				continue
+			}
+			if err := resultSchemaErrors(schema, object); err != nil || block.Schema != schemaV021 {
+				t.Errorf("%s, %s: written as %s, which breaks result/v0.21: %v\n%s", name, copied, block.Schema, err, object)
+			}
+			if copied == "run before a check" {
+				continue
+			}
+			again, err := ParseResult(fenced(object))
+			if err != nil {
+				t.Errorf("%s, %s is not read: %v", name, copied, err)
+				continue
+			}
+			if written, err := again.encode(); err != nil || written != object {
+				t.Errorf("%s, %s is not written again byte for byte: %v", name, copied, err)
+			}
+			withheld, err := again.withoutAmounts().encode()
+			if err != nil || strings.Contains(withheld, "cheaper_settings") {
+				t.Errorf("%s, %s: a copy without amounts holds them: %v", name, copied, err)
+			}
+			older := strings.Replace(object, `"`+schemaV021+`"`, `"`+schemaV020+`"`, 1)
+			if _, err := ParseResult(fenced(older)); err == nil || !strings.Contains(err.Error(), "which only costroid.result/0.21 defines") {
+				t.Errorf("%s, stated as 0.20: %v", name, err)
+			}
+		}
+	}
+}
+
+// TestManyCheaperSettingsStayInsideTheCommentsLimit renders as many offers as
+// a note holds, each text of the note's at its longest.
+func TestManyCheaperSettingsStayInsideTheCommentsLimit(t *testing.T) {
+	var note opportunity.CheaperNote
+	for n := range opportunity.MaxCheaper {
+		offer := cheaperOffer(fmt.Sprintf("%s.db%03d", strings.Repeat("a", 250), n), "rds_postgres_extended_support", strings.Repeat("p", 96), strings.Repeat("v", 48), strings.Repeat("w", 48), "99999999999999999999999999.999999999999")
+		for len(offer.Settings) < 4 {
+			offer.Settings = append(offer.Settings, offer.Settings[0])
+		}
+		note.Offers = append(note.Offers, offer)
+	}
+	input := goldenStates(t)["infrastructure"]
+	input.CheaperSettings = cheaperFound(t, note)
+	if found := input.CheaperSettings; len(found.Entries) != 20 || found.EntriesOmitted != opportunity.MaxCheaper-20 {
+		t.Errorf("%d entries, %d omitted", len(found.Entries), found.EntriesOmitted)
+	}
+	for _, problem := range goldenProblems(input, renderState(t, input)) {
+		t.Error(problem)
+	}
+}

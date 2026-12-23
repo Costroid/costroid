@@ -1,0 +1,96 @@
+package comment
+
+import (
+	"encoding/json"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/Costroid/costroid/internal/focus"
+	"github.com/Costroid/costroid/internal/opportunity"
+)
+
+const (
+	// maxCheaperSettings bounds the cheaper settings the comment states. The
+	// machine block states up to 20.
+	maxCheaperSettings = 3
+	// leastCheaper is the smallest figure a month the comment states one for,
+	// in the currency of the price list.
+	leastCheaper = "1"
+)
+
+// cheaperParagraphs say, a paragraph each, which settings cost less at list
+// price for a resource the change touches. They are nothing without their
+// figure, so a comment that withholds amounts has none.
+func (i Input) cheaperParagraphs(shown bool) []string {
+	if i.CheaperSettings == nil || !shown {
+		return nil
+	}
+	var paragraphs []string
+	for _, entry := range i.CheaperSettings.Entries {
+		if len(paragraphs) == maxCheaperSettings || opportunity.CompareLess(entry.Change.ListCostDecrease, leastCheaper) < 0 {
+			break
+		}
+		paragraphs = append(paragraphs, cheaperParagraph(entry))
+	}
+	if past := len(i.CheaperSettings.Entries) + i.CheaperSettings.EntriesOmitted - len(paragraphs); past > 0 && len(paragraphs) == maxCheaperSettings {
+		paragraphs[len(paragraphs)-1] += fmt.Sprintf(" The machine block counts %d more like these.", past)
+	}
+	return paragraphs
+}
+
+func cheaperParagraph(entry opportunity.CheaperEntry) string {
+	words, change := entry.Words, entry.Change
+	resource, together := span(entry.Address), ""
+	if entry.Instances > 1 {
+		resource, together = fmt.Sprintf("%d of %s", entry.Instances, resource), " together"
+	}
+	less := fmt.Sprintf("would%s cost %s a month less at list price", together, Money(change.Currency, change.ListCostDecrease))
+	last := settingText(entry.Settings[len(entry.Settings)-1].To)
+	until := ""
+	if words.Support && entry.Until != nil {
+		if end, err := time.Parse(focus.InstantLayout, *entry.Until); err == nil {
+			until = fmt.Sprintf("standard support for %s ends on %s.", last, end.Add(-time.Second).Format(time.DateOnly))
+		}
+	}
+	upgrade := entry.AlreadyRuns && words.Now != ""
+	var text string
+	if upgrade {
+		text = fmt.Sprintf("%s %s. %s %s %s. It is an upgrade to plan and test", resource, words.Now, words.Product, last, less)
+		if until != "" {
+			text += ", and " + until
+		} else {
+			text += "."
+		}
+	} else {
+		var settings []string
+		for n, setting := range entry.Settings {
+			set := fmt.Sprintf("%s to %s", span(setting.Path), settingText(setting.To))
+			if n == 0 {
+				set = fmt.Sprintf("%s set to %s", span(setting.Path), settingText(setting.To))
+			}
+			settings = append(settings, set)
+		}
+		text = fmt.Sprintf("%s %s with %s.", resource, less, listed(settings, 0))
+		if until != "" {
+			text += " " + capital(until)
+		}
+	}
+	text += fmt.Sprintf(" %s ([page](%s)).", strings.TrimSuffix(words.Keeps, "."), entry.Page)
+	if !upgrade {
+		// An upgrade to plan and test already says that a person looks first.
+		for _, kind := range entry.Check {
+			text += " Check first: " + words.Check[kind]
+		}
+	}
+	switch change.Quality {
+	case opportunity.AssumedUsage:
+		text += " The figure rests on assumed usage."
+	case opportunity.Defaulted:
+		text += " The figure takes a default for a value the plan does not state."
+	}
+	return text
+}
+
+// settingText is a value of a setting as a code span.
+func settingText(value json.RawMessage) string { return span(strings.Trim(string(value), `"`)) }

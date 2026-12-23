@@ -209,6 +209,8 @@ type Mapping struct {
 	Remedies map[string]Remedy `yaml:"remedies"`
 	// BillID, when set, is the id the bill writes for the resource.
 	BillID *BillID `yaml:"bill_id"`
+	// Cheaper are the rules of CheaperRules for the type, in the file's order.
+	Cheaper []Cheaper `yaml:"-"`
 
 	file     string
 	location cel.Program
@@ -545,6 +547,10 @@ func Load(files fs.FS, types []string) (*Set, error) {
 	if err := set.readLogical(files); err != nil {
 		return nil, err
 	}
+	cheaper, err := cheaperByType(files)
+	if err != nil {
+		return nil, err
+	}
 	providers, err := fs.ReadDir(files, ".")
 	if err != nil {
 		return nil, err
@@ -557,7 +563,7 @@ func Load(files fs.FS, types []string) (*Set, error) {
 		if err != nil {
 			return nil, err
 		}
-		schema, err := set.readMappings(files, directory{path: dir.Name(), names: "*.yaml", tables: common}, types)
+		schema, err := set.readMappings(files, directory{path: dir.Name(), names: "*.yaml", tables: common, cheaper: cheaper}, types)
 		if err != nil {
 			return nil, err
 		}
@@ -570,7 +576,7 @@ func Load(files fs.FS, types []string) (*Set, error) {
 		// Azure's own types read the tables of azurerm's, and a plan's
 		// resource of one is read as a resource of azurerm.
 		if provider == azurerm {
-			if _, err := set.readMappings(files, directory{path: path.Dir(AzapiFree), names: "*/*.yaml", provider: azurerm, tables: common}, types); err != nil {
+			if _, err := set.readMappings(files, directory{path: path.Dir(AzapiFree), names: "*/*.yaml", provider: azurerm, tables: common, cheaper: cheaper}, types); err != nil {
 				return nil, err
 			}
 		}
@@ -581,7 +587,22 @@ func Load(files fs.FS, types []string) (*Set, error) {
 	if err := set.readFree(files, freeTypes{file: CloudFormationFree, provider: plan.AWSCloudFormation, payer: "hashicorp/aws", form: cloudFormationName}); err != nil {
 		return nil, err
 	}
+	for resourceType, rules := range cheaper {
+		if !set.prices(resourceType) {
+			return nil, fmt.Errorf("%s: rule %s is for %s, which no mapping prices", CheaperRules, rules[0].Name, resourceType)
+		}
+	}
 	return set, nil
+}
+
+// prices says whether a mapping prices the type.
+func (s *Set) prices(resourceType string) bool {
+	for _, m := range s.byType {
+		if m.Type == resourceType {
+			return true
+		}
+	}
+	return false
 }
 
 // azurerm is the provider whose types an Azure type is priced as.
@@ -593,6 +614,8 @@ const azurerm = "hashicorp/azurerm"
 type directory struct {
 	path, names, provider string
 	tables                map[string]Table
+	// cheaper are the rules of CheaperRules, by type.
+	cheaper map[string][]Cheaper
 }
 
 // readMappings adds the mappings of a directory to the set, with those of the
@@ -626,7 +649,7 @@ func (s *Set) readMappings(files fs.FS, of directory, types []string) (schemaFil
 		if types != nil && !slices.Contains(types, m.Type) {
 			continue
 		}
-		ready, err := parse(files, name, schema, of.tables)
+		ready, err := parse(files, name, schema, of.tables, of.cheaper[m.Type])
 		if err != nil {
 			return schema, err
 		}
@@ -701,8 +724,9 @@ func read(files fs.FS, file string) (*Mapping, error) {
 	return m, nil
 }
 
-// parse reads one mapping, checks it and compiles it.
-func parse(files fs.FS, file string, schema schemaFile, common map[string]Table) (*Mapping, error) {
+// parse reads one mapping, checks it and compiles it, with the rules of
+// CheaperRules for its type.
+func parse(files fs.FS, file string, schema schemaFile, common map[string]Table, cheaper []Cheaper) (*Mapping, error) {
 	m, err := read(files, file)
 	if err != nil {
 		return nil, err
@@ -978,6 +1002,11 @@ func parse(files fs.FS, file string, schema schemaFile, common map[string]Table)
 	for _, name := range slices.Sorted(maps.Keys(m.Let)) {
 		if !programs.read[name] {
 			return nil, fail("let %s: no expression reads it", name)
+		}
+	}
+	for _, rule := range cheaper {
+		if err := m.addCheaper(rule, programs, resource.Paths); err != nil {
+			return nil, fmt.Errorf("%s: rule %s: %w", CheaperRules, rule.Name, err)
 		}
 	}
 	return m, nil

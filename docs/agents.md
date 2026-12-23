@@ -143,6 +143,128 @@ Each entry holds an `address`, an `opportunity_id` and a `state`:
 
 `plan_disagrees` counts the matches left out because the plan shows that the resource does not have the cost. Never add a decrease to `figures`, and never state one as a saving made: Costroid Platform measures that after the merge.
 
+## Cheaper settings
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+`cheaper_settings` names settings that give a resource of the pull request at least the same for a lower list price. An object holds it when the run's job priced a plan with `costroid infra estimate` and a rule had something to say, and is then [`costroid.result/0.21`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.21). The copy that withholds amounts leaves it out. [`docs/infrastructure.md`](infrastructure.md#cheaper-settings) lists the rules.
+
+```json
+{
+  "entries": [
+    {
+      "address": "module.db.aws_db_instance.orders",
+      "instances": 1,
+      "rule": "rds_postgres_extended_support",
+      "already_runs": true,
+      "settings": [
+        {
+          "path": "engine_version",
+          "from": "13.20",
+          "to": "15"
+        }
+      ],
+      "page": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html",
+      "page_read": "2026-12-22",
+      "check": [
+        "engine_upgrade"
+      ],
+      "until": "2028-03-01T00:00:00Z",
+      "change": {
+        "currency": "USD",
+        "charge_period_start": "2026-12-01T00:00:00Z",
+        "charge_period_end": "2027-01-01T00:00:00Z",
+        "cost_basis": "estimate",
+        "list_cost_decrease": "297.6",
+        "quality": "complete",
+        "price_bundle": "4f1c09d27ab3e865@sha256:c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2"
+      }
+    },
+    {
+      "address": "aws_elasticache_serverless_cache.pages",
+      "instances": 1,
+      "rule": "elasticache_serverless_redis_to_valkey",
+      "already_runs": false,
+      "settings": [
+        {
+          "path": "engine",
+          "from": "redis",
+          "to": "valkey"
+        }
+      ],
+      "page": "https://aws.amazon.com/elasticache/faqs/",
+      "page_read": "2026-12-11",
+      "check": [
+        "client_library"
+      ],
+      "until": null,
+      "change": {
+        "currency": "USD",
+        "charge_period_start": "2026-12-01T00:00:00Z",
+        "charge_period_end": "2027-01-01T00:00:00Z",
+        "cost_basis": "estimate",
+        "list_cost_decrease": "131.688",
+        "quality": "assumed_usage",
+        "price_bundle": "4f1c09d27ab3e865@sha256:c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2"
+      }
+    },
+    {
+      "address": "aws_ebs_volume.data",
+      "instances": 2,
+      "rule": "ebs_gp2_to_gp3",
+      "already_runs": false,
+      "settings": [
+        {
+          "path": "type",
+          "from": "gp2",
+          "to": "gp3"
+        },
+        {
+          "path": "iops",
+          "from": null,
+          "to": 3600
+        },
+        {
+          "path": "throughput",
+          "from": null,
+          "to": 250
+        }
+      ],
+      "page": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+      "page_read": "2026-12-21",
+      "check": [],
+      "until": null,
+      "change": {
+        "currency": "USD",
+        "charge_period_start": "2026-12-01T00:00:00Z",
+        "charge_period_end": "2027-01-01T00:00:00Z",
+        "cost_basis": "estimate",
+        "list_cost_decrease": "32.234375",
+        "quality": "complete",
+        "price_bundle": "4f1c09d27ab3e865@sha256:c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2"
+      }
+    }
+  ],
+  "entries_omitted": 0,
+  "not_offered": {
+    "condition_unknown": 1,
+    "turned_off": 0
+  }
+}
+```
+
+`settings` is what to change: the attribute's path as the plan names it, its value now, which is null where the plan states none, and the value to set. Change all of them together, because the figure is for all of them. `instances` counts the resources of one block that take the same settings, and the decrease is theirs together. `already_runs` says that the resource exists, so a change of engine or version is an upgrade to plan. `until` is the instant the new version leaves standard support, where the provider has set one.
+
+`check` names what Costroid cannot tell. Look at each before you change the setting:
+
+| `check`          | What to look at |
+| ---------------- | --------------- |
+| `engine_upgrade` | The application, its extensions and any parameter group fit the newer version |
+| `client_library` | The client library and any parameter group work with the new engine |
+| `image_drivers`  | The machine image has the NVMe and ENA drivers |
+
+`not_offered` counts what has no entry. `condition_unknown` counts the resources whose plan does not state a value a rule reads, and `turned_off` the offers that `comment.cheaper_settings` leaves out. Never add a decrease to `figures`, and never state one as a saving made.
+
 ## Read the cap
 
 `cap` is the cap the run was given. It is null when the report was not told the cap. Otherwise it sets the cap beside the figures in its currency:

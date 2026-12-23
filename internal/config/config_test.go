@@ -22,6 +22,8 @@ func TestEveryKeyOfAFullFileIsValid(t *testing.T) {
 	problems, err := Validate([]byte(`
 comment:
   show_cost: false
+  cheaper_settings:
+    except: [aws_ebs_volume.data, module.search.*]
 policy:
   run_budget_usd: "5.00"
   max_run_cost_usd: "0.75"
@@ -51,6 +53,8 @@ func TestABrokenFileNamesThePlace(t *testing.T) {
 		{"typo in a key", "commnet:\n  show_cost: false\n", "commnet"},
 		{"typo in a nested key", "comment:\n  showcost: false\n", "showcost"},
 		{"string for a boolean", "comment:\n  show_cost: \"no\"\n", "/comment/show_cost"},
+		{"a word for the cheaper settings", "comment:\n  cheaper_settings: none\n", "/comment/cheaper_settings"},
+		{"a star inside an address", "comment:\n  cheaper_settings: {except: [\"a*b\"]}\n", "/comment/cheaper_settings"},
 		{"a pin that is no version", "catalog: latest\n", "/catalog"},
 		{"an agent that is no name", "agents: [Claude Code]\n", "/agents/0"},
 		{"a repeated agent", "agents: [codex, codex]\n", "/agents"},
@@ -348,7 +352,7 @@ var readers = map[string]func(data []byte) (bool, error){
 	},
 	"comment": func(data []byte) (bool, error) {
 		config, _, err := comment.ParseConfig(data)
-		return config == comment.Config{ShowCost: true}, err
+		return config.ShowCost && !config.ReceiptsOff && config.Opportunities == nil && !config.CheaperSettingsOff && len(config.CheaperExcept) == 0, err
 	},
 	"policy": func(data []byte) (bool, error) {
 		settings, err := policy.ParseSettings(data)

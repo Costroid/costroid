@@ -24,6 +24,26 @@
         "opportunities": {
           "description": "Whether a report that priced a Terraform plan asks Costroid Platform which savings opportunities name a resource the pull request changes, and says so in the comment and the check. Not set, it does on a repository known to be private and not on any other: a comment that names one says that the organization's bill holds that cost. On a public repository, true also keeps the ids the bill writes for those resources in the run's artifact, and an id can hold an account number.",
           "type": "boolean"
+        },
+        "cheaper_settings": {
+          "description": "Whether a report that priced a plan states the settings that give at least the same for a lower list price, for the resources the pull request adds or changes. false states none. A mapping with except leaves out the resources it lists.",
+          "default": true,
+          "oneOf": [
+            { "type": "boolean" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["except"],
+              "properties": {
+                "except": {
+                  "description": "The addresses to leave out, such as aws_ebs_volume.data, which stands for every instance of it, or the start of one before a *, such as module.search.*.",
+                  "type": "array",
+                  "maxItems": 200,
+                  "items": { "type": "string", "minLength": 1, "maxLength": 512, "pattern": "^[^*]*[*]?$" }
+                }
+              }
+            }
+          ]
         }
       }
     },

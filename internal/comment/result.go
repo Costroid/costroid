@@ -89,6 +89,11 @@ type Block struct {
 	// name a resource the pull request changes, or why none was read. Only a
 	// result/0.19 object holds them, and it always does.
 	Opportunities *opportunity.Found `json:"opportunities,omitempty"`
+	// CheaperSettings are the settings a provider gives at least the same for
+	// at a lower list price, for the resources the pull request adds or
+	// changes. Only a result/0.21 object holds them, and no copy that
+	// withholds amounts does.
+	CheaperSettings *opportunity.CheaperFound `json:"cheaper_settings,omitempty"`
 }
 
 // BlockCache is one entry of a result/0.17 object's cache. Each figure is a
@@ -257,11 +262,11 @@ func Result(input Input) (string, error) {
 // recording, which only 0.15 states, or it holds a value a later version
 // alone holds, as 0.20 an infrastructure_increase result, the reason
 // no_agent or a plan that failed, and 0.21 an estimate of only the resources
-// that change or a change set with no change.
+// that change, a change set with no change or cheaper settings.
 func (i Input) block() (string, error) {
 	block := i.withReceipts(i.fields(), i.Amounts == AmountsShown)
 	switch {
-	case addedIn(addedValues("", block), schemaV021):
+	case block.CheaperSettings != nil, addedIn(addedValues("", block), schemaV021):
 		block.Schema = schemaV021
 	case addedIn(addedValues("", block), schemaV020):
 		block.Schema = schemaV020
@@ -340,6 +345,7 @@ func (i Input) fields() Block {
 	}
 	if shown {
 		block.Amounts = amountsShown
+		block.CheaperSettings = i.CheaperSettings
 		block.Cap = i.capCheck().block()
 		block.Lifetime = i.Lifetime.block()
 		if stated := i.agentStated(); stated != nil {
@@ -354,7 +360,7 @@ func (i Input) fields() Block {
 	block.Estimates = i.blockEstimates(shown)
 	block.EstimatesOmitted = i.Ledger.Infrastructure.FiguresOmitted
 	switch added := addedValues("", block); {
-	case addedIn(added, schemaV021):
+	case block.CheaperSettings != nil, addedIn(added, schemaV021):
 		block.Schema = schemaV021
 	case addedIn(added, schemaV020):
 		block.Schema = schemaV020
@@ -497,9 +503,9 @@ func (b Block) ApprovedConclusion(approval *Approval) string {
 // 0.21 holds the fields of 0.20, an estimate's covers, the reason
 // infrastructure_unchanged of one that was not available, the reason
 // changes_only of an infrastructure_budget result and the reason part_only of
-// that rule and of infrastructure_increase. This release writes it for every
-// object that holds the first or the second, and the last two only stand
-// beside the first.
+// that rule and of infrastructure_increase, and cheaper_settings. This release
+// writes it for every object that holds the first, the second or the last, and
+// the two others only stand beside the first.
 const (
 	schemaV05  = "costroid.result/0.5"
 	schemaV06  = "costroid.result/0.6"
@@ -759,7 +765,7 @@ var (
 		{"rows_sha256", schemaV06}, {"rows_file_sha256", schemaV06}, {"lifetime", schemaV06}, {"agent_stated", schemaV07},
 		{"recorded", schemaV08}, {"estimates", schema}, {"estimates_omitted", schema}, {"receipts", schemaV013},
 		{"rows_origin", schemaV015}, {"cache", schemaV017}, {"cache_omitted", schemaV017},
-		{"opportunities", schemaV019},
+		{"opportunities", schemaV019}, {"cheaper_settings", schemaV021},
 	}
 )
 
@@ -937,7 +943,7 @@ func (b Block) withoutAmounts() Block {
 	for index := range b.Figures {
 		b.Figures[index].ListCost, b.Figures[index].Tokens = "", nil
 	}
-	b.Cap, b.Lifetime, b.AgentStated = nil, nil, nil
+	b.Cap, b.Lifetime, b.AgentStated, b.CheaperSettings = nil, nil, nil, nil
 	b.Policy = blockVerdict(b.Policy, false)
 	b.Opportunities = b.Opportunities.WithoutAmounts()
 	b.Receipts = withoutReceiptAmounts(b.Receipts)

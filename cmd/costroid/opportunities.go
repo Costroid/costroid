@@ -69,7 +69,13 @@ func writeOpportunityNote(rows string, options estimate.Options, result *estimat
 	if err != nil {
 		return err
 	}
-	text, err := opportunityNote(result, touches, named).Encode()
+	offers, err := result.Cheaper(options)
+	if err != nil {
+		return err
+	}
+	note := opportunityNote(result, touches, named)
+	note.Cheaper = cheaperNote(offers)
+	text, err := note.Encode()
 	if err != nil {
 		return fmt.Errorf("the note of the resources the plan changes: %w", err)
 	}
@@ -124,16 +130,21 @@ func notedWaste(waste estimate.Waste) opportunity.Waste {
 		noted.Reason = string(again.Refused)
 		return noted
 	}
-	less := *again.Less
-	if less.Scale() > maxLessPlaces {
-		less = less.Quo(decimal.FromInt(1), maxLessPlaces)
-	}
+	less := statedLess(*again.Less)
 	if less.Sign() <= 0 {
 		noted.Reason = string(estimate.RefusedNotLower)
 		return noted
 	}
 	noted.Less, noted.Quality = less.String(), again.Quality.String()
 	return noted
+}
+
+// statedLess is a figure at the places a result can hold.
+func statedLess(less decimal.Decimal) decimal.Decimal {
+	if less.Scale() > maxLessPlaces {
+		return less.Quo(decimal.FromInt(1), maxLessPlaces)
+	}
+	return less
 }
 
 // readOpportunityNote reads the note beside the rows, nil when there is

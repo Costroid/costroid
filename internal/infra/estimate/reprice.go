@@ -111,7 +111,9 @@ func Reprice(o Options, address string) ([]Repriced, error) {
 			continue
 		}
 		changed := resource
-		changed.After = resource.After.With(remedy.Setting, to.Value)
+		if changed.After, err = resource.After.With(remedy.Setting, to.Value); err != nil {
+			return nil, err
+		}
 		repriced, err := r.price(o, changed)
 		if err != nil {
 			return nil, err
@@ -156,41 +158,71 @@ func holds(resource Resource, components []string) bool {
 // compare sets the figure from the resource as planned and with the setting
 // changed, or why there is none.
 func (a *Repriced) compare(m *mapping.Mapping, planned, changed Resource) {
-	refuse := func(why Refusal, reason string) { a.Refused, a.Reason, a.Quality = why, reason, mapping.Complete }
+	with := fmt.Sprintf("with %s %s", a.Setting, a.Value)
+	d := difference(m, planned, changed, with, slices.Equal)
+	a.Refused, a.Reason, a.Quality = d.refused, d.reason, mapping.Complete
+	if d.refused == RefusedUnsupported {
+		return
+	}
+	quality := mapping.Complete
+	for _, side := range []struct {
+		name  string
+		parts []Priced
+	}{{"as planned", planned.After}, {with, changed.After}} {
+		for _, part := range side.parts {
+			if part.Quality >= mapping.DefaultedAttribute {
+				a.Refused, a.Reason = RefusedDefaulted, fmt.Sprintf("%s is priced on a default %s: %s", part.Component, side.name, strings.Join(part.Reasons, "; "))
+				return
+			}
+			quality = max(quality, part.Quality)
+		}
+	}
+	if d.refused == "" {
+		a.Less, a.Quality = &d.less, quality
+	}
+}
+
+// lower is what a resource costs less a month priced one way than another, or
+// why no figure says so.
+type lower struct {
+	less    decimal.Decimal
+	refused Refusal
+	reason  string
+}
+
+// difference compares the cost of the resource as planned with its cost
+// changed, which with says how. alike says whether the parts neither cost
+// holds, as planned and changed, leave the difference as it is.
+func difference(m *mapping.Mapping, planned, changed Resource, with string, alike func(before, after []string) bool) lower {
+	refuse := func(why Refusal, reason string) lower {
+		return lower{refused: why, reason: reason}
+	}
 	sides := []struct {
 		name     string
 		resource Resource
-	}{{"as planned", planned}, {fmt.Sprintf("with %s %s", a.Setting, a.Value), changed}}
+	}{{"as planned", planned}, {with, changed}}
 	for _, side := range sides {
 		if left, found := unpriced(m, side.resource); found {
-			refuse(RefusedUnsupported, fmt.Sprintf("%s has no price %s: %s", left.Component, side.name, left.Reason))
-			return
+			return refuse(RefusedUnsupported, fmt.Sprintf("%s has no price %s: %s", left.Component, side.name, left.Reason))
 		}
 	}
 	// A part the mapping names and does not price, as data transfer, is on
 	// both sides alike. One that is on one side alone is a cost the
 	// difference would miss.
-	if before, after := missed(planned), missed(changed); !slices.Equal(before, after) {
-		refuse(RefusedUnsupported, fmt.Sprintf("the parts not priced differ: %s as planned, %s %s", listed(before), listed(after), sides[1].name))
-		return
+	if before, after := missed(planned), missed(changed); !alike(before, after) {
+		return refuse(RefusedUnsupported, fmt.Sprintf("the parts not priced differ: %s as planned, %s %s", listed(before), listed(after), with))
 	}
 	var costs [2]decimal.Decimal
 	for n, side := range sides {
 		for _, part := range side.resource.After {
-			if part.Quality >= mapping.DefaultedAttribute {
-				refuse(RefusedDefaulted, fmt.Sprintf("%s is priced on a default %s: %s", part.Component, side.name, strings.Join(part.Reasons, "; ")))
-				return
-			}
-			a.Quality = max(a.Quality, part.Quality)
 			costs[n] = costs[n].Add(part.Cost)
 		}
 	}
 	less := costs[0].Sub(costs[1])
 	if less.Sign() <= 0 {
-		refuse(RefusedNotLower, fmt.Sprintf("it costs %s %s a month as planned and %s %s %s", currency, costs[0], currency, costs[1], sides[1].name))
-		return
+		return refuse(RefusedNotLower, fmt.Sprintf("it costs %s %s a month as planned and %s %s %s", currency, costs[0], currency, costs[1], with))
 	}
-	a.Less = &less
+	return lower{less: less}
 }
 
 // unpriced answers the first component of the resource that has no price. A

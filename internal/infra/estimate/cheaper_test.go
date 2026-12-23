@@ -1,0 +1,352 @@
+package estimate
+
+import (
+	"fmt"
+	"maps"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
+	"github.com/Costroid/costroid/internal/infra/mapping"
+	"github.com/Costroid/costroid/internal/infra/mappings"
+	"github.com/Costroid/costroid/internal/infra/plan"
+	"github.com/Costroid/costroid/internal/infra/usage"
+)
+
+// offered is every offer the rules make on the golden plans, one to a line, by
+// plan. A plan that is not here gets none, and unstated counts the resources
+// of the ones that do that leave a value out.
+var offered = map[string]struct {
+	offers   []string
+	unstated int
+}{
+	"az-databases-old-versions": {offers: []string{
+		"azurerm_mysql_flexible_server.shop azure_mysql_extended_support: version 5.7 to 8.4, USD 3135.5136 less, complete",
+		"azurerm_mysql_flexible_server.wiki azure_mysql_extended_support: version 5.7 to 8.4, USD 195.9696 less, complete",
+		"azurerm_postgresql_flexible_server.ledger azure_postgresql_extended_support: version 11 to 16, USD 104.8296 less, complete",
+		"azurerm_postgresql_flexible_server.orders azure_postgresql_extended_support: version 12 to 16, USD 419.3184 less, complete",
+		"azurerm_postgresql_flexible_server.stock azure_postgresql_extended_support: version 13 to 16, USD 209.6592 less, complete",
+	}, unstated: 2},
+	"cache-typical": {offers: []string{
+		"aws_elasticache_replication_group.old elasticache_group_extended_support: engine_version 5.0.6 to 7.1, USD 223.2 less, complete",
+		"aws_elasticache_replication_group.tiered elasticache_redis_to_valkey: engine redis to valkey, engine_version 7.1 to 7.2, USD 502.2 less, complete",
+	}, unstated: 5},
+	"cheaper-settings": {offers: []string{
+		`aws_ebs_volume.data["a"] ebs_gp2_to_gp3: type gp2 to gp3, iops <nil> to 3600, throughput <nil> to 250, USD 16.1171875 less, complete`,
+		`aws_ebs_volume.data["b"] ebs_gp2_to_gp3: type gp2 to gp3, iops <nil> to 3600, throughput <nil> to 250, USD 16.1171875 less, complete`,
+		"aws_ebs_volume.ledger ebs_io1_to_io2: type io1 to io2, USD 156 less, complete",
+		"aws_ebs_volume.scratch ebs_gp2_to_gp3: type gp2 to gp3, iops <nil> to 3000, throughput <nil> to 128, USD 1.8828125 less, complete",
+		"aws_elasticache_cluster.session elasticache_cluster_extended_support: engine_version 5.0.6 to 7.1, USD 111.6 less, complete",
+		"aws_elasticache_serverless_cache.pages elasticache_serverless_redis_to_valkey: engine redis to valkey, major_engine_version 7 to 7, USD 131.688 less, assumed_usage",
+		"aws_instance.index ec2_i2_to_i3: instance_type i2.xlarge to i3.xlarge, USD 595.2 less, defaulted_attribute",
+		"aws_instance.web ec2_previous_generation: instance_type m4.large to m5.large, USD 3.72 less, defaulted_attribute",
+		"aws_instance.web ec2_root_gp2_to_gp3: root_block_device[0].volume_type gp2 to gp3, root_block_device[0].iops <nil> to 3000, root_block_device[0].throughput <nil> to 128, USD 1.8828125 less, complete",
+		"aws_memorydb_cluster.profiles memorydb_redis_to_valkey: engine redis to valkey, engine_version 7.1 to 7.2, USD 178.56 less, complete",
+	}},
+	"cheaper-settings-running": {offers: []string{
+		"aws_db_instance.orders rds_postgres_extended_support: engine_version 13.20 to 15, USD 297.6 less, complete, until 2028-03-01, already runs",
+		"aws_ebs_volume.data ebs_gp2_to_gp3: type gp2 to gp3, iops 900 to 3600, throughput 0 to 250, USD 16.1171875 less, complete, already runs",
+	}, unstated: 2},
+	"eks-typical": {offers: []string{
+		"aws_eks_cluster.legacy eks_extended_support: version 1.34 to 1.36, USD 288 less, defaulted_attribute, until 2027-08-02",
+	}},
+	"gke-extended-support": {offers: []string{
+		"google_container_cluster.shop gke_extended_period: min_master_version 1.32 to 1.36, USD 530.472 less, complete, until 2027-08-09",
+		"google_container_cluster.stock gke_extended_period: min_master_version 1.33.5-gke.1080000 to 1.36, USD 530.472 less, complete, until 2027-08-09",
+	}, unstated: 2},
+	"rds-istanbul": {offers: []string{
+		"aws_db_instance.local rds_postgres_extended_support: engine_version 13.20 to 15, USD 193.44 less, defaulted_attribute, until 2028-03-01",
+	}},
+	"rds-notes": {offers: []string{
+		"aws_db_instance.ending rds_postgres_extended_support: engine_version 11.22 to 15, USD 297.6 less, defaulted_attribute, until 2028-03-01",
+	}},
+	"rds-typical": {offers: []string{
+		"aws_db_instance.billing rds_postgres_extended_support: engine_version 13.20 to 15, USD 148.8 less, defaulted_attribute, until 2028-03-01",
+		"aws_db_instance.legacy rds_postgres_extended_support: engine_version 11.22 to 15, USD 595.2 less, defaulted_attribute, until 2028-03-01",
+		"aws_db_instance.orders rds_mysql_extended_support: engine_version 8.0.40 to 8.4, USD 297.6 less, defaulted_attribute, until 2029-08-01",
+	}},
+	"rds-unknowns": {offers: []string{
+		"aws_db_instance.primary rds_postgres_extended_support: engine_version 13.20 to 15, USD 148.8 less, defaulted_attribute, until 2028-03-01",
+	}, unstated: 4},
+	"search-typical": {offers: []string{
+		"aws_opensearch_domain.old opensearch_extended_support: engine_version Elasticsearch_7.4 to Elasticsearch_7.10, USD 1243.968 less, complete, until 2027-11-07",
+		"aws_opensearch_domain.old opensearch_gp2_to_gp3: ebs_options[0].volume_type gp2 to gp3, ebs_options[0].iops <nil> to 3000, ebs_options[0].throughput <nil> to 128, USD 3.46 less, complete",
+	}, unstated: 1},
+	"sql-old-versions": {offers: []string{
+		"google_sql_database_instance.ledger cloud_sql_postgres_extended_support: database_version POSTGRES_9_6 to POSTGRES_15, USD 88.2384 less, complete, until 2028-02-01",
+		"google_sql_database_instance.orders cloud_sql_postgres_extended_support: database_version POSTGRES_12 to POSTGRES_15, USD 359.5008 less, complete, until 2028-02-01",
+		"google_sql_database_instance.shop cloud_sql_mysql_extended_support: database_version MYSQL_5_7 to MYSQL_8_4, USD 343.1328 less, complete",
+		"google_sql_database_instance.stock cloud_sql_postgres_extended_support: database_version POSTGRES_13 to POSTGRES_15, USD 1411.8144 less, complete, until 2028-02-01",
+	}},
+	"unknowns": {offers: []string{
+		"aws_instance.worker ec2_root_gp2_to_gp3: root_block_device[0].volume_type gp2 to gp3, root_block_device[0].iops <nil> to 3000, root_block_device[0].throughput <nil> to 128, USD 0.2828125 less, defaulted_attribute",
+	}, unstated: 1},
+}
+
+// offerLine writes an offer as offered has it.
+func offerLine(offer CheaperOffer) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "%s %s:", offer.Address, offer.Rule)
+	for _, setting := range offer.Settings {
+		fmt.Fprintf(&b, " %s %v to %v,", setting.Path, setting.From, setting.To)
+	}
+	fmt.Fprintf(&b, " USD %s less, %s", offer.Less, offer.Quality)
+	if !offer.Until.IsZero() {
+		fmt.Fprintf(&b, ", until %s", offer.Until.Format("2006-01-02"))
+	}
+	if offer.Runs {
+		b.WriteString(", already runs")
+	}
+	return b.String()
+}
+
+// cheaper answers the offers for a plan, and their lines.
+func cheaper(t *testing.T, o Options) (CheaperOffers, []string) {
+	t.Helper()
+	result, err := Run(o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found, err := result.Cheaper(o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lines []string
+	for _, offer := range found.Offers {
+		if offer.Less.Sign() <= 0 {
+			t.Errorf("%s of %s costs USD %s less, which is no offer", offer.Rule, offer.Address, offer.Less)
+		}
+		lines = append(lines, offerLine(offer))
+	}
+	return found, lines
+}
+
+func TestTheGoldenPlansGetTheOffersOfTheRules(t *testing.T) {
+	f := newFixture(t)
+	eachGolden(t, func(t *testing.T, dir string) {
+		o := optionsOf(t, f, readDocument(t, dir), estimatetest.At)
+		found, lines := cheaper(t, o)
+		want := offered[filepath.Base(dir)]
+		if !slices.Equal(lines, want.offers) {
+			t.Errorf("offers\n%s\nwant\n%s", strings.Join(lines, "\n"), strings.Join(want.offers, "\n"))
+		}
+		if len(want.offers) > 0 && found.Unknown != want.unstated {
+			t.Errorf("%d resources leave a value out, want %d", found.Unknown, want.unstated)
+		}
+	})
+}
+
+// rulesByName are the rules the program carries.
+func rulesByName(t *testing.T) map[string]mapping.Cheaper {
+	t.Helper()
+	rules, err := mapping.ReadCheaper(mappings.Files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	named := map[string]mapping.Cheaper{}
+	for _, rule := range rules {
+		named[rule.Name] = rule
+	}
+	return named
+}
+
+func TestEveryRuleHasAGoldenPlanItMakesAnOfferOn(t *testing.T) {
+	left := rulesByName(t)
+	for _, golden := range offered {
+		for _, line := range golden.offers {
+			rule, _, _ := strings.Cut(strings.Fields(line)[1], ":")
+			delete(left, rule)
+		}
+	}
+	if len(left) > 0 {
+		t.Errorf("no golden plan gets an offer from %s", strings.Join(slices.Sorted(maps.Keys(left)), ", "))
+	}
+}
+
+var ruleReads = regexp.MustCompile(`attr\("([^"]+)"`)
+
+// TestAnUnstatedValueLeavesTheOfferOut makes each value a rule reads one the
+// plan knows only after apply, and then a sensitive one: the rule makes no
+// offer, and the resource is counted.
+func TestAnUnstatedValueLeavesTheOfferOut(t *testing.T) {
+	f := newFixture(t)
+	rules := rulesByName(t)
+	for golden, want := range offered {
+		t.Run(golden, func(t *testing.T) {
+			t.Parallel()
+			dir := filepath.Join("testdata", "plans", golden)
+			for _, line := range want.offers {
+				address, rest, _ := strings.Cut(line, " ")
+				name, _, _ := strings.Cut(rest, ":")
+				rule := rules[name]
+				texts := []string{rule.When}
+				paths := []string{rule.Set[0].Path}
+				for _, set := range rule.Set {
+					texts = append(texts, set.To)
+				}
+				for _, match := range ruleReads.FindAllStringSubmatch(strings.Join(texts, " "), -1) {
+					paths = append(paths, match[1])
+				}
+				slices.Sort(paths)
+				for _, path := range slices.Compact(paths) {
+					// The rule asks for the tenancy only of an instance whose
+					// configuration sets one.
+					if strings.Contains(rule.When, `!configured("`+path+`")`) {
+						continue
+					}
+					for _, mark := range []string{"after_unknown", "after_sensitive"} {
+						doc := readDocument(t, dir)
+						markAt(t, doc, address, path, mark)
+						found, lines := cheaper(t, optionsOf(t, f, doc, estimatetest.At))
+						if slices.ContainsFunc(lines, func(l string) bool { return strings.HasPrefix(l, address+" "+name+":") }) {
+							t.Errorf("%s offers %s other settings with %s in %s", name, address, path, mark)
+						}
+						if found.Unknown == 0 {
+							t.Errorf("%s of %s: no resource is counted with %s in %s", name, address, path, mark)
+						}
+					}
+				}
+			}
+		})
+	}
+}
+
+// markAt marks the value at path of one resource in after_unknown, which takes
+// it out of after, or in after_sensitive.
+func markAt(t *testing.T, doc document, address, path, mark string) {
+	t.Helper()
+	for _, resource := range doc.changes() {
+		if resource["address"] != address {
+			continue
+		}
+		change := resource["change"].(map[string]any)
+		steps := strings.Split(strings.ReplaceAll(path, "[0]", ""), ".")
+		after := change["after"].(map[string]any)
+		marks, is := change[mark].(map[string]any)
+		if !is {
+			marks = map[string]any{}
+			change[mark] = marks
+		}
+		for _, step := range steps[:len(steps)-1] {
+			after = after[step].([]any)[0].(map[string]any)
+			under, is := marks[step].([]any)
+			if !is {
+				under = []any{map[string]any{}}
+				marks[step] = under
+			}
+			marks = under[0].(map[string]any)
+		}
+		marks[steps[len(steps)-1]] = true
+		if mark == "after_unknown" {
+			delete(after, steps[len(steps)-1])
+		}
+		return
+	}
+	t.Fatalf("the plan has no %s", address)
+}
+
+// TestTheOffersNameTheSettingsAsTheResourceIsWritten reads plans of the other
+// forms, each with one word changed so that a rule has something to offer.
+func TestTheOffersNameTheSettingsAsTheResourceIsWritten(t *testing.T) {
+	f := newFixture(t)
+	for _, c := range []struct {
+		golden, old, with string
+		want              []string
+	}{
+		{"cfn-changes", `gp3`, `gp2`, []string{
+			"site/Data ebs_gp2_to_gp3: Properties.VolumeType gp2 to gp3, Properties.Iops <nil> to 3000, Properties.Throughput <nil> to 128, USD 0.8828125 less, complete",
+			"site/Jobs/Worker ec2_root_gp2_to_gp3: Properties.BlockDeviceMappings[0].Ebs.VolumeType gp2 to gp3, Properties.BlockDeviceMappings[0].Ebs.Iops <nil> to 3000, Properties.BlockDeviceMappings[0].Ebs.Throughput <nil> to 128, USD 0.8828125 less, complete",
+		}},
+		{"pulumi-shop", `"gp3"`, `"gp2"`, []string{
+			"aws:ebs:Volume::data ebs_gp2_to_gp3: type gp2 to gp3, iops <nil> to 3000, throughput <nil> to 250, USD 1.1171875 less, complete",
+			"aws:ec2:Instance::server ec2_root_gp2_to_gp3: rootBlockDevice.volumeType gp2 to gp3, rootBlockDevice.iops <nil> to 3000, rootBlockDevice.throughput <nil> to 128, USD 0.2828125 less, defaulted_attribute",
+			"shop:web:Service$aws:ec2:Instance::server ec2_root_gp2_to_gp3: rootBlockDevice.volumeType gp2 to gp3, rootBlockDevice.iops <nil> to 3000, rootBlockDevice.throughput <nil> to 128, USD 0.2828125 less, complete, already runs",
+		}},
+		{"az-azapi-data", `"version":"17"`, `"version":"12"`, []string{
+			"azapi_resource.postgres azure_postgresql_extended_support: body.properties.version 12 to 16, USD 419.3184 less, complete",
+		}},
+		{"az-azapi-data", `"version":"8.0.21"`, `"version":"5.7"`, []string{
+			"azapi_resource.mysql azure_mysql_extended_support: body.properties.version 5.7 to 8.4, USD 195.9696 less, complete",
+		}},
+	} {
+		t.Run(c.golden+" "+c.with, func(t *testing.T) {
+			data, err := os.ReadFile(filepath.Join("testdata", "plans", c.golden, "plan.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			p, err := plan.Parse([]byte(strings.ReplaceAll(string(data), c.old, c.with)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, lines := cheaper(t, Options{Plan: p, Mappings: f.mappings, Usage: &usage.File{}, Bundle: f.bundle, At: estimatetest.At})
+			if !slices.Equal(lines, c.want) {
+				t.Errorf("offers\n%s\nwant\n%s", strings.Join(lines, "\n"), strings.Join(c.want, "\n"))
+			}
+		})
+	}
+}
+
+// TestAStackThatWouldReplaceTheRunningResourceGetsNoOffer: CloudFormation
+// replaces an instance whose root volume takes another type, where Terraform
+// changes the volume in place.
+func TestAStackThatWouldReplaceTheRunningResourceGetsNoOffer(t *testing.T) {
+	f := newFixture(t)
+	data, err := os.ReadFile(filepath.Join("testdata", "plans", "cfn-changes", "plan.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const added = `"Action": "Add",
+    "LogicalResourceId": "Worker",`
+	text := strings.ReplaceAll(string(data), "gp3", "gp2")
+	if !strings.Contains(text, added) {
+		t.Fatal("the change set does not add Worker")
+	}
+	p, err := plan.Parse([]byte(strings.Replace(text, added, strings.Replace(added, `"Add",`, `"Modify", "Replacement": "False", "PhysicalResourceId": "i-0", "BeforeContext": "{\"Properties\":{}}",`, 1), 1)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, lines := cheaper(t, Options{Plan: p, Mappings: f.mappings, Usage: &usage.File{}, Bundle: f.bundle, At: estimatetest.At})
+	if len(lines) != 1 || !strings.HasPrefix(lines[0], "site/Data ebs_gp2_to_gp3") {
+		t.Errorf("offers\n%s\nwant one, of site/Data", strings.Join(lines, "\n"))
+	}
+}
+
+// TestGp3KeepsWhatGp2GivesAtEachSize: gp2 gives 128 MiB/s up to 170 GiB and
+// 250 above, and 3 IOPS a GiB from 3,000 to 16,000.
+func TestGp3KeepsWhatGp2GivesAtEachSize(t *testing.T) {
+	f := newFixture(t)
+	for size, want := range map[int]string{
+		1:     "",
+		6:     "USD 0.0028125 less",
+		170:   "iops <nil> to 3000, throughput <nil> to 128, USD 3.2828125 less",
+		171:   "",
+		244:   "",
+		245:   "iops <nil> to 3000, throughput <nil> to 250, USD 0.0171875 less",
+		1000:  "iops <nil> to 3000, throughput <nil> to 250, USD 15.1171875 less",
+		1001:  "iops <nil> to 3003, throughput <nil> to 250, USD 15.1221875 less",
+		5333:  "iops <nil> to 15999, throughput <nil> to 250, USD 36.7821875 less",
+		5334:  "iops <nil> to 16000, throughput <nil> to 250, USD 36.7971875 less",
+		16384: "iops <nil> to 16000, throughput <nil> to 250, USD 257.7971875 less",
+	} {
+		doc := readDocument(t, filepath.Join("testdata", "plans", "cheaper-settings"))
+		for _, resource := range doc.changes() {
+			if resource["address"] == "aws_ebs_volume.scratch" {
+				resource["change"].(map[string]any)["after"].(map[string]any)["size"] = size
+			}
+		}
+		_, lines := cheaper(t, optionsOf(t, f, doc, estimatetest.At))
+		got := ""
+		for _, line := range lines {
+			if strings.HasPrefix(line, "aws_ebs_volume.scratch ") {
+				got = line
+			}
+		}
+		if (got == "") != (want == "") || !strings.Contains(got, want) {
+			t.Errorf("%d GiB: %q, want %q", size, got, want)
+		}
+	}
+}
