@@ -537,7 +537,7 @@ With `--prices`, `infra estimate` reads only the plan, the usage file and the bu
 
 `--plan` also takes a directory. Each plan's JSON in it is a project of its own, and one set of prices serves them all:
 
-- **Its name.** A `plan.json` or `tfplan.json` is named after the directory it lies in, and any other file after its own path. A plan at the top is `root`. Terragrunt puts the reference it planned at in front, as in `@HEAD/live/prod/app/tfplan.json`, and the name leaves it out.
+- **Its name.** A `plan.json` or `tfplan.json` is named after the directory it lies in, and any other file after its own path. A plan at the top is `root`. Terragrunt puts the reference it planned at in front, as in `@HEAD/live/prod/app/tfplan.json`, and the name leaves it out. The comment names the project beside each resource, also where the directory holds one plan alone.
 - **Its usage file.** `--usage`, or `costroid-usage.yaml` in the working directory, holds for all of them. With neither, the one in the directory of the project's name is read.
 - **A plan that is missing.** Where the directory holds the JSON of [Terragrunt's run report](https://docs.terragrunt.com/features/stacks/run-report), a unit that failed is noted as missing. A report of no unit says that there was nothing to plan. A directory with neither a plan nor a report ends the command with 125, or adds no rows with `--optional`.
 - **A plan that cannot be read.** The others are priced, and the note names it. The command ends with 125, unless `--optional` is set.
@@ -2674,7 +2674,7 @@ In a report step of your own, `costroid report --rows <directory> --agent-result
 
 ### Terragrunt
 
-In a repository of Terragrunt, `init` writes one job that plans every unit a pull request changes, on GitHub, [GitLab](gitlab-infrastructure.md#price-your-own-repository), [Azure DevOps](azure-devops.md#price-your-own-repository) and [Jenkins](other-build-systems.md#your-own-repository). One comment states the sum of them all, and where several change its table names the unit beside each resource. A pull request that changes no unit gets a comment that says so.
+In a repository of Terragrunt, `init` writes one job that plans every unit a pull request changes, on GitHub, [GitLab](gitlab-infrastructure.md#price-your-own-repository), [Azure DevOps](azure-devops.md#price-your-own-repository) and [Jenkins](other-build-systems.md#your-own-repository). One comment states the sum of them all, and its table names the unit beside each resource. A pull request that changes no unit gets a comment that says so.
 
 On GitHub the job plans with this command. The others run it too, with the commit the pull request starts from in place of `HEAD^1`:
 
