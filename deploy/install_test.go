@@ -317,7 +317,7 @@ func TestInstallScriptChecksTheSums(t *testing.T) {
 			cause: "costroid: the signature on SHA256SUMS of v" + installVersion + " does not verify, so nothing was installed", fetched: pathMark},
 		{name: "a cosign that cannot read Sigstore's trusted root", run: installRun{script: stamped, machine: "x86_64", cosign: "v3.0.6"},
 			env:   []string{"STUB_COSIGN_EXIT=1", "STUB_COSIGN_SAYS=Error: trusted root is required when using new bundle format"},
-			cause: "costroid: cosign could not read Sigstore's trusted root from tuf-repo-cdn.sigstore.dev, so the signature on SHA256SUMS of v" + installVersion + " was not checked and nothing was installed", fetched: pathMark},
+			cause: "costroid: cosign could not read Sigstore's trusted root from tuf-repo-cdn.sigstore.dev, so the signature on SHA256SUMS of v" + installVersion + " was not checked and nothing was installed: let this machine reach that host, install from a mirror as https://github.com/Costroid/costroid/blob/main/docs/mirror.md shows, or install costroid by hand, with its SHA-256 checked and no signature, as https://github.com/Costroid/costroid/blob/main/docs/install.md#the-binary shows", fetched: pathMark},
 		{name: "a binary off its line", run: installRun{script: stamped, machine: "x86_64", cosign: "v3.0.6"}, swap: "a swapped binary",
 			cause: "costroid: costroid-linux-amd64 does not match its line in the signed SHA256SUMS of v" + installVersion + ", so nothing was installed", fetched: releaseBase + "costroid-linux-amd64"},
 		{name: "sums with no line for this machine", run: installRun{script: stamped, machine: "x86_64", cosign: "v3.0.6"}, sums: otherLine,
