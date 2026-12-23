@@ -16,9 +16,9 @@ import (
 // hold Terraform. The workflow plans each, the report reads them all, and init
 // names the ones it did not write.
 func TestInitPlansEachDirectoryInAJobOfItsOwn(t *testing.T) {
-	twelve := map[string]string{}
-	for n := range 12 {
-		twelve[fmt.Sprintf("stacks/%c/main.tf", 'a'+n)] = ""
+	ten := map[string]string{}
+	for n := range maxPlanJobs {
+		ten[fmt.Sprintf("stacks/%c/main.tf", 'a'+n)] = ""
 	}
 	const asks = "terraform {\n  required_version = \"~> 1.9.0\"\n}\n"
 	for name, c := range map[string]struct {
@@ -31,8 +31,8 @@ func TestInitPlansEachDirectoryInAJobOfItsOwn(t *testing.T) {
 			"          infrastructure-project: ${{ matrix.directory }}\n", "terraform_version:"},
 		"the root and another": {map[string]string{"main.tf": "", "prod/main.tf": ""}, []string{".", "prod"}, "runs terraform in the root and prod, each",
 			"          infrastructure-project: ${{ matrix.directory == '.' && 'root' || matrix.directory }}\n", "terraform_version:"},
-		"more than ten": {twelve, strings.Fields("stacks/a stacks/b stacks/c stacks/d stacks/e stacks/f stacks/g stacks/h stacks/i stacks/j"),
-			"init found 12 directories and wrote 10. Add there each other one you want planned: stacks/k and stacks/l. The two", "", "terraform_version:"},
+		"ten": {ten, strings.Fields("stacks/a stacks/b stacks/c stacks/d stacks/e stacks/f stacks/g stacks/h stacks/i stacks/j"),
+			"stacks/h, stacks/i and stacks/j, each in a job of its own, and one comment states them all.", "", "terraform_version:"},
 		"one it cannot name": {map[string]string{"dev/main.tf": "", "prod/main.tf": "", "my x/main.tf": ""}, []string{"dev", "prod"},
 			`init found 3 directories and wrote 2. Add there each other one you want planned: "my x".`, "", "terraform_version:"},
 		"one Terraform for all": {map[string]string{"dev/main.tf": asks, "prod/main.tf": asks}, []string{"dev", "prod"}, "", "          terraform_version: \"~1.9.0\"\n", "matrix.terraform"},
@@ -174,7 +174,7 @@ func TestInitPlansEachDirectoryOnTheOtherSystems(t *testing.T) {
 // TestADirectoryInitQuotesKeepsItsDollarSign writes the note of a directory no
 // file can name as it is.
 func TestADirectoryInitQuotesKeepsItsDollarSign(t *testing.T) {
-	said := projectNeeds("The step runs terraform in infra/. Set TF_DIRECTORY in the workflow to your own directory.", []planJob{{directory: "a"}, {directory: "b"}}, []planJob{{directory: "$1"}})
+	said := projectNeeds("The step runs terraform in infra/. Set TF_DIRECTORY in the workflow to your own directory.", []planJob{{directory: "a"}, {directory: "b"}}, []planJob{{directory: "$1"}}, githubHost)
 	if !strings.Contains(said, "take it out of matrix in the workflow. init found") || !strings.HasSuffix(said, `planned: "$1".`) {
 		t.Errorf("init says %q", said)
 	}

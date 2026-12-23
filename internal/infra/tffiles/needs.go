@@ -3,6 +3,8 @@ package tffiles
 import (
 	"cmp"
 	"encoding/json"
+	"errors"
+	"io/fs"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -64,23 +66,30 @@ func (n *Needs) Holds() bool {
 // ReadNeeds reads what a plan of the directory asks for. root bounds the
 // modules it follows: one outside it counts as one that is not there.
 func ReadNeeds(root, directory string) *Needs {
-	if real, err := filepath.EvalSymlinks(root); err == nil && root != "" {
-		if within, err := filepath.Rel(root, directory); err == nil {
-			root, directory = real, filepath.Join(real, within)
-		}
-	}
-	r := needsReader{root: filepath.Clean(root), needs: &Needs{Configured: map[string][]string{}}, seen: map[string]bool{}}
-	r.module(filepath.Clean(directory), 0)
+	r := newNeedsReader(root, directory)
+	r.module(r.plan, 0)
 	slices.Sort(r.needs.Providers)
 	r.needs.Regionless = slices.Contains(r.needs.Providers, "hashicorp/aws") && (r.needs.Regionless || r.needs.Configured["hashicorp/aws"] == nil)
 	return r.needs
 }
 
+func newNeedsReader(root, directory string) needsReader {
+	if real, err := filepath.EvalSymlinks(root); err == nil && root != "" {
+		if within, err := filepath.Rel(root, directory); err == nil {
+			root, directory = real, filepath.Join(real, within)
+		}
+	}
+	return needsReader{root: filepath.Clean(root), plan: filepath.Clean(directory), needs: &Needs{Configured: map[string][]string{}}, seen: map[string]bool{}}
+}
+
 type needsReader struct {
-	root  string
-	needs *Needs
-	seen  map[string]bool
-	files int
+	// root is the repository's, and plan the directory the plan runs in.
+	root, plan string
+	needs      *Needs
+	seen       map[string]bool
+	files      int
+	// named are the paths the configuration names, nil where no one asks.
+	named map[string]bool
 }
 
 // planned names the files of a directory that Terraform or OpenTofu reads. A
@@ -113,6 +122,11 @@ func (r *needsReader) module(directory string, depth int) {
 	}
 	r.seen[directory] = true
 	names, err := planned(directory)
+	if errors.Is(err, fs.ErrNotExist) {
+		// terraform init brings the ones under .terraform.
+		r.needs.Modules = true
+		return
+	}
 	if err != nil {
 		r.needs.Unread = true
 		return
@@ -145,6 +159,9 @@ func (r *needsReader) module(directory string, depth int) {
 		}
 	}
 	for _, body := range bodies {
+		if r.named != nil {
+			r.paths(directory, body)
+		}
 		_ = hclsyntax.VisitAll(body, func(node hclsyntax.Node) hcl.Diagnostics {
 			if e, ok := node.(*hclsyntax.ScopeTraversalExpr); ok && e.Traversal.RootName() == "terraform" && len(e.Traversal) > 1 {
 				if of, ok := e.Traversal[1].(hcl.TraverseAttr); ok && of.Name == "workspace" {
