@@ -761,6 +761,9 @@ func repositoryLines(ctx context.Context, root string, host doctorHost, flows []
 		needed = append(needed, platformTokenVariable)
 	}
 	lines = append(lines, secretLines(ctx, root, host, needed, secretReaders(flows))...)
+	if err == nil {
+		lines = append(lines, signInLines(flows, variables)...)
+	}
 	lines = append(lines, variableLines(variables, err)...)
 	return append(lines, visibilityLines(ctx, root, host, flows)...)
 }
@@ -986,6 +989,30 @@ func referencedSecrets(node *yaml.Node) []string {
 	}
 	walk(node)
 	return names
+}
+
+// signInLines say whether the repository holds each variable that names the
+// identity a plan signs in to its cloud with. With one missing the plan fails.
+func signInLines(flows []workflow, have []string) []finding {
+	var lines []finding
+	var named []string
+	for _, flow := range flows {
+		if len(flow.costroid) == 0 {
+			continue
+		}
+		for _, name := range signInVariables(flow.source) {
+			switch {
+			case slices.Contains(named, name):
+				continue
+			case slices.Contains(have, name):
+				lines = append(lines, ok("the repository has the variable %s", name))
+			default:
+				lines = append(lines, warn("gh variable list names no repository variable "+name+", so the plan cannot sign in to your cloud; an organization or environment variable of that name is not listed here", "gh variable set "+name+", unless the organization or the environment already holds it"))
+			}
+			named = append(named, name)
+		}
+	}
+	return lines
 }
 
 // variableLines judge the variables gh variable list named, or the error it

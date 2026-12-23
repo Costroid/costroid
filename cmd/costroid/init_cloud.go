@@ -30,14 +30,14 @@ var planSignIns = map[string]planSignIn{
 		hosts:       []string{"login.microsoftonline.com:443", "management.azure.com:443", "prices.azure.com:443"},
 		backend:     "azurerm",
 		stateHost:   "*.blob.core.windows.net:443",
-		planNeeds:   "The plan step runs terraform in infra/. Set TF_DIRECTORY in the workflow to your own directory. The Terraform is Azure's, so the four secrets below hold an Azure identity that can only read, and only the plan step gets them: Costroid's step does not. For a sign-in with no stored secret, https://docs.costroid.com/infrastructure#sign-in-another-way shows the change.",
+		planNeeds:   "The plan step runs terraform in infra/. Set TF_DIRECTORY in the workflow to your own directory. The Terraform is Azure's, so the four secrets below hold an Azure identity that can only read, and only the plan step gets them: Costroid's step does not. With --auth oidc, init writes a sign-in that stores no secret.",
 		gitlabNeeds: "The job costroid:terraform runs terraform in infra/. Set TF_DIRECTORY in the template to your own directory. The Terraform is Azure's, so set ARM_CLIENT_ID, ARM_CLIENT_SECRET, ARM_TENANT_ID and ARM_SUBSCRIPTION_ID as CI/CD variables, to an identity that can only read. https://docs.costroid.com/gitlab-infrastructure#sign-in-to-your-cloud has a sign-in with no stored secret.",
 	},
 	"google": {
 		secrets:     []string{"GOOGLE_CREDENTIALS"},
 		hosts:       []string{"*.googleapis.com:443"},
 		priceKey:    "COSTROID_GCP_API_KEY",
-		planNeeds:   "The plan step runs terraform in infra/. Set TF_DIRECTORY in the workflow to your own directory. The Terraform is Google Cloud's, so GOOGLE_CREDENTIALS holds the key of a service account that can only read, and only the plan step gets it. COSTROID_GCP_API_KEY opens Google's public price list and nothing in your project, and only Costroid's step gets it: https://docs.costroid.com/infrastructure#make-a-google-api-key shows how to make one. For a sign-in with no stored key, https://docs.costroid.com/infrastructure#sign-in-another-way shows the change.",
+		planNeeds:   "The plan step runs terraform in infra/. Set TF_DIRECTORY in the workflow to your own directory. The Terraform is Google Cloud's, so GOOGLE_CREDENTIALS holds the key of a service account that can only read, and only the plan step gets it. COSTROID_GCP_API_KEY opens Google's public price list and nothing in your project, and only Costroid's step gets it: https://docs.costroid.com/infrastructure#make-a-google-api-key shows how to make one. With --auth oidc, init writes a sign-in that stores no key of your project.",
 		gitlabNeeds: "The job costroid:terraform runs terraform in infra/. Set TF_DIRECTORY in the template to your own directory. The Terraform is Google Cloud's, so set GOOGLE_CREDENTIALS as a CI/CD variable, to the key of a service account that can only read. Set COSTROID_GCP_API_KEY too: it opens Google's public price list and nothing in your project. https://docs.costroid.com/gitlab-infrastructure#sign-in-to-your-cloud has a sign-in with no stored key.",
 	},
 }
@@ -75,6 +75,8 @@ type terraformSettings struct {
 	// registers is true where the Terraform says itself which services Azure's
 	// provider registers.
 	registers bool
+	// oidc signs the plan in with the job's ID token, in place of a stored key.
+	oidc bool
 }
 
 // readPlan reads the settings from the Terraform in the directories found.
@@ -162,6 +164,9 @@ func (s terraformSettings) lines() []recipeLine {
 	var credential []string
 	for _, name := range signIn.secrets {
 		credential = append(credential, fromSecret(name))
+	}
+	if s.oidc {
+		credential = tokenSignIns[s.cloud].envLines()
 	}
 	if s.cloud == "azurerm" && !s.registers {
 		// Version 4 of the provider registers services before each plan, which an
