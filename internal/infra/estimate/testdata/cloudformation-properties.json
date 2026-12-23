@@ -94,6 +94,7 @@
   "LaunchTemplate": "object",
   "LaunchTemplate.LaunchTemplateId": "string",
   "LaunchTemplate.LaunchTemplateName": "string",
+  "MaxSize": "string",
   "MinSize": "string",
   "MixedInstancesPolicy": "object",
   "MixedInstancesPolicy.InstancesDistribution": "object",

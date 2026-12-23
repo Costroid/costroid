@@ -1450,7 +1450,7 @@ func (p *Plan) Stands(r Resource, values Object, name string, beside ...string) 
 			return false
 		}
 	case json.Number:
-		if number, err := value.Float64(); err != nil || number == 0 {
+		if digits, _, _ := strings.Cut(strings.ToLower(value.String()), "e"); !strings.ContainsAny(digits, "123456789") {
 			return false
 		}
 	}
@@ -1520,6 +1520,26 @@ func (p *Plan) Unlinked(r Resource, resourceType, path string) bool {
 	}
 	found, _ := p.referrers(r, resourceType, path)
 	return len(found) == 0
+}
+
+// ReferencedMoves says whether the change gives the resource of resourceType
+// that the attribute at path of r refers to another value at the attribute name,
+// or makes r refer to one that has another value. A resource that takes the
+// setting over shows its old value until the apply, as the instances of a
+// database cluster do.
+func (p *Plan) ReferencedMoves(r Resource, path, resourceType, name string) bool {
+	before, was := p.Stood(r)
+	if before == p {
+		return false
+	}
+	is, ok := p.Referenced(r, path, resourceType)
+	had, stood := before.Referenced(was, path, resourceType)
+	if !ok || !stood {
+		return false
+	}
+	to, err := is.Get(name)
+	from, wasErr := had.Get(name)
+	return err == nil && wasErr == nil && (to.State != from.State || !reflect.DeepEqual(to.Raw, from.Raw))
 }
 
 // ReferencedConfigured says whether the configuration of the resource of
