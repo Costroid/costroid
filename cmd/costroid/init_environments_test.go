@@ -169,7 +169,7 @@ func TestInitLeavesOutThePlansThatWouldFail(t *testing.T) {
 	for _, want := range []string{
 		"runs terraform in a. init found 6 plans to make and wrote one. The others: b, c, d (prod and dev) and e.",
 		"init left out dns and none: they hold no resource of AWS, Azure or Google Cloud that a plan could show, or are modules for others to call.",
-		"The workflow leaves out the plans that would fail as they stand: b needs a profile of the AWS CLI, which the job has not. c needs the host and the credential of acme. d needs the host and the credential of acme, and key for the state. e needs the host and the credential of HCP Terraform.",
+		"The workflow leaves out the plans that would fail as they stand: b needs a profile of the AWS CLI, which the job does not have. c needs the host and the credential of acme. d needs the host and the credential of acme, and key for the state. e needs the host and the credential of HCP Terraform.",
 	} {
 		if !strings.Contains(said, want) {
 			t.Errorf("init does not say %q: %s", want, said)

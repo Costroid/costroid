@@ -516,6 +516,8 @@ costroid:ingest:
       optional: true
     - job: costroid:codex
       optional: true
+    - job: costroid:changed
+      optional: true
     - job: costroid:terraform
       optional: true
     - job: costroid:terragrunt
@@ -566,6 +568,8 @@ costroid:report:
       optional: true
     - job: costroid:codex
       optional: true
+    - job: costroid:changed
+      optional: true
     - job: costroid:terraform
       optional: true
     - job: costroid:terragrunt
@@ -597,8 +601,9 @@ costroid:report:
       # the figures of the others are not the whole.
       if [ -d costroid-rows ]; then
         rows=costroid-rows
-        kept=0
+        kept=0 total=0
         for said in costroid-rows/*.total; do
+          [ -e "$said" ] || continue
           total=$(cat "$said")
           if [ -s "${said%.total}.jsonl" ] || [ -s "${said%.total}.infrastructure.json" ]; then kept=$((kept + 1)); fi
         done
@@ -656,6 +661,8 @@ costroid:export:
     - job: costroid:claude
       optional: true
     - job: costroid:codex
+      optional: true
+    - job: costroid:changed
       optional: true
     - job: costroid:terraform
       optional: true

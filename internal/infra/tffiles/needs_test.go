@@ -100,7 +100,7 @@ func TestReadNeedsSaysWhatItCannotRead(t *testing.T) {
 		"a module of a registry":    {"module \"a\" {\n  source = \"terraform-aws-modules/vpc/aws\"\n}\n", true, false, true, false},
 		"a module above the root":   {"module \"a\" {\n  source = \"../../other\"\n}\n", true, false, true, false},
 		"a source it cannot tell":   {"module \"a\" {\n  source = var.a\n}\n", true, false, true, false},
-		"a module that is not here": {"module \"a\" {\n  source = \"./gone\"\n}\n", true, true, false, false},
+		"a module that is not here": {"module \"a\" {\n  source = \"./gone\"\n}\n", true, false, true, false},
 		"no HCL":                    {"resource {{{", true, true, false, false},
 	} {
 		got, _ := needsOf(t, map[string]string{"live/main.tf": c.text}, "live")

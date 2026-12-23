@@ -1362,6 +1362,9 @@ func pinRecipe(name string, source []byte, release pin, flags initFlags) ([]byte
 		if plan.opentofu {
 			written = withOpenTofu(written)
 		}
+		if err == nil && plan.listed() {
+			return withChangedJob(written)
+		}
 		return written, err
 	}
 	settings := []recipeLine{{gitlabVersion, release.version}, {gitlabCommit, release.commit}}

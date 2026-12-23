@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"io/fs"
 	"maps"
@@ -59,6 +60,8 @@ var (
 	ofKind = regexp.MustCompile(`(?i)^(?:terraform|tofu|tf|tfvars|tfbackend|vars?|variables?|values|inputs?|backends?|backend_config|configs?|configuration|conf|state|tfstate|remote_state|s3|gcs|azurerm|envs?|environments?|workspaces?|remote|projects?|subscriptions?|params?|parameters|settings|common|shared|global|defaults?|base|main|json|hcl|)$`)
 	// production is an environment that is likely to cost the most.
 	production = regexp.MustCompile(`(?i)(?:^|[/._-])(?:[a-z]*prod(?:uction)?|prd|live)(?:[0-9]*)(?:[/._-]|$)`)
+	// notProduction is one whose name says that it is another.
+	notProduction = regexp.MustCompile(`(?i)(?:non|not|pre)[-_]?pro?d`)
 	// beside are the directories that hold the values of others.
 	beside = regexp.MustCompile(`(?i)^(?:tfvars|vars|variables|configs?|envs?|environments?|backends?|workspace_variables|parameters)$`)
 	// environmentVariable is a variable that states the environment's name.
@@ -201,15 +204,20 @@ func environmentsFrom(root, directory, within string, needs *tffiles.Needs, file
 		return []planEnvironment{common}
 	}
 	slices.SortFunc(found, func(a, b planEnvironment) int {
-		if first, second := production.MatchString(a.name), production.MatchString(b.name); first != second {
-			if first {
-				return -1
-			}
-			return 1
-		}
-		return strings.Compare(a.name, b.name)
+		return cmp.Or(productionFirst(a.name, b.name), strings.Compare(a.name, b.name))
 	})
 	return found
+}
+
+// productionFirst orders two names, the one of production before the other.
+func productionFirst(a, b string) int {
+	place := func(name string) string {
+		if production.MatchString(name) && !notProduction.MatchString(name) {
+			return "first"
+		}
+		return "second"
+	}
+	return strings.Compare(place(a), place(b))
 }
 
 // allowedName is what a variable is given for the environment of that name: the
@@ -397,7 +405,7 @@ func (f foundTerraform) lacks(j planJob) []string {
 		lacks = append(lacks, joinNames(settings)+" for the state")
 	}
 	if slices.Contains(needs.Configured["hashicorp/aws"], "profile") || slices.Contains(needs.Settings, "profile") || slices.Contains(j.settings, "profile") {
-		lacks = append(lacks, "a profile of the AWS CLI, which the job has not")
+		lacks = append(lacks, "a profile of the AWS CLI, which the job does not have")
 	}
 	var others services
 	others.add(needs)
@@ -407,8 +415,8 @@ func (f foundTerraform) lacks(j planJob) []string {
 	return lacks
 }
 
-// jobs are the plans the workflow makes side by side, and left the ones it does
-// not. Every directory has its first environment before any has its second. A
+// jobs are the plans the workflow makes, and left the ones it does not. Every
+// directory has its first environment before any has its second. A
 // plan that lacks what only a person knows would fail, so it is left while
 // another lacks nothing.
 func (f foundTerraform) jobs() (planned, left []planJob) {
@@ -417,7 +425,7 @@ func (f foundTerraform) jobs() (planned, left []planJob) {
 	}
 	var all [][]planJob
 	ready := func(j planJob) bool { return nameable(j.directory) && len(f.lacks(j)) == 0 }
-	some := false
+	count := 0
 	for _, directory := range f.directories {
 		var of []planJob
 		for _, e := range f.environments[directory] {
@@ -427,22 +435,31 @@ func (f foundTerraform) jobs() (planned, left []planJob) {
 			of = []planJob{{directory: directory}}
 		}
 		all = append(all, of)
-		some = some || slices.ContainsFunc(of, ready)
+		for _, job := range of {
+			if ready(job) {
+				count++
+			}
+		}
+	}
+	some, most := count > 0, maxPlanJobs
+	if f.host == githubHost || f.host == gitlabHost {
+		// Of a longer list, a first job starts the ones a change reaches.
+		most = max(most, count)
 	}
 	chosen := make([][]bool, len(all))
 	for i, of := range all {
 		chosen[i] = make([]bool, len(of))
 	}
-	for count, round := 0, 0; count < maxPlanJobs; round++ {
+	for taken, round := 0, 0; taken < most; round++ {
 		more := false
 		for i, of := range all {
-			if round >= len(of) || count == maxPlanJobs {
+			if round >= len(of) || taken == most {
 				continue
 			}
 			more = true
 			if nameable(of[round].directory) && (!some || ready(of[round])) {
 				chosen[i][round] = true
-				count++
+				taken++
 			}
 		}
 		if !more {

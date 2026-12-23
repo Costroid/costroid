@@ -154,7 +154,7 @@ func (s terraformSettings) notes(host string) []string {
 		}
 	}
 	if len(names) > 1 {
-		notes = append(notes, "One credential plans every environment. Where they are in accounts it cannot read, take their entries out of the matrix.")
+		notes = append(notes, "One credential plans every environment. Where they are in accounts it cannot read, take their entries out of the "+map[bool]string{false: "matrix", true: "list"}[s.listed()]+".")
 	}
 	return notes
 }

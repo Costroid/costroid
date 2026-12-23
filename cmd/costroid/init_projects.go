@@ -10,9 +10,8 @@ import (
 	"github.com/Costroid/costroid/internal/cli"
 )
 
-// maxPlanJobs is how many directories the workflow init writes plans, each in a
-// job of its own. A repository of more starts no more jobs than that unasked,
-// and init names the rest.
+// maxPlanJobs is how many plans a run makes, each in a job of its own. Where a
+// repository has more, a first job lists the ones the change reaches.
 const maxPlanJobs = 10
 
 // planResultInput is the line that hands the plan job's result to a job that
@@ -69,30 +68,20 @@ func (s terraformSettings) projectLines() []recipeLine {
 	}, func(e matrixEntry) bool { return !states(func(j planJob) bool { return e.value(j) != "" }) })
 	var matrix strings.Builder
 	matrix.WriteString("    strategy:\n      # A plan that fails leaves the others their figures.\n      fail-fast: false\n      matrix:\n")
-	if environments {
+	list := entriesOf(s.jobs, entries)
+	if s.listed() {
+		matrix.WriteString("        include: ${{ fromJSON(needs.changed.outputs.plans) }}\n")
+	} else if environments {
 		matrix.WriteString("        # The directories terraform runs in, from the repository's root, and the\n        # environments of each. Every one has a job of its own.\n")
 	} else {
 		matrix.WriteString("        # The directories terraform runs in, from the repository's root. Each has\n        # a job of its own.\n")
 	}
-	if len(entries) == 0 {
-		matrix.WriteString("        directory:\n")
-	} else {
-		matrix.WriteString("        include:\n")
-	}
-	for _, job := range s.jobs {
-		if len(entries) == 0 {
-			matrix.WriteString("          - " + job.directory + "\n")
-			continue
-		}
-		matrix.WriteString("          - directory: " + job.directory + "\n")
-		for _, entry := range entries {
-			if value := entry.value(job); value != "" {
-				if value = yamlText(value); entry.key == "terraform" && value[0] != '"' {
-					value = strconv.Quote(value)
-				}
-				matrix.WriteString("            " + entry.key + ": " + value + "\n")
-			}
-		}
+	switch {
+	case s.listed():
+	case len(entries) == 0:
+		matrix.WriteString("        directory:\n" + strings.ReplaceAll(listLines(list, 10), "- directory: ", "- "))
+	default:
+		matrix.WriteString("        include:\n" + listLines(list, 10))
 	}
 	matrix.WriteString("    env:\n      TF_DIRECTORY: ${{ matrix.directory }}\n")
 	given := false
@@ -116,14 +105,45 @@ func (s terraformSettings) projectLines() []recipeLine {
 	if environments {
 		project += " ${{ matrix.environment }}"
 	}
+	result, where, plans := planResultInput, "matrix", ""
+	if s.listed() {
+		result, where = planResultInput[:len("plan-result: ")]+changedResult, "PLANS"
+		plans = "env:\n" + strings.ReplaceAll(listedPlansNote, "\n#", "\n  #") + "  PLANS: |\n" + listLines(list, 4) + "\n"
+	}
 	return []recipeLine{
-		{directoryToSet, "the directories of your configurations under matrix"},
-		{oneDirectory, ""},
+		{directoryToSet, "the directories of your configurations under " + where},
+		{oneDirectory, plans},
 		{planJobTime, strings.ReplaceAll(matrix.String(), "$", "$$")},
 		{planInput, "          infrastructure-project: " + strings.ReplaceAll(project, "$", "$$") + "\n"},
-		{ingestStage, "          " + planResultInput + "\n"},
-		{noAgentReported, "      " + planResultInput + "\n"},
+		{ingestStage, "          " + strings.ReplaceAll(result, "$", "$$") + "\n"},
+		{noAgentReported, "      " + strings.ReplaceAll(result, "$", "$$") + "\n"},
 	}
+}
+
+// entriesOf writes the plans as entries of a list, a line each for the
+// directory and for what else a plan has.
+func entriesOf(jobs []planJob, entries []matrixEntry) []string {
+	var lines []string
+	for _, job := range jobs {
+		lines = append(lines, "- directory: "+job.directory)
+		for _, entry := range entries {
+			if value := entry.value(job); value != "" {
+				if value = yamlText(value); entry.key == "terraform" && value[0] != '"' {
+					value = strconv.Quote(value)
+				}
+				lines = append(lines, "  "+entry.key+": "+value)
+			}
+		}
+	}
+	return lines
+}
+
+func listLines(lines []string, by int) string {
+	var text strings.Builder
+	for _, line := range lines {
+		text.WriteString(strings.Repeat(" ", by) + line + "\n")
+	}
+	return text.String()
 }
 
 // yamlText quotes a value that YAML would take for something other than a text.
@@ -153,6 +173,9 @@ func gitlabProjectLines(jobs []planJob) []recipeLine {
 	if len(jobs) == 0 {
 		return nil
 	}
+	if len(jobs) > maxPlanJobs {
+		return gitlabChangedLines(jobs)
+	}
 	var matrix strings.Builder
 	if !slices.ContainsFunc(jobs, func(j planJob) bool { return len(j.variables()) > 0 }) {
 		matrix.WriteString("  # The directories terraform runs in, from the repository's root. Each has a\n  # job of its own, and one note states them all.\n  parallel:\n    matrix:\n      - TF_DIRECTORY:\n")
@@ -161,13 +184,14 @@ func gitlabProjectLines(jobs []planJob) []recipeLine {
 		}
 		return []recipeLine{{gitlabDirectory, ""}, {gitlabPlanJob, matrix.String()}}
 	}
-	matrix.WriteString("  # The directories terraform runs in, from the repository's root, and the\n  # environments of each. Every one has a job of its own, and one note states\n  # them all.\n  parallel:\n    matrix:\n")
+	var list []string
 	for _, job := range jobs {
-		matrix.WriteString("      - TF_DIRECTORY: " + job.directory + "\n        COSTROID_PROJECT: " + job.project() + "\n")
+		list = append(list, "- TF_DIRECTORY: "+job.directory, "  COSTROID_PROJECT: "+job.project())
 		for _, line := range job.variables() {
-			matrix.WriteString("        " + line + "\n")
+			list = append(list, "  "+line)
 		}
 	}
+	matrix.WriteString("  # The directories terraform runs in, from the repository's root, and the\n  # environments of each. Every one has a job of its own, and one note states\n  # them all.\n  parallel:\n    matrix:\n" + listLines(list, 6))
 	return []recipeLine{{gitlabDirectory, ""}, {gitlabPlanJob, matrix.String()}}
 }
 
@@ -206,7 +230,7 @@ func azureProjectLines(jobs []planJob) []recipeLine {
 func (f foundTerraform) needsOf(shipped string) string {
 	switch planned, left := f.jobs(); {
 	case len(planned) > 1:
-		return f.named(projectNeeds(shipped, planned, left))
+		return f.named(projectNeeds(shipped, planned, left, f.host))
 	case len(planned) == 1 && len(left)+len(planned[0].name) > 0:
 		where := "in " + listedJobs(planned) + "."
 		if len(left) > 0 {
@@ -219,11 +243,19 @@ func (f foundTerraform) needsOf(shipped string) string {
 
 // projectNeeds writes the note of the shipped directory for a workflow that
 // plans several: which ones, and which not.
-func projectNeeds(shipped string, planned, left []planJob) string {
-	where := fmt.Sprintf("in %s, each in a job of its own, and one comment states them all. To leave one out, take it out of matrix in $1.", listedJobs(planned))
+func projectNeeds(shipped string, planned, left []planJob, host string) string {
+	list, each := "matrix", "each in a job of its own, and one comment states them all"
+	if len(planned) > maxPlanJobs {
+		request := "pull request"
+		if list = "PLANS"; host == gitlabHost {
+			list, request = "COSTROID_PLANS", "merge request"
+		}
+		each = fmt.Sprintf("and a %s runs those of the %d plans that it changes: ten at most, production first, each in a job of its own. One comment states them all", request, len(planned))
+	}
+	where := fmt.Sprintf("in %s, %s. To leave one out, take it out of %s in $1.", listedJobs(planned), each, list)
 	where += othersFound(planned, left)
 	// A name that init quotes can hold a dollar sign.
-	where = strings.Replace(strings.ReplaceAll(where, "$", "$$"), "matrix in $$1.", "matrix in $1.", 1)
+	where = strings.Replace(strings.ReplaceAll(where, "$", "$$"), list+" in $$1.", list+" in $1.", 1)
 	return ownDirectory.ReplaceAllString(shipped, where)
 }
 

@@ -97,7 +97,7 @@ func TestEveryRuleBitesAShippedRecipe(t *testing.T) {
 		{"no environment", reportEnvironment, "", RuleReportJob},
 		{"a provider key in the report", "    GIT_STRATEGY: empty\n", "    GIT_STRATEGY: empty\n    ANTHROPIC_API_KEY: $KEY\n", RuleReportJob},
 		{"a cache in the report", reportEnvironment, reportEnvironment + "  cache:\n    paths:\n      - .cache\n", RuleReportJob},
-		{"the rows without needs", "    GIT_STRATEGY: empty\n  needs:\n    - job: costroid:claude\n      optional: true\n    - job: costroid:codex\n      optional: true\n" + planNeeds, "    GIT_STRATEGY: empty\n", RuleReportJob},
+		{"the rows without needs", "    GIT_STRATEGY: empty\n  needs:\n    - job: costroid:claude\n      optional: true\n    - job: costroid:codex\n      optional: true\n    - job: costroid:changed\n      optional: true\n" + planNeeds, "    GIT_STRATEGY: empty\n", RuleReportJob},
 		{"the agent in the report", "    - touch costroid-rows.jsonl\n", "    - touch costroid-rows.jsonl\n    - claude -p hello\n", RuleReportJob},
 	} {
 		t.Run("gitlab/"+change.name, func(t *testing.T) {

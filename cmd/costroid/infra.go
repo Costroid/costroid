@@ -42,6 +42,7 @@ var infraGroup = cli.Group{
 	Subcommands: []cli.Row{
 		{"estimate", "price a plan's resources and write them as rows"},
 		{"usage", "write a usage file with each key the plan's resources ask for"},
+		{"changed", "name the plans of a list that a change reaches"},
 		{"savings", "name the cheaper settings for what a Terraform state already runs"},
 	},
 	Example: []string{"costroid infra estimate --plan plan.json"},
@@ -62,6 +63,8 @@ var infraUsage = cli.Page{
 		"                     [--platform-url URL]",
 		"costroid infra savings [--all] [--json] [--prices DIR] [--usage FILE]",
 		"                       [--at TIME] [--trust-key FILE] STATE...",
+		"costroid infra changed --plans FILE --files FILE [--out rows.jsonl]",
+		"                       [--variables DIR]",
 	},
 	Examples: []string{
 		"costroid infra estimate --plan plan.json",
@@ -69,6 +72,8 @@ var infraUsage = cli.Page{
 		"    --usage costroid-usage.yaml --out rows.jsonl",
 		"costroid infra usage --plan plan.json",
 		"terraform show -json | costroid infra savings -",
+		"git diff --name-only -z HEAD^1 HEAD | \\",
+		"    costroid infra changed --plans plans.yml --files -",
 	},
 	Flags: slices.Concat([]cli.Row{
 		{"--plan FILE", "the plan as terraform show -json or tofu show -json writes it, or the JSON of az deployment group what-if --no-pretty-print for a Bicep file or an ARM template, or of aws cloudformation describe-change-set --include-property-values for a stack, or of pulumi preview --json --show-sames for one of Pulumi's; or a directory of plans, each a project named after its path, as terragrunt run --all --json-out-dir writes it"},
@@ -86,6 +91,9 @@ var infraUsage = cli.Page{
 		{"--platform-url URL", "with usage, Costroid Platform's https origin, to fill the file from your own bill"},
 		{"--all", "with savings, name every setting and not the five that save the most"},
 		{"--json", "with savings, print one object, costroid.savings/0.1, with every setting and exact amounts"},
+		{"--plans FILE", "with changed, the list of plans, or - for stdin"},
+		{"--files FILE", "with changed, the files of the change as git diff --name-only prints them, with -z or without, or - for stdin"},
+		{"--variables DIR", "with changed, write a file for each plan it names, DIR/1.sh and on, that exports what the list gives the plan"},
 	}, rowFlagRows),
 	Sections: []cli.Section{
 		{Heading: "estimate", Body: []cli.Block{
@@ -146,6 +154,27 @@ check first, and the provider's page. A change that can lose data, or that needs
 what a state does not say, is named to look at, with no figure. savings changes
 nothing.`),
 		}},
+		{Heading: "changed", Body: []cli.Block{
+			cli.Text(`changed reads a list of plans and the files of a change, and prints the plans
+the change reaches as one line of JSON, for the matrix of a workflow. The list
+is YAML, with an entry for each plan. An entry names its directory, and holds
+what else its job is given, such as init and plan for the arguments of
+terraform init and terraform plan.
+
+A plan is reached by a file of its directory, of a local module it calls, of a
+file its arguments name, or of a path its Terraform names. The files of another
+plan's directory or environment do not reach it. changed names ten plans at
+most, those of production first. With --out, it leaves the note of the ones past
+ten beside the rows file, so the comment names them and no limit counts as kept.
+Where the change reaches no plan, the note says that instead. changed runs no
+Terraform and makes no network call.`),
+			cli.Lines{
+				"  - directory: infra",
+				"    environment: prod",
+				"    plan: -var-file=prod.tfvars",
+				"  - directory: network",
+			},
+		}},
 		{Heading: "The usage file", Body: []cli.Block{
 			cli.Text(`The usage file states what a plan cannot: the data a gateway processes, an
 instance's operating system, a volume's I/O requests. Each key under resources
@@ -195,6 +224,8 @@ func infraCommand(ctx context.Context, args []string, std stdio) int {
 		err = infraEstimate(ctx, args[1:], time.Now, stdout, stderr)
 	case "usage":
 		err = infraUsageFile(ctx, args[1:], time.Now, stdout, stderr)
+	case "changed":
+		err = infraChanged(args[1:], std.stdin, stdout, stderr)
 	case "savings":
 		err = infraSavings(ctx, args[1:], time.Now, std.stdin, stdout, stderr)
 	case "help", "-h", "--help":
