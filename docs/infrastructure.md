@@ -2979,6 +2979,32 @@ For a resource that already runs, "An upgrade" in the table means that the comme
 - **A launch template.** It costs nothing itself, so the comment names the instances made from it. The offer is for instances that do not run yet. A group that runs keeps its instances until they are replaced, so a template in use gets no offer.
 - **A newer instance type.** `m5`, `c5`, `r5` and `i3` present their disks as NVMe devices or need the ENA driver, so an old image may not start. Check the image first.
 
+### Data that a free endpoint carries
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.51.
+
+A NAT gateway charges for each GB that passes it. Data to S3 and DynamoDB does not have to: AWS makes no charge for a gateway endpoint, which takes that data to buckets and tables of the same Region by another route. When a pull request adds or changes a NAT gateway and its network has no such endpoint, the comment says what a GB costs:
+
+```markdown
+Data to S3 through `aws_nat_gateway.main` costs USD 0.052 a GB at list price. This plan has no gateway endpoint for S3 in its VPC. Adding one is free, and the data then no longer passes the NAT gateway ([page](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html)). Check first: a bucket policy that lets a caller in by its public IP address.
+```
+
+There is no sum, because a plan does not say how much data goes there. The comment holds two of these, and the machine block 20 under `avoidable_charges`, as [`docs/agents.md`](agents.md#avoidable-charges) describes.
+
+| The charge | When it is named | From |
+| ---------- | ---------------- | ---- |
+| Data to S3 through an `aws_nat_gateway` | The plan holds the VPC and no gateway endpoint for S3 | [AWS](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html) |
+| Data to DynamoDB through an `aws_nat_gateway` | The same for DynamoDB, and the plan holds an `aws_dynamodb_table` | [AWS](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-ddb.html) |
+
+Costroid stays silent where it cannot tell. That is so when the VPC is not in the plan, because it may have an endpoint already, when any endpoint of the plan has a service name that is not known before the apply, and for a private NAT gateway. A gateway in a Local Zone gets none. Neither does a change set or a plan made with `-target`, because it does not show the whole network.
+
+Before you add one:
+
+- **Route tables.** The endpoint works for the subnets whose route tables you give it, in `route_table_ids`. Give it the ones that point to the NAT gateway.
+- **The same Region.** Data to a bucket or a table of another Region still passes the NAT gateway. So does what reaches the VPC over a VPN, a peering connection or a transit gateway.
+- **Policies.** Requests then come from private addresses. A bucket policy or an IAM policy that lets a caller in by `aws:SourceIp` refuses them, so let the endpoint in by `aws:SourceVpce` first.
+- **Open connections.** AWS says that adding an endpoint breaks the connections that are open to the service. The comment says so for a gateway that already runs.
+
 ### Leave one out
 
 `comment.cheaper_settings` in `costroid.yml` turns them off, all or by address:
@@ -2991,7 +3017,7 @@ comment:
       - module.legacy.*
 ```
 
-An address without an index, such as `aws_ebs_volume.data`, stands for every instance of the resource. A `*` at the end takes every address that starts with the text before it. `cheaper_settings: false` turns off every offer. The machine block counts what is left out.
+An address without an index, such as `aws_ebs_volume.data`, stands for every instance of the resource. A `*` at the end takes every address that starts with the text before it. `cheaper_settings: false` turns off every offer. The machine block counts what is left out. The same setting turns off the charges a free endpoint would keep away, and nothing counts those.
 
 ## Savings opportunities
 

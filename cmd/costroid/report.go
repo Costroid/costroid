@@ -608,7 +608,9 @@ func previewReport(ctx context.Context, flags reportFlags, at time.Time, stdout,
 		input.Installation = flags.installation
 		input.Amounts = comment.AmountsShown
 		if input.Refused == nil && input.Recorded == nil {
-			input.CheaperSettings = readCheaperSettings(readOpportunityNotes(flags.rows, stderr), heldCommentSettings(stderr), stderr)
+			notes, settings := readOpportunityNotes(flags.rows, stderr), heldCommentSettings(stderr)
+			input.CheaperSettings = readCheaperSettings(notes, settings, stderr)
+			input.AvoidableCharges = readAvoidableCharges(notes, settings, stderr)
 		}
 		input.Verdict = previewVerdict(ctx, held, input.State, at, stderr)
 		input.Preview = true
@@ -926,6 +928,7 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 		notes := readOpportunityNotes(rows, stderr)
 		found = askOpportunities(ctx, target, pull, settings, notes, stderr)
 		input.CheaperSettings = readCheaperSettings(notes, settings, stderr)
+		input.AvoidableCharges = readAvoidableCharges(notes, settings, stderr)
 	}
 	commits := policy.Commits{Base: pull.settingsRef(), Head: pull.head, PullRequest: pull.pullRequest > 0}
 	base := readBaseConfig(ctx, host, commits)

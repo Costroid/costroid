@@ -758,6 +758,11 @@ func (i Input) severalProjects() bool {
 			names[entry.Project] = true
 		}
 	}
+	if i.AvoidableCharges != nil {
+		for _, entry := range i.AvoidableCharges.Entries {
+			names[entry.Project] = true
+		}
+	}
 	return len(names) > 2
 }
 

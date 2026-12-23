@@ -94,6 +94,10 @@ type Block struct {
 	// changes. Only a result/0.21 object holds them, and no copy that
 	// withholds amounts does.
 	CheaperSettings *opportunity.CheaperFound `json:"cheaper_settings,omitempty"`
+	// AvoidableCharges are the charges by use of those resources that a free
+	// resource beside them ends, each as the price of one unit. Only a
+	// result/0.23 object holds them, and no copy that withholds amounts does.
+	AvoidableCharges *opportunity.AvoidableFound `json:"avoidable_charges,omitempty"`
 }
 
 // BlockCache is one entry of a result/0.17 object's cache. Each figure is a
@@ -273,11 +277,13 @@ func Result(input Input) (string, error) {
 // alone holds, as 0.20 an infrastructure_increase result, the reason
 // no_agent or a plan that failed, and 0.21 an estimate of only the resources
 // that change, a change set with no change, a commit with no project to plan,
-// an opportunity that names its project or cheaper settings, and 0.22 a
-// figure with web searches.
+// an opportunity that names its project or cheaper settings, 0.22 a figure
+// with web searches, and 0.23 avoidable charges.
 func (i Input) block() (string, error) {
 	block := i.withReceipts(i.fields(), i.Amounts == AmountsShown)
 	switch {
+	case block.AvoidableCharges != nil:
+		block.Schema = schemaV023
 	case addedIn(addedValues("", block), schemaV022):
 		block.Schema = schemaV022
 	case block.CheaperSettings != nil, addedIn(addedValues("", block), schemaV021):
@@ -362,7 +368,7 @@ func (i Input) fields() Block {
 	}
 	if shown {
 		block.Amounts = amountsShown
-		block.CheaperSettings = i.CheaperSettings
+		block.CheaperSettings, block.AvoidableCharges = i.CheaperSettings, i.AvoidableCharges
 		block.Cap = i.capCheck().block()
 		block.Lifetime = i.Lifetime.block()
 		if stated := i.agentStated(); stated != nil {
@@ -377,6 +383,8 @@ func (i Input) fields() Block {
 	block.Estimates = i.blockEstimates(shown)
 	block.EstimatesOmitted = i.Ledger.Infrastructure.FiguresOmitted
 	switch added := addedValues("", block); {
+	case block.AvoidableCharges != nil:
+		block.Schema = schemaV023
 	case addedIn(added, schemaV022):
 		block.Schema = schemaV022
 	case block.CheaperSettings != nil, addedIn(added, schemaV021):
@@ -531,6 +539,10 @@ func (b Block) ApprovedConclusion(approval *Approval) string {
 // when the report states them, and web_searches of a figure: how many it holds
 // rows for and their part of its list cost. This release writes it for every
 // object whose figures state one, which no copy that withholds amounts does.
+//
+// 0.23 holds the fields of 0.22, with web_searches only where a figure has
+// some, and avoidable_charges. This release writes it for every object that
+// states one, which no copy that withholds amounts does.
 const (
 	schemaV05  = "costroid.result/0.5"
 	schemaV06  = "costroid.result/0.6"
@@ -548,18 +560,19 @@ const (
 	schemaV020 = "costroid.result/0.20"
 	schemaV021 = "costroid.result/0.21"
 	schemaV022 = "costroid.result/0.22"
+	schemaV023 = "costroid.result/0.23"
 )
 
 var (
 	// postedSchemas are the versions this release writes into a check run.
-	postedSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022}
+	postedSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023}
 	// readSchemas are the versions ParseResult reads, oldest first: every
 	// version a check run can carry.
 	readSchemas = append([]string{schemaV05, schemaV06, schemaV07, schemaV08}, postedSchemas...)
 	// writtenSchemas are the versions this release writes, oldest first: the
 	// posted ones and 0.15, the object of a recording, which is printed and
 	// never posted.
-	writtenSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022}
+	writtenSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023}
 	// knownSchemas order every version this release names, oldest first.
 	knownSchemas = append([]string{schemaV05, schemaV06, schemaV07, schemaV08}, writtenSchemas...)
 )
@@ -633,7 +646,7 @@ func (b Block) encode() (string, error) {
 		object = blockV07{Block: b}
 	case schemaV08, schemaV09:
 		object = blockV09{Block: b}
-	case schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022:
+	case schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023:
 		if len(b.Estimates) == 0 {
 			object = blockV09{Block: b}
 		}
@@ -737,10 +750,10 @@ func ParseResult(text string) (Block, error) {
 	if block.Schema == schema && len(block.Estimates) == 0 {
 		return Block{}, fmt.Errorf("comment: the result object states no estimate, and a release writes %s only for an object that states one", schema)
 	}
-	if (block.Schema == schemaV016 || block.Schema == schemaV017 || block.Schema == schemaV018 || block.Schema == schemaV019 || block.Schema == schemaV020 || block.Schema == schemaV021 || block.Schema == schemaV022) && block.RowsOrigin != "" {
+	if (block.Schema == schemaV016 || block.Schema == schemaV017 || block.Schema == schemaV018 || block.Schema == schemaV019 || block.Schema == schemaV020 || block.Schema == schemaV021 || block.Schema == schemaV022 || block.Schema == schemaV023) && block.RowsOrigin != "" {
 		return Block{}, fmt.Errorf("comment: the result object states rows_origin %q, and no job posts the object of a recording", string(Clean(block.RowsOrigin)))
 	}
-	for _, version := range []string{schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV019, schemaV020, schemaV021, schemaV022} {
+	for _, version := range []string{schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023} {
 		if block.Schema == version && !addedIn(added, version) {
 			return Block{}, fmt.Errorf("comment: the result object holds nothing only %s defines, and a release writes %s only for an object that does", version, version)
 		}
@@ -791,7 +804,7 @@ var (
 		{"rows_sha256", schemaV06}, {"rows_file_sha256", schemaV06}, {"lifetime", schemaV06}, {"agent_stated", schemaV07},
 		{"recorded", schemaV08}, {"estimates", schema}, {"estimates_omitted", schema}, {"receipts", schemaV013},
 		{"rows_origin", schemaV015}, {"cache", schemaV017}, {"cache_omitted", schemaV017},
-		{"opportunities", schemaV019}, {"cheaper_settings", schemaV021},
+		{"opportunities", schemaV019}, {"cheaper_settings", schemaV021}, {"avoidable_charges", schemaV023},
 	}
 )
 
@@ -977,7 +990,7 @@ func (b Block) withoutAmounts() Block {
 	for index := range b.Figures {
 		b.Figures[index].ListCost, b.Figures[index].Tokens, b.Figures[index].WebSearches = "", nil, nil
 	}
-	b.Cap, b.Lifetime, b.AgentStated, b.CheaperSettings = nil, nil, nil, nil
+	b.Cap, b.Lifetime, b.AgentStated, b.CheaperSettings, b.AvoidableCharges = nil, nil, nil, nil, nil
 	b.Policy = blockVerdict(b.Policy, false)
 	b.Opportunities = b.Opportunities.WithoutAmounts()
 	b.Receipts = withoutReceiptAmounts(b.Receipts)

@@ -1,0 +1,50 @@
+# Charges by use that a free resource beside the planned one ends. Each rule
+# comes from the provider's own page. A plan does not say how much is used, so a
+# report states the price of one unit and no sum.
+#
+# pays, lacks, ends and check are words a report writes, so each is a whole
+# sentence, or the start or the end of one, and holds nothing of the plan.
+schema: costroid.avoidable/v1
+rules:
+  # A gateway endpoint carries what the subnets of its route tables send to the
+  # buckets of its own Region. What comes in over a VPN, a peering or a transit
+  # gateway, or goes to another Region, does not take it.
+  - name: nat_gateway_data_to_s3
+    type: aws_nat_gateway
+    parts: [data processed, regional data processed]
+    unless: {connectivity_type: private}
+    within: aws_vpc
+    add:
+      type: aws_vpc_endpoint
+      also: [awscc_ec2_vpc_endpoint]
+      settings:
+        - {path: service_name, to: 'com.amazonaws.{region}.s3', names: true}
+        - {path: vpc_endpoint_type, to: Gateway}
+    pays: Data to S3 through
+    lacks: This plan has no gateway endpoint for S3 in its VPC.
+    ends: Adding one is free, and the data then no longer passes the NAT gateway.
+    page: https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html
+    read: 2026-12-20
+    check:
+      open_connections: open connections to S3 break when the endpoint is added.
+      source_ip_policy: a bucket policy that lets a caller in by its public IP address.
+  - name: nat_gateway_data_to_dynamodb
+    type: aws_nat_gateway
+    parts: [data processed, regional data processed]
+    unless: {connectivity_type: private}
+    within: aws_vpc
+    beside: aws_dynamodb_table
+    add:
+      type: aws_vpc_endpoint
+      also: [awscc_ec2_vpc_endpoint]
+      settings:
+        - {path: service_name, to: 'com.amazonaws.{region}.dynamodb', names: true}
+        - {path: vpc_endpoint_type, to: Gateway}
+    pays: Data to DynamoDB through
+    lacks: This plan has no gateway endpoint for DynamoDB in its VPC.
+    ends: Adding one is free, and the data then no longer passes the NAT gateway.
+    page: https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-ddb.html
+    read: 2026-12-13
+    check:
+      open_connections: open connections to DynamoDB break when the endpoint is added.
+      source_ip_policy: a policy that lets a caller in by its public IP address.

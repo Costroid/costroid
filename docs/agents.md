@@ -1,6 +1,6 @@
 # Read a result from an agent
 
-Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.22`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.22). An object states its own version in `schema`.
+Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.23`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.23). An object states its own version in `schema`.
 
 ## Where the object is
 
@@ -268,6 +268,66 @@ Each entry holds an `address`, an `opportunity_id` and a `state`:
 | `image_drivers`  | The machine image has the NVMe and ENA drivers |
 
 `not_offered` counts what has no entry. `condition_unknown` counts the resources whose plan does not state a value a rule reads, and `turned_off` the offers that `comment.cheaper_settings` leaves out. Never add a decrease to `figures`, and never state one as a saving made.
+
+## Avoidable charges
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.51.
+
+`avoidable_charges` names what a resource of the pull request charges by use for something a free resource beside it would do. A plan does not say how much is used, so an entry states the price of one unit and no sum. An object holds it when the run's job priced a plan with `costroid infra estimate` and a rule had something to say, and is then [`costroid.result/0.23`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.23). The copy that withholds amounts leaves it out. [`docs/infrastructure.md`](infrastructure.md#data-that-a-free-endpoint-carries) says when there is an entry.
+
+```json
+{
+  "entries": [
+    {
+      "address": "aws_nat_gateway.main",
+      "instances": 1,
+      "rule": "nat_gateway_data_to_s3",
+      "already_runs": false,
+      "charge": {
+        "currency": "USD",
+        "pricing_unit": "GB",
+        "list_unit_price": "0.052",
+        "price_bundle": "4f1c09d27ab3e865@sha256:c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2"
+      },
+      "add": {
+        "type": "aws_vpc_endpoint",
+        "settings": [
+          {
+            "path": "service_name",
+            "to": "com.amazonaws.eu-central-1.s3"
+          },
+          {
+            "path": "vpc_endpoint_type",
+            "to": "Gateway"
+          }
+        ]
+      },
+      "page": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html",
+      "page_read": "2026-12-20",
+      "check": [
+        "source_ip_policy"
+      ]
+    }
+  ],
+  "entries_omitted": 0
+}
+```
+
+`charge` is the list price of one `pricing_unit`. Where the price list has steps it is the price of the first unit of a month. `add` is the resource to add, in the names of the file the plan was made from, with the settings that make it the right one. It needs the network and the route tables too, which `add` does not name. `instances` counts the resources of one block that each charge that price. `already_runs` says that the resource exists.
+
+| `rule`                         | What the charge is for |
+| ------------------------------ | ---------------------- |
+| `nat_gateway_data_to_s3`       | The data that resources behind the NAT gateway exchange with S3 buckets of the same Region |
+| `nat_gateway_data_to_dynamodb` | The same with DynamoDB tables of the same Region |
+
+`check` names what to look at before you add it:
+
+| `check`            | What to look at |
+| ------------------ | --------------- |
+| `open_connections` | A connection that is open over the NAT gateway breaks when the endpoint is added |
+| `source_ip_policy` | A policy that lets a caller in by its public IP address sees a private one from then on |
+
+Entries that `comment.cheaper_settings` turns off are not counted. Never multiply the price by a quantity the object does not state, and never state the result as a saving made.
 
 ## Read the cap
 

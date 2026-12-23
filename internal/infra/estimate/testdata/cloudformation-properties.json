@@ -490,6 +490,7 @@
   "MapPublicIpOnLaunch": "boolean"
  },
  "AWS::EC2::VPCEndpoint": {
+  "ServiceName": "string",
   "ServiceRegion": "string",
   "SubnetIds": "list",
   "VpcEndpointType": "string"

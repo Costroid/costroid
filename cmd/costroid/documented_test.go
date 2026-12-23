@@ -117,6 +117,8 @@ var documentedBlocks = map[place]held{
 	{"docs/infrastructure.md", "Quality", "text"}:                                   {test: "TestTheInfrastructurePageQuotesAGoldenRow", in: "internal/infra/estimate"},
 	{"docs/infrastructure.md", "Savings opportunities", "markdown"}:                 {test: thisTest, in: "internal/comment"},
 	{"docs/agents.md", "Savings opportunities", "json"}:                             {test: thisTest, in: "internal/comment"},
+	{"docs/agents.md", "Avoidable charges", "json"}:                                 {test: thisTest, in: "internal/comment"},
+	{"docs/infrastructure.md", "Data that a free endpoint carries", "markdown"}:     {test: thisTest, in: "internal/comment"},
 	{"docs/infrastructure.md", "Cheaper settings", "markdown"}:                      {test: thisTest, in: "internal/comment"},
 	{"docs/infrastructure.md", "Before you take one", "markdown"}:                   {test: thisTest, in: "internal/comment"},
 	{"docs/agents.md", "Cheaper settings", "json"}:                                  {test: thisTest, in: "internal/comment"},

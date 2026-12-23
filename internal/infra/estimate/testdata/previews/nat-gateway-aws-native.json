@@ -1,0 +1,102 @@
+{
+  "config": {
+    "aws-native:region": "eu-central-1"
+  },
+  "steps": [
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+      "newState": {
+        "urn": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+        "type": "pulumi:pulumi:Stack",
+        "custom": false
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::shop::pulumi:providers:aws-native::default",
+      "newState": {
+        "urn": "urn:pulumi:dev::shop::pulumi:providers:aws-native::default",
+        "custom": true,
+        "id": "04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "type": "pulumi:providers:aws-native",
+        "inputs": {
+          "region": "eu-central-1",
+          "version": "1.89.0"
+        },
+        "parent": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev"
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::shop::aws-native:ec2:Vpc::main",
+      "provider": "urn:pulumi:dev::shop::pulumi:providers:aws-native::default::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+      "newState": {
+        "urn": "urn:pulumi:dev::shop::aws-native:ec2:Vpc::main",
+        "custom": true,
+        "type": "aws-native:ec2:Vpc",
+        "parent": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+        "provider": "urn:pulumi:dev::shop::pulumi:providers:aws-native::default::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "inputs": {
+          "cidrBlock": "10.0.0.0/16"
+        },
+        "propertyDependencies": {},
+        "dependencies": []
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::shop::aws-native:ec2:Subnet::public",
+      "provider": "urn:pulumi:dev::shop::pulumi:providers:aws-native::default::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+      "newState": {
+        "urn": "urn:pulumi:dev::shop::aws-native:ec2:Subnet::public",
+        "custom": true,
+        "type": "aws-native:ec2:Subnet",
+        "parent": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+        "provider": "urn:pulumi:dev::shop::pulumi:providers:aws-native::default::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "inputs": {
+          "cidrBlock": "10.0.0.0/24",
+          "availabilityZone": "eu-central-1a",
+          "vpcId": "04da6b54-80e4-46f7-96ec-b56ff0331ba9"
+        },
+        "propertyDependencies": {
+          "vpcId": [
+            "urn:pulumi:dev::shop::aws-native:ec2:Vpc::main"
+          ]
+        },
+        "dependencies": [
+          "urn:pulumi:dev::shop::aws-native:ec2:Vpc::main"
+        ]
+      }
+    },
+    {
+      "op": "create",
+      "urn": "urn:pulumi:dev::shop::aws-native:ec2:NatGateway::out",
+      "provider": "urn:pulumi:dev::shop::pulumi:providers:aws-native::default::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+      "newState": {
+        "urn": "urn:pulumi:dev::shop::aws-native:ec2:NatGateway::out",
+        "custom": true,
+        "type": "aws-native:ec2:NatGateway",
+        "parent": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
+        "provider": "urn:pulumi:dev::shop::pulumi:providers:aws-native::default::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+        "inputs": {
+          "allocationId": "eipalloc-00000000000000000",
+          "connectivityType": "public",
+          "subnetId": "04da6b54-80e4-46f7-96ec-b56ff0331ba9"
+        },
+        "propertyDependencies": {
+          "subnetId": [
+            "urn:pulumi:dev::shop::aws-native:ec2:Subnet::public"
+          ]
+        },
+        "dependencies": [
+          "urn:pulumi:dev::shop::aws-native:ec2:Subnet::public"
+        ]
+      }
+    }
+  ],
+  "duration": 1000000000,
+  "changeSummary": {
+    "create": 5
+  }
+}
