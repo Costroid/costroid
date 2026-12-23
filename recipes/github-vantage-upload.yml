@@ -27,7 +27,7 @@ jobs:
       # Lists the rows artifacts the day's runs kept, and downloads them.
       actions: read
     steps:
-      - uses: Costroid/costroid/action@e199559117c60e65f04aaea3e658b1aff26c89a6 # v1.0.0-alpha.50
+      - uses: Costroid/costroid/action@39da4fe1ab1244fca64bbffae656568816c7c8de # v1.0.0-alpha.51
         with:
           stage: install
       # The agents' jobs wrote these files. costroid reads them as rows, and no
