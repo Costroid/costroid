@@ -195,9 +195,9 @@ func TestAPriceEachProjectCountsAlone(t *testing.T) {
 		attributes, want string
 	}{{`{"aggregationLevel":"PROJECT"}`, "0"}, {`{"aggregationLevel":"ACCOUNT"}`, "7"}, {``, "7"}} {
 		p, _ := tierPlan(t, "hashicorp/google", []tierResource{{address: "google_x.a", values: `{"project": "blog"}`}, {address: "google_x.b", values: `{"project": "shop"}`}})
-		s := newShares()
+		s := shares{}
 		for _, resource := range p.Resources {
-			s.add("google", resource, resource.After, true, mapping.Part{Shares: "x[each]0", Quantity: decimal.MustParse("7")},
+			s.add("google", resource, true, mapping.Part{Shares: "x[each]0", Quantity: decimal.MustParse("7")},
 				Priced{SkuID: "A", eachProject: eachProject(prices.Row{TermAttributes: c.attributes})})
 		}
 		if got := s.before()[shareKey{"google_x.b", "x[each]0", true}]; got.String() != c.want {
@@ -226,5 +226,35 @@ func TestTheDocsShowTheNoteOnPriceSteps(t *testing.T) {
 	}
 	if line := "\ncostroid: aws_lb.shop, note on price steps: " + left[i].Reason + "\n"; !strings.Contains(string(page), line) {
 		t.Errorf("docs/infrastructure.md does not show %q", line)
+	}
+}
+
+// TestAnObjectAndItsDeposedOneKeepTheirOwnPrices holds the two objects a plan
+// has at one address, when it still has to delete the one it replaced, each to
+// what its own values cost.
+func TestAnObjectAndItsDeposedOneKeepTheirOwnPrices(t *testing.T) {
+	f := newFixture(t)
+	bus := func(sku, change, more string) string {
+		return fmt.Sprintf(`{"address": "azurerm_servicebus_namespace.a", "mode": "managed", "type": "azurerm_servicebus_namespace", "name": "a", "provider_name": "registry.terraform.io/hashicorp/azurerm", %s
+			"change": {"actions": [%q], "before": {"name": "a", "location": "westeurope", "sku": %q, "capacity": 1, "premium_messaging_partitions": 1}, "after": %s, "after_unknown": {}, "before_sensitive": {}, "after_sensitive": {}}}`,
+			more, change, sku, map[string]string{"no-op": `{"name": "a", "location": "westeurope", "sku": "` + sku + `"}`, "delete": "null"}[change])
+	}
+	p, err := plan.Parse([]byte(`{"format_version": "1.2", "terraform_version": "1.9.0", "resource_changes": [` +
+		bus("Standard", "no-op", "") + "," + bus("Premium", "delete", `"deposed": "0a1b2c3d",`) + `]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := Run(Options{Plan: p, Mappings: f.mappings, Usage: &usage.File{}, Bundle: f.bundle, At: estimatetest.At})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var parts []string
+	for _, r := range result.Resources {
+		for _, part := range r.Before {
+			parts = append(parts, part.Component)
+		}
+	}
+	if got := strings.Join(parts, ", "); got != "base, messaging units" {
+		t.Errorf("the two objects had %s before the change, want the base of one and the units of the other", got)
 	}
 }

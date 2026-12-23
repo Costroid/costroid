@@ -387,6 +387,12 @@ type Each struct {
 	blocks cel.Program
 }
 
+// numbered is the name of a component, or of one of its tiers, for a block
+// past the first, which is 0.
+func (e *Each) numbered(block int, component string) string {
+	return fmt.Sprintf("%s %d%s", e.Name, block+1, strings.TrimPrefix(component, e.Name))
+}
+
 // Component is one part of a resource's cost: one price, picked by its
 // attributes, times a quantity a month.
 type Component struct {
@@ -2402,10 +2408,6 @@ type Input struct {
 	// RankAmong is Rank and First among those of the resources whose
 	// attribute of the name holds the text this one's does.
 	RankAmong func(name string) (int, string)
-	// Past answers how much of the tiers of a part the plan's other parts of
-	// the same price fill before this one, by the part's Shares. It is nil
-	// where the resource is read alone.
-	Past func(shares string) decimal.Decimal
 	// HasLocalZone says the prices hold a Local Zone of a region, so a zone
 	// the plan does not know could change the price.
 	HasLocalZone func(region string) bool
@@ -2512,7 +2514,10 @@ type Part struct {
 	TierMinimum string
 	// Shares, when set, names the component whose tiers the part is in, once
 	// for each block, when other resources of the plan fill them too.
-	Shares  string
+	Shares string
+	// whole is the part before its quantity was split over the tiers, set
+	// when Shares is.
+	whole   *whole
 	Quality Quality
 	// Reasons say why the quality is not complete, each as one clause.
 	Reasons []string
@@ -3669,7 +3674,7 @@ func (m *Mapping) Evaluate(in Input) ([]Part, error) {
 			}
 			for n := range priced {
 				if block > 0 {
-					priced[n].Component = fmt.Sprintf("%s %d%s", c.Each.Name, block+1, strings.TrimPrefix(priced[n].Component, c.Each.Name))
+					priced[n].Component = c.Each.numbered(block, priced[n].Component)
 				}
 			}
 			parts = append(parts, priced...)
@@ -3825,14 +3830,19 @@ func (m *Mapping) price(c Component, e *evaluation) ([]Part, error) {
 		if len(c.Tiers) == 0 {
 			return []Part{part}, nil
 		}
-		at := c.starts
-		if !c.TiersAlone {
-			part.Shares = c.Name + eachPlace + strconv.Itoa(e.block)
-			if e.in.Past != nil {
-				at = at.Add(e.in.Past(part.Shares))
+		if c.TiersAlone {
+			return inTiers(part, c.starts, c.Tiers), nil
+		}
+		part.Shares = c.Name + eachPlace + strconv.Itoa(e.block)
+		all := &whole{part: part, at: c.starts, tiers: c.Tiers}
+		if c.Each != nil && e.block > 0 {
+			all.part.Component, all.tiers = c.Each.numbered(e.block, part.Component), slices.Clone(c.Tiers)
+			for n := range all.tiers {
+				all.tiers[n].Name = c.Each.numbered(e.block, all.tiers[n].Name)
 			}
 		}
-		return inTiers(part, at, c.Tiers), nil
+		part.whole = all
+		return inTiers(part, c.starts, c.Tiers), nil
 	}
 	return []Part{part}, nil
 }
@@ -3898,6 +3908,41 @@ func inTiers(part Part, at decimal.Decimal, tiers []Tier) []Part {
 		part.Component, part.TierMinimum = tier.Name, tier.from.String()
 	}
 	return append(parts, part)
+}
+
+// whole is a part whose quantity is not split over its tiers yet, and the
+// place at which it starts to fill them alone.
+type whole struct {
+	part  Part
+	at    decimal.Decimal
+	tiers []Tier
+}
+
+// InTiers splits again each part whose tiers other resources of the plan fill
+// too. Evaluate splits it as the plan's only one, and before answers how much
+// the others fill ahead of the part of these Shares.
+func InTiers(parts []Part, before func(shares string) decimal.Decimal) []Part {
+	var out []Part
+	for n, part := range parts {
+		switch {
+		case part.whole == nil:
+			out = append(out, part)
+		case n == 0 || parts[n-1].Shares != part.Shares:
+			all := part.whole
+			again := all.part
+			again.whole = all
+			out = append(out, inTiers(again, all.at.Add(before(part.Shares)), all.tiers)...)
+		}
+	}
+	return out
+}
+
+// Uses is how much of its price's tiers the part fills over all of them.
+func (p Part) Uses() decimal.Decimal {
+	if p.whole == nil {
+		return p.Quantity
+	}
+	return p.whole.part.Quantity
 }
 
 // Unpriced is a part of a resource's cost the mapping names and does not
