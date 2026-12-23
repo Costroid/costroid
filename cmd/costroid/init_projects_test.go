@@ -140,7 +140,7 @@ func TestInitPlansEachDirectoryOnTheOtherSystems(t *testing.T) {
 	}{
 		"GitLab": {[]string{gitlabHost, "--agent", noAgent}, initOut[gitlabHost],
 			"The job costroid:terraform runs terraform in the root and live/shop-eu, each " + own + "template. Then set",
-			"  parallel:\n    matrix:\n      - TF_DIRECTORY:\n          - .\n          - live/shop-eu\n  variables:\n    # Installed when"},
+			"  parallel:\n    matrix:\n      - TF_DIRECTORY:\n          - .\n          - live/shop-eu\n  variables:\n    # What plans"},
 		"Azure Pipelines": {[]string{azureHost, "--agent", noAgent}, initOut[azureHost],
 			"The pipeline runs terraform in the root and live/shop-eu, each " + own + "file.",
 			"    strategy:\n      matrix:\n        root:\n          TF_DIRECTORY: .\n          COSTROID_PROJECT: root\n        live_shop_eu:\n          TF_DIRECTORY: live/shop-eu\n          COSTROID_PROJECT: live/shop-eu\n"},

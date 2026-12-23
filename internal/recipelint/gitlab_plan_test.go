@@ -389,18 +389,21 @@ func TestGitLabPlanJobsSignInWithTheIDToken(t *testing.T) {
 
 // The jobs that find no terraform or bicep in their image install one, and
 // only when it matches the SHA-256 the template pins. An image that holds
-// tofu in place of terraform needs no install.
+// tofu in place of terraform needs no install. For OpenTofu the job takes tofu
+// alone, whatever else the image holds.
 func TestGitLabPlanJobsInstallOnlyWhatMatchesItsPin(t *testing.T) {
 	var archive bytes.Buffer
 	writer := zip.NewWriter(&archive)
-	header := &zip.FileHeader{Name: "terraform"}
-	header.SetMode(0o755)
-	file, err := writer.CreateHeader(header)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := file.Write([]byte("#!/usr/bin/env bash\n" + terraformStub + "\n")); err != nil {
-		t.Fatal(err)
+	for _, tool := range []string{"terraform", "tofu"} {
+		header := &zip.FileHeader{Name: tool}
+		header.SetMode(0o755)
+		file, err := writer.CreateHeader(header)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := file.Write([]byte("#!/usr/bin/env bash\necho \"$(basename \"$0\") runs\"\n" + terraformStub + "\n")); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if err := writer.Close(); err != nil {
 		t.Fatal(err)
@@ -412,9 +415,12 @@ func TestGitLabPlanJobsInstallOnlyWhatMatchesItsPin(t *testing.T) {
 		code           int
 		output, argv   string
 	}{
-		{"terraform as pinned", planJobs[0], "TERRAFORM_SHA256=" + pin, nil, 0, "installed the providers", "infra estimate --plan "},
+		{"terraform as pinned", planJobs[0], "TERRAFORM_SHA256=" + pin, nil, 0, "terraform runs\ninstalled the providers", "infra estimate --plan "},
 		{"another terraform", planJobs[0], "", nil, 1, "costroid: terraform 1.17.3 does not match its pinned SHA-256", "infra estimate --unavailable plan_failed "},
 		{"another bicep", planJobs[2], "", map[string]string{"az": azStub}, 1, "costroid: bicep 0.50.24 does not match its pinned SHA-256", "infra estimate --unavailable plan_failed "},
+		{"tofu as pinned", planJobs[0], "TERRAFORM_DISTRIBUTION=opentofu OPENTOFU_SHA256=" + pin, map[string]string{"terraform": "exit 9"}, 0, "tofu runs\ninstalled the providers", "infra estimate --plan "},
+		{"another tofu", planJobs[0], "TERRAFORM_DISTRIBUTION=opentofu", nil, 1, "costroid: tofu 1.13.13 does not match its pinned SHA-256", "infra estimate --unavailable plan_failed "},
+		{"an unknown tool", planJobs[0], "TERRAFORM_DISTRIBUTION=tofu", nil, 1, "costroid: TERRAFORM_DISTRIBUTION is terraform or opentofu, not tofu", "infra estimate --unavailable plan_failed "},
 		{"tofu in the image", planJobs[0], "", map[string]string{"tofu": terraformStub}, 0, "installed the providers", "infra estimate --plan "},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -426,7 +432,7 @@ func TestGitLabPlanJobsInstallOnlyWhatMatchesItsPin(t *testing.T) {
 			for name, body := range test.stubs {
 				s.stub(name, body)
 			}
-			code, output := s.job(test.job, test.pin)
+			code, output := s.job(test.job, strings.Fields(test.pin)...)
 			if code != test.code || !strings.Contains(output, test.output) || !strings.HasPrefix(s.recorded("argv"), test.argv) {
 				t.Errorf("exit %d, want %d, costroid ran with %q:\n%s", code, test.code, s.recorded("argv"), output)
 			}

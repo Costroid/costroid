@@ -14,6 +14,7 @@ import (
 // by letter.
 var answers = map[string]string{
 	"https://releases.hashicorp.com/terraform/index.json":                                          `{"name": "terraform", "versions": {"1.9.8": {}, "1.17.3": {"builds": []}, "1.18.0-beta1": {}}}`,
+	"https://get.opentofu.org/tofu/api.json":                                                       `{"versions": [{"id": "1.13.13", "files": ["tofu_1.13.13_linux_amd64.zip"]}, {"id": "1.13.12"}, {"id": "1.14.0-beta1"}]}`,
 	"https://api.nuget.org/v3-flatcontainer/azure.bicep.commandline.linux-x64/index.json":          `{"versions": ["0.9.1", "0.48.1", "0.50.24"]}`,
 	"https://auth.docker.io/token?service=registry.docker.io&scope=repository:amazon/aws-cli:pull": `{"token": "granted"}`,
 	"https://registry-1.docker.io/v2/amazon/aws-cli/tags/list":                                     `{"tags": ["2.44.7", "2.9.23", "2.45.0-arm64", "latest"]}`,
@@ -38,6 +39,7 @@ const digest = "@sha256:00000000000000000000000000000000000000000000000000000000
 func TestReportNamesEachPinWithANewerRelease(t *testing.T) {
 	text := "    COSIGN_VERSION: v3.0.6\n    COSIGN_SHA256: 00\n" +
 		"    TERRAFORM_VERSION: 1.17.3\n    TERRAFORM_SHA256: 00\n" +
+		"    OPENTOFU_VERSION: 1.13.12\n    OPENTOFU_SHA256: 00\n" +
 		"    BICEP_VERSION: 0.48.1\n    BICEP_SHA256: 00\n" +
 		"    COSTROID_PLAN_IMAGE: amazon/aws-cli:2.44.7" + digest +
 		"    COSTROID_PLAN_IMAGE: mcr.microsoft.com/azure-cli:2.94.1" + digest
@@ -48,6 +50,7 @@ func TestReportNamesEachPinWithANewerRelease(t *testing.T) {
 	var out strings.Builder
 	current := report(&out, pins, recorded)
 	const want = `Terraform 1.17.3 is the newest release
+OpenTofu 1.13.12: 1.13.13 is out
 Bicep 0.48.1: 0.50.24 is out
 The image amazon/aws-cli 2.44.7 is the newest release
 The image mcr.microsoft.com/azure-cli 2.94.1: 2.95.0 is out
@@ -57,7 +60,7 @@ The image mcr.microsoft.com/azure-cli 2.94.1: 2.95.0 is out
 	}
 
 	out.Reset()
-	if !report(&out, []pin{pins[0], pins[2]}, recorded) {
+	if !report(&out, []pin{pins[0], pins[3]}, recorded) {
 		t.Errorf("two pins at their newest release are called behind:\n%s", out.String())
 	}
 }
@@ -92,8 +95,8 @@ func TestEveryPlanningPinOfTheTemplateIsWatched(t *testing.T) {
 		t.Fatal(err)
 	}
 	images := len(regexp.MustCompile(`(?m)^ +COSTROID_PLAN_IMAGE:`).FindAll(text, -1))
-	sums := len(regexp.MustCompile(`(?m)^ +(TERRAFORM|BICEP)_SHA256:`).FindAll(text, -1))
-	if images != 3 || sums != 2 || len(pins) != images+sums {
+	sums := len(regexp.MustCompile(`(?m)^ +(TERRAFORM|OPENTOFU|BICEP)_SHA256:`).FindAll(text, -1))
+	if images != 3 || sums != 3 || len(pins) != images+sums {
 		t.Errorf("the template pins %d images and %d tools, and %d are watched", images, sums, len(pins))
 	}
 	for _, p := range pins {

@@ -255,7 +255,7 @@ An owner adds the missing ones under the organization's settings, Actions, Gener
 
 | The recipe | It also needs |
 | --- | --- |
-| `github-terraform-plan`, `github-usage-from-bill` | `hashicorp/setup-terraform@*` |
+| `github-terraform-plan`, `github-usage-from-bill` | `hashicorp/setup-terraform@*`, or `opentofu/setup-opentofu@*` where `init` found OpenTofu |
 | `github-claude-code-action`, `github-claude-code-action-infrastructure` | `anthropics/claude-code-action@*` |
 | `github-codex-action` | `openai/codex-action@*` |
 
@@ -316,12 +316,13 @@ The guard lives in the workflow file, and `pull_request` reads that file from th
 
 ## Pins
 
-Each SHA was read with `gh api repos/<action>/git/ref/tags/<release>` on November 1, 2026. The two `actions/cache` pins are the release the repository's fuzz workflow pins, and they restore and keep the prices `infrastructure-plan` builds.
+Each SHA was read with `gh api repos/<action>/git/ref/tags/<release>` on November 1, 2026. The two `actions/cache` pins are the release the repository's fuzz workflow pins, and they restore and keep the prices `infrastructure-plan` builds. `opentofu/setup-opentofu` was read on December 23, 2026, and `init` writes it in place of `hashicorp/setup-terraform` for a repository of OpenTofu.
 
 | Action                      | Release | SHA                                        |
 | --------------------------- | ------- | ------------------------------------------ |
 | `actions/checkout`          | v7.0.1  | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
 | `hashicorp/setup-terraform` | v4.0.1 | `dfe3c3f87815947d99a8997f908cb6525fc44e9e` |
+| `opentofu/setup-opentofu` | v2.0.2 | `a1320f892987e89d278cc92dc5adc984fb93aca4` |
 | `step-security/harden-runner` | v2.22.3 | `46b06cea07f9e64621fdf066ba77ac6915163d43` |
 | `Costroid/costroid/action` | v1.0.0-alpha.49 | `67752874099d10a972b777877f13bafcbb6a5167` |
 | `Costroid/costroid/.github/workflows/report.yml` | v1.0.0-alpha.49 | `67752874099d10a972b777877f13bafcbb6a5167` |

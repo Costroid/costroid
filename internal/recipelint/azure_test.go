@@ -470,7 +470,7 @@ func TestAzureInstallsWhatTheGitLabTemplateDoes(t *testing.T) {
 			}
 		}
 	}
-	if held != 7 {
-		t.Errorf("held %d pins, want 7", held)
+	if held != 9 {
+		t.Errorf("held %d pins, want 9", held)
 	}
 }

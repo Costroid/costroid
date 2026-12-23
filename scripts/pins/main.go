@@ -1,7 +1,8 @@
 // Command pins reads the tools and images the GitLab template pins for the
-// jobs that plan, and says which have a newer release: Terraform, Bicep and
-// the image of each plan. It changes nothing. A person moves a pin, with the
-// SHA-256 or the digest that goes with it. Run it from the repository's root:
+// jobs that plan, and says which have a newer release: Terraform, OpenTofu,
+// Bicep and the image of each plan. It changes nothing. A person moves a pin,
+// with the SHA-256 or the digest that goes with it. Run it from the
+// repository's root:
 //
 //	go run ./scripts/pins
 //
@@ -67,6 +68,19 @@ var tools = map[string]pin{
 		var found []string
 		for name := range index.Versions {
 			found = append(found, name)
+		}
+		return found, err
+	}},
+	"OPENTOFU": {name: "OpenTofu", released: func(get getter) ([]string, error) {
+		var index struct {
+			Versions []struct {
+				ID string `json:"id"`
+			} `json:"versions"`
+		}
+		err := get("https://get.opentofu.org/tofu/api.json", "", &index)
+		var found []string
+		for _, release := range index.Versions {
+			found = append(found, release.ID)
 		}
 		return found, err
 	}},

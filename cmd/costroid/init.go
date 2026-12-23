@@ -1330,7 +1330,11 @@ func pinRecipe(name string, source []byte, release pin, flags initFlags) ([]byte
 		if flags.directory != "" {
 			settings = append(settings, recipeLine{planDirectory, flags.directory})
 		}
-		return setLines(name, source, settings)
+		written, err := setLines(name, source, settings)
+		if plan.opentofu {
+			written = withOpenTofu(written)
+		}
+		return written, err
 	}
 	settings := []recipeLine{{gitlabVersion, release.version}, {gitlabCommit, release.commit}}
 	plan := azurePlanDefault
@@ -1343,6 +1347,9 @@ func pinRecipe(name string, source []byte, release pin, flags initFlags) ([]byte
 	}
 	if flags.directory != "" {
 		settings = append(settings, recipeLine{planDirectory, flags.directory})
+	}
+	if flags.settings.opentofu {
+		settings = append(settings, recipeLine{planDistribution, "opentofu"})
 	}
 	if azure {
 		settings = append(settings, azureProjectLines(flags.settings.projects)...)
