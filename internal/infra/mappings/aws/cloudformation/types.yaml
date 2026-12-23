@@ -201,6 +201,8 @@ types:
         items:
           auto_deployments_enabled: AutoDeploymentsEnabled
           code_repository: {from: CodeRepository, items: {}}
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
   AWS::AppRunner::VpcConnector:
     as: aws_apprunner_vpc_connector
   AWS::AppRunner::VpcIngressConnection:
@@ -696,6 +698,9 @@ types:
       engine_version: {from: EngineVersion, later: true}
       global_cluster_identifier: GlobalClusterIdentifier
       storage_type: StorageType
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
+      cluster_resource_id: "The template names no such value: AWS tells it after the deployment."
   AWS::DocDB::DBClusterParameterGroup:
     as: aws_docdb_cluster_parameter_group
   AWS::DocDB::DBInstance:
@@ -703,6 +708,8 @@ types:
     settings:
       cluster_identifier: {from: DBClusterIdentifier, to: [aws_docdb_cluster]}
       instance_class: DBInstanceClass
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
   AWS::DocDB::DBSubnetGroup:
     as: aws_docdb_subnet_group
   AWS::DocDB::EventSubscription:
@@ -726,6 +733,7 @@ types:
       warm_throughput: {from: WarmThroughput, items: {}}
       write_capacity: {from: WriteProvisionedThroughputSettings.WriteCapacityAutoScalingSettings.MinCapacity, later: true}
     ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
       global_secondary_index: "The parts of its indexes that a price reads are in two lists."
       import_table: "A global table is not made from an import."
     unread:
@@ -748,6 +756,7 @@ types:
       warm_throughput: {from: WarmThroughput, items: {}}
       write_capacity: {from: ProvisionedThroughput.WriteCapacityUnits, later: true}
     ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
       replica: "A table of this type has none. AWS::DynamoDB::GlobalTable makes them."
   AWS::EC2::CapacityReservation:
     as: aws_ec2_capacity_reservation
@@ -904,6 +913,9 @@ types:
       subnet_id: {from: SubnetId, to: [aws_subnet], later: true}
       tenancy: {from: Tenancy, later: true}
     ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
+      ebs_block_device.volume_id: "The template names no such value: AWS tells it after the deployment."
+      root_block_device.volume_id: "The template names no such value: AWS tells it after the deployment."
       instance_market_options: "AWS::EC2::Instance has no such property: only its launch template asks for Spot."
       primary_network_interface: "CloudFormation states it among NetworkInterfaces."
       public_dns: "The template names no such value: AWS tells it after the deployment."
@@ -988,6 +1000,8 @@ types:
     settings:
       storage_tier: {from: StorageTier, later: true}
     ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
+      owner_id: "The template names no such value: AWS tells it after the deployment."
       outpost_arn: "CloudFormation makes no snapshot on an Outpost."
   AWS::EC2::SnapshotBlockPublicAccess:
     as: aws_ebs_snapshot_block_public_access
@@ -1021,6 +1035,8 @@ types:
     settings:
       map_public_ip_on_launch: MapPublicIpOnLaunch
       availability_zone: AvailabilityZone
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
   AWS::EC2::SubnetCidrReservation:
     as: aws_ec2_subnet_cidr_reservation
   AWS::EC2::SubnetNetworkAclAssociation:
@@ -1033,6 +1049,8 @@ types:
     as: aws_ec2_transit_gateway
   AWS::EC2::TransitGatewayAttachment:
     as: aws_ec2_transit_gateway_vpc_attachment
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
   AWS::EC2::TransitGatewayConnect:
     as: aws_ec2_transit_gateway_connect
   AWS::EC2::TransitGatewayMulticastDomain:
@@ -1045,6 +1063,8 @@ types:
     as: aws_ec2_transit_gateway_multicast_group_source
   AWS::EC2::TransitGatewayPeeringAttachment:
     as: aws_ec2_transit_gateway_peering_attachment
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
   AWS::EC2::TransitGatewayPolicyTable:
     as: aws_ec2_transit_gateway_policy_table
   AWS::EC2::TransitGatewayPolicyTableAssociation:
@@ -1061,6 +1081,8 @@ types:
     as: aws_ec2_transit_gateway_route_table_propagation
   AWS::EC2::TransitGatewayVpcAttachment:
     as: aws_ec2_transit_gateway_vpc_attachment
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
   AWS::EC2::VPC:
     as: aws_vpc
   AWS::EC2::VPCBlockPublicAccessExclusion:
@@ -1077,6 +1099,8 @@ types:
       service_region: {from: ServiceRegion, later: true}
       subnet_ids: {from: SubnetIds, to: [aws_subnet], later: true}
       vpc_endpoint_type: VpcEndpointType
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
   AWS::EC2::VPCGatewayAttachment:
     as: aws_internet_gateway_attachment
   AWS::EC2::VPCPeeringConnection:
@@ -1093,6 +1117,8 @@ types:
       transit_gateway_id: TransitGatewayId
       tunnel_bandwidth: {from: TunnelBandwidth, later: true}
       vpn_concentrator_id: VpnConcentratorId
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
   AWS::EC2::VPNConnectionRoute:
     as: aws_vpn_connection_route
   AWS::EC2::VPNGateway:
@@ -1111,6 +1137,8 @@ types:
     as: aws_volume_attachment
   AWS::ECR::PublicRepository:
     as: aws_ecrpublic_repository
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
   AWS::ECR::PullThroughCacheRule:
     as: aws_ecr_pull_through_cache_rule
   AWS::ECR::PullTimeUpdateExclusion:
@@ -1133,6 +1161,8 @@ types:
               destination: {from: Destinations, items: {region: Region}}
   AWS::ECR::Repository:
     as: aws_ecr_repository
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
   AWS::ECR::RepositoryCreationTemplate:
     as: aws_ecr_repository_creation_template
   AWS::ECS::CapacityProvider:
@@ -1222,6 +1252,8 @@ types:
               availability_zone_name: AvailabilityZoneName
               file_system_id: FileSystemId
               region: Region
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
   AWS::EFS::MountTarget:
     as: aws_efs_mount_target
   AWS::EKS::AccessEntry:
@@ -1243,6 +1275,8 @@ types:
       remote_network_config: {from: RemoteNetworkConfig, items: {}}
       upgrade_policy: {from: UpgradePolicy, items: {support_type: {from: SupportType, later: true}}}
       version: {from: Version, later: true}
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
   AWS::EKS::FargateProfile:
     as: aws_eks_fargate_profile
   AWS::EKS::IdentityProviderConfig:
@@ -1430,6 +1464,7 @@ types:
       num_cache_nodes: {from: NumCacheNodes, later: true}
       snapshot_retention_limit: SnapshotRetentionLimit
     ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
       outpost_mode: "CloudFormation has no property for a cluster on an Outpost."
       replication_group_id: "CloudFormation makes the clusters of a group as AWS::ElastiCache::ReplicationGroup."
   AWS::ElastiCache::GlobalReplicationGroup:
@@ -1801,6 +1836,7 @@ types:
       enable_key_rotation: {from: EnableKeyRotation, default: false}
       key_spec: {from: KeySpec, later: true}
     ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
       custom_key_store_id: "CloudFormation has no property for a custom key store."
   AWS::KMS::ReplicaKey:
     as: aws_kms_replica_key
@@ -1957,6 +1993,8 @@ types:
       runtime: Runtime
       snap_start: {from: SnapStart, items: {apply_on: ApplyOn}}
       tenancy_config: {from: TenancyConfig, items: {}}
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
   AWS::Lambda::LayerVersion:
     as: aws_lambda_layer_version
   AWS::Lambda::LayerVersionPermission:
@@ -1986,6 +2024,8 @@ types:
     as: aws_cloudwatch_log_group
     settings:
       log_group_class: {from: LogGroupClass, later: true}
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
   AWS::Logs::LogStream:
     as: aws_cloudwatch_log_stream
   AWS::Logs::MetricFilter:
@@ -2139,6 +2179,8 @@ types:
     settings:
       collection_group_name: CollectionGroupName
       standby_replicas: {from: StandbyReplicas, later: true}
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
   AWS::OpenSearchServerless::LifecyclePolicy:
     as: aws_opensearchserverless_lifecycle_policy
   AWS::OpenSearchServerless::SecurityConfig:
@@ -2205,6 +2247,8 @@ types:
     as: aws_db_cluster_snapshot
     settings:
       db_cluster_identifier: {from: DBClusterIdentifier, to: [aws_rds_cluster]}
+    ignores:
+      db_cluster_snapshot_arn: "The template names no such value: AWS tells it after the deployment."
   AWS::RDS::DBCluster:
     as: aws_rds_cluster
     settings:
@@ -2225,6 +2269,9 @@ types:
       performance_insights_enabled: PerformanceInsightsEnabled
       performance_insights_retention_period: {from: PerformanceInsightsRetentionPeriod, later: true}
       storage_type: {from: StorageType, later: true}
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
+      cluster_resource_id: "The template names no such value: AWS tells it after the deployment."
   AWS::RDS::DBClusterEndpoint:
     as: aws_rds_cluster_endpoint
   AWS::RDS::DBClusterParameterGroup:
@@ -2320,6 +2367,8 @@ types:
     as: aws_redshift_usage_limit
   AWS::RedshiftServerless::Namespace:
     as: aws_redshiftserverless_namespace
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
   AWS::RedshiftServerless::Snapshot:
     as: aws_redshiftserverless_snapshot
   AWS::RedshiftServerless::Workgroup:
@@ -2520,6 +2569,8 @@ types:
     settings:
       archive_policy: ArchivePolicy
       fifo_topic: {from: FifoTopic, default: false}
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
   AWS::SNS::TopicInlinePolicy:
     as: aws_sns_topic_policy
   AWS::SNS::TopicPolicy:
@@ -2528,6 +2579,8 @@ types:
     as: aws_sqs_queue
     settings:
       fifo_queue: {from: FifoQueue, default: false}
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
   AWS::SQS::QueueInlinePolicy:
     as: aws_sqs_queue_policy
   AWS::SQS::QueuePolicy:
@@ -2666,6 +2719,8 @@ types:
     as: aws_secretsmanager_secret
     settings:
       replica: {from: ReplicaRegions, items: {}}
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
   AWS::SecretsManager::SecretTargetAttachment:
     as: aws_secretsmanager_secret_version
   AWS::SecurityHub::ActionTarget:
@@ -2742,6 +2797,8 @@ types:
     settings:
       tracing_configuration: {from: TracingConfiguration, items: {enabled: Enabled}}
       type: StateMachineType
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
   AWS::StepFunctions::StateMachineAlias:
     as: aws_sfn_alias
   AWS::StepFunctions::StateMachineVersion:
@@ -2771,6 +2828,8 @@ types:
     settings:
       domain: Domain
       protocols: {from: Protocols, later: true}
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
   AWS::Transfer::User:
     as: aws_transfer_user
   AWS::Transfer::WebApp:
@@ -2852,6 +2911,7 @@ types:
               rule_group_reference_statement: {from: RuleGroupReferenceStatement, items: {arn: {from: Arn, to: [aws_wafv2_rule_group]}}}
       scope: Scope
     ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
       rule_json: "CloudFormation states the rules in Rules."
   AWS::WAFv2::WebACLAssociation:
     as: aws_wafv2_web_acl_association

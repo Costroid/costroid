@@ -52,7 +52,7 @@ var billedIDs = map[string]struct{ attributes, id string }{
 	"aws_rds_cluster_instance":                   {`{"arn": "arn:aws:rds:eu-central-1:111122223333:db:orders-1"}`, "arn:aws:rds:eu-central-1:111122223333:db:orders-1"},
 	"aws_redshiftserverless_namespace":           {`{"arn": "arn:aws:redshift-serverless:eu-central-1:111122223333:namespace/894e186b-bc38-4523-ab0b-237a29b9b8c1"}`, "arn:aws:redshift-serverless:eu-central-1:111122223333:namespace/894e186b-bc38-4523-ab0b-237a29b9b8c1"},
 	"aws_route53_zone":                           {`{"arn": "arn:aws:route53:::hostedzone/Z14JEXAMPLE"}`, "arn:aws:route53:::hostedzone/Z14JEXAMPLE"},
-	"aws_s3_bucket":                              {`{"bucket": "example-logs", "arn": "arn:aws:s3:::example-logs"}`, "example-logs"},
+	"aws_s3_bucket":                              {`{"id": "example-logs", "arn": "arn:aws:s3:::example-logs"}`, "example-logs"},
 	"aws_secretsmanager_secret":                  {`{"arn": "arn:aws:secretsmanager:eu-central-1:111122223333:secret:db-AbCdEf"}`, "arn:aws:secretsmanager:eu-central-1:111122223333:secret:db-AbCdEf"},
 	"aws_sfn_state_machine":                      {`{"arn": "arn:aws:states:eu-central-1:111122223333:stateMachine:orders"}`, "arn:aws:states:eu-central-1:111122223333:stateMachine:orders"},
 	"aws_sns_topic":                              {`{"arn": "arn:aws:sns:eu-central-1:111122223333:orders"}`, "arn:aws:sns:eu-central-1:111122223333:orders"},

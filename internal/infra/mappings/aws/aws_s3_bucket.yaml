@@ -119,7 +119,7 @@ usage:
     kind: text
     description: The Region that data goes to, by its code.
 bill_id:
-  value: attr("bucket")
+  value: attr("id")
 not_priced:
   - name: storage in other classes
     when: '(configured("lifecycle_rule") || referred_by("aws_s3_bucket_lifecycle_configuration", "bucket", 0) > 0) && !(usage_stated("standard_ia_storage_gb") || usage_stated("one_zone_ia_storage_gb") || usage_stated("intelligent_tiering_frequent_gb") || usage_stated("intelligent_tiering_infrequent_gb") || usage_stated("intelligent_tiering_archive_instant_gb") || usage_stated("glacier_instant_storage_gb") || usage_stated("glacier_flexible_storage_gb"))'
