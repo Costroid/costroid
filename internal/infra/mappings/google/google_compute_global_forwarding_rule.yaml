@@ -40,7 +40,7 @@ sources:
     retrieved: 2026-12-22
     for: the targets of an endpoint for the Google APIs, and the scheme of a rule that states none
     quote: "For Private Service Connect forwarding rules that forward traffic to Google APIs, provide the name of a supported Google API bundle: `vpc-sc` [...] `all-apis` [...] Default value is `EXTERNAL_MANAGED`."
-location: region()
+location: '"global"'
 rank_by: kind
 usage:
   proxy_instances:

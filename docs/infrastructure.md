@@ -1258,7 +1258,7 @@ Google's prices come from the Cloud Billing Catalog API, which needs an API key.
 
 Google's prices have not yet been checked against the live API. The mappings pick each price by the ids and descriptions of Google's published SKU lists, and the tests price every golden plan from SKUs of that shape with invented prices. The first build against the live API is the check: a part whose price the API does not state as the mapping expects is named, never priced at zero.
 
-A Google resource is priced in its `region`, else the region of its `zone`, else the provider configuration's region. A resource of `hashicorp/google-beta` is priced as the same type of `hashicorp/google`.
+A Google resource is priced in its `region`, else the region of its `zone`, else the provider configuration's region. When none of them is stated, what has one price in the whole world is priced all the same, such as a secret, a topic or a global address, and only a part that needs the region is named. The plan file does not hold a region that comes from `GOOGLE_REGION` or from `gcloud`. In no release yet: this is on `main`, after 1.0.0-alpha.50. A resource of `hashicorp/google-beta` is priced as the same type of `hashicorp/google`.
 
 | Resource | Parts priced | Named and not priced |
 | -------- | ------------ | -------------------- |

@@ -66,11 +66,7 @@ func Needs(p *plan.Plan, mappings *mapping.Set, u *usage.File, at time.Time) ([]
 			if side.after && resource.Deletes() || !side.after && resource.Creates() {
 				continue
 			}
-			region, err := regionOf(p, resource, side.object)
-			if err != nil {
-				continue
-			}
-			in := input(p, u, resource, side.object, side.after, region, hours, at)
+			in := inPlace(p, u, resource, side.object, side.after, hours, at)
 			asked := false
 			in.HasLocalZone = func(string) bool {
 				asked = true

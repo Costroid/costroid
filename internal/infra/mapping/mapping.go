@@ -2353,8 +2353,10 @@ type Input struct {
 	Asked func(Ask)
 	// MonthHours is the hours of the month priced.
 	MonthHours int
-	// Region is the resource's region, which region() answers.
-	Region string
+	// Region is the resource's region, which region() answers. NoRegion, when
+	// set, is why the plan tells none: a part that needs the region is then not
+	// priced, and one with a price for the whole world is.
+	Region, NoRegion string
 	// Rank is the place of the resource among the plan's resources of its
 	// type in its region on the side priced, counted from 1 in address
 	// order, which rank_in_region() answers.
@@ -2622,6 +2624,10 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			return types.Bool(stated)
 		},
 		regionFunction: func(string, ...ref.Val) ref.Val {
+			if e.in.NoRegion != "" {
+				e.failed = e.in.NoRegion
+				return errStop
+			}
 			if place := e.placeToCome(); place != "" {
 				e.degrade(DefaultedAttribute, fmt.Sprintf("%s is not known until apply, so the region defaulted to %s, the provider's", place, e.in.Region))
 			}
@@ -2644,6 +2650,10 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			return types.Bool(e.in.HasLocalZone != nil && e.in.HasLocalZone(e.in.Region))
 		},
 		zoneLocation: func(_ string, args ...ref.Val) ref.Val {
+			if e.in.NoRegion != "" {
+				e.failed = e.in.NoRegion
+				return errStop
+			}
 			zone := string(args[0].(types.String))
 			if match := localZone.FindStringSubmatch(zone); match != nil && match[1] == e.in.Region {
 				return types.String(e.in.Region + "-" + match[2])

@@ -89,11 +89,7 @@ func Reprice(o Options, address string) ([]Repriced, error) {
 		return nil, nil
 	}
 	m, _ := o.Mappings.Lookup(resource.Provider, resource.Type)
-	region, err := regionOf(o.Plan, resource, resource.After)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", address, err)
-	}
-	in := input(o.Plan, o.Usage, resource, resource.After, true, region, r.Hours, o.At)
+	in := inPlace(o.Plan, o.Usage, resource, resource.After, true, r.Hours, o.At)
 	var out []Repriced
 	for _, name := range slices.Sorted(maps.Keys(m.Remedies)) {
 		remedy := m.Remedies[name]
