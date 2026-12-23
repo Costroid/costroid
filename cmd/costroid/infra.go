@@ -856,9 +856,20 @@ func (l *sharedLine) sayOfSeveral(stderr io.Writer, resources, names string) {
 	case pricedElsewhere:
 		cli.Say(stderr, "costroid: %s of %s, priced on %s: %s. The resources are %s\n", l.part, resources, l.pricedOn(), reason, names)
 	case noteOnPart:
-		cli.Say(stderr, "costroid: note on %s of %s: %s. The resources are %s\n", l.part, resources, reason, names)
+		cli.Say(stderr, "costroid: note on %s of %s: %s. %s\n", l.part, resources, reason, l.noted())
 	case partLeftOut, partsLeftOut:
 		cli.Say(stderr, "costroid: %s of %s, left out: %s. The resources are %s\n", l.part, resources, reason, names)
+	}
+}
+
+// noted names the resources a note is about, and the first three alone of more:
+// a note asks nothing of any of them.
+func (l *sharedLine) noted() string {
+	const most = 3
+	if names := namesOfBlocks(l.addresses); len(names) > most {
+		return "The first are " + andList(names[:most])
+	} else {
+		return "The resources are " + andList(names)
 	}
 }
 
