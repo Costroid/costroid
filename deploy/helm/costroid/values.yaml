@@ -22,11 +22,13 @@ oidcAudience: https://costroid.example
 # state: github-owner:<id> or gitlab-namespace:<id>, as docs/serve.md says.
 bindings: []
 
-# GitLab instances whose CI tokens are trusted, besides gitlab.com.
+# GitLab instances whose CI tokens are trusted, besides gitlab.com: each a host, or
+# host=issuer where its tokens state another issuer than https:// and the host.
 gitlabHosts: []
 
 # Exact hosts the service may call. Empty refuses every outbound call. For OIDC
-# ingest, add token.actions.githubusercontent.com, gitlab.com and each gitlabHost.
+# ingest, add token.actions.githubusercontent.com, gitlab.com and each gitlabHost,
+# or its issuer's host.
 egressAllow: []
 
 # A Secret you manage, holding the three keys below. Empty means the chart makes
