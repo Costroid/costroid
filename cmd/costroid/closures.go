@@ -26,8 +26,8 @@ import (
 // merge fact it keeps.
 var contractV09 = contract{Version: "0.9", TagSet: "tags/v0.6", FocusRow: "focus-row/v0.8"}
 
-// mergedContracts are the versions merged sends by, newest first. Versions 0.8
-// and 0.10 changed no merge fact and no closure, so a platform that states
+// mergedContracts are the versions merged sends by, newest first. Versions 0.8,
+// 0.10 and 0.12 changed no merge fact and no closure, so a platform that states
 // one of them states the version before it as well.
 var mergedContracts = []contract{contractV11, contractV09, contractV07, contractV06, contractV05}
 

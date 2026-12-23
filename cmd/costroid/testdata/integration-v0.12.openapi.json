@@ -3,8 +3,8 @@
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
     "title": "Costroid integration contract",
-    "version": "0.10",
-    "summary": "How Costroid and Costroid Platform identify a tenant, authenticate, move FOCUS rows, merge facts, closures, sweeps, reconciliation results and attested gateway keys, and report quotas.",
+    "version": "0.12",
+    "summary": "How Costroid and Costroid Platform identify a tenant, authenticate, move FOCUS rows, merge facts, closures, sweeps, reconciliation results and attested gateway keys, match savings opportunities to resources, and report quotas.",
     "license": {
       "name": "Apache-2.0",
       "identifier": "Apache-2.0"
@@ -12,7 +12,7 @@
   },
   "servers": [
     {
-      "url": "https://app.costroid.com/api/integration/v0.10"
+      "url": "https://app.costroid.com/api/integration/v0.12"
     }
   ],
   "security": [
@@ -48,6 +48,10 @@
     {
       "name": "Reconciliations",
       "description": "A sender's comparison of its rows with a provider's report, per credential per UTC day."
+    },
+    {
+      "name": "Opportunities",
+      "description": "Which savings opportunities name the resources a pull request changes."
     },
     {
       "name": "Quotas",
@@ -371,7 +375,7 @@
         "operationId": "putExportBatch",
         "tags": ["Exports"],
         "summary": "Send one batch of rows",
-        "description": "Requires the rows:write scope. The body is a FOCUS row CSV as focus-row/v0.11 defines it, with the tag set of tags/v0.7, declaring FOCUS 1.5, and no row states costroid/origin. The tenant comes from the token and never from the body. A new batch_id adds rows, unless another active batch of the tenant holds the same bytes, which answers 409 EXPORT_BATCH_HELD_ELSEWHERE. The same batch_id with different bytes replaces every row of the earlier bytes, in every month they named, once the new bytes have ingested. A batch whose active rows hold token_verified rows belongs to one run and one attempt, and only a run token of that run, repository and attempt restates it. The same batch_id with the bytes it last accepted answers 200 and changes nothing, under no run token or any run token that verifies, before the batch's attempt is read. A batch ingests whole or fails whole. Every Tags key outside costroid/ is dropped before storage and counted in dropped_tag_keys. A refusal stores nothing. README.md, sections The export endpoint and What a row proves, states the rules.",
+        "description": "Requires the rows:write scope. The body is a FOCUS row CSV as focus-row/v0.12 defines it, with the tag set of tags/v0.8, declaring FOCUS 1.5, and no row states costroid/origin. The tenant comes from the token and never from the body. A new batch_id adds rows, unless another active batch of the tenant holds the same bytes, which answers 409 EXPORT_BATCH_HELD_ELSEWHERE. The same batch_id with different bytes replaces every row of the earlier bytes, in every month they named, once the new bytes have ingested. A batch whose active rows hold token_verified rows belongs to one run and one attempt, and only a run token of that run, repository and attempt restates it. The same batch_id with the bytes it last accepted answers 200 and changes nothing, under no run token or any run token that verifies, before the batch's attempt is read. A batch ingests whole or fails whole. Every Tags key outside costroid/ is dropped before storage and counted in dropped_tag_keys. A refusal stores nothing. README.md, sections The export endpoint and What a row proves, states the rules.",
         "parameters": [
           {
             "$ref": "#/components/parameters/InstallationHeader"
@@ -392,7 +396,7 @@
             "text/csv": {
               "schema": {
                 "type": "string",
-                "description": "UTF-8 CSV with one header row, as focus-row/v0.11 defines it. Tags is a JSON object in one cell, and RequesterDetails and SkuPriceDetails are JSON in theirs. A row that states costroid/origin fails the batch ROW_ORIGIN_REFUSED."
+                "description": "UTF-8 CSV with one header row, as focus-row/v0.12 defines it. Tags is a JSON object in one cell, and RequesterDetails and SkuPriceDetails are JSON in theirs. A row that states costroid/origin fails the batch ROW_ORIGIN_REFUSED."
               },
               "examples": {
                 "exportBody": {
@@ -665,7 +669,7 @@
         "operationId": "putMergeFact",
         "tags": ["Merges"],
         "summary": "Send the fact that one pull request merged",
-        "description": "Requires the merges:write scope. The body states that this pull request of this repository merged at this instant as this commit, and holds no other key. The tenant comes from the token and never from the body. A run token whose sha is merge_commit_sha, whose ref_type is branch, whose ref begins refs/heads/ and whose ref_protected is the string true stores the fact as token_verified, with the token's ref; any other verified run token, or none, stores it as unverified, with ref null. A pull request holds one fact: a token_verified document replaces an unverified one under the same merge_id, whether or not the two differ; any other request that repeats the held document answers 200 and changes nothing; and every other second document answers 409 MERGE_FACT_CONFLICT. The platform compares parsed values, never bytes. A refusal stores nothing. README.md, section The merge fact, states the rules.",
+        "description": "Requires the merges:write scope. The body states that this pull request of this repository merged at this instant as this commit, may name the savings opportunities the pull request says it acts on, and holds no other key. The tenant comes from the token and never from the body. A run token whose sha is merge_commit_sha, whose ref_type is branch, whose ref begins refs/heads/ and whose ref_protected is the string true stores the fact as token_verified, with the token's ref; any other verified run token, or none, stores it as unverified, with ref null. A pull request holds one fact: a token_verified document replaces an unverified one under the same merge_id, whether or not the two differ; any other request that repeats the held document answers 200 and changes nothing; and every other second document answers 409 MERGE_FACT_CONFLICT. The platform compares parsed values, never bytes, and the ids of opportunities as a set. An id that names nothing in the tenant links nothing and is not an error. A refusal stores nothing. README.md, section The merge fact, states the rules.",
         "parameters": [
           {
             "$ref": "#/components/parameters/MergeInstallationHeader"
@@ -685,6 +689,10 @@
                 "merge": {
                   "summary": "Pull request 1482 merged as one commit",
                   "externalValue": "examples/MergeDocument.json"
+                },
+                "opportunities": {
+                  "summary": "The same merge, whose pull request names two opportunities",
+                  "externalValue": "examples/MergeDocument.opportunities.json"
                 }
               }
             }
@@ -730,6 +738,10 @@
                   "unverified": {
                     "summary": "Sent without a run token",
                     "externalValue": "examples/MergeFact.unverified.json"
+                  },
+                  "opportunities": {
+                    "summary": "The fact of examples/MergeDocument.opportunities.json",
+                    "externalValue": "examples/MergeFact.opportunities.json"
                   }
                 }
               }
@@ -2252,6 +2264,90 @@
         }
       }
     },
+    "/opportunity-matches": {
+      "post": {
+        "operationId": "matchOpportunities",
+        "tags": ["Opportunities"],
+        "summary": "Ask which open opportunities name any of these resources",
+        "description": "Requires the opportunities:read scope. A query that stores nothing. The body names from 1 to 200 resources by the id the bill writes, and the answer holds each identified opportunity of the tenant, minted from a waste pattern, whose pattern's latest finding names one of them, unless a finding exception covers the pattern. Ids are compared with the letters A to Z read as a to z. The answer holds no amount. An id that names nothing in the tenant is left out and is not an error. The tenant comes from the token and never from the body. No installation and no run token is read. README.md, section The opportunity match, states the rules.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpportunityMatchQuery"
+              },
+              "examples": {
+                "query": {
+                  "summary": "One database a pull request changes",
+                  "externalValue": "examples/OpportunityMatchQuery.json"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The opportunities that name any of the resources.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpportunityMatchList"
+                },
+                "examples": {
+                  "match": {
+                    "summary": "One opportunity names the database",
+                    "externalValue": "examples/OpportunityMatchList.json"
+                  },
+                  "none": {
+                    "summary": "No open opportunity names any of the resources",
+                    "externalValue": "examples/OpportunityMatchList.none.json"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "AUTH_TOKEN_SCOPE: the token lacks opportunities:read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpportunityMatchRefusal"
+                },
+                "examples": {
+                  "AUTH_TOKEN_SCOPE": {
+                    "summary": "The token cannot read opportunities",
+                    "externalValue": "examples/OpportunityMatchRefusal.AUTH_TOKEN_SCOPE.json"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotMounted"
+          },
+          "422": {
+            "description": "OPPORTUNITY_MATCH_INVALID: a key is missing, unknown or of the wrong form, a resource id appears twice, or the body is over 1048576 bytes, not UTF-8 or not a JSON object.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpportunityMatchRefusal"
+                },
+                "examples": {
+                  "OPPORTUNITY_MATCH_INVALID": {
+                    "summary": "The sentence the platform answers",
+                    "externalValue": "examples/OpportunityMatchRefusal.OPPORTUNITY_MATCH_INVALID.json"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/quotas": {
       "get": {
         "operationId": "getQuotas",
@@ -2528,13 +2624,13 @@
     "schemas": {
       "TagSet": {
         "description": "The tag set, by reference. Rows carry it in their Tags column.",
-        "$ref": "../../tags/v0.7/tags.schema.json"
+        "$ref": "../../tags/v0.8/tags.schema.json"
       },
       "FocusRow": {
-        "description": "One record of an export body: a row of focus-row/v0.11 that does not state costroid/origin. A row from a developer's machine or a recorded run is not this run's row, and a batch that holds one fails ROW_ORIGIN_REFUSED.",
+        "description": "One record of an export body: a row of focus-row/v0.12 that does not state costroid/origin. A row from a developer's machine or a recorded run is not this run's row, and a batch that holds one fails ROW_ORIGIN_REFUSED.",
         "allOf": [
           {
-            "$ref": "../../focus-row/v0.11/row.schema.json"
+            "$ref": "../../focus-row/v0.12/row.schema.json"
           }
         ],
         "type": "object",
@@ -2831,6 +2927,7 @@
           "merges:write",
           "credentials:write",
           "reconciliations:write",
+          "opportunities:read",
           "quotas:read"
         ]
       },
@@ -3001,13 +3098,13 @@
         "required": ["version", "tag_set", "focus_row"],
         "properties": {
           "version": {
-            "const": "0.10"
+            "const": "0.12"
           },
           "tag_set": {
-            "const": "tags/v0.7"
+            "const": "tags/v0.8"
           },
           "focus_row": {
-            "const": "focus-row/v0.11"
+            "const": "focus-row/v0.12"
           }
         }
       },
@@ -3516,7 +3613,7 @@
         "pattern": "^[A-Za-z0-9._-]{1,128}$"
       },
       "Repo": {
-        "description": "The repository: host and path, no scheme, as tags/v0.7 writes costroid/repo, in lower case, the whole string with its host. An upper-case letter refuses the body, because two spellings of one repository would read as two. README.md, section Letter case, states the rule.",
+        "description": "The repository: host and path, no scheme, as tags/v0.8 writes costroid/repo, in lower case, the whole string with its host. An upper-case letter refuses the body, because two spellings of one repository would read as two. README.md, section Letter case, states the rule.",
         "type": "string",
         "pattern": "^[a-z0-9.-]+(/[a-z0-9._~%-]+){1,8}$",
         "maxLength": 256
@@ -3526,6 +3623,121 @@
         "type": "string",
         "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
       },
+      "OpportunityId": {
+        "description": "The id of a savings opportunity, as its tenant's platform shows it.",
+        "type": "string",
+        "pattern": "^[A-Za-z0-9._-]{1,64}$"
+      },
+      "StatedOpportunities": {
+        "description": "The savings opportunities the pull request says it acts on, each by its id, as the sender read them from the pull request's body. Two arrays that hold the same ids in any order are the same.",
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 8,
+        "uniqueItems": true,
+        "items": {
+          "$ref": "#/components/schemas/OpportunityId"
+        }
+      },
+      "Month": {
+        "description": "A UTC calendar month, YYYY-MM.",
+        "type": "string",
+        "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+      },
+      "BilledResourceIds": {
+        "description": "Resources by the id the provider's bill writes in ResourceId. No id appears twice once the letters A to Z are read as a to z, a rule README.md states and this schema cannot.",
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 200,
+        "uniqueItems": true,
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        }
+      },
+      "OpportunityMatchQuery": {
+        "description": "The body of POST /opportunity-matches: the resources a pull request changes. No other key is read in this version, and an unknown key refuses the body.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["resource_ids"],
+        "properties": {
+          "resource_ids": {
+            "$ref": "#/components/schemas/BilledResourceIds"
+          }
+        }
+      },
+      "OpportunityMatch": {
+        "description": "One open savings opportunity whose latest finding names a resource that was asked about. It holds no amount and no currency figure.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["opportunity_id", "name", "pattern", "finding_month", "resource_ids"],
+        "properties": {
+          "opportunity_id": {
+            "$ref": "#/components/schemas/OpportunityId"
+          },
+          "name": {
+            "description": "The opportunity's name, as the platform shows it.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "pattern": {
+            "description": "The name of the waste pattern the finding matched.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "finding_month": {
+            "description": "The billed month of the pattern's latest finding.",
+            "$ref": "#/components/schemas/Month"
+          },
+          "resource_ids": {
+            "description": "The ids of the request that the finding names, each spelled as the request spelled it, in the request's order.",
+            "$ref": "#/components/schemas/BilledResourceIds"
+          }
+        }
+      },
+      "OpportunityMatchList": {
+        "description": "The answer of POST /opportunity-matches: each opportunity that matched, once, in the byte order of opportunity_id. Empty when none did, which does not say that no opportunity exists.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["read_at", "matches"],
+        "properties": {
+          "read_at": {
+            "description": "The instant the platform read the opportunities, in UTC, to the second.",
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "matches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpportunityMatch"
+            }
+          }
+        }
+      },
+      "OpportunityMatchRefusal": {
+        "description": "A refused query. Nothing was read.",
+        "type": "object",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          }
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "$ref": "#/components/schemas/OpportunityMatchRefusalCode"
+              }
+            }
+          }
+        }
+      },
+      "OpportunityMatchRefusalCode": {
+        "description": "Every refusal of POST /opportunity-matches that is not about the bearer.",
+        "enum": ["AUTH_TOKEN_SCOPE", "OPPORTUNITY_MATCH_INVALID"]
+      },
       "PullRequestNumber": {
         "description": "The pull request's number, the number costroid/pr carries, as a JSON integer.",
         "type": "integer",
@@ -3533,7 +3745,7 @@
         "maximum": 9007199254740991
       },
       "MergeDocument": {
-        "description": "The body of PUT /merges/{merge_id}: this pull request of this repository merged at this instant as this commit. No other key is read in this version, and an unknown key refuses the body.",
+        "description": "The body of PUT /merges/{merge_id}: this pull request of this repository merged at this instant as this commit, and the savings opportunities it says it acts on, when it names any. No other key is read in this version, and an unknown key refuses the body.",
         "type": "object",
         "additionalProperties": false,
         "required": ["repo", "pull_request", "merged_at", "merge_commit_sha"],
@@ -3551,6 +3763,9 @@
           "merge_commit_sha": {
             "description": "The commit the merge put on the base branch.",
             "$ref": "#/components/schemas/CommitSha"
+          },
+          "opportunities": {
+            "$ref": "#/components/schemas/StatedOpportunities"
           }
         }
       },
@@ -3591,6 +3806,10 @@
           },
           "merge_commit_sha": {
             "$ref": "#/components/schemas/CommitSha"
+          },
+          "opportunities": {
+            "description": "The ids as the document held them. Absent when the document had none.",
+            "$ref": "#/components/schemas/StatedOpportunities"
           },
           "run_identity": {
             "$ref": "#/components/schemas/RunIdentity"

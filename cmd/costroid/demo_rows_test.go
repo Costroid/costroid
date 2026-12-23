@@ -23,15 +23,15 @@ import (
 // recordingMark is the one thing demo --out adds to a recorded row.
 const recordingMark = `"costroid/origin":"recording",`
 
-// recordingTags compiles the copied tag set rows are written under now,
+// recordingTags compiles the copied tag set the recorded rows follow,
 // tags/v0.7, which keeps costroid/origin as tags/v0.6 defines it and adds the
 // uncached price every cache row states, once its bytes are the ones the
 // digest names.
 func recordingTags(t *testing.T) *jsonschema.Schema {
 	t.Helper()
-	data := readFile(t, workloadTagSet)
-	if sum := sha256.Sum256([]byte(data)); hex.EncodeToString(sum[:]) != workloadTagSetSHA256 {
-		t.Fatalf("%s is not %s of the schemas: sha256 %x", workloadTagSet, writtenTagSet, sum)
+	data := readFile(t, recordedTagSet)
+	if sum := sha256.Sum256([]byte(data)); hex.EncodeToString(sum[:]) != recordedTagSetSHA256 {
+		t.Fatalf("%s is not tags/v0.7 of the schemas: sha256 %x", recordedTagSet, sum)
 	}
 	document, err := jsonschema.UnmarshalJSON(strings.NewReader(data))
 	if err != nil {

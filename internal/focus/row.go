@@ -85,6 +85,12 @@ const (
 	// and the price bundle it was priced from.
 	TagEstimateQuality = "costroid/estimate_quality"
 	TagPriceBundle     = "costroid/price_bundle"
+	// TagResource, TagMonthlyChange and TagProject, of tags/v0.8, name the
+	// resource an infrastructure estimate's row prices, what the change adds to
+	// its monthly cost and the project whose plan was priced.
+	TagResource      = "costroid/resource"
+	TagMonthlyChange = "costroid/monthly_change"
+	TagProject       = "costroid/project"
 )
 
 // CostBasis is a value of costroid/cost_basis.
