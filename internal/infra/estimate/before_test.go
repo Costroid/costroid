@@ -640,25 +640,7 @@ func TestTheMonthBeforeAChangeIsOfWhatStoodThen(t *testing.T) {
 // that stays, one at a time. The provider keeps its value, so no price moves.
 func TestASettingThatLeavesTheConfigurationIsPricedAsItStands(t *testing.T) {
 	f := newFixture(t)
-	reads := map[string][]string{}
-	files, err := filepath.Glob("../mappings/*/*.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	asked := regexp.MustCompile(`\bstands\("(\w+)"`)
-	for _, name := range files {
-		data, err := os.ReadFile(name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, found := range asked.FindAllSubmatch(data, -1) {
-			kind := strings.TrimSuffix(filepath.Base(name), ".yaml")
-			reads[kind] = append(reads[kind], string(found[1]))
-		}
-	}
-	// Azure fills in the type of what an alert watches, so one that stands says
-	// less than one the configuration states.
-	delete(reads, "azurerm_monitor_metric_alert")
+	reads := settingsThatStand(t)
 	var tried atomic.Int64
 	eachGolden(t, func(t *testing.T, dir string) {
 		doc := readDocument(t, dir)
@@ -689,6 +671,102 @@ func TestASettingThatLeavesTheConfigurationIsPricedAsItStands(t *testing.T) {
 				for _, after := range []bool{false, true} {
 					if got := sideText(result, after); !maps.Equal(got, stated) {
 						t.Errorf("%s without %s, after the change %t:\n%v\nwith it:\n%v", address, name, after, got, stated)
+					}
+				}
+				tried.Add(1)
+			}
+		}
+	})
+	if raceSlowdown == 1 && tried.Load() < 40 {
+		t.Errorf("%d settings were taken out, want 40 or more", tried.Load())
+	}
+}
+
+// settingsThatStand are the settings the mappings read with stands(), by the types of
+// Terraform.
+func settingsThatStand(t *testing.T) map[string][]string {
+	t.Helper()
+	reads := map[string][]string{}
+	files, err := filepath.Glob("../mappings/*/*.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	asked := regexp.MustCompile(`\bstands\("(\w+)"`)
+	for _, name := range files {
+		data, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, found := range asked.FindAllSubmatch(data, -1) {
+			kind := strings.TrimSuffix(filepath.Base(name), ".yaml")
+			reads[kind] = append(reads[kind], string(found[1]))
+		}
+	}
+	// Azure fills in the type of what an alert watches, so one that stands says
+	// less than one the configuration states.
+	delete(reads, "azurerm_monitor_metric_alert")
+	return reads
+}
+
+// TestASettingThatLeavesAProgramIsPricedAsItStands does the same with the
+// program of a Pulumi stack. The preview states the inputs after the update
+// without the setting, and says nowhere that its provider keeps it.
+func TestASettingThatLeavesAProgramIsPricedAsItStands(t *testing.T) {
+	f := newFixture(t)
+	reads, w := settingsThatStand(t), previewWriter{types: pulumiTypes(t)}
+	var tried atomic.Int64
+	eachGolden(t, func(t *testing.T, dir string) {
+		doc := readDocument(t, dir)
+		if doc["format_version"] == nil {
+			t.Skip()
+		}
+		applied, _ := doc.applied()
+		state := doc.with(remade(applied, func(inner map[string]any) map[string]any {
+			if inner["after"] == nil {
+				return nil
+			}
+			return map[string]any{"actions": []any{"update"}, "before": inner["after"], "after": inner["after"], "after_unknown": map[string]any{}}
+		}))
+		p, err := plan.Parse(state)
+		if err != nil {
+			t.Fatal(err)
+		}
+		text, renamed := w.write(t, p, state)
+		if len(renamed) == 0 {
+			t.Skip()
+		}
+		usageText, err := os.ReadFile(filepath.Join(dir, "usage.yaml"))
+		if err != nil {
+			usageText = []byte("version: 1\n")
+		}
+		file, err := usage.Parse(usageInStacks(t, p, usageText, renamed))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var stated map[string]string
+		for n, step := range list(decoded(t, text)["steps"]) {
+			kind := ""
+			for as, of := range w.types {
+				if of.token == object(step["newState"])["type"] && reads[as] != nil {
+					kind = as
+				}
+			}
+			for _, setting := range slices.Compact(slices.Sorted(slices.Values(reads[kind]))) {
+				name := w.types[kind].name(setting)
+				if step["oldState"] == nil || object(object(step["oldState"])["inputs"])[name] == nil {
+					continue
+				}
+				if stated == nil {
+					stated = sideText(estimateOf(t, f, text, file), true)
+				}
+				without := decoded(t, text)
+				made := object(list(without["steps"])[n]["newState"])
+				delete(object(made["inputs"]), name)
+				delete(object(made["propertyDependencies"]), name)
+				result := estimateOf(t, f, fileOf([]map[string]any{without}), file)
+				for _, after := range []bool{false, true} {
+					if got := sideText(result, after); !maps.Equal(got, stated) {
+						t.Errorf("%s without %s, after the update %t:\n%v\nwith it:\n%v", step["urn"], name, after, got, stated)
 					}
 				}
 				tried.Add(1)
