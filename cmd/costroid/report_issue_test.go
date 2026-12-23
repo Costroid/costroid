@@ -151,3 +151,12 @@ func TestInitHandsOnTheBranchAnIssueMade(t *testing.T) {
 		})
 	}
 }
+
+// The docs give the report job's condition to a workflow that was patched
+// before a comment's run was reported. It is the one that init writes.
+func TestDocsStateTheConditionInitWrites(t *testing.T) {
+	want := reportCondition([]byte("on:\n  issue_comment:\n  issues:\n"), "review", true)
+	if page := readFile(t, "../../docs/existing-workflow.md"); !strings.Contains(page, "`"+want+"`") {
+		t.Errorf("docs/existing-workflow.md does not hold %s", want)
+	}
+}
