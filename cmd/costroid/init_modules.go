@@ -19,7 +19,6 @@ var (
 	githubModule = regexp.MustCompile(`\bsource\s*=\s*"(?:git::)?(https://|ssh://git@|git@)?github\.com[/:]([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)`)
 	// githubRemote is a remote on GitHub, and its owner.
 	githubRemote = regexp.MustCompile(`(?i)^(?:https://(?:[^/@]*@)?|ssh://git@|git@)github\.com[/:]([A-Za-z0-9_.-]+)/`)
-	noCheckpoint = regexp.MustCompile(`(?m)^( +)CHECKPOINT_DISABLE: "1"$`)
 )
 
 // moduleSource is a module in a repository on GitHub.
@@ -79,12 +78,12 @@ func readsModules(modules []moduleSource, remote string) moduleAccess {
 	return a
 }
 
-// lines give the plan step the token. Git reads these settings from the
+// env gives the plan step the token. Git reads these settings from the
 // environment, so no file holds it, and sends it for that owner alone.
 //
 // Terraform and OpenTofu ask Git for ssh://git@github.com/ where the
 // configuration says git@github.com:, and Terragrunt asks for what it says.
-func (a moduleAccess) lines() []recipeLine {
+func (a moduleAccess) env() []string {
 	if a.owner == "" {
 		return nil
 	}
@@ -97,7 +96,7 @@ func (a moduleAccess) lines() []recipeLine {
 		spelled = append(spelled, owner)
 	}
 	for _, owner := range slices.Compact(spelled) {
-		with := "https://x-access-token:$${{ secrets." + modulesToken + " }}@github.com/" + owner + "/"
+		with := "https://x-access-token:${{ secrets." + modulesToken + " }}@github.com/" + owner + "/"
 		for _, from := range []string{"https://github.com/", "ssh://git@github.com/", "git@github.com:"} {
 			rewrites = append(rewrites, rewrite{with, from + owner + "/"})
 		}
@@ -114,7 +113,7 @@ func (a moduleAccess) lines() []recipeLine {
 	for i, r := range rewrites {
 		env = append(env, fmt.Sprintf("GIT_CONFIG_KEY_%d: url.%s.insteadOf", i, r.to), fmt.Sprintf("GIT_CONFIG_VALUE_%d: %q", i, r.from))
 	}
-	return []recipeLine{{noCheckpoint, strings.Join(append(env, `CHECKPOINT_DISABLE: "1"`), "\n          ")}}
+	return env
 }
 
 // tokenPage is GitHub's page for a new token, filled in but for the choice of

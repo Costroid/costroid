@@ -33,6 +33,7 @@ var (
 		"matrix.terraform ", "matrix.tofu ",
 		"terraform init ", "tofu init ",
 		"terraform plan ", "tofu plan ",
+		"terraform get\n", "tofu get\n",
 	)
 	openTofuNeeds = strings.NewReplacer(
 		"runs terraform in", "runs tofu in",

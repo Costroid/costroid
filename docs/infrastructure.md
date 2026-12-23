@@ -2463,11 +2463,12 @@ Terraform needs one credential, for your cloud, to read your resources and your 
 3. Set the repository secrets of the plan step, which `init` lists, to [a credential that can only read](#make-a-credential-that-can-only-read). For AWS they are `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. The plan runs with `-lock=false`, so it writes no state lock. Or [store no key at all](#sign-in-with-no-stored-key).
 4. Open a pull request.
 
-`init` reads three more things from your repository:
+`init` reads four more things from your repository:
 
 - **The cloud.** Where all of it is Azure's or all of it Google Cloud's, the workflow signs in there and reaches that cloud's hosts. Terraform of several clouds gets AWS's sign-in, and [the table below](#sign-in-another-way) has the others'.
 - **The version.** The workflow installs the newest Terraform. Where `required_version` asks for one release, such as `1.9.8`, or the patches of one minor, such as `~> 1.9.0`, it installs that. A `.terraform-version` file comes first.
 - **OpenTofu.** The workflow installs and runs `tofu` where the lock files name `registry.opentofu.org`. With no lock file, a `.tofu` file or an `.opentofu-version` file says the same, and the second names the version.
+- **HCP Terraform.** Where a `cloud` block or a `remote` backend keeps the state in a workspace, [the workspace makes the plan](#plans-in-hcp-terraform). Modules from its private registry get the token they need.
 
 If your organization allows only some actions, [allow these first](recipes.md#where-an-organization-allows-only-some-actions).
 
@@ -2638,7 +2639,12 @@ The comment then says that there is no estimate, and the log of the plan step sa
 | `AccessDenied`, `AuthorizationFailed` or `Error 403` | The credential signs in and may not read what the log names. Add that read to it. [Make a credential that can only read](#make-a-credential-that-can-only-read) lists what the clouds' own reading roles leave out. |
 | `Terraform does not have the necessary permissions to register Resource Providers` | Version 4 of Azure's provider asks for more than reading. Set `ARM_RESOURCE_PROVIDER_REGISTRATIONS: none` in the step's `env`. |
 | `Failed to download module` | The module is in a repository the job may not read. [Modules in private repositories](#modules-in-private-repositories) shows the token it needs. Where the workflow has one, it may have expired, or wait for the approval of an owner of the organization. |
-| `domain not allowed`, in the log of `harden-runner` | Add the host to `allowed-endpoints`: your private registry, or `app.terraform.io:443` where HCP Terraform keeps your state. That state also needs a token, in `TF_TOKEN_app_terraform_io` in the step's `env`. |
+| `domain not allowed`, in the log of `harden-runner` | Add the host to `allowed-endpoints`: your private registry, or a host your providers call. |
+| `Required token could not be found` | HCP Terraform or Terraform Enterprise holds the state or a module. Run `init` again, or follow [Plans in HCP Terraform](#plans-in-hcp-terraform). |
+| `HCP Terraform has started no plan of this commit after 5 minutes` | The workspace is connected to a repository, and does not plan this pull request. [Where HCP Terraform starts no plan](#where-hcp-terraform-starts-no-plan) lists the reasons. |
+| `The log names no run of HCP Terraform` | The workspace leaves the plan to the job. [Where the job plans](#where-the-job-plans) has the step for it. |
+| `HCP Terraform made no plan: <run> is errored` | The plan failed there. The run's page in HCP Terraform holds its log. |
+| `curl: (22) The requested URL returned error: 404` | HCP Terraform answers so for a workspace the token may not see. Look at `HCP_WORKSPACE`, and at the workspaces the token's team has. |
 
 ### Several directories
 
@@ -2718,6 +2724,62 @@ The token is a [fine-grained personal access token](https://docs.github.com/en/a
 - **Modules that are public.** They need no token. Delete the lines that start with `GIT_CONFIG` from the plan step.
 - **More than one owner.** A token opens the repositories of one. `init` names the modules of any other, which have to be public.
 - **A GitHub App in place of a person's token.** Put [`actions/create-github-app-token`](https://github.com/actions/create-github-app-token) before the plan step, with `owner`, `repositories` and `permission-contents: read`, and read its `token` output where the step reads the secret. Add `api.github.com:443` to `allowed-endpoints`. That token lasts an hour, and the App's private key is the secret you store. GitHub can also take [the job's own identity](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/workload-federation-in-github-apps) in place of the key, but only for a workflow that runs on a branch, and this one runs on a pull request (read 2026-12-23).
+
+### Plans in HCP Terraform
+
+A workspace in HCP Terraform makes the plan itself, with its own variables and its own sign-in to your cloud. The workflow `init` writes then reads that plan and prices it. The job holds no key of your cloud, and one secret:
+
+```sh
+gh secret set TF_API_TOKEN
+```
+
+What the token needs depends on the workspace. The workflow works with the first two as it is written.
+
+| The workspace | Who starts the plan | What the token's team needs there |
+| --- | --- | --- |
+| Is connected to the repository | HCP Terraform, at each push to a pull request. The job waits for that plan | The custom permission **Runs: Read**, and nothing else |
+| Is not connected | The job, with `terraform plan`. HCP Terraform can never apply such a plan | The permission **Plan** |
+| Has the execution mode Local, or belongs to an organization with no teams | [The job makes the plan](#where-the-job-plans) | The custom permissions **Runs: Read** and **State versions: Read** |
+
+1. In HCP Terraform, make a team and give it that permission on the workspaces you price. Leave out all others.
+2. Make a token for the team, with an end date, and store it with the command above.
+3. Look at `HCP_WORKSPACE` in the workflow. `init` writes the organization and the name from your configuration. Where that names none, as with `tags`, write your own.
+
+- **Read is better than Plan.** A token that reads runs changes nothing. HashiCorp's page on its [security model](https://developer.hashicorp.com/terraform/cloud-docs/architectural-details/security-model) says that the plan permission is equivalent to the write permission against somebody who means harm: a plan runs any code, with the workspace's variables and state. Anyone who can push a branch to the repository can use the token. So connect the workspace to the repository where you can.
+- **No token of an administrator.** HashiCorp gives the full JSON of a plan to administrators of the workspace alone, because it holds values the log hides. The workflow reads the form that leaves those out. That form holds no configuration, so the job checks out the branch the plan was made of, and Costroid reads the rest from its `.tf` files.
+- **Terraform Enterprise.** The same, at the `hostname` your configuration names. The runner must reach it.
+
+#### What the plan does not tell
+
+Costroid prices a plan of HCP Terraform as it prices one of your own. Where a price depends on something HCP Terraform leaves out, the resource is not priced and the comment says why. No figure is guessed.
+
+| What is left out | What to do |
+| --- | --- |
+| The region, where the `provider` block reads it from a variable | From version 6, the AWS provider states the region of each resource, so nothing. Before it, write the region into the block. |
+| A sensitive value, such as an instance type from a variable marked `sensitive` | Take the mark off a value that is no secret. |
+| A module that the job cannot fetch | `terraform get` says why in the log. [Modules in private repositories](#modules-in-private-repositories) has the token for those. |
+| A block in a `.tf.json` file or in a file that cannot be read, or one that an override file changes | Write it as a `.tf` file. |
+
+#### Where HCP Terraform starts no plan
+
+A workspace that is connected to a repository starts no plan of a pull request in these cases. The job waits five minutes, fails, and the comment says that there is no estimate.
+
+- **Another branch.** The pull request does not go to the branch the workspace follows.
+- **Other files.** The workspace plans only when files in some directories change, and none did. Give the workflow's `pull_request` the same directories under `paths`. It then posts nothing on such a pull request, so do not make the `costroid` check required.
+- **Turned off.** The workspace's version control settings leave plans of pull requests out, or start its runs from tags.
+- **Another repository.** The workspace is connected to one that is not this one.
+
+#### Where the job plans
+
+A workspace whose execution mode is Local keeps the state, and leaves the plan to the job. The job then signs in to your cloud too. `costroid init github --agent none --auth oidc` writes that, with [no stored key](#sign-in-with-no-stored-key). The token finds the workspace and reads the state: give its team the custom permissions **Runs: Read** and **State versions: Read**, and nothing else.
+
+HCP Terraform's Free plan has no teams. Every token there belongs to an owner, and can apply. Do not store one in a repository that others can push to. Three ways are left:
+
+- Keep the state in your cloud's own storage, and let the job plan with a credential that can only read.
+- Take a plan of HCP Terraform that has teams.
+- Keep the token in a [GitHub environment](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) with a required reviewer, and name that environment on the `plan` job. A person then lets each run read it.
+
+On GitLab, Azure DevOps and Jenkins our files plan in the job. They need a workspace that leaves the plan to it, and `TF_TOKEN_app_terraform_io` beside your cloud's credential.
 
 ### What gets no estimate
 
