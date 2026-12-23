@@ -4,6 +4,10 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 ## 1.0.0-alpha.52
 
+### Before you move the pin
+
+- **A usage file beside your plan is now read.** With no `costroid-usage.yaml` at the repository's root, the action and `costroid infra estimate` read the one in the plan's directory. An estimate that left that file out can change, and a `policy.infrastructure_budget` with it. The log and the comment name the file.
+
 ### What you can now do
 
 - **See more settings that would cost less on the pull request.** The comment now also offers:
@@ -13,12 +17,21 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
   - `gp3` for an EBS volume that states no `type`, which AWS makes `gp2`.
 - **See what data to S3 and DynamoDB costs through a NAT gateway.** AWS makes no charge for a gateway endpoint that carries the same data. When a plan adds or changes a NAT gateway and shows no such endpoint in its VPC, the comment states the price of a GB, the endpoint to add and what to check first. It gives no sum, because a plan does not say how much data goes there. The result object holds these under `avoidable_charges` and is then `costroid.result/0.23`. `comment.cheaper_settings` turns them off with the cheaper settings. [`docs/infrastructure.md`](docs/infrastructure.md#data-that-a-free-endpoint-carries) has the rules.
 
+- **Plan every directory of a Terraform repository.** `costroid init --agent none` now writes a plan for each directory it finds, up to ten, on GitHub, GitLab, Azure DevOps and Jenkins. One comment states the sum of them, and names the directory beside each resource. [`docs/infrastructure.md`](docs/infrastructure.md#several-directories) shows how to add one by hand.
+- **Plan with no cloud key stored in your repository.** `costroid init --agent none --auth oidc` writes a plan that signs in to AWS, Azure or Google Cloud with the job's own token. [`docs/infrastructure.md`](docs/infrastructure.md#sign-in-with-no-stored-key) has the commands that make each cloud trust it.
+- **Make a credential that can only read.** The guide now has the commands for AWS, Azure and Google Cloud, and [lists what each cloud's reading role leaves out](docs/infrastructure.md#make-a-credential-that-can-only-read).
+- **Plan with OpenTofu.** `costroid init --agent none` sees which of the two a repository runs and writes the plan for it. On GitLab, Azure DevOps and Jenkins the setting is `TERRAFORM_DISTRIBUTION`.
+
 ### Fixed
 
+- On GitLab, Azure DevOps and Jenkins, `costroid init --agent none` named the sign-in of AWS alone. It now names the one of the cloud your Terraform uses.
+- On a network that reaches GitHub and blocks Sigstore, the install script named a mirror as the one way on. It now also names the install by hand, which checks the SHA-256 and no signature.
 - **A very long report left the pull request with no check.** GitHub refuses a comment over 65,536 characters, and a check whose summary or text is over 65,535. A report that would pass that size now shortens its long lists and counts what it left out. The verdict, the total and every figure stay whole. [`docs/agents.md`](docs/agents.md#when-a-report-is-too-long) says what gives way first.
 
 ### Not proven yet
 
+- `--auth oidc` has not signed in to a real account of any cloud. Its steps for AWS and Google Cloud ran against stand-ins on our own machine. The one for Azure has not run.
+- The workflows for several directories and for OpenTofu have not run on GitHub or Azure DevOps. The ones for several directories ran on a real GitLab and a real Jenkins.
 - No plan of a public module met the conditions for the offer of Premium SSD v2, so only our own test plans have shown it.
 
 ## 1.0.0-alpha.51 (2026-12-23)
