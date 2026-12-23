@@ -39,15 +39,17 @@ costroid demo --state capped   # a run stopped at its cap; also failure and skip
 
 Already running an agent? [Add Costroid to its workflow](#add-it-to-the-workflow-you-have). If not, this sets one up: Claude Code reviews each push, and Costroid posts the cost.
 
-You need a repository on GitHub, the GitHub CLI signed in, and an Anthropic API key, not a Claude subscription. Each push runs Claude Code on that key, capped at USD 5 a run. From the root of your repository:
+You need a repository on GitHub, the GitHub CLI signed in, and an Anthropic API key. Each push runs Claude Code on that key, capped at USD 5 a run. From the root of your repository:
 
 ```sh
 costroid init github --agent claude --pr
 ```
 
-It writes the workflow and [`costroid.yml`](docs/configuration.md), asks for the key, opens a pull request and prints the comment's address. Without `--pr` it only writes the files. The comment shows the cost alone: add `--post-review` to post the review too.
+On a Claude subscription, pass `--agent claude-code-action --auth subscription`, and paste the token `claude setup-token` prints.
 
-The first comment says `No budget set`. The cap stops a run; a budget decides the check. To add one, set `policy.run_budget_usd` in `costroid.yml` below the cap, and merge the file.
+It writes the workflow and [`costroid.yml`](docs/configuration.md), asks for the key, opens a pull request and prints the comment's address. Without `--pr` it only writes the files. `--post-review` posts the review too.
+
+The first comment says `No budget set`. To hold the check to one, set `policy.run_budget_usd` in `costroid.yml` below the cap, and merge the file.
 
 ## Without installing anything
 
