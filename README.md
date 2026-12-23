@@ -112,7 +112,6 @@ USD 135.102 a month for 2026-12 (744 hours), USD 0.00 before the change, from pr
 [What already runs](docs/savings.md):
 
 ```sh
-# In no release yet: this is on `main`, after 1.0.0-alpha.51.
 terraform show -json | costroid infra savings -  # the settings that do the same for less; the state stays on your machine
 ```
 

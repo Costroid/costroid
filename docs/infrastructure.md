@@ -12,7 +12,7 @@
 - [Price infrastructure from any build system](other-build-systems.md) does it from Jenkins, Atlantis or another one, for a repository on any of the three hosts.
 - [Price a plan in the action](#price-a-plan-in-the-action) puts it beside the cost of the agent your workflow runs.
 - [Cheaper settings](#cheaper-settings) names a setting that costs less on the resources a pull request changes.
-- [Find the savings in what already runs](savings.md) names the cheaper settings of every resource you have, from its Terraform state. In no release yet: this is on `main`, after 1.0.0-alpha.51.
+- [Find the savings in what already runs](savings.md) names the cheaper settings of every resource you have, from its Terraform state.
 - [What it prices](#what-it-prices) lists each resource type and what is left out of it.
 - [The usage file](#the-usage-file) states what a plan cannot, such as the gigabytes a gateway carries.
 - [The command](#the-command) reads an estimate that another tool made.
@@ -1537,10 +1537,10 @@ No comment on a pull request shows the id.
 | `aws_ebs_snapshot`, `aws_ebs_snapshot_copy`, `aws_ebs_snapshot_import` | The snapshot's ARN, with the account, which the provider's ARN leaves out |
 | `aws_nat_gateway` | The gateway's ARN, made from its id and the ARN of its subnet. Null when the plan does not hold the subnet |
 | `aws_rds_cluster`, `aws_docdb_cluster` | An ARN that ends in the cluster's resource id, `cluster-…`, and not in its name |
-| `aws_opensearch_domain`, `aws_elasticsearch_domain` | The domain's ARN. In no release yet: this is on `main`, after 1.0.0-alpha.51. |
-| `aws_elasticache_replication_group` | The ARN of each node, which ends in `:cluster:` and the node's name, and not the group's. A row states it for a group of one node. In no release yet: this is on `main`, after 1.0.0-alpha.51. |
-| `aws_rds_cluster` that is a Multi-AZ cluster | The ARN of each instance for its hours and for Extended Support, so a row states none. In no release yet: this is on `main`, after 1.0.0-alpha.51. |
-| `azurerm_postgresql_flexible_server` | The server's id in Azure Resource Manager. In no release yet: this is on `main`, after 1.0.0-alpha.51. |
+| `aws_opensearch_domain`, `aws_elasticsearch_domain` | The domain's ARN. |
+| `aws_elasticache_replication_group` | The ARN of each node, which ends in `:cluster:` and the node's name, and not the group's. A row states it for a group of one node. |
+| `aws_rds_cluster` that is a Multi-AZ cluster | The ARN of each instance for its hours and for Extended Support, so a row states none. |
+| `azurerm_postgresql_flexible_server` | The server's id in Azure Resource Manager. |
 | `aws_vpn_connection` | The connection's ARN for its hours and addresses, and its bare id, `vpn-…`, for its data |
 | `aws_s3_bucket` | The bucket's name |
 | `aws_alb`, `aws_apprunner_service`, `aws_cloudfront_distribution`, `aws_cloudwatch_log_group`, `aws_db_cluster_snapshot`, `aws_db_instance`, `aws_docdb_cluster_instance`, `aws_dynamodb_table`, `aws_ec2_transit_gateway_peering_attachment`, `aws_ec2_transit_gateway_vpc_attachment`, `aws_ecr_repository`, `aws_ecrpublic_repository`, `aws_efs_file_system`, `aws_eip`, `aws_eks_cluster`, `aws_elasticache_cluster`, `aws_elb`, `aws_kms_key`, `aws_lambda_function`, `aws_lb`, `aws_opensearchserverless_collection`, `aws_rds_cluster_instance`, `aws_redshiftserverless_namespace`, `aws_route53_zone`, `aws_secretsmanager_secret`, `aws_sfn_state_machine`, `aws_sns_topic`, `aws_sqs_queue`, `aws_transfer_server`, `aws_vpc_endpoint`, `aws_wafv2_web_acl` | The resource's ARN |
@@ -3226,7 +3226,7 @@ Each rule comes from the provider's own page, which the comment links. These are
 | `azurerm_managed_disk` of `Premium_LRS` that states its zone, attached with `caching` set to `None` | `PremiumV2_LRS`, with the IOPS, the throughput and the sector size Premium SSD gives at the size. | Not offered | [Microsoft](https://learn.microsoft.com/en-us/azure/virtual-machines/disks-types) |
 | `azurerm_service_plan` of size `S1` to `S3` or `P1v2` to `P3v2` | `P0v3`, `P1v3` or `P2v3`, the size with the same vCPUs. | Not offered | [Microsoft](https://azure.microsoft.com/en-us/blog/new-azure-app-service-plans-fuel-greater-choice-and-savings/) |
 
-The third column is what a pull request says of a resource that already runs. To ask the same rules of everything you run, with no pull request, give [`costroid infra savings`](savings.md) your state. It says there what a change does to a resource that "Not offered" stands for. In no release yet: this is on `main`, after 1.0.0-alpha.51.
+The third column is what a pull request says of a resource that already runs. To ask the same rules of everything you run, with no pull request, give [`costroid infra savings`](savings.md) your state. It says there what a change does to a resource that "Not offered" stands for.
 
 An offer needs all of this:
 
