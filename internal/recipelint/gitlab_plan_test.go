@@ -496,8 +496,8 @@ func TestGitLabPlanJobsKeepSeveralPlansApart(t *testing.T) {
 	}
 }
 
-// The jobs that read the rows take those of several plans together, and the
-// report is told when one of them left nothing.
+// The jobs that read the rows take those of several plans together, with their
+// notes, and the report is told when one of them left nothing.
 func TestGitLabReadsSeveralPlansTogether(t *testing.T) {
 	kept := func(t *testing.T, s *shell, files map[string]string) {
 		if err := os.Mkdir(filepath.Join(s.root, "costroid-rows"), 0o755); err != nil {
@@ -530,7 +530,7 @@ func TestGitLabReadsSeveralPlansTogether(t *testing.T) {
 		s, env := exportShell(t, "")
 		kept(t, s, files)
 		code, output, argv := s.exportJobRun(env...)
-		if got := read(t, filepath.Join(s.root, "costroid-rows.jsonl")); code != 0 || got != rows || (argv != nil) != (rows != "") {
+		if got := read(t, filepath.Join(s.root, "costroid-rows.jsonl")); code != 0 || got != rows || len(argv) != 9 || argv[2] != "costroid-rows" {
 			t.Errorf("exit %d, the job sends %q with %q: %s", code, got, argv, output)
 		}
 	}

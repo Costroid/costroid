@@ -177,6 +177,46 @@ func TestGitLabExportSendsAnEstimateWithNoRows(t *testing.T) {
 	}
 }
 
+// Several plans leave a directory of rows and notes. Export reads all of it, and
+// the batch is named for the rows alone: a job run again keeps the same rows
+// beside notes of another moment.
+func TestGitLabExportSendsEveryPlanOfADirectory(t *testing.T) {
+	run := func(files map[string]string) (string, []string) {
+		s, env := exportShell(t, "")
+		dir := filepath.Join(s.root, "costroid-rows")
+		if err := os.Mkdir(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		for name, held := range files {
+			if err := os.WriteFile(filepath.Join(dir, name), []byte(held), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		code, output, argv := s.exportJobRun(env...)
+		if code != 0 {
+			t.Fatalf("exit %d: %s", code, output)
+		}
+		return output, argv
+	}
+	batches := map[string]bool{}
+	for _, note := range []string{"{\"at\":1}", "{\"at\":2}"} {
+		output, argv := run(map[string]string{"1.jsonl": "{\"a\":1}\n", "1.total": "2", "2.total": "2", "2.infrastructure.json": note})
+		if len(argv) != 9 || argv[2] != "costroid-rows" {
+			t.Fatalf("costroid ran with %q: %s", argv, output)
+		}
+		batches[argv[8]] = true
+	}
+	if len(batches) != 1 {
+		t.Errorf("the same rows go as the batches %v", batches)
+	}
+	if output, argv := run(map[string]string{"1.total": "1", "1.infrastructure.json": "{}"}); len(argv) != 9 || argv[2] != "costroid-rows" {
+		t.Errorf("one note and no rows: costroid ran with %q: %s", argv, output)
+	}
+	if output, argv := run(map[string]string{"1.total": "1"}); argv != nil || !strings.Contains(output, "left no rows") {
+		t.Errorf("no rows and no note: costroid ran with %q: %s", argv, output)
+	}
+}
+
 // The job that states a merge runs where the job that binds the namespace runs
 // on a push, and there on a schedule and a start by hand too, with the same
 // token and no code, waits for no other job, can fail without failing the

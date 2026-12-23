@@ -89,6 +89,14 @@ func TestAnEstimateThatPricedNothingIsStated(t *testing.T) {
 			estimateInto(t, out, "update", "network")
 			estimateInto(t, out, "lambda-minimal", "jobs")
 		}, "jobs no_price, site no_cost_change", 5, "1 plan of pull request 7 has no known price and 1 changes no cost"},
+		"three projects, each in a file of a directory": {func(t *testing.T, out string) {
+			if err := os.Mkdir(out, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			estimateInto(t, filepath.Join(out, "1.jsonl"), "az-static-minimal", "site")
+			estimateInto(t, filepath.Join(out, "2.jsonl"), "update", "network")
+			estimateInto(t, filepath.Join(out, "3.jsonl"), "lambda-minimal", "jobs")
+		}, "jobs no_price, site no_cost_change", 5, "1 plan of pull request 7 has no known price and 1 changes no cost"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			stub := newPlatformStub(t, http.StatusAccepted, acceptedBatch)

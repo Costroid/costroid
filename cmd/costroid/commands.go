@@ -283,8 +283,8 @@ type rowsFile struct {
 	// names, nil when it priced no row again. Every later reading is of
 	// these bytes, and the rows keep their name.
 	priced []byte
-	// directory is what the directory holds that --rows names for a report,
-	// nil when it names none.
+	// directory is what the directory holds that --rows names for a report
+	// or an export, nil when it names none.
 	directory *rowsDirectory
 }
 

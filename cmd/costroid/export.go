@@ -213,7 +213,7 @@ integration token in COSTROID_PLATFORM_TOKEN.`,
 		"    --root-dir example-focus-drops",
 	},
 	Flags: []cli.Row{
-		{"--rows FILE", "the rows file costroid run wrote"},
+		{"--rows FILE", "the rows file costroid run wrote, or a directory of the rows files of several estimates"},
 		{"--platform-url URL", "Costroid Platform's https origin"},
 		{"--installation-id ID", "the installation the rows came through: github:<id>, github-owner:<id>, gitlab-namespace:<id> or gitlab-instance:<host>"},
 		{"--batch-id ID", "the batch id; GitHub Actions derives one from the run"},
@@ -425,6 +425,9 @@ func export(ctx context.Context, args []string, client *http.Client, getenv func
 		return cli.Fail(stderr, cli.Mistaken("export", err))
 	}
 	if err := flags.rows.hold(std.stdin); err != nil {
+		return cli.Fail(stderr, err)
+	}
+	if err := flags.rows.gather(true); err != nil {
 		return cli.Fail(stderr, err)
 	}
 	if flags.format != "" {

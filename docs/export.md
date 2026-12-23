@@ -118,7 +118,9 @@ A pull request can hold a plan with no figure. Its page on Costroid Platform sho
 | At least one price | Nothing. The rows say it |
 | A plan that failed, or that could not be read | Nothing. The report says it on the pull request |
 
-One statement covers the projects of one job: the repository, the pull request, the commit, when the estimate began, and each project's name with its outcome. A project that a later command of the job priced is left out. The statement holds no resource, no count and no price.
+`--rows` also names a directory, with a file of rows and a note for each project, as a workflow that [plans several directories](infrastructure.md#several-directories) leaves. Export sends all of it as one batch and one statement.
+
+One statement covers the projects whose rows and notes export reads: the repository, the pull request, the commit, when the estimate began, and each project's name with its outcome. A project that a later command of the job priced is left out. The statement holds no resource, no count and no price.
 
 Its id is the run's. On GitHub Actions it is the repository id, the run id and the attempt, as for a batch. On GitLab it is `gitlab`, the project's, the pipeline's and the job's ids, with a number for the server in front of them on a GitLab you run. A job that is run again says the same again, and nothing changes. On GitHub Actions the job's OIDC token goes with it when the job runs for that very pull request and commit, and it is stored `token_verified`. Any other statement is stored `unverified`.
 

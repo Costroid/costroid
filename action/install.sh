@@ -75,7 +75,8 @@ STAGES
 #
 # With a plan's result, each project's job kept an artifact of its own, and the
 # entries are their rows and notes, each named by a digest of the project. Stage
-# ingest sends one file, so the rows of all are joined there.
+# ingest sends the ledger one file, so the rows of all are in one there, and the
+# notes beside it stay as they are.
 check_rows() {
   local LC_ALL=C dir=$RUNNER_TEMP/costroid-rows-in entry kind count=0 names="" answer=false
   local kept='^costroid-rows\.(jsonl|(run|infrastructure|opportunities)\.json)$'
@@ -102,6 +103,7 @@ check_rows() {
   if ((count == 0)); then
     if [[ -n ${COSTROID_PLAN_RESULT:-} && $COSTROID_STAGE == ingest ]]; then
       find "$dir" -name '*.jsonl' -print0 | sort -z | xargs -0 -r cat -- >"$RUNNER_TEMP/costroid-rows-joined"
+      find "$dir" -name '*.jsonl' -delete
       mv -- "$RUNNER_TEMP/costroid-rows-joined" "$dir/costroid-rows.jsonl"
     fi
     return
