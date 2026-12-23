@@ -267,7 +267,7 @@ func (b billRead) tell(path string, stderr io.Writer) {
 // billedUnit is a bill's unit in the words of a price's, as it is when no
 // price has a word for it.
 func billedUnit(provider, unit string) string {
-	of := map[string]func(string) (string, bool){"aws": aws.Unit, "azure": azure.Unit, "google": google.Unit}[provider]
+	of := map[string]func(string) (string, bool){"aws": aws.BilledUnit, "azure": azure.Unit, "google": google.Unit}[provider]
 	if known, ok := of(unit); ok {
 		return known
 	}
