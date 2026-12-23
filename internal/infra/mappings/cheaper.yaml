@@ -201,6 +201,36 @@ rules:
     read: 2026-11-26
     running: restart
     down: *down_for_class
+  # AWS lists r6g and t4g beside every DocumentDB version but 3.6. A cluster that
+  # states no version gets a newer one, unless it is made from another.
+  - name: documentdb_to_graviton
+    type: aws_docdb_cluster_instance
+    when: >-
+      attr("instance_class").matches("^db[.](t3[.]medium|r5[.](large|xlarge|2xlarge|4xlarge|8xlarge|12xlarge|16xlarge))$")
+      && (ref_state("cluster_identifier", "aws_docdb_cluster", "global_cluster_identifier") == "known" ? ref_attr("cluster_identifier", "aws_docdb_cluster", "global_cluster_identifier") == "" : ref_state("cluster_identifier", "aws_docdb_cluster", "global_cluster_identifier") == "unset")
+      && (ref_state("cluster_identifier", "aws_docdb_cluster", "engine_version") == "known" ? ref_attr("cluster_identifier", "aws_docdb_cluster", "engine_version").matches("^[458][.]")
+      : ref_state("cluster_identifier", "aws_docdb_cluster", "engine_version") == "unset" && ref_state("cluster_identifier", "aws_docdb_cluster", "snapshot_identifier") == "unset" && ref_state("cluster_identifier", "aws_docdb_cluster", "restore_to_point_in_time[0].source_cluster_identifier") == "unset")
+    set:
+      - {path: instance_class, to: *graviton}
+    keeps: *same_code
+    page: https://aws.amazon.com/blogs/database/achieve-better-performance-on-amazon-documentdb-with-aws-graviton2-instances/
+    read: 2026-12-23
+    running: restart
+    down: *down_for_class
+  # Neptune runs on r6g and t4g from engine 1.1.0.0.
+  - name: neptune_to_graviton
+    type: aws_neptune_cluster_instance
+    when: >-
+      attr("instance_class").matches("^db[.](t3[.]medium|r5[.](large|xlarge|2xlarge|4xlarge|8xlarge|12xlarge|16xlarge))$")
+      && (ref_state("cluster_identifier", "aws_neptune_cluster", "engine_version") == "known" ? ref_attr("cluster_identifier", "aws_neptune_cluster", "engine_version").matches("^1[.][1-9]")
+      : ref_state("cluster_identifier", "aws_neptune_cluster", "engine_version") == "unset" && ref_state("cluster_identifier", "aws_neptune_cluster", "snapshot_identifier") == "unset" && ref_state("cluster_identifier", "aws_neptune_cluster", "replication_source_identifier") == "unset")
+    set:
+      - {path: instance_class, to: *graviton}
+    keeps: The class has the same vCPUs and memory, and AWS says that the move needs no change of code. It also says that large analytical queries can run a little slower on it.
+    page: https://docs.aws.amazon.com/neptune/latest/userguide/engine-releases-1.1.0.0.html
+    read: 2026-12-23
+    running: restart
+    down: *down_for_class
   - name: documentdb_extended_support
     type: aws_docdb_cluster
     when: 'attr("engine_version").startsWith("3.6") && !configured("global_cluster_identifier") && !(known("global_cluster_identifier") && attr("global_cluster_identifier") != "") && referred_by("aws_docdb_global_cluster", "source_db_cluster_identifier", 0) == 0'

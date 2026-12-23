@@ -32,6 +32,8 @@ var unreleased = []struct{ page, line string }{
 	{"reconcile.md", "Web searches are no tokens,"},
 	{"infrastructure.md", "| `aws_ebs_volume` that states no `type` |"},
 	{"infrastructure.md", "| `aws_db_instance` with PostgreSQL, MySQL or MariaDB, and"},
+	{"infrastructure.md", "| `aws_docdb_cluster_instance` of a cluster on version 4.0"},
+	{"infrastructure.md", "| `aws_neptune_cluster_instance` of a cluster on engine 1.1.0.0"},
 	{"infrastructure.md", "| `azurerm_managed_disk` of `Premium_LRS` that states its zone"},
 	{"infrastructure.md", "| `azurerm_service_plan` of size `S1` to `S3`"},
 }
