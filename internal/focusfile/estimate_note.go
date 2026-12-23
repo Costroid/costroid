@@ -100,6 +100,9 @@ type EstimateNote struct {
 	// one stated, when there are several: the comment counts them in one
 	// line, and Missing leaves their parts out.
 	ByUse int `json:"by_use,omitempty"`
+	// Use is what the change does to the price of the use left out, nil when a
+	// unit of it costs what it did. An earlier release passes over it.
+	Use *UsePrices `json:"use,omitempty"`
 	// Free and PartOf count the resources with no charge of their own:
 	// those the provider charges nothing for, and those another resource
 	// is charged for.
@@ -427,7 +430,7 @@ func (u EstimateNote) With(later EstimateNote) EstimateNote {
 	}
 	both.Statement = u.statementWith(later)
 	both.Directory = u.Directory || later.Directory
-	both.Missing, both.More, both.ByUse = nil, 0, 0
+	both.Missing, both.More, both.ByUse, both.Use = nil, 0, 0, nil
 	both.UnpricedChanges, both.UnpricedChangesMore = nil, 0
 	both.Free, both.PartOf, both.FromBill = 0, 0, nil
 	// The figures of the other estimate stand beside a missing one, and so does
@@ -439,7 +442,7 @@ func (u EstimateNote) With(later EstimateNote) EstimateNote {
 	if both.Reason != "" {
 		return both
 	}
-	both.ByUse = bounded(u.ByUse + later.ByUse)
+	both.ByUse, both.Use = bounded(u.ByUse+later.ByUse), u.useWith(later)
 	both = both.WithBill(slices.Concat(u.FromBill, later.FromBill))
 	both.Missing, both.More = first(MaxMissing, u.Missing, later.Missing, u.More+later.More)
 	both.UnpricedChanges, both.UnpricedChangesMore = first(MaxUnpriced, u.UnpricedChanges, later.UnpricedChanges, u.UnpricedChangesMore+later.UnpricedChangesMore)
@@ -510,7 +513,7 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 		if note.Sentence() == "" {
 			return EstimateNote{}, errors.New("focusfile: the note states a reason this release does not know")
 		}
-		if len(note.Missing) > 0 || note.More != 0 || note.ByUse != 0 || len(note.UnpricedChanges) > 0 || note.UnpricedChangesMore != 0 || len(note.FromBill) > 0 {
+		if len(note.Missing) > 0 || note.More != 0 || note.ByUse != 0 || note.Use != nil || len(note.UnpricedChanges) > 0 || note.UnpricedChangesMore != 0 || len(note.FromBill) > 0 {
 			return EstimateNote{}, errors.New("focusfile: a note that the estimate is not available names parts left out of it")
 		}
 		if note.Reason != ReasonNothingPriced && note.Free+note.PartOf > 0 {
@@ -526,11 +529,16 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 		}
 	case partsLeftOut:
 		if note.Reason != "" || len(note.Projects)+note.ProjectsMore != 0 || len(note.Missing) > MaxMissing || len(note.UnpricedChanges) > MaxUnpriced || len(note.FromBill) > maxBillMonths ||
-			len(note.Missing)+note.ByUse+note.Free+note.PartOf+len(note.UnpricedChanges)+len(note.FromBill)+len(note.UsageFiles)+note.UsageFilesMore == 0 && note.Statement == nil && !note.Directory {
+			len(note.Missing)+note.ByUse+note.Free+note.PartOf+len(note.UnpricedChanges)+len(note.FromBill)+len(note.UsageFiles)+note.UsageFilesMore == 0 && note.Use == nil && note.Statement == nil && !note.Directory {
 			return EstimateNote{}, errors.New("focusfile: the note of parts left out is not in its one form")
 		}
 		for _, part := range note.Missing {
 			if err := part.check(); err != nil {
+				return EstimateNote{}, fmt.Errorf("focusfile: the note of parts left out: %w", err)
+			}
+		}
+		if note.Use != nil {
+			if err := note.Use.check(); err != nil {
 				return EstimateNote{}, fmt.Errorf("focusfile: the note of parts left out: %w", err)
 			}
 		}

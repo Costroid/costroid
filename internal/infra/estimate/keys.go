@@ -68,6 +68,11 @@ type probe struct {
 	// what is left out of its cost there.
 	before bool
 	left   []LeftOut
+	// both asks it on both sides of the change, and refused says that a part
+	// on either has no price, for another reason than a quantity no one gave.
+	both, refused bool
+	// alone is what each side asks, when both do.
+	alone [2]map[string]mapping.Ask
 }
 
 func (p *probe) usage(file func(string) (mapping.Value, bool)) func(string) (mapping.Value, bool) {
@@ -79,9 +84,25 @@ func (p *probe) usage(file func(string) (mapping.Value, bool)) func(string) (map
 	}
 }
 
-// heard keeps the question that says most of the key: a part that needs it,
+// hears is what one side of the change tells of the keys it asks for.
+func (p *probe) hears(after bool) func(mapping.Ask) {
+	if !p.both {
+		return func(ask mapping.Ask) { hear(p.asked, ask) }
+	}
+	side := 0
+	if after {
+		side = 1
+	}
+	p.alone[side] = map[string]mapping.Ask{}
+	return func(ask mapping.Ask) {
+		hear(p.asked, ask)
+		hear(p.alone[side], ask)
+	}
+}
+
+// hear keeps the question that says most of the key: a part that needs it,
 // then one with a default, then one that asks whether it is stated.
-func (p *probe) heard(ask mapping.Ask) {
+func hear(asked map[string]mapping.Ask, ask mapping.Ask) {
 	weight := func(a mapping.Ask) int {
 		switch {
 		case a.Needed:
@@ -91,8 +112,8 @@ func (p *probe) heard(ask mapping.Ask) {
 		}
 		return 0
 	}
-	if before, ok := p.asked[ask.Key]; !ok || weight(ask) > weight(before) {
-		p.asked[ask.Key] = ask
+	if before, ok := asked[ask.Key]; !ok || weight(ask) > weight(before) {
+		asked[ask.Key] = ask
 	}
 }
 
@@ -152,15 +173,8 @@ type answer struct {
 // with prices the resource with the values beside the usage file's. What it
 // answers of a resource before the change stands in After too.
 func (k *keyReader) with(values map[string]mapping.Value) (Resource, map[string]mapping.Ask, error) {
-	var of strings.Builder
-	for _, name := range slices.Sorted(maps.Keys(values)) {
-		fmt.Fprintf(&of, "%s=%s", name, values[name].Text)
-		if n := values[name].Number; n != nil {
-			of.WriteString(n.String())
-		}
-		of.WriteByte('\n')
-	}
-	if before, ok := k.answers[of.String()]; ok {
+	of := textOf(values)
+	if before, ok := k.answers[of]; ok {
 		return before.priced, before.asked, nil
 	}
 	o := k.o
@@ -173,9 +187,22 @@ func (k *keyReader) with(values map[string]mapping.Value) (Resource, map[string]
 		if k.answers == nil {
 			k.answers = map[string]answer{}
 		}
-		k.answers[of.String()] = answer{priced, o.probe.asked}
+		k.answers[of] = answer{priced, o.probe.asked}
 	}
 	return priced, o.probe.asked, err
+}
+
+// textOf writes the values as one text, the same for the same values.
+func textOf(values map[string]mapping.Value) string {
+	var of strings.Builder
+	for _, name := range slices.Sorted(maps.Keys(values)) {
+		fmt.Fprintf(&of, "%s=%s", name, values[name].Text)
+		if n := values[name].Number; n != nil {
+			of.WriteString(n.String())
+		}
+		of.WriteByte('\n')
+	}
+	return of.String()
 }
 
 func (k *keyReader) read() (ResourceKeys, error) {

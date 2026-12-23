@@ -393,6 +393,10 @@ type infrastructureView struct {
 	// quantities, after MissingLead, and MissingMore says how many more the
 	// estimate's log names.
 	MissingLead, MissingMore string
+	// Use lists what the change does to the price of the use left out, after
+	// UseLead, and UseMore says how many more the estimate's log names.
+	UseLead, UseMore string
+	Use              []string
 	// UsageFile names the command that writes the usage file, when a part
 	// waits for a value.
 	UsageFile string
@@ -521,8 +525,8 @@ const maxOpenInfrastructure = 3
 // is left out of it. A comment that withholds amounts has none to state, and
 // its section names each figure. titled says the verdict sentence above states
 // the one figure and what the change moves, so only what is left out of it is
-// said here. use is what unstatedUse counts.
-func (i Infrastructure) openLines(shown, titled bool, use int) []string {
+// said here. use is what the note says of the use left out.
+func (i Infrastructure) openLines(shown, titled bool, use unstatedUse) []string {
 	switch {
 	case !shown:
 		return nil
@@ -600,33 +604,52 @@ func (f InfrastructureFigure) changeSentence(estimate string) string {
 	return "The change does not move " + cmp.Or(estimate, "it") + "."
 }
 
-// changeAndUse is changeSentence, and for a change that moves nothing it says
-// that the use of some resources is not in the figure: more memory for a
-// function moves no monthly charge and still costs more with each run.
-func (f InfrastructureFigure) changeAndUse(estimate string, use int) string {
+// changeAndUse is changeSentence and what the change does to the use that is
+// not in the figure: more memory for a function moves no monthly charge and
+// still costs more with each run. Where the estimate does not know that, it
+// says of a change that moves nothing that the use is left out.
+func (f InfrastructureFigure) changeAndUse(estimate string, use unstatedUse) string {
 	said := f.changeSentence(estimate)
-	if use == 0 || said == "" || f.Stated.Change.Sign() != 0 {
-		return said
+	if said == "" {
+		return ""
 	}
-	return strings.TrimSuffix(said, ".") + fmt.Sprintf(", and it leaves out what the use of %d %s costs.", use, plural(use, "resource", "resources"))
+	still := f.Stated.Change.Sign() == 0
+	open := strings.TrimSuffix(said, ".")
+	switch {
+	case use.prices != nil && still:
+		return open + ", but " + use.prices.Said() + "."
+	case use.prices != nil:
+		return open + ", and " + use.prices.Said() + "."
+	case use.resources > 0 && still:
+		return open + fmt.Sprintf(", and it leaves out what the use of %d %s costs.", use.resources, plural(use.resources, "resource", "resources"))
+	}
+	return said
 }
 
-// unstatedUse counts the resources that cost only what their use adds, which
-// the estimate leaves out. The note counts several of them. It names the parts
-// of one, which are all there is to a figure of zero.
-func (i Input) unstatedUse() int {
+// unstatedUse is what an estimate's note says of the use the estimate leaves
+// out: how many resources cost only what their use adds, and what the change
+// does to its price.
+type unstatedUse struct {
+	resources int
+	prices    *focusfile.UsePrices
+}
+
+// unstatedUse reads the note. It counts several such resources, and names the
+// parts of one, which are all there is to a figure of zero.
+func (i Input) unstatedUse() unstatedUse {
 	note := i.EstimateNote
-	switch {
-	case note == nil || len(i.Ledger.Infrastructure.Figures) != 1:
-		return 0
-	case note.ByUse > 0 || len(note.Missing) == 0 || i.Ledger.Infrastructure.Figures[0].Cost.Sign() != 0:
-		return note.ByUse
+	if note == nil || len(i.Ledger.Infrastructure.Figures) != 1 {
+		return unstatedUse{}
 	}
-	resources := map[string]bool{}
-	for _, part := range note.Missing {
-		resources[part.Project+"\n"+part.Resource] = true
+	use := unstatedUse{note.ByUse, note.Use}
+	if use.resources == 0 && i.Ledger.Infrastructure.Figures[0].Cost.Sign() == 0 {
+		resources := map[string]bool{}
+		for _, part := range note.Missing {
+			resources[part.Project+"\n"+part.Resource] = true
+		}
+		use.resources = len(resources)
 	}
-	return len(resources)
+	return use
 }
 
 // spaced is a phrase about the estimate after a word that leads to it, empty
@@ -736,6 +759,9 @@ func (s StatedNotes) qualityCounts() string {
 // for want of a usage key's value, each with the key and its unit price.
 const missingLead = "Left out until the usage file states their quantities:"
 
+// useLead stands over what the change does to the price of the use left out.
+const useLead = "At the same use, the change moves what a unit of it costs, and no figure here holds that:"
+
 // withMissing adds the note's parts left out to the section, the unit
 // prices only when amounts are shown, and each part's project when the report
 // is of several.
@@ -749,6 +775,16 @@ func (v *infrastructureView) withMissing(note *focusfile.EstimateNote, shown, pr
 	}
 	if note.ByUse > 0 || len(note.Missing) > 0 {
 		v.UsageFile = "`costroid infra usage --plan plan.json` writes a usage file with a line for each value the plan does not hold."
+	}
+	if note.Use != nil && shown {
+		v.UseLead = useLead
+		for _, move := range note.Use.Moves {
+			line := capital(inProject(move.Project, projects)) + move.Sentence(func(name string) string { return cleanAddress(name).Code() })
+			v.Use = append(v.Use, line+".")
+		}
+		if note.Use.More > 0 {
+			v.UseMore = fmt.Sprintf("The estimate's log names %d more.", note.Use.More)
+		}
 	}
 	v.NoCharge, v.Billed = note.NoCharge(), note.Billed()
 	v.UsageRead = usageRead(note)

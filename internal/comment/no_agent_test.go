@@ -170,6 +170,8 @@ func TestAPlanThatFailedIsWrittenAsV020(t *testing.T) {
 func TestAChangeThatMovesNothingSaysThatItLeavesTheUseOut(t *testing.T) {
 	const still = "The change does not move it"
 	part := focusfile.MissingPart{Resource: "shop/Worker", Part: "requests", Key: "requests", Currency: "USD", UnitPrice: "0.0000003", Unit: "Requests"}
+	dearer := []focusfile.UseMove{{Type: "AWS::Lambda::Function", Count: 8, Key: "average_duration_ms", Price: focusfile.UsePriceMoves, Percent: "100"}}
+	starts := []focusfile.UseMove{{Resource: "shop/Orders", Type: "AWS::DynamoDB::Table", Count: 1, Key: "read_request_units", Price: focusfile.UsePriceStarts}}
 	other := part
 	other.Part, other.Key = "duration", "average_duration_ms"
 	for name, c := range map[string]struct {
@@ -183,10 +185,17 @@ func TestAChangeThatMovesNothingSaysThatItLeavesTheUseOut(t *testing.T) {
 		"a part beside a monthly charge":  {"73", "0", focusfile.LeftOut(estimateSource, []focusfile.MissingPart{part}, 0), still + "."},
 		"no use left out":                 {"0", "0", focusfile.LeftOut(estimateSource, nil, 0), still + "."},
 		"an amount that moves":            {"73", "20", focusfile.LeftOut(estimateSource, nil, 8), "The change adds USD 20.00 a month."},
+		"a dearer use":                    {"0", "0", focusfile.LeftOut(estimateSource, nil, 8).WithUse(dearer, 8), still + ", but the use of 8 resources costs up to 100% more."},
+		"a dearer use beside an amount":   {"73", "20", focusfile.LeftOut(estimateSource, nil, 8).WithUse(dearer, 8), "The change adds USD 20.00 a month, and the use of 8 resources costs up to 100% more."},
+		"a use that starts to cost":       {"73", "-20", focusfile.LeftOut(estimateSource, nil, 0).WithUse(starts, 1), "The change takes USD 20.00 a month off, and 1 resource has a new cost for its use."},
 	} {
 		input := noAgentStates(t)["no-agent"]
 		figure := &input.Ledger.Infrastructure.Figures[0]
-		cost, change := decimal.MustParse(c.cost), decimal.MustParse(c.change)
+		cost := decimal.MustParse(c.cost)
+		change, err := decimal.ParseNumber(c.change)
+		if err != nil {
+			t.Fatal(err)
+		}
 		figure.Cost, figure.Stated.Change = cost, &change
 		input.EstimateNote = &c.note
 		if title := VerdictSentence(input); !strings.HasSuffix(title, " "+c.want) {
@@ -195,6 +204,32 @@ func TestAChangeThatMovesNothingSaysThatItLeavesTheUseOut(t *testing.T) {
 		beside := input.Ledger.Infrastructure.openLines(true, false, input.unstatedUse())
 		if want := strings.Replace(c.want, "move it", "move the estimate", 1); c.change == "0" && !strings.Contains(beside[0], want) {
 			t.Errorf("%s: beside an agent's figure the comment says %q, want %q", name, beside[0], want)
+		}
+	}
+}
+
+// TestTheCommentListsWhatTheUseCosts reads the lines of the infrastructure
+// section on the price of use. A comment that withholds amounts leaves them
+// out, as it does what the change adds.
+func TestTheCommentListsWhatTheUseCosts(t *testing.T) {
+	note := focusfile.LeftOut(estimateSource, nil, 8).WithUse([]focusfile.UseMove{
+		{Type: "AWS::Lambda::Function", Count: 8, Key: "average_duration_ms", Price: focusfile.UsePriceMoves, Percent: "100"},
+		{Resource: "shop/Orders", Type: "AWS::DynamoDB::Table", Count: 1, Key: "read_request_units", Price: focusfile.UsePriceStarts},
+	}, 9)
+	want := useLead + "\n\n- `read_request_units` of `shop/Orders` cost nothing before, and has a price now.\n" +
+		"- `average_duration_ms` of 8 `AWS::Lambda::Function` costs 100% more.\n\n"
+	for _, state := range []string{"no-agent", "no-agent-withheld"} {
+		input := noAgentStates(t)[state]
+		input.EstimateNote = &note
+		body, err := Comment(input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if state == "no-agent" && !strings.Contains(body, want) {
+			t.Errorf("the comment holds no\n%s\nin\n%s", want, body)
+		}
+		if state != "no-agent" && (strings.Contains(body, "same use") || strings.Contains(body, "100%")) {
+			t.Errorf("the comment that withholds amounts says what use costs:\n%s", body)
 		}
 	}
 }
