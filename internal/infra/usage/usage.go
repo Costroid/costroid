@@ -44,6 +44,10 @@ type Value struct {
 // File is a read usage file.
 type File struct {
 	entries []entry
+	// named are the entries of an address or a type by the name in lower
+	// case, and patterns those of a key with *, each in the order of entries.
+	named    map[string][]entry
+	patterns []entry
 	// Bill holds the quantities the file has from a bill.
 	Bill Bill
 }
@@ -176,7 +180,21 @@ func Parse(data []byte) (*File, error) {
 	slices.SortFunc(f.entries, func(a, b entry) int {
 		return cmp.Or(cmp.Compare(a.stars, b.stars), cmp.Compare(len(b.prefix), len(a.prefix)), strings.Compare(a.key, b.key))
 	})
+	f.index()
 	return f, nil
+}
+
+// index fills named and patterns, so that Lookup does not read every entry.
+func (f *File) index() {
+	f.named = map[string][]entry{}
+	for _, e := range f.entries {
+		if e.pattern != nil {
+			f.patterns = append(f.patterns, e)
+			continue
+		}
+		name := strings.ToLower(e.name)
+		f.named[name] = append(f.named[name], e)
+	}
 }
 
 // fullType is a type of Pulumi's with the file of its code in it, at the start
@@ -224,6 +242,7 @@ func (f *File) Words() *File {
 		maps.DeleteFunc(e.values, func(_ string, v Value) bool { return v.Number != nil })
 		out.entries = append(out.entries, e)
 	}
+	out.index()
 	return out
 }
 
@@ -235,9 +254,22 @@ func (f *File) Lookup(of Of, key string) (Value, bool) {
 	}
 	var found Value
 	nearest := another
-	for _, e := range f.entries {
-		if value, ok := e.values[key]; ok && e.names(of) < nearest {
-			found, nearest = value, e.names(of)
+	look := func(entries []entry) {
+		for _, e := range entries {
+			if value, ok := e.values[key]; ok {
+				if named := e.names(of); named < nearest {
+					found, nearest = value, named
+				}
+			}
+		}
+	}
+	look(f.named[strings.ToLower(of.Address)])
+	if nearest != address {
+		look(f.patterns)
+	}
+	for _, name := range []string{of.Written, of.Type} {
+		if nearest == another && name != "" {
+			look(f.named[strings.ToLower(name)])
 		}
 	}
 	if nearest == another {
