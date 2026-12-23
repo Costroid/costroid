@@ -6,7 +6,8 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 ### Before you move the pin
 
-- **Expect a higher figure for some plans.** Nine more AWS types have a price, and more of a Google Cloud plan is priced. What the plan costs has not changed. More of it is counted, so a `policy.infrastructure_budget` can fail where it passed.
+- **Expect a higher figure for some plans.** Nine more AWS types have a price, more of a Google Cloud plan is priced, and so is the compute of more PostgreSQL servers on Azure. What the plan costs has not changed. More of it is counted, so a `policy.infrastructure_budget` can fail where it passed.
+- Expect a lower figure for a plan with more than 25 DNS zones, as described under Fixed.
 - If your usage file states `indexing_ocu_hours` or `search_ocu_hours` on an `aws_opensearchserverless_collection` that belongs to a collection group, move them to the `aws_opensearchserverless_collection_group`. AWS bills the group. The old place still works, and hours stated in both places count twice.
 
   ```yaml
@@ -39,6 +40,9 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 ### Fixed
 
+- **A plan with more than 25 DNS zones was priced too high.** Azure, AWS and Google charge less for each zone past the 25th, and the estimate priced each at the first price. The zones of the plan are now counted together, those that stand before the change first. Zones that the plan does not hold are not known to it, and a note says so.
+- A PostgreSQL flexible server on Azure of a series that Azure prices by the vCore, such as `GP_Standard_D2s_v3`, had no compute price. It is now the size's vCores times that price, twice with high availability.
+- A PostgreSQL flexible server written with `azapi`, Bicep or Pulumi that states no storage size was left out whole. Now only its storage is.
 - A merge whose pipeline GitLab cancelled, because another push followed at once, had no merge fact. The next run of `costroid:merged` sends it.
 - The estimate said that a provider's region could not be resolved where the provider stated none.
 - With two `google` provider blocks in a plan, the first five global forwarding rules of a project were counted once for each block.
