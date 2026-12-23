@@ -67,12 +67,12 @@ The parameter `plan`, at the top of the file, names what the repository deploys 
 
 | `plan` | Set |
 | ------ | --- |
-| `terraform` | `TF_DIRECTORY`, the directory you run `terraform` in. `init` sets it when one directory alone holds Terraform |
+| `terraform` | `TF_DIRECTORY`, the directory you run `terraform` in. `init` sets it, or [a matrix of several](#several-directories) |
 | `pulumi` | `PULUMI_DIRECTORY`, and `PULUMI_STACK` as `organization/project/stack` |
 | `cloudformation` | `TEMPLATE_FILE`, `STACK_NAME` and `AWS_REGION` |
 | `bicep` | `BICEP_FILE`, `BICEP_PARAMETERS` and `AZURE_RESOURCE_GROUP` |
 
-Set them in the file. A pull request's build takes each parameter's default, so change the default. For two stacks, copy the file and add a second pipeline, and know that both write to one comment: the later build's figures stand.
+Set them in the file. A pull request's build takes each parameter's default, so change the default. For two stacks, [give the job a matrix](#several-directories). A second pipeline would write to the same comment, and the later build's figures would stand.
 
 - **Terraform.** The job installs the Terraform it pins, or uses the `terraform` or `tofu` the agent holds. The plan runs with `-lock=false`, so it takes no lock and writes no state. Give your own variables in a `.tfvars` file: Azure Pipelines passes a variable to a script under a name in capitals, so `TF_VAR_region` would arrive as `TF_VAR_REGION`.
 - **Modules in a private repository.** The checkout leaves no token behind (`persistCredentials: false`), so `terraform init` cannot fetch a module from another private repository unless you give it a credential for that.
@@ -80,7 +80,31 @@ Set them in the file. A pull request's build takes each parameter's default, so 
 - **CloudFormation.** The job makes a change set, reads it and deletes it. [The guide's notes](infrastructure.md#price-a-cloudformation-stack-on-each-pull-request) on new stacks, parameters and large templates hold here too. For SAM or the CDK, build the template in a job of its own with no credential, and hand it on as an artifact.
 - **Bicep.** With no parameters file, take out the line that builds it and the `--parameters` line. For ARM templates, take out both `build` lines and name your own files.
 
-A `costroid-usage.yaml` in the repository's root is read as [the usage file](infrastructure.md#the-usage-file), which states what a plan cannot, such as the gigabytes a gateway carries.
+A `costroid-usage.yaml` in the repository's root is read as [the usage file](infrastructure.md#the-usage-file), which states what a plan cannot, such as the gigabytes a gateway carries. Where the root holds none, the one beside the plan is read, and the comment names the file.
+
+### Several directories
+
+Many repositories hold a directory for each environment, or for each part of the system. `init` then writes one job for each, up to ten, and names the ones it left out. One comment states them all. The table of the comment names the project beside each resource, and [the limits you set](infrastructure.md#the-policy) hold the sum of all of them.
+
+To list them yourself, take `TF_DIRECTORY` out of the variables and give the job `plan` a matrix. The name of each entry holds letters, digits and underscores:
+
+```yaml
+  - job: plan
+    strategy:
+      matrix:
+        dev:
+          TF_DIRECTORY: environments/dev
+          COSTROID_PROJECT: environments/dev
+        prod:
+          TF_DIRECTORY: environments/prod
+          COSTROID_PROJECT: environments/prod
+```
+
+`COSTROID_PROJECT` is the name in the comment, and it keeps the rows of each job apart, so give each entry another.
+
+- **Other plans.** A matrix works for the other plans too. Set `PULUMI_STACK`, `STACK_NAME` or `AZURE_RESOURCE_GROUP` in each entry in place of `TF_DIRECTORY`, with the files that go with it, and take them out of the variables.
+- **A plan that fails.** The others keep their figures. The comment names the project that has none and why, and no limit counts as kept.
+- **How many run at once.** That is what your organization's parallel jobs allow. With one, the plans run one after another.
 
 ## Sign in to your cloud
 

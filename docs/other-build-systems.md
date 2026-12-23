@@ -35,12 +35,12 @@ The stage `Price the change` plans the file and prices it from AWS's public pric
 
 ### Your own repository
 
-- **The directory.** Set `TF_DIRECTORY` to the directory you run `terraform` in. `init` writes it where one directory alone holds Terraform, apart from modules, examples and tests. Otherwise the file says `infra`. The stage uses the `terraform` or `tofu` the agent holds, or installs the Terraform it pins. The plan runs with `-lock=false`, so it takes no lock and writes no state.
+- **The directory.** Set `TF_DIRECTORY` to the directory you run `terraform` in. `init` writes the ones that hold Terraform, apart from modules, examples and tests, and says `infra` where it finds none. For several, put commas between them, as in `environments/dev, environments/prod`. The stage plans one after another, and one comment states them all. A plan that fails leaves the others their figures, and the comment names it. The stage uses the `terraform` or `tofu` the agent holds, or installs the Terraform it pins. The plan runs with `-lock=false`, so it takes no lock and writes no state.
 - **The credential of your cloud.** Add it to Jenkins, and name it in the file's `withCredentials`. That block stands around the one step that plans. Give it [a key that can only read](infrastructure.md#make-a-credential-that-can-only-read). Where the agent has a role of its own, delete the two example lines.
 - **A pipeline you have.** Copy the two stages, the third for forks, the `environment` and the install script into your `Jenkinsfile`. The report needs none of the first stage but its `costroid-rows` directory.
 - **An agent that reaches only your network.** Set `COSTROID_MIRROR`, as [`docs/mirror.md`](mirror.md) shows, and `COSTROID_PRICES` to [a bundle built elsewhere](gitlab-infrastructure.md#no-price-list-in-reach).
 
-A `costroid-usage.yaml` in the repository's root is read as [the usage file](infrastructure.md#the-usage-file), which states what a plan cannot, such as the gigabytes a gateway carries.
+A `costroid-usage.yaml` in the repository's root is read as [the usage file](infrastructure.md#the-usage-file), which states what a plan cannot, such as the gigabytes a gateway carries. Where the root holds none, the one beside the plan is read, and the comment names the file.
 
 ### The result of the build
 

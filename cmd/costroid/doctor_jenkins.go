@@ -47,7 +47,9 @@ func jenkinsLines(root string, templates []installTemplate) []finding {
 	var lines []finding
 	for _, template := range templates {
 		if match := jenkinsDirectory.FindSubmatch(template.source); match != nil {
-			lines = append(lines, planSettingLines(root, template.path, map[string]string{"plan": terraformPlan, "TF_DIRECTORY": string(match[1])})...)
+			for _, directory := range strings.Split(string(match[1]), ",") {
+				lines = append(lines, planSettingLines(root, template.path, map[string]string{"plan": terraformPlan, "TF_DIRECTORY": strings.TrimSpace(directory)})...)
+			}
 		}
 		if jenkinsExample.Match(template.source) {
 			lines = append(lines, warn(template.path+" names no credential, so the plan reaches no cloud", "name yours in withCredentials, or delete the example there where the agent has a role of its own, as "+jenkinsPage+" says"))

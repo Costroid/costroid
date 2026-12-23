@@ -29,7 +29,15 @@ var (
 	matrixDirectory  = regexp.MustCompile(`(?m)^ +(?:- )?directory: *([^\s#].*?) *$`)
 	matrixList       = regexp.MustCompile(`(?m)^ +directory:\n((?: +(?:- |#).*\n)+)`)
 	matrixListedItem = regexp.MustCompile(`(?m)^ +- *(.*?) *$`)
-	fromMatrix       = regexp.MustCompile(`(?m)^ +TF_DIRECTORY: \$\{\{ *matrix\.directory *\}\} *$`)
+	// The same parts of the files for GitLab and Azure Pipelines.
+	gitlabDirectory = regexp.MustCompile(`(?m)^()    # The directory terraform runs in, from the repository's root\..*\n(?:    #.*\n)*    TF_DIRECTORY: .*\n`)
+	gitlabPlanJob   = regexp.MustCompile(`(?m)^(costroid:terraform:\n  extends: .*\n)`)
+	azureDirectory  = regexp.MustCompile(`(?m)^()  # Terraform or OpenTofu: the directory it runs in, .*\n(?:  #.*\n)*  TF_DIRECTORY: .*\n`)
+	azurePlanJob    = regexp.MustCompile(`(?m)^(  - job: plan\n(?:    .*\n)*?    timeoutInMinutes: [0-9]+\n)`)
+	notInLegName    = regexp.MustCompile(`[^A-Za-z0-9_]`)
+	directoryList   = regexp.MustCompile(`(?m)^ +(?:- )?TF_DIRECTORY:\n((?: +(?:- |#).*\n)+)`)
+	directoryStated = regexp.MustCompile(`(?m)^ +(?:- )?TF_DIRECTORY: *([^\s#].*?) *$`)
+	fromMatrix      = regexp.MustCompile(`(?m)^ +TF_DIRECTORY: \$\{\{ *matrix\.directory *\}\} *$`)
 )
 
 // projects are the directories a workflow plans side by side, and left the ones
@@ -87,14 +95,68 @@ func (s terraformSettings) projectLines() []recipeLine {
 	}
 }
 
+// gitlabProjectLines are the lines of the GitLab template that change where it
+// plans several directories, each in a job of its own.
+func gitlabProjectLines(projects []string) []recipeLine {
+	if len(projects) == 0 {
+		return nil
+	}
+	var matrix strings.Builder
+	matrix.WriteString("  # The directories terraform runs in, from the repository's root. Each has a\n  # job of its own, and one note states them all.\n  parallel:\n    matrix:\n      - TF_DIRECTORY:\n")
+	for _, directory := range projects {
+		matrix.WriteString("          - " + directory + "\n")
+	}
+	return []recipeLine{{gitlabDirectory, ""}, {gitlabPlanJob, matrix.String()}}
+}
+
+// azureProjectLines are those lines of the pipeline for Azure Pipelines.
+func azureProjectLines(projects []string) []recipeLine {
+	if len(projects) == 0 {
+		return nil
+	}
+	var matrix strings.Builder
+	matrix.WriteString("    # The directories terraform runs in, from the repository's root. Each has a\n    # job of its own, and one comment states them all.\n    strategy:\n      matrix:\n")
+	taken := map[string]bool{}
+	for _, directory := range projects {
+		// The name of a job here holds letters, digits and underscores, starts
+		// with a letter and has 100 characters at most.
+		project := directory
+		if directory == "." {
+			project = "root"
+		}
+		name := notInLegName.ReplaceAllString(project, "_")
+		if name[0] == '_' {
+			name = "d" + name
+		}
+		name = name[:min(len(name), 90)]
+		for n := 2; taken[strings.ToLower(name)]; n++ {
+			name = fmt.Sprintf("%s_%d", name, n)
+		}
+		taken[strings.ToLower(name)] = true
+		fmt.Fprintf(&matrix, "        %s:\n          TF_DIRECTORY: %s\n          COSTROID_PROJECT: %s\n", name, directory, project)
+	}
+	return []recipeLine{{azureDirectory, ""}, {azurePlanJob, matrix.String()}}
+}
+
+// needsOf writes the note of the shipped directory for what init found: a
+// directory, several or none.
+func (f foundTerraform) needsOf(shipped string) string {
+	if planned, left := f.projects(); len(planned) > 0 {
+		return projectNeeds(shipped, planned, left)
+	}
+	return f.needs(shipped)
+}
+
 // projectNeeds writes the note of the shipped directory for a workflow that
 // plans several: which ones, and which not.
 func projectNeeds(shipped string, planned, left []string) string {
-	where := fmt.Sprintf("in %s, each in a job of its own, and one comment states them all. To leave one out, take it out of matrix in the workflow.", listedDirectories(planned))
+	where := fmt.Sprintf("in %s, each in a job of its own, and one comment states them all. To leave one out, take it out of matrix in $1.", listedDirectories(planned))
 	if len(left) > 0 {
 		where += fmt.Sprintf(" init found %d directories and wrote %d. Add there each other one you want planned: %s.", len(planned)+len(left), len(planned), listedDirectories(left))
 	}
-	return ownDirectory.ReplaceAllLiteralString(shipped, where)
+	// A name that init quotes can hold a dollar sign.
+	where = strings.Replace(strings.ReplaceAll(where, "$", "$$"), "matrix in $$1.", "matrix in $1.", 1)
+	return ownDirectory.ReplaceAllString(shipped, where)
 }
 
 // listedDirectories writes directories as a sentence names them.
@@ -113,6 +175,23 @@ func listedDirectories(directories []string) string {
 		return names[0]
 	}
 	return strings.Join(names[:last], ", ") + " and " + names[last]
+}
+
+// statedDirectories are the directories of Terraform a file for GitLab or Azure
+// Pipelines names, one or several.
+func statedDirectories(source []byte) []string {
+	var directories []string
+	for _, match := range directoryStated.FindAllSubmatch(source, -1) {
+		for _, directory := range strings.Split(strings.Trim(string(match[1]), "[]"), ",") {
+			directories = append(directories, strings.Trim(directory, ` "'`))
+		}
+	}
+	for _, list := range directoryList.FindAllSubmatch(source, -1) {
+		for _, item := range matrixListedItem.FindAllSubmatch(list[1], -1) {
+			directories = append(directories, strings.Trim(string(item[1]), `"'`))
+		}
+	}
+	return directories
 }
 
 // matrixDirectories are the directories a workflow's matrix names, where its
