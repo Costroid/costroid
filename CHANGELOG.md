@@ -2,7 +2,7 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
-## 1.0.0-alpha.54 (2026-12-23)
+## 1.0.0-alpha.54 (2026-12-24)
 
 ### Before you move the pin
 
