@@ -122,8 +122,11 @@ send_to_platform() {
 }
 
 [[ -n ${COSTROID_INGEST_URL:-}${COSTROID_PLATFORM_URL:-} ]] || warn "ingest-url and platform-url are empty, so no rows were sent"
-[[ -s $COSTROID_ROWS ]] || warn "the run left no rows"
-if [[ -n ${COSTROID_INGEST_URL:-} ]]; then
+# An estimate that priced nothing leaves its note and can leave no rows. The
+# note's statement goes to Costroid Platform alone, because the ledger takes rows.
+[[ -s $COSTROID_ROWS || (-n ${COSTROID_PLATFORM_URL:-} && -s ${COSTROID_ROWS%.jsonl}.infrastructure.json) ]] ||
+  warn "the run left no rows"
+if [[ -n ${COSTROID_INGEST_URL:-} && -s $COSTROID_ROWS ]]; then
   (send_to_ledger)
 fi
 if [[ -n ${COSTROID_PLATFORM_URL:-} ]]; then

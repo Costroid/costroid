@@ -16,7 +16,7 @@ import (
 	"testing"
 )
 
-// The two examples are focus-row/v0.13/examples/request-rows.jsonl and
+// The two examples are focus-row/v0.14/examples/request-rows.jsonl and
 // request-rows.csv of Costroid/costroid-schemas, copied. The digest is the
 // CSV's there, so a copy that drifts fails before it is compared.
 const schemasCSVDigest = "6a8e580b8d4e178dee34dc4f1acc0e1d2d682c42d8b6a0099688dc8603fdded1"

@@ -12,10 +12,12 @@ import (
 	"maps"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"text/tabwriter"
 	"time"
 
+	"github.com/Costroid/costroid/internal/cicontext"
 	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/comment"
 	"github.com/Costroid/costroid/internal/focus"
@@ -49,9 +51,11 @@ var infraUsage = cli.Page{
 	Usage: []string{
 		"costroid infra estimate --plan FILE [--prices DIR] [--out rows.jsonl]",
 		"                        [--usage FILE] [--at TIME] [--trust-key FILE]",
-		"                        [--source NAME] [--optional] [--unavailable REASON]",
+		"                        [--source NAME] [--optional]",
 		"                        [--project NAME] [--replace] [--billing-account ID]",
 		"                        [--tag KEY=VALUE]... [--focus-profile strict]",
+		"costroid infra estimate --unavailable REASON --out rows.jsonl [--project NAME]",
+		"                        [--source NAME] [--replace]",
 		"costroid infra usage --plan FILE [--prices DIR] [--usage FILE]",
 		"                     [--platform-url URL]",
 	},
@@ -227,13 +231,14 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 	if err != nil {
 		return mistaken(err)
 	}
-	moment := now().UTC()
+	began := now().UTC()
+	moment := began
 	if *at != "" {
 		if moment, err = prices.ParseTime(*at); err != nil {
 			return mistaken(fmt.Errorf("--at %q: %w", *at, err))
 		}
 	}
-	flags := ingestRunFlags{out: *out, estimate: estimateFlags{source: *source, project: focusfile.ProjectName(*project), optional: *optional, alone: *replace}}
+	flags := ingestRunFlags{out: *out, estimate: estimateFlags{source: *source, project: focusfile.ProjectName(*project), optional: *optional, alone: *replace, began: began}}
 	reason := focusfile.ReasonPlanUnreadable
 	if *out != "" {
 		if err := dropOpportunityNote(flags); err != nil {
@@ -369,6 +374,19 @@ type estimated struct {
 	billing string
 }
 
+// planStatement says what the plan of an estimate that priced no part came to, for
+// the job that sends the rows to Costroid Platform. It is nil where the CI
+// system names no pull request, or not its head commit.
+func planStatement(ci cicontext.Context, of estimateFlags, outcome string) *focusfile.Statement {
+	pull, err := strconv.ParseInt(ci.PullRequest, 10, 64)
+	if err != nil || ci.Repository == "" || ci.Head == "" {
+		return nil
+	}
+	return focusfile.Statement{
+		Repository: ci.Repository, PullRequest: pull, Commit: ci.Head, PlannedAt: of.began.Format(focus.InstantLayout),
+	}.Of(of.project, outcome)
+}
+
 // leaveEstimate adds the result's rows to the rows file, and leaves the notes
 // beside it. Where Costroid knows the cost of no resource, it leaves the note
 // that there is no estimate.
@@ -388,7 +406,9 @@ func leaveEstimate(options estimate.Options, result *estimate.Result, of estimat
 	free, partOf := withoutCharge(result)
 	billed := fromBill(result)
 	if len(written) == 0 {
-		return missing(focusfile.NotAvailableFor(source, focusfile.ReasonNothingPriced).WithoutCharge(free, partOf))
+		note := focusfile.NotAvailableFor(source, focusfile.ReasonNothingPriced).WithoutCharge(free, partOf)
+		note.Statement = planStatement(ci, flags.estimate, focusfile.NoPrice)
+		return missing(note)
 	}
 	if of.billing == "" {
 		warnAccount(stderr, accountFlags{billing: &of.billing, credential: new(string)})
@@ -400,9 +420,14 @@ func leaveEstimate(options estimate.Options, result *estimate.Result, of estimat
 			return fmt.Errorf("plan %s: %w", of.path, err)
 		}
 	}
+	var stated *focusfile.Statement
+	if outcome, nothing := focusfile.PricesNothing(string(written[0].SkuMeter), written[0].SkuID); nothing {
+		stated = planStatement(ci, flags.estimate, outcome)
+	}
 	var partly *focusfile.EstimateNote
-	if parts, byUse, unpriced := missingParts(result, flags.estimate.project); len(parts)+byUse+free+partOf+len(unpriced)+len(billed) > 0 {
+	if parts, byUse, unpriced := missingParts(result, flags.estimate.project); stated != nil || len(parts)+byUse+free+partOf+len(unpriced)+len(billed) > 0 {
 		note := focusfile.LeftOut(source, parts, byUse).WithoutCharge(free, partOf).WithUnpriced(unpriced).WithBill(billed)
+		note.Statement = stated
 		partly = &note
 	}
 	sayAddedBefore(flags, of.plan, stderr)
@@ -516,6 +541,7 @@ func sayUnchanged(planPath string, flags ingestRunFlags, stdout, stderr io.Write
 
 // sayNothingToPrice leaves a note whose reason is no fault.
 func sayNothingToPrice(note focusfile.EstimateNote, flags ingestRunFlags, stderr io.Writer) error {
+	note.Statement = planStatement(readCI(stderr), flags.estimate, focusfile.NoCostChange)
 	cli.Say(stderr, "costroid: there is no infrastructure estimate: %s. No rows were added to %s\n", note.Sentence(), flags.out)
 	return noteNotEstimated(flags, note, stderr)
 }

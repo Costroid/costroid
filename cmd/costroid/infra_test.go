@@ -206,7 +206,7 @@ func TestAPlanReachesTheCommentAndTheInfrastructureBudget(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
-	if !strings.Contains(stderr, "USD 95.68 for 2026-12, estimated, from infrastructure, 5 rows") || !strings.Contains(stderr, "costroid: added 5 rows from ") {
+	if !strings.Contains(stderr, "USD 95.68 for 2026-12, estimated, from infrastructure, 6 rows") || !strings.Contains(stderr, "costroid: added 6 rows from ") {
 		t.Errorf("the summary reads:\n%s", stderr)
 	}
 	rows := readRows(t, out)

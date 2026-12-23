@@ -21,6 +21,9 @@ var unreleasedMark = regexp.MustCompile("In no release yet: this is on `main`, a
 var unreleased = []struct{ page, line string }{
 	{"agents.md", "### The web searches of a figure"},
 	{"bases.md", "### Web searches"},
+	{"export.md", "### An estimate that priced nothing"},
+	{"export.md", "### What the newest rows add"},
+	{"infrastructure.md", "#### The change at each SKU"},
 	{"otlp.md", "| `costroid.web_searches` |"},
 	{"reconcile.md", "Web searches are no tokens,"},
 }

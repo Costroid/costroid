@@ -513,7 +513,8 @@ costroid:connect:
     - costroid connect --platform-url "$COSTROID_PLATFORM_URL"
 
 # Sends the merge request's rows, an agent's run or an infrastructure estimate,
-# to Costroid Platform when COSTROID_PLATFORM_URL is set. The platform takes
+# to Costroid Platform when COSTROID_PLATFORM_URL is set, and says so there when
+# an estimate priced nothing. The platform takes
 # them once costroid:connect has bound the namespace, or an administrator added
 # the GitLab you run. When nothing is sent, the
 # log says why, and the job shows a warning at most: it never fails the
@@ -552,10 +553,13 @@ costroid:export:
     - |
       [ -n "${COSTROID_PLATFORM_TOKEN:-}" ] ||
         fail "COSTROID_PLATFORM_TOKEN does not reach this job, so no rows were sent to Costroid Platform: set it with the environment scope costroid-connect, and not protected"
-      if [ ! -s costroid-rows.jsonl ]; then
+      if [ ! -s costroid-rows.jsonl ] && [ ! -s costroid-rows.infrastructure.json ]; then
         echo "costroid: this pipeline left no rows to send to Costroid Platform" >&2
         exit 0
       fi
+      # An estimate that priced nothing can leave its note and no rows. The
+      # platform is then told so, with no batch.
+      touch costroid-rows.jsonl
       # The batch is named for what the file holds. Run again, the job sends the
       # same batch, which counts once, and a run of the agent again is another.
       digest=$(sha256sum costroid-rows.jsonl | cut -c 1-16)

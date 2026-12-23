@@ -171,11 +171,8 @@ func (r *Resource) compare(creates bool) {
 		}
 	}
 	for _, left := range r.LeftOut {
-		names, before := slices.Clone(left.Parts), false
-		if names == nil {
-			names = []string{left.Component}
-		}
-		if names = slices.DeleteFunc(names, r.hadNoPrice); left.Elsewhere || left.Note || len(names) == 0 {
+		names, before := r.lost(left), false
+		if len(names) == 0 {
 			continue
 		}
 		for _, part := range r.Before {
@@ -188,6 +185,33 @@ func (r *Resource) compare(creates bool) {
 			add(partsInWords(names))
 		}
 	}
+}
+
+// lost names the parts an entry of LeftOut stands for that have no price after
+// the change, and that the resource either had at a price before it or did not
+// have at all.
+func (r Resource) lost(left LeftOut) []string {
+	if left.Elsewhere || left.Note {
+		return nil
+	}
+	names := slices.Clone(left.Parts)
+	if names == nil {
+		names = []string{left.Component}
+	}
+	return slices.DeleteFunc(names, r.hadNoPrice)
+}
+
+// pricedBeforeOnly names the parts with a price before the change and none
+// after it, though they are still there.
+func (r Resource) pricedBeforeOnly() []string {
+	if r.Deleted {
+		return nil
+	}
+	var names []string
+	for _, left := range r.LeftOut {
+		names = append(names, r.lost(left)...)
+	}
+	return names
 }
 
 // Missed counts the parts left out of the resource's figure, leaving aside

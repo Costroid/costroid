@@ -161,6 +161,22 @@ func TestGitLabExportSaysWhyItSentNothing(t *testing.T) {
 	}
 }
 
+// An estimate that priced nothing can leave its note and no rows file. The job
+// then runs export on an empty file, which tells the platform so.
+func TestGitLabExportSendsAnEstimateWithNoRows(t *testing.T) {
+	s, env := exportShell(t, "")
+	if err := os.Remove(filepath.Join(s.root, "costroid-rows.jsonl")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(s.root, "costroid-rows.infrastructure.json"), []byte("{}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, output, argv := s.exportJobRun(env...)
+	if code != 0 || len(argv) != 9 || !slices.Equal(argv[:3], []string{"export", "--rows", "costroid-rows.jsonl"}) || read(t, filepath.Join(s.root, "costroid-rows.jsonl")) != "" {
+		t.Errorf("exit %d, costroid ran with %q: %s", code, argv, output)
+	}
+}
+
 // The job that states a merge runs where the job that binds the namespace runs
 // on a push, and there on a schedule and a start by hand too, with the same
 // token and no code, waits for no other job, and can fail without failing the
