@@ -615,3 +615,18 @@ func TestAFigureInTheOpenIsNotSaidTwice(t *testing.T) {
 		t.Errorf("the withheld section reads %q", withheld)
 	}
 }
+
+func TestTheCommentNamesTheUsageFiles(t *testing.T) {
+	for want, note := range map[string]focusfile.EstimateNote{
+		"": {},
+		"The estimate read the usage file `costroid-usage.yaml`.":                             {UsageFiles: []string{"costroid-usage.yaml"}},
+		"The estimate read the usage files `a.yaml`, `b.yaml` and `c.yaml`.":                  {UsageFiles: []string{"a.yaml", "b.yaml", "c.yaml"}},
+		"The estimate read the usage files `a.yaml`, `b.yaml` and 2 more that its log names.": {UsageFiles: []string{"a.yaml", "b.yaml"}, UsageFilesMore: 2},
+		"The estimate read a usage file that its log names.":                                  {UsageFilesMore: 1},
+		"The estimate read 3 usage files that its log names.":                                 {UsageFilesMore: 3},
+	} {
+		if got := usageRead(&note); got != want {
+			t.Errorf("%+v reads %q, want %q", note, got, want)
+		}
+	}
+}

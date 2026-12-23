@@ -112,6 +112,11 @@ type EstimateNote struct {
 	// Statement names the projects whose plan was read and priced no part, for
 	// the job that sends the rows. An earlier release passes over it.
 	Statement *Statement `json:"statement,omitempty"`
+	// UsageFiles names the first maxUsageFiles usage files the estimate read,
+	// and UsageFilesMore counts the rest and those whose name the comment
+	// could not show.
+	UsageFiles     []string `json:"usage_files,omitempty"`
+	UsageFilesMore int      `json:"usage_files_more,omitempty"`
 }
 
 // MissingProject is a project whose estimate is not available, and why.
@@ -224,6 +229,37 @@ func (u EstimateNote) Billed() string {
 		said = append(said, quantities.Sentence())
 	}
 	return strings.Join(said, " ")
+}
+
+// maxUsageFiles is how many usage files a note names. Each project can have one
+// of its own.
+const maxUsageFiles = 5
+
+// usageFileName is a path the comment can show inside a code span.
+var usageFileName = regexp.MustCompile(`^[A-Za-z0-9._/][A-Za-z0-9._/@+ -]*$`)
+
+func isUsageFile(name string) bool {
+	return len(name) <= maxMissingResource && usageFileName.MatchString(name)
+}
+
+// WithUsageFile is the note with the usage file the estimate read, and the
+// same note when it read none.
+func (u EstimateNote) WithUsageFile(name string) EstimateNote {
+	switch {
+	case name == "":
+	case isUsageFile(name):
+		u.UsageFiles = []string{name}
+	default:
+		u.UsageFilesMore = 1
+	}
+	return u
+}
+
+// usageFilesWith names the usage files of two notes together, one that both
+// read once.
+func (u EstimateNote) usageFilesWith(later EstimateNote) ([]string, int) {
+	more := slices.DeleteFunc(slices.Clone(later.UsageFiles), func(name string) bool { return slices.Contains(u.UsageFiles, name) })
+	return first(maxUsageFiles, u.UsageFiles, more, u.UsageFilesMore+later.UsageFilesMore)
 }
 
 // MaxUnpriced is how many of the unpriced parts of a change a note names.
@@ -373,6 +409,9 @@ func (u EstimateNote) With(later EstimateNote) EstimateNote {
 	both.Missing, both.More, both.ByUse = nil, 0, 0
 	both.UnpricedChanges, both.UnpricedChangesMore = nil, 0
 	both.Free, both.PartOf, both.FromBill = 0, 0, nil
+	// The figures of the other estimate stand beside a missing one, and so does
+	// the file they were read with.
+	both.UsageFiles, both.UsageFilesMore = u.usageFilesWith(later)
 	if both.Reason == "" || both.Reason == ReasonNothingPriced {
 		both.Free, both.PartOf = bounded(u.Free+later.Free), bounded(u.PartOf+later.PartOf)
 	}
@@ -439,8 +478,11 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 	if err := json.Unmarshal(data, &note); err != nil {
 		return EstimateNote{}, fmt.Errorf("focusfile: the note: %w", err)
 	}
-	if !counted(note.More) || !counted(note.ByUse) || !counted(note.Free) || !counted(note.PartOf) || !counted(note.UnpricedChangesMore) || !counted(note.ProjectsMore) {
+	if !counted(note.More) || !counted(note.ByUse) || !counted(note.Free) || !counted(note.PartOf) || !counted(note.UnpricedChangesMore) || !counted(note.ProjectsMore) || !counted(note.UsageFilesMore) {
 		return EstimateNote{}, errors.New("focusfile: the note states a count out of its bounds")
+	}
+	if len(note.UsageFiles) > maxUsageFiles || slices.ContainsFunc(note.UsageFiles, func(name string) bool { return !isUsageFile(name) }) {
+		return EstimateNote{}, errors.New("focusfile: the note's usage files are not in their one form")
 	}
 	switch note.Estimate {
 	case notAvailable:
@@ -463,7 +505,7 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 		}
 	case partsLeftOut:
 		if note.Reason != "" || len(note.Projects)+note.ProjectsMore != 0 || len(note.Missing) > MaxMissing || len(note.UnpricedChanges) > MaxUnpriced || len(note.FromBill) > maxBillMonths ||
-			len(note.Missing)+note.ByUse+note.Free+note.PartOf+len(note.UnpricedChanges)+len(note.FromBill) == 0 && note.Statement == nil {
+			len(note.Missing)+note.ByUse+note.Free+note.PartOf+len(note.UnpricedChanges)+len(note.FromBill)+len(note.UsageFiles)+note.UsageFilesMore == 0 && note.Statement == nil {
 			return EstimateNote{}, errors.New("focusfile: the note of parts left out is not in its one form")
 		}
 		for _, part := range note.Missing {

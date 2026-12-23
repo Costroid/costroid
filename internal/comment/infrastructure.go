@@ -401,6 +401,8 @@ type infrastructureView struct {
 	// NoCharge says how many resources are free or billed as part of
 	// another, so that they are not taken for unmatched ones.
 	NoCharge string
+	// UsageRead names the usage files the estimate read.
+	UsageRead string
 	// Billed says how many quantities come from the customer's own bill.
 	Billed      string
 	Missing     []string
@@ -716,6 +718,7 @@ func (v *infrastructureView) withMissing(note *focusfile.EstimateNote, shown, pr
 		v.UsageFile = "`costroid infra usage --plan plan.json` writes a usage file with a line for each value the plan does not hold."
 	}
 	v.NoCharge, v.Billed = note.NoCharge(), note.Billed()
+	v.UsageRead = usageRead(note)
 	if len(note.Missing) == 0 {
 		return
 	}
@@ -731,6 +734,30 @@ func (v *infrastructureView) withMissing(note *focusfile.EstimateNote, shown, pr
 	if note.More > 0 {
 		v.MissingMore = fmt.Sprintf("%d more %s left out the same way, and the estimate's log names %s.", note.More, plural(note.More, "part is", "parts are"), plural(note.More, "it", "each"))
 	}
+}
+
+// usageRead names the usage files the estimate read, so that a figure one of
+// them moved says where it is from. It is empty when there was none.
+func usageRead(note *focusfile.EstimateNote) string {
+	var names []string
+	for _, name := range note.UsageFiles {
+		// The note's reader holds a name to characters that close no code span.
+		names = append(names, span(name))
+	}
+	more := note.UsageFilesMore
+	switch {
+	case len(names) == 0 && more == 0:
+		return ""
+	case len(names) == 0:
+		return fmt.Sprintf("The estimate read %s that its log names.", plural(more, "a usage file", fmt.Sprintf("%d usage files", more)))
+	case more > 0:
+		names = append(names, fmt.Sprintf("%d more that its log names", more))
+	}
+	said := "The estimate read the usage " + plural(len(names), "file ", "files ")
+	if last := len(names) - 1; last > 0 {
+		return said + strings.Join(names[:last], ", ") + " and " + names[last] + "."
+	}
+	return said + names[0] + "."
 }
 
 // severalProjects says that the report is of two projects or more by name, so

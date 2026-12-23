@@ -569,3 +569,56 @@ func TestLintKeepsTheProjectsOfAMatrixTogether(t *testing.T) {
 	}
 	expectRule(t, source, edit{"a result of one plan", report, report + "      " + result, RuleInfrastructureFile})
 }
+
+// TestActionReadsTheUsageFileBesideThePlan prices a saved plan's directory with
+// a usage file in it, then with one at the workspace's root too, which is read
+// first. Each time the log names the file and both of the plan's steps read it.
+func TestActionReadsTheUsageFileBesideThePlan(t *testing.T) {
+	s := newShell(t)
+	costroidOnPath(t, s)
+	workspace, bundle := t.TempDir(), estimatetest.Bundle(t)
+	script, err := filepath.Abs(filepath.Join(actionDir, "add-infrastructure.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	usage := func(gigabytes string) string {
+		return "version: 1\nresources:\n  aws_nat_gateway.main:\n    data_processed_gb: " + gigabytes + "\n"
+	}
+	if err := os.Mkdir(filepath.Join(workspace, "infra"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(workspace, "infra", "plan.json"), goldenPlan(t, "update"))
+	write(t, filepath.Join(workspace, "infra", "costroid-usage.yaml"), usage("200"))
+	estimated := func() (string, string) {
+		r := newPlanRun(t, s, "infra/plan.json", bundle)
+		rows := filepath.Join(s.root, "costroid-rows.jsonl")
+		os.Remove(rows)
+		log := ""
+		for _, name := range []string{"Read the infrastructure plan", "Estimate the infrastructure"} {
+			r.inputs["steps.infrastructure-plan.outputs.cache-key"], r.inputs["steps.infrastructure-prices.outputs.cache-hit"] = "", ""
+			r.inputs["steps.infrastructure-prices.outputs.cache-matched-key"], r.inputs["steps.infrastructure-plan.outputs.unavailable"] = "", ""
+			env := append(stepEnv(t, name, s.root, r.inputs), "PATH="+s.bin+":"+os.Getenv("PATH"), "GITHUB_OUTPUT="+filepath.Join(s.root, "github-output"))
+			code, said := s.runLines(workspace, []string{"bash '" + script + "'"}, env...)
+			if code != 0 {
+				t.Fatalf("%s: exit %d: %s", name, code, said)
+			}
+			log += said
+		}
+		return log, read(t, rows)
+	}
+	log, rows := estimated()
+	if !strings.Contains(log, "costroid: read the usage file infra/costroid-usage.yaml\n") || !strings.Contains(rows, `"PricingQuantity":"200"`) {
+		t.Errorf("beside the plan: the log reads\n%s\nand the rows are\n%s", log, rows)
+	}
+	write(t, filepath.Join(workspace, "costroid-usage.yaml"), usage("100"))
+	if log, rows = estimated(); !strings.Contains(log, "costroid: read the usage file costroid-usage.yaml\n") || !strings.Contains(rows, `"PricingQuantity":"100"`) {
+		t.Errorf("at the root: the log reads\n%s\nand the rows are\n%s", log, rows)
+	}
+	// The step that names the cache's key reads the same file as the estimate.
+	write(t, filepath.Join(workspace, "costroid-usage.yaml"), "version: 1\nresources:\n  aws_nat_gateway:\n    no_such_key: 1\n")
+	r := newPlanRun(t, s, "infra/plan.json", bundle)
+	env := append(stepEnv(t, "Read the infrastructure plan", s.root, r.inputs), "PATH="+s.bin+":"+os.Getenv("PATH"), "GITHUB_OUTPUT="+filepath.Join(s.root, "github-output"))
+	if code, said := s.runLines(workspace, []string{"bash '" + script + "'"}, env...); code != 125 || !strings.Contains(said, "usage file costroid-usage.yaml: ") {
+		t.Errorf("a mistake in the file: exit %d: %s", code, said)
+	}
+}

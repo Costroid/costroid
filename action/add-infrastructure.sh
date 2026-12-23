@@ -40,6 +40,14 @@ if [[ -n ${COSTROID_INFRASTRUCTURE_PROJECT:-} ]]; then
   project=(--project "$COSTROID_INFRASTRUCTURE_PROJECT")
 fi
 
+# The usage file at the workspace's root is read, or else the one beside the plan:
+# costroid reads the plan's JSON from the runner's temp directory, where none is.
+usage=()
+if [[ -n ${COSTROID_INFRASTRUCTURE_PLAN:-} && ! -e costroid-usage.yaml ]]; then
+  beside=$(dirname -- "$COSTROID_INFRASTRUCTURE_PLAN")/costroid-usage.yaml
+  [[ ! -e $beside ]] || usage=(--usage "$beside")
+fi
+
 # refuse says why the plan cannot be read. With infrastructure-optional true,
 # the step goes on with no plan, and names the reason, the second argument,
 # for the estimate step's note.
@@ -90,7 +98,7 @@ read_plan() {
   esac
   # The key also reads the plan and the usage file, so JSON that is no plan
   # is refused here, with costroid's own line above.
-  if ! key=$(costroid prices build --for-plan "$COSTROID_PLAN_JSON" --cache-key); then
+  if ! key=$(costroid prices build --for-plan "$COSTROID_PLAN_JSON" --cache-key "${usage[@]}"); then
     # Terraform saves a plan that failed too, with errored set and often no
     # resource: a plan step with no credential ends so.
     if LC_ALL=C grep -q '"errored":[[:space:]]*true' "$COSTROID_PLAN_JSON"; then
@@ -136,7 +144,7 @@ estimate() {
       # Nothing needs a price: no resource is one a mapping prices, or a
       # change set holds no change. The estimate says which, names each
       # resource and leaves the note, and reads no price list.
-      costroid infra estimate --plan "$json" --out "$COSTROID_ROWS" "${source[@]}" "${project[@]}"
+      costroid infra estimate --plan "$json" --out "$COSTROID_ROWS" "${source[@]}" "${project[@]}" "${usage[@]}"
       return
     fi
     [[ -z ${COSTROID_PRICE_LIST:-} ]] || mirror=(--price-list "$COSTROID_PRICE_LIST")
@@ -147,7 +155,7 @@ estimate() {
     fi
     if [[ $hit == true ]]; then
       echo "costroid: the cache kept today's prices for this plan, so none were built" >&2
-    elif rm -rf "$dir.new" && costroid prices build --for-plan "$json" --out "$dir.new" "${mirror[@]}"; then
+    elif rm -rf "$dir.new" && costroid prices build --for-plan "$json" --out "$dir.new" "${mirror[@]}" "${usage[@]}"; then
       rm -rf "$dir"
       mv "$dir.new" "$dir"
       echo "built=true" >>"$GITHUB_OUTPUT"
@@ -162,7 +170,7 @@ estimate() {
     fi
     prices=$dir
   fi
-  costroid infra estimate --plan "$json" --prices "$prices" --out "$COSTROID_ROWS" "${source[@]}" "${project[@]}" "${optional[@]}" || status=$?
+  costroid infra estimate --plan "$json" --prices "$prices" --out "$COSTROID_ROWS" "${source[@]}" "${project[@]}" "${usage[@]}" "${optional[@]}" || status=$?
   return "$status"
 }
 
