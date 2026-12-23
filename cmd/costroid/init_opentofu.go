@@ -28,6 +28,7 @@ var (
 		"releases.hashicorp.com:443", "get.opentofu.org:443",
 		"newest Terraform", "newest OpenTofu",
 		"terraform_version", "tofu_version",
+		"terraform_wrapper", "tofu_wrapper",
 		"            terraform: ", "            tofu: ",
 		"matrix.terraform ", "matrix.tofu ",
 		"terraform init ", "tofu init ",

@@ -18,6 +18,7 @@ var answers = map[string]string{
 	"https://api.nuget.org/v3-flatcontainer/azure.bicep.commandline.linux-x64/index.json":          `{"versions": ["0.9.1", "0.48.1", "0.50.24"]}`,
 	"https://auth.docker.io/token?service=registry.docker.io&scope=repository:amazon/aws-cli:pull": `{"token": "granted"}`,
 	"https://registry-1.docker.io/v2/amazon/aws-cli/tags/list":                                     `{"tags": ["2.44.7", "2.9.23", "2.45.0-arm64", "latest"]}`,
+	"https://api.github.com/repos/gruntwork-io/terragrunt/releases?per_page=100":                   `[{"tag_name": "v1.3.0-rc1", "prerelease": true}, {"tag_name": "v1.2.5"}, {"tag_name": "v1.2.4"}]`,
 	"https://mcr.microsoft.com/v2/azure-cli/tags/list":                                             `{"tags": ["2.94.1", "2.95.0", "2.95.0-azurelinux3.0"]}`,
 }
 
@@ -43,7 +44,7 @@ func TestReportNamesEachPinWithANewerRelease(t *testing.T) {
 		"    BICEP_VERSION: 0.48.1\n    BICEP_SHA256: 00\n" +
 		"    COSTROID_PLAN_IMAGE: amazon/aws-cli:2.44.7" + digest +
 		"    COSTROID_PLAN_IMAGE: mcr.microsoft.com/azure-cli:2.94.1" + digest
-	pins, err := pinned(text)
+	pins, err := pinned(text, "\tterragruntVersion = \"1.2.4\"\n")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,6 +55,7 @@ OpenTofu 1.13.12: 1.13.13 is out
 Bicep 0.48.1: 0.50.24 is out
 The image amazon/aws-cli 2.44.7 is the newest release
 The image mcr.microsoft.com/azure-cli 2.94.1: 2.95.0 is out
+Terragrunt 1.2.4: 1.2.5 is out
 `
 	if out.String() != want || current {
 		t.Errorf("current %t, and the report reads\n%s", current, out.String())
@@ -68,7 +70,7 @@ The image mcr.microsoft.com/azure-cli 2.94.1: 2.95.0 is out
 // TestReportFailsOnWhatItCannotRead holds the check to saying so: a host
 // that answers nothing, and a version its publisher does not list.
 func TestReportFailsOnWhatItCannotRead(t *testing.T) {
-	pins, err := pinned("    COSTROID_PLAN_IMAGE: example/none:1.0.0" + digest + "    TERRAFORM_VERSION: 1.17.9\n    TERRAFORM_SHA256: 00\n")
+	pins, err := pinned("    COSTROID_PLAN_IMAGE: example/none:1.0.0"+digest+"    TERRAFORM_VERSION: 1.17.9\n    TERRAFORM_SHA256: 00\n", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,21 +92,25 @@ func TestEveryPlanningPinOfTheTemplateIsWatched(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pins, err := pinned(string(text))
+	source, err := os.ReadFile("../../" + terragrunt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pins, err := pinned(string(text), string(source))
 	if err != nil {
 		t.Fatal(err)
 	}
 	images := len(regexp.MustCompile(`(?m)^ +COSTROID_PLAN_IMAGE:`).FindAll(text, -1))
 	sums := len(regexp.MustCompile(`(?m)^ +(TERRAFORM|OPENTOFU|BICEP)_SHA256:`).FindAll(text, -1))
-	if images != 3 || sums != 3 || len(pins) != images+sums {
-		t.Errorf("the template pins %d images and %d tools, and %d are watched", images, sums, len(pins))
+	if images != 3 || sums != 3 || len(pins) != images+sums+1 {
+		t.Errorf("the template pins %d images and %d tools, init pins Terragrunt, and %d are watched", images, sums, len(pins))
 	}
 	for _, p := range pins {
 		if !version.MatchString(p.version) {
 			t.Errorf("%s is pinned at %q, which names no release", p.name, p.version)
 		}
 	}
-	if _, err := pinned("    OTHER_VERSION: 1.0.0\n    OTHER_SHA256: 00\n"); err == nil || !strings.Contains(err.Error(), "OTHER_VERSION") {
+	if _, err := pinned("    OTHER_VERSION: 1.0.0\n    OTHER_SHA256: 00\n", ""); err == nil || !strings.Contains(err.Error(), "OTHER_VERSION") {
 		t.Errorf("a tool with no list of releases is let through: %v", err)
 	}
 }
