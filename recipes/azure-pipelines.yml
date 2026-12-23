@@ -65,8 +65,8 @@ variables:
   # The release to install, and the commit its tag names. Its binary is checked
   # against the release's SHA256SUMS, once cosign shows Costroid's release
   # workflow signed that file at this tag and this commit. Change both together.
-  COSTROID_VERSION: 1.0.0-alpha.51
-  COSTROID_COMMIT: 45a8ff6b971a1c9d0a70c786188c96b4afcecca5
+  COSTROID_VERSION: 1.0.0-alpha.52
+  COSTROID_COMMIT: 5bd7de2780e5ceaf8519d94c09479d3130afcff5
   # An https URL that holds a folder for each release, named by its tag, with the
   # release's files, cosign and Sigstore's trusted root. Set, the install reads
   # every file from there and reaches no other host. https://docs.costroid.com/mirror has the list.
