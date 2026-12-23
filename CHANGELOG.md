@@ -2,7 +2,7 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
-## 1.0.0-alpha.55 (2026-12-23)
+## 1.0.0-alpha.55 (2026-12-24)
 
 ### Before you move the pin
 
@@ -31,7 +31,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - The Azure step that `init` writes ran with Terraform 1.17.3 on our own machine. No pipeline ran in an Azure DevOps organization or on GitLab.com.
 - In a Pulumi preview, a setting that leaves the program is still priced at its default after the change. The preview does not write the value the provider keeps.
 
-## 1.0.0-alpha.54 (2026-12-23)
+## 1.0.0-alpha.54 (2026-12-24)
 
 ### Before you move the pin
 
