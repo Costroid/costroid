@@ -2735,7 +2735,7 @@ An address without an index, such as `aws_ebs_volume.data`, stands for every ins
 
 Costroid Platform finds costs in your bill that a setting can end, such as RDS Extended Support, and keeps each kind as an opportunity. When a pull request's plan changes a resource that an open opportunity names, the report can say so, on the pull request where the setting is one line away.
 
-No resource type has it yet. The report has to name a resource by the id the bill writes for it, and a mapping states that id only once a real bill has confirmed it. The rule for `aws_db_instance` is written and off, so today a report asks nothing, and its result says `no_resource`.
+One resource type has it: `aws_db_instance`, which an AWS bill names by its ARN. The report has to name a resource by the id the bill writes for it, and a mapping states that id only once an export has shown its form. In no release yet: this is on `main`, after 1.0.0-alpha.49. That release knows no type's id, so its report asks nothing and its result says `no_resource`.
 
 It takes three steps:
 

@@ -103,6 +103,26 @@ func TestReadStatesWhatTheChangeDoes(t *testing.T) {
 	}
 }
 
+// TestAnIDThatNamesNothingProposesNothing: the platform answers no match for
+// it, or a match of another resource the plan changes. The change keeps the
+// cost, so a setting would be offered for the id if anything named it.
+func TestAnIDThatNamesNothingProposesNothing(t *testing.T) {
+	note := noted()
+	if note.Changed[0].Wastes[0].Setting == "" {
+		t.Fatal("the note has no setting to offer")
+	}
+	for name, matches := range map[string][]Match{
+		"no match":         {},
+		"another resource": {{OpportunityID: "opp-1", Name: "RDS Extended Support", Pattern: rds, ResourceIDs: []string{other}}},
+		"the start of it":  {{OpportunityID: "opp-1", Name: "RDS Extended Support", Pattern: rds, ResourceIDs: []string{arn + "-replica"}}},
+	} {
+		got := Notes{note}.Read(List{ReadAt: "2026-12-21T09:30:00Z", Matches: matches})
+		if len(got.Entries) != 0 || *got.PlanDisagrees != 0 || got.NotRead != "" || got.Resources.Asked != note.Resources.Asked {
+			t.Errorf("%s: %+v", name, got)
+		}
+	}
+}
+
 // TestReadSortsJoinsAndBoundsTheEntries: two addresses can hold one id, two
 // opportunities can name one resource, and the ids are compared folded.
 func TestReadSortsJoinsAndBoundsTheEntries(t *testing.T) {
