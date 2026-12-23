@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -18,7 +19,7 @@ func TestDoctorHoldsThePlansSettingsToTheRepository(t *testing.T) {
 		warns       []string
 		set         [][2]string
 	}{
-		{githubHost, "stacks/a/main.tf stacks/b/main.tf", []string{"sets TF_DIRECTORY to infra, which this repository does not hold"}, [][2]string{{"TF_DIRECTORY: infra", "TF_DIRECTORY: stacks"}}},
+		{githubHost, "stacks/-a/main.tf stacks/b/main.tf", []string{"sets TF_DIRECTORY to infra, which this repository does not hold"}, [][2]string{{"TF_DIRECTORY: infra", "TF_DIRECTORY: stacks"}}},
 		{githubHost, "infra/main.tf", nil, nil},
 		{githubHost, "Pulumi.yaml", []string{"still sets PULUMI_STACK to my-organization/my-project/my-stack, the example's"}, [][2]string{{"my-organization/my-project/my-stack", "example/shop/dev"}}},
 		{githubHost, "infra/main.bicep", []string{"sets BICEP_PARAMETERS to infra/main.bicepparam, which this repository does not hold", "still sets AZURE_RESOURCE_GROUP to my-resource-group, the example's"},
@@ -68,6 +69,28 @@ func TestDoctorHoldsThePlansSettingsToTheRepository(t *testing.T) {
 				t.Errorf("doctor still warns %q", left)
 			}
 		})
+	}
+}
+
+// TestDoctorHoldsEachDirectoryOfTheMatrixToTheRepository takes a directory away
+// that the workflow plans in a job of its own, as a list names it and beside the
+// Terraform it asks for.
+func TestDoctorHoldsEachDirectoryOfTheMatrixToTheRepository(t *testing.T) {
+	for name, asks := range map[string]string{"a list": "", "each with its Terraform": "terraform {\n  required_version = \"1.9.8\"\n}\n"} {
+		root := doctorRepository(t, map[string]string{"stacks/a/main.tf": "", "stacks/b/main.tf": asks})
+		if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, githubHost, "--agent", noAgent); code != 0 {
+			t.Fatalf("%s: init exited %d: %s", name, code, stderr)
+		}
+		const says = "which this repository does not hold"
+		if _, stdout, _ := runDoctor(t, root, ghHost("", "")); strings.Contains(stdout, says) {
+			t.Errorf("%s: doctor says:\n%s", name, stdout)
+		}
+		if err := os.Rename(filepath.Join(root, "stacks", "b"), filepath.Join(root, "stacks", "c")); err != nil {
+			t.Fatal(err)
+		}
+		if _, stdout, _ := runDoctor(t, root, ghHost("", "")); strings.Count(stdout, says) != 1 || !strings.Contains(stdout, "plans the directory stacks/b, "+says) {
+			t.Errorf("%s: doctor says:\n%s", name, stdout)
+		}
 	}
 }
 

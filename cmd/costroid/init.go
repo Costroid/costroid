@@ -1554,7 +1554,12 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 		case bytes.Contains(recipe, []byte("\n  PULUMI_STACK: ")):
 			needs = pulumiRecipeNeeds
 		}
-		fmt.Fprint(said, "\n"+wrap(flags.terraform.needs(needs), usageWidth))
+		if planned, left := flags.terraform.projects(); len(planned) > 0 {
+			needs = projectNeeds(needs, planned, left)
+		} else {
+			needs = flags.terraform.needs(needs)
+		}
+		fmt.Fprint(said, "\n"+wrap(needs, usageWidth))
 	}
 	commands := repo.climb()
 	if flags.host == gitlabHost && flags.agent == noAgent {

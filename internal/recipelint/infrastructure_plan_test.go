@@ -65,6 +65,7 @@ func newPlanRun(t *testing.T, s *shell, plan, prices string) *planRun {
 	return &planRun{t: t, s: s, inputs: map[string]string{
 		"inputs.infrastructure-plan": plan, "inputs.infrastructure-file": "", "inputs.infrastructure-prices": prices,
 		"inputs.infrastructure-optional": "false", "inputs.infrastructure-source": "", "inputs.billing-account": "",
+		"inputs.infrastructure-project": "", "steps.project.outputs.suffix": "",
 	}}
 }
 
@@ -497,4 +498,74 @@ func TestAFailedPriceBuildLeavesNoPartialBundle(t *testing.T) {
 			t.Errorf("infrastructure-optional %s: the failed build left %v in the runner's temp", optional, left)
 		}
 	}
+}
+
+// TestAProjectKeepsItsRowsApart runs the action's steps for two projects as two
+// jobs of a matrix do. Each keeps files of its own name, which the install
+// takes, and its rows and its note name the project.
+func TestAProjectKeepsItsRowsApart(t *testing.T) {
+	names := regexp.MustCompile(`^-[0-9a-f]{16}$`)
+	seen := map[string]bool{}
+	for _, project := range []string{"environments/dev", "environments/prod"} {
+		s := newShell(t)
+		costroidOnPath(t, s)
+		output := filepath.Join(s.root, "github-output")
+		step := actionSteps(t)["Name the project's rows"].node
+		if code, said := s.runLines(s.root, []string{scalarField(step, "run")}, "COSTROID_INFRASTRUCTURE_PROJECT="+project, "GITHUB_OUTPUT="+output); code != 0 {
+			t.Fatalf("exit %d: %s", code, said)
+		}
+		suffix := strings.TrimSpace(strings.TrimPrefix(read(t, output), "suffix="))
+		if !names.MatchString(suffix) || seen[suffix] {
+			t.Fatalf("%s: the rows go by %q", project, suffix)
+		}
+		seen[suffix] = true
+		priced := filepath.Join(s.root, "plan.json")
+		write(t, priced, goldenPlan(t, "minimal"))
+		for name, plan := range map[string]string{"priced": priced, "missing": filepath.Join(s.root, "none.tfplan")} {
+			r := newPlanRun(t, s, plan, estimatetest.Bundle(t))
+			r.inputs["inputs.infrastructure-optional"], r.inputs["inputs.infrastructure-project"], r.inputs["steps.project.outputs.suffix"] = "true", project, suffix
+			if code, said, _ := r.both("", ""); code != 0 {
+				t.Fatalf("%s, %s: exit %d: %s", project, name, code, said)
+			}
+			file, want := ".jsonl", `"costroid/project":"`+project+`"`
+			if name == "missing" {
+				file, want = ".infrastructure.json", `"project":"`+project+`"`
+			}
+			if held := read(t, filepath.Join(s.root, "costroid-rows"+suffix+file)); !strings.Contains(strings.ReplaceAll(held, `": "`, `":"`), want) {
+				t.Errorf("%s, %s: no %s in\n%.600s", project, name, want, held)
+			}
+		}
+	}
+}
+
+// TestLintKeepsTheProjectsOfAMatrixTogether takes away, one at a time, the
+// lines that tell several plans apart, and adds each where it does nothing.
+func TestLintKeepsTheProjectsOfAMatrixTogether(t *testing.T) {
+	source := read(t, filepath.Join(recipesDir, planRecipe))
+	const (
+		plan, project = "          infrastructure-plan: ${{ env.TF_DIRECTORY }}/plan.tfplan\n", "          infrastructure-project: ${{ matrix.directory }}\n"
+		ingest        = "          stage: ingest\n"
+		report        = "      agent-result: none\n"
+		result        = "plan-result: ${{ needs.plan.result }}\n"
+		time          = "    timeout-minutes: 30\n"
+		matrix        = "    strategy:\n      matrix:\n        directory: [dev, prod]\n"
+	)
+	for _, line := range []string{plan, ingest, report, time} {
+		if strings.Count(source, line) != 1 {
+			t.Fatalf("%q stands %d times in the recipe", line, strings.Count(source, line))
+		}
+	}
+	several := strings.NewReplacer(plan, plan+project, ingest, ingest+"          "+result, report, report+"      "+result, time, time+matrix).Replace(source)
+	if findings := LintBytes("x.yml", []byte(several)).Findings; len(findings) != 0 {
+		t.Fatalf("a workflow of several directories: %v", findings)
+	}
+	for _, change := range []edit{
+		{"a matrix that names no project", project, "", RuleInfrastructureFile},
+		{"an ingest job that is not told", ingest + "          " + result, ingest, RuleInfrastructureFile},
+		{"a report job that is not told", report + "      " + result, report, RuleInfrastructureFile},
+		{"a project of a file", plan, "          infrastructure-file: estimate.csv\n", RuleInfrastructureFile},
+	} {
+		expectRule(t, several, change)
+	}
+	expectRule(t, source, edit{"a result of one plan", report, report + "      " + result, RuleInfrastructureFile})
 }

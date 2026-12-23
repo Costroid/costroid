@@ -163,6 +163,11 @@ func workflowSettingLines(root string, flows []workflow) []finding {
 				lines = append(lines, planSettingLines(root, flow.path, settings)...)
 			}
 		}
+		for _, directory := range matrixDirectories(flow.source) {
+			if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(directory))); err != nil {
+				lines = append(lines, warn(flow.path+" plans the directory "+directory+", which this repository does not hold", "take it out of matrix, or write its path from the repository's root"))
+			}
+		}
 	}
 	return lines
 }

@@ -34,6 +34,12 @@ if [[ -n ${COSTROID_INFRASTRUCTURE_SOURCE:-} ]]; then
   source=(--source "$COSTROID_INFRASTRUCTURE_SOURCE")
 fi
 
+# The project joins an estimate of a plan, as one of several.
+project=()
+if [[ -n ${COSTROID_INFRASTRUCTURE_PROJECT:-} ]]; then
+  project=(--project "$COSTROID_INFRASTRUCTURE_PROJECT")
+fi
+
 # refuse says why the plan cannot be read. With infrastructure-optional true,
 # the step goes on with no plan, and names the reason, the second argument,
 # for the estimate step's note.
@@ -107,7 +113,7 @@ read_plan() {
 # unavailable adds no rows and leaves the note that says why, a reason from
 # the closed list.
 unavailable() {
-  costroid infra estimate --unavailable "$1" --out "$COSTROID_ROWS" "${source[@]}"
+  costroid infra estimate --unavailable "$1" --out "$COSTROID_ROWS" "${source[@]}" "${project[@]}"
 }
 
 # usable says a bundle the cache gave is whole: one whose shards do not match
@@ -130,7 +136,7 @@ estimate() {
       # Nothing needs a price: no resource is one a mapping prices, or a
       # change set holds no change. The estimate says which, names each
       # resource and leaves the note, and reads no price list.
-      costroid infra estimate --plan "$json" --out "$COSTROID_ROWS" "${source[@]}"
+      costroid infra estimate --plan "$json" --out "$COSTROID_ROWS" "${source[@]}" "${project[@]}"
       return
     fi
     [[ -z ${COSTROID_PRICE_LIST:-} ]] || mirror=(--price-list "$COSTROID_PRICE_LIST")
@@ -156,7 +162,7 @@ estimate() {
     fi
     prices=$dir
   fi
-  costroid infra estimate --plan "$json" --prices "$prices" --out "$COSTROID_ROWS" "${source[@]}" "${optional[@]}" || status=$?
+  costroid infra estimate --plan "$json" --prices "$prices" --out "$COSTROID_ROWS" "${source[@]}" "${project[@]}" "${optional[@]}" || status=$?
   return "$status"
 }
 
@@ -173,6 +179,9 @@ case ${COSTROID_INFRASTRUCTURE_STEP:-file} in
   file) ;;
   *) fail "COSTROID_INFRASTRUCTURE_STEP must be file, plan, estimate or neither, got '$COSTROID_INFRASTRUCTURE_STEP'" ;;
 esac
+
+[[ ${#project[@]} -eq 0 ]] ||
+  fail "infrastructure-project names the project of a plan, and the rows of infrastructure-file name none: set infrastructure-plan, or leave the project out"
 
 format=${COSTROID_INFRASTRUCTURE_FORMAT:-focus}
 case $format in
