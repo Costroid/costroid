@@ -62,7 +62,7 @@ Each push to a labelled merge request runs the agent again, and each run has a b
 
 The template records the run and keeps `costroid-rows.jsonl` and the run's result object, `costroid-rows.run.json`, as artifacts. The `costroid:report` job then posts one sticky note on the merge request, the same comment a GitHub pull request gets.
 
-With `COSTROID_PLATFORM_URL` set, the job `costroid:export` sends the rows to Costroid Platform, as [`docs/export.md`](export.md#from-the-gitlab-template) shows, and `costroid:merged` sends [each merge](export.md#on-gitlab-ci).
+With `COSTROID_PLATFORM_URL` set, the job `costroid:export` sends the rows to Costroid Platform, as [`docs/export.md`](export.md#from-the-gitlab-template) shows, and `costroid:merged` sends [each merge](export.md#on-gitlab-ci) and each merge request closed without one.
 
 This adapter has run against a stub built from GitLab's documentation, and end to end on a self-managed GitLab CE 19.5.1 in Docker: [`docs/gitlab.md`](gitlab.md) says what that run proved. It has not run on gitlab.com. Open a test merge request with the label to see its note on your instance.
 

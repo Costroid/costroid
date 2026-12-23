@@ -127,7 +127,14 @@ func (c *closureStub) serve(w http.ResponseWriter, r *http.Request, rest string)
 		w.Write([]byte(turns[0].body))
 		return
 	}
-	if r.Method != http.MethodGet && r.Header.Get("Costroid-Installation-Id") != testInstallation {
+	installation := r.Header.Get("Costroid-Installation-Id")
+	switch {
+	case r.Method == http.MethodGet:
+	case installation == mergeNamespace && r.Header.Get("Costroid-Run-Token") != "":
+		// integration/v0.14 takes GitLab's run token with a merge fact alone.
+		refuse(w, http.StatusForbidden, "RUN_TOKEN_OWNER_MISMATCH")
+		return
+	case installation != testInstallation && installation != mergeNamespace:
 		refuse(w, http.StatusBadRequest, "TOOL_INPUT_INVALID")
 		return
 	}
