@@ -195,6 +195,21 @@ func read(node yaml.Node) (Value, error) {
 	return Value{}, fmt.Errorf("%q is not a number or a text", node.Value)
 }
 
+// Words is the file without its numbers, for a reader that finds them another
+// way.
+func (f *File) Words() *File {
+	if f == nil {
+		return nil
+	}
+	out := &File{}
+	for _, e := range f.entries {
+		e.values = maps.Clone(e.values)
+		maps.DeleteFunc(e.values, func(_ string, v Value) bool { return v.Number != nil })
+		out.entries = append(out.entries, e)
+	}
+	return out
+}
+
 // Lookup answers the value of key for the resource, from the entry that names
 // it the most exactly of those that state the key.
 func (f *File) Lookup(of Of, key string) (Value, bool) {

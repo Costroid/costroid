@@ -577,7 +577,7 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 		in.SkuAttr = func(part mapping.Part, column string) (string, error) {
 			return skuAttr(o, provider, part, column)
 		}
-		if o.probe != nil && side.after {
+		if o.probe != nil && o.probe.before != side.after {
 			in.Usage, in.Asked = o.probe.usage(in.Usage), o.probe.heard
 		}
 		parts, err := m.Evaluate(in)
@@ -602,6 +602,9 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 				}
 			case left != nil:
 				out.unpricedBefore = append(out.unpricedBefore, left.Component)
+				if o.probe != nil {
+					o.probe.left = append(o.probe.left, *left)
+				}
 			case priced.Quantity.Sign() == 0:
 				// A part of no quantity costs nothing and is no row; a
 				// price of zero, as AWS states for an instance on a

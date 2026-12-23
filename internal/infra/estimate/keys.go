@@ -64,6 +64,10 @@ type Key struct {
 type probe struct {
 	values map[string]mapping.Value
 	asked  map[string]mapping.Ask
+	// before asks the resource as it is before the change, and left holds
+	// what is left out of its cost there.
+	before bool
+	left   []LeftOut
 }
 
 func (p *probe) usage(file func(string) (mapping.Value, bool)) func(string) (mapping.Value, bool) {
@@ -134,6 +138,8 @@ type keyReader struct {
 	r        *Result
 	m        *mapping.Mapping
 	resource plan.Resource
+	// before reads the resource as it is before the change.
+	before bool
 	// answers holds what with has answered, by the values.
 	answers map[string]answer
 }
@@ -143,7 +149,8 @@ type answer struct {
 	asked  map[string]mapping.Ask
 }
 
-// with prices the resource with the values beside the usage file's.
+// with prices the resource with the values beside the usage file's. What it
+// answers of a resource before the change stands in After too.
 func (k *keyReader) with(values map[string]mapping.Value) (Resource, map[string]mapping.Ask, error) {
 	var of strings.Builder
 	for _, name := range slices.Sorted(maps.Keys(values)) {
@@ -157,8 +164,11 @@ func (k *keyReader) with(values map[string]mapping.Value) (Resource, map[string]
 		return before.priced, before.asked, nil
 	}
 	o := k.o
-	o.probe = &probe{values: values, asked: map[string]mapping.Ask{}}
+	o.probe = &probe{values: values, asked: map[string]mapping.Ask{}, before: k.before}
 	priced, err := k.r.price(o, k.resource)
+	if k.before {
+		priced.After, priced.LeftOut = priced.Before, o.probe.left
+	}
 	if err == nil {
 		if k.answers == nil {
 			k.answers = map[string]answer{}
