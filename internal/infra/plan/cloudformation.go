@@ -132,8 +132,7 @@ func setKinds(settings map[string]azapiSetting, under string, paths map[string]s
 }
 
 // changeSet is the part of what describe-change-set answers that this package
-// reads. It leaves out the parameters and the reason of the status, which may
-// hold a secret.
+// reads.
 type changeSet struct {
 	ChangeSetID string `json:"ChangeSetId"`
 	StackID     string `json:"StackId"`
@@ -145,6 +144,7 @@ type changeSet struct {
 	Changes     []struct {
 		Change *stackChange `json:"ResourceChange"`
 	} `json:"Changes"`
+	Parameters []stackParameter `json:"Parameters"`
 
 	region string
 	// template is the template beside the change set, nil without one.
@@ -158,6 +158,18 @@ type changeSet struct {
 	nested map[string]*changeSet
 	// listed holds the resources the change set names, by their logical ids.
 	listed map[string]*Resource
+	// stays holds the resources of the template that the change set does not
+	// name and one it names refers to, by their logical ids.
+	stays map[string]*Resource
+}
+
+// stackParameter is a parameter of the stack. CloudFormation masks the value
+// of one that is declared NoEcho, and Resolved is that of one kept in the
+// Parameter Store.
+type stackParameter struct {
+	Key      string `json:"ParameterKey"`
+	Value    string `json:"ParameterValue"`
+	Resolved string `json:"ResolvedValue"`
 }
 
 // stackChange is one resource of a change set.
@@ -209,9 +221,10 @@ var errNoChangeSet = errors.New("the file is a CloudFormation template with no c
 // parseChangeSets reads the change sets of a file as one plan. The file holds
 // one JSON value after another: what describe-change-set answers for each
 // change set, those of nested stacks among them, and after any of them what
-// get-template answers for it. A template is read for the references in it
-// alone: a change set does not say which new resource another one names. No
-// error quotes the file, whose property values may be secrets.
+// get-template answers for it. A template is read for the references in it,
+// because a change set does not say which new resource another one names, and
+// for the resources that stay as they are and that one of the change set
+// refers to. No error quotes the file, whose property values may be secrets.
 func parseChangeSets(data []byte) (*Plan, error) {
 	var sets []*changeSet
 	unchanged := false
@@ -353,6 +366,9 @@ type stacks struct {
 	// physical are the resources by their physical ids, which name one that
 	// is there before the change.
 	physical map[string][]*Resource
+	// stay counts the resources of the templates that are in no change set and
+	// in the plan for those that refer to them alone.
+	stay int
 	// links are the attributes that may refer to another resource.
 	links []link
 }
@@ -416,6 +432,13 @@ func (s *stacks) read() error {
 	s.refer()
 	for _, r := range all {
 		s.plan.add(*r)
+	}
+	for _, set := range s.sets {
+		for _, r := range set.stays {
+			if r != nil {
+				s.plan.configuredAt[r.configAddress] = []Resource{*r}
+			}
+		}
 	}
 	return nil
 }
@@ -820,7 +843,9 @@ const unresolved = "local.unresolved"
 func (s *stacks) refer() {
 	p := s.plan
 	p.Stacks = &Stacks{Whole: !slices.ContainsFunc(s.sets, func(set *changeSet) bool { return !set.whole() })}
-	for _, l := range s.links {
+	// A resource that stays as it is may refer to another, so the links grow.
+	for n := 0; n < len(s.links); n++ {
+		l := s.links[n]
 		at := l.of.configAddress
 		if p.set[at] == nil {
 			p.set[at], p.references[at], p.blocks[at] = map[string]bool{}, map[string][]string{}, map[string][][]string{}
@@ -848,7 +873,7 @@ func (s *stacks) refsOf(l link) []string {
 		// The resource its own body is a part of.
 		found = append(found, l.set.listed[l.logical])
 	} else {
-		found = l.set.named(l.logical, l.path)
+		found = s.named(l.set, l.logical, l.path)
 	}
 	if len(found) == 0 && l.value.State == Known && len(l.to) > 0 {
 		for _, text := range texts(l.value.Raw) {
@@ -882,7 +907,9 @@ func templateOf(raw json.RawMessage) map[string]any {
 		Body      any            `json:"TemplateBody"`
 		Resources map[string]any `json:"Resources"`
 	}
-	if json.Unmarshal(raw, &answer) != nil {
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	if decoder.Decode(&answer) != nil {
 		return nil
 	}
 	switch body := answer.Body.(type) {
@@ -899,8 +926,10 @@ func templateOf(raw json.RawMessage) map[string]any {
 	if answer.Resources == nil {
 		return nil
 	}
+	decoder = json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
 	var whole map[string]any
-	_ = json.Unmarshal(raw, &whole)
+	_ = decoder.Decode(&whole)
 	return whole
 }
 
@@ -942,21 +971,116 @@ func ofYAML(node *yaml.Node, depth int) any {
 	return map[string]any{"Fn::" + short: value}
 }
 
-// named answers the resources of the change sets that the property at path of
-// a resource names in its template.
-func (c *changeSet) named(logical, path string) []*Resource {
+// named answers the resources that the property at path of a resource names in
+// its template. One that stays as it is and is behind a condition may not be in
+// the stack, so it is answered only when nothing else is.
+func (s *stacks) named(c *changeSet, logical, path string) []*Resource {
 	if c.template == nil {
 		return nil
 	}
 	of, _ := member(c.template["Resources"], logical).(map[string]any)
-	found := finder{seen: map[string]bool{}}
+	found := finder{stacks: s, seen: map[string]bool{}}
 	found.at(c, of, strings.Split(path, "."))
+	if len(found.resources) == 0 {
+		return found.maybe
+	}
 	return found.resources
+}
+
+// staying answers the resource of a template that no change set names, as the
+// template states it, and nil for one whose type is not read. A change set
+// lists what changes, so it stays as it is. It is in the plan for the
+// resources that refer to it, and in no figure.
+func (s *stacks) staying(c *changeSet, name string) *Resource {
+	if r, made := c.stays[name]; made {
+		return r
+	}
+	if c.stays == nil {
+		c.stays = map[string]*Resource{}
+	}
+	c.stays[name] = nil
+	stated, _ := member(c.template["Resources"], name).(map[string]any)
+	kind, _ := stated["Type"].(string)
+	if _, read := s.types[strings.ToLower(kind)]; !read || !logicalID.MatchString(name) {
+		return nil
+	}
+	under, err := c.address()
+	if err != nil {
+		return nil
+	}
+	properties, _ := c.settled(stated["Properties"], 0).(map[string]any)
+	value, unknown := waiting(properties)
+	if value == nil {
+		value = map[string]any{}
+	}
+	is := context{properties: Object{value: value, unknown: unknown, ofStack: true}, stated: true}
+	links := len(s.links)
+	r := s.make(c, stackChange{LogicalID: name, Type: kind}, under+"/"+name, []string{"no-op"}, is, is, nil)[0]
+	s.links = append(s.links[:links], slices.DeleteFunc(slices.Clone(s.links[links:]), func(l link) bool { return l.of != r })...)
+	r.region, r.stays = c.region, true
+	r.configAddress = fmt.Sprintf("%s.s%d", strings.ToLower(notName.ReplaceAllString(r.Type, "_")), s.stay)
+	r.steps = []addressStep{{name: r.configAddress}}
+	s.stay++
+	c.stays[name] = r
+	return r
+}
+
+// settled is a part of a template with what the functions in it give, as far
+// as the change set tells: the value of a parameter and the stack's Region. A
+// value that takes more to work out is written as one that waits.
+func (c *changeSet) settled(node any, depth int) any {
+	const waits = "{{changeSet:KNOWN_AFTER_APPLY}}"
+	if depth > maxDepth {
+		return waits
+	}
+	switch v := node.(type) {
+	case []any:
+		list := make([]any, len(v))
+		for n, item := range v {
+			list[n] = c.settled(item, depth+1)
+		}
+		return list
+	case map[string]any:
+		if !isFunction(v) {
+			object := make(map[string]any, len(v))
+			for key, inner := range v {
+				object[key] = c.settled(inner, depth+1)
+			}
+			return object
+		}
+		switch name, _ := v["Ref"].(string); name {
+		case "AWS::Region":
+			return c.region
+		case "AWS::NoValue":
+			return nil
+		default:
+			n := slices.IndexFunc(c.Parameters, func(p stackParameter) bool { return p.Key == name })
+			if n < 0 || name == "" {
+				return waits
+			}
+			value := cmp.Or(c.Parameters[n].Resolved, c.Parameters[n].Value)
+			kind, _ := member(member(c.template["Parameters"], name), "Type").(string)
+			if !strings.Contains(kind, "List<") && kind != "CommaDelimitedList" {
+				return value
+			}
+			var list []any
+			for item := range strings.SplitSeq(value, ",") {
+				list = append(list, strings.TrimSpace(item))
+			}
+			return list
+		}
+	}
+	return node
 }
 
 // finder collects the resources a part of a template names.
 type finder struct {
+	stacks    *stacks
 	resources []*Resource
+	// maybe are those that stay as they are and that a condition chooses, and
+	// chosen says the part being read is one that a condition chooses.
+	maybe  []*Resource
+	chosen bool
 	// seen are the parameters, outputs and resources followed already.
 	seen map[string]bool
 }
@@ -1033,6 +1157,11 @@ func (f *finder) collect(c *changeSet, node any, depth int) {
 					logical, attribute, _ := strings.Cut(match[1], ".")
 					f.name(c, logical, attribute, depth)
 				}
+			case "Fn::If":
+				before := f.chosen
+				f.chosen = true
+				f.collect(c, inner, depth+1)
+				f.chosen = before
 			default:
 				f.collect(c, inner, depth+1)
 			}
@@ -1056,6 +1185,16 @@ func (f *finder) name(c *changeSet, name, attribute string, depth int) {
 	}
 	if r := c.listed[name]; r != nil {
 		f.resources = append(f.resources, r)
+		return
+	}
+	if _, listed := c.listed[name]; !listed && member(c.template["Resources"], name) != nil {
+		switch r := f.stacks.staying(c, name); {
+		case r == nil:
+		case f.chosen:
+			f.maybe = append(f.maybe, r)
+		default:
+			f.resources = append(f.resources, r)
+		}
 		return
 	}
 	if c.in != nil && attribute == "" && member(c.template["Parameters"], name) != nil {

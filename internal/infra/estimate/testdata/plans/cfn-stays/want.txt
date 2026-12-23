@@ -1,0 +1,19 @@
+month 2026-12, 744 hours; before 199.728, after 843.216
+site/Reader
+  after instance hours: 744 Hours x 0.39 USD = 290.16 USD, RDSSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  left out data transfer: Data transfer depends on traffic the plan does not state. Data between zones is stated on the cluster, as client_cross_zone_gb.
+site/Web
+  before vcpu: 744 Hours x 0.05 USD = 37.2 USD, ECSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  before memory: 1488 Hours x 0.006 USD = 8.928 USD, ECSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after vcpu: 1488 Hours x 0.05 USD = 74.4 USD, ECSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after memory: 2976 Hours x 0.006 USD = 17.856 USD, ECSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the service's tasks send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+site/Workers
+  before compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, operating_system defaulted to Linux
+  before volume: 60 GB-Months x 0.08 USD = 4.8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  after compute: 4464 Hours x 0.1 USD = 446.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, operating_system defaulted to Linux
+  after volume: 180 GB-Months x 0.08 USD = 14.4 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
