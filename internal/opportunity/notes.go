@@ -66,17 +66,29 @@ func (n Notes) Encode() (string, error) {
 	return string(text), nil
 }
 
-// Asked is the notes with no more resources named than one query takes. The
-// ones past it are counted, as a plan's own are.
+// Asked is the notes with no more ids named than one query takes. The
+// resources past it are counted, as a plan's own are. A withheld note names
+// none, and counts one id for each resource.
 func (n Notes) Asked() Notes {
 	asked, left := slices.Clone(n), MaxAsked
 	for i := range asked {
 		note := &asked[i]
-		if past := note.Resources.Asked - left; past > 0 {
-			note.Resources.Asked, note.Resources.PastBound = left, note.Resources.PastBound+past
-			note.Changed = note.Changed[:min(len(note.Changed), left)]
+		fits := 0
+		for ; fits < note.Resources.Asked; fits++ {
+			ids := 1
+			if fits < len(note.Changed) {
+				ids += len(note.Changed[fits].MoreBillIDs)
+			}
+			if ids > left {
+				break
+			}
+			left -= ids
 		}
-		left -= note.Resources.Asked
+		if past := note.Resources.Asked - fits; past > 0 {
+			note.Resources.Asked, note.Resources.PastBound = fits, note.Resources.PastBound+past
+			note.Changed = note.Changed[:min(len(note.Changed), fits)]
+			left = 0
+		}
 	}
 	return asked
 }
@@ -117,7 +129,7 @@ func (n Notes) Query() Query {
 	}
 	for _, note := range n {
 		for _, resource := range note.Changed {
-			add(resource.BillID)
+			add(resource.billIDs()...)
 		}
 	}
 	for _, note := range n {

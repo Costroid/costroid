@@ -209,6 +209,15 @@ tables:
       mysql 8.0: "2029-08-01T00:00:00Z"
       mysql 8.4: "2032-08-01T00:00:00Z"
       mysql 9.7: "2034-08-01T00:00:00Z"
+# A Multi-AZ cluster pays for its instances here, and an Aurora cluster with
+# its instances. The oldest version with at least 12 months of standard
+# support left ends the cost with the shortest upgrade that lasts.
+remedies:
+  rds_extended_support:
+    pattern: AWS RDS Extended Support
+    parts: [extended support, extended support year 3]
+    setting: engine_version
+    value: first_lasting("extended_support_starts", attr("engine") + " ", 12)
 # The bill names an Aurora cluster by its resource id, cluster-ABC, and not by
 # the name in its ARN. It names each instance of a Multi-AZ cluster, and no
 # sample shows how it names the cluster's storage.

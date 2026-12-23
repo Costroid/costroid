@@ -284,6 +284,26 @@ func TestManyOpportunitiesStayInsideTheCommentsLimit(t *testing.T) {
 	}
 }
 
+// TestAnOfferNamesTheFeeInItsProvidersWords reads the offers of fees whose
+// value has a day it lasts until, and of one whose value has none.
+func TestAnOfferNamesTheFeeInItsProvidersWords(t *testing.T) {
+	for _, c := range []struct{ pattern, setting, value, until, want string }{
+		{"AWS EKS Extended Support", "version", "1.36", "2027-08-02T00:00:00Z",
+			"and this change leaves it in extended support. Setting `version` to `1.36` would end that cost. Standard support for `1.36` ends on 2027-08-01."},
+		{"AWS OpenSearch Extended Support", "engine_version", "OpenSearch_2.19", "2028-11-07T00:00:00Z",
+			"and this change leaves it in Extended Support. Setting `engine_version` to `OpenSearch_2.19` would end that cost. Standard support for `OpenSearch_2.19` ends on 2028-11-06."},
+		{"Azure PostgreSQL Extended Support", "version", "16", "",
+			"and this change leaves it in extended support. Setting `version` to `16` would end that cost."},
+	} {
+		got := offered(opportunity.Entry{
+			Address: "a", Name: "An opportunity", Pattern: c.pattern, Setting: c.setting, Value: c.value, ValueUntil: c.until, Change: &opportunity.Change{},
+		}, false)
+		if !strings.HasSuffix(got, ", "+c.want) {
+			t.Errorf("%s: %q, want it to end %q", c.pattern, got, c.want)
+		}
+	}
+}
+
 // TestEveryRemedysWasteHasWords holds the comment's words to the shipped
 // mappings: a remedy of a waste the comment has no words for would be offered
 // without its name.

@@ -126,7 +126,7 @@ func TestTouchedSaysWhatTheChangeDoesAboutAWaste(t *testing.T) {
 			continue
 		}
 		got := touches.Resources[0]
-		if got.Address != "aws_db_instance."+c.name || got.BillID != arnOf(c.name) || len(got.Wastes) != 1 ||
+		if got.Address != "aws_db_instance."+c.name || !slices.Equal(got.BillIDs, []string{arnOf(c.name)}) || len(got.Wastes) != 1 ||
 			got.Wastes[0].Pattern != extendedSupport || got.Wastes[0].Change != c.want {
 			t.Errorf("%s: %+v, want change %d", c.name, got, c.want)
 			continue

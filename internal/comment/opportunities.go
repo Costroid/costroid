@@ -13,11 +13,19 @@ import (
 // machine block states up to 20 entries.
 const maxOpportunities = 5
 
+const standardSupport = "Standard support for %s ends on %s."
+
 // wasteWords are the words the comment has for a waste a remedy ends: what
 // the cost is called, and what keeps a value free of it until its last day.
 // The list is closed, so the comment never carries the words of a note.
 var wasteWords = map[string]struct{ cost, until string }{
-	"AWS RDS Extended Support": {"Extended Support", "Standard support for %s ends on %s."},
+	"AWS DocumentDB Extended Support":   {"Extended Support", standardSupport},
+	"AWS EKS Extended Support":          {"extended support", standardSupport},
+	"AWS ElastiCache Extended Support":  {"Extended Support", standardSupport},
+	"AWS OpenSearch Extended Support":   {"Extended Support", standardSupport},
+	"AWS RDS Extended Support":          {"Extended Support", standardSupport},
+	"Azure MySQL Extended Support":      {"extended support", standardSupport},
+	"Azure PostgreSQL Extended Support": {"extended support", standardSupport},
 }
 
 // onADefault says beside a figure that a part of it is priced on a default.

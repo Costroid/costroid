@@ -135,6 +135,9 @@ func Reprice(o Options, address string) ([]Repriced, error) {
 // ours to tell.
 func settingValue(m *mapping.Mapping, name string, resource plan.Resource, in mapping.Input) (to mapping.Answer, why string, err error) {
 	setting := m.Remedies[name].Setting
+	if setting == "" {
+		return m.RemedyValue(name, in)
+	}
 	stated, err := resource.After.Get(setting)
 	switch {
 	case err != nil:

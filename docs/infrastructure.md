@@ -3428,9 +3428,24 @@ Costroid Platform finds costs in your bill that a setting can end, such as RDS E
 
 The report has to name a resource by the id the bill writes for it. [The id on the bill](#the-id-on-the-bill) lists the types whose id Costroid knows, once an export has shown its form. Nothing is asked about a resource of another type.
 
+These are the costs Costroid knows a remedy for. Each is what a provider charges for a version past its standard support:
+
+| Opportunity | Resource types | Setting, as Terraform names it |
+| ----------- | -------------- | ------- |
+| `AWS DocumentDB Extended Support` | `aws_docdb_cluster_instance` | None of its own: the version is the cluster's |
+| `AWS EKS Extended Support` | `aws_eks_cluster` | `version` |
+| `AWS ElastiCache Extended Support` | `aws_elasticache_cluster`, `aws_elasticache_replication_group` | `engine_version` |
+| `AWS OpenSearch Extended Support` | `aws_opensearch_domain`, `aws_elasticsearch_domain` | `engine_version`, `elasticsearch_version` |
+| `AWS RDS Extended Support` | `aws_db_instance`, `aws_rds_cluster` that is a Multi-AZ cluster | `engine_version` |
+| `AWS RDS Extended Support` of Aurora | `aws_rds_cluster_instance` | None of its own: the version is the cluster's |
+| `Azure MySQL Extended Support` | `azurerm_mysql_flexible_server` | `version` |
+| `Azure PostgreSQL Extended Support` | `azurerm_postgresql_flexible_server` | `version` |
+
+An instance of Aurora or DocumentDB pays for its cluster's version. A pull request that upgrades the cluster ends the cost of its instances, and the comment names them, also where the plan leaves them as they are. The fees of Cloud SQL and GKE are [in the estimate](#what-it-prices), and no opportunity is matched to them yet, because Costroid does not know the ids Google's bill writes for them.
+
 It takes three steps:
 
-1. The step that runs `costroid infra estimate --out` leaves a second note beside the rows, `costroid-rows.opportunities.json` beside `costroid-rows.jsonl`. It names each resource the plan changes, its id on the bill, and whether the change keeps, ends or never had the cost. Of a resource that has a [cheaper setting](#cheaper-settings) it also holds the value that setting has after the change. It names at most 200, and counts the rest, and the report asks about at most 200 of all the plans together. A resource the plan creates has no id on the bill yet, and one the plan leaves as it is is not named: both are counted.
+1. The step that runs `costroid infra estimate --out` leaves a second note beside the rows, `costroid-rows.opportunities.json` beside `costroid-rows.jsonl`. It names each resource the plan changes, its id on the bill, and whether the change keeps, ends or never had the cost. Of a resource that has a [cheaper setting](#cheaper-settings) it also holds the value that setting has after the change. The bill can charge a resource under several ids, as a cache group under its nodes. The note holds at most 200 ids and counts the resources past them, and the report asks about at most 200 ids of all the plans together. A resource the plan creates has no id on the bill yet, and one the plan leaves as it is, with the same cost, is not named: both are counted.
 2. The report job sends those ids, and nothing else, to `POST /opportunity-matches` of `integration/v0.18`, or of [`integration/v0.11`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.11) where the platform speaks no later one. The platform answers with the opportunities that name them, and with no amount. The agent's job never holds the token.
 3. The comment says what the change does.
 

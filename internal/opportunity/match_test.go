@@ -123,6 +123,29 @@ func TestAnIDThatNamesNothingProposesNothing(t *testing.T) {
 	}
 }
 
+// TestAResourceBilledUnderSeveralIDsIsReadOnce: the bill names each node of a
+// cache group, and an opportunity can name any of them.
+func TestAResourceBilledUnderSeveralIDsIsReadOnce(t *testing.T) {
+	note := noted()
+	note.Changed = []Changed{{Address: "a", BillID: arn, MoreBillIDs: []string{other, arn + "-3"}, Wastes: []Waste{{Pattern: rds, Change: Ended}}}}
+	text, err := note.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if note, err = ParseNote([]byte(text)); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := (Notes{note}).Query().ResourceIDs, []string{arn, other, arn + "-3"}; !slices.Equal(got, want) {
+		t.Errorf("asked %q, want %q", got, want)
+	}
+	for _, named := range [][]string{{other}, {arn, other, strings.ToUpper(arn + "-3")}} {
+		got := Notes{note}.Read(List{ReadAt: "2026-12-21T09:30:00Z", Matches: []Match{{OpportunityID: "opp-1", Name: "One", Pattern: rds, ResourceIDs: named}}})
+		if len(got.Entries) != 1 || got.Entries[0].State != Acts || got.Entries[0].Address != "a" || got.Resources.Asked != 1 {
+			t.Errorf("%q: %+v", named, got)
+		}
+	}
+}
+
 // TestReadSortsJoinsAndBoundsTheEntries: two addresses can hold one id, two
 // opportunities can name one resource, and the ids are compared folded.
 func TestReadSortsJoinsAndBoundsTheEntries(t *testing.T) {
