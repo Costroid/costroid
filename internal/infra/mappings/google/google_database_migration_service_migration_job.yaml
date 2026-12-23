@@ -48,6 +48,10 @@ not_priced:
     note: true
     when: other_kind
     reason: Google takes the first 500 GiB of backfill of each month off the bill of a billing account. The estimate states the price without it.
+  - name: price steps
+    note: true
+    when: other_kind
+    reason: Google's page says that it bills by the migration job, so the estimate starts the price of changes at its first step for each job. If Google adds up the jobs of a billing account, the bill is lower.
 components:
   - name: changes
     service: Database Migration
@@ -63,6 +67,7 @@ components:
       - {from: "2500", name: changes next 2500 gib}
       - {from: "5000", name: changes next 5000 gib}
       - {from: "10000", name: changes over 10000 gib}
+    tiers_alone: true
     quantity: usage("cdc_gb")
   - name: backfill
     service: Database Migration
