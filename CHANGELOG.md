@@ -2,6 +2,20 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.57 (2026-12-24)
+
+### What is new
+
+- **`costroid init` fits the workflow to a SAM app and to a CDK app.** It names the template and what `samconfig.toml` states. For a CDK app it adds the step that writes the template, for npm, yarn, pnpm or pip. Compare the settings it found with your own.
+- **Large templates and SAM apps are priced with one setting.** Name a bucket in `TEMPLATE_BUCKET`, in the recipes for GitHub, GitLab and Azure Pipelines. The job uploads the template and the code it names, and runs none of that code. The key needs `s3:GetObject` and `s3:PutObject` on `costroid/` in that bucket.
+- **The GitHub workflow for CloudFormation prices several stacks.** List them in `STACK_NAME`, as `shop jobs=infra/jobs.yaml`, where a stack may name a template of its own. A stack that AWS refuses is named in the comment, and the others keep their figures. For a CDK app, `init` lists the stacks your code names, and each is priced in the Region the code states.
+- **The estimate says what a change does to the price of use, with no usage file.** More memory for a function adds nothing to the month and makes each run dearer. The comment now says by how much, such as "the use of 8 resources costs up to 100% more", and names each usage key. It states a share only where it holds whatever the use is.
+- The action takes `infrastructure-project` beside a directory of plans, where it keeps the job's rows apart from an agent's. It refused.
+
+### How we checked it
+
+- Two public apps, one of SAM and one of the CDK, and a CDK app of four stacks went from `init` to a comment with the real AWS CLI and CDK. A local stand-in answered for AWS. No change set of a real account was read.
+
 ## 1.0.0-alpha.56 (2026-12-24)
 
 ### Before you move the pin
