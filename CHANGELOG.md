@@ -2,6 +2,50 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.53 (2026-12-23)
+
+### Before you move the pin
+
+- **A workflow you have keeps doing what it does.** Most of this release is in what `costroid init` writes. To get it, run the same `init` command again with `--force`. That replaces the file, so compare the two before you commit, and put your own edits back.
+- On GitLab, take the whole template with the new pin. `costroid:terragrunt` is a new job in it, and runs only with `COSTROID_PLAN: terragrunt`.
+- Where a run prices a directory of plans and only one plan is in it, the comment now names that plan. It named none before.
+- A result object is `costroid.result/0.24` where a change reached more than ten plans. Any other report writes the version it wrote before.
+- The program now holds `hashicorp/hcl`, unmodified, under the Mozilla Public License 2.0. `NOTICE` has the licence and the place of the source.
+
+### What you can now do
+
+- **Find what already runs and could cost less.** One command reads a Terraform or OpenTofu state:
+
+  ```sh
+  terraform show -json | costroid infra savings -
+  ```
+
+  It names each setting that does the same for less, what it saves a month at list price, what to write and what the next apply does to the resource. Several states are read together, with one sum. A state holds secrets: it is read on your machine, sent nowhere and saved nowhere. `--json` prints the same as `costroid.savings/0.1`. [`docs/savings.md`](docs/savings.md) has the settings and what leaves your machine.
+- **Get a workflow that needs fewer edits.** `costroid init --agent none` now looks for what a plan needs beside its files, and writes it for GitHub and GitLab:
+  - A plan for each environment, production first, where one directory has a file of values or of the state's settings for each.
+  - The values and the state's settings that no file gives, read from a secret or a variable. `init` prints the commands that set them.
+  - A sign-in for each cloud the Terraform names, and on GitHub the host and the token of other services it reads, such as Cloudflare or Datadog.
+  - The version of Terraform that the modules in the repository ask for, too.
+
+  It leaves out a plan that would fail until you add something, and says what that is. [`docs/infrastructure.md`](docs/infrastructure.md#what-a-plan-needs-beside-its-files) has the list.
+- **Plan only the directories a pull request changes, where there are more than ten.** `init` used to write ten plans and leave the rest to you. On GitHub and GitLab the workflow now lists them all, and a first job starts the ones that read a file the pull request touches, ten at most and production first. When more than ten changed, the comment says so and no limit counts as kept. `costroid infra changed` is the command behind it. [`docs/infrastructure.md`](docs/infrastructure.md#more-than-ten-plans) says what changes a plan.
+- **Price the plans that HCP Terraform makes.** `costroid init github --agent none` finds a workspace of HCP Terraform or Terraform Enterprise and reads its plan with a token that can only read runs. The job holds no key of your cloud. Where the plan leaves out what a price needs, the resource is not priced and the comment says why. [`docs/infrastructure.md`](docs/infrastructure.md#plans-in-hcp-terraform) says what the token needs.
+- **Price the units a pull request changes with Terragrunt on GitLab, Azure DevOps and Jenkins.** `costroid init` finds a `terragrunt.hcl` and writes that plan, as it does on GitHub.
+
+### Fixed
+
+- `init` asked for a `MODULES_TOKEN` for modules that are public. The workflow now runs without one, and only a private module needs it.
+- The offer to move to a newer version now says that MySQL on Azure, Cloud SQL, EKS and GKE move one version at a time. Azure refuses to go from MySQL 5.7 to 8.4 in one step.
+
+### Not proven yet
+
+- The reading of HCP Terraform's plans has not run against HCP Terraform itself. It ran against a stand-in on our own machine. All 580 plans of our tests cost the same in its form as in the whole one.
+- No workflow of this release has run on GitHub or Azure DevOps, or on a Jenkins server. On a real GitLab, the list of plans and Terragrunt ran with a stand-in for the plan itself.
+- We ran `init` on 78 public repositories and read what it wrote. 36 need no edit of the file, and 17 more need none for the plans `init` writes. That is a reading: none of those plans ran, and the secrets still have to be set.
+- No sign-in with `--auth oidc` has reached a real cloud, and no plan has read one of the other services with the token `init` asks for.
+- The guard against a workspace that does not exist ran with a state on disk, and with no state in S3 or another store.
+- `costroid infra savings` has read no state of a company. It read the states of 29 public examples, applied to a stand-in for AWS, and those of our own test plans. No saving has been held to a bill.
+
 ## 1.0.0-alpha.52 (2026-12-23)
 
 ### Before you move the pin
