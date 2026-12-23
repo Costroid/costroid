@@ -80,18 +80,18 @@ func TestAPlansCheaperSettingsReachTheComment(t *testing.T) {
 		entries, off       int
 		says, not          []string
 	}{
-		{"on", "cheaper-settings", "", 9, 0, []string{
+		{"on", "cheaper-settings", "", 12, 0, []string{
 			"`aws_instance.index` would cost USD 595.20 a month less at list price with `instance_type` set to `i3.xlarge`.",
 			"`aws_memorydb_cluster.profiles` would cost USD 178.56 a month less at list price with `engine` set to `valkey` and `engine_version` to `7.2`.",
 			"`aws_ebs_volume.ledger` would cost USD 156.00 a month less at list price with `type` set to `io2`.",
-			"The machine block counts 6 more like these.",
+			"The machine block counts 9 more like these.",
 		}, []string{disks}},
-		{"two left out", "cheaper-settings", "comment:\n  cheaper_settings:\n    except: [aws_instance.*, aws_memorydb_cluster.profiles, aws_ebs_volume.ledger, aws_elasticache_serverless_cache.pages, aws_elasticache_cluster.session]\n", 2, 7, []string{
+		{"two left out", "cheaper-settings", "comment:\n  cheaper_settings:\n    except: [aws_instance.*, aws_memorydb_cluster.profiles, aws_ebs_volume.ledger, aws_elasticache_serverless_cache.pages, aws_elasticache_cluster.session, aws_db_instance.stock, aws_rds_cluster_instance.shop]\n", 3, 9, []string{
 			"2 of " + disks + " would together cost USD 32.234375 a month less",
 		}, []string{"aws_instance.index` would", "machine block counts"}},
-		{"off", "cheaper-settings", "comment:\n  cheaper_settings: false\n", 0, 10, nil, []string{"a month less at list price"}},
-		{"amounts off", "cheaper-settings", "comment:\n  show_cost: false\n", 9, 0, nil, []string{"a month less at list price"}},
-		{"running", "cheaper-settings-running", "", 2, 0, []string{
+		{"off", "cheaper-settings", "comment:\n  cheaper_settings: false\n", 0, 13, nil, []string{"a month less at list price"}},
+		{"amounts off", "cheaper-settings", "comment:\n  show_cost: false\n", 12, 0, nil, []string{"a month less at list price"}},
+		{"running", "cheaper-settings-running", "", 4, 0, []string{
 			"`aws_db_instance.orders` pays for Extended Support. PostgreSQL `15` would cost USD 297.60 a month less at list price. It is an upgrade to plan and test, and standard support for `15` ends on 2028-02-29.",
 			"`aws_ebs_volume.data` would cost USD 16.1171875 a month less at list price with `type` set to `gp3`, `iops` to `3600` and `throughput` to `250`. It keeps the IOPS and the throughput that `gp2` gives at this size",
 		}, []string{"aws_instance.web` would"}},
@@ -200,7 +200,7 @@ func TestEveryPlanKeepsItsCheaperSettings(t *testing.T) {
 		return len(result.Cheaper.Entries), stub.Comments[0].Body
 	}
 	// The three largest of both, the middle one of the second plan.
-	largest := []string{"`aws_instance.index` would cost USD 595.20", "PostgreSQL `15` would cost USD 297.60", "`aws_memorydb_cluster.profiles` would cost USD 178.56", "counts 8 more like these"}
+	largest := []string{"`aws_instance.index` would cost USD 595.20", "PostgreSQL `15` would cost USD 297.60", "`aws_memorydb_cluster.profiles` would cost USD 178.56", "counts 13 more like these"}
 
 	t.Run("one rows file", func(t *testing.T) {
 		out := agentRows(t)
@@ -211,7 +211,7 @@ func TestEveryPlanKeepsItsCheaperSettings(t *testing.T) {
 		price(t, plans[0], out)
 		entries, body := offered(t, out)
 		for _, want := range largest {
-			if entries != 11 || !strings.Contains(body, want) {
+			if entries != 16 || !strings.Contains(body, want) {
 				t.Errorf("%d entries, and no %q in\n%s", entries, want, body)
 			}
 		}
@@ -223,24 +223,24 @@ func TestEveryPlanKeepsItsCheaperSettings(t *testing.T) {
 		price(t, plans[1], network, "--replace")
 		entries, body := offered(t, directory)
 		for _, want := range largest {
-			if entries != 11 || !strings.Contains(body, want) {
+			if entries != 16 || !strings.Contains(body, want) {
 				t.Errorf("%d entries, and no %q in\n%s", entries, want, body)
 			}
 		}
 		done(t, missingPlan(shop)...)
-		if entries, _ := offered(t, directory); entries != 2 {
+		if entries, _ := offered(t, directory); entries != 4 {
 			t.Errorf("a project whose newest plan failed leaves %d entries", entries)
 		}
 		price(t, plans[1], shop, "--replace")
 		// Two workspaces planned in the same second can have the same plan.
-		if entries, _ := offered(t, directory); entries != 4 {
+		if entries, _ := offered(t, directory); entries != 8 {
 			t.Errorf("two projects with the same plan leave %d entries", entries)
 		}
 		// One note that is off its form costs its own part alone.
 		if err := os.WriteFile(opportunityNotePath(shop), []byte("{"), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		if entries, _ := offered(t, directory); entries != 2 {
+		if entries, _ := offered(t, directory); entries != 4 {
 			t.Errorf("beside a damaged note the other leaves %d entries", entries)
 		}
 	})

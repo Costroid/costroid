@@ -120,11 +120,12 @@ func Worse(a, b string) string {
 // comes from the note.
 type CheaperRule struct {
 	Name, Page, Read string
-	// Keeps says what stays the same. Now and Product are set for a rule that
+	// Keeps says what stays the same, and Down when the change takes a resource
+	// that runs down, empty where it does not. Now and Product are set for a rule that
 	// offers a resource that runs an upgrade: what it does now, and what its
 	// new version is one of. Support says the value offered is a version.
-	Keeps, Now, Product string
-	Support             bool
+	Keeps, Down, Now, Product string
+	Support                   bool
 	// MadeFrom says that the instances made from the resource pay, and not the
 	// resource itself.
 	MadeFrom bool

@@ -172,6 +172,35 @@ rules:
     support: true
     check:
       engine_upgrade: the application and any parameter group fit the newer version.
+  # The same size on AWS's own processors. Each class left out has no such size
+  # there. The versions are the ones AWS lists beside the newer classes: a
+  # database that states none gets a newer one, unless it is made from another.
+  - name: rds_to_graviton
+    type: aws_db_instance
+    when: >-
+      attr("instance_class").matches("^db[.](t3[.](micro|small|medium|large|xlarge|2xlarge)|(m5|r5)[.](large|xlarge|2xlarge|4xlarge|8xlarge|12xlarge|16xlarge))$")
+      && attr("engine") in ["postgres", "mysql", "mariadb"]
+      && (!known("engine_version") && !configured("engine_version") && !configured("replicate_source_db") && !configured("snapshot_identifier") && !configured("restore_to_point_in_time") && !configured("s3_import")
+      || (attr("engine") + " " + attr("engine_version")).matches("^(postgres (1[3-7]([.]|$)|12($|[.]([7-9]|[1-9][0-9])([.-]|$)))|mysql 8[.][04]([.]|$)|mariadb (10[.]([456]|11)|11[.][48]|12[.]3)([.]|$))"))
+    set:
+      - {path: instance_class, to: &graviton 'attr("instance_class").replace("db.t3.", "db.t4g.").replace("db.m5.", "db.m6g.").replace("db.r5.", "db.r6g.")'}
+    keeps: &same_code The class has the same vCPUs and memory, and AWS says that the move needs no change of code.
+    page: &to_graviton https://aws.amazon.com/blogs/database/key-considerations-in-moving-to-graviton2-for-amazon-rds-and-amazon-aurora-databases/
+    read: 2026-11-26
+    running: restart
+    down: &down_for_class The database is down while AWS changes its class, in its next maintenance window unless the change is applied immediately.
+  - name: aurora_to_graviton
+    type: aws_rds_cluster_instance
+    when: >-
+      attr("instance_class").matches("^db[.](t3[.](medium|large)|r5[.](large|xlarge|2xlarge|4xlarge|8xlarge|12xlarge|16xlarge))$")
+      && (attr("engine") + " " + version).matches("^(aurora-mysql (5[.]7|8[.]0)([.]|$)|aurora-postgresql (17($|[.]([4-9]|[1-9][0-9]))|16($|[.][1-9])|15($|[.]([2-9]|[1-9][0-9]))|1[34]($|[.]([3-9]|[1-9][0-9]))|12($|[.]([89]|[1-9][0-9]))))")
+    set:
+      - {path: instance_class, to: *graviton}
+    keeps: *same_code
+    page: *to_graviton
+    read: 2026-11-26
+    running: restart
+    down: *down_for_class
   - name: documentdb_extended_support
     type: aws_docdb_cluster
     when: 'attr("engine_version").startsWith("3.6") && !configured("global_cluster_identifier") && !(known("global_cluster_identifier") && attr("global_cluster_identifier") != "") && referred_by("aws_docdb_global_cluster", "source_db_cluster_identifier", 0) == 0'
@@ -489,6 +518,31 @@ rules:
     keeps: It keeps the IOPS and the throughput that `gp2` gives at this size.
     page: https://aws.amazon.com/blogs/big-data/lower-your-amazon-opensearch-service-storage-cost-with-gp3-amazon-ebs-volumes/
     read: 2026-12-22
+    running: none
+  # Premium SSD gives a disk the IOPS and MB/s of its size, and up to 512 GiB
+  # bursts of 3,500 and 170. The offer buys them, so a small disk costs more and
+  # gets none. Premium SSD v2 takes no host caching, so the attachment must ask
+  # for none. A disk with a zone goes with a machine of that zone alone, as
+  # Premium SSD v2 asks for in most regions. Azure Disk Encryption does not
+  # encrypt it, https://learn.microsoft.com/en-us/azure/virtual-machines/windows/disk-encryption-windows.
+  - name: premium_ssd_to_v2
+    type: azurerm_managed_disk
+    when: >-
+      attr("storage_account_type") == "Premium_LRS" && configured("zone") && attr("create_option") == "Empty"
+      && !configured("tier") && !configured("encryption_settings")
+      && (!configured("on_demand_bursting_enabled") || !attr("on_demand_bursting_enabled")) && (!configured("performance_plus_enabled") || !attr("performance_plus_enabled")) && (!configured("max_shares") || attr("max_shares") == 1)
+      && attr("disk_size_gb") >= 8
+      && referred_by("azurerm_virtual_machine_data_disk_attachment", "managed_disk_id") == 1
+      && referrer_attr("azurerm_virtual_machine_data_disk_attachment", "managed_disk_id", "caching", "") == "None"
+      && !any_referrer("azurerm_virtual_machine_data_disk_attachment", "managed_disk_id", "write_accelerator_enabled")
+    set:
+      - {path: storage_account_type, to: '"PremiumV2_LRS"'}
+      - {path: disk_iops_read_write, to: 'cel.bind(size, attr("disk_size_gb"), size <= 512 ? 3500 : size <= 1024 ? 5000 : size <= 4096 ? 7500 : size <= 8192 ? 16000 : size <= 16384 ? 18000 : 20000)'}
+      - {path: disk_mbps_read_write, to: 'cel.bind(size, attr("disk_size_gb"), size <= 512 ? 170 : size <= 1024 ? 200 : size <= 4096 ? 250 : size <= 8192 ? 500 : size <= 16384 ? 750 : 900)'}
+      - {path: logical_sector_size, to: '512'}
+    keeps: It keeps the IOPS, the throughput and the sector size, bursts included. Premium SSD v2 does not work with Azure Disk Encryption or Azure Compute Gallery.
+    page: https://learn.microsoft.com/en-us/azure/virtual-machines/disks-types
+    read: 2026-12-06
     running: none
 
   # Microsoft says it of P0v3 against Standard and Premium v2, and of the whole

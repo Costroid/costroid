@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 563.36, after 1183.52
+month 2026-12, 744 hours; before 657.64, after 1282.8
 aws_db_instance.orders
   before instance hours: 744 Hours x 0.21 USD = 156.24 USD, RDSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   before storage: 100 GB-Months x 0.1 USD = 10 USD, RDSSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
@@ -7,6 +7,15 @@ aws_db_instance.orders
   after storage: 100 GB-Months x 0.1 USD = 10 USD, RDSSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after extended support: 2976 vCPU-Hours x 0.1 USD = 297.6 USD, RDSSKU0050.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
+  left out clients in other zones: Data between the database and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state, as replication to another Region does.
+aws_db_instance.stock
+  before instance hours: 744 Hours x 0.12 USD = 89.28 USD, GRVSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  before storage: 50 GB-Months x 0.1 USD = 5 USD, RDSSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after instance hours: 744 Hours x 0.12 USD = 89.28 USD, GRVSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 100 GB-Months x 0.1 USD = 10 USD, RDSSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
+  left out cpu credits: cpu_credit_vcpu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.072 per unit vCPU-Hours
   left out clients in other zones: Data between the database and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
   left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state, as replication to another Region does.
 aws_ebs_volume.data

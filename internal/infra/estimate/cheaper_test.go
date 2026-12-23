@@ -1,6 +1,7 @@
 package estimate
 
 import (
+	"encoding/json"
 	"fmt"
 	"maps"
 	"os"
@@ -34,6 +35,9 @@ var offered = map[string]struct {
 		"azurerm_postgresql_flexible_server.orders azure_postgresql_extended_support: version 12 to 16, USD 419.3184 less, complete",
 		"azurerm_postgresql_flexible_server.stock azure_postgresql_extended_support: version 13 to 16, USD 209.6592 less, complete",
 	}, unstated: 2},
+	"az-disk-typical": {offers: []string{
+		`azurerm_managed_disk.journal["journal"] premium_ssd_to_v2: storage_account_type Premium_LRS to PremiumV2_LRS, disk_iops_read_write <nil> to 3500, disk_mbps_read_write <nil> to 170, logical_sector_size <nil> to 512, USD 5.902688 less, complete`,
+	}},
 	"az-plan-typical": {offers: []string{
 		"azurerm_service_plan.scaled app_service_to_premium_v3: sku_name P1v2 to P0v3, USD 209.808 less, defaulted_attribute",
 		"azurerm_service_plan.shop app_service_to_premium_v3: sku_name S1 to P0v3, USD 71.424 less, complete",
@@ -49,6 +53,7 @@ var offered = map[string]struct {
 		"bare/Disk ebs_gp2_to_gp3: Properties.VolumeType <nil> to gp3, Properties.Iops <nil> to 3000, Properties.Throughput <nil> to 128, USD 0.2828125 less, defaulted_attribute",
 	}, unstated: 1},
 	"cheaper-settings": {offers: []string{
+		"aws_db_instance.stock rds_to_graviton: instance_class db.m5.large to db.m6g.large, USD 148.8 less, defaulted_attribute",
 		`aws_ebs_volume.data["a"] ebs_gp2_to_gp3: type gp2 to gp3, iops <nil> to 3600, throughput <nil> to 250, USD 16.1171875 less, complete`,
 		`aws_ebs_volume.data["b"] ebs_gp2_to_gp3: type gp2 to gp3, iops <nil> to 3600, throughput <nil> to 250, USD 16.1171875 less, complete`,
 		"aws_ebs_volume.ledger ebs_io1_to_io2: type io1 to io2, USD 156 less, complete",
@@ -60,6 +65,7 @@ var offered = map[string]struct {
 		"aws_instance.web ec2_previous_generation: instance_type m4.large to m5.large, USD 3.72 less, defaulted_attribute",
 		"aws_instance.web ec2_root_gp2_to_gp3: root_block_device[0].volume_type gp2 to gp3, root_block_device[0].iops <nil> to 3000, root_block_device[0].throughput <nil> to 128, USD 1.8828125 less, complete",
 		"aws_memorydb_cluster.profiles memorydb_redis_to_valkey: engine redis to valkey, engine_version 7.1 to 7.2, USD 178.56 less, complete",
+		"aws_rds_cluster_instance.shop aurora_to_graviton: instance_class db.r5.large to db.r6g.large, USD 44.64 less, defaulted_attribute",
 	}},
 	"cheaper-settings-payers": {offers: []string{
 		"aws_instance.files ec2_disk_gp2_to_gp3: ebs_block_device[0].volume_type gp2 to gp3, ebs_block_device[0].iops <nil> to 3600, ebs_block_device[0].throughput <nil> to 250, USD 16.1171875 less, complete",
@@ -74,6 +80,7 @@ var offered = map[string]struct {
 	}},
 	"cheaper-settings-running": {offers: []string{
 		"aws_db_instance.orders rds_postgres_extended_support: engine_version 13.20 to 15, USD 297.6 less, complete, until 2028-03-01, already runs",
+		"aws_db_instance.stock rds_to_graviton: instance_class db.t3.medium to db.t4g.medium, USD 29.76 less, complete, already runs",
 		"aws_ebs_volume.data ebs_gp2_to_gp3: type gp2 to gp3, iops 900 to 3600, throughput 0 to 250, USD 16.1171875 less, complete, already runs",
 		"aws_ebs_volume.plain ebs_gp2_to_gp3: type <nil> to gp3, iops <nil> to 3600, throughput <nil> to 250, USD 16.1171875 less, defaulted_attribute",
 	}, unstated: 1},
@@ -216,7 +223,7 @@ func TestEveryRuleHasAGoldenPlanItMakesAnOfferOn(t *testing.T) {
 	}
 }
 
-var ruleReads = regexp.MustCompile(`attr\("([^"]+)"`)
+var ruleReads = regexp.MustCompile(`\battr\("([^"]+)"`)
 
 // TestAnUnstatedValueLeavesTheOfferOut makes each value a rule reads one the
 // plan knows only after apply, and then a sensitive one: the rule makes no
@@ -327,6 +334,147 @@ func TestPremiumV3TakesThePlaceOfEachOlderSize(t *testing.T) {
 	}
 }
 
+// TestGravitonIsOfferedWhereTheVersionRunsOnIt changes the class or the version
+// of one database, or makes it from another with no version of its own. AWS's
+// tables name the versions.
+func TestGravitonIsOfferedWhereTheVersionRunsOnIt(t *testing.T) {
+	f := newFixture(t)
+	const single, aurora = "aws_db_instance.stock", "aws_rds_cluster_instance.shop"
+	for _, c := range []struct {
+		address string
+		set     map[string]any
+		offered bool
+	}{
+		{single, map[string]any{"engine_version": "16"}, true},
+		{single, map[string]any{"engine_version": "12.7"}, true},
+		{single, map[string]any{"engine_version": "12.22-rds.20250508"}, true},
+		{single, map[string]any{"engine_version": "12.6"}, false},
+		{single, map[string]any{"engine_version": "11.22"}, false},
+		{single, map[string]any{"engine_version": nil}, true},
+		{single, map[string]any{"engine_version": nil, "replicate_source_db": "arn:aws:rds:eu-central-1:123456789012:db:other"}, false},
+		{single, map[string]any{"engine_version": nil, "snapshot_identifier": "before"}, false},
+		{single, map[string]any{"instance_class": "db.m5.24xlarge"}, false},
+		{single, map[string]any{"instance_class": "db.m5d.large"}, false},
+		{single, map[string]any{"instance_class": "db.m6i.large"}, false},
+		{single, map[string]any{"engine": "oracle-se2", "engine_version": "19"}, false},
+		{aurora, map[string]any{"engine_version": "13.3"}, true},
+		{aurora, map[string]any{"engine_version": "17.3"}, false},
+		{aurora, map[string]any{"engine_version": "11.21"}, false},
+		{aurora, map[string]any{"instance_class": "db.r5.24xlarge"}, false},
+	} {
+		doc := readDocument(t, filepath.Join("testdata", "plans", "cheaper-settings"))
+		after := afterOf(t, doc, c.address)
+		for path, value := range c.set {
+			after[path] = value
+			configure(t, doc, c.address, path, value)
+		}
+		_, lines := cheaper(t, optionsOf(t, f, doc, estimatetest.At))
+		if got := slices.ContainsFunc(lines, func(line string) bool {
+			return strings.HasPrefix(line, c.address+" ") && strings.Contains(line, "_to_graviton:")
+		}); got != c.offered {
+			t.Errorf("%s with %v: offered %t, want %t", c.address, c.set, got, c.offered)
+		}
+	}
+}
+
+// TestEachEngineRunsOnGravitonFromAVersion holds the rules' own expressions to
+// the versions AWS lists, with no price in the way.
+func TestEachEngineRunsOnGravitonFromAVersion(t *testing.T) {
+	rules := rulesByName(t)
+	for _, c := range []struct {
+		rule, database string
+		runs           bool
+	}{
+		{"rds_to_graviton", "mysql 8.0.40", true},
+		{"rds_to_graviton", "mysql 8.4", true},
+		{"rds_to_graviton", "mysql 5.7.44", false},
+		{"rds_to_graviton", "mariadb 10.4.13", true},
+		{"rds_to_graviton", "mariadb 10.3.39", false},
+		{"rds_to_graviton", "mariadb 11.8.3", true},
+		{"rds_to_graviton", "mariadb 11.5.2", false},
+		{"rds_to_graviton", "postgres 17.6", true},
+		{"rds_to_graviton", "postgres 10.23", false},
+		{"aurora_to_graviton", "aurora-mysql 8.0.mysql_aurora.3.08.0", true},
+		{"aurora_to_graviton", "aurora-mysql 5.7.mysql_aurora.2.12.4", true},
+		{"aurora_to_graviton", "aurora-postgresql 12.7", false},
+		{"aurora_to_graviton", "aurora-postgresql 14.10", true},
+		{"aurora_to_graviton", "aurora-postgresql latest", false},
+	} {
+		// The last pattern of the rule is the one of the versions.
+		patterns := regexp.MustCompile(`matches\("([^"]+)"\)`).FindAllStringSubmatch(rules[c.rule].When, -1)
+		if got := regexp.MustCompile(patterns[len(patterns)-1][1]).MatchString(c.database); got != c.runs {
+			t.Errorf("%s on %s: %t, want %t", c.rule, c.database, got, c.runs)
+		}
+	}
+}
+
+// configure states path in the configuration of one resource, and takes it out
+// for a nil value.
+func configure(t *testing.T, doc document, address, path string, value any) {
+	t.Helper()
+	root := doc["configuration"].(map[string]any)["root_module"].(map[string]any)
+	for _, one := range root["resources"].([]any) {
+		if resource := one.(map[string]any); resource["address"] == address {
+			expressions := resource["expressions"].(map[string]any)
+			delete(expressions, path)
+			if value != nil {
+				expressions[path] = map[string]any{"constant_value": value}
+			}
+			return
+		}
+	}
+	t.Fatalf("the configuration has no %s", address)
+}
+
+// TestPremiumSSDV2IsOfferedWhereNothingIsLost changes the disk, or how a
+// machine takes it. The amounts hold the IOPS and the throughput of the size.
+func TestPremiumSSDV2IsOfferedWhereNothingIsLost(t *testing.T) {
+	f := newFixture(t)
+	const (
+		disk     = `azurerm_managed_disk.journal["journal"]`
+		attached = `azurerm_virtual_machine_data_disk_attachment.journal["journal"]`
+	)
+	for _, c := range []struct {
+		address, path string
+		to            any
+		want          string
+	}{
+		{disk, "disk_size_gb", json.Number("1024"), "disk_iops_read_write <nil> to 5000, disk_mbps_read_write <nil> to 200, logical_sector_size <nil> to 512, USD 48.4450112 less"},
+		{disk, "disk_size_gb", json.Number("2048"), "disk_iops_read_write <nil> to 7500, disk_mbps_read_write <nil> to 250,"},
+		{disk, "disk_size_gb", json.Number("8"), ""},
+		{disk, "zone", nil, ""},
+		{disk, "tier", "P30", ""},
+		{disk, "max_shares", json.Number("2"), ""},
+		{disk, "on_demand_bursting_enabled", true, ""},
+		{disk, "on_demand_bursting_enabled", false, "USD 5.902688 less"},
+		{disk, "performance_plus_enabled", true, ""},
+		{disk, "create_option", "Copy", ""},
+		{disk, "storage_account_type", "Premium_ZRS", ""},
+		{attached, "caching", "ReadOnly", ""},
+		{attached, "write_accelerator_enabled", true, ""},
+	} {
+		doc := readDocument(t, filepath.Join("testdata", "plans", "az-disk-typical"))
+		afterOf(t, doc, c.address)[c.path] = c.to
+		block, _, _ := strings.Cut(c.address, "[")
+		configure(t, doc, block, c.path, c.to)
+		_, lines := cheaper(t, optionsOf(t, f, doc, estimatetest.At))
+		got := ""
+		for _, line := range lines {
+			if strings.HasPrefix(line, disk+" ") {
+				got = line
+			}
+		}
+		if (got == "") != (c.want == "") || !strings.Contains(got, c.want) {
+			t.Errorf("%s %s %v: %q, want %q", c.address, c.path, c.to, got, c.want)
+		}
+	}
+	doc := readDocument(t, filepath.Join("testdata", "plans", "az-disk-typical"))
+	markAt(t, doc, attached, "caching", "after_unknown")
+	if found, lines := cheaper(t, optionsOf(t, f, doc, estimatetest.At)); len(lines) > 0 || found.Unknown != 1 {
+		t.Errorf("a caching not known until apply: %q, and %d resources leave a value out", lines, found.Unknown)
+	}
+}
+
 // TestAPayerDecidesWhetherItsClusterGetsAnOffer changes one instance of the
 // Aurora cluster that two instances pay for.
 func TestAPayerDecidesWhetherItsClusterGetsAnOffer(t *testing.T) {
@@ -350,8 +498,8 @@ func TestAPayerDecidesWhetherItsClusterGetsAnOffer(t *testing.T) {
 	}{
 		{"as planned", func(*testing.T, document) {}, "297.6", 2},
 		{"a class the newer version does not run on", set(reader, "instance_class", "db.r4.large"), "", 2},
-		{"a class not known", mark(writer, "instance_class", "after_unknown"), "", 3},
-		{"a sensitive class", mark(writer, "instance_class", "after_sensitive"), "", 3},
+		{"a class not known", mark(writer, "instance_class", "after_unknown"), "", 4},
+		{"a sensitive class", mark(writer, "instance_class", "after_sensitive"), "", 4},
 		{"a repeated version not known", mark(writer, "engine_version", "after_unknown"), "", 2},
 		{"the cluster in a global database", set("aws_rds_cluster.ledger", "global_cluster_identifier", "world"), "", 2},
 	} {

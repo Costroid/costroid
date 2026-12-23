@@ -286,7 +286,7 @@ Microsoft.Web/serverfarms.plan  instance hours          1488 Hours  USD 0.163   
 Microsoft.Web/serverfarms.plan  internet data transfer                                       left out
 Microsoft.Web/serverfarms.plan  other data transfer                                          left out
 
-USD 360.84 a month for 2026-12 (744 hours), USD 121.272 before the change, from price bundle b5cae8815bea990a.
+USD 360.84 a month for 2026-12 (744 hours), USD 121.272 before the change, from price bundle 0024d74a409d0493.
 ```
 
 The unit prices of this example are made up. Yours are Azure's list prices of the day. The change adds USD 239.568 a month here: the cache and the second instance. The site `shop-web` runs on the plan and has no charge of its own.
@@ -358,7 +358,7 @@ shop/Web      root volume          50 GB-Months  USD 0.08    USD 4.00   defaulte
 shop/Web      internet egress                                           left out
 shop/Web      other data transfer                                       left out
 
-USD 83.364 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle b5cae8815bea990a.
+USD 83.364 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 0024d74a409d0493.
 ```
 
 The unit prices of this example are made up. Yours are AWS's list prices of the day, in the stack's own Region.
@@ -451,7 +451,7 @@ aws:ec2:Instance::web               other data transfer                         
 aws:secretsmanager:Secret::api-key  secret               1 Secrets     USD 0.50    USD 0.50   complete
 aws:secretsmanager:Secret::api-key  requests                                                  left out
 
-USD 83.364 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle b5cae8815bea990a.
+USD 83.364 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 0024d74a409d0493.
 ```
 
 The unit prices of this example are made up. Yours are the list prices of the day, in the region of the stack.
@@ -2937,6 +2937,7 @@ Each rule comes from the provider's own page, which the comment links. These are
 | `aws_memorydb_cluster` | Redis OSS 7 to Valkey | An upgrade | [AWS](https://aws.amazon.com/blogs/database/amazon-elasticache-and-amazon-memorydb-announce-support-for-valkey/) |
 | `aws_db_instance`, and an `aws_rds_cluster` in three zones, with PostgreSQL or MySQL | A version with standard support | An upgrade | [Amazon RDS](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html) |
 | `aws_rds_cluster` with Aurora | A version with standard support | An upgrade | [Amazon Aurora](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/extended-support-charges.html) |
+| `aws_db_instance` with PostgreSQL, MySQL or MariaDB, and `aws_rds_cluster_instance` with Aurora | `t3`, `m5` and `r5` classes to the same size of `t4g`, `m6g` and `r6g`, where the version runs on it. In no release yet: this is on `main`, after 1.0.0-alpha.51. | Offered. AWS takes the database down to change its class | [AWS](https://aws.amazon.com/blogs/database/key-considerations-in-moving-to-graviton2-for-amazon-rds-and-amazon-aurora-databases/) |
 | `aws_docdb_cluster` with version 3.6 | Version 5.0 | An upgrade | [Amazon DocumentDB](https://docs.aws.amazon.com/documentdb/latest/devguide/docdb-mvu.html) |
 | `aws_eks_cluster` | A version with standard support | An upgrade | [Amazon EKS](https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html) |
 | `aws_elasticache_cluster`, `aws_elasticache_replication_group` | Redis OSS 7.1 | An upgrade | [Amazon ElastiCache](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/extended-support-charges.html) |
@@ -2945,6 +2946,7 @@ Each rule comes from the provider's own page, which the comment links. These are
 | `google_container_cluster` | A version with standard support | An upgrade | [GKE](https://cloud.google.com/kubernetes-engine/pricing) |
 | `azurerm_postgresql_flexible_server` | PostgreSQL 16 | An upgrade | [Microsoft](https://learn.microsoft.com/en-us/azure/postgresql/configure-maintain/extended-support) |
 | `azurerm_mysql_flexible_server` | MySQL 8.4 | An upgrade | [Microsoft](https://learn.microsoft.com/en-us/azure/mysql/concepts-version-policy) |
+| `azurerm_managed_disk` of `Premium_LRS` that states its zone, attached with `caching` set to `None` | `PremiumV2_LRS`, with the IOPS, the throughput and the sector size Premium SSD gives at the size. In no release yet: this is on `main`, after 1.0.0-alpha.51. | Not offered | [Microsoft](https://learn.microsoft.com/en-us/azure/virtual-machines/disks-types) |
 | `azurerm_service_plan` of size `S1` to `S3` or `P1v2` to `P3v2` | `P0v3`, `P1v3` or `P2v3`, the size with the same vCPUs. In no release yet: this is on `main`, after 1.0.0-alpha.51. | Not offered | [Microsoft](https://azure.microsoft.com/en-us/blog/new-azure-app-service-plans-fuel-greater-choice-and-savings/) |
 
 An offer needs all of this:
@@ -2968,10 +2970,12 @@ For a resource that already runs, "An upgrade" in the table means that the comme
 `module.db.aws_db_instance.orders` pays for Extended Support. PostgreSQL `15` would cost USD 297.60 a month less at list price. It is an upgrade to plan and test, and standard support for `15` ends on 2028-02-29. The instance class and the storage stay as they are ([page](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html)).
 ```
 
+- **Another class of a database.** A database that runs is down while AWS changes its class. That happens in its next maintenance window, or at once with `apply_immediately`. The figure is at list price: a reserved instance covers one type of class, so one you hold for `r5` does not cover `r6g`.
 - **A newer version of a database.** Test the application on a copy first. Terraform refuses a new major version of an `aws_db_instance` until `allow_major_version_upgrade` is `true`. A parameter group belongs to one version, so the newer version needs its own.
 - **Aurora and DocumentDB.** Terraform refuses a new major version of the cluster too until `allow_major_version_upgrade` is `true`. The cluster is not available during an upgrade in place. When DocumentDB instances have a `t3` or `t4g` class, give the primary one at least `db.r5.large` or `db.r6g.large` before you start, as AWS asks. It can go back afterwards.
 - **Kubernetes.** A control plane moves one minor version at a time. The comment names the version that ends the fee, which can be several upgrades away. Upgrade the nodes and the add-ons with it.
 - **Valkey.** It reads the commands of Redis OSS 7. Check that the client library works with it, and give the cache a parameter group of the Valkey family.
+- **Premium SSD v2.** It takes no host caching, so an attachment that asks for some gets no offer. Azure Disk Encryption does not encrypt it, and an image of Azure Compute Gallery cannot hold it. Encryption at rest on the server side works as before.
 - **A launch template.** It costs nothing itself, so the comment names the instances made from it. The offer is for instances that do not run yet. A group that runs keeps its instances until they are replaced, so a template in use gets no offer.
 - **A newer instance type.** `m5`, `c5`, `r5` and `i3` present their disks as NVMe devices or need the ENA driver, so an old image may not start. Check the image first.
 
