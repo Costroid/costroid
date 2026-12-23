@@ -20,6 +20,11 @@ var unreleasedMark = regexp.MustCompile("In no release yet: this is on `main`, a
 // empties this list.
 var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "- The line names each project that is missing when every failed command had a `--project`."},
+	{"serve.md", "### A GitLab on another port, path or issuer"},
+	{"troubleshooting.md", "| `costroid: --gitlab-host <value> names <name>, which is not a GitLab host."},
+	{"troubleshooting.md", "| `costroid: --gitlab-host <value> states an issuer that is not"},
+	{"troubleshooting.md", "| `costroid: --gitlab-host <value> states an issuer for gitlab.com"},
+	{"troubleshooting.md", "| `costroid: --gitlab-host <value> states the issuer of <host>"},
 }
 
 // latestRelease is the version of the first release CHANGELOG.md describes.

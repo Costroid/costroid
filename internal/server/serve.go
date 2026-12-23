@@ -51,8 +51,8 @@ var ServeUsage = cli.Page{
 	Command: "serve",
 	Summary: "serve runs the ingest service.",
 	Usage: []string{
-		"costroid serve [--addr :8080] [--gitlab-host HOST]... [--bind KIND:ID]...",
-		"               [--egress-allow HOST]...",
+		"costroid serve [--addr :8080] [--gitlab-host HOST[=ISSUER]]...",
+		"               [--bind KIND:ID]... [--egress-allow HOST]...",
 	},
 	Examples: []string{
 		"costroid serve",
@@ -62,7 +62,8 @@ var ServeUsage = cli.Page{
 	},
 	Flags: []cli.Row{
 		{"--addr ADDRESS", "the address to listen on"},
-		{"--gitlab-host HOST", "a GitLab host whose CI tokens are trusted"},
+		{"--gitlab-host HOST[=ISSUER]", `a GitLab host whose CI tokens are trusted, and
+the issuer they state when it is not https://HOST`},
 		{"--bind KIND:ID", `an SCM owner for this instance's tenant,
 github-owner:ID or gitlab-namespace:ID`},
 		{"--egress-allow HOST", "an exact host the service may call"},
@@ -72,7 +73,19 @@ github-owner:ID or gitlab-namespace:ID`},
 default.
 
 --gitlab-host trusts the CI tokens of one more GitLab instance. GitHub Actions
-and gitlab.com are trusted by default.
+and gitlab.com are trusted by default. HOST is what CI_SERVER_HOST holds in that
+instance's jobs, with no port and no path.
+
+Its tokens state https://HOST as their issuer, unless GitLab answers on another
+port, under a path or on http, or was given an issuer of its own. Then state the
+issuer after the host, as the tokens write it:
+
+  --gitlab-host gitlab.example.com=https://gitlab.example.com:8443
+
+The keys are read at the issuer's /oauth/discovery/keys, and its host belongs on
+the egress allowlist. With an http:// issuer they cross the network unprotected:
+whoever can change that traffic can put a key of their own in, and then sign
+tokens for any project on that GitLab.
 
 --bind gives an SCM owner to this instance's tenant, and needs the owner role.
 It names the owner by the number its CI tokens state, which stays with the
@@ -128,7 +141,7 @@ with; a key ARN names its own region`},
 
 type serveOptions struct {
 	addr        string
-	gitlabHosts []string
+	gitlabs     []oidc.Issuer
 	bindings    []store.Binding
 	egressAllow []string
 }
@@ -148,7 +161,7 @@ func parseServe(args []string, stderr io.Writer) (serveOptions, error) {
 	options := serveOptions{}
 	var gitlab, binds, allow repeated
 	set.StringVar(&options.addr, "addr", ":8080", "the address to listen on")
-	set.Var(&gitlab, "gitlab-host", "a GitLab host whose CI tokens are trusted")
+	set.Var(&gitlab, "gitlab-host", "a GitLab host whose CI tokens are trusted, HOST or HOST=ISSUER")
 	set.Var(&binds, "bind", "an SCM owner for this instance's tenant, github-owner:ID or gitlab-namespace:ID")
 	set.Var(&allow, "egress-allow", "an exact host the service may call")
 	if err := cli.Parse(set, args, stderr); err != nil {
@@ -157,7 +170,11 @@ func parseServe(args []string, stderr io.Writer) (serveOptions, error) {
 	if err := cli.NoArgument(set); err != nil {
 		return serveOptions{}, err
 	}
-	options.gitlabHosts = gitlab
+	var err error
+	options.gitlabs, err = gitlabIssuers(gitlab)
+	if err != nil {
+		return serveOptions{}, cli.Mistaken("serve", err)
+	}
 	for _, text := range binds {
 		binding, err := parseBinding("--bind", text)
 		if err != nil {
@@ -165,10 +182,9 @@ func parseServe(args []string, stderr io.Writer) (serveOptions, error) {
 		}
 		options.bindings = append(options.bindings, binding)
 	}
-	if err := trustedHosts(options.bindings, options.gitlabHosts); err != nil {
+	if err := trustedHosts(options.bindings, options.gitlabs); err != nil {
 		return serveOptions{}, cli.Mistaken("serve", err)
 	}
-	var err error
 	options.egressAllow, err = egress.ParseList(allow, os.Getenv(envEgress))
 	if err != nil {
 		return serveOptions{}, err
@@ -222,16 +238,60 @@ func idBinding(flagName, text, host, id string) (store.Binding, error) {
 
 // trustedHosts refuses a binding of a GitLab namespace on a host whose tokens
 // the service does not trust, since no token could ever reach it.
-func trustedHosts(bindings []store.Binding, gitlabHosts []string) error {
+func trustedHosts(bindings []store.Binding, gitlabs []oidc.Issuer) error {
 	for _, binding := range bindings {
 		if binding.ID == "" || binding.Host == githubHost || binding.Host == gitlabHost {
 			continue
 		}
-		if !slices.Contains(gitlabHosts, binding.Host) {
+		if !slices.ContainsFunc(gitlabs, func(issuer oidc.Issuer) bool { return issuer.Host == binding.Host }) {
 			return fmt.Errorf("--bind %s names %s, which no --gitlab-host trusts", bindingFlag(binding.Host, binding.ID), binding.Host)
 		}
 	}
 	return nil
+}
+
+// gitlabIssuers reads each --gitlab-host. One issuer answers for one host: a
+// second host under it, and any host under GitHub's or gitlab.com's, is
+// refused, because a token states its issuer and never its host.
+func gitlabIssuers(flags []string) ([]oidc.Issuer, error) {
+	hosts := map[string]string{oidc.GitHub().URL: githubHost, oidc.GitLab(gitlabHost).URL: gitlabHost}
+	var issuers []oidc.Issuer
+	for _, text := range flags {
+		issuer, err := gitlabIssuer(text)
+		if err != nil {
+			return nil, err
+		}
+		switch host, taken := hosts[issuer.URL]; {
+		case !taken:
+			hosts[issuer.URL] = issuer.Host
+			issuers = append(issuers, issuer)
+		case host != issuer.Host:
+			return nil, fmt.Errorf("--gitlab-host %q states the issuer of %s, and one issuer answers for one host", text, host)
+		}
+	}
+	return issuers, nil
+}
+
+// gitlabIssuer reads one --gitlab-host, HOST or HOST=ISSUER. The issuer is kept
+// as written, because a token's is compared with it character for character.
+func gitlabIssuer(text string) (oidc.Issuer, error) {
+	name, stated, found := strings.Cut(text, "=")
+	host := strings.ToLower(name)
+	if !bindingHost.MatchString(host) || host == githubHost {
+		return oidc.Issuer{}, fmt.Errorf("--gitlab-host %q names %q, which is not a GitLab host. Name the host alone, and state an issuer with a port or a path after it: --gitlab-host gitlab.example.com=https://gitlab.example.com:8443", text, name)
+	}
+	if !found {
+		return oidc.GitLabAt(host, "https://"+name), nil
+	}
+	if host == gitlabHost {
+		return oidc.Issuer{}, fmt.Errorf("--gitlab-host %q states an issuer for gitlab.com, which has its own and is trusted without the flag", text)
+	}
+	issuer, err := url.Parse(stated)
+	if err != nil || (issuer.Scheme != "https" && issuer.Scheme != "http") || issuer.Hostname() == "" ||
+		issuer.User != nil || strings.ContainsAny(stated, "?#") {
+		return oidc.Issuer{}, fmt.Errorf("--gitlab-host %q states an issuer that is not an https:// or http:// address of a host, a port and a path", text)
+	}
+	return oidc.GitLabAt(host, stated), nil
 }
 
 // Main runs costroid serve until ctx ends and returns an exit code. An
@@ -411,11 +471,7 @@ func ownAudience(audience string) error {
 }
 
 func issuersOf(options serveOptions) []oidc.Issuer {
-	issuers := []oidc.Issuer{oidc.GitHub(), oidc.GitLab("gitlab.com")}
-	for _, host := range options.gitlabHosts {
-		issuers = append(issuers, oidc.GitLab(host))
-	}
-	return issuers
+	return append([]oidc.Issuer{oidc.GitHub(), oidc.GitLab(gitlabHost)}, options.gitlabs...)
 }
 
 // logAllowlist states the list once, and names each trusted issuer whose keys
