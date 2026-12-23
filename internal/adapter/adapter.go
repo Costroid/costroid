@@ -121,6 +121,10 @@ type Request struct {
 	ContextInputTokens int64
 	Grain              Grain
 	Tokens             Tokens
+	// WebSearches counts the searches the provider ran for the entry with its
+	// own search tool. It bills each beside the tokens, so no token count
+	// holds what they cost.
+	WebSearches int64
 	// AssumedWrite is the cache write class that took tokens whose lifetime the
 	// source did not report, by the adapter's rule. Empty when it reported all.
 	AssumedWrite focus.TokenClass

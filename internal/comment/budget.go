@@ -18,9 +18,11 @@ type capCheck struct {
 	grade string
 	// compared says one currency and basis matched the budget's, and the
 	// fields below hold.
-	compared  bool
-	cost      decimal.Decimal
-	basis     string
+	compared bool
+	cost     decimal.Decimal
+	basis    string
+	// partial are the bases of figures that leave web searches out.
+	partial   map[spendKey]bool
 	remainder decimal.Decimal
 	overshoot decimal.Decimal
 	// overshootTokens is nil when the rows hold too many requests to keep.
@@ -32,7 +34,7 @@ func (i Input) capCheck() *capCheck {
 	if i.Budget == nil {
 		return nil
 	}
-	check := &capCheck{amount: *i.Budget, grade: weakestGrade(i.Ledger.Figures)}
+	check := &capCheck{amount: *i.Budget, grade: weakestGrade(i.Ledger.Figures), partial: i.Ledger.partial()}
 	bases := map[string]bool{}
 	for _, figure := range i.Ledger.Figures {
 		if figure.Currency == budgetCurrency {
@@ -146,7 +148,7 @@ func (c *capCheck) held() string {
 // under or over the cap it is, so the difference never stands apart from the
 // basis of the cost it was taken from.
 func (c *capCheck) spent() string {
-	spent := " Cost: " + Money(budgetCurrency, c.cost.String()) + atList([]string{c.basis}) + ", "
+	spent := " Cost: " + Money(budgetCurrency, c.cost.String()) + atList([]string{markedBasis(c.partial, budgetCurrency, c.basis)}) + ", "
 	if c.overshoot.Sign() == 0 {
 		return spent + Money(budgetCurrency, c.remainder.String()) + " under the cap."
 	}

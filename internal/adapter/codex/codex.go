@@ -457,8 +457,11 @@ type Session struct {
 	turnOpen      bool
 	// turnsStarted counts the stream's turn.started lines.
 	turnsStarted int
-	total        usage
-	turns        []adapter.Request
+	// searches counts the web searches the stream completed since the last
+	// turn did.
+	searches int64
+	total    usage
+	turns    []adapter.Request
 	// unreadTurn is why a turn.completed line could not be taken. The line
 	// holds the run's figures, so the run's reading stops at Finish.
 	unreadTurn error
@@ -523,6 +526,13 @@ func (s *Session) Feed(line []byte, at time.Time) error {
 		s.turnStart = at
 		s.turnOpen = true
 		s.turnsStarted++
+	case "item.completed":
+		var completed struct {
+			Item responseItem `json:"item"`
+		}
+		if json.Unmarshal(line, &completed) == nil && completed.Item.Type == "web_search" && completed.Item.Action.searched() {
+			s.searches++
+		}
 	case "turn.completed":
 		s.readTurn(line, at)
 	case "turn.failed", "error":
@@ -586,8 +596,10 @@ func (s *Session) completeTurn(total usage, at time.Time) error {
 		ContextInputTokens: turn.InputTokens,
 		Grain:              adapter.PerTurn,
 		Tokens:             tokens,
+		WebSearches:        s.searches,
 		AssumedWrite:       assumedWrite(tokens),
 	})
+	s.searches = 0
 	return nil
 }
 

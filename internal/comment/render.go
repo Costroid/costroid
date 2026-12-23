@@ -618,6 +618,8 @@ type view struct {
 	// Repriced says which names the report priced again as the base's
 	// costroid.yml states them, empty when it priced none again.
 	Repriced string
+	// Searches says what the web searches the figures leave out cost.
+	Searches string
 	// Subscription says a figure's rows all note a subscription login, and
 	// what that means for the figure. The figure's cell carries the mark.
 	Subscription string
@@ -699,6 +701,7 @@ func (i Input) view() view {
 		FiguresOmitted: i.Ledger.FiguresOmitted,
 		Fallback:       fallbackSentence(i.Ledger),
 		Repriced:       i.Prices.repricedParagraph(),
+		Searches:       i.Ledger.searchesParagraph(shown),
 		Purpose:        purposeLine(i.request()),
 		AccountURL:     i.accountLink(),
 		CheckRuns:      i.onGitHub(),
@@ -736,7 +739,7 @@ func (i Input) view() view {
 	for index, figure := range i.Ledger.Figures {
 		line := figureLine{
 			Cost:  Money(figure.Currency, figure.Cost.String()),
-			Basis: basisLabels[figure.Basis],
+			Basis: basisLabel(figure.basis()),
 			Note:  figureNote(figure, i.agentStated(), shown),
 		}
 		if figure.FallbackRows > 0 {
@@ -802,7 +805,7 @@ func traceOf(figure Figure, number int, shown, checkRuns bool) traceBlock {
 	if !shown {
 		return withheldTrace(figure, number, checkRuns)
 	}
-	block := traceBlock{Shown: true, Summary: "How " + Money(figure.Currency, figure.Cost.String()) + atList([]string{figure.Basis}) + " was computed", Omitted: figure.TraceOmitted}
+	block := traceBlock{Shown: true, Summary: "How " + Money(figure.Currency, figure.Cost.String()) + atList([]string{figure.basis()}) + " was computed", Omitted: figure.TraceOmitted}
 	for _, trace := range figure.Trace {
 		block.Lines = append(block.Lines, traceLine{
 			Catalog:   catalogCell(trace.Catalog),

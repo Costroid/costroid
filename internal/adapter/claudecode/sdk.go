@@ -356,6 +356,7 @@ func (s *Session) sdkReport(file string, requests []adapter.Request, facts fileF
 			return report, err
 		}
 		requests = append(requests, more...)
+		statedSearches(requests, totals)
 	default:
 		perModel, err := s.perModel()
 		if err != nil {

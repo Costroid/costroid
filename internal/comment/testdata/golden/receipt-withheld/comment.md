@@ -14,7 +14,7 @@ Amounts are off on this public repository (`comment.show_cost: false`). The rows
 <details>
 <summary>Developer-machine sessions</summary>
 
-Developer-machine sessions, unchecked: 2 sessions of Claude Code from 2026-11-18 to 2026-11-20 (UTC), priced at list (List-equivalent, not billed), as `octocat` stated them in [a comment](https://github.com/example/widgets/pull/7#issuecomment-2471000001) on 2026-11-20. No budget reads this figure, and it is not added to the run's. Amounts are withheld here.
+Developer-machine sessions, unchecked: 2 sessions of Claude Code from 2026-11-18 to 2026-11-20 (UTC), priced at list (List-equivalent, not billed), as `octocat` stated them in [a comment](https://github.com/example/widgets/pull/7#issuecomment-2471000001) on 2026-11-20. It counts tokens alone, never a web search. No budget reads this figure, and it is not added to the run's. Amounts are withheld here.
 
 </details>
 

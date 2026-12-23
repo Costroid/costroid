@@ -423,11 +423,12 @@ func (i Input) runBases() []string {
 		return nil
 	}
 	var bases []string
+	partial := i.Ledger.partial()
 	for _, basis := range basisOrder {
 		if slices.ContainsFunc(i.Ledger.Figures, func(figure Figure) bool {
 			return figure.Currency == budgetCurrency && figure.Basis == basis
 		}) {
-			bases = append(bases, basis)
+			bases = append(bases, markedBasis(partial, budgetCurrency, basis))
 		}
 	}
 	return bases
@@ -697,10 +698,11 @@ func (i Input) lifetimeBases() []string {
 		return nil
 	}
 	var bases []string
+	partial := i.Ledger.partial()
 	for _, basis := range basisOrder {
 		for _, figure := range i.Lifetime.Figures {
 			if figure.Currency == budgetCurrency && figure.Basis == basis {
-				bases = append(bases, basis)
+				bases = append(bases, markedBasis(partial, budgetCurrency, basis))
 				break
 			}
 		}
@@ -716,11 +718,11 @@ func totalBases(bases []string) string {
 	case 0:
 		return "The total adds every basis together, at list."
 	case 1:
-		return "The total is at list (" + basisLabels[bases[0]] + ")."
+		return "The total is at list (" + basisLabel(bases[0]) + ")."
 	}
 	labels := make([]string, len(bases))
 	for index, basis := range bases {
-		labels[index], _, _ = strings.Cut(basisLabels[basis], ",")
+		labels[index], _, _ = strings.Cut(basisLabel(basis), ",")
 	}
 	return "The total adds " + listed(labels, 0) + " together, at list."
 }

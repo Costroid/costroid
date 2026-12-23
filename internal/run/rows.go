@@ -137,15 +137,44 @@ func (b rowBuilder) sessionRows(report adapter.Report, notes []string) ([]focus.
 		if err != nil {
 			return nil, err
 		}
+		searches, err := b.webSearches(request)
+		if err != nil {
+			return nil, err
+		}
+		var searched []string
+		if searches.Count > 0 {
+			searched = []string{searches.Note()}
+		}
 		for _, count := range request.Tokens.Counts() {
-			row, err := b.row(report, request, reported, count, notes)
+			row, err := b.row(report, request, reported, count, slices.Concat(notes, searched))
 			if err != nil {
 				return nil, err
 			}
 			rows = append(rows, row)
+			// One row of the request notes its searches, so a reader that adds
+			// the rows' notes counts each search once.
+			searched = nil
 		}
 	}
 	return rows, nil
+}
+
+// webSearches are the web searches a request ran, with what the catalog says
+// one costs, and the zero value for a request that ran none.
+func (b rowBuilder) webSearches(request adapter.Request) (focus.WebSearches, error) {
+	if request.WebSearches <= 0 {
+		return focus.WebSearches{}, nil
+	}
+	start, _ := focus.ChargePeriod(request.Start, request.End)
+	each, priced, err := b.catalog.WebSearch(request.Provider, start)
+	if err != nil {
+		return focus.WebSearches{}, err
+	}
+	searches := focus.WebSearches{Count: request.WebSearches}
+	if priced {
+		searches.Each = &each
+	}
+	return searches, nil
 }
 
 // pricedAs is the request as its rows are priced: on a name prices.models
@@ -368,6 +397,29 @@ func listTotal(rows []focus.Row) decimal.Decimal {
 		total = total.Add(row.ListCost)
 	}
 	return total
+}
+
+// LeftOut is what the rows' notes say their total leaves out: the web searches
+// the run made, and what they cost at list.
+type LeftOut struct {
+	WebSearches int64
+	Cost        decimal.Decimal
+	// Unpriced counts the searches the catalog states no price for, which
+	// Cost leaves out.
+	Unpriced int64
+}
+
+func leftOut(rows []focus.Row) LeftOut {
+	var left LeftOut
+	for _, row := range rows {
+		searches, _ := focus.WebSearchesNoted(row.ChargeDescription)
+		left.WebSearches += searches.Count
+		left.Cost = left.Cost.Add(searches.Cost())
+		if searches.Each == nil {
+			left.Unpriced += searches.Count
+		}
+	}
+	return left
 }
 
 // FallbackModel is a model with tokens the catalog's fallback tier priced.

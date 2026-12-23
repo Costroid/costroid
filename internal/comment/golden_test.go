@@ -393,6 +393,13 @@ func goldenStates(t *testing.T) map[string]Input {
 	suggestion.Ledger = ledgerOf(t, sampleFields(), cloud)
 	states["fallback-price-suggested"] = suggestion
 
+	searched := searchedInput(t)
+	states["web-searches"] = searched
+	states["web-searches-withheld"] = withheld(searched)
+	unpricedSearch := realInput(t)
+	unpricedSearch.Ledger = ledgerOf(t, searchedFields("list_equivalent", focus.WebSearches{Count: 1}))
+	states["web-searches-unpriced"] = unpricedSearch
+
 	// The base's prices.models prices my-gpt-deployment as gpt-5.5, and the
 	// run priced its rows so. Then a run whose own costroid.yml priced the
 	// name as gpt-5.5, at a base that states nothing of it, so the report

@@ -83,11 +83,32 @@ type rolloutLog struct {
 	tasks    int
 	settled  usage
 	requests []adapter.Request
+	// searches counts the web searches the file shows since the last request
+	// settled. A response's items come before its usage, so they are the next
+	// request's.
+	searches int64
 	problem  string
 	// sent is when the file last showed input leave for the model, at the
 	// task's start or as a tool's output, with no request settled since. Zero
 	// means no request is in flight.
 	sent time.Time
+}
+
+// responseItem is what the reader wants of a response item: its type, and what
+// a web search call did.
+type responseItem struct {
+	Type   string    `json:"type"`
+	Action webAction `json:"action"`
+}
+
+// webAction is what one call of OpenAI's web search tool did. A call that
+// opens a page or looks inside one is no search.
+type webAction struct {
+	Type string `json:"type"`
+}
+
+func (a webAction) searched() bool {
+	return a.Type != "open_page" && a.Type != "find_in_page"
 }
 
 // toolOutputs are the response items that carry a tool's result back to the
@@ -192,8 +213,8 @@ func (s *Session) applySubagent(read subagentRead) {
 }
 
 // apply reads one line. Only the lines named here are parsed past their
-// envelope, and of a response item only its type, so nothing a prompt or a
-// tool wrote is ever decoded.
+// envelope, and of a response item only its type and its action's, so nothing
+// a prompt or a tool wrote is ever decoded.
 func (l *rolloutLog) apply(line []byte, model string) {
 	if l.problem != "" {
 		return
@@ -235,12 +256,16 @@ func (l *rolloutLog) applyEntry(entry rolloutEntry, model string) error {
 		}
 		l.applyEvent(message, entry.Timestamp, model)
 	case "response_item":
-		var item struct {
-			Type string `json:"type"`
-		}
+		var item responseItem
 		// An item is never usage, so one that does not decode stops nothing.
-		if json.Unmarshal(entry.Payload, &item) == nil && slices.Contains(toolOutputs, item.Type) {
+		if json.Unmarshal(entry.Payload, &item) != nil {
+			return nil
+		}
+		switch {
+		case slices.Contains(toolOutputs, item.Type):
 			l.sent = entry.Timestamp
+		case item.Type == "web_search_call" && item.Action.searched():
+			l.searches++
 		}
 	}
 	return nil
@@ -292,7 +317,9 @@ func (l *rolloutLog) settle(total, last usage, id string, at time.Time, model st
 		return
 	}
 	l.settled = total
-	l.requests = append(l.requests, l.request(id, last, tokens, at, model))
+	request := l.request(id, last, tokens, at, model)
+	request.WebSearches, l.searches = l.searches, 0
+	l.requests = append(l.requests, request)
 	l.start = at
 	l.sent = time.Time{}
 }

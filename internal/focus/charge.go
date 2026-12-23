@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -121,6 +122,76 @@ func MappedNoted(description string) (string, bool) {
 		return "", false
 	}
 	return models[0], true
+}
+
+// searchesLeft opens the note of a row whose request ran web searches the
+// provider bills beside its tokens. searchPriced and searchEach hold the price
+// of one, and searchUnpriced stands in their place when the catalog has none.
+const (
+	searchesLeft   = "web searches left out: "
+	searchPriced   = ", at USD "
+	searchEach     = " each"
+	searchUnpriced = ", with no price in the catalog"
+)
+
+// WebSearches are the searches a request ran on its provider's own search
+// tool. The provider bills each beside the tokens, and a row holds tokens
+// alone, so one row of the request notes them and no row's cost holds them.
+type WebSearches struct {
+	Count int64
+	// Each is what one costs at list, nil when the catalog states no price.
+	Each *decimal.Decimal
+}
+
+// Note is the note one row of the request carries.
+func (w WebSearches) Note() string {
+	head := searchesLeft + strconv.FormatInt(w.Count, 10)
+	if w.Each == nil {
+		return head + searchUnpriced
+	}
+	return head + searchPriced + w.Each.String() + searchEach
+}
+
+// Cost is what the searches cost at list, zero when they have no price.
+func (w WebSearches) Cost() decimal.Decimal {
+	if w.Each == nil {
+		return decimal.Decimal{}
+	}
+	return w.Each.Mul(decimal.FromInt(w.Count))
+}
+
+// WebSearchesNoted reads the web searches a row's description says its cost
+// leaves out. The note must be one whole note of the description, as Note
+// writes it, and the only one of its kind.
+func WebSearchesNoted(description string) (WebSearches, bool) {
+	var found []WebSearches
+	for note := range strings.SplitSeq(description, "; ") {
+		rest, opens := strings.CutPrefix(note, searchesLeft)
+		if !opens {
+			continue
+		}
+		stated, price, _ := strings.Cut(rest, ",")
+		count, err := strconv.ParseInt(stated, 10, 64)
+		if err != nil || count < 1 {
+			continue
+		}
+		searches := WebSearches{Count: count}
+		each, priced := strings.CutPrefix(","+price, searchPriced)
+		if each, closes := strings.CutSuffix(each, searchEach); priced && closes {
+			amount, err := decimal.Parse(each)
+			if err != nil {
+				continue
+			}
+			searches.Each = &amount
+		}
+		if searches.Note() == note {
+			found = append(found, searches)
+		}
+	}
+	if len(found) != 1 {
+		return WebSearches{}, false
+	}
+	return found[0], true
 }
 
 // ResidencyNote states a residency multiplier in ChargeDescription.

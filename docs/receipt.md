@@ -64,12 +64,14 @@ The line appears on the first report after the comment is posted: push a commit,
 The comment, the check run's summary and the job summary carry the same line under the run's figures, in a folded section labelled `Developer-machine sessions`:
 
 ```text
-Developer-machine sessions, unchecked: USD 11.4619213 at list (List-equivalent, not billed), 2 sessions of Claude Code from 2026-11-18 to 2026-11-20 (UTC), as `octocat` stated them in [a comment](https://github.com/example/widgets/pull/7#issuecomment-2471000001) on 2026-11-20. No budget reads this figure, and it is not added to the run's.
+Developer-machine sessions, unchecked: USD 11.4619213 at list (List-equivalent, not billed), 2 sessions of Claude Code from 2026-11-18 to 2026-11-20 (UTC), as `octocat` stated them in [a comment](https://github.com/example/widgets/pull/7#issuecomment-2471000001) on 2026-11-20. It counts tokens alone, never a web search. No budget reads this figure, and it is not added to the run's.
 ```
 
 Every figure, login, day and link in that line is an example.
 
 The report prices the counts at the catalog its own binary carries, never at a price the receipt states. The basis is list-equivalent: a session file does not say how the session was billed. A model the catalog does not name takes a [fallback price](catalog.md#the-fallback-tier), never zero. A session the run's own rows also hold is left out of the receipt, so no session counts twice: `sessions`, in the line and in the result object, counts the sessions read after those are left out, and the line names how many were left out when any were.
+
+The provider charges for each web search its own tool ran beside the tokens. A receipt has no field for them, so the line never holds them. `costroid receipt` warns on standard error how many it found.
 
 Where the workflow asks for receipts and the author posted none, the line says so:
 

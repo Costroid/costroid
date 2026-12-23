@@ -46,6 +46,10 @@
 {{.PastCap}}
 
 {{end -}}
+{{if .Searches -}}
+{{.Searches}}
+
+{{end -}}
 {{if .Fallback -}}
 {{.Fallback}}
 
@@ -289,6 +293,10 @@ Amounts are withheld, because `comment.show_cost` or the repository's visibility
 {{- end}}
 {{if .PastCap -}}
 {{.PastCap}}
+
+{{end -}}
+{{if .Searches -}}
+{{.Searches}}
 
 {{end -}}
 {{if .Fallback -}}

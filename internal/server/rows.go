@@ -465,6 +465,9 @@ func (f rowFields) applyTags(c *charge, tags map[string]string, drops map[string
 	if err := f.readMapping(c, tags[focus.TagModel]); err != nil {
 		return err
 	}
+	if err := f.readSearches(c); err != nil {
+		return err
+	}
 	if ttl, stated := tags[focus.TagAssumedTTL]; stated {
 		if ttl != c.class.Lifetime() {
 			return invalidRow(f.line, "costroid/assumed_ttl is not the lifetime of this row's class")
@@ -507,6 +510,19 @@ func (f rowFields) readMapping(c *charge, reported string) error {
 	}
 	c.reported = reported
 	c.notes = append(c.notes, focus.MappedNote(c.model))
+	return nil
+}
+
+// readSearches keeps the note of a row whose request ran web searches its
+// cost leaves out, so the ledger's copy of the row never reads as whole.
+func (f rowFields) readSearches(c *charge) error {
+	description, err := f.text(columnDescription)
+	if err != nil {
+		return err
+	}
+	if searches, noted := focus.WebSearchesNoted(description); noted {
+		c.notes = append(c.notes, searches.Note())
+	}
 	return nil
 }
 

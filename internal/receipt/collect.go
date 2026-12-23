@@ -39,6 +39,9 @@ type Scope struct {
 // Tally is what Collect counted and what it left out, in requests.
 type Tally struct {
 	Counted int
+	// WebSearches counts the searches the counted requests ran on Anthropic's
+	// own search tool, which a receipt has no field for.
+	WebSearches int64
 	// Elsewhere counts the requests made on another branch, and NoBranch
 	// those whose line recorded none.
 	Elsewhere, NoBranch int
@@ -80,6 +83,7 @@ func Collect(requests []claudecode.LocalRequest, scope Scope) (Receipt, Tally, e
 			return Receipt{}, tally, err
 		}
 		tally.Counted++
+		tally.WebSearches += request.WebSearches
 	}
 	if len(entries) == 0 {
 		return Receipt{}, tally, ErrNoSessions

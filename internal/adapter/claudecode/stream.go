@@ -129,6 +129,7 @@ func (s *Session) readResult(line []byte, subtype string) {
 	}
 	s.unreadResult, s.totals = nil, totals
 	s.usageAlone = len(totals) == 0 && statesUsage(result.Usage)
+	s.searches = usageSearches(result.Usage)
 	s.endedInError = string(result.IsError) == "true" && !slices.Contains(limitSubtypes, subtype)
 	if id, ok := jsonString(result.SessionID); ok && id != "" {
 		s.sessionID = id
@@ -147,6 +148,7 @@ var modelUsageFields = []struct {
 	{"cacheCreationEphemeral5mInputTokens", func(m *modelUsage) *int64 { return &m.FiveMinute }},
 	{"cacheCreationEphemeral1hInputTokens", func(m *modelUsage) *int64 { return &m.OneHour }},
 	{"thinkingTokens", func(m *modelUsage) *int64 { return &m.Thinking }},
+	{"webSearchRequests", func(m *modelUsage) *int64 { return &m.WebSearches }},
 }
 
 // readModelUsage reads the result's per-model totals. Absent or null is no
@@ -181,6 +183,23 @@ func readModelUsage(raw json.RawMessage) (map[string]modelUsage, error) {
 		totals[model] = totalsOfModel
 	}
 	return totals, nil
+}
+
+// usageSearches counts the web searches a result's own usage states, zero when
+// it states no count this reader knows. The per-model totals count them too,
+// so it only says when those hold fewer.
+func usageSearches(raw json.RawMessage) int64 {
+	var fields struct {
+		ServerTools json.RawMessage `json:"server_tool_use"`
+	}
+	if !isObject(raw) || json.Unmarshal(raw, &fields) != nil {
+		return 0
+	}
+	searches, err := readWebSearches(fields.ServerTools)
+	if err != nil {
+		return 0
+	}
+	return searches
 }
 
 // statesUsage says whether a result's usage object holds any tokens. A usage

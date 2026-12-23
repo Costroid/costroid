@@ -214,7 +214,7 @@ func claudeConfig(getenv func(string) string) (string, error) {
 }
 
 // describeTally says on standard error what the receipt counted and what it
-// left out, lines --quiet drops. It names counts, days and the branch, and
+// left out, lines --quiet drops, and warns of what it cannot state. It names counts, days and the branch, and
 // nothing a session said.
 func describeTally(stderr io.Writer, scope receipts.Scope, found claudecode.LocalSessions, tally receipts.Tally) {
 	since := "with no lower bound, because the branch's reflog holds no entry on this machine"
@@ -239,5 +239,8 @@ func describeTally(stderr io.Writer, scope receipts.Scope, found claudecode.Loca
 		if left.count > 0 {
 			cli.Say(stderr, "costroid: left out %d %s %s\n", left.count, plural(left.noun, left.count), left.why)
 		}
+	}
+	if tally.WebSearches > 0 {
+		fmt.Fprintf(stderr, "costroid: warning: web searches these requests ran: %d. A receipt states tokens alone, so the figure a report shows for it leaves them out\n", tally.WebSearches)
 	}
 }

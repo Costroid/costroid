@@ -10,4 +10,4 @@
 "SYNTHETIC-TEXT"
 null
 {"type":"system","subtype":"init","session_id":42}
-{"type":"result","subtype":"success","is_error":false,"session_id":"00000000-0000-4000-8000-00000000000a","total_cost_usd":0.5,"usage":{"input_tokens":3,"output_tokens":20},"modelUsage":{"claude-haiku-5-5":{"inputTokens":3,"outputTokens":20.0,"cacheReadInputTokens":"100","cacheCreationInputTokens":1e2,"cacheCreationEphemeral5mInputTokens":40,"cacheCreationEphemeral1hInputTokens":"60.0","thinkingTokens":null,"costUSD":0.5,"contextWindow":200000,"webSearchRequests":"none"}}}
+{"type":"result","subtype":"success","is_error":false,"session_id":"00000000-0000-4000-8000-00000000000a","total_cost_usd":0.5,"usage":{"input_tokens":3,"output_tokens":20},"modelUsage":{"claude-haiku-5-5":{"inputTokens":3,"outputTokens":20.0,"cacheReadInputTokens":"100","cacheCreationInputTokens":1e2,"cacheCreationEphemeral5mInputTokens":40,"cacheCreationEphemeral1hInputTokens":"60.0","thinkingTokens":null,"costUSD":0.5,"contextWindow":"none","webSearchRequests":"2.0"}}}
