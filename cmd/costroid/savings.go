@@ -415,7 +415,7 @@ func (s *savingsSum) add(resource estimate.Resource) {
 
 // settle writes the amounts.
 func (s *savingsSum) settle() {
-	s.ListCost, s.Decrease = s.cost.String(), s.less.String()
+	s.ListCost, s.Decrease = statedLess(s.cost).String(), statedLess(s.less).String()
 }
 
 // shownSavings are the settings the screen names without --all.
