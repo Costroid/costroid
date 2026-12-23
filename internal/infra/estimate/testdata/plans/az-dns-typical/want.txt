@@ -3,19 +3,19 @@ azurerm_dns_zone.api
   after zone: 1 Units x 0.58 USD = 0.58 USD, 8f967c58-b144-4bd7-8882-8bf02767c839/DZH318Z0BNX0/001M/Public Zone/Consumption/0 in Zone 1, complete
   after queries: 1000 1000000 Units x 0.45 USD = 450 USD, d54686f0-77ff-43f3-9e7c-2099030d32a7/DZH318Z0BNX0/001M/Public Queries/Consumption/0 in Zone 1, assumed_usage: queries is 1500000000, from the usage file's azurerm_dns_zone.api
   after queries over 1 billion: 500 1000000 Units x 0.23 USD = 115 USD, d54686f0-77ff-43f3-9e7c-2099030d32a7/DZH318Z0BNX0/001M/Public Queries/Consumption/1000 in Zone 1, assumed_usage: queries is 1500000000, from the usage file's azurerm_dns_zone.api
-  note on zone count: Azure counts all the DNS zones of a subscription together, and a zone past the 25th costs less. The estimate states the price of the first 25.
+  note on zone count: Azure charges less for each DNS zone a subscription has past its first 25. The estimate counts the public zones of the plan, and no other zone of the subscription.
 azurerm_dns_zone.main
   after zone: 1 Units x 0.58 USD = 0.58 USD, 8f967c58-b144-4bd7-8882-8bf02767c839/DZH318Z0BNX0/001M/Public Zone/Consumption/0 in Zone 1, complete
   after queries: 40 1000000 Units x 0.45 USD = 18 USD, d54686f0-77ff-43f3-9e7c-2099030d32a7/DZH318Z0BNX0/001M/Public Queries/Consumption/0 in Zone 1, assumed_usage: queries is 40000000, from the usage file's azurerm_dns_zone.main
-  note on zone count: Azure counts all the DNS zones of a subscription together, and a zone past the 25th costs less. The estimate states the price of the first 25.
+  note on zone count: Azure charges less for each DNS zone a subscription has past its first 25. The estimate counts the public zones of the plan, and no other zone of the subscription.
 azurerm_private_dns_zone.blob
   after zone: 1 Units x 0.57 USD = 0.57 USD, 0b608a26-f611-4232-8192-ce81b6b57194/DZH318Z0BNX0/001L/Private Zone/Consumption/0 in Zone 1, complete
   left out queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.46 per unit 1000000 Units
-  note on zone count: Azure counts all the DNS zones of a subscription together, and a zone past the 25th costs less. The estimate states the price of the first 25.
+  note on zone count: Azure charges less for each DNS zone a subscription has past its first 25. The estimate counts the private zones of the plan, and no other zone of the subscription.
 azurerm_private_dns_zone.sql
   after zone: 1 Units x 0.57 USD = 0.57 USD, 0b608a26-f611-4232-8192-ce81b6b57194/DZH318Z0BNX0/001L/Private Zone/Consumption/0 in Zone 1, complete
   after queries: 2.5 1000000 Units x 0.46 USD = 1.15 USD, 46cff9cb-4b15-4af0-bf41-25143827fef8/DZH318Z0BNX0/001L/Private Queries/Consumption/0 in Zone 1, assumed_usage: queries is 2500000, from the usage file's azurerm_private_dns_zone.sql
-  note on zone count: Azure counts all the DNS zones of a subscription together, and a zone past the 25th costs less. The estimate states the price of the first 25.
+  note on zone count: Azure charges less for each DNS zone a subscription has past its first 25. The estimate counts the private zones of the plan, and no other zone of the subscription.
 azurerm_private_dns_zone_virtual_network_link.blob
   free: https://azure.microsoft.com/en-us/pricing/details/dns/ azurerm_private_dns_zone
 azurerm_private_dns_zone_virtual_network_link.sql

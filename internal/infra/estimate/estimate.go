@@ -86,8 +86,8 @@ type Result struct {
 
 	// asked are the shards the plan's prices were looked up in, by path.
 	asked map[string]bool
-	// ranks keeps the sorted addresses of each group rank counts among.
-	ranks map[rankKey][]string
+	// ranks keeps the places in each group rank counts among.
+	ranks map[rankKey]places
 	// groups keeps what each resource's mapping answers rank_by with.
 	groups map[groupKey]string
 }
@@ -587,7 +587,7 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 		}
 		group := func(of plan.Resource, object plan.Object) string { return r.rankGroup(o, m, of, object, side.after) }
 		among := region
-		if m.Location == mapping.Global {
+		if m.OnePlace() {
 			among = everywhere
 		}
 		in.Rank, in.First = r.rank(o.Plan, resource, among, side.after, "", group)
@@ -874,6 +874,13 @@ type rankKey struct {
 	name, text, group      string
 }
 
+// places are the resources of a rankKey by address, each with its place, and
+// the address of the first.
+type places struct {
+	of    map[string]int
+	first string
+}
+
 // groupKey names one resource on one side of the change.
 type groupKey struct {
 	address string
@@ -903,10 +910,11 @@ func (r *Result) rankGroup(o Options, m *mapping.Mapping, resource plan.Resource
 const everywhere = "*"
 
 // rank answers the place of a resource among the plan's resources of its
-// type and provider in its region on one side of the change, counted from 1
-// in address order. The addresses of each such group are found once and
-// kept, so a plan of thousands of resources of one type is read once for
-// them, not once for each. With a name it counts the resources whose
+// type and provider in its region on one side of the change, counted from 1:
+// those that stand before the change first, then those it creates, each in
+// address order, so a new resource moves no price of one that stood. The
+// places of each such group are found once and kept, so a plan of thousands
+// of resources of one type is read once for them, not once for each. With a name it counts the resources whose
 // attribute of that name holds the text this one's does. Group answers the
 // text of the mapping's rank_by, and only the resources of one text count
 // together.
@@ -923,28 +931,38 @@ func (r *Result) rank(p *plan.Plan, resource plan.Resource, region string, after
 	}
 	own, text := stated(resource)
 	key := rankKey{resource.Type, providers[resource.Provider], region, after, name, text, group(resource, own)}
-	addresses, found := r.ranks[key]
+	of, found := r.ranks[key]
 	if !found {
+		var standing, created []string
 		for _, other := range p.Resources {
 			if other.Type != key.kind || providers[other.Provider] != key.provider || after && other.Deletes() || !after && other.Creates() {
 				continue
 			}
 			object, holds := stated(other)
 			if place, err := regionOf(p, other, object); (region == everywhere || err == nil && place == region) && holds == text && group(other, object) == key.group {
-				addresses = append(addresses, other.Address)
+				if other.Creates() {
+					created = append(created, other.Address)
+				} else {
+					standing = append(standing, other.Address)
+				}
 			}
 		}
-		slices.Sort(addresses)
-		if r.ranks == nil {
-			r.ranks = map[rankKey][]string{}
+		slices.Sort(standing)
+		slices.Sort(created)
+		of = places{of: map[string]int{}}
+		for n, address := range append(standing, created...) {
+			of.of[address] = n + 1
+			of.first = cmp.Or(of.first, address)
 		}
-		r.ranks[key] = addresses
+		if r.ranks == nil {
+			r.ranks = map[rankKey]places{}
+		}
+		r.ranks[key] = of
 	}
-	n, in := slices.BinarySearch(addresses, resource.Address)
-	if !in {
+	if of.of[resource.Address] == 0 {
 		return 0, ""
 	}
-	return n + 1, addresses[0]
+	return of.of[resource.Address], of.first
 }
 
 // ofType answers the plan's resources of a type of the provider of resource,

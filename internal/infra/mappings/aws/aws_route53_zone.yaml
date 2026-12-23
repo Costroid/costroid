@@ -37,17 +37,17 @@ usage:
     kind: number
     unit: queries
     description: The queries to records routed by geolocation in a month.
-location: region()
+location: '"aws-other"'
 # The sample bill has the queries under the zone, and no charge for the zone
 # itself.
 bill_id:
   value: attr("arn")
   parts:
-    - names: [hosted zone]
+    - names: [hosted zone, hosted zone past 25]
 not_priced:
   - name: zones past 25
     note: true
-    reason: AWS charges less for each hosted zone an account has past its first 25. The estimate prices every zone as one of the first 25.
+    reason: AWS charges less for each hosted zone an account has past its first 25. The estimate counts the zones of the plan, and no other zone of the account.
   - name: accelerated recovery
     when: 'configured("enable_accelerated_recovery") && attr("enable_accelerated_recovery")'
     reason: A zone with accelerated recovery is billed an hourly charge on top of its price, which the price list read does not state.
@@ -57,17 +57,26 @@ components:
     class: ondemand
     category: Networking
     unit: HostedZones
-    location: '"aws-other"'
+    when: rank_in_region() <= 25
     where:
       usageType: '"HostedZone"'
     tier_minimum: "0"
+    quantity: 1
+  - name: hosted zone past 25
+    service: AmazonRoute53
+    class: ondemand
+    category: Networking
+    unit: HostedZones
+    when: rank_in_region() > 25
+    where:
+      usageType: '"HostedZone"'
+    tier_minimum: "25"
     quantity: 1
   - name: queries
     service: AmazonRoute53
     class: ondemand
     category: Networking
     unit: Queries
-    location: '"aws-other"'
     when: '!configured("vpc")'
     where:
       usageType: '"DNS-Queries"'
@@ -80,7 +89,6 @@ components:
     class: ondemand
     category: Networking
     unit: Queries
-    location: '"aws-other"'
     when: '!configured("vpc") && usage_stated("latency_queries")'
     where:
       usageType: '"LBR-Queries"'
@@ -93,7 +101,6 @@ components:
     class: ondemand
     category: Networking
     unit: Queries
-    location: '"aws-other"'
     when: '!configured("vpc") && usage_stated("geo_queries")'
     where:
       usageType: '"Geo-Queries"'

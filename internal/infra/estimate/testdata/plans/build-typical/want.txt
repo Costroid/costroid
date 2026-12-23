@@ -25,17 +25,17 @@ google_cloudbuild_worker_pool.n2d
   after vcpus: 22400 Minutes x 0.0038 USD = 85.12 USD, 05F8-D7C2-A64B0 in europe-west3, assumed_usage: build_minutes is 700, from the usage file's google_cloudbuild_worker_pool.n2d
   after memory: 89600 GiB-Minutes x 0.00079 USD = 70.784 USD, 71CB-E504-9A2D0 in europe-west3, assumed_usage: build_minutes is 700, from the usage file's google_cloudbuild_worker_pool.n2d
 google_clouddeploy_delivery_pipeline.api
-  note on free pipeline: Google charges nothing for the first pipeline of a billing account that has several targets, nor for one that has no release in the month. The estimate gives the free one to the first of the plan in address order and takes the others as used.
+  note on free pipeline: Google charges nothing for the first pipeline of a billing account that has several targets, nor for one that has no release in the month. The estimate gives the free one to one of the plan, the first in address order of those that exist or else of those it adds, and takes the others as used.
 google_clouddeploy_delivery_pipeline.batch
   after pipeline: 1 Units x 7.8 USD = 7.8 USD, C713-5DA8-2F9E1 in global, complete
-  note on free pipeline: Google charges nothing for the first pipeline of a billing account that has several targets, nor for one that has no release in the month. The estimate gives the free one to the first of the plan in address order and takes the others as used.
+  note on free pipeline: Google charges nothing for the first pipeline of a billing account that has several targets, nor for one that has no release in the month. The estimate gives the free one to one of the plan, the first in address order of those that exist or else of those it adds, and takes the others as used.
 google_clouddeploy_delivery_pipeline.one
   note on single target: Google charges nothing for a pipeline to one target.
 google_clouddeploy_delivery_pipeline.paused
   note on suspended: The pipeline is suspended, and one that has no release in a month costs nothing.
 google_clouddeploy_delivery_pipeline.shop
   after pipeline: 1 Units x 7.8 USD = 7.8 USD, C713-5DA8-2F9E1 in global, complete
-  note on free pipeline: Google charges nothing for the first pipeline of a billing account that has several targets, nor for one that has no release in the month. The estimate gives the free one to the first of the plan in address order and takes the others as used.
+  note on free pipeline: Google charges nothing for the first pipeline of a billing account that has several targets, nor for one that has no release in the month. The estimate gives the free one to one of the plan, the first in address order of those that exist or else of those it adds, and takes the others as used.
 google_clouddeploy_target.everywhere
   free: https://cloud.google.com/deploy/pricing
 google_clouddeploy_target.staging

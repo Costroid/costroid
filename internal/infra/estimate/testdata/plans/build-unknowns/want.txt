@@ -23,9 +23,9 @@ google_cloudbuild_worker_pool.unnamed
 google_clouddeploy_delivery_pipeline.target
   note on single target: Google charges nothing for a pipeline to one target.
 google_clouddeploy_delivery_pipeline.two
-  note on free pipeline: Google charges nothing for the first pipeline of a billing account that has several targets, nor for one that has no release in the month. The estimate gives the free one to the first of the plan in address order and takes the others as used.
+  note on free pipeline: Google charges nothing for the first pipeline of a billing account that has several targets, nor for one that has no release in the month. The estimate gives the free one to one of the plan, the first in address order of those that exist or else of those it adds, and takes the others as used.
 google_clouddeploy_delivery_pipeline.zoned
   after pipeline: 1 Units x 7.8 USD = 7.8 USD, C713-5DA8-2F9E1 in global, defaulted_attribute: suspended defaulted to false
-  note on free pipeline: Google charges nothing for the first pipeline of a billing account that has several targets, nor for one that has no release in the month. The estimate gives the free one to the first of the plan in address order and takes the others as used.
+  note on free pipeline: Google charges nothing for the first pipeline of a billing account that has several targets, nor for one that has no release in the month. The estimate gives the free one to one of the plan, the first in address order of those that exist or else of those it adds, and takes the others as used.
 google_compute_network.seed
   free: https://cloud.google.com/vpc/pricing
