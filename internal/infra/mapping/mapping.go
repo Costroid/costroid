@@ -43,7 +43,8 @@
 // month_days() is the days of the month priced, for a
 // price stated a day, as month_hours() is its hours. rank_in_region() is the
 // resource's place among the plan's resources of its type in its region,
-// counted from 1 in address order, for a price the first few share, or with a
+// counted from 1, those that stand before the change first and then in address
+// order, for a price the first few share, or with a
 // path, among those that state the same there, and
 // numbers(text, separator) the whole numbers among a text's words, as the
 // vCPUs and MiB of n2-custom-4-20480. sum(list) adds a list of whole numbers
@@ -166,6 +167,12 @@ func (q Quality) String() string { return qualityNames[q] }
 // Global is the location of a mapping whose type has one price in every
 // region.
 const Global = `"global"`
+
+// OnePlace says the mapping's location is a text and no program, so a price
+// of it holds in every region: Global, or AWS's aws-other.
+func (m *Mapping) OnePlace() bool {
+	return strings.HasPrefix(m.Location, `"`) && strings.Count(m.Location, `"`) == 2 && strings.HasSuffix(m.Location, `"`)
+}
 
 // Mapping is one file: how one resource type of one provider is priced.
 type Mapping struct {
@@ -1089,14 +1096,14 @@ const (
 	// the day.
 	monthDaysFunction = "month_days"
 	// rank_in_region() is the place of the resource among the plan's
-	// resources of its type in its region, counted from 1 in address order,
-	// for a price the first few of a project share, as Google prices up to
+	// resources of its type in its region, counted from 1, those that stand
+	// before the change first and then in address order, for a price the first few of a project share, as Google prices up to
 	// five forwarding rules of a region as one. A mapping's rank_by says which
 	// of them count together. rank_in_region(path) counts
 	// only the resources whose attribute at the path holds the text this
 	// one's does, as the Standard namespaces of a Service Bus. An Azure
 	// resource is counted among the whole plan's, and so is one whose
-	// mapping's location is Global.
+	// mapping's location is one text, as Global.
 	rankFunction = "rank_in_region"
 	rankAmong    = "rank_in_region_among"
 	// first_in_region() is the address of the first of those resources, the
@@ -2358,8 +2365,9 @@ type Input struct {
 	// priced, and one with a price for the whole world is.
 	Region, NoRegion string
 	// Rank is the place of the resource among the plan's resources of its
-	// type in its region on the side priced, counted from 1 in address
-	// order, which rank_in_region() answers.
+	// type in its region on the side priced, counted from 1, those that
+	// stand before the change first and then in address order, which
+	// rank_in_region() answers.
 	Rank int
 	// First is the address of the resource whose rank is 1, which
 	// first_in_region() answers.

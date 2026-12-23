@@ -48,7 +48,7 @@ not_priced:
   - name: free executions
     note: true
     when: '!synthetic'
-    reason: Google charges nothing for the first million executions of a project in a month. The estimate gives them to the checks of the plan in address order, as if each ran as often as this one.
+    reason: Google charges nothing for the first million executions of a project in a month. The estimate gives them to the checks of the plan in address order, those that exist first, as if each ran as often as this one.
   - name: free runs
     note: true
     when: 'synthetic'

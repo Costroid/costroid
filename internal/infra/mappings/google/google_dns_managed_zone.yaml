@@ -33,16 +33,27 @@ usage:
 not_priced:
   - name: zone count
     note: true
-    reason: Google counts all the zones of a billing account together, and a zone past the 25th costs less. The estimate states the price of the first 25.
+    reason: Google charges less for each zone a billing account has past its first 25. The estimate counts the zones of the plan, and no other zone of the account.
 components:
   - name: zone
     service: Cloud DNS
     class: ondemand
     category: Networking
     unit: Months
+    when: rank_in_region() <= 25
     where:
       description: '"ManagedZone"'
     tier_minimum: "0"
+    quantity: 1
+  - name: zone past 25
+    service: Cloud DNS
+    class: ondemand
+    category: Networking
+    unit: Months
+    when: rank_in_region() > 25
+    where:
+      description: '"ManagedZone"'
+    tier_minimum: "25"
     quantity: 1
   - name: queries
     service: Cloud DNS

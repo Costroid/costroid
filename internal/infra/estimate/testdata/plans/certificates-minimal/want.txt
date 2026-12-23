@@ -1,6 +1,6 @@
 month 2026-12, 744 hours; before 0, after 290
 google_certificate_manager_certificate.shop
-  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order, those that exist first.
 google_certificate_manager_trust_config.clients
   no fixed monthly charge
   left out mutual tls connections: mtls_connections is not set in the usage file, so the quantity is not known; the price is USD 0.00000071 per unit Units

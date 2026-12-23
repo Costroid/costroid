@@ -40,7 +40,7 @@ let:
 not_priced:
   - name: free certificates
     note: true
-    reason: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+    reason: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order, those that exist first.
   - name: large keys
     note: true
     when: 'attr("self_managed", []).size() > 0 && !usage_stated("large_key_connections")'

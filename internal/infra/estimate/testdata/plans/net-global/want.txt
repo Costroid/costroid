@@ -17,16 +17,16 @@ google_compute_global_forwarding_rule.queue[0]
   after first five internal rules: 744 Hours x 0.0411 USD = 30.5784 USD, D0A5-9FB5-3CA00 in europe-west3, complete
   left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
 google_compute_global_forwarding_rule.queue[1]
-  priced on google_compute_global_forwarding_rule.queue[0], shared minimum: Google prices up to five global forwarding rules of a project as one, and up to five of an internal proxy network load balancer in each region. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
+  priced on google_compute_global_forwarding_rule.queue[0], shared minimum: Google prices up to five global forwarding rules of a project as one, and up to five of an internal proxy network load balancer in each region. The estimate puts that price on one rule, the first in address order of those that exist or else of those the plan adds, and counts only the rules in the plan.
   left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
 google_compute_global_forwarding_rule.queue[2]
-  priced on google_compute_global_forwarding_rule.queue[0], shared minimum: Google prices up to five global forwarding rules of a project as one, and up to five of an internal proxy network load balancer in each region. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
+  priced on google_compute_global_forwarding_rule.queue[0], shared minimum: Google prices up to five global forwarding rules of a project as one, and up to five of an internal proxy network load balancer in each region. The estimate puts that price on one rule, the first in address order of those that exist or else of those the plan adds, and counts only the rules in the plan.
   left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
 google_compute_global_forwarding_rule.queue[3]
-  priced on google_compute_global_forwarding_rule.queue[0], shared minimum: Google prices up to five global forwarding rules of a project as one, and up to five of an internal proxy network load balancer in each region. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
+  priced on google_compute_global_forwarding_rule.queue[0], shared minimum: Google prices up to five global forwarding rules of a project as one, and up to five of an internal proxy network load balancer in each region. The estimate puts that price on one rule, the first in address order of those that exist or else of those the plan adds, and counts only the rules in the plan.
   left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
 google_compute_global_forwarding_rule.queue[4]
-  priced on google_compute_global_forwarding_rule.queue[0], shared minimum: Google prices up to five global forwarding rules of a project as one, and up to five of an internal proxy network load balancer in each region. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
+  priced on google_compute_global_forwarding_rule.queue[0], shared minimum: Google prices up to five global forwarding rules of a project as one, and up to five of an internal proxy network load balancer in each region. The estimate puts that price on one rule, the first in address order of those that exist or else of those the plan adds, and counts only the rules in the plan.
   left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
 google_compute_global_forwarding_rule.queue[5]
   after additional internal rule: 744 Hours x 0.0173 USD = 12.8712 USD, 7ABA-A7E3-D6290 in europe-west3, complete
@@ -41,16 +41,16 @@ google_compute_global_forwarding_rule.site[0]
   after first five rules: 744 Hours x 0.0371 USD = 27.6024 USD, DEE3-C42E-3E4D0 in global, complete
   left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
 google_compute_global_forwarding_rule.site[1]
-  priced on google_compute_global_forwarding_rule.site[0], shared minimum: Google prices up to five global forwarding rules of a project as one, and up to five of an internal proxy network load balancer in each region. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
+  priced on google_compute_global_forwarding_rule.site[0], shared minimum: Google prices up to five global forwarding rules of a project as one, and up to five of an internal proxy network load balancer in each region. The estimate puts that price on one rule, the first in address order of those that exist or else of those the plan adds, and counts only the rules in the plan.
   left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
 google_compute_global_forwarding_rule.site[2]
-  priced on google_compute_global_forwarding_rule.site[0], shared minimum: Google prices up to five global forwarding rules of a project as one, and up to five of an internal proxy network load balancer in each region. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
+  priced on google_compute_global_forwarding_rule.site[0], shared minimum: Google prices up to five global forwarding rules of a project as one, and up to five of an internal proxy network load balancer in each region. The estimate puts that price on one rule, the first in address order of those that exist or else of those the plan adds, and counts only the rules in the plan.
   left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
 google_compute_global_forwarding_rule.site[3]
-  priced on google_compute_global_forwarding_rule.site[0], shared minimum: Google prices up to five global forwarding rules of a project as one, and up to five of an internal proxy network load balancer in each region. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
+  priced on google_compute_global_forwarding_rule.site[0], shared minimum: Google prices up to five global forwarding rules of a project as one, and up to five of an internal proxy network load balancer in each region. The estimate puts that price on one rule, the first in address order of those that exist or else of those the plan adds, and counts only the rules in the plan.
   left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
 google_compute_global_forwarding_rule.site[4]
-  priced on google_compute_global_forwarding_rule.site[0], shared minimum: Google prices up to five global forwarding rules of a project as one, and up to five of an internal proxy network load balancer in each region. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
+  priced on google_compute_global_forwarding_rule.site[0], shared minimum: Google prices up to five global forwarding rules of a project as one, and up to five of an internal proxy network load balancer in each region. The estimate puts that price on one rule, the first in address order of those that exist or else of those the plan adds, and counts only the rules in the plan.
   left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
 google_compute_global_forwarding_rule.site[5]
   after additional rule: 744 Hours x 0.0151 USD = 11.2344 USD, 1211-928B-AF920 in global, complete
