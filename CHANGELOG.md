@@ -7,7 +7,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 ### Before you move the pin
 
 - **Expect a higher figure for some plans.** Nine more AWS types have a price, more of a Google Cloud plan is priced, and so is the compute of more PostgreSQL servers on Azure. What the plan costs has not changed. More of it is counted, so a `policy.infrastructure_budget` can fail where it passed.
-- Expect a lower figure for a plan with more than 25 DNS zones, as described under Fixed.
+- **Expect another figure for a plan that uses a lot.** The estimate now counts the use of the whole plan towards the steps of a price, as the bill does. That lowers most totals that pass a step. A total rises a little where a free amount was taken off once for each resource. Under Fixed is what was wrong.
 - If your usage file states `indexing_ocu_hours` or `search_ocu_hours` on an `aws_opensearchserverless_collection` that belongs to a collection group, move them to the `aws_opensearchserverless_collection_group`. AWS bills the group. The old place still works, and hours stated in both places count twice.
 
   ```yaml
@@ -42,7 +42,9 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 ### Fixed
 
-- **A plan with more than 25 DNS zones was priced too high.** Azure, AWS and Google charge less for each zone past the 25th, and the estimate priced each at the first price. The zones of the plan are now counted together, those that stand before the change first. Zones that the plan does not hold are not known to it, and a note says so.
+- **A price that falls with volume started again at its first step for every resource.** Ten load balancers that each send 9 TB a month to the internet paid the first price for all of it. A provider adds that use up, over an organization's accounts on AWS, a billing profile on Azure and a billing account on Google Cloud. The estimate now does the same for the resources of a plan, those that stand before the change first, so a new one never moves the price of an old one. What else the account uses is not in a plan, and a note says so. [`docs/infrastructure.md`](docs/infrastructure.md#prices-that-change-with-volume) has the rules.
+- Some prices never left their first step: data to the internet from Azure and Google Cloud, data out of Azure Bastion, DNS zones past the 25th, HSM keys, custom metrics of CloudFront and S3, and the volume prices of 16 Google Cloud types.
+- A free amount came off once for each resource in Amazon Macie, MemoryDB, EventBridge Scheduler, Security Hub, Managed Service for Prometheus, ECR Public and CodeCommit. It now comes off once for the plan. The monthly fee of managed dedicated IP pools in Amazon SES also counts once for a Region.
 - A PostgreSQL flexible server on Azure of a series that Azure prices by the vCore, such as `GP_Standard_D2s_v3`, had no compute price. It is now the size's vCores times that price, twice with high availability.
 - A PostgreSQL flexible server written with `azapi`, Bicep or Pulumi that states no storage size was left out whole. Now only its storage is.
 - A merge whose pipeline GitLab cancelled, because another push followed at once, had no merge fact. The next run of `costroid:merged` sends it.
