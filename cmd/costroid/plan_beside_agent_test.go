@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -11,6 +12,9 @@ import (
 
 // planFile is a rows file as the action names the one of a project's plan.
 const planFile = "costroid-rows-0123456789abcdef.jsonl"
+
+// verdictTime is when a report reached its verdict, as its object states it.
+var verdictTime = regexp.MustCompile(`"evaluated_at": "[^"]*"`)
 
 // agentAndPlan is the directory the report's job reads where one job ran the
 // agent and another priced the plan: the rows of each, and the run's object.
@@ -39,7 +43,8 @@ func TestTwoJobsReportAsOneDoes(t *testing.T) {
 		if code != 0 || len(stub.Checks) != 1 || len(stub.Comments) != 1 {
 			t.Fatalf("exit %d, %d checks, %d comments: %s", code, len(stub.Checks), len(stub.Comments), stderr)
 		}
-		return stub.Checks[0].Text, stub.Comments[0].Body
+		// The two reports can fall in two seconds.
+		return verdictTime.ReplaceAllString(stub.Checks[0].Text, "AT"), verdictTime.ReplaceAllString(stub.Comments[0].Body, "AT")
 	}
 	check, comment := posted("--rows", together)
 	besideCheck, besideComment := posted("--rows", agentAndPlan(t, plan), "--plan-result", "success")
