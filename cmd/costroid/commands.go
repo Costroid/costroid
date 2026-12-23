@@ -627,6 +627,10 @@ On Azure Pipelines it writes one comment thread on the pull request of an Azure
 Repos repository, with SYSTEM_ACCESSTOKEN, and posts no status. The thread is
 active while the change breaks a limit and closed otherwise. It refuses a build
 of a fork's pull request.`)}},
+		{Heading: "A run a comment starts", Body: []cli.Block{cli.Text(`On GitHub Actions report also posts for a run that a comment or a review on a
+pull request starts, on the head the pull request has when it posts, and by the
+default branch's costroid.yml. The run counts only when the person who started
+it may write to the repository. A run that left no rows posts nothing.`)}},
 		{Heading: "Any other build system", Body: []cli.Block{cli.Text(`--pull-request states the address of the pull request's page as a browser shows
 it, on GitHub, GitLab or Azure Repos, and --commit the head commit that was
 planned. report asks the host for the rest with the one token of that host:

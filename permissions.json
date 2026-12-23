@@ -421,6 +421,7 @@
         "scm.GitHub.BranchesAt"
       ],
       "commands": [
+        "costroid report",
         "costroid follow-up"
       ],
       "source": {
@@ -497,8 +498,8 @@
       "permissions": {
         "metadata": "read"
       },
-      "what": "an approver's role",
-      "why": "Reads whether the person who approved holds a write role, the only role whose approval counts.",
+      "what": "a person's role",
+      "why": "Reads whether the person who approved, or whose comment started a run, holds a write role, the only role that counts.",
       "by": [
         "scm.GitHub.CanWrite"
       ],

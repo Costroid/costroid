@@ -47,6 +47,9 @@ type PullRequest struct {
 	// BaseBranch is the branch the pull request merges into, as the host
 	// states it.
 	BaseBranch string
+	// HeadRepository is owner/name on GitHub, empty when the host no longer has
+	// it or does not say.
+	HeadRepository string
 }
 
 // OpenPull is one open pull request as the host lists it.

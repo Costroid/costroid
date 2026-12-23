@@ -62,23 +62,23 @@ var rowIDPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
 // errNoCISystem is why a report outside a supported CI system refuses to run.
 var errNoCISystem = cli.Stopped("report refused: none of GitHub Actions, GitLab CI and Azure Pipelines was detected", "report posts from a job of one of them.", "On another build system, state the pull request with --pull-request and --commit.", "Run costroid report --preview --rows FILE to print the comment here.")
 
-// reportEvent is the one GitHub event report posts on. On any other event the
-// event file names no head, and GITHUB_SHA can be the default branch's last
-// commit, so a check would land on a commit the run did not review.
+// reportEvent is the GitHub event of a push to a pull request. Report posts on
+// it and on the events of a person who writes on one, which isWrittenEvent
+// names. On any other event the event file names no pull request, and
+// GITHUB_SHA can be the default branch's last commit, so a check would land on
+// a commit the run did not review.
 const reportEvent = "pull_request"
 
-// eventRefusal says why report posts nothing on a GitHub event, empty on the
+// eventRefusal says why report posts nothing on a GitHub event, empty on an
 // event it posts on.
 func eventRefusal(eventName string) string {
-	switch eventName {
-	case reportEvent:
+	switch {
+	case eventName == reportEvent, isWrittenEvent(eventName):
 		return ""
-	case followUpTrigger:
-		return "not posted: report posts on the pull_request event, and a workflow_run job posts through costroid follow-up"
-	case approveEvent:
-		return "not posted: report posts on the pull_request event, and a review's job posts through costroid approve"
+	case eventName == followUpTrigger:
+		return "not posted: report posts on a pull request's own events, and a workflow_run job posts through costroid follow-up"
 	}
-	return fmt.Sprintf("not posted: report posts on the pull_request event, and this run's event is %q. "+
+	return fmt.Sprintf("not posted: report posts on the pull_request event and on a comment or a review on a pull request, and this run's event is %q. "+
 		"https://docs.costroid.com/existing-workflow says how to report from the workflow you have", eventName)
 }
 
@@ -378,7 +378,20 @@ func reportCommand(ctx context.Context, args []string, std stdio) int {
 			return 0
 		}
 	}
+	event := os.Getenv("GITHUB_EVENT_NAME")
+	written := writtenPull{}
+	onWritten := system == cicontext.GitHubActions && isWrittenEvent(event)
+	if onWritten {
+		if written, err = readWrittenPull(event, os.Getenv("GITHUB_EVENT_PATH")); err != nil {
+			fmt.Fprintf(stderr, "costroid: not posted: %s\n", cli.Plain(err))
+			return 0
+		}
+	}
 	input := rowsInput(flags, stderr)
+	if onWritten && leftNothing(input) {
+		fmt.Fprintf(stderr, "costroid: not posted: %s\n", cli.Plain(errCommentNoRows))
+		return 0
+	}
 	var target reportTarget
 	switch {
 	case flags.stated == nil:
@@ -389,6 +402,9 @@ func reportCommand(ctx context.Context, args []string, std stdio) int {
 			input = withPlanMissing(input, focusfile.ReasonPlanFailed, focusfile.ReasonNoFile)
 		}
 		target, err = targetFromEnvironment(ctx, system, flags, stderr)
+		if onWritten && err == nil {
+			target.pull, err = bindWrittenPull(ctx, target.host, event, written, os.Getenv("GITHUB_REPOSITORY"))
+		}
 	case input.State == comment.Reported:
 		err = errStatedAgent
 	default:
