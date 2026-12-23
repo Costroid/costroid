@@ -43,6 +43,7 @@ to.`,
 		"costroid init github --agent AGENT [--post-review] [--platform-url URL]",
 		"              [--pr [--key-env NAME | --keep-org-secret]]",
 		"costroid init github --agent claude-code-action --auth subscription",
+		"costroid init github --agent none --auth oidc",
 		"costroid init github --agent none [--platform-url URL]",
 		"costroid init azure --agent none [--out PATH] [--force]",
 		"costroid init --ci jenkins [--out PATH] [--force]",
@@ -73,7 +74,7 @@ to.`,
 		{"--pr", "run the commands that are left and open the pull request"},
 		{"--key-env NAME", "the environment variable that holds the agent's key, for --pr"},
 		{"--keep-org-secret", "set no repository secret, so the run reads the organization's, for --pr"},
-		{"--auth AUTH", "how the agent signs in: api-key or subscription"},
+		{"--auth AUTH", "how the agent signs in: api-key or subscription; or oidc, to sign a plan in to your cloud with no stored key"},
 		{"--existing PATH", "a workflow to print a patch for"},
 		{"--budget-usd AMOUNT", "the cap in USD --existing adds to claude_args that hold none"},
 		{"--report-workflow", "write the --existing patch's report job as one call to Costroid's report workflow"},
@@ -104,7 +105,14 @@ or CDK app. On GitHub, it refuses a repository where another workflow posts the
 costroid check already: name the plan there.
 
 --auth subscription writes the claude-code-action recipe with a Claude
-subscription's token, CLAUDE_CODE_OAUTH_TOKEN, in place of an API key.`)}},
+subscription's token, CLAUDE_CODE_OAUTH_TOKEN, in place of an API key.
+
+--auth oidc, beside --agent none, signs the plan in to AWS, Azure or Google
+Cloud with the job's ID token, so the repository stores no key of your cloud.
+On GitHub the workflow reads the identity's name from repository variables. On
+GitLab the template takes it from CI/CD variables, and init names them.
+https://docs.costroid.com/infrastructure#sign-in-with-no-stored-key has the
+commands that make the identity.`)}},
 		{Heading: "On Jenkins", Body: []cli.Block{cli.Text(`--ci jenkins writes costroid.jenkinsfile, a declarative pipeline that prices the
 Terraform plan of each pull request of a repository on GitHub or GitLab. It
 runs no agent. It is no YAML, so lint-recipes does not read it. init names the
@@ -189,6 +197,8 @@ const (
 	gitlabCI           = ".gitlab-ci.yml"
 	subscriptionAuth   = "subscription"
 	apiKeyAuth         = "api-key"
+	// oidcAuth signs a plan in to the cloud with the CI job's ID token.
+	oidcAuth = "oidc"
 
 	// noAgent is the --agent of a workflow that prices a Terraform plan and
 	// runs no agent. bicepRecipe and stackRecipe take the place of its recipe
@@ -508,7 +518,7 @@ func parseInit(args []string, stdout, stderr io.Writer) (initFlags, error) {
 	set.StringVar(&host, "host", "", "the host the recipe runs on")
 	set.StringVar(&flags.ci, "ci", "", "the build system the pipeline runs on, where it is not the host's own: jenkins")
 	set.StringVar(&flags.agent, "agent", "", "the agent the recipe runs or reads")
-	set.StringVar(&flags.auth, "auth", "", "how the agent signs in: api-key or subscription")
+	set.StringVar(&flags.auth, "auth", "", "how the agent signs in: api-key or subscription; with --agent none, oidc signs the plan in to your cloud with no stored key")
 	set.StringVar(&flags.out, "out", "", "the file to write the recipe to")
 	set.StringVar(&flags.existing, "existing", "", "a workflow to print a patch for")
 	set.StringVar(&flags.actionRef, "action-ref", "", "the commit of Costroid's action to pin")
@@ -566,8 +576,8 @@ func (f initFlags) check() error {
 	switch {
 	case f.host != "" && !known:
 		return fmt.Errorf("the host is github, gitlab or azure, not %q", f.host)
-	case f.auth != "" && f.auth != apiKeyAuth && f.auth != subscriptionAuth:
-		return fmt.Errorf("--auth is %s or %s, not %q", apiKeyAuth, subscriptionAuth, f.auth)
+	case f.auth != "" && f.auth != apiKeyAuth && f.auth != subscriptionAuth && f.auth != oidcAuth:
+		return fmt.Errorf("--auth is %s, %s or %s, not %q", apiKeyAuth, subscriptionAuth, oidcAuth, f.auth)
 	case f.existing != "" && (f.out != "" || f.force):
 		return errors.New("--existing writes nothing, so --out and --force do not apply")
 	case f.existing != "" && f.auth != "":
@@ -719,7 +729,7 @@ func (f initFlags) checkAuth() error {
 	if f.auth == subscriptionAuth && (f.host != githubHost || f.agent != "claude-code-action") {
 		return errors.New("--auth subscription writes the claude-code-action recipe: pass github --agent claude-code-action, because the other recipes run the agent on an API key")
 	}
-	return nil
+	return f.checkOIDC()
 }
 
 func actionFor(agent string) agentAction {
@@ -1270,6 +1280,9 @@ func buildRecipe(name string, source []byte, release pin, flags initFlags) ([]by
 		return nil, err
 	}
 	recipe = dropCopyInstruction(recipe)
+	if flags.auth == oidcAuth && flags.host == githubHost {
+		recipe = rewordHeader(recipe, tokenHeader.Replace)
+	}
 	if flags.postReview {
 		if recipe, err = addPostReview(name, recipe); err != nil {
 			return nil, err
@@ -1308,7 +1321,12 @@ func pinRecipe(name string, source []byte, release pin, flags initFlags) ([]byte
 		}
 		source = actionPin.ReplaceAllLiteral(source, []byte(release.uses()))
 		source = workflowPin.ReplaceAllLiteral(source, []byte(release.reportWorkflow()))
-		settings := flags.settings.lines()
+		plan := flags.settings
+		plan.oidc = flags.auth == oidcAuth
+		settings := plan.lines()
+		if plan.oidc {
+			settings = append(settings, tokenLines(name, plan.cloud)...)
+		}
 		if flags.directory != "" {
 			settings = append(settings, recipeLine{planDirectory, flags.directory})
 		}
@@ -1367,7 +1385,7 @@ func recipeHeader(recipe []byte) (string, []byte) {
 // dropCopyInstruction takes the sentence on where to copy the recipe out of
 // its header, and wraps the header again.
 func dropCopyInstruction(recipe []byte) []byte {
-	header, body := recipeHeader(recipe)
+	header, _ := recipeHeader(recipe)
 	at := copyInstruction.FindStringIndex(header)
 	if at == nil {
 		return recipe
@@ -1376,8 +1394,15 @@ func dropCopyInstruction(recipe []byte) []byte {
 	if strings.HasSuffix(header[at[0]:at[1]], " then ") && after != "" {
 		after = strings.ToUpper(after[:1]) + after[1:]
 	}
+	return rewordHeader(recipe, func(string) string { return strings.TrimSpace(header[:at[0]] + after) })
+}
+
+// rewordHeader writes the recipe's header in the words reword gives it, and
+// wraps it again.
+func rewordHeader(recipe []byte, reword func(string) string) []byte {
+	header, body := recipeHeader(recipe)
 	var text strings.Builder
-	writeComment(&text, headerMark(recipe)+" ", strings.TrimSpace(header[:at[0]]+after))
+	writeComment(&text, headerMark(recipe)+" ", reword(header))
 	return append([]byte(text.String()), body...)
 }
 
@@ -1550,20 +1575,26 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 	printSpend(said, flags, recipe)
 	printProgram(said, flags, recipe)
 	if flags.agent == noAgent && flags.host == githubHost {
-		needs := cmp.Or(planSignIns[flags.settings.cloud].planNeeds, planRecipeNeeds)
+		needs, of := cmp.Or(planSignIns[flags.settings.cloud].planNeeds, planRecipeNeeds), ""
 		switch {
 		case bytes.Contains(recipe, []byte("\n  BICEP_FILE: ")):
-			needs = bicepRecipeNeeds
+			needs, of = bicepRecipeNeeds, bicepRecipe
 		case bytes.Contains(recipe, []byte("\n  STACK_NAME: ")):
-			needs = stackRecipeNeeds
+			needs, of = stackRecipeNeeds, stackRecipe
 		case bytes.Contains(recipe, []byte("\n  PULUMI_STACK: ")):
-			needs = pulumiRecipeNeeds
+			needs, of = pulumiRecipeNeeds, pulumiRecipe
+		}
+		if flags.auth == oidcAuth {
+			needs = oidcNeeds(needs, githubHost, of, flags.settings.cloud)
 		}
 		fmt.Fprint(said, "\n"+wrap(flags.terraform.needsOf(needs), usageWidth))
 	}
 	commands := repo.climb()
 	if flags.host == gitlabHost && flags.agent == noAgent {
 		needs := cmp.Or(planSignIns[flags.settings.cloud].gitlabNeeds, gitlabPlanNeeds[flags.plan])
+		if flags.auth == oidcAuth {
+			needs = oidcNeeds(needs, gitlabHost, plannedWith(flags.plan), flags.settings.cloud)
+		}
 		fmt.Fprint(said, "\n"+wrap(flags.terraform.needsOf(needs), usageWidth)+"\n"+wrap(gitlabPlanToken, usageWidth))
 	} else if flags.host == azureHost {
 		fmt.Fprint(said, "\n"+wrap(flags.terraform.needsOf(azurePlanNeeds[flags.plan]), usageWidth)+"\n"+wrap(azureCredential, usageWidth))
@@ -1572,6 +1603,9 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 	} else {
 		for _, name := range secretNames(recipe) {
 			commands = append(commands, "gh secret set "+name)
+		}
+		for _, name := range signInVariables(recipe) {
+			commands = append(commands, "gh variable set "+name)
 		}
 		if flags.platformURL != "" {
 			commands = append(commands, variableCommand(flags.platformURL))
@@ -1734,10 +1768,10 @@ func isStack(file string) bool {
 // deployment, a CloudFormation stack and a Pulumi one, and firstPlanComment what the first comment of each
 // says.
 const (
-	bicepRecipeNeeds  = "This repository holds Bicep files and no Terraform, so the workflow prices a Bicep deployment. Set BICEP_FILE, BICEP_PARAMETERS and AZURE_RESOURCE_GROUP in it to your own. The four secrets below hold an Azure identity that can only read and ask for a what-if, and only the what-if step gets them: Costroid's step does not. https://docs.costroid.com/infrastructure#price-a-bicep-deployment-on-each-pull-request says which roles it needs."
-	stackRecipeNeeds  = "This repository holds CloudFormation and no Terraform, so the workflow prices a CloudFormation stack. Set TEMPLATE_FILE, STACK_NAME and AWS_REGION in it to your own. The two secrets below hold an AWS key that can make a change set and cannot execute one, and only the change set step gets them: Costroid's step does not. https://docs.costroid.com/infrastructure#price-a-cloudformation-stack-on-each-pull-request says what the key needs, and what to change for SAM and the CDK."
-	pulumiRecipeNeeds = "This repository holds a Pulumi project and no Terraform, so the workflow prices a Pulumi stack. Set PULUMI_DIRECTORY and PULUMI_STACK in it to your own. A preview runs the program of the pull request's branch beside the credentials in the three secrets below, so use a cloud key that can only read and a Pulumi token that can only preview the stack. Only the preview step gets them: Costroid's step does not. https://docs.costroid.com/infrastructure#price-a-pulumi-stack-on-each-pull-request says how to make both, and what to change for another cloud or language."
-	planRecipeNeeds   = "The plan step runs terraform in infra/. Set TF_DIRECTORY in the workflow to your own directory. The two secrets below hold a credential of your cloud that can only read, and only the plan step gets them: Costroid's step does not. For Azure, Google Cloud or a role in place of a key, https://docs.costroid.com/infrastructure#price-a-plan-with-no-agent shows the change."
+	bicepRecipeNeeds  = "This repository holds Bicep files and no Terraform, so the workflow prices a Bicep deployment. Set BICEP_FILE, BICEP_PARAMETERS and AZURE_RESOURCE_GROUP in it to your own. The four secrets below hold an Azure identity that can only read and ask for a what-if, and only the what-if step gets them: Costroid's step does not. https://docs.costroid.com/infrastructure#price-a-bicep-deployment-on-each-pull-request says which roles it needs. With --auth oidc, init writes a sign-in that stores no secret."
+	stackRecipeNeeds  = "This repository holds CloudFormation and no Terraform, so the workflow prices a CloudFormation stack. Set TEMPLATE_FILE, STACK_NAME and AWS_REGION in it to your own. The two secrets below hold an AWS key that can make a change set and cannot execute one, and only the change set step gets them: Costroid's step does not. https://docs.costroid.com/infrastructure#price-a-cloudformation-stack-on-each-pull-request says what the key needs, and what to change for SAM and the CDK. With --auth oidc, init writes a sign-in that stores no key."
+	pulumiRecipeNeeds = "This repository holds a Pulumi project and no Terraform, so the workflow prices a Pulumi stack. Set PULUMI_DIRECTORY and PULUMI_STACK in it to your own. A preview runs the program of the pull request's branch beside the credentials in the three secrets below, so use a cloud key that can only read and a Pulumi token that can only preview the stack. Only the preview step gets them: Costroid's step does not. https://docs.costroid.com/infrastructure#price-a-pulumi-stack-on-each-pull-request says how to make both, and what to change for another cloud or language. With --auth oidc, init writes a sign-in that stores no key of your cloud."
+	planRecipeNeeds   = "The plan step runs terraform in infra/. Set TF_DIRECTORY in the workflow to your own directory. The two secrets below hold a credential of your cloud that can only read, and only the plan step gets them: Costroid's step does not. With --auth oidc, init writes a sign-in that stores no key. For Azure or Google Cloud, https://docs.costroid.com/infrastructure#sign-in-another-way shows the change."
 	firstPlanComment  = "The first comment states the estimate of the month and what the change adds. To limit what a change may add, uncomment policy.infrastructure_increase in " + configFile + ". The check reads the base branch's file, so it applies once merged."
 )
 
