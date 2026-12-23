@@ -159,7 +159,7 @@ func holds(resource Resource, components []string) bool {
 // changed, or why there is none.
 func (a *Repriced) compare(m *mapping.Mapping, planned, changed Resource) {
 	with := fmt.Sprintf("with %s %s", a.Setting, a.Value)
-	d := difference(m, planned, changed, with, slices.Equal)
+	d := difference(with, slices.Equal, compared{m, planned, changed})
 	a.Refused, a.Reason, a.Quality = d.refused, d.reason, mapping.Complete
 	if d.refused == RefusedUnsupported {
 		return
@@ -190,32 +190,37 @@ type lower struct {
 	reason  string
 }
 
-// difference compares the cost of the resource as planned with its cost
+// compared is a resource priced as planned and changed, by its type's mapping.
+type compared struct {
+	m                *mapping.Mapping
+	planned, changed Resource
+}
+
+// difference compares the cost of the resources as planned with their cost
 // changed, which with says how. alike says whether the parts neither cost
 // holds, as planned and changed, leave the difference as it is.
-func difference(m *mapping.Mapping, planned, changed Resource, with string, alike func(before, after []string) bool) lower {
+func difference(with string, alike func(before, after []string) bool, resources ...compared) lower {
 	refuse := func(why Refusal, reason string) lower {
 		return lower{refused: why, reason: reason}
 	}
-	sides := []struct {
-		name     string
-		resource Resource
-	}{{"as planned", planned}, {with, changed}}
-	for _, side := range sides {
-		if left, found := unpriced(m, side.resource); found {
-			return refuse(RefusedUnsupported, fmt.Sprintf("%s has no price %s: %s", left.Component, side.name, left.Reason))
-		}
-	}
-	// A part the mapping names and does not price, as data transfer, is on
-	// both sides alike. One that is on one side alone is a cost the
-	// difference would miss.
-	if before, after := missed(planned), missed(changed); !alike(before, after) {
-		return refuse(RefusedUnsupported, fmt.Sprintf("the parts not priced differ: %s as planned, %s %s", listed(before), listed(after), with))
-	}
 	var costs [2]decimal.Decimal
-	for n, side := range sides {
-		for _, part := range side.resource.After {
-			costs[n] = costs[n].Add(part.Cost)
+	for _, of := range resources {
+		for n, side := range []struct {
+			name     string
+			resource Resource
+		}{{"as planned", of.planned}, {with, of.changed}} {
+			if left, found := unpriced(of.m, side.resource); found {
+				return refuse(RefusedUnsupported, fmt.Sprintf("%s has no price %s: %s", left.Component, side.name, left.Reason))
+			}
+			for _, part := range side.resource.After {
+				costs[n] = costs[n].Add(part.Cost)
+			}
+		}
+		// A part the mapping names and does not price, as data transfer, is on
+		// both sides alike. One that is on one side alone is a cost the
+		// difference would miss.
+		if before, after := missed(of.planned), missed(of.changed); !alike(before, after) {
+			return refuse(RefusedUnsupported, fmt.Sprintf("the parts not priced differ: %s as planned, %s %s", listed(before), listed(after), with))
 		}
 	}
 	less := costs[0].Sub(costs[1])

@@ -529,6 +529,9 @@ func (t pulumiType) inputs(values, unknown, given map[string]any, under string, 
 		out[t.name(path)] = t.each(path, value, unknown[attribute], given[attribute], func(block, unknown, given map[string]any, under string) any {
 			return t.inputs(block, unknown, given, under, all || given == nil)
 		})
+		if out[t.name(path)] == nil {
+			delete(out, t.name(path)) // A single block that is not there.
+		}
 	}
 	out["__defaults"] = defaults
 	return out

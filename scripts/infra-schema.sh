@@ -70,21 +70,22 @@ EOF
 }
 
 # An RDS instance reads the subnets of its aws_db_subnet_group. An instance
-# reads whether its aws_subnet gives it a public address, and it and an
-# Elastic IP address whether an aws_eip_association joins them. A bucket
-# reads whether an aws_s3_bucket_lifecycle_configuration can move its
-# objects to another storage class, an ECS service its task definition, and an
-# Auto Scaling group its aws_launch_configuration. A replication group reads
-# whether an aws_elasticache_global_replication_group copies it, and an EFS
-# file system whether an aws_efs_backup_policy backs it up. A firewall
-# reads whether its aws_networkfirewall_firewall_policy inspects TLS. A
-# proxy's target reads the kind of engine its aws_db_proxy speaks to. A load
+# reads whether its aws_subnet gives it a public address, and it and an Elastic
+# IP address whether an aws_eip_association joins them. A bucket reads whether
+# an aws_s3_bucket_lifecycle_configuration can move its objects to another
+# storage class, an ECS service its task definition, and an Auto Scaling group
+# its aws_launch_configuration. A replication group reads whether an
+# aws_elasticache_global_replication_group copies it, a database cluster
+# whether an aws_rds_global_cluster or an aws_docdb_global_cluster is made from
+# it, and an EFS file system whether an aws_efs_backup_policy backs it up. A
+# firewall reads whether its aws_networkfirewall_firewall_policy inspects TLS.
+# A proxy's target reads the kind of engine its aws_db_proxy speaks to. A load
 # balancer counts its rules and the network interfaces chained to it, a node
 # pool reads its cluster's location, a scale set its autoscale setting, a
 # database its server's location, and an API Management instance counts its
-# workspaces. A VM reads whether the plan makes the azurerm_dedicated_host_group
-# it runs on.
-schema aws hashicorp/aws 6.75.0 aws_apprunner_auto_scaling_configuration_version aws_db_proxy aws_db_subnet_group aws_ecs_task_definition aws_efs_backup_policy aws_eip_association aws_elasticache_global_replication_group aws_imagebuilder_infrastructure_configuration aws_launch_configuration aws_networkfirewall_firewall_policy aws_route53_resolver_firewall_rule aws_route53_resolver_firewall_rule_group aws_s3_bucket_lifecycle_configuration aws_subnet aws_vpc_ipam_pool aws_wafv2_web_acl_association
+# workspaces. A VM reads whether the plan makes the
+# azurerm_dedicated_host_group it runs on.
+schema aws hashicorp/aws 6.75.0 aws_apprunner_auto_scaling_configuration_version aws_db_proxy aws_db_subnet_group aws_docdb_global_cluster aws_ecs_task_definition aws_efs_backup_policy aws_eip_association aws_elasticache_global_replication_group aws_imagebuilder_infrastructure_configuration aws_launch_configuration aws_networkfirewall_firewall_policy aws_rds_global_cluster aws_route53_resolver_firewall_rule aws_route53_resolver_firewall_rule_group aws_s3_bucket_lifecycle_configuration aws_subnet aws_vpc_ipam_pool aws_wafv2_web_acl_association
 schema azure hashicorp/azurerm 5.16.0 azurerm_dedicated_host_group azurerm_api_management_workspace azurerm_application_load_balancer_security_policy azurerm_mssql_virtual_machine azurerm_batch_account azurerm_data_protection_backup_vault azurerm_eventhub azurerm_firewall azurerm_lb_outbound_rule azurerm_lb_rule azurerm_machine_learning_workspace azurerm_monitor_autoscale_setting azurerm_mssql_managed_instance_start_stop_schedule azurerm_mssql_server azurerm_network_interface azurerm_network_watcher azurerm_recovery_services_vault azurerm_redis_linked_server azurerm_resource_group azurerm_route_map azurerm_virtual_hub_security_partner_provider azurerm_virtual_machine_data_disk_attachment azurerm_virtual_network azurerm_virtual_network_gateway_connection azurerm_virtual_wan
 # A node pool reads its cluster's location and a node group its node
 # template's node type, which are mapped. A forwarding rule tells its load

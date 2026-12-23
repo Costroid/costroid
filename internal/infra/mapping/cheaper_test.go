@@ -77,10 +77,21 @@ func TestARuleThatCannotBeHeldToIsRefusedAtLoad(t *testing.T) {
 		{"check: {cable: the cable fits.}", "each check to be one a report knows"},
 		{"check: {image_drivers: the image has the driver}", "the end of a sentence"},
 		{"saves: 9", "field saves not found"},
+		{"without: [tape]", `names the part "tape"`},
+		{"apart: [tape]", `names the part "tape"`},
+		{"paid_by: [{type: Example Shelf, through: disk}]", "needs a type and through of each it is paid by"},
+		{"paid_by: [{type: example_disk}]", "needs a type and through of each it is paid by"},
+		{"paid_by: [{type: example_disk, through: kind, unlike: {kind: '['}}]", "needs unlike to hold regular expressions"},
+		{"paid_by: [{type: example_tape, through: kind}]", "is paid by example_tape, which no mapping prices"},
+		{"paid_by: [{type: example_disk, through: kind or weight}]", `reads "weight", which is no text attribute of example_disk`},
+		{"paid_by: [{type: example_disk, through: kind, repeats: size}]", `reads "size", which is no text attribute of example_disk`},
 	} {
 		if _, err := loadRules(t, ruleFile(tc.line)); err == nil || !strings.HasPrefix(err.Error(), CheaperRules+": ") || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s: %v, want %q", tc.line, err, tc.want)
 		}
+	}
+	if _, err := loadRules(t, ruleFile("paid_by: [{type: example_disk, through: kind}]", "parts: [tape]")); err == nil || !strings.Contains(err.Error(), `names the part "tape"`) {
+		t.Errorf("a part no payer has: %v", err)
 	}
 	twice := ruleFile() + strings.TrimPrefix(ruleFile(), "schema: costroid.cheaper/v1\nrules:\n")
 	if _, err := loadRules(t, twice); err == nil || !strings.Contains(err.Error(), "is there twice") {

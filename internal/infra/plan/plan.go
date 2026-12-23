@@ -822,6 +822,31 @@ func (p *Plan) Referenced(r Resource, path, resourceType string) (Object, bool) 
 	return other.side(), true
 }
 
+// ReferencedAddress is the address of the resource Referenced answers, empty
+// for none.
+func (p *Plan) ReferencedAddress(r Resource, path, resourceType string) string {
+	other, _, ok := p.referenced(r, path, resourceType, true)
+	if !ok {
+		return ""
+	}
+	return other.Address
+}
+
+// ReferrerResources is Referrers with the resources themselves, those the
+// change leaves, each once.
+func (p *Plan) ReferrerResources(r Resource, resourceType, path string) ([]Resource, bool) {
+	found, known := p.referrers(r, resourceType, path, true)
+	named := map[string]bool{}
+	var out []Resource
+	for _, other := range found {
+		if !named[other.Address] {
+			named[other.Address] = true
+			out = append(out, other)
+		}
+	}
+	return out, known
+}
+
 // ReadByKey answers the address of the resource Referenced answers when it
 // was picked by r's own key among several, and is empty otherwise.
 func (p *Plan) ReadByKey(r Resource, path, resourceType string) string {

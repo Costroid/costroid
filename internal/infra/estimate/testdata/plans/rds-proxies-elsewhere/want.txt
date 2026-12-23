@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 127590.494
+month 2026-12, 744 hours; before 0, after 127616.494
 aws_db_instance.orders
   after instance hours: 744 Hours x 0.22 USD = 163.68 USD, RDSSKU0073.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false
   after storage: 20 GB-Months x 0.115 USD = 2.3 USD, RDSSKU0029.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false
@@ -42,11 +42,10 @@ aws_rds_cluster.elastic
   left out clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
   left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state.
 aws_rds_cluster.three
-  unsupported: instance hours: EU (Frankfurt), eu-central-1, sells no Multi-AZ DB cluster of mysql on class db.m6gd.large; storage: EU (Frankfurt), eu-central-1, sells no gp3 storage for a Multi-AZ DB cluster of mysql; gp3 iops: EU (Frankfurt), eu-central-1, sells no gp3 IOPS for a Multi-AZ DB cluster of mysql; gp3 throughput: EU (Frankfurt), eu-central-1, sells no gp3 throughput for a Multi-AZ DB cluster of mysql; backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months; clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb; data out of the region: Data to the internet and to another Region depends on traffic the plan does not state
-  left out instance hours: EU (Frankfurt), eu-central-1, sells no Multi-AZ DB cluster of mysql on class db.m6gd.large
-  left out storage: EU (Frankfurt), eu-central-1, sells no gp3 storage for a Multi-AZ DB cluster of mysql
-  left out gp3 iops: EU (Frankfurt), eu-central-1, sells no gp3 IOPS for a Multi-AZ DB cluster of mysql
-  left out gp3 throughput: EU (Frankfurt), eu-central-1, sells no gp3 throughput for a Multi-AZ DB cluster of mysql
+  after storage: 100 GB-Months x 0.26 USD = 26 USD, RDSSKU0075.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  left out instance hours: AWS's pricing pages and user guide do not say how the hours of a Multi-AZ DB cluster's three instances count against this price; the price is USD 0.6 per unit Hours
+  left out gp3 iops: AWS does not state the IOPS a Multi-AZ DB cluster's gp3 storage includes, so the IOPS billed above them are not known; the price is USD 0.06 per unit IOPS-Months
+  left out gp3 throughput: AWS sets a Multi-AZ DB cluster's gp3 throughput from its IOPS and does not state how, so the throughput billed is not known; the price is USD 0.27 per unit MiBps-Months
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
   left out clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
   left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state.
