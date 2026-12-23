@@ -38,7 +38,13 @@ jobs:
           printf 'comment:\n  show_cost: false\n' > costroid.yml
           go run ./cmd/costroid validate costroid.yml
 
-  race:
+  # The tests of the infrastructure estimate take as long under the race
+  # detector as all the others together, so they have a runner of their own.
+  race-part:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [estimate, rest]
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     permissions:
@@ -53,7 +59,32 @@ jobs:
       - name: Run the tests under the race detector
         # The race detector slows internal/run's property test past Go's
         # 10-minute default; it reads every recording line by line.
-        run: go test -short -race -count=1 -timeout 25m ./...
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          estimate=github.com/Costroid/costroid/internal/infra/estimate
+          packages=$estimate
+          if [ "$PART" = rest ]; then
+            all=$(go list ./...)
+            packages=$(grep -vxF "$estimate" <<<"$all")
+            [ "$(wc -l <<<"$packages")" -eq "$(($(wc -l <<<"$all") - 1))" ]
+          fi
+          # shellcheck disable=SC2086 # one argument for each package
+          go test -short -race -count=1 -timeout 25m $packages
+
+  race:
+    needs: race-part
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Both parts passed
+        env:
+          RESULT: ${{ needs.race-part.result }}
+        run: |
+          echo "The parts ended with: $RESULT"
+          [ "$RESULT" = success ]
 
   # A price shard must be the same bytes on every architecture. The check job
   # runs this test on amd64 inside make test; this job runs it on arm64. Both

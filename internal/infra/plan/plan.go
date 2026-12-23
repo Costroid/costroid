@@ -702,9 +702,25 @@ var pathStep = regexp.MustCompile(`^([a-zA-Z_][a-zA-Z0-9_]*)((?:\[[0-9]{1,6}\])*
 // characters a name does not, as the dots and the slash of an annotation.
 var mapKey = regexp.MustCompile(`^(.+)\["([^"\\]{1,317})"\]$`)
 
+// parsedPaths keeps the steps of each path read. The mappings name the paths,
+// a few thousand of them, and read each one for every resource. Nothing
+// changes the steps of a path once they are here.
+var parsedPaths sync.Map
+
 func parsePath(path string) ([]step, error) {
+	if steps, ok := parsedPaths.Load(path); ok {
+		return steps.([]step), nil
+	}
+	steps, err := readPath(path)
+	if err == nil {
+		parsedPaths.Store(path, steps)
+	}
+	return steps, err
+}
+
+func readPath(path string) ([]step, error) {
 	if match := mapKey.FindStringSubmatch(path); match != nil {
-		steps, err := parsePath(match[1])
+		steps, err := readPath(match[1])
 		return append(steps, step{key: match[2]}), err
 	}
 	parts := strings.Split(path, ".")
