@@ -179,8 +179,8 @@ func TestGitLabExportSendsAnEstimateWithNoRows(t *testing.T) {
 
 // The job that states a merge runs where the job that binds the namespace runs
 // on a push, and there on a schedule and a start by hand too, with the same
-// token and no code, waits for no other job, and can fail without failing the
-// pipeline.
+// token and no code, waits for no other job, can fail without failing the
+// pipeline, and starts a pipeline by itself.
 func TestGitLabMergedRunsOnTheDefaultBranch(t *testing.T) {
 	_, root := gitLabTemplate(t)
 	connect, merged := gitLabJob(t, "costroid:connect"), gitLabJob(t, "costroid:merged")
@@ -197,6 +197,17 @@ func TestGitLabMergedRunsOnTheDefaultBranch(t *testing.T) {
 	}
 	if scalarField(merged, "allow_failure") != "true" {
 		t.Error("a fact that is not sent fails the pipeline")
+	}
+	// GitLab starts no pipeline whose jobs all run in .post, so in a project
+	// with no job of its own this one has to run elsewhere. A !reference reads
+	// what the project sets on .costroid-agent, for a stages list without test.
+	stage := field(merged, "stage")
+	if stage.Tag != "!reference" || text(stage) != ".costroid-agent\nstage" {
+		t.Errorf("the job runs in the stage %q, so a push that starts no other job may state no merge", text(stage))
+	}
+	// A job in an earlier stage than another holds it back when it fails.
+	if needs := field(connect, "needs"); scalarField(connect, "stage") != ".post" || needs == nil || len(sequence(needs)) != 0 {
+		t.Error("the job that binds waits for others, or holds others back")
 	}
 	if strategy := mergeVariables(variableLayers(root, chain(root, merged))...)[gitStrategy]; !gitLabCodeFree[strategy] {
 		t.Errorf("the job checks the code out, with the strategy %q", strategy)

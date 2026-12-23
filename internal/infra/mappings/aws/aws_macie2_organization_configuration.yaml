@@ -48,10 +48,6 @@ not_priced:
     elsewhere: true
     when: 'known("auto_enable") && !attr("auto_enable")'
     reason: The organization turns Macie on for no account by itself, and the setting costs nothing.
-  - name: free gigabyte
-    note: true
-    when: 'attr("auto_enable")'
-    reason: Macie reads the first gigabyte of an account each month free. The estimate takes it off each resource, and AWS gives it once.
 components:
   - name: buckets watched
     service: AmazonMacie

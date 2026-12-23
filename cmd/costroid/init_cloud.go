@@ -1,0 +1,146 @@
+package main
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+)
+
+// planSignIn is what the recipe that plans Terraform on GitHub holds for a
+// cloud in place of AWS's, with which it ships, and what init says of it.
+type planSignIn struct {
+	// secrets are the credential the plan step reads.
+	secrets []string
+	// hosts are the cloud's own, and stateHost the one a state kept in its
+	// storage needs too, where the first do not cover it.
+	hosts               []string
+	backend, stateHost  string
+	priceKey, planNeeds string
+}
+
+var planSignIns = map[string]planSignIn{
+	"azurerm": {
+		secrets:   []string{"ARM_CLIENT_ID", "ARM_CLIENT_SECRET", "ARM_SUBSCRIPTION_ID", "ARM_TENANT_ID"},
+		hosts:     []string{"login.microsoftonline.com:443", "management.azure.com:443", "prices.azure.com:443"},
+		backend:   "azurerm",
+		stateHost: "*.blob.core.windows.net:443",
+		planNeeds: "The plan step runs terraform in infra/. Set TF_DIRECTORY in the workflow to your own directory. The Terraform is Azure's, so the four secrets below hold an Azure identity that can only read, and only the plan step gets them: Costroid's step does not. For a sign-in with no stored secret, https://docs.costroid.com/infrastructure#sign-in-another-way shows the change.",
+	},
+	"google": {
+		secrets:   []string{"GOOGLE_CREDENTIALS"},
+		hosts:     []string{"*.googleapis.com:443"},
+		priceKey:  "COSTROID_GCP_API_KEY",
+		planNeeds: "The plan step runs terraform in infra/. Set TF_DIRECTORY in the workflow to your own directory. The Terraform is Google Cloud's, so GOOGLE_CREDENTIALS holds the key of a service account that can only read, and only the plan step gets it. COSTROID_GCP_API_KEY opens Google's public price list and nothing in your project, and only Costroid's step gets it: https://docs.costroid.com/infrastructure#make-a-google-api-key shows how to make one. For a sign-in with no stored key, https://docs.costroid.com/infrastructure#sign-in-another-way shows the change.",
+	},
+}
+
+var (
+	// cloudBlock is a block that names a cloud by its provider: the provider's
+	// own, or a resource or a data source of it.
+	cloudBlock     = regexp.MustCompile(`(?m)^\s*(?:provider\s+"(aws|azurerm|azapi|google)(?:-beta)?"|(?:resource|data)\s+"(aws|azurerm|azapi|google)_)`)
+	stateBackend   = regexp.MustCompile(`(?m)^\s*backend\s+"([a-z]+)"`)
+	askedRelease   = regexp.MustCompile(`(?m)^\s*required_version\s*=\s*"\s*(=|~>)?\s*([0-9]+\.[0-9]+\.[0-9]+)\s*"`)
+	releaseAlone   = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)
+	planHostsNote  = regexp.MustCompile(`(?m)^( +# Block mode: the job reaches only these hosts\. ).*(?:\n +#.*)*$`)
+	planHosts      = regexp.MustCompile(`(?m)^( +)\*\.amazonaws\.com:443$`)
+	planCredential = regexp.MustCompile(`(?m)^( +)AWS_ACCESS_KEY_ID: .*\n +AWS_SECRET_ACCESS_KEY: .*$`)
+	estimateInputs = regexp.MustCompile(`(?m)^( +)with:\n +stage: estimate$`)
+	setupTerraform = regexp.MustCompile(`(?m)^(?: +#.*\n)*( +- uses: hashicorp/setup-terraform@.*)$`)
+)
+
+// terraformSettings is what init reads from the Terraform it found and writes
+// into the recipe that plans it.
+type terraformSettings struct {
+	// cloud is the provider of the one cloud it names, or empty for several and
+	// for none, and state the backend it keeps its state in.
+	cloud, state string
+	// version is the release of Terraform it asks for, where the newest may not
+	// be one it takes.
+	version string
+}
+
+// readPlan reads the settings from the Terraform in the directories found. The
+// version is one directory's, as the workflow plans one.
+func readPlan(root string, found foundTerraform) terraformSettings {
+	var settings terraformSettings
+	var clouds []string
+	for _, directory := range found.directories {
+		files, err := os.ReadDir(filepath.Join(root, filepath.FromSlash(directory)))
+		if err != nil {
+			continue
+		}
+		for _, file := range files {
+			if name := file.Name(); !file.Type().IsRegular() || !strings.HasSuffix(name, ".tf") && !strings.HasSuffix(name, ".tofu") {
+				continue
+			}
+			source := configurationOf(filepath.Join(root, filepath.FromSlash(directory), file.Name()))
+			for _, match := range cloudBlock.FindAllSubmatch(source, -1) {
+				clouds = append(clouds, strings.Replace(string(match[1])+string(match[2]), "azapi", "azurerm", 1))
+			}
+			if match := stateBackend.FindSubmatch(source); match != nil {
+				settings.state = string(match[1])
+			}
+			if match := askedRelease.FindSubmatch(source); match != nil {
+				settings.version = strings.TrimPrefix(strings.Replace(string(match[1]), "~>", "~", 1), "=") + string(match[2])
+			}
+		}
+	}
+	slices.Sort(clouds)
+	if clouds = slices.Compact(clouds); len(clouds) == 1 {
+		settings.cloud = clouds[0]
+	}
+	directory := found.directory()
+	if directory == "" {
+		settings.version = ""
+		return settings
+	}
+	for _, at := range []string{directory, "."} {
+		file := filepath.Join(root, filepath.FromSlash(at), ".terraform-version")
+		// A link or a pipe under that name is not opened.
+		if held, err := os.Lstat(file); err != nil || !held.Mode().IsRegular() {
+			continue
+		}
+		if version := string(bytes.TrimSpace(configurationOf(file))); releaseAlone.MatchString(version) {
+			settings.version = version
+			break
+		}
+	}
+	return settings
+}
+
+// lines are the lines of the recipe the settings change.
+func (s terraformSettings) lines() []recipeLine {
+	var lines []recipeLine
+	if s.version != "" {
+		lines = append(lines, recipeLine{setupTerraform, "\n        with:\n          terraform_version: \"" + s.version + "\""})
+	}
+	signIn, ok := planSignIns[s.cloud]
+	if !ok {
+		return lines
+	}
+	hosts := signIn.hosts
+	if signIn.stateHost != "" && s.state == signIn.backend {
+		hosts = append(slices.Clone(hosts), signIn.stateHost)
+	}
+	var credential []string
+	for _, name := range signIn.secrets {
+		credential = append(credential, fromSecret(name))
+	}
+	lines = append(lines,
+		recipeLine{planHostsNote, "The last ones are\n      # Terraform's and the cloud's own."},
+		recipeLine{planHosts, strings.Join(hosts, "\n            ")},
+		recipeLine{planCredential, strings.Join(credential, "\n          ")},
+	)
+	if signIn.priceKey != "" {
+		lines = append(lines, recipeLine{estimateInputs, "env:\n          " + fromSecret(signIn.priceKey) + "\n        with:\n          stage: estimate"})
+	}
+	return lines
+}
+
+// fromSecret is a line of an env block that reads the secret of its own name.
+func fromSecret(name string) string {
+	return name + ": ${{ secrets." + name + " }}"
+}

@@ -129,6 +129,7 @@ var documentedBlocks = map[place]held{
 	{"docs/infrastructure.md", "Price a CloudFormation stack on each pull request", "markdown"}: {test: thisTest, in: "internal/comment"},
 	{"docs/infrastructure.md", "Make a key that cannot deploy", "json"}:                         {shows: "an IAM policy to copy"},
 	{"docs/infrastructure.md", "Estimate a CloudFormation, SAM or CDK stack", "text"}:           {test: "TestTheStackOfTheDocsIsWhatTheCommandPrints", in: thisPackage},
+	{"docs/infrastructure.md", "Prices that change with volume", "text"}:                        {test: "TestTheDocsShowTheNoteOnPriceSteps", in: "internal/infra/estimate"},
 	{"docs/infrastructure.md", "Estimate a Pulumi stack", "text"}:                               {test: "TestThePulumiStackOfTheDocsIsWhatTheCommandPrints", in: thisPackage},
 }
 

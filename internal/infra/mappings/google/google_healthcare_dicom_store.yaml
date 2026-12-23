@@ -63,6 +63,8 @@ components:
       description: '"Structured Storage ("'
     unsold: '"the storage of Cloud Healthcare"'
     tier_minimum: "1"
+    tiers:
+      - {from: "1024", name: storage past 1 tib}
     quantity: usage("storage_gb")
   - name: dicom files
     service: Cloud Healthcare
@@ -82,6 +84,8 @@ components:
     where:
       description: '"Standard Requests"'
     tier_minimum: "25000"
+    tiers:
+      - {from: "1000000000", name: requests past 1 billion}
     quantity: usage("requests")
   - name: complex requests
     service: Cloud Healthcare
@@ -93,6 +97,8 @@ components:
     where:
       description: '"Complex Requests"'
     tier_minimum: "25000"
+    tiers:
+      - {from: "1000000000", name: complex requests past 1 billion}
     quantity: usage("complex_requests")
   - name: bulk requests
     service: Cloud Healthcare
@@ -104,4 +110,6 @@ components:
     where:
       description: '"Multi-operation Requests"'
     tier_minimum: "25000"
+    tiers:
+      - {from: "1000000000", name: bulk requests past 1 billion}
     quantity: usage("multi_operation_requests")

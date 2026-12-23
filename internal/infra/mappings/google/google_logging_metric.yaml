@@ -34,9 +34,9 @@ usage:
 let:
   width: 'attr("metric_descriptor[0].value_type", "INT64") == "DISTRIBUTION" ? 80 : 8'
 not_priced:
-  - name: metric volume
+  - name: free data
     note: true
-    reason: The free part and the lower prices past 100,000 MiB are for all the metrics of a billing account together. The estimate states the first price.
+    reason: Google takes the first 150 MiB of each month off the bill of a billing account, for all its metrics together. The estimate states the price without it.
 components:
   - name: metric data
     service: Cloud Monitoring
@@ -46,5 +46,8 @@ components:
     where:
       description: '"Metric Volume"'
     tier_minimum: "150"
+    tiers:
+      - {from: "100000", name: metric data next 150000 mib}
+      - {from: "250000", name: metric data over 250000 mib}
     times: "0.00000095367431640625"
     quantity: 'usage("data_points") * width'

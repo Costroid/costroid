@@ -31,9 +31,6 @@ not_priced:
     note: true
     when: 'attr("source[0].owner") == "CUSTOM_LAMBDA"'
     reason: A custom rule also runs a Lambda function, which its own resource prices.
-  - name: volume
-    note: true
-    reason: The tiers count the evaluations of the whole account. The estimate starts each resource in the first tier.
 components:
   - name: rule evaluations
     service: AWSConfig

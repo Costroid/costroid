@@ -7,6 +7,7 @@ google_healthcare_dicom_store.images
   after requests: 300000 Units x 0.00000571 USD = 1.713 USD, 49FE-F762-92A825000 in global, assumed_usage: requests is 300000, from the usage file's google_healthcare_dicom_store.images
   after complex requests: 45000 Units x 0.00000973 USD = 0.43785 USD, 8170-E1D2-90C125000 in global, assumed_usage: complex_requests is 45000, from the usage file's google_healthcare_dicom_store.images
   after bulk requests: 500000 Units x 0.00000563 USD = 2.815 USD, 4006-77CA-9F2F25000 in global, assumed_usage: multi_operation_requests is 500000, from the usage file's google_healthcare_dicom_store.images
+  note on price steps: Google counts the use of the whole billing account towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   left out notifications and exports: Notifications, exports and de-identification are charged by use, and are not priced.
   note on free use: Google takes the first GiB and the first 25,000 requests of each month off the bill of a billing account, for all its stores together. The estimate states the price without it.
 google_healthcare_dicom_store.outside
@@ -21,6 +22,7 @@ google_healthcare_fhir_store.charts
   after requests: 4000000 Units x 0.00000571 USD = 22.84 USD, 49FE-F762-92A825000 in global, assumed_usage: requests is 4000000, from the usage file's google_healthcare_fhir_store.charts
   after complex requests: 700000 Units x 0.00000973 USD = 6.811 USD, 8170-E1D2-90C125000 in global, assumed_usage: complex_requests is 700000, from the usage file's google_healthcare_fhir_store.charts
   after bulk requests: 60000 Units x 0.00000563 USD = 0.3378 USD, 4006-77CA-9F2F25000 in global, assumed_usage: multi_operation_requests is 60000, from the usage file's google_healthcare_fhir_store.charts
+  note on price steps: Google counts the use of the whole billing account towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   left out notifications and exports: Notifications, exports and de-identification are charged by use, and are not priced.
   note on free use: Google takes the first GiB and the first 25,000 requests of each month off the bill of a billing account, for all its stores together. The estimate states the price without it.
 google_healthcare_fhir_store.outside
@@ -34,6 +36,7 @@ google_healthcare_hl7_v2_store.messages
   after requests: 900000 Units x 0.00000571 USD = 5.139 USD, 49FE-F762-92A825000 in global, assumed_usage: requests is 900000, from the usage file's google_healthcare_hl7_v2_store.messages
   after complex requests: 30000 Units x 0.00000973 USD = 0.2919 USD, 8170-E1D2-90C125000 in global, assumed_usage: complex_requests is 30000, from the usage file's google_healthcare_hl7_v2_store.messages
   after bulk requests: 250000 Units x 0.00000563 USD = 1.4075 USD, 4006-77CA-9F2F25000 in global, assumed_usage: multi_operation_requests is 250000, from the usage file's google_healthcare_hl7_v2_store.messages
+  note on price steps: Google counts the use of the whole billing account towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   left out notifications and exports: Notifications, exports and de-identification are charged by use, and are not priced.
   note on free use: Google takes the first GiB and the first 25,000 requests of each month off the bill of a billing account, for all its stores together. The estimate states the price without it.
 google_healthcare_hl7_v2_store.outside

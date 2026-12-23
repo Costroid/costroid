@@ -3,7 +3,7 @@ azurerm_resource_group.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
 azurerm_storage_account.colder
   no fixed monthly charge
-  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.00592 per unit GB-Months
+  left out capacity at one price: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.00592 per unit GB-Months
   left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.29168 per unit 10000 Units
   left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.16208 per unit 10000 Units
   left out data retrieval: data_retrieval_gb is not set in the usage file, so the quantity is not known; the price is USD 0.04864 per unit GB
@@ -39,7 +39,7 @@ azurerm_storage_account.reads
   left out geo replication data transfer: Data replicated to the secondary region is billed by the GB under another service, which the estimate does not read yet.
 azurerm_storage_account.zones
   no fixed monthly charge
-  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0202 per unit GB-Months
+  left out capacity at one price: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0202 per unit GB-Months
   left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.2026 per unit 10000 Units
   left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0202 per unit 10000 Units
   left out data retrieval: data_retrieval_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0202 per unit GB

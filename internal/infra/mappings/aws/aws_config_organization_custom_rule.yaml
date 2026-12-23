@@ -27,9 +27,6 @@ not_priced:
   - name: the function of the rule
     note: true
     reason: A custom rule also runs a Lambda function, which its own resource prices.
-  - name: volume
-    note: true
-    reason: Each account has price tiers of its own. The estimate reads the accounts as one, which can only make the price lower.
 components:
   - name: rule evaluations
     service: AWSConfig

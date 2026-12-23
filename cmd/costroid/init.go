@@ -494,8 +494,11 @@ type initFlags struct {
 	// no agent, which init reads from the repository.
 	plan string
 	// directory is the one the repository runs Terraform in, or empty when init
-	// cannot tell.
+	// cannot tell. terraform is what init found, and settings what the recipe of
+	// GitHub takes from it.
 	directory string
+	terraform foundTerraform
+	settings  terraformSettings
 }
 
 func parseInit(args []string, stdout, stderr io.Writer) (initFlags, error) {
@@ -1015,7 +1018,9 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 			name = cmp.Or(deployed, name)
 		}
 		if deployed == "" {
-			flags.directory = terraformDirectory(repo.root)
+			flags.terraform = findTerraform(repo.root)
+			flags.directory = flags.terraform.directory()
+			flags.settings = readPlan(repo.root, flags.terraform)
 		}
 	}
 	source, err := fs.ReadFile(recipes, path.Join("recipes", name))
@@ -1303,10 +1308,11 @@ func pinRecipe(name string, source []byte, release pin, flags initFlags) ([]byte
 		}
 		source = actionPin.ReplaceAllLiteral(source, []byte(release.uses()))
 		source = workflowPin.ReplaceAllLiteral(source, []byte(release.reportWorkflow()))
-		if flags.directory == "" {
-			return source, nil
+		settings := flags.settings.lines()
+		if flags.directory != "" {
+			settings = append(settings, recipeLine{planDirectory, flags.directory})
 		}
-		return setLines(name, source, []recipeLine{{planDirectory, flags.directory}})
+		return setLines(name, source, settings)
 	}
 	settings := []recipeLine{{gitlabVersion, release.version}, {gitlabCommit, release.commit}}
 	plan := azurePlanDefault
@@ -1539,7 +1545,7 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 	printSpend(said, flags, recipe)
 	printProgram(said, flags, recipe)
 	if flags.agent == noAgent && flags.host == githubHost {
-		needs := planRecipeNeeds
+		needs := cmp.Or(planSignIns[flags.settings.cloud].planNeeds, planRecipeNeeds)
 		switch {
 		case bytes.Contains(recipe, []byte("\n  BICEP_FILE: ")):
 			needs = bicepRecipeNeeds
@@ -1548,13 +1554,13 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 		case bytes.Contains(recipe, []byte("\n  PULUMI_STACK: ")):
 			needs = pulumiRecipeNeeds
 		}
-		fmt.Fprint(said, "\n"+wrap(inDirectory(needs, flags.directory), usageWidth))
+		fmt.Fprint(said, "\n"+wrap(flags.terraform.needs(needs), usageWidth))
 	}
 	commands := repo.climb()
 	if flags.host == gitlabHost && flags.agent == noAgent {
-		fmt.Fprint(said, "\n"+wrap(inDirectory(gitlabPlanNeeds[flags.plan], flags.directory), usageWidth)+"\n"+wrap(gitlabPlanToken, usageWidth))
+		fmt.Fprint(said, "\n"+wrap(flags.terraform.needs(gitlabPlanNeeds[flags.plan]), usageWidth)+"\n"+wrap(gitlabPlanToken, usageWidth))
 	} else if flags.host == azureHost {
-		fmt.Fprint(said, "\n"+wrap(inDirectory(azurePlanNeeds[flags.plan], flags.directory), usageWidth)+"\n"+wrap(azureCredential, usageWidth))
+		fmt.Fprint(said, "\n"+wrap(flags.terraform.needs(azurePlanNeeds[flags.plan]), usageWidth)+"\n"+wrap(azureCredential, usageWidth))
 	} else if flags.host == gitlabHost {
 		fmt.Fprint(said, "\n"+wrap(fmt.Sprintf("Set %s as a CI/CD variable scoped to the environment costroid-agent, and COSTROID_GITLAB_TOKEN scoped to costroid-report. https://docs.costroid.com/recipes#give-the-report-a-token says which token. Every merge request needs the label %s.", gitlabKeys[flags.agent], agentLabel), usageWidth))
 	} else {

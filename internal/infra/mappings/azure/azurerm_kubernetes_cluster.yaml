@@ -73,6 +73,10 @@ sources:
     for: the Microsoft global network is the default
     quote: "By default, the routing preference for public IP address is set to the Microsoft global network for all Azure services and can be associated with any Azure service."
   - url: https://azure.microsoft.com/en-us/pricing/details/bandwidth/
+    retrieved: 2026-12-23
+    for: the free amount is every customer's, over all regions, so it is said beside the price and not taken off
+    quote: "the first 100 GB/month of egressed data for free to all customers in all Azure regions"
+  - url: https://azure.microsoft.com/en-us/pricing/details/bandwidth/
     retrieved: 2026-12-22
     for: data to another region is charged to the sender, at one price inside a continent and another out of it
     quote: "Between regions within Europe [...] From Europe to other continents [...] Outbound data transfer is charged at the normal rate and inbound data transfer is free."
@@ -172,8 +176,12 @@ not_priced:
   - name: load balancer of services
     when: '!balanced'
     reason: The plan does not hold the cluster's Kubernetes services. One of type LoadBalancer makes a load balancer beside the cluster, and a Standard one is billed by its rules and by the data it processes.
+  - name: free data transfer
+    note: true
+    when: usage_stated("internet_egress_gb")
+    reason: Azure sends the first 100 GB of each month to the internet free, over all the resources of a customer together. The estimate states the price without it.
   - name: other data transfer
-    reason: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+    reason: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and the free GBs before it are not taken off.
   - name: data to a region not named
     when: 'usage_stated("cross_region_gb") && !usage_stated("cross_region_to")'
     reason: The usage file states cross_region_gb without cross_region_to, the region the data goes to. The price depends on both regions.
@@ -287,6 +295,11 @@ components:
       productName: '"Rtn Preference: MGN"'
       meterName: '"Standard Data Transfer Out"'
     tier_minimum: "100"
+    tiers:
+      - {from: "10335", name: internet data transfer next 40 tb}
+      - {from: "51295", name: internet data transfer next 100 tb}
+      - {from: "153695", name: internet data transfer next 350 tb}
+      - {from: "512095", name: internet data transfer over 500 tb}
     quantity: usage("internet_egress_gb")
   - name: data to another region
     service: Bandwidth

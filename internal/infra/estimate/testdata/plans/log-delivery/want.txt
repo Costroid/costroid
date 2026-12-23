@@ -1,14 +1,17 @@
 month 2026-12, 744 hours; before 0, after 7627.38
 aws_cloudwatch_log_delivery.ads
   after logs to firehose: 200 GB x 0.29 USD = 58 USD, CWMTSK0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: log_gb is 200, from the usage file's aws_cloudwatch_log_delivery
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on storage of the logs: What keeps the logs is billed on its own resource, a log group, a bucket or a delivery stream.
 aws_cloudwatch_log_delivery.bucket
   after logs to s3: 10240 GB x 0.2597 USD = 2659.328 USD, CWVSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: log_gb is 12000, from the usage file's aws_cloudwatch_log_delivery.bucket
   after logs to s3 next 20 tb: 1760 GB x 0.3477 USD = 611.952 USD, CWVSKU0003.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: log_gb is 12000, from the usage file's aws_cloudwatch_log_delivery.bucket
   after conversion to parquet: 12000 GB x 0.3405 USD = 4086 USD, CWVSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: log_gb is 12000, from the usage file's aws_cloudwatch_log_delivery.bucket
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on storage of the logs: What keeps the logs is billed on its own resource, a log group, a bucket or a delivery stream.
 aws_cloudwatch_log_delivery.group
   after logs to cloudwatch: 200 GB x 0.3659 USD = 73.18 USD, CWVSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: log_gb is 200, from the usage file's aws_cloudwatch_log_delivery
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on storage of the logs: What keeps the logs is billed on its own resource, a log group, a bucket or a delivery stream.
   note on log class: The logs are priced as those of a log group of the Standard class. A group of the Infrequent Access class pays less.
 aws_cloudwatch_log_delivery.site_bucket
@@ -16,10 +19,12 @@ aws_cloudwatch_log_delivery.site_bucket
   note on delivery to s3: CloudFront delivers its logs to S3 without a charge.
 aws_cloudwatch_log_delivery.site_group
   after logs to cloudwatch: 200 GB x 0.44 USD = 88 USD, CWUSSK0000.JRTCKXETXF.6YS6EN2CT7 in us-east-1, assumed_usage: log_gb is 200, from the usage file's aws_cloudwatch_log_delivery
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on storage of the logs: What keeps the logs is billed on its own resource, a log group, a bucket or a delivery stream.
   note on log class: The logs are priced as those of a log group of the Standard class. A group of the Infrequent Access class pays less.
 aws_cloudwatch_log_delivery.stream
   after logs to firehose: 200 GB x 0.2546 USD = 50.92 USD, CWVSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: log_gb is 200, from the usage file's aws_cloudwatch_log_delivery
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on storage of the logs: What keeps the logs is billed on its own resource, a log group, a bucket or a delivery stream.
 aws_cloudwatch_log_delivery.untold
   unsupported: destination: The price goes by where the logs are sent, and the plan does not say it is CloudWatch Logs, S3 or Data Firehose. State delivery_destination_type on the aws_cloudwatch_log_delivery_destination

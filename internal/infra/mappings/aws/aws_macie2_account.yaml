@@ -52,10 +52,6 @@ not_priced:
     elsewhere: true
     when: 'known("status") && attr("status") == "PAUSED"'
     reason: Macie is paused. AWS bills nothing for it until it is enabled.
-  - name: free gigabyte
-    note: true
-    when: '!configured("status") || attr("status") != "PAUSED"'
-    reason: Macie reads the first gigabyte of an account each month free. The estimate takes it off each resource, and AWS gives it once.
 components:
   - name: buckets watched
     service: AmazonMacie

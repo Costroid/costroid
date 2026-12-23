@@ -42,7 +42,7 @@ sources:
     quote: "AWS customers receive 100 GB of free data transfer out to the internet free each month"
   - url: https://aws.amazon.com/ec2/pricing/on-demand/
     retrieved: 2026-12-21
-    for: the tiers count the data of all of an account's resources together, so one resource reaches a cheaper tier later here than on a bill
+    for: the tiers count the data of all of an account's resources together, as the estimate counts those of a plan
     quote: "Rate tiers take into account your aggregate usage for Data Transfer Out to the Internet across Amazon EC2, Amazon S3,"
   - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261216201215/eu-central-1/index.csv
     retrieved: 2026-12-22

@@ -1,8 +1,19 @@
 # The project's pipeline: Costroid's recipe as it ships, on a push to the
 # default branch and a schedule. A second job holds what costroid:merged holds,
-# prints the merge facts and the closures in place of sending them, and shows the claims of its ID token.
+# prints the merge facts and the closures in place of sending them, and shows
+# the claims of its ID token. It runs in .post, so costroid:merged alone makes
+# GitLab start the pipeline. The project has stages of its own, with no test.
 include:
   - local: costroid-gitlab-ci.yml
+
+stages:
+  - build
+
+.costroid-agent:
+  stage: build
+
+.costroid-plan:
+  stage: build
 
 workflow:
   rules:
@@ -24,7 +35,7 @@ costroid:connect:
 
 merged-dry-run:
   extends: costroid:merged
-  stage: test
+  stage: .post
   script:
     - costroid merged --dry-run
     - claims=$(printf '%s' "$COSTROID_PLATFORM_RUN_TOKEN" | cut -d . -f 2 | tr '_-' '/+')

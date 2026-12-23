@@ -28,9 +28,9 @@ usage:
     unit: calls
     description: The calls to the API of the service in a month.
 not_priced:
-  - name: tiers
+  - name: free calls
     note: true
-    reason: The free first 2,000,000 calls of a month and the lower price past a billion are for a billing account. The estimate states the price without them.
+    reason: Google takes the first 2 million calls of each month off the bill of a billing account. The estimate states the price without them.
 components:
   - name: api calls
     service: Google Service Control
@@ -40,4 +40,6 @@ components:
     where:
       description: '"Operations"'
     tier_minimum: "2000000"
+    tiers:
+      - {from: "1000000000", name: api calls past 1 billion}
     quantity: usage("api_calls")

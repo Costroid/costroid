@@ -32,9 +32,9 @@ usage:
     unit: GiB
     description: The data of the tables the stream copies whole in a month, as Datastream counts it.
 not_priced:
-  - name: tiers
+  - name: free backfill
     note: true
-    reason: The lower prices past 2,500 GiB of changes a month and the free first 500 GiB of backfill are for all the streams of a billing account together. The estimate states the price without them.
+    reason: Google takes the first 500 GiB of backfill of each month off the bill of a billing account, for all its streams together. The estimate states the price without it.
 components:
   - name: changes
     service: Datastream
@@ -45,6 +45,10 @@ components:
       description: '"CDC Bytes Processed "'
     unsold: '"Datastream"'
     tier_minimum: "0"
+    tiers:
+      - {from: "2500", name: changes next 2500 gib}
+      - {from: "5000", name: changes next 5000 gib}
+      - {from: "10000", name: changes over 10000 gib}
     quantity: usage("cdc_gb")
   - name: backfill
     service: Datastream

@@ -50,7 +50,7 @@ google_network_connectivity_hub.main
 google_network_connectivity_regional_endpoint.storage
   after endpoint: 744 Hours x 0.0147 USD = 10.9368 USD, 161B-1E10-678B0 in global, complete
   after processed data: 2500 GiB x 0.0143 USD = 35.75 USD, D1BC-6E59-EFC60 in global, assumed_usage: processed_gb is 2500, from the usage file's google_network_connectivity_regional_endpoint.storage
-  note on tiers: The price of the data falls past 1 PiB a month. The estimate states the first price.
+  note on price steps: Google counts the use of the whole billing account towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 google_network_connectivity_spoke.apps
   after spoke hours: 744 Hours x 0.143 USD = 106.392 USD, A96C-AA9A-A82A0 in global, complete
   after data through the hub: 900 GiB x 0.0289 USD = 26.01 USD, D6B9-714E-C3620 in global, assumed_usage: hub_data_gb is 900, from the usage file's google_network_connectivity_spoke.apps

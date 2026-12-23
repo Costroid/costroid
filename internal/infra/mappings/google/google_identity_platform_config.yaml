@@ -43,6 +43,10 @@ components:
     where:
       description: '"Tier 1 Monthly Active Users"'
     tier_minimum: "50000"
+    tiers:
+      - {from: "100000", name: active users past 100000}
+      - {from: "1000000", name: active users past 1 million}
+      - {from: "10000000", name: active users past 10 million}
     quantity: usage("active_users")
   - name: federated active users
     service: Identity Platform

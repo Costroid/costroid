@@ -38,6 +38,14 @@ type Options struct {
 	instead map[string]plan.Object
 	// probe, when set, asks one resource which usage keys it reads.
 	probe *probe
+	// read holds what the mappings answered of the plan's own resources, for
+	// Run to ask of none of them twice. Those of one address, as an object
+	// and the deposed one it replaces, stand in the order of the plan.
+	read map[groupKey][]reading
+	// eachAlone, which only a test sets, prices each part as if it were the
+	// plan's only one: it compares resources whose addresses, and so their
+	// order, are not the same.
+	eachAlone bool
 }
 
 // Result is a plan's resources, each priced or said not to be.
@@ -90,6 +98,9 @@ type Result struct {
 	ranks map[rankKey]places
 	// groups keeps what each resource's mapping answers rank_by with.
 	groups map[groupKey]string
+	// filled keeps what the plan's other parts fill of the tiers of each
+	// part, nil until one asks.
+	filled map[shareKey]decimal.Decimal
 }
 
 // GoogleStale is the days by which a bundle's Google prices may be older than
@@ -300,6 +311,8 @@ type Priced struct {
 
 	// sensitive says the plan marks a value the part reads as sensitive.
 	sensitive bool
+	// eachProject is eachProject of the price's row.
+	eachProject bool
 }
 
 // LeftOut is a part of a resource's cost left out of the total.
@@ -386,8 +399,13 @@ func Run(o Options) (*Result, error) {
 		r.Unsigned = "the prices come from a bundle whose signature was not checked: no trust key was named"
 	}
 	google := false
+	whole := o
+	if !o.eachAlone {
+		whole.read = map[groupKey][]reading{}
+		r.filled = r.fill(whole)
+	}
 	for _, resource := range o.Plan.Resources {
-		priced, err := r.price(o, resource)
+		priced, err := r.price(whole, resource)
 		if err != nil {
 			return nil, err
 		}
@@ -554,9 +572,9 @@ func (r *Resource) reword(words func(string) string) {
 	}
 }
 
-// sides prices the resource before the change and after it.
-func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
-	out := Resource{Address: resource.Address, Type: resource.Type, WrittenAs: resource.WrittenAs(), Deleted: resource.Deletes()}
+// readable answers the mapping that prices the resource and its provider's name,
+// or no mapping, once it has said on out why none does.
+func (o Options) readable(resource plan.Resource, out *Resource) (*mapping.Mapping, string) {
 	m, mapped := o.Mappings.Lookup(resource.Provider, resource.Type)
 	provider, known := providers[resource.Provider]
 	untold := resource.Untold
@@ -564,19 +582,14 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 		untold = cmp.Or(untold, of.UntoldAfter, of.UntoldBefore)
 	}
 	free, charged, isFree := freeOf(o.Plan, o.Mappings, resource)
-	if untold != "" && isFree && (!free.Always() || resource.IsStack()) || resource.Untold != "" && !isFree {
+	switch {
+	case untold != "" && isFree && (!free.Always() || resource.IsStack()) || resource.Untold != "" && !isFree:
 		out.Unsupported = untold
-		return out, nil
-	}
-	if isFree {
-		if charged != "" {
-			out.Unsupported = charged
-			return out, nil
-		}
+	case isFree && charged != "":
+		out.Unsupported = charged
+	case isFree:
 		out.Free, out.PartOf = free.Source.URL, free.PartOf
-		return out, nil
-	}
-	if !mapped || !known {
+	case !mapped || !known:
 		out.Unsupported = fmt.Sprintf("no mapping prices %s of %s yet", resource.Type, resource.Provider)
 		if of := resource.Azure; of != nil && of.Type != resource.Type {
 			does := "changes"
@@ -585,51 +598,98 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 			}
 			out.Unsupported = fmt.Sprintf("it %s a %s, and no mapping prices what %s changes yet", does, of.Type, resource.Type)
 		}
-		return out, nil
-	}
-	if untold != "" {
+	case untold != "":
 		out.Unsupported = untold
+	default:
+		return m, provider
+	}
+	return nil, ""
+}
+
+// reading is what the mapping of a resource answers of one side of it, and the
+// quantities it read that are of a bill.
+type reading struct {
+	parts    []mapping.Part
+	fromBill []FromBill
+}
+
+// sideOf is a resource on one side of the change, unless it has none there.
+func sideOf(resource plan.Resource, after bool) (plan.Object, bool) {
+	if after {
+		return resource.After, !resource.Deletes()
+	}
+	return resource.Before, !resource.Creates()
+}
+
+// asks is what the mapping reads of the resource on one side of the change. It
+// keeps in noted each quantity of a bill that the mapping asks for.
+func (r *Result) asks(o Options, m *mapping.Mapping, provider string, resource plan.Resource, after bool, noted *[]FromBill) mapping.Input {
+	object, _ := sideOf(resource, after)
+	in := inPlace(o.Plan, o.Usage, resource, object, after, r.Hours, o.At)
+	if after && len(o.instead) > 0 {
+		in.Referenced = o.referencedInstead(resource, in.Referenced)
+	}
+	group := func(of plan.Resource, object plan.Object) string { return r.rankGroup(o, m, of, object, after) }
+	among := in.Region
+	if m.OnePlace() {
+		among = everywhere
+	}
+	in.Rank, in.First = r.rank(o.Plan, resource, among, after, "", group)
+	in.RankAmong = func(name string) (int, string) { return r.rank(o.Plan, resource, among, after, name, group) }
+	in.HasLocalZone = func(region string) bool { return hasLocalZone(o.Bundle, provider, region) }
+	in.SkuAttr = func(part mapping.Part, column string) (string, error) {
+		return skuAttr(o, provider, part, column)
+	}
+	if o.probe != nil && o.probe.before != after {
+		in.Usage, in.Asked = o.probe.usage(in.Usage), o.probe.heard
+	}
+	if after && o.probe == nil {
+		in.Usage = noting(in.Usage, noted)
+	}
+	return in
+}
+
+// kept takes what fill read of the resource out of o.read, where Run set it.
+func (o Options) kept(resource plan.Resource, after bool) (reading, bool) {
+	key := groupKey{resource.Address, after}
+	of := o.read[key]
+	if len(of) == 0 {
+		return reading{}, false
+	}
+	o.read[key] = of[1:]
+	return of[0], true
+}
+
+// sides prices the resource before the change and after it.
+func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
+	out := Resource{Address: resource.Address, Type: resource.Type, WrittenAs: resource.WrittenAs(), Deleted: resource.Deletes()}
+	m, provider := o.readable(resource, &out)
+	if m == nil {
 		return out, nil
 	}
 	// refused says a part after the change has no price for a reason other
 	// than a quantity no one gave.
 	refused, byUse, noRegion := false, false, ""
 	sides := []struct {
-		object plan.Object
-		into   *[]Priced
-		after  bool
-	}{{resource.Before, &out.Before, false}, {resource.After, &out.After, true}}
+		into  *[]Priced
+		after bool
+	}{{&out.Before, false}, {&out.After, true}}
 	for _, side := range sides {
-		if side.after && resource.Deletes() || !side.after && resource.Creates() {
+		if _, there := sideOf(resource, side.after); !there {
 			continue
 		}
-		in := inPlace(o.Plan, o.Usage, resource, side.object, side.after, r.Hours, o.At)
-		region := in.Region
+		read, found := o.kept(resource, side.after)
+		in := r.asks(o, m, provider, resource, side.after, &read.fromBill)
+		if !found {
+			var err error
+			if read.parts, err = m.Evaluate(in); err != nil {
+				return Resource{}, err
+			}
+		}
 		noRegion = cmp.Or(noRegion, in.NoRegion)
-		if side.after && len(o.instead) > 0 {
-			in.Referenced = o.referencedInstead(resource, in.Referenced)
-		}
-		group := func(of plan.Resource, object plan.Object) string { return r.rankGroup(o, m, of, object, side.after) }
-		among := region
-		if m.OnePlace() {
-			among = everywhere
-		}
-		in.Rank, in.First = r.rank(o.Plan, resource, among, side.after, "", group)
-		in.RankAmong = func(name string) (int, string) { return r.rank(o.Plan, resource, among, side.after, name, group) }
-		in.HasLocalZone = func(region string) bool { return hasLocalZone(o.Bundle, provider, region) }
-		in.SkuAttr = func(part mapping.Part, column string) (string, error) {
-			return skuAttr(o, provider, part, column)
-		}
-		if o.probe != nil && o.probe.before != side.after {
-			in.Usage, in.Asked = o.probe.usage(in.Usage), o.probe.heard
-		}
-		if side.after && o.probe == nil {
-			in.Usage = out.noting(in.Usage)
-		}
-		parts, err := m.Evaluate(in)
-		if err != nil {
-			return Resource{}, err
-		}
+		parts := mapping.InTiers(read.parts, func(shares string) decimal.Decimal {
+			return r.past(o, shareKey{resource.Address, shares, side.after})
+		})
 		for _, part := range parts {
 			if part.Undecided && side.after {
 				out.leaveUndecided(part.Component, part.Unsupported)
@@ -657,6 +717,9 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 				// Dedicated Host, is one.
 			default:
 				*side.into = append(*side.into, priced)
+				if side.after && part.Shares != "" {
+					out.noteSteps(provider, priced)
+				}
 			}
 		}
 		// The parts the mapping names and does not price are left out too,
@@ -683,6 +746,7 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 			if byUse, err = m.OnlyByUse(in); err != nil {
 				return Resource{}, err
 			}
+			out.FromBill = read.fromBill
 		}
 	}
 	if of := resource.Body(); of != nil {
@@ -722,12 +786,13 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 	return out, nil
 }
 
-// noting answers what file does and keeps each quantity that is of a bill.
-func (r *Resource) noting(file func(string) (mapping.Value, bool)) func(string) (mapping.Value, bool) {
+// noting answers what file does and keeps in noted each quantity that is of a
+// bill.
+func noting(file func(string) (mapping.Value, bool), noted *[]FromBill) func(string) (mapping.Value, bool) {
 	return func(key string) (mapping.Value, bool) {
 		value, ok := file(key)
-		if ok && value.Month != "" && !slices.ContainsFunc(r.FromBill, func(q FromBill) bool { return q.Key == key }) {
-			r.FromBill = append(r.FromBill, FromBill{Key: key, Month: value.Month, Similar: value.Similar})
+		if ok && value.Month != "" && !slices.ContainsFunc(*noted, func(q FromBill) bool { return q.Key == key }) {
+			*noted = append(*noted, FromBill{Key: key, Month: value.Month, Similar: value.Similar})
 		}
 		return value, ok
 	}
@@ -1109,6 +1174,7 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 		SkuID: row.SkuId, SkuPriceID: row.SkuPriceId, Unit: row.PricingUnit, Provider: row.ServiceProviderName,
 		UnitPrice: unitPrice, Quantity: part.Quantity, Cost: cost,
 		Quality: part.Quality, Reasons: part.Reasons, Spot: spot(provider, row), sensitive: part.Sensitive,
+		eachProject: provider == "google" && eachProject(row),
 	}
 	if priced.Spot {
 		priced.SpotRead, _, _ = readOf(o.Bundle.Manifest, provider)

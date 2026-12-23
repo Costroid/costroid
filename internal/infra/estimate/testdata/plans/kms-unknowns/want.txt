@@ -5,8 +5,9 @@ google_kms_crypto_key.edwards
   unsupported: algorithm: Google's page states no price for this algorithm and protection level, so nothing is priced
   left out algorithm: Google's page states no price for this algorithm and protection level, so nothing is priced.
 google_kms_crypto_key.later
-  unsupported: active versions: version_template[0].algorithm is not known until apply, and the mapping gives no default; operations: version_template[0].algorithm is not known until apply, and the mapping gives no default
+  unsupported: active versions: version_template[0].algorithm is not known until apply, and the mapping gives no default; advanced hsm versions: version_template[0].algorithm is not known until apply, and the mapping gives no default; operations: version_template[0].algorithm is not known until apply, and the mapping gives no default
   left out active versions: version_template[0].algorithm is not known until apply, and the mapping gives no default
+  left out advanced hsm versions: version_template[0].algorithm is not known until apply, and the mapping gives no default
   left out operations: version_template[0].algorithm is not known until apply, and the mapping gives no default
 google_kms_crypto_key.partner
   unsupported: algorithm: Google's page states no price for this algorithm and protection level, so nothing is priced
@@ -22,5 +23,6 @@ google_kms_crypto_key.tenant
   unsupported: algorithm: Google's page states no price for this algorithm and protection level, so nothing is priced
   left out algorithm: Google's page states no price for this algorithm and protection level, so nothing is priced.
 google_kms_crypto_key_version.elsewhere
-  unsupported: active version: the plan does not tell the google_kms_crypto_key that crypto_key refers to, and the mapping gives no default
+  unsupported: active version: the plan does not tell the google_kms_crypto_key that crypto_key refers to, and the mapping gives no default; advanced hsm version: the plan does not tell the google_kms_crypto_key that crypto_key refers to, and the mapping gives no default
   left out active version: the plan does not tell the google_kms_crypto_key that crypto_key refers to, and the mapping gives no default
+  left out advanced hsm version: the plan does not tell the google_kms_crypto_key that crypto_key refers to, and the mapping gives no default

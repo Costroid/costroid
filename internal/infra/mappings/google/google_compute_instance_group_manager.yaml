@@ -95,6 +95,10 @@ usage:
     unit: GiB
     description: The size of each VM's first disk, when the template does not state it. A disk made from an image takes the image's size, which the plan does not know until apply.
 not_priced:
+  - name: free data transfer
+    note: true
+    when: usage_stated("internet_egress_gb")
+    reason: Google sends the first GiB of each month to the internet free on the Premium Tier, and the first 200 GiB on the Standard Tier, for all the resources of a billing account together. The estimate states the price without it.
   - name: instance template
     when: '!(ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known")'
     reason: The plan does not tell the one instance template the group runs, or its machine type, as for a group whose versions run two templates, so the group's VMs are not priced.
@@ -151,7 +155,7 @@ not_priced:
     when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "network_interface[0].access_config", []).size() > 0 && !((ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model", "STANDARD") == "SPOT" || ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible", false)))'
     reason: Google gives each billing account one free hour a month of an external address in use on a standard VM. The estimate does not take it off.
   - name: other data transfer
-    reason: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
+    reason: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
   - name: data to a region not named
     when: 'usage_stated("cross_region_gb") && !usage_stated("cross_region_to")'
     reason: The usage file states cross_region_gb without cross_region_to, the region the data goes to. The price depends on both regions.
@@ -292,6 +296,9 @@ components:
     where_ending:
       description: '" to " + usage("internet_egress_to", "Western Europe", "the usage file does not say where the data goes")'
     tier_minimum: "1"
+    tiers:
+      - {from: "1024", name: internet data transfer next 9 tib}
+      - {from: "10240", name: internet data transfer over 10 tib}
     unsold: '"data transfer from there to " + usage("internet_egress_to", "Western Europe", "the usage file does not say where the data goes")'
     quantity: usage("internet_egress_gb")
   - name: standard tier internet data transfer
@@ -303,6 +310,9 @@ components:
     where_starts:
       description: '"Network Standard Data Transfer Out to Internet from "'
     tier_minimum: "200"
+    tiers:
+      - {from: "10240", name: standard tier data next 140 tib}
+      - {from: "153600", name: standard tier data over 150 tib}
     unsold: '"Standard Tier data transfer to the internet"'
     quantity: usage("internet_egress_gb")
   - name: data to other zones

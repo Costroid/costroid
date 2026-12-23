@@ -337,7 +337,7 @@ func TestAPlanThatEndedInAnErrorIsRefused(t *testing.T) {
 
 // TestResourcesThatSayTheSameShareALine gives the lines the instances of a
 // block and resources of several blocks: each says the same as before, once,
-// and names every resource. A part priced on another resource keeps apart the
+// and names every resource, but for a note, which names three. A part priced on another resource keeps apart the
 // blocks that price it, so no line mixes up which prices which.
 func TestResourcesThatSayTheSameShareALine(t *testing.T) {
 	left := func(address string, parts ...estimate.LeftOut) estimate.Resource {
@@ -371,6 +371,13 @@ func TestResourcesThatSayTheSameShareALine(t *testing.T) {
 				"internet egress of 4 resources, left out: internet_egress_gb is not set. The resources are aws_a.x[*] (2), aws_b.y and aws_c.z",
 				"note on free tier of 2 resources: AWS gives 5 GB. The resources are aws_a.x[0] and aws_b.y",
 				"a and b of 2 resources, left out: engine_version decides. The resources are aws_a.x[0] and aws_b.y",
+			},
+		},
+		"a note on more than three blocks": {
+			[]estimate.Resource{left("aws_a.x[0]", free, egress), left("aws_a.x[1]", free), left("aws_b.y", free, egress), left("aws_c.z", free, egress), left("aws_d.w", free, egress)},
+			[]string{
+				"note on free tier of 5 resources: AWS gives 5 GB. The first are aws_a.x[*] (2), aws_b.y and aws_c.z",
+				"internet egress of 4 resources, left out: internet_egress_gb is not set. The resources are aws_a.x[0], aws_b.y, aws_c.z and aws_d.w",
 			},
 		},
 		"another reason": {

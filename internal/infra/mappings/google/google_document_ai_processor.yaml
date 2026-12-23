@@ -57,6 +57,8 @@ components:
     where:
       description: '"Number of pages processed for OCR processor."'
     tier_minimum: "1000"
+    tiers:
+      - {from: "5000000", name: pages past 5 million}
     quantity: usage("pages")
   - name: documents
     service: Cloud Document AI API

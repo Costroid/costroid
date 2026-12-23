@@ -185,7 +185,7 @@ On GitLab CI, the template's `costroid:connect` job does the same in a scheduled
 | `COSTROID_PLATFORM_AUDIENCE` | `https://app.costroid.com/tenants/<tenant id>`. Run `costroid connect --platform-url https://app.costroid.com --installation-id gitlab-namespace:<namespace id>` once on your own machine, with the token set, and its line names the tenant |
 | `COSTROID_PLATFORM_TOKEN` | The integration token, masked and scoped to the environment `costroid-connect`, so no agent's job reads it |
 
-The job takes its proof through `id_tokens`, as `COSTROID_PLATFORM_PROOF`, with that audience. It runs in `.post`, and GitLab's [CI/CD YAML reference](https://docs.gitlab.com/ci/yaml/) states, read 2026-11-08: "If a pipeline contains only jobs in the `.pre` or `.post` stages, it does not run." So the scheduled pipeline needs one job of yours in another stage. Add a daily pipeline schedule on the default branch, and keep that branch protected.
+The job takes its proof through `id_tokens`, as `COSTROID_PLATFORM_PROOF`, with that audience. It waits for no other job, and no job of yours waits for it. Add a daily pipeline schedule on the default branch, and keep that branch protected.
 
 ### From the GitLab template
 
@@ -391,6 +391,7 @@ The merge id is `gitlab-`, the project's id and the merge request's number: `git
 
 The job's [ID token](https://docs.gitlab.com/ci/secrets/id_token_authentication/) rides with the fact, as `COSTROID_PLATFORM_RUN_TOKEN`, by [`integration/v0.14`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.14#the-merge-fact). The platform stores the fact as `token_verified` when the token names the fact's commit, a pipeline of a push, and a protected branch. GitLab protects the default branch of a new project. A platform that states an earlier version takes no run token from GitLab, so the fact goes without one and reads `unverified`, and the command says so.
 
+- The job runs in the stage `test`, or in the one you [set on `.costroid-agent`](recipes.md#gitlab-ci), so it runs in a project with no other job too. GitLab starts no pipeline whose jobs all stand in `.post` ([CI/CD YAML reference](https://docs.gitlab.com/ci/yaml/), read 2026-11-08).
 - The job does not wait for the rest of the pipeline and never fails it. When the platform refuses the fact or cannot be reached, GitLab marks the job with a warning, and you can run it again.
 - It asks about the pushed commit alone, since each merge on GitLab is a push of its own.
 - When GitLab cancels the pipeline before the job starts, as [auto-cancel](https://docs.gitlab.com/ci/pipelines/settings/) can when another push follows at once, the next job's sweep sends that merge's fact, which reads `unverified`.
@@ -401,7 +402,7 @@ On 2026-12-23 the job ran so on a self-managed GitLab CE 19.5.1, after a merge c
 After the facts, the job sends the [closures and a sweep](#closures-and-sweeps) of the past 14 days, so Costroid Platform can show the project's merged share. The closure id is `gitlab-`, the project's id and the merge request's number, and the sweep id ends in the pipeline's id and the job's: `gitlab-4242-88120-731905`. GitLab.com's ID token goes with both [by `integration/v0.15`](#by-integrationv015). By an earlier version, and from a GitLab you run, they go without one and read `unverified`.
 
 - Each push to the default branch sweeps. In a project with days between two pushes, a [pipeline schedule](https://docs.gitlab.com/ci/pipelines/schedules/) on the default branch keeps the share up to date, and the one `costroid:connect` needs serves both.
-- To send the closures of a longer past once, start a pipeline by hand on the default branch with the variable `COSTROID_SINCE` set to a day such as `2026-09-07`, up to 400 days back. Like the scheduled one, it needs one job of yours in another stage.
+- To send the closures of a longer past once, start a pipeline by hand on the default branch with the variable `COSTROID_SINCE` set to a day such as `2026-09-07`, up to 400 days back.
 
 #### Closures and sweeps
 

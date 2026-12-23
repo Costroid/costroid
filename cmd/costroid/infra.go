@@ -265,7 +265,7 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 	data, err := os.ReadFile(*planPath)
 	switch {
 	case errors.Is(err, fs.ErrNotExist) && *optional:
-		cli.Say(stderr, "costroid: the infrastructure estimate is not available: there is no plan at %s. The step that writes it did not run or wrote nothing, as on a fork's pull request that gets no secret. No rows were added to %s\n", *planPath, *out)
+		cli.Say(stderr, "costroid: the infrastructure estimate is not available: there is no plan at %s. The step before it failed or did not run, as its log says, or a fork's pull request got no secret. No rows were added to %s\n", *planPath, *out)
 		return noteNotEstimated(flags, focusfile.NotAvailable(*source), stderr)
 	case errors.Is(err, fs.ErrNotExist):
 		reason = focusfile.ReasonNoFile
@@ -882,9 +882,20 @@ func (l *sharedLine) sayOfSeveral(stderr io.Writer, resources, names string) {
 	case pricedElsewhere:
 		cli.Say(stderr, "costroid: %s of %s, priced on %s: %s. The resources are %s\n", l.part, resources, l.pricedOn(), reason, names)
 	case noteOnPart:
-		cli.Say(stderr, "costroid: note on %s of %s: %s. The resources are %s\n", l.part, resources, reason, names)
+		cli.Say(stderr, "costroid: note on %s of %s: %s. %s\n", l.part, resources, reason, l.noted())
 	case partLeftOut, partsLeftOut:
 		cli.Say(stderr, "costroid: %s of %s, left out: %s. The resources are %s\n", l.part, resources, reason, names)
+	}
+}
+
+// noted names the resources a note is about, and the first three alone of more:
+// a note asks nothing of any of them.
+func (l *sharedLine) noted() string {
+	const most = 3
+	if names := namesOfBlocks(l.addresses); len(names) > most {
+		return "The first are " + andList(names[:most])
+	} else {
+		return "The resources are " + andList(names)
 	}
 }
 

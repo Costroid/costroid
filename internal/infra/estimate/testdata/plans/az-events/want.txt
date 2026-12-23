@@ -78,6 +78,7 @@ azurerm_notification_hub_namespace.basic
   after namespace: 1 Months x 11.3 USD = 11.3 USD, f6bdc96f-65a3-41c7-913b-34b518bff0ff/DZH318Z0BQBH/0032/Basic Unit/Consumption/0 in westeurope, complete
   after basic pushes: 10 1000000 Units x 0 USD = 0 USD, 2be0cde9-a26f-41ec-8682-b0b9c3c37012/DZH318Z0BQBH/0032/Basic Pushes/Consumption/0 in westeurope, assumed_usage: pushes is 14000000, from the usage file's azurerm_notification_hub_namespace.basic
   after basic pushes over 10 million: 4 1000000 Units x 1.13 USD = 4.52 USD, 2be0cde9-a26f-41ec-8682-b0b9c3c37012/DZH318Z0BQBH/0032/Basic Pushes/Consumption/10 in westeurope, assumed_usage: pushes is 14000000, from the usage file's azurerm_notification_hub_namespace.basic
+  note on price steps: Azure counts the use of the whole billing profile towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 azurerm_notification_hub_namespace.free
   note on namespace: A namespace of the Free tier costs nothing.
 azurerm_notification_hub_namespace.quiet
@@ -89,6 +90,7 @@ azurerm_notification_hub_namespace.standard
   after standard pushes: 10 1000000 Units x 0 USD = 0 USD, 5d392d84-c8d6-45d4-a758-790ed34f49c7/DZH318Z0BQBH/0030/Standard Pushes/Consumption/0 in westeurope, assumed_usage: pushes is 130500000, from the usage file's azurerm_notification_hub_namespace.standard
   after standard pushes over 10 million: 90 1000000 Units x 11.7 USD = 1053 USD, 5d392d84-c8d6-45d4-a758-790ed34f49c7/DZH318Z0BQBH/0030/Standard Pushes/Consumption/10 in westeurope, assumed_usage: pushes is 130500000, from the usage file's azurerm_notification_hub_namespace.standard
   after standard pushes over 100 million: 30.5 1000000 Units x 2.9 USD = 88.45 USD, 5d392d84-c8d6-45d4-a758-790ed34f49c7/DZH318Z0BQBH/0030/Standard Pushes/Consumption/100 in westeurope, assumed_usage: pushes is 130500000, from the usage file's azurerm_notification_hub_namespace.standard
+  note on price steps: Azure counts the use of the whole billing profile towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 azurerm_notification_hub_namespace.tier_later
   unsupported: namespace: sku_name is not known until apply, and the mapping gives no default; basic pushes: sku_name is not known until apply, and the mapping gives no default; standard pushes: sku_name is not known until apply, and the mapping gives no default
   left out namespace: sku_name is not known until apply, and the mapping gives no default

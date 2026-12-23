@@ -127,6 +127,8 @@ let:
   kind: 'algorithm == "EXTERNAL_SYMMETRIC_ENCRYPTION" ? "symmetric" : algorithm in table("kinds") ? table("kinds")[algorithm] : "asymmetric"'
   priced: 'level == "HSM" ? algorithm in table("hsm") : level == "SOFTWARE" ? algorithm in table("kinds") : level in ["EXTERNAL", "EXTERNAL_VPC"] && kind != "MAC"'
   version_sku: 'level == "HSM" ? "Active HSM " + table("hsm")[algorithm] + " key versions" : "Active " + (level == "SOFTWARE" ? "software " : "external ") + kind + " key versions"'
+  # The key versions whose price is lower past the first 2,000.
+  falls: 'level == "HSM" && !(table("hsm")[algorithm] in ["symmetric", "MAC", "RSA 2048 bit"])'
   operations_sku: 'level == "HSM" ? (table("hsm")[algorithm] == "symmetric" ? "HSM symmetric cryptographic operations" : "HSM cryptographic operations with a" + (table("hsm")[algorithm].startsWith("ECDSA") ? "n " : " ") + table("hsm")[algorithm] + " key") : level != "SOFTWARE" ? "External " + kind + " cryptographic operations" : kind == "asymmetric" ? "Software asymmetric cryptographic operations" : "Cryptographic operations with a software " + kind + " key"'
   # The version that is made with the key.
   first: 'attr("skip_initial_version_creation", false) ? 0 : 1'
@@ -145,10 +147,22 @@ components:
     class: ondemand
     category: Security
     unit: Months
-    when: 'priced'
+    when: 'priced && !falls'
     where:
       description: 'version_sku'
     tier_minimum: "0"
+    quantity: 'versions'
+  - name: advanced hsm versions
+    service: Cloud Key Management Service (KMS)
+    class: ondemand
+    category: Security
+    unit: Months
+    when: 'priced && falls'
+    where:
+      description: 'version_sku'
+    tier_minimum: "0"
+    tiers:
+      - {from: "2000", name: advanced hsm versions past 2000}
     quantity: 'versions'
   - name: operations
     service: Cloud Key Management Service (KMS)

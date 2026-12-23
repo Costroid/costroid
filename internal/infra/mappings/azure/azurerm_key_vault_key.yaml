@@ -52,4 +52,8 @@ components:
       skuName: '"Premium"'
       meterName: '"Premium HSM-protected Advanced Key"'
     tier_minimum: "0"
+    tiers:
+      - {from: "250", name: advanced hsm key past 250}
+      - {from: "1500", name: advanced hsm key past 1500}
+      - {from: "4000", name: advanced hsm key past 4000}
     quantity: usage("active_versions", 1, "a key in use has one version in use, and each older one used in the last 30 days adds one")

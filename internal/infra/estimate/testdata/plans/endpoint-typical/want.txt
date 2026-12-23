@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 44300.68
+month 2026-12, 744 hours; before 0, after 44297.5975
 aws_subnet.app["a"]
   free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
 aws_subnet.app["b"]
@@ -8,14 +8,17 @@ aws_subnet.app["c"]
 aws_vpc_endpoint.ecr["ecr.api"]
   after endpoint hours: 2232 Hours x 0.013 USD = 29.016 USD, VPCSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after data processed: 2 GB x 0.012 USD = 0.024 USD, VPCSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_processed_gb is 2, from the usage file's aws_vpc_endpoint.ecr["ecr.api"]
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_vpc_endpoint.ecr["ecr.dkr"]
   after endpoint hours: 2232 Hours x 0.013 USD = 29.016 USD, VPCSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after data processed: 340.5 GB x 0.012 USD = 4.086 USD, VPCSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_processed_gb is 340.5, from the usage file's aws_vpc_endpoint.ecr["ecr.dkr"]
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_vpc_endpoint.inspect
   after gateway load balancer endpoint hours: 744 Hours x 0.014 USD = 10.416 USD, VPCSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after gateway load balancer endpoint data: 900 GB x 0.0045 USD = 4.05 USD, VPCSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_processed_gb is 900, from the usage file's aws_vpc_endpoint.inspect
 aws_vpc_endpoint.kinesis
   after endpoint hours: 744 Hours x 0.013 USD = 9.672 USD, VPCSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
-  after data processed: 1048576 GB x 0.012 USD = 12582.912 USD, VPCSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_processed_gb is 6000000, from the usage file's aws_vpc_endpoint.kinesis
+  after data processed: 1048233.5 GB x 0.012 USD = 12578.802 USD, VPCSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_processed_gb is 6000000, from the usage file's aws_vpc_endpoint.kinesis
   after data processed next 4 pb: 4194304 GB x 0.007 USD = 29360.128 USD, VPCSKU0004.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: data_processed_gb is 6000000, from the usage file's aws_vpc_endpoint.kinesis
-  after data processed over 5 pb: 757120 GB x 0.003 USD = 2271.36 USD, VPCSKU0004.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: data_processed_gb is 6000000, from the usage file's aws_vpc_endpoint.kinesis
+  after data processed over 5 pb: 757462.5 GB x 0.003 USD = 2272.3875 USD, VPCSKU0004.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: data_processed_gb is 6000000, from the usage file's aws_vpc_endpoint.kinesis
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.

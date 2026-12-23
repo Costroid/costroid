@@ -7,17 +7,20 @@ azurerm_bastion_host.developer
 azurerm_bastion_host.north
   after host: 744 Hours x 0.26818 USD = 199.52592 USD, c6d29001-2ec1-43ce-8ec8-8c753399ff6c/DZH318Z0CB56/0014/Basic Gateway/Consumption/0 in northeurope, complete
   after data out: 40 GB x 0.1184 USD = 4.736 USD, a84d91c5-b8f0-4aff-a5b7-6bbdf97e0d98/DZH318Z0CB56/0014/Basic Data Transfer Out/Consumption/5 in northeurope, assumed_usage: internet_egress_gb is 40, from the usage file's azurerm_bastion_host.north
-  note on first data: The first 5 GB a month of all the Bastion hosts of an account are free, and data past 10 TB costs less. The estimate counts neither.
+  note on price steps: Azure counts the use of the whole billing profile towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
+  note on first data: The first 5 GB a month of all the Bastion hosts of an account are free. The estimate states the price without them.
 azurerm_bastion_host.recorded
   after host: 744 Hours x 0.611 USD = 454.584 USD, d3f1067b-398e-554b-b551-5a2e03dcac92/DZH318Z0CB56/00H9/Premium Gateway/Consumption/0 in westeurope, complete
   after further instances: 1488 Hours x 0.293 USD = 435.984 USD, daae3f9c-dbf0-5872-b601-02fc2193c362/DZH318Z0CB56/00H9/Premium Additional Gateway/Consumption/0 in westeurope, complete
   after data out: 3 GB x 0.1117 USD = 0.3351 USD, dc8e879f-b694-52da-892a-ab1ff455aa50/DZH318Z0CB56/00H9/Premium Data Transfer Out/Consumption/5 in westeurope, assumed_usage: internet_egress_gb is 3, from the usage file's azurerm_bastion_host.recorded
-  note on first data: The first 5 GB a month of all the Bastion hosts of an account are free, and data past 10 TB costs less. The estimate counts neither.
+  note on price steps: Azure counts the use of the whole billing profile towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
+  note on first data: The first 5 GB a month of all the Bastion hosts of an account are free. The estimate states the price without them.
 azurerm_bastion_host.scaled
   after host: 744 Hours x 0.391 USD = 290.904 USD, 4836590f-078a-5184-b23a-63ad1c7979cc/DZH318Z0CB56/005D/Standard Gateway/Consumption/0 in westeurope, complete
   after further instances: 2232 Hours x 0.177 USD = 395.064 USD, bd08452f-cf67-539c-baa1-1ef7d6fb13d0/DZH318Z0CB56/005D/Standard Additional Gateway/Consumption/0 in westeurope, complete
   after data out: 120.5 GB x 0.1117 USD = 13.45985 USD, e31d6690-69c9-50a4-9c56-baeaf79edd56/DZH318Z0CB56/005D/Standard Data Transfer Out/Consumption/5 in westeurope, assumed_usage: internet_egress_gb is 120.5, from the usage file's azurerm_bastion_host.scaled
-  note on first data: The first 5 GB a month of all the Bastion hosts of an account are free, and data past 10 TB costs less. The estimate counts neither.
+  note on price steps: Azure counts the use of the whole billing profile towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
+  note on first data: The first 5 GB a month of all the Bastion hosts of an account are free. The estimate states the price without them.
 azurerm_bastion_host.three
   after host: 744 Hours x 0.391 USD = 290.904 USD, 4836590f-078a-5184-b23a-63ad1c7979cc/DZH318Z0CB56/005D/Standard Gateway/Consumption/0 in westeurope, complete
   after further instances: 744 Hours x 0.177 USD = 131.688 USD, bd08452f-cf67-539c-baa1-1ef7d6fb13d0/DZH318Z0CB56/005D/Standard Additional Gateway/Consumption/0 in westeurope, complete

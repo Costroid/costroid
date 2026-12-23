@@ -1,1 +1,1 @@
-**No infrastructure estimate: the step that writes it did not run or wrote nothing, as on a fork's pull request that gets no secret.**
+**No infrastructure estimate: the step before it failed or did not run, as its log says, or a fork's pull request got no secret.**

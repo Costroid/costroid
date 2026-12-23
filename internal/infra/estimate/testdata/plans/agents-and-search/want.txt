@@ -44,6 +44,7 @@ google_document_ai_processor.later
   left out documents: type is not known until apply, and the mapping gives no default
 google_document_ai_processor.scans
   after pages: 250000 Units x 0.00193 USD = 482.5 USD, 74C7-C5F3-39971000 in global, assumed_usage: pages is 250000, from the usage file's google_document_ai_processor.scans
+  note on price steps: Google counts the use of the whole billing account towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on free pages: Google takes the first 1,000 pages of each month off the bill of a billing account. The estimate states the price without it.
 google_parallelstore_instance.kept
   after capacity: 8928000 GiB-Hours x 0.000719 USD = 6419.232 USD, A3AE-AD74-6B8D0 in europe-west3, complete

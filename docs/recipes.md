@@ -17,7 +17,7 @@ Set the secret on the repository:
 
 Create a label named `costroid-agent`. A maintainer applies it to let a first-time contributor's branch run.
 
-The agent's job runs on a pull request from a branch of the repository itself, never from a fork, when GitHub states its author as the repository's owner, a member, a collaborator or a contributor, or once a maintainer applied the label. A branch of the repository can only be pushed by someone with write access to it. So everyone who can push to the repository can start a run on your provider key, from any branch, and each push starts another, each with a cap of its own. To make every run wait for a maintainer, remove the line that tests `author_association`, and the label alone admits a run.
+The agent's job runs on a pull request from a branch of the repository itself, never from a fork, when GitHub states its author as the repository's owner, a member, a collaborator or a contributor, or once a maintainer applied the label. A branch of the repository can only be pushed by someone with write access to it. So everyone who can push to the repository can start a run on your provider key, from any branch, and each push starts another, each with a cap of its own. To make every run wait for a maintainer, remove the line that tests `author_association`, and the label alone admits a run. GitHub does not state someone as a member while [their membership of the organization is private](https://docs.github.com/en/account-and-profile/how-tos/organization-membership/publicizing-or-hiding-organization-membership). Until a commit of theirs is on the default branch, their pull request needs the label.
 
 The recipe installs Claude Code 2.1.316, the version Costroid's fixtures record. Raise `npm install` and `minimum-agent-version` together. npm installs it with `--ignore-scripts`, so no package's install script runs. Claude Code needs one script of its own, `install.cjs`, which copies the native binary of the runner's platform over a placeholder, and the recipe runs it by its path. OpenCode's recipe does the same with OpenCode's `postinstall.mjs`. Codex needs no script. Without its script, Claude Code and OpenCode each print that the native binary was not installed, at their versions 2.1.316 and 1.19.4, checked on 2026-12-21. Costroid passes `--max-budget-usd`, so the grade is `agent-flag`: Claude Code checks its own estimate between requests, and the request that crosses the cap still runs.
 
@@ -48,9 +48,11 @@ include:
 # Only if your stages list has no stage named test.
 .costroid-agent:
   stage: build
+.costroid-plan:
+  stage: build
 ```
 
-The agent's jobs run in the stage `test`. If your `.gitlab-ci.yml` lists its own `stages` without `test`, set `stage` on `.costroid-agent` to one of yours, as above. `costroid:ingest` and `costroid:report` run in `.post`, which every pipeline has.
+The agent's jobs run in the stage `test`, and `costroid:merged` beside them. If your `.gitlab-ci.yml` lists its own `stages` without `test`, set `stage` on `.costroid-agent` and on `.costroid-plan` to one of yours, as above. GitLab checks the stage of every job in the template, those that never run for you included. `costroid:ingest` and `costroid:report` run in `.post`, which every pipeline has.
 
 The template pins one release in `COSTROID_VERSION` and the commit its tag names in `COSTROID_COMMIT`. It installs cosign at a pinned checksum, verifies that Costroid's release workflow signed the release's `SHA256SUMS` at that tag and that commit, and checks the binary against its line in that file, as [`docs/verify.md`](verify.md) describes. A tag can be moved and a commit cannot, so change the two together. Every job runs in `COSTROID_JOB_IMAGE`, which holds what the install needs, so no job runs a package manager to install Costroid. On a runner with no outbound access, `COSTROID_MIRROR` names a mirror the install reads every file from, as [`docs/mirror.md`](mirror.md) shows. Nothing is set by hand except `COSTROID_CREDENTIAL`, if you reconcile. Set `ANTHROPIC_API_KEY` or `CODEX_API_KEY` too, scoped to the environment `costroid-agent`, so the key reaches the agent's job alone. `COSTROID_AGENT` picks the agent. It reads `claude` unless you set `codex`.
 
@@ -244,6 +246,20 @@ Add `host:443` to the job's `allowed-endpoints`, on a line of its own inside the
 `costroid lint-recipes` prints an `egress-audit` note for the step in audit mode, in block mode with no `allowed-endpoints`, and with a line break in the list, each with its fix. It prints an `egress-endpoint` note for a host outside the table above and for telemetry left on, so a recipe that needs another host says here why. In a job that sets `infrastructure-plan` it also accepts the hosts [Terraform and the price lists](infrastructure.md#price-a-plan-in-the-action) need, and any host where that job runs no agent. It prints a `plan-hosts` note when such a job allows no price list, or not the registry its `init` needs. A note rejects nothing.
 
 To drop the step, delete it. Costroid does not depend on it, and the job then reaches any host. GitLab's recipe has no equal, so limit a GitLab runner's egress at its network.
+
+## Where an organization allows only some actions
+
+An organization can let its repositories run only the actions it lists ([GitHub's page](https://docs.github.com/en/organizations/managing-organization-settings/disabling-or-limiting-github-actions-for-your-organization), read 2026-12-23). A recipe that uses another cannot run there, so the pull request gets no check and no comment.
+
+An owner adds the missing ones under the organization's settings, Actions, General, separated by commas. Every recipe with a plan or an agent needs the actions GitHub made, and `Costroid/*, step-security/harden-runner@*, sigstore/cosign-installer@*`.
+
+| The recipe | It also needs |
+| --- | --- |
+| `github-terraform-plan`, `github-usage-from-bill` | `hashicorp/setup-terraform@*` |
+| `github-claude-code-action`, `github-claude-code-action-infrastructure` | `anthropics/claude-code-action@*` |
+| `github-codex-action` | `openai/codex-action@*` |
+
+Costroid's action runs `sigstore/cosign-installer` itself, so no recipe names it. Each recipe pins every action to a full commit SHA, so a rule that asks for that holds.
 
 ## What a row says about the run
 

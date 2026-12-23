@@ -95,10 +95,6 @@ not_priced:
     note: true
     when: 'on'
     reason: The first 30 days of GuardDuty in an account and a Region cost nothing. The estimate shows a month after them.
-  - name: volume
-    note: true
-    when: 'on'
-    reason: The tiers count what the whole account uses. The estimate starts each resource in the first tier.
 components:
   - name: management events
     service: AmazonGuardDuty

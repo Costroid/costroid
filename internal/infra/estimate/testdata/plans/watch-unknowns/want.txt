@@ -28,12 +28,10 @@ aws_cloudwatch_metric_stream.unstated
 aws_config_config_rule.detective
   no fixed monthly charge
   left out rule evaluations: evaluations is not set in the usage file, so the quantity is not known; the price is USD 0.1291 per unit Evaluations
-  note on volume: The tiers count the evaluations of the whole account. The estimate starts each resource in the first tier.
 aws_config_config_rule.later
   no fixed monthly charge
   left out rule evaluations: evaluations is not set in the usage file, so the quantity is not known; the price is USD 0.1291 per unit Evaluations
   left out proactive evaluations: Checks of a resource before it is made are billed at prices of their own, which are not priced yet.
-  note on volume: The tiers count the evaluations of the whole account. The estimate starts each resource in the first tier.
 aws_config_configuration_recorder.later
   no fixed monthly charge
   left out configuration items: configuration_items is not set in the usage file, so the quantity is not known; the price is USD 0.0495 per unit ConfigurationItems

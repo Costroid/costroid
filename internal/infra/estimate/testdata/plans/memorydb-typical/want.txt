@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 5454.82
+month 2026-12, 744 hours; before 0, after 5494.82
 aws_dax_cluster.orders
   after nodes: 2232 Hours x 0.35 USD = 781.2 USD, DAXSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
 aws_memorydb_cluster.ledger
@@ -6,13 +6,13 @@ aws_memorydb_cluster.ledger
   after data written to valkey: 10000 GB-Months x 0 USD = 0 USD, MDBSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_written_gb is 14000, from the usage file's aws_memorydb_cluster.ledger
   after data written past the free amount: 4000 GB-Months x 0.05 USD = 200 USD, MDBSKU0010.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: data_written_gb is 14000, from the usage file's aws_memorydb_cluster.ledger
   after snapshot storage: 60 GB-Months x 0.028 USD = 1.68 USD, MDBSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: backup_storage_gb is 60, from the usage file's aws_memorydb_cluster.ledger
-  note on free data written: AWS counts the first 10 TB a month, which are free on Valkey, over all of an account's clusters in a Region. The estimate counts them for each cluster alone, so several clusters can cost more on a bill than here.
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_memorydb_cluster.profiles
   after nodes: 2976 Hours x 0.56 USD = 1666.56 USD, MDBSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: nodes is 4, from the usage file's aws_memorydb_cluster.profiles
-  after data written to valkey: 800 GB-Months x 0 USD = 0 USD, MDBSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_written_gb is 800, from the usage file's aws_memorydb_cluster.profiles
+  after data written past the free amount: 800 GB-Months x 0.05 USD = 40 USD, MDBSKU0010.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: data_written_gb is 800, from the usage file's aws_memorydb_cluster.profiles
   after data to other regions: 800 GB x 0.03 USD = 24 USD, MDBSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: replicated_gb is 800, from the usage file's aws_memorydb_cluster.profiles
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   left out snapshot storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.028 per unit GB-Months
-  note on free data written: AWS counts the first 10 TB a month, which are free on Valkey, over all of an account's clusters in a Region. The estimate counts them for each cluster alone, so several clusters can cost more on a bill than here.
 aws_memorydb_cluster.sessions
   after nodes: 744 Hours x 1.1 USD = 818.4 USD, MDBSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after data written: 350 GB x 0.25 USD = 87.5 USD, MDBSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_written_gb is 350, from the usage file's aws_memorydb_cluster.sessions

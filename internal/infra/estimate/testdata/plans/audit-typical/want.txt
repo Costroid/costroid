@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 335578.846
+month 2026-12, 744 hours; before 0, after 372688.846
 aws_cloudtrail.data
   after copies of management events: 2000000 Events x 0.00000446 USD = 8.92 USD, TRLSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: extra_management_events is 2000000, from the usage file's aws_cloudtrail.data
   after data events: 50000000 Events x 0.00000428 USD = 214 USD, TRLSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_events is 50000000, from the usage file's aws_cloudtrail.data
@@ -21,14 +21,12 @@ aws_config_config_rule.custom
   after rule evaluations: 100000 Evaluations x 0.1291 USD = 12910 USD, CFGSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: evaluations is 700000, from the usage file's aws_config_config_rule
   after rule evaluations next 400000: 400000 Evaluations x 0.1432 USD = 57280 USD, CFGSKU0001.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: evaluations is 700000, from the usage file's aws_config_config_rule
   after rule evaluations over 500000: 200000 Evaluations x 0.2146 USD = 42920 USD, CFGSKU0001.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: evaluations is 700000, from the usage file's aws_config_config_rule
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   left out proactive evaluations: Checks of a resource before it is made are billed at prices of their own, which are not priced yet.
   note on the function of the rule: A custom rule also runs a Lambda function, which its own resource prices.
-  note on volume: The tiers count the evaluations of the whole account. The estimate starts each resource in the first tier.
 aws_config_config_rule.managed
-  after rule evaluations: 100000 Evaluations x 0.1291 USD = 12910 USD, CFGSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: evaluations is 700000, from the usage file's aws_config_config_rule
-  after rule evaluations next 400000: 400000 Evaluations x 0.1432 USD = 57280 USD, CFGSKU0001.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: evaluations is 700000, from the usage file's aws_config_config_rule
-  after rule evaluations over 500000: 200000 Evaluations x 0.2146 USD = 42920 USD, CFGSKU0001.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: evaluations is 700000, from the usage file's aws_config_config_rule
-  note on volume: The tiers count the evaluations of the whole account. The estimate starts each resource in the first tier.
+  after rule evaluations over 500000: 700000 Evaluations x 0.2146 USD = 150220 USD, CFGSKU0001.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: evaluations is 700000, from the usage file's aws_config_config_rule
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_config_configuration_recorder.changes
   after configuration items: 9000 ConfigurationItems x 0.0495 USD = 445.5 USD, CFGSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: recording_mode[0].recording_frequency defaulted to CONTINUOUS, configuration_items is 9000, from the usage file's aws_config_configuration_recorder
 aws_config_configuration_recorder.daily
@@ -41,6 +39,6 @@ aws_config_conformance_pack.base
   after conformance pack evaluations: 100000 Evaluations x 0.2512 USD = 25120 USD, CFGSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: evaluations is 650000, from the usage file's aws_config_conformance_pack
   after conformance pack evaluations next 400000: 400000 Evaluations x 0.1059 USD = 42360 USD, CFGSKU0004.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: evaluations is 650000, from the usage file's aws_config_conformance_pack
   after conformance pack evaluations over 500000: 150000 Evaluations x 0.2636 USD = 39540 USD, CFGSKU0004.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: evaluations is 650000, from the usage file's aws_config_conformance_pack
-  note on volume: The tiers count the evaluations of the whole account. The estimate starts each resource in the first tier.
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_config_delivery_channel.main
   free: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSConfig/20261210175357/eu-central-1/index.csv aws_config_configuration_recorder

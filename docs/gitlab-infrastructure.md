@@ -73,7 +73,7 @@ costroid:terraform:
     TF_DIRECTORY: environments/production
 ```
 
-If your `.gitlab-ci.yml` lists its own `stages` without `test`, set `stage` on `.costroid-plan` to one of yours in the same way.
+If your `.gitlab-ci.yml` lists its own `stages` without `test`, set `stage` on `.costroid-plan` and on `.costroid-agent` to one of yours in the same way. GitLab checks the stage of every job in the template, those that never run for you included.
 
 - **Terraform.** The job installs the Terraform it pins, or uses the `terraform` or `tofu` your image holds. Name such an image in `COSTROID_JOB_IMAGE`. The plan runs with `-lock=false`, so it takes no lock and writes no state.
 - **Pulumi.** The job runs `pulumi install` and then `pulumi preview`, in Pulumi's image for TypeScript and JavaScript. For another language, name [Pulumi's image for it](https://hub.docker.com/u/pulumi), such as `pulumi/pulumi-python`, in `COSTROID_PLAN_IMAGE`, pinned by its digest.

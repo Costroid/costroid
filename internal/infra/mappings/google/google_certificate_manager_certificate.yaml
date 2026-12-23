@@ -54,7 +54,17 @@ components:
     where:
       description: 'regional ? "Regional Certificates usage" : "Certificates usage"'
     tier_minimum: "100"
-    quantity: 'rank_in_region() > 100 ? 1 : 0'
+    quantity: 'rank_in_region() > 100 && rank_in_region() <= 2000 ? 1 : 0'
+  - name: certificate past 2000
+    service: Certificate Manager
+    class: ondemand
+    category: Security
+    unit: Months
+    when: 'rank_in_region() > 2000'
+    where:
+      description: 'regional ? "Regional Certificates usage" : "Certificates usage"'
+    tier_minimum: "2000"
+    quantity: 1
   - name: connections with large keys
     service: Networking
     class: ondemand

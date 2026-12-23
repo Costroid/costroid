@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 959.763
+month 2026-12, 744 hours; before 0, after 951.923
 azurerm_resource_group.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
 azurerm_traffic_manager_azure_endpoint.paused
@@ -34,10 +34,12 @@ azurerm_traffic_manager_nested_endpoint.resting
 azurerm_traffic_manager_profile.child
   after queries: 1000 1000000 Units x 0.613 USD = 613 USD, c7a0c9f2-b08a-4f54-955f-c2ba8c7b0837/DZH318Z0BNXM/0025/DNS Queries/Consumption/0 in Global, assumed_usage: queries is 1500000000, from the usage file's azurerm_traffic_manager_profile.child
   after queries over 1 billion: 500 1000000 Units x 0.417 USD = 208.5 USD, c7a0c9f2-b08a-4f54-955f-c2ba8c7b0837/DZH318Z0BNXM/0025/DNS Queries/Consumption/1000 in Global, assumed_usage: queries is 1500000000, from the usage file's azurerm_traffic_manager_profile.child
+  note on price steps: Azure counts the use of the whole billing profile towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   priced elsewhere endpoints: Azure charges the health checks of each endpoint, and the estimate prices them on the endpoint.
 azurerm_traffic_manager_profile.parent
-  after queries: 40 1000000 Units x 0.613 USD = 24.52 USD, c7a0c9f2-b08a-4f54-955f-c2ba8c7b0837/DZH318Z0BNXM/0025/DNS Queries/Consumption/0 in Global, assumed_usage: queries is 40000000, from the usage file's azurerm_traffic_manager_profile.parent
+  after queries over 1 billion: 40 1000000 Units x 0.417 USD = 16.68 USD, c7a0c9f2-b08a-4f54-955f-c2ba8c7b0837/DZH318Z0BNXM/0025/DNS Queries/Consumption/1000 in Global, assumed_usage: queries is 40000000, from the usage file's azurerm_traffic_manager_profile.parent
   after traffic view: 40 1000000 Units x 2.27 USD = 90.8 USD, 205e147a-b790-4a69-841d-3c5bb46223d5/DZH318Z0BNXM/0027/Traffic View Data Points Processed/Consumption/0 in Global, assumed_usage: queries is 40000000, from the usage file's azurerm_traffic_manager_profile.parent
+  note on price steps: Azure counts the use of the whole billing profile towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   priced elsewhere endpoints: Azure charges the health checks of each endpoint, and the estimate prices them on the endpoint.
 azurerm_traffic_manager_profile.paused
   left out queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.613 per unit 1000000 Units
