@@ -85,6 +85,8 @@ The GitLab template installs the release its `COSTROID_VERSION` names, the relea
 | `the binary for <version> does not match its line in the signed SHA256SUMS` | The downloaded binary is not the one the signed checksum names | Do not install this binary. Report it as [`SECURITY.md`](../SECURITY.md) says |
 | `installed <version> from <mirror>/v<version>, checked by its signature` | With `COSTROID_MIRROR` set, every file came from the mirror, and cosign checked the signature against the mirror's copy of Sigstore's trusted root, with no network | None |
 | `COSTROID_MIRROR must be an https URL` | The template reads a mirror over https alone | Serve the mirror over https, as [`docs/mirror.md`](mirror.md) shows |
+| `terraform <version> does not match its pinned SHA-256`, or the same of `tofu` | The downloaded tool is not the one the template pins, or its version and its SHA-256 were not changed together | Change `TERRAFORM_VERSION` and `TERRAFORM_SHA256` together, or OpenTofu's two |
+| `TERRAFORM_DISTRIBUTION is terraform or opentofu, not <value>` | The variable names another tool | Set it to one of the two |
 | `could not download cosign <version> from <mirror>/v<version>`, `v<version> has no <file> from <mirror>/v<version>` | The mirror did not answer, or its folder for the release holds no such file. The job reaches no other host | Copy the file into the folder, as [`docs/mirror.md`](mirror.md#fill-the-mirror) shows |
 | `trusted_root.json from <mirror>/v<version> does not match its pinned SHA-256` | The mirror's `trusted_root.json` is not the file the template's `SIGSTORE_TRUSTED_ROOT_SHA256` names | Copy the file [`docs/mirror.md`](mirror.md#fill-the-mirror) names. Never install with another |
 
