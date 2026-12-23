@@ -192,6 +192,8 @@ A run on any other event is not reported: `report` posts nothing there, and one 
 
 Where a comment or a review can start your workflow, the patch's report job runs on those events too, and only when your agent's job ran. So a comment that starts no agent starts no report job either.
 
+A workflow that got its patch from an earlier release reports pushes alone, and `init` does not change it again. Move its pins, and give its report job this `if`, with your agent's job in place of `review`: `always() && (github.event_name == 'pull_request' || needs.review.result != 'skipped' && (github.event.issue.pull_request || needs.review.outputs.agent-branch || startsWith(github.event_name, 'pull_request_review')))`. Where an issue can start it, add [the two lines](#a-run-that-an-issue-starts) too.
+
 A fork's pull request receives no secrets on `pull_request`, so your Claude step has no key there, and the fork's token cannot post the check. [`recipes/github-follow-up.yml`](../recipes/github-follow-up.yml) posts it from your repository. It watches the workflow named `costroid`, so put your workflow's `name` in its `workflows:` list. [`docs/recipes.md`](recipes.md#a-forks-pull-request) says more.
 
 ## A run that an issue starts
