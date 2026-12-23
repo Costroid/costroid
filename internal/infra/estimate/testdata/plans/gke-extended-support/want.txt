@@ -1,0 +1,42 @@
+month 2026-12, 744 hours; before 0, after 2468.592
+google_container_cluster.archive
+  after cluster fee: 744 Hours x 0.172 USD = 127.968 USD, B561-BFBD-12640 in global, complete
+  left out after the extended period: The version's extended support has ended, and Google upgrades such a cluster to a version it supports, whose fee the plan does not state.
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_container_cluster.later
+  after cluster fee: 744 Hours x 0.172 USD = 127.968 USD, B561-BFBD-12640 in global, complete
+  left out extended period of an unstated version: The plan does not state the cluster's version. A cluster on the Extended channel pays a second fee once its version is past standard support.
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_container_cluster.latest
+  after cluster fee: 744 Hours x 0.172 USD = 127.968 USD, B561-BFBD-12640 in global, complete
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_container_cluster.newest
+  after cluster fee: 744 Hours x 0.172 USD = 127.968 USD, B561-BFBD-12640 in global, complete
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_container_cluster.no_channel
+  after cluster fee: 744 Hours x 0.172 USD = 127.968 USD, B561-BFBD-12640 in global, complete
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_container_cluster.oldest
+  after cluster fee: 744 Hours x 0.172 USD = 127.968 USD, B561-BFBD-12640 in global, complete
+  left out after the extended period: The version's extended support has ended, and Google upgrades such a cluster to a version it supports, whose fee the plan does not state.
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_container_cluster.orders
+  after cluster fee: 744 Hours x 0.172 USD = 127.968 USD, B561-BFBD-12640 in global, complete
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_container_cluster.regular
+  after cluster fee: 744 Hours x 0.172 USD = 127.968 USD, B561-BFBD-12640 in global, complete
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_container_cluster.shop
+  after cluster fee: 744 Hours x 0.172 USD = 127.968 USD, B561-BFBD-12640 in global, complete
+  after extended period fee: 744 Hours x 0.713 USD = 530.472 USD, 8FCF-E11C-5FF70 in global, complete
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_container_cluster.stock
+  after cluster fee: 744 Hours x 0.172 USD = 127.968 USD, B561-BFBD-12640 in global, complete
+  after extended period fee: 744 Hours x 0.713 USD = 530.472 USD, 8FCF-E11C-5FF70 in global, complete
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_container_cluster.unstated
+  after cluster fee: 744 Hours x 0.172 USD = 127.968 USD, B561-BFBD-12640 in global, complete
+  left out extended period of an unstated version: The plan does not state the cluster's version. A cluster on the Extended channel pays a second fee once its version is past standard support.
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+terraform_data.later
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

@@ -1,0 +1,55 @@
+month 2026-12, 744 hours; before 0, after 9228.52304
+azurerm_mysql_flexible_server.billing
+  after compute: 744 Hours x 0.03504 USD = 26.06976 USD, b8ebdb13-37ab-4b45-84d5-33817a82312e/DZHD3A3B7C19/3E59/B1MS/Consumption/0 in westeurope, complete
+  after storage: 20 GB-Months x 0.20816 USD = 4.1632 USD, ee156ef6-039e-4758-82aa-77a2181a5aae/DZH6ADD10266/CE94/Storage Data Stored/Consumption/0 in westeurope, complete
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.14416 per unit GB-Months
+azurerm_mysql_flexible_server.shop
+  after vcore compute: 23808 Hours x 0.15696 USD = 3736.90368 USD, d23242ca-90ba-4cfe-8650-4fdfb39353e4/DZH5E6D9054B/CF90/vCore/Consumption/0 in westeurope, complete
+  after extended support: 23808 Hours x 0.1317 USD = 3135.5136 USD, c7c65824-d053-4447-8cb6-6bd58208c470/DZHE96810226/A3CF/Extended Support vCore/Consumption/0 in westeurope, complete
+  after storage: 40 GB-Months x 0.20816 USD = 8.3264 USD, ee156ef6-039e-4758-82aa-77a2181a5aae/DZH6ADD10266/CE94/Storage Data Stored/Consumption/0 in westeurope, complete
+  after high availability iops: 72 IOPS-Months x 0.09136 USD = 6.57792 USD, 2d1a0923-916d-48a7-802a-2bb8083aa5f5/DZHA1159CB87/FD14/Additional IOPS/Consumption/0 in westeurope, complete
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.14416 per unit GB-Months
+  note on free extended support: Azure's price list also holds a free meter of extended support, and Microsoft's pages do not say which servers it is for. The estimate states the price a vCore costs, the most the part costs.
+azurerm_mysql_flexible_server.unstated
+  after compute: 744 Hours x 0.03504 USD = 26.06976 USD, b8ebdb13-37ab-4b45-84d5-33817a82312e/DZHD3A3B7C19/3E59/B1MS/Consumption/0 in westeurope, complete
+  after storage: 20 GB-Months x 0.20816 USD = 4.1632 USD, ee156ef6-039e-4758-82aa-77a2181a5aae/DZH6ADD10266/CE94/Storage Data Stored/Consumption/0 in westeurope, complete
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.14416 per unit GB-Months
+  left out extended support of an unstated version: The plan does not state the server's version, so whether the server pays for extended support is not known.
+azurerm_mysql_flexible_server.wiki
+  after compute: 744 Hours x 0.14032 USD = 104.39808 USD, fcbd361e-80c9-46c9-8ef0-796495feee8d/DZH9F4425603/8AD0/B2MS/Consumption/0 in westeurope, complete
+  after extended support: 1488 Hours x 0.1317 USD = 195.9696 USD, c7c65824-d053-4447-8cb6-6bd58208c470/DZHE96810226/A3CF/Extended Support vCore/Consumption/0 in westeurope, complete
+  after storage: 20 GB-Months x 0.20816 USD = 4.1632 USD, ee156ef6-039e-4758-82aa-77a2181a5aae/DZH6ADD10266/CE94/Storage Data Stored/Consumption/0 in westeurope, complete
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.14416 per unit GB-Months
+  note on free extended support: Azure's price list also holds a free meter of extended support, and Microsoft's pages do not say which servers it is for. The estimate states the price a vCore costs, the most the part costs.
+azurerm_postgresql_flexible_server.ledger
+  after compute: 744 Hours x 0.02608 USD = 19.40352 USD, 30828762-c3c5-4287-8d34-0ab8dad292c9/DZH4726F8BEF/02E9/B1MS/Consumption/0 in westeurope, complete
+  after extended support: 744 Hours x 0.1409 USD = 104.8296 USD, 38592092-36bf-4ce6-8463-1f4b51198b6c/DZHEF375B298/5456/Extended Support vCore/Consumption/0 in westeurope, complete
+  after storage: 32 GB-Months x 0.21936 USD = 7.01952 USD, b53ee2f6-dca5-4327-813a-8a6096a57165/DZHDD03588F0/258E/Storage Data Stored/Consumption/0 in westeurope, complete
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15248 per unit GB-Months
+  note on free extended support: Azure's price list also holds a free meter of extended support, and Microsoft's pages do not say which servers it is for. The estimate states the price a vCore costs, the most the part costs.
+azurerm_postgresql_flexible_server.mail
+  after compute: 744 Hours x 0.20864 USD = 155.22816 USD, 92441b40-796c-4577-8711-26f3ed39d241/DZH65A8345C6/111A/B2ms vCore/Consumption/0 in westeurope, complete
+  after storage: 32 GB-Months x 0.21936 USD = 7.01952 USD, b53ee2f6-dca5-4327-813a-8a6096a57165/DZHDD03588F0/258E/Storage Data Stored/Consumption/0 in westeurope, complete
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15248 per unit GB-Months
+azurerm_postgresql_flexible_server.orders
+  after compute: 744 Hours x 0.67632 USD = 503.18208 USD, 2962185b-0cba-476c-846e-2305f16f212b/DZH3EF310562/37E2/vCore/Consumption/0 in westeurope, complete
+  after extended support: 2976 Hours x 0.1409 USD = 419.3184 USD, 38592092-36bf-4ce6-8463-1f4b51198b6c/DZHEF375B298/5456/Extended Support vCore/Consumption/0 in westeurope, complete
+  after storage: 32 GB-Months x 0.21936 USD = 7.01952 USD, b53ee2f6-dca5-4327-813a-8a6096a57165/DZHDD03588F0/258E/Storage Data Stored/Consumption/0 in westeurope, complete
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15248 per unit GB-Months
+  note on free extended support: Azure's price list also holds a free meter of extended support, and Microsoft's pages do not say which servers it is for. The estimate states the price a vCore costs, the most the part costs.
+azurerm_postgresql_flexible_server.restored
+  after compute: 744 Hours x 0.02608 USD = 19.40352 USD, 30828762-c3c5-4287-8d34-0ab8dad292c9/DZH4726F8BEF/02E9/B1MS/Consumption/0 in westeurope, complete
+  after storage: 32 GB-Months x 0.21936 USD = 7.01952 USD, b53ee2f6-dca5-4327-813a-8a6096a57165/DZHDD03588F0/258E/Storage Data Stored/Consumption/0 in westeurope, complete
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15248 per unit GB-Months
+  left out extended support of an unstated version: The plan does not state the server's version, so whether the server pays for extended support is not known.
+azurerm_postgresql_flexible_server.stock
+  after compute: 744 Hours x 0.33808 USD = 251.53152 USD, 5c0985ad-bf61-4df8-8d9c-732b97ffa0d5/DZH6D805823B/6D76/vCore/Consumption/0 in westeurope, complete
+  after standby: 744 Hours x 0.33808 USD = 251.53152 USD, 5c0985ad-bf61-4df8-8d9c-732b97ffa0d5/DZH6D805823B/6D76/vCore/Consumption/0 in westeurope, complete
+  after extended support: 1488 Hours x 0.1409 USD = 209.6592 USD, 38592092-36bf-4ce6-8463-1f4b51198b6c/DZHEF375B298/5456/Extended Support vCore/Consumption/0 in westeurope, complete
+  after storage: 32 GB-Months x 0.21936 USD = 7.01952 USD, b53ee2f6-dca5-4327-813a-8a6096a57165/DZHDD03588F0/258E/Storage Data Stored/Consumption/0 in westeurope, complete
+  after standby storage: 32 GB-Months x 0.21936 USD = 7.01952 USD, b53ee2f6-dca5-4327-813a-8a6096a57165/DZHDD03588F0/258E/Storage Data Stored/Consumption/0 in westeurope, complete
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15248 per unit GB-Months
+  note on free extended support: Azure's price list also holds a free meter of extended support, and Microsoft's pages do not say which servers it is for. The estimate states the price a vCore costs, the most the part costs.
+  left out extended support of the standby: Microsoft's pages do not say whether the standby of a server with high availability pays for extended support too. It is priced for the primary alone.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

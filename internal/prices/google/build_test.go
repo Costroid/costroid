@@ -132,6 +132,25 @@ func TestAPriceIsUnitsAndBillionthsExactly(t *testing.T) {
 	}
 }
 
+// TestASpaceBeforeADescriptionIsNotPartOfIt: Google writes one before the
+// description of a few SKUs, and a mapping names how a description starts.
+func TestASpaceBeforeADescriptionIsNotPartOfIt(t *testing.T) {
+	spaced := googletest.SKU("Compute Engine", "europe-west3", 7)
+	want := spaced["description"].(string)
+	spaced["description"] = " " + want
+	m, out, _, err := run(t, &googletest.Server{Services: compute([]map[string]any{spaced})}, nil, []string{"europe-west3"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := prices.ReadShard(filepath.Join(out, m.BundleID, "google/Compute Engine/europe-west3/ondemand.parquet"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 1 || rows[0].SkuPriceDescription != want || !strings.Contains(rows[0].SkuAttributes, `"description":"`+want+`"`) {
+		t.Errorf("the rows read %+v, and the description is %q", rows, want)
+	}
+}
+
 func TestEachTierIsARowThatEndsWhereTheNextStarts(t *testing.T) {
 	tiered := googletest.SKU("Compute Engine", "europe-west3", 7)
 	expression := tiered["pricingInfo"].([]map[string]any)[0]["pricingExpression"].(map[string]any)

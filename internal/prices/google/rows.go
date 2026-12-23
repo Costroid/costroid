@@ -238,8 +238,11 @@ func skuRows(s sku, service, source string) ([]prices.Row, error) {
 	if len(info.PricingExpression.TieredRates) == 0 {
 		return nil, fmt.Errorf("no tiered rates")
 	}
+	// Google writes a space before the description of a few SKUs, which would
+	// hide them from a mapping that names how a description starts.
+	description := strings.TrimSpace(s.Description)
 	var attributes prices.Object
-	attributes.Add("description", s.Description)
+	attributes.Add("description", description)
 	attributes.Add("geoTaxonomy", s.GeoTaxonomy.Type)
 	attributes.Add("resourceFamily", s.Category.ResourceFamily)
 	attributes.Add("resourceGroup", s.Category.ResourceGroup)
@@ -283,7 +286,7 @@ func skuRows(s sku, service, source string) ([]prices.Row, error) {
 		// Google's FOCUS export writes SkuPriceId as sku.id and
 		// price.tier_start_amount joined, and names no separator.
 		row.SkuPriceId = s.SkuID + minimum
-		row.SkuPriceDescription = s.Description
+		row.SkuPriceDescription = description
 		row.QuantityTierMinimum = minimum
 		row.UnitPrice = price
 		row.SkuPriceEffectiveStart = prices.Text(stamp)

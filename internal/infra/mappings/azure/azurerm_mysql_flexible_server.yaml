@@ -32,6 +32,18 @@ sources:
     retrieved: 2026-12-16
     for: geo-redundant backup storage is priced at twice the locally redundant price
     quote: "If you have configured the backup storage to be geo-redundant (GRS), the price will be 2x this price."
+  - url: https://learn.microsoft.com/en-us/azure/mysql/concepts-version-policy
+    retrieved: 2026-11-26
+    for: a server of a version past its standard support pays for extended support, both nodes of a server with high availability included, and the days each version's starts and ends
+    quote: "Extended Support is billed on a per vCore per hour basis. So, Read replicas and HA-enabled servers are billed according to the additional vCores consumed."
+  - url: https://azure.microsoft.com/en-us/pricing/details/mysql/flexible-server/
+    retrieved: 2026-12-22
+    for: extended support costs one price for each vCore and hour in years 1 and 2, and twice that in year 3
+    quote: "Year 3 pricing begins after the first two years of Extended Support and is charged at twice the Year 1 and Year 2 rate."
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=productName%20eq%20%27Azure%20Database%20for%20MySQL%20Extended%20Support%27
+    retrieved: 2026-12-22
+    for: the names of the price of extended support, and of a second, free meter
+    quote: 'productName "Azure Database for MySQL Extended Support", meterName "Extended Support vCore" and "Extd Spprt Free Tier vCore", unitOfMeasure "1 Hour"'
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   backup_storage_gb:
@@ -42,7 +54,40 @@ usage:
     kind: number
     unit: requests
     description: The IO requests of a server with autoscale IOPS in a month.
+let:
+  release: 'cel.bind(p, attr("version", "").split("."), p.size() > 1 ? p[0] + "." + p[1] : p[0])'
+  old: release in table("extended_support_starts")
+  supported_hours: 'month_hours_from(timestamp(table("extended_support_starts")[release])) - month_hours_from(timestamp(table("extended_support_ends")[release]))'
+tables:
+  extended_support_starts:
+    description: The moment Azure starts to charge for extended support of each major version. It has set no day for the versions not here, which are newer.
+    values:
+      "5.7": "2026-10-01T00:00:00Z"
+      "8.0": "2027-02-01T00:00:00Z"
+  year_three_starts:
+    description: The moment the third year of each major version's extended support starts, or its end when it has no third year.
+    values:
+      "5.7": "2028-10-01T00:00:00Z"
+      "8.0": "2029-02-01T00:00:00Z"
+  extended_support_ends:
+    description: The moment after the last day of each major version's extended support.
+    values:
+      "5.7": "2029-04-01T00:00:00Z"
+      "8.0": "2029-06-01T00:00:00Z"
 not_priced:
+  - name: extended support of an unstated version
+    when: '!known("version")'
+    reason: The plan does not state the server's version, so whether the server pays for extended support is not known.
+  - name: free extended support
+    note: true
+    when: 'known("version") && old && supported_hours > 0'
+    reason: Azure's price list also holds a free meter of extended support, and Microsoft's pages do not say which servers it is for. The estimate states the price a vCore costs, the most the part costs.
+  - name: extended support year 3
+    when: 'known("version") && old && month_hours_from(timestamp(table("year_three_starts")[release])) > month_hours_from(timestamp(table("extended_support_ends")[release]))'
+    reason: The version is in the third year of its extended support, which Microsoft charges at twice the price of the first two. Its price list names one price, and the estimate takes the one it states.
+  - name: support after extended support
+    when: 'known("version") && old && month_hours_from(timestamp(table("extended_support_ends")[release])) > 0'
+    reason: The version's extended support has ended, and Microsoft's pages do not say what a server that still runs it pays. Extended support is priced up to that day.
   - name: memory optimized edsv5
     when: attr("sku_name").matches("^MO_Standard_E[0-9]+ds_v5$")
     reason: A Memory Optimized Edsv5 size. Microsoft's pricing calculator states a price for this series that equals neither the price list's price for the size nor its price per vCore times the vCores, so which one a server pays is not settled. It is not priced yet.
@@ -84,6 +129,20 @@ components:
       month_hours()
       * cel.bind(s, attr("sku_name").substring(attr("sku_name").indexOf("_") + 1).replace("Standard_", ""),
       int(s.substring(1, s.size() > 4 && s.substring(1, 4).matches("^[0-9]+$") ? 4 : (s.size() > 3 && s.substring(1, 3).matches("^[0-9]+$") ? 3 : 2))))
+      * (attr("high_availability", []).size() > 0 ? 2 : 1)
+  - name: extended support
+    service: Azure Database for MySQL
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: 'known("version") && old && supported_hours > 0'
+    where:
+      productName: '"Azure Database for MySQL Extended Support"'
+      meterName: '"Extended Support vCore"'
+    quantity: >-
+      supported_hours
+      * cel.bind(s, attr("sku_name").substring(attr("sku_name").indexOf("Standard_") + 9).replace("DC", "D").replace("EC", "E"),
+      int(s.matches("^[A-Z][0-9]{3}") ? s.substring(1, 4) : s.matches("^[A-Z][0-9]{2}") ? s.substring(1, 3) : s.substring(1, 2)))
       * (attr("high_availability", []).size() > 0 ? 2 : 1)
   - name: storage
     service: Azure Database for MySQL
