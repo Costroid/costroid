@@ -2737,7 +2737,7 @@ The command leaves a note beside the rows file, `costroid-rows.infrastructure.js
 Infrastructure estimate: not available (the step that writes it did not run or wrote nothing, as on a fork's pull request that gets no secret).
 ```
 
-The note holds a reason from a closed list and the source, and nothing else. The reasons are `no_file`, and the action's own for a plan, which [Price a plan in the action](#price-a-plan-in-the-action) lists. The run's result object beside the rows does not carry it. The report's machine block states it as the last entry of `estimates`, `{"source": "infrastructure", "reason": "no_file"}`, with no amount. The GitLab template keeps `costroid-rows.infrastructure.json` in the agent job's `artifacts`, beside the other two files.
+The note holds a reason from a closed list, the source and the project when `--project` names one, and nothing else. The reasons are `no_file`, and the action's own for a plan, which [Price a plan in the action](#price-a-plan-in-the-action) lists. The run's result object beside the rows does not carry it. The report's machine block states it as the last entry of `estimates`, `{"source": "infrastructure", "reason": "no_file"}`, with no amount. The GitLab template keeps `costroid-rows.infrastructure.json` in the agent job's `artifacts`, beside the other two files.
 
 ### Several estimates in one rows file
 
@@ -2765,7 +2765,8 @@ When one of them is missing, the others are not the whole, and the report says s
 Not decided, because another estimate is missing: an infrastructure estimate takes USD 18.88 a month off for 2026-12, within the USD 200.00 infrastructure increase limit. The plan ended in an error, so it holds nothing to price, as the job log says.
 ```
 
-- With no limit, the title states the sum of the estimates that are there. A line under it says that another one is not available, and why.
+- With no limit, the title states the sum of the estimates that are there. A line under it says that another one is not available, and why. With a limit, that line is in the folded section.
+- The line names each project that is missing when every failed command had a `--project`. If one had none, it names no project, because the list would be short. In no release yet: this is on `main`, after 1.0.0-alpha.50.
 - The two notes beside the rows hold what each estimate said: the parts it left out, the resources it names and its [cheaper settings](#cheaper-settings). The comment shows the largest settings of all of them.
 - The order does not matter. The note beside the rows stays when a later command adds rows, and that command warns that an earlier estimate is missing.
 - An `infra estimate --out` that fails leaves the note too, so a job that goes on after it cannot pass for a whole one.

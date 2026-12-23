@@ -2,6 +2,7 @@ package focusfile
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -175,6 +176,67 @@ func TestANoteNamesThePartsOfTheChangeWithNoPrice(t *testing.T) {
 		if _, err := ParseEstimateNote([]byte(text)); err == nil {
 			t.Errorf("%s: the note is read", name)
 		}
+	}
+}
+
+// TestANoteNamesTheProjectsWithNoEstimate joins notes that name a project, or
+// none. A release before the names reads the note as it read it without them.
+func TestANoteNamesTheProjectsWithNoEstimate(t *testing.T) {
+	failed := func(project, reason string) EstimateNote {
+		return NotAvailableFor("infrastructure", reason).OfProject(project)
+	}
+	many := failed("a", ReasonPlanFailed)
+	for _, name := range []string{"b", "c", "d", "e", "f", "g"} {
+		many = many.With(failed(name, ReasonPlanFailed))
+	}
+	left := LeftOut("infrastructure", nil, 2)
+	for name, c := range map[string]struct {
+		note EstimateNote
+		want string
+	}{
+		"one":                          {failed("net", ReasonPlanFailed), "net:plan_failed"},
+		"two":                          {failed("net", ReasonPlanFailed).With(failed("shop", ReasonShowFailed)), "net:plan_failed shop:show_failed"},
+		"one twice":                    {failed("net", ReasonPlanFailed).With(failed("net", ReasonShowFailed)), "net:show_failed"},
+		"one with no name":             {failed("net", ReasonPlanFailed).With(failed("", ReasonPlanFailed)), ""},
+		"one beside parts left out":    {failed("net", ReasonPlanFailed).With(left), "net:plan_failed"},
+		"parts left out before it":     {left.With(failed("net", ReasonPlanFailed)), "net:plan_failed"},
+		"one that says less is priced": {failed("net", ReasonNothingPriced).With(failed("shop", ReasonPlanFailed)), "shop:plan_failed"},
+		"no fault":                     {failed("net", ReasonUnchanged), ""},
+		"seven":                        {many, "a:plan_failed b:plan_failed c:plan_failed d:plan_failed e:plan_failed +2"},
+	} {
+		data, err := json.Marshal(c.note)
+		if err != nil {
+			t.Fatal(err)
+		}
+		read, err := ParseEstimateNote(data)
+		if err != nil {
+			t.Errorf("%s: %s: %v", name, data, err)
+		}
+		var got []string
+		for _, project := range read.Projects {
+			got = append(got, project.Project+":"+project.Reason)
+		}
+		if read.ProjectsMore > 0 {
+			got = append(got, fmt.Sprintf("+%d", read.ProjectsMore))
+		}
+		if strings.Join(got, " ") != c.want {
+			t.Errorf("%s: the note names %q, want %q", name, got, c.want)
+		}
+	}
+	for name, text := range map[string]string{
+		"markup in a name":       `[{"project":"<b>","reason":"plan_failed"}]`,
+		"no name":                `[{"reason":"plan_failed"}]`,
+		"words for a reason":     `[{"project":"net","reason":"it broke"}]`,
+		"a reason of no fault":   `[{"project":"net","reason":"no_project"}]`,
+		"more than a note names": "[" + strings.TrimSuffix(strings.Repeat(`{"project":"net","reason":"plan_failed"},`, MaxMissing+1), ",") + "]",
+		"a count alone":          `[],"projects_more":2`,
+	} {
+		if _, err := ParseEstimateNote([]byte(`{"estimate":"not_available","reason":"plan_failed","source":"infrastructure","projects":` + text + `}`)); err == nil {
+			t.Errorf("%s: the note is read", name)
+		}
+	}
+	if _, err := ParseEstimateNote([]byte(`{"estimate":"left_out","source":"infrastructure","by_use":1,"projects":[{"project":"net","reason":"plan_failed"}]}`)); err == nil {
+		t.Error("a note of parts left out names a project with no estimate")
 	}
 }
 
