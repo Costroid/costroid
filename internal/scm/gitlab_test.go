@@ -279,3 +279,68 @@ func TestGitLabBranchHeadEncodesASlashAndNamesAMissingBranch(t *testing.T) {
 		t.Errorf("a missing branch: %v", err)
 	}
 }
+
+// The merge requests a commit closed are the merged ones that put it on the
+// target branch, by a merge commit, a squash or a fast-forward, and each is
+// read on its own for the instant it merged, under the job's own token.
+func TestGitLabMergedPullsAtKeepsOnlyTheMergeRequestsTheCommitClosed(t *testing.T) {
+	merged := time.Date(2026, 11, 21, 10, 7, 52, 418e6, time.UTC)
+	for name, closed := range map[string]scmtest.MergeRequest{
+		"a merge commit":              {Head: movedSHA, MergeCommitSHA: sampleSHA},
+		"a squash and a merge commit": {Head: movedSHA, MergeCommitSHA: sampleSHA, SquashCommitSHA: movedSHA},
+		"a squash":                    {Head: movedSHA, SquashCommitSHA: sampleSHA},
+		"a fast-forward":              {Head: sampleSHA},
+	} {
+		t.Run(name, func(t *testing.T) {
+			stub := scmtest.NewGitLab(t)
+			stub.Token, stub.JobToken = "", "stub-job-token"
+			closed.Number, closed.State, closed.MergedAt, closed.Description = 12, "merged", merged, "Smaller nodes"
+			stub.Merges = []scmtest.MergeRequest{
+				{Number: 9, State: "merged", MergedAt: merged, Head: sampleSHA, MergeCommitSHA: movedSHA},
+				{Number: 10, State: "opened", Head: sampleSHA},
+				{Number: 11, State: "merged", MergedAt: merged, Head: movedSHA, Commits: []string{sampleSHA}},
+				closed,
+			}
+			host, err := scm.NewGitLab(scm.GitLabOptions{API: stub.API(), Project: stub.Project, Client: &http.Client{}, Tokens: scm.StaticToken(stub.JobToken), JobToken: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			pulls, err := host.MergedPullsAt(context.Background(), sampleSHA)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want := []scm.MergedPull{{Number: 12, MergedAt: merged, MergeCommitSHA: sampleSHA, Body: "Smaller nodes"}}; fmt.Sprint(pulls) != fmt.Sprint(want) {
+				t.Errorf("merge requests = %+v, want %+v", pulls, want)
+			}
+			project := "GET /api/v4/projects/" + stub.Project
+			if want := []string{project + "/repository/commits/" + sampleSHA + "/merge_requests?page=1&per_page=100&state=merged", project + "/merge_requests/12"}; fmt.Sprint(stub.Requests) != fmt.Sprint(want) {
+				t.Errorf("requests = %q, want %q", stub.Requests, want)
+			}
+		})
+	}
+}
+
+func TestGitLabMergedPullsAtReadsEveryPageAndNamesARefusal(t *testing.T) {
+	stub := scmtest.NewGitLab(t)
+	for number := range 100 {
+		stub.Merges = append(stub.Merges, scmtest.MergeRequest{Number: number + 1, State: "merged", Head: movedSHA, Commits: []string{sampleSHA}})
+	}
+	stub.Merges = append(stub.Merges, scmtest.MergeRequest{Number: 101, State: "merged", MergedAt: time.Unix(1, 0), Head: movedSHA, MergeCommitSHA: sampleSHA})
+	host := gitLabAdapter(t, stub)
+	if pulls, err := host.MergedPullsAt(context.Background(), sampleSHA); err != nil || len(pulls) != 1 || pulls[0].Number != 101 {
+		t.Errorf("merge requests = %+v, %v", pulls, err)
+	}
+	stub.Merges[100].MergedAt = time.Time{}
+	if _, err := host.MergedPullsAt(context.Background(), sampleSHA); err == nil || !strings.Contains(err.Error(), "merge request 101 does not state when it merged") {
+		t.Errorf("a merge request with no merged_at: %v", err)
+	}
+	if _, err := host.MergedPullsAt(context.Background(), "9f2c6e1"); err == nil {
+		t.Error("a short commit was asked about")
+	}
+	for _, rule := range []string{"GET /repository/commits/", "GET /merge_requests/101"} {
+		stub.Fail = map[string]int{rule: http.StatusForbidden}
+		if _, err := host.MergedPullsAt(context.Background(), sampleSHA); !errors.As(err, new(*scm.StatusError)) {
+			t.Errorf("%s refused: %v", rule, err)
+		}
+	}
+}

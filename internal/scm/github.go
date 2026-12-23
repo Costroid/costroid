@@ -723,17 +723,17 @@ func (g *GitHub) readChanged(ctx context.Context, state string, since time.Time)
 	return list, pages, nil
 }
 
-// MergedPull is a pull request a commit closed: it merged, and its merge put
-// that commit on the base branch.
+// MergedPull is a pull request, or on GitLab a merge request, that a commit
+// closed: it merged, and its merge put that commit on the base branch.
 type MergedPull struct {
 	Number         int
 	MergedAt       time.Time
 	MergeCommitSHA string
-	// Body is its description as GitHub holds it now, empty when it has none.
+	// Body is its description as the host holds it now, empty when it has none.
 	Body string
 }
 
-// textOf is a text GitHub writes as null when there is none.
+// textOf is a text the host writes as null when there is none.
 func textOf(text *string) string {
 	if text == nil {
 		return ""

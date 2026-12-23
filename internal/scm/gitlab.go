@@ -1,6 +1,7 @@
 package scm
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -8,7 +9,9 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/Costroid/costroid/internal/vcs"
 )
@@ -25,6 +28,9 @@ type GitLabOptions struct {
 	// group/widgets.
 	Project string
 	Tokens  TokenSource
+	// JobToken says that Tokens gives a CI/CD job token, which GitLab takes in
+	// a header of its own.
+	JobToken bool
 	// Client is as in GitHubOptions.
 	Client *http.Client
 }
@@ -35,6 +41,7 @@ type GitLabOptions struct {
 type GitLab struct {
 	api     string
 	project string
+	header  string
 	tokens  TokenSource
 	client  *http.Client
 }
@@ -51,9 +58,14 @@ func NewGitLab(options GitLabOptions) (*GitLab, error) {
 	if options.Client == nil {
 		return nil, errNoClient
 	}
+	header := "PRIVATE-TOKEN"
+	if options.JobToken {
+		header = "JOB-TOKEN"
+	}
 	return &GitLab{
 		api:     strings.TrimRight(options.API, "/"),
 		project: url.PathEscape(options.Project),
+		header:  header,
 		tokens:  options.Tokens,
 		client:  bounded(options.Client),
 	}, nil
@@ -68,7 +80,7 @@ func (g *GitLab) do(ctx context.Context, method, path string, in, out any) error
 	if err != nil {
 		return err
 	}
-	headers := map[string]string{"PRIVATE-TOKEN": token, "Accept": "application/json"}
+	headers := map[string]string{g.header: token, "Accept": "application/json"}
 	return exchange(ctx, g.client, method, g.api, path, headers, in, out)
 }
 
@@ -210,4 +222,64 @@ func (g *GitLab) Visibility(ctx context.Context) (Visibility, error) {
 		return Private, nil
 	}
 	return Public, errors.New("scm: the project answer states no visibility")
+}
+
+type gitLabMergeRequest struct {
+	IID             int        `json:"iid"`
+	State           string     `json:"state"`
+	MergedAt        *time.Time `json:"merged_at"`
+	Description     *string    `json:"description"`
+	SHA             string     `json:"sha"`
+	MergeCommitSHA  string     `json:"merge_commit_sha"`
+	SquashCommitSHA string     `json:"squash_commit_sha"`
+}
+
+// mergedCommit is the commit a merge request put on its target branch: its
+// merge commit, or on a fast-forward merge its squash commit, or its head.
+func (m gitLabMergeRequest) mergedCommit() string {
+	return cmp.Or(m.MergeCommitSHA, m.SquashCommitSHA, m.SHA)
+}
+
+// MergedPullsAt lists the merge requests the commit closed. GitLab's list of a
+// commit's merge requests also names those that hold the commit among their
+// own, so only a merged one that put the commit on its target branch is kept.
+// GitLab's page of that list does not say that it states merged_at, so each
+// one kept is read on its own.
+func (g *GitLab) MergedPullsAt(ctx context.Context, sha string) ([]MergedPull, error) {
+	if !vcs.IsCommit(sha) {
+		return nil, errors.New("scm: the commit is not a full SHA")
+	}
+	var pulls []MergedPull
+	for page := 1; page <= maxPullPages; page++ {
+		var listed []gitLabMergeRequest
+		query := url.Values{"state": {"merged"}, "per_page": {strconv.Itoa(pullsPerPage)}, "page": {strconv.Itoa(page)}}
+		if err := g.do(ctx, http.MethodGet, g.projectPath("/repository/commits/"+sha+"/merge_requests?"+query.Encode()), nil, &listed); err != nil {
+			return nil, err
+		}
+		for _, request := range listed {
+			if request.State != "merged" || request.mergedCommit() != sha || request.IID <= 0 {
+				continue
+			}
+			pull, err := g.mergedPull(ctx, request.IID, sha)
+			if err != nil {
+				return nil, err
+			}
+			pulls = append(pulls, pull)
+		}
+		if len(listed) < pullsPerPage {
+			return pulls, nil
+		}
+	}
+	return nil, fmt.Errorf("scm: more than %d merge requests name commit %s", maxPullPages*pullsPerPage, sha)
+}
+
+func (g *GitLab) mergedPull(ctx context.Context, number int, sha string) (MergedPull, error) {
+	var request gitLabMergeRequest
+	if err := g.do(ctx, http.MethodGet, g.projectPath(fmt.Sprintf("/merge_requests/%d", number)), nil, &request); err != nil {
+		return MergedPull{}, err
+	}
+	if request.IID != number || request.MergedAt == nil || request.mergedCommit() != sha {
+		return MergedPull{}, fmt.Errorf("scm: merge request %d does not state when it merged as commit %s", number, sha)
+	}
+	return MergedPull{Number: number, MergedAt: request.MergedAt.UTC(), MergeCommitSHA: sha, Body: textOf(request.Description)}, nil
 }

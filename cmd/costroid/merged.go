@@ -43,7 +43,7 @@ var mergeRefusals = map[string]string{
 	"MERGE_FACT_INVALID":           "A key is missing, unknown or of the wrong form",
 	// INSTALLATION_PROOF_KEYS_UNAVAILABLE is a 503, sent again first, and
 	// named once the resends have ended.
-	"INSTALLATION_PROOF_KEYS_UNAVAILABLE": "GitHub's key set cannot be read. Retry inside the run token's window",
+	"INSTALLATION_PROOF_KEYS_UNAVAILABLE": "The key set of GitHub, or of GitLab, cannot be read. Retry inside the run token's window",
 }
 
 var mergedHelp = cli.Page{
@@ -79,8 +79,11 @@ closed, and sends nothing when they closed none. On a schedule or a start by
 hand there is no push, so it sends only what the sweep finds. On any other
 event it sends nothing and says so.
 
-On GitLab CI merged sends nothing: it reads the pull requests a commit closed
-from GitHub alone.`)}},
+On GitLab CI it runs in a pipeline of a push to a branch. It asks GitLab,
+under CI_JOB_TOKEN, which merge requests the pushed commit closed, and sends
+nothing when it closed none, or when the pipeline is of another kind. It
+sends no closure and no sweep from there, and Costroid Platform takes facts
+from gitlab.com alone.`)}},
 		{Heading: "What it sends", Body: []cli.Block{cli.Text(`It sends by integration/v0.11, or by v0.9, v0.7, v0.6 or v0.5 to a platform
 that states no later version, under the integration token in COSTROID_PLATFORM_TOKEN,
 and names the version on standard error. The fact is the same in each, but
@@ -97,7 +100,14 @@ which is the tip of the push, and, by v0.6 or later, a protected branch,
 which merged then names. A fact sent without a run token, a fact of a merge
 queue's group whose commit is not the tip, or by v0.6 or later a fact of a
 push to a branch that is not protected, is stored as unverified, and merged
-says why.`)}},
+says why.
+
+From GitLab CI it sends by integration/v0.14 where the platform states it, and
+by the versions above where not. The merge id is gitlab-, the project's id, a
+hyphen and the merge request's number. The job's ID token in
+COSTROID_PLATFORM_RUN_TOKEN rides with each fact by v0.14, and the platform
+grades the fact by it as above. An earlier version takes no run token from
+GitLab, so a fact by it is stored as unverified.`)}},
 		{Heading: "Closures and sweeps", Body: []cli.Block{cli.Text(`By integration/v0.9 or later, after the facts, merged lists the pull requests GitHub
 updated since --since: the closed ones, and the open ones. It sends the
 merge fact of each merged pull request the push did not send, so a merge
@@ -127,12 +137,15 @@ fact, and merged does not send it again. https://docs.costroid.com/export lists 
 its pull request, the status the platform answered, the fact's run_identity
 and, on a token_verified fact by v0.6 or later, the ref of its branch, or the
 refusal's code. --dry-run prints each fact's merge id and document instead,
-then each closure's id and document, and reaches nothing but GitHub.`)}},
+then each closure's id and document, and reaches nothing but the job's host.`)}},
 	},
 	Environment: []cli.Block{cli.Rows{
 		{"GITHUB_TOKEN", "the token GitHub is asked with"},
 		{platformTokenVariable, "the integration token"},
 		{"GITHUB_*", "what GitHub Actions sets about the push"},
+		{"CI_JOB_TOKEN", "the token GitLab is asked with"},
+		{mergeTokenVariable, "a GitLab job's ID token, for the run token"},
+		{"CI_*", "what GitLab CI sets about the push"},
 	}},
 	Exits: []cli.Row{
 		{"0", `every fact and closure was stored or already held, or
@@ -141,7 +154,7 @@ there was nothing to send, or the platform answered 402 or
 		{"1", `the platform refused a fact, a closure, a withdrawal or a
 sweep, and the line names its code`},
 		cli.UsageExit,
-		{"125", `costroid could not read the run or GitHub's answer, or
+		{"125", `costroid could not read the run or the host's answer, or
 reach Costroid Platform, or the platform does not serve
 integration/v0.5 or later`},
 	},
@@ -212,15 +225,26 @@ type mergedSend struct {
 	installation string
 	runToken     string
 	tip          string
-	// refProtected is the job's GITHUB_REF_PROTECTED. It names a cause of an
-	// unverified fact and decides nothing.
+	// refProtected is the job's GITHUB_REF_PROTECTED, or its
+	// CI_COMMIT_REF_PROTECTED. It names a cause of an unverified fact and
+	// decides nothing.
 	refProtected string
+	// gitLab says that the job runs on GitLab CI.
+	gitLab bool
 	// held is set when the platform answered 402 or an unbound installation,
 	// which nothing in a fact can change.
 	held           bool
 	pace           verdictPace
 	json           bool
 	stdout, stderr io.Writer
+}
+
+// noun is what the job's host calls a pull request.
+func (s *mergedSend) noun() string {
+	if s.gitLab {
+		return "merge request"
+	}
+	return "pull request"
 }
 
 // mergedCommand sends with a client that follows no redirect, as export's does.
@@ -243,6 +267,11 @@ func merged(ctx context.Context, args []string, client *http.Client, getenv func
 	if err != nil {
 		return cli.Fail(stderr, cli.Mistaken("merged", err))
 	}
+	send := mergedSend{installation: flags.installation, pace: pace, json: flags.json, stdout: stdout, stderr: stderr}
+	send.target = platform{client: client, origin: flags.origin, token: getenv(platformTokenVariable)}
+	if cicontext.Detect(getenv) == cicontext.GitLabCI {
+		return mergedOnGitLab(ctx, flags, client, getenv, send)
+	}
 	push, skip, err := readPush(getenv, stderr)
 	switch {
 	case err != nil:
@@ -262,7 +291,14 @@ func merged(ctx context.Context, args []string, client *http.Client, getenv func
 	}
 	var facts []mergeFact
 	if push.push {
-		if facts, err = closedBy(ctx, push, host); err != nil {
+		facts, err = closedBy(push, func(commit string) ([]scm.MergedPull, error) {
+			pulls, err := host.MergedPullsAt(ctx, commit)
+			if err != nil {
+				return nil, fmt.Errorf("ask GitHub which pull requests commit %s closed: %w", commit, err)
+			}
+			return pulls, nil
+		})
+		if err != nil {
 			return cli.Fail(stderr, err)
 		}
 		if len(facts) == 0 {
@@ -272,8 +308,7 @@ func merged(ctx context.Context, args []string, client *http.Client, getenv func
 	if flags.dryRun {
 		return dryRun(ctx, facts, host, push, since, now, stdout, stderr)
 	}
-	send := mergedSend{installation: flags.installation, tip: push.tip, refProtected: getenv("GITHUB_REF_PROTECTED"), pace: pace, json: flags.json, stdout: stdout, stderr: stderr}
-	send.target = platform{client: client, origin: flags.origin, token: getenv(platformTokenVariable)}
+	send.tip, send.refProtected = push.tip, getenv("GITHUB_REF_PROTECTED")
 	if code := send.open(ctx, getenv); code != 0 {
 		return code
 	}
@@ -360,10 +395,8 @@ func parseMerged(args []string, stdout, stderr io.Writer) (mergedFlags, error) {
 // returns the reason it sends nothing.
 func readPush(getenv func(string) string, stderr io.Writer) (pushRun, string, error) {
 	switch cicontext.Detect(getenv) {
-	case cicontext.GitLabCI:
-		return pushRun{}, "", errors.New("merged reads the pull requests a commit closed from GitHub alone, so on GitLab CI it sends nothing")
 	case cicontext.NoSystem, cicontext.AzurePipelines:
-		return pushRun{}, "", errors.New("merged runs in a GitHub Actions job on a push, and this is no GitHub Actions run")
+		return pushRun{}, "", errors.New("merged runs in a GitHub Actions job or a GitLab CI job on a push, and this is neither")
 	}
 	event := getenv("GITHUB_EVENT_NAME")
 	if !slices.Contains([]string{"push", "schedule", "workflow_dispatch"}, event) {
@@ -426,15 +459,15 @@ func pushedCommits(path, tip string, stderr io.Writer) []string {
 	return append(commits, tip)
 }
 
-// closedBy asks GitHub which merged pull requests each commit of the push
-// closed, and builds one fact for each. GitHub's client runs in the
+// closedBy asks the host, by ask, which merged pull requests each commit of
+// the push closed, and builds one fact for each. The host's client runs in the
 // customer's CI, outside the service's egress allowlist, under the job's token.
-func closedBy(ctx context.Context, push pushRun, host *scm.GitHub) ([]mergeFact, error) {
+func closedBy(push pushRun, ask func(commit string) ([]scm.MergedPull, error)) ([]mergeFact, error) {
 	var facts []mergeFact
 	for _, commit := range push.commits {
-		pulls, err := host.MergedPullsAt(ctx, commit)
+		pulls, err := ask(commit)
 		if err != nil {
-			return nil, fmt.Errorf("ask GitHub which pull requests commit %s closed: %w", commit, err)
+			return nil, err
 		}
 		for _, pull := range pulls {
 			made := mergedAs(push.repo, push.repositoryID, pull)
@@ -477,36 +510,44 @@ func printFacts(facts []mergeFact, stdout, stderr io.Writer) int {
 	return 0
 }
 
-// open checks the integration token, reads the platform's contract, newest
-// first, and mints the run token, and returns the exit code of a failure, or
-// 0. A job without id-token: write sends its facts without a run token, and
-// each is stored as unverified.
+// open settles the version and mints the run token of a GitHub Actions job,
+// and returns the exit code of a failure, or 0. A job without id-token: write
+// sends its facts without a run token, and each is stored as unverified.
 func (s *mergedSend) open(ctx context.Context, getenv func(string) string) int {
-	if err := checkIntegrationToken(s.target.token); err != nil {
-		return cli.Fail(s.stderr, err)
+	tenant, code := s.negotiate(ctx, mergedContracts)
+	if code != 0 || getenv("ACTIONS_ID_TOKEN_REQUEST_URL") == "" || getenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN") == "" {
+		return code
 	}
-	stated, tenant, err := s.target.statedOf(ctx, mergedContracts)
-	least := mergedContracts[len(mergedContracts)-1]
-	var refused *refusal
-	switch {
-	case errors.As(err, &refused) && refused.status == http.StatusNotFound:
-		fmt.Fprintf(s.stderr, "costroid: Costroid Platform does not serve integration/v%s, and a merge fact needs integration/v%s or later, so nothing was sent\n", least.Version, least.Version)
-		return exitFailure
-	case errors.As(err, &refused):
-		fmt.Fprintf(s.stderr, "costroid: %v\n", err)
-		return exitRejected
-	case err != nil:
-		return cli.Fail(s.stderr, err)
-	}
-	s.version = stated
-	cli.Say(s.stderr, "costroid: Costroid Platform states integration/v%s, so merged sends the merge facts by it\n", stated.Version)
-	if getenv("ACTIONS_ID_TOKEN_REQUEST_URL") == "" || getenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN") == "" {
-		return 0
-	}
+	var err error
 	if s.runToken, err = s.target.runToken(ctx, getenv, tenant); err != nil {
 		return cli.Fail(s.stderr, err)
 	}
 	return 0
+}
+
+// negotiate checks the integration token and reads which of versions, newest
+// first, the platform states. It returns the token's tenant, and the exit code
+// of a failure, or 0.
+func (s *mergedSend) negotiate(ctx context.Context, versions []contract) (string, int) {
+	if err := checkIntegrationToken(s.target.token); err != nil {
+		return "", cli.Fail(s.stderr, err)
+	}
+	stated, tenant, err := s.target.statedOf(ctx, versions)
+	least := versions[len(versions)-1]
+	var refused *refusal
+	switch {
+	case errors.As(err, &refused) && refused.status == http.StatusNotFound:
+		fmt.Fprintf(s.stderr, "costroid: Costroid Platform does not serve integration/v%s, and a merge fact needs integration/v%s or later, so nothing was sent\n", least.Version, least.Version)
+		return "", exitFailure
+	case errors.As(err, &refused):
+		fmt.Fprintf(s.stderr, "costroid: %v\n", err)
+		return "", exitRejected
+	case err != nil:
+		return "", cli.Fail(s.stderr, err)
+	}
+	s.version = stated
+	cli.Say(s.stderr, "costroid: Costroid Platform states integration/v%s, so merged sends the merge facts by it\n", stated.Version)
+	return tenant, 0
 }
 
 // all sends each fact and returns the exit code of the worst answer. A
@@ -602,7 +643,7 @@ func (s *mergedSend) printJSON(answer mergedAnswer) {
 // printStored states the stored fact's grade, the branch a token_verified
 // fact names, and why an unverified fact reads so.
 func (s *mergedSend) printStored(fact mergeFact, status int, grade, branch string) {
-	pull := fmt.Sprintf("merge %s, pull request %d of %s", fact.id, fact.document.PullRequest, fact.document.Repo)
+	pull := fmt.Sprintf("merge %s, %s %d of %s", fact.id, s.noun(), fact.document.PullRequest, fact.document.Repo)
 	switch {
 	case grade == "":
 		fmt.Fprintf(s.stderr, "costroid: warning: Costroid Platform stored %s, and its answer names no run_identity the integration contract defines\n", pull)
@@ -652,10 +693,16 @@ func (f mergeFact) printLeftOut(stderr io.Writer) {
 }
 
 // printCauses states each cause the contract gives for an unverified fact
-// that is one of this send's. The job's GITHUB_REF_PROTECTED names the last,
-// and only by a version that grades a fact by its branch.
+// that is one of this send's. The job's own variable names the last, and only
+// by a version that grades a fact by its branch.
 func (s *mergedSend) printCauses(fact mergeFact) {
 	switch {
+	case s.gitLab && s.version != contractV14:
+		cli.Say(s.stderr, "costroid: merge %s reads unverified because integration/v%s takes no run token from GitLab CI\n", fact.id, s.version.Version)
+		return
+	case s.gitLab && s.runToken == "":
+		cli.Say(s.stderr, "costroid: merge %s reads unverified because no run token went with it: give the job an ID token named COSTROID_PLATFORM_RUN_TOKEN, as https://docs.costroid.com/export shows\n", fact.id)
+		return
 	case s.runToken == "":
 		cli.Say(s.stderr, "costroid: merge %s reads unverified because no run token went with it: give the job id-token: write, so the run token names the commit\n", fact.id)
 		return
@@ -679,7 +726,8 @@ func (s *mergedSend) refused(fact mergeFact, refused *refusal) int {
 		s.held = true
 		return 0
 	case refused.status == http.StatusConflict && refused.code == mergeFactConflict:
-		fmt.Fprintf(s.stderr, "costroid: %v. Pull request %d of %s already holds a different fact, and a pull request merges once, so merged does not send it again\n", refused, fact.document.PullRequest, fact.document.Repo)
+		kind := s.noun()
+		fmt.Fprintf(s.stderr, "costroid: %v. %s %d of %s already holds a different fact, and a %s merges once, so merged does not send it again\n", refused, strings.ToUpper(kind[:1])+kind[1:], fact.document.PullRequest, fact.document.Repo, kind)
 		if s.version.takesOpportunities() {
 			cli.Say(s.stderr, "costroid: a %s line changed after the merge makes the fact a different one, and the first stands\n", strings.TrimSpace(opportunity.LineKey))
 		}

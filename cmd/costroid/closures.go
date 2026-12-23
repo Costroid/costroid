@@ -33,8 +33,8 @@ var mergedContracts = []contract{contractV11, contractV09, contractV07, contract
 
 // takesClosures reports a version with the closure and sweep paths, and
 // takesOpportunities one whose merge fact names savings opportunities.
-func (c contract) takesClosures() bool      { return c == contractV11 || c == contractV09 }
-func (c contract) takesOpportunities() bool { return c == contractV11 }
+func (c contract) takesClosures() bool      { return c.takesOpportunities() || c == contractV09 }
+func (c contract) takesOpportunities() bool { return c == contractV14 || c == contractV11 }
 
 const (
 	// sweepDays is how far back a sweep reads closed and reopened pull

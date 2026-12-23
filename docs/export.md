@@ -153,9 +153,9 @@ The job takes its proof through `id_tokens`, as `COSTROID_PLATFORM_PROOF`, with 
 
 > In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
-The job `costroid:export` sends the rows of each merge request, an agent's run or [an infrastructure estimate](gitlab-infrastructure.md), once `COSTROID_PLATFORM_URL` is set. It reads the same token as `costroid:connect`, from the same environment, so [the variables that bind the namespace](#bind-the-owner) are all it needs. The token carries `rows:write` beside `identity:read` and `installations:write`.
+The job `costroid:export` sends the rows of each merge request, an agent's run or [an infrastructure estimate](gitlab-infrastructure.md), once `COSTROID_PLATFORM_URL` is set. It reads the same token as `costroid:connect`, from the same environment, so [the variables that bind the namespace](#bind-the-owner) are all it needs. The token carries `rows:write` beside `identity:read` and `installations:write`, and `merges:write` for [the merge facts](#on-gitlab-ci).
 
-Leave `COSTROID_PLATFORM_TOKEN` and `COSTROID_PLATFORM_URL` unprotected. GitLab gives a [protected variable](https://docs.gitlab.com/ci/pipelines/merge_request_pipelines/) to a merge request's pipeline only where both branches are protected (read November 1, 2026). Someone who can push a branch can then write a job that reads the token. With it they can send rows, which read `unverified`, and end the namespace's binding, which stops the rows until `costroid:connect` runs again. They cannot bind a namespace, because that takes a proof from a protected branch. Where that is too much, [`docs/connect.md`](connect.md#two-tokens-on-gitlab) splits the token in two.
+Leave `COSTROID_PLATFORM_TOKEN` and `COSTROID_PLATFORM_URL` unprotected. GitLab gives a [protected variable](https://docs.gitlab.com/ci/pipelines/merge_request_pipelines/) to a merge request's pipeline only where both branches are protected (read November 1, 2026). Someone who can push a branch can then write a job that reads the token. With it they can send rows and merge facts, which read `unverified`, and end the namespace's binding, which stops the rows until `costroid:connect` runs again. They cannot bind a namespace, because that takes a proof from a protected branch. Where that is too much, [`docs/connect.md`](connect.md#two-tokens-on-gitlab) splits the token in two.
 
 The job never fails the pipeline. What it does when it sends nothing:
 
@@ -342,7 +342,27 @@ The facts of one push are sent in turn, and the exit code is the worst answer's.
 costroid merged --dry-run
 ```
 
-On GitLab CI, `costroid merged` sends nothing and exits 125: it reads the pull requests a commit closed from GitHub alone.
+#### On GitLab CI
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+The template's job `costroid:merged` sends the merge facts from a project on gitlab.com. It runs on each push to the default branch, under the same three variables as `costroid:connect`, which [Bind the owner](#bind-the-owner) lists. Give the token `merges:write` beside its other scopes. There is nothing else to set up: the job asks GitLab with its own `CI_JOB_TOKEN`, which may read a commit's merge requests ([CI/CD job token](https://docs.gitlab.com/ci/jobs/ci_job_token/), read 2026-12-23).
+
+```json
+{"repo":"gitlab.com/example/tools/widgets","pull_request":12,"merged_at":"2026-11-21T10:07:52Z","merge_commit_sha":"9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d"}
+```
+
+The merge id is `gitlab-`, the project's id and the merge request's number: `gitlab-4242-12`. `merge_commit_sha` is the commit the merge put on the branch: the merge commit, or on a fast-forward merge the squash commit, or the merge request's last commit. A `Costroid-Opportunity:` line in the merge request's description goes with the fact, as on GitHub.
+
+The job's [ID token](https://docs.gitlab.com/ci/secrets/id_token_authentication/) rides with the fact, as `COSTROID_PLATFORM_RUN_TOKEN`, by [`integration/v0.14`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.14#the-merge-fact). The platform stores the fact as `token_verified` when the token names the fact's commit, a pipeline of a push, and a protected branch. GitLab protects the default branch of a new project. A platform that states an earlier version takes no run token from GitLab, so the fact goes without one and reads `unverified`, and the command says so.
+
+- The job does not wait for the rest of the pipeline and never fails it. When the platform refuses the fact or cannot be reached, GitLab marks the job with a warning, and you can run it again.
+- It asks about the pushed commit alone, since each merge on GitLab is a push of its own.
+- When GitLab cancels the pipeline before the job starts, as [auto-cancel](https://docs.gitlab.com/ci/pipelines/settings/) can when another push follows at once, that merge has no fact.
+- It sends no [closure and no sweep](#closures-and-sweeps), so Costroid Platform shows no merged share for the project.
+- A self-managed GitLab sends nothing, as [`docs/connect.md`](connect.md#on-gitlab-ci) explains. With `--dry-run`, the command prints the fact there too.
+
+On 2026-12-23 the job ran so on a self-managed GitLab CE 19.5.1, after a merge commit, a squash, a fast-forward and both of the last two together. Each fact named its merge request and the pushed commit, and the ID token named the same commit and a protected branch. `go test -tags gitlab ./e2e/gitlab` repeats the run. Nobody has run it on gitlab.com yet.
 
 #### Closures and sweeps
 

@@ -74,7 +74,7 @@ Neither run covered:
 - An agent. The agent's job copied recorded rows, `cmd/costroid/demo/rows.jsonl`, instead of running Claude Code or Codex, so the agent's own install from npm did not run either.
 - gitlab.com: its shared runners, its Free tier's token rules, and the namespace id the comment's account link names there.
 - Premium and Ultimate features: protected environments and merged results pipelines.
-- The `costroid:ingest` job, which needs a ledger, the `costroid:connect` and `costroid:export` jobs, which need Costroid Platform, and a fork's merge request.
+- The `costroid:ingest` job, which needs a ledger, the `costroid:connect`, `costroid:export` and `costroid:merged` jobs, which need Costroid Platform, and a fork's merge request.
 - A runner on arm64. The template installs `costroid-linux-amd64` alone.
 
 The first run's jobs ran a binary built from the checkout, on a shell runner, with GitLab at `http://127.0.0.1`. It alone covered the gate across three pushes: an edited note, and a merge after the base budget was raised. The second ran one pipeline.

@@ -151,3 +151,27 @@ func TestGitLabExportSaysWhyItSentNothing(t *testing.T) {
 		t.Errorf("exit %d after an export that exits 125, which ran with %q", code, argv)
 	}
 }
+
+// The job that states a merge runs where the job that binds the namespace runs
+// on a push, with the same token and no code, waits for no other job, and can
+// fail without failing the pipeline.
+func TestGitLabMergedRunsOnAPushToTheDefaultBranch(t *testing.T) {
+	_, root := gitLabTemplate(t)
+	connect, merged := gitLabJob(t, "costroid:connect"), gitLabJob(t, "costroid:merged")
+	bind, rules := sequence(field(connect, "rules")), sequence(field(merged, "rules"))
+	if len(rules) != 1 || len(bind) != 2 || text(rules[0]) != text(bind[1]) {
+		t.Errorf("the rules read %q", text(field(merged, "rules")))
+	}
+	if text(field(merged, "environment")) != text(field(connect, "environment")) {
+		t.Errorf("the job runs in %q", text(field(merged, "environment")))
+	}
+	if needs := field(merged, "needs"); needs == nil || len(sequence(needs)) != 0 {
+		t.Error("the job waits for others, so a pipeline that fails states no merge")
+	}
+	if scalarField(merged, "allow_failure") != "true" {
+		t.Error("a fact that is not sent fails the pipeline")
+	}
+	if strategy := mergeVariables(variableLayers(root, chain(root, merged))...)[gitStrategy]; !gitLabCodeFree[strategy] {
+		t.Errorf("the job checks the code out, with the strategy %q", strategy)
+	}
+}

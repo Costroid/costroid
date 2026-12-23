@@ -1010,13 +1010,40 @@
       "permissions": {
         "api": "read"
       },
-      "what": "the merge request's head and target branch",
-      "why": "Holds the merge request that `--pull-request` states against its host: whether it is open, its head commit, its target branch and whether a fork opened it.",
+      "what": "the merge request's state, commits and target branch",
+      "why": "Holds the merge request that `--pull-request` states against its host: whether it is open, its head commit, its target branch and whether a fork opened it. After a merge, reads when it merged and the savings opportunities its description names.",
       "by": [
-        "scm.GitLab.ReadPull"
+        "scm.GitLab.ReadPull",
+        "scm.GitLab.MergedPullsAt"
       ],
       "commands": [
-        "costroid report --pull-request"
+        "costroid report --pull-request",
+        "costroid merged"
+      ],
+      "source": {
+        "kind": "page",
+        "url": "https://docs.gitlab.com/security/tokens/access_token_scopes/",
+        "read": "2026-11-24",
+        "says": "read_api: Grants read access to the API for the token’s scope."
+      }
+    },
+    {
+      "id": "gitlab-list-commit-merge-requests",
+      "host": "gitlab",
+      "base": "api",
+      "method": "GET",
+      "path": "/projects/{id}/repository/commits/{sha}/merge_requests",
+      "access": "read",
+      "permissions": {
+        "api": "read"
+      },
+      "what": "the merge requests a commit merged",
+      "why": "Reads which merged merge requests a pushed commit closed, under the job's own `CI_JOB_TOKEN`, so nobody creates a token for it.",
+      "by": [
+        "scm.GitLab.MergedPullsAt"
+      ],
+      "commands": [
+        "costroid merged"
       ],
       "source": {
         "kind": "page",
@@ -2966,6 +2993,25 @@
             "gitlab-get-branch",
             "gitlab-read-file",
             "gitlab-get-project"
+          ],
+          "steps": []
+        }
+      }
+    },
+    {
+      "name": "gitlab-ci.yml, job costroid:merged",
+      "file": "recipes/gitlab-ci.yml",
+      "job": "costroid:merged",
+      "token": "CI_JOB_TOKEN",
+      "runs": [
+        "costroid merged"
+      ],
+      "permissions": {
+        "api": {
+          "level": "read",
+          "calls": [
+            "gitlab-get-merge-request",
+            "gitlab-list-commit-merge-requests"
           ],
           "steps": []
         }
