@@ -89,6 +89,12 @@ func Needs(p *plan.Plan, mappings *mapping.Set, u *usage.File, at time.Time) ([]
 			}
 		}
 	}
+	return Sorted(found), unmapped, nil
+}
+
+// Sorted lists needs in their one order, each with whether it reads a region's
+// Local Zones, which found says for a need that does not state it.
+func Sorted(found map[Need]bool) []Need {
 	needs := make([]Need, 0, len(found))
 	for need, localZones := range found {
 		need.LocalZones = localZones
@@ -97,5 +103,5 @@ func Needs(p *plan.Plan, mappings *mapping.Set, u *usage.File, at time.Time) ([]
 	slices.SortFunc(needs, func(a, b Need) int {
 		return cmp.Or(cmp.Compare(a.Provider, b.Provider), cmp.Compare(a.Service, b.Service), cmp.Compare(a.Location, b.Location), cmp.Compare(a.Class, b.Class))
 	})
-	return needs, unmapped, nil
+	return needs
 }

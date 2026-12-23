@@ -794,6 +794,7 @@ func TestTheInfrastructurePageUsageFileAndCommandsHold(t *testing.T) {
 				set.String(name, "", "")
 			}
 			set.Bool("optional", false, "")
+			set.Bool("replace", false, "")
 			if err := set.Parse(strings.Fields(line)[3:]); err != nil || set.NArg() > 0 {
 				t.Errorf("%q: %v", line, err)
 			}

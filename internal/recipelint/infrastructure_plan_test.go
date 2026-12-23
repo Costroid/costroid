@@ -573,6 +573,48 @@ func TestLintKeepsTheProjectsOfAMatrixTogether(t *testing.T) {
 // TestActionReadsTheUsageFileBesideThePlan prices a saved plan's directory with
 // a usage file in it, then with one at the workspace's root too, which is read
 // first. Each time the log names the file and both of the plan's steps read it.
+// TestActionPricesEachPlanOfADirectory gives the action the directory
+// Terragrunt keeps the plans of a run in. It prices each, leaves them where
+// they are, and refuses a name for one project.
+func TestActionPricesEachPlanOfADirectory(t *testing.T) {
+	s := newShell(t)
+	costroidOnPath(t, s)
+	directory := filepath.Join(s.root, "terragrunt-plans")
+	for _, unit := range []string{"dev", "prod"} {
+		if err := os.MkdirAll(filepath.Join(directory, "@HEAD", unit), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		write(t, filepath.Join(directory, "@HEAD", unit, "tfplan.json"), goldenPlan(t, "update"))
+	}
+	write(t, filepath.Join(directory, "units.json"), `[{"Name": "dev", "Result": "succeeded"}, {"Name": "prod", "Result": "succeeded"}, {"Name": "edge", "Result": "failed"}]`)
+	r := newPlanRun(t, s, directory, estimatetest.Bundle(t))
+	code, said, _ := r.both("", "")
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, said)
+	}
+	rows := read(t, filepath.Join(s.root, "costroid-rows.jsonl"))
+	for _, unit := range []string{"dev", "prod"} {
+		if !strings.Contains(rows, `"costroid/project":"`+unit+`"`) {
+			t.Errorf("no row names %s:\n%.900s", unit, rows)
+		}
+		if _, err := os.Stat(filepath.Join(directory, "@HEAD", unit, "tfplan.json")); err != nil {
+			t.Error(err)
+		}
+	}
+	if note := read(t, filepath.Join(s.root, "costroid-rows.infrastructure.json")); !strings.Contains(note, `"edge"`) || !strings.Contains(note, "plan_failed") {
+		t.Errorf("the note reads %s", note)
+	}
+	r.inputs["inputs.infrastructure-project"] = "dev"
+	if code, said, _ := r.both("", ""); code != 125 || !strings.Contains(said, "infrastructure-project names one plan, and infrastructure-plan names the directory ") {
+		t.Errorf("a project beside a directory: exit %d: %s", code, said)
+	}
+	r = newPlanRun(t, s, t.TempDir(), estimatetest.Bundle(t))
+	r.inputs["inputs.infrastructure-optional"] = "true"
+	if code, said, outputs := r.both("", ""); code != 0 || !strings.Contains(said, "costroid cannot read the plans in infrastructure-plan ") || outputs["plan.unavailable"] != "no_file" {
+		t.Errorf("a directory with no plan: exit %d, unavailable %q: %s", code, outputs["plan.unavailable"], said)
+	}
+}
+
 func TestActionReadsTheUsageFileBesideThePlan(t *testing.T) {
 	s := newShell(t)
 	costroidOnPath(t, s)

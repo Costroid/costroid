@@ -520,7 +520,7 @@ With `--prices`, `infra estimate` reads only the plan, the usage file and the bu
 
 | Flag                       | What it does                                                                                                     |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `--plan FILE`              | The plan, as `terraform show -json` or `tofu show -json` writes it, the answer of [a Bicep or ARM what-if](#estimate-a-bicep-or-arm-deployment), [a CloudFormation change set](#estimate-a-cloudformation-sam-or-cdk-stack), or [a Pulumi preview](#estimate-a-pulumi-stack). |
+| `--plan FILE`              | The plan, as `terraform show -json` or `tofu show -json` writes it, the answer of [a Bicep or ARM what-if](#estimate-a-bicep-or-arm-deployment), [a CloudFormation change set](#estimate-a-cloudformation-sam-or-cdk-stack), or [a Pulumi preview](#estimate-a-pulumi-stack). Or [a directory](#a-directory-of-plans) that holds several |
 | `--prices DIR`             | A bundle `costroid prices build` wrote, or the `--out` of a build. [`docs/prices.md`](prices.md) describes it    |
 | `--out FILE`               | The rows file the rows are added to. Without it, a table goes to standard output                                |
 | `--usage FILE`             | The usage file. Without it, `costroid-usage.yaml` in the working directory, or else the one beside the plan       |
@@ -532,6 +532,17 @@ With `--prices`, `infra estimate` reads only the plan, the usage file and the bu
 | `--replace`                | With `--out`, make the file hold this estimate alone. |
 | `--billing-account ID`     | `BillingAccountId` of every row                                                                                  |
 | `--tag`, `--focus-profile` | As for the agent's rows                                                                                           |
+
+### A directory of plans
+
+`--plan` also takes a directory. Each plan's JSON in it is a project of its own, and one set of prices serves them all:
+
+- **Its name.** A `plan.json` or `tfplan.json` is named after the directory it lies in, and any other file after its own path. A plan at the top is `root`. Terragrunt puts the reference it planned at in front, as in `@HEAD/live/prod/app/tfplan.json`, and the name leaves it out.
+- **Its usage file.** `--usage`, or `costroid-usage.yaml` in the working directory, holds for all of them. With neither, the one in the directory of the project's name is read.
+- **A plan that is missing.** Where the directory holds the JSON of [Terragrunt's run report](https://docs.terragrunt.com/features/stacks/run-report), a unit that failed is noted as missing. A report of no unit says that there was nothing to plan. A directory with neither a plan nor a report ends the command with 125, or adds no rows with `--optional`.
+- **A plan that cannot be read.** The others are priced, and the note names it. The command ends with 125, unless `--optional` is set.
+
+`costroid prices build --for-plan` takes the same directory. `--project` names one plan, so it takes none.
 
 ### Without a price build of your own
 
@@ -2448,7 +2459,7 @@ The step needs no permission the agent's job does not hold. [`recipes/github-cla
 Terraform needs one credential, for your cloud, to read your resources and your state while it plans. The workflow gives it to the plan step alone. Costroid's step starts after that one, never gets the credential, and reads the saved plan and a public price list. The plan stays on the runner.
 
 1. Run `costroid init github --agent none`, or copy the recipe to `.github/workflows/costroid.yml`.
-2. Set `TF_DIRECTORY` in the workflow to the directory you run `terraform` in. `init` writes it where one directory alone holds Terraform, apart from modules, examples and tests. Where [several directories](#several-directories) do, it writes a job for each. Otherwise the file says `infra`, and `init` says why.
+2. Set `TF_DIRECTORY` in the workflow to the directory you run `terraform` in. `init` writes it where one directory alone holds Terraform, apart from modules, examples and tests. Where [several directories](#several-directories) do, it writes a job for each, and for [Terragrunt](#terragrunt) one job for every unit. Otherwise the file says `infra`, and `init` says why.
 3. Set the repository secrets of the plan step, which `init` lists, to [a credential that can only read](#make-a-credential-that-can-only-read). For AWS they are `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. The plan runs with `-lock=false`, so it writes no state lock. Or [store no key at all](#sign-in-with-no-stored-key).
 4. Open a pull request.
 
@@ -2663,6 +2674,36 @@ In a report step of your own, `costroid report --rows <directory> --agent-result
 - **A plan that fails.** The others keep their figures. The comment names the directory that has none and why, and no limit counts as kept.
 - **One credential for all.** Each job signs in with the same secrets. Where each environment has a cloud account of its own, let that credential assume a role in each, in the directory's provider block.
 - **More than ten.** Each directory is a job on a runner at each push. Leave out the ones whose cost you do not watch.
+
+### Terragrunt
+
+In a repository of Terragrunt, `init` writes one job that plans every unit a pull request changes. One comment states the sum of them all, and its table names the unit beside each resource. A pull request that changes no unit gets a comment that says so.
+
+The job plans with one command:
+
+```sh
+terragrunt run --all --non-interactive \
+  --filter '[HEAD^1...HEAD]' --filter-allow-destroy \
+  --json-out-dir "$PWD/terragrunt-plans" \
+  --report-file "$PWD/terragrunt-plans/units.json" --report-format json \
+  -- plan -input=false -lock=false
+```
+
+- **What is planned.** The units that differ from the base branch, those that read a file that does, such as `root.hcl` or a local module, and those the pull request removes. Terragrunt's page on [Git expressions](https://docs.terragrunt.com/features/filter/git) says how it finds them. The job checks out two levels of history for it, with `fetch-depth: 2`.
+- **What is not.** `run --all` with `plan` applies nothing. With `--filter-allow-destroy`, a unit the pull request removes is planned as removed, so the comment shows what leaves the bill.
+- **A unit that fails.** The others keep their figures. The comment names the unit that has none, and the job fails.
+- **A new unit that depends on another new one.** Its plan needs an output that does not exist yet. Give the `dependency` block [`mock_outputs`](https://docs.terragrunt.com/reference/hcl/blocks/dependency), or the unit has no figure until the other is applied.
+- **The release.** The workflow installs Terragrunt 1.2.4 from GitHub and checks its SHA-256. To run another, set `TERRAGRUNT_VERSION` and `TERRAGRUNT_SHA256` to what its release page states. Take 1.1 or later: from there a change to a local module counts for the units that use it.
+- **The cloud.** `init` reads it from the `provider` blocks your files hold or generate, and from `remote_state` where there is none. One credential reads for every unit. Where each environment has an account of its own, let that credential assume a role in each.
+- **Quantities.** A `costroid-usage.yaml` at the root holds for every unit. With none there, each unit's own directory can hold one.
+
+On another system, run the same command in the job that plans, and price the directory it writes:
+
+```sh
+costroid infra estimate --plan terragrunt-plans --out costroid-rows.jsonl --replace --optional
+```
+
+[A directory of plans](#a-directory-of-plans) says what else such a directory can hold.
 
 ### Plans in HCP Terraform
 
@@ -2952,7 +2993,7 @@ On GitHub Actions, name the plan your job saved, and the action prices it:
 
 | Input                   | What it does |
 | ----------------------- | ------------ |
-| `infrastructure-plan`   | The saved plan, as `terraform plan -out` writes it, or its `terraform show -json` output. Or the answer of [a Bicep or ARM what-if](#estimate-a-bicep-or-arm-deployment), [a CloudFormation change set](#estimate-a-cloudformation-sam-or-cdk-stack), or [a Pulumi preview](#estimate-a-pulumi-stack). Empty reads none |
+| `infrastructure-plan`   | The saved plan, as `terraform plan -out` writes it, or its `terraform show -json` output. Or the answer of [a Bicep or ARM what-if](#estimate-a-bicep-or-arm-deployment), [a CloudFormation change set](#estimate-a-cloudformation-sam-or-cdk-stack), or [a Pulumi preview](#estimate-a-pulumi-stack). Or [a directory](#a-directory-of-plans) of plans in JSON, each a project of its own. Empty reads none |
 | `infrastructure-prices` | `build`, the default, or the path of a bundle `costroid prices build` wrote |
 
 If the job limits its egress, as the GitHub recipes do with `harden-runner`, add the hosts these steps reach to its `allowed-endpoints`. Otherwise the prices are not built, and the comment says so:
