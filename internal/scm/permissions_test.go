@@ -223,6 +223,16 @@ func walks() map[string]func(context.Context, *walker) {
 			w.answering(`{}`)
 			_, _ = w.gitlab().ReadPull(ctx, 3)
 		},
+		"scm.GitLab.MergedPullsAt": func(ctx context.Context, w *walker) {
+			const merged = `{"iid":3,"state":"merged","merged_at":"2026-11-21T10:07:52Z","merge_commit_sha":"` + walkCommit + `"}`
+			w.answer = func(request *http.Request) string {
+				if strings.HasSuffix(request.URL.Path, "/merge_requests") {
+					return "[" + merged + "]"
+				}
+				return merged
+			}
+			_, _ = w.gitlab().MergedPullsAt(ctx, walkCommit)
+		},
 		"scm.GitLab.CommitStatus": func(ctx context.Context, w *walker) {
 			w.answering(`[]`)
 			_, _ = w.gitlab().CommitStatus(ctx, 3, walkCommit, "atlantis/plan")

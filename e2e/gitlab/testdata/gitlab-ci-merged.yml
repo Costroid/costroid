@@ -1,0 +1,31 @@
+# The project's pipeline: Costroid's recipe as it ships, on a push to the
+# default branch alone. A second job holds what costroid:merged holds, prints
+# the merge fact in place of sending it, and shows the claims of its ID token.
+include:
+  - local: costroid-gitlab-ci.yml
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+variables:
+  COSTROID_AGENT: none
+  COSTROID_PLATFORM_URL: https://platform.example
+  COSTROID_PLATFORM_AUDIENCE: https://platform.example/tenants/a-tenant
+
+.costroid-install:
+  before_script:
+    - costroid version
+
+costroid:connect:
+  rules:
+    - when: never
+
+merged-dry-run:
+  extends: costroid:merged
+  stage: test
+  script:
+    - costroid merged --dry-run
+    - claims=$(printf '%s' "$COSTROID_PLATFORM_RUN_TOKEN" | cut -d . -f 2 | tr '_-' '/+')
+    - while [ $((${#claims} % 4)) -ne 0 ]; do claims="$claims="; done
+    - printf '%s' "$claims" | base64 -d

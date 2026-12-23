@@ -67,6 +67,7 @@ var documentedBlocks = map[place]held{
 	{"docs/configuration.md", "A policy pack", "text"}:                              {test: thisTest, in: thisPackage},
 	{"docs/configuration.md", "Try a file on a recorded run", "text"}:               {test: "TestANewcomerCanHoldTheirOwnSettingsToTheDemosRun", in: thisPackage},
 	{"docs/export.md", "Merge facts", "json"}:                                       {test: thisTest, in: thisPackage},
+	{"docs/export.md", "On GitLab CI", "json"}:                                      {test: "TestTheGitLabFactOfTheDocsIsWhatMergedSends", in: thisPackage},
 	{"docs/export.md", "The opportunities a pull request names", "markdown"}:        {test: thisTest, in: thisPackage},
 	{"docs/export.md", "The opportunities a pull request names", "json"}:            {test: thisTest, in: thisPackage},
 	{"docs/export.md", "Closures and sweeps", "json"}:                               {test: thisTest, in: thisPackage},

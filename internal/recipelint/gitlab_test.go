@@ -91,8 +91,8 @@ func TestGitLabUsesPostStage(t *testing.T) {
 			t.Errorf("%s runs in %s, which only .costroid-agent and .costroid-plan may set", item.key.Value, stage.Value)
 		}
 	}
-	if jobs != 10 {
-		t.Fatalf("read %d jobs, want 10", jobs)
+	if jobs != 11 {
+		t.Fatalf("read %d jobs, want 11", jobs)
 	}
 	for _, job := range []string{"costroid:report", "costroid:ingest", "costroid:export"} {
 		if got := scalarField(field(root, job), "stage"); got != ".post" {

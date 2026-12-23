@@ -8,11 +8,13 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 const (
@@ -61,7 +63,24 @@ type GitLab struct {
 	// project.
 	Head, Target string
 	Closed, Fork bool
-	nextID       int64
+	// JobToken is a job's own token, which the stub takes in JOB-TOKEN for
+	// the reads GitLab lets one make. Empty takes none.
+	JobToken string
+	// Merges are the project's other merge requests, each merged or not.
+	Merges []MergeRequest
+	nextID int64
+}
+
+// MergeRequest is a merge request as GitLab's API states one. An empty commit
+// is null in the answer, and a zero MergedAt too.
+type MergeRequest struct {
+	Number                                int
+	State                                 string
+	MergedAt                              time.Time
+	Head, MergeCommitSHA, SquashCommitSHA string
+	// Commits are the commits of its branch, its head aside.
+	Commits     []string
+	Description string
 }
 
 // NewGitLab starts a stub and stops it with the test.
@@ -110,7 +129,7 @@ func (s *GitLab) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.Requests = append(s.Requests, r.Method+" "+r.URL.RequestURI())
-	if r.Header.Get("PRIVATE-TOKEN") != s.Token {
+	if r.Header.Get("PRIVATE-TOKEN") != s.Token && !s.takesJobToken(r) {
 		s.message(w, http.StatusUnauthorized, "401 Unauthorized")
 		return
 	}
@@ -144,6 +163,8 @@ func (s *GitLab) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (s *GitLab) route(w http.ResponseWriter, r *http.Request, path string, body []byte) {
 	notes := fmt.Sprintf("/merge_requests/%d/notes", GitLabRequest)
 	switch {
+	case jobTokenRead.MatchString(path) && r.Method == http.MethodGet && len(s.Merges) > 0:
+		s.readMerges(w, r, jobTokenRead.FindStringSubmatch(path))
 	case path == "" && r.Method == http.MethodGet:
 		s.readProject(w)
 	case path == strings.TrimSuffix(notes, "/notes") && r.Method == http.MethodGet:
@@ -337,4 +358,59 @@ func (s *GitLab) listStatuses(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	s.answer(w, http.StatusOK, list)
+}
+
+// jobTokenRead are the two reads of a merge request that GitLab's page on the
+// CI/CD job token lists, and that merged makes: a commit's merge requests, and
+// one merge request.
+var jobTokenRead = regexp.MustCompile(`^/(?:repository/commits/([0-9a-f]{40})/merge_requests|merge_requests/([0-9]+))$`)
+
+func (s *GitLab) takesJobToken(r *http.Request) bool {
+	path, _ := strings.CutPrefix(r.URL.Path, gitLabRoot+"/projects/"+s.Project)
+	return s.JobToken != "" && r.Header.Get("JOB-TOKEN") == s.JobToken && r.Method == http.MethodGet && jobTokenRead.MatchString(path)
+}
+
+// readMerges answers a commit's merge requests, or one merge request. The list
+// leaves merged_at out, as GitLab's page of it does.
+func (s *GitLab) readMerges(w http.ResponseWriter, r *http.Request, match []string) {
+	if match[2] != "" {
+		for _, request := range s.Merges {
+			if strconv.Itoa(request.Number) == match[2] {
+				answer := request.answer()
+				answer["merged_at"] = nil
+				if !request.MergedAt.IsZero() {
+					answer["merged_at"] = request.MergedAt.Format("2006-01-02T15:04:05.000Z07:00")
+				}
+				s.answer(w, http.StatusOK, answer)
+				return
+			}
+		}
+		s.message(w, http.StatusNotFound, "404 Not found")
+		return
+	}
+	query := r.URL.Query()
+	size, _ := strconv.Atoi(query.Get("per_page"))
+	page, _ := strconv.Atoi(query.Get("page"))
+	listed := []map[string]any{}
+	for _, request := range s.Merges {
+		held := append([]string{request.Head, request.MergeCommitSHA, request.SquashCommitSHA}, request.Commits...)
+		if slices.Contains(held, match[1]) && (query.Get("state") == "" || query.Get("state") == request.State) {
+			listed = append(listed, request.answer())
+		}
+	}
+	first := min(max(page-1, 0)*size, len(listed))
+	s.answer(w, http.StatusOK, listed[first:min(first+size, len(listed))])
+}
+
+func (m MergeRequest) answer() map[string]any {
+	optional := func(text string) any {
+		if text == "" {
+			return nil
+		}
+		return text
+	}
+	return map[string]any{
+		"iid": m.Number, "state": m.State, "sha": m.Head, "description": optional(m.Description), "project_id": 4242, "target_project_id": 4242,
+		"merge_commit_sha": optional(m.MergeCommitSHA), "squash_commit_sha": optional(m.SquashCommitSHA),
+	}
 }

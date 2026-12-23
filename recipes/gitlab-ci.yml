@@ -491,7 +491,7 @@ costroid:report:
 # can be sent there. It runs in a scheduled pipeline, or on a push to the
 # default branch, when COSTROID_PLATFORM_URL and COSTROID_PLATFORM_AUDIENCE are
 # set. Scope COSTROID_PLATFORM_TOKEN to the environment costroid-connect, which
-# this job and costroid:export share, so no agent's job reads it.
+# this job, costroid:export and costroid:merged share, so no agent's job reads it.
 # https://docs.costroid.com/export has the details.
 costroid:connect:
   extends: .costroid-install
@@ -562,3 +562,28 @@ costroid:export:
       costroid export --rows costroid-rows.jsonl --platform-url "$COSTROID_PLATFORM_URL" \
         --installation-id "gitlab-namespace:$CI_PROJECT_NAMESPACE_ID" \
         --batch-id "$CI_PROJECT_ID-$CI_PIPELINE_ID-$digest"
+
+# On a push to the default branch, tells Costroid Platform which merge request
+# the push merged, when, and as which commit, so the merge request's cost has
+# an end and an alarm on the bill can name it. It asks GitLab under the job's
+# own token, and the job's ID token proves the project, the branch and the
+# commit. The token in COSTROID_PLATFORM_TOKEN needs merges:write for it. The
+# job does not wait for the rest of the pipeline, and never fails it.
+costroid:merged:
+  extends: .costroid-install
+  stage: .post
+  needs: []
+  allow_failure: true
+  timeout: 5 minutes
+  environment:
+    name: costroid-connect
+    action: access
+  variables:
+    GIT_STRATEGY: empty
+  id_tokens:
+    COSTROID_PLATFORM_RUN_TOKEN:
+      aud: $COSTROID_PLATFORM_AUDIENCE/rows
+  rules:
+    - if: $COSTROID_PLATFORM_URL && $COSTROID_PLATFORM_AUDIENCE && $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - costroid merged --platform-url "$COSTROID_PLATFORM_URL" --installation-id "gitlab-namespace:$CI_PROJECT_NAMESPACE_ID"

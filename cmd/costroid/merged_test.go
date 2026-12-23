@@ -37,7 +37,8 @@ const (
 // contractCopy is a version's openapi.json of Costroid/costroid-schemas,
 // copied: integration/v0.5 at 4cf76ee, integration/v0.6 at 338c5ec,
 // integration/v0.7 at 4f1bc81, integration/v0.9 at c27a64f,
-// integration/v0.10, and integration/v0.11 at aded66e.
+// integration/v0.10, integration/v0.11 at aded66e, and integration/v0.14 at
+// fc7c21f.
 func contractCopy(version contract) string {
 	return filepath.Join("testdata", "integration-v"+version.Version+".openapi.json")
 }
@@ -118,7 +119,7 @@ func newMergeStub(t *testing.T) *mergeStub {
 	states := speaksBefore06()
 	states[contractV05.path()] = contractV05
 	facts := map[contract]*jsonschema.Schema{}
-	for _, version := range mergedContracts {
+	for _, version := range gitLabMergedContracts {
 		facts[version] = contractSchema(t, version, "MergeFact")
 	}
 	stub := &mergeStub{t: t, states: states, facts: facts, ref: "refs/heads/main", answers: map[string][]turn{}, held: map[string]mergeDocument{}, grades: map[string]string{}, tokenSHA: tipCommit}
@@ -166,7 +167,7 @@ func (s *mergeStub) serve(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte(`{"contract":` + string(stated) + `,"tenant":{"id":"` + testTenant + `","name":"Example Inc","region":"eu"}}`))
 	case s.states[prefix].takesClosures() && s.closures != nil && (strings.HasPrefix(rest, "/closures") || strings.HasPrefix(rest, "/sweeps/")):
 		s.closures.serve(w, r, rest)
-	case r.Method == http.MethodPut && strings.HasPrefix(rest, "/merges/") && slices.ContainsFunc(mergedContracts, func(c contract) bool { return c.path() == prefix }):
+	case r.Method == http.MethodPut && strings.HasPrefix(rest, "/merges/") && slices.ContainsFunc(gitLabMergedContracts, func(c contract) bool { return c.path() == prefix }):
 		body := new(bytes.Buffer)
 		body.ReadFrom(r.Body)
 		s.puts = append(s.puts, r)
@@ -216,7 +217,7 @@ func (s *mergeStub) answer(w http.ResponseWriter, r *http.Request, version contr
 		"merge_id": id, "repo": document.Repo, "pull_request": document.PullRequest,
 		"merged_at": document.MergedAt, "merge_commit_sha": document.MergeCommitSHA, "run_identity": grade,
 	}
-	if held := s.held[id].Opportunities; version == contractV11 && len(held) > 0 {
+	if held := s.held[id].Opportunities; version.takesOpportunities() && len(held) > 0 {
 		fact["opportunities"] = held
 	}
 	if version != contractV05 {
@@ -295,7 +296,7 @@ func (s *mergeStub) merged(t *testing.T, env map[string]string, extra ...string)
 	var stdout, stderr bytes.Buffer
 	args := append([]string{"--platform-url", s.server.URL, "--installation-id", testInstallation}, extra...)
 	code := merged(context.Background(), args, s.server.Client(), func(name string) string { return env[name] }, testPace, &stdout, &stderr)
-	for _, secret := range []string{testIntegrationToken, testRunToken, testRequestToken, env["GITHUB_TOKEN"]} {
+	for _, secret := range []string{testIntegrationToken, testRunToken, testRequestToken, env["GITHUB_TOKEN"], env["CI_JOB_TOKEN"]} {
 		if secret != "" && strings.Contains(stdout.String()+stderr.String(), secret) {
 			t.Fatalf("the output holds a token: %s%s", stdout.String(), stderr.String())
 		}
@@ -675,7 +676,7 @@ func TestMergedNamesAKeySetThatStaysUnavailable(t *testing.T) {
 	args := []string{"--platform-url", stub.server.URL, "--installation-id", testInstallation}
 	env := stub.pushEnv(t, mergeHost(t), tipCommit)
 	code := merged(context.Background(), args, stub.server.Client(), func(name string) string { return env[name] }, verdictPace{interval: time.Millisecond, limit: 50 * time.Millisecond}, &stdout, &stderr)
-	want := "costroid: Costroid Platform refused merge 903114-1482: 503 INSTALLATION_PROOF_KEYS_UNAVAILABLE. GitHub's key set cannot be read. Retry inside the run token's window. Nothing was stored\n"
+	want := "costroid: Costroid Platform refused merge 903114-1482: 503 INSTALLATION_PROOF_KEYS_UNAVAILABLE. The key set of GitHub, or of GitLab, cannot be read. Retry inside the run token's window. Nothing was stored\n"
 	// merged can end at its pace's limit while the stub still serves the
 	// last send, so the count is read under the stub's lock.
 	stub.mu.Lock()
@@ -735,23 +736,14 @@ func TestMergedNamesEveryRefusalTheContractLists(t *testing.T) {
 	}
 }
 
-// TestMergedOutsideAGitHubPushSendsNothing holds GitLab CI and a run outside
-// any CI system to a line and exit 125, with no request anywhere.
-func TestMergedOutsideAGitHubPushSendsNothing(t *testing.T) {
+// TestMergedOutsideACIJobSendsNothing holds a run outside any CI system to a
+// line and exit 125, with no request anywhere.
+func TestMergedOutsideACIJobSendsNothing(t *testing.T) {
 	stub := newMergeStub(t)
-	for name, check := range map[string]struct {
-		env  map[string]string
-		want string
-	}{
-		"GitLab CI": {map[string]string{"GITLAB_CI": "true", "CI_COMMIT_SHA": tipCommit, platformTokenVariable: testIntegrationToken},
-			"costroid: merged reads the pull requests a commit closed from GitHub alone, so on GitLab CI it sends nothing\n"},
-		"no CI": {map[string]string{platformTokenVariable: testIntegrationToken},
-			"costroid: merged runs in a GitHub Actions job on a push, and this is no GitHub Actions run\n"},
-	} {
-		code, stdout, stderr := stub.merged(t, check.env)
-		if code != exitFailure || stdout != "" || stderr != check.want+seeTroubleshooting {
-			t.Errorf("%s: exit %d, stdout %q, stderr %q, want %q", name, code, stdout, stderr, check.want)
-		}
+	code, stdout, stderr := stub.merged(t, map[string]string{platformTokenVariable: testIntegrationToken})
+	want := "costroid: merged runs in a GitHub Actions job or a GitLab CI job on a push, and this is neither\n" + seeTroubleshooting
+	if code != exitFailure || stdout != "" || stderr != want {
+		t.Errorf("exit %d, stdout %q, stderr %q, want %q", code, stdout, stderr, want)
 	}
 	if len(stub.requests) != 0 {
 		t.Errorf("the platform was asked %q", stub.requests)
@@ -767,7 +759,7 @@ func TestMergedDocsMatchTheCommand(t *testing.T) {
 	if len(lines) < 2 {
 		t.Fatalf("docs/export.md runs costroid merged %d times", len(lines))
 	}
-	filled := strings.NewReplacer(`"`, "", "$COSTROID_PLATFORM_URL", "https://app.costroid.com", "$GITHUB_REPOSITORY_OWNER_ID", "7204411")
+	filled := strings.NewReplacer(`"`, "", "$COSTROID_PLATFORM_URL", "https://app.costroid.com", "$GITHUB_REPOSITORY_OWNER_ID", "7204411", "$CI_PROJECT_NAMESPACE_ID", "4410287")
 	for _, line := range lines {
 		if _, err := parseMerged(strings.Fields(filled.Replace(line[1])), io.Discard, io.Discard); err != nil {
 			t.Errorf("docs/export.md runs %q, which merged refuses: %v", line[0], err)

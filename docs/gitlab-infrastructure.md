@@ -98,7 +98,7 @@ costroid:terraform:
 
 ## Keep the estimates
 
-A note shows one merge request. To keep every merge request's estimate beside the bill that follows it, send the rows to [Costroid Platform](https://costroid.com): set `COSTROID_PLATFORM_URL`, `COSTROID_PLATFORM_AUDIENCE` and `COSTROID_PLATFORM_TOKEN`, as [Bind the owner](export.md#bind-the-owner) lists them. The job `costroid:export` then sends the rows, never the plan. [From the GitLab template](export.md#from-the-gitlab-template) says what it shows when it sends nothing. This needs a project on gitlab.com.
+A note shows one merge request. To keep every merge request's estimate beside the bill that follows it, send the rows to [Costroid Platform](https://costroid.com): set `COSTROID_PLATFORM_URL`, `COSTROID_PLATFORM_AUDIENCE` and `COSTROID_PLATFORM_TOKEN`, as [Bind the owner](export.md#bind-the-owner) lists them. The job `costroid:export` then sends the rows, never the plan. After the merge, `costroid:merged` sends [the merge fact](export.md#on-gitlab-ci), so the platform can name the merge request beside a rise of the bill. [From the GitLab template](export.md#from-the-gitlab-template) says what it shows when it sends nothing. This needs a project on gitlab.com.
 
 ## Sign in to your cloud
 
@@ -200,6 +200,7 @@ Where you cannot change that setting, store the secret.
 | `costroid:report` | `COSTROID_GITLAB_TOKEN` and the plan job's rows. No repository and no cloud credential | Costroid's note. [`docs/permissions.md`](permissions.md#gitlab-ciyml) lists each call |
 | `costroid:ingest` | The rows. It runs only when you set `COSTROID_INGEST_URL` | Nothing in GitLab |
 | `costroid:export` | The rows and `COSTROID_PLATFORM_TOKEN`. It runs only when you set `COSTROID_PLATFORM_URL` | Nothing in GitLab |
+| `costroid:merged` | `COSTROID_PLATFORM_TOKEN` and the job's own token and ID token. It runs only on a push to the default branch, when you set `COSTROID_PLATFORM_URL` and `COSTROID_PLATFORM_AUDIENCE` | Nothing in GitLab |
 
 **The plan stays in its job.** A plan can hold passwords, and the members of a project can download a job's artifacts. So no artifact holds the plan. The job writes it to a directory that only its own user can read, prices it there with the credential's variables unset, and deletes the directory. For the same reason `terraform plan` prints nothing to the log but its errors, and a Pulumi preview that fails leaves out what the program said.
 
@@ -281,7 +282,7 @@ The jobs download more than Costroid. Each host has a setting that names your ow
 | `api.pulumi.com` | `costroid:pulumi`, for the state | `PULUMI_BACKEND_URL` |
 | `api.nuget.org` | `costroid:bicep`, for Bicep | An image that holds `bicep` |
 | Your cloud's own API | The plan | The route your deployments take |
-| `app.costroid.com` | `costroid:export` and `costroid:connect`, only when you set `COSTROID_PLATFORM_URL` | Leave the variable unset |
+| `app.costroid.com` | `costroid:export`, `costroid:merged` and `costroid:connect`, only when you set `COSTROID_PLATFORM_URL` | Leave the variable unset |
 | `pricing.us-east-1.amazonaws.com` for AWS, `prices.azure.com` for Azure, `cloudbilling.googleapis.com` for Google Cloud | Costroid, for the public prices | `COSTROID_PRICE_LIST`, or a bundle in `COSTROID_PRICES` |
 
 A price list is asked for services and regions, never with your plan. The job calls only the lists of the clouds the plan names, and once a day for the same prices. Where a runner goes out through a proxy, set `HTTPS_PROXY` and allow those hosts.
