@@ -74,7 +74,7 @@ func TestAReportWithNoAgentOpensWithTheEstimate(t *testing.T) {
 		"no-agent-over":          "Over limit: an infrastructure estimate adds ",
 		"no-agent-within":        "Within limit, by the job's own figures: an infrastructure estimate adds ",
 		"no-agent-no-estimate":   "No infrastructure estimate: the job that prices the plan left no estimate, and its log says why.",
-		"no-agent-not-available": "No infrastructure estimate: the step that writes it did not run",
+		"no-agent-not-available": "No infrastructure estimate: the step before it failed or did not run",
 		"no-agent-plan-failed":   "No infrastructure estimate: the plan ended in an error, so it holds nothing to price, as the job log says.",
 		"no-agent-withheld":      "Infrastructure, estimated in USD",
 		"no-agent-over-withheld": "Over limit: an infrastructure estimate adds more than ",

@@ -51,7 +51,7 @@ const (
 // comment and the job log print for it. The list is closed, so a note never
 // carries text of its own to the comment.
 var reasonSentences = map[string]string{
-	ReasonNoFile:         "the step that writes it did not run or wrote nothing, as on a fork's pull request that gets no secret",
+	ReasonNoFile:         "the step before it failed or did not run, as its log says, or a fork's pull request got no secret",
 	ReasonNotAPlanFile:   "the plan the workflow names is neither terraform show -json output nor a saved plan file",
 	ReasonPlanFailed:     "the plan ended in an error, so it holds nothing to price, as the job log says",
 	ReasonPlanUnreadable: "Costroid could not read the plan or its usage file, as the job log says",

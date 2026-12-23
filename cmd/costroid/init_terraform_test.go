@@ -53,7 +53,7 @@ func TestTerraformDirectory(t *testing.T) {
 		for file, text := range c.files {
 			writeFile(t, filepath.Join(root, filepath.FromSlash(file)), text)
 		}
-		if got := terraformDirectory(root); got != c.want {
+		if got := findTerraform(root).directory(); got != c.want {
 			t.Errorf("%s: the directory is %q, want %q", name, got, c.want)
 		}
 	}
