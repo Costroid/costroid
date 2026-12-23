@@ -99,3 +99,31 @@ resource "aws_memorydb_cluster" "profiles" {
   engine_version = "7.1"
   node_type      = "db.r7g.large"
 }
+
+# Two databases on classes that have the same size on Graviton.
+resource "aws_db_instance" "stock" {
+  engine              = "postgres"
+  engine_version      = "16.4"
+  instance_class      = "db.m5.large"
+  multi_az            = true
+  storage_type        = "gp3"
+  allocated_storage   = 50
+  username            = "app"
+  password            = "invented-password"
+  skip_final_snapshot = true
+}
+
+resource "aws_rds_cluster" "shop" {
+  engine              = "aurora-postgresql"
+  engine_version      = "16.4"
+  master_username     = "app"
+  master_password     = "invented-password"
+  skip_final_snapshot = true
+}
+
+resource "aws_rds_cluster_instance" "shop" {
+  cluster_identifier = aws_rds_cluster.shop.id
+  engine             = aws_rds_cluster.shop.engine
+  engine_version     = aws_rds_cluster.shop.engine_version
+  instance_class     = "db.r5.large"
+}

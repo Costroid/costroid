@@ -81,6 +81,9 @@ func cheaperParagraph(entry opportunity.CheaperEntry) string {
 		}
 	}
 	text += fmt.Sprintf(" %s ([page](%s)).", strings.TrimSuffix(words.Keeps, "."), entry.Page)
+	if entry.AlreadyRuns && words.Down != "" {
+		text += " " + words.Down
+	}
 	if !upgrade {
 		// An upgrade to plan and test already says that a person looks first.
 		for _, kind := range entry.Check {

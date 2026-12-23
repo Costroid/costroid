@@ -23,7 +23,7 @@ func carriedRules(t *testing.T) []opportunity.CheaperRule {
 	for _, rule := range carried {
 		rules = append(rules, opportunity.CheaperRule{
 			Name: rule.Name, Page: rule.Page, Read: rule.Read,
-			Keeps: rule.Keeps, Now: rule.Now, Product: rule.Product, Support: rule.Support, MadeFrom: rule.MadeFrom, Check: rule.Check,
+			Keeps: rule.Keeps, Down: rule.Down, Now: rule.Now, Product: rule.Product, Support: rule.Support, MadeFrom: rule.MadeFrom, Check: rule.Check,
 		})
 	}
 	return rules
@@ -76,12 +76,16 @@ func cheaperStates(t *testing.T) map[string]Input {
 	pools := cheaperOffer("aws_launch_template.pool", "launch_template_i2_to_i3", "instance_type", "i2.xlarge", "i3.xlarge", "9.5")
 	pools.Instances = 2
 	small := cheaperOffer("aws_ebs_volume.small", "ebs_io1_to_io2", "type", "io1", "io2", "0.99")
+	stock := cheaperOffer("aws_db_instance.stock", "rds_to_graviton", "instance_class", "db.t3.medium", "db.t4g.medium", "29.76")
+	stock.Runs = true
+	shop := cheaperOffer("aws_rds_cluster_instance.shop", "aurora_to_graviton", "instance_class", "db.r5.large", "db.r6g.large", "27.528")
 
 	states := map[string]Input{}
 	for name, note := range map[string]opportunity.CheaperNote{
 		"cheaper-settings":         {Offers: []opportunity.CheaperOffer{orders, pages, disks}, Unknown: 1},
 		"cheaper-settings-new":     {Offers: []opportunity.CheaperOffer{fresh, small}},
 		"cheaper-settings-more":    {Offers: []opportunity.CheaperOffer{small, disks, orders, cache, pages}, Omitted: 2},
+		"cheaper-settings-class":   {Offers: []opportunity.CheaperOffer{stock, shop}},
 		"cheaper-settings-made":    {Offers: []opportunity.CheaperOffer{web, pools}},
 		"cheaper-settings-unknown": {Unknown: 3},
 	} {
@@ -97,6 +101,7 @@ func cheaperStates(t *testing.T) map[string]Input {
 // The comment holds each in the open, and a copy that withholds amounts none.
 func TestTheCommentStatesTheCheaperSettings(t *testing.T) {
 	const rds = "The instance class and the storage stay as they are ([page](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html))."
+	const graviton = "The class has the same vCPUs and memory, and AWS says that the move needs no change of code ([page](https://aws.amazon.com/blogs/database/key-considerations-in-moving-to-graviton2-for-amazon-rds-and-amazon-aurora-databases/))."
 	orders := "`module.db.aws_db_instance.orders` pays for Extended Support. PostgreSQL `15` would cost USD 297.60 a month less at list price. It is an upgrade to plan and test, and standard support for `15` ends on 2028-02-29. " + rds
 	pages := "`aws_elasticache_serverless_cache.pages` would cost USD 131.688 a month less at list price with `engine` set to `valkey`. The limits of the cache stay as they are ([page](https://aws.amazon.com/elasticache/faqs/)). Check first: the client works with Valkey. The figure rests on assumed usage."
 	want := map[string][]string{
@@ -107,6 +112,9 @@ func TestTheCommentStatesTheCheaperSettings(t *testing.T) {
 		"cheaper-settings-more": {orders,
 			"`aws_memorydb_cluster.profiles` runs Redis OSS. Valkey `7.2` would cost USD 178.56 a month less at list price. It is an upgrade to plan and test. The node type and the number of nodes stay as they are ([page](https://aws.amazon.com/blogs/database/amazon-elasticache-and-amazon-memorydb-announce-support-for-valkey/)).",
 			pages + " The machine block counts 4 more like these."},
+		"cheaper-settings-class": {
+			"`aws_db_instance.stock` would cost USD 29.76 a month less at list price with `instance_class` set to `db.t4g.medium`. " + graviton + " The database is down while AWS changes its class, in its next maintenance window unless the change is applied immediately.",
+			"`aws_rds_cluster_instance.shop` would cost USD 27.528 a month less at list price with `instance_class` set to `db.r6g.large`. " + graviton},
 		"cheaper-settings-made": {
 			"The instances made from `aws_launch_template.web` would together cost USD 12.40 a month less at list price with `instance_type` set to `m5.large`. The newer type has the same vCPUs and at least the memory ([page](https://docs.aws.amazon.com/ec2/latest/instancetypes/pg.html)). Check first: the image needs the NVMe and ENA drivers.",
 			"The instances made from 2 of `aws_launch_template.pool` would together cost USD 9.50 a month less at list price with `instance_type` set to `i3.xlarge`. The newer type has the same vCPUs and memory, and more local storage ([page](https://aws.amazon.com/ec2/previous-generation/)). Check first: the image needs the NVMe and ENA drivers."},

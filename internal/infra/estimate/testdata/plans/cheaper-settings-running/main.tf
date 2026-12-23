@@ -68,3 +68,18 @@ resource "aws_ebs_volume" "plain" {
   availability_zone = "eu-central-1a"
   size              = 1200
 }
+
+# The storage grows, and AWS takes the database down to change its class.
+resource "aws_db_instance" "stock" {
+  identifier          = "stock"
+  engine              = "postgres"
+  engine_version      = "16.4"
+  instance_class      = "db.t3.medium"
+  multi_az            = false
+  availability_zone   = "eu-central-1a"
+  storage_type        = "gp3"
+  allocated_storage   = 100
+  username            = "app"
+  password            = "invented-password"
+  skip_final_snapshot = true
+}
