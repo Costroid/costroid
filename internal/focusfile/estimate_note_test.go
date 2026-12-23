@@ -317,3 +317,22 @@ func TestTheNoteNamesTheUsageFilesOfEachEstimate(t *testing.T) {
 		}
 	}
 }
+
+// TestANoteSaysThatThePlansCameAsADirectory reads a note that says nothing
+// else, and keeps the word in the note of two estimates, whichever has it.
+func TestANoteSaysThatThePlansCameAsADirectory(t *testing.T) {
+	of := LeftOut(DefaultSource, nil, 0)
+	of.Directory = true
+	text, err := json.Marshal(of)
+	if err != nil {
+		t.Fatal(err)
+	}
+	read, err := ParseEstimateNote(text)
+	if err != nil || !read.Directory {
+		t.Fatalf("%s reads as %+v, %v", text, read, err)
+	}
+	other := NotAvailableFor(DefaultSource, ReasonPlanFailed)
+	if !of.With(other).Directory || !other.With(of).Directory || other.With(other).Directory {
+		t.Error("the note of two estimates forgets that one is of a directory")
+	}
+}

@@ -34,6 +34,9 @@ type estimateFlags struct {
 	// alone says the rows file holds this estimate and no other, so what an
 	// earlier one left there goes.
 	alone bool
+	// directory says the plan is one of a directory of them, so the comment
+	// names its project.
+	directory bool
 	// began is when the command began, before it read a plan.
 	began time.Time
 }
@@ -153,6 +156,7 @@ func writeEstimateNote(flags ingestRunFlags, note focusfile.EstimateNote, stderr
 // note is there: at no moment does the file read as an estimate of this plan.
 func noteNotEstimated(flags ingestRunFlags, note focusfile.EstimateNote, stderr io.Writer) error {
 	note = note.OfProject(flags.estimate.project)
+	note.Directory = flags.estimate.directory
 	if !flags.estimate.alone {
 		writeEstimateNote(flags, note, stderr)
 		return nil

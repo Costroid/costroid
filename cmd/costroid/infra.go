@@ -487,9 +487,9 @@ func leaveEstimate(options estimate.Options, result *estimate.Result, of estimat
 		stated = planStatement(ci, flags.estimate, outcome)
 	}
 	var partly *focusfile.EstimateNote
-	if parts, byUse, unpriced := missingParts(result, flags.estimate.project); stated != nil || of.usage != "" || len(parts)+byUse+free+partOf+len(unpriced)+len(billed) > 0 {
+	if parts, byUse, unpriced := missingParts(result, flags.estimate.project); stated != nil || of.usage != "" || flags.estimate.directory || len(parts)+byUse+free+partOf+len(unpriced)+len(billed) > 0 {
 		note := focusfile.LeftOut(source, parts, byUse).WithoutCharge(free, partOf).WithUnpriced(unpriced).WithBill(billed).WithUsageFile(fromHere(of.usage))
-		note.Statement = stated
+		note.Statement, note.Directory = stated, flags.estimate.directory
 		partly = &note
 	}
 	sayAddedBefore(flags, of.plan, stderr)
