@@ -96,15 +96,25 @@ func plural(count int, one, many string) string {
 // run's. The lifetime is withheld with the amounts, and a nil lifetime
 // renders the comment Comment does.
 func CommentWithLifetime(input Input, lifetime *Lifetime) (string, error) {
-	block, err := input.block()
+	input, err := input.fitted()
 	if err != nil {
 		return "", err
 	}
-	data := input.view()
-	data.Block = fenced(block)
-	if lifetime != nil && input.Amounts == AmountsShown {
+	return input.comment(lifetime)
+}
+
+func (i Input) comment(lifetime *Lifetime) (string, error) {
+	block, err := i.block()
+	if err != nil {
+		return "", err
+	}
+	data := i.view()
+	if !i.blockApart {
+		data.Block = fenced(block)
+	}
+	if lifetime != nil && i.Amounts == AmountsShown {
 		totals := plural(min(len(lifetime.Figures), maxLifetimeFigures), "total", "totals")
-		data.setBeside("this "+input.request()+"'s "+totals, lifetime.sentences(input.request(), input.Ledger.partial())...)
+		data.setBeside("this "+i.request()+"'s "+totals, lifetime.sentences(i.request(), i.Ledger.partial())...)
 	}
 	return render("comment", data)
 }

@@ -249,26 +249,41 @@ type CheckOutput struct {
 // summary opens on it. Text carries the result object, with every amount in
 // it whatever the comment shows.
 func Check(input Input) (CheckOutput, error) {
-	block, err := Result(input)
+	input, err := input.fitted()
 	if err != nil {
 		return CheckOutput{}, err
 	}
-	summary, err := render("facts", input.view())
+	return input.check()
+}
+
+func (i Input) check() (CheckOutput, error) {
+	block, err := i.result()
 	if err != nil {
 		return CheckOutput{}, err
 	}
-	return CheckOutput{Title: VerdictSentence(input), Summary: summary, Text: fenced(block)}, nil
+	summary, err := render("facts", i.view())
+	if err != nil {
+		return CheckOutput{}, err
+	}
+	return CheckOutput{Title: VerdictSentence(i), Summary: summary, Text: fenced(block)}, nil
 }
 
 // Result renders the result object as the check run carries it: every amount
 // in it, and the check run's id once the check names it.
 func Result(input Input) (string, error) {
-	authoritative := input
-	authoritative.Amounts = AmountsShown
-	if !input.IDInCheck {
-		authoritative.CheckRunID = nil
+	input, err := input.fitted()
+	if err != nil {
+		return "", err
 	}
-	return authoritative.block()
+	return input.result()
+}
+
+func (i Input) result() (string, error) {
+	i.Amounts = AmountsShown
+	if !i.IDInCheck {
+		i.CheckRunID = nil
+	}
+	return i.block()
 }
 
 // block writes the object with its receipts. A receipt makes it result/0.13,
@@ -363,7 +378,7 @@ func (i Input) fields() Block {
 		block.Figures = append(block.Figures, line)
 	}
 	if len(i.Ledger.Cache) > 0 && i.State == Reported {
-		cache, omitted := blockCache(i.Ledger.Cache, shown)
+		cache, omitted := blockCache(i.Ledger, shown)
 		block.Cache, block.CacheOmitted = cache, &omitted
 	}
 	if shown {

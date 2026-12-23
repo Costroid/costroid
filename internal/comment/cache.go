@@ -238,8 +238,8 @@ func (t *tally) cacheFigures() []CacheFigure {
 // input's cost from the most. A copy that withholds amounts sorts by currency,
 // basis, agent and model alone, and caps that order, so neither the order nor
 // which figures are left out tells which model cost more.
-func cacheInOrder(figures []CacheFigure, shown bool) ([]CacheFigure, int) {
-	ordered := slices.Clone(figures)
+func (l Ledger) cacheInOrder(shown bool) ([]CacheFigure, int) {
+	ordered := slices.Clone(l.Cache)
 	slices.SortFunc(ordered, func(a, b CacheFigure) int {
 		byCost := 0
 		if shown {
@@ -253,8 +253,13 @@ func cacheInOrder(figures []CacheFigure, shown bool) ([]CacheFigure, int) {
 			cmp.Compare(a.Model, b.Model),
 		)
 	})
-	kept := min(len(ordered), maxCacheFigures)
+	kept := l.cacheKept()
 	return ordered[:kept], len(ordered) - kept
+}
+
+// cacheKept is how many of the cache's figures a report states.
+func (l Ledger) cacheKept() int {
+	return min(len(l.Cache), cmp.Or(l.cacheLimit, maxCacheFigures))
 }
 
 func (c *cacheTally) state() CacheFigure {
@@ -459,8 +464,8 @@ func codes(names []Data) string {
 // cacheInOrder's order and cap. Withheld, an entry keeps its hit rate and
 // drops every amount, token count and the efficiency, which is a ratio of
 // amounts.
-func blockCache(all []CacheFigure, shown bool) ([]BlockCache, int) {
-	figures, omitted := cacheInOrder(all, shown)
+func blockCache(ledger Ledger, shown bool) ([]BlockCache, int) {
+	figures, omitted := ledger.cacheInOrder(shown)
 	entries := make([]BlockCache, 0, len(figures))
 	for _, figure := range figures {
 		entry := BlockCache{
@@ -524,7 +529,7 @@ func cacheOf(ledger Ledger, shown bool) ([]string, *cacheView) {
 	for _, figure := range ledger.Cache {
 		agents[figure.Agent] = struct{}{}
 	}
-	figures, omitted := cacheInOrder(ledger.Cache, shown)
+	figures, omitted := ledger.cacheInOrder(shown)
 	var lines []string
 	for _, figure := range cacheLines(figures, shown) {
 		lines = append(lines, cacheLine(figure, len(agents) > 1, shown))

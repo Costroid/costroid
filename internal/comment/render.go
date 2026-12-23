@@ -330,6 +330,12 @@ type Input struct {
 	// forkRows says a fork's own workflow run wrote the rows, as OnForkRows
 	// sets it.
 	forkRows bool
+	// manyProjects says the report is of several projects, when an entry that
+	// named one is cut for want of room.
+	manyProjects bool
+	// blockApart says that the comment has no room for its copy of the machine
+	// block, whatever else is cut.
+	blockApart bool
 }
 
 // Recorded is a run recorded earlier, as costroid report --recorded names it.
@@ -375,13 +381,7 @@ func (i Input) recordingLine() string {
 // Comment renders the sticky comment. Its block is a copy of the check's that
 // names the check run, without the amounts unless they are shown.
 func Comment(input Input) (string, error) {
-	block, err := input.block()
-	if err != nil {
-		return "", err
-	}
-	view := input.view()
-	view.Block = fenced(block)
-	return render("comment", view)
+	return CommentWithLifetime(input, nil)
 }
 
 // conclusion is null on an object no check has concluded.
@@ -669,7 +669,8 @@ type view struct {
 	AccountURL string
 	ExportURL  string
 	CheckRunID *int64
-	Block      string
+	// Block is the machine block, empty when the comment has no room for it.
+	Block string
 }
 
 // fallbackMark sits in the first cell of a figure the fallback tier priced in
