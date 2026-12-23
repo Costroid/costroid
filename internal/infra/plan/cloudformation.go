@@ -9,8 +9,10 @@ import (
 	"io"
 	"io/fs"
 	"maps"
+	"reflect"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -283,6 +285,17 @@ func parseChangeSets(data []byte) (*Plan, error) {
 	if err := s.read(); err != nil {
 		return nil, err
 	}
+	stood := stacks{plan: s.plan.earlier(), types: types, sets: sets, before: true, change: map[*Resource][2]Object{}, unproven: map[*Resource]map[string]bool{}}
+	for _, set := range sets {
+		set.stays = nil
+		for name := range set.listed {
+			set.listed[name] = nil
+		}
+	}
+	if err := stood.read(); err != nil {
+		return nil, err
+	}
+	s.plan.from(stood.plan)
 	return s.plan, nil
 }
 
@@ -371,6 +384,13 @@ type stacks struct {
 	stay int
 	// links are the attributes that may refer to another resource.
 	links []link
+	// before says to read what stands before the change. change holds then
+	// the properties of each resource on both sides, and unproven the
+	// attributes that named another resource nothing tells, each with whether
+	// it may be one of the plan.
+	before   bool
+	change   map[*Resource][2]Object
+	unproven map[*Resource]map[string]bool
 }
 
 // link is an attribute of a resource and where its body states it.
@@ -423,15 +443,30 @@ func (s *stacks) read() error {
 				r.steps = []addressStep{{name: r.configAddress}}
 				all = append(all, r)
 			}
+			if len(made) == 0 {
+				continue
+			}
 			set.listed[change.Change.LogicalID] = made[0]
-			if id := change.Change.PhysicalID; id != "" {
-				s.physical[id] = append(s.physical[id], made[0])
+			ids := []string{change.Change.PhysicalID}
+			if s.before {
+				// The template no longer tells what one names, and the name
+				// may.
+				values, _ := made[0].After.value.(map[string]any)
+				ids = append(ids, (&stood{values: values}).ids()...)
+			}
+			for n, id := range ids {
+				if id != "" && !slices.Contains(ids[:n], id) {
+					s.physical[id] = append(s.physical[id], made[0])
+				}
 			}
 		}
 	}
 	s.refer()
 	for _, r := range all {
 		s.plan.add(*r)
+		if unproven := s.unproven[r]; unproven != nil {
+			s.plan.links[s.plan.number] = &linked{unproven: unproven}
+		}
 	}
 	for _, set := range s.sets {
 		for _, r := range set.stays {
@@ -552,6 +587,10 @@ func waiting(value any) (known, unknown any) {
 	return value, nil
 }
 
+// keptSuffix ends the address of a resource that goes on beside the one that
+// replaces it.
+const keptSuffix = " (kept)"
+
 // The notes of a change that leaves something behind.
 const (
 	keptNote     = "Its DeletionPolicy or UpdateReplacePolicy keeps it when the stack lets go of it, so it goes on costing the same."
@@ -576,6 +615,25 @@ func (s *stacks) changed(set *changeSet, of stackChange, address string, before,
 		return s.make(set, of, address, actions, before, after, notes)
 	}
 	policy := func(action string) bool { return of.PolicyAction == action }
+	if s.before && of.Action != "Import" && of.Action != "SyncWithActual" {
+		if of.Action == "Add" {
+			return nil
+		}
+		if policy("ReplaceAndRetain") {
+			address += keptSuffix
+		}
+		made := one(address, []string{"no-op"}, before, before)
+		for _, r := range made {
+			s.change[r] = [2]Object{before.properties, after.properties}
+		}
+		switch {
+		case of.Type == nestedStack && of.Action == "Remove":
+			made[0].CloudFormation.UntoldAfter = nestedUntold(of, byID)
+		case !before.stated && of.Type != nestedStack:
+			made[0].CloudFormation.UntoldAfter = "the change set does not state what it is before the change"
+		}
+		return made
+	}
 	switch of.Action {
 	case "Add":
 		made := one(address, []string{"create"}, before, after)
@@ -607,7 +665,7 @@ func (s *stacks) changed(set *changeSet, of stackChange, address string, before,
 	switch {
 	case policy("ReplaceAndRetain"):
 		// The one before goes on beside the new one.
-		kept := one(address+" (kept)", []string{"no-op"}, before, before, Part{"what stays", keptNote})
+		kept := one(address+keptSuffix, []string{"no-op"}, before, before, Part{"what stays", keptNote})
 		return append(one(address, []string{"create"}, context{}, after), kept...)
 	case policy("ReplaceAndSnapshot"):
 		return one(address, actions, before, after, Part{"snapshot", snapshotNote})
@@ -864,6 +922,60 @@ func (s *stacks) refer() {
 	}
 }
 
+// byPhysical answers the resources whose physical id an attribute has.
+func (s *stacks) byPhysical(l link) []*Resource {
+	if l.value.State != Known || len(l.to) == 0 && !s.before {
+		return nil
+	}
+	var found []*Resource
+	for _, text := range texts(l.value.Raw) {
+		if s.before && s.physical[text] == nil && strings.HasPrefix(text, "arn:") {
+			// An ARN ends in the name, which is the physical id of many.
+			text = text[strings.LastIndexAny(text, ":/")+1:]
+		}
+		for _, r := range s.physical[text] {
+			// The readers of what stood before ask for a type themselves.
+			if len(l.to) == 0 || slices.Contains(l.to, r.Type) {
+				found = append(found, r)
+			}
+		}
+	}
+	return found
+}
+
+// mayName says the value of an attribute has the physical id of a resource it
+// may refer to in it.
+func (s *stacks) mayName(l link) bool {
+	for id, all := range s.physical {
+		for _, r := range all {
+			if slices.Contains(l.to, r.Type) && slices.ContainsFunc(texts(l.value.Raw), func(text string) bool { return strings.Contains(text, id) }) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// sameAt says two sides of a resource state the same at the path of a
+// property, as BlockDeviceMappings[0].Ebs.
+func sameAt(a, b Object, path string) bool {
+	if reflect.DeepEqual(a, b) {
+		return true
+	}
+	at := func(node any) any {
+		for _, name := range strings.Split(path, ".") {
+			name, index, isItem := strings.Cut(strings.TrimSuffix(name, "]"), "[")
+			if node = member(node, name); isItem {
+				n, _ := strconv.Atoi(index)
+				node = descend(node, step{index: n})
+			}
+		}
+		return node
+	}
+	was, is := at(a.value), at(b.value)
+	return was != nil && reflect.DeepEqual(was, is) && reflect.DeepEqual(at(a.unknown), at(b.unknown)) || at(a.unknown) == true && at(b.unknown) == true
+}
+
 // refsOf answers what an attribute refers to: the resources its property
 // names in the template, those whose physical id it has, and a value that no
 // reader follows when only the deployment tells it and nothing else is known.
@@ -875,14 +987,18 @@ func (s *stacks) refsOf(l link) []string {
 	} else {
 		found = s.named(l.set, l.logical, l.path)
 	}
-	if len(found) == 0 && l.value.State == Known && len(l.to) > 0 {
-		for _, text := range texts(l.value.Raw) {
-			for _, r := range s.physical[text] {
-				if slices.Contains(l.to, r.Type) {
-					found = append(found, r)
-				}
+	if change, both := s.change[l.of]; both && l.path != "" && !sameAt(change[0], change[1], strings.TrimPrefix(l.path, propertiesOf+".")) {
+		// The template names what it is after the change. An id that is of no
+		// resource of the change sets may be of one they do not list.
+		stated := len(found) > 0 || len(l.to) > 0 && l.value.State == Known && !s.plan.Stacks.Whole
+		if found = s.byPhysical(l); len(found) == 0 && stated {
+			if s.unproven[l.of] == nil {
+				s.unproven[l.of] = map[string]bool{}
 			}
+			s.unproven[l.of][indexes.ReplaceAllString(l.name, "")] = l.value.State == Unknown || !s.plan.Stacks.Whole || s.mayName(l)
 		}
+	} else if len(found) == 0 {
+		found = s.byPhysical(l)
 	}
 	var refs []string
 	for _, r := range found {

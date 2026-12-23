@@ -153,6 +153,12 @@ func parsePreviews(data []byte) (*Plan, error) {
 	if err := r.read(); err != nil {
 		return nil, err
 	}
+	stood := previews{plan: p.earlier(), steps: r.steps, byURN: map[string]*previewed{}, known: map[string]bool{},
+		providers: map[string]map[string]any{}, config: r.config, stacks: r.stacks, names: r.names, before: true}
+	if err := stood.read(); err != nil {
+		return nil, err
+	}
+	p.from(stood.plan)
 	return p, nil
 }
 
@@ -173,6 +179,11 @@ type previews struct {
 	// links are the properties of aws-native's resources that may refer to
 	// another.
 	links []link
+	// before says to read what stands before the update, and names are the
+	// addresses of that, each by the number of its step.
+	before bool
+	names  map[int]string
+	step   int
 }
 
 // previewed is a resource of a preview on its way to one of the plan, with
@@ -191,6 +202,8 @@ type previewed struct {
 	native        bool
 	// existing says it is one the stack only reads.
 	existing bool
+	// step is the number of the step it is of.
+	step int
 }
 
 // urn is Pulumi's name of a resource, of its parts.
@@ -268,6 +281,9 @@ func (r *previews) read() error {
 	var made []previewStep
 	for _, step := range r.steps {
 		state := cmp.Or(step.New, step.Old)
+		if r.before {
+			state = cmp.Or(step.Old, step.New)
+		}
 		if state == nil {
 			return errors.New("the preview states a step with no resource, before or after: give the output of pulumi preview --json --show-sames")
 		}
@@ -284,7 +300,8 @@ func (r *previews) read() error {
 		}
 	}
 	// A provider the update deletes stands after the resources it made.
-	for _, step := range made {
+	for n, step := range made {
+		r.step = n
 		if err := r.resource(step); err != nil {
 			return err
 		}
@@ -320,6 +337,9 @@ const keptOnDelete = "Its option retainOnDelete keeps it when the stack lets go 
 
 // resource makes the resource of a step, and the one the step leaves behind.
 func (r *previews) resource(step previewStep) error {
+	if r.before {
+		return r.stood(step)
+	}
 	stays := step.Old != nil && step.Old.RetainOnDelete
 	kept := Part{"what stays", keptOnDelete}
 	switch step.Op {
@@ -349,12 +369,27 @@ func (r *previews) resource(step previewStep) error {
 	return r.make(step, []string{"no-op"}, cmp.Or(step.Old, step.New), nil)
 }
 
+// stood makes the resource of a step as it is before the update, when it is
+// there.
+func (r *previews) stood(step previewStep) error {
+	switch step.Op {
+	case previewCreate:
+		return nil
+	case previewSame, previewImport, previewRead:
+	default:
+		if step.Old == nil {
+			return r.make(step, []string{"update"}, nil, step.New)
+		}
+	}
+	return r.make(step, []string{"no-op"}, cmp.Or(step.Old, step.New), nil)
+}
+
 // make makes a resource of the plan from what a step states of it. A resource
 // that stays as it is has one state, old or new.
 func (r *previews) make(step previewStep, actions []string, before, after *previewState, notes ...Part) error {
 	name, _ := readURN(step.URN)
 	state := *cmp.Or(after, before, &previewState{})
-	one := &previewed{name: name, state: state, existing: step.Op == previewRead}
+	one := &previewed{name: name, state: state, existing: step.Op == previewRead, step: r.step}
 	one.pulumi = &Pulumi{Type: pulumi.Short(name.kind()), Body: Body{at: map[string]string{}, Notes: notes}}
 	made := &Resource{Actions: actions, Type: one.pulumi.Type, Pulumi: one.pulumi}
 	one.made = []*Resource{made}
@@ -700,6 +735,15 @@ func (r *previews) address() {
 		}
 		return "::" + name
 	}
+	if r.before {
+		for _, one := range r.all {
+			for _, made := range one.made {
+				made.Address = r.names[one.step] + nativePath(made.Address)
+			}
+		}
+		return
+	}
+	r.names = map[int]string{}
 	names, count := make([]string, len(r.all)), map[string]int{}
 	for n, one := range r.all {
 		names[n] = one.pulumi.Type + short(one)
@@ -719,10 +763,13 @@ func (r *previews) address() {
 			names[n] = stack + names[n]
 		}
 		if len(one.pulumi.Notes) > 0 && taken[names[n]] > 0 {
-			names[n] += " (kept)"
+			names[n] += keptSuffix
 		}
 		if taken[names[n]]++; taken[names[n]] > 1 {
 			names[n] = fmt.Sprintf("%s (%d)", names[n], taken[names[n]])
+		}
+		if !one.made[0].Creates() {
+			r.names[one.step] = names[n]
 		}
 		for _, made := range one.made {
 			// A part of aws-native's has its property for its address.

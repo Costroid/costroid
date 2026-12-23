@@ -76,7 +76,7 @@ func (o Options) billedAs(resource plan.Resource, hours int) OnBill {
 	if !mapped || !m.HasBillID() || m.BillID.Off != "" {
 		return OnBill{Unknown: NoRuleForID}
 	}
-	id, _, err := m.BillIDOf(input(o.Plan, o.Usage, resource, resource.After, false, "", hours, o.At))
+	id, _, err := m.BillIDOf(input(o.Plan, o.Usage, resource, resource.After, "", hours, o.At))
 	if id == "" || err != nil {
 		return OnBill{Unknown: NoIDStated}
 	}

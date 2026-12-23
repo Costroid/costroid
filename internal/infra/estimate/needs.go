@@ -59,14 +59,15 @@ func Needs(p *plan.Plan, mappings *mapping.Set, u *usage.File, at time.Time) ([]
 			unmapped = append(unmapped, Unmapped{Address: resource.Address, Type: resource.Type, Provider: resource.Provider})
 			continue
 		}
-		for _, side := range []struct {
-			object plan.Object
-			after  bool
-		}{{resource.Before, false}, {resource.After, true}} {
-			if side.after && resource.Deletes() || !side.after && resource.Creates() {
+		for _, after := range []bool{false, true} {
+			if after && resource.Deletes() || !after && resource.Creates() {
 				continue
 			}
-			in := inPlace(p, u, resource, side.object, side.after, hours, at)
+			view, one := p, resource
+			if !after {
+				view, one = p.Stood(resource)
+			}
+			in := inPlace(view, u, one, one.After, hours, at)
 			asked := false
 			in.HasLocalZone = func(string) bool {
 				asked = true

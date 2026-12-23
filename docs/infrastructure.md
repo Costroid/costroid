@@ -240,6 +240,12 @@ Then start it once by hand from the Actions tab, for the first file.
 
 Plan against the state of what already runs, and the plan holds both sides. The line under the table then states the month before the change and after it, and the pull request's comment states the difference. [`policy.infrastructure_increase`](#hold-what-a-change-adds) holds that difference to an amount.
 
+The month before the change is the month of what stood then. An Auto Scaling group takes its price from its launch template, and an ECS service from its task definition. Before the change, each is priced from the one it used then, as it was then, also when the change edits or deletes it.
+
+The configuration in a plan is the one after the change. What a resource used before is read from the ids, the ARNs and the names in the state. Where they do not tell, the part has no price before the change. The comment then names it among [those the increase leaves out](#hold-what-a-change-adds).
+
+A resource that a `removed` block forgets with `destroy = false` goes on running, so it stays in the month after the change. When the same change makes it again, the old one is `aws_instance.web (kept)`.
+
 ## Estimate a Bicep or ARM deployment
 
 A team that deploys Azure with Bicep, or with ARM templates, needs no Terraform. Azure's own `what-if` compares the file with what runs and changes nothing, and the estimate reads its answer.

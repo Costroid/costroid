@@ -91,7 +91,8 @@ func (r *Result) Touched(o Options, limit int) (Touches, error) {
 			continue
 		}
 		// The rule reads the attributes and no price, so it needs no region.
-		id, _, err := m.BillIDOf(input(o.Plan, o.Usage, resource, resource.Before, false, "", r.Hours, o.At))
+		was, stood := o.Plan.Stood(resource)
+		id, _, err := m.BillIDOf(input(was, o.Usage, stood, stood.After, "", r.Hours, o.At))
 		if err != nil {
 			return Touches{}, fmt.Errorf("%s: %w", resource.Address, err)
 		}
@@ -112,12 +113,13 @@ func (r *Result) Touched(o Options, limit int) (Touches, error) {
 	return out, nil
 }
 
-// changes says the plan changes the resource itself. Reading one, or taking
-// one out of the configuration and leaving it to run, does not.
+// changes says the plan changes the resource itself. Reading one does not, and
+// neither does taking one out of the configuration and leaving it to run, which
+// is a no-op here.
 func changes(resource plan.Resource) bool {
 	return slices.ContainsFunc(resource.Actions, func(action string) bool {
 		return action == "create" || action == "update" || action == "delete"
-	}) && !slices.Contains(resource.Actions, "forget")
+	})
 }
 
 // wastesOf answers what the change does about each kind of waste the mapping

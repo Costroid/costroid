@@ -152,7 +152,8 @@ func (k *keyReader) billIDs() ([]string, error) {
 		}
 		add(text)
 	}
-	id, _, err := k.m.BillIDOf(input(k.o.Plan, k.o.Usage, resource, resource.Before, false, "", k.r.Hours, k.o.At))
+	was, stood := k.o.Plan.Stood(resource)
+	id, _, err := k.m.BillIDOf(input(was, k.o.Usage, stood, stood.After, "", k.r.Hours, k.o.At))
 	add(id)
 	return out, err
 }

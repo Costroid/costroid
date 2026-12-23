@@ -347,7 +347,7 @@ func TestWhatElseRefersToAResourceThatStaysIsNotKnown(t *testing.T) {
 	if got := p.ReferencedAddress(reader, "cluster_identifier", "aws_rds_cluster"); got != "shop/Data" {
 		t.Fatalf("the instance names %q", got)
 	}
-	if found, known := p.ReferencedReferrers(reader, "cluster_identifier", "aws_rds_cluster", reader.Type, "cluster_identifier", true); known {
+	if found, known := p.ReferencedReferrers(reader, "cluster_identifier", "aws_rds_cluster", reader.Type, "cluster_identifier"); known {
 		t.Errorf("the cluster is said to have %d instances", len(found))
 	}
 }
