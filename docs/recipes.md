@@ -328,4 +328,4 @@ Each SHA was read with `gh api repos/<action>/git/ref/tags/<release>` on Novembe
 | `actions/cache/restore`     | v6.1.0  | `55cc8345863c7cc4c66a329aec7e433d2d1c52a9` |
 | `actions/cache/save`        | v6.1.0  | `55cc8345863c7cc4c66a329aec7e433d2d1c52a9` |
 
-The image in the GitLab template is `node:24-slim`, pinned by digest to the base image Costroid Platform's engine builds on.
+The image in the GitLab template is `node:24-bookworm`, pinned by digest.

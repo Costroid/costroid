@@ -738,6 +738,8 @@ On Azure DevOps, `doctor` checks the pipeline that installs Costroid: `.azuredev
 
 Where a Jenkinsfile installs Costroid and nothing else in the repository does, `doctor` checks its pins and names each setting that is still the example's. It looks for `costroid.jenkinsfile`, and for a `Jenkinsfile` or another pipeline at the root, in `jenkins` or in `.jenkins`. It reads nothing in Jenkins. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
+On GitHub and GitLab, `doctor` also holds the settings of a plan to the repository. It names a directory or a file that is not there, and a stack or a resource group that is still the example's. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
 Outside a git repository it checks this machine alone.
 
 `costroid doctor --ci`, run as a step of a GitHub Actions job, adds what only the job sees: the event, whether the pull request's head is a fork, whether the job holds `id-token: write`, and the job's declared permissions.
