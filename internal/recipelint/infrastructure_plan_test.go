@@ -568,6 +568,18 @@ func TestLintKeepsTheProjectsOfAMatrixTogether(t *testing.T) {
 		expectRule(t, several, change)
 	}
 	expectRule(t, source, edit{"a result of one plan", report, report + "      " + result, RuleInfrastructureFile})
+
+	// The agent's job keeps its rows under the name that a plan without a project has.
+	agents := read(t, filepath.Join(recipesDir, "github-claude-code-action.yml"))
+	job := source[strings.Index(source, "  plan:\n"):strings.Index(source, "  ingest:\n")]
+	beside := strings.Replace(agents, "  ingest:\n", strings.ReplaceAll(strings.Replace(job, plan, plan+"          infrastructure-project: infra\n", 1), "${{ env.TF_DIRECTORY }}", "infra")+"  ingest:\n", 1)
+	for _, stage := range []string{ingest, "          stage: report\n"} {
+		beside = strings.Replace(beside, stage, stage+"          "+result, 1)
+	}
+	if findings := LintBytes("x.yml", []byte(beside)).Findings; len(findings) != 0 {
+		t.Fatalf("a plan beside an agent: %v", findings)
+	}
+	expectRule(t, beside, edit{"a plan under the agent's name", "          infrastructure-project: infra\n", "", RuleInfrastructureFile})
 }
 
 // TestActionReadsTheUsageFileBesideThePlan prices a saved plan's directory with

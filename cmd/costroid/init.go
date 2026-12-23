@@ -1111,11 +1111,14 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 		if err != nil {
 			return cli.Fail(stderr, err)
 		}
-		if other != "" {
-			return cli.Fail(stderr, fmt.Errorf("%s posts the costroid check already, and a second workflow would write over it: set infrastructure-plan on its run or read step instead, as https://docs.costroid.com/infrastructure#price-a-plan-in-the-action shows", other))
+		if other == "" && !flags.force && reportsAgent(repo.file(out)) {
+			other = shown
 		}
-		if !flags.force && reportsAgent(repo.file(out)) {
-			return cli.Fail(stderr, fmt.Errorf("%s reports what an agent's run cost, and --force would replace it: set infrastructure-plan on its run or read step instead, as https://docs.costroid.com/infrastructure#price-a-plan-in-the-action shows", shown))
+		if other != "" && reportsAgent(repo.file(filepath.FromSlash(other))) {
+			return printPlanPatch(repo, flags, release, other, recipe, stdout, stderr)
+		}
+		if other != "" {
+			return cli.Fail(stderr, fmt.Errorf("%s posts the costroid check already, and a second workflow would write over it: add your plan to that one, as https://docs.costroid.com/infrastructure#beside-an-agents-workflow shows", other))
 		}
 	}
 	var connect []byte
@@ -1654,23 +1657,7 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 	printSpend(said, flags, recipe)
 	printProgram(said, flags, recipe)
 	if flags.agent == noAgent && flags.host == githubHost {
-		needs, of := flags.settings.planNeeds(), ""
-		switch {
-		case bytes.Contains(recipe, []byte("\n  BICEP_FILE: ")):
-			needs, of = bicepRecipeNeeds, bicepRecipe
-		case bytes.Contains(recipe, []byte("\n  STACK_NAME: ")):
-			needs, of = stackRecipeNeeds, stackRecipe
-		case bytes.Contains(recipe, []byte("\n  PULUMI_STACK: ")):
-			needs, of = pulumiRecipeNeeds, pulumiRecipe
-		}
-		if flags.auth == oidcAuth {
-			needs = oidcNeeds(needs, githubHost, of, flags.settings.cloud, flags.settings.clouds)
-		}
-		needs = flags.settings.hcp.needs(needs, flags.settings.cloud, flags.auth == oidcAuth, !bytes.Contains(recipe, []byte(workspaceToSet))) + flags.settings.modules.needs()
-		fmt.Fprint(said, "\n"+wrap(flags.terraform.needsOf(needs), usageWidth))
-		for _, note := range append(flags.terraform.notes(), flags.settings.notes(githubHost)...) {
-			fmt.Fprint(said, "\n"+wrap(note, usageWidth))
-		}
+		printPlanNeeds(said, flags, recipe)
 	}
 	commands := repo.climb()
 	if flags.host == gitlabHost && flags.agent == noAgent {
@@ -1690,15 +1677,7 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 	} else if flags.host == gitlabHost {
 		fmt.Fprint(said, "\n"+wrap(fmt.Sprintf("Set %s as a CI/CD variable scoped to the environment costroid-agent, and COSTROID_GITLAB_TOKEN scoped to costroid-report. https://docs.costroid.com/recipes#give-the-report-a-token says which token. Every merge request needs the label %s.", gitlabKeys[flags.agent], agentLabel), usageWidth))
 	} else {
-		for _, name := range secretNames(recipe) {
-			commands = append(commands, "gh secret set "+name)
-		}
-		for _, name := range signInVariables(recipe) {
-			commands = append(commands, "gh variable set "+name)
-		}
-		if state := flags.settings.missing; len(state) > 0 {
-			commands = append(commands, "gh variable set TF_CLI_ARGS_INIT --body \""+stateArguments(state)+"\"")
-		}
+		commands = append(commands, planCommands(flags, recipe)...)
 		if flags.platformURL != "" {
 			commands = append(commands, variableCommand(flags.platformURL))
 		}
@@ -1712,6 +1691,42 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 		fmt.Fprint(said, "\n"+wrap(fmt.Sprintf(azureProjectSteps, changed[0]), usageWidth))
 	}
 	printAfterSteps(said, flags, changed, recipe)
+}
+
+// printPlanNeeds says what the plan of a recipe for GitHub needs before it runs.
+func printPlanNeeds(said io.Writer, flags initFlags, recipe []byte) {
+	needs, of := flags.settings.planNeeds(), ""
+	switch {
+	case bytes.Contains(recipe, []byte("\n  BICEP_FILE: ")):
+		needs, of = bicepRecipeNeeds, bicepRecipe
+	case bytes.Contains(recipe, []byte("\n  STACK_NAME: ")):
+		needs, of = stackRecipeNeeds, stackRecipe
+	case bytes.Contains(recipe, []byte("\n  PULUMI_STACK: ")):
+		needs, of = pulumiRecipeNeeds, pulumiRecipe
+	}
+	if flags.auth == oidcAuth {
+		needs = oidcNeeds(needs, githubHost, of, flags.settings.cloud, flags.settings.clouds)
+	}
+	needs = flags.settings.hcp.needs(needs, flags.settings.cloud, flags.auth == oidcAuth, !bytes.Contains(recipe, []byte(workspaceToSet))) + flags.settings.modules.needs()
+	fmt.Fprint(said, "\n"+wrap(flags.terraform.needsOf(needs), usageWidth))
+	for _, note := range append(flags.terraform.notes(), flags.settings.notes(githubHost)...) {
+		fmt.Fprint(said, "\n"+wrap(note, usageWidth))
+	}
+}
+
+// planCommands set the secrets and the variables a workflow for GitHub reads.
+func planCommands(flags initFlags, workflow []byte) []string {
+	var commands []string
+	for _, name := range secretNames(workflow) {
+		commands = append(commands, "gh secret set "+name)
+	}
+	for _, name := range signInVariables(workflow) {
+		commands = append(commands, "gh variable set "+name)
+	}
+	if state := flags.settings.missing; len(state) > 0 {
+		commands = append(commands, "gh variable set TF_CLI_ARGS_INIT --body \""+stateArguments(state)+"\"")
+	}
+	return commands
 }
 
 // climb is the command that goes to the repository's root from the directory
@@ -2114,6 +2129,9 @@ func printExistingPatch(repo repository, flags initFlags, release pin, recipes f
 	fmt.Fprint(said, wrap(text, usageWidth))
 	if bytes.Contains(source, []byte("claude_code_oauth_token")) {
 		fmt.Fprint(said, wrap(subscriptionBasis, usageWidth))
+	}
+	if other, err := reportingWorkflow(repo.root, shown); err == nil && other != "" && !reportsAgent(repo.file(filepath.FromSlash(other))) {
+		fmt.Fprint(said, "\n"+wrap(fmt.Sprintf(twoReports, other), usageWidth))
 	}
 	for _, note := range eventNotes(source, patch.appSignIn) {
 		fmt.Fprint(said, "\n"+wrap(note, usageWidth))

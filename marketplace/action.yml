@@ -207,18 +207,18 @@ inputs:
   infrastructure-project:
     description: >-
       For stage estimate with infrastructure-plan, the name of the plan's project, such as its
-      directory, in a workflow whose jobs plan several. The comment names it beside each
-      resource. The job's rows are kept as an artifact of its own, so jobs that run at the same
-      moment keep theirs apart, and the report and ingest jobs then need plan-result. Empty is for
-      a workflow with one plan.
+      directory, in a workflow whose jobs plan several, or plan beside an agent's job. The
+      comment names it beside each resource. The job's rows are kept as an artifact of its own, so
+      jobs that run at the same moment keep theirs apart, and the report and ingest jobs then need
+      plan-result. Empty is for a workflow with one plan and no agent.
     default: ""
   plan-result:
     description: >-
-      For stages report and ingest of a workflow that runs no agent, the result of the job whose
-      steps set infrastructure-project, as needs.<job>.result gives it. The stage then reads the
-      rows of every project. With any result but success the comment says that a plan is missing,
-      also where the job ended before it could keep anything. Empty reads the one artifact of a
-      workflow with one plan.
+      For stages report and ingest, the result of the job whose steps set infrastructure-project,
+      as needs.<job>.result gives it. The stage then reads the rows of every project, and those of
+      the agent's job where there is one. With any result but success the comment says that a plan
+      is missing, also where the job ended before it could keep anything. Empty reads the one
+      artifact of a workflow with one job that keeps rows.
     default: ""
   infrastructure-prices:
     description: >-

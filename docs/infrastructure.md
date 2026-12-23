@@ -2739,7 +2739,7 @@ Then three lines tell the plans apart:
 
 The project is then `${{ matrix.directory }} ${{ matrix.environment }}`. Where one backend holds the states of all, each entry has a `workspace` too, which the job reads as `TF_WORKSPACE`. `init` takes the environment's name for it, and the step fails where the state has no workspace of that name.
 
-In a report step of your own, `costroid report --rows <directory> --agent-result none --plan-result <result>` does what `plan-result` does.
+In a report step of your own, `costroid report --rows <directory> --agent-result <result> --plan-result <result>` does what `plan-result` does. With no agent, its result is `none`.
 
 - **A plan that fails.** The others keep their figures. The comment names the directory that has none and why, and no limit counts as kept.
 - **One credential for all.** Each job signs in with the same secrets. Where each environment has a cloud account of its own, let that credential assume a role in each, in the directory's provider block.
@@ -2962,7 +2962,29 @@ On another build system, [`docs/other-build-systems.md`](other-build-systems.md)
 
 ### Beside an agent's workflow
 
-Costroid writes one check and one comment on a pull request. Where a workflow of the repository runs an agent under Costroid already, set `infrastructure-plan` in that one, as [Price a plan in the action](#price-a-plan-in-the-action) shows, and leave this recipe out. `costroid init` refuses to write a second.
+Costroid writes one check and one comment on a pull request. So where a workflow of your repository reports an agent's runs already, the plan goes into that one. The same command does it:
+
+```sh
+costroid init github --agent none > costroid.patch
+git apply costroid.patch
+```
+
+`init` finds the workflow, and prints a patch in place of a second workflow. The patch adds the `plan` job of this recipe, with your directories and what your plan needs. The agent's job stays as it is and gets no credential of your cloud. Two lines have the report wait for both jobs and read both:
+
+```yaml
+  report:
+    needs: [review, plan]
+    with:
+      agent-result: ${{ needs.review.result }}
+      plan-result: ${{ needs.plan.result }}
+```
+
+- **`infrastructure-project`** on the plan's step names the plan in the comment, and keeps its rows apart from the agent's.
+- **One of the two fails.** The other keeps its figure, and the comment says why the first has none.
+- **The pins of Costroid** in the workflow move to the release you ran `init` with. An earlier release cannot read two jobs.
+- **A run that [a comment starts](existing-workflow.md#which-events-report)** makes no plan. Its comment says that there is no estimate, until the next push.
+
+Where the agent's job makes the plan itself, set `infrastructure-plan` on its run or read step, as [Price a plan in the action](#price-a-plan-in-the-action) shows. Terragrunt needs that way too, because it makes its plans in one job.
 
 In a workflow of your own, two settings make the difference. `stage: estimate` prices `infrastructure-plan`, or reads `infrastructure-file`, and keeps the rows with no agent. `agent-result: none` tells the report that the workflow runs none.
 

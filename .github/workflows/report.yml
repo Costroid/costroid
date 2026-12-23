@@ -37,7 +37,7 @@ on:
       plan-result:
         description: >-
           The result of the job whose steps set infrastructure-project, as needs.<job>.result
-          gives it, in a workflow that runs no agent and plans several projects.
+          gives it, in a workflow that plans several projects, or one beside an agent's job.
         type: string
         default: ""
       budget-usd:

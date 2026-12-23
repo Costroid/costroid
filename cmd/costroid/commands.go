@@ -580,7 +580,7 @@ var reportHelp = cli.Page{
 	Usage: []string{
 		"costroid report --rows rows.jsonl [--budget-usd N] [--installation-id ID]",
 		"                [--agent-result RESULT] [--json] [--exit-on-verdict]",
-		"costroid report --rows DIRECTORY --agent-result none --plan-result RESULT",
+		"costroid report --rows DIRECTORY --agent-result RESULT --plan-result RESULT",
 		"costroid report --preview --rows rows.jsonl",
 		"costroid report --recorded RUN_ID,DATE --rows rows.jsonl",
 		"costroid report --rows FILE_OR_DIRECTORY --pull-request URL --commit SHA",
@@ -599,7 +599,7 @@ var reportHelp = cli.Page{
 		{"--budget-usd N", "the run's cap in USD, read only when the run left no result object"},
 		{"--installation-id ID", "the GitHub App installation, github:<id> or the bare number; GitLab uses the project id"},
 		{"--agent-result RESULT", "the agent job's result: success, failure, cancelled or skipped, or none where the workflow runs no agent"},
-		{"--plan-result RESULT", "on GitHub Actions, with a directory of rows, the result of the job that plans one project in each of its runs: with any but success, the comment says that a plan is missing"},
+		{"--plan-result RESULT", "on GitHub Actions, with a directory of rows, the result of the job that makes the plans: with any but success, the comment says that a plan is missing"},
 		{"--json", "print the result object on stdout"},
 		{"--exit-on-verdict", "on GitLab CI, exit 1 on a failure verdict and 3 on a neutral one, but 0 on a whole plan within its limit; on Azure Pipelines too"},
 		{"--preview", "print the comment as Markdown and post nothing"},
@@ -665,7 +665,12 @@ nothing exits 125 instead of 3.`)}},
 cancelled or skipped. Without it, COSTROID_AGENT_RESULT does. When the job was
 skipped and left no rows, the comment says the agent did not run on the pull
 request, in place of a report with no rows. A workflow that runs no agent
-passes none: the report then opens with the infrastructure estimate.`)}},
+passes none: the report then opens with the infrastructure estimate.
+
+Where other jobs make the plans, --rows names a directory: costroid-rows.jsonl
+is the agent's run there, with the run's object beside it, and every other file
+in it whose name ends in .jsonl is the estimate of one project. --plan-result
+is the result of the job that makes the plans.`)}},
 		{Heading: "A preview", Body: []cli.Block{cli.Text(`--preview prints, as Markdown, the comment report would post for the rows, and
 reads and posts nothing on any host. Its verdict holds the rows to costroid.yml
 in the working directory, as costroid policy does. Standard output is the
