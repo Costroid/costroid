@@ -565,10 +565,14 @@ costroid:export:
 
 # On a push to the default branch, tells Costroid Platform which merge request
 # the push merged, when, and as which commit, so the merge request's cost has
-# an end and an alarm on the bill can name it. It asks GitLab under the job's
-# own token, and the job's ID token proves the project, the branch and the
-# commit. The token in COSTROID_PLATFORM_TOKEN needs merges:write for it. The
-# job does not wait for the rest of the pipeline, and never fails it.
+# an end and an alarm on the bill can name it. Then, and on a schedule or a
+# start by hand on that branch, it tells which merge requests closed without a
+# merge in the past 14 days, so the platform can show a merged share. Set
+# COSTROID_SINCE to a day such as 2026-09-07, for one start by hand, to read
+# further back. It asks GitLab under the job's own token, and the job's ID token
+# proves the project, the branch and the commit. The token in
+# COSTROID_PLATFORM_TOKEN needs merges:write for it. The job does not wait for
+# the rest of the pipeline, and never fails it.
 costroid:merged:
   extends: .costroid-install
   stage: .post
@@ -584,6 +588,6 @@ costroid:merged:
     COSTROID_PLATFORM_RUN_TOKEN:
       aud: $COSTROID_PLATFORM_AUDIENCE/rows
   rules:
-    - if: $COSTROID_PLATFORM_URL && $COSTROID_PLATFORM_AUDIENCE && $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $COSTROID_PLATFORM_URL && $COSTROID_PLATFORM_AUDIENCE && $CI_PIPELINE_SOURCE =~ /^(push|schedule|web)$/ && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   script:
-    - costroid merged --platform-url "$COSTROID_PLATFORM_URL" --installation-id "gitlab-namespace:$CI_PROJECT_NAMESPACE_ID"
+    - costroid merged --platform-url "$COSTROID_PLATFORM_URL" --installation-id "gitlab-namespace:$CI_PROJECT_NAMESPACE_ID" ${COSTROID_SINCE:+--since "$COSTROID_SINCE"}

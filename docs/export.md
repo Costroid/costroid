@@ -354,11 +354,15 @@ The job's [ID token](https://docs.gitlab.com/ci/secrets/id_token_authentication/
 
 - The job does not wait for the rest of the pipeline and never fails it. When the platform refuses the fact or cannot be reached, GitLab marks the job with a warning, and you can run it again.
 - It asks about the pushed commit alone, since each merge on GitLab is a push of its own.
-- When GitLab cancels the pipeline before the job starts, as [auto-cancel](https://docs.gitlab.com/ci/pipelines/settings/) can when another push follows at once, that merge has no fact.
-- It sends no [closure and no sweep](#closures-and-sweeps), so Costroid Platform shows no merged share for the project.
+- When GitLab cancels the pipeline before the job starts, as [auto-cancel](https://docs.gitlab.com/ci/pipelines/settings/) can when another push follows at once, the next job's sweep sends that merge's fact, which reads `unverified`. In no release yet: this is on `main`, after 1.0.0-alpha.50.
 - A self-managed GitLab sends nothing, as [`docs/connect.md`](connect.md#on-gitlab-ci) explains. With `--dry-run`, the command prints the fact there too.
 
-On 2026-12-23 the job ran so on a self-managed GitLab CE 19.5.1, after a merge commit, a squash, a fast-forward and both of the last two together. Each fact named its merge request and the pushed commit, and the ID token named the same commit and a protected branch. `go test -tags gitlab ./e2e/gitlab` repeats the run. Nobody has run it on gitlab.com yet.
+On 2026-12-23 the job ran so on a self-managed GitLab CE 19.5.1, after a merge commit, a squash, a fast-forward and both of the last two together. Each fact named its merge request and the pushed commit, and the ID token named the same commit and a protected branch. A scheduled pipeline there then stated the closure of a merge request that closed without a merge. `go test -tags gitlab ./e2e/gitlab` repeats the run. Nobody has run it on gitlab.com yet.
+
+After the facts, the job sends the [closures and a sweep](#closures-and-sweeps) of the past 14 days, so Costroid Platform can show the project's merged share. The closure id is `gitlab-`, the project's id and the merge request's number, and the sweep id ends in the pipeline's id and the job's: `gitlab-4242-88120-731905`. No version of the contract takes GitLab's ID token with a closure or a sweep yet, so both read `unverified`. In no release yet: this is on `main`, after 1.0.0-alpha.50.
+
+- Each push to the default branch sweeps. In a project with days between two pushes, a [pipeline schedule](https://docs.gitlab.com/ci/pipelines/schedules/) on the default branch keeps the share up to date, and the one `costroid:connect` needs serves both.
+- To send the closures of a longer past once, start a pipeline by hand on the default branch with the variable `COSTROID_SINCE` set to a day such as `2026-09-07`, up to 400 days back. Like the scheduled one, it needs one job of yours in another stage.
 
 #### Closures and sweeps
 

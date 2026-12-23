@@ -18,7 +18,13 @@ var unreleasedMark = regexp.MustCompile("In no release yet: this is on `main`, a
 // table row. Each must stand under a heading whose section opens with the
 // mark, or carry the mark on its own line. A release removes the marks and
 // empties this list.
-var unreleased = []struct{ page, line string }{}
+var unreleased = []struct{ page, line string }{
+	{"export.md", "After the facts, the job sends the [closures and a sweep]"},
+	{"export.md", "- When GitLab cancels the pipeline before the job starts"},
+	{"troubleshooting.md", "| `costroid: on GitLab CI merged sends the merge facts of a push and the closures"},
+	{"troubleshooting.md", "| `costroid: on GitLab CI merged runs in the pipeline of a branch"},
+	{"troubleshooting.md", "| `costroid: CI_PIPELINE_ID is <pipeline>"},
+}
 
 // latestRelease is the version of the first release CHANGELOG.md describes.
 func latestRelease(t *testing.T) string {

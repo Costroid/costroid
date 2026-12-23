@@ -1028,6 +1028,31 @@
       }
     },
     {
+      "id": "gitlab-list-merge-requests",
+      "host": "gitlab",
+      "base": "api",
+      "method": "GET",
+      "path": "/projects/{id}/merge_requests",
+      "access": "read",
+      "permissions": {
+        "api": "read"
+      },
+      "what": "the project's merge requests",
+      "why": "Reads which merge requests merged, closed without a merge or opened again since a sweep began, under the job's own `CI_JOB_TOKEN`.",
+      "by": [
+        "scm.GitLab.PullsChangedSince"
+      ],
+      "commands": [
+        "costroid merged"
+      ],
+      "source": {
+        "kind": "page",
+        "url": "https://docs.gitlab.com/security/tokens/access_token_scopes/",
+        "read": "2026-11-24",
+        "says": "read_api: Grants read access to the API for the token’s scope."
+      }
+    },
+    {
       "id": "gitlab-list-commit-merge-requests",
       "host": "gitlab",
       "base": "api",
@@ -3011,6 +3036,7 @@
           "level": "read",
           "calls": [
             "gitlab-get-merge-request",
+            "gitlab-list-merge-requests",
             "gitlab-list-commit-merge-requests"
           ],
           "steps": []

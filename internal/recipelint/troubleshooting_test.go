@@ -18,12 +18,14 @@ const (
 )
 
 var (
-	goLine      = regexp.MustCompile(`"costroid: ((?:[^"\\\n]|\\.)*)"`)
-	shellLine   = regexp.MustCompile(`(?m)(?:echo "(?:::warning::)?costroid: |\b(?:fail|warn|refuse) ")((?:[^"\\\n]|\\.)*)"`)
-	goVerb      = regexp.MustCompile(`%[-+# 0-9.]*[a-zA-Z]`)
-	shellValue  = regexp.MustCompile(`\$(?:\{[^}]*\}|\([^)]*\)|[A-Za-z_][A-Za-z0-9_]*|[0-9])`)
-	pageLine    = regexp.MustCompile("`costroid: ([^`]+)`")
-	placeholder = regexp.MustCompile(`<[a-z][a-z -]*>`)
+	goLine     = regexp.MustCompile(`"costroid: ((?:[^"\\\n]|\\.)*)"`)
+	shellLine  = regexp.MustCompile(`(?m)(?:echo "(?:::warning::)?costroid: |\b(?:fail|warn|refuse) ")((?:[^"\\\n]|\\.)*)"`)
+	goVerb     = regexp.MustCompile(`%[-+# 0-9.]*[a-zA-Z]`)
+	shellValue = regexp.MustCompile(`\$(?:\{[^}]*\}|\([^)]*\)|[A-Za-z_][A-Za-z0-9_]*|[0-9])`)
+	pageLine   = regexp.MustCompile("`costroid: ([^`]+)`")
+	// placeholder is a value's name on the page, or a word that depends on the
+	// job's host.
+	placeholder = regexp.MustCompile(`<[a-z][a-z -]*>|[Pp]ull request|[Mm]erge request|ask Git(?:Hub|Lab)`)
 )
 
 // printedShapes reads every line the binary, the action, the report workflow
