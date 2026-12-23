@@ -139,6 +139,39 @@ func (r Resource) Setting(path string) string {
 	return property
 }
 
+// Named is what the form the resource is written in calls another type of
+// Terraform's, and the attributes of that type at paths, in their order. kind is
+// empty where the form lacks the type or one of the attributes.
+func (r Resource) Named(as string, paths ...string) (kind string, settings []string) {
+	var names naming
+	switch {
+	case r.Azure != nil:
+		names = azureNaming()
+	case r.CloudFormation != nil:
+		names = awsNaming()
+	case r.Pulumi != nil && r.Pulumi.attributes != nil:
+		provider, _ := typeIn(r.Pulumi.Type)
+		names.bridge, _ = bridgeOf(provider)
+	default:
+		return as, paths
+	}
+	kind = names.name(as)
+	for _, path := range paths {
+		property := names.property(as, path)
+		if property == "" {
+			return "", nil
+		}
+		settings = append(settings, property)
+	}
+	if r.Pulumi != nil {
+		kind = r.Pulumi.words(kind)
+		for n, property := range settings {
+			settings[n] = r.Pulumi.words(property)
+		}
+	}
+	return kind, settings
+}
+
 var (
 	// inBody is a property of an Azure body or of a CloudFormation resource,
 	// which Pulumi writes without the names around it.

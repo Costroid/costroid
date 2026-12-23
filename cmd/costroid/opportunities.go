@@ -78,7 +78,7 @@ func writeOpportunityNote(flags ingestRunFlags, options estimate.Options, result
 	}
 	note := opportunityNote(result, touches, named)
 	note.Plan, note.Project = planDigest(plan), flags.estimate.project
-	note.Cheaper = cheaperNote(offers)
+	note.Cheaper, note.Avoidable = cheaperNote(offers), avoidableNote(result.Avoidable(options))
 	path := opportunityNotePath(flags.out)
 	earlier, err := parseOpportunityNotes(path)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {

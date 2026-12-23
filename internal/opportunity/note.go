@@ -2,6 +2,7 @@ package opportunity
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -47,6 +48,9 @@ type Note struct {
 	// nil when they had nothing to say. It names no id of the bill, so a
 	// withheld note holds it too.
 	Cheaper *CheaperNote `json:"cheaper_settings,omitempty"`
+	// Avoidable is what a free resource would end of what they pay for their
+	// use, nil when no rule found a charge. A withheld note holds it too.
+	Avoidable *AvoidableNote `json:"avoidable_charges,omitempty"`
 }
 
 // Changed is one resource the pull request changes.
@@ -147,7 +151,7 @@ func (n Note) check() error {
 			}
 		}
 	}
-	return n.Cheaper.check()
+	return cmp.Or(n.Cheaper.check(), n.Avoidable.check())
 }
 
 func (w Waste) check() error {

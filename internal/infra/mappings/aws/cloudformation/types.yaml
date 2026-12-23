@@ -1113,6 +1113,7 @@ types:
   AWS::EC2::VPCEndpoint:
     as: aws_vpc_endpoint
     settings:
+      service_name: ServiceName
       service_region: {from: ServiceRegion, later: true}
       subnet_ids: {from: SubnetIds, to: [aws_subnet], later: true}
       vpc_endpoint_type: VpcEndpointType

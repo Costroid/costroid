@@ -88,6 +88,9 @@ func basisForms() []basisForm {
 		form("offer", `\bwould cost AMOUNT a month less at list price \(estimated `),
 		// What a cheaper setting would take off: the list price is its basis.
 		form("offer", `\bwould (?:together )?cost AMOUNT a month less at list price(?:$| with )`),
+		// The unit price of what a free resource would keep away: there is no
+		// quantity, so it is no cost.
+		form("unit price", `^Data to [A-Za-z0-9]+ through (?:each of [0-9]+ )?`+"`x`"+` costs AMOUNT a GB at list price$`),
 		// The unit price of a part whose quantity nobody stated: it is no cost.
 		form("unit price", `^- .+: `+"`x`"+`, at AMOUNT per `+"`x`"+`\.?$`),
 		// A figure a source states about itself, which Costroid did not compute.

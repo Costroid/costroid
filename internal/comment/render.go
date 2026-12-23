@@ -229,6 +229,9 @@ type Input struct {
 	// CheaperSettings are the settings that cost less at list price for the
 	// resources the change touches, nil when there is nothing to say of any.
 	CheaperSettings *opportunity.CheaperFound
+	// AvoidableCharges are the charges by use of those resources that a free
+	// resource beside them ends, nil when there is none.
+	AvoidableCharges *opportunity.AvoidableFound
 	// CheckRunID names the posted check, nil when the post failed.
 	CheckRunID *int64
 	// IDInCheck says the check run's own text names CheckRunID. The id exists
@@ -724,7 +727,7 @@ func (i Input) view() view {
 	default:
 		result.setBeside(estimate, line)
 	}
-	result.Opportunities = append(i.opportunityParagraphs(shown), i.cheaperParagraphs(shown)...)
+	result.Opportunities = slices.Concat(i.opportunityParagraphs(shown), i.cheaperParagraphs(shown), i.avoidableParagraphs(shown))
 	result.Receipt = i.receiptLine(shown)
 	result.setBeside(receiptHolds, result.Receipt)
 	if shown && i.capCheck().passed() {

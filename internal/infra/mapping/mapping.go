@@ -501,6 +501,8 @@ type Set struct {
 	free map[string]Free
 	// logical are the providers of LogicalProviders.
 	logical map[string]Free
+	// Avoidable are the rules of AvoidableRules, in the file's order.
+	Avoidable []Avoidable
 }
 
 // Lookup answers the mapping of a provider's resource type. Google's beta
@@ -606,6 +608,9 @@ func Load(files fs.FS, types []string) (*Set, error) {
 	if err != nil {
 		return nil, err
 	}
+	if set.Avoidable, err = ReadAvoidable(files); err != nil {
+		return nil, err
+	}
 	providers, err := fs.ReadDir(files, ".")
 	if err != nil {
 		return nil, err
@@ -638,6 +643,14 @@ func Load(files fs.FS, types []string) (*Set, error) {
 		}); err != nil {
 			return nil, err
 		}
+		for _, rule := range set.Avoidable {
+			if _, here := schema.Types[rule.Type]; !here {
+				continue
+			}
+			if err := set.checkAvoidable(rule, provider, schema); err != nil {
+				return nil, fmt.Errorf("%s: rule %s %w", AvoidableRules, rule.Name, err)
+			}
+		}
 		// Azure's own types read the tables of azurerm's, and a plan's
 		// resource of one is read as a resource of azurerm.
 		if provider == azurerm {
@@ -651,6 +664,11 @@ func Load(files fs.FS, types []string) (*Set, error) {
 	}
 	if err := set.readFree(files, freeTypes{file: CloudFormationFree, provider: plan.AWSCloudFormation, payer: "hashicorp/aws", form: cloudFormationName}); err != nil {
 		return nil, err
+	}
+	for _, rule := range set.Avoidable {
+		if !set.prices(rule.Type) {
+			return nil, fmt.Errorf("%s: rule %s is for %s, which no mapping prices", AvoidableRules, rule.Name, rule.Type)
+		}
 	}
 	for resourceType, rules := range cheaper {
 		if !set.prices(resourceType) {

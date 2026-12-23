@@ -1432,6 +1432,19 @@ type addressStep struct {
 // key is the instance key of the resource, with its brackets.
 func (r Resource) key() string { return r.steps[len(r.steps)-1].key }
 
+// Module is the address of the module the resource is in, or the name of its
+// stack of CloudFormation, and empty for one at the root.
+func (r Resource) Module() string {
+	if r.CloudFormation != nil {
+		return r.Address[:max(0, strings.LastIndex(r.Address, "/"))]
+	}
+	var module strings.Builder
+	for _, step := range r.steps[:max(0, len(r.steps)-1)] {
+		module.WriteString(step.name + step.key + ".")
+	}
+	return module.String()
+}
+
 var addressSteps = regexp.MustCompile(`(module\.[A-Za-z_][A-Za-z0-9_-]*|(?:data\.)?[a-z][a-z0-9_]*\.[A-Za-z_][A-Za-z0-9_-]*)(\[(?:[0-9]+|"(?:[^"\\]|\\.)*")\])?(?:\.|$)`)
 
 // stepsOf answers the steps of a resource's address, the resource last.
