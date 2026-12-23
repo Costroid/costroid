@@ -1025,7 +1025,7 @@ types:
       geo_redundant_backup_enabled: {from: properties.backup.geoRedundantBackup, on: Enabled}
       high_availability[0].mode: {from: properties.highAvailability.mode, words: [SameZone, ZoneRedundant], unset: Disabled}
       sku_name: {from: sku.name, prefix: {from: sku.tier, means: {Burstable: B, GeneralPurpose: GP, MemoryOptimized: MO}}, needs: true}
-      storage_mb: {from: properties.storage.storageSizeGB, times: 1024, needs: true}
+      storage_mb: {from: properties.storage.storageSizeGB, times: 1024, later: true}
       storage_tier: {from: properties.storage.tier}
       storage_type: {from: properties.storage.type, words: [Premium_LRS, PremiumV2_LRS]}
       version: {from: properties.version}
