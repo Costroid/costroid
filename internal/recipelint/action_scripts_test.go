@@ -261,6 +261,10 @@ func TestInstallTakesTheRowsOfEveryProject(t *testing.T) {
 		if joined && string(held) != "{\"a\":1}\n{\"b\":2}\n" || !joined && !os.IsNotExist(err) {
 			t.Errorf("%s: the joined rows read %q, %v", stage, held, err)
 		}
+		// costroid export reads the directory, so no row stands there twice.
+		if _, err := os.Stat(filepath.Join(r.root, "costroid-rows-in", one+".jsonl")); os.IsNotExist(err) != joined {
+			t.Errorf("%s: a project's own rows: %v", stage, err)
+		}
 	}
 	if r, code, output := install("ingest", "failure", nil); code != 0 || read(t, filepath.Join(r.root, "costroid-rows-in", "costroid-rows.jsonl")) != "" {
 		t.Errorf("no project kept anything: exit %d: %s", code, output)

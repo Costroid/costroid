@@ -614,9 +614,12 @@ costroid:export:
     - |
       [ -n "${COSTROID_PLATFORM_TOKEN:-}" ] ||
         fail "COSTROID_PLATFORM_TOKEN does not reach this job, so no rows were sent to Costroid Platform: set it with the environment scope costroid-connect, and not protected"
-      # Several plans each left a file of rows.
+      # Several plans each left their rows and their note in one directory.
+      rows=costroid-rows.jsonl
       if [ -d costroid-rows ]; then
-        for file in costroid-rows/*.jsonl; do [ ! -f "$file" ] || cat "$file"; done >costroid-rows.jsonl
+        rows=costroid-rows
+        cat costroid-rows/*.jsonl >costroid-rows.jsonl 2>/dev/null || true
+        cat costroid-rows/*.infrastructure.json >costroid-rows.infrastructure.json 2>/dev/null || true
       fi
       if [ ! -s costroid-rows.jsonl ] && [ ! -s costroid-rows.infrastructure.json ]; then
         echo "costroid: this pipeline left no rows to send to Costroid Platform" >&2
@@ -625,12 +628,12 @@ costroid:export:
       # An estimate that priced nothing can leave its note and no rows. The
       # platform is then told so, with no batch.
       touch costroid-rows.jsonl
-      # The batch is named for what the file holds. Run again, the job sends the
+      # The batch is named for the rows alone. Run again, the job sends the
       # same batch, which counts once, and a run of the agent again is another.
       digest=$(sha256sum costroid-rows.jsonl | cut -c 1-16)
       installation="gitlab-namespace:$CI_PROJECT_NAMESPACE_ID"
       [ "$CI_SERVER_HOST" = gitlab.com ] || installation="gitlab-instance:$CI_SERVER_HOST"
-      costroid export --rows costroid-rows.jsonl --platform-url "$COSTROID_PLATFORM_URL" \
+      costroid export --rows "$rows" --platform-url "$COSTROID_PLATFORM_URL" \
         --installation-id "$installation" \
         --batch-id "$CI_PROJECT_ID-$CI_PIPELINE_ID-$digest"
 

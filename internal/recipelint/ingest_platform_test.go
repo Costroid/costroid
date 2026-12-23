@@ -124,3 +124,22 @@ func TestIngestSendsAnEstimateWithNoRowsToThePlatformAlone(t *testing.T) {
 		t.Errorf("with the ledger alone, exit %d: %s", code, output)
 	}
 }
+
+// Several plans leave a note each beside the rows of all. Export then reads the
+// directory, whether or not one of them left rows.
+func TestIngestSendsTheNoteOfEveryPlan(t *testing.T) {
+	for _, rows := range []string{"{}\n", ""} {
+		s := newShell(t)
+		env := s.stubExport()
+		for name, held := range map[string]string{"rows.jsonl": rows, "rows-0123456789abcdef.infrastructure.json": "{}\n"} {
+			if err := os.WriteFile(filepath.Join(s.root, name), []byte(held), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		code, output := s.run("ingest.sh", env...)
+		argv, err := os.ReadFile(filepath.Join(s.root, "export"))
+		if code != 0 || err != nil || !strings.Contains(string(argv), "--rows\n"+s.root+"\n") && !strings.Contains(string(argv), "--rows "+s.root+" ") {
+			t.Errorf("rows %q: exit %d, costroid ran with %q, %v: %s", rows, code, argv, err, output)
+		}
+	}
+}
