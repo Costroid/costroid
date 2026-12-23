@@ -10,19 +10,16 @@ import (
 	"github.com/Costroid/costroid/internal/infra/tffiles"
 )
 
-// redacted names the plan HCP Terraform gives to a token that may read a run
-// and no more. It holds the resources that change, with each sensitive value
-// taken out, and neither the configuration, nor the values of the variables,
-// nor what the data sources read. leftOut ends a clause on a value or a
-// variable.
+// leftOut ends a clause on a value or a variable that the redacted plan of HCP
+// Terraform does not tell. HCP Terraform gives that plan to a token that may
+// read a run and no more. It holds the resources that change, with each
+// sensitive value taken out, and neither the configuration, nor the values of
+// the variables, nor what the data sources read.
 //
 // What a data source read is only asked for the zone of a subnet. A zone that
 // is not told has the price of the region, and the estimate says so where the
 // region has Local Zones: that holds for any plan.
-const (
-	redacted = "the redacted plan of HCP Terraform"
-	leftOut  = "which HCP Terraform leaves out of the plan"
-)
+const leftOut = "which HCP Terraform leaves out of the plan"
 
 // gaps are what a redacted plan does not tell and the whole plan does. A
 // reader that meets one answers what it answers for a plan that does not tell,
@@ -65,11 +62,11 @@ func (g *gaps) meet(why string) {
 // read takes the configuration from the .tf files in directory.
 func (g *gaps) read(directory string, into *configuration) error {
 	if directory == "" {
-		return errors.New("it is " + redacted + ", which holds no configuration, and is read from a file that lies beside the .tf files")
+		return errors.New("it is the redacted plan of HCP Terraform, which holds no configuration, and is read from a file that lies beside the .tf files")
 	}
 	files, err := tffiles.Read(directory)
 	if errors.Is(err, tffiles.ErrNone) {
-		return errors.New("it is " + redacted + ", which holds no configuration: write it into the directory of the .tf files it was made of")
+		return errors.New("it is the redacted plan of HCP Terraform, which holds no configuration: write it into the directory of the .tf files it was made of")
 	} else if err != nil {
 		return err
 	}
