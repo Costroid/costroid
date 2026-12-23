@@ -81,6 +81,8 @@ type terraformSettings struct {
 	// the release of the tool.
 	opentofu    bool
 	versionFile string
+	// terragrunt says that Terragrunt runs it.
+	terragrunt bool
 }
 
 // readPlan reads the settings from the Terraform in the directories found.
@@ -102,9 +104,7 @@ func readPlan(root string, found foundTerraform) terraformSettings {
 				continue
 			}
 			source := configurationOf(filepath.Join(root, filepath.FromSlash(directory), file.Name()))
-			for _, match := range cloudBlock.FindAllSubmatch(source, -1) {
-				clouds = append(clouds, strings.Replace(string(match[1])+string(match[2]), "azapi", "azurerm", 1))
-			}
+			clouds = append(clouds, cloudsIn(source)...)
 			settings.registers = settings.registers || ownRegistration.Match(source)
 			if match := stateBackend.FindSubmatch(source); match != nil {
 				settings.state = string(match[1])
@@ -113,6 +113,10 @@ func readPlan(root string, found foundTerraform) terraformSettings {
 				asked[directory] = strings.TrimPrefix(strings.Replace(string(match[1]), "~>", "~", 1), "=") + string(match[2])
 			}
 		}
+	}
+	if settings.terragrunt = found.terragrunt; found.terragrunt {
+		clouds = append(clouds, settings.readTerragrunt(root, found.units)...)
+		settings.version = releaseAsked(root, ".", settings.versionFile, "")
 	}
 	slices.Sort(clouds)
 	if clouds = slices.Compact(clouds); len(clouds) == 1 {
@@ -136,6 +140,15 @@ func readPlan(root string, found foundTerraform) terraformSettings {
 	return settings
 }
 
+// cloudsIn lists the clouds a configuration names by their providers.
+func cloudsIn(source []byte) []string {
+	var clouds []string
+	for _, match := range cloudBlock.FindAllSubmatch(source, -1) {
+		clouds = append(clouds, strings.Replace(string(match[1])+string(match[2]), "azapi", "azurerm", 1))
+	}
+	return clouds
+}
+
 // releaseAsked is the release of the tool a directory's configuration asks for:
 // the one versionFile names, there or at the root, or else what its
 // required_version states.
@@ -156,7 +169,9 @@ func releaseAsked(root, directory, versionFile, required string) string {
 // lines are the lines of the recipe the settings change.
 func (s terraformSettings) lines() []recipeLine {
 	lines := s.projectLines()
-	if s.versions != nil {
+	if s.terragrunt {
+		lines = terragruntLines(s.version)
+	} else if s.versions != nil {
 		lines = append(lines, recipeLine{setupTerraform, "\n        with:\n          terraform_version: ${{ matrix.terraform }}"})
 	} else if s.version != "" {
 		lines = append(lines, recipeLine{setupTerraform, "\n        with:\n          terraform_version: \"" + s.version + "\""})

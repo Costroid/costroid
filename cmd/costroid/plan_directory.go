@@ -1,0 +1,236 @@
+package main
+
+import (
+	"bytes"
+	"cmp"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/Costroid/costroid/internal/cli"
+	"github.com/Costroid/costroid/internal/focusfile"
+	"github.com/Costroid/costroid/internal/infra/estimate"
+)
+
+// plannedProject is a project of a directory of plans. Its file is empty where
+// the run that planned it says that it has no plan.
+type plannedProject struct {
+	name, file string
+}
+
+// usage is the usage file of the project's estimate: the one given, or the one
+// at the working directory, or else the one in the project's own directory
+// there. It is empty where usageFile is to look.
+func (p plannedProject) usage(given string) string {
+	if given != "" {
+		return given
+	}
+	own := filepath.Join(filepath.FromSlash(p.name), defaultUsageFile)
+	if _, err := os.Stat(defaultUsageFile); err == nil || !filepath.IsLocal(own) {
+		return ""
+	}
+	if _, err := os.Stat(own); err != nil {
+		return ""
+	}
+	return own
+}
+
+// plansFound is a directory of plans, one for each project, as
+// `terragrunt run --all --json-out-dir` leaves it.
+type plansFound struct {
+	projects []plannedProject
+	// reported says that the directory holds the report of the run, so one with
+	// no plan is of a run that had none to make.
+	reported bool
+}
+
+// unitRun is what Terragrunt's run report says of a unit.
+type unitRun struct{ Name, Result string }
+
+// planned says that the unit has a plan, or needs none.
+func (u unitRun) planned() bool { return u.Result == "succeeded" || u.Result == "excluded" }
+
+// readPlanDirectory finds the plans under a directory. A project has the name
+// of the directory its plan.json or tfplan.json lies in, and of the file's own
+// path for another name.
+func readPlanDirectory(root string) (plansFound, error) {
+	var found plansFound
+	files, runs := map[string]string{}, []unitRun(nil)
+	err := filepath.WalkDir(root, func(file string, entry fs.DirEntry, err error) error {
+		if err != nil || !entry.Type().IsRegular() || filepath.Ext(file) != ".json" {
+			return err
+		}
+		within, err := filepath.Rel(root, file)
+		if err != nil {
+			return err
+		}
+		if units, ok, err := readRunReport(file); err != nil {
+			return err
+		} else if ok {
+			found.reported, runs = true, append(runs, units...)
+			return nil
+		}
+		name := projectOf(filepath.ToSlash(within))
+		if of := ofUnit(name); files[of] == "" {
+			name = of
+		}
+		files[name] = file
+		return nil
+	})
+	if err != nil {
+		return plansFound{}, err
+	}
+	for _, unit := range runs {
+		if name := projectOf(unit.Name + "/plan.json"); !unit.planned() && files[name] == "" {
+			files[name] = ""
+		}
+	}
+	for name, file := range files {
+		found.projects = append(found.projects, plannedProject{name, file})
+	}
+	slices.SortFunc(found.projects, func(a, b plannedProject) int { return cmp.Compare(a.name, b.name) })
+	return found, nil
+}
+
+// projectOf names the project of a plan by its path in the directory.
+func projectOf(file string) string {
+	if base := path.Base(file); base != "plan.json" && base != "tfplan.json" {
+		return strings.TrimSuffix(file, ".json")
+	}
+	if directory := path.Dir(file); directory != "." {
+		return directory
+	}
+	return "root"
+}
+
+// ofUnit is the name without the reference Terragrunt planned the unit at,
+// which stands in front of it as @HEAD does.
+func ofUnit(name string) string {
+	if !strings.HasPrefix(name, "@") {
+		return name
+	}
+	_, unit, _ := strings.Cut(name, "/")
+	return cmp.Or(unit, "root")
+}
+
+// readRunReport reads a file that holds a list, as Terragrunt's run report does
+// and no plan. It answers false for any other file.
+func readRunReport(file string) ([]unitRun, bool, error) {
+	data, err := os.ReadFile(file)
+	if err != nil || !bytes.HasPrefix(bytes.TrimSpace(data), []byte("[")) {
+		return nil, false, err
+	}
+	var units []unitRun
+	if err := json.Unmarshal(data, &units); err != nil {
+		return nil, false, fmt.Errorf("%s is neither a plan nor the JSON of Terragrunt's run report: %w", file, err)
+	}
+	return units, true, nil
+}
+
+// errNoPlans is of a directory with no plan, and nothing that says why.
+var errNoPlans = errors.New("holds no plan: write one for each project, as terragrunt run --all --json-out-dir does")
+
+// neededBy joins the prices the plans of a directory need, sorted, each once.
+// A plan that cannot be read needs none, and its estimate says why.
+func (d plansFound) neededBy(usagePath string, moment time.Time, stderr io.Writer) []estimate.Need {
+	joined := map[estimate.Need]bool{}
+	for _, project := range d.projects {
+		if project.file == "" {
+			continue
+		}
+		of, err := needsOf(project.file, project.usage(usagePath), moment, stderr)
+		if err != nil {
+			fmt.Fprintf(stderr, "costroid: warning: project %s: %v\n", project.name, err)
+			continue
+		}
+		for _, need := range of {
+			local := need.LocalZones
+			need.LocalZones = false
+			joined[need] = joined[need] || local
+		}
+	}
+	return estimate.Sorted(joined)
+}
+
+// estimatePlans prices each plan of a directory as a project of its own, all
+// from one bundle. A project whose plan is missing or cannot be read costs the
+// others nothing: the rows file's note says that it is not in the figure.
+func estimatePlans(ctx context.Context, ask estimateAsk, flags ingestRunFlags, stdout, stderr io.Writer) error {
+	source, root := flags.estimate.source, ask.planPath
+	found, err := readPlanDirectory(root)
+	if err == nil && len(found.projects) == 0 && !found.reported {
+		err = fmt.Errorf("the directory %s %w", root, errNoPlans)
+	}
+	unread := func(reason string, err error) error {
+		if flags.out != "" {
+			err = errors.Join(err, noteNotEstimated(flags, focusfile.NotAvailableFor(source, reason), stderr))
+		}
+		return err
+	}
+	switch {
+	case errors.Is(err, errNoPlans) && flags.estimate.optional:
+		cli.Say(stderr, "costroid: the infrastructure estimate is not available: %v. No rows were added to %s\n", err, flags.out)
+		return noteNotEstimated(flags, focusfile.NotAvailable(source), stderr)
+	case errors.Is(err, errNoPlans):
+		return unread(focusfile.ReasonNoFile, err)
+	case err != nil:
+		return unread(focusfile.ReasonPlanUnreadable, err)
+	case len(found.projects) == 0 && flags.out == "":
+		fmt.Fprintf(stdout, "The run that wrote %s planned no project, so there is nothing to price.\n", root)
+		return nil
+	case len(found.projects) == 0:
+		return sayNothingToPrice(focusfile.NotAvailableFor(source, focusfile.ReasonNoProject), flags, stderr)
+	}
+	if ask.pricesDir == "" {
+		needs := found.neededBy(ask.usagePath, ask.moment, io.Discard)
+		if len(needs) > 0 {
+			if ask.built, err = pricesForPlan(ctx, needs, ask.now, stderr); err != nil {
+				return unread(focusfile.ReasonPricesNotBuilt, err)
+			}
+		}
+	}
+	var failed []error
+	for n, project := range found.projects {
+		flags.estimate.project = focusfile.ProjectName(project.name)
+		// The first takes the place of what the file held, and the others join it.
+		flags.estimate.alone = flags.estimate.alone && n == 0
+		if flags.out == "" {
+			fmt.Fprintf(stdout, "Project %s\n", flags.estimate.project)
+		}
+		if err := estimateProject(ctx, ask, project, flags, stdout, stderr); err != nil {
+			failed = append(failed, fmt.Errorf("project %s: %w", project.name, err))
+		}
+	}
+	if flags.estimate.optional {
+		for _, err := range failed {
+			fmt.Fprintf(stderr, "costroid: warning: %v\n", err)
+		}
+		return nil
+	}
+	return errors.Join(failed...)
+}
+
+// estimateProject prices the plan of one project of a directory, or notes that
+// it has none.
+func estimateProject(ctx context.Context, ask estimateAsk, project plannedProject, flags ingestRunFlags, stdout, stderr io.Writer) error {
+	if project.file != "" {
+		ask.planPath, ask.usagePath = project.file, project.usage(ask.usagePath)
+		return estimatePlan(ctx, ask, flags, stdout, stderr)
+	}
+	note := focusfile.NotAvailableFor(flags.estimate.source, focusfile.ReasonPlanFailed)
+	if flags.out == "" {
+		fmt.Fprintf(stdout, "No estimate: %s.\n", note.Sentence())
+		return nil
+	}
+	cli.Say(stderr, "costroid: project %s has no estimate: %s\n", project.name, note.Sentence())
+	return noteNotEstimated(flags, note, stderr)
+}

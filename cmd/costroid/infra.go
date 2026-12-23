@@ -67,7 +67,7 @@ var infraUsage = cli.Page{
 		"costroid infra usage --plan plan.json",
 	},
 	Flags: slices.Concat([]cli.Row{
-		{"--plan FILE", "the plan as terraform show -json or tofu show -json writes it, or the JSON of az deployment group what-if --no-pretty-print for a Bicep file or an ARM template, or of aws cloudformation describe-change-set --include-property-values for a stack, or of pulumi preview --json --show-sames for one of Pulumi's"},
+		{"--plan FILE", "the plan as terraform show -json or tofu show -json writes it, or the JSON of az deployment group what-if --no-pretty-print for a Bicep file or an ARM template, or of aws cloudformation describe-change-set --include-property-values for a stack, or of pulumi preview --json --show-sames for one of Pulumi's; or a directory of plans, each a project named after its path, as terragrunt run --all --json-out-dir writes it"},
 		{"--prices DIR", "a bundle costroid prices build wrote, or the --out of a build; without it, estimate builds the prices the plan needs and keeps them for the day"},
 		{"--out FILE", "the rows file the estimate's rows are added to, as JSON lines; without it, a table goes to stdout"},
 		{"--usage FILE", "the quantities the plan does not state; " + defaultUsageFile + " in the working directory, or beside the plan, when it is there. infra usage writes this file"},
@@ -186,7 +186,7 @@ func infraCommand(ctx context.Context, args []string, stdout, stderr io.Writer) 
 	return 0
 }
 
-func infraEstimate(ctx context.Context, args []string, now func() time.Time, stdout, stderr io.Writer) (failed error) {
+func infraEstimate(ctx context.Context, args []string, now func() time.Time, stdout, stderr io.Writer) error {
 	set := flag.NewFlagSet("infra estimate", flag.ContinueOnError)
 	planPath := set.String("plan", "", "")
 	pricesDir := set.String("prices", "", "")
@@ -240,20 +240,10 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 		}
 	}
 	flags := ingestRunFlags{out: *out, estimate: estimateFlags{source: *source, project: focusfile.ProjectName(*project), optional: *optional, alone: *replace, began: began}}
-	reason := focusfile.ReasonPlanUnreadable
 	if *out != "" {
 		if err := dropOpportunityNote(flags); err != nil {
 			return err
 		}
-		// The rows file can hold other estimates, and none of them says that
-		// this one is missing.
-		defer func() {
-			if failed != nil {
-				if err := noteNotEstimated(flags, focusfile.NotAvailableFor(*source, reason), stderr); err != nil {
-					failed = errors.Join(failed, err)
-				}
-			}
-		}()
 	}
 	if *unavailable != "" {
 		note := focusfile.NotAvailableFor(*source, *unavailable)
@@ -263,21 +253,57 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 		cli.Say(stderr, "costroid: the infrastructure estimate is not available: %s. No rows were added to %s\n", note.Sentence(), *out)
 		return noteNotEstimated(flags, note, stderr)
 	}
-	data, err := os.ReadFile(*planPath)
+	ask := estimateAsk{planPath: *planPath, pricesDir: *pricesDir, usagePath: *usagePath, trustKey: *trustKey, moment: moment, shape: shape, billing: *billing, now: now}
+	if info, err := os.Stat(*planPath); err == nil && info.IsDir() {
+		if *project != "" {
+			return mistaken(errors.New("--project names one plan, and --plan names a directory, where the path of each plan names its project"))
+		}
+		return estimatePlans(ctx, ask, flags, stdout, stderr)
+	}
+	return estimatePlan(ctx, ask, flags, stdout, stderr)
+}
+
+// estimateAsk is what an estimate of a plan reads, as the flags of the command
+// say it.
+type estimateAsk struct {
+	planPath, pricesDir, usagePath, trustKey string
+	moment                                   time.Time
+	shape                                    focus.Shape
+	billing                                  string
+	now                                      func() time.Time
+	// built holds the prices of every plan of a directory, nil for one plan.
+	built *prices.Bundle
+}
+
+// estimatePlan prices one plan.
+func estimatePlan(ctx context.Context, ask estimateAsk, flags ingestRunFlags, stdout, stderr io.Writer) (failed error) {
+	source, reason := flags.estimate.source, focusfile.ReasonPlanUnreadable
+	if flags.out != "" {
+		// The rows file can hold other estimates, and none of them says that
+		// this one is missing.
+		defer func() {
+			if failed != nil {
+				if err := noteNotEstimated(flags, focusfile.NotAvailableFor(source, reason), stderr); err != nil {
+					failed = errors.Join(failed, err)
+				}
+			}
+		}()
+	}
+	data, err := os.ReadFile(ask.planPath)
 	switch {
-	case errors.Is(err, fs.ErrNotExist) && *optional:
-		cli.Say(stderr, "costroid: the infrastructure estimate is not available: there is no plan at %s. The step before it failed or did not run, as its log says, or a fork's pull request got no secret. No rows were added to %s\n", *planPath, *out)
-		return noteNotEstimated(flags, focusfile.NotAvailable(*source), stderr)
+	case errors.Is(err, fs.ErrNotExist) && flags.estimate.optional:
+		cli.Say(stderr, "costroid: the infrastructure estimate is not available: there is no plan at %s. The step before it failed or did not run, as its log says, or a fork's pull request got no secret. No rows were added to %s\n", ask.planPath, flags.out)
+		return noteNotEstimated(flags, focusfile.NotAvailable(source), stderr)
 	case errors.Is(err, fs.ErrNotExist):
 		reason = focusfile.ReasonNoFile
-		return fmt.Errorf("plan %s does not exist: write it with terraform show -json plan.bin > %s, or pass --optional where that step can be skipped", *planPath, *planPath)
+		return fmt.Errorf("plan %s does not exist: write it with terraform show -json plan.bin > %s, or pass --optional where that step can be skipped", ask.planPath, ask.planPath)
 	case err != nil:
 		return err
 	}
-	of := estimated{path: *planPath, plan: data, shape: shape, billing: *billing}
-	p, err := parsePlan(*planPath, data)
+	of := estimated{path: ask.planPath, plan: data, shape: ask.shape, billing: ask.billing}
+	p, err := parsePlan(ask.planPath, data)
 	if errors.Is(err, plan.ErrUnchanged) {
-		return sayUnchanged(*planPath, flags, stdout, stderr)
+		return sayUnchanged(ask.planPath, flags, stdout, stderr)
 	}
 	if err != nil {
 		return err
@@ -286,7 +312,7 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 	if err != nil {
 		return err
 	}
-	of.usage = usageFile(*usagePath, *planPath)
+	of.usage = usageFile(ask.usagePath, ask.planPath)
 	file, err := readUsage(of.usage, mappingSet)
 	if err != nil {
 		return err
@@ -294,30 +320,32 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 	if of.usage != "" {
 		cli.Say(stderr, "costroid: read the usage file %s\n", of.usage)
 	}
-	trust, err := readTrustKey(*trustKey)
+	trust, err := readTrustKey(ask.trustKey)
 	if err != nil {
 		return err
 	}
 	var needs []estimate.Need
-	if *pricesDir == "" || !prices.Holds(*pricesDir) {
-		if needs, _, err = estimate.Needs(p, mappingSet, file, moment); err != nil {
+	if ask.pricesDir == "" || !prices.Holds(ask.pricesDir) {
+		if needs, _, err = estimate.Needs(p, mappingSet, file, ask.moment); err != nil {
 			return err
 		}
 		if len(needs) == 0 {
-			return estimateWithoutPrices(estimate.Options{Plan: p, Mappings: mappingSet, Usage: file, Bundle: prices.Empty(), At: moment}, of, flags, stdout, stderr)
+			return estimateWithoutPrices(estimate.Options{Plan: p, Mappings: mappingSet, Usage: file, Bundle: prices.Empty(), At: ask.moment}, of, flags, stdout, stderr)
 		}
 	}
 	var bundle *prices.Bundle
-	if *pricesDir == "" {
-		if bundle, err = pricesForPlan(ctx, needs, now, stderr); err != nil {
+	if ask.built != nil {
+		bundle = ask.built
+	} else if ask.pricesDir == "" {
+		if bundle, err = pricesForPlan(ctx, needs, ask.now, stderr); err != nil {
 			reason = focusfile.ReasonPricesNotBuilt
 			return err
 		}
-	} else if bundle, err = prices.Open(*pricesDir, trust); err != nil {
+	} else if bundle, err = prices.Open(ask.pricesDir, trust); err != nil {
 		reason = focusfile.ReasonNoPriceBundle
-		return fmt.Errorf("prices %s: %w", *pricesDir, err)
+		return fmt.Errorf("prices %s: %w", ask.pricesDir, err)
 	}
-	options := estimate.Options{Plan: p, Mappings: mappingSet, Usage: file, Bundle: bundle, At: moment}
+	options := estimate.Options{Plan: p, Mappings: mappingSet, Usage: file, Bundle: bundle, At: ask.moment}
 	result, err := estimate.Run(options)
 	if err != nil {
 		return err
@@ -328,7 +356,7 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 	if p.Partial && p.WhatIf == nil && p.Preview == nil {
 		fmt.Fprintf(stderr, "costroid: warning: the plan is not complete: it errored, defers changes, or does not plan every resource, so the estimate covers only what it plans\n")
 	}
-	if result.Unsigned != "" && *pricesDir != "" {
+	if result.Unsigned != "" && ask.pricesDir != "" {
 		cli.Say(stderr, "costroid: note: %s\n", result.Unsigned)
 	}
 	sayLeftOut(stderr, result)
@@ -338,7 +366,7 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 			verb = "starts"
 		}
 		cli.Say(stderr, "costroid: --at %s is before %s of price bundle %s %s, the first on %s: those parts are left out. Build the bundle from an older price list, or move --at\n",
-			moment.Format(prices.TimeLayout), count(result.Early, "price", "prices"), result.BundleID, verb, result.FirstStart.Format("2006-01-02"))
+			ask.moment.Format(prices.TimeLayout), count(result.Early, "price", "prices"), result.BundleID, verb, result.FirstStart.Format("2006-01-02"))
 	}
 	switch {
 	case result.PricesAge > focusfile.Stale:
@@ -356,8 +384,8 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 		fmt.Fprintf(stderr, "costroid: warning: the Google prices of bundle %s were read on %s, %d days before the plan, and Google may change a price any day. Build them again with COSTROID_GCP_API_KEY set: costroid prices build --provider google --region %s --service '%s' --out DIR\n",
 			result.BundleID, result.GoogleFrom.Format("2006-01-02"), result.GoogleAge, strings.Join(result.GoogleRegions, ","), strings.Join(result.GoogleServices, ","))
 	}
-	advice := usageAdvice(result, file, *planPath, *pricesDir, of.usage)
-	if *out == "" {
+	advice := usageAdvice(result, file, ask.planPath, ask.pricesDir, of.usage)
+	if flags.out == "" {
 		printEstimate(stdout, result)
 		if advice != "" {
 			fmt.Fprintf(stdout, "%s.\n", advice)

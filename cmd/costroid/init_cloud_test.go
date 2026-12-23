@@ -153,7 +153,6 @@ func TestInitSaysWhyItNamesNoDirectory(t *testing.T) {
 		{"modules/network/main.tf", "init found no directory of Terraform to plan: "},
 		{"dev/main.tf -prod/main.tf", `init found Terraform in 2 directories, "-prod" and dev, and the file it wrote plans one. The plan step`},
 		{"-a/a.tf -b/a.tf -c/a.tf -d/a.tf -e/a.tf main.tf", `init found Terraform in 6 directories, "-a", "-b", "-c", "-d" and 2 more, and `},
-		{"live/terragrunt.hcl", "This repository runs Terraform through Terragrunt, "},
 		{"-prod/main.tf", `init found Terraform in "-prod" alone, a name it does not write for you. `},
 	} {
 		files := map[string]string{}

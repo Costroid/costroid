@@ -39,6 +39,8 @@ var notRun = []string{"modules", "examples", "example", "tests", "testdata", "fi
 type foundTerraform struct {
 	directories []string
 	terragrunt  bool
+	// units are the files of Terragrunt.
+	units []string
 	// opentofu says that they run OpenTofu.
 	opentofu bool
 }
@@ -80,6 +82,8 @@ func (f foundTerraform) shippedNeeds(shipped string) string {
 	switch {
 	case directory != "" || !ownDirectory.MatchString(shipped):
 		return inDirectory(shipped, directory)
+	case f.terragrunt && ownDirectoryNote.MatchString(shipped):
+		return terragruntNeeds(shipped)
 	case f.terragrunt:
 		return "This repository runs Terraform through Terragrunt, and the file init wrote runs terraform alone. Change its plan step to one that saves a plan with Terragrunt. " + shipped
 	case len(f.directories) == 0:
@@ -103,7 +107,7 @@ const namedDirectories = 4
 // downloaded are left out.
 func findTerraform(root string) foundTerraform {
 	holds, called := map[string]bool{}, map[string]bool{}
-	terragrunt := false
+	terragrunt, units := false, []string(nil)
 	tofu := map[string]bool{}
 	// A directory that cannot be read names no file, and is no reason to stop.
 	_ = filepath.WalkDir(root, func(file string, entry fs.DirEntry, err error) error {
@@ -117,9 +121,12 @@ func findTerraform(root string) foundTerraform {
 			}
 			return nil
 		}
-		if name == "terragrunt.hcl" {
-			terragrunt = true
-			return fs.SkipAll
+		if strings.HasSuffix(name, ".hcl") && !strings.HasPrefix(name, ".") {
+			if within, err := filepath.Rel(root, file); err == nil {
+				units = append(units, filepath.ToSlash(within))
+			}
+			terragrunt = terragrunt || isUnit(name)
+			return nil
 		}
 		if !slices.ContainsFunc([]string{".tf", ".tofu", ".tf.json", ".tofu.json"}, func(end string) bool { return strings.HasSuffix(name, end) }) {
 			return nil
@@ -146,14 +153,18 @@ func findTerraform(root string) foundTerraform {
 	var own []string
 	for directory := range holds {
 		if !called[directory] && !slices.ContainsFunc(strings.Split(directory, "/"), func(part string) bool {
-			return slices.Contains(notRun, part)
+			// Terragrunt runs the modules themselves.
+			return slices.Contains(notRun, part) && !(terragrunt && part == "modules")
 		}) {
 			own = append(own, directory)
 		}
 	}
 	slices.Sort(own)
-	opentofu := openTofuRuns(root, own, slices.ContainsFunc(own, func(directory string) bool { return tofu[directory] }))
-	return foundTerraform{directories: own, terragrunt: terragrunt, opentofu: opentofu}
+	if !terragrunt {
+		units = nil
+	}
+	opentofu := openTofuRuns(root, append(unitDirectories(units), own...), slices.ContainsFunc(own, func(directory string) bool { return tofu[directory] }))
+	return foundTerraform{directories: own, terragrunt: terragrunt, units: units, opentofu: opentofu}
 }
 
 // modulesOf reads the directories the module blocks of a file name.

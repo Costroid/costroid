@@ -48,6 +48,14 @@ if [[ -n ${COSTROID_INFRASTRUCTURE_PLAN:-} && ! -e costroid-usage.yaml ]]; then
   [[ ! -e $beside ]] || usage=(--usage "$beside")
 fi
 
+# A directory holds a plan of each project in it, and is read where it is.
+directory=false
+if [[ -n ${COSTROID_INFRASTRUCTURE_PLAN:-} && -d $COSTROID_INFRASTRUCTURE_PLAN ]]; then
+  directory=true
+  [[ ${#project[@]} -eq 0 ]] ||
+    fail "infrastructure-project names one plan, and infrastructure-plan names the directory $COSTROID_INFRASTRUCTURE_PLAN, where the path of each plan names its project: leave infrastructure-project out"
+fi
+
 # refuse says why the plan cannot be read. With infrastructure-optional true,
 # the step goes on with no plan, and names the reason, the second argument,
 # for the estimate step's note.
@@ -83,11 +91,34 @@ show() {
   fi
 }
 
+# keep_key names the cache key of the prices the plan needs, the first
+# argument, for the steps that follow. The second says where the prices are.
+keep_key() {
+  local key=$1 prices=$2
+  # The key is empty when no resource of the plan needs a price: a build for
+  # that plan wrote no bundle, and the estimate reads none.
+  if [[ $prices != build && -n $key && ! -f $prices/CURRENT && ! -f $prices/manifest.json ]]; then
+    refuse "infrastructure-prices names $prices, which holds no price bundle" no_price_bundle
+  fi
+  if [[ $prices == build && -n $key ]]; then
+    # The restore key drops the day, so a bundle the cache kept on an earlier
+    # day stands in when AWS's price list does not answer.
+    printf 'cache-key=%s-%s\ncache-restore=%s-\n' "$key" "$(date -u +%Y-%m-%d)" "$key" >>"$GITHUB_OUTPUT"
+  fi
+}
+
 read_plan() {
   [[ -z ${COSTROID_INFRASTRUCTURE_FILE:-} ]] ||
     fail "name infrastructure-file or infrastructure-plan, not both: each is an estimate of the same change"
   local plan=$COSTROID_INFRASTRUCTURE_PLAN prices=${COSTROID_INFRASTRUCTURE_PRICES:-build} start key
   rm -f "$COSTROID_PLAN_JSON"
+  if [[ $directory == true ]]; then
+    if ! key=$(costroid prices build --for-plan "$plan" --cache-key "${usage[@]}"); then
+      refuse "costroid cannot read the plans in infrastructure-plan $plan, as the line above says" no_file
+    fi
+    keep_key "$key" "$prices"
+    return
+  fi
   [[ -f $plan ]] || refuse "infrastructure-plan names $plan, which does not exist" no_file
   # A saved plan is a zip, which starts with PK; JSON starts with a brace.
   start=$(LC_ALL=C head -c 64 -- "$plan" | LC_ALL=C tr -d '\000 \t\r\n' | LC_ALL=C head -c 2) || true
@@ -106,16 +137,7 @@ read_plan() {
     fi
     refuse "costroid cannot read infrastructure-plan $plan or its usage file, as the line above says" plan_unreadable
   fi
-  # The key is empty when no resource of the plan needs a price: a build for
-  # that plan wrote no bundle, and the estimate reads none.
-  if [[ $prices != build && -n $key && ! -f $prices/CURRENT && ! -f $prices/manifest.json ]]; then
-    refuse "infrastructure-prices names $prices, which holds no price bundle" no_price_bundle
-  fi
-  if [[ $prices == build && -n $key ]]; then
-    # The restore key drops the day, so a bundle the cache kept on an earlier
-    # day stands in when AWS's price list does not answer.
-    printf 'cache-key=%s-%s\ncache-restore=%s-\n' "$key" "$(date -u +%Y-%m-%d)" "$key" >>"$GITHUB_OUTPUT"
-  fi
+  keep_key "$key" "$prices"
 }
 
 # unavailable adds no rows and leaves the note that says why, a reason from
@@ -139,7 +161,8 @@ estimate() {
     unavailable "$COSTROID_UNAVAILABLE"
     return
   fi
-  if [[ $prices == build && -f $json ]]; then
+  [[ $directory == false ]] || json=$COSTROID_INFRASTRUCTURE_PLAN
+  if [[ $prices == build && -e $json ]]; then
     if [[ -z ${COSTROID_PRICES_KEY:-} ]]; then
       # Nothing needs a price: no resource is one a mapping prices, or a
       # change set holds no change. The estimate says which, names each
