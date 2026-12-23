@@ -29,6 +29,9 @@ type AvoidableCharge struct {
 	// form the resource is written in.
 	Add      string
 	Settings []AddedSetting
+	// Billed is the id the bill charges the resource under, for one of a plan
+	// read from states.
+	Billed OnBill
 }
 
 // AddedSetting is one setting of a resource to add, and the text to give it.
@@ -69,6 +72,9 @@ func (r *Result) Avoidable(o Options) []AvoidableCharge {
 				continue
 			}
 			if charge, pays := o.avoidable(rule, resource, priced[resource.Address]); pays {
+				if o.Plan.Standing != nil {
+					charge.Billed = o.billedAs(resource, r.Hours)
+				}
 				out = append(out, charge)
 			}
 		}

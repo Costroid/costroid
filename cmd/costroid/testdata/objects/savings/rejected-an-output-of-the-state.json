@@ -35,5 +35,10 @@
   "avoidable_charges": [],
   "unpriced": [],
   "condition_unknown": 0,
-  "outputs": {}
+  "outputs": {},
+  "to_follow": {
+    "as_of": "2026-12-15T12:00:00Z",
+    "currency": "USD",
+    "entries": []
+  }
 }

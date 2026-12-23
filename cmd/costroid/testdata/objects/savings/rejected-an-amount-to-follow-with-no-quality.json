@@ -1,0 +1,339 @@
+{
+  "schema": "costroid.savings/0.1",
+  "currency": "USD",
+  "cost_basis": "estimate",
+  "charge_period_start": "2026-12-01T00:00:00Z",
+  "charge_period_end": "2027-01-01T00:00:00Z",
+  "price_bundle": "0024d74a409d0493@sha256:16989082522b55baa6a4cda71223cb67fa6f448215b07038d99e50bc8db952c7",
+  "resources": {
+    "total": 9,
+    "priced": 6,
+    "billed_by_use": 1,
+    "without_charge": 2,
+    "unpriced": 0,
+    "with_cheaper_setting": 4
+  },
+  "list_cost": "688.384",
+  "list_cost_decrease": "184.754375",
+  "states": [
+    {
+      "name": "shop.json",
+      "resources": {
+        "total": 5,
+        "priced": 4,
+        "billed_by_use": 1,
+        "without_charge": 0,
+        "unpriced": 0,
+        "with_cheaper_setting": 4
+      },
+      "list_cost": "654.16",
+      "list_cost_decrease": "184.754375"
+    },
+    {
+      "name": "network.json",
+      "resources": {
+        "total": 4,
+        "priced": 2,
+        "billed_by_use": 0,
+        "without_charge": 2,
+        "unpriced": 0,
+        "with_cheaper_setting": 0
+      },
+      "list_cost": "34.224",
+      "list_cost_decrease": "0"
+    }
+  ],
+  "cheaper_settings": [
+    {
+      "state": "shop.json",
+      "address": "aws_db_instance.orders",
+      "instances": 1,
+      "rule": "rds_postgres_extended_support",
+      "already_runs": true,
+      "settings": [
+        {
+          "path": "engine_version",
+          "from": "13.20",
+          "to": "15"
+        }
+      ],
+      "page": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html",
+      "page_read": "2026-12-22",
+      "check": [
+        "engine_upgrade"
+      ],
+      "until": "2028-03-01T00:00:00Z",
+      "change": {
+        "currency": "USD",
+        "charge_period_start": "2026-12-01T00:00:00Z",
+        "charge_period_end": "2027-01-01T00:00:00Z",
+        "cost_basis": "estimate",
+        "list_cost_decrease": "148.8",
+        "quality": "complete",
+        "price_bundle": "0024d74a409d0493@sha256:16989082522b55baa6a4cda71223cb67fa6f448215b07038d99e50bc8db952c7"
+      },
+      "in_sum": true,
+      "keeps": "The instance class and the storage stay as they are.",
+      "apply": {
+        "when": "maintenance_window",
+        "does": "The database is down while it upgrades.",
+        "also": [
+          {
+            "path": "allow_major_version_upgrade",
+            "from": null,
+            "to": true
+          }
+        ],
+        "page": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_UpgradeDBInstance.Upgrading.html"
+      }
+    },
+    {
+      "state": "shop.json",
+      "address": "aws_ebs_volume.data",
+      "instances": 2,
+      "rule": "ebs_gp2_to_gp3",
+      "already_runs": true,
+      "settings": [
+        {
+          "path": "type",
+          "from": "gp2",
+          "to": "gp3"
+        },
+        {
+          "path": "iops",
+          "from": 3600,
+          "to": 3600
+        },
+        {
+          "path": "throughput",
+          "from": 0,
+          "to": 250
+        }
+      ],
+      "page": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+      "page_read": "2026-12-21",
+      "check": [],
+      "until": null,
+      "change": {
+        "currency": "USD",
+        "charge_period_start": "2026-12-01T00:00:00Z",
+        "charge_period_end": "2027-01-01T00:00:00Z",
+        "cost_basis": "estimate",
+        "list_cost_decrease": "32.234375",
+        "quality": "complete",
+        "price_bundle": "0024d74a409d0493@sha256:16989082522b55baa6a4cda71223cb67fa6f448215b07038d99e50bc8db952c7"
+      },
+      "in_sum": true,
+      "keeps": "It keeps the IOPS and the throughput that gp2 gives at this size.",
+      "apply": {
+        "when": "at_once",
+        "does": "The volume can stay in use. On an instance type of a previous generation AWS can need the instance stopped or the volume detached.",
+        "also": [],
+        "page": "https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_ModifyVolume.html"
+      }
+    },
+    {
+      "state": "shop.json",
+      "address": "aws_instance.web",
+      "instances": 1,
+      "rule": "ec2_previous_generation",
+      "already_runs": true,
+      "settings": [
+        {
+          "path": "instance_type",
+          "from": "m4.large",
+          "to": "m5.large"
+        }
+      ],
+      "page": "https://docs.aws.amazon.com/ec2/latest/instancetypes/pg.html",
+      "page_read": "2026-12-21",
+      "check": [
+        "image_drivers"
+      ],
+      "until": null,
+      "change": {
+        "currency": "USD",
+        "charge_period_start": "2026-12-01T00:00:00Z",
+        "charge_period_end": "2027-01-01T00:00:00Z",
+        "cost_basis": "estimate",
+        "list_cost_decrease": "3.72",
+        "quality": "assumed_usage",
+        "price_bundle": "0024d74a409d0493@sha256:16989082522b55baa6a4cda71223cb67fa6f448215b07038d99e50bc8db952c7"
+      },
+      "in_sum": true,
+      "keeps": "The newer type has the same vCPUs and at least the memory.",
+      "apply": {
+        "when": "at_once",
+        "does": "The instance stops for some minutes and starts on other hardware. A public address that is no Elastic IP changes.",
+        "before": "Install the ENA and NVMe drivers on the instance, and name each file system in /etc/fstab by its UUID or label, as AWS asks.",
+        "also": [],
+        "page": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/change-instance-type-of-ebs-backed-instance.html"
+      }
+    }
+  ],
+  "look_at": [],
+  "avoidable_charges": [
+    {
+      "state": "network.json",
+      "address": "aws_nat_gateway.main",
+      "instances": 1,
+      "rule": "nat_gateway_data_to_s3",
+      "already_runs": true,
+      "charge": {
+        "currency": "USD",
+        "pricing_unit": "GB",
+        "list_unit_price": "0.04",
+        "price_bundle": "0024d74a409d0493@sha256:16989082522b55baa6a4cda71223cb67fa6f448215b07038d99e50bc8db952c7"
+      },
+      "add": {
+        "type": "aws_vpc_endpoint",
+        "settings": [
+          {
+            "path": "service_name",
+            "to": "com.amazonaws.eu-central-1.s3"
+          },
+          {
+            "path": "vpc_endpoint_type",
+            "to": "Gateway"
+          }
+        ]
+      },
+      "page": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html",
+      "page_read": "2026-12-20",
+      "check": [
+        "open_connections",
+        "source_ip_policy"
+      ]
+    }
+  ],
+  "unpriced": [],
+  "condition_unknown": 0,
+  "to_follow": {
+    "as_of": "2026-12-15T12:00:00Z",
+    "currency": "USD",
+    "entries": [
+      {
+        "bill_ids": [
+          "arn:aws:rds:eu-central-1:123456789012:db:orders"
+        ],
+        "no_bill_id": null,
+        "list_cost_decrease": "148.8",
+        "quality": null,
+        "changes": [
+          {
+            "address": "aws_db_instance.orders",
+            "instances": 1,
+            "rule": "rds_postgres_extended_support",
+            "settings": [
+              {
+                "path": "engine_version",
+                "from": "13.20",
+                "to": "15"
+              },
+              {
+                "path": "allow_major_version_upgrade",
+                "from": null,
+                "to": true
+              }
+            ],
+            "add": null,
+            "page": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html",
+            "page_read": "2026-12-22"
+          }
+        ]
+      },
+      {
+        "bill_ids": [
+          "vol-a",
+          "vol-b"
+        ],
+        "no_bill_id": null,
+        "list_cost_decrease": "32.234375",
+        "quality": "complete",
+        "changes": [
+          {
+            "address": "aws_ebs_volume.data",
+            "instances": 2,
+            "rule": "ebs_gp2_to_gp3",
+            "settings": [
+              {
+                "path": "type",
+                "from": "gp2",
+                "to": "gp3"
+              },
+              {
+                "path": "iops",
+                "from": 3600,
+                "to": 3600
+              },
+              {
+                "path": "throughput",
+                "from": 0,
+                "to": 250
+              }
+            ],
+            "add": null,
+            "page": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+            "page_read": "2026-12-21"
+          }
+        ]
+      },
+      {
+        "bill_ids": [
+          "i-1"
+        ],
+        "no_bill_id": null,
+        "list_cost_decrease": "3.72",
+        "quality": "assumed_usage",
+        "changes": [
+          {
+            "address": "aws_instance.web",
+            "instances": 1,
+            "rule": "ec2_previous_generation",
+            "settings": [
+              {
+                "path": "instance_type",
+                "from": "m4.large",
+                "to": "m5.large"
+              }
+            ],
+            "add": null,
+            "page": "https://docs.aws.amazon.com/ec2/latest/instancetypes/pg.html",
+            "page_read": "2026-12-21"
+          }
+        ]
+      },
+      {
+        "bill_ids": [
+          "arn:aws:ec2:eu-central-1:123456789012:natgateway/nat-1"
+        ],
+        "no_bill_id": null,
+        "list_cost_decrease": null,
+        "quality": null,
+        "changes": [
+          {
+            "address": "aws_nat_gateway.main",
+            "instances": 1,
+            "rule": "nat_gateway_data_to_s3",
+            "settings": [],
+            "add": {
+              "type": "aws_vpc_endpoint",
+              "settings": [
+                {
+                  "path": "service_name",
+                  "to": "com.amazonaws.eu-central-1.s3"
+                },
+                {
+                  "path": "vpc_endpoint_type",
+                  "to": "Gateway"
+                }
+              ]
+            },
+            "page": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html",
+            "page_read": "2026-12-20"
+          }
+        ]
+      }
+    ]
+  }
+}

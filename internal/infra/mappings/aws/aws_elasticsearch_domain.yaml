@@ -36,6 +36,10 @@ sources:
     retrieved: 2026-12-22
     for: from November 7, 2026 the oldest versions pay the price of their instances again
     quote: "For these versions, the Extended Support charges are equal to your instance pricing for the extension period. Storage costs are not affected."
+  - url: https://github.com/aws-solutions-library-samples/cloud-intelligence-dashboards-framework/blob/f64aeb77b61ac26c3a06975a84ab41a0baaad583/dashboards/extended-support-cost-projection/extended-support-cost-projection.yaml
+    retrieved: 2026-12-23
+    for: the bill names a domain by its ARN, which AWS's own query of the Cost and Usage Report reads
+    quote: "split_part(c.line_item_resource_id, ':', 6) = osu.domainidentifier [...] concat('domain/', domainname)"
 usage:
   managed_storage_gb:
     kind: number
@@ -149,6 +153,8 @@ tables:
       24xlarge: "768"
       32xlarge: "1024"
 location: region()
+bill_id:
+  value: attr("arn")
 not_priced:
   - name: extended support version
     when: '!dated'
