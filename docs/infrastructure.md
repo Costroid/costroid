@@ -3038,7 +3038,25 @@ For a new stack that is every resource, and the comment does not say it. Set [`p
 - **The stack is new.** Give each parameter with no default a value in the same way. AWS keeps an empty stack of that name, in the status `REVIEW_IN_PROGRESS`, which costs nothing. The same `aws cloudformation deploy` creates it for real once you merge.
 - **The template is over 51,200 bytes.** [Name a bucket](#large-templates-and-sam) in `TEMPLATE_BUCKET`.
 - **A nested stack that changes** is named and not priced, because this change set does not hold its resources.
-- **Several stacks.** Repeat the step for each. In the later ones, put `cat "$RUNNER_TEMP/answer.json" >>"$RUNNER_TEMP/change-set.json"` in place of the `mv` line.
+- **[Several stacks](#several-stacks)** go in one list, in `STACK_NAME`.
+
+### Several stacks
+
+`STACK_NAME` takes a list, with a space between the names. A stack with a template of its own is written with it, and any other takes `TEMPLATE_FILE`:
+
+```yaml
+env:
+  TEMPLATE_FILE: infra/shop.yaml
+  STACK_NAME: shop-dev shop-prod jobs=infra/jobs.yaml
+```
+
+The step makes a change set of each, one after the other. One comment states the sum of them, and its table names the stack beside each resource. [The limits you set](#the-policy) hold that sum.
+
+- **A stack that AWS refuses.** The others keep their figures. The comment names the stack that has none, no limit counts as kept, and the `plan` job fails with AWS's reason in its log.
+- **A stack that reads another's output** with `Fn::ImportValue`. AWS makes its change set only once the other stack exports the value. So a pull request that adds both sides gets no estimate of the second stack until the first is deployed.
+- **The key** needs each stack in its policy, as one more entry of the first statement's `Resource`.
+- **The usage file** in the repository's root holds for all of them. A resource's name starts with its stack, as `shop-prod/Worker`.
+- **Another Region.** All the stacks of a list are in `AWS_REGION`. The stacks of a [CDK app](#the-cdk) each go to the Region the code gives them.
 
 ### Make a key that cannot deploy
 
@@ -3116,20 +3134,22 @@ The CDK writes a template for each stack, so `init` adds a step that has it do s
       - name: Synthesize
         run: |
           npm ci
-          npx cdk synth --quiet --no-notices "$STACK_NAME"
+          xargs npx cdk synth --quiet --no-notices <<<"$STACK_NAME"
 ```
 
 The lines before the last one follow your lock file: `npm`, `yarn`, `pnpm`, or `pip` for an app in Python. The hosts they install from are in `allowed-endpoints`. For another language, write its own install there.
 
-`STACK_NAME` is the one setting that names the stack, as `npx cdk list` prints it. Where your code gives the stack another name in AWS, with `stackName`, put that name after `--stack-name`. In place of a template in the repository, the `Change set` step reads the one the CDK wrote:
+`STACK_NAME` lists the stacks, each by the name `npx cdk list` prints first. `init` lists those your code names, ten at most, so take out the ones you do not deploy. In place of a template in the repository, the `Change set` step reads the one the CDK wrote for each. What AWS calls the stack, and its account and Region where your code states them, come from the CDK too:
 
 ```sh
-template=cdk.out/$STACK_NAME.template.json
-account=$(aws sts get-caller-identity --query Account --output text)
-TEMPLATE_BUCKET=cdk-hnb659fds-assets-$account-$AWS_REGION
+manifest=cdk.out/manifest.json
+name=$(jq -r --arg stack "$stack" '.artifacts[$stack].properties.stackName // $stack' "$manifest")
+place=$(jq -r --arg stack "$stack" '.artifacts[$stack].environment' "$manifest")
 ```
 
-Most of the CDK's templates are too large to go without a bucket, so the step uploads them to the one that `cdk bootstrap` made. Give the key the statement of [the part above](#large-templates-and-sam) for that bucket, such as `arn:aws:s3:::cdk-hnb659fds-assets-111122223333-us-east-1/costroid/*`.
+A stack your code gives no Region goes to `AWS_REGION`. One of another account than the key's gets no change set, and the comment names it.
+
+Most of the CDK's templates are too large to go without a bucket, so the step uploads them to the one that `cdk bootstrap` made. Give the key the statement of [the part above](#large-templates-and-sam) for that bucket in each Region, such as `arn:aws:s3:::cdk-hnb659fds-assets-111122223333-us-east-1/costroid/*`.
 
 - **The app looks something up in AWS.** The step cannot ask, so commit `cdk.context.json`, and give the stack its account and Region in the code.
 - **The app needs more than its packages**, such as a web page it uploads or another package of the repository. Build it in the same step, before the last line.

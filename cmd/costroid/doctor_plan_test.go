@@ -124,3 +124,36 @@ func TestDoctorLeavesASettingThePipelineSets(t *testing.T) {
 		}
 	}
 }
+
+// TestDoctorReadsEachStackOfAList holds the entries of STACK_NAME to the
+// repository one by one: the template of its own that an entry names, and the
+// one of TEMPLATE_FILE where an entry names none.
+func TestDoctorReadsEachStackOfAList(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "shop.yaml"), plainTemplate)
+	writeFile(t, filepath.Join(root, "sam.yaml"), samTemplate)
+	const bucket = "ci.yml names no bucket in TEMPLATE_BUCKET, and AWS reads the code of a SAM app from one"
+	for list, want := range map[string][]string{
+		"shop jobs=shop.yaml":             nil,
+		"shop=shop.yaml jobs=sam.yaml":    {bucket},
+		"shop=shop.yaml jobs=$TEMPLATE":   nil,
+		"shop my-stack=gone.yaml":         {"ci.yml still sets STACK_NAME to my-stack, the example's", "ci.yml gives the stack my-stack the template gone.yaml, which this repository does not hold"},
+		"shop=gone.yaml jobs=/dev/null/a": {"ci.yml gives the stack shop the template gone.yaml, which this repository does not hold", "ci.yml gives the stack jobs the template /dev/null/a, which this repository does not hold"},
+	} {
+		template := "shop.yaml"
+		if !strings.Contains(list, "shop ") {
+			// No entry reads it.
+			template = "none.yaml"
+		}
+		got := planSettingLines(root, "ci.yml", map[string]string{"plan": templatePlans[stackRecipe], stackTemplate: template, stackName: list, stackBucket: ""})
+		if len(got) != len(want) {
+			t.Errorf("%s: doctor says %v, want %q", list, got, want)
+			continue
+		}
+		for i := range want {
+			if !strings.Contains(got[i].fact, want[i]) {
+				t.Errorf("%s: doctor says %q, want %q", list, got[i].fact, want[i])
+			}
+		}
+	}
+}

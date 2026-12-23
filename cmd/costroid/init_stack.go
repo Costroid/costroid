@@ -61,13 +61,17 @@ var (
 	// cdkStack is a stack that the code of an app makes, by the name the CDK
 	// lists it under.
 	cdkStack = regexp.MustCompile("\\b\\w*Stack\\w*\\(\\s*(?:app|self\\.app|this\\.app)\\s*,\\s*[\"'`]([A-Za-z][A-Za-z0-9-]*)[\"'`]")
+	// commentLine is a line of the code that is a comment, in the languages init
+	// reads an app in.
+	commentLine = regexp.MustCompile(`(?m)^[ \t]*(?://|#|\*).*$`)
 	// cdkQualifier is a word the CDK takes for the name of its bucket.
 	cdkQualifier = regexp.MustCompile(`^[a-z0-9]{1,10}$`)
 
 	// The parts of the recipe that change for a CDK app.
-	stackTemplateLines = regexp.MustCompile(`(?m)^()  # The template, from the repository's root, and the stack it is deployed to\.\n  TEMPLATE_FILE: .*$`)
+	stackTemplateLines = regexp.MustCompile(`(?m)^()  # The template, from the repository's root, and the stack it is deployed to\.\n(?:  #.*\n)*  TEMPLATE_FILE: .*$`)
 	stackBucketLines   = regexp.MustCompile(`(?m)^()  # A bucket of yours in that Region.*\n(?:  #.*\n)*  TEMPLATE_BUCKET: ""\n`)
-	stackScript        = regexp.MustCompile(`(?m)^()          template=\$TEMPLATE_FILE$`)
+	stackTemplateOf    = regexp.MustCompile(`(?m)^()            template=\$TEMPLATE_FILE\n            case \$stack in .*$`)
+	stackPlaced        = regexp.MustCompile(`(?m)^()              set --$`)
 	stackStep          = regexp.MustCompile(`(?m)^()      # A change set holds the resources before the change and after it, and$`)
 	awsHost            = regexp.MustCompile(`(?m)^( +)\*\.amazonaws\.com:443$`)
 	// cdkHeader words the recipe's header for a CDK app.
@@ -161,7 +165,7 @@ func findApp(root, app string) foundStack {
 				continue
 			}
 			text, _ := readStart(at(directory, source.Name()))
-			for _, match := range cdkStack.FindAllSubmatch(text, -1) {
+			for _, match := range cdkStack.FindAllSubmatch(codeOf(text), -1) {
 				if name := string(match[1]); !slices.Contains(found.stacks, name) {
 					found.stacks = append(found.stacks, name)
 				}
@@ -171,6 +175,9 @@ func findApp(root, app string) foundStack {
 	found.installs, found.hosts = installsApp(root, app)
 	return found
 }
+
+// codeOf is a source with no line that is a comment alone.
+func codeOf(source []byte) []byte { return commentLine.ReplaceAll(source, nil) }
 
 // installsApp says how the packages of a CDK app are installed, by the lock
 // file nearest to it, and which hosts that reaches.
@@ -209,7 +216,8 @@ func (f foundStack) synthesizes() string {
 	if strings.Contains(f.installs, "venv") {
 		command = "npx --yes aws-cdk@2 synth"
 	}
-	return command + ` --quiet --no-notices "$STACK_NAME"`
+	// The list goes through xargs, which gives the CDK each name of it alone.
+	return "xargs " + command + ` --quiet --no-notices <<<"$STACK_NAME"`
 }
 
 // lines are those the workflow or the template takes from what init found. A
@@ -228,20 +236,35 @@ func (f foundStack) lines(host string) []recipeLine {
 		return lines
 	}
 	var lines []recipeLine
-	if len(f.stacks) > 0 {
-		lines = append(lines, recipeLine{stackSetting(stackName), f.stacks[0]})
-	}
 	if host != githubHost {
+		if len(f.stacks) > 0 {
+			lines = append(lines, recipeLine{stackSetting(stackName), f.stacks[0]})
+		}
 		return lines
 	}
-	const inScript = "          "
-	script := strings.Join([]string{
-		"# The CDK names a template after its stack, and its own bucket after the",
-		"# account and the Region.",
-		"template=" + path.Join(f.app, cdkOutput) + "/$STACK_NAME.template.json",
+	if len(f.stacks) > 0 {
+		lines = append(lines, recipeLine{stackSetting(stackName), strings.Join(f.stacks[:min(len(f.stacks), maxPlanJobs)], " ")})
+	}
+	const inScript, inStack = "          ", "              "
+	output := path.Join(f.app, cdkOutput)
+	placed := strings.Join([]string{
+		"# The CDK says what AWS calls the stack, and which account and Region it",
+		"# is for where the code states them. The CDK's own bucket is named after",
+		"# both.",
+		"manifest=" + output + "/manifest.json",
+		`name=$(jq -r --arg stack "$stack" '.artifacts[$stack].properties.stackName // $stack' "$manifest")`,
+		`place=$(jq -r --arg stack "$stack" '.artifacts[$stack].environment' "$manifest")`,
 		"account=$(aws sts get-caller-identity --query Account --output text)",
+		`IFS=/ read -r _ _ owner region <<<"$place"`,
+		`if [ "$owner" != unknown-account ] && [ "$owner" != "$account" ]; then`,
+		`  echo "::error::$stack is for another AWS account than the one the key is of."`,
+		"  exit 1",
+		"fi",
+		`[ "$region" = unknown-region ] || AWS_REGION=$region`,
 		"TEMPLATE_BUCKET=cdk-" + f.qualifier + "-assets-$account-$AWS_REGION",
-	}, "\n"+inScript)
+		"stack=$name",
+		"set --",
+	}, "\n"+inStack)
 	step := `      # Has the CDK write the templates, which runs the branch's code, so this step
       # gets no credential. Put what else your app needs to be built before it.
       - name: Synthesize
@@ -251,9 +274,10 @@ func (f foundStack) lines(host string) []recipeLine {
 	}
 	step += "        run: |\n" + inScript + strings.ReplaceAll(f.installs+"\n"+f.synthesizes(), "\n", "\n"+inScript) + "\n"
 	return append(lines,
-		recipeLine{stackTemplateLines, "  # The stack, by the name npx cdk list gives it."},
+		recipeLine{stackTemplateLines, "  # The stack, by the name npx cdk list gives it. For several, list them with a\n  # space between."},
 		recipeLine{stackBucketLines, ""},
-		recipeLine{stackScript, strings.ReplaceAll(inScript+script, "$", "$$")},
+		recipeLine{stackTemplateOf, strings.ReplaceAll("            template="+output+"/$stack.template.json", "$", "$$")},
+		recipeLine{stackPlaced, strings.ReplaceAll(inStack+placed, "$", "$$")},
 		recipeLine{stackStep, strings.ReplaceAll(step, "$", "$$") + "      # A change set holds the resources before the change and after it, and"},
 		recipeLine{awsHost, strings.Join(f.hosts, "\n            ") + "\n            *.amazonaws.com:443"},
 	)
@@ -280,11 +304,15 @@ func (f foundStack) needs(shipped string) string {
 		if len(f.stacks) > 0 {
 			left = []string{stackRegion}
 		}
+		stacks := "prices a stack of it."
+		if len(f.stacks) > 1 {
+			stacks = "prices the stacks of it."
+		}
 		where := "the repository's root"
 		if f.app != "." {
 			where = f.app
 		}
-		words = []string{"holds CloudFormation and", "holds a CDK app and", prices, "prices a stack of it. The step Synthesize builds the app of " + where + "."}
+		words = []string{"holds CloudFormation and", "holds a CDK app and", prices, stacks + " The step Synthesize builds the app of " + where + "."}
 	case f.template == "":
 		return shipped
 	case f.sam:
@@ -300,21 +328,26 @@ func (f foundStack) needs(shipped string) string {
 		setting += " TEMPLATE_BUCKET names a bucket the key can write to, since AWS reads the code of a SAM app from one."
 	}
 	if f.app != "" {
-		setting += " The change set step uploads the template to the bucket that cdk bootstrap made."
+		setting += " The change set step uploads each template to the bucket that cdk bootstrap made."
 	}
 	return strings.NewReplacer(append(words, sets, setting, changes, "says what the key needs.")...).Replace(shipped)
 }
 
-// notes say which stacks the workflow leaves.
+// notes say which stacks the workflow prices and which it leaves.
 func (f foundStack) notes() []string {
-	const several = " " + cli.Documentation + "/infrastructure#price-a-cloudformation-stack-on-each-pull-request says how to price several stacks."
+	const (
+		list    = " To price it too, name its stack in STACK_NAME after the first, as jobs="
+		several = " " + cli.Documentation + "/infrastructure#several-stacks says more."
+	)
 	switch {
+	case len(f.stacks) > maxPlanJobs:
+		return []string{fmt.Sprintf("init found %d stacks in the app, %s, and STACK_NAME lists the first %d. Keep those you deploy.", len(f.stacks), firstOf(f.stacks), maxPlanJobs) + several}
 	case len(f.stacks) > 1:
-		return []string{fmt.Sprintf("init found %d stacks in the app, %s, and STACK_NAME is the first.", len(f.stacks), firstOf(f.stacks)) + several}
+		return []string{fmt.Sprintf("init found %d stacks in the app, and STACK_NAME lists them: %s. Take out those you do not deploy.", len(f.stacks), firstOf(f.stacks)) + several}
 	case len(f.others) == 1:
-		return []string{"init found another template, " + f.others[0] + ", and the workflow does not price it." + several}
+		return []string{"init found another template, " + f.others[0] + ", and the workflow does not price it." + list + f.others[0] + "." + several}
 	case len(f.others) > 1:
-		return []string{fmt.Sprintf("init found %d other templates, %s, and the workflow does not price them.", len(f.others), firstOf(f.others)) + several}
+		return []string{fmt.Sprintf("init found %d other templates, %s, and the workflow does not price them.", len(f.others), firstOf(f.others)) + strings.Replace(list, "price it too", "price one too", 1) + f.others[0] + "." + several}
 	}
 	return nil
 }
