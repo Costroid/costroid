@@ -9,6 +9,7 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"regexp"
 	"slices"
@@ -136,6 +137,20 @@ func Parse(data []byte) (*File, error) {
 	var doc document
 	if err := decoder.Decode(&doc); err != nil {
 		return nil, fmt.Errorf("the usage file: %w", err)
+	}
+	for {
+		// A closing --- leaves a document that holds nothing.
+		var later any
+		err := decoder.Decode(&later)
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return nil, fmt.Errorf("the usage file: %w", err)
+		}
+		if later != nil {
+			return nil, errors.New("the usage file holds more than one YAML document, and only the first would be read, so put every entry in one")
+		}
 	}
 	switch holds := doc.Billed != nil || doc.Typical != nil; {
 	case doc.Version != Version && doc.Version != BillVersion:

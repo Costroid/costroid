@@ -105,6 +105,7 @@ func TestAFileThatIsNotAUsageFileIsRefused(t *testing.T) {
 		"version: 1\nresources:\n  aws_instance:\n    hours: \"\"\n": "is empty",
 		"version: 1\nresources: {}\nextra: true\n":                   "field extra not found",
 		"version: 1\nresources:\n  aws_instance:\n    hours: true\n": `"true" is not a number or a text`,
+		"version: 1\nresources: {}\n---\nversion: 1\n":               "more than one YAML document",
 	} {
 		if _, err := Parse([]byte(text)); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%q: %v, want %q", text, err, want)
