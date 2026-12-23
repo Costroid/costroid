@@ -1,0 +1,8 @@
+version: 1
+resources:
+  aws_dsql_cluster.orders:
+    dpus: 30000000
+    storage_gb: 120
+    recovery_storage_gb: 40
+  aws_dms_replication_config.stated:
+    dcu_hours: 2100

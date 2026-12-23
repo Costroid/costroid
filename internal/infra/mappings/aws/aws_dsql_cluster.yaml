@@ -1,0 +1,83 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_dsql_cluster
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-23
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AuroraDSQL/20261210235033/eu-central-1/index.csv
+    retrieved: 2026-12-23
+    for: the usage types of the processing units, of storage and of point-in-time recovery
+    sha256: f2f023dbcecc672100e083a663be1c798f058898239ff17085cb29d1c00b8857
+  - url: https://aws.amazon.com/rds/aurora/dsql/pricing/
+    retrieved: 2026-12-23
+    for: a cluster with no work has no processing units
+    quote: "When your cluster is idle, usage automatically scales to zero and you incur no DPU charges."
+  - url: https://aws.amazon.com/rds/aurora/dsql/pricing/
+    retrieved: 2026-12-23
+    for: data is billed once in each Region that holds it
+    quote: "You only pay for one logical copy of your data per Region."
+  - url: https://aws.amazon.com/rds/aurora/dsql/pricing/
+    retrieved: 2026-12-23
+    for: a write that is copied to another Region is billed again
+    quote: "These replicated writes incur extra DPU charges equal to the cost of the originating writes."
+  - url: https://aws.amazon.com/rds/aurora/dsql/pricing/
+    retrieved: 2026-12-23
+    for: the free tier is the account's, so it is said beside the price and not taken off
+    quote: "Each month, your first 100,000 DPUs and 1 GB of storage are free and automatically applied to your monthly bill."
+  - url: https://aws.amazon.com/rds/aurora/dsql/pricing/
+    retrieved: 2026-12-23
+    for: point-in-time recovery is billed apart
+    quote: "PITR storage and restore are not included in the Aurora DSQL free tier."
+usage:
+  dpus:
+    kind: number
+    unit: DPUs
+    description: The distributed processing units (DPUs) the cluster uses in a month, those of its streams and of the writes it copies to another Region included. CloudWatch states them as TotalDPU.
+  storage_gb:
+    kind: number
+    unit: GB
+    description: The data the cluster holds on average in a month. A cluster in two Regions holds it in each.
+  recovery_storage_gb:
+    kind: number
+    unit: GB
+    description: The data point-in-time recovery keeps on average in a month, for a cluster that has it.
+location: region()
+by_use: "true"
+not_priced:
+  - name: free tier
+    note: true
+    when: usage_stated("dpus") || usage_stated("storage_gb")
+    reason: AWS gives each account 100,000 DPUs and 1 GB of storage a month free over all its clusters. The estimate states the list price and takes nothing off for it.
+components:
+  - name: processing units
+    service: AuroraDSQL
+    class: ondemand
+    category: Databases
+    unit: DPUs
+    where:
+      Region Code: region()
+      operation: '"PayPerRequest"'
+    quantity: usage("dpus")
+  - name: storage
+    service: AuroraDSQL
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where:
+      Region Code: region()
+      operation: '"StandardStorage"'
+    quantity: usage("storage_gb")
+  - name: recovery storage
+    service: AuroraDSQL
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: usage_stated("recovery_storage_gb")
+    where:
+      Region Code: region()
+      operation: '"PITRStorage"'
+    quantity: usage("recovery_storage_gb")

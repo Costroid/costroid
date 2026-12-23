@@ -1490,3 +1490,18 @@ groups:
     part_of: azurerm_monitor_workspace
     types:
       - azurerm_monitor_alert_prometheus_rule_group
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/managed-disks/
+      retrieved: 2026-12-23
+      for: a disk is charged, and the page names no charge for a disk access, which joins disks to a private endpoint that is charged itself
+      quote: "are priced to the closest tier that accommodates the specific disk size and are billed on an hourly basis."
+    part_of: azurerm_private_endpoint
+    types:
+      - azurerm_disk_access
+  - source:
+      url: https://learn.microsoft.com/en-us/answers/questions/790567/what-is-cost-of-azure-resource-guard-used-for-mua
+      retrieved: 2026-12-23
+      for: a resource guard is free
+      quote: "Multi User Authorization (MUA) is free of cost by itself. So, no additional charges due to creating or using resource guards."
+    types:
+      - azurerm_data_protection_resource_guard

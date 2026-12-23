@@ -178,6 +178,9 @@
   "azure-native:app:ContainerApp": {
    "as": "Microsoft.App/containerApps"
   },
+  "azure-native:app:ContainerAppsAuthConfig": {
+   "as": "Microsoft.App/containerApps/authConfigs"
+  },
   "azure-native:app:DaprComponent": {
    "as": "Microsoft.App/managedEnvironments/daprComponents"
   },
@@ -201,6 +204,9 @@
   },
   "azure-native:applicationinsights:Component": {
    "as": "Microsoft.Insights/components"
+  },
+  "azure-native:applicationinsights:ComponentLinkedStorageAccount": {
+   "as": "Microsoft.Insights/components/linkedStorageAccounts"
   },
   "azure-native:applicationinsights:ProactiveDetectionConfiguration": {
    "as": "Microsoft.Insights/components/ProactiveDetectionConfigs"
@@ -397,6 +403,9 @@
   "azure-native:compute:Disk": {
    "as": "Microsoft.Compute/disks"
   },
+  "azure-native:compute:DiskAccess": {
+   "as": "Microsoft.Compute/diskAccesses"
+  },
   "azure-native:compute:DiskEncryptionSet": {
    "as": "Microsoft.Compute/diskEncryptionSets"
   },
@@ -465,6 +474,9 @@
   },
   "azure-native:containerservice:AgentPool": {
    "as": "Microsoft.ContainerService/managedClusters/agentPools"
+  },
+  "azure-native:containerservice:MaintenanceConfiguration": {
+   "as": "Microsoft.ContainerService/managedClusters/maintenanceConfigurations"
   },
   "azure-native:containerservice:ManagedCluster": {
    "as": "Microsoft.ContainerService/managedClusters"
@@ -579,6 +591,9 @@
   },
   "azure-native:dataprotection:DppResourceGuardProxy": {
    "as": "Microsoft.DataProtection/backupVaults/backupResourceGuardProxies"
+  },
+  "azure-native:dataprotection:ResourceGuard": {
+   "as": "Microsoft.DataProtection/resourceGuards"
   },
   "azure-native:dbformysql:AzureADAdministrator": {
    "as": "Microsoft.DBforMySQL/flexibleServers/administrators"
@@ -739,6 +754,9 @@
   "azure-native:fabric:FabricCapacity": {
    "as": "Microsoft.Fabric/capacities"
   },
+  "azure-native:features:SubscriptionFeatureRegistration": {
+   "as": "Microsoft.Features/featureProviders/subscriptionFeatureRegistrations"
+  },
   "azure-native:frontdoor:Policy": {
    "as": "Microsoft.Network/frontDoorWebApplicationFirewallPolicies"
   },
@@ -852,6 +870,9 @@
   },
   "azure-native:machinelearningservices:Workspace": {
    "as": "Microsoft.MachineLearningServices/workspaces"
+  },
+  "azure-native:machinelearningservices:WorkspaceConnection": {
+   "as": "Microsoft.MachineLearningServices/workspaces/connections"
   },
   "azure-native:maintenance:ConfigurationAssignment": {
    "as": "Microsoft.Maintenance/configurationAssignments"

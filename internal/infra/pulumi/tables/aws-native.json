@@ -19,6 +19,7 @@
   "AWS::CloudFormation::Macro",
   "AWS::CloudFormation::WaitCondition",
   "AWS::CloudFormation::WaitConditionHandle",
+  "AWS::DSQL::Stream",
   "AWS::DocDB::DBCluster",
   "AWS::EC2::NetworkAclEntry",
   "AWS::EC2::VPNGatewayRoutePropagation",
@@ -392,6 +393,9 @@
   "aws-native:cloudfront:ResponseHeadersPolicy": {
    "as": "AWS::CloudFront::ResponseHeadersPolicy"
   },
+  "aws-native:cloudfront:TrustStore": {
+   "as": "AWS::CloudFront::TrustStore"
+  },
   "aws-native:cloudfront:VpcOrigin": {
    "as": "AWS::CloudFront::VpcOrigin"
   },
@@ -566,6 +570,9 @@
   "aws-native:dms:EventSubscription": {
    "as": "AWS::DMS::EventSubscription"
   },
+  "aws-native:dms:ReplicationConfig": {
+   "as": "AWS::DMS::ReplicationConfig"
+  },
   "aws-native:dms:ReplicationInstance": {
    "as": "AWS::DMS::ReplicationInstance"
   },
@@ -589,6 +596,9 @@
   },
   "aws-native:docdb:GlobalCluster": {
    "as": "AWS::DocDB::GlobalCluster"
+  },
+  "aws-native:dsql:Cluster": {
+   "as": "AWS::DSQL::Cluster"
   },
   "aws-native:dynamodb:GlobalTable": {
    "as": "AWS::DynamoDB::GlobalTable"
@@ -959,6 +969,12 @@
   "aws-native:elasticloadbalancingv2:TargetGroup": {
    "as": "AWS::ElasticLoadBalancingV2::TargetGroup"
   },
+  "aws-native:elasticloadbalancingv2:TrustStore": {
+   "as": "AWS::ElasticLoadBalancingV2::TrustStore"
+  },
+  "aws-native:elasticloadbalancingv2:TrustStoreRevocation": {
+   "as": "AWS::ElasticLoadBalancingV2::TrustStoreRevocation"
+  },
   "aws-native:elasticsearch:Domain": {
    "as": "AWS::Elasticsearch::Domain"
   },
@@ -1304,6 +1320,15 @@
   "aws-native:lambda:WebFunction": {
    "as": "AWS::Lambda::WebFunction"
   },
+  "aws-native:logs:Delivery": {
+   "as": "AWS::Logs::Delivery"
+  },
+  "aws-native:logs:DeliveryDestination": {
+   "as": "AWS::Logs::DeliveryDestination"
+  },
+  "aws-native:logs:DeliverySource": {
+   "as": "AWS::Logs::DeliverySource"
+  },
   "aws-native:logs:Destination": {
    "as": "AWS::Logs::Destination"
   },
@@ -1379,6 +1404,9 @@
   "aws-native:msk:Topic": {
    "as": "AWS::MSK::Topic"
   },
+  "aws-native:msk:VpcConnection": {
+   "as": "AWS::MSK::VpcConnection"
+  },
   "aws-native:mwaa:Environment": {
    "as": "AWS::MWAA::Environment"
   },
@@ -1430,6 +1458,9 @@
   "aws-native:opensearchserverless:Collection": {
    "as": "AWS::OpenSearchServerless::Collection"
   },
+  "aws-native:opensearchserverless:CollectionGroup": {
+   "as": "AWS::OpenSearchServerless::CollectionGroup"
+  },
   "aws-native:opensearchserverless:LifecyclePolicy": {
    "as": "AWS::OpenSearchServerless::LifecyclePolicy"
   },
@@ -1438,6 +1469,9 @@
   },
   "aws-native:opensearchserverless:SecurityPolicy": {
    "as": "AWS::OpenSearchServerless::SecurityPolicy"
+  },
+  "aws-native:opensearchserverless:VpcEndpoint": {
+   "as": "AWS::OpenSearchServerless::VpcEndpoint"
   },
   "aws-native:opensearchservice:Domain": {
    "as": "AWS::OpenSearchService::Domain"

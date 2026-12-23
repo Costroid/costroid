@@ -1,0 +1,47 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_sns_topic_data_protection_policy
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-23
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSNS/20261215164132/eu-central-1/index.csv
+    retrieved: 2026-12-23
+    for: the groups of the data scanned and of the audit reports
+    sha256: 066ea7468b2d18962b11d57a7e8f2f064a2727fbf54eefb1dd698f32e65251aa
+  - url: https://aws.amazon.com/sns/pricing/
+    retrieved: 2026-12-23
+    for: a policy is billed for what it scans, and for the reports of an audit
+    quote: "the amount of payload data that is scanned"
+usage:
+  scanned_gb:
+    kind: number
+    unit: GB
+    description: The message data the policy scans in a month. Each message counts as at least 1 KB.
+  audit_report_gb:
+    kind: number
+    unit: GB
+    description: The audit report data the policy writes in a month, for one with an audit statement.
+location: region()
+by_use: "true"
+components:
+  - name: scanning
+    service: AmazonSNS
+    class: ondemand
+    category: Integration
+    unit: GB
+    where:
+      Group: '"SNS-MDP-Scanning"'
+    quantity: usage("scanned_gb")
+  - name: audit reports
+    service: AmazonSNS
+    class: ondemand
+    category: Integration
+    unit: GB
+    when: 'usage_stated("audit_report_gb") || attr("policy", "").contains("Audit")'
+    where:
+      Group: '"SNS-MDP-AuditReporting"'
+    quantity: usage("audit_report_gb")

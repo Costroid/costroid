@@ -1,0 +1,65 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_dms_replication_config
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-23
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDatabaseMigrationSvc/20261210175405/eu-central-1/index.csv
+    retrieved: 2026-12-23
+    for: the usage types of DMS Serverless by capacity, in one zone and in two
+    sha256: 6936b4eb5b27971c916d18927b7f9705eeccbb287dd5fda3d37156e1db3e110c
+  - url: https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Serverless.Components.html
+    retrieved: 2026-12-23
+    for: a replication is billed for the capacity it uses
+    quote: "AWS DMS bills your account for each DCU that your replication is currently using."
+  - url: https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Serverless.Components.html
+    retrieved: 2026-12-23
+    for: the least capacity of a replication that keeps running
+    quote: "This is also the minimum DCU that autoscaling could scale down to."
+  - url: https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Serverless.Components.html
+    retrieved: 2026-12-23
+    for: the least capacity when none is stated
+    quote: "Leave blank to use the default value of 1 DCU."
+  - url: https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Serverless.Components.html
+    retrieved: 2026-12-23
+    for: a replication that only loads the data ends, and its capacity with it
+    quote: "For a full-load replication, AWS DMS deprovisions the DCUs as soon as the replication completes successfully."
+  - url: https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Serverless.Components.html
+    retrieved: 2026-12-23
+    for: a replication is billed from its start
+    quote: "You are billed for the replication while it runs and for the scaled-down capacity during the 48-hour period."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/v6.75.0/website/docs/r/dms_replication_config.html.markdown
+    retrieved: 2026-12-23
+    for: a replication the plan does not start is started by hand
+    quote: "Whether to run or stop the serverless replication, default is false."
+usage:
+  dcu_hours:
+    kind: number
+    unit: DCU-Hours
+    description: The hours of DMS capacity units (DCUs) the replication uses in a month, as 4 DCUs over 100 hours are 400.
+let:
+  zones: 'attr("compute_config[0].multi_az", false) ? "Multiple" : "Single"'
+  # A replication that goes on after its first load holds at least its least capacity.
+  runs_on: 'attr("start_replication", false) && attr("replication_type") != "full-load"'
+location: region()
+by_use: '!runs_on'
+not_priced:
+  - name: data transfer
+    reason: Data to a database in another zone, another Region or outside AWS depends on traffic the plan does not state.
+components:
+  - name: capacity
+    service: AWSDatabaseMigrationSvc
+    class: ondemand
+    category: Migration
+    unit: DCU-Hours
+    # A capacity of 4 DCUs costs four times one of 1 DCU, in every row of the list.
+    where:
+      Type: '"Serverless"'
+      Availability Zone: 'zones'
+      Capacity Usage: '"1"'
+      Region Code: 'region()'
+    quantity: 'runs_on ? usage("dcu_hours", attr("compute_config[0].min_capacity_units", 1) * month_hours(), "it is the least capacity, which the replication holds while it runs") : usage("dcu_hours")'
