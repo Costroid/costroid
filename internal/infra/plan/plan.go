@@ -434,6 +434,7 @@ func newPlan() *Plan {
 func (p *Plan) add(r Resource) {
 	p.number++
 	r.n = p.number
+	r.openJSON()
 	p.Resources = append(p.Resources, r)
 	if r.Deletes() {
 		p.absent[r.configAddress] = append(p.absent[r.configAddress], r)

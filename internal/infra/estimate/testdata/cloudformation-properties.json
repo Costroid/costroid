@@ -159,6 +159,29 @@
   "ComputeResources.Type": "string",
   "Type": "string"
  },
+ "AWS::Batch::JobDefinition": {
+  "ContainerProperties": "object",
+  "ContainerProperties.EphemeralStorage": "object",
+  "ContainerProperties.EphemeralStorage.SizeInGiB": "integer",
+  "ContainerProperties.ResourceRequirements": "list",
+  "ContainerProperties.ResourceRequirements[].Type": "string",
+  "ContainerProperties.ResourceRequirements[].Value": "string",
+  "ContainerProperties.RuntimePlatform": "object",
+  "ContainerProperties.RuntimePlatform.CpuArchitecture": "string",
+  "ContainerProperties.RuntimePlatform.OperatingSystemFamily": "string",
+  "EcsProperties": "object",
+  "EcsProperties.TaskProperties": "list",
+  "EcsProperties.TaskProperties[].Containers": "list",
+  "EcsProperties.TaskProperties[].Containers[].ResourceRequirements": "list",
+  "EcsProperties.TaskProperties[].Containers[].ResourceRequirements[].Type": "string",
+  "EcsProperties.TaskProperties[].Containers[].ResourceRequirements[].Value": "string",
+  "EcsProperties.TaskProperties[].EphemeralStorage": "object",
+  "EcsProperties.TaskProperties[].EphemeralStorage.SizeInGiB": "integer",
+  "EcsProperties.TaskProperties[].RuntimePlatform": "object",
+  "EcsProperties.TaskProperties[].RuntimePlatform.CpuArchitecture": "string",
+  "EcsProperties.TaskProperties[].RuntimePlatform.OperatingSystemFamily": "string",
+  "PlatformCapabilities": "list"
+ },
  "AWS::CertificateManager::Certificate": {
   "CertificateAuthorityArn": "string",
   "CertificateExport": "string"

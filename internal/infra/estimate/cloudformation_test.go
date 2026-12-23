@@ -360,6 +360,7 @@ func (w stackWriter) place(t *testing.T, p *plan.Plan, data []byte) (order []*wr
 			name: name, also: also, of: of, logical: logicalOf(address),
 			before: map[string]any{}, after: map[string]any{}, template: map[string]any{},
 		}
+		made.openJSON(t)
 		all[address] = made
 		order = append(order, made)
 	}
@@ -389,6 +390,39 @@ func (w stackWriter) place(t *testing.T, p *plan.Plan, data []byte) (order []*wr
 		renamed[made.r.Address] = target.stack.name + "/" + target.logical + path
 	}
 	return order, renamed, ignores
+}
+
+// jsonPaths are, by type, the paths inside the texts of the aws provider that
+// hold JSON.
+func jsonPaths(t *testing.T) map[string]map[string]string {
+	t.Helper()
+	text, err := fs.ReadFile(mappings.Files, "aws/"+plan.JSONTexts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inside, err := plan.JSONPaths(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return inside
+}
+
+// openJSON states a text that holds JSON as the plan reads it, for AWS's own
+// types take its parts as properties.
+func (w *writtenResource) openJSON(t *testing.T) {
+	t.Helper()
+	for path := range jsonPaths(t)[w.r.Type] {
+		for name, side := range map[string]plan.Object{"before": w.r.Before, "after": w.r.After} {
+			value, err := side.Get(path)
+			values := object(w.change[name])
+			if _, isText := values[path].(string); err != nil || !isText || value.State != plan.Known {
+				continue
+			}
+			values[path] = value.Raw
+			w.given = maps.Clone(w.given)
+			delete(w.given, path)
+		}
+	}
 }
 
 // logicalOf writes an address with the letters a logical id takes.

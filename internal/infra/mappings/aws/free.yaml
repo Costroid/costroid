@@ -786,12 +786,19 @@ groups:
   - source:
       url: https://aws.amazon.com/batch/pricing/
       retrieved: 2026-12-22
-      for: a job definition, a queue and a scheduling policy are free; the jobs are charged for what they run on
+      for: a queue and a scheduling policy are free; the jobs are charged for what they run on
       quote: "There is no additional charge for AWS Batch."
     types:
-      - aws_batch_job_definition
       - aws_batch_job_queue
       - aws_batch_scheduling_policy
+  - source:
+      url: https://docs.aws.amazon.com/batch/latest/APIReference/API_RegisterJobDefinition.html
+      retrieved: 2026-12-23
+      for: the jobs of a definition that states no platform run on instances, which are priced as instances
+      quote: "If no value is specified, it defaults to `EC2`."
+    unless: [platform_capabilities]
+    types:
+      - aws_batch_job_definition
   - source:
       url: https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/
       retrieved: 2026-12-22

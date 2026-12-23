@@ -1,0 +1,45 @@
+# The attributes of the aws provider that hold JSON as a text, and the parts of
+# it that a price reads, in the form cloudformation/types.yaml has too. A mapping
+# reads each as a block, by the names here. AWS's name of a part stands beside it.
+schema: costroid.json/v1
+sources:
+  - url: https://docs.aws.amazon.com/batch/latest/APIReference/API_ContainerProperties.html
+    retrieved: 2026-12-23
+    for: the size of a job is a list of requirements, each of a type
+    quote: "The type and amount of resources to assign to a container. The supported resources include `GPU`, `MEMORY`, and `VCPU`."
+  - url: https://docs.aws.amazon.com/batch/latest/APIReference/API_EcsTaskProperties.html
+    retrieved: 2026-12-23
+    for: a job of several containers states the size of each, and the storage and the platform of the whole
+    quote: "The properties for a task definition that describes the container and volume definitions of an Amazon ECS task."
+types:
+  aws_batch_job_definition:
+    as: aws_batch_job_definition
+    settings:
+      container_properties:
+        from: container_properties
+        items:
+          ephemeral_storage: {from: ephemeralStorage, items: {size_in_gib: {from: sizeInGiB, number: true}}}
+          memory: {from: resourceRequirements, where: {type: [MEMORY]}, items: {value: value}}
+          runtime_platform:
+            from: runtimePlatform
+            items:
+              cpu_architecture: cpuArchitecture
+              operating_system_family: operatingSystemFamily
+          vcpu: {from: resourceRequirements, where: {type: [VCPU]}, items: {value: value}}
+      ecs_properties:
+        from: ecs_properties
+        items:
+          task_properties:
+            from: taskProperties
+            items:
+              containers:
+                from: containers
+                items:
+                  memory: {from: resourceRequirements, where: {type: [MEMORY]}, items: {value: value}}
+                  vcpu: {from: resourceRequirements, where: {type: [VCPU]}, items: {value: value}}
+              ephemeral_storage: {from: ephemeralStorage, items: {size_in_gib: {from: sizeInGiB, number: true}}}
+              runtime_platform:
+                from: runtimePlatform
+                items:
+                  cpu_architecture: cpuArchitecture
+                  operating_system_family: operatingSystemFamily
