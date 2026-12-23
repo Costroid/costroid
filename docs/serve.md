@@ -54,8 +54,6 @@ No command ends a binding. A binding by id dropped from the command line stays i
 
 ### A GitLab on another port, path or issuer
 
-> In no release yet: this is on `main`, after 1.0.0-alpha.50.
-
 `--gitlab-host` takes the host's name, as `CI_SERVER_HOST` holds it in that instance's jobs: no port and no path. The service then trusts tokens whose issuer is `https://` and that name. Some instances state another issuer:
 
 | The GitLab | The issuer its tokens state |
