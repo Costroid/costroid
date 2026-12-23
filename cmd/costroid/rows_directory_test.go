@@ -10,6 +10,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
 )
 
@@ -24,8 +25,8 @@ func projectPlan(t *testing.T) func(rows string) []string {
 	}
 }
 
-func missingPlan(rows string) []string {
-	return []string{"infra", "estimate", "--replace", "--unavailable", "plan_failed", "--out", rows}
+func missingPlan(rows string, more ...string) []string {
+	return append([]string{"infra", "estimate", "--replace", "--unavailable", "plan_failed", "--out", rows}, more...)
 }
 
 func done(t *testing.T, args ...string) {
@@ -224,6 +225,26 @@ func TestADirectoryOfEstimatesIsOneReport(t *testing.T) {
 		!strings.Contains(open, "\nAnother infrastructure estimate: not available (the plan ended in an error") {
 		t.Errorf("with no limit a missing project reads as\n%s", open)
 	}
+	// With a name for it, the line says which project is missing, and of two
+	// each with its own reason.
+	named := func(want string) {
+		t.Helper()
+		if comment, _ = previewed(t, directory); !strings.Contains(comment, "\nAnother infrastructure estimate: not available"+want+"\n") {
+			t.Errorf("no line that ends in %q in\n%s", want, comment)
+		}
+	}
+	ended := " (" + focusfile.MissingProject{Reason: focusfile.ReasonPlanFailed}.Sentence() + ")"
+	done(t, missingPlan(filepath.Join(directory, "9.jsonl"), "--project", "live/shop")...)
+	named(" for `live/shop`" + ended + ".")
+	done(t, missingPlan(filepath.Join(directory, "a.jsonl"), "--project", "live/net")...)
+	named(" for `live/shop` and `live/net`" + ended + ".")
+	if code, _, _ := execute(t, "infra", "estimate", "--replace", "--plan", filepath.Join(t.TempDir(), "none.json"), "--project", "edge", "--out", filepath.Join(directory, "b.jsonl")); code != exitFailure {
+		t.Fatalf("a plan that is not there exits %d", code)
+	}
+	named(" for `live/shop` and `live/net`" + ended + ", or for `edge` (" + focusfile.NotAvailable("").Sentence() + ").")
+	// One that names no project leaves the list short, so no name is shown.
+	done(t, missingPlan(filepath.Join(directory, "c.jsonl"))...)
+	named(ended + ".")
 	// The missing one alone, as when every project's plan failed.
 	alone := t.TempDir()
 	done(t, missingPlan(filepath.Join(alone, "9.jsonl"))...)

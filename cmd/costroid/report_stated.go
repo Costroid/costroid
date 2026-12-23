@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -156,10 +157,14 @@ func (s statedPull) planMissing(ctx context.Context, host scm.StatusReader, none
 }
 
 // withPlanMissing says beside the job's own notes that a plan ended in an error,
-// which no estimate said, because none ran for it.
+// which no estimate said, because none ran for it. Where a note names a project
+// whose plan ended so, the status is explained, and the name stays.
 func withPlanMissing(input comment.Input) comment.Input {
 	note := focusfile.NotAvailableFor(focusfile.DefaultSource, focusfile.ReasonPlanFailed)
 	if input.EstimateNote != nil {
+		if slices.ContainsFunc(input.EstimateNote.Projects, func(p focusfile.MissingProject) bool { return p.Reason == note.Reason }) {
+			return input
+		}
 		note = input.EstimateNote.With(note)
 	}
 	input.EstimateNote = &note

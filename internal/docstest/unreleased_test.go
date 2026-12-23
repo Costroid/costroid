@@ -40,6 +40,7 @@ var unreleased = []struct{ page, line string }{
 	{"troubleshooting.md", "| `costroid: on GitLab CI merged sends the merge facts of a push and the closures"},
 	{"troubleshooting.md", "| `costroid: on GitLab CI merged runs in the pipeline of a branch"},
 	{"troubleshooting.md", "| `costroid: CI_PIPELINE_ID is <pipeline>"},
+	{"infrastructure.md", "- The line names each project that is missing when every failed command had a `--project`."},
 }
 
 // latestRelease is the version of the first release CHANGELOG.md describes.
