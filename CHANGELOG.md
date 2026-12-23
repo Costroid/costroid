@@ -12,7 +12,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 - The comment names an upgrade of MySQL on Azure or Cloud SQL, of EKS or of GKE that can take several steps. It now says so for a resource that already runs. Azure and Google take MySQL 5.7 to 8.0 before 8.4.
 
-### Known limits
+### Not proven yet
 
 - `costroid infra savings` has read states that Terraform made against a stand-in for AWS, not one of a real account.
 - No real state has been read for Azure or Google Cloud. Their settings were tried on states of our own with the real providers, which planned each as a change in place.
