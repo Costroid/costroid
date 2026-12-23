@@ -1,6 +1,6 @@
 # Costroid
 
-Costroid is the cost check for pull requests. It is for teams that run Claude Code, Codex or another AI coding agent in GitHub Actions or GitLab CI: each pull request shows what its agent run cost, against a budget if you set one. It also [prices a Terraform plan](#price-a-terraform-plan).
+Costroid is the cost check for pull requests: it can [hold a merge](docs/required-check.md) over your budget, [compare its figures](docs/reconcile.md) with your provider's cost report and keep its ledger [on your own server](docs/ledger.md). Each pull request shows what its run of Claude Code, Codex or another coding agent cost, in GitHub Actions or GitLab CI. It also [prices a Terraform plan](#price-a-terraform-plan).
 
 An agent's own cost figure is an estimate, so Costroid prices the run's tokens from a pinned, [dated catalog](docs/catalog.md). A recorded run on 2026-11-07:
 
@@ -90,8 +90,6 @@ costroid: USD 0.001619725 at list (List-equivalent, not billed)
 costroid: cap USD 5.00 (client-side estimate, can pass the cap)
 costroid: note: BillingAccountId reads unknown: pass --billing-account or set COSTROID_BILLING_ACCOUNT
 ```
-
-Each row is one request's token class, such as `"SkuMeter":"input_uncached"`.
 
 ## Price a Terraform plan
 

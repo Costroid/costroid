@@ -8,7 +8,7 @@ The sheets are published in [Costroid/costroid-catalog](https://github.com/Costr
 
 From 0.3.0, the catalog's release workflow signs each release's `SHA256SUMS` at the release's tag. This repository embeds the same files under `catalog/<version>/`, and its CI checks that signature, then each sheet against the signed `SHA256SUMS`.
 
-Catalog 0.4.8 holds five sheets, each dated 2026-12-21: `anthropic-2026-12-21.json`, `cursor-2026-12-21.json`, `github-copilot-2026-12-21.json`, `google-2026-12-21.json` and `openai-2026-12-21.json`. Their prices were read on 2026-11-01, 2026-11-08, 2026-11-14, 2026-11-21, 2026-12-01, 2026-12-02, 2026-12-06 and 2026-12-21. A row read before 2026-12-21 is one its provider's page no longer states, such as a price that ended or a model that left the page, and the release keeps it as an earlier release read it.
+Catalog 0.4.8 holds five sheets, each dated 2026-12-21: `anthropic-2026-12-21.json`, `cursor-2026-12-21.json`, `github-copilot-2026-12-21.json`, `google-2026-12-21.json` and `openai-2026-12-21.json`. The `cursor` sheet holds the prices of Grok Build, formerly Cursor. The sheets' prices were read on 2026-11-01, 2026-11-08, 2026-11-14, 2026-11-21, 2026-12-01, 2026-12-02, 2026-12-06 and 2026-12-21. A row read before 2026-12-21 is one its provider's page no longer states, such as a price that ended or a model that left the page, and the release keeps it as an earlier release read it.
 
 ## How a price names its source
 

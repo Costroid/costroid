@@ -317,7 +317,7 @@ Costroid passes its stdin to the agent unchanged. When that stdin is a pipe with
 1. Does Claude Code's result `usage` carry `cache_creation`? Yes, for that result's last turn. Does `claude_code.api_request.output_tokens` equal the final `message_delta` count? Yes: 84, 60 and 124 on the three main-thread requests. The subagent's request has no `message_delta` on the stream, and its event equals the session file at 4.
 2. Does `codex exec resume` repeat earlier spend on `turn.completed`? Yes. Does `OTEL_RESOURCE_ATTRIBUTES` reach Codex spans and metrics? Yes: `vcs.change.id` and `cicd.pipeline.run.id` appeared as resource attributes on traces, logs and metrics.
 3. Copilot's `inputTokens` overlap and `copilot --output-format json`: settled on 1.0.103. `inputTokens` holds the cache reads and writes, and the json stream carries no counts. [Copilot CLI](#copilot-cli) has the reading.
-4. Cursor's usage event grain and `cloudAgentId`: not settled. No Cursor run was in scope.
+4. The usage event grain and `cloudAgentId` of Grok Build, formerly Cursor: not settled. No run of it was in scope.
 5. OpenCode's `step_finish` on 1.19.4: settled, in [OpenCode](#opencode). No 2.x run was recorded.
 
 ## Price ids
