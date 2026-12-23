@@ -9,4 +9,4 @@ google_cloudbuild_worker_pool.private
   left out vcpus: build_minutes is not set in the usage file, so the quantity is not known; the price is USD 0.0031 per unit Minutes
   left out memory: build_minutes is not set in the usage file, so the quantity is not known; the price is USD 0.00068 per unit GiB-Minutes
 google_clouddeploy_delivery_pipeline.shop
-  note on free pipeline: Google charges nothing for the first pipeline of a billing account that has several targets, nor for one that has no release in the month. The estimate gives the free one to the first of the plan in address order and takes the others as used.
+  note on free pipeline: Google charges nothing for the first pipeline of a billing account that has several targets, nor for one that has no release in the month. The estimate gives the free one to one of the plan, the first in address order of those that exist or else of those it adds, and takes the others as used.

@@ -67,7 +67,7 @@ not_priced:
     elsewhere: true
     when: 'counted && rank_in_region() > 1 && rank_in_region() <= 5'
     priced_on: first_in_region()
-    reason: Google prices up to five global forwarding rules of a project as one, and up to five of an internal proxy network load balancer in each region. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
+    reason: Google prices up to five global forwarding rules of a project as one, and up to five of an internal proxy network load balancer in each region. The estimate puts that price on one rule, the first in address order of those that exist or else of those the plan adds, and counts only the rules in the plan.
   - name: proxy
     when: '!told && known("target")'
     reason: The rule belongs to an internal load balancer, and its target does not name an HTTP or a TCP proxy, which choose different prices.

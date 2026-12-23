@@ -19,4 +19,4 @@ google_monitoring_metric_descriptor.carts
   left out metric data: data_points is not set in the usage file, so the quantity is not known; the price is USD 0.33 per unit MiB
   note on metric volume: The free part and the lower prices past 100,000 MiB are for all the metrics of a billing account together. The estimate states the first price.
 google_monitoring_uptime_check_config.shop
-  note on free executions: Google charges nothing for the first million executions of a project in a month. The estimate gives them to the checks of the plan in address order, as if each ran as often as this one.
+  note on free executions: Google charges nothing for the first million executions of a project in a month. The estimate gives them to the checks of the plan in address order, those that exist first, as if each ran as often as this one.
