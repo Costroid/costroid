@@ -733,6 +733,12 @@ func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Obje
 		ReadByKey: func(path, resourceType string) string {
 			return p.ReadByKey(resource, path, resourceType)
 		},
+		ReadByModule: func(path, resourceType string) string {
+			return p.ReadByModule(resource, path, resourceType)
+		},
+		NamesMore: func(paths ...string) bool {
+			return p.NamesMore(resource, paths...)
+		},
 		RefConfigured: func(path, resourceType, name string) bool {
 			return p.ReferencedConfigured(resource, path, resourceType, name)
 		},
@@ -1074,6 +1080,7 @@ func queryOf(o Options, provider, location string, part mapping.Part) (prices.Qu
 	// size for a single database and for a pool: the same price read from
 	// either gives the same figure.
 	query := prices.Query{Provider: provider, Service: part.Service, Region: location, Class: part.Class, TierMinimum: part.TierMinimum, Attributes: map[string]string{}, At: o.At, Alike: provider == "azure", Unit: part.Unit}
+	twins := map[string]string{}
 	for key, value := range part.Where {
 		query.Attributes[key] = value
 	}
@@ -1097,6 +1104,9 @@ func queryOf(o Options, provider, location string, part mapping.Part) (prices.Qu
 			return query, fmt.Sprintf("the prices of %s in %s state %d values of %s that end in -%s, and one is needed", part.Service, location, len(matches), key, suffix)
 		}
 		query.Attributes[key] = matches[0]
+		if twin := twinOf(matches[0], values); twin != "" {
+			twins[key] = twin
+		}
 	}
 	for key, start := range part.WhereStarts {
 		values, err := o.Bundle.ValuesWhere(provider, part.Service, location, key, query.Attributes)
@@ -1191,6 +1201,14 @@ func queryOf(o Options, provider, location string, part mapping.Part) (prices.Qu
 		matches := slices.DeleteFunc(values, func(v string) bool {
 			return !strings.HasSuffix(v, end) || notEnd != "" && strings.HasSuffix(v, notEnd)
 		})
+		if len(matches) == 2 {
+			for _, match := range matches {
+				if twin := twinOf(match, matches); twin != "" {
+					matches, twins[key] = []string{match}, twin
+					break
+				}
+			}
+		}
 		if len(matches) == 0 && part.Unsold != "" {
 			return query, unsold(o, provider, location, part)
 		}
@@ -1199,7 +1217,45 @@ func queryOf(o Options, provider, location string, part mapping.Part) (prices.Qu
 		}
 		query.Attributes[key] = matches[0]
 	}
-	return query, ""
+	return query, differing(o, query, twins)
+}
+
+// twinOf is the value among values that is value after a location's prefix,
+// as USE1-DataProcessing-Bytes is DataProcessing-Bytes. AWS names the usage
+// types of us-east-1 without a prefix, and lists some a second time with one.
+func twinOf(value string, values []string) string {
+	for _, other := range values {
+		if prefix, rest, cut := strings.Cut(other, "-"); cut && rest == value && usagePrefix.MatchString(prefix) {
+			return other
+		}
+	}
+	return ""
+}
+
+var usagePrefix = regexp.MustCompile(`^[A-Z]{3}[0-9]$`)
+
+// differing says why no price is asked for a query that a price list
+// answers a second time under a twin's name with another price or unit, and
+// is empty when the two are alike or the twin states no such price.
+func differing(o Options, query prices.Query, twins map[string]string) string {
+	for _, key := range slices.Sorted(maps.Keys(twins)) {
+		one, err := o.Bundle.Lookup(query)
+		if err != nil {
+			return ""
+		}
+		of := query
+		of.Attributes = maps.Clone(query.Attributes)
+		of.Attributes[key] = twins[key]
+		other, err := o.Bundle.Lookup(of)
+		var refusal *prices.Refusal
+		if errors.As(err, &refusal) && refusal.Kind == prices.NoMatch {
+			continue
+		}
+		if err != nil || one.Row.UnitPrice != other.Row.UnitPrice || one.Row.PricingUnit != other.Row.PricingUnit || one.Row.PricingCurrency != other.Row.PricingCurrency {
+			return fmt.Sprintf("the prices of %s in %s state %s %s and %s at different prices, and one is needed", query.Service, query.Region, key, query.Attributes[key], twins[key])
+		}
+	}
+	return ""
 }
 
 // endingKeys are the attributes a part asks to end, or not to end, with a

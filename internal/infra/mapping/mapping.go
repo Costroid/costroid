@@ -2381,6 +2381,13 @@ type Input struct {
 	// the plan reads it as the one with the resource's own key; empty when
 	// it did not.
 	ReadByKey func(path, resourceType string) string
+	// ReadByModule answers the address of the resource Referenced answers
+	// when the plan does not say which is meant, and it was read as the only
+	// one of its type in the resource's own module; empty when it was not.
+	ReadByModule func(path, resourceType string) string
+	// NamesMore says the attributes at the paths may name more resources
+	// than the plan tells, through each.value.
+	NamesMore func(paths ...string) bool
 	// SkuAttr answers a column of the price a part picks, as a text.
 	SkuAttr func(part Part, column string) (string, error)
 	// Configured says whether the resource's configuration sets a top-level
@@ -2710,6 +2717,9 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			if !known {
 				return types.Int(0)
 			}
+			if paths := listTexts(args[0]); e.in.NamesMore != nil && e.in.NamesMore(paths...) {
+				e.degrade(DefaultedAttribute, fmt.Sprintf("%s counts the subnets the plan tells, and each.value may name more", strings.Join(paths, " and ")))
+			}
 			return types.Int(len(slices.Compact(slices.Sorted(slices.Values(zones)))))
 		},
 		refText:   e.refAttr,
@@ -3018,6 +3028,11 @@ func (e *evaluation) referenced(path, other string) (plan.Object, bool) {
 	object, ok := e.in.Referenced(path, other)
 	if ok {
 		e.readByKey(path, other)
+		if e.in.ReadByModule != nil {
+			if address := e.in.ReadByModule(path, other); address != "" {
+				e.degrade(DefaultedAttribute, fmt.Sprintf("the plan does not tell the %s that %s refers to, so it is read as %s, the only one its module makes", other, path, address))
+			}
+		}
 	}
 	return object, ok
 }

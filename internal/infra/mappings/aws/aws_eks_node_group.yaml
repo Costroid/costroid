@@ -142,7 +142,7 @@ usage:
     description: The metrics each instance sends to CloudWatch with detailed monitoring on. Their number depends on the instance type.
 let:
   # A group names its launch template by id or by name.
-  by_name: 'ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved"'
+  by_name: 'ref_state("launch_template[].id", "aws_launch_template", "id") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "id") != "unresolved"'
   template_known: 'configured("launch_template") && (by_name ? ref_state("launch_template[].name", "aws_launch_template", "name") : ref_state("launch_template[].id", "aws_launch_template", "name")) != "unresolved"'
   template_type: '(by_name ? ref_state("launch_template[].name", "aws_launch_template", "instance_type") : ref_state("launch_template[].id", "aws_launch_template", "instance_type")) == "unset" ? "t3.medium" : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "instance_type") : ref_attr("launch_template[].id", "aws_launch_template", "instance_type")'
   capacity_type: 'configured("capacity_type") ? attr("capacity_type") : "ON_DEMAND"'

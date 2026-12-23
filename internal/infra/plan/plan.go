@@ -83,6 +83,14 @@ type Plan struct {
 	// inputs maps a module call's prefix, as module.net., to what each of
 	// its input variables refers to, in the calling module.
 	inputs map[string]map[string][]string
+	// arguments holds what the configuration gives each argument of a
+	// resource, by the resource's configuration address, and each input of a
+	// module call, by the call's prefix; outputs what it gives each output,
+	// defaults each variable's default and forEach the for_each of a resource
+	// or a module call, by the same.
+	arguments, outputs map[string]map[string]stated
+	defaults           map[string]map[string]any
+	forEach            map[string]stated
 	// read are the data resources the plan's prior state holds.
 	read []readResource
 }
@@ -220,11 +228,17 @@ type module struct {
 		Address           string                     `json:"address"`
 		ProviderConfigKey string                     `json:"provider_config_key"`
 		Expressions       map[string]json.RawMessage `json:"expressions"`
+		ForEach           json.RawMessage            `json:"for_each_expression"`
 	} `json:"resources"`
 	ModuleCalls map[string]struct {
 		Expressions map[string]json.RawMessage `json:"expressions"`
+		ForEach     json.RawMessage            `json:"for_each_expression"`
 		Module      module                     `json:"module"`
 	} `json:"module_calls"`
+	Outputs map[string]struct {
+		Expression json.RawMessage `json:"expression"`
+	} `json:"outputs"`
+	Variables map[string]map[string]json.RawMessage `json:"variables"`
 }
 
 // partial says the plan itself states that it leaves resources out. Terraform
@@ -375,6 +389,10 @@ func newPlan() *Plan {
 		blocks:       map[string]map[string][][]string{},
 		set:          map[string]map[string]bool{},
 		inputs:       map[string]map[string][]string{},
+		arguments:    map[string]map[string]stated{},
+		outputs:      map[string]map[string]stated{},
+		defaults:     map[string]map[string]any{},
+		forEach:      map[string]stated{},
 		ofType:       map[string][]Resource{},
 		configuredAt: map[string][]Resource{},
 		answers:      map[question]*answer{},
@@ -402,7 +420,25 @@ func (p *Plan) configure(prefix string, m module, depth int) {
 	if depth > maxModuleDepth {
 		return
 	}
+	p.outputs[prefix], p.defaults[prefix] = map[string]stated{}, map[string]any{}
+	for name, output := range m.Outputs {
+		if s, ok := statedOf(output.Expression); ok {
+			p.outputs[prefix][name] = s
+		}
+	}
+	for name, variable := range m.Variables {
+		if raw, ok := variable["default"]; ok {
+			p.defaults[prefix][name] = decoded(raw)
+		}
+	}
+	each := func(address string, raw json.RawMessage) {
+		if s, ok := statedOf(raw); ok {
+			p.forEach[address] = s
+		}
+	}
 	for _, r := range m.Resources {
+		each(prefix+r.Address, r.ForEach)
+		p.arguments[prefix+r.Address] = statedIn(r.Expressions)
 		p.configured[prefix+r.Address] = r.ProviderConfigKey
 		p.references[prefix+r.Address] = referencesOf(r.Expressions)
 		p.blocks[prefix+r.Address] = blockReferencesOf(r.Expressions)
@@ -415,6 +451,8 @@ func (p *Plan) configure(prefix string, m module, depth int) {
 	for name, call := range m.ModuleCalls {
 		inner := prefix + "module." + name + "."
 		p.inputs[inner] = referencesOf(call.Expressions)
+		each(inner, call.ForEach)
+		p.arguments[inner] = statedIn(call.Expressions)
 		p.configure(inner, call.Module, depth+1)
 	}
 }
@@ -789,7 +827,7 @@ func (p *Plan) SubnetZones(r Resource, object Object, paths ...string) (zones []
 		// A path that refers to nothing and states no id, as a block the
 		// configuration leaves out, names no subnet.
 		refs := p.references[r.configAddress][strings.ReplaceAll(path, "[].", ".")]
-		targets, ok := p.follow(prefix, refs, 0)
+		targets, ok := p.follow(prefix, "", refs, 0)
 		if !ok {
 			return nil, false
 		}
@@ -1126,11 +1164,13 @@ func (p *Plan) blocksOf(r Resource) map[string][][]string {
 // reference goes through a value the plan does not resolve.
 func (p *Plan) targets(r Resource, path string) ([]target, bool) {
 	prefix := strings.TrimSuffix(r.configAddress, configName(r.configAddress))
-	found, ok := p.follow(prefix, p.references[r.configAddress][path], 0)
+	found, ok := p.follow(prefix, "", p.references[r.configAddress][path], 0)
 	if !ok {
 		return nil, false
 	}
-	slices.SortFunc(found, func(a, b target) int { return cmp.Or(cmp.Compare(a.address, b.address), cmp.Compare(a.key, b.key)) })
+	slices.SortFunc(found, func(a, b target) int {
+		return cmp.Or(cmp.Compare(a.address, b.address), cmp.Compare(a.key, b.key), cmp.Compare(a.inside, b.inside))
+	})
 	return slices.Compact(found), true
 }
 
@@ -1138,9 +1178,22 @@ func (p *Plan) targets(r Resource, path string) ([]target, bool) {
 // instance when the target picks one. r is then in the module instance from
 // is in, or in one that calls it.
 func (t target) names(r, from Resource) bool {
+	if r.configAddress != t.address || t.key != "" && r.key() != t.key {
+		return false
+	}
 	modules := r.steps[:len(r.steps)-1]
-	return r.configAddress == t.address && (t.key == "" || r.key() == t.key) &&
-		len(modules) < len(from.steps) && slices.Equal(modules, from.steps[:len(modules)])
+	keys := strings.SplitAfter(t.inside, "\n")
+	keys = keys[:len(keys)-1]
+	shared := len(modules) - len(keys)
+	if shared < 0 || shared >= len(from.steps) || !slices.Equal(modules[:shared], from.steps[:shared]) {
+		return false
+	}
+	for i, key := range keys {
+		if modules[shared+i].key != strings.TrimSuffix(key, "\n") {
+			return false
+		}
+	}
+	return true
 }
 
 // RefCount counts the plan's resources of resourceType that the
@@ -1169,7 +1222,7 @@ func (p *Plan) RefCount(r Resource, path, resourceType string) int {
 // target_resource_id, refers to another resource than one of the type asked
 // for, and the plan knows it. resourceType is the type asked for.
 func (p *Plan) resolves(r Resource, refs []string, resourceType string) bool {
-	if targets, ok := p.follow("", refs, 0); p.Preview != nil && ok && len(refs) > 0 && len(p.among(targets, resourceType)) == 0 {
+	if targets, ok := p.follow("", "", refs, 0); p.Preview != nil && ok && len(refs) > 0 && len(p.among(targets, resourceType)) == 0 {
 		return true
 	}
 	_, _, ok := p.resolve(r, refs, "", true)
@@ -1225,8 +1278,7 @@ func (p *Plan) waits(prefix string, refs []string, depth int) bool {
 		}
 		name, _, _ = strings.Cut(name, ".")
 		name, _, _ = strings.Cut(name, "[")
-		trimmed := strings.TrimSuffix(prefix, ".")
-		return p.waits(trimmed[:strings.LastIndex(trimmed, "module.")], p.inputs[prefix][name], depth+1)
+		return p.waits(callerOf(prefix), p.inputs[prefix][name], depth+1)
 	})
 }
 
@@ -1259,12 +1311,13 @@ type Hop struct {
 
 // Configured says whether the configuration of r sets the attribute name,
 // as a constant or an expression. An attribute it leaves out may still be
-// known, when the provider computes it, or unknown until apply.
+// known, when the provider computes it, or unknown until apply. One it gives
+// null, as a module does with a variable its caller leaves out, is not set.
 func (p *Plan) Configured(r Resource, name string) bool {
 	if r.Azure != nil && r.Azure.As != "" {
 		return r.Azure.given[name]
 	}
-	return p.set[r.configAddress][name]
+	return p.set[r.configAddress][name] && !p.leftUnset(r, name)
 }
 
 // ReferencedConfigured says whether the configuration of the resource of
@@ -1282,6 +1335,7 @@ func (p *Plan) ReferencedConfigured(r Resource, path, resourceType, name string)
 // each.key or count.index picks is read as resolve says, and byKey tells of
 // it.
 func (p *Plan) referenced(r Resource, path, resourceType string, ownKey bool) (found Resource, byKey, ok bool) {
+	of := r
 	name := strings.ReplaceAll(path, "[].", ".")
 	for range maxInputDepth {
 		refs := p.references[r.configAddress][name]
@@ -1298,7 +1352,8 @@ func (p *Plan) referenced(r Resource, path, resourceType string, ownKey bool) (f
 		}
 		r, byKey = between, byKey || picked
 	}
-	return Resource{}, false, false
+	found, _, ok = p.onlyOne(of, path, resourceType)
+	return found, false, ok
 }
 
 // readAs answers the type a mapping refers to a resource of resourceType by.
@@ -1319,10 +1374,12 @@ func readAs(resourceType string) string {
 // the one with the key of r, or of the module call the expression is in, and
 // byKey says so; one with no such instance is not resolved.
 func (p *Plan) resolve(r Resource, refs []string, resourceType string, ownKey bool) (one Resource, byKey, ok bool) {
-	targets, ok := p.follow(strings.TrimSuffix(r.configAddress, configName(r.configAddress)), refs, 0)
+	targets, ok := p.follow(strings.TrimSuffix(r.configAddress, configName(r.configAddress)), "", refs, 0)
 	// Terraform lists a reference with and without its attribute, as
 	// aws_rds_cluster.main[1].id and aws_rds_cluster.main[1]: one target.
-	slices.SortFunc(targets, func(a, b target) int { return cmp.Or(cmp.Compare(a.address, b.address), cmp.Compare(a.key, b.key)) })
+	slices.SortFunc(targets, func(a, b target) int {
+		return cmp.Or(cmp.Compare(a.address, b.address), cmp.Compare(a.key, b.key), cmp.Compare(a.inside, b.inside))
+	})
 	targets = p.among(slices.Compact(targets), resourceType)
 	if !ok || len(targets) != 1 {
 		return Resource{}, false, false
@@ -1396,20 +1453,27 @@ func configName(address string) string {
 // target is a resource a reference names: its address in the module, and
 // the instance key when the reference picks one. ownKey says the reference
 // picks it with each.key or count.index, and reads nothing else of either.
+//
+// inside are the instance keys of the module calls whose outputs the
+// reference went into, each with its brackets and a line's end, so that a
+// resource of module.net["b"] is not read for one of module.net["a"].
 type target struct {
 	address, key string
 	ownKey       bool
+	inside       string
 }
 
 // follow answers the resources refs name, in the module at prefix, through
-// the module's input variables. ok is false when a reference names
-// something it cannot follow, such as a local value or a module's output.
-func (p *Plan) follow(prefix string, refs []string, depth int) ([]target, bool) {
+// the module's input variables and the outputs of the modules it calls. ok is
+// false when a reference names something it cannot follow, such as a local
+// value. inside is that of target, for the module at prefix.
+func (p *Plan) follow(prefix, inside string, refs []string, depth int) ([]target, bool) {
 	if depth > maxInputDepth {
 		return nil, false
 	}
 	keyed, byKey := map[string][]string{}, map[string]bool{}
 	var bases []string
+	var through []target
 	var picks []string
 	for _, ref := range refs {
 		if strings.HasPrefix(ref, "each.") || strings.HasPrefix(ref, "count.") {
@@ -1417,24 +1481,58 @@ func (p *Plan) follow(prefix string, refs []string, depth int) ([]target, bool) 
 		}
 	}
 	ownKey := len(slices.Compact(picks)) == 1 && (picks[0] == "each.key" || picks[0] == "count.index")
-	for _, ref := range refs {
+	for i, ref := range refs {
 		if slices.ContainsFunc(neutral, func(n string) bool { return strings.HasPrefix(ref, n) }) {
 			continue
 		}
-		if name, isVar := strings.CutPrefix(ref, "var."); isVar {
-			inputs, called := p.inputs[prefix]
-			if !called {
+		// Terraform lists var.subnets[0] and then var.subnets: one
+		// reference, and what holds it.
+		if (strings.HasPrefix(ref, "module.") || strings.HasPrefix(ref, "var.")) && i > 0 && within(refs[i-1], ref) {
+			continue
+		}
+		if call, output, rest, isOutput := outputOf(ref); isOutput {
+			inner := prefix + call.name + "."
+			s, stated := p.outputs[inner][output]
+			if !stated || !s.constant && len(s.refs) == 0 {
 				return nil, false
 			}
-			name, _, _ = strings.Cut(name, ".")
-			name, _, _ = strings.Cut(name, "[")
-			trimmed := strings.TrimSuffix(prefix, ".")
-			outer := trimmed[:strings.LastIndex(trimmed, "module.")]
-			more, ok := p.follow(outer, inputs[name], depth+1)
+			more, ok := p.follow(inner, inside+call.key+"\n", s.refs, depth+1)
+			if ok {
+				more, ok = p.part(more, rest)
+			}
 			if !ok {
 				return nil, false
 			}
 			for _, t := range more {
+				// The output's list may be picked from by a key of the one
+				// that refers, which the plan does not tie to an instance.
+				t.ownKey = false
+				through = append(through, t)
+			}
+			continue
+		}
+		if name, rest, isVar := inputOf(ref); isVar {
+			inputs, called := p.inputs[prefix]
+			if !called {
+				return nil, false
+			}
+			outside := inside
+			if inside != "" {
+				last := strings.LastIndex(strings.TrimSuffix(inside, "\n"), "\n")
+				outside = inside[:last+1]
+			}
+			more, ok := p.follow(callerOf(prefix), outside, inputs[name], depth+1)
+			if ok {
+				more, ok = p.part(more, rest)
+			}
+			if !ok {
+				return nil, false
+			}
+			for _, t := range more {
+				if inside != "" || t.inside != "" {
+					through = append(through, t)
+					continue
+				}
 				if !slices.Contains(bases, t.address) {
 					bases = append(bases, t.address)
 				}
@@ -1458,15 +1556,15 @@ func (p *Plan) follow(prefix string, refs []string, depth int) ([]target, bool) 
 			keyed[base] = append(keyed[base], match[2])
 		}
 	}
-	var out []target
+	out := through
 	for _, base := range bases {
 		if keys := keyed[base]; len(keys) > 0 {
 			for _, key := range keys {
-				out = append(out, target{address: base, key: key})
+				out = append(out, target{address: base, key: key, inside: inside})
 			}
 			continue
 		}
-		out = append(out, target{address: base, ownKey: byKey[base]})
+		out = append(out, target{address: base, ownKey: byKey[base], inside: inside})
 	}
 	return out, true
 }

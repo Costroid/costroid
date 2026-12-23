@@ -1431,7 +1431,7 @@ func (p *Plan) naming(r Resource, refs, resourceTypes []string) []string {
 			picks = append(picks, ref)
 			continue
 		}
-		targets, ok := p.follow(prefix, []string{ref}, 0)
+		targets, ok := p.follow(prefix, "", []string{ref}, 0)
 		if !ok {
 			return refs
 		}

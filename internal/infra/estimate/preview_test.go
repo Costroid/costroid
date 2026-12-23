@@ -311,7 +311,12 @@ func TestAPreviewOfAWSNativeCostsWhatTheSamePlanDoes(t *testing.T) {
 // noPreview are the resources of the golden plans that a preview states
 // otherwise, each with the reason.
 var noPreview = map[string]string{
-	"asg-mixed: aws_autoscaling_group.unstated": "the aws provider plans no On-Demand instances where the share is left out, which a preview does not state",
+	"asg-mixed: aws_autoscaling_group.unstated":                  "the aws provider plans no On-Demand instances where the share is left out, which a preview does not state",
+	"modules-typical: aws_vpc_endpoint.every_zone":               "its subnets come through a module's output, which a preview does not have",
+	"modules-typical: aws_vpc_endpoint.one_zone":                 "its subnet comes through a module's output, which a preview does not have",
+	"modules-typical: module.shop.aws_autoscaling_group.this":    "it names its template through a local value of a module, which a preview does not have",
+	"modules-typical: module.shop.aws_cloudwatch_log_group.this": "its class is a variable of a module left at null, which a preview does not have",
+	"modules-typical: module.shop.aws_lambda_function.this":      "its architecture is a variable of a module left at null, which a preview does not have",
 }
 
 // previewWriter writes a plan as the preview of a stack.

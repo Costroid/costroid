@@ -168,7 +168,7 @@ func Build(ctx context.Context, opts Options, into *prices.Builder) (Result, err
 // refusingRedirects answers a client that follows no redirect: Go sends a
 // request's own headers to where a redirect points, and the key is one.
 func refusingRedirects(client *http.Client) *http.Client {
-	refusing := &http.Client{Timeout: 2 * time.Minute}
+	refusing := &http.Client{Timeout: 2 * time.Minute, Transport: prices.Transport()}
 	if client != nil {
 		copied := *client
 		refusing = &copied
@@ -390,6 +390,9 @@ func (b *build) get(ctx context.Context, query, at string) ([]byte, error) {
 	if err != nil {
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
+		}
+		if refused := prices.Refused(err, query); refused != nil {
+			return nil, refused
 		}
 		// An error of the client names the URL, which holds no key; its
 		// text is not kept all the same, past the kind of failure.

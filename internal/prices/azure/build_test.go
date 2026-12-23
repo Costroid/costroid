@@ -6,6 +6,7 @@ import (
 	"maps"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -147,18 +148,75 @@ func TestAPageThatFailsIsAskedAgainAndOneThatKeepsFailingStopsTheBuild(t *testin
 	}
 }
 
+// TestAHostThatCannotBeReachedStopsTheBuildAtOnce: a proxy that refuses to
+// connect and a refused connection are answers, which no wait changes, and
+// the error names the host to let through. A proxy that is busy is waited
+// for.
+func TestAHostThatCannotBeReachedStopsTheBuildAtOnce(t *testing.T) {
+	status := http.StatusForbidden
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(status) }))
+	t.Cleanup(proxy.Close)
+	at, err := url.Parse(proxy.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	through := prices.Transport().(*http.Transport)
+	through.Proxy = http.ProxyURL(at)
+	closed := httptest.NewServer(nil)
+	closed.Close()
+	for name, tc := range map[string]struct {
+		endpoint string
+		status   int
+		says     []string
+		waits    bool
+	}{
+		"a proxy that refuses": {"https://prices.example.com", http.StatusForbidden, []string{"the proxy " + at.Host + " answered 403 Forbidden", "let this machine reach prices.example.com"}, false},
+		"a proxy that is busy": {"https://prices.example.com", http.StatusServiceUnavailable, []string{"Service Unavailable"}, true},
+		"nobody listens":       {closed.URL, 0, []string{"connection refused", "let this machine reach 127.0.0.1"}, false},
+	} {
+		status = tc.status
+		client := &http.Client{Transport: through}
+		if tc.status == 0 {
+			client.Transport = prices.Transport()
+		}
+		builder, err := prices.NewBuilder(t.TempDir())
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer builder.Abort()
+		waited := 0
+		_, err = Build(context.Background(), Options{
+			Endpoint: tc.endpoint + "/api/retail/prices", Client: client, Services: []string{"Invented Service"}, Regions: []string{"northeurope"}, Classes: prices.Classes,
+			Sleep: func(context.Context, time.Duration) error { waited++; return nil },
+		}, builder)
+		if err == nil || waited > 0 != tc.waits {
+			t.Errorf("%s: %v after %d waits, want some: %t", name, err, waited, tc.waits)
+			continue
+		}
+		for _, text := range tc.says {
+			if !strings.Contains(err.Error(), text) {
+				t.Errorf("%s: %q does not say %q", name, err, text)
+			}
+		}
+	}
+}
+
 func TestAWaitIsToldWithItsReason(t *testing.T) {
 	parts := map[[2]string][]map[string]any{{"Invented Service", "northeurope"}: items("Invented Service", "northeurope", 10)}
 	listening := httptest.NewServer(&azuretest.Server{Parts: parts, Fail: map[int]int{0: 1}})
-	refused := httptest.NewServer(nil)
-	refused.Close()
+	broken := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if conn, _, err := w.(http.Hijacker).Hijack(); err == nil {
+			conn.Close()
+		}
+	}))
+	t.Cleanup(broken.Close)
 	t.Cleanup(listening.Close)
 	for name, tc := range map[string]struct {
 		endpoint, reason string
 		waits            int
 	}{
 		"a server error": {listening.URL, "503", 1},
-		"no connection":  {refused.URL, "connection refused", 3},
+		"a lost answer":  {broken.URL, "EOF", 3},
 	} {
 		builder, err := prices.NewBuilder(t.TempDir())
 		if err != nil {

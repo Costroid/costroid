@@ -126,7 +126,7 @@ func Build(ctx context.Context, opts Options, into *prices.Builder) (Result, err
 		classes: opts.Classes, version: APIVersion,
 	}
 	if b.client == nil {
-		b.client = &http.Client{Timeout: 2 * time.Minute}
+		b.client = &http.Client{Timeout: 2 * time.Minute, Transport: prices.Transport()}
 	}
 	if b.interval == 0 {
 		b.interval = time.Second
@@ -413,6 +413,9 @@ func (b *build) get(ctx context.Context, query string) (*page, error) {
 	if err != nil {
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
+		}
+		if refused := prices.Refused(err, query); refused != nil {
+			return nil, refused
 		}
 		// The client's error repeats the page's address, which pageFailed
 		// states already.

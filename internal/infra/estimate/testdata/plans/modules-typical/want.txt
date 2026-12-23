@@ -1,0 +1,61 @@
+month 2026-12, 744 hours; before 0, after 238.788
+aws_cloudwatch_log_group.virginia
+  after log ingestion: 40 GB x 0.61 USD = 24.4 USD, CWVSKU0002.JRTCKXETXF.6YS6EN2CT7 in us-east-1, assumed_usage: ingested_gb is 40, from the usage file's aws_cloudwatch_log_group.virginia
+  left out log storage: the prices of AmazonCloudWatch in us-east-1 state usageType TimedStorage-ByteHrs and USE1-TimedStorage-ByteHrs at different prices, and one is needed
+  left out queries and aws service logs: Queries are billed for the data they scan, and logs that AWS services write, as VPC flow logs, at prices of their own. Neither is priced yet.
+  note on free tier: AWS gives each account 5 GB a month of log data free, shared by all its log groups. The estimate states the list price and takes nothing off for it.
+aws_vpc_endpoint.every_zone
+  after endpoint hours: 2232 Hours x 0.013 USD = 29.016 USD, VPCSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.012 per unit GB
+aws_vpc_endpoint.one_zone
+  after endpoint hours: 744 Hours x 0.013 USD = 9.672 USD, VPCSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.012 per unit GB
+module.network.aws_subnet.private[0]
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
+module.network.aws_subnet.private[1]
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
+module.network.aws_subnet.private[2]
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
+module.shop.aws_autoscaling_group.this
+  after compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the plan does not tell the aws_launch_template that launch_template[].id refers to, so it is read as module.shop.aws_launch_template.this, the only one its module makes, the zone of the subnets defaulted to eu-central-1, operating_system defaulted to Linux
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out root volume: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+module.shop.aws_cloudwatch_log_group.this
+  after log ingestion: 40 GB x 0.65 USD = 26 USD, CWSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 40, from the usage file's module.shop.aws_cloudwatch_log_group.this
+  after log storage: 10 GB-Months x 0.035 USD = 0.35 USD, CWSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: stored_gb is 10, from the usage file's module.shop.aws_cloudwatch_log_group.this
+  left out queries and aws service logs: Queries are billed for the data they scan, and logs that AWS services write, as VPC flow logs, at prices of their own. Neither is priced yet.
+  note on free tier: AWS gives each account 5 GB a month of log data free, shared by all its log groups. The estimate states the list price and takes nothing off for it.
+module.shop.aws_lambda_function.this
+  after requests: 1000000 Requests x 0.0000003 USD = 0.3 USD, LMBSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 1000000, from the usage file's module.shop.aws_lambda_function.this
+  after duration: 12500 GB-Seconds x 0.00002 USD = 0.25 USD, LMBSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 1000000, from the usage file's module.shop.aws_lambda_function.this, average_duration_ms is 100, from the usage file's module.shop.aws_lambda_function.this
+  note on free tier: AWS gives each account a free amount of requests and duration a month, shared by all its functions. The estimate states the list price and takes nothing off for it.
+  left out data transfer: Data the function sends out is priced as data transfer, and a response it streams for each GB past the first 6 MB, which depend on traffic the plan does not state.
+module.shop.aws_launch_template.this
+  priced elsewhere instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the resource that names it, such as an aws_autoscaling_group, an aws_ec2_fleet or an aws_instance.
+module.told_later.aws_autoscaling_group.this
+  unsupported: public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; root volume: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state; other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out root volume: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+module.told_later.aws_cloudwatch_log_group.this
+  unsupported: log ingestion: log_group_class is not known until apply, and the mapping gives no default; log storage: log_group_class is not known until apply, and the mapping gives no default; infrequent access ingestion: log_group_class is not known until apply, and the mapping gives no default; infrequent access storage: log_group_class is not known until apply, and the mapping gives no default; log class: Only the Standard and the Infrequent Access class are priced yet; queries and aws service logs: Queries are billed for the data they scan, and logs that AWS services write, as VPC flow logs, at prices of their own. Neither is priced yet
+  left out log ingestion: log_group_class is not known until apply, and the mapping gives no default
+  left out log storage: log_group_class is not known until apply, and the mapping gives no default
+  left out infrequent access ingestion: log_group_class is not known until apply, and the mapping gives no default
+  left out infrequent access storage: log_group_class is not known until apply, and the mapping gives no default
+  left out log class: Only the Standard and the Infrequent Access class are priced yet.
+  left out queries and aws service logs: Queries are billed for the data they scan, and logs that AWS services write, as VPC flow logs, at prices of their own. Neither is priced yet.
+  note on free tier: AWS gives each account 5 GB a month of log data free, shared by all its log groups. The estimate states the list price and takes nothing off for it.
+module.told_later.aws_lambda_function.this
+  no fixed monthly charge
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000003 per unit Requests
+  left out duration: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00002 per unit GB-Seconds
+  note on free tier: AWS gives each account a free amount of requests and duration a month, shared by all its functions. The estimate states the list price and takes nothing off for it.
+  left out data transfer: Data the function sends out is priced as data transfer, and a response it streams for each GB past the first 6 MB, which depend on traffic the plan does not state.
+module.told_later.aws_launch_template.this
+  priced elsewhere instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the resource that names it, such as an aws_autoscaling_group, an aws_ec2_fleet or an aws_instance.
+terraform_data.class
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

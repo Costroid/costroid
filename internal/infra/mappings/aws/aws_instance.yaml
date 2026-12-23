@@ -155,7 +155,7 @@ let:
   # one the change makes, and so the newest. A template that is new has one.
   version: 'from_template && !known_later("launch_template[0].version") && known("launch_template[0].version") ? attr("launch_template[0].version") : "$Latest"'
   other_version: 'version != "$Latest" && ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "id") == "known" && (ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "latest_version") == "known" ? (version == "$Default" ? string(ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "default_version", 0)) : version) != string(ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "latest_version")) : version != "$Default" || !ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "update_default_version", false))'
-  template: 'from_template && !other_version && ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "name") != "unresolved"'
+  template: 'from_template && !other_version && ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "id") != "unresolved"'
   instance_type: 'known("instance_type") || !from_template || other_version || ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "instance_type") == "unset" ? attr("instance_type") : ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "instance_type")'
   tenancy: 'known("tenancy") || !template || ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "placement[0].tenancy") == "unset" ? attr("tenancy", "default") : ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "placement[0].tenancy")'
   monitored: 'known("monitoring") || !template || ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "monitoring[0].enabled") == "unset" ? attr("monitoring", false) : ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "monitoring[0].enabled")'
@@ -212,7 +212,7 @@ not_priced:
     when: 'market == "capacity-block"'
     reason: An instance in a Capacity Block for ML is paid for up front with the block, whose price is not in the price list.
   - name: template volume
-    when: 'other_version || from_template && ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "name") == "unresolved"'
+    when: 'other_version || from_template && ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "id") == "unresolved"'
     reason: The instance is made from a launch template that the plan does not hold, or from an older version of one, so the volumes that template maps are not known.
   - name: volumes that run
     when: 'configured("launch_template") && known("id") && !configured("ebs_block_device") && attr("ebs_block_device", []).size() > 0'
