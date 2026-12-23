@@ -1,0 +1,153 @@
+package recipelint
+
+import (
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+)
+
+const exportJob = "costroid:export"
+
+// The export follows the agent's jobs and the plan's as ingest does, runs
+// nothing for a fork, holds no code, and can fail without failing the
+// pipeline.
+func TestGitLabExportRunsWhenIngestRuns(t *testing.T) {
+	ingest, export := gitLabJob(t, "costroid:ingest"), gitLabJob(t, exportJob)
+	rules := sequence(field(export, "rules"))
+	if len(rules) != 3 {
+		t.Fatalf("%d rules", len(rules))
+	}
+	if first := sequence(field(ingest, "rules"))[0]; text(rules[0]) != text(first) {
+		t.Errorf("the first rule reads %q, and ingest's %q", text(rules[0]), text(first))
+	}
+	if !strings.Contains(scalarField(rules[1], "if"), gitLabForkGuard) || scalarField(rules[1], "when") != "never" {
+		t.Errorf("the fork rule reads %q", text(rules[1]))
+	}
+	if scalarField(rules[2], "if") != "$COSTROID_PLATFORM_URL" || scalarField(rules[2], "when") != "always" {
+		t.Errorf("the last rule reads %q", text(rules[2]))
+	}
+	if text(field(export, "needs")) != text(field(ingest, "needs")) {
+		t.Error("the export does not follow the jobs ingest follows")
+	}
+	if scalarField(export, "allow_failure") != "true" {
+		t.Error("a failed export fails the pipeline")
+	}
+	if strategy := scalarField(field(export, "variables"), gitStrategy); !gitLabCodeFree[strategy] {
+		t.Errorf("the export checks the code out, with the strategy %q", strategy)
+	}
+}
+
+// One integration token serves the job that binds the namespace and the job
+// that sends the rows, through the environment they share, and no job that
+// runs the merge request's code is in it.
+func TestGitLabExportSharesTheConnectJobsTokenWithNoAgent(t *testing.T) {
+	_, root := gitLabTemplate(t)
+	environment := func(job string) string {
+		return scalarField(firstField(chain(root, field(root, job)), "environment"), "name")
+	}
+	shared := environment(exportJob)
+	if shared == "" || shared != environment("costroid:connect") {
+		t.Errorf("the export runs in the environment %q and the connect job in %q", shared, environment("costroid:connect"))
+	}
+	for _, job := range append([]string{"costroid:claude", "costroid:codex"}, planJobs...) {
+		if environment(job) == "" || environment(job) == shared {
+			t.Errorf("%s runs in the environment %q", job, environment(job))
+		}
+	}
+}
+
+// exportShell is a shell with the job's rows and a costroid that keeps its
+// arguments, and the variables GitLab and the project give the job.
+func exportShell(t *testing.T, rows string) (*shell, []string) {
+	t.Helper()
+	s := newShell(t)
+	s.stub("costroid", `printf '%s\n' "$@" > "`+s.root+`/export"
+[ "$COSTROID_PLATFORM_TOKEN" = "`+testPlatformToken+`" ] || exit 9
+exit ${STUB_EXPORT_EXIT:-0}`)
+	if err := os.WriteFile(filepath.Join(s.root, "costroid-rows.jsonl"), []byte(rows), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return s, []string{
+		"CI_SERVER_HOST=gitlab.com", "CI_PROJECT_ID=5512", "CI_PIPELINE_ID=2210034", "CI_PROJECT_NAMESPACE_ID=4410287",
+		"COSTROID_PLATFORM_URL=https://app.costroid.example", platformTokenVariable + "=" + testPlatformToken,
+	}
+}
+
+// exportJobRun runs the job's script as a runner does, after the install, whose
+// fail the script calls. It returns the arguments costroid ran with.
+func (s *shell) exportJobRun(env ...string) (int, string, []string) {
+	s.t.Helper()
+	install := sequence(field(gitLabJob(s.t, ".costroid-install"), "before_script"))
+	line, _, _ := strings.Cut(install[0].Value, "\n")
+	if !strings.HasPrefix(line, "fail() {") {
+		s.t.Fatalf("the install does not start with fail: %s", line)
+	}
+	lines := []string{line}
+	for _, script := range sequence(field(gitLabJob(s.t, exportJob), "script")) {
+		lines = append(lines, script.Value)
+	}
+	code, output := s.runLines(s.root, lines, append([]string{"PATH=" + s.bin + ":" + os.Getenv("PATH")}, env...)...)
+	argv, err := os.ReadFile(filepath.Join(s.root, "export"))
+	if err != nil {
+		return code, output, nil
+	}
+	return code, output, strings.Fields(string(argv))
+}
+
+// The batch id is the same for the same rows and another for other rows, in
+// the form the contract takes.
+func TestGitLabExportNamesTheBatchForItsRows(t *testing.T) {
+	batch := func(rows string) string {
+		s, env := exportShell(t, rows)
+		code, output, argv := s.exportJobRun(env...)
+		if code != 0 || strings.Contains(output, testPlatformToken) {
+			t.Fatalf("exit %d: %s", code, output)
+		}
+		want := []string{"export", "--rows", "costroid-rows.jsonl", "--platform-url", "https://app.costroid.example", "--installation-id", "gitlab-namespace:4410287", "--batch-id"}
+		if len(argv) != len(want)+1 || !slices.Equal(argv[:len(want)], want) {
+			t.Fatalf("costroid ran with %q", argv)
+		}
+		return argv[len(want)]
+	}
+	first := batch("{\"a\":1}\n")
+	if !regexp.MustCompile(`^5512-2210034-[0-9a-f]{16}$`).MatchString(first) {
+		t.Errorf("the batch is %q", first)
+	}
+	if again := batch("{\"a\":1}\n"); again != first {
+		t.Errorf("the same rows go as %q, then as %q", first, again)
+	}
+	if other := batch("{\"a\":2}\n"); other == first {
+		t.Errorf("other rows go as the same batch %q", other)
+	}
+}
+
+// A job that sends nothing says why. One that needs a change of its settings
+// exits 1, which allow_failure shows as a warning, and one with no rows passes.
+func TestGitLabExportSaysWhyItSentNothing(t *testing.T) {
+	for name, test := range map[string]struct {
+		rows, env, line string
+		code            int
+	}{
+		"no token":     {"{}\n", platformTokenVariable + "=", "costroid: " + platformTokenVariable + " does not reach this job, so no rows were sent to Costroid Platform: set it with the environment scope costroid-connect, and not protected", 1},
+		"self-managed": {"{}\n", "CI_SERVER_HOST=gitlab.example", "costroid: Costroid Platform binds namespaces of gitlab.com alone, so the rows of gitlab.example were not sent: unset COSTROID_PLATFORM_URL", 1},
+		"no rows":      {"", "", "costroid: this pipeline left no rows to send to Costroid Platform", 0},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s, env := exportShell(t, test.rows)
+			code, output, argv := s.exportJobRun(append(env, test.env)...)
+			if code != test.code || strings.TrimSpace(output) != test.line {
+				t.Errorf("exit %d, want %d: %s", code, test.code, output)
+			}
+			if argv != nil {
+				t.Errorf("costroid ran with %q", argv)
+			}
+		})
+	}
+	s, env := exportShell(t, "{}\n")
+	if code, _, argv := s.exportJobRun(append(env, "STUB_EXPORT_EXIT=125")...); code != 125 || argv == nil {
+		t.Errorf("exit %d after an export that exits 125, which ran with %q", code, argv)
+	}
+}

@@ -39,7 +39,7 @@ func TestGitLabReportFollowsTheLabelRule(t *testing.T) {
 	if labels := agentLabels(root); !slices.Equal(labels, []string{agentLabel}) {
 		t.Fatalf("the agent's jobs test the labels %v", labels)
 	}
-	for _, job := range []string{"costroid:report", "costroid:ingest"} {
+	for _, job := range []string{"costroid:report", "costroid:ingest", "costroid:export"} {
 		if got := text(field(field(root, job), "rules")); !strings.Contains(got, "$CI_MERGE_REQUEST_LABELS !~ "+agentLabel) {
 			t.Errorf("%s does not wait for the label: %s", job, got)
 		}
@@ -91,10 +91,10 @@ func TestGitLabUsesPostStage(t *testing.T) {
 			t.Errorf("%s runs in %s, which only .costroid-agent and .costroid-plan may set", item.key.Value, stage.Value)
 		}
 	}
-	if jobs != 9 {
-		t.Fatalf("read %d jobs, want 9", jobs)
+	if jobs != 10 {
+		t.Fatalf("read %d jobs, want 10", jobs)
 	}
-	for _, job := range []string{"costroid:report", "costroid:ingest"} {
+	for _, job := range []string{"costroid:report", "costroid:ingest", "costroid:export"} {
 		if got := scalarField(field(root, job), "stage"); got != ".post" {
 			t.Errorf("%s runs in %q", job, got)
 		}

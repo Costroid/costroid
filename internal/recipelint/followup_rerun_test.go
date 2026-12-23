@@ -338,14 +338,15 @@ func readRecipeRows(t *testing.T, name string) recipeRows {
 // attempt 1's batch, and the rows of an attempt 2 that ran the agent again as
 // attempt 2's, as before: under every event the recipe runs on, and under a
 // completed workflow_run event too, whose name alone changes no batch. The
-// GitLab template sends to a ledger alone and names no batch.
+// GitLab template names its batch itself, for the rows it holds, as
+// TestGitLabExportNamesTheBatchForItsRows shows.
 func TestARecipeWhoseAgentWritesItsRowsNamesItsBatchAsBefore(t *testing.T) {
 	names, err := os.ReadDir(recipesDir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if gitlab := read(t, filepath.Join(recipesDir, "gitlab-ci.yml")); !strings.Contains(gitlab, "costroid run ") || strings.Contains(gitlab, "costroid export") {
-		t.Error("the GitLab template no longer writes its rows with costroid run alone, or now sends a batch")
+	if gitlab := read(t, filepath.Join(recipesDir, "gitlab-ci.yml")); !strings.Contains(gitlab, "costroid run ") || strings.Count(gitlab, "costroid export ") != strings.Count(gitlab, "--batch-id ") {
+		t.Error("the GitLab template no longer writes its rows with costroid run, or sends a batch it does not name")
 	}
 	s := newShell(t)
 	costroidOnPath(t, s)
