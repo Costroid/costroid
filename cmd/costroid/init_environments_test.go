@@ -130,6 +130,59 @@ func TestInitPlansEachEnvironmentInAJobOfItsOwn(t *testing.T) {
 	if said := strings.Join(strings.Fields(stdout+stderr), " "); !strings.Contains(said, "Set TF_VAR_token as CI/CD variables too.") {
 		t.Errorf("init on GitLab says %s", said)
 	}
+
+	root = t.TempDir()
+	for file, text := range files {
+		writeFile(t, filepath.Join(root, filepath.FromSlash(file)), text)
+	}
+	code, stdout, stderr = runInit(t, root, releaseBuild, costroid.Recipes, azureHost, "--agent", noAgent)
+	if code != 0 {
+		t.Fatalf("init exited %d: %s", code, stderr)
+	}
+	const matrix = "        infra_prod:\n          TF_DIRECTORY: infra\n          COSTROID_PROJECT: infra prod\n          TF_WORKSPACE: prod\n          TF_CLI_ARGS_PLAN: -var-file=prod.tfvars\n" +
+		"        infra_123:\n          TF_DIRECTORY: infra\n          COSTROID_PROJECT: infra 123\n          TF_WORKSPACE: \"123\"\n          TF_CLI_ARGS_PLAN: -var-file=123.tfvars\n"
+	if pipeline := readFile(t, filepath.Join(root, filepath.FromSlash(initOut[azureHost]))); !strings.Contains(pipeline, matrix) {
+		t.Errorf("the pipeline does not hold\n%s:\n%s", matrix, pipeline)
+	}
+	if said := strings.Join(strings.Fields(stdout+stderr), " "); !strings.Contains(said, "In each entry of the matrix, add -var token=VALUE to TF_CLI_ARGS_PLAN, with your own") {
+		t.Errorf("init on Azure DevOps says %s", said)
+	}
+}
+
+// TestInitOnAzureDevOpsGivesTheOnePlanWhatItAsksFor runs init over one directory
+// that has one file of values, or leaves a value and its state's settings to the
+// command.
+func TestInitOnAzureDevOpsGivesTheOnePlanWhatItAsksFor(t *testing.T) {
+	for name, c := range map[string]struct {
+		files map[string]string
+		holds string
+		says  []string
+	}{
+		"a file of values": {map[string]string{"infra/main.tf": vpc + sizeAsked + "variable \"token\" {}\n", "infra/prod.tfvars": "size = 1\n"},
+			"  TF_DIRECTORY: infra\n  TF_CLI_ARGS_PLAN: -var-file=prod.tfvars\n",
+			[]string{"Add -var token=VALUE to TF_CLI_ARGS_PLAN in the file, with your own"}},
+		"a state in part": {map[string]string{"infra/main.tf": vpc + inBucket}, "  TF_DIRECTORY: infra\n",
+			[]string{"leaves bucket and key of its state to the command", "Set TF_CLI_ARGS_INIT under variables in the file to -backend-config=bucket=BUCKET -backend-config=key=KEY, with"}},
+		"no file": {map[string]string{"infra/main.tf": vpc + sizeAsked}, "  TF_DIRECTORY: infra\n",
+			[]string{"Set TF_CLI_ARGS_PLAN under variables in the file to -var size=VALUE, with", "set AWS_REGION in the file"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			for file, text := range c.files {
+				writeFile(t, filepath.Join(root, filepath.FromSlash(file)), text)
+			}
+			code, stdout, stderr := runInit(t, root, releaseBuild, costroid.Recipes, azureHost, "--agent", noAgent)
+			if pipeline := readFile(t, filepath.Join(root, filepath.FromSlash(initOut[azureHost]))); code != 0 || !strings.Contains(pipeline, c.holds) {
+				t.Errorf("exit %d, and the pipeline does not hold\n%s:\n%s", code, c.holds, pipeline)
+			}
+			said := strings.Join(strings.Fields(stdout+stderr), " ")
+			for _, want := range c.says {
+				if !strings.Contains(said, want) {
+					t.Errorf("init does not say %q: %s", want, said)
+				}
+			}
+		})
+	}
 }
 
 // TestInitGivesTheOnePlanItsState runs init over one directory that leaves its

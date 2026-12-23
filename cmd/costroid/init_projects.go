@@ -207,16 +207,16 @@ func azureProjectLines(jobs []planJob) []recipeLine {
 		return nil
 	}
 	var matrix strings.Builder
-	matrix.WriteString("    # The directories terraform runs in, from the repository's root. Each has a\n    # job of its own, and one comment states them all.\n    strategy:\n      matrix:\n")
+	what := "    # The directories terraform runs in, from the repository's root. Each has a\n    # job of its own, and one comment states them all.\n"
+	if slices.ContainsFunc(jobs, func(j planJob) bool { return j.name != "" }) {
+		what = "    # The directories terraform runs in, from the repository's root, and the\n    # environments of each. Every one has a job of its own, and one comment\n    # states them all.\n"
+	}
+	matrix.WriteString(what + "    strategy:\n      matrix:\n")
 	taken := map[string]bool{}
 	for _, job := range jobs {
-		directory := job.directory
 		// The name of a job here holds letters, digits and underscores, starts
 		// with a letter and has 100 characters at most.
-		project := directory
-		if directory == "." {
-			project = "root"
-		}
+		project := job.project()
 		name := notInLegName.ReplaceAllString(project, "_")
 		if name[0] == '_' {
 			name = "d" + name
@@ -226,7 +226,10 @@ func azureProjectLines(jobs []planJob) []recipeLine {
 			name = fmt.Sprintf("%s_%d", name, n)
 		}
 		taken[strings.ToLower(name)] = true
-		fmt.Fprintf(&matrix, "        %s:\n          TF_DIRECTORY: %s\n          COSTROID_PROJECT: %s\n", name, directory, project)
+		fmt.Fprintf(&matrix, "        %s:\n          TF_DIRECTORY: %s\n          COSTROID_PROJECT: %s\n", name, job.directory, project)
+		for _, line := range inCapitals(job.variables()) {
+			matrix.WriteString("          " + line + "\n")
+		}
 	}
 	return []recipeLine{{azureDirectory, ""}, {azurePlanJob, matrix.String()}}
 }

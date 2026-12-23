@@ -279,6 +279,14 @@ func TestInitWithNoAgentRefusesWhatNeedsOne(t *testing.T) {
 	if left, err := os.ReadDir(filepath.Join(root, ".github", "workflows")); err != nil || len(left) != 1 {
 		t.Errorf("beside an agent's workflow init wrote %v: %v", left, err)
 	}
+	// The agent's workflow stands where init would write its own.
+	root = t.TempDir()
+	agents := filepath.Join(root, filepath.FromSlash(initOut[githubHost]))
+	writeFile(t, agents, string(recipe))
+	code, _, stderr = runInit(t, root, releaseBuild, costroid.Recipes, "github", "--agent", noAgent)
+	if want := initOut[githubHost] + " reports what an agent's run cost, and --force would replace it: set infrastructure-plan on its run or read step instead"; code == 0 || !strings.Contains(stderr, want) || readFile(t, agents) != string(recipe) {
+		t.Errorf("over an agent's workflow: exit %d, %s", code, stderr)
+	}
 }
 
 // TestInitWithNoAgentWritesARecipeAndItsLimit runs init and reads what it

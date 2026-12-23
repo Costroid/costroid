@@ -269,6 +269,9 @@ jobs:
                 exit "$failed"
               fi
               export TF_DATA_DIR="$private/terraform"
+              # Azure Pipelines passes a variable on under a name in capitals, and
+              # Terraform reads these two in small letters.
+              export TF_CLI_ARGS_init="${TF_CLI_ARGS_INIT:-}" TF_CLI_ARGS_plan="${TF_CLI_ARGS_PLAN:-}"
               cd "$TF_DIRECTORY"
               "$terraform" init -input=false
               "$terraform" plan -input=false -lock=false -out="$private/plan.tfplan" >/dev/null

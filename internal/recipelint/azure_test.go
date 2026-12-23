@@ -341,6 +341,24 @@ func TestAzurePlanJobDropsANameTheGroupDoesNotHold(t *testing.T) {
 	}
 }
 
+// Azure Pipelines passes a variable to a script under a name in capitals, and
+// Terraform reads the ones that hold more arguments in small letters.
+func TestAzurePlanStepHandsTerraformItsArguments(t *testing.T) {
+	for _, given := range []string{"", "-var-file=prod.tfvars -var token=x"} {
+		s := newAzureShell(t, "terraform")
+		s.stubClouds()
+		s.stub("terraform", `printf '%s|%s|%s\n' "$1" "$TF_CLI_ARGS_init" "$TF_CLI_ARGS_plan" >> "$STUB_ROOT/argv"; echo '{}'`)
+		if code, output := s.step("plan", planStep, "TF_CLI_ARGS_INIT=-backend-config=key=prod", "TF_CLI_ARGS_PLAN="+given); code != 0 {
+			t.Fatalf("exit %d: %s", code, output)
+		}
+		for _, command := range []string{"init", "plan"} {
+			if argv := s.recorded("argv"); !strings.Contains(argv, command+"|-backend-config=key=prod|"+given+"\n") {
+				t.Errorf("terraform ran with\n%s", argv)
+			}
+		}
+	}
+}
+
 // The report's exit code is the build's result: a failure verdict fails the
 // build, and a neutral one passes it with a warning the pull request shows. It
 // reads the rows of the newest attempt.

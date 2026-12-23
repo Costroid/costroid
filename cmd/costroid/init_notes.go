@@ -100,7 +100,17 @@ func (f foundTerraform) notes() []string {
 func (s terraformSettings) notes(host string) []string {
 	var notes []string
 	var given, not []string
+	if host == azureHost && len(s.asks) > 0 {
+		arguments := make([]string, len(s.asks))
+		for i, v := range s.asks {
+			arguments[i] = "-var " + v.Name + "=VALUE"
+		}
+		notes = append(notes, "The plan asks for "+values(len(s.asks))+" that no file gives. "+s.argumentsOnAzure("TF_CLI_ARGS_PLAN", strings.Join(arguments, " "), func(e planEnvironment) []string { return e.plan })+", with your own in place of VALUE. The value of a password, an image or a release changes no price, so any will do. Write no secret there.")
+	}
 	for _, v := range s.asks {
+		if host == azureHost {
+			continue
+		}
 		if host == gitlabHost || giveable(v) {
 			given = append(given, "TF_VAR_"+v.Name)
 		} else {
@@ -121,6 +131,8 @@ func (s terraformSettings) notes(host string) []string {
 		said := "The files of Terragrunt read " + firstOf(s.reads) + " from the environment, "
 		if host == gitlabHost {
 			said += "so set " + itOrThey(len(s.reads), "it", "them") + " as CI/CD variables too."
+		} else if host == azureHost {
+			said += "so set " + itOrThey(len(s.reads), "it", "them") + " under variables in the file. Azure Pipelines passes a name on in capitals."
 		} else {
 			said += "so the commands below set " + itOrThey(len(s.reads), "it", "them") + "."
 		}
@@ -135,6 +147,8 @@ func (s terraformSettings) notes(host string) []string {
 		said := "The Terraform leaves " + joinNames(s.missing) + " of its state to the command, and no file gives " + itOrThey(len(s.missing), "it", "them") + "."
 		if host == gitlabHost {
 			said += " Set TF_CLI_ARGS_init as a CI/CD variable to " + stateArguments(s.missing) + ", with your own in place of the capitals."
+		} else if host == azureHost {
+			said += " " + s.argumentsOnAzure("TF_CLI_ARGS_INIT", stateArguments(s.missing), func(e planEnvironment) []string { return e.init }) + ", with your own in place of the capitals."
 		} else {
 			said += " Write your own in place of the capitals in the last command that sets a variable below."
 		}
@@ -144,6 +158,8 @@ func (s terraformSettings) notes(host string) []string {
 		said := "AWS's provider states no Region, so AWS_REGION names the one to plan in."
 		if host == gitlabHost {
 			said = "AWS's provider states no Region, so set AWS_REGION as a CI/CD variable to the one to plan in."
+		} else if host == azureHost {
+			said = "AWS's provider states no Region, so set AWS_REGION in the file to the one to plan in."
 		}
 		notes = append(notes, said)
 	}
@@ -157,6 +173,19 @@ func (s terraformSettings) notes(host string) []string {
 		notes = append(notes, "One credential plans every environment. Where they are in accounts it cannot read, take their entries out of the "+map[bool]string{false: "matrix", true: "list"}[s.listed()]+".")
 	}
 	return notes
+}
+
+// argumentsOnAzure says where the file for Azure Pipelines takes arguments of
+// Terraform's in the variable name. An entry of the matrix that has its own
+// takes none from the variables above it.
+func (s terraformSettings) argumentsOnAzure(name, arguments string, own func(planEnvironment) []string) string {
+	switch {
+	case slices.ContainsFunc(s.jobs, func(j planJob) bool { return len(own(j.planEnvironment)) > 0 }):
+		return "In each entry of the matrix, add " + arguments + " to " + name
+	case len(own(s.alone)) > 0:
+		return "Add " + arguments + " to " + name + " in the file"
+	}
+	return "Set " + name + " under variables in the file to " + arguments
 }
 
 func values(count int) string {
