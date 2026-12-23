@@ -95,6 +95,7 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "Other resources cost nothing until they are used."},
 	{"infrastructure.md", "One command does both: "},
 	{"infrastructure.md", "### Instances made from a launch template"},
+	{"infrastructure.md", "One resource type has it: `aws_db_instance`"},
 	{"infrastructure.md", "### Without a price build of your own"},
 	{"troubleshooting.md", "| `costroid: plan <path>: the what-if did not succeed"},
 	{"troubleshooting.md", "| `costroid: warning: what-if gave <n> warnings"},

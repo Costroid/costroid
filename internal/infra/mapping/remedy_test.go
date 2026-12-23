@@ -1,10 +1,9 @@
 package mapping
 
 import (
-	"io/fs"
+	"regexp"
 	"strings"
 	"testing"
-	"testing/fstest"
 	"time"
 
 	"github.com/Costroid/costroid/internal/infra/mappings"
@@ -102,47 +101,23 @@ func databaseBefore(t *testing.T, before, sensitive string) plan.Object {
 	return p.Resources[0].Before
 }
 
-// TestTheBillIDOfAnRDSInstanceIsOffUntilARealExportConfirmsIt: AWS documents
-// that a bill names a resource, and not in which form an RDS instance's
-// FOCUS row does. The rule stays off, and says so, until a row of a real
-// export is a golden here. With the reason taken out, it answers the ARN the
-// plan states before the change, and nothing for one it does not state.
-func TestTheBillIDOfAnRDSInstanceIsOffUntilARealExportConfirmsIt(t *testing.T) {
+// billedInstance is the form of an RDS instance's ResourceId in an AWS FOCUS
+// 1.0 export: its ARN, whose last part is the instance's identifier. It was
+// read in a sample export of September 2024 whose letters are masked, on the
+// instances of several accounts and regions.
+var billedInstance = regexp.MustCompile(`^arn:aws(-[a-z]+)*:rds:[a-z]+(-[a-z]+)+-[0-9]:[0-9]{12}:db:[a-z][a-z0-9-]*$`)
+
+// TestTheBillIDOfAnRDSInstanceIsItsARN holds the rule to the form the bill
+// writes: the ARN the plan states before the change, and nothing for one it
+// does not state.
+func TestTheBillIDOfAnRDSInstanceIsItsARN(t *testing.T) {
 	const arn = "arn:aws:rds:eu-central-1:111122223333:db:orders"
-	stated := databaseBefore(t, `{"arn": "`+arn+`"}`, `{}`)
+	stated := databaseBefore(t, `{"arn": "`+arn+`", "id": "db-ABCDEFGHIJKLMNOPQRSTUVWXYZ", "identifier": "orders"}`, `{}`)
 	set, err := Load(mappings.Files, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	m, _ := set.Lookup("hashicorp/aws", "aws_db_instance")
-	id, why, err := m.BillIDOf(Input{After: stated})
-	if err != nil || id != "" || why != "No row of a real AWS FOCUS export with an RDS instance has been read, so the ARN as its ResourceId is not confirmed." {
-		t.Fatalf("%q, %q, %v", id, why, err)
-	}
-	other, _ := set.Lookup("hashicorp/aws", "aws_instance")
-	if id, why, err := other.BillIDOf(Input{After: stated}); err != nil || id != "" || why != "no rule gives the id the bill writes for aws_instance" {
-		t.Errorf("aws_instance: %q, %q, %v", id, why, err)
-	}
-
-	files := fstest.MapFS{}
-	for _, name := range []string{"schema.json", "aws_db_instance.yaml"} {
-		text, err := fs.ReadFile(mappings.Files, "aws/"+name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		var kept []string
-		for _, line := range strings.Split(string(text), "\n") {
-			if !strings.HasPrefix(line, "  off: ") {
-				kept = append(kept, line)
-			}
-		}
-		files["aws/"+name] = &fstest.MapFile{Data: []byte(strings.Join(kept, "\n"))}
-	}
-	on, err := Load(files, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	m, _ = on.Lookup("hashicorp/aws", "aws_db_instance")
 	for _, tc := range []struct {
 		before  plan.Object
 		id, why string
@@ -151,8 +126,27 @@ func TestTheBillIDOfAnRDSInstanceIsOffUntilARealExportConfirmsIt(t *testing.T) {
 		{databaseBefore(t, `{"arn": null}`, `{}`), "", "arn is not set in the plan, and the mapping gives no default"},
 		{databaseBefore(t, `{"arn": "`+arn+`"}`, `{"arn": true}`), "", "the plan marks a value it depends on sensitive"},
 	} {
-		if id, why, err := m.BillIDOf(Input{After: tc.before}); err != nil || id != tc.id || why != tc.why {
+		id, why, err := m.BillIDOf(Input{After: tc.before})
+		if err != nil || id != tc.id || why != tc.why {
 			t.Errorf("%q, %q, %v: want %q, %q", id, why, err, tc.id, tc.why)
 		}
+		if id != "" && !billedInstance.MatchString(id) {
+			t.Errorf("%q is not in the form a bill writes", id)
+		}
+	}
+	other, _ := set.Lookup("hashicorp/aws", "aws_instance")
+	if id, why, err := other.BillIDOf(Input{After: stated}); err != nil || id != "" || why != "no rule gives the id the bill writes for aws_instance" {
+		t.Errorf("aws_instance: %q, %q, %v", id, why, err)
+	}
+}
+
+func TestABillIDRuleThatIsOffSaysWhyAndAnswersNothing(t *testing.T) {
+	set, err := load(t, remedied("bill_id: {value: 'attr(\"kind\")', off: No bill with a disk has been read.}\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, _ := set.Lookup("example/cloud", "example_disk")
+	if id, why, err := m.BillIDOf(Input{After: object(t, `{"kind": "ssd"}`, `{}`)}); err != nil || id != "" || why != "No bill with a disk has been read." {
+		t.Errorf("%q, %q, %v", id, why, err)
 	}
 }

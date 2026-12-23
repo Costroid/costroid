@@ -370,6 +370,13 @@ func TestASlowPlatformCostsTheReportNoMoreThanItsTimeout(t *testing.T) {
 // because anyone can read its artifact.
 func TestInfraEstimateLeavesTheNoteBesideItsRows(t *testing.T) {
 	bundle := estimatetest.Bundle(t)
+	// The plan changes two instances. The first gets the ARN a real plan
+	// states, and the second states none.
+	head, before, _ := strings.Cut(readFile(t, goldenPlan(t, "rds-update")), `"before":{`)
+	named := head + `"before":{` + strings.Replace(before, `"arn":null`, `"arn":"`+ledgerARN+`"`, 1)
+	if !strings.Contains(named, ledgerARN) {
+		t.Fatal("the plan has no attribute to state the ARN in")
+	}
 	for _, c := range []struct {
 		name, visibility, config string
 		withheld                 bool
@@ -383,7 +390,7 @@ func TestInfraEstimateLeavesTheNoteBesideItsRows(t *testing.T) {
 		{"a file that does not parse", focus.VisibilityPrivate, "comment: [", true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			plan, out := goldenPlan(t, "rds-update"), agentRows(t)
+			plan, out := writeTemp(t, "plan.json", named), agentRows(t)
 			inPullRequest(t)
 			t.Setenv("GITHUB_EVENT_PATH", writeTemp(t, "event.json", `{"repository":{"visibility":"`+c.visibility+`"},"pull_request":{"number":7}}`))
 			t.Chdir(t.TempDir())
@@ -402,11 +409,16 @@ func TestInfraEstimateLeavesTheNoteBesideItsRows(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			// The rule that gives an instance's id on the bill is off, so the
-			// plan's two changed instances are counted and not named.
-			if note.Withheld != c.withheld || note.Resources != (opportunity.Resources{NoRule: 2}) || note.Currency != "USD" ||
+			if note.Withheld != c.withheld || note.Resources != (opportunity.Resources{Asked: 1, NoBillID: 1}) || note.Currency != "USD" ||
 				note.Start != "2026-12-01T00:00:00Z" || note.End != "2027-01-01T00:00:00Z" {
 				t.Errorf("the note reads %+v", note)
+			}
+			if c.withheld {
+				if len(note.Changed) != 0 {
+					t.Errorf("the note names %+v", note.Changed)
+				}
+			} else if len(note.Changed) != 1 || note.Changed[0].Address != "aws_db_instance.main" || note.Changed[0].BillID != ledgerARN {
+				t.Errorf("the note names %+v", note.Changed)
 			}
 		})
 	}

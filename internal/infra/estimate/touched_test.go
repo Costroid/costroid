@@ -20,36 +20,24 @@ import (
 
 const extendedSupport = "AWS RDS Extended Support"
 
-// identified is the fixture with every rule that gives an id the bill writes
-// turned on.
-func identified(t *testing.T, f fixture) fixture {
+// unidentified is the fixture with the rule for the id of an RDS instance
+// turned off.
+func unidentified(t *testing.T, f fixture) fixture {
 	t.Helper()
+	const file, rule = "aws/aws_db_instance.yaml", "\nbill_id:\n"
 	files := fstest.MapFS{}
-	turnedOn := 0
-	err := fs.WalkDir(mappings.Files, ".", func(path string, entry fs.DirEntry, err error) error {
-		if err != nil || entry.IsDir() {
-			return err
-		}
-		data, err := fs.ReadFile(mappings.Files, path)
+	for _, name := range []string{file, "aws/schema.json"} {
+		data, err := fs.ReadFile(mappings.Files, name)
 		if err != nil {
-			return err
+			t.Fatal(err)
 		}
-		lines := slices.DeleteFunc(strings.SplitAfter(string(data), "\n"), func(line string) bool {
-			off := strings.HasPrefix(line, "  off: ")
-			if off {
-				turnedOn++
-			}
-			return off
-		})
-		files[path] = &fstest.MapFile{Data: []byte(strings.Join(lines, ""))}
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
+		files[name] = &fstest.MapFile{Data: data}
 	}
-	if turnedOn == 0 {
-		t.Fatal("no rule is off, so this test can read the mappings as they are")
+	text := string(files[file].Data)
+	if strings.Count(text, rule) != 1 {
+		t.Fatalf("%s states %d rules for the id on the bill", file, strings.Count(text, rule))
 	}
+	files[file].Data = []byte(strings.Replace(text, rule, rule+"  off: No bill has been read.\n", 1))
 	set, err := mapping.Load(files, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -118,7 +106,7 @@ func touchedOf(t *testing.T, f fixture, p *plan.Plan, limit int) Touches {
 // change an instance. An upgrade, a deletion and a replacement by a newer
 // version end the cost; a change of storage keeps it.
 func TestTouchedSaysWhatTheChangeDoesAboutAWaste(t *testing.T) {
-	f := identified(t, newFixture(t))
+	f := newFixture(t)
 	for _, c := range []struct {
 		name, before, after string
 		actions             []string
@@ -153,7 +141,7 @@ func TestTouchedSaysWhatTheChangeDoesAboutAWaste(t *testing.T) {
 // version a value only the apply tells may end the cost or keep it, so it is
 // not said to end.
 func TestAWasteIsNotEndedByAVersionNotKnownUntilApply(t *testing.T) {
-	f := identified(t, newFixture(t))
+	f := newFixture(t)
 	change := planned(t, "later", "11.22", "11.22", "update")
 	body := change["change"].(map[string]any)
 	delete(body["after"].(map[string]any), "engine_version")
@@ -186,7 +174,7 @@ func TestAWasteIsNotEndedByAVersionNotKnownUntilApply(t *testing.T) {
 // TestTouchedOffersWhatTheWasteCosts holds the offered figure to the Extended
 // Support the instance pays before a change to its storage alone.
 func TestTouchedOffersWhatTheWasteCosts(t *testing.T) {
-	f := identified(t, newFixture(t))
+	f := newFixture(t)
 	p := planOf(t, planned(t, "main", "11.22", "11.22", "update"))
 	again := touchedOf(t, f, p, 200).Resources[0].Wastes[0].Repriced
 	result, err := Run(Options{Plan: p, Mappings: f.mappings, Usage: &usage.File{}, Bundle: f.bundle, At: estimatetest.At})
@@ -208,7 +196,7 @@ func TestTouchedOffersWhatTheWasteCosts(t *testing.T) {
 // 3 in December 2027, whose price the list does not state. The instance pays
 // for it all the same.
 func TestAWasteWithNoPriceBeforeTheChangeIsStillThere(t *testing.T) {
-	f := identified(t, newFixture(t))
+	f := newFixture(t)
 	for after, want := range map[string]WasteChange{"12.22": WasteKept, "16.6": WasteEnded} {
 		o := Options{
 			Plan: planOf(t, planned(t, "main", "12.22", after, "update")), Mappings: f.mappings, Usage: &usage.File{},
@@ -232,7 +220,7 @@ func TestAWasteWithNoPriceBeforeTheChangeIsStillThere(t *testing.T) {
 // TestTouchedCountsEachResourceOnce counts one resource of each kind under
 // its reason, and none twice.
 func TestTouchedCountsEachResourceOnce(t *testing.T) {
-	f := identified(t, newFixture(t))
+	f := newFixture(t)
 	hidden := planned(t, "hidden", "11.22", "11.22", "update")
 	hidden["change"].(map[string]any)["before_sensitive"] = map[string]any{"arn": true}
 	unstated := planned(t, "unstated", "11.22", "11.22", "update")
@@ -268,9 +256,8 @@ func TestTouchedCountsEachResourceOnce(t *testing.T) {
 	}
 }
 
-// TestNoResourceIsNamedWhileItsRuleIsOff reads the mappings as they ship.
 func TestNoResourceIsNamedWhileItsRuleIsOff(t *testing.T) {
-	touches := touchedOf(t, newFixture(t), planOf(t, planned(t, "main", "11.22", "11.22", "update")), 200)
+	touches := touchedOf(t, unidentified(t, newFixture(t)), planOf(t, planned(t, "main", "11.22", "11.22", "update")), 200)
 	if len(touches.Resources) != 0 || touches.NoRule != 1 {
 		t.Errorf("%+v", touches)
 	}
@@ -279,10 +266,9 @@ func TestNoResourceIsNamedWhileItsRuleIsOff(t *testing.T) {
 // TestTouchedChangesNoFigureOfThePlan asks of every golden plan and prices it
 // again: its summary and its rows are the same bytes as before.
 func TestTouchedChangesNoFigureOfThePlan(t *testing.T) {
-	shipped := newFixture(t)
-	f := identified(t, shipped)
+	f := newFixture(t)
 	eachGolden(t, func(t *testing.T, dir string) {
-		result, data := shipped.run(t, dir)
+		result, data := f.run(t, dir)
 		want, rows := summary(result), rowsOf(t, result, data)
 		again, _ := f.run(t, dir)
 		p, err := plan.Parse(data)
