@@ -96,6 +96,11 @@ A resource the estimate cannot price is still named and never counted as zero.
 - When one of several plans in a job failed and the next stood within its limit, the report read "Within limit". It now says that another estimate is missing, and decides nothing.
 - A part that depends on a value known only after the apply is named with that value. It was left out without a line when the default would have left it out.
 - Use that a provider bills by the second or less, such as a Lambda function's GB-seconds, keeps its fraction. It was rounded up for the month.
+- Lambda functions, log groups, Auto Scaling groups and interface endpoints that a Terraform module makes had no price where the module passes on an argument you left out. They have one now, so expect a higher figure for a plan made of modules. [A plan made of modules](docs/infrastructure.md#a-plan-made-of-modules) says what is read and what is not.
+- A CloudWatch log group in us-east-1 had no price, because AWS lists some prices of that region twice.
+- A plan that updates an Azure resource made elsewhere through `azapi` ended the estimate with a crash. Microsoft's own AKS module makes such a plan.
+- `azapi` actions that read keys or credentials, or register a resource provider, and the `modtm_telemetry` of Azure's verified modules count as free. They were named as not priced.
+- An estimate behind a proxy that refuses a price list stops at once and names the host to allow. It asked Azure again for 7 minutes.
 
 ### Not proven yet
 
