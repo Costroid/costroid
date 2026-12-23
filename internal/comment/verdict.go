@@ -182,7 +182,11 @@ func (i Input) otherRules(shown, attribution bool) []string {
 			unread = true
 		case result.Rule == policy.RuleAttribution && !attribution && result.Rule != decided.Rule:
 		default:
-			lines = append(lines, resultSentence(result, i.Verdict.JoinableRows, shown, i.addedBases(), i.request()))
+			line := resultSentence(result, i.Verdict.JoinableRows, shown, i.addedBases(), i.request())
+			if i.searches().tookOver(result.Rule) {
+				line += " " + tookOver(i.fields().subject())
+			}
+			lines = append(lines, line)
 		}
 	}
 	if unread {

@@ -129,8 +129,11 @@ type Result struct {
 	Report      adapter.Report
 	Rows        int
 	ListTotal   decimal.Decimal
-	// LeftOut is what the rows say ListTotal leaves out.
-	LeftOut LeftOut
+	// UnpricedSearches counts the web searches the catalog states no price
+	// for, which ListTotal leaves out.
+	UnpricedSearches int64
+	// PricedSearches says ListTotal holds web searches.
+	PricedSearches bool
 	// FallbackModels are the models the catalog's fallback tier priced, in the
 	// order the rows first name them. The tier is the sheet's highest price, so
 	// the total can read several times too high.
@@ -455,7 +458,8 @@ func (o Options) record(result *Result, builder rowBuilder, report adapter.Repor
 	}
 	result.Rows = len(rows)
 	result.ListTotal = listTotal(rows)
-	result.LeftOut = leftOut(rows)
+	result.UnpricedSearches = unpricedSearches(rows)
+	result.PricedSearches = slices.ContainsFunc(rows, func(row focus.Row) bool { return row.SkuMeter == focus.WebSearch })
 	result.FallbackModels = fallbackModels(rows)
 	result.RowsSHA256 = rowsDigest(rows)
 	result.RowsFileSHA256 = hex.EncodeToString(written.Sum(nil))

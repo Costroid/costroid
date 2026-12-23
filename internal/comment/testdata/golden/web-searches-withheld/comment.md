@@ -1,7 +1,11 @@
 <!-- costroid:comment -->
-**Within budget, by the job's own figures: this run is within its run budget, priced at list (Tokens only, web searches left out). Nothing outside the job checked the figures, so the check is neutral. Amounts are withheld here.**
+**Over budget: this run is over its run budget, priced at list (Measured). This run's web searches took it over. Amounts are withheld here.**
 
-Pull request budget: unchecked rows cannot satisfy a budget. This pull request's runs are within the budget. The total is at list (Tokens only, web searches left out).
+Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
+
+Pull request budget: this pull request's runs are over the budget. The total is at list (Measured). This run's web searches took it over.
+
+[The approval page](https://docs.costroid.com/approval) says how a reviewer approves a failed check.
 
 ### Costroid
 
@@ -9,18 +13,16 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 
 | Basis | Enforcement |
 | --- | --- |
-| Tokens only, web searches left out | the wrapper stops the process at the cap |
-
-Web searches are left out: they are priced apart from the tokens, and the figures count tokens alone. The budgets of this check do not count web searches.
+| Measured | the wrapper stops the process at the cap |
 
 Amounts are off on this public repository (`comment.show_cost: false`). The rows and the check run's machine block carry them.
 
 <details>
 <summary>Policy, agents, models and catalog</summary>
 
-Over budget, the rule would fail. [The policy page](https://docs.costroid.com/policy) says what lets a budget pass. A change to `costroid.yml` in this pull request applies after the merge, because the verdict reads the base branch's file.
+A change to `costroid.yml` in this pull request applies after the merge, because the verdict reads the base branch's file.
 
-Agents: `claude-code`. Models: `claude-opus-5-5`. 1 row, catalog `0.1.0`, prices read 2026-11-01.
+Agents: `claude-code`. Models: `claude-opus-5-5`. 2 rows, catalog `0.1.0`, prices read 2026-11-01.
 
 Costroid's own test, not this run: `claude-code` 2.1.316 on Anthropic passed 7 of the 13 days it ran, 2026-11-06 to 2026-11-19 (UTC), and on each day that passed every token class matched Anthropic's usage report count for count. [The accuracy page](https://docs.costroid.com/accuracy) lists every day. Nothing has compared this run with a provider's report.
 
@@ -32,6 +34,7 @@ Costroid's own test, not this run: `claude-code` 2.1.316 on Anthropic passed 7 o
 | Catalog | Token class |
 | --- | --- |
 | `0.1.0` | `output` |
+| `0.1.0` | `web_search` |
 
 Token counts are withheld with the amounts. The rows carry them, and the check run's machine block carries the amounts.
 
@@ -48,7 +51,7 @@ Costroid is the cost check for pull requests. [How the check decides](https://do
 {
   "schema": "costroid.result/0.9",
   "check_run_id": 16873409921,
-  "conclusion": "neutral",
+  "conclusion": "failure",
   "state": "reported",
   "agent_error": null,
   "agent_skipped": null,
@@ -57,7 +60,7 @@ Costroid is the cost check for pull requests. [How the check decides](https://do
   "rows_sha256": null,
   "rows_file_sha256": null,
   "amounts": "withheld",
-  "rows": 1,
+  "rows": 2,
   "run_identity": "unverified",
   "figures": [
     {
@@ -65,7 +68,7 @@ Costroid is the cost check for pull requests. [How the check decides](https://do
       "cost_basis": "measured",
       "attribution_grade": "unattributed",
       "enforcement_grade": "wrapper-watchdog",
-      "rows": 1,
+      "rows": 2,
       "fallback_rows": 0
     }
   ],
@@ -91,7 +94,7 @@ Costroid is the cost check for pull requests. [How the check decides](https://do
   "agent_stated": null,
   "recorded": null,
   "policy": {
-    "conclusion": "neutral",
+    "conclusion": "failure",
     "trust": "unverified",
     "pack_sha256": "f4c1ead8c3a3aee90df046f4f8b98f5092c0daf02fbd877779383f8635d0c6e0",
     "config_sha256": "cb65bb0fa7b2445bc7a0d1e91cc82daf2867e4a2fa76afb0e30ccc9d71ab8799",
@@ -108,13 +111,13 @@ Costroid is the cost check for pull requests. [How the check decides](https://do
     "results": [
       {
         "rule": "run_budget",
-        "outcome": "unproven",
-        "reason": "unverified_rows"
+        "outcome": "fail",
+        "reason": "over_limit"
       },
       {
         "rule": "pr_budget",
-        "outcome": "unproven",
-        "reason": "unverified_rows"
+        "outcome": "fail",
+        "reason": "over_limit"
       }
     ],
     "joinable_rows": 0

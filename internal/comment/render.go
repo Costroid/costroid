@@ -812,7 +812,7 @@ func traceOf(figure Figure, number int, shown, checkRuns bool) traceBlock {
 			Class:     Data(trace.Class).Code(),
 			PriceID:   trace.PriceID.Code(),
 			UnitPrice: unitPrice(figure.Currency, trace),
-			Tokens:    trace.Tokens.String(),
+			Tokens:    traceCount(trace),
 			Cost:      traceCost(figure.Currency, trace),
 		})
 	}
@@ -849,6 +849,15 @@ func unitPrice(currency string, trace Trace) string {
 	return Money(currency, trace.UnitPrice.String()) + " per " + unitWords(trace.Unit)
 }
 
+// traceCount is how many tokens a trace line counts, or how many searches,
+// which are no tokens and say so.
+func traceCount(trace Trace) string {
+	if trace.Class == focus.WebSearch {
+		return Searches{Count: trace.Tokens}.counted("search", "searches")
+	}
+	return trace.Tokens.String()
+}
+
 // traceCost is a trace line's amount. A class that carries no price has no
 // amount, and says so: a zero would read as a price of nothing.
 func traceCost(currency string, trace Trace) string {
@@ -863,10 +872,13 @@ const millionTokens = "1000000"
 
 // unitWords reads a pricing unit such as "1000000 Tokens" as "million
 // tokens", which holds no digits to group, and any other count as its digits.
-// ReadRows admits no other form for a priced class.
+// ReadRows admits no other form for a priced class of tokens, and one for web
+// searches.
 func unitWords(unit string) string {
 	match := pricingUnitPattern.FindStringSubmatch(unit)
 	switch {
+	case unit == focus.SearchPricingUnit:
+		return fmt.Sprintf("%d searches", searchesPerUnit)
 	case match == nil:
 		return unit
 	case match[1] == millionTokens:
@@ -919,6 +931,9 @@ func (i Input) details(shown, withCap bool) (lines, holds []string) {
 	}
 	if notes := i.policyNotes(); notes != "" {
 		lines, holds = append(lines, notes), append(holds, "policy")
+	}
+	if searched := i.Ledger.searchedLine(); shown && searched != "" {
+		lines, holds = append(lines, searched), append(holds, "web searches")
 	}
 	var run []string
 	if len(i.Ledger.Agents) > 0 {

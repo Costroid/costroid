@@ -88,18 +88,29 @@ func featureLacks(pin string) *regexp.Regexp {
 // a reader to a release after the one the recipes pin, or says a feature is in
 // no release yet. A release pin rewrites the number inside such a sentence, so
 // it would stay false across releases. The one sentence it passes is the mark
-// internal/docstest holds a part of main to, which names the pinned release:
-// the pin refuses that sentence, so a release removes it.
+// internal/docstest holds a part of main to, which names the pinned release or
+// the latest one CHANGELOG.md describes, whose pin is still to come: that pin
+// refuses the mark of an earlier release, so a release removes it.
 func TestNoPageSaysTheCurrentReleaseLacksAFeature(t *testing.T) {
 	pin := pinnedRelease(t)
 	lacks := featureLacks(pin)
-	mark := regexp.MustCompile("In no release yet: this is on `main`, after " + regexp.QuoteMeta(pin) + `\.`)
+	mark := regexp.MustCompile("In no release yet: this is on `main`, after (" + regexp.QuoteMeta(pin) + "|" + regexp.QuoteMeta(describedRelease(t)) + `)\.`)
 	for _, page := range readerPages(t) {
 		text := mark.ReplaceAllString(commentBreak.ReplaceAllString(readFile(t, page), " "), "")
 		for _, found := range lacks.FindAllString(text, -1) {
 			t.Errorf("%s says %q, and the recipes pin that release", strings.TrimPrefix(page, repositoryRoot+"/"), found)
 		}
 	}
+}
+
+// describedRelease is the version of the first release CHANGELOG.md describes.
+func describedRelease(t *testing.T) string {
+	t.Helper()
+	found := regexp.MustCompile(`(?m)^## ([0-9][0-9A-Za-z.-]*) \(`).FindStringSubmatch(readFile(t, filepath.Join(repositoryRoot, "CHANGELOG.md")))
+	if found == nil {
+		t.Fatal("CHANGELOG.md describes no release")
+	}
+	return found[1]
 }
 
 func TestFeatureLacksReadsAWrappedComment(t *testing.T) {

@@ -82,8 +82,8 @@ type SkuPriceDetails struct {
 // skuPriceDetails is the SkuPriceDetails of a model request's row: its model,
 // with FOCUS 1.5's TokenDirection and TokenCacheAction of its class, and a
 // cache write's lifetime. An informational class repeats tokens another row
-// counts, and a class this version does not know says nothing of them, so
-// neither carries a token property.
+// counts, a web search counts none, and a class this version does not know says
+// nothing of them, so none of the three carries a token property.
 func skuPriceDetails(model string, class TokenClass) *SkuPriceDetails {
 	details := SkuPriceDetails{ModelID: model}
 	switch {

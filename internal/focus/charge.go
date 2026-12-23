@@ -19,6 +19,10 @@ const (
 	tokensUnit        = "Tokens"
 	informationalUnit = "Informational Tokens"
 	tokensPerMillion  = 6
+	searchesUnit      = "Requests"
+	// SearchPricingUnit is the unit a web search is priced in.
+	SearchPricingUnit   = "1000 Requests"
+	searchesPerThousand = 3
 
 	// InstantLayout is the row contract's form of a UTC instant.
 	InstantLayout = "2006-01-02T15:04:05Z"
@@ -124,9 +128,9 @@ func MappedNoted(description string) (string, bool) {
 	return models[0], true
 }
 
-// searchesLeft opens the note of a row whose request ran web searches the
-// provider bills beside its tokens. searchPriced and searchEach hold the price
-// of one, and searchUnpriced stands in their place when the catalog has none.
+// searchesLeft opens the note of a row whose request ran web searches no row
+// prices. searchPriced and searchEach hold the price of one, and
+// searchUnpriced stands in their place when the catalog has none.
 const (
 	searchesLeft   = "web searches left out: "
 	searchPriced   = ", at USD "
@@ -135,8 +139,10 @@ const (
 )
 
 // WebSearches are the searches a request ran on its provider's own search
-// tool. The provider bills each beside the tokens, and a row holds tokens
-// alone, so one row of the request notes them and no row's cost holds them.
+// tool that no row of it prices. The provider bills each beside the tokens. A
+// search the catalog prices has a row of its class WebSearch. One row of the
+// request notes the searches the catalog has no price for, and so did the rows
+// of the release before the class, for every search.
 type WebSearches struct {
 	Count int64
 	// Each is what one costs at list, nil when the catalog states no price.
@@ -206,7 +212,9 @@ type Price struct {
 	ListUnitPrice decimal.Decimal
 }
 
-// Charge holds the facts of one request's one token class. A nil Price means
+// Charge holds the facts of one request's one class. Tokens is the quantity
+// the row consumed: the class's tokens, or the searches of WebSearch. A nil
+// Price means
 // an informational class, which never carries a cost. Its SkuPriceId takes the
 // shape of the catalog's fallback ids, provider:informational:class.
 //
@@ -281,9 +289,12 @@ func NewRow(c Charge) Row {
 		row.SkuPriceID = fmt.Sprintf("%s:%s:%s", c.Provider, NoteInformational, c.Class)
 		return row
 	}
-	quantity := row.ConsumedQuantity.DivPow10(tokensPerMillion)
-	cost := c.Price.ListUnitPrice.Mul(quantity)
 	row.ConsumedUnit = tokensUnit
+	if c.Class == WebSearch {
+		row.ConsumedUnit = searchesUnit
+	}
+	quantity := PricingQuantity(c.Class, row.ConsumedQuantity)
+	cost := c.Price.ListUnitPrice.Mul(quantity)
 	row.PricingUnit = c.Price.PricingUnit
 	row.PricingQuantity = quantity
 	row.SkuPriceID = c.Price.SkuPriceID
@@ -295,6 +306,15 @@ func NewRow(c Charge) Row {
 		row.EffectiveCost = cost
 	}
 	return row
+}
+
+// PricingQuantity is a class's quantity in the unit its price is per: a million
+// tokens, or a thousand web searches.
+func PricingQuantity(class TokenClass, consumed decimal.Decimal) decimal.Decimal {
+	if class == WebSearch {
+		return consumed.DivPow10(searchesPerThousand)
+	}
+	return consumed.DivPow10(tokensPerMillion)
 }
 
 // gatewayKeyID is the form of the id of a key Costroid's gateway made for a
@@ -338,8 +358,15 @@ func optional(text string) *string {
 }
 
 func description(c Charge) string {
-	head := fmt.Sprintf("%s %s tokens", c.Model, c.Class)
-	return strings.Join(append([]string{head}, c.Notes...), "; ")
+	return strings.Join(append([]string{DescriptionHead(c.Model, c.Class)}, c.Notes...), "; ")
+}
+
+// DescriptionHead opens a row's description: what the row counts, by model.
+func DescriptionHead(model string, class TokenClass) string {
+	if class == WebSearch {
+		return model + " web searches"
+	}
+	return fmt.Sprintf("%s %s tokens", model, class)
 }
 
 // ChargePeriod widens a span to whole UTC seconds. The end is exclusive, so a
