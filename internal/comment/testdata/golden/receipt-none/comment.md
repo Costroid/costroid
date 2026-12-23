@@ -1,7 +1,7 @@
 <!-- costroid:comment -->
 **Within budget, by the job's own figures: this run cost USD 0.001619725 at list (List-equivalent, not billed) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.**
 
-No developer-machine sessions are stated for this pull request, so what agents cost there is not known. The figures here are the CI run's alone. `costroid receipt`, run on the branch, prints the comment that states them.
+No developer-machine sessions are stated for this pull request, so what agents cost there is not known. The figures here are the CI run's alone. `costroid receipt on`, run once in a clone, states them with each push.
 
 ### Costroid
 

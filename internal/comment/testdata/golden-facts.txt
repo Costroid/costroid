@@ -8790,7 +8790,7 @@ receipt-none	`cache_write_5m`
 receipt-none	`cached_input_reported`
 receipt-none	`claude-code`
 receipt-none	`claude-haiku-5-5`
-receipt-none	`costroid receipt`
+receipt-none	`costroid receipt on`
 receipt-none	`costroid.yml`
 receipt-none	`input_uncached`
 receipt-none	`output`

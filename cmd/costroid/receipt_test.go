@@ -214,7 +214,7 @@ func receiptOnBranch() receipts.Receipt {
 		}
 	}
 	return receipts.Receipt{
-		Schema: receipts.Schema, Branch: receiptBranch, Written: "2026-11-22", Agents: []string{receipts.ClaudeCode},
+		Schema: receipts.SchemaV01, Branch: receiptBranch, Written: "2026-11-22", Agents: []string{receipts.ClaudeCode},
 		Sessions: []receipts.Session{
 			entry("aaaaaaaa-0000-4000-8000-00000000000a", "100000"),
 			entry("bbbbbbbb-0000-4000-8000-00000000000b", "200000"),
@@ -395,7 +395,7 @@ func TestAReportReadsAReceiptItsAuthorEdited(t *testing.T) {
 func TestAReportSaysWhatAReceiptIsAPartOf(t *testing.T) {
 	other := strings.Repeat("d", 40)
 	partial := receiptOnBranch()
-	partial.Schema, partial.Head = receipts.SchemaV02, earlierCommit
+	partial.Schema, partial.Head = receipts.Schema, earlierCommit
 	partial.LeftOut = &receipts.LeftOut{SessionsUnread: 2, RequestsWithoutBranch: 14}
 	const leaves = " It leaves out 2 sessions it could not read and 14 requests with no branch recorded."
 	const theirs = " 1 other account has commits on this pull request, and no session of theirs is in it."

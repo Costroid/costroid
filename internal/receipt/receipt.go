@@ -26,11 +26,10 @@ const (
 	// another marker, and neither is a prefix of the other.
 	Marker = "<!-- costroid:receipt -->"
 	// Schema is the version of the receipt contract this release writes. It
-	// reads this one and SchemaV02.
-	Schema = "costroid.receipt/0.1"
-	// SchemaV02 is the version that names the commit a receipt was written
-	// for and counts what it leaves out.
-	SchemaV02 = "costroid.receipt/0.2"
+	// names the commit a receipt was written for and counts what it leaves
+	// out. This release reads SchemaV01 too, which does neither.
+	Schema    = "costroid.receipt/0.2"
+	SchemaV01 = "costroid.receipt/0.1"
 	// ClaudeCode is the one agent whose session files this version of the
 	// contract reads.
 	ClaudeCode = "claude-code"
@@ -67,8 +66,8 @@ var (
 type Receipt struct {
 	Schema string `json:"schema"`
 	Branch string `json:"branch"`
-	// Head is the commit the receipt was written for, which SchemaV02 states
-	// and Schema does not.
+	// Head is the commit the receipt was written for, which Schema states
+	// and SchemaV01 does not.
 	Head    string `json:"head,omitempty"`
 	Written string `json:"written"`
 	// Since is the UTC day of the oldest entry of the branch's reflog on the
@@ -78,7 +77,7 @@ type Receipt struct {
 	Sessions        []Session `json:"sessions"`
 	SessionsOmitted int       `json:"sessions_omitted"`
 	// LeftOut is what the machine holds that may belong to the branch and
-	// that no session counts, which SchemaV02 states and Schema does not.
+	// that no session counts, which Schema states and SchemaV01 does not.
 	LeftOut *LeftOut `json:"left_out,omitempty"`
 }
 
@@ -300,13 +299,13 @@ func decode(object []byte) (Receipt, error) {
 	}
 	// Each version requires its own keys and holds no other's.
 	keys := topKeys
-	if receipt.Schema == SchemaV02 {
+	if receipt.Schema == Schema {
 		keys = append(slices.Clone(topKeys), "head", "left_out")
 	}
 	if _, err := fields(object, keys, nil); err != nil {
 		return Receipt{}, fmt.Errorf("the receipt %w", err)
 	}
-	if receipt.Schema == SchemaV02 {
+	if receipt.Schema == Schema {
 		if receipt.Head, err = text(top["head"]); err != nil {
 			return Receipt{}, fmt.Errorf("head %w", err)
 		}
@@ -500,13 +499,13 @@ func (r Receipt) Check() error {
 
 func (r Receipt) checkTop() error {
 	switch {
-	case r.Schema != Schema && r.Schema != SchemaV02:
-		return fmt.Errorf("the schema is not %s or %s", Schema, SchemaV02)
-	case r.Schema == Schema && (r.Head != "" || r.LeftOut != nil):
-		return fmt.Errorf("%s names no head and nothing left out", Schema)
-	case r.Schema == SchemaV02 && !vcs.IsCommit(r.Head):
+	case r.Schema != Schema && r.Schema != SchemaV01:
+		return fmt.Errorf("the schema is not %s or %s", SchemaV01, Schema)
+	case r.Schema == SchemaV01 && (r.Head != "" || r.LeftOut != nil):
+		return fmt.Errorf("%s names no head and nothing left out", SchemaV01)
+	case r.Schema == Schema && !vcs.IsCommit(r.Head):
 		return errors.New("the head is not a full commit id")
-	case r.Schema == SchemaV02 && r.LeftOut == nil:
+	case r.Schema == Schema && r.LeftOut == nil:
 		return errors.New("it does not say what it leaves out")
 	case r.LeftOut != nil && slices.ContainsFunc(r.LeftOut.counts(), func(count int64) bool { return count < 0 || count > maxRequests }):
 		return errors.New("left_out states a count that is not a whole number from 0")

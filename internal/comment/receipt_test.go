@@ -224,7 +224,7 @@ func TestCommentWithoutAReceiptIsUnchanged(t *testing.T) {
 }
 
 func noReceiptLine(input Input) string {
-	return fmt.Sprintf("No developer-machine sessions are stated for this %s, so what agents cost there is not known. The figures here are the CI run's alone. `costroid receipt`, run on the branch, prints the comment that states them.", input.request())
+	return fmt.Sprintf("No developer-machine sessions are stated for this %s, so what agents cost there is not known. The figures here are the CI run's alone. `costroid receipt on`, run once in a clone, states them with each push.", input.request())
 }
 
 // TestMachineBlockPinsTheReceiptsComment reads the receipt's entry in each
@@ -494,7 +494,7 @@ func TestTheReceiptLineSaysWhoStatedItAndThatNothingCheckedIt(t *testing.T) {
 		"receipt-withheld": "Developer-machine sessions, unchecked: 2 sessions of Claude Code from 2026-11-18 to 2026-11-20 (UTC), priced at list (List-equivalent, not billed), as `octocat` stated them in [a comment](https://github.com/example/widgets/pull/7#issuecomment-2471000001) on 2026-11-20. One machine, Claude Code alone. It counts tokens alone, never a web search. No budget reads this figure, and it is not added to the run's. Amounts are withheld here.",
 		"receipt-part":     "Developer-machine sessions, unchecked: USD 11.4619213 at list (List-equivalent, not billed), 2 sessions of Claude Code from 2026-11-18 to 2026-11-20 (UTC), as `octocat` stated them in [a comment](https://github.com/example/widgets/pull/7#issuecomment-2471000001) on 2026-11-22. One machine, Claude Code alone. It leaves out 2 sessions it could not read, 14 requests with no branch recorded and 1 web search. It was written 2 commits before this head. 1 other account has commits on this pull request, and no session of theirs is in it. No budget reads this figure, and it is not added to the run's.",
 		"receipt-refused":  "No developer-machine figure (receipt_edited): the receipt `octocat` posted was last edited by another account, or by one GitHub does not name, so its sessions were not read. A new count is a new comment. The verdict reads no receipt.",
-		"receipt-none":     "No developer-machine sessions are stated for this pull request, so what agents cost there is not known. The figures here are the CI run's alone. `costroid receipt`, run on the branch, prints the comment that states them.",
+		"receipt-none":     "No developer-machine sessions are stated for this pull request, so what agents cost there is not known. The figures here are the CI run's alone. `costroid receipt on`, run once in a clone, states them with each push.",
 	}
 	for name, line := range want {
 		r := renderState(t, states[name])
