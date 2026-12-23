@@ -300,6 +300,7 @@ func examine(ctx context.Context, root string, build buildInfo, host doctorHost,
 	lines = append(lines, settings...)
 	if on == githubHost {
 		lines = append(lines, workflowLines(root, flows)...)
+		lines = append(lines, workflowSettingLines(root, flows)...)
 		models, err := modelLines(root, flows)
 		if err != nil {
 			return nil, "", err
@@ -312,7 +313,7 @@ func examine(ctx context.Context, root string, build buildInfo, host doctorHost,
 	lines = append(lines, machineLines(ctx, root, host, agents)...)
 	switch on {
 	case gitlabHost:
-		lines = append(lines, gitlabVariableLines(templates)...)
+		lines = append(lines, gitlabVariableLines(root, templates)...)
 	case azureHost:
 		lines = append(lines, azureSettingLines(root, templates)...)
 	case jenkinsCI:
