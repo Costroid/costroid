@@ -37,8 +37,8 @@ const (
 // contractCopy is a version's openapi.json of Costroid/costroid-schemas,
 // copied: integration/v0.5 at 4cf76ee, integration/v0.6 at 338c5ec,
 // integration/v0.7 at 4f1bc81, integration/v0.9 at c27a64f,
-// integration/v0.10, integration/v0.11 at aded66e, and integration/v0.14 at
-// fc7c21f.
+// integration/v0.10, integration/v0.11 at aded66e, integration/v0.14 at
+// fc7c21f, and integration/v0.15 at 8927fbe.
 func contractCopy(version contract) string {
 	return filepath.Join("testdata", "integration-v"+version.Version+".openapi.json")
 }
@@ -94,6 +94,10 @@ type mergeStub struct {
 	// the branch the token names.
 	unprotected bool
 	ref         string
+	// runToken is the run token the stub knows, and keyStated says that the
+	// tenant stated the key its own GitLab signed it with.
+	runToken  string
+	keyStated bool
 	// answers, by merge id, answer each PUT of that id in turn in place of
 	// the grading. A turn of status 0 drops the connection.
 	answers map[string][]turn
@@ -122,7 +126,7 @@ func newMergeStub(t *testing.T) *mergeStub {
 	for _, version := range gitLabMergedContracts {
 		facts[version] = contractSchema(t, version, "MergeFact")
 	}
-	stub := &mergeStub{t: t, states: states, facts: facts, ref: "refs/heads/main", answers: map[string][]turn{}, held: map[string]mergeDocument{}, grades: map[string]string{}, tokenSHA: tipCommit}
+	stub := &mergeStub{t: t, states: states, facts: facts, ref: "refs/heads/main", runToken: testRunToken, answers: map[string][]turn{}, held: map[string]mergeDocument{}, grades: map[string]string{}, tokenSHA: tipCommit}
 	stub.server = httptest.NewTLSServer(http.HandlerFunc(stub.serve))
 	t.Cleanup(stub.server.Close)
 	return stub
@@ -159,7 +163,7 @@ func (s *mergeStub) serve(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case r.Method == http.MethodGet && r.URL.Path == "/oidc" && r.Header.Get("Authorization") == "Bearer "+testRequestToken:
 		s.audience = append(s.audience, r.URL.Query().Get("audience"))
-		w.Write([]byte(`{"value":"` + testRunToken + `"}`))
+		w.Write([]byte(`{"value":"` + s.runToken + `"}`))
 	case prefix == "":
 		http.Error(w, "", http.StatusNotFound)
 	case r.Method == http.MethodGet && rest == "/identity":
@@ -194,17 +198,23 @@ func (s *mergeStub) answer(w http.ResponseWriter, r *http.Request, version contr
 		http.Error(w, `{"error":{"code":"MERGE_FACT_INVALID","message":"The body is not JSON."}}`, http.StatusUnprocessableEntity)
 		return
 	}
-	grade := unverified
-	if r.Header.Get("Costroid-Run-Token") == testRunToken && document.MergeCommitSHA == s.tokenSHA && (version == contractV05 || !s.unprotected) {
-		grade = tokenVerified
+	grade, verified := unverified, tokenVerified
+	if r.Header.Get("Costroid-Installation-Id") == ownInstallation {
+		if verified = instanceVerified; r.Header.Get("Costroid-Run-Token") != "" && !s.keyStated {
+			refuse(w, http.StatusForbidden, runTokenKeyUnknown)
+			return
+		}
 	}
-	// The contract's table: a token_verified document replaces an unverified
+	if r.Header.Get("Costroid-Run-Token") == s.runToken && document.MergeCommitSHA == s.tokenSHA && (version == contractV05 || !s.unprotected) {
+		grade = verified
+	}
+	// The contract's table: a verified document replaces an unverified
 	// one, the same document changes nothing and keeps its grade, and any
 	// other is a conflict.
 	held, seen := s.held[id]
 	status := http.StatusCreated
 	switch {
-	case !seen || grade == tokenVerified && s.grades[id] == unverified:
+	case !seen || grade != unverified && s.grades[id] == unverified:
 		s.held[id], s.grades[id] = document, grade
 	case sameFact(held, document):
 		status, grade = http.StatusOK, s.grades[id]
@@ -222,7 +232,7 @@ func (s *mergeStub) answer(w http.ResponseWriter, r *http.Request, version contr
 	}
 	if version != contractV05 {
 		fact["ref"] = nil
-		if grade == tokenVerified {
+		if grade != unverified {
 			fact["ref"] = s.ref
 		}
 	}
@@ -296,7 +306,7 @@ func (s *mergeStub) merged(t *testing.T, env map[string]string, extra ...string)
 	var stdout, stderr bytes.Buffer
 	args := append([]string{"--platform-url", s.server.URL, "--installation-id", testInstallation}, extra...)
 	code := merged(context.Background(), args, s.server.Client(), func(name string) string { return env[name] }, testPace, &stdout, &stderr)
-	for _, secret := range []string{testIntegrationToken, testRunToken, testRequestToken, env["GITHUB_TOKEN"], env["CI_JOB_TOKEN"]} {
+	for _, secret := range []string{testIntegrationToken, testRunToken, testRequestToken, env["GITHUB_TOKEN"], env["CI_JOB_TOKEN"], s.runToken} {
 		if secret != "" && strings.Contains(stdout.String()+stderr.String(), secret) {
 			t.Fatalf("the output holds a token: %s%s", stdout.String(), stderr.String())
 		}
@@ -707,16 +717,16 @@ func mergeRefusalCodes(t *testing.T, version contract) []string {
 }
 
 // TestMergedNamesEveryRefusalTheContractLists holds merged's sentences to the
-// refusal codes integration/v0.7, the version it sends by, lists for a merge
-// fact: each has a line of its own, but MERGE_FACT_NOT_FOUND, which answers
-// GET alone and merged never asks. merged names no code that no version it
-// sends by lists: PLAN_WRITES_REFUSED is v0.6's and v0.5's, not v0.7's.
+// refusal codes integration/v0.15, the newest version it sends by, lists for a
+// merge fact: each has a line of its own, but MERGE_FACT_NOT_FOUND, which
+// answers GET alone and merged never asks. merged names no code that no version
+// it sends by lists: PLAN_WRITES_REFUSED is v0.6's and v0.5's, not v0.7's.
 func TestMergedNamesEveryRefusalTheContractLists(t *testing.T) {
-	listed := mergeRefusalCodes(t, statementContracts[0])
-	if statementContracts[0] != contractV07 || len(listed) < 9 {
-		t.Fatalf("integration/v%s lists %v", statementContracts[0].Version, listed)
+	listed := mergeRefusalCodes(t, mergedContracts[0])
+	if mergedContracts[0] != contractV15 || len(listed) < 9 {
+		t.Fatalf("integration/v%s lists %v", mergedContracts[0].Version, listed)
 	}
-	own := []string{"PLAN_WRITES_REFUSED", installationNotBound, mergeFactConflict}
+	own := []string{"PLAN_WRITES_REFUSED", installationNotBound, mergeFactConflict, runTokenKeyUnknown}
 	for _, code := range listed {
 		if code == "MERGE_FACT_NOT_FOUND" {
 			continue
@@ -726,7 +736,7 @@ func TestMergedNamesEveryRefusalTheContractLists(t *testing.T) {
 		}
 	}
 	var every []string
-	for _, version := range statementContracts {
+	for _, version := range mergedContracts {
 		every = append(every, mergeRefusalCodes(t, version)...)
 	}
 	for _, code := range slices.Concat(slices.Collect(maps.Keys(mergeRefusals)), own) {
@@ -793,6 +803,7 @@ func TestMergedSendsByV06ToAPlatformThatStatesIt(t *testing.T) {
 		t.Fatalf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	want := []string{
+		"GET /api/integration/v0.15/identity",
 		"GET /api/integration/v0.11/identity",
 		"GET /api/integration/v0.9/identity",
 		"GET /api/integration/v0.7/identity",
@@ -829,6 +840,7 @@ func TestMergedSendsByV07ToAPlatformThatStatesIt(t *testing.T) {
 		t.Fatalf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	want := []string{
+		"GET /api/integration/v0.15/identity",
 		"GET /api/integration/v0.11/identity",
 		"GET /api/integration/v0.9/identity",
 		"GET /api/integration/v0.7/identity",
@@ -865,6 +877,7 @@ func TestMergedSendsByV05ToAPlatformThatStatesV05(t *testing.T) {
 		t.Fatalf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	want := []string{
+		"GET /api/integration/v0.15/identity",
 		"GET /api/integration/v0.11/identity",
 		"GET /api/integration/v0.9/identity",
 		"GET /api/integration/v0.7/identity",

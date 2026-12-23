@@ -488,7 +488,8 @@ costroid:report:
     - costroid report --rows costroid-rows.jsonl ${COSTROID_GATE:+--exit-on-verdict}
 
 # Binds the project's namespace to its Costroid Platform tenant, so its rows
-# can be sent there. It runs in a scheduled pipeline, or on a push to the
+# can be sent there. On a GitLab you run it binds nothing, and says whether an
+# administrator added the server there. It runs in a scheduled pipeline, or on a push to the
 # default branch, when COSTROID_PLATFORM_URL and COSTROID_PLATFORM_AUDIENCE are
 # set. Scope COSTROID_PLATFORM_TOKEN to the environment costroid-connect, which
 # this job, costroid:export and costroid:merged share, so no agent's job reads it.
@@ -513,7 +514,8 @@ costroid:connect:
 
 # Sends the merge request's rows, an agent's run or an infrastructure estimate,
 # to Costroid Platform when COSTROID_PLATFORM_URL is set. The platform takes
-# them once costroid:connect has bound the namespace. When nothing is sent, the
+# them once costroid:connect has bound the namespace, or an administrator added
+# the GitLab you run. When nothing is sent, the
 # log says why, and the job shows a warning at most: it never fails the
 # pipeline. https://docs.costroid.com/export has the details.
 costroid:export:
@@ -548,8 +550,6 @@ costroid:export:
       when: always
   script:
     - |
-      [ "$CI_SERVER_HOST" = gitlab.com ] ||
-        fail "Costroid Platform binds namespaces of gitlab.com alone, so the rows of $CI_SERVER_HOST were not sent: unset COSTROID_PLATFORM_URL"
       [ -n "${COSTROID_PLATFORM_TOKEN:-}" ] ||
         fail "COSTROID_PLATFORM_TOKEN does not reach this job, so no rows were sent to Costroid Platform: set it with the environment scope costroid-connect, and not protected"
       if [ ! -s costroid-rows.jsonl ]; then
@@ -559,8 +559,10 @@ costroid:export:
       # The batch is named for what the file holds. Run again, the job sends the
       # same batch, which counts once, and a run of the agent again is another.
       digest=$(sha256sum costroid-rows.jsonl | cut -c 1-16)
+      installation="gitlab-namespace:$CI_PROJECT_NAMESPACE_ID"
+      [ "$CI_SERVER_HOST" = gitlab.com ] || installation="gitlab-instance:$CI_SERVER_HOST"
       costroid export --rows costroid-rows.jsonl --platform-url "$COSTROID_PLATFORM_URL" \
-        --installation-id "gitlab-namespace:$CI_PROJECT_NAMESPACE_ID" \
+        --installation-id "$installation" \
         --batch-id "$CI_PROJECT_ID-$CI_PIPELINE_ID-$digest"
 
 # On a push to the default branch, tells Costroid Platform which merge request
@@ -590,4 +592,7 @@ costroid:merged:
   rules:
     - if: $COSTROID_PLATFORM_URL && $COSTROID_PLATFORM_AUDIENCE && $CI_PIPELINE_SOURCE =~ /^(push|schedule|web)$/ && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   script:
-    - costroid merged --platform-url "$COSTROID_PLATFORM_URL" --installation-id "gitlab-namespace:$CI_PROJECT_NAMESPACE_ID" ${COSTROID_SINCE:+--since "$COSTROID_SINCE"}
+    - |
+      installation="gitlab-namespace:$CI_PROJECT_NAMESPACE_ID"
+      [ "$CI_SERVER_HOST" = gitlab.com ] || installation="gitlab-instance:$CI_SERVER_HOST"
+      costroid merged --platform-url "$COSTROID_PLATFORM_URL" --installation-id "$installation" ${COSTROID_SINCE:+--since "$COSTROID_SINCE"}

@@ -41,6 +41,7 @@ var mergeRefusals = map[string]string{
 	"RUN_TOKEN_OWNER_MISMATCH":     "The run token names another owner than the installation",
 	"MERGE_FACT_IDENTITY_MISMATCH": "A verified run token names another repository than repo",
 	"MERGE_FACT_INVALID":           "A key is missing, unknown or of the wrong form",
+	"MERGE_FACT_AFTER_RUN_TOKEN":   "merged_at is more than 60 seconds after the run token was issued. Run this job again, for a new token",
 	// INSTALLATION_PROOF_KEYS_UNAVAILABLE is a 503, sent again first, and
 	// named once the resends have ended.
 	"INSTALLATION_PROOF_KEYS_UNAVAILABLE": "The key set of GitHub, or of GitLab, cannot be read. Retry inside the run token's window",
@@ -67,7 +68,7 @@ commit.`,
 	},
 	Flags: []cli.Row{
 		{"--platform-url URL", "Costroid Platform's https origin"},
-		{"--installation-id ID", "the installation the facts come through: github:<id>, github-owner:<id> or gitlab-namespace:<id>"},
+		{"--installation-id ID", "the installation the facts come through: github:<id>, github-owner:<id>, gitlab-namespace:<id> or gitlab-instance:<host>"},
 		{"--json", "print one object per fact sent"},
 		{"--dry-run", "print the documents and send nothing"},
 		{"--since YYYY-MM-DD", "the first day a sweep reads, 400 days back at most; 14 days before now when absent"},
@@ -82,14 +83,14 @@ event it sends nothing and says so.
 On GitLab CI it runs in a pipeline of a branch. On a push it asks GitLab,
 under CI_JOB_TOKEN, which merge requests the pushed commit closed. On a push,
 a schedule or a start by hand it then sends what the sweep finds, and in a
-pipeline of another kind, or of a tag, it sends nothing. Costroid Platform
-takes facts from gitlab.com alone, and --dry-run reads any GitLab.`)}},
-		{Heading: "What it sends", Body: []cli.Block{cli.Text(`It sends by integration/v0.11, or by v0.9, v0.7, v0.6 or v0.5 to a platform
-that states no later version, under the integration token in COSTROID_PLATFORM_TOKEN,
-and names the version on standard error. The fact is the same in each, but
-for the savings opportunities the pull request's description names, which
-v0.11 alone takes: each on a line of its own that reads Costroid-Opportunity:
-and the id, eight at most.
+pipeline of another kind, or of a tag, it sends nothing. On a GitLab you run,
+--installation-id is gitlab-instance: and the host in CI_SERVER_HOST.`)}},
+		{Heading: "What it sends", Body: []cli.Block{cli.Text(`It sends by integration/v0.15, or by v0.11, v0.9, v0.7, v0.6 or v0.5 to a
+platform that states no later version, under the integration token in
+COSTROID_PLATFORM_TOKEN, and names the version on standard error. The fact is
+the same in each, but for the savings opportunities the pull request's
+description names, which v0.11 and later take: each on a line of its own that
+reads Costroid-Opportunity: and the id, eight at most.
 --platform-url and --installation-id are read as
 export reads them. The token needs identity:read and merges:write. The merge
 id is the repository id and the pull request's number, joined by a hyphen, so
@@ -102,13 +103,19 @@ queue's group whose commit is not the tip, or by v0.6 or later a fact of a
 push to a branch that is not protected, is stored as unverified, and merged
 says why.
 
-From GitLab CI it sends by integration/v0.14 where the platform states it, and
-by the versions above where not. The merge id is gitlab-, the project's id, a
-hyphen and the merge request's number. The job's ID token in
-COSTROID_PLATFORM_RUN_TOKEN rides with each fact by v0.14, and the platform
-grades the fact by it as above. An earlier version takes no run token from
-GitLab, so a fact by it is stored as unverified. No version takes GitLab's
-with a closure or a sweep, so these are stored as unverified.`)}},
+From GitLab CI it sends by integration/v0.15 or v0.14 where the platform
+states one of them, and by the versions above where not. The merge id is
+gitlab-, the project's id, a hyphen and the merge request's number. The job's
+ID token in COSTROID_PLATFORM_RUN_TOKEN rides with each fact by v0.14 and
+later, and the platform grades the fact by it as above. An earlier version
+takes no run token from GitLab, so a fact by it is stored as unverified. A
+closure and a sweep take GitLab.com's by v0.15 alone.
+
+From a GitLab you run it sends by v0.15 alone, and the first 12 digits of the
+SHA-256 of the host stand before the project's id in every id. The platform
+takes the ID token of such a server with a merge fact alone, and when it holds
+no key of the server for it, merged sends the fact again without the token,
+and the fact is stored as unverified.`)}},
 		{Heading: "Closures and sweeps", Body: []cli.Block{cli.Text(`By integration/v0.9 or later, after the facts, merged lists the pull requests GitHub
 updated since --since: the closed ones, and the open ones. It sends the
 merge fact of each merged pull request the push did not send, so a merge
@@ -123,12 +130,13 @@ list of more than 100 pull requests is read again until two reads agree.
 Once each fact, closure and withdrawal is stored, it sends a sweep, whose id is the repository id,
 the run id and the attempt, with the span the lists covered; the span ends
 at the Date of GitHub's first answer when that is before the runner's clock.
-A platform shows the merged share and the cost per merged pull request only
-up to the instant its sweeps cover without a gap. When a fact, a closure or
-a withdrawal is refused, or three reads of a list never agree, merged sends
-no sweep and says so. The token needs
-merges:write for these too, and pull-requests: read is all GitHub is asked
-with.
+By integration/v0.15 a merge and a close may be 60 seconds later than the run
+token and no more, so merged leaves a later one to the next run, and the span
+ends when the token was issued. A platform shows the merged share and the cost
+per merged pull request only up to the instant its sweeps cover without a gap.
+When a fact, a closure or a withdrawal is refused, or three reads of a list
+never agree, merged sends no sweep and says so. The token needs merges:write
+for these too, and pull-requests: read is all GitHub is asked with.
 
 On GitLab CI a pull request here is a merge request, and CI_JOB_TOKEN reads
 the lists. The closure id is gitlab-, the project's id, a hyphen and the merge
@@ -237,14 +245,25 @@ type mergedSend struct {
 	// CI_COMMIT_REF_PROTECTED. It names a cause of an unverified fact and
 	// decides nothing.
 	refProtected string
-	// gitLab says that the job runs on GitLab CI.
-	gitLab bool
+	// gitLab says that the job runs on GitLab CI, and keyUnknown that the
+	// platform holds no key of the tenant's own GitLab for its run token.
+	gitLab, keyUnknown bool
 	// held is set when the platform answered 402 or an unbound installation,
 	// which nothing in a fact can change.
 	held           bool
 	pace           verdictPace
 	json           bool
 	stdout, stderr io.Writer
+}
+
+// heldTo is the instant a merge and a close are held to: when the run token
+// was issued, by a version that refuses a later one. It is the zero time when
+// nothing holds them.
+func (s *mergedSend) heldTo() time.Time {
+	if s.version != contractV15 {
+		return time.Time{}
+	}
+	return issuedAt(s.runToken)
 }
 
 // host names the job's host.
@@ -422,7 +441,7 @@ func parseMerged(args []string, stdout, stderr io.Writer) (mergedFlags, error) {
 		return mergedFlags{}, errors.New("merged needs --platform-url and --installation-id, or --dry-run")
 	}
 	var err error
-	if flags.installation, err = exportInstallation(*installation); err != nil {
+	if flags.installation, err = senderInstallation(*installation); err != nil {
 		return mergedFlags{}, err
 	}
 	if flags.origin, err = platformOrigin(*address); err != nil {
@@ -576,6 +595,9 @@ func (s *mergedSend) negotiate(ctx context.Context, versions []contract) (string
 	least := versions[len(versions)-1]
 	var refused *refusal
 	switch {
+	case ownGitLab(s.installation) != "" && errors.Is(ownGitLabNotServed(err), errOwnGitLabNotServed):
+		fmt.Fprintf(s.stderr, "costroid: %v, so nothing was sent\n", errOwnGitLabNotServed)
+		return "", exitFailure
 	case errors.As(err, &refused) && refused.status == http.StatusNotFound:
 		fmt.Fprintf(s.stderr, "costroid: Costroid Platform does not serve integration/v%s, and a merge fact needs integration/v%s or later, so nothing was sent\n", least.Version, least.Version)
 		return "", exitFailure
@@ -635,12 +657,22 @@ type storedFact struct {
 	Ref         json.RawMessage `json:"ref"`
 }
 
-// branch is the ref and the branch of a token_verified fact by
+// graded reports a grade of a merge fact.
+func (f storedFact) graded() bool {
+	return f.verified() || f.RunIdentity == unverified
+}
+
+// verified reports a grade a run token earned.
+func (f storedFact) verified() bool {
+	return f.RunIdentity == tokenVerified || f.RunIdentity == instanceVerified
+}
+
+// branch is the ref and the branch of a verified fact by
 // integration/v0.6 or later, or empty. A version before 0.6 grades a fact
 // from any branch and names none.
 func (f storedFact) branch(version contract) (string, string) {
 	var ref string
-	if version == contractV05 || f.RunIdentity != tokenVerified || json.Unmarshal(f.Ref, &ref) != nil {
+	if version == contractV05 || !f.verified() || json.Unmarshal(f.Ref, &ref) != nil {
 		return "", ""
 	}
 	name, found := strings.CutPrefix(ref, "refs/heads/")
@@ -662,7 +694,7 @@ func (s *mergedSend) one(ctx context.Context, fact mergeFact) int {
 		return cli.Fail(s.stderr, err)
 	}
 	var stored storedFact
-	if json.Unmarshal(data, &stored) != nil || stored.RunIdentity != tokenVerified && stored.RunIdentity != unverified {
+	if json.Unmarshal(data, &stored) != nil || !stored.graded() {
 		stored = storedFact{}
 	}
 	ref, branch := stored.branch(s.version)
@@ -737,7 +769,10 @@ func (f mergeFact) printLeftOut(stderr io.Writer) {
 // by a version that grades a fact by its branch.
 func (s *mergedSend) printCauses(fact mergeFact) {
 	switch {
-	case s.gitLab && s.version != contractV14:
+	case s.keyUnknown:
+		cli.Say(s.stderr, "costroid: merge %s reads unverified because Costroid Platform holds no signing key of %s for this job's ID token, so it went without the token\n", fact.id, ownGitLab(s.installation))
+		return
+	case s.gitLab && !s.version.takesGitLabToken():
 		cli.Say(s.stderr, "costroid: merge %s reads unverified because integration/v%s takes no run token from GitLab CI\n", fact.id, s.version.Version)
 		return
 	case s.gitLab && s.runToken == "":
@@ -762,7 +797,7 @@ func (s *mergedSend) refused(fact mergeFact, refused *refusal) int {
 		s.held = true
 		return 0
 	case refused.unbound():
-		fmt.Fprintf(s.stderr, "costroid: warning: %v. The tenant holds no binding of %s: run costroid connect, as https://docs.costroid.com/connect shows, then run this job again\n", refused, s.installation)
+		fmt.Fprintf(s.stderr, "costroid: warning: %v. %s, as https://docs.costroid.com/connect shows, then run this job again\n", refused, bindingCure(s.installation))
 		s.held = true
 		return 0
 	case refused.status == http.StatusConflict && refused.code == mergeFactConflict:
@@ -781,7 +816,8 @@ func (s *mergedSend) refused(fact mergeFact, refused *refusal) int {
 // put sends one fact by PUT /merges/{merge_id}, and sends it again on a
 // server error or a lost connection, every pace.interval for at most
 // pace.limit. The contract makes the same document under the same id change
-// nothing, so a repeat is safe.
+// nothing, so a repeat is safe. When the platform holds no key for the token
+// of a tenant's own GitLab, the fact and each one after it go without it.
 func (s *mergedSend) put(ctx context.Context, fact mergeFact) (int, []byte, error) {
 	document := fact.document
 	if !s.version.takesOpportunities() {
@@ -798,6 +834,9 @@ func (s *mergedSend) put(ctx context.Context, fact mergeFact) (int, []byte, erro
 		status, data, err := s.putOnce(wait, fact.id, body)
 		var refused *refusal
 		switch {
+		case errors.As(err, &refused) && refused.code == runTokenKeyUnknown && s.runToken != "":
+			s.runToken, s.keyUnknown = "", true
+			continue
 		case err == nil || errors.As(err, &refused) && refused.status < http.StatusInternalServerError:
 			return status, data, err
 		case wait.Err() != nil && last != nil:

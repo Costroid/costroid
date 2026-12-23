@@ -119,13 +119,20 @@ func (c contract) bindsAttemptAndPull() bool {
 // takesFocus15 reports a version whose rows are in the columns of FOCUS 1.5
 // and the request key, with an estimate's PricingCategory Dynamic.
 func (c contract) takesFocus15() bool {
-	return c == contractV13 || c == contractV12 || c == contractV10
+	return c == contractV15 || c == contractV13 || c == contractV12 || c == contractV10
+}
+
+// takesRowsAsWritten reports a version whose rows are the ones this binary
+// writes. Export sends by 0.13, and by 0.15 only what comes from a tenant's own
+// GitLab, which no version before it takes.
+func (c contract) takesRowsAsWritten() bool {
+	return c == contractV15 || c == contractV13
 }
 
 // writeCSV writes rows in the columns of the version's row contract.
 func (c contract) writeCSV(out io.Writer, lines io.Reader) (int, error) {
 	switch {
-	case c == contractV13:
+	case c.takesRowsAsWritten():
 		return focus.WriteCSV(out, lines)
 	case c.takesFocus15():
 		return focus.WriteV12CSV(out, lines)
@@ -198,7 +205,7 @@ integration token in COSTROID_PLATFORM_TOKEN.`,
 	Flags: []cli.Row{
 		{"--rows FILE", "the rows file costroid run wrote"},
 		{"--platform-url URL", "Costroid Platform's https origin"},
-		{"--installation-id ID", "the installation the rows came through: github:<id>, github-owner:<id> or gitlab-namespace:<id>"},
+		{"--installation-id ID", "the installation the rows came through: github:<id>, github-owner:<id>, gitlab-namespace:<id> or gitlab-instance:<host>"},
 		{"--batch-id ID", "the batch id; GitHub Actions derives one from the run"},
 		{"--format FORMAT", "the file format to write instead of sending"},
 		{"--out PATH", "the file --format writes, or the directory for cloudability, ternary and focus-1.5; standard output when absent"},
@@ -221,7 +228,8 @@ https origin, or an http one on a loopback address such as
 http://127.0.0.1:8787. --installation-id names the installation the rows came
 through: github:<id>, github-owner:<id> or gitlab-namespace:<id>. A bare
 number is a GitHub App installation and is sent as github:<id>, as report
-reads it.
+reads it. For a GitLab you run it is gitlab-instance: and the host in
+CI_SERVER_HOST, and export then sends by integration/v0.15 alone.
 
 On GitHub Actions the batch id is the repository id, the run id and the run
 attempt, joined by hyphens, so sending a run's rows again restates its batch.
@@ -432,7 +440,7 @@ func export(ctx context.Context, args []string, client *http.Client, getenv func
 		fmt.Fprintf(stderr, "costroid: warning: %v%s. Nothing in the rows is wrong%s\n", err, retry, flags.rows.kept(", and %s is kept to send again"))
 		return 0
 	case errors.As(err, &refused) && refused.unbound():
-		fmt.Fprintf(stderr, "costroid: warning: %v. The tenant holds no binding of %s: run costroid connect, as https://docs.costroid.com/connect shows%s\n", err, flags.installation, flags.rows.kept(", and %s is kept to send again"))
+		fmt.Fprintf(stderr, "costroid: warning: %v. %s, as https://docs.costroid.com/connect shows%s\n", err, bindingCure(flags.installation), flags.rows.kept(", and %s is kept to send again"))
 		return 0
 	case errors.As(err, &refused) && refused.runBound() && target.version.bindsAttemptAndPull():
 		fmt.Fprintf(stderr, "costroid: %v. The batch holds token_verified rows, so it belongs to the run and the attempt that sent it, and only that attempt restates it. Nothing was stored%s. On GitHub Actions export names a batch for each attempt itself, so drop --batch-id there\n", err, flags.rows.kept(", and %s is kept"))
@@ -442,6 +450,9 @@ func export(ctx context.Context, args []string, client *http.Client, getenv func
 		return exitRejected
 	case errors.As(err, &refused) && refused.heldElsewhere():
 		fmt.Fprintf(stderr, "costroid: %v. The platform holds these rows already, as another batch, so they count once and sending them again needs that batch's id. Nothing was stored%s\n", err, flags.rows.kept(", and %s is kept"))
+		return exitRejected
+	case errors.Is(err, errOwnGitLabNotServed):
+		fmt.Fprintf(stderr, "costroid: %v, so nothing was sent%s\n", err, flags.rows.kept(", and %s is kept"))
 		return exitRejected
 	case errors.As(err, &refused):
 		fmt.Fprintf(stderr, "costroid: %v\n", err)
@@ -485,7 +496,7 @@ func parseExport(args []string, stdout, stderr io.Writer) (exportFlags, error) {
 	if *rows == "" || *address == "" || *installation == "" {
 		return exportFlags{}, errors.New("export needs --rows, --platform-url and --installation-id")
 	}
-	installationID, err := exportInstallation(*installation)
+	installationID, err := senderInstallation(*installation)
 	if err != nil {
 		return exportFlags{}, err
 	}
@@ -659,19 +670,10 @@ func appInstallation(value string) (string, bool) {
 	return number, installationNumber.MatchString(number)
 }
 
-// integrationBase takes an origin only, so the contract's version in the path
-// is this binary's to choose.
-func integrationBase(address string) (string, error) {
-	origin, err := platformOrigin(address)
-	if err != nil {
-		return "", err
-	}
-	return origin + integrationPath, nil
-}
-
-// platformOrigin reads --platform-url as an https origin. Plain http is taken
-// only on a loopback address, where nothing crosses a network, so a test
-// harness on 127.0.0.1 can be reached.
+// platformOrigin reads --platform-url as an https origin, and an origin only,
+// so the contract's version in the path is this binary's to choose. Plain http
+// is taken only on a loopback address, where nothing crosses a network, so a
+// test harness on 127.0.0.1 can be reached.
 func platformOrigin(address string) (string, error) {
 	parsed, err := url.Parse(address)
 	if err != nil || parsed.Host == "" || parsed.User != nil ||
@@ -742,7 +744,14 @@ func sendBatch(ctx context.Context, flags exportFlags, target *platform, getenv 
 	if err != nil {
 		return sentBatch{}, err
 	}
-	tenant, err := target.contractFor(ctx, held.versions(stderr), getenv, stderr)
+	versions, err := held.versions(flags.installation, stderr)
+	if err != nil {
+		return sentBatch{}, err
+	}
+	tenant, err := target.contractFor(ctx, versions, getenv, stderr)
+	if ownGitLab(flags.installation) != "" {
+		err = ownGitLabNotServed(err)
+	}
 	if err != nil {
 		return sentBatch{}, err
 	}
@@ -830,14 +839,21 @@ func everyRowStatesFocus15(data []byte) bool {
 // version whose rows are in the columns of FOCUS 1.5 requires the key of the
 // request on every model request's row, and a row an earlier release wrote
 // names no request. So such a file goes by the version its rows were written
-// for, and export says so.
-func (h heldRows) versions(stderr io.Writer) []contract {
-	if h.focus15 {
-		return exportContracts
+// for, and export says so. Rows from a tenant's own GitLab go by the one
+// version that takes them.
+func (h heldRows) versions(installation string, stderr io.Writer) ([]contract, error) {
+	own := ownGitLab(installation) != ""
+	switch {
+	case own && h.focus15:
+		return []contract{contractV15}, nil
+	case own:
+		return nil, fmt.Errorf("%s holds rows an earlier release wrote, and integration/v0.15, the first version that takes a GitLab you run, does not take them", h.from)
+	case h.focus15:
+		return exportContracts, nil
 	}
 	earlier := slices.DeleteFunc(slices.Clone(exportContracts), contract.takesFocus15)
 	cli.Say(stderr, "costroid: %s holds rows an earlier release wrote, which name no request, so export sends them by integration/v%s or earlier\n", h.from, earlier[0].Version)
-	return earlier
+	return earlier, nil
 }
 
 // stampedRows is a rows file as the batch's CSV, each row's run identity
@@ -1081,8 +1097,10 @@ func (p platform) runToken(ctx context.Context, getenv func(string) string, tena
 // on stderr, and returns the token's tenant. Outside GitHub Actions a token
 // without identity:read sent rows before export read the contract, so a
 // 401 or 403 on GET /identity sends by integration/v0.2, as then, with a
-// warning and no tenant. On GitHub Actions the run token needs the tenant,
-// and any failure to read it, or a network failure anywhere, fails the export.
+// warning and no tenant. That version knows no GitLab of a tenant's own, so
+// there the refusal fails the export. On GitHub Actions the run token needs the
+// tenant, and any failure to read it, or a network failure anywhere, fails the
+// export.
 func (p *platform) contractFor(ctx context.Context, versions []contract, getenv func(string) string, stderr io.Writer) (string, error) {
 	stated, tenant, err := p.statedContract(ctx, versions)
 	var refused *refusal
@@ -1090,7 +1108,7 @@ func (p *platform) contractFor(ctx context.Context, versions []contract, getenv 
 	case err == nil:
 		cli.Say(stderr, "costroid: Costroid Platform states integration/v%s, so export sends the batch by it\n", stated.Version)
 		return tenant, nil
-	case getenv("GITHUB_ACTIONS") != "true" && errors.As(err, &refused) && refused.unauthorized():
+	case getenv("GITHUB_ACTIONS") != "true" && versions[0] != contractV15 && errors.As(err, &refused) && refused.unauthorized():
 		p.under(contractV02)
 		fmt.Fprintf(stderr, "costroid: warning: %v, so export could not read the platform's contract and sends the batch by integration/v%s, as it did before. Give the token identity:read to send by the newest version\n", err, contractV02.Version)
 		return "", nil
@@ -1248,7 +1266,7 @@ var (
 // batch leaves them out, and export says how many rows lost one.
 func (c contract) unsentTags() []string {
 	switch {
-	case c == contractV13 || c == contractV12:
+	case c.takesRowsAsWritten() || c == contractV12:
 		return nil
 	case c.takesFocus15():
 		return tagsOfV08

@@ -1043,8 +1043,12 @@ func visibilityLines(ctx context.Context, root string, host doctorHost, flows []
 }
 
 // tokenScopes are the scopes docs/connect.md gives the one token per owner:
-// connect uses the first two, and export the first and the third.
-var tokenScopes = []string{"identity:read", "installations:write", "rows:write"}
+// connect uses the first two, and export the first and the third. A job of a
+// GitLab the tenant runs binds nothing, so its token needs no second one.
+var (
+	tokenScopes     = []string{"identity:read", "installations:write", "rows:write"}
+	ownGitLabScopes = []string{"identity:read", "rows:write"}
+)
 
 var scopePattern = regexp.MustCompile(`^[a-z]+:[a-z]+$`)
 
@@ -1072,7 +1076,7 @@ func platformLines(ctx context.Context, root string, host doctorHost, on string)
 	if on == jenkinsCI {
 		return []finding{ok("%s is set in this shell, and the pipeline on Jenkins sends nothing to Costroid Platform, so doctor did not ask it", platformVariable)}
 	}
-	base, err := integrationBase(address)
+	origin, err := platformOrigin(address)
 	if err != nil {
 		return []finding{warn(platformVariable+" is not an https origin, so doctor did not ask Costroid Platform", "set it to https://app.costroid.com, or to http on a loopback address")}
 	}
@@ -1086,12 +1090,16 @@ func platformLines(ctx context.Context, root string, host doctorHost, on string)
 		}
 		return []finding{fail(platformTokenVariable+" is not an integration token, which starts costroid_it_", "create one on Costroid Platform, as https://docs.costroid.com/connect says")}
 	}
-	target := platform{client: host.client, base: base, token: token}
+	target := platform{client: host.client, origin: origin, base: origin + integrationPath, token: token}
 	scopes, err := target.currentScopes(ctx)
 	if err != nil {
 		return []finding{platformFailure("the token request", err)}
 	}
-	lines := []finding{scopeLine(scopes)}
+	needed := tokenScopes
+	if host.getenv("GITLAB_CI") == "true" && gitLabHost(host.getenv) != gitLabDotCom {
+		needed = ownGitLabScopes
+	}
+	lines := []finding{scopeLine(scopes, needed)}
 	if !slices.Contains(scopes.Scopes, "identity:read") {
 		return lines
 	}
@@ -1129,10 +1137,10 @@ func (p platform) currentScopes(ctx context.Context) (tokenAnswer, error) {
 
 // scopeLine states the token's scopes, and the ones docs/connect.md gives it
 // that it lacks.
-func scopeLine(token tokenAnswer) finding {
+func scopeLine(token tokenAnswer, needed []string) finding {
 	held := fmt.Sprintf("%s in this shell carries %s, and expires at %s", platformTokenVariable, joinNames(token.Scopes), token.expires.UTC().Format(time.RFC3339))
 	var lacks []string
-	for _, scope := range tokenScopes {
+	for _, scope := range needed {
 		if !slices.Contains(token.Scopes, scope) {
 			lacks = append(lacks, scope)
 		}
@@ -1140,7 +1148,7 @@ func scopeLine(token tokenAnswer) finding {
 	if len(lacks) == 0 {
 		return ok("%s", held)
 	}
-	return warn(held+", and lacks "+joinNames(lacks), "create one with "+joinNames(tokenScopes)+", as https://docs.costroid.com/connect says")
+	return warn(held+", and lacks "+joinNames(lacks), "create one with "+joinNames(needed)+", as https://docs.costroid.com/connect says")
 }
 
 // bindingLines state the binding of the installation a CI job of this
@@ -1158,9 +1166,20 @@ func bindingLines(ctx context.Context, root string, host doctorHost, target plat
 		}
 		return []finding{warn("doctor did not read the binding, because it could not name the repository's owner: "+err.Error(), fix)}
 	}
+	own := ownGitLab(installation) != ""
+	if own {
+		target.under(contractV15)
+	}
 	identity, err := target.identity(ctx)
-	if err != nil {
+	switch {
+	case own && errors.Is(ownGitLabNotServed(err), errOwnGitLabNotServed):
+		return []finding{warn(errOwnGitLabNotServed.Error(), "update the platform, or send nothing from here")}
+	case err != nil:
 		return []finding{platformFailure("the identity request", err)}
+	case own && identity.holds(installation):
+		return []finding{ok("tenant %s holds %s, as an administrator added it", identity.Tenant.ID, installation)}
+	case own:
+		return []finding{warn(fmt.Sprintf("tenant %s does not hold %s, so Costroid Platform refuses its rows with %s", identity.Tenant.ID, installation, installationNotBound), "an administrator adds it on Costroid Platform's CI integration page")}
 	}
 	lines := []finding{bindingLine(installation, identity, host.now())}
 	if app, found := identity.app(installation); found {
