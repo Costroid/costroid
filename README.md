@@ -19,7 +19,7 @@ Costroid is free, open source, in pre-release and needs no account. Your provide
 On Linux or macOS, with `curl`. On Windows, use WSL:
 
 ```sh
-curl -fsSLO https://github.com/Costroid/costroid/releases/download/v1.0.0-alpha.52/costroid-install.sh
+curl -fsSLO https://github.com/Costroid/costroid/releases/download/v1.0.0-alpha.53/costroid-install.sh
 cat costroid-install.sh
 sh costroid-install.sh
 ```

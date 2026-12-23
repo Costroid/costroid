@@ -29,12 +29,12 @@ The mirror is any https server your runners reach, such as a generic repository 
 | `cosign-linux-amd64`, and the other platforms your machines run, the same names | [cosign v3.0.6](https://github.com/sigstore/cosign/releases/tag/v3.0.6) |
 | `trusted_root.json` | Sigstore's root-signing repository, at the commit that last changed it, `c9bda74ad2221f938f7d2e0295ca3aad2da710a8` of 2025-09-22 |
 
-On a machine that reaches github.com, fill the folder for `1.0.0-alpha.52`:
+On a machine that reaches github.com, fill the folder for `1.0.0-alpha.53`:
 
 ```sh
-mkdir v1.0.0-alpha.52
-cd v1.0.0-alpha.52
-release=https://github.com/Costroid/costroid/releases/download/v1.0.0-alpha.52
+mkdir v1.0.0-alpha.53
+cd v1.0.0-alpha.53
+release=https://github.com/Costroid/costroid/releases/download/v1.0.0-alpha.53
 for file in SHA256SUMS SHA256SUMS.sigstore.json costroid-install.sh costroid-linux-amd64; do
   curl -fsSLO "$release/$file"
 done
@@ -43,9 +43,9 @@ curl -fsSLO https://raw.githubusercontent.com/sigstore/root-signing/c9bda74ad222
 sha256sum trusted_root.json cosign-linux-amd64
 ```
 
-The last line prints `6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66` for `trusted_root.json`, the SHA-256 that version 14 of the `targets.json` of Sigstore's TUF repository lists for it, and `c956e5dfcac53d52bcf058360d579472f0c1d2d9b69f55209e256fe7783f4c74` for `cosign-linux-amd64`. With the GitHub CLI, `gh release download v1.0.0-alpha.52 --repo Costroid/costroid` downloads the release's files in place of the loop.
+The last line prints `6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66` for `trusted_root.json`, the SHA-256 that version 14 of the `targets.json` of Sigstore's TUF repository lists for it, and `c956e5dfcac53d52bcf058360d579472f0c1d2d9b69f55209e256fe7783f4c74` for `cosign-linux-amd64`. With the GitHub CLI, `gh release download v1.0.0-alpha.53 --repo Costroid/costroid` downloads the release's files in place of the loop.
 
-Copy the folder under the mirror's base URL, so that `https://mirror.example.com/costroid/v1.0.0-alpha.52/SHA256SUMS` answers. The install checks every file, so a mirror filled from any machine is refused rather than trusted when a file is wrong: cosign and the trusted root against the SHA-256 the install holds for each, `SHA256SUMS` by its signature, and the binary against its line in `SHA256SUMS`. A mirror must answer without a credential in its address, because the install prints the address. Fill a new folder for each release you move to.
+Copy the folder under the mirror's base URL, so that `https://mirror.example.com/costroid/v1.0.0-alpha.53/SHA256SUMS` answers. The install checks every file, so a mirror filled from any machine is refused rather than trusted when a file is wrong: cosign and the trusted root against the SHA-256 the install holds for each, `SHA256SUMS` by its signature, and the binary against its line in `SHA256SUMS`. A mirror must answer without a credential in its address, because the install prints the address. Fill a new folder for each release you move to.
 
 ## Name the mirror
 
@@ -54,12 +54,12 @@ The install takes the base URL, the address that holds the folders, never a fold
 With the install script, on a machine that reaches the mirror alone:
 
 ```sh
-curl -fsSLO https://mirror.example.com/costroid/v1.0.0-alpha.52/costroid-install.sh
+curl -fsSLO https://mirror.example.com/costroid/v1.0.0-alpha.53/costroid-install.sh
 cat costroid-install.sh
 COSTROID_MIRROR=https://mirror.example.com/costroid sh costroid-install.sh
 ```
 
-It ends `costroid: installed v1.0.0-alpha.52 from https://mirror.example.com/costroid/v1.0.0-alpha.52/ at <directory>/costroid, checked by its signature`. A cosign 3 or later on `PATH` is used as on a default install, and then the folder needs no cosign.
+It ends `costroid: installed v1.0.0-alpha.53 from https://mirror.example.com/costroid/v1.0.0-alpha.53/ at <directory>/costroid, checked by its signature`. A cosign 3 or later on `PATH` is used as on a default install, and then the folder needs no cosign.
 
 The install's last line names the mirror it read. A last line that names none, `costroid: installed v<version> at <directory>/costroid, checked by its signature`, comes from a script that knows no mirror: it ignored `COSTROID_MIRROR` and fetched every file from GitHub. Where GitHub is out of reach, such a script stops on a line that names no mirror either, such as `costroid: could not download SHA256SUMS of v<version>`. The cure is the script of a newer release, copied into the mirror. The action's line works the same way: `costroid: installing <version> from <mirror>/v<version>/, the release at this action's commit, checked by its signature` names the mirror, and an action that knows no `mirror` input prints its line without it.
 
@@ -68,11 +68,11 @@ In the GitLab template, set the CI/CD variable `COSTROID_MIRROR` to the base URL
 In a GitHub workflow, give each step of Costroid's action the input `mirror` and the input `version`, the release in the comment beside the action's pin:
 
 ```yaml
-      - uses: Costroid/costroid/action@5bd7de2780e5ceaf8519d94c09479d3130afcff5 # v1.0.0-alpha.52
+      - uses: Costroid/costroid/action@2ab2799e658d04f8f63e42e5935016fc7f029d6b # v1.0.0-alpha.53
         with:
           stage: report
           mirror: https://mirror.example.com/costroid
-          version: 1.0.0-alpha.52
+          version: 1.0.0-alpha.53
 ```
 
 With a mirror, the action reads no tag list, so `version` names the release. The signature binds that release to the action's commit, and a `version` that is not the release at that commit is refused. The step skips `sigstore/cosign-installer` and takes cosign from the mirror. The workflow's other actions, such as `actions/checkout` and the artifact actions, come from wherever your runners take actions, which this page does not cover.
