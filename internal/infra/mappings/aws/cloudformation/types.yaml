@@ -879,6 +879,7 @@ types:
         from: BlockDeviceMappings
         where: {Ebs: stated, DeviceName: {not: ["/dev/xvda", "/dev/sda1"]}}
         items:
+          device_name: DeviceName
           iops: {from: Ebs.Iops, later: true}
           throughput: {from: Ebs.Throughput, later: true}
           volume_size: {from: Ebs.VolumeSize, later: true}
@@ -889,6 +890,7 @@ types:
         items:
           id: {from: LaunchTemplateId, to: [aws_launch_template], later: true}
           name: {from: LaunchTemplateName, to: [aws_launch_template], later: true}
+          version: Version
       monitoring: {from: Monitoring, later: true}
       network_interface: {from: NetworkInterfaces, where: {NetworkInterfaceId: stated}, items: {}}
       root_block_device:
@@ -918,6 +920,7 @@ types:
       block_device_mappings:
         from: LaunchTemplateData.BlockDeviceMappings
         items:
+          device_name: DeviceName
           ebs:
             from: Ebs
             items:
@@ -939,6 +942,10 @@ types:
         items:
           associate_public_ip_address: AssociatePublicIpAddress
       placement: {from: LaunchTemplateData.Placement, items: {tenancy: Tenancy}}
+    ignores:
+      default_version: "The template names no such value: AWS tells it after the deployment."
+      latest_version: "The template names no such value: AWS tells it after the deployment."
+      update_default_version: "CloudFormation has no such setting: it makes a new version and leaves the default one."
   AWS::EC2::NatGateway:
     as: aws_nat_gateway
     settings:

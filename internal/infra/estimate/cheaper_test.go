@@ -80,6 +80,10 @@ var offered = map[string]struct {
 		"google_container_cluster.shop gke_extended_period: min_master_version 1.32 to 1.36, USD 530.472 less, complete, until 2027-08-09",
 		"google_container_cluster.stock gke_extended_period: min_master_version 1.33.5-gke.1080000 to 1.36, USD 530.472 less, complete, until 2027-08-09",
 	}, unstated: 2},
+	"instance-templates": {offers: []string{
+		"aws_launch_template.older launch_template_gp2_to_gp3: block_device_mappings[0].ebs[0].volume_type gp2 to gp3, block_device_mappings[0].ebs[0].iops <nil> to 3000, block_device_mappings[0].ebs[0].throughput <nil> to 250, USD 15.1171875 less, complete",
+		"aws_launch_template.older launch_template_previous_generation: instance_type m4.large to m5.large, USD 3.72 less, defaulted_attribute",
+	}, unstated: 7},
 	"nodes-typical": {offers: []string{
 		"aws_launch_template.edge launch_template_gp2_to_gp3: block_device_mappings[0].ebs[0].volume_type gp2 to gp3, block_device_mappings[0].ebs[0].iops <nil> to 3000, block_device_mappings[0].ebs[0].throughput <nil> to 128, USD 2.8153125 less, complete",
 	}},

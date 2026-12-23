@@ -59,7 +59,7 @@ rules:
       - {type: aws_eks_node_group, through: 'launch_template[].id or launch_template[].name'}
       - {type: aws_instance, through: 'launch_template[].id or launch_template[].name'}
     made_from: true
-    apart: [compute, cpu credits]
+    apart: [compute, cpu credits, root volume]
     set:
       - {path: 'block_device_mappings[0].ebs[0].volume_type', to: '"gp3"'}
       - {path: 'block_device_mappings[0].ebs[0].iops', to: 'math.greatest(3000, math.least(attr("block_device_mappings[0].ebs[0].volume_size") * 3, 16000))'}
@@ -438,7 +438,7 @@ rules:
     paid_by: *launched
     without: [spot compute]
     made_from: true
-    apart: [root volume, node volume, volume]
+    apart: [root volume, node volume, volume, template volume]
     set:
       - {path: instance_type, to: 'attr("instance_type").replace("4.", "5.")'}
     keeps: The newer type has the same vCPUs and at least the memory.
@@ -453,7 +453,7 @@ rules:
     paid_by: *launched
     without: [spot compute]
     made_from: true
-    apart: [root volume, node volume, volume]
+    apart: [root volume, node volume, volume, template volume]
     set:
       - {path: instance_type, to: 'attr("instance_type").replace("i2.", "i3.")'}
     keeps: The newer type has the same vCPUs and memory, and more local storage.

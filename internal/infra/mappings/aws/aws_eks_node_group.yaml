@@ -96,6 +96,10 @@ sources:
     retrieved: 2026-12-22
     for: the On-Demand price is the most a Spot instance costs
     quote: "The price will never exceed the On-Demand price."
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/device_naming.html
+    retrieved: 2026-12-23
+    for: the device names of a root volume, so a template that maps neither leaves it to the AMI
+    quote: "/dev/sda1 or /dev/xvda"
 usage:
   spot_price_percent:
     kind: number
@@ -175,8 +179,8 @@ not_priced:
     when: '!configured("launch_template") && usage("node_volume_type", "") == ""'
     reason: Each node has a volume of the group's disk_size, whose type AWS's pages do not state. The usage file's node_volume_type prices it.
   - name: root volume
-    when: 'template_known && devices.size() == 0'
-    reason: The launch template maps no block device, so each node's root volume is the AMI's, whose type and size the plan does not state.
+    when: 'template_known && !devices.exists(d, !has(d.device_name) || d.device_name in ["/dev/sda1", "/dev/xvda"])'
+    reason: The launch template maps no root volume, so each node's root volume is the AMI's, whose type and size the plan does not state.
   - name: magnetic volume requests
     charge: use
     when: 'template_known && devices.exists(d, has(d.ebs) && d.ebs.size() > 0 && has(d.ebs[0].volume_type) && d.ebs[0].volume_type == "standard")'

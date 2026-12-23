@@ -99,6 +99,11 @@ func TestEveryAttributeAPriceReadsHasItsPropertyInCloudFormation(t *testing.T) {
 // decides that CloudFormation has no type or no property for.
 var noTwin = map[string]string{
 	"firewalls-typical: aws_wafv2_rule_group.ours":                   "a rule outside the ACL uses it, as aws_wafv2_web_acl_rule_group_association",
+	"instance-templates-running: aws_instance.batch_default":         "CloudFormation takes no $Default as a version",
+	"instance-templates-running: aws_instance.default":               "CloudFormation takes no $Default as a version",
+	"instance-templates-running: aws_instance.running":               "its volumes are in the state, which a change set does not hold",
+	"instance-templates-running: aws_instance.third":                 "a change set does not tell that version 3 is the newest",
+	"instance-templates-running: aws_instance.typed":                 "CloudFormation takes no $Default as a version",
 	"lambda-typical: aws_lambda_provisioned_concurrency_config.live": "it is of an alias, which states it itself in CloudFormation",
 	"neptune-typical: aws_neptune_cluster_instance.busy":             "its cluster states its storage",
 	"neptune-typical: aws_neptune_cluster_instance.elastic":          "its cluster states its storage",
@@ -636,7 +641,9 @@ func (c composer) block(setting azapiSetting, at string, blocks, laters []map[st
 			case []any:
 				item[property] = says[0]
 			case map[string]any:
-				item[property] = "another"
+				if not, _ := says["not"].([]any); item[property] == nil || slices.Contains(not, item[property]) {
+					item[property] = "another"
+				}
 			}
 		}
 		if !isList {
