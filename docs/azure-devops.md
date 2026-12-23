@@ -1,7 +1,5 @@
 # Price infrastructure on Azure DevOps
 
-> In no release yet: this is on `main`, after 1.0.0-alpha.49.
-
 The pipeline [`recipes/azure-pipelines.yml`](../recipes/azure-pipelines.yml) prices the infrastructure a pull request in Azure Repos changes, and writes one comment on it: what the month will cost, and what the change adds. It reads a Terraform or OpenTofu plan, a Pulumi preview, a CloudFormation change set or a Bicep what-if. It runs no coding agent, reads no model key and deploys nothing.
 
 Nobody has run it on a real organization yet. [What was tested](#tested-so-far) says what stood in for one.

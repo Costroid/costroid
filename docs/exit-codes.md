@@ -28,13 +28,13 @@ SIGTERM, which a supervisor sends, and SIGHUP, which a terminal or an SSH sessio
 
 On GitLab CI, `costroid report --exit-on-verdict` ends with the verdict: 0 on `success`, 1 on `failure`, and 3 on `neutral` or when the report could not reach GitLab. The GitLab template allows the job to fail on 3 and on no other code, as [`gitlab.md`](gitlab.md) describes. Without the flag, and on GitHub Actions, `report` exits 0 once it finds a CI system, whatever the host answers.
 
-One `neutral` verdict exits 0: a workflow that runs no agent, whose whole plan is priced and within every limit set on it. Nothing outside the job checked the figures, so the verdict stays `neutral` and the note says so. [`gitlab-infrastructure.md`](gitlab-infrastructure.md#the-exit-code-of-the-report) lists what keeps such a report at 3. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+One `neutral` verdict exits 0: a workflow that runs no agent, whose whole plan is priced and within every limit set on it. Nothing outside the job checked the figures, so the verdict stays `neutral` and the note says so. [`gitlab-infrastructure.md`](gitlab-infrastructure.md#the-exit-code-of-the-report) lists what keeps such a report at 3.
 
-A change set or a what-if that holds no change exits 0 too, where `policy.infrastructure_increase` is the only limit set: nothing is added, so nothing can pass it. So does one whose resources all have no charge of their own. A report on a commit that left no project to plan exits 0 where the status `--plan-status` names passed. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+A change set or a what-if that holds no change exits 0 too, where `policy.infrastructure_increase` is the only limit set: nothing is added, so nothing can pass it. So does one whose resources all have no charge of their own. A report on a commit that left no project to plan exits 0 where the status `--plan-status` names passed.
 
-On Azure Pipelines the flag gives the same codes. [`azure-devops.md`](azure-devops.md#what-the-comment-says) says how the pipeline turns a 3 into a warning. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+On Azure Pipelines the flag gives the same codes. [`azure-devops.md`](azure-devops.md#what-the-comment-says) says how the pipeline turns a 3 into a warning.
 
-With `--pull-request`, on [any other build system](other-build-systems.md#what-the-comment-says), a report that posted nothing exits 125 where it would exit 3. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+With `--pull-request`, on [any other build system](other-build-systems.md#what-the-comment-says), a report that posted nothing exits 125 where it would exit 3.
 
 ## A service that refuses is exit 1 on five commands
 

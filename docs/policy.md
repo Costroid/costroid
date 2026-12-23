@@ -14,7 +14,7 @@ The `costroid` check concludes `success`, `neutral` or `failure` from a policy. 
 | `pr_budget`            | `policy.pr_budget_usd`        | The pull request's total at list, in USD, over every basis, this run included, against the budget |
 | `monthly_budget`       | `policy.monthly_budget_usd`   | The repository's month to date, in USD, against the budget. It reads a ledger only |
 | `infrastructure_budget` | `policy.infrastructure_budget` | Each infrastructure estimate for a calendar month, in the currency the setting states, against its amount. It reads estimate rows alone, never the agent's |
-| `infrastructure_increase` | `policy.infrastructure_increase` | What the change adds to each of those estimates, against its amount. In no release yet: this is on `main`, after 1.0.0-alpha.49. |
+| `infrastructure_increase` | `policy.infrastructure_increase` | What the change adds to each of those estimates, against its amount. |
 | `model_allowlist`      | `policy.models`               | Each row's `costroid/model` tag against the list |
 | `attribution`          | none                          | Rows that are `unattributed`, yet name a credential, a pull request and a head commit. A ledger that checked them against the job's OIDC token would grade them `windowed`, or `exact` when the credential is a gateway key a run of the protected default branch attested for their run and their head |
 
@@ -89,16 +89,14 @@ policy:
 - The rule adds up the estimate rows at the basis `estimate` that share a currency, a source and a charge period, as the comment's infrastructure section does. Each such figure for one whole calendar month in the budget's currency is held to the amount. Two sources are never added together: two estimators can price the same resource.
 - A figure over the amount fails the rule, or warns during the warn-only period. It fails beside an estimate in another currency too, because the figure in the budget's currency is over on its own.
 - Otherwise, an estimate in another currency keeps the rule from passing: it concludes `unproven` with reason `other_currency`. The estimate is never converted and its amount is never compared, whether it is higher or lower than the budget. An estimate for any period but a whole calendar month concludes `unproven` with reason `other_period`, and rows that hold no estimate conclude `unproven` with reason `no_estimate`.
-- An estimate of a CloudFormation change set holds only the resources that change, unless the stack is new. When those alone are over the amount, the rule fails. Otherwise it concludes `unproven` with reason `changes_only`, because the estimate does not say what the rest of the stack costs. In no release yet: this is on `main`, after 1.0.0-alpha.49.
-- An estimate of a plan that [leaves resources out](infrastructure.md#a-plan-that-leaves-resources-out), as one made with `-target` does, is held in the same way, with reason `part_only`. So is one of an Azure what-if that gave warnings. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+- An estimate of a CloudFormation change set holds only the resources that change, unless the stack is new. When those alone are over the amount, the rule fails. Otherwise it concludes `unproven` with reason `changes_only`, because the estimate does not say what the rest of the stack costs.
+- An estimate of a plan that [leaves resources out](infrastructure.md#a-plan-that-leaves-resources-out), as one made with `-target` does, is held in the same way, with reason `part_only`. So is one of an Azure what-if that gave warnings.
 - An estimate is a row a workflow step wrote, as the agent's rows are, so it can show a change over the budget and never within it. On rows the job wrote the rule concludes `unproven` with reason `unverified_rows` at best, and the check `neutral`. A ledger reads no estimate row, so on that path the rule concludes `no_estimate`.
 - No override record demotes the rule, since no ledger records its failures.
 
 The result names the budget as `limit_amount` and `limit_currency`, never as `limit_usd`, and states no estimate's amount: the object's `estimates` states each one.
 
 ## The infrastructure increase
-
-> In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
 `infrastructure_increase` holds what a pull request adds to the month's estimate. The budget above holds the whole month, so an environment that already costs more than its budget warns on every pull request. This rule warns on the ones that add cost.
 
@@ -298,8 +296,8 @@ No figure (agent_error): the agent ended in an error before it reported usage, s
 | `Pack stopped` and a code in brackets                  | The pack passed its bound on this run's rows, `pack_bound`, or answered outside its words, `pack_result` | `failure`, or `neutral` in the warn-only period |
 | `No figure` and a code in brackets                     | The report has no figures. The code is the result object's `run_reason`, `reason` or `state` | `neutral`, or `failure` for `artifact_refused` |
 | `No agent run`                                         | The workflow skipped the agent's job                                                         | `neutral`  |
-| `Infrastructure, estimated`                            | The workflow [runs no agent](infrastructure.md#price-a-plan-with-no-agent), and no rule holds its estimate. In no release yet: this is on `main`, after 1.0.0-alpha.49. | `neutral`  |
-| `No infrastructure estimate`                           | The workflow runs no agent, and its plan could not be priced. In no release yet: this is on `main`, after 1.0.0-alpha.49. | `neutral`  |
+| `Infrastructure, estimated`                            | The workflow [runs no agent](infrastructure.md#price-a-plan-with-no-agent), and no rule holds its estimate. | `neutral`  |
+| `No infrastructure estimate`                           | The workflow runs no agent, and its plan could not be priced. | `neutral`  |
 
 `Over limit` and `Within limit` name `run_cost_threshold`, the two increase rules and `run_p95`, whose amounts are limits. A budget is `run_budget`, `pr_budget` or `monthly_budget`.
 

@@ -83,7 +83,7 @@ costroid init github --agent claude
 
 `init` reads the host from the repository's remote. `github` or `gitlab` after `init`, or `--host`, names it instead. It writes `.github/workflows/costroid.yml` from the recipe this release ships, with Costroid's action pinned to the commit of the release the binary belongs to. `--agent` takes `claude`, `codex`, `claude-code-action` or `codex-action`. [`docs/recipes.md`](recipes.md) describes each recipe.
 
-`--agent none` writes a workflow that runs no agent and reads no model key: it [prices the Terraform plan of a pull request](infrastructure.md#price-a-plan-with-no-agent), or, in a repository with no Terraform, its [Pulumi stack](infrastructure.md#price-a-pulumi-stack-on-each-pull-request), [Bicep deployment](infrastructure.md#price-a-bicep-deployment-on-each-pull-request) or [CloudFormation stack](infrastructure.md#price-a-cloudformation-stack-on-each-pull-request). In no release yet: this is on `main`, after 1.0.0-alpha.49.
+`--agent none` writes a workflow that runs no agent and reads no model key: it [prices the Terraform plan of a pull request](infrastructure.md#price-a-plan-with-no-agent), or, in a repository with no Terraform, its [Pulumi stack](infrastructure.md#price-a-pulumi-stack-on-each-pull-request), [Bicep deployment](infrastructure.md#price-a-bicep-deployment-on-each-pull-request) or [CloudFormation stack](infrastructure.md#price-a-cloudformation-stack-on-each-pull-request).
 
 On GitLab, `init` writes `.gitlab/costroid.yml`, with `COSTROID_VERSION` and `COSTROID_COMMIT` set to that release and `COSTROID_AGENT` to the agent, `claude` or `codex`:
 
@@ -91,11 +91,11 @@ On GitLab, `init` writes `.gitlab/costroid.yml`, with `COSTROID_VERSION` and `CO
 costroid init gitlab --agent codex
 ```
 
-`costroid init gitlab --agent none` sets the template to run no agent and [price the infrastructure of each merge request](gitlab-infrastructure.md). In no release yet: this is on `main`, after 1.0.0-alpha.49.
+`costroid init gitlab --agent none` sets the template to run no agent and [price the infrastructure of each merge request](gitlab-infrastructure.md).
 
-`costroid init azure --agent none` writes `.azuredevops/costroid.yml`, a pipeline that [prices the infrastructure of each pull request in Azure Repos](azure-devops.md). In no release yet: this is on `main`, after 1.0.0-alpha.49.
+`costroid init azure --agent none` writes `.azuredevops/costroid.yml`, a pipeline that [prices the infrastructure of each pull request in Azure Repos](azure-devops.md).
 
-`costroid init --ci jenkins` writes `costroid.jenkinsfile`, a pipeline that [prices the infrastructure of each pull request from Jenkins](other-build-systems.md#jenkins). In no release yet: this is on `main`, after 1.0.0-alpha.49.
+`costroid init --ci jenkins` writes `costroid.jenkinsfile`, a pipeline that [prices the infrastructure of each pull request from Jenkins](other-build-systems.md#jenkins).
 
 `init` also writes `costroid.yml` at the root when the repository has none. Each key a check reads is in it, commented out under its description, so the file sets nothing until you remove a `#`. A key with a default shows it. `policy.run_budget_usd` has none and shows `"5"`, the budget `costroid demo` holds its run to: remove the `#` before `policy:` and before it to hold each run to it. The check reads the file from the base branch, so the budget applies once the file is merged, and the first pull request's comment reads `No budget set`. Its first line names the schema at the release `init` pins. [`docs/configuration.md`](configuration.md) describes the keys.
 

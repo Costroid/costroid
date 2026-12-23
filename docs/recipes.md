@@ -54,7 +54,7 @@ The agent's jobs run in the stage `test`. If your `.gitlab-ci.yml` lists its own
 
 The template pins one release in `COSTROID_VERSION` and the commit its tag names in `COSTROID_COMMIT`. It installs cosign at a pinned checksum, verifies that Costroid's release workflow signed the release's `SHA256SUMS` at that tag and that commit, and checks the binary against its line in that file, as [`docs/verify.md`](verify.md) describes. A tag can be moved and a commit cannot, so change the two together. Every job runs in `COSTROID_JOB_IMAGE`, which holds what the install needs, so no job runs a package manager to install Costroid. On a runner with no outbound access, `COSTROID_MIRROR` names a mirror the install reads every file from, as [`docs/mirror.md`](mirror.md) shows. Nothing is set by hand except `COSTROID_CREDENTIAL`, if you reconcile. Set `ANTHROPIC_API_KEY` or `CODEX_API_KEY` too, scoped to the environment `costroid-agent`, so the key reaches the agent's job alone. `COSTROID_AGENT` picks the agent. It reads `claude` unless you set `codex`.
 
-Set to `none`, the same template runs no agent and prices the infrastructure each merge request changes. [`docs/gitlab-infrastructure.md`](gitlab-infrastructure.md) starts from an empty project. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+Set to `none`, the same template runs no agent and prices the infrastructure each merge request changes. [`docs/gitlab-infrastructure.md`](gitlab-infrastructure.md) starts from an empty project.
 
 Every merge request needs the label `costroid-agent`, because the template has no way to read whether an author is new. Without it, no Costroid job runs and no note posts. Merge requests from forks never run the agent.
 
@@ -62,7 +62,7 @@ Each push to a labelled merge request runs the agent again, and each run has a b
 
 The template records the run and keeps `costroid-rows.jsonl` and the run's result object, `costroid-rows.run.json`, as artifacts. The `costroid:report` job then posts one sticky note on the merge request, the same comment a GitHub pull request gets.
 
-With `COSTROID_PLATFORM_URL` set, the job `costroid:export` sends the rows to Costroid Platform, as [`docs/export.md`](export.md#from-the-gitlab-template) shows, and `costroid:merged` sends [each merge](export.md#on-gitlab-ci). In no release yet: this is on `main`, after 1.0.0-alpha.49.
+With `COSTROID_PLATFORM_URL` set, the job `costroid:export` sends the rows to Costroid Platform, as [`docs/export.md`](export.md#from-the-gitlab-template) shows, and `costroid:merged` sends [each merge](export.md#on-gitlab-ci).
 
 This adapter has run against a stub built from GitLab's documentation, and end to end on a self-managed GitLab CE 19.5.1 in Docker: [`docs/gitlab.md`](gitlab.md) says what that run proved. It has not run on gitlab.com. Open a test merge request with the label to see its note on your instance.
 
@@ -116,25 +116,17 @@ Its `report` job is one call to Costroid's report workflow, [`.github/workflows/
 
 ## A Terraform plan with no agent
 
-> In no release yet: this is on `main`, after 1.0.0-alpha.49.
-
 [`recipes/github-terraform-plan.yml`](../recipes/github-terraform-plan.yml) runs no agent. It plans a pull request's Terraform code, prices the plan and posts the check and the comment with the month's cost and what the change adds. It needs a cloud credential that can read, which the plan step alone gets, and no model key. `costroid init github --agent none` writes it, and [Price a plan with no agent](infrastructure.md#price-a-plan-with-no-agent) says what to set.
 
 ## A Bicep deployment with no agent
-
-> In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
 [`recipes/github-bicep-what-if.yml`](../recipes/github-bicep-what-if.yml) does the same for Azure resources written in Bicep, with no Terraform. It asks Azure what a pull request's deployment would change, prices the answer and posts the check and the comment. It needs an Azure identity that can read and ask for a what-if, which the what-if step alone gets. In a repository that holds Bicep files and no Terraform or Pulumi, `costroid init github --agent none` writes it. [Price a Bicep deployment on each pull request](infrastructure.md#price-a-bicep-deployment-on-each-pull-request) says what to set.
 
 ## A CloudFormation stack with no agent
 
-> In no release yet: this is on `main`, after 1.0.0-alpha.49.
-
 [`recipes/github-cloudformation-change-set.yml`](../recipes/github-cloudformation-change-set.yml) does the same for an AWS stack written in CloudFormation, SAM or the CDK. It makes a change set from a pull request's template, prices it, posts the check and the comment, and deletes the change set. It needs an AWS key that can make a change set and cannot execute one, which the change set step alone gets. In a repository that holds CloudFormation and no Terraform, Pulumi or Bicep, `costroid init github --agent none` writes it. [Price a CloudFormation stack on each pull request](infrastructure.md#price-a-cloudformation-stack-on-each-pull-request) says what to set.
 
 ## A Pulumi stack with no agent
-
-> In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
 [`recipes/github-pulumi-preview.yml`](../recipes/github-pulumi-preview.yml) does the same for a stack written in Pulumi. It runs `pulumi preview` on a pull request's program, prices the answer and posts the check and the comment. A preview runs the program of the branch with the credentials beside it, which a what-if and a change set do not. The preview step alone gets them, and they should be ones that can only read. In a repository that holds a `Pulumi.yaml` and no Terraform, `costroid init github --agent none` writes it. [Price a Pulumi stack on each pull request](infrastructure.md#price-a-pulumi-stack-on-each-pull-request) says what to set.
 
@@ -174,7 +166,7 @@ It needs one secret, `OPENAI_API_KEY`, the one `codex-action` already takes. The
 
 [`recipes/github-merged.yml`](../recipes/github-merged.yml) sends Costroid Platform one merge fact for each pull request a push to the default branch closed. Once a day, and after each push, it also sends a closure for each pull request closed without a merge ([`docs/export.md`](export.md#closures-and-sweeps)). Copy it to `.github/workflows/costroid-merged.yml` on the default branch, beside the connect workflow. It runs on a push, never on a pull request's close, because a push runs the default branch's own workflow file. [`docs/export.md`](export.md#merge-facts) says what a merge fact holds and what its run token proves.
 
-[`recipes/github-usage-from-bill.yml`](../recipes/github-usage-from-bill.yml) reads last month's bill on Costroid Platform once a month and opens a pull request with the quantities your infrastructure estimates need. Its token reads the quantities of your whole bill, so it belongs in an environment that admits the default branch alone. [Fill it once a month](infrastructure.md#fill-it-once-a-month) says what to set. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+[`recipes/github-usage-from-bill.yml`](../recipes/github-usage-from-bill.yml) reads last month's bill on Costroid Platform once a month and opens a pull request with the quantities your infrastructure estimates need. Its token reads the quantities of your whole bill, so it belongs in an environment that admits the default branch alone. [Fill it once a month](infrastructure.md#fill-it-once-a-month) says what to set.
 
 ## Vantage and Datadog
 
@@ -194,15 +186,11 @@ gh-aw compiles its own workflow, so Costroid runs after it. [`recipes/github-gh-
 
 ## Azure DevOps with no agent
 
-> In no release yet: this is on `main`, after 1.0.0-alpha.49.
-
 [`recipes/azure-pipelines.yml`](../recipes/azure-pipelines.yml) prices the Terraform plan, the Pulumi preview, the CloudFormation change set or the Bicep what-if of a pull request in Azure Repos. It runs no agent. `costroid init azure --agent none` writes it, and [`docs/azure-devops.md`](azure-devops.md) goes from an empty project to the first figure. No recipe runs a coding agent there yet.
 
 `costroid lint-recipes` holds the file to a rule of its own beside the others: `pipeline-token`. The build's token stands in the step that runs `costroid report` and in no other, and the checkout sets `persistCredentials: false`, so no step finds the token in git's configuration.
 
 ## Jenkins and Atlantis with no agent
-
-> In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
 [`recipes/Jenkinsfile`](../recipes/Jenkinsfile) prices the Terraform plan of a pull request from Jenkins, and [`recipes/atlantis.yaml`](../recipes/atlantis.yaml) every plan of a pull request from an Atlantis server. Neither runs an agent. `costroid init --ci jenkins` writes the first. [`docs/other-build-systems.md`](other-build-systems.md) goes from an empty project to the first figure on each, and says what any other build system runs.
 
@@ -253,7 +241,7 @@ The free tier covers public repositories on GitHub-hosted runners. The same page
 
 Add `host:443` to the job's `allowed-endpoints`, on a line of its own inside the folded block (`>-`). harden-runner's agent splits the list on spaces alone (`config.go` at v0.18.0), so a literal block (`|`) allows neither host on either side of a line break. Another port is `host:port`, and `*.example.com:443` allows every subdomain.
 
-`costroid lint-recipes` prints an `egress-audit` note for the step in audit mode, in block mode with no `allowed-endpoints`, and with a line break in the list, each with its fix. It prints an `egress-endpoint` note for a host outside the table above and for telemetry left on, so a recipe that needs another host says here why. In a job that sets `infrastructure-plan` it also accepts the hosts [Terraform and the price lists](infrastructure.md#price-a-plan-in-the-action) need, and any host where that job runs no agent. It prints a `plan-hosts` note when such a job allows no price list, or not the registry its `init` needs. In no release yet: this is on `main`, after 1.0.0-alpha.49. A note rejects nothing.
+`costroid lint-recipes` prints an `egress-audit` note for the step in audit mode, in block mode with no `allowed-endpoints`, and with a line break in the list, each with its fix. It prints an `egress-endpoint` note for a host outside the table above and for telemetry left on, so a recipe that needs another host says here why. In a job that sets `infrastructure-plan` it also accepts the hosts [Terraform and the price lists](infrastructure.md#price-a-plan-in-the-action) need, and any host where that job runs no agent. It prints a `plan-hosts` note when such a job allows no price list, or not the registry its `init` needs. A note rejects nothing.
 
 To drop the step, delete it. Costroid does not depend on it, and the job then reaches any host. GitLab's recipe has no equal, so limit a GitLab runner's egress at its network.
 

@@ -58,7 +58,7 @@ Amounts and token counts are decimal strings. `reasoning_output` and `cached_inp
 
 An object is `costroid.result/0.18`, whatever else it holds, when an entry of `estimates` says the infrastructure estimate is not available with the reason `price_key_not_set`, the plan's Google Cloud resources need an API key to be priced and the step had none, or `prices_not_built`, the prices the plan needs could not be built and the cache kept none. Version 0.17 named the second reason for AWS's price list; version 0.18 states it for any provider.
 
-An object is [`costroid.result/0.21`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.21) when its estimate does not hold every resource. The entry of `estimates` then states `covers`: `changes` for a CloudFormation change set, whose amount is of the resources that change and not of the whole stack, and `part` for a plan that leaves resources out, as one made with `-target` does. An object is 0.21 too when the reason of an entry is `infrastructure_unchanged`: the template changes nothing in the stack, which is no fault. The reason `no_project` is another: the build system planned no project at this commit. The last is the `project` of an entry of `opportunities` or `cheaper_settings`, which tells apart two projects that hold the same address. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+An object is [`costroid.result/0.21`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.21) when its estimate does not hold every resource. The entry of `estimates` then states `covers`: `changes` for a CloudFormation change set, whose amount is of the resources that change and not of the whole stack, and `part` for a plan that leaves resources out, as one made with `-target` does. An object is 0.21 too when the reason of an entry is `infrastructure_unchanged`: the template changes nothing in the stack, which is no fault. The reason `no_project` is another: the build system planned no project at this commit. The last is the `project` of an entry of `opportunities` or `cheaper_settings`, which tells apart two projects that hold the same address.
 
 ```json
 {
@@ -144,8 +144,6 @@ Each entry holds an `address`, an `opportunity_id` and a `state`:
 `plan_disagrees` counts the matches left out because the plan shows that the resource does not have the cost. Never add a decrease to `figures`, and never state one as a saving made: Costroid Platform measures that after the merge.
 
 ## Cheaper settings
-
-> In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
 `cheaper_settings` names settings that give a resource of the pull request at least the same for a lower list price. An object holds it when the run's job priced a plan with `costroid infra estimate` and a rule had something to say, and is then [`costroid.result/0.21`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.21). The copy that withholds amounts leaves it out. [`docs/infrastructure.md`](infrastructure.md#cheaper-settings) lists the rules.
 
@@ -350,7 +348,7 @@ Reports with the same `rows_sha256` count once. An object older than `result/v0.
 | `rows_file_unread`     | The rows file could not be read.                                                                                               |
 | `invalid_row`          | A line is not a valid row, and `reason_line` names it. No partial total is shown.                                              |
 | `fork_no_rows`         | A fork's pull request whose workflow run left no rows file. The recipes run no agent there, and the follow-up posts its check. |
-| `no_agent`             | The workflow states that it runs no agent, as [one that only prices a plan](infrastructure.md#price-a-plan-with-no-agent) does. In no release yet: this is on `main`, after 1.0.0-alpha.49. |
+| `no_agent`             | The workflow states that it runs no agent, as [one that only prices a plan](infrastructure.md#price-a-plan-with-no-agent) does. |
 
 When the rows file holds no rows and the run said why, `run_reason` carries the run's own code:
 

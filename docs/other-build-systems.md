@@ -1,7 +1,5 @@
 # Price infrastructure from any build system
 
-> In no release yet: this is on `main`, after 1.0.0-alpha.49.
-
 Your repository is on GitHub, GitLab or Azure Repos, and something else plans it: Jenkins, Atlantis, or a build system of another make. Costroid prices the plan there too, and writes one comment on the pull request: what the month will cost, and what the change adds. It runs no coding agent, reads no model key and deploys nothing.
 
 Nobody has run this on a Jenkins server yet. It ran on a real Atlantis server, with recorded plans and a recorded GitHub. [What was tested](#tested-so-far) has the details.
