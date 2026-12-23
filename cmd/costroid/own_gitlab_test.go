@@ -261,25 +261,31 @@ func TestConnectLooksUpAGitLabOfYourOwn(t *testing.T) {
 	}
 }
 
-// Rows of a team's own GitLab go by integration/v0.15 alone, as they are
-// written, under the server's installation and with no run token.
+// Rows of a team's own GitLab go by integration/v0.16, or by v0.15 to a platform
+// that states no later version, under the server's installation and with no run
+// token.
 func TestExportFromAGitLabOfYourOwn(t *testing.T) {
 	env := map[string]string{"GITLAB_CI": "true", "CI_SERVER_HOST": ownHost, platformTokenVariable: testIntegrationToken}
 	args := []string{"--installation-id", ownInstallation, "--batch-id", "4242-88120-0123456789abcdef"}
-	stub := newPlatformStub(t, http.StatusAccepted, `{}`)
-	stub.states[contractV15.path()] = contractV15
-	code, _, stderr := stub.export(t, env, args...)
-	if code != 0 || len(stub.exports) != 1 || len(stub.identity) != 1 || !strings.HasPrefix(stderr, versionLine(contractV15)) {
-		t.Fatalf("exit %d, %d batches: %s", code, len(stub.exports), stderr)
-	}
-	sent := stub.exports[0]
-	if sent.URL.Path != "/api/integration/v0.15/exports/4242-88120-0123456789abcdef" || sent.Header.Get("Costroid-Installation-Id") != ownInstallation || len(sent.Header.Values("Costroid-Run-Token")) != 0 {
-		t.Errorf("the batch went to %s with %v", sent.URL.Path, sent.Header)
-	}
-	// The same rows of a job on GitLab.com go by v0.13, byte for byte alike.
-	other := newPlatformStub(t, http.StatusAccepted, `{}`)
-	if other.export(t, env, "--installation-id", mergeNamespace, "--batch-id", "one"); len(other.bodies) != 1 || string(other.bodies[0]) != string(stub.bodies[0]) {
-		t.Error("by v0.15 the rows are others than by v0.13")
+	for _, version := range []contract{contractV16, contractV15} {
+		stub := newPlatformStub(t, http.StatusAccepted, `{}`)
+		if version == contractV15 {
+			delete(stub.states, contractV16.path())
+		}
+		stub.states[contractV15.path()] = contractV15
+		code, _, stderr := stub.export(t, env, args...)
+		if code != 0 || len(stub.exports) != 1 || len(stub.identity) != 1 {
+			t.Fatalf("v%s: exit %d, %d batches, identity answered %d times: %s", version.Version, code, len(stub.exports), len(stub.identity), stderr)
+		}
+		sent := stub.exports[0]
+		if sent.URL.Path != version.path()+"/exports/4242-88120-0123456789abcdef" || sent.Header.Get("Costroid-Installation-Id") != ownInstallation || len(sent.Header.Values("Costroid-Run-Token")) != 0 {
+			t.Errorf("the batch went to %s with %v", sent.URL.Path, sent.Header)
+		}
+		// The same rows of a job on GitLab.com go alike, byte for byte.
+		other := newPlatformStub(t, http.StatusAccepted, `{}`)
+		if other.export(t, env, "--installation-id", mergeNamespace, "--batch-id", "one"); len(other.bodies) != 1 || string(other.bodies[0]) != string(stub.bodies[0]) {
+			t.Errorf("by v%s the rows are others than from GitLab.com", version.Version)
+		}
 	}
 }
 
@@ -294,7 +300,7 @@ func TestExportFromAGitLabOfYourOwnSaysWhyItSentNothing(t *testing.T) {
 		code int
 		want string
 	}{
-		"an earlier platform": {func(stub *platformStub) { delete(stub.states, contractV15.path()) }, exampleRows, exitRejected,
+		"an earlier platform": {func(stub *platformStub) { stub.states = speaksBefore16() }, exampleRows, exitRejected,
 			"costroid: this Costroid Platform does not serve integration/v0.15, the first version that takes a GitLab you run, so nothing was sent, and " + exampleRows + " is kept\n"},
 		"a token without identity:read": {func(stub *platformStub) {
 			stub.identityRefused = &turn{http.StatusForbidden, `{"error":{"code":"AUTH_TOKEN_SCOPE","message":"x"}}`}

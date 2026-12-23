@@ -47,7 +47,7 @@ Where the tokens alone keep a limit and the searches break it, the verdict says 
 
 Raise the limit in `costroid.yml` by what your runs spend on searches, or turn the search tool off in the agent.
 
-Google's sheet states no price for a search. Where the catalog has none, no row can hold the search, so one row of the request notes it. Costroid never calls such an amount Measured: the comment and the terminal label it "Tokens only, web searches left out", with the number of searches and no amount. The rows of 1.0.0-alpha.50 and 1.0.0-alpha.51 note every search so, with the price, and a report on them still says what the run comes to with them.
+Google's sheet states no price for a search. Where the catalog has none, no row can hold the search, so one row of the request notes it. Costroid never calls such an amount Measured: the comment and the terminal label it "Tokens only, web searches left out", with the number of searches and no amount. A release up to 1.0.0-alpha.51 writes no row for any search and notes each one so, with its price. A report on such rows still says what the run comes to with them.
 
 Costroid reads the count from Claude Code, Codex and Copilot CLI, as [`docs/adapters.md`](adapters.md) says for each. gh-aw's usage artifact states tokens alone, so a search an engine's provider ran there cannot be seen.
 

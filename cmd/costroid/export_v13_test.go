@@ -24,18 +24,18 @@ func earlierRelease(path string) string {
 	return "costroid: " + path + " holds rows an earlier release wrote, which name no request, so export sends them by integration/v0.7 or earlier\n"
 }
 
-// TestVersion13IsTheContractThatTakesRowsAsWritten holds the version export
+// TestVersion16IsTheContractThatTakesRowsAsWritten holds the version export
 // sends by first to the contract's own copy, and to the row contract and the
 // tag set this binary's rows are held to.
-func TestVersion13IsTheContractThatTakesRowsAsWritten(t *testing.T) {
-	if contractV13.FocusRow != writtenRowContract || contractV13.TagSet != writtenTagSet {
-		t.Errorf("version 0.13 takes %s with %s, and this binary writes %s with %s", contractV13.FocusRow, contractV13.TagSet, writtenRowContract, writtenTagSet)
+func TestVersion16IsTheContractThatTakesRowsAsWritten(t *testing.T) {
+	if contractV16.FocusRow != writtenRowContract || contractV16.TagSet != writtenTagSet {
+		t.Errorf("version 0.16 takes %s with %s, and this binary writes %s with %s", contractV16.FocusRow, contractV16.TagSet, writtenRowContract, writtenTagSet)
 	}
-	schema := contractSchema(t, contractV13, "Contract")
+	schema := contractSchema(t, contractV16, "Contract")
 	for _, stated := range []struct {
 		contract contract
 		holds    bool
-	}{{contractV13, true}, {contractV12, false}} {
+	}{{contractV16, true}, {contractV13, false}} {
 		body := `{"version":"` + stated.contract.Version + `","tag_set":"` + stated.contract.TagSet + `","focus_row":"` + stated.contract.FocusRow + `"}`
 		if err := breaks(t, schema, body); (err == nil) != stated.holds {
 			t.Errorf("%s: %v", body, err)
@@ -62,7 +62,7 @@ func TestAnEarlierPlatformGetsTheRowsItAlwaysDid(t *testing.T) {
 }
 
 // TestRowsOfAnEarlierReleaseGoByTheVersionTheyWereWrittenFor sends a rows file
-// an earlier release wrote to a platform that states integration/v0.13. That
+// an earlier release wrote to a platform that states integration/v0.16. That
 // version requires each request's key, as v0.10 does, and no such row states
 // one, so export says so, asks for neither, and sends the file by v0.7 as the earlier
 // release did. A file that holds one such row among newer ones goes the same
@@ -89,20 +89,20 @@ func TestRowsOfAnEarlierReleaseGoByTheVersionTheyWereWrittenFor(t *testing.T) {
 	}
 }
 
-// TestVersion13CarriesARowAsItStands sends a project's estimate with a Spot
+// TestVersion16CarriesARowAsItStands sends a project's estimate with a Spot
 // price, beside the agent's rows, some of which name a workload. By
-// integration/v0.13
+// integration/v0.16
 // nothing is taken out: the batch is the rows file as focus-csv's contract
 // writes it, but for the run identity each row goes with, and export names no
 // tag it left out and no category it restated.
-func TestVersion13CarriesARowAsItStands(t *testing.T) {
+func TestVersion16CarriesARowAsItStands(t *testing.T) {
 	out := agentRows(t)
 	if code, _, stderr := execute(t, "infra", "estimate", "--plan", goldenPlan(t, "gce-typical"), "--prices", estimatetest.Bundle(t), "--at", "2026-12-15T12:00:00Z", "--project", "batch", "--out", out); code != 0 {
 		t.Fatalf("infra estimate: exit %d: %s", code, stderr)
 	}
 	stub := newPlatformStub(t, http.StatusAccepted, acceptedBatch)
 	code, stderr := exportBy(t, stub, pullRequestRun(stub), "--rows", out)
-	if code != 0 || len(stub.exports) != 1 || !strings.HasPrefix(stderr, versionLine(contractV13)) {
+	if code != 0 || len(stub.exports) != 1 || !strings.HasPrefix(stderr, versionLine(contractV16)) {
 		t.Fatalf("exit %d, %d exports: %s", code, len(stub.exports), stderr)
 	}
 	for _, said := range []string{"leaves", "Dynamic"} {
@@ -158,7 +158,9 @@ func TestVersion12LosesTheIDOnTheBill(t *testing.T) {
 	stub := newPlatformStub(t, http.StatusAccepted, acceptedBatch)
 	stub.states = speaksBefore13()
 	code, stderr := exportBy(t, stub, pullRequestRun(stub), "--rows", out)
-	want := versionLine(contractV12) + "costroid: the batch leaves ResourceId out of 2 rows: integration 0.12 does not define it\n"
+	want := versionLine(contractV12) + "costroid: the batch leaves out 1 row of SKUs the change stops using: integration 0.12 does not define them\n" +
+		"costroid: the batch leaves costroid/sku_monthly_change out of 2 rows: integration 0.12 does not define it\n" +
+		"costroid: the batch leaves ResourceId out of 2 rows: integration 0.12 does not define it\n"
 	if code != 0 || len(stub.exports) != 1 || !strings.HasPrefix(stderr, want) {
 		t.Fatalf("exit %d, %d exports: %s", code, len(stub.exports), stderr)
 	}
@@ -178,8 +180,8 @@ func TestVersion12LosesTheIDOnTheBill(t *testing.T) {
 	if code, stderr = exportBy(t, stub, pullRequestRun(stub), "--rows", out); code != 0 || strings.Contains(stderr, "leaves") {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
-	if ids := strings.Count(string(stub.bodies[0]), ",i-0abc12345def67890,"); ids != 1 || !strings.Contains(string(stub.bodies[0]), ",vol-0abc12345def67890,") {
-		t.Errorf("by 0.13 the batch holds the instance's id on %d rows:\n%s", ids, stub.bodies[0])
+	if ids := strings.Count(string(stub.bodies[0]), ",i-0abc12345def67890,"); ids != 2 || !strings.Contains(string(stub.bodies[0]), ",vol-0abc12345def67890,") {
+		t.Errorf("by 0.16 the batch holds the instance's id on %d rows:\n%s", ids, stub.bodies[0])
 	}
 }
 
@@ -202,7 +204,7 @@ func TestTheReportShowsNoIDOnTheBill(t *testing.T) {
 // writes in a public repository, and where no one says who can read it.
 func TestAPublicRepositorysRowsNameNoIDOnTheBill(t *testing.T) {
 	for _, repository := range []string{`{"private":false}`, `{"visibility":"public","private":true}`, `{}`} {
-		if text := readFile(t, billedRows(t, repository)); strings.Contains(text, "0abc12345def67890") || strings.Count(text, `"ResourceId":null`) != 2 {
+		if text := readFile(t, billedRows(t, repository)); strings.Contains(text, "0abc12345def67890") || strings.Count(text, `"ResourceId":null`) != 3 {
 			t.Errorf("%s: %s", repository, text)
 		}
 	}
@@ -237,8 +239,8 @@ func billedRows(t *testing.T, repository string) string {
 
 // TestVersion10LosesTheTagsItDoesNotDefine sends a project's estimate to a
 // platform that states integration/v0.10. That version names tags/v0.7, which
-// refuses the resource, the change and the project, so the batch leaves the
-// three out and export counts the rows of each. Every other column and tag goes
+// refuses the resource, its change, the change at a SKU and the project, so the
+// batch leaves the four out and export counts the rows of each. Every other column and tag goes
 // as the file states it, a Spot row's Dynamic with them.
 func TestVersion10LosesTheTagsItDoesNotDefine(t *testing.T) {
 	out := agentRows(t)
@@ -264,7 +266,7 @@ func TestVersion10LosesTheTagsItDoesNotDefine(t *testing.T) {
 		tags, _ := row["Tags"].(map[string]any)
 		for key, value := range tags {
 			switch key {
-			case focus.TagResource, focus.TagMonthlyChange, focus.TagProject:
+			case focus.TagResource, focus.TagMonthlyChange, focus.TagSkuMonthlyChange, focus.TagProject:
 				lost[key]++
 				if _, went := sent[index][key]; went {
 					t.Errorf("row %d went with %s", index+1, key)
@@ -284,7 +286,7 @@ func TestVersion10LosesTheTagsItDoesNotDefine(t *testing.T) {
 			t.Errorf("row %d breaks tags/v0.7: %v", index+1, err)
 		}
 	}
-	for _, key := range []string{focus.TagResource, focus.TagMonthlyChange, focus.TagProject} {
+	for _, key := range []string{focus.TagResource, focus.TagMonthlyChange, focus.TagSkuMonthlyChange, focus.TagProject} {
 		line := fmt.Sprintf("costroid: the batch leaves %s out of %d rows: integration 0.10 does not define it\n", key, lost[key])
 		if lost[key] == 0 || !strings.Contains(stderr, line) {
 			t.Errorf("stderr lacks %q:\n%s", line, stderr)
@@ -295,15 +297,15 @@ func TestVersion10LosesTheTagsItDoesNotDefine(t *testing.T) {
 	}
 }
 
-// TestVersion13BindsABatchToItsAttempt sends one attempt's rows, then another
-// attempt's under the same batch id, to a platform of integration/v0.13. The
+// TestVersion16BindsABatchToItsAttempt sends one attempt's rows, then another
+// attempt's under the same batch id, to a platform of integration/v0.16. The
 // second is refused, as by v0.7, and the line says the attempt it belongs to
 // is the one that restates it.
-func TestVersion13BindsABatchToItsAttempt(t *testing.T) {
+func TestVersion16BindsABatchToItsAttempt(t *testing.T) {
 	p := newAttemptPlatform(t)
-	p.version = contractV13
+	p.version = contractV16
 	rows := []byte(readFile(t, exampleRows))
-	if code, said := p.send(t, "1", "--rows", rowsOfAttempt(t, rows, 1), "--batch-id", "nightly"); code != 0 || !strings.Contains(said, versionLine(contractV13)) {
+	if code, said := p.send(t, "1", "--rows", rowsOfAttempt(t, rows, 1), "--batch-id", "nightly"); code != 0 || !strings.Contains(said, versionLine(contractV16)) {
 		t.Fatalf("exit %d: %s", code, said)
 	}
 	other := rows[:bytes.LastIndexByte(bytes.TrimSpace(rows), '\n')+1]

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/tags/v0.8/tags.schema.json",
-  "title": "Costroid per-PR tag set, version 0.8",
+  "$id": "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/tags/v0.9/tags.schema.json",
+  "title": "Costroid per-PR tag set, version 0.9",
   "description": "The value of the FOCUS Tags column on a Costroid row. Every Costroid key carries the costroid/ prefix. Keys without the prefix are user-defined tags and pass through, except on the hosted ingest path, costroid serve, which drops them and counts them by name.",
   "type": "object",
   "properties": {
@@ -99,6 +99,11 @@
       "type": "string",
       "pattern": "^-?[0-9]{1,26}(\\.[0-9]{1,12})?$"
     },
+    "costroid/sku_monthly_change": {
+      "description": "On each of a resource's rows: what the change does to the monthly list cost of the row's part at the row's SkuId, in the row's BillingCurrency. Below zero on the row of a SKU the part leaves. Those of a resource's rows add up to its costroid/monthly_change. Absent on a row whose part has a price on one side of the change alone. Has no OpenTelemetry attribute.",
+      "type": "string",
+      "pattern": "^-?[0-9]{1,26}(\\.[0-9]{1,12})?$"
+    },
     "costroid/project": {
       "description": "On an infrastructure estimate's row: the project whose plan was priced, as the caller names it, when the caller names one. A character outside the allowlist is replaced by ?, and a name past 64 characters is cut and ends in a digest. Has no OpenTelemetry attribute.",
       "type": "string",
@@ -141,6 +146,7 @@
           "costroid/price_bundle",
           "costroid/resource",
           "costroid/monthly_change",
+          "costroid/sku_monthly_change",
           "costroid/project"
         ]
       },
@@ -222,11 +228,12 @@
       }
     },
     {
-      "description": "Only an estimate names a resource, a project or a monthly change.",
+      "description": "Only an estimate names a resource, a project or a change.",
       "if": {
         "anyOf": [
           { "required": ["costroid/resource"] },
           { "required": ["costroid/monthly_change"] },
+          { "required": ["costroid/sku_monthly_change"] },
           { "required": ["costroid/project"] }
         ]
       },
@@ -235,8 +242,13 @@
       }
     },
     {
-      "description": "A monthly change is a resource's, so the row names the resource.",
-      "if": { "required": ["costroid/monthly_change"] },
+      "description": "A change is a resource's, so the row names the resource.",
+      "if": {
+        "anyOf": [
+          { "required": ["costroid/monthly_change"] },
+          { "required": ["costroid/sku_monthly_change"] }
+        ]
+      },
       "then": { "required": ["costroid/resource"] }
     }
   ],

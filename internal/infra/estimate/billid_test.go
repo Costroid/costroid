@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/Costroid/costroid/internal/focus"
+	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
 	"github.com/Costroid/costroid/internal/infra/plan"
 	"github.com/Costroid/costroid/internal/infra/usage"
@@ -53,9 +54,9 @@ func TestEachRowNamesWhatItsBillCharges(t *testing.T) {
 		"compute": "i-0abc", "detailed monitoring": ec2ARN + "instance/i-0abc", "public ipv4 address": "",
 		"root volume": "vol-0root", "root volume gp3 iops": "vol-0root", "volume": "vol-0one", "volume 2": "vol-0two",
 	}
-	none := map[string]string{}
-	for part := range stated {
-		none[part] = ""
+	none, left := map[string]string{}, map[string]string{}
+	for part, id := range stated {
+		none[part], left[focusfile.LeftMeter(part)] = "", id
 	}
 	for name, c := range map[string]struct {
 		plan *plan.Plan
@@ -65,7 +66,7 @@ func TestEachRowNamesWhatItsBillCharges(t *testing.T) {
 		"updated":       {instanceChange(t, `["update"]`, runs, runs, `{}`), stated},
 		"created":       {instanceChange(t, `["create"]`, "null", runs, later), none},
 		"replaced":      {instanceChange(t, `["delete", "create"]`, runs, runs, later), none},
-		"deleted":       {instanceChange(t, `["delete"]`, runs, "null", `{}`), map[string]string{"removed": "i-0abc"}},
+		"deleted":       {instanceChange(t, `["delete"]`, runs, "null", `{}`), left},
 	} {
 		result, err := Run(Options{Plan: c.plan, Mappings: f.mappings, Usage: words, Bundle: f.bundle, At: estimatetest.At})
 		if err != nil {

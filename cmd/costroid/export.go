@@ -26,6 +26,7 @@ import (
 	"github.com/Costroid/costroid/internal/cli"
 	exportformat "github.com/Costroid/costroid/internal/export"
 	"github.com/Costroid/costroid/internal/focus"
+	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/gateway"
 	"github.com/Costroid/costroid/internal/policy"
 )
@@ -79,12 +80,16 @@ func (c contract) path() string {
 	return "/api/integration/v" + c.Version
 }
 
-// Version 0.13 carries rows of focus-row/v0.13 and tags of tags/v0.8, the ones
+// Version 0.16 carries rows of focus-row/v0.14 and tags of tags/v0.9, the ones
 // this binary writes, so it is the one version that takes a row as it stands.
-// It adds POST /usage-readings. Version 0.12 carries rows of focus-row/v0.12:
-// the same without ResourceId. Version 0.11 changed no row. Version 0.10 carries rows of focus-row/v0.11 and
-// tags of tags/v0.7: the same columns, without the resource, the project and
-// the change of an estimate's row.
+// It adds the statement of an estimate that priced nothing. Version 0.13
+// carries rows of focus-row/v0.13 and tags of tags/v0.8: the same columns,
+// without a web search's row, the change at a row's own SKU and the rows of the
+// SKUs that a resource leaves. It added POST /usage-readings. Version 0.12
+// carries rows of focus-row/v0.12: the same without ResourceId. Version 0.11
+// changed no row. Version 0.10 carries rows of focus-row/v0.11 and tags of
+// tags/v0.7: the same columns, without the resource, the project and the change
+// of an estimate's row.
 // Versions 0.8 and 0.9 carry rows of focus-row/v0.8, whose request key means
 // less than these rows' does, so export sends by neither.
 // Version 0.7 is 0.6 with rows of focus-row/v0.6 and tags of tags/v0.5, a
@@ -98,6 +103,7 @@ func (c contract) path() string {
 // sent before it read the platform's contract, so it is also what export
 // sends when the token may not read GET /identity.
 var (
+	contractV16 = contract{Version: "0.16", TagSet: "tags/v0.9", FocusRow: "focus-row/v0.14"}
 	contractV13 = contract{Version: "0.13", TagSet: "tags/v0.8", FocusRow: "focus-row/v0.13"}
 	contractV12 = contract{Version: "0.12", TagSet: "tags/v0.8", FocusRow: "focus-row/v0.12"}
 	contractV10 = contract{Version: "0.10", TagSet: "tags/v0.7", FocusRow: "focus-row/v0.11"}
@@ -106,7 +112,7 @@ var (
 	contractV03 = contract{Version: "0.3", TagSet: "tags/v0.4", FocusRow: "focus-row/v0.5"}
 	contractV02 = contract{Version: "0.2", TagSet: "tags/v0.2", FocusRow: "focus-row/v0.3"}
 	// exportContracts are the versions export sends by, newest first.
-	exportContracts = []contract{contractV13, contractV12, contractV10, contractV07, contractV06, contractV04, contractV03, contractV02}
+	exportContracts = []contract{contractV16, contractV13, contractV12, contractV10, contractV07, contractV06, contractV04, contractV03, contractV02}
 )
 
 // bindsAttemptAndPull reports a version that binds a batch to its run's
@@ -119,20 +125,24 @@ func (c contract) bindsAttemptAndPull() bool {
 // takesFocus15 reports a version whose rows are in the columns of FOCUS 1.5
 // and the request key, with an estimate's PricingCategory Dynamic.
 func (c contract) takesFocus15() bool {
-	return c == contractV15 || c == contractV13 || c == contractV12 || c == contractV10
+	return c.statesResourceIDs() || c == contractV12 || c == contractV10
 }
 
 // takesRowsAsWritten reports a version whose rows are the ones this binary
-// writes. Export sends by 0.13, and by 0.15 only what comes from a tenant's own
-// GitLab, which no version before it takes.
-func (c contract) takesRowsAsWritten() bool {
-	return c == contractV15 || c == contractV13
+// writes.
+func (c contract) takesRowsAsWritten() bool { return c == contractV16 }
+
+// statesResourceIDs reports a version whose rows hold ResourceId. Export sends
+// by 0.15 only what comes from a tenant's own GitLab, which no version before
+// it takes.
+func (c contract) statesResourceIDs() bool {
+	return c.takesRowsAsWritten() || c == contractV15 || c == contractV13
 }
 
 // writeCSV writes rows in the columns of the version's row contract.
 func (c contract) writeCSV(out io.Writer, lines io.Reader) (int, error) {
 	switch {
-	case c.takesRowsAsWritten():
+	case c.statesResourceIDs():
 		return focus.WriteCSV(out, lines)
 	case c.takesFocus15():
 		return focus.WriteV12CSV(out, lines)
@@ -215,13 +225,15 @@ integration token in COSTROID_PLATFORM_TOKEN.`,
 		{Heading: "The rows", Body: []cli.Block{cli.Text(`With --rows -, export reads the rows from standard input. A line that says
 the rows file is kept then says no such thing: there is no file.`)}},
 		{Heading: "Sending a batch", Body: []cli.Block{cli.Text(`It reads GET /identity first and
-sends by integration/v0.13, or by v0.12, v0.10, v0.7, v0.6, v0.4, v0.3 or v0.2
-to a platform that states no later version, and names the version on standard
-error. By v0.13 the rows go in the columns of FOCUS 1.5, as the file states
-them. By v0.12 and v0.10 they go in the same columns but ResourceId, and by an
-earlier version in those of FOCUS 1.4. Either way they go without the tags that
-version does not define, and export counts the rows that lost one. A rows file an earlier
-release wrote names no request, so it goes by v0.7 or earlier. Outside GitHub
+sends by integration/v0.16, or by v0.13, v0.12, v0.10, v0.7, v0.6, v0.4, v0.3
+or v0.2 to a platform that states no later version, and names the version on
+standard error. By v0.16 the rows go in the columns of FOCUS 1.5, as the file
+states them. By v0.13 they go without the rows of web searches, which a token
+row's note then counts, and without an estimate's rows of SKUs left. By v0.12
+and v0.10 they go without ResourceId as well, and by an earlier version in the
+columns of FOCUS 1.4. They go without the tags that version does not define,
+and export counts the rows that lost one. A rows file an earlier release wrote
+names no request, so it goes by v0.7 or earlier. Outside GitHub
 Actions a token without identity:read still sends, by v0.2, with a warning.
 --platform-url is the platform's
 https origin, or an http one on a loopback address such as
@@ -229,7 +241,7 @@ http://127.0.0.1:8787. --installation-id names the installation the rows came
 through: github:<id>, github-owner:<id> or gitlab-namespace:<id>. A bare
 number is a GitHub App installation and is sent as github:<id>, as report
 reads it. For a GitLab you run it is gitlab-instance: and the host in
-CI_SERVER_HOST, and export then sends by integration/v0.15 alone.
+CI_SERVER_HOST, and export then sends by integration/v0.16 or v0.15 alone.
 
 On GitHub Actions the batch id is the repository id, the run id and the run
 attempt, joined by hyphens, so sending a run's rows again restates its batch.
@@ -420,7 +432,8 @@ func export(ctx context.Context, args []string, client *http.Client, getenv func
 		return writeFormat(flags, stdout, stderr)
 	}
 	target := platform{client: client, origin: flags.origin, token: getenv(platformTokenVariable)}
-	sent, err := sendBatch(ctx, flags, &target, getenv, stderr)
+	note := readEstimateNote(flags.rows, stderr)
+	sent, err := sendBatch(ctx, flags, &target, note, getenv, stderr)
 	var refused *refusal
 	var notTheRuns *notTheRunsRows
 	var readAgain *readOtherwise
@@ -461,6 +474,9 @@ func export(ctx context.Context, args []string, client *http.Client, getenv func
 		return cli.Fail(stderr, err)
 	}
 	sent.print(flags.rows.String(), stderr)
+	if sent.statement != nil {
+		target.sendStatement(ctx, sent, flags.installation, getenv, pace, stderr)
+	}
 	if sent.rows == 0 {
 		return 0
 	}
@@ -705,10 +721,20 @@ type sentBatch struct {
 	pulls    []pullRequest
 	// answer is the batch as the answer to the send stated it.
 	answer batchAnswer
+	// statement is what the platform is still to be told of the plans that
+	// priced no part, nil for nothing, and tenant the token's own.
+	statement *focusfile.Statement
+	tenant    string
+	// zeros says that the file holds rows and none of a cost.
+	zeros bool
 }
 
 func (s sentBatch) print(path string, stderr io.Writer) {
-	if s.rows == 0 {
+	switch {
+	case s.rows == 0 && (s.zeros || s.statement != nil):
+		cli.Say(stderr, "costroid: %s holds no rows of a cost, so no batch was sent\n", path)
+		return
+	case s.rows == 0:
 		cli.Say(stderr, "costroid: %s holds no rows, so nothing was sent\n", path)
 		return
 	}
@@ -730,17 +756,26 @@ func (s sentBatch) print(path string, stderr io.Writer) {
 
 // sendBatch sends the rows by the newest contract version the platform
 // states, and says which on stderr. target keeps that version's path, where
-// export then asks for the verdict.
-func sendBatch(ctx context.Context, flags exportFlags, target *platform, getenv func(string) string, stderr io.Writer) (sentBatch, error) {
+// export then asks for the verdict. note is what the estimates left beside the
+// rows, nil for nothing. Where it says that a plan priced no part, the batch it
+// returns holds the statement still to send.
+func sendBatch(ctx context.Context, flags exportFlags, target *platform, note *focusfile.EstimateNote, getenv func(string) string, stderr io.Writer) (sentBatch, error) {
 	if err := checkIntegrationToken(target.token); err != nil {
 		return sentBatch{}, err
 	}
 	claim := runClaimOf(getenv)
-	held, err := readHeld(flags.rows)
-	if err != nil || held.count == 0 {
+	held, err := readHeld(flags.rows, note != nil)
+	if err != nil {
 		return sentBatch{}, err
 	}
-	batch, read, err := batchID(flags.batch, flags.rows, held.data, getenv, stderr)
+	stated := held.statement(note)
+	if held.count == 0 && stated == nil {
+		return sentBatch{}, nil
+	}
+	batch, read := "", (*endedRead)(nil)
+	if held.count > 0 {
+		batch, read, err = batchID(flags.batch, flags.rows, held.data, getenv, stderr)
+	}
 	if err != nil {
 		return sentBatch{}, err
 	}
@@ -758,15 +793,22 @@ func sendBatch(ctx context.Context, flags exportFlags, target *platform, getenv 
 	if pull := tokenPull(getenv); pull != "" && claim.runID != "" && target.version.bindsAttemptAndPull() {
 		claim.pull = pull
 	}
+	if !target.version.takesStatements() {
+		stated = nil
+	}
 	stamped, err := held.stamped(claim, target.version)
 	if err != nil {
 		return sentBatch{}, err
+	}
+	if stamped.count == 0 {
+		return sentBatch{statement: stated, tenant: tenant, zeros: held.count > 0}, nil
 	}
 	runToken, err := target.runToken(ctx, getenv, tenant)
 	if err != nil {
 		return sentBatch{}, err
 	}
-	for _, key := range append(target.version.unsentTags(), focus.ColumnResourceID) {
+	stamped.earlier.say(target.version, stderr)
+	for _, key := range append(slices.Clone(target.version.unsentTags()), focus.ColumnResourceID) {
 		if count := stamped.unsent[key]; count > 0 {
 			cli.Say(stderr, "costroid: the batch leaves %s out of %d %s: integration %s does not define it\n", key, count, plural("row", count), target.version.Version)
 		}
@@ -774,7 +816,7 @@ func sendBatch(ctx context.Context, flags exportFlags, target *platform, getenv 
 	if count := stamped.unsent[restatedDynamic]; count > 0 {
 		cli.Say(stderr, "costroid: the batch states PricingCategory Standard for %d %s that read Dynamic: integration %s does not define Dynamic\n", count, plural("row", count), target.version.Version)
 	}
-	sent := sentBatch{batch: batch, rows: held.count, digest: sha256.Sum256(stamped.body), claim: claim, verified: stamped.verified, pulls: stamped.pulls}
+	sent := sentBatch{batch: batch, rows: stamped.count, digest: sha256.Sum256(stamped.body), claim: claim, verified: stamped.verified, pulls: stamped.pulls, statement: stated, tenant: tenant}
 	request, err := target.request(ctx, http.MethodPut, "/exports/"+batch, bytes.NewReader(stamped.body))
 	if err != nil {
 		return sentBatch{}, err
@@ -810,8 +852,13 @@ type heldRows struct {
 	focus15 bool
 }
 
-func readHeld(from rowsFile) (heldRows, error) {
+// readHeld reads the rows. A file that is not there holds none when an estimate
+// left its note in the rows' place.
+func readHeld(from rowsFile, noted bool) (heldRows, error) {
 	data, err := from.read()
+	if noted && errors.Is(err, fs.ErrNotExist) {
+		data, err = nil, nil
+	}
 	if err == nil {
 		err = policy.RefuseOriginRows(data)
 	}
@@ -839,13 +886,13 @@ func everyRowStatesFocus15(data []byte) bool {
 // version whose rows are in the columns of FOCUS 1.5 requires the key of the
 // request on every model request's row, and a row an earlier release wrote
 // names no request. So such a file goes by the version its rows were written
-// for, and export says so. Rows from a tenant's own GitLab go by the one
-// version that takes them.
+// for, and export says so. Rows from a tenant's own GitLab go by the
+// versions that take them.
 func (h heldRows) versions(installation string, stderr io.Writer) ([]contract, error) {
 	own := ownGitLab(installation) != ""
 	switch {
 	case own && h.focus15:
-		return []contract{contractV15}, nil
+		return []contract{contractV16, contractV15}, nil
 	case own:
 		return nil, fmt.Errorf("%s holds rows an earlier release wrote, and integration/v0.15, the first version that takes a GitLab you run, does not take them", h.from)
 	case h.focus15:
@@ -860,21 +907,31 @@ func (h heldRows) versions(installation string, stderr io.Writer) ([]contract, e
 // stamped.
 type stampedRows struct {
 	body     []byte
+	count    int
 	verified int
 	pulls    []pullRequest
 	// unsent counts, by key, the rows that lost one of the version's
 	// unsentTags, or their ResourceId.
 	unsent map[string]int
+	// earlier is what else a version before 0.16 leaves out.
+	earlier rowsBefore16
 }
 
 // stamped is the rows as a batch of the version holds them.
 func (h heldRows) stamped(claim runClaim, version contract) (stampedRows, error) {
-	lines, verified, pulls, unsent := stampRows(h.data, claim, version)
+	earlier := rowsBefore16{lines: h.data}
+	if version.takesStatements() {
+		earlier.lines = withoutZeros(h.data)
+	} else {
+		earlier = asBefore16(h.data)
+	}
+	lines, verified, pulls, unsent := stampRows(earlier.lines, claim, version)
 	var body bytes.Buffer
-	if _, err := version.writeCSV(&body, bytes.NewReader(lines)); err != nil {
+	count, err := version.writeCSV(&body, bytes.NewReader(lines))
+	if err != nil {
 		return stampedRows{}, fmt.Errorf("%s: %w", h.from, err)
 	}
-	return stampedRows{body: body.Bytes(), verified: verified, pulls: pulls, unsent: unsent}, nil
+	return stampedRows{body: body.Bytes(), count: count, verified: verified, pulls: pulls, unsent: unsent, earlier: earlier}, nil
 }
 
 // batchID is the flag's, or on GitHub Actions the repository id, the run id
@@ -1108,7 +1165,7 @@ func (p *platform) contractFor(ctx context.Context, versions []contract, getenv 
 	case err == nil:
 		cli.Say(stderr, "costroid: Costroid Platform states integration/v%s, so export sends the batch by it\n", stated.Version)
 		return tenant, nil
-	case getenv("GITHUB_ACTIONS") != "true" && versions[0] != contractV15 && errors.As(err, &refused) && refused.unauthorized():
+	case getenv("GITHUB_ACTIONS") != "true" && slices.Contains(versions, contractV02) && errors.As(err, &refused) && refused.unauthorized():
 		p.under(contractV02)
 		fmt.Fprintf(stderr, "costroid: warning: %v, so export could not read the platform's contract and sends the batch by integration/v%s, as it did before. Give the token identity:read to send by the newest version\n", err, contractV02.Version)
 		return "", nil
@@ -1254,24 +1311,28 @@ type pullRequest struct {
 	repository, number string
 }
 
-// The keys tags/v0.8 and tags/v0.7 added to the tag set before each.
+// The keys tags/v0.9, tags/v0.8 and tags/v0.7 added to the tag set before each.
 var (
+	tagsOfV09 = []string{focus.TagSkuMonthlyChange}
 	tagsOfV08 = []string{focus.TagResource, focus.TagMonthlyChange, focus.TagProject}
 	tagsOfV07 = []string{focus.TagWorkload, focus.TagUncachedUnitPrice, focus.TagEstimateQuality, focus.TagPriceBundle}
 )
 
 // unsentTags are the keys of the tag set the rows follow that the version does
-// not define. Version 0.10 names tags/v0.7, and each before it tags/v0.5 or an
-// earlier set. A tag set rejects a key under costroid/ it does not define, so a
-// batch leaves them out, and export says how many rows lost one.
+// not define. Versions 0.12 to 0.15 name tags/v0.8, version 0.10 tags/v0.7, and
+// each before it tags/v0.5 or an earlier set. A tag set rejects a key under
+// costroid/ it does not define, so a batch leaves them out, and export says how
+// many rows lost one.
 func (c contract) unsentTags() []string {
 	switch {
-	case c.takesRowsAsWritten() || c == contractV12:
+	case c.takesRowsAsWritten():
 		return nil
+	case c.statesResourceIDs() || c == contractV12:
+		return tagsOfV09
 	case c.takesFocus15():
-		return tagsOfV08
+		return slices.Concat(tagsOfV08, tagsOfV09)
 	default:
-		return slices.Concat(tagsOfV07, tagsOfV08)
+		return slices.Concat(tagsOfV07, tagsOfV08, tagsOfV09)
 	}
 }
 
@@ -1321,7 +1382,7 @@ func stampRows(data []byte, claim runClaim, version contract) ([]byte, int, []pu
 			}
 		}
 		// The version's writer leaves the column out.
-		if id := string(fields[focus.ColumnResourceID]); version != contractV13 && id != "" && id != "null" {
+		if id := string(fields[focus.ColumnResourceID]); !version.statesResourceIDs() && id != "" && id != "null" {
 			unsent[focus.ColumnResourceID]++
 		}
 		// Every row contract an integration version before 0.10 names fixes

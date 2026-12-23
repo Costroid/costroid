@@ -13,19 +13,19 @@ import (
 // Costroid/costroid-schemas publishes them, each copied and held to its
 // SHA-256:
 //
-//	git show main:tags/v0.8/tags.schema.json | sha256sum
-//	git show main:focus-row/v0.13/row.schema.json | sha256sum
+//	git show main:tags/v0.9/tags.schema.json | sha256sum
+//	git show main:focus-row/v0.14/row.schema.json | sha256sum
 const (
 	// writtenRowContract and writtenTagSet are the versions run and
 	// ingest-run write.
-	writtenRowContract = "focus-row/v0.13"
-	writtenTagSet      = "tags/v0.8"
+	writtenRowContract = "focus-row/v0.14"
+	writtenTagSet      = "tags/v0.9"
 
-	workloadRowContract       = "testdata/focus-row-v0.13.schema.json"
-	workloadRowContractSHA256 = "4561f3b75f9f9b79b4fc596ab2f2766a74f625dda8a97e5a49db8291d056fca0"
-	workloadTagSet            = "testdata/tags-v0.8.schema.json"
-	workloadTagSetSHA256      = "3605a2305b7dadf338c2fdf61b782dbb87e608cea36f7aee1abee72dfa84794e"
-	workloadTagSetAddress     = "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/tags/v0.8/tags.schema.json"
+	workloadRowContract       = "testdata/focus-row-v0.14.schema.json"
+	workloadRowContractSHA256 = "f56850254e8a5aa457d44316a6b18bfde9f7d40ffb93797f87a61682a0e1468a"
+	workloadTagSet            = "testdata/tags-v0.9.schema.json"
+	workloadTagSetSHA256      = "1e4ba45bf954c6a1b69c6d682eaf400fb175d5f5f411bc630e667991e0b4925b"
+	workloadTagSetAddress     = "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/tags/v0.9/tags.schema.json"
 )
 
 // workloadsOf reads costroid/workload from every row of a rows file, empty
@@ -47,7 +47,7 @@ func workloadsOf(t *testing.T, path string) []string {
 
 // TestAWorkloadReachesEveryRow runs the recorded Claude Code run in a
 // directory whose costroid.yml names a workload, and holds each row to
-// focus-row/v0.13 with tags/v0.8 beside it. A --tag workload= for the run takes
+// focus-row/v0.14 with tags/v0.9 beside it. A --tag workload= for the run takes
 // the file's place, and a workload that is the row's own agent is not written,
 // because a row without the tag is counted to its agent already.
 func TestAWorkloadReachesEveryRow(t *testing.T) {

@@ -146,7 +146,7 @@ func TestShapedRowsRefuseWhatTheyCannotShape(t *testing.T) {
 	}
 }
 
-// The strict example is focus-row/v0.13/examples/request-rows-strict.jsonl of
+// The strict example is focus-row/v0.14/examples/request-rows-strict.jsonl of
 // Costroid/costroid-schemas, copied. The digest is the file's there.
 const schemasStrictDigest = "ea07bcf26edcea3bc6ba658f4caab163e8c071da2f7d7964f902b3ac8db1b7c1"
 

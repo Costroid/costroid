@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/focus-row/v0.13/row.schema.json",
-  "title": "Costroid FOCUS row, version 0.13",
-  "description": "One FOCUS 1.5 Cost and Usage row: one model request, one token class, or one part of an infrastructure estimate. In JSON lines every column is present and an absent value is null, except x_CostroidMeasuredCost, which a strict row alone carries. In CSV an absent value is an empty cell, and Tags, RequesterDetails and SkuPriceDetails are serialized JSON.",
+  "$id": "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/focus-row/v0.14/row.schema.json",
+  "title": "Costroid FOCUS row, version 0.14",
+  "description": "One FOCUS 1.5 Cost and Usage row: one model request, one token class or its web searches, or one part of an infrastructure estimate. In JSON lines every column is present and an absent value is null, except x_CostroidMeasuredCost, which a strict row alone carries. In CSV an absent value is an empty cell, and Tags, RequesterDetails and SkuPriceDetails are serialized JSON.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -158,7 +158,7 @@
     "SkuId": { "$ref": "#/$defs/text" },
     "SkuMeter": { "$ref": "#/$defs/text" },
     "SkuPriceDetails": {
-      "description": "FOCUS 1.5's SKU Price Details as a model request's row states them: ModelId, the model the row is priced as, which its SkuId names; TokenDirection and TokenCacheAction of its token class; and x_CacheWriteLifetime, the lifetime of a cache write, which FOCUS 1.5 gives no value of its own. Null on every row that is not a model request's.",
+      "description": "FOCUS 1.5's SKU Price Details as a model request's row states them: ModelId, the model the row is priced as, which its SkuId names; TokenDirection and TokenCacheAction of its token class, neither on a web search's row; and x_CacheWriteLifetime, the lifetime of a cache write, which FOCUS 1.5 gives no value of its own. Null on every row that is not a model request's.",
       "type": ["object", "null"],
       "additionalProperties": false,
       "minProperties": 1,
@@ -173,7 +173,7 @@
     "SubAccountId": { "$ref": "#/$defs/nullableText" },
     "SubAccountName": { "$ref": "#/$defs/nullableText" },
     "Tags": {
-      "$ref": "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/tags/v0.8/tags.schema.json"
+      "$ref": "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/tags/v0.9/tags.schema.json"
     },
     "x_CostroidCatalogVersion": {
       "description": "The price catalog version that priced the row.",
@@ -228,7 +228,7 @@
       "else": { "properties": { "RegionName": { "type": "string" } } }
     },
     {
-      "description": "A model request is an AI row: one token class, an agent and a model.",
+      "description": "A model request is an AI row: one token class or its web searches, an agent and a model.",
       "if": {
         "properties": { "ServiceCategory": { "const": "AI and Machine Learning" } }
       },
@@ -245,7 +245,8 @@
               "cache_write_12h",
               "output",
               "reasoning_output",
-              "cached_input_reported"
+              "cached_input_reported",
+              "web_search"
             ]
           },
           "Tags": { "type": "object", "required": ["costroid/agent", "costroid/model"] }
@@ -291,6 +292,28 @@
           "x_CostroidMeasuredCost": { "$ref": "#/$defs/zero" },
           "PricingUnit": { "const": "Informational Tokens" },
           "ConsumedUnit": { "const": "Informational Tokens" }
+        }
+      }
+    },
+    {
+      "description": "A web search is counted in requests and priced per thousand of them. It is no token, so it states no token property.",
+      "if": {
+        "properties": { "SkuMeter": { "const": "web_search" } }
+      },
+      "then": {
+        "properties": {
+          "ServiceCategory": { "const": "AI and Machine Learning" },
+          "ConsumedQuantity": { "type": "string", "pattern": "^[1-9][0-9]*$" },
+          "ConsumedUnit": { "const": "Requests" },
+          "PricingUnit": { "const": "1000 Requests" },
+          "SkuPriceDetails": {
+            "type": "object",
+            "properties": {
+              "TokenDirection": false,
+              "TokenCacheAction": false,
+              "x_CacheWriteLifetime": false
+            }
+          }
         }
       }
     },

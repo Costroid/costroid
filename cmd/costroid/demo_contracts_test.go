@@ -95,7 +95,7 @@ func demoRowsSchema(t *testing.T) *jsonschema.Schema {
 	}.compile(t)
 }
 
-// writtenRows compiles focus-row/v0.13 with tags/v0.8 beside it, the
+// writtenRows compiles focus-row/v0.14 with tags/v0.9 beside it, the
 // contracts run and ingest-run write rows under.
 func writtenRows(t *testing.T) *jsonschema.Schema {
 	t.Helper()
