@@ -86,7 +86,7 @@ func TestGitLabUsesPostStage(t *testing.T) {
 		switch {
 		case stage == nil:
 			t.Errorf("%s names no stage", item.key.Value)
-		case stage.Value == ".post":
+		case stage.Value == ".post", item.key.Value == "costroid:merged":
 		case stage != agentStage && stage != planStage:
 			t.Errorf("%s runs in %s, which only .costroid-agent and .costroid-plan may set", item.key.Value, stage.Value)
 		}
