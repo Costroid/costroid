@@ -28,6 +28,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 - **`costroid serve` stops at start, with exit 2, on a `--gitlab-host` that no token could match**: one with a scheme, a port or a path, `github.com`, or an issuer that two hosts share. It used to start and refuse each token. [`docs/serve.md`](docs/serve.md#a-gitlab-on-another-port-path-or-issuer) shows how to state a port or a path.
 - On GitLab.com, `costroid:merged` in the new template also runs on a schedule and on a start by hand on the default branch. It needs no new token or scope.
+- **If `costroid init` of 1.0.0-alpha.50 wrote your infrastructure workflow, run it again with `--force`.** It stopped reading a file of Terraform at the first comment, so it could write the sign-in of another cloud or plan a module by itself. Keep the edits you made: `--force` writes the file anew.
 - On a GitLab you run, a project that already sets `COSTROID_PLATFORM_URL` and `COSTROID_PLATFORM_AUDIENCE` now sends its rows and merges, once an administrator has added the server on Costroid Platform. Until then the jobs warn and the pipeline passes.
 
 ### What you can now do
@@ -53,6 +54,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - On GitLab, a project whose push to the default branch starts no other job now sends its merges. Before, GitLab started no pipeline there.
 - A merge or a close that came after the job's token goes with the next run of `costroid merged`, which says how many wait. Costroid Platform refuses them under the earlier token.
 - The estimate said that a provider's region could not be resolved where the provider stated none.
+- `costroid init` reads a file of Terraform past its first comment.
 - The comment for a missing plan blamed a fork's pull request alone. It now says that the step before it failed or did not run, as its log says.
 - With two `google` provider blocks in a plan, the first five global forwarding rules of a project were counted once for each block.
 - The estimate said that logs AWS services write to a log group have no price yet. They are priced on the flow log or the log delivery that sends them.
