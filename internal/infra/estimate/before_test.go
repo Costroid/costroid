@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -421,7 +422,8 @@ func planText(resources ...planning) []byte {
 	}
 	return fmt.Appendf(nil, `{"format_version": "1.2", "resource_changes": [%s], "configuration": {
 		"provider_config": {"aws": {"name": "aws", "full_name": "registry.terraform.io/hashicorp/aws", "expressions": {"region": {"constant_value": "eu-central-1"}}},
-			"google": {"name": "google", "full_name": "registry.terraform.io/hashicorp/google"}, "azurerm": {"name": "azurerm", "full_name": "registry.terraform.io/hashicorp/azurerm"}},
+			"google": {"name": "google", "full_name": "registry.terraform.io/hashicorp/google", "expressions": {"region": {"constant_value": "europe-west3"}}},
+			"azurerm": {"name": "azurerm", "full_name": "registry.terraform.io/hashicorp/azurerm"}},
 		"root_module": {"resources": [%s]}}}`, strings.Join(changes, ","), strings.Join(blocks, ","))
 }
 
@@ -447,6 +449,8 @@ func TestTheMonthBeforeAChangeIsOfWhatStoodThen(t *testing.T) {
 		spanner  = `{"id": "s", "name": "s", "config": "regional-europe-west3", "edition": "STANDARD", "instance_type": %q, "num_nodes": %d, "processing_units": %d}`
 		disk     = `{"id": "d", "name": "d", "location": "westeurope", "storage_account_type": "Premium_LRS", "create_option": "Empty", "tier": "P10", "disk_size_gb": %d}`
 		shown    = `{"id": "i-1", "instance_type": "m7i.xlarge", "associate_public_ip_address": true, "root_block_device": [{"volume_type": "gp3", "volume_size": 8}]}`
+		sized    = `{"min_size": {}, "max_size": {}, "availability_zones": {"constant_value": ["eu-central-1a"]}, "launch_template": [{"id": {"references": ["aws_launch_template.web.id", "aws_launch_template.web"]}, "version": {"constant_value": "$Latest"}}]}`
+		watched  = `{"cluster_identifier": {}, "engine": {}, "engine_version": {}, "performance_insights_enabled": {}, "performance_insights_retention_period": {}}`
 		server   = `{"instance_type": {"constant_value": "m7i.xlarge"}}`
 		held     = `{"id": "eipalloc-1", "allocation_id": "eipalloc-1", "domain": "vpc", "instance": "i-1", "network_interface": "eni-1"}`
 		attaches = `{"instance_id": {"references": ["aws_instance.web.id", "aws_instance.web"]}, "allocation_id": {"references": ["aws_eip.web.id", "aws_eip.web"]}}`
@@ -461,6 +465,22 @@ func TestTheMonthBeforeAChangeIsOfWhatStoodThen(t *testing.T) {
 	}
 	writer := func(cluster string) string {
 		return fmt.Sprintf(`{"id": "w", "identifier": "w", "region": "eu-central-1", "cluster_identifier": %q, "engine": "aurora-postgresql", "instance_class": "db.r7g.large"}`, cluster)
+	}
+	kept := func(least, most, wanted int) string {
+		return fmt.Sprintf(`{"id": "web", "min_size": %d, "max_size": %d, "desired_capacity": %d, "availability_zones": ["eu-central-1a"], "launch_template": [{"id": "lt-1", "version": "$Latest"}]}`, least, most, wanted)
+	}
+	insights := func(of, version string, on bool, days int) string {
+		return fmt.Sprintf(`{"id": %q, "identifier": "w", "cluster_identifier": "app", "engine": "aurora-postgresql", "instance_class": "db.r7g.large", "engine_version": %q, "performance_insights_enabled": %t, "performance_insights_retention_period": %d}`, of, version, on, days)
+	}
+	zoned := func(of string, zones ...string) string {
+		in := make([]string, len(zones))
+		for n, zone := range zones {
+			in[n] = strconv.Quote("europe-west3-" + zone)
+		}
+		return fmt.Sprintf(`{"id": %q, "name": %q, "cluster": "c", "project": "p", "location": "europe-west3", "remove_default_node_pool": true, "node_count": 1, "node_locations": [%s], "node_config": [{"machine_type": "e2-standard-2", "disk_size_gb": 100, "disk_type": "pd-standard"}]}`, of, of, strings.Join(in, ", "))
+	}
+	asWas := func(version string, on bool, days int) planning {
+		return planning{"aws_rds_cluster_instance.w", "no-op", insights("w", version, on, days), insights("w", version, on, days), "", `{"cluster_identifier": {"references": ["aws_rds_cluster.app.id", "aws_rds_cluster.app"]}, "engine": {}, "instance_class": {}}`}
 	}
 	moved := planning{"aws_rds_cluster_instance.w", "update", writer("app"), writer("reports"), "", names}
 	for _, c := range []struct {
@@ -541,6 +561,28 @@ func TestTheMonthBeforeAChangeIsOfWhatStoodThen(t *testing.T) {
 		), nil},
 		{"a cache whose count of nodes stays in the state beside its shards", "334.8", "1004.4", "", planText(
 			planning{"aws_elasticache_replication_group.c", "update", fmt.Sprintf(cache, 1), fmt.Sprintf(cache, 3), "", `{"node_type": {}, "engine": {}, "num_node_groups": {}, "replicas_per_node_group": {}}`},
+		), nil},
+		{"a group whose new minimum is above what it runs", "148.8", "446.4", "", planText(
+			planning{"aws_launch_template.web", "no-op", template("m7i.large"), template("m7i.large"), "", `{"instance_type": {}}`},
+			planning{"aws_autoscaling_group.web", "update", kept(2, 10, 2), kept(6, 10, 2), "", sized},
+		), nil},
+		{"a group whose new maximum is below what it runs", "595.2", "297.6", "", planText(
+			planning{"aws_launch_template.web", "no-op", template("m7i.large"), template("m7i.large"), "", `{"instance_type": {}}`},
+			planning{"aws_autoscaling_group.web", "update", kept(2, 10, 8), kept(2, 4, 8), "", sized},
+		), nil},
+		// 731 days are the first month at 1,488 x 0.0566 and 23 more at 0.2758.
+		{"an instance whose cluster turns insights on", "223.2", "9746.4", "", planText(
+			planning{"aws_rds_cluster.app", "update", insights("app", "16.4", false, 0), insights("app", "16.4", true, 731), "", watched}, asWas("16.4", false, 0),
+		), nil},
+		{"an instance whose cluster keeps insights for less long", "9746.4", "223.2", "", planText(
+			planning{"aws_rds_cluster.app", "update", insights("app", "16.4", true, 731), insights("app", "16.4", true, 7), "", watched}, asWas("16.4", true, 731),
+		), nil},
+		{"an instance whose cluster leaves an old version", "372", "223.2", "", planText(
+			planning{"aws_rds_cluster.app", "update", insights("app", "13.9", false, 0), insights("app", "16.4", false, 0), "", watched}, asWas("13.9", false, 0),
+		), nil},
+		{"a node pool whose cluster takes a third zone", "319.03", "414.56", "", planText(
+			planning{"google_container_cluster.c", "update", zoned("c", "a", "b"), zoned("c", "a", "b", "c"), "", `{"name": {"constant_value": "c"}, "location": {}, "node_locations": {}, "remove_default_node_pool": {}}`},
+			planning{"google_container_node_pool.p", "no-op", zoned("p", "a", "b"), zoned("p", "a", "b"), "", `{"cluster": {"references": ["google_container_cluster.c.name", "google_container_cluster.c"]}, "location": {}, "node_count": {}, "node_config": [{"machine_type": {}}]}`},
 		), nil},
 		// An address in use costs 744 x 0.006, and an idle one 744 x 0.004. The
 		// instance is 744 x 0.217 and 8 x 0.08 of storage, and has no other public address

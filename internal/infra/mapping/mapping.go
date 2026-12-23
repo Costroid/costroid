@@ -1281,6 +1281,11 @@ const (
 	// attribute of the resource the path refers to.
 	refStateFunction = "ref_state"
 	refStateText     = "ref_state_text"
+	// ref_moves(path, type, attribute) says the change gives the resource the
+	// path refers to another value there. A setting this one takes over from it
+	// then shows its old value until the apply.
+	refMovesFunction = "ref_moves"
+	refMovesTo       = "ref_moves_to"
 	// referred_by(type, path) counts the plan's resources of the type whose
 	// attribute at path refers to this one, as a load balancer's rules.
 	referredByFunction = "referred_by"
@@ -1383,7 +1388,8 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.GlobalMacro(namedInFunction, 2, referredByMacro(schema, namedInFunction, namedInOne)),
 			cel.GlobalMacro(rankFunction, 1, topLevelMacro(paths, rankFunction, rankAmong)),
 			cel.GlobalMacro(firstFunction, 1, topLevelMacro(paths, firstFunction, firstAmong)),
-			cel.GlobalMacro(refStateFunction, 3, refStateMacro(schema, paths)),
+			cel.GlobalMacro(refStateFunction, 3, refAttributeMacro(schema, paths, refStateFunction, refStateText)),
+			cel.GlobalMacro(refMovesFunction, 3, refAttributeMacro(schema, paths, refMovesFunction, refMovesTo)),
 			cel.GlobalMacro(refCountFunction, 2, refCountMacro(schema, paths)),
 			cel.GlobalMacro(referredByFunction, 2, referredByMacro(schema, referredByFunction, referredByCount)),
 			cel.GlobalMacro(referredByFunction, 3, referredByMacro(schema, referredByFunction, referredByCount)),
@@ -1412,6 +1418,8 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.Overload("ref_count_number_path_type", []*cel.Type{cel.StringType, cel.StringType}, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(configuredSet,
 			cel.Overload("configured_set_name", []*cel.Type{cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
+		cel.Function(refMovesTo,
+			cel.Overload("ref_moves_to_path_type_attribute", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
 		cel.Function(standsKept,
 			cel.Overload("stands_kept_names", []*cel.Type{cel.ListType(cel.StringType)}, cel.BoolType, cel.LateFunctionBinding())),
 		cel.Function(unlinkedFrom,
@@ -1810,7 +1818,7 @@ func referenceOf(eh parser.ExprHelper, schema schemaFile, paths map[string]strin
 	return path, other, nil
 }
 
-// alternativesOf checks the first two arguments of ref_attr and ref_state as
+// alternativesOf checks the first two arguments of ref_attr, ref_state and ref_moves as
 // referenceOf does, where the path may be several, as the resource may name
 // the other in more than one attribute: "launch_template[].id or
 // launch_template[].name".
@@ -2067,27 +2075,28 @@ func ofReferrer(eh parser.ExprHelper, schema schemaFile, function string, args [
 	return other, attribute, resource.Paths[indexes.ReplaceAllString(attribute, "[]")], nil
 }
 
-// refStateMacro turns ref_state(path, type, attribute) into what the plan
-// tells of the attribute of the resource the path refers to: "unresolved"
-// when the plan does not resolve the reference to one resource, "known"
-// when it knows the value, "unknown" when the other resource's
+// refAttributeMacro turns ref_state(path, type, attribute) and ref_moves(path,
+// type, attribute) into the calls that answer them, checking that the schemas
+// define the paths. ref_state answers what the plan tells of the attribute of
+// the resource the path refers to: "unresolved" when the plan does not resolve
+// the reference to one resource, "known" when it knows the value, "unknown" when the other resource's
 // configuration sets the attribute to a value not known until apply, and
 // "unset" when it leaves the attribute to the provider. It lowers no
 // quality.
-func refStateMacro(schema schemaFile, paths map[string]string) cel.MacroFactory {
+func refAttributeMacro(schema schemaFile, paths map[string]string, function, call string) cel.MacroFactory {
 	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
-		other, err := alternativesOf(eh, schema, paths, refStateFunction, args)
+		other, err := alternativesOf(eh, schema, paths, function, args)
 		if err != nil {
 			return nil, err
 		}
-		attribute, err := literal(eh, refStateFunction, args[2:])
+		attribute, err := literal(eh, function, args[2:])
 		if err != nil {
 			return nil, err
 		}
 		if _, ok := schema.Types[other].Paths[indexes.ReplaceAllString(attribute, "[]")]; !ok {
 			return nil, eh.NewError(args[2].ID(), fmt.Sprintf("the provider's schema defines no attribute %s of %s", attribute, other))
 		}
-		return eh.NewCall(refStateText, args...), nil
+		return eh.NewCall(call, args...), nil
 	}
 }
 
@@ -2519,6 +2528,9 @@ type Input struct {
 	// Unlinked says whether the last reference of a resource of a type at a
 	// path goes with the change, which unlinked() answers.
 	Unlinked func(resourceType, path string) bool
+	// ReferencedMoves says whether the change moves an attribute of the resource
+	// a path refers to, which ref_moves() answers.
+	ReferencedMoves func(path, resourceType, name string) bool
 	// NamedIn says whether a resource of a type holds this one's id at a path,
 	// which named_in() answers.
 	NamedIn func(resourceType, path string) bool
@@ -2896,6 +2908,9 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 		},
 		unlinkedFrom: func(_ string, args ...ref.Val) ref.Val {
 			return types.Bool(e.in.Unlinked != nil && e.in.Unlinked(string(args[0].(types.String)), string(args[1].(types.String))))
+		},
+		refMovesTo: func(_ string, args ...ref.Val) ref.Val {
+			return types.Bool(e.in.ReferencedMoves != nil && e.in.ReferencedMoves(string(args[0].(types.String)), string(args[1].(types.String)), string(args[2].(types.String))))
 		},
 		namedInOne: func(_ string, args ...ref.Val) ref.Val {
 			return types.Bool(e.in.NamedIn != nil && e.in.NamedIn(string(args[0].(types.String)), string(args[1].(types.String))))
