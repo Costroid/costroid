@@ -675,7 +675,11 @@ func (r *previews) ofCloudFormation(one *previewed, made *Resource) error {
 	if err != nil {
 		return err
 	}
-	s := stacks{plan: r.plan, types: types}
+	arns, err := arnForms()
+	if err != nil {
+		return err
+	}
+	s := stacks{plan: r.plan, types: types, arns: arns}
 	one.before.ofStack, one.after.ofStack = true, true
 	of := stackChange{Type: one.as, LogicalID: one.name.text, PhysicalID: one.state.ID}
 	set := &changeSet{region: r.region(one)}
