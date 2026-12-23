@@ -220,15 +220,16 @@ func line(lines []string, i int) string {
 // and no file: the verdict it gives says that none is there and which key
 // sets a budget.
 const (
-	nextAfterDemo           = "Next: costroid init github --agent claude writes the workflow that posts this."
-	nextAfterInit           = "Next: costroid doctor checks this repository before its first pull request."
-	nextAfterInitOnGitLab   = "Next: costroid doctor checks this repository before its first merge request."
-	nextAfterDoctor         = "Next: gh pr create --fill opens the pull request that Costroid comments on."
-	nextAfterDoctorOnGitLab = "Next: open a merge request, as " + cli.Documentation + "/recipes#gitlab-ci says."
-	nextAfterDoctorOnAzure  = "Next: open a pull request, as " + cli.Documentation + "/azure-devops says."
-	nextAfterValidate       = "Next: costroid demo --out FILE writes a recorded run's rows to try this file on."
-	nextAfterDemoRows       = "Next: costroid policy --rows FILE holds these rows to costroid.yml here."
-	nextAfterDemoRowsAlone  = "Next: costroid policy --rows FILE gives the verdict on these rows."
+	nextAfterDemo            = "Next: costroid init github --agent claude writes the workflow that posts this."
+	nextAfterInit            = "Next: costroid doctor checks this repository before its first pull request."
+	nextAfterInitOnGitLab    = "Next: costroid doctor checks this repository before its first merge request."
+	nextAfterDoctor          = "Next: gh pr create --fill opens the pull request that Costroid comments on."
+	nextAfterDoctorOnGitLab  = "Next: open a merge request, as " + cli.Documentation + "/recipes#gitlab-ci says."
+	nextAfterDoctorOnAzure   = "Next: open a pull request, as " + cli.Documentation + "/azure-devops says."
+	nextAfterDoctorOnJenkins = "Next: open a request, as " + cli.Documentation + "/other-build-systems says."
+	nextAfterValidate        = "Next: costroid demo --out FILE writes a recorded run's rows to try this file on."
+	nextAfterDemoRows        = "Next: costroid policy --rows FILE holds these rows to costroid.yml here."
+	nextAfterDemoRowsAlone   = "Next: costroid policy --rows FILE gives the verdict on these rows."
 )
 
 // nextAfterDemoOut is demo --out's next step, with the file it has just
@@ -282,6 +283,9 @@ type rowsFile struct {
 	// names, nil when it priced no row again. Every later reading is of
 	// these bytes, and the rows keep their name.
 	priced []byte
+	// directory is what the directory holds that --rows names for a report,
+	// nil when it names none.
+	directory *rowsDirectory
 }
 
 // hold reads standard input when a dash names the rows.
@@ -319,6 +323,8 @@ func (r rowsFile) read() ([]byte, error) {
 		return r.priced, nil
 	case r.onStandardInput():
 		return r.held, nil
+	case r.directory != nil:
+		return r.directory.rows, nil
 	}
 	return os.ReadFile(r.path)
 }
@@ -330,6 +336,8 @@ func (r rowsFile) open() (io.ReadCloser, error) {
 		return io.NopCloser(bytes.NewReader(r.priced)), nil
 	case r.onStandardInput():
 		return io.NopCloser(bytes.NewReader(r.held)), nil
+	case r.directory != nil:
+		return io.NopCloser(bytes.NewReader(r.directory.rows)), nil
 	}
 	return os.Open(r.path)
 }
@@ -574,12 +582,16 @@ var reportHelp = cli.Page{
 		"                [--agent-result RESULT] [--json] [--exit-on-verdict]",
 		"costroid report --preview --rows rows.jsonl",
 		"costroid report --recorded RUN_ID,DATE --rows rows.jsonl",
+		"costroid report --rows FILE_OR_DIRECTORY --pull-request URL --commit SHA",
+		"                [--plan-status NAME] [--json] [--exit-on-verdict]",
 	},
 	Examples: []string{
 		"costroid report --rows rows.jsonl",
 		"costroid report --preview --rows rows.jsonl",
 		"costroid report --rows rows.jsonl --exit-on-verdict",
 		"costroid report --recorded 19283746501,2026-11-07 --rows rows.jsonl",
+		"costroid report --rows rows.jsonl --exit-on-verdict \\",
+		"    --pull-request https://github.com/example/shop/pull/7 --commit SHA",
 	},
 	Flags: []cli.Row{
 		{"--rows FILE", "the rows file costroid run wrote"},
@@ -590,6 +602,9 @@ var reportHelp = cli.Page{
 		{"--exit-on-verdict", "on GitLab CI, exit 1 on a failure verdict and 3 on a neutral one, but 0 on a whole plan within its limit; on Azure Pipelines too"},
 		{"--preview", "print the comment as Markdown and post nothing"},
 		{"--recorded RUN_ID,DATE", "the rows are the recorded run RUN_ID's from DATE, not the pull request's"},
+		{"--pull-request URL", "the address of the pull request's page, on a build system Costroid does not know"},
+		{"--commit SHA", "with --pull-request, the pull request's head commit that was planned"},
+		{"--plan-status NAME", "with --pull-request, the commit status that passes when every plan of the pull request ended well, such as atlantis/plan; when it failed, the comment says that a plan is missing"},
 	},
 	Sections: []cli.Section{
 		{Heading: "The rows", Body: []cli.Block{cli.Text(`With --rows -, report reads the rows from standard input, and no result
@@ -610,6 +625,19 @@ On Azure Pipelines it writes one comment thread on the pull request of an Azure
 Repos repository, with SYSTEM_ACCESSTOKEN, and posts no status. The thread is
 active while the change breaks a limit and closed otherwise. It refuses a build
 of a fork's pull request.`)}},
+		{Heading: "Any other build system", Body: []cli.Block{cli.Text(`--pull-request states the address of the pull request's page as a browser shows
+it, on GitHub, GitLab or Azure Repos, and --commit the head commit that was
+planned. report asks the host for the rest with the one token of that host:
+GITHUB_TOKEN, COSTROID_GITLAB_TOKEN or COSTROID_AZURE_TOKEN. It is for a job
+that prices a plan and runs no agent. It posts the comment, and on GitHub the
+check too where the token is a GitHub App's. It posts nothing for a pull request
+that is closed, that comes from a fork or whose head is another commit, and
+exits 125.
+
+--rows takes a directory there too: each file in it whose name ends in .jsonl
+is the estimate of one project, and the comment is of all of them.
+https://docs.costroid.com/other-build-systems goes through it, with Jenkins
+and Atlantis.`)}},
 		{Heading: "The cap and the account link", Body: []cli.Block{cli.Text(`The run's cap
 comes from its result object; --budget-usd is read only when there is none.
 --installation-id puts the GitHub App installation, github:<id> or the bare
@@ -623,7 +651,10 @@ the gate, and the flag is ignored with a warning.
 
 Azure Pipelines has no check either, so the flag works there as on GitLab CI. On
 both, a change set that changes nothing exits 0 too, where a limit on what a
-change adds is the only one set.`)}},
+change adds is the only one set.
+
+With --pull-request it works on every build system, and a report that posted
+nothing exits 125 instead of 3.`)}},
 		{Heading: "The agent's job", Body: []cli.Block{cli.Text(`--agent-result is the agent job's result as CI states it: success, failure,
 cancelled or skipped. Without it, COSTROID_AGENT_RESULT does. When the job was
 skipped and left no rows, the comment says the agent did not run on the pull
@@ -652,6 +683,9 @@ figures. https://docs.costroid.com/agents describes the object.`), resultFileHel
 		{"GITHUB_TOKEN", "the token the check run and the comment are posted with"},
 		{gitLabTokenVariable, "the token the merge request note is posted with"},
 		{azureTokenVariable, "the build's token on Azure Pipelines, which the comment is written with: $(System.AccessToken)"},
+		{azurePersonalToken, "with --pull-request, a personal access token of Azure DevOps that can write code comments"},
+		{pullRequestVariable, "the pull request's address, when --pull-request is not given"},
+		{commitVariable, "the head commit, when --commit is not given"},
 		{installationVariable, "the installation, when --installation-id is not given"},
 		{agentResultVariable, "the agent job's result, when --agent-result is not given"},
 		{receiptsVariable, "true reads the receipt the pull request's author posted; the action's receipts input sets it"},
@@ -663,7 +697,7 @@ figures. https://docs.costroid.com/agents describes the object.`), resultFileHel
 		{"1", "with --exit-on-verdict on GitLab CI, the verdict is failure; on Azure Pipelines too"},
 		cli.UsageExit,
 		{"3", "with --exit-on-verdict on GitLab CI, the verdict is neutral, or the report could not reach GitLab; a whole plan within its limit is neutral too, and exits 0; on Azure Pipelines too"},
-		{"125", "neither GitHub Actions nor GitLab CI was detected, or --preview could not build the comment; Azure Pipelines counts as one of them"},
+		{"125", "neither GitHub Actions nor GitLab CI was detected, or --preview could not build the comment; Azure Pipelines counts as one of them; or, with --pull-request, nothing was posted"},
 	},
 	Docs: "policy",
 }.String()

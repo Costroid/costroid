@@ -42,7 +42,7 @@ func billID(address string) string {
 // does about Extended Support.
 func noteOf(wastes map[string]opportunity.Waste) opportunity.Note {
 	note := opportunity.Note{
-		PriceBundle: "4f1c09d27ab3e865@sha256:" + strings.Repeat("c3a1f0e2", 8), Currency: "USD",
+		Plan: strings.Repeat("5e", 32), PriceBundle: "4f1c09d27ab3e865@sha256:" + strings.Repeat("c3a1f0e2", 8), Currency: "USD",
 		Start: "2026-12-01T00:00:00Z", End: "2027-01-01T00:00:00Z", PricesFrom: "2026-12-15",
 		Resources: opportunity.Resources{Asked: len(wastes), NoRule: 2, Unchanged: 11},
 	}
@@ -78,7 +78,7 @@ func opportunityStates(t *testing.T, base Input) map[string]Input {
 	name := supported + " (USD)"
 	read := func(note opportunity.Note, matches ...opportunity.Match) Input {
 		input := base
-		input.Opportunities = note.Read(opportunity.List{ReadAt: "2026-12-21T20:40:11Z", Matches: matches})
+		input.Opportunities = opportunity.Notes{note}.Read(opportunity.List{ReadAt: "2026-12-21T20:40:11Z", Matches: matches})
 		return input
 	}
 	both := map[string]opportunity.Waste{ordersDB: ended, billingDB: ended}
@@ -242,7 +242,7 @@ func TestManyOpportunitiesStayInsideTheCommentsLimit(t *testing.T) {
 		matches = append(matches, answerOf(fmt.Sprintf("%064d", n), strings.Repeat("n", 256), supported, address))
 	}
 	input := goldenStates(t)["infrastructure"]
-	input.Opportunities = noteOf(wastes).Read(opportunity.List{ReadAt: "2026-12-21T20:40:11Z", Matches: matches})
+	input.Opportunities = opportunity.Notes{noteOf(wastes)}.Read(opportunity.List{ReadAt: "2026-12-21T20:40:11Z", Matches: matches})
 	paragraphs := input.opportunityParagraphs(true)
 	if len(paragraphs) != maxOpportunities+1 || !strings.Contains(paragraphs[maxOpportunities], ": 195 are not listed here.") {
 		t.Errorf("%d paragraphs, the last %q", len(paragraphs), paragraphs[len(paragraphs)-1])

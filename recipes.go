@@ -7,5 +7,5 @@ import "embed"
 // commit that pins a release follows its tag. costroid init rewrites each pin
 // to the release the binary belongs to.
 //
-//go:embed recipes/*.yml
+//go:embed recipes/*.yml recipes/Jenkinsfile
 var Recipes embed.FS

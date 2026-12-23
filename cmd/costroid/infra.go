@@ -50,7 +50,7 @@ var infraUsage = cli.Page{
 		"costroid infra estimate --plan FILE [--prices DIR] [--out rows.jsonl]",
 		"                        [--usage FILE] [--at TIME] [--trust-key FILE]",
 		"                        [--source NAME] [--optional] [--unavailable REASON]",
-		"                        [--billing-account ID]",
+		"                        [--replace] [--billing-account ID]",
 		"                        [--tag KEY=VALUE]... [--focus-profile strict]",
 		"costroid infra usage --plan FILE [--prices DIR] [--usage FILE]",
 	},
@@ -70,6 +70,7 @@ var infraUsage = cli.Page{
 		{"--source NAME", "what the estimate came from, in costroid/cost_source; infrastructure unless given"},
 		{"--optional", "with --out, add no rows and say why when the plan's file is not there"},
 		{"--unavailable REASON", "with --out, read no plan, add no rows and leave the note that the estimate is not available for REASON, as the action does for a plan it cannot read or price"},
+		{"--replace", "with --out, make the file hold this estimate alone: what an earlier one left there goes, its note too, so the newest plan of a project counts and no other"},
 		{"--billing-account ID", "the account the resources are billed to"},
 	}, rowFlagRows),
 	Sections: []cli.Section{
@@ -179,6 +180,7 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 	source := set.String("source", focusfile.DefaultSource, "")
 	optional := set.Bool("optional", false, "")
 	unavailable := set.String("unavailable", "", "")
+	replace := set.Bool("replace", false, "")
 	billing := set.String("billing-account", os.Getenv(billingAccountVariable), "")
 	rowFlags := addRowFlags(set)
 	if err := parseFlags(set, args, infraUsage, stdout, stderr); err != nil {
@@ -200,6 +202,8 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 		return mistaken(errors.New("--trust-key checks a bundle someone signed, so it needs --prices, which names the bundle"))
 	case *optional && *out == "":
 		return mistaken(errors.New("--optional says what to add to the rows file when the plan is not there, so it needs --out"))
+	case *replace && *out == "":
+		return mistaken(errors.New("--replace says what becomes of the rows file, so it needs --out"))
 	case len(*billing) > maxAccount:
 		return mistaken(fmt.Errorf("--billing-account must be at most %d characters", maxAccount))
 	}
@@ -216,33 +220,32 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 			return mistaken(fmt.Errorf("--at %q: %w", *at, err))
 		}
 	}
-	flags := ingestRunFlags{out: *out, estimate: estimateFlags{source: *source, optional: *optional}}
+	flags := ingestRunFlags{out: *out, estimate: estimateFlags{source: *source, optional: *optional, alone: *replace}}
 	reason := focusfile.ReasonPlanUnreadable
 	if *out != "" {
-		// The note of the resources to ask about is of one plan.
-		if err := os.Remove(opportunityNotePath(*out)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		if err := dropOpportunityNote(flags); err != nil {
 			return err
 		}
 		// The rows file can hold other estimates, and none of them says that
 		// this one is missing.
 		defer func() {
 			if failed != nil {
-				writeEstimateNote(flags, focusfile.NotAvailableFor(*source, reason), stderr)
+				if err := noteNotEstimated(flags, focusfile.NotAvailableFor(*source, reason), stderr); err != nil {
+					failed = errors.Join(failed, err)
+				}
 			}
 		}()
 	}
 	if *unavailable != "" {
 		note := focusfile.NotAvailableFor(*source, *unavailable)
 		cli.Say(stderr, "costroid: the infrastructure estimate is not available: %s. No rows were added to %s\n", note.Sentence(), *out)
-		writeEstimateNote(flags, note, stderr)
-		return nil
+		return noteNotEstimated(flags, note, stderr)
 	}
 	data, err := os.ReadFile(*planPath)
 	switch {
 	case errors.Is(err, fs.ErrNotExist) && *optional:
 		cli.Say(stderr, "costroid: the infrastructure estimate is not available: there is no plan at %s. The step that writes it did not run or wrote nothing, as on a fork's pull request that gets no secret. No rows were added to %s\n", *planPath, *out)
-		writeEstimateNote(flags, focusfile.NotAvailable(*source), stderr)
-		return nil
+		return noteNotEstimated(flags, focusfile.NotAvailable(*source), stderr)
 	case errors.Is(err, fs.ErrNotExist):
 		reason = focusfile.ReasonNoFile
 		return fmt.Errorf("plan %s does not exist: write it with terraform show -json plan.bin > %s, or pass --optional where that step can be skipped", *planPath, *planPath)
@@ -251,8 +254,7 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 	}
 	p, err := parsePlan(*planPath, data)
 	if errors.Is(err, plan.ErrUnchanged) {
-		sayUnchanged(*planPath, flags, stdout, stderr)
-		return nil
+		return sayUnchanged(*planPath, flags, stdout, stderr)
 	}
 	if err != nil {
 		return err
@@ -343,15 +345,13 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 		// reason, though resources no mapping prices may stand beside.
 		note := focusfile.NotAvailableFor(*source, focusfile.ReasonPriceKeyNotSet)
 		cli.Say(stderr, "costroid: the infrastructure estimate is not available: %s. No rows were added to %s\n", note.Sentence(), *out)
-		writeEstimateNote(flags, note, stderr)
-		return nil
+		return noteNotEstimated(flags, note, stderr)
 	}
 	free, partOf := withoutCharge(result)
 	if unmatched, _ := countLeftOut(result); len(result.Resources) > 0 && unmatched+free+partOf == len(result.Resources) {
 		note := focusfile.NotAvailableFor(*source, focusfile.ReasonNothingPriced).WithoutCharge(free, partOf)
 		cli.Say(stderr, "costroid: the infrastructure estimate is not available: %s. No rows were added to %s\n", note.Sentence(), *out)
-		writeEstimateNote(flags, note, stderr)
-		return nil
+		return noteNotEstimated(flags, note, stderr)
 	}
 	ci := readCI(stderr)
 	tags := ci.Tags()
@@ -366,15 +366,17 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 			return fmt.Errorf("plan %s: %w", *planPath, err)
 		}
 	}
-	if err := appendRows(*out, rows.Bytes()); err != nil {
+	var partly *focusfile.EstimateNote
+	if missing, byUse, unpriced := missingParts(result); len(missing)+byUse+free+partOf+len(unpriced) > 0 {
+		note := focusfile.LeftOut(*source, missing, byUse).WithoutCharge(free, partOf).WithUnpriced(unpriced)
+		partly = &note
+	}
+	if err := addEstimate(flags, rows.Bytes(), partly, stderr); err != nil {
 		return err
 	}
 	summarizeEstimate(stderr, *planPath, *out, readEstimate{rows: written, from: "price bundle " + result.BundleID}, rows.Bytes())
-	if missing, byUse, unpriced := missingParts(result); len(missing)+byUse+free+partOf+len(unpriced) > 0 {
-		writeEstimateNote(flags, focusfile.LeftOut(*source, missing, byUse).WithoutCharge(free, partOf).WithUnpriced(unpriced), stderr)
-	}
 	sayEarlierMissing(*out, stderr)
-	if err := writeOpportunityNote(*out, options, result, namesOpportunities(ci, stderr)); err != nil {
+	if err := writeOpportunityNote(*out, options, result, data, namesOpportunities(ci, stderr)); err != nil {
 		// The rows stand without it: the report then reads no opportunity.
 		fmt.Fprintf(stderr, "costroid: warning: the report will read no savings opportunity: %v\n", err)
 	}
@@ -446,14 +448,14 @@ func parsePlan(path string, data []byte) (*plan.Plan, error) {
 
 // sayUnchanged says that a change set holds no change, which is no fault, and
 // leaves the note of it for the report.
-func sayUnchanged(planPath string, flags ingestRunFlags, stdout, stderr io.Writer) {
+func sayUnchanged(planPath string, flags ingestRunFlags, stdout, stderr io.Writer) error {
 	note := focusfile.NotAvailableFor(flags.estimate.source, focusfile.ReasonUnchanged)
 	if flags.out == "" {
 		fmt.Fprintf(stdout, "The change set %s holds no change: %s.\n", planPath, note.Sentence())
-		return
+		return nil
 	}
 	cli.Say(stderr, "costroid: there is no infrastructure estimate: %s. No rows were added to %s\n", note.Sentence(), flags.out)
-	writeEstimateNote(flags, note, stderr)
+	return noteNotEstimated(flags, note, stderr)
 }
 
 // failedPreview refuses a preview of Pulumi that ended before its first
@@ -481,8 +483,7 @@ func estimateWithoutPrices(options estimate.Options, planPath string, flags inge
 	}
 	note := focusfile.NotAvailableFor(flags.estimate.source, focusfile.ReasonNothingPriced).WithoutCharge(withoutCharge(result))
 	cli.Say(stderr, "costroid: the infrastructure estimate is not available: %s. No rows were added to %s\n", note.Sentence(), flags.out)
-	writeEstimateNote(flags, note, stderr)
-	return nil
+	return noteNotEstimated(flags, note, stderr)
 }
 
 // pricedAny says a part of some resource is priced, before or after the

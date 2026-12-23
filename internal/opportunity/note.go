@@ -25,6 +25,8 @@ const MaxNoteBytes = 1 << 20
 // the note is where the two meet. The agent's job writes it, so ParseNote
 // takes each field in its one form.
 type Note struct {
+	// Plan is the SHA-256 of the plan the note is of.
+	Plan string `json:"plan_sha256"`
 	// PriceBundle, Currency, Start, End and PricesFrom say how the figures
 	// were made: the bundle and its manifest's digest, the month priced with
 	// End exclusive, and the day the oldest price list was published.
@@ -80,6 +82,7 @@ const (
 )
 
 var (
+	planPattern     = regexp.MustCompile(`^[0-9a-f]{64}$`)
 	bundlePattern   = regexp.MustCompile(`^[0-9a-f]{16}@sha256:[0-9a-f]{64}$`)
 	currencyPattern = regexp.MustCompile(`^[A-Z]{3}$`)
 	instantPattern  = regexp.MustCompile(`^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$`)
@@ -107,6 +110,9 @@ func ParseNote(data []byte) (Note, error) {
 }
 
 func (n Note) check() error {
+	if !planPattern.MatchString(n.Plan) {
+		return errors.New("it names no plan")
+	}
 	if !bundlePattern.MatchString(n.PriceBundle) || !currencyPattern.MatchString(n.Currency) {
 		return errors.New("it names no price bundle or no currency")
 	}

@@ -25,22 +25,32 @@ const azurePage = "https://docs.costroid.com/azure-devops"
 // workflow, and says which host the repository runs Costroid on: GitHub when
 // a workflow calls Costroid's action, Azure DevOps when a pipeline installs it
 // or the remote origin is there, GitLab as onGitLab finds it, and GitHub for
-// any other.
+// any other. Where none of their files installs it and a Jenkinsfile does, it
+// answers Jenkins, whichever host the repository is on.
 func templatesOn(ctx context.Context, root string, host doctorHost, flows []workflow) ([]installTemplate, string, error) {
 	templates, err := readGitLabTemplates(root)
 	if err != nil {
 		return nil, "", err
 	}
 	if len(templates) == 0 && !slices.ContainsFunc(flows, func(flow workflow) bool { return len(flow.costroid) > 0 }) {
-		pipelines, err := readTemplates(root, azurePipelinePaths(root))
+		pipelines, err := readTemplates(root, templateVariable, azurePipelinePaths(root))
 		if err != nil {
 			return nil, "", err
+		}
+		on := azureHost
+		if len(pipelines) == 0 {
+			if pipelines, err = readTemplates(root, jenkinsVariable, jenkinsPaths(root)); err != nil {
+				return nil, "", err
+			}
+			if len(pipelines) > 0 {
+				on = jenkinsCI
+			}
 		}
 		if len(pipelines) > 0 || onAzure(originAddress(ctx, root, host)) {
 			for index := range pipelines {
 				pipelines[index].agent = noAgent
 			}
-			return pipelines, azureHost, nil
+			return pipelines, on, nil
 		}
 	}
 	if onGitLab(ctx, root, host, flows, templates) {
@@ -54,19 +64,11 @@ func templatesOn(ctx context.Context, root string, host doctorHost, flows []work
 // root the ones whose name starts azure-pipelines. Azure DevOps takes a
 // pipeline from any path, so one kept elsewhere is not found.
 func azurePipelinePaths(root string) []string {
-	var paths []string
+	var patterns []string
 	for _, pattern := range []string{path.Dir(initOut[azureHost]) + "/*", ".azure-pipelines/*", "azure-pipelines*"} {
-		for _, ending := range []string{".yml", ".yaml"} {
-			// The patterns are constants, so none is malformed.
-			found, _ := filepath.Glob(filepath.Join(root, filepath.FromSlash(pattern+ending)))
-			for _, file := range found {
-				if name, err := filepath.Rel(root, file); err == nil {
-					paths = append(paths, filepath.ToSlash(name))
-				}
-			}
-		}
+		patterns = append(patterns, pattern+".yml", pattern+".yaml")
 	}
-	return paths
+	return globbed(root, patterns...)
 }
 
 // azureParameter finds a parameter of the pipeline init writes, with its
@@ -76,10 +78,10 @@ var (
 	azureVariable  = regexp.MustCompile(`(?m)^  (TF_DIRECTORY|PULUMI_DIRECTORY|PULUMI_STACK|TEMPLATE_FILE|STACK_NAME|BICEP_FILE|BICEP_PARAMETERS|AZURE_RESOURCE_GROUP): *(.*?) *$`)
 )
 
-// azurePlanSettings are the settings each plan reads: the ones that name a
+// planSettings are the settings each plan reads: the ones that name a
 // path in the repository, and the ones that name something in a cloud, with
 // the name the shipped file has in its place.
-var azurePlanSettings = map[string]struct {
+var planSettings = map[string]struct {
 	paths []string
 	names map[string]string
 }{
@@ -101,7 +103,7 @@ func azureSettingLines(root string, templates []installTemplate) []finding {
 				settings[string(match[1])] = strings.Trim(string(match[2]), `"'`)
 			}
 		}
-		lines = append(lines, azurePlanLines(root, template.path, settings)...)
+		lines = append(lines, planSettingLines(root, template.path, settings)...)
 		if settings["azureConnection"]+settings["awsConnection"]+settings["secrets"] == "" {
 			lines = append(lines, warn(template.path+" names no credential, so the plan reaches no cloud", "set azureConnection, awsConnection or secrets at its top, as "+azurePage+"#sign-in-to-your-cloud says"))
 		}
@@ -112,10 +114,10 @@ func azureSettingLines(root string, templates []installTemplate) []finding {
 	return lines
 }
 
-// azurePlanLines hold the settings of the pipeline's plan to the repository.
+// planSettingLines hold the settings of the pipeline's plan to the repository.
 // A value that holds a variable is known only in the build.
-func azurePlanLines(root, file string, settings map[string]string) []finding {
-	plan := azurePlanSettings[settings["plan"]]
+func planSettingLines(root, file string, settings map[string]string) []finding {
+	plan := planSettings[settings["plan"]]
 	var lines []finding
 	for _, name := range plan.paths {
 		value := settings[name]

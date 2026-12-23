@@ -9,6 +9,7 @@
 - [Price a plan with no agent](#price-a-plan-with-no-agent) puts the estimate on each pull request of a Terraform repository, with sections of their own for [Bicep](#price-a-bicep-deployment-on-each-pull-request), [CloudFormation](#price-a-cloudformation-stack-on-each-pull-request) and [Pulumi](#price-a-pulumi-stack-on-each-pull-request), and [the policy](#the-policy) holds it to a budget.
 - [Price infrastructure on each merge request](gitlab-infrastructure.md) does the same on GitLab, for Terraform, Pulumi, CloudFormation and Bicep. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 - [Price infrastructure on Azure DevOps](azure-devops.md) does it on each pull request in Azure Repos. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+- [Price infrastructure from any build system](other-build-systems.md) does it from Jenkins, Atlantis or another one, for a repository on any of the three hosts. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 - [Price a plan in the action](#price-a-plan-in-the-action) puts it beside the cost of the agent your workflow runs.
 - [Cheaper settings](#cheaper-settings) names a setting that costs less on the resources a pull request changes. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 - [What it prices](#what-it-prices) lists each resource type and what is left out of it.
@@ -2611,10 +2612,12 @@ When one of them is missing, the others are not the whole, and the report says s
 Not decided, because another estimate is missing: an infrastructure estimate takes USD 18.88 a month off for 2026-12, within the USD 200.00 infrastructure increase limit. The plan ended in an error, so it holds nothing to price, as the job log says.
 ```
 
+- The two notes beside the rows hold what each estimate said: the parts it left out, the resources it names and its [cheaper settings](#cheaper-settings). The comment shows the largest settings of all of them.
 - The order does not matter. The note beside the rows stays when a later command adds rows, and that command warns that an earlier estimate is missing.
 - An `infra estimate --out` that fails leaves the note too, so a job that goes on after it cannot pass for a whole one.
 - An estimate that is over a limit still fails the check.
 - A change set that changes nothing adds nothing, so a limit on the increase is still decided. A budget for the month is not, because nobody knows what that stack costs.
+- The rows of a plan estimated twice are added twice. With `--replace`, the newest estimate is the whole of the file, as [Any other build system](other-build-systems.md#any-other-build-system) shows.
 - To start again, remove the rows file and the notes beside it.
 
 ## Cheaper settings
@@ -2706,7 +2709,7 @@ No resource type has it yet. The report has to name a resource by the id the bil
 
 It takes three steps:
 
-1. The step that runs `costroid infra estimate --out` leaves a second note beside the rows, `costroid-rows.opportunities.json` beside `costroid-rows.jsonl`. It names each resource the plan changes, its id on the bill, and whether the change keeps, ends or never had the cost. It names at most 200, and counts the rest. A resource the plan creates has no id on the bill yet, and one the plan leaves as it is is not named: both are counted.
+1. The step that runs `costroid infra estimate --out` leaves a second note beside the rows, `costroid-rows.opportunities.json` beside `costroid-rows.jsonl`. It names each resource the plan changes, its id on the bill, and whether the change keeps, ends or never had the cost. It names at most 200, and counts the rest, and the report asks about at most 200 of all the plans together. A resource the plan creates has no id on the bill yet, and one the plan leaves as it is is not named: both are counted.
 2. The report job sends those ids, and nothing else, to `POST /opportunity-matches` of [`integration/v0.11`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.11). The platform answers with the opportunities that name them, and with no amount. The agent's job never holds the token.
 3. The comment says what the change does.
 

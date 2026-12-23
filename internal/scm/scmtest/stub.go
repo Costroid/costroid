@@ -20,6 +20,9 @@ import (
 	"time"
 )
 
+// Repository is the repository a pull request of the stub merges into.
+const Repository = "example/widgets"
+
 // Comment is a stored issue comment. Login is its author's account, and an
 // App's account ends in [bot]. CreatedAt and UpdatedAt are listed when set.
 type Comment struct {
@@ -69,6 +72,11 @@ type Check struct {
 	App        string
 }
 
+// CommitStatus is a status some tool left on a commit, in its host's own word.
+type CommitStatus struct {
+	Commit, Name, State string
+}
+
 // Stub is one repository on a fake GitHub.
 type Stub struct {
 	Server *httptest.Server
@@ -89,6 +97,8 @@ type Stub struct {
 	FilesAt map[string]map[string]string
 	// Branches maps a branch to the commit at its head.
 	Branches map[string]string
+	// Statuses are the statuses of every commit, oldest first.
+	Statuses []CommitStatus
 	// Pulls are the repository's pull requests. The list of a commit's pull
 	// requests names those whose commits or merge commit it is, so a fork's
 	// pull request is not named there, as on GitHub.
@@ -96,6 +106,11 @@ type Stub struct {
 	// App is the slug of the App the token belongs to. A check run's answer
 	// names it, and the stub posts comments as its account.
 	App string
+	// Person is the login the token belongs to when it is no App's. The stub
+	// then takes no check, as GitHub does.
+	Person string
+	// Closed says the pull request the stub answers for alone is not open.
+	Closed bool
 	// Commits maps a path to the dates of the commits that touched it,
 	// newest first, as the commits API lists them.
 	Commits map[string][]time.Time
@@ -142,6 +157,15 @@ func (s *Stub) SetPrivate(private bool) {
 	s.Private = &private
 }
 
+// Between runs change while the stub answers no request. A test whose client is
+// a process of its own reads and sets the stub's fields there, because nothing
+// else says that the last answer was given before.
+func (s *Stub) Between(change func()) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	change()
+}
+
 // Writes returns the requests that were not GETs.
 func (s *Stub) Writes() []string {
 	s.mu.Lock()
@@ -184,12 +208,21 @@ func (s *Stub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
-	path := r.URL.Path
+	// A GitHub Enterprise Server's API is below a path of its own.
+	path := strings.TrimPrefix(r.URL.Path, "/api/v3")
 	switch {
+	case path == "/user" && s.Person != "":
+		s.answer(w, map[string]string{"login": s.Person})
+	case path == "/user", s.Person != "" && strings.Contains(path, "/check-runs"):
+		w.WriteHeader(http.StatusForbidden)
 	case r.Method == http.MethodGet && strings.Contains(path, "/commits/") && strings.HasSuffix(path, "/pulls"):
 		s.listCommitPulls(w, r)
 	case r.Method == http.MethodGet && strings.Contains(path, "/commits/") && strings.HasSuffix(path, "/check-runs"):
 		s.listChecks(w, r)
+	case r.Method == http.MethodPost && strings.Contains(path, "/statuses/"):
+		s.postStatus(w, path, body)
+	case r.Method == http.MethodGet && strings.Contains(path, "/commits/") && strings.HasSuffix(path, "/statuses"):
+		s.listStatuses(w, r)
 	case r.Method == http.MethodGet && strings.Contains(path, "/pulls/") && strings.HasSuffix(path, "/commits"):
 		s.listPullCommits(w, r)
 	case r.Method == http.MethodGet && strings.HasSuffix(path, "/pulls"):
@@ -213,11 +246,12 @@ func (s *Stub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case strings.Contains(path, "/git/ref/heads/"):
 		s.readBranch(w, path[strings.Index(path, "/git/ref/heads/")+len("/git/ref/heads/"):])
 	case strings.Contains(path, "/pulls/"):
-		head := map[string]any{"sha": s.Head, "ref": s.HeadBranch, "repo": nil}
-		if s.HeadRepository != "" {
-			head["repo"] = map[string]string{"full_name": s.HeadRepository}
+		number, err := strconv.Atoi(path[strings.LastIndex(path, "/")+1:])
+		if err != nil {
+			w.WriteHeader(http.StatusNotFound)
+			return
 		}
-		s.answer(w, map[string]any{"head": head, "base": map[string]string{"ref": s.BaseBranch}, "user": map[string]string{"login": s.Author}})
+		s.answer(w, s.pull(number))
 	case strings.Contains(path, "/collaborators/"):
 		s.answer(w, map[string]string{"permission": s.Permission})
 	case strings.HasPrefix(path, "/repos/"):
@@ -225,6 +259,25 @@ func (s *Stub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	default:
 		w.WriteHeader(http.StatusNotFound)
 	}
+}
+
+// pull is the answer for one pull request, which the stub's own fields
+// describe whatever its number.
+func (s *Stub) pull(number int) map[string]any {
+	state := "open"
+	if s.Closed {
+		state = "closed"
+	}
+	head := map[string]any{"sha": s.Head, "ref": s.HeadBranch, "repo": nil}
+	if s.HeadRepository != "" {
+		id := 1
+		if s.HeadRepository != Repository {
+			id = 2
+		}
+		head["repo"] = map[string]any{"id": id, "full_name": s.HeadRepository}
+	}
+	base := map[string]any{"ref": s.BaseBranch, "sha": s.Branches[s.BaseBranch], "repo": map[string]any{"id": 1, "full_name": Repository}}
+	return map[string]any{"number": number, "state": state, "head": head, "base": base, "user": map[string]string{"login": s.Author}, "body": nil}
 }
 
 func (s *Stub) answer(w http.ResponseWriter, value any) {
@@ -365,6 +418,39 @@ func (s *Stub) listCommitPulls(w http.ResponseWriter, r *http.Request) {
 	s.answer(w, listed)
 }
 
+func (s *Stub) postStatus(w http.ResponseWriter, path string, body []byte) {
+	var request struct {
+		Context string `json:"context"`
+		State   string `json:"state"`
+	}
+	if err := json.Unmarshal(body, &request); err != nil {
+		w.WriteHeader(http.StatusUnprocessableEntity)
+		return
+	}
+	s.Statuses = append(s.Statuses, CommitStatus{path[strings.LastIndex(path, "/")+1:], request.Context, request.State})
+	w.WriteHeader(http.StatusCreated)
+	s.answer(w, map[string]string{})
+}
+
+// listStatuses answers as GitHub's list of a commit's statuses does, newest
+// first.
+func (s *Stub) listStatuses(w http.ResponseWriter, r *http.Request) {
+	sha := commitOf(r.URL.Path)
+	size, page, ok := paging(r)
+	if !ok {
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	all := []map[string]string{}
+	for _, status := range slices.Backward(s.Statuses) {
+		if status.Commit == sha {
+			all = append(all, map[string]string{"context": status.Name, "state": status.State})
+		}
+	}
+	from := min((page-1)*size, len(all))
+	s.answer(w, all[from:min(from+size, len(all))])
+}
+
 // listChecks answers as GitHub's list of a commit's check runs does, filtered
 // by name, from a recorded answer when the commit has one.
 func (s *Stub) listChecks(w http.ResponseWriter, r *http.Request) {
@@ -492,7 +578,7 @@ func commentBody(body []byte) string {
 }
 
 func (s *Stub) postComment(w http.ResponseWriter, body []byte) {
-	s.Comments = append(s.Comments, Comment{ID: s.next(), Body: commentBody(body), Login: s.App + "[bot]"})
+	s.Comments = append(s.Comments, Comment{ID: s.next(), Body: commentBody(body), Login: cmp.Or(s.Person, s.App+"[bot]")})
 	w.WriteHeader(http.StatusCreated)
 	s.answer(w, map[string]string{})
 }

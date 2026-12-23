@@ -21,6 +21,9 @@ const (
 	gitLabMaxPage = 100
 	// GitLabRequest is the merge request's IID on the stub.
 	GitLabRequest = 7
+	// GitLabPath is the project's path, which the API takes in place of its
+	// id.
+	GitLabPath = "example/tools/widgets"
 )
 
 // Note is a stored merge request note.
@@ -49,9 +52,16 @@ type GitLab struct {
 	Files map[string]map[string]string
 	// Branches maps a branch to the commit at its head.
 	Branches map[string]string
+	// Statuses are the statuses of every commit, oldest first.
+	Statuses []CommitStatus
 	// Visibility is the project's field. Empty leaves it out of the answer.
 	Visibility string
-	nextID     int64
+	// Head is the merge request's head, Target the branch it merges into,
+	// Closed says it is no longer open, and Fork that its source is another
+	// project.
+	Head, Target string
+	Closed, Fork bool
+	nextID       int64
 }
 
 // NewGitLab starts a stub and stops it with the test.
@@ -122,6 +132,7 @@ func (s *GitLab) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.answer(w, http.StatusOK, map[string]any{"id": s.UserID, "username": "project_4242_bot_a1b2c3", "bot": true})
 		return
 	}
+	path = strings.Replace(path, "/projects/"+GitLabPath, "/projects/"+s.Project, 1)
 	project, routed := strings.CutPrefix(path, "/projects/"+s.Project)
 	if !routed {
 		s.message(w, http.StatusNotFound, "404 Project Not Found")
@@ -135,6 +146,10 @@ func (s *GitLab) route(w http.ResponseWriter, r *http.Request, path string, body
 	switch {
 	case path == "" && r.Method == http.MethodGet:
 		s.readProject(w)
+	case path == strings.TrimSuffix(notes, "/notes") && r.Method == http.MethodGet:
+		s.readRequest(w)
+	case strings.HasPrefix(path, "/repository/commits/") && strings.HasSuffix(path, "/statuses") && r.Method == http.MethodGet:
+		s.listStatuses(w, r)
 	case path == notes && r.Method == http.MethodGet:
 		s.listNotes(w, r)
 	case path == notes && r.Method == http.MethodPost:
@@ -282,10 +297,44 @@ func (s *GitLab) readBranch(w http.ResponseWriter, branch string) {
 	s.answer(w, http.StatusOK, map[string]any{"name": branch, "commit": map[string]string{"id": head}})
 }
 
+// readRequest answers as the merge requests API does for one, with the fields
+// the adapter reads.
+func (s *GitLab) readRequest(w http.ResponseWriter) {
+	state, source := "opened", 4242
+	if s.Closed {
+		state = "merged"
+	}
+	if s.Fork {
+		source = 4343
+	}
+	s.answer(w, http.StatusOK, map[string]any{
+		"iid": GitLabRequest, "state": state, "sha": s.Head, "target_branch": s.Target, "source_branch": "change",
+		"project_id": 4242, "target_project_id": 4242, "source_project_id": source, "description": nil,
+		"diff_refs": map[string]string{"base_sha": s.Branches[s.Target], "head_sha": s.Head, "start_sha": s.Branches[s.Target]},
+	})
+}
+
 func (s *GitLab) readProject(w http.ResponseWriter) {
 	project := map[string]any{"id": s.Project, "default_branch": "main"}
 	if s.Visibility != "" {
 		project["visibility"] = s.Visibility
 	}
 	s.answer(w, http.StatusOK, project)
+}
+
+// listStatuses answers as GitLab's list of a commit's statuses does, for one
+// name and the highest id first, which is all the adapter asks.
+func (s *GitLab) listStatuses(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query()
+	if query.Get("order_by") != "id" || query.Get("sort") != "desc" || query.Get("per_page") != "1" {
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	list := []any{}
+	for _, status := range slices.Backward(s.Statuses) {
+		if len(list) == 0 && status.Name == query.Get("name") && status.Commit == commitOf(r.URL.Path) {
+			list = append(list, map[string]string{"name": status.Name, "status": status.State})
+		}
+	}
+	s.answer(w, http.StatusOK, list)
 }

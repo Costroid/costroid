@@ -34,6 +34,8 @@ A change set or a what-if that holds no change exits 0 too, where `policy.infras
 
 On Azure Pipelines the flag gives the same codes. [`azure-devops.md`](azure-devops.md#what-the-comment-says) says how the pipeline turns a 3 into a warning. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
+With `--pull-request`, on [any other build system](other-build-systems.md#what-the-comment-says), a report that posted nothing exits 125 where it would exit 3. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
 ## A service that refuses is exit 1 on five commands
 
 `costroid export`, `costroid merged`, `costroid connect` and `costroid emit-otlp` exit 1 when Costroid Platform or the endpoint took the request and refused it, and the line names the refusal's code. They exit 125 when the service could not be reached.

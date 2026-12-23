@@ -12,12 +12,14 @@ const (
 	other  = "arn:aws:rds:eu-central-1:123456789012:db:reports"
 	bundle = "4d1f0c2b9a8e7f60@sha256:9b1c0d8f6e5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c"
 	rds    = "AWS RDS Extended Support"
+	// planDigest names the plan of a note.
+	planDigest = "0c4e1f7a9b2d6358e1a7c0f4d9b3826e5f70a1c4d8e2b6930f5a7c1e4d8b2f60"
 )
 
 // noted is a note of one resource with one waste the change keeps.
 func noted() Note {
 	return Note{
-		PriceBundle: bundle, Currency: "USD", Start: "2026-12-01T00:00:00Z", End: "2027-01-01T00:00:00Z", PricesFrom: "2026-12-15",
+		Plan: planDigest, PriceBundle: bundle, Currency: "USD", Start: "2026-12-01T00:00:00Z", End: "2027-01-01T00:00:00Z", PricesFrom: "2026-12-15",
 		Resources: Resources{Asked: 1, NoRule: 2},
 		Changed: []Changed{{Address: "aws_db_instance.ledger", BillID: arn, Wastes: []Waste{{
 			Pattern: rds, Change: Kept, Setting: "engine_version", Value: "15", ValueUntil: "2028-03-01T00:00:00Z",
@@ -59,6 +61,8 @@ func TestANoteReadsBackAsWritten(t *testing.T) {
 func TestANoteOffItsFormIsRefused(t *testing.T) {
 	waste := func(edit func(*Waste)) func(*Note) { return func(n *Note) { edit(&n.Changed[0].Wastes[0]) } }
 	for name, edit := range map[string]func(*Note){
+		"no plan":                  func(n *Note) { n.Plan = "" },
+		"a plan with markup":       func(n *Note) { n.Plan += "`" },
 		"no bundle":                func(n *Note) { n.PriceBundle = "" },
 		"a bundle with markup":     func(n *Note) { n.PriceBundle += "`" },
 		"no currency":              func(n *Note) { n.Currency = "" },

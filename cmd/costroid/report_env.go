@@ -157,6 +157,9 @@ type reportTarget struct {
 	// none.
 	platformToken string
 	repository    string
+	// planMissing says that a plan of the pull request ended in an error, by
+	// the status the job names, whatever the rows hold.
+	planMissing bool
 }
 
 // targetFromEnvironment selects the adapter. A job on a known CI system gets an

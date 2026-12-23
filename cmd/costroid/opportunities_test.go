@@ -73,7 +73,7 @@ func ledgerNote(change string) opportunity.Note {
 		waste.Less, waste.Quality = "297.6", opportunity.Complete
 	}
 	return opportunity.Note{
-		PriceBundle: "4d1f0c2b9a8e7f60@sha256:" + strings.Repeat("9b", 32), Currency: "USD",
+		Plan: strings.Repeat("5e", 32), PriceBundle: "4d1f0c2b9a8e7f60@sha256:" + strings.Repeat("9b", 32), Currency: "USD",
 		Start: "2026-12-01T00:00:00Z", End: "2027-01-01T00:00:00Z", PricesFrom: "2026-12-15",
 		Resources: opportunity.Resources{Asked: 1, Unchanged: 3},
 		Changed:   []opportunity.Changed{{Address: ledgerAddress, BillID: ledgerARN, Wastes: []opportunity.Waste{waste}}},
@@ -303,7 +303,7 @@ func TestAReportWithNoPlanStatesNoOpportunities(t *testing.T) {
 	for name, spoil := range map[string]func(path string) error{
 		"no note":          os.Remove,
 		"a broken note":    func(path string) error { return os.WriteFile(path, []byte("{"), 0o644) },
-		"a note too large": func(path string) error { return os.Truncate(path, opportunity.MaxNoteBytes+1) },
+		"a note too large": func(path string) error { return os.Truncate(path, opportunity.MaxNotesBytes+1) },
 		"a link": func(path string) error {
 			if err := os.Rename(path, path+".kept"); err != nil {
 				return err
@@ -424,5 +424,14 @@ func TestAnEstimateThatPricesNothingLeavesNoNoteOfAnEarlierOne(t *testing.T) {
 	}
 	if _, err := os.Stat(opportunityNotePath(out)); !os.IsNotExist(err) {
 		t.Errorf("the note is still there: %v", err)
+	}
+	// So would a note whose rows someone removed.
+	rows := notedRows(t, ledgerNote(opportunity.Kept))
+	if err := os.Remove(rows); err != nil {
+		t.Fatal(err)
+	}
+	done(t, "infra", "estimate", "--unavailable", "plan_failed", "--out", rows)
+	if _, err := os.Stat(opportunityNotePath(rows)); !os.IsNotExist(err) {
+		t.Errorf("the note without rows is still there: %v", err)
 	}
 }

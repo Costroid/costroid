@@ -161,7 +161,17 @@ func walks() map[string]func(context.Context, *walker) {
 				w.answering(comments)
 				_ = w.github().UpsertComment(ctx, 3, walkMarker, "body")
 			}
+			w.answering(`{"login":"octocat"}`)
+			host, err := scm.NewGitHub(scm.GitHubOptions{API: walkGitHub, Repository: "example/widgets", Tokens: scm.StaticToken("token"), Client: w.client(), AnyAccount: true})
+			if err != nil {
+				w.t.Fatal(err)
+			}
+			_ = host.UpsertComment(ctx, 3, walkMarker, "body")
 		},
+		"scm.GitHub.ReadPull": gh(`{}`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.ReadPull(ctx, 3) }),
+		"scm.GitHub.CommitStatus": gh(`[]`, func(ctx context.Context, g *scm.GitHub) {
+			_, _ = g.CommitStatus(ctx, 3, walkCommit, "atlantis/plan")
+		}),
 		"scm.GitHub.HasComment": gh(`[]`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.HasComment(ctx, 3, walkMarker) }),
 		"scm.GitHub.AuthorComments": gh(`[]`, func(ctx context.Context, g *scm.GitHub) {
 			_, _ = g.AuthorComments(ctx, 3, "octocat", walkMarker)
@@ -200,6 +210,14 @@ func walks() map[string]func(context.Context, *walker) {
 				_ = w.gitlab().UpsertComment(ctx, 3, walkMarker, "body")
 			}
 		},
+		"scm.GitLab.ReadPull": func(ctx context.Context, w *walker) {
+			w.answering(`{}`)
+			_, _ = w.gitlab().ReadPull(ctx, 3)
+		},
+		"scm.GitLab.CommitStatus": func(ctx context.Context, w *walker) {
+			w.answering(`[]`)
+			_, _ = w.gitlab().CommitStatus(ctx, 3, walkCommit, "atlantis/plan")
+		},
 		"scm.GitLab.BranchHead": func(ctx context.Context, w *walker) {
 			w.answering(`{}`)
 			_, _ = w.gitlab().BranchHead(ctx, "release/1")
@@ -223,6 +241,11 @@ func walks() map[string]func(context.Context, *walker) {
 		}, `{}`, thread),
 		"scm.Azure.HasComment": az(func(ctx context.Context, a *scm.Azure) { _, _ = a.HasComment(ctx, 3, walkMarker) }, `{}`),
 		"scm.Azure.Pull":       az(func(ctx context.Context, a *scm.Azure) { _, _ = a.Pull(ctx, 3) }, `{}`),
+		"scm.Azure.ReadPull": az(func(ctx context.Context, a *scm.Azure) { _, _ = a.ReadPull(ctx, 3) },
+			`{"pullRequestId":3,"status":"active","sourceRefName":"refs/heads/change","targetRefName":"refs/heads/main"}`),
+		"scm.Azure.CommitStatus": az(func(ctx context.Context, a *scm.Azure) {
+			_, _ = a.CommitStatus(ctx, 3, walkCommit, "atlantis/plan")
+		}, `{}`),
 		"scm.Azure.BranchHead": az(func(ctx context.Context, a *scm.Azure) { _, _ = a.BranchHead(ctx, "release/1") }, `{}`),
 		"scm.Azure.ReadFile": az(func(ctx context.Context, a *scm.Azure) {
 			_, _ = a.ReadFile(ctx, "policy/costroid.rego", walkCommit)
@@ -418,7 +441,7 @@ func TestScopeManifest(t *testing.T) {
 
 // githubTitles are GitHub's names for the permissions a workflow writes.
 var githubTitles = map[string]string{
-	"actions": "Actions", "checks": "Checks", "contents": "Contents", "metadata": "Metadata", "pull-requests": "Pull requests",
+	"actions": "Actions", "checks": "Checks", "contents": "Contents", "metadata": "Metadata", "pull-requests": "Pull requests", "statuses": "Commit statuses",
 }
 
 // stated is how a basis states one permission at one level: in GitHub's
@@ -442,7 +465,8 @@ func stated(call docstest.Call, name, level string) string {
 
 // holdBases holds each call's basis to its permissions: the page's own words,
 // or the run's answers, name every permission at the level the call states.
-// A call with no permission rests on the App's own token.
+// A call with no permission rests on the App's own token, or on a page that
+// says it needs none.
 func holdBases(t *testing.T, manifest docstest.Manifest) {
 	t.Helper()
 	for _, call := range manifest.Calls {
@@ -454,8 +478,8 @@ func holdBases(t *testing.T, manifest docstest.Manifest) {
 				t.Errorf("%s needs %s: %s, and its basis does not say %s", call.ID, name, level, want)
 			}
 		}
-		if len(call.Permissions) == 0 && !strings.Contains(call.Source.Says, "You must use a JWT") {
-			t.Errorf("%s needs no permission, and its basis does not say it takes the App's own token", call.ID)
+		if len(call.Permissions) == 0 && !strings.Contains(call.Source.Says, "You must use a JWT") && !strings.Contains(call.Source.Says, "does not require any permissions") {
+			t.Errorf("%s needs no permission, and its basis says neither that it takes the App's own token nor that it needs none", call.ID)
 		}
 	}
 }

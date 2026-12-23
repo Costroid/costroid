@@ -1,0 +1,113 @@
+# Prices what each plan of Atlantis changes in your infrastructure, and says it
+# in one comment on the pull request, whatever number of projects it touches:
+# what the month will cost and what the change adds. It runs no coding agent and
+# reads no model key.
+#
+# This is the server's own configuration, the file that --repo-config names. A
+# repository's atlantis.yaml cannot hold it: Atlantis takes the hook at the end
+# from the server alone. Merge it into the file you have. If you have a workflow
+# of your own, put its steps between the first two and the last one here.
+# https://docs.costroid.com/other-build-systems#atlantis goes from an empty
+# repository to the first figure, and says how to put costroid into the image.
+#
+# Atlantis plans what a pull request holds with every credential the server has,
+# this hook's token too. Read what its own security page says of public
+# repositories and of pull requests from forks. Costroid comments on no fork's.
+
+workflows:
+  costroid:
+    plan:
+      steps:
+        # Each project has a rows file of its own, in a directory for this pull
+        # request at this commit. So projects that are planned at the same moment
+        # write to no file together, and a second plan of one replaces the first.
+        # The directory is outside the clone, which holds what the branch says, and
+        # beside Atlantis' own data, so the two are kept or lost together.
+        - env:
+            name: COSTROID_ROWS
+            command: |
+              set -eu
+              umask 077
+              directory="${COSTROID_STATE:-${ATLANTIS_DATA_DIR:-$HOME/.atlantis}/costroid}/$(printf '%s\n' "$PULL_URL" "$HEAD_COMMIT" | sha256sum | cut -c 1-64)"
+              mkdir -p "$directory"
+              echo "$directory/$(printf '%s\n' "$REPO_REL_DIR" "$WORKSPACE" "$PROJECT_NAME" | sha256sum | cut -c 1-64).jsonl"
+        # Until the plan is priced, the project counts as one whose plan failed.
+        # When Terraform ends in an error no later step runs, and this stands.
+        - run:
+            command: costroid infra estimate --unavailable plan_failed --replace --out "$COSTROID_ROWS"
+            output: hide
+        - init
+        - plan
+        # The plan's JSON can hold secrets, so it is priced where it is and
+        # deleted, and Atlantis' comment shows nothing of this step. A plan that
+        # cannot be priced stays a good plan: Costroid's comment says why there is
+        # no figure.
+        - run:
+            command: |
+              set -eu
+              umask 077
+              terraform="${ATLANTIS_TERRAFORM_DISTRIBUTION:-terraform}"
+              if command -v "$terraform$ATLANTIS_TERRAFORM_VERSION" >/dev/null; then
+                terraform="$terraform$ATLANTIS_TERRAFORM_VERSION"
+              fi
+              json=$(mktemp)
+              trap 'rm -f "$json"' EXIT
+              if "$terraform" show -json "$PLANFILE" >"$json"; then
+                costroid infra estimate --plan "$json" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} --replace --out "$COSTROID_ROWS" || true
+              else
+                costroid infra estimate --unavailable show_failed --replace --out "$COSTROID_ROWS"
+              fi
+            output: hide
+
+repos:
+  # Name your own repositories, such as github.com/example/widgets.
+  - id: /.*/
+    workflow: costroid
+    post_workflow_hooks:
+      # Runs once after all plans of a command, and its result is a status of the
+      # pull request, atlantis/post_workflow_hook: Costroid. A change over a limit
+      # you set fails it. When the figures cannot show that a change is within its
+      # limit, it passes and the comment says why. When nothing was posted, it
+      # fails, because then nobody can read why.
+      - description: Costroid
+        # Atlantis names a plan it starts itself autoplan.
+        commands: plan, autoplan
+        run: |
+          set -eu
+          umask 077
+          rm -f "$OUTPUT_STATUS_FILE"
+          if [ -z "$PULL_URL" ]; then
+            echo "costroid: this plan is for no pull request" >&2
+            exit 0
+          fi
+          state="${COSTROID_STATE:-${ATLANTIS_DATA_DIR:-$HOME/.atlantis}/costroid}"
+          directory="$state/$(printf '%s\n' "$PULL_URL" "$HEAD_COMMIT" | sha256sum | cut -c 1-64)"
+          mkdir -p "$directory"
+          # A project can fail before its first step, as one does that another pull
+          # request has locked. It then left no file here. Atlantis' own status of
+          # the plans covers every project of the pull request, so the report reads
+          # that. The variable COMMAND_HAS_ERRORS cannot say it: after a plan that
+          # Atlantis starts itself, version 0.50.0 leaves it false.
+          status="${ATLANTIS_VCS_STATUS_NAME:-atlantis}/plan"
+          # The token Atlantis itself comments with, unless the server's
+          # environment holds one for Costroid.
+          export GITHUB_TOKEN="${GITHUB_TOKEN:-${ATLANTIS_GH_TOKEN:-}}"
+          export COSTROID_GITLAB_TOKEN="${COSTROID_GITLAB_TOKEN:-${ATLANTIS_GITLAB_TOKEN:-}}"
+          export COSTROID_AZURE_TOKEN="${COSTROID_AZURE_TOKEN:-${ATLANTIS_AZUREDEVOPS_TOKEN:-}}"
+          page=$PULL_URL
+          case $page in
+            # For Azure DevOps, Atlantis names the address of the API.
+            */_apis/*)
+              page="https://dev.azure.com/$BASE_REPO_OWNER/_git/$BASE_REPO_NAME/pullrequest/$PULL_NUM"
+              status="Atlantis Bot/$status" ;;
+          esac
+          code=0
+          costroid report --rows "$directory" --pull-request "$page" --commit "$HEAD_COMMIT" --plan-status "$status" --exit-on-verdict || code=$?
+          if [ "$code" -eq 3 ]; then
+            # The report exits 3 only when its comment is on the pull request.
+            echo "Not shown to be within a limit: Costroid's comment says why" >"$OUTPUT_STATUS_FILE"
+            code=0
+          fi
+          # Figures of a commit nobody planned for 90 days.
+          find "$state" -mindepth 1 -maxdepth 1 -type d -mtime +90 -exec rm -rf {} + || true
+          exit "$code"

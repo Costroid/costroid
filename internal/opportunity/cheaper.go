@@ -1,7 +1,6 @@
 package opportunity
 
 import (
-	"cmp"
 	"encoding/json"
 	"errors"
 	"regexp"
@@ -164,15 +163,13 @@ type CheaperEntry struct {
 	Words CheaperRule `json:"-"`
 }
 
-// CheaperSettings is what a report states of the note's offers, nil when they
-// leave nothing to state. An offer whose rule is not one of rules comes from
-// another release and is left out, as is one leftOut says the repository turns
-// off, which is counted.
-func (n Note) CheaperSettings(rules []CheaperRule, leftOut func(address string) bool) *CheaperFound {
+// addCheaper adds the note's offers to what the report found.
+func (n Note) addCheaper(found *CheaperFound, rules []CheaperRule, leftOut func(address string) bool) {
 	if n.Cheaper == nil {
-		return nil
+		return
 	}
-	found := &CheaperFound{Entries: []CheaperEntry{}, EntriesOmitted: n.Cheaper.Omitted, NotOffered: NotOffered{ConditionUnknown: n.Cheaper.Unknown}}
+	found.EntriesOmitted += n.Cheaper.Omitted
+	found.NotOffered.ConditionUnknown += n.Cheaper.Unknown
 	for _, offer := range n.Cheaper.Offers {
 		at := slices.IndexFunc(rules, func(rule CheaperRule) bool { return rule.Name == offer.Rule })
 		if at < 0 {
@@ -201,20 +198,6 @@ func (n Note) CheaperSettings(rules []CheaperRule, leftOut func(address string) 
 		}
 		found.Entries = append(found.Entries, entry)
 	}
-	slices.SortStableFunc(found.Entries, func(a, b CheaperEntry) int {
-		return cmp.Or(CompareLess(b.Change.ListCostDecrease, a.Change.ListCostDecrease), cmp.Compare(a.Address, b.Address), cmp.Compare(a.Rule, b.Rule))
-	})
-	if past := len(found.Entries) - maxEntries; past > 0 {
-		found.Entries, found.EntriesOmitted = found.Entries[:maxEntries], found.EntriesOmitted+past
-	}
-	if len(found.Entries) == 0 && found.NotOffered.TurnedOff > 0 {
-		// The ones past the note's bound were turned off with the rest.
-		found.EntriesOmitted, found.NotOffered.TurnedOff = 0, found.NotOffered.TurnedOff+found.EntriesOmitted
-	}
-	if len(found.Entries)+found.EntriesOmitted+found.NotOffered.ConditionUnknown+found.NotOffered.TurnedOff == 0 {
-		return nil
-	}
-	return found
 }
 
 // CompareLess orders two figures an offer states.

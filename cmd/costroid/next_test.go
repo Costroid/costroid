@@ -36,6 +36,7 @@ var nextSteps = []struct {
 	{line: nextAfterDoctor, after: "doctor", left: []string{"gh", "pr", "create", "--fill"}},
 	{line: nextAfterDoctorOnGitLab, after: "doctor", page: "recipes#gitlab-ci"},
 	{line: nextAfterDoctorOnAzure, after: "doctor", page: "azure-devops"},
+	{line: nextAfterDoctorOnJenkins, after: "doctor", page: "other-build-systems"},
 	{line: nextAfterValidate, after: "validate", names: []string{"demo", "--out", "FILE"}},
 	{line: nextAfterDemoRows, after: "demo --out", names: []string{"policy", "--rows", "FILE"}},
 	{line: nextAfterDemoRowsAlone, after: "demo --out with no costroid.yml here", names: []string{"policy", "--rows", "FILE"}},
@@ -293,7 +294,7 @@ func TestDoctorNamesThePullRequestWhenNothingIsLeftToFix(t *testing.T) {
 	if code != 0 || stderr != nextAfterDoctorOnGitLab+"\n" || strings.Contains(stdout, "Next:") {
 		t.Errorf("on GitLab: exit %d, stderr %q, stdout:\n%s", code, stderr, stdout)
 	}
-	troubleshootingLists(t, nextAfterDoctor, nextAfterDoctorOnGitLab, nextAfterDoctorOnAzure)
+	troubleshootingLists(t, nextAfterDoctor, nextAfterDoctorOnGitLab, nextAfterDoctorOnAzure, nextAfterDoctorOnJenkins)
 }
 
 // TestAPackThatIsNotValidNamesTheCommandThatRunsItCorrected runs policy under

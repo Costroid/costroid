@@ -45,6 +45,7 @@ to.`,
 		"costroid init github --agent claude-code-action --auth subscription",
 		"costroid init github --agent none [--platform-url URL]",
 		"costroid init azure --agent none [--out PATH] [--force]",
+		"costroid init --ci jenkins [--out PATH] [--force]",
 		"costroid init github --existing PATH [--action-ref SHA] [--post-review]",
 		"              [--platform-url URL] [--budget-usd AMOUNT] [--agent AGENT]",
 		"              [--report-workflow]",
@@ -56,11 +57,13 @@ to.`,
 		"costroid init github --agent none",
 		"costroid init gitlab --agent none",
 		"costroid init azure --agent none",
+		"costroid init --ci jenkins",
 		"costroid init github --existing .github/workflows/claude.yml > costroid.patch",
 	},
 	Flags: []cli.Row{
 		{"--agent AGENT", "the agent the recipe runs or reads: claude, codex, claude-code-action, codex-action, claude-agent-sdk or codex-sdk on GitHub, and claude or codex on GitLab, or none on either, or on azure, to price a Terraform plan, a Pulumi stack, a Bicep deployment or a CloudFormation stack"},
 		{"--host HOST", "the host the recipe runs on"},
+		{"--ci SYSTEM", "the build system the pipeline runs on, where it is not the host's own: jenkins"},
 		{"--out PATH", "the file to write the recipe to"},
 		{"--force", "replace a file that exists"},
 		{"--action-ref SHA", "the commit of Costroid's action to pin"},
@@ -102,6 +105,12 @@ costroid check already: name the plan there.
 
 --auth subscription writes the claude-code-action recipe with a Claude
 subscription's token, CLAUDE_CODE_OAUTH_TOKEN, in place of an API key.`)}},
+		{Heading: "On Jenkins", Body: []cli.Block{cli.Text(`--ci jenkins writes costroid.jenkinsfile, a declarative pipeline that prices the
+Terraform plan of each pull request of a repository on GitHub or GitLab. It
+runs no agent. It is no YAML, so lint-recipes does not read it. init names the
+steps left in Jenkins.
+https://docs.costroid.com/other-build-systems has them, and what Atlantis and
+any other build system run.`)}},
 		{Heading: "A workflow you already run", Body: []cli.Block{cli.Text(`With no --agent, a workflow that already runs anthropics/claude-code-action or
 openai/codex-action switches init to --existing, and init says so. Of several,
 init takes the one a pull request starts, when there is just one. --existing
@@ -456,6 +465,9 @@ func initRepository(find locate, build buildInfo, recipes fs.FS, pr prSettings, 
 	if err != nil {
 		return cli.Fail(stderr, err)
 	}
+	if flags.ci == jenkinsCI {
+		return initJenkins(repo, flags, build, recipes, stderr)
+	}
 	flags, switched, err := resolveTarget(repo, flags, recipes)
 	if err != nil {
 		return cli.Fail(stderr, err)
@@ -474,10 +486,10 @@ func initRepository(find locate, build buildInfo, recipes fs.FS, pr prSettings, 
 }
 
 type initFlags struct {
-	host, agent, auth, out, existing, actionRef string
-	keyEnv, platformURL, budgetUSD              string
-	force, postReview, skills, pr, keepOrg      bool
-	reportWorkflow                              bool
+	host, ci, agent, auth, out, existing, actionRef string
+	keyEnv, platformURL, budgetUSD                  string
+	force, postReview, skills, pr, keepOrg          bool
+	reportWorkflow                                  bool
 	// plan is what the template of GitLab or of Azure Pipelines prices with
 	// no agent, which init reads from the repository.
 	plan string
@@ -488,6 +500,7 @@ func parseInit(args []string, stdout, stderr io.Writer) (initFlags, error) {
 	var flags initFlags
 	var host string
 	set.StringVar(&host, "host", "", "the host the recipe runs on")
+	set.StringVar(&flags.ci, "ci", "", "the build system the pipeline runs on, where it is not the host's own: jenkins")
 	set.StringVar(&flags.agent, "agent", "", "the agent the recipe runs or reads")
 	set.StringVar(&flags.auth, "auth", "", "how the agent signs in: api-key or subscription")
 	set.StringVar(&flags.out, "out", "", "the file to write the recipe to")
@@ -540,6 +553,9 @@ func parseInit(args []string, stdout, stderr io.Writer) (initFlags, error) {
 // check refuses flags that cannot go together, before init reads the
 // repository.
 func (f initFlags) check() error {
+	if err := f.checkCI(); err != nil {
+		return err
+	}
 	_, known := initRecipes[f.host]
 	switch {
 	case f.host != "" && !known:
@@ -1071,23 +1087,11 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 		fmt.Fprintf(said, "costroid: wrote %s from recipes/%s, %s\n", connectWorkflow, connectRecipeName, release)
 		changed = append(changed, connectWorkflow)
 	}
-	settings, err := commentedConfig(release)
-	if err != nil {
+	switch commits, err := writeSettings(repo, release, flow != nil, said); {
+	case err != nil:
 		return cli.Fail(stderr, err)
-	}
-	switch err := createFile(repo.file(configFile), settings, false); {
-	case err == nil:
+	case commits:
 		changed = append(changed, configFile)
-		fmt.Fprintf(said, "costroid: wrote %s, with every key commented out\n", configFile)
-	case errors.Is(err, fs.ErrExist) && flow != nil && untracked(repo.root, configFile):
-		// An earlier init wrote the file and nothing committed it, so the
-		// pull request's commit takes it with the workflow that reads it.
-		changed = append(changed, configFile)
-		fmt.Fprintf(said, "costroid: %s exists and git does not track it, so init left it as it is and commits it with the workflow\n", configFile)
-	case errors.Is(err, fs.ErrExist):
-		fmt.Fprintf(said, "costroid: %s exists, and init left it as it is\n", configFile)
-	default:
-		return cli.Fail(stderr, err)
 	}
 	if flags.skills {
 		wrote, err := writeSkills(repo, said)
@@ -1127,6 +1131,30 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 		fmt.Fprintf(said, "\n%s\n", next)
 	}
 	return 0
+}
+
+// writeSettings writes costroid.yml, with every key commented out, where the
+// repository has none, and reports whether the commit that adds the recipe takes
+// it. With committing, init makes that commit itself, and it takes a file an
+// earlier init wrote and nothing committed, with the workflow that reads it.
+func writeSettings(repo repository, release pin, committing bool, said io.Writer) (bool, error) {
+	settings, err := commentedConfig(release)
+	if err != nil {
+		return false, err
+	}
+	switch err := createFile(repo.file(configFile), settings, false); {
+	case err == nil:
+		fmt.Fprintf(said, "costroid: wrote %s, with every key commented out\n", configFile)
+		return true, nil
+	case errors.Is(err, fs.ErrExist) && committing && untracked(repo.root, configFile):
+		fmt.Fprintf(said, "costroid: %s exists and git does not track it, so init left it as it is and commits it with the workflow\n", configFile)
+		return true, nil
+	case errors.Is(err, fs.ErrExist):
+		fmt.Fprintf(said, "costroid: %s exists, and init left it as it is\n", configFile)
+		return false, nil
+	default:
+		return false, err
+	}
 }
 
 // reportingWorkflow is a workflow under .github/workflows, other than out,
@@ -1270,19 +1298,26 @@ func pinRecipe(name string, source []byte, release pin, flags initFlags) ([]byte
 		source = actionPin.ReplaceAllLiteral(source, []byte(release.uses()))
 		return workflowPin.ReplaceAllLiteral(source, []byte(release.reportWorkflow())), nil
 	}
-	type setting struct {
-		line  *regexp.Regexp
-		value string
-	}
-	settings := []setting{{gitlabVersion, release.version}, {gitlabCommit, release.commit}}
+	settings := []recipeLine{{gitlabVersion, release.version}, {gitlabCommit, release.commit}}
 	plan := azurePlanDefault
 	if !azure {
 		plan = gitlabPlan
-		settings = append(settings, setting{gitlabAgent, flags.agent})
+		settings = append(settings, recipeLine{gitlabAgent, flags.agent})
 	}
 	if flags.plan != "" {
-		settings = append(settings, setting{plan, flags.plan})
+		settings = append(settings, recipeLine{plan, flags.plan})
 	}
+	return setLines(name, source, settings)
+}
+
+// recipeLine is a line of a recipe that init sets, and what it sets there.
+type recipeLine struct {
+	line  *regexp.Regexp
+	value string
+}
+
+// setLines sets lines of a recipe, each of which stands in it once.
+func setLines(name string, source []byte, settings []recipeLine) ([]byte, error) {
 	for _, set := range settings {
 		if count := len(set.line.FindAllIndex(source, -1)); count != 1 {
 			return nil, fmt.Errorf("recipes/%s has %d lines that match %s, want 1", name, count, set.line)
@@ -1296,10 +1331,10 @@ func pinRecipe(name string, source []byte, release pin, flags initFlags) ([]byte
 // text, and the rest.
 func recipeHeader(recipe []byte) (string, []byte) {
 	var header []string
-	rest := recipe
-	for len(rest) > 0 && rest[0] == '#' {
+	rest, mark := recipe, headerMark(recipe)
+	for bytes.HasPrefix(rest, []byte(mark)) {
 		line, after, _ := bytes.Cut(rest, []byte("\n"))
-		header = append(header, strings.TrimSpace(strings.TrimPrefix(string(line), "#")))
+		header = append(header, strings.TrimSpace(strings.TrimPrefix(string(line), mark)))
 		rest = after
 	}
 	return strings.Join(header, " "), rest
@@ -1318,7 +1353,7 @@ func dropCopyInstruction(recipe []byte) []byte {
 		after = strings.ToUpper(after[:1]) + after[1:]
 	}
 	var text strings.Builder
-	writeComment(&text, "# ", strings.TrimSpace(header[:at[0]]+after))
+	writeComment(&text, headerMark(recipe)+" ", strings.TrimSpace(header[:at[0]]+after))
 	return append([]byte(text.String()), body...)
 }
 
@@ -1502,12 +1537,7 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 		}
 		fmt.Fprint(said, "\n"+wrap(needs, usageWidth))
 	}
-	var commands []string
-	if repo.dir != repo.root {
-		if up, err := filepath.Rel(repo.dir, repo.root); err == nil {
-			commands = append(commands, "cd "+filepath.ToSlash(up))
-		}
-	}
+	commands := repo.climb()
 	if flags.host == gitlabHost && flags.agent == noAgent {
 		fmt.Fprint(said, "\n"+wrap(gitlabPlanNeeds[flags.plan], usageWidth)+"\n"+wrap(gitlabPlanToken, usageWidth))
 	} else if flags.host == azureHost {
@@ -1522,21 +1552,45 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 			commands = append(commands, variableCommand(flags.platformURL))
 		}
 	}
-	commands = append(commands, "git switch -c try-costroid", "git add "+strings.Join(changed, " "), `git commit -m "Add the costroid check"`, "git push --set-upstream origin try-costroid")
+	commands = append(commands, addingCommands(changed)...)
 	if flags.host == githubHost {
 		commands = append(commands, "gh pr create --fill")
 	}
+	printCommands(said, repo, hostNames[flags.host], commands)
+	if flags.host == azureHost {
+		fmt.Fprint(said, "\n"+wrap(fmt.Sprintf(azureProjectSteps, changed[0]), usageWidth))
+	}
+	printAfterSteps(said, flags, changed, recipe)
+}
+
+// climb is the command that goes to the repository's root from the directory
+// init was started in, where that is another.
+func (r repository) climb() []string {
+	if r.dir == r.root {
+		return nil
+	}
+	up, err := filepath.Rel(r.dir, r.root)
+	if err != nil {
+		return nil
+	}
+	return []string{"cd " + filepath.ToSlash(up)}
+}
+
+// addingCommands commit the files init wrote on a branch of their own.
+func addingCommands(changed []string) []string {
+	return []string{"git switch -c try-costroid", "git add " + strings.Join(changed, " "), `git commit -m "Add the costroid check"`, "git push --set-upstream origin try-costroid"}
+}
+
+// printCommands lists the commands init leaves, under a line on the remote
+// that a repository without one needs on hostName before the push.
+func printCommands(said io.Writer, repo repository, hostName string, commands []string) {
 	if repo.noRemote {
-		fmt.Fprint(said, "\n"+wrap(fmt.Sprintf("This repository has no remote: create it on %s and add it as origin before the push.", hostNames[flags.host]), usageWidth))
+		fmt.Fprint(said, "\n"+wrap(fmt.Sprintf("This repository has no remote: create it on %s and add it as origin before the push.", hostName), usageWidth))
 	}
 	fmt.Fprint(said, "\nThese commands are left, and init ran none of them:\n")
 	for _, command := range commands {
 		fmt.Fprintf(said, "  %s\n", command)
 	}
-	if flags.host == azureHost {
-		fmt.Fprint(said, "\n"+wrap(fmt.Sprintf(azureProjectSteps, changed[0]), usageWidth))
-	}
-	printAfterSteps(said, flags, changed, recipe)
 }
 
 // printSpend says what each push can spend, and on a subscription what the

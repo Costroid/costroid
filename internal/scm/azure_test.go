@@ -115,7 +115,7 @@ func TestAzureReadsThePullRequestItsBranchAndItsFiles(t *testing.T) {
 	stub.Files[movedSHA] = map[string]string{"costroid.yml": "comment:\n  show_cost: true\n"}
 	host := azureAdapter(t, stub)
 	pull, err := host.Pull(ctx, azurePull)
-	if err != nil || pull != (scm.AzurePull{TargetBranch: "release/1", TargetSHA: sampleSHA}) {
+	if err != nil || pull != (scm.AzurePull{TargetBranch: "release/1", TargetSHA: sampleSHA, Open: true, SourceBranch: "change"}) {
 		t.Fatalf("pull = %+v, %v", pull, err)
 	}
 	head, err := host.BranchHead(ctx, pull.TargetBranch)
@@ -167,7 +167,9 @@ func TestAzurePostsNoCheck(t *testing.T) {
 func TestNewAzureRefusesWhatCannotBeAsked(t *testing.T) {
 	const id = "3411ebc1-d5aa-464f-9615-0b527bc66719"
 	for name, options := range map[string]scm.AzureOptions{
-		"a name for an id": {Collection: "https://dev.azure.com/fabrikam", Project: "shop", Repository: id, Client: &http.Client{}},
+		"no project":       {Collection: "https://dev.azure.com/fabrikam", Repository: id, Client: &http.Client{}},
+		"a slash, encoded": {Collection: "https://dev.azure.com/fabrikam", Project: "shop%2F..", Repository: id, Client: &http.Client{}},
+		"a query":          {Collection: "https://dev.azure.com/fabrikam", Project: id, Repository: "widgets?x=1", Client: &http.Client{}},
 		"a path for an id": {Collection: "https://dev.azure.com/fabrikam", Project: id, Repository: "../" + id, Client: &http.Client{}},
 		"a plain address":  {Collection: "http://devops.example.com/tfs", Project: id, Repository: id, Client: &http.Client{}},
 		"no address":       {Project: id, Repository: id, Client: &http.Client{}},

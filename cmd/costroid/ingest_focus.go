@@ -28,6 +28,9 @@ type estimateFlags struct {
 	// command with exit 0, as on a fork's pull request whose estimator step
 	// had no secret to run with.
 	optional bool
+	// alone says the rows file holds this estimate and no other, so what an
+	// earlier one left there goes.
+	alone bool
 }
 
 // ingestEstimate adds the rows of an infrastructure estimate's file to the
@@ -124,7 +127,7 @@ func readHCPTerraformEstimate(file io.Reader, flags ingestRunFlags, stderr io.Wr
 // not there: beside the rows file, named after it, as the run's object is, so
 // whatever carries the rows can carry the note.
 func estimateNotePath(rows string) string {
-	return strings.TrimSuffix(rows, filepath.Ext(rows)) + ".infrastructure.json"
+	return strings.TrimSuffix(rows, filepath.Ext(rows)) + noteEnding
 }
 
 // writeEstimateNote leaves the note the report reads to say the estimate is
@@ -135,13 +138,57 @@ func writeEstimateNote(flags ingestRunFlags, note focusfile.EstimateNote, stderr
 	if earlier := readEstimateNote(rowsFile{path: flags.out}, stderr); earlier != nil {
 		note = earlier.With(note)
 	}
-	text, err := json.Marshal(note)
-	if err == nil {
-		err = replaceNote(estimateNotePath(flags.out), string(text)+"\n")
-	}
-	if err != nil {
+	if err := putEstimateNote(flags.out, note); err != nil {
 		fmt.Fprintf(stderr, "costroid: warning: the note that the estimate is not available was not written, so the comment will not say so: %v\n", err)
 	}
+}
+
+// noteNotEstimated leaves the note of an estimate that was not made. Where the
+// file holds this estimate alone, the rows of the one before go too, once the
+// note is there: at no moment does the file read as an estimate of this plan.
+func noteNotEstimated(flags ingestRunFlags, note focusfile.EstimateNote, stderr io.Writer) error {
+	if !flags.estimate.alone {
+		writeEstimateNote(flags, note, stderr)
+		return nil
+	}
+	if err := putEstimateNote(flags.out, note); err != nil {
+		return fmt.Errorf("the note that the estimate is not available was not written: %w", err)
+	}
+	return removeRows(flags.out)
+}
+
+// addEstimate adds the rows of an estimate to the rows file, and the note of
+// what it left out, nil when it left nothing out. Where the file holds this
+// estimate alone, both take the place of what is there, the rows first: until
+// the note is replaced, the one before still says that an estimate is missing.
+func addEstimate(flags ingestRunFlags, rows []byte, partly *focusfile.EstimateNote, stderr io.Writer) error {
+	if !flags.estimate.alone {
+		if err := appendRows(flags.out, rows); err != nil {
+			return err
+		}
+		if partly != nil {
+			writeEstimateNote(flags, *partly, stderr)
+		}
+		return nil
+	}
+	if err := writeRowsAlone(flags.out, rows); err != nil {
+		return err
+	}
+	if partly != nil {
+		return putEstimateNote(flags.out, *partly)
+	}
+	if err := os.Remove(estimateNotePath(flags.out)); !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
+func putEstimateNote(rows string, note focusfile.EstimateNote) error {
+	text, err := json.Marshal(note)
+	if err != nil {
+		return err
+	}
+	return replaceNote(estimateNotePath(rows), string(text)+"\n")
 }
 
 // replaceNote writes a note in one rename, so a stop midway leaves the note

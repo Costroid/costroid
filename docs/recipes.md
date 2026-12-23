@@ -196,6 +196,14 @@ gh-aw compiles its own workflow, so Costroid runs after it. [`recipes/github-gh-
 
 `costroid lint-recipes` holds the file to a rule of its own beside the others: `pipeline-token`. The build's token stands in the step that runs `costroid report` and in no other, and the checkout sets `persistCredentials: false`, so no step finds the token in git's configuration.
 
+## Jenkins and Atlantis with no agent
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+[`recipes/Jenkinsfile`](../recipes/Jenkinsfile) prices the Terraform plan of a pull request from Jenkins, and [`recipes/atlantis.yaml`](../recipes/atlantis.yaml) every plan of a pull request from an Atlantis server. Neither runs an agent. `costroid init --ci jenkins` writes the first. [`docs/other-build-systems.md`](other-build-systems.md) goes from an empty project to the first figure on each, and says what any other build system runs.
+
+`costroid lint-recipes` holds the Atlantis file to two rules of its own. `plan-output`: a step that reads a plan sets `output: hide`, because Atlantis writes what a step prints into its comment. `report-hook`: `costroid report` stands in a `post_workflow_hooks` entry that runs for `plan` and `autoplan` and passes `--plan-status`. A Jenkinsfile is no YAML, so the linter does not read it, and tests in the repository hold the shipped one.
+
 ## What the job log shows
 
 The agent's own stream holds its reasoning, its replies and what it read. A public repository's job log is public, so the action writes that stream to a file on the runner, which the job never uploads, and the log shows Costroid's own lines only. Set `show-output: true` on the run step to print the stream, on a private repository.
