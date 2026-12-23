@@ -263,7 +263,7 @@ func TestReceiptOnNeedsAPersonAndGitHub(t *testing.T) {
 
 // TestAPushKeepsOneReceipt pushes three times and reads the pull request: one
 // comment, edited in place, that names the commit of the last push. It stays
-// the one comment when 250 others follow it.
+// the one comment when 166 others follow it, past one page of GitHub's answer.
 func TestAPushKeepsOneReceipt(t *testing.T) {
 	c := newClone(t)
 	c.agree()
