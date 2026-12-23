@@ -1,6 +1,7 @@
 package plan
 
 import (
+	"cmp"
 	"encoding/json"
 	"regexp"
 	"slices"
@@ -60,9 +61,13 @@ func decoded(raw json.RawMessage) any {
 // configuration states, so that the expression is known before the apply;
 // null, that one of them is null, or may be a part the value does not have.
 // exact says value is the expression's own, or the one it reads.
+//
+// untold, when set, is why a redacted plan does not tell whether it is null,
+// where the whole plan does.
 type traced struct {
 	told, null, exact bool
 	value             any
+	untold            string
 }
 
 // leftUnset says the configuration of r names the attribute and gives it no
@@ -86,6 +91,10 @@ func (p *Plan) leftUnset(r Resource, name string) bool {
 		return err == nil && value.State == Null
 	}
 	t := p.trace(s, strings.TrimSuffix(r.configAddress, configName(r.configAddress)), r.configAddress, 0)
+	if t.told && t.untold != "" {
+		p.gaps.meet(t.untold)
+		return false
+	}
 	return t.told && t.null
 }
 
@@ -107,7 +116,7 @@ func (p *Plan) trace(s stated, prefix, each string, depth int) traced {
 			continue
 		}
 		t := p.traceRef(ref, prefix, each, depth)
-		out.told, out.null = t.told, out.null || t.null
+		out.told, out.null, out.untold = t.told, out.null || t.null, cmp.Or(out.untold, t.untold)
 		out.exact, out.value = t.exact, t.value
 		read++
 	}
@@ -139,13 +148,16 @@ func (p *Plan) traceRef(ref, prefix, each string, depth int) traced {
 		}
 		t := p.trace(s, prefix, "", depth+1)
 		if !t.told || !t.exact {
-			return traced{told: t.told, null: t.told}
+			return traced{told: t.told, null: t.told, untold: t.untold}
 		}
 		// Which entry it is, the reference does not say.
 		return traced{told: true, null: anyEntry(t.value, func(entry any) bool { return p.at(traced{told: true, exact: true, value: entry}, rest).null })}
 	}
 	if name, rest, ok := inputOf(ref); ok {
 		if prefix == "" {
+			if p.gaps != nil {
+				return traced{told: true, untold: "it reads variable " + name + ", " + leftOut}
+			}
 			value, ok := p.variables[name]
 			return p.at(traced{told: ok, null: value == nil, exact: true, value: value}, rest)
 		}
@@ -153,12 +165,18 @@ func (p *Plan) traceRef(ref, prefix, each string, depth int) traced {
 			return p.at(p.trace(s, callerOf(prefix), prefix, depth+1), rest)
 		}
 		value, ok := p.defaults[prefix][name]
+		if why := p.gaps.unread(prefix); !ok && why != "" {
+			return traced{told: true, untold: why}
+		}
 		return p.at(traced{told: ok, null: value == nil, exact: true, value: value}, rest)
 	}
 	if call, output, rest, ok := outputOf(ref); ok {
 		inner := prefix + call.name + "."
 		s, ok := p.outputs[inner][output]
 		if !ok {
+			if why := p.gaps.unread(inner); why != "" {
+				return traced{told: true, untold: why}
+			}
 			return traced{}
 		}
 		return p.at(p.trace(s, inner, "", depth+1), rest)
@@ -172,6 +190,9 @@ func (p *Plan) traceRef(ref, prefix, each string, depth int) traced {
 func (p *Plan) at(t traced, path string) traced {
 	if !t.told {
 		return traced{}
+	}
+	if t.untold != "" {
+		return t
 	}
 	if !t.exact {
 		return traced{told: true, null: t.null || path != ""}
@@ -261,8 +282,13 @@ func callerOf(prefix string) string {
 func (p *Plan) NamesMore(r Resource, paths ...string) bool {
 	prefix := strings.TrimSuffix(r.configAddress, configName(r.configAddress))
 	return slices.ContainsFunc(paths, func(path string) bool {
-		return slices.ContainsFunc(p.references[r.configAddress][strings.ReplaceAll(path, "[].", ".")], func(ref string) bool {
-			return strings.HasPrefix(ref, "each.value") && !p.traceRef(ref, prefix, r.configAddress, 0).told
+		return slices.ContainsFunc(p.referencesFrom(r)[strings.ReplaceAll(path, "[].", ".")], func(ref string) bool {
+			if !strings.HasPrefix(ref, "each.value") {
+				return false
+			}
+			t := p.traceRef(ref, prefix, r.configAddress, 0)
+			p.gaps.meet(t.untold)
+			return !t.told
 		})
 	})
 }
@@ -316,6 +342,7 @@ func (p *Plan) onlyOne(r Resource, path, resourceType string) (found Resource, b
 // makes, or its expression comes to a local value or to each.value.
 func (p *Plan) untold(r Resource, path string) bool {
 	block, _, _ := strings.Cut(path, "[")
+	p.unreadFor(r)
 	if !p.set[r.configAddress][block] {
 		return true
 	}
@@ -332,7 +359,8 @@ func (p *Plan) meetsLocal(refs []string, prefix string, depth int) bool {
 		}
 		if call, output, _, ok := outputOf(ref); ok {
 			inner := prefix + call.name + "."
-			return p.meetsLocal(p.outputs[inner][output].refs, inner, depth+1)
+			s, _ := p.output(inner, output)
+			return p.meetsLocal(s.refs, inner, depth+1)
 		}
 		name, _, ok := inputOf(ref)
 		return ok && prefix != "" && p.meetsLocal(p.inputs[prefix][name], callerOf(prefix), depth+1)

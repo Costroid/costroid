@@ -2404,6 +2404,10 @@ type Ask struct {
 type Input struct {
 	Address, Type string
 	After         plan.Object
+	// Missed, when set, runs a function of a program and answers what the plan
+	// left out of what it read, though another plan of the same change states
+	// it: the part is then not priced. It is empty when nothing was.
+	Missed func(read func()) string
 	// Usage answers a usage key's value for the resource.
 	Usage func(key string) (Value, bool)
 	// Asked, when set, hears of each usage key the mapping asks for, whether
@@ -2423,6 +2427,9 @@ type Input struct {
 	// First is the address of the resource whose rank is 1, which
 	// first_in_region() answers.
 	First string
+	// RankMissed, when set, is what the plan left out of what Rank and First
+	// were read from, though another plan of the same change states it.
+	RankMissed string
 	// RankAmong is Rank and First among those of the resources whose
 	// attribute of the name holds the text this one's does.
 	RankAmong func(name string) (int, string)
@@ -2732,9 +2739,17 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			return types.Int(e.in.MonthHours / 24)
 		},
 		rankFunction: func(string, ...ref.Val) ref.Val {
+			if e.in.RankMissed != "" {
+				e.failed = e.in.RankMissed
+				return errStop
+			}
 			return types.Int(max(e.in.Rank, 1))
 		},
 		firstFunction: func(string, ...ref.Val) ref.Val {
+			if e.in.RankMissed != "" {
+				e.failed = e.in.RankMissed
+				return errStop
+			}
 			return types.String(e.in.First)
 		},
 		rankAmong: func(_ string, args ...ref.Val) ref.Val {
@@ -2876,6 +2891,17 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 	}
 	for _, f := range attrKinds {
 		functions[f.function] = e.attr
+	}
+	if e.in.Missed != nil {
+		for name, function := range functions {
+			functions[name] = func(overload string, args ...ref.Val) (out ref.Val) {
+				if missed := e.in.Missed(func() { out = function(overload, args...) }); missed != "" {
+					e.failed = missed
+					return errStop
+				}
+				return out
+			}
+		}
 	}
 	return functions
 }

@@ -59,6 +59,9 @@ func render(sections []section) string {
 	b.WriteString(afterListing)
 	for _, s := range sections {
 		fmt.Fprintf(&b, "\n%s\n%s\n", rule, s.module)
+		if strings.Contains(s.ids(), mpl) {
+			fmt.Fprintf(&b, "\nIts source, which Costroid does not change, is at\nhttps://proxy.golang.org/%s/@v/%s.zip\n", s.module.path, s.module.version)
+		}
 		for _, f := range s.files {
 			b.WriteString("\n")
 			renderFile(&b, f)
