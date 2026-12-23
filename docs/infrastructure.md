@@ -2523,14 +2523,14 @@ costroid init github --agent none --auth oidc
 
 The plan step asks GitHub for the job's [ID token](https://docs.github.com/en/actions/reference/security/oidc) and your cloud takes it in place of a key. GitHub stores the name of an identity, in a repository variable, and no secret. In your cloud you make that identity once. It trusts the pull requests of your repository and can only read.
 
-GitHub's tokens name a repository in one of two ways: by its name, or, where it was made, renamed or moved after 2026-07-15, by its name and its number (read 2026-12-23). The commands for AWS and Azure trust both, so you need not know which yours is. Run these two lines first, in your clone, with `gh` signed in:
+The commands for AWS and Azure trust the repository under the words GitHub's tokens name it with. GitHub says which, so run this first, in your clone, with `gh` signed in:
 
 ```sh
-name=$(gh api 'repos/{owner}/{repo}' --jq .full_name)
-numbered=$(gh api 'repos/{owner}/{repo}' --jq '"\(.owner.login)@\(.owner.id)/\(.name)@\(.id)"')
+subject=$(gh api 'repos/{owner}/{repo}/actions/oidc/customization/sub' --jq .sub_claim_prefix)
+echo "$subject"
 ```
 
-Then run your cloud's commands in the same shell, with your own rights. They need nothing filled in.
+It prints `repo:acme/shop`, or `repo:acme@1234/shop@5678` for a repository made, renamed or moved after 2026-07-15 (read 2026-12-23). Then run your cloud's commands in the same shell, with your own rights. They need nothing filled in.
 
 **AWS.** The first command fails when the account knows GitHub already. Go on with the second then:
 
@@ -2546,10 +2546,7 @@ aws iam create-role --role-name costroid-plan --assume-role-policy-document '{
     "Action": "sts:AssumeRoleWithWebIdentity",
     "Condition": {"StringEquals": {
       "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-      "token.actions.githubusercontent.com:sub": [
-        "repo:'"$name"':pull_request",
-        "repo:'"$numbered"':pull_request"
-      ]
+      "token.actions.githubusercontent.com:sub": "'"$subject"':pull_request"
     }}
   }]
 }'
@@ -2566,16 +2563,12 @@ client=$(az ad app create --display-name costroid-plan --query appId --output ts
 object=$(az ad sp create --id "$client" --query id --output tsv)
 az role assignment create --role Reader --scope "/subscriptions/$subscription" \
   --assignee-object-id "$object" --assignee-principal-type ServicePrincipal
-trust() {
-  az ad app federated-credential create --id "$client" --parameters '{
-    "name": "'"$1"'",
-    "issuer": "https://token.actions.githubusercontent.com",
-    "subject": "repo:'"$2"':pull_request",
-    "audiences": ["api://AzureADTokenExchange"]
-  }'
-}
-trust costroid-by-name "$name"
-trust costroid-by-number "$numbered"
+az ad app federated-credential create --id "$client" --parameters '{
+  "name": "costroid-plan",
+  "issuer": "https://token.actions.githubusercontent.com",
+  "subject": "'"$subject"':pull_request",
+  "audiences": ["api://AzureADTokenExchange"]
+}'
 gh variable set ARM_CLIENT_ID --body "$client"
 gh variable set ARM_SUBSCRIPTION_ID --body "$subscription"
 gh variable set ARM_TENANT_ID --body "$(az account show --query tenantId --output tsv)"
@@ -2603,6 +2596,7 @@ Google's price list still needs [its own key](#make-a-google-api-key), which ope
 
 - **What the role leaves out.** The [rights to add](#make-a-credential-that-can-only-read) are the same as for a key: to the state, to a secret's value, or to a role in another account.
 - **Who can use it.** Whoever can push a branch to the repository can, as with a stored key. A pull request from a fork gets no token.
+- **After a rename or a move.** GitHub then names the repository in other words, and AWS and Azure refuse its plan. Put the new `$subject` in the trust, and take the old one out: it names a repository that is no longer yours. Google Cloud knows the repository by its number, which stays.
 - **Which steps can.** The cloud's credential stands in the plan step and ends with it. GitHub lets every step of the job ask for an ID token, though, so keep steps you do not trust out of that job. Costroid's step asks for none.
 - **CloudFormation, Bicep and Pulumi.** The flag works for them too. For CloudFormation, attach [the policy that cannot deploy](#make-a-key-that-cannot-deploy) in place of `ReadOnlyAccess`. For Bicep, assign [the role that can ask for a what-if](#make-an-identity-that-can-only-read) in place of Reader, and name the three variables `AZURE_CLIENT_ID`, `AZURE_SUBSCRIPTION_ID` and `AZURE_TENANT_ID`. For Pulumi the flag writes AWS's sign-in, and the token for Pulumi stays a secret.
 - **An AWS partition of its own.** In GovCloud or China, write `aws-us-gov` or `aws-cn` for `aws` in the ARNs, and set `AWS_REGION` in the plan step's `env` to a Region there.
