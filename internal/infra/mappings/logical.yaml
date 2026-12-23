@@ -3,6 +3,12 @@
 # words of its own page that say what it does.
 schema: costroid.mapping/v1
 providers:
+  - provider: azure/modtm
+    source:
+      url: https://github.com/Azure/terraform-provider-modtm/blob/v0.3.5/README.md
+      retrieved: 2026-12-23
+      for: modtm_telemetry, which Azure's verified modules hold, sends its tags to Microsoft and makes nothing
+      quote: "It creates a custom `modtm_telemetry` resource that gathers and sends telemetry data to a specified endpoint."
   - provider: builtin/terraform
     source:
       url: https://developer.hashicorp.com/terraform/language/resources/terraform-data

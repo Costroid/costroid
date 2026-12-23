@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"maps"
 	"math/big"
+	"path"
 	"reflect"
 	"regexp"
 	"slices"
@@ -51,9 +52,10 @@ type Azure struct {
 	As string
 	Body
 	// Sets are the properties a price reads that a resource changing another
-	// sets, and Acts says it does something else to it, as start it.
-	Sets []string
-	Acts bool
+	// sets, and Acts says it does something else to it, as start it. Asks says
+	// it is an action that changes nothing a price could read.
+	Sets       []string
+	Acts, Asks bool
 
 	// blocks are what each instance of a block's attribute refers to, by the
 	// block's name and the attribute's, as Plan.blocks holds them.
@@ -530,8 +532,10 @@ func (r *Resource) fromAzapi() error {
 	}
 	change := r.Type
 	if change != azapiResource {
-		r.Azure.Acts = change == AzapiAction && !updates(object)
-		r.Azure.Sets = changedBy(object, of)
+		if r.Azure.Asks = change == AzapiAction && asks(object); !r.Azure.Asks {
+			r.Azure.Acts = change == AzapiAction && !updates(object)
+			r.Azure.Sets = changedBy(object, of)
+		}
 	}
 	if !listed {
 		if change == azapiResource {
@@ -701,6 +705,16 @@ func (o Object) others(unread azapiUnread) (other bool, waits string) {
 func updates(object Object) bool {
 	method, err := object.Get("method")
 	return err == nil && (method.Raw == "PATCH" || method.Raw == "PUT")
+}
+
+// asks says an action reads what Azure holds, as the keys of a storage account
+// or the credentials of a cluster, or registers a provider of resources with
+// the subscription.
+func asks(object Object) bool {
+	stated, err := object.Get("action")
+	action, _ := stated.Raw.(string)
+	action = strings.ToLower(path.Base(action))
+	return err == nil && !updates(object) && (action == "register" || strings.HasPrefix(action, "list"))
 }
 
 // changedBy answers the properties a price reads that the body of a resource

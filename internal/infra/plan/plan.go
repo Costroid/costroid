@@ -409,9 +409,17 @@ func (p *Plan) add(r Resource) {
 // maxModuleDepth bounds the module calls configure follows.
 const maxModuleDepth = 64
 
-// Types answers the resource types the plan names, each once, in no order.
+// Types answers the resource types the plan names, each once, in no order. For
+// a resource of the azapi provider that changes one something else makes, the
+// other's azurerm type is among them.
 func (p *Plan) Types() []string {
-	return slices.AppendSeq(make([]string, 0, len(p.ofType)), maps.Keys(p.ofType))
+	named := maps.Clone(p.ofType)
+	for _, r := range p.Resources {
+		if r.Azure != nil {
+			named[r.Azure.As] = nil
+		}
+	}
+	return slices.AppendSeq(make([]string, 0, len(named)), maps.Keys(named))
 }
 
 // configure records, for each resource the configuration declares, the

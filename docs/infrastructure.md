@@ -284,7 +284,7 @@ Microsoft.Web/serverfarms.plan  instance hours          1488 Hours  USD 0.163   
 Microsoft.Web/serverfarms.plan  internet data transfer                                       left out
 Microsoft.Web/serverfarms.plan  other data transfer                                          left out
 
-USD 360.84 a month for 2026-12 (744 hours), USD 121.272 before the change, from price bundle 6b5de656095fca7e.
+USD 360.84 a month for 2026-12 (744 hours), USD 121.272 before the change, from price bundle 95728fc07be50e33.
 ```
 
 The unit prices of this example are made up. Yours are Azure's list prices of the day. The change adds USD 239.568 a month here: the cache and the second instance. The site `shop-web` runs on the plan and has no charge of its own.
@@ -356,7 +356,7 @@ shop/Web      root volume          50 GB-Months  USD 0.08    USD 4.00   defaulte
 shop/Web      internet egress                                           left out
 shop/Web      other data transfer                                       left out
 
-USD 83.364 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 6b5de656095fca7e.
+USD 83.364 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 95728fc07be50e33.
 ```
 
 The unit prices of this example are made up. Yours are AWS's list prices of the day, in the stack's own Region.
@@ -449,7 +449,7 @@ aws:ec2:Instance::web               other data transfer                         
 aws:secretsmanager:Secret::api-key  secret               1 Secrets     USD 0.50    USD 0.50   complete
 aws:secretsmanager:Secret::api-key  requests                                                  left out
 
-USD 83.364 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 6b5de656095fca7e.
+USD 83.364 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 95728fc07be50e33.
 ```
 
 The unit prices of this example are made up. Yours are the list prices of the day, in the region of the stack.
@@ -1005,7 +1005,7 @@ costroid: 3 resources are free by the provider's own pages: 1 google_project_ser
 costroid: 1 resource is billed as part of another: 1 google_storage_bucket_iam_member of google_storage_bucket
 ```
 
-A resource that exists only in Terraform's state, or on the machine that runs it, costs nothing and is counted with the free ones: a `random_id`, `null_resource`, `time_sleep`, `tls_private_key`, `local_file` or `terraform_data`. [`logical.yaml`](../internal/infra/mappings/logical.yaml) lists their providers.
+A resource that exists only in Terraform's state, or on the machine that runs it, costs nothing and is counted with the free ones: a `random_id`, `null_resource`, `time_sleep`, `tls_private_key`, `local_file` or `terraform_data`. So is the `modtm_telemetry` of Azure's verified modules, which reports the use of a module to Microsoft. [`logical.yaml`](../internal/infra/mappings/logical.yaml) lists their providers.
 
 Some of these types have a setting that turns a charge on, such as the `log_config` of a `google_compute_subnetwork`, whose flow logs Google bills by the gigabyte, the private authority of an `aws_acm_certificate`, or Container Insights on an `aws_ecs_cluster`. With the setting, the resource is named as not priced.
 
@@ -1219,7 +1219,7 @@ The rules of a load balancer count where Azure's API takes them, in the body of 
 
 The body of an AKS cluster can state several node pools, and the estimate prices the first, which is the `default_node_pool` of `azurerm`. The others are named, unless they are resources of `Microsoft.ContainerService/managedClusters/agentPools`. A pool that states no `osDiskType` has its OS disks named too, because Azure chooses their type by the size of the VM.
 
-An `azapi_update_resource`, and an `azapi_resource_action` that writes with `PATCH` or `PUT`, changes a resource that something else makes. One that sets nothing a price reads, such as an encryption key, costs nothing by itself. One that sets a SKU or a size is named with the properties it sets, because the estimate does not price the change. An action of another kind, such as one that starts a machine, is named too.
+An `azapi_update_resource`, and an `azapi_resource_action` that writes with `PATCH` or `PUT`, changes a resource that something else makes. One that sets nothing a price reads, such as an encryption key, costs nothing by itself. One that sets a SKU or a size is named with the properties it sets, because the estimate does not price the change. An action that reads keys or credentials, or that registers a resource provider, costs nothing. An action of another kind, such as one that starts a machine, is named.
 
 ### Instances made from a launch template
 

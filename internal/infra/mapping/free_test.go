@@ -237,7 +237,7 @@ func TestAProviderOfNoCloudIsFreeInEveryType(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, c := range [][2]string{{"hashicorp/random", "random_id"}, {"hashicorp/null", "null_resource"}, {"hashicorp/time", "time_sleep"}, {"builtin/terraform", "terraform_data"}} {
+	for _, c := range [][2]string{{"hashicorp/random", "random_id"}, {"hashicorp/null", "null_resource"}, {"hashicorp/time", "time_sleep"}, {"builtin/terraform", "terraform_data"}, {"azure/modtm", "modtm_telemetry"}} {
 		if free, ok := set.Free(c[0], c[1]); !ok || free.Source.Quote == "" || free.PartOf != "" {
 			t.Errorf("%s of %s: %+v, %v", c[1], c[0], free, ok)
 		}

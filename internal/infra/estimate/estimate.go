@@ -331,8 +331,8 @@ const azurerm = "hashicorp/azurerm"
 // files and waits on the machine that applies the plan. No change to one of
 // their resources is a change of cost.
 var local = []string{
-	"builtin/terraform", "hashicorp/archive", "hashicorp/cloudinit", "hashicorp/external", "hashicorp/http",
-	"hashicorp/local", "hashicorp/null", "hashicorp/random", "hashicorp/time", "hashicorp/tls",
+	"azure/modtm", "builtin/terraform", "hashicorp/archive", "hashicorp/cloudinit", "hashicorp/external",
+	"hashicorp/http", "hashicorp/local", "hashicorp/null", "hashicorp/random", "hashicorp/time", "hashicorp/tls",
 }
 
 // covers is what an estimate of the plan holds when that is not every
@@ -430,9 +430,14 @@ func freeOf(p *plan.Plan, mappings *mapping.Set, resource plan.Resource) (free m
 
 // changesNoPrice is freeOf for a resource of the azapi provider that changes
 // one something else makes. It has no charge of its own when it sets nothing
-// that a price of the other's type reads, or when that type is free.
+// that a price of the other's type reads, or when that type is free, and when
+// it only asks for something.
 func changesNoPrice(mappings *mapping.Set, resource plan.Resource) (free mapping.Free, charged string, ok bool) {
 	of := resource.Azure
+	if of.Asks {
+		free, ok = mappings.Free(resource.Provider, resource.Type)
+		return free, "", ok
+	}
 	free, ok = mappings.Free(azurerm, of.As)
 	if !ok {
 		free, ok = mappings.Free(resource.Provider, of.Type)

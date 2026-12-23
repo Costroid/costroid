@@ -320,6 +320,10 @@ func TestAResourceThatChangesAnotherSaysWhatItSets(t *testing.T) {
 		{AzapiAction, `"method": "PATCH", "body": {"tags": {}}`, "{}", "", false},
 		{AzapiAction, `"method": "POST"`, "{}", "", true},
 		{AzapiAction, `"name": "a"`, "{}", "", true},
+		{AzapiAction, `"action": "listKeys", "body": {"sku": {"name": "a"}}`, "{}", "", false},
+		{AzapiAction, `"action": "listKeys", "method": "PUT", "body": {"sku": {"name": "a"}}`, "{}", "body.sku.name", false},
+		{AzapiAction, `"action": "failover"`, "{}", "", true},
+		{AzapiAction, `"name": "a"`, `{"action": true}`, "", true},
 	} {
 		p, err := Parse([]byte(`{"format_version": "1.2", "resource_changes": [{"address": "` + c.kind + `.a", "mode": "managed", "type": "` + c.kind + `",
 			"provider_name": "registry.terraform.io/Azure/azapi", "change": {"actions": ["create"], "before": null,

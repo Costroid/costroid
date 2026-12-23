@@ -20,6 +20,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
+	"github.com/Costroid/costroid/internal/infra/mapping"
 	"github.com/Costroid/costroid/internal/infra/mappings"
 	"github.com/Costroid/costroid/internal/infra/plan"
 	"github.com/Costroid/costroid/internal/infra/usage"
@@ -801,4 +802,37 @@ func list(value any) []map[string]any {
 		out[i] = object(item)
 	}
 	return out
+}
+
+// TestAChangeOfAResourceMadeElsewhereNeedsNoOtherOfItsType prices a plan with
+// the mappings its own types name, as the command does. An update of an agent
+// pool ended the command when no pool was in the plan as a resource. An action
+// that asks for credentials, or registers a provider of resources, is free.
+func TestAChangeOfAResourceMadeElsewhereNeedsNoOtherOfItsType(t *testing.T) {
+	bundle := newFixture(t).bundle
+	for _, c := range []struct{ change, kind, sets, reason string }{
+		{"azapi_update_resource", "Microsoft.ContainerService/managedClusters/agentPools", `"body": {"properties": {"count": 3}}`, "it sets body.properties.count of a Microsoft.ContainerService/managedClusters/agentPools"},
+		{"azapi_update_resource", "Microsoft.Compute/disks", `"body": {"properties": {"networkAccessPolicy": "DenyAll"}}`, ""},
+		{"azapi_resource_action", "Microsoft.ContainerService/managedClusters", `"action": "listClusterUserCredential", "method": "POST"`, ""},
+		{"azapi_resource_action", "Microsoft.Resources/subscriptions", `"action": "providers/Microsoft.App/register", "method": "POST"`, ""},
+		{"azapi_resource_action", "Microsoft.Compute/virtualMachines", `"action": "start"`, "it changes a Microsoft.Compute/virtualMachines"},
+	} {
+		p, err := plan.Parse([]byte(`{"format_version": "1.2", "resource_changes": [{"address": "` + c.change + `.a", "mode": "managed", "type": "` + c.change + `",
+			"provider_name": "registry.terraform.io/Azure/azapi", "change": {"actions": ["create"], "before": null,
+			"after": {"type": "` + c.kind + `@2024-01-01", ` + c.sets + `}, "after_unknown": {}}}]}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		set, err := mapping.Load(mappings.Files, p.Types())
+		if err != nil {
+			t.Fatal(err)
+		}
+		result, err := Run(Options{Plan: p, Mappings: set, Usage: &usage.File{}, Bundle: bundle, At: estimatetest.At})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := result.Resources[0].Unsupported; !strings.HasPrefix(got, c.reason) || (got == "") != (c.reason == "") {
+			t.Errorf("a change of a %s is not priced: %q, want %q", c.kind, got, c.reason)
+		}
+	}
 }
