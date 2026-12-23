@@ -1,0 +1,38 @@
+month 2026-12, 744 hours; before 10244.1524375, after 10244.1524375
+aws_ebs_volume_copy.fast
+  before storage: 400 GB-Months x 0.08 USD = 32 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  before gp3 iops: 6000 IOPS-Months x 0.005 USD = 30 USD, EUC1SKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  before gp3 throughput: 0.3662109375 GiBps-Months x 40 USD = 14.6484375 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 400 GB-Months x 0.08 USD = 32 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after gp3 iops: 6000 IOPS-Months x 0.005 USD = 30 USD, EUC1SKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after gp3 throughput: 0.3662109375 GiBps-Months x 40 USD = 14.6484375 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out copy made once: copied_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0883 per unit GB
+aws_ecs_express_gateway_service.web
+  before vcpu: 2232 Hours x 0.05 USD = 111.6 USD, ECSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: tasks defaulted to 3: a service starts at the least its scaling keeps
+  before memory: 4464 Hours x 0.006 USD = 26.784 USD, ECSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: tasks defaulted to 3: a service starts at the least its scaling keeps
+  after vcpu: 2232 Hours x 0.05 USD = 111.6 USD, ECSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: tasks defaulted to 3: a service starts at the least its scaling keeps
+  after memory: 4464 Hours x 0.006 USD = 26.784 USD, ECSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: tasks defaulted to 3: a service starts at the least its scaling keeps
+  left out load balancer hours: load_balancers is not set in the usage file, so the quantity is not known; the price is USD 0.03 per unit Hours
+  left out load balancer in use: What passes the load balancer is billed in capacity units, which is not priced yet.
+  left out data and logs: What the tasks send out, their public IPv4 addresses and their logs are not priced yet.
+aws_efs_file_system.shared
+  no fixed monthly charge
+  left out standard storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0156 per unit GB-Months
+aws_eks_node_group.arm
+  before spot compute: 1488 Hours x 0.09 USD = 133.92 USD, EUC1SKU0028.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  after spot compute: 1488 Hours x 0.09 USD = 133.92 USD, EUC1SKU0028.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, spot_price_percent defaulted to 100: the On-Demand price is the most a Spot instance can cost
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  note on spot prices: AWS's price list holds no Spot price. The Spot nodes are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  left out node volume: Each node has a volume of the group's disk_size, whose type AWS's pages do not state. The usage file's node_volume_type prices it.
+  left out other data transfer: Data the group's nodes send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_rds_cluster_instance.reports
+  before instance hours: 744 Hours x 0.3 USD = 223.2 USD, RDSSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the plan does not tell the aws_rds_cluster that cluster_identifier refers to, so storage_type defaulted to aurora
+  before extended support: 1488 vCPU-Hours x 0.1 USD = 148.8 USD, RDSSKU0053.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the plan does not tell the aws_rds_cluster that cluster_identifier refers to, so engine_lifecycle_support defaulted to open-source-rds-extended-support
+  before insights retention first month: 1488 vCPU-Hours x 0.0566 USD = 84.2208 USD, DBISKU0018.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the plan does not tell the aws_rds_cluster that cluster_identifier refers to, so database_insights_mode defaulted to standard
+  before insights retention later months: 34224 vCPU-Hours x 0.2758 USD = 9438.9792 USD, DBISKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the plan does not tell the aws_rds_cluster that cluster_identifier refers to, so database_insights_mode defaulted to standard
+  after instance hours: 744 Hours x 0.3 USD = 223.2 USD, RDSSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the plan does not tell the aws_rds_cluster that cluster_identifier refers to, so storage_type defaulted to aurora
+  after extended support: 1488 vCPU-Hours x 0.1 USD = 148.8 USD, RDSSKU0053.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the plan does not tell the aws_rds_cluster that cluster_identifier refers to, so engine_lifecycle_support defaulted to open-source-rds-extended-support
+  after insights retention first month: 1488 vCPU-Hours x 0.0566 USD = 84.2208 USD, DBISKU0018.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the plan does not tell the aws_rds_cluster that cluster_identifier refers to, so database_insights_mode defaulted to standard
+  after insights retention later months: 34224 vCPU-Hours x 0.2758 USD = 9438.9792 USD, DBISKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the plan does not tell the aws_rds_cluster that cluster_identifier refers to, so database_insights_mode defaulted to standard
+  left out data transfer: Data transfer depends on traffic the plan does not state. Data between zones is stated on the cluster, as client_cross_zone_gb.

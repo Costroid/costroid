@@ -43,7 +43,7 @@ let:
   memory: '(stands("memory") ? attr("memory") : "512").lowerAscii().replace(" ", "")'
   memory_mib: 'memory.endsWith("gb") ? (memory in ["0.5gb", ".5gb"] ? 512 : int(memory.replace("gb", "")) * 1024) : int(memory)'
   platform: '(stands("cpu_architecture") ? attr("cpu_architecture") : "X86_64") == "ARM64" ? "Fargate-ARM-" : "Fargate-"'
-  tasks: 'usage("tasks", stands("scaling_target") && attr("scaling_target").exists(t, t.min_task_count != null) ? int(attr("scaling_target")[0].min_task_count) : 1, "a service starts at the least its scaling keeps")'
+  tasks: 'usage("tasks", stands("scaling_target") && attr("scaling_target").exists(t, has(t.min_task_count) && t.min_task_count != null) ? int(attr("scaling_target")[0].min_task_count) : 1, "a service starts at the least its scaling keeps")'
 location: region()
 not_priced:
   - name: load balancer in use

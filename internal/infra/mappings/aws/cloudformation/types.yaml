@@ -210,7 +210,7 @@ types:
   AWS::AppSync::Api:
     as: aws_appsync_api
     settings:
-      event_config: {from: EventConfig, items: {}}
+      event_config: {from: EventConfig, items: {log_config: {from: LogConfig, items: {}}}}
   AWS::AppSync::ApiCache:
     as: aws_appsync_api_cache
     settings:
@@ -1201,7 +1201,7 @@ types:
     settings:
       cpu: {from: Cpu, later: true}
       memory: {from: Memory, later: true}
-      scaling_target: {from: ScalingTarget, items: {}, later: true}
+      scaling_target: {from: ScalingTarget, items: {min_task_count: MinTaskCount}, later: true}
     ignores:
       cpu_architecture: "CloudFormation has no property for the architecture of its tasks."
   AWS::ECS::Service:
