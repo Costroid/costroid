@@ -615,6 +615,39 @@ func TestActionPricesEachPlanOfADirectory(t *testing.T) {
 	}
 }
 
+// TestActionPricesTheRedactedPlanOfHCPTerraform gives the action the plan HCP
+// Terraform gives to a token that only reads, which holds no configuration.
+// The action reads it beside the .tf files and leaves it there.
+func TestActionPricesTheRedactedPlanOfHCPTerraform(t *testing.T) {
+	s := newShell(t)
+	costroidOnPath(t, s)
+	var whole map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(goldenPlan(t, "update")), &whole); err != nil {
+		t.Fatal(err)
+	}
+	directory := t.TempDir()
+	plan := filepath.Join(directory, "plan.json")
+	write(t, plan, `{"plan_format_version": "1.2", "resource_changes": `+string(whole["resource_changes"])+`}`)
+	r := newPlanRun(t, s, plan, estimatetest.Bundle(t))
+	r.inputs["inputs.infrastructure-optional"] = "true"
+	if code, said, outputs := r.both("", ""); code != 0 || !strings.Contains(said, "write it into the directory of the .tf files it was made of") || outputs["plan.unavailable"] != "plan_unreadable" {
+		t.Errorf("with no .tf file: exit %d, unavailable %q: %s", code, outputs["plan.unavailable"], said)
+	}
+	source, err := os.ReadFile(filepath.Join("..", "infra", "estimate", "testdata", "plans", "update", "main.tf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(directory, "main.tf"), string(source))
+	rows := filepath.Join(s.root, "costroid-rows.jsonl")
+	os.Remove(rows)
+	if code, said, _ := r.both("", ""); code != 0 || estimateRows(t, rows) == 0 {
+		t.Fatalf("exit %d: %s", code, said)
+	}
+	if _, err := os.Stat(plan); err != nil {
+		t.Error(err)
+	}
+}
+
 func TestActionReadsTheUsageFileBesideThePlan(t *testing.T) {
 	s := newShell(t)
 	costroidOnPath(t, s)
