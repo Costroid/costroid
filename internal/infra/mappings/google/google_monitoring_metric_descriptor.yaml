@@ -30,9 +30,9 @@ usage:
 let:
   width: 'attr("value_type", "INT64") == "DISTRIBUTION" ? 80 : 8'
 not_priced:
-  - name: metric volume
+  - name: free data
     note: true
-    reason: The free part and the lower prices past 100,000 MiB are for all the metrics of a billing account together. The estimate states the first price.
+    reason: Google takes the first 150 MiB of each month off the bill of a billing account, for all its metrics together. The estimate states the price without it.
 components:
   - name: metric data
     service: Cloud Monitoring

@@ -44,10 +44,10 @@ not_priced:
     elsewhere: true
     when: 'here && !other_kind'
     reason: Google charges nothing for a migration from MySQL or PostgreSQL to a database of the same kind.
-  - name: tiers
+  - name: free backfill
     note: true
     when: other_kind
-    reason: The lower prices past 2,500 GiB of changes a month and the free first 500 GiB of backfill are for a billing account. The estimate states the price without them.
+    reason: Google takes the first 500 GiB of backfill of each month off the bill of a billing account. The estimate states the price without it.
 components:
   - name: changes
     service: Database Migration

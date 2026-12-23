@@ -6,7 +6,7 @@ google_compute_instance.in_pool
   after memory: 11904 GiB-Hours x 0.00872 USD = 103.80288 USD, 30F0-45DF-F7890 in europe-west3, complete
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
   priced elsewhere boot disk in a storage pool: The boot disk is made in a Hyperdisk Storage Pool, which pays for its capacity, IOPS and throughput. google_compute_storage_pool prices the pool.
-  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 google_compute_storage_pool.advanced
   after capacity: 20480 GiB-Months x 0.247 USD = 5058.56 USD, 8468-0C92-97930 in europe-west3, complete
   after advanced iops: 20000 GiB-Months x 0.0161 USD = 322 USD, 69C5-1799-EA4D0 in europe-west3, complete

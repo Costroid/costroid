@@ -25,7 +25,7 @@ usage:
   pushes:
     kind: number
     unit: pushes
-    description: The notifications the hubs of the namespace send in a month, the 10 million included. They are priced as if the namespace were the only one of its tier in the subscription, which is where Azure adds them up.
+    description: The notifications the hubs of the namespace send in a month, the 10 million included.
 not_priced:
   - name: namespace
     note: true

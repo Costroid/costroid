@@ -8,11 +8,11 @@ google_logging_folder_bucket_config.security
 google_logging_metric.errors
   after metric data: 40 MiB x 0.33 USD = 13.2 USD, C747-6D3A-D4DC150 in global, defaulted_attribute: data_points is 5242880, from the usage file's google_logging_metric.errors, metric_descriptor[0].value_type defaulted to INT64
   note on price steps: Google counts the use of the whole billing account towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
-  note on metric volume: The free part and the lower prices past 100,000 MiB are for all the metrics of a billing account together. The estimate states the first price.
+  note on free data: Google takes the first 150 MiB of each month off the bill of a billing account, for all its metrics together. The estimate states the price without it.
 google_logging_metric.latency
   after metric data: 200 MiB x 0.33 USD = 66 USD, C747-6D3A-D4DC150 in global, assumed_usage: data_points is 2621440, from the usage file's google_logging_metric.latency
   note on price steps: Google counts the use of the whole billing account towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
-  note on metric volume: The free part and the lower prices past 100,000 MiB are for all the metrics of a billing account together. The estimate states the first price.
+  note on free data: Google takes the first 150 MiB of each month off the bill of a billing account, for all its metrics together. The estimate states the price without it.
 google_logging_organization_bucket_config.audit
   after logs stored: 40 GiB x 0.63 USD = 25.2 USD, 2A2B-1516-E46F50 in global, assumed_usage: stored_gb is 40, from the usage file's google_logging_organization_bucket_config.audit
   after logs kept past 30 days: 486 GiB-Months x 0.013 USD = 6.318 USD, 218F-770C-12250 in global, assumed_usage: retained_gb is 486, from the usage file's google_logging_organization_bucket_config.audit
@@ -31,11 +31,11 @@ google_logging_project_sink.security
 google_monitoring_metric_descriptor.carts
   after metric data: 100 MiB x 0.33 USD = 33 USD, C747-6D3A-D4DC150 in global, assumed_usage: data_points is 13107200, from the usage file's google_monitoring_metric_descriptor.carts
   note on price steps: Google counts the use of the whole billing account towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
-  note on metric volume: The free part and the lower prices past 100,000 MiB are for all the metrics of a billing account together. The estimate states the first price.
+  note on free data: Google takes the first 150 MiB of each month off the bill of a billing account, for all its metrics together. The estimate states the price without it.
 google_monitoring_metric_descriptor.sizes
   after metric data: 100 MiB x 0.33 USD = 33 USD, C747-6D3A-D4DC150 in global, assumed_usage: data_points is 1310720, from the usage file's google_monitoring_metric_descriptor.sizes
   note on price steps: Google counts the use of the whole billing account towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
-  note on metric volume: The free part and the lower prices past 100,000 MiB are for all the metrics of a billing account together. The estimate states the first price.
+  note on free data: Google takes the first 150 MiB of each month off the bill of a billing account, for all its metrics together. The estimate states the price without it.
 google_monitoring_uptime_check_config.api
   note on free executions: Google charges nothing for the first million executions of a project in a month. The estimate gives them to the checks of the plan in address order, those that exist first, as if each ran as often as this one.
 google_monitoring_uptime_check_config.counted
