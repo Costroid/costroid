@@ -83,6 +83,7 @@ A resource the estimate cannot price is still named and never counted as zero.
 
 ### Fixed
 
+- A run whose agent searched the web no longer reads as Measured. Anthropic and OpenAI charge for each search beside the tokens, and Costroid counts tokens alone. The comment and the terminal now say how many searches the figure leaves out, what they cost at list, and what the run comes to with them. Budgets still count the tokens only. [Web searches](docs/bases.md#web-searches) has the details.
 - The storage of an Azure SQL database on General Purpose or Business Critical, and of a pool of them, read 23% too low. Azure bills 30% more than the maximum size, for the log.
 - Azure VMs of some sizes, such as `Standard_B2as_v2`, had no compute price, because Azure sells those sizes under several products.
 - The hours of a virtual machine on an Azure dedicated host were counted, and Azure charges the host instead. The host now has the price.
