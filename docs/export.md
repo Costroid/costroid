@@ -28,7 +28,7 @@ The row and its tags each have a contract, published in [Costroid/costroid-schem
 
 [Costroid Platform](#costroid-platform) says which version `costroid export` sends by.
 
-A batch by `integration/v0.16` holds the rows as the file states them, but for the claim each row makes. A batch by `integration/v0.13` lacks [what the newest rows add](#what-the-newest-rows-add). A batch by `integration/v0.12` lacks the column `ResourceId` as well, and export says how many rows lost an id. A batch by `integration/v0.10` lacks it too, and `costroid/resource`, `costroid/monthly_change` and `costroid/project`, which `tags/v0.8` added, and export says how many rows lost one. The release 1.0.0-alpha.49 writes no such tag and sends by `integration/v0.10`.
+A batch by `integration/v0.16` holds the rows as the file states them, but for the claim each row makes. A batch by `integration/v0.13` lacks [what the newest rows add](#what-the-newest-rows-add). A batch by `integration/v0.12` lacks the column `ResourceId` as well, and export says how many rows lost an id. A batch by `integration/v0.10` lacks it too, and `costroid/resource`, `costroid/monthly_change` and `costroid/project`, which `tags/v0.8` added, and export says how many rows lost one.
 
 A batch by a version before `integration/v0.10` lacks all of these too, and differs in three more ways:
 
@@ -39,8 +39,6 @@ A batch by a version before `integration/v0.10` lacks all of these too, and diff
 A row that names a credential in `SubAccountId` states its name in `SubAccountName`, as [A credential's name](#a-credentials-name) says. Every version of the row contract takes text or null there, so the versions above stay as they are.
 
 ### What the newest rows add
-
-> In no release yet: this is on `main`, after 1.0.0-alpha.51. That release writes rows of `focus-row/v0.13` and sends them by `integration/v0.13`.
 
 `focus-row/v0.14` has the columns of the version before it, and adds two kinds of row and one tag. A platform that states no `integration/v0.16` does not know them, so a batch to it differs from the rows file:
 
@@ -106,8 +104,6 @@ The platform needs an integration token, which a tenant administrator creates th
 The platform takes rows only under an installation its tenant has bound, so bind the owner first, as [Bind the owner](#bind-the-owner) shows.
 
 ### An estimate that priced nothing
-
-> In no release yet: this is on `main`, after 1.0.0-alpha.51.
 
 A pull request can hold a plan with no figure. Its page on Costroid Platform should then say so, and must not keep the figure of an earlier commit. A row at zero cannot say it, because zero is an amount. So `costroid infra estimate` writes what it found into the note beside the rows, and `costroid export` sends that to `PUT /estimates/{estimate_id}` of [`integration/v0.16`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.16), with no amount:
 

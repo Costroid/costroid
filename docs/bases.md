@@ -29,8 +29,6 @@ A run read as one set of rows per model sums each model's requests, so the sum n
 
 ### Web searches
 
-> In no release yet: this is on `main`, after 1.0.0-alpha.51. That release leaves web searches out of the cost and says so beside it.
-
 A model provider can run a web search for the agent with its own tool. Anthropic and OpenAI each charge for the search itself, beside the tokens. A request that searched has one row more, of the class `web_search`, with the number of its searches at the price of the catalog's fee row. The cost, every budget and limit, the cap, the pull request's total and the action's `cost` output all count it. The comment's folded details say what part of the cost it is:
 
 ```text

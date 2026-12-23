@@ -20,7 +20,7 @@ A span is named `chat <model>`, of kind client, and runs from the request's `Cha
 | `gen_ai.usage.input_tokens` | Every input token: uncached, cache read and cache write |
 | `gen_ai.usage.output_tokens` | Output tokens |
 | `gen_ai.usage.cache_read.input_tokens`, `gen_ai.usage.cache_write.input_tokens`, `gen_ai.usage.reasoning.output_tokens` | Set when not zero. The cache write count sums every lifetime |
-| `costroid.web_searches` | The web searches the provider ran for the request, set when not zero. Their cost is in `costroid.cost.amount`. In no release yet: this is on `main`, after 1.0.0-alpha.51. |
+| `costroid.web_searches` | The web searches the provider ran for the request, set when not zero. Their cost is in `costroid.cost.amount`. |
 | `gen_ai.conversation.id`, `gen_ai.agent.name`, `gen_ai.agent.version` | The rows' session, agent and agent version |
 | `vcs.repository.url.full`, `vcs.change.id`, `vcs.ref.head.revision`, `cicd.pipeline.run.id` | The repository, pull request, head commit and CI run the rows name |
 | `focus.workload.id` | The workload the rows name in `costroid/workload`, else their agent. |

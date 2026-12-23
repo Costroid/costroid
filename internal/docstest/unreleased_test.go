@@ -18,25 +18,7 @@ var unreleasedMark = regexp.MustCompile("In no release yet: this is on `main`, a
 // table row. Each must stand under a heading whose section opens with the
 // mark, or carry the mark on its own line. A release removes the marks and
 // empties this list.
-var unreleased = []struct{ page, line string }{
-	{"agents.md", "### The web searches of a figure"},
-	{"agents.md", "## Avoidable charges"},
-	{"agents.md", "## When a report is too long"},
-	{"troubleshooting.md", "| `The machine block has no room in this comment.` |"},
-	{"infrastructure.md", "### Data that a free endpoint carries"},
-	{"bases.md", "### Web searches"},
-	{"export.md", "### An estimate that priced nothing"},
-	{"export.md", "### What the newest rows add"},
-	{"infrastructure.md", "#### The change at each SKU"},
-	{"otlp.md", "| `costroid.web_searches` |"},
-	{"reconcile.md", "Web searches are no tokens,"},
-	{"infrastructure.md", "| `aws_ebs_volume` that states no `type` |"},
-	{"infrastructure.md", "| `aws_db_instance` with PostgreSQL, MySQL or MariaDB, and"},
-	{"infrastructure.md", "| `aws_docdb_cluster_instance` of a cluster on version 4.0"},
-	{"infrastructure.md", "| `aws_neptune_cluster_instance` of a cluster on engine 1.1.0.0"},
-	{"infrastructure.md", "| `azurerm_managed_disk` of `Premium_LRS` that states its zone"},
-	{"infrastructure.md", "| `azurerm_service_plan` of size `S1` to `S3`"},
-}
+var unreleased = []struct{ page, line string }{}
 
 // latestRelease is the version of the first release CHANGELOG.md describes.
 func latestRelease(t *testing.T) string {

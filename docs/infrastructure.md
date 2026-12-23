@@ -1503,8 +1503,6 @@ The first row of an instance that a change makes smaller, estimated with `--proj
 
 #### The change at each SKU
 
-> In no release yet: this is on `main`, after 1.0.0-alpha.51.
-
 A bill charges each SKU on lines of its own, so a resource's change as one figure cannot be put beside it. `costroid/sku_monthly_change` splits it. That instance leaves one size for a smaller one and keeps its disk, and its rows read:
 
 | `SkuMeter` | `ListCost` | `costroid/sku_monthly_change` |
@@ -3137,7 +3135,7 @@ Each rule comes from the provider's own page, which the comment links. These are
 | Resource | Offered | When it already runs | The provider's page |
 | -------- | ------- | -------------------- | ------------------- |
 | `aws_ebs_volume`, and the root volume of an `aws_instance` | `gp2` to `gp3`, with the IOPS and the throughput `gp2` gives at the size | Offered | [Amazon EBS](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html) |
-| `aws_ebs_volume` that states no `type` | `gp3`, the same way. AWS makes such a volume `gp2`. In no release yet: this is on `main`, after 1.0.0-alpha.51. | Offered | [Amazon EBS](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html) |
+| `aws_ebs_volume` that states no `type` | `gp3`, the same way. AWS makes such a volume `gp2`. | Offered | [Amazon EBS](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html) |
 | `aws_launch_template` for its first volume, and `aws_instance` for its one extra volume | `gp2` to `gp3`, the same way | Not offered | [Amazon EBS](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html) |
 | `aws_ebs_volume` | `io1` above 32,000 IOPS to `io2` | Offered | [Amazon EBS](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html) |
 | `aws_opensearch_domain`, `aws_elasticsearch_domain` | `gp2` to `gp3`, on `t3`, `c5`, `m5` and `r5` instances and the Graviton types from the sixth generation | Not offered | [AWS](https://aws.amazon.com/blogs/big-data/lower-your-amazon-opensearch-service-storage-cost-with-gp3-amazon-ebs-volumes/) |
@@ -3147,9 +3145,9 @@ Each rule comes from the provider's own page, which the comment links. These are
 | `aws_memorydb_cluster` | Redis OSS 7 to Valkey | An upgrade | [AWS](https://aws.amazon.com/blogs/database/amazon-elasticache-and-amazon-memorydb-announce-support-for-valkey/) |
 | `aws_db_instance`, and an `aws_rds_cluster` in three zones, with PostgreSQL or MySQL | A version with standard support | An upgrade | [Amazon RDS](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html) |
 | `aws_rds_cluster` with Aurora | A version with standard support | An upgrade | [Amazon Aurora](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/extended-support-charges.html) |
-| `aws_db_instance` with PostgreSQL, MySQL or MariaDB, and `aws_rds_cluster_instance` with Aurora | `t3`, `m5` and `r5` classes to the same size of `t4g`, `m6g` and `r6g`, where the version runs on it. In no release yet: this is on `main`, after 1.0.0-alpha.51. | Offered. AWS takes the database down to change its class | [AWS](https://aws.amazon.com/blogs/database/key-considerations-in-moving-to-graviton2-for-amazon-rds-and-amazon-aurora-databases/) |
-| `aws_docdb_cluster_instance` of a cluster on version 4.0 or later | `t3` and `r5` classes to the same size of `t4g` and `r6g`. In no release yet: this is on `main`, after 1.0.0-alpha.51. | Offered. AWS takes the database down to change its class | [AWS](https://aws.amazon.com/blogs/database/achieve-better-performance-on-amazon-documentdb-with-aws-graviton2-instances/) |
-| `aws_neptune_cluster_instance` of a cluster on engine 1.1.0.0 or later | The same classes. AWS says that [large analytical queries](https://docs.aws.amazon.com/neptune/latest/userguide/instance-types.html) can run a little slower on them. In no release yet: this is on `main`, after 1.0.0-alpha.51. | Offered, with the same downtime | [AWS](https://docs.aws.amazon.com/neptune/latest/userguide/engine-releases-1.1.0.0.html) |
+| `aws_db_instance` with PostgreSQL, MySQL or MariaDB, and `aws_rds_cluster_instance` with Aurora | `t3`, `m5` and `r5` classes to the same size of `t4g`, `m6g` and `r6g`, where the version runs on it. | Offered. AWS takes the database down to change its class | [AWS](https://aws.amazon.com/blogs/database/key-considerations-in-moving-to-graviton2-for-amazon-rds-and-amazon-aurora-databases/) |
+| `aws_docdb_cluster_instance` of a cluster on version 4.0 or later | `t3` and `r5` classes to the same size of `t4g` and `r6g`. | Offered. AWS takes the database down to change its class | [AWS](https://aws.amazon.com/blogs/database/achieve-better-performance-on-amazon-documentdb-with-aws-graviton2-instances/) |
+| `aws_neptune_cluster_instance` of a cluster on engine 1.1.0.0 or later | The same classes. AWS says that [large analytical queries](https://docs.aws.amazon.com/neptune/latest/userguide/instance-types.html) can run a little slower on them. | Offered, with the same downtime | [AWS](https://docs.aws.amazon.com/neptune/latest/userguide/engine-releases-1.1.0.0.html) |
 | `aws_docdb_cluster` with version 3.6 | Version 5.0 | An upgrade | [Amazon DocumentDB](https://docs.aws.amazon.com/documentdb/latest/devguide/docdb-mvu.html) |
 | `aws_eks_cluster` | A version with standard support | An upgrade | [Amazon EKS](https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html) |
 | `aws_elasticache_cluster`, `aws_elasticache_replication_group` | Redis OSS 7.1 | An upgrade | [Amazon ElastiCache](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/extended-support-charges.html) |
@@ -3158,8 +3156,8 @@ Each rule comes from the provider's own page, which the comment links. These are
 | `google_container_cluster` | A version with standard support | An upgrade | [GKE](https://cloud.google.com/kubernetes-engine/pricing) |
 | `azurerm_postgresql_flexible_server` | PostgreSQL 16 | An upgrade | [Microsoft](https://learn.microsoft.com/en-us/azure/postgresql/configure-maintain/extended-support) |
 | `azurerm_mysql_flexible_server` | MySQL 8.4 | An upgrade | [Microsoft](https://learn.microsoft.com/en-us/azure/mysql/concepts-version-policy) |
-| `azurerm_managed_disk` of `Premium_LRS` that states its zone, attached with `caching` set to `None` | `PremiumV2_LRS`, with the IOPS, the throughput and the sector size Premium SSD gives at the size. In no release yet: this is on `main`, after 1.0.0-alpha.51. | Not offered | [Microsoft](https://learn.microsoft.com/en-us/azure/virtual-machines/disks-types) |
-| `azurerm_service_plan` of size `S1` to `S3` or `P1v2` to `P3v2` | `P0v3`, `P1v3` or `P2v3`, the size with the same vCPUs. In no release yet: this is on `main`, after 1.0.0-alpha.51. | Not offered | [Microsoft](https://azure.microsoft.com/en-us/blog/new-azure-app-service-plans-fuel-greater-choice-and-savings/) |
+| `azurerm_managed_disk` of `Premium_LRS` that states its zone, attached with `caching` set to `None` | `PremiumV2_LRS`, with the IOPS, the throughput and the sector size Premium SSD gives at the size. | Not offered | [Microsoft](https://learn.microsoft.com/en-us/azure/virtual-machines/disks-types) |
+| `azurerm_service_plan` of size `S1` to `S3` or `P1v2` to `P3v2` | `P0v3`, `P1v3` or `P2v3`, the size with the same vCPUs. | Not offered | [Microsoft](https://azure.microsoft.com/en-us/blog/new-azure-app-service-plans-fuel-greater-choice-and-savings/) |
 
 An offer needs all of this:
 
@@ -3192,8 +3190,6 @@ For a resource that already runs, "An upgrade" in the table means that the comme
 - **A newer instance type.** `m5`, `c5`, `r5` and `i3` present their disks as NVMe devices or need the ENA driver, so an old image may not start. Check the image first.
 
 ### Data that a free endpoint carries
-
-> In no release yet: this is on `main`, after 1.0.0-alpha.51.
 
 A NAT gateway charges for each GB that passes it. Data to S3 and DynamoDB does not have to: AWS makes no charge for a gateway endpoint, which takes that data to buckets and tables of the same Region by another route. When a pull request adds or changes a NAT gateway and its network has no such endpoint, the comment says what a GB costs:
 
