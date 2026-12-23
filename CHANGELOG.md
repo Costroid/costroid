@@ -49,6 +49,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - A PostgreSQL flexible server on Azure of a series that Azure prices by the vCore, such as `GP_Standard_D2s_v3`, had no compute price. It is now the size's vCores times that price, twice with high availability.
 - A PostgreSQL flexible server written with `azapi`, Bicep or Pulumi that states no storage size was left out whole. Now only its storage is.
 - A merge whose pipeline GitLab cancelled, because another push followed at once, had no merge fact. The next run of `costroid:merged` sends it.
+- On GitLab, a project whose push to the default branch starts no other job now sends its merges. Before, GitLab started no pipeline there.
 - A merge or a close that came after the job's token goes with the next run of `costroid merged`, which says how many wait. Costroid Platform refuses them under the earlier token.
 - The estimate said that a provider's region could not be resolved where the provider stated none.
 - With two `google` provider blocks in a plan, the first five global forwarding rules of a project were counted once for each block.
