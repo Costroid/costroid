@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/focus-row/v0.11/row.schema.json",
-  "title": "Costroid FOCUS row, version 0.11",
+  "$id": "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/focus-row/v0.12/row.schema.json",
+  "title": "Costroid FOCUS row, version 0.12",
   "description": "One FOCUS 1.5 Cost and Usage row: one model request, one token class, or one part of an infrastructure estimate. In JSON lines every column is present and an absent value is null, except x_CostroidMeasuredCost, which a strict row alone carries. In CSV an absent value is an empty cell, and Tags, RequesterDetails and SkuPriceDetails are serialized JSON.",
   "type": "object",
   "additionalProperties": false,
@@ -168,7 +168,7 @@
     "SubAccountId": { "$ref": "#/$defs/nullableText" },
     "SubAccountName": { "$ref": "#/$defs/nullableText" },
     "Tags": {
-      "$ref": "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/tags/v0.7/tags.schema.json"
+      "$ref": "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/tags/v0.8/tags.schema.json"
     },
     "x_CostroidCatalogVersion": {
       "description": "The price catalog version that priced the row.",

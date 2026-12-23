@@ -24,6 +24,8 @@ var unreleased = []struct{ page, line string }{
 	{"policy.md", "- An estimate of a CloudFormation change set holds only"},
 	{"policy.md", "- An estimate of a plan that [leaves resources out]"},
 	{"infrastructure.md", "### A plan that leaves resources out"},
+	{"infrastructure.md", "### The resource a row prices"},
+	{"export.md", "A batch by `integration/v0.12` holds the rows"},
 	{"troubleshooting.md", "| `costroid: warning: the plan is not complete"},
 	{"agents.md", "An object is [`costroid.result/0.21`]"},
 	{"infrastructure.md", "A CloudFormation change set lists only"},

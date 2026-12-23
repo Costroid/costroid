@@ -13,6 +13,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/Costroid/costroid/internal/decimal"
+	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/infra/mapping"
 	"github.com/Costroid/costroid/internal/infra/mappings"
@@ -249,5 +250,92 @@ func TestThePartsTheChangeAddsWithNoPriceAreNamed(t *testing.T) {
 	}
 	if len(result.Resources) < 4 {
 		t.Fatalf("%d resources", len(result.Resources))
+	}
+}
+
+// TestARowNamesItsResourceAndTheFirstItsChange prices the update plan, which
+// makes an instance smaller, takes a volume away and leaves a NAT gateway as it
+// is, for the project network. Every row names its resource and the project,
+// and the first row of each resource alone states its change: what the notes
+// state, below zero for the two that cost less, and 0 for the third. The page
+// shows the instance's.
+func TestARowNamesItsResourceAndTheFirstItsChange(t *testing.T) {
+	f := newFixture(t)
+	result, data := f.run(t, filepath.Join("testdata", "plans", "update"))
+	changes := map[string]string{}
+	parts := map[string]int{}
+	for n, row := range result.Rows(RowOptions{Source: "infrastructure", Plan: data, Project: "network"}) {
+		resource := row.Tags[focus.TagResource]
+		if resource == "" || resource != focusfile.Resource(row.ChargeDescription) || row.Tags[focus.TagProject] != "network" {
+			t.Errorf("row %d names %q of %q: %s", n+1, resource, row.Tags[focus.TagProject], row.ChargeDescription)
+		}
+		change, stated := row.Tags[focus.TagMonthlyChange]
+		if stated != (parts[resource] == 0) {
+			t.Errorf("part %d of %s states the change %q", parts[resource]+1, resource, change)
+		}
+		if parts[resource]++; stated {
+			changes[resource] = change
+			if notes := focusfile.ReadNotes(row.ChargeDescription); notes.Change == nil || notes.Change.String() != change {
+				t.Errorf("%s states the change %s, and its notes %v", resource, change, notes.Change)
+			}
+		}
+	}
+	if want := map[string]string{"aws_ebs_volume.old": "-4", "aws_instance.app": "-14.88", "aws_nat_gateway.main": "0"}; !maps.Equal(changes, want) || parts["aws_instance.app"] != 2 {
+		t.Errorf("the changes are %v over %v parts, want %v", changes, parts, want)
+	}
+
+	page, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "infrastructure.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, section, _ := strings.Cut(string(page), "### The resource a row prices\n")
+	_, block, _ := strings.Cut(section, "```json\n")
+	shown, _, _ := strings.Cut(block, "\n```")
+	want := map[string]string{focus.TagResource: "aws_instance.app", focus.TagMonthlyChange: changes["aws_instance.app"], focus.TagProject: "network"}
+	var tags map[string]string
+	if err := json.Unmarshal([]byte(shown), &tags); err != nil || !maps.Equal(tags, want) {
+		t.Errorf("the page shows %s, want %v: %v", shown, want, err)
+	}
+}
+
+// TestAMonthlyChangeLeavesOutAPartPricedOnOneSide holds the tag to the change
+// the comment states: a part with a price on one side of the change is in the
+// notes' change, and not in the tag's.
+func TestAMonthlyChangeLeavesOutAPartPricedOnOneSide(t *testing.T) {
+	oneSided := 0
+	f := newFixture(t)
+	result, data := f.run(t, filepath.Join("testdata", "plans", "pulumi-shop"))
+	for _, row := range result.Rows(RowOptions{Source: "infrastructure", Plan: data}) {
+		notes := focusfile.ReadNotes(row.ChargeDescription)
+		change, stated := row.Tags[focus.TagMonthlyChange]
+		if stated && change != notes.Increase().String() {
+			t.Errorf("%s states the change %s, and the comment counts %s", row.Tags[focus.TagResource], change, notes.Increase())
+		}
+		if stated && notes.OneSided.Sign() != 0 {
+			oneSided++
+			if change == notes.Change.String() {
+				t.Errorf("%s states %s, a change with a part priced on one side", row.Tags[focus.TagResource], change)
+			}
+		}
+	}
+	if oneSided == 0 {
+		t.Error("no resource of the plan has a part priced on one side")
+	}
+}
+
+// TestAnEstimateWithNoResourceNamesNone estimates a plan of nothing for a
+// project. Its one row names the project, and no resource and no change.
+func TestAnEstimateWithNoResourceNamesNone(t *testing.T) {
+	rows := (&Result{}).Rows(RowOptions{Source: "infrastructure", Project: "network"})
+	if len(rows) != 1 {
+		t.Fatalf("%d rows", len(rows))
+	}
+	for _, key := range []string{focus.TagResource, focus.TagMonthlyChange} {
+		if value, stated := rows[0].Tags[key]; stated {
+			t.Errorf("the row states %s %q", key, value)
+		}
+	}
+	if rows[0].Tags[focus.TagProject] != "network" {
+		t.Errorf("the row's tags are %v", rows[0].Tags)
 	}
 }

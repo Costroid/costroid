@@ -80,29 +80,27 @@ func breaks(t *testing.T, schema *jsonschema.Schema, value string) error {
 const (
 	recordedRowContract       = "focus-row/v0.9"
 	recordedRowContractSHA256 = "1eeca62b9282810bed1b5f8f5ff15437fefe8b7dc60205720a73e207a9bdb7a6"
+	recordedTagSet            = "testdata/tags-v0.7.schema.json"
+	recordedTagSetSHA256      = "50007a6c34604af75494d44f88fcdd73711208817ea5c36c174491b89a9f1d81"
+	recordedTagSetAddress     = "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/tags/v0.7/tags.schema.json"
 )
 
 // demoRowsSchema compiles focus-row/v0.9 with tags/v0.7 beside it, the
 // contracts the demo's rows follow.
 func demoRowsSchema(t *testing.T) *jsonschema.Schema {
 	t.Helper()
-	return rowsUnder(t, "testdata/focus-row-v0.9.schema.json", recordedRowContractSHA256)
+	return publishedContract{
+		path: "testdata/focus-row-v0.9.schema.json", sha256: recordedRowContractSHA256,
+		beside: map[string]publishedContract{recordedTagSetAddress: {path: recordedTagSet, sha256: recordedTagSetSHA256}},
+	}.compile(t)
 }
 
-// writtenRows compiles focus-row/v0.11 with tags/v0.7 beside it, the
+// writtenRows compiles focus-row/v0.12 with tags/v0.8 beside it, the
 // contracts run and ingest-run write rows under.
 func writtenRows(t *testing.T) *jsonschema.Schema {
 	t.Helper()
-	return rowsUnder(t, workloadRowContract, workloadRowContractSHA256)
-}
-
-// rowsUnder compiles a row contract with tags/v0.7 beside it, which keeps
-// costroid/origin as tags/v0.6 defines it, and adds the uncached price each
-// cache row states.
-func rowsUnder(t *testing.T, path, sha256 string) *jsonschema.Schema {
-	t.Helper()
 	return publishedContract{
-		path: path, sha256: sha256,
+		path: workloadRowContract, sha256: workloadRowContractSHA256,
 		beside: map[string]publishedContract{workloadTagSetAddress: {path: workloadTagSet, sha256: workloadTagSetSHA256}},
 	}.compile(t)
 }

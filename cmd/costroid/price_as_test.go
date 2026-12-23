@@ -384,7 +384,7 @@ func ingestIn(t *testing.T, head, source string, more ...string) (string, string
 }
 
 // TestAMappedRowMeetsThePublishedContracts holds every row of a mapped run to
-// focus-row/v0.11, with tags/v0.7 beside it, as Costroid/costroid-schemas
+// focus-row/v0.12, with tags/v0.8 beside it, as Costroid/costroid-schemas
 // publishes them: a mapped row is a row of the contract, its costroid/model
 // keeps the reported name, and its SkuId names the model that priced it. A
 // name with an @ version stands in the tag set's pattern too.

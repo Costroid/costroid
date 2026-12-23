@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -36,8 +37,8 @@ const currency = "USD"
 // The row contract and the tag set the rows follow, as Costroid/costroid-schemas
 // publishes them.
 const (
-	RowContract = "focus-row/v0.11"
-	TagSet      = "tags/v0.7"
+	RowContract = "focus-row/v0.12"
+	TagSet      = "tags/v0.8"
 )
 
 // Rows are the estimate's rows: one for each part priced after the change,
@@ -61,6 +62,9 @@ func (r *Result) Rows(o RowOptions) []focus.Row {
 		address string
 		part    Priced
 		notes   focusfile.Notes
+		// first says that the row is the resource's first, the one that states
+		// its change.
+		first bool
 	}
 	var entries []entry
 	unmatched, leftOut, unpriced := 0, 0, 0
@@ -90,7 +94,7 @@ func (r *Result) Rows(o RowOptions) []focus.Row {
 			if n == 0 {
 				prior, change, oneSided = before, after.Sub(before), resource.OneSided
 			}
-			entries = append(entries, entry{resource.Address, part, focusfile.Notes{Prior: &prior, Change: &change, OneSided: oneSided}})
+			entries = append(entries, entry{resource.Address, part, focusfile.Notes{Prior: &prior, Change: &change, OneSided: oneSided}, n == 0})
 		}
 	}
 	if len(entries) == 0 {
@@ -103,7 +107,7 @@ func (r *Result) Rows(o RowOptions) []focus.Row {
 		}
 		if ok {
 			prior, change := decimal.Decimal{}, decimal.Decimal{}
-			entries = append(entries, entry{address, part, focusfile.Notes{Prior: &prior, Change: &change}})
+			entries = append(entries, entry{address, part, focusfile.Notes{Prior: &prior, Change: &change}, true})
 		}
 	}
 	if len(entries) > 0 {
@@ -116,7 +120,11 @@ func (r *Result) Rows(o RowOptions) []focus.Row {
 	rows := make([]focus.Row, 0, len(entries))
 	for _, e := range entries {
 		e.notes.Covers, e.notes.Project = r.Covers, o.Project
-		rows = append(rows, r.row(o, standIn, e.address, e.part, e.notes))
+		row := r.row(o, standIn, e.address, e.part, e.notes)
+		if e.first && e.address != "" {
+			row.Tags[focus.TagMonthlyChange] = e.notes.Increase().String()
+		}
+		rows = append(rows, row)
 	}
 	return rows
 }
@@ -176,7 +184,7 @@ func (r *Result) row(o RowOptions, standIn, address string, part Priced, notes f
 		BillingAccount: o.BillingAccount, Provider: part.Provider,
 		ServiceName: part.Service, ServiceCategory: part.Category,
 		SkuID: part.SkuID, SkuMeter: part.Component, SkuPriceID: part.SkuPriceID, Region: part.Region,
-		Tags:  r.tags(o, part),
+		Tags:  r.tags(o, address, part),
 		RowID: focus.RowIdentity(standIn+":"+address+":"+part.Component, focus.TokenClass(part.Component)),
 	}.Row()
 	if part.Spot {
@@ -190,10 +198,17 @@ func (r *Result) row(o RowOptions, standIn, address string, part Priced, notes f
 	return row
 }
 
-// tags are the row's tags: the estimate's, then the part's quality and the
-// bundle it was priced from, which no tag the CI system names replaces.
-func (r *Result) tags(o RowOptions, part Priced) map[string]string {
+// tags are the row's tags: the estimate's, then the project and the resource
+// the row is of, the part's quality and the bundle it was priced from. No tag
+// the CI system names replaces one of them.
+func (r *Result) tags(o RowOptions, address string, part Priced) map[string]string {
 	tags := focusfile.EstimateTags(o.Source, o.Tags)
+	if o.Project != "" {
+		tags[focus.TagProject] = o.Project
+	}
+	if address != "" {
+		tags[focus.TagResource] = outsideAddress.ReplaceAllLiteralString(shortened(address), "?")
+	}
 	if r.BundleID == "" {
 		// The plan needed no price, so no bundle was built for it.
 		return tags
@@ -224,6 +239,10 @@ func shortened(address string) string {
 	}
 	return cut(address, keptAddress+digestEnding)
 }
+
+// outsideAddress are the characters tags/v0.8 takes in no address. The key of
+// an instance can hold any.
+var outsideAddress = regexp.MustCompile(`[^A-Za-z0-9 .,:;()'=_/+?#\[\]"-]`)
 
 // digestEnding is the length of "...#" and 12 digits.
 const digestEnding = 16

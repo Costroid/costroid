@@ -22,17 +22,17 @@ import (
 // Costroid/costroid-schemas publishes them, each copied and held to its
 // SHA-256:
 //
-//	git show main:focus-row/v0.11/row.schema.json | sha256sum
-//	git show 5ac7522:tags/v0.7/tags.schema.json | sha256sum
+//	git show main:focus-row/v0.12/row.schema.json | sha256sum
+//	git show main:tags/v0.8/tags.schema.json | sha256sum
 //
 // The row contract names the tag set by its address, so the tag set's copy
 // stands at that address when the row contract is compiled.
 const (
-	rowContract       = "testdata/focus-row-v0.11.schema.json"
-	rowContractSHA256 = "0982b929060089d93a0f454239e283062de566ff4ad6a93bfa671d40307df4a9"
-	tagSet            = "testdata/tags-v0.7.schema.json"
-	tagSetSHA256      = "50007a6c34604af75494d44f88fcdd73711208817ea5c36c174491b89a9f1d81"
-	tagSetAddress     = "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/tags/v0.7/tags.schema.json"
+	rowContract       = "testdata/focus-row-v0.12.schema.json"
+	rowContractSHA256 = "fddb27b113ad37b84389eda53062526a5226bf7b583eec25bded7f5ca9b664cf"
+	tagSet            = "testdata/tags-v0.8.schema.json"
+	tagSetSHA256      = "3605a2305b7dadf338c2fdf61b782dbb87e608cea36f7aee1abee72dfa84794e"
+	tagSetAddress     = "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/tags/v0.8/tags.schema.json"
 )
 
 func compileContract(t *testing.T) *jsonschema.Schema {
@@ -68,7 +68,7 @@ func compileContract(t *testing.T) *jsonschema.Schema {
 }
 
 // TestEveryGoldenRowHoldsToItsContracts checks each row every golden writes
-// against focus-row/v0.11 and tags/v0.7, with the tags a CI job adds, and
+// against focus-row/v0.12 and tags/v0.8, with the tags a CI job adds, and
 // checks the two tags that state where the figure came from.
 func TestEveryGoldenRowHoldsToItsContracts(t *testing.T) {
 	schema := compileContract(t)
@@ -140,8 +140,50 @@ func TestAForEachKeyCannotForgeARowsQualityOrNotes(t *testing.T) {
 		if kept, _, shortened := strings.Cut(got, "...#"); !strings.HasPrefix(want, kept) || !shortened && kept != want {
 			t.Errorf("the resource reads %q, want %q", got, want)
 		}
+		if tag := row.Tags[focus.TagResource]; tag != RowAddress(address) {
+			t.Errorf("the tag names %q, want %q", tag, RowAddress(address))
+		}
 		if length := utf8.RuneCountInString(row.ChargeDescription); length > focusfile.MaxText {
 			t.Errorf("the description is %d characters: %s", length, row.ChargeDescription)
+		}
+	}
+}
+
+// TestAResourceTagTakesAnyKey names instances by keys the tag set refuses: a
+// tag, a character of another alphabet, and one past the limit. Each such
+// character becomes a question mark, a long address is cut and ends in its
+// digest, and every row holds to the contract.
+func TestAResourceTagTakesAnyKey(t *testing.T) {
+	schema := compileContract(t)
+	f := newFixture(t)
+	doc := readDocument(t, "testdata/plans/minimal")
+	long := strings.Repeat("ü<b>", 80)
+	for key, want := range map[string]string{
+		"<b>@team`":  `aws_instance.a["?b??team?"]`,
+		"şube 1; ek": `aws_instance.a["?ube 1; ek"]`,
+		long:         RowAddress(strings.NewReplacer("ü", "?", "<", "?", ">", "?").Replace(`aws_instance.a["` + long + `"]`)),
+	} {
+		change := doc.changes()[0]
+		change["address"], change["name"], change["index"] = `aws_instance.a["`+key+`"]`, "a", key
+		var out bytes.Buffer
+		w := focus.NewWriter(&out)
+		for _, row := range estimateOf(t, f, doc.with([]map[string]any{change}), &usage.File{}).Rows(RowOptions{Source: "infrastructure"}) {
+			got := row.Tags[focus.TagResource]
+			if kept, _, cut := strings.Cut(want, "...#"); !strings.HasPrefix(got, kept) || !cut && got != want || len(got) > 256 {
+				t.Errorf("the tag names %q, want %q", got, want)
+			}
+			if err := w.Write(row); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for _, line := range strings.Split(strings.TrimSuffix(out.String(), "\n"), "\n") {
+			instance, err := jsonschema.UnmarshalJSON(strings.NewReader(line))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := schema.Validate(instance); err != nil {
+				t.Errorf("%q: the row breaks the contract: %v", key, err)
+			}
 		}
 	}
 }

@@ -79,8 +79,11 @@ func (c contract) path() string {
 	return "/api/integration/v" + c.Version
 }
 
-// Version 0.10 carries rows of focus-row/v0.11 and tags of tags/v0.7, the ones
+// Version 0.12 carries rows of focus-row/v0.12 and tags of tags/v0.8, the ones
 // this binary writes, so it is the one version that takes a row as it stands.
+// Version 0.11 changed no row. Version 0.10 carries rows of focus-row/v0.11 and
+// tags of tags/v0.7: the same columns, without the resource, the project and
+// the change of an estimate's row.
 // Versions 0.8 and 0.9 carry rows of focus-row/v0.8, whose request key means
 // less than these rows' does, so export sends by neither.
 // Version 0.7 is 0.6 with rows of focus-row/v0.6 and tags of tags/v0.5, a
@@ -94,33 +97,34 @@ func (c contract) path() string {
 // sent before it read the platform's contract, so it is also what export
 // sends when the token may not read GET /identity.
 var (
+	contractV12 = contract{Version: "0.12", TagSet: "tags/v0.8", FocusRow: "focus-row/v0.12"}
 	contractV10 = contract{Version: "0.10", TagSet: "tags/v0.7", FocusRow: "focus-row/v0.11"}
 	contractV07 = contract{Version: "0.7", TagSet: "tags/v0.5", FocusRow: "focus-row/v0.6"}
 	contractV04 = contract{Version: "0.4", TagSet: "tags/v0.4", FocusRow: "focus-row/v0.5"}
 	contractV03 = contract{Version: "0.3", TagSet: "tags/v0.4", FocusRow: "focus-row/v0.5"}
 	contractV02 = contract{Version: "0.2", TagSet: "tags/v0.2", FocusRow: "focus-row/v0.3"}
 	// exportContracts are the versions export sends by, newest first.
-	exportContracts = []contract{contractV10, contractV07, contractV06, contractV04, contractV03, contractV02}
+	exportContracts = []contract{contractV12, contractV10, contractV07, contractV06, contractV04, contractV03, contractV02}
 )
 
 // bindsAttemptAndPull reports a version that binds a batch to its run's
 // attempt, and a pull_request run's token_verified rows to the pull request
 // its token names.
 func (c contract) bindsAttemptAndPull() bool {
-	return c == contractV10 || c == contractV07
+	return c.takesFocus15() || c == contractV07
 }
 
-// takesRowsAsWritten reports a version whose rows and tags are the ones this
-// binary writes: the columns of FOCUS 1.5 and the request key, every tag of
-// tags/v0.7, and an estimate's PricingCategory Dynamic.
-func (c contract) takesRowsAsWritten() bool {
-	return c == contractV10
+// takesFocus15 reports a version whose rows are in the columns this binary
+// writes: those of FOCUS 1.5 and the request key, with an estimate's
+// PricingCategory Dynamic.
+func (c contract) takesFocus15() bool {
+	return c == contractV12 || c == contractV10
 }
 
 // focusVersion is the FOCUS version the rows of the version follow, which
 // Costroid-Focus-Version states.
 func (c contract) focusVersion() string {
-	if c.takesRowsAsWritten() {
+	if c.takesFocus15() {
 		return "1.5"
 	}
 	return "1.4"
@@ -191,11 +195,12 @@ integration token in COSTROID_PLATFORM_TOKEN.`,
 		{Heading: "The rows", Body: []cli.Block{cli.Text(`With --rows -, export reads the rows from standard input. A line that says
 the rows file is kept then says no such thing: there is no file.`)}},
 		{Heading: "Sending a batch", Body: []cli.Block{cli.Text(`It reads GET /identity first and
-sends by integration/v0.10, or by v0.7, v0.6, v0.4, v0.3 or v0.2 to a platform
-that states no later version, and names the version on standard error. By v0.10
-the rows go in the columns of FOCUS 1.5, as the file states them. By an earlier
-version they go in those of FOCUS 1.4, without the tags that version does not
-define, and export counts the rows that lost one. A rows file an earlier
+sends by integration/v0.12, or by v0.10, v0.7, v0.6, v0.4, v0.3 or v0.2 to a
+platform that states no later version, and names the version on standard error.
+By v0.12 the rows go in the columns of FOCUS 1.5, as the file states them. By
+v0.10 they go in the same columns, and by an earlier version in those of FOCUS
+1.4. Either way they go without the tags that version does not define, and
+export counts the rows that lost one. A rows file an earlier
 release wrote names no request, so it goes by v0.7 or earlier. Outside GitHub
 Actions a token without identity:read still sends, by v0.2, with a warning.
 --platform-url is the platform's
@@ -739,7 +744,7 @@ func sendBatch(ctx context.Context, flags exportFlags, target *platform, getenv 
 	if err != nil {
 		return sentBatch{}, err
 	}
-	for _, key := range unsentTags {
+	for _, key := range target.version.unsentTags() {
 		if count := stamped.unsent[key]; count > 0 {
 			cli.Say(stderr, "costroid: the batch leaves %s out of %d %s: integration %s does not define it\n", key, count, plural("row", count), target.version.Version)
 		}
@@ -809,7 +814,7 @@ func everyRowStatesFocus15(data []byte) bool {
 }
 
 // versions are the contract versions the rows can go by, newest first. A
-// version that takes rows as this binary writes them requires the key of the
+// version whose rows are in the columns of FOCUS 1.5 requires the key of the
 // request on every model request's row, and a row an earlier release wrote
 // names no request. So such a file goes by the version its rows were written
 // for, and export says so.
@@ -817,7 +822,7 @@ func (h heldRows) versions(stderr io.Writer) []contract {
 	if h.focus15 {
 		return exportContracts
 	}
-	earlier := slices.DeleteFunc(slices.Clone(exportContracts), contract.takesRowsAsWritten)
+	earlier := slices.DeleteFunc(slices.Clone(exportContracts), contract.takesFocus15)
 	cli.Say(stderr, "costroid: %s holds rows an earlier release wrote, which name no request, so export sends them by integration/v%s or earlier\n", h.from, earlier[0].Version)
 	return earlier
 }
@@ -828,7 +833,7 @@ type stampedRows struct {
 	body     []byte
 	verified int
 	pulls    []pullRequest
-	// unsent counts, by key, the rows that lost one of the unsentTags.
+	// unsent counts, by key, the rows that lost one of the version's unsentTags.
 	unsent map[string]int
 }
 
@@ -836,7 +841,7 @@ type stampedRows struct {
 func (h heldRows) stamped(claim runClaim, version contract) (stampedRows, error) {
 	lines, verified, pulls, unsent := stampRows(h.data, claim, version)
 	write := focus.WriteFocus14CSV
-	if version.takesRowsAsWritten() {
+	if version.takesFocus15() {
 		write = focus.WriteCSV
 	}
 	var body bytes.Buffer
@@ -1221,11 +1226,26 @@ type pullRequest struct {
 	repository, number string
 }
 
-// unsentTags are the keys of the tag set the rows follow that the integration
-// versions before 0.10 do not define: each names tags/v0.5 or an earlier set,
-// and those reject a key under costroid/ they do not define. A batch by such a
-// version leaves them out, and export says how many rows lost one.
-var unsentTags = []string{focus.TagWorkload, focus.TagUncachedUnitPrice, focus.TagEstimateQuality, focus.TagPriceBundle}
+// The keys tags/v0.8 and tags/v0.7 added to the tag set before each.
+var (
+	tagsOfV08 = []string{focus.TagResource, focus.TagMonthlyChange, focus.TagProject}
+	tagsOfV07 = []string{focus.TagWorkload, focus.TagUncachedUnitPrice, focus.TagEstimateQuality, focus.TagPriceBundle}
+)
+
+// unsentTags are the keys of the tag set the rows follow that the version does
+// not define. Version 0.10 names tags/v0.7, and each before it tags/v0.5 or an
+// earlier set. A tag set rejects a key under costroid/ it does not define, so a
+// batch leaves them out, and export says how many rows lost one.
+func (c contract) unsentTags() []string {
+	switch {
+	case c == contractV12:
+		return nil
+	case c.takesFocus15():
+		return tagsOfV08
+	default:
+		return slices.Concat(tagsOfV07, tagsOfV08)
+	}
+}
 
 // restatedDynamic counts, among the unsent, the rows whose PricingCategory
 // Dynamic went as Standard.
@@ -1233,8 +1253,8 @@ const restatedDynamic = "PricingCategory Dynamic"
 
 // stampRows sets costroid/run_identity on each row: token_verified on a row
 // the claim names, unverified on every other. An unverified row's
-// attribution_grade reads unattributed, as tags/v0.2 requires. By a version
-// that does not take rows as written, it leaves out the unsentTags and a
+// attribution_grade reads unattributed, as tags/v0.2 requires. It leaves
+// out the version's unsentTags, and by a version in the columns of FOCUS 1.4 a
 // Dynamic row goes as Standard. A row it changes nothing in keeps its bytes.
 // A line that is not a row is left as it is, so the CSV writer refuses it
 // with its line number. It returns the rows, how many went as
@@ -1265,18 +1285,16 @@ func stampRows(data []byte, claim runClaim, version contract) ([]byte, int, []pu
 		if identity == unverified && values[focus.TagAttributionGrade] != "" {
 			changed = tags.set(focus.TagAttributionGrade, unattributed) || changed
 		}
-		if !version.takesRowsAsWritten() {
-			for _, key := range unsentTags {
-				if tags.drop(key) {
-					unsent[key]++
-					changed = true
-				}
+		for _, key := range version.unsentTags() {
+			if tags.drop(key) {
+				unsent[key]++
+				changed = true
 			}
 		}
-		// Every row contract an earlier integration version names fixes
+		// Every row contract an integration version before 0.10 names fixes
 		// PricingCategory as Standard. A Spot row keeps its
 		// ChargeDescription, which says the day its price was read.
-		if !version.takesRowsAsWritten() && string(fields["PricingCategory"]) == `"`+focus.PricingDynamic+`"` {
+		if !version.takesFocus15() && string(fields["PricingCategory"]) == `"`+focus.PricingDynamic+`"` {
 			fields["PricingCategory"] = json.RawMessage(`"` + focus.PricingStandard + `"`)
 			unsent[restatedDynamic]++
 			changed = true

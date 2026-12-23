@@ -1367,11 +1367,33 @@ Every row states its quality, the worst of what its part rests on, in the tag `c
 
 A part that is not priced is no row. It is named on standard error and in the table, and counted in the comment. A plan whose only figures wait for the usage file gets one row at zero, `fixed monthly charge`, which carries those counts.
 
-The tag `costroid/price_bundle` names the bundle the row was priced from: its id, then `@sha256:` and the SHA-256 of its manifest. Both tags are defined by [`tags/v0.7`](https://github.com/Costroid/costroid-schemas/tree/main/tags/v0.7), and the rows follow [`focus-row/v0.11`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.11). A row's `PricingCategory` is `Standard`, or `Dynamic` for a part priced at a Spot price, which FOCUS asks of a price the provider determines and may change; [`docs/export.md`](export.md#the-row-contract) says how a batch to Costroid Platform states it. The row's `ChargeDescription` says the same for people, in one sentence after the resource's address, with the reasons for the quality. No code reads that sentence back: the comment counts qualities from the tag. A semicolon in an address, which a `for_each` key may hold, is written as a comma, so no address can add a note of its own. This row is for an instance whose type the change moves from m7i.large to c7i.large:
+The tag `costroid/price_bundle` names the bundle the row was priced from: its id, then `@sha256:` and the SHA-256 of its manifest. Both tags are defined by [`tags/v0.8`](https://github.com/Costroid/costroid-schemas/tree/main/tags/v0.8), and the rows follow [`focus-row/v0.12`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.12). A row's `PricingCategory` is `Standard`, or `Dynamic` for a part priced at a Spot price, which FOCUS asks of a price the provider determines and may change; [`docs/export.md`](export.md#the-row-contract) says how a batch to Costroid Platform states it. The row's `ChargeDescription` says the same for people, in one sentence after the resource's address, with the reasons for the quality. No code reads that sentence back: the comment counts qualities from the tag. A semicolon in an address, which a `for_each` key may hold, is written as a comma, so no address can add a note of its own. This row is for an instance whose type the change moves from m7i.large to c7i.large:
 
 ```text
 resource name aws_instance.app; Estimated from price bundle 5efc0261067a91d0 (manifest sha256 1ac7e91b77917fca9137f70e5c98fcbb4ebcf898b3208547f997ca356b628bf7), quality assumed_usage: operating_system defaulted to Linux; prior monthly cost 76.8; monthly change -14.88
 ```
+
+### The resource a row prices
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+Three tags name what a row is an estimate of, so a ledger can find the row of one resource without reading a sentence:
+
+| Tag                       | On                                             | Value                                                                       |
+| ------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------- |
+| `costroid/resource`       | Every row that names a resource                | Its address in the plan                                                     |
+| `costroid/monthly_change` | The first row of each resource                 | What the change adds to its monthly cost, below zero when it takes away     |
+| `costroid/project`        | Every row, when `--project` names the project  | The project's name                                                          |
+
+The first row of an instance that a change makes smaller, estimated with `--project network`, holds these beside its other tags:
+
+```json
+{ "costroid/monthly_change": "-14.88", "costroid/project": "network", "costroid/resource": "aws_instance.app" }
+```
+
+`costroid/monthly_change` is over the parts that have a price before the change and after it, or that the change adds or takes away. It leaves out a part Costroid could not price, and one with a price on one side alone, because nobody knows what the change does to its cost. In an address, a character a comment does not show becomes `?`, and an address past 256 characters is cut and ends in a digest.
+
+[Costroid Platform](export.md#costroid-platform) takes the three from `integration/v0.12` on.
 
 ### The usage file
 
@@ -2023,7 +2045,7 @@ Every row of the file is read, whatever its resource, sub-account or project. Ro
 
 ## What a row says
 
-Each row follows the row contract [`focus-row/v0.11`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.11), as the agent's rows do. Its basis is `estimate`. The contract keeps an estimate in `ListCost`:
+Each row follows the row contract [`focus-row/v0.12`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.12), as the agent's rows do. Its basis is `estimate`. The contract keeps an estimate in `ListCost`:
 
 | Column                                     | Value                                    |
 | ------------------------------------------ | ---------------------------------------- |
