@@ -62,9 +62,11 @@ SECURITY
 print_notes() {
   [[ $(git -C "$out" cat-file -t "refs/tags/$tag" 2>/dev/null) == tag ]] ||
     fail "$out holds no annotated tag $tag: tag the listing's commit with git tag --annotate"
-  local own example
+  local own example action
   own=$(git -C "$out" rev-parse --verify --quiet "refs/tags/$tag^{commit}") || fail "$tag names no commit in $out"
-  git -C "$out" show "$own:action.yml" | grep -qF "uses: Costroid/costroid/action@$commit # $tag" ||
+  # Read whole: a grep that stops at the match ends git show with a signal.
+  action=$(git -C "$out" show "$own:action.yml") || fail "$tag in $out holds no action.yml"
+  [[ $action == *"uses: Costroid/costroid/action@$commit # $tag"* ]] ||
     fail "action.yml at $tag in $out does not call Costroid/costroid/action at $commit, the commit of Costroid's $tag"
   example=$(git -C "$out" show "$own:README.md" |
     awk '/^```yaml$/ { inside = 1; block = ""; next } inside && /^```$/ { inside = 0; last = block; next } inside { block = block $0 "\n" } END { printf "%s", last }')
