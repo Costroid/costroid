@@ -88,7 +88,7 @@ Whoever holds the token can send rows and merges under the server's name, and no
 
 To have merges verified, the administrator opens `/oauth/discovery/keys` on your GitLab in a browser and pastes what it shows under **Signing keys**, beside the server. These are public keys. The pull request then reads **Verified by your GitLab** once `costroid:merged` has run in the push to a protected default branch that holds the merge. Paste them again when your GitLab signs with a new key.
 
-When the platform holds no signing key of your server for a token, `costroid merged` sends the fact again without the token, says so, and the fact is stored as `unverified` too.
+When the platform holds no signing key of your server for a token, `costroid merged` sends the fact again without the token, says so, and the fact is stored as `unverified` too. Once the key is pasted, start the `costroid:merged` job of that push again, and the merge is verified.
 
 The platform must state [`integration/v0.15`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.15#a-gitlab-the-tenant-runs). To one that does not, the commands send nothing and say why.
 
