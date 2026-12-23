@@ -538,7 +538,7 @@ var freePrices = []string{
 // row of a plan whose resources have no fixed charge or no charge at all.
 func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 	f := newFixture(t)
-	for _, dir := range goldens(t) {
+	eachGolden(t, func(t *testing.T, dir string) {
 		result, data := f.run(t, dir)
 		for _, row := range result.Rows(RowOptions{Source: "infrastructure", Plan: data}) {
 			if product := row.ListUnitPrice.Mul(row.PricingQuantity); product.Cmp(row.ListCost) != 0 {
@@ -551,7 +551,7 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 				t.Errorf("%s costs nothing, and of the bundle's prices of the goldens only %q are zero", row.ChargeDescription, freePrices)
 			}
 		}
-	}
+	})
 }
 
 // chosenByNothing names the types whose prices no attribute of the plan
@@ -712,7 +712,7 @@ var chosenByConfiguration = map[string]bool{
 // an attribute chooses the resource's prices.
 func TestAValueThePlanDoesNotKnowIsNeverComplete(t *testing.T) {
 	f := newFixture(t)
-	for _, dir := range goldens(t) {
+	eachGolden(t, func(t *testing.T, dir string) {
 		doc, file := readDocument(t, dir), usageOf(t, dir)
 		delete(doc, restOfFile)
 		var changes []map[string]any
@@ -767,7 +767,7 @@ func TestAValueThePlanDoesNotKnowIsNeverComplete(t *testing.T) {
 				}
 			}
 		}
-	}
+	})
 }
 
 // laterOf is the step of a preview that creates the resource, every property of
@@ -798,7 +798,10 @@ func laterOf(step map[string]any) map[string]any {
 // not panic; every row of a plan it prices holds to the row contract the
 // writer checks.
 func FuzzEstimate(f *testing.F) {
-	for _, dir := range goldens(f) {
+	for i, dir := range goldens(f) {
+		if i%raceSlowdown != 0 {
+			continue // As eachGolden, which prices them on one bundle at once.
+		}
 		data, err := os.ReadFile(filepath.Join(dir, "plan.json"))
 		if err != nil {
 			f.Fatal(err)
