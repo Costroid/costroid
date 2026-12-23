@@ -201,6 +201,22 @@ inputs:
       -json, in its own directory, where init ran. Name infrastructure-file or this, not both.
       Empty reads none. docs/infrastructure.md describes it.
     default: ""
+  infrastructure-project:
+    description: >-
+      For stage estimate with infrastructure-plan, the name of the plan's project, such as its
+      directory, in a workflow whose jobs plan several. The comment names it beside each
+      resource. The job's rows are kept as an artifact of its own, so jobs that run at the same
+      moment keep theirs apart, and the report and ingest jobs then need plan-result. Empty is for
+      a workflow with one plan.
+    default: ""
+  plan-result:
+    description: >-
+      For stages report and ingest of a workflow that runs no agent, the result of the job whose
+      steps set infrastructure-project, as needs.<job>.result gives it. The stage then reads the
+      rows of every project. With any result but success the comment says that a plan is missing,
+      also where the job ended before it could keep anything. Empty reads the one artifact of a
+      workflow with one plan.
+    default: ""
   infrastructure-prices:
     description: >-
       With infrastructure-plan, where its prices come from: build, which builds only the prices the
@@ -296,4 +312,6 @@ runs:
         infrastructure-source: ${{ inputs.infrastructure-source }}
         infrastructure-optional: ${{ inputs.infrastructure-optional }}
         infrastructure-plan: ${{ inputs.infrastructure-plan }}
+        infrastructure-project: ${{ inputs.infrastructure-project }}
+        plan-result: ${{ inputs.plan-result }}
         infrastructure-prices: ${{ inputs.infrastructure-prices }}

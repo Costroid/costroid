@@ -15,7 +15,8 @@ on:
 permissions: {}
 
 env:
-  # The directory terraform runs in, from the repository's root.
+  # The directory terraform runs in, from the repository's root. For several, see
+  # https://docs.costroid.com/infrastructure#several-directories.
   TF_DIRECTORY: infra
 
 concurrency:

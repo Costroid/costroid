@@ -43,6 +43,7 @@ const (
 	installationVariable = "COSTROID_INSTALLATION_ID"
 	gitLabTokenVariable  = "COSTROID_GITLAB_TOKEN"
 	agentResultVariable  = "COSTROID_AGENT_RESULT"
+	planResultVariable   = "COSTROID_PLAN_RESULT"
 	// refusedVariable and refusedCountVariable carry what the action's
 	// install found in a costroid-rows artifact it refused.
 	refusedVariable      = "COSTROID_ARTIFACT_REFUSED"
@@ -88,7 +89,10 @@ type reportFlags struct {
 	// agentResult is the agent job's result as the CI system states it,
 	// empty when the report was not told.
 	agentResult string
-	json        bool
+	// planResult is the result of the job that plans one project in each of its
+	// runs, empty where the workflow has one plan.
+	planResult string
+	json       bool
 	// preview prints the comment and posts nothing.
 	preview bool
 	// exitOnVerdict ends a report on GitLab CI or Azure Pipelines with the verdict's exit code.
@@ -109,6 +113,7 @@ func parseReport(args []string, stdout, stderr io.Writer) (reportFlags, error) {
 	budget := set.String("budget-usd", "", "the run's cap in USD, read only when the run left no result object")
 	installation := set.String("installation-id", os.Getenv(installationVariable), "the GitHub App installation, github:<id> or the bare number; GitLab uses the project id")
 	agentResult := set.String("agent-result", os.Getenv(agentResultVariable), "the agent job's result: success, failure, cancelled or skipped, or none where the workflow runs no agent")
+	planResult := set.String("plan-result", os.Getenv(planResultVariable), "on GitHub Actions, the result of the job that plans one project in each of its runs: success, failure, cancelled or skipped")
 	asJSON := set.Bool("json", false, "print the result object on stdout")
 	preview := set.Bool("preview", false, "print the comment as Markdown and post nothing")
 	exitOnVerdict := set.Bool("exit-on-verdict", false, "on GitLab CI and Azure Pipelines, exit 1 on a failure verdict and 3 on a neutral one")
@@ -129,7 +134,7 @@ func parseReport(args []string, stdout, stderr io.Writer) (reportFlags, error) {
 	if *preview && *exitOnVerdict {
 		return reportFlags{}, errors.New("report takes --preview or --exit-on-verdict, not both")
 	}
-	flags := reportFlags{rows: rowsFile{path: *rows}, agentResult: *agentResult, json: *asJSON, preview: *preview, exitOnVerdict: *exitOnVerdict}
+	flags := reportFlags{rows: rowsFile{path: *rows}, agentResult: *agentResult, planResult: *planResult, json: *asJSON, preview: *preview, exitOnVerdict: *exitOnVerdict}
 	if *installation != "" {
 		// An unreadable installation costs the comment its account link and
 		// nothing else: a missing input never blocks the report.
@@ -152,6 +157,9 @@ func parseReport(args []string, stdout, stderr io.Writer) (reportFlags, error) {
 	}
 	if *planStatus != "" && flags.stated == nil {
 		return reportFlags{}, errors.New("--plan-status names a status on a pull request's commit, so it needs --pull-request")
+	}
+	if err := checkPlanResult(flags); err != nil {
+		return reportFlags{}, err
 	}
 	if flags.stated != nil {
 		flags.stated.planStatus = *planStatus
@@ -338,7 +346,9 @@ func reportCommand(ctx context.Context, args []string, std stdio) int {
 	if err := flags.rows.hold(std.stdin); err != nil {
 		return cli.Fail(stderr, err)
 	}
-	if err := flags.rows.gather(flags.stated != nil && flags.stated.planStatus != ""); err != nil {
+	// A job that planned the projects and did not succeed may have kept nothing,
+	// and its result says that a plan is missing.
+	if err := flags.rows.gather(flags.stated != nil && flags.stated.planStatus != "" || flags.planMissing()); err != nil {
 		// The report then says that the rows cannot be read.
 		fmt.Fprintf(stderr, "costroid: warning: no rows are read from the directory: %v\n", err)
 	}
@@ -375,6 +385,9 @@ func reportCommand(ctx context.Context, args []string, std stdio) int {
 		input.RunURL = runURL(system)
 		input.CIRun = ciRunFromEnvironment(os.Getenv)
 		input.ReceiptsAsked = receiptsAsked(system, stderr)
+		if flags.planMissing() {
+			input = withPlanMissing(input, focusfile.ReasonPlanFailed, focusfile.ReasonNoFile)
+		}
 		target, err = targetFromEnvironment(ctx, system, flags, stderr)
 	case input.State == comment.Reported:
 		err = errStatedAgent
@@ -383,7 +396,7 @@ func reportCommand(ctx context.Context, args []string, std stdio) int {
 		target, err = statedTarget(ctx, *flags.stated, flags)
 		switch {
 		case target.planMissing:
-			input = withPlanMissing(input)
+			input = withPlanMissing(input, focusfile.ReasonPlanFailed)
 		case err == nil && flags.rows.directory != nil && flags.rows.directory.empty:
 			note := focusfile.NotAvailableFor(focusfile.DefaultSource, focusfile.ReasonNoProject)
 			input.EstimateNote = &note
@@ -854,6 +867,31 @@ const (
 // noAgentRuns is the value of the agent's result where the workflow runs no
 // agent, as one that only prices a Terraform plan.
 const noAgentRuns = "none"
+
+// planMissing reports that the job that plans the projects did not succeed, so
+// one of them is missing whatever the rows hold.
+func (f reportFlags) planMissing() bool {
+	return f.planResult != "" && f.planResult != agentSucceeded
+}
+
+// checkPlanResult refuses a plan's result where the report has another word for
+// it, or an agent's rows to read as well.
+func checkPlanResult(flags reportFlags) error {
+	switch flags.planResult {
+	case "":
+		return nil
+	case agentSucceeded, agentFailed, agentCancelled, agentSkipped:
+	default:
+		return fmt.Errorf("--plan-result is success, failure, cancelled or skipped, as the job's result reads, not %q", flags.planResult)
+	}
+	switch {
+	case flags.stated != nil:
+		return errors.New("--plan-result is a job's of GitHub Actions: with --pull-request, name the status of the plans with --plan-status")
+	case flags.agentResult != noAgentRuns:
+		return fmt.Errorf("--plan-result is for a workflow that prices plans and runs no agent, so it needs --agent-result %s", noAgentRuns)
+	}
+	return nil
+}
 
 // withAgentResult applies the agent job's result. A skipped job wrote no
 // rows, so a report whose rows file is empty or absent says the agent did not
