@@ -1015,3 +1015,40 @@ func TestTheGuideCountsTheTypesOfCloudFormation(t *testing.T) {
 		}
 	}
 }
+
+// TestAStackStatesWhatIsInsideABlock reads the least number of tasks inside an
+// Express service's scaling, and the log inside an event API's settings.
+func TestAStackStatesWhatIsInsideABlock(t *testing.T) {
+	f := newFixture(t)
+	one := func(kind, properties string) Resource {
+		t.Helper()
+		result := estimateOf(t, f, fmt.Appendf(nil, `{"ChangeSetId": "arn:aws:cloudformation:eu-central-1:111122223333:changeSet/x/1", "ChangeSetName": "x",
+			"StackId": "arn:aws:cloudformation:eu-central-1:111122223333:stack/shop/1", "StackName": "shop", "Status": "CREATE_COMPLETE", "CreationTime": "2026-12-01T00:00:00+00:00",
+			"Changes": [{"Type": "Resource", "ResourceChange": {"Action": "Add", "LogicalResourceId": "One", "ResourceType": %q, "AfterContext": %q}}]}
+			{"TemplateBody": {"Resources": {"One": {"Type": %[1]q, "Properties": %[3]s}}}}`, kind, `{"Properties":`+properties+`}`, properties), &usage.File{})
+		if len(result.Resources) != 1 {
+			t.Fatalf("%d resources, not one", len(result.Resources))
+		}
+		return result.Resources[0]
+	}
+	for properties, hours := range map[string]string{
+		`{}`:                                   "vcpu: 186 ",
+		`{"ScalingTarget":{}}`:                 "vcpu: 186 ",
+		`{"ScalingTarget":{"MaxTaskCount":9}}`: "vcpu: 186 ",
+		`{"ScalingTarget":{"MinTaskCount":3}}`: "vcpu: 558 ",
+	} {
+		r := one("AWS::ECS::ExpressGatewayService", properties)
+		if got := sideText(&Result{Resources: []Resource{r}}, true)[r.Address]; !strings.Contains(got, hours) {
+			t.Errorf("a service of %s costs\n%s\n%v\nnot %s", properties, got, r.LeftOut, hours)
+		}
+	}
+	for properties, logs := range map[string]bool{
+		`{"EventConfig":{}}`: false,
+		`{"EventConfig":{"LogConfig":{"LogLevel":"ALL"}}}`: true,
+	} {
+		r := one("AWS::AppSync::Api", properties)
+		if got := slices.ContainsFunc(r.LeftOut, func(l LeftOut) bool { return l.Component == "logs" }); got != logs {
+			t.Errorf("an event API of %s names its logs: %v", properties, got)
+		}
+	}
+}
