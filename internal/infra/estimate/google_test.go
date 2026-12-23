@@ -103,12 +103,11 @@ func TestARankCountsOnlyTheResourcesOfItsRegion(t *testing.T) {
 		{2, true, 1, "google_compute_forwarding_rule.b"}, {4, true, 1, "google_compute_disk.a"},
 		{3, false, 1, "google_compute_forwarding_rule.0"},
 	} {
-		resource := p.Resources[c.n]
-		object := resource.After
+		p, resource := p, p.Resources[c.n]
 		if !c.after {
-			object = resource.Before
+			p, resource = p.Stood(resource)
 		}
-		region, err := regionOf(p, resource, object)
+		region, err := regionOf(p, resource, resource.After)
 		if err != nil {
 			t.Fatal(err)
 		}

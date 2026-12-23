@@ -453,8 +453,8 @@ const referencePlan = `{"format_version": "1.2",
 }}}`
 
 // TestReferencedFollowsAReferenceToOneResourceAndNeverGuesses reads the
-// cluster an instance refers to: one resource of the type is resolved, its
-// side before a delete included; a literal, a list of several and another
+// cluster an instance refers to: one resource of the type is resolved, and one
+// the change deletes in what stood before; a literal, a list of several and another
 // type are not.
 func TestReferencedFollowsAReferenceToOneResourceAndNeverGuesses(t *testing.T) {
 	p, err := Parse([]byte(referencePlan))
@@ -463,7 +463,7 @@ func TestReferencedFollowsAReferenceToOneResourceAndNeverGuesses(t *testing.T) {
 	}
 	for address, want := range map[string]string{
 		"aws_rds_cluster_instance.main":      "aurora-iopt1",
-		"aws_rds_cluster_instance.gone":      "aurora",
+		"aws_rds_cluster_instance.gone":      "not told",
 		"aws_rds_cluster_instance.second":    "aurora-iopt1",
 		"aws_rds_cluster_instance.either":    "not told",
 		"aws_rds_cluster_instance.literal":   "not told",
@@ -481,6 +481,11 @@ func TestReferencedFollowsAReferenceToOneResourceAndNeverGuesses(t *testing.T) {
 		if got != want {
 			t.Errorf("%s: %s, want %s", address, got, want)
 		}
+	}
+	gone := slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Address == "aws_rds_cluster_instance.gone" })
+	stood, was := p.Stood(p.Resources[gone])
+	if other, ok := stood.Referenced(was, "cluster_identifier", "aws_rds_cluster"); !ok || other.value.(map[string]any)["storage_type"] != "aurora" {
+		t.Errorf("before the change the instance is of a cluster with %v, %v", other.value, ok)
 	}
 	for address, want := range map[string]string{
 		"aws_db_instance.grouped":   "eu-central-1a eu-central-1b",
@@ -579,6 +584,14 @@ func TestConfiguredTellsWhatTheConfigurationSets(t *testing.T) {
 	}
 }
 
+// sideOf answers the plan of one side of the change, and r in it.
+func sideOf(p *Plan, r Resource, after bool) (*Plan, Resource) {
+	if after {
+		return p, r
+	}
+	return p.Stood(r)
+}
+
 // TestReferringCountsTheResourcesThatReferToOne counts a load balancer's
 // rules: each rule the plan resolves to it counts, on the side the rule
 // exists, and one whose reference the plan does not resolve to one resource
@@ -598,10 +611,10 @@ func TestReferringCountsTheResourcesThatReferToOne(t *testing.T) {
 	}{
 		{"azurerm_lb.web", "azurerm_lb_rule", true, 6},
 		{"azurerm_lb.web", "azurerm_lb_outbound_rule", true, 1},
-		{"azurerm_lb.web", "azurerm_lb_rule", false, 0},
 		{"azurerm_lb.inspect", "azurerm_lb_rule", true, 0},
 	} {
-		if got, known := p.Referring(at(p, tc.address), tc.kind, "loadbalancer_id", tc.after); got != tc.want || !known {
+		side, r := sideOf(p, at(p, tc.address), tc.after)
+		if got, known := side.Referring(r, tc.kind, "loadbalancer_id"); got != tc.want || !known {
 			t.Errorf("%s, %s after %v: %d, %v, want %d", tc.address, tc.kind, tc.after, got, known, tc.want)
 		}
 	}
@@ -609,7 +622,7 @@ func TestReferringCountsTheResourcesThatReferToOne(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, known := p.Referring(at(p, "aws_rds_cluster.main"), "aws_rds_cluster_instance", "cluster_identifier", true); known {
+	if got, known := p.Referring(at(p, "aws_rds_cluster.main"), "aws_rds_cluster_instance", "cluster_identifier"); known {
 		t.Errorf("with an instance that refers to one of a list, the cluster counts %d instances", got)
 	}
 }
@@ -661,16 +674,16 @@ func TestReferringCountsEachBlockThatRefersToOne(t *testing.T) {
 		return p.Resources[slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Address == address })]
 	}
 	const frontends = "frontend_ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id"
-	if got, known := p.Referring(at("azurerm_lb.gateway"), "azurerm_lb", frontends, true); got != 2 || !known {
+	if got, known := p.Referring(at("azurerm_lb.gateway"), "azurerm_lb", frontends); got != 2 || !known {
 		t.Errorf("the gateway counts %d frontends, %v, want 2", got, known)
 	}
-	if got, known := p.Referring(at("azurerm_lb.gateway"), "azurerm_network_interface", "ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id", true); got != 1 || !known {
+	if got, known := p.Referring(at("azurerm_lb.gateway"), "azurerm_network_interface", "ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id"); got != 1 || !known {
 		t.Errorf("the gateway counts %d network interfaces, %v, want 1", got, known)
 	}
-	if got, known := p.Referring(at("azurerm_lb.web"), "azurerm_lb", frontends, true); got != 0 || !known {
+	if got, known := p.Referring(at("azurerm_lb.web"), "azurerm_lb", frontends); got != 0 || !known {
 		t.Errorf("the web load balancer counts %d frontends, %v, want 0", got, known)
 	}
-	if found, known := p.Referrers(at("azurerm_lb.gateway"), "azurerm_network_interface", "ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id", true); len(found) != 1 || !known || name(found[0]) != "vm" {
+	if found, known := p.Referrers(at("azurerm_lb.gateway"), "azurerm_network_interface", "ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id"); len(found) != 1 || !known || name(found[0]) != "vm" {
 		t.Errorf("the gateway's network interfaces are %v, %v", found, known)
 	}
 	unresolved := strings.Replace(chainPlan, `"name": "vm", "expressions": {"ip_configuration": [`, `"name": "vm", "expressions": {"ip_configuration": [
@@ -678,7 +691,7 @@ func TestReferringCountsEachBlockThatRefersToOne(t *testing.T) {
 	if p, err = Parse([]byte(unresolved)); err != nil {
 		t.Fatal(err)
 	}
-	if got, known := p.Referring(at("azurerm_lb.gateway"), "azurerm_network_interface", "ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id", true); known {
+	if got, known := p.Referring(at("azurerm_lb.gateway"), "azurerm_network_interface", "ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id"); known {
 		t.Errorf("with a block that names a variable, the gateway counts %d network interfaces", got)
 	}
 	// A block that names a resource of the plan of another type refers to
@@ -688,7 +701,7 @@ func TestReferringCountsEachBlockThatRefersToOne(t *testing.T) {
 	if p, err = Parse([]byte(other)); err != nil {
 		t.Fatal(err)
 	}
-	if got, known := p.Referring(at("azurerm_lb.gateway"), "azurerm_network_interface", "ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id", true); got != 1 || !known {
+	if got, known := p.Referring(at("azurerm_lb.gateway"), "azurerm_network_interface", "ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id"); got != 1 || !known {
 		t.Errorf("with a block that names a network interface, the gateway counts %d network interfaces, %v, want 1", got, known)
 	}
 }
@@ -724,7 +737,7 @@ func TestReferringFollowsABlockInsideABlock(t *testing.T) {
 	}
 	const natIP = "network_interface[].access_config[].nat_ip"
 	for address, want := range map[string]int{"google_compute_address.bastion": 1, "google_compute_address.spare": 0} {
-		if got, known := p.Referring(at(address), "google_compute_instance", natIP, true); got != want || !known {
+		if got, known := p.Referring(at(address), "google_compute_instance", natIP); got != want || !known {
 			t.Errorf("%s counts %d VMs, %v, want %d", address, got, known, want)
 		}
 	}
@@ -789,7 +802,7 @@ func TestAListOfReferencesIsCountedItemByItem(t *testing.T) {
 	at := func(address string) Resource {
 		return p.Resources[slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Address == address })]
 	}
-	if got, known := p.Referring(at("google_compute_address.a"), "google_compute_router_nat", "nat_ips[]", true); known {
+	if got, known := p.Referring(at("google_compute_address.a"), "google_compute_router_nat", "nat_ips[]"); known {
 		t.Errorf("with a list through a local value, address a counts %d gateways and says it knows", got)
 	}
 	if got := p.RefCount(at("google_compute_router_nat.egress"), "nat_ips", "google_compute_address"); got != 2 {
@@ -804,7 +817,7 @@ func TestAListOfReferencesIsCountedItemByItem(t *testing.T) {
 	}
 	p = resolved
 	for address, want := range map[string]int{"google_compute_address.a": 2, "google_compute_address.b": 1, "google_compute_address.spare": 0} {
-		if got, known := p.Referring(at(address), "google_compute_router_nat", "nat_ips[]", true); got != want || !known {
+		if got, known := p.Referring(at(address), "google_compute_router_nat", "nat_ips[]"); got != want || !known {
 			t.Errorf("%s counts %d gateways, %v, want %d", address, got, known, want)
 		}
 	}
@@ -833,14 +846,14 @@ func TestEachQuestionOfWhatRefersKeepsItsOwnAnswer(t *testing.T) {
 		want    int
 	}{
 		{"google_compute_address.a", true, 1},
-		{"google_compute_address.a", false, 0},
 		{"google_compute_address.b", true, 1},
 		{"google_compute_address.b", false, 1},
 		{"google_compute_network.main", true, 0},
 		{"google_compute_address.a", true, 1},
 	} {
 		r := p.Resources[slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Address == c.address })]
-		if got, known := p.Referring(r, "google_compute_router_nat", "nat_ips[]", c.after); got != c.want || !known {
+		side, r := sideOf(p, r, c.after)
+		if got, known := side.Referring(r, "google_compute_router_nat", "nat_ips[]"); got != c.want || !known {
 			t.Errorf("%s counts %d gateways, %v, want %d, on the side after the change: %v", c.address, got, known, c.want, c.after)
 		}
 	}
@@ -912,10 +925,10 @@ func TestAReferenceByEachKeyIsReadAsTheOneWithTheSameKey(t *testing.T) {
 	// A group whose template is not told may refer to any of them, so what
 	// refers to one is not known.
 	template := p.Resources[0]
-	if _, known := p.Referring(template, "aws_autoscaling_group", "launch_template[].id", true); known {
+	if _, known := p.Referring(template, "aws_autoscaling_group", "launch_template[].id"); known {
 		t.Error("the groups of a template are counted beside one whose template is not told")
 	}
-	if from, to := p.ReferrerByKey(template, "aws_autoscaling_group", "launch_template[].id", true); from != "" || to != "" {
+	if from, to := p.ReferrerByKey(template, "aws_autoscaling_group", "launch_template[].id"); from != "" || to != "" {
 		t.Errorf("a count that is not known was read from %s as %s", from, to)
 	}
 }
@@ -948,11 +961,11 @@ func TestWhatRefersByItsKeyCountsForTheOneWithTheSameKey(t *testing.T) {
 		{`module.pool["a.b"].aws_launch_template.own`, "", "", ""},
 	} {
 		r := p.Resources[slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Address == tc.address })]
-		found, known := p.ReferrerAddresses(r, "aws_autoscaling_group", "launch_template[].id", true)
+		found, known := p.ReferrerAddresses(r, "aws_autoscaling_group", "launch_template[].id")
 		if !known || strings.Join(found, ", ") != tc.referrer {
 			t.Errorf("%s: referred to by %q, %v, want %q", tc.address, found, known, tc.referrer)
 		}
-		if from, to := p.ReferrerByKey(r, "aws_autoscaling_group", "launch_template[].id", true); from != tc.from || to != tc.to {
+		if from, to := p.ReferrerByKey(r, "aws_autoscaling_group", "launch_template[].id"); from != tc.from || to != tc.to {
 			t.Errorf("%s: %q read as %q, want %q as %q", tc.address, from, to, tc.from, tc.to)
 		}
 	}

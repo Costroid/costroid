@@ -78,8 +78,8 @@ func (r *Result) fill(o Options) map[shareKey]decimal.Decimal {
 		}
 		var m *mapping.Mapping
 		var provider string
-		note := func(read func()) { r.unfilled = o.Plan.Missed(read) != "" || r.unfilled }
-		note(func() {
+		note := func(p *plan.Plan, read func()) { r.unfilled = p.Missed(read) != "" || r.unfilled }
+		note(o.Plan, func() {
 			o.Plan.Miss(resource.Untold)
 			m, provider = o.readable(resource, &Resource{})
 		})
@@ -87,12 +87,17 @@ func (r *Result) fill(o Options) map[shareKey]decimal.Decimal {
 			continue
 		}
 		for _, after := range []bool{false, true} {
-			if _, there := sideOf(resource, after); !there {
+			if !o.costs(resource, after) {
 				continue
 			}
 			var read reading
 			var err error
-			note(func() { read.parts, err = m.Evaluate(r.asks(o, m, provider, resource, after, &read.fromBill)) })
+			evaluate := func() { read.parts, err = m.Evaluate(r.asks(o, m, provider, resource, after, &read.fromBill)) }
+			if after {
+				note(o.Plan, evaluate)
+			} else {
+				evaluate()
+			}
 			if err != nil {
 				// The resource says so in its own turn.
 				continue

@@ -86,7 +86,7 @@ func (p *Plan) leftUnset(r Resource, name string) bool {
 	if !ok {
 		return false
 	}
-	value, err := r.side().Get(name)
+	value, err := r.After.Get(name)
 	if err != nil || value.State != Unknown {
 		return err == nil && value.State == Null
 	}
@@ -155,7 +155,7 @@ func (p *Plan) traceRef(ref, prefix, each string, depth int) traced {
 	}
 	if name, rest, ok := inputOf(ref); ok {
 		if prefix == "" {
-			if p.gaps != nil {
+			if p.gaps.isRedacted() {
 				return traced{told: true, untold: "it reads variable " + name + ", " + leftOut}
 			}
 			value, ok := p.variables[name]
@@ -282,7 +282,7 @@ func callerOf(prefix string) string {
 func (p *Plan) NamesMore(r Resource, paths ...string) bool {
 	prefix := strings.TrimSuffix(r.configAddress, configName(r.configAddress))
 	return slices.ContainsFunc(paths, func(path string) bool {
-		return slices.ContainsFunc(p.referencesFrom(r)[strings.ReplaceAll(path, "[].", ".")], func(ref string) bool {
+		return slices.ContainsFunc(p.refs(r, strings.ReplaceAll(path, "[].", ".")), func(ref string) bool {
 			if !strings.HasPrefix(ref, "each.value") {
 				return false
 			}
@@ -301,7 +301,7 @@ func (p *Plan) NamesMore(r Resource, paths ...string) bool {
 // read as the one of its type in r's own module when there is exactly one:
 // byModule then says that this is a reading.
 func (p *Plan) onlyOne(r Resource, path, resourceType string) (found Resource, byModule, ok bool) {
-	if resourceType != "aws_launch_template" || p.Preview != nil || r.CloudFormation != nil || r.Deletes() {
+	if resourceType != "aws_launch_template" || p.Preview != nil || r.CloudFormation != nil || p.links[r.n].told(strings.ReplaceAll(path, "[].", ".")) {
 		return Resource{}, false, false
 	}
 	value, set := oneAt(r.After, path)
@@ -319,9 +319,6 @@ func (p *Plan) onlyOne(r Resource, path, resourceType string) (found Resource, b
 	}
 	var made []Resource
 	for _, other := range p.ofType[resourceType] {
-		if other.Deletes() {
-			continue
-		}
 		id, err := other.After.Get("id")
 		switch {
 		case err != nil:
@@ -347,7 +344,7 @@ func (p *Plan) untold(r Resource, path string) bool {
 		return true
 	}
 	prefix := strings.TrimSuffix(r.configAddress, configName(r.configAddress))
-	return p.meetsLocal(p.references[r.configAddress][strings.ReplaceAll(path, "[].", ".")], prefix, 0)
+	return p.meetsLocal(p.refs(r, strings.ReplaceAll(path, "[].", ".")), prefix, 0)
 }
 
 // meetsLocal says one of refs, in the module at prefix, comes to a local
@@ -396,7 +393,7 @@ func (p *Plan) ReadByModule(r Resource, path, resourceType string) string {
 		return ""
 	}
 	name := strings.ReplaceAll(path, "[].", ".")
-	if _, _, ok := p.resolve(r, p.references[r.configAddress][name], resourceType, true); ok {
+	if _, _, ok := p.resolve(r, p.refs(r, name), resourceType, true); ok {
 		return ""
 	}
 	if found, byModule, ok := p.onlyOne(r, path, resourceType); ok && byModule {

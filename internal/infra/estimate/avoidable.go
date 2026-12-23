@@ -159,10 +159,6 @@ func mayHold(p *plan.Plan, free mapping.FreeResource, network string) bool {
 	for _, resourceType := range append([]string{free.Type}, free.Also...) {
 		for _, resource := range staying(p, resourceType) {
 			object := resource.After
-			if resource.Deletes() {
-				// It is forgotten, and stands outside this configuration.
-				object = resource.Before
-			}
 			if of := knownText(object, "vpc_id"); network != "" && of != "" && of != network {
 				continue
 			}

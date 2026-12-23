@@ -113,10 +113,10 @@ func TestAStateLinksResourcesByWhatTheyHold(t *testing.T) {
 			t.Errorf("%s of %s names %q as a %s, want %q", want.path, want.from, got, want.kind, want.to)
 		}
 	}
-	if n, known := p.Referring(of("azurerm_lb.edge"), "azurerm_network_interface", "ip_configuration[].gateway_id", true); n != 1 || !known {
+	if n, known := p.Referring(of("azurerm_lb.edge"), "azurerm_network_interface", "ip_configuration[].gateway_id"); n != 1 || !known {
 		t.Errorf("%d interfaces name the load balancer, known %t", n, known)
 	}
-	if _, known := p.Referring(of("aws_vpc.one"), "aws_subnet", "vpc_id", true); known {
+	if _, known := p.Referring(of("aws_vpc.one"), "aws_subnet", "vpc_id"); known {
 		t.Error("a subnet names one of two networks of one id, and the count is said to be known")
 	}
 }

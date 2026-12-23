@@ -1,0 +1,715 @@
+package estimate
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"maps"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/Costroid/costroid/internal/infra/plan"
+	"github.com/Costroid/costroid/internal/infra/usage"
+)
+
+// blockAt is a resource's block in the configuration of a plan, with the
+// address of the module it is in.
+type blockAt struct {
+	module      string
+	expressions map[string]any
+}
+
+// blocks answers the resource blocks of the document's configuration, by
+// address without indexes.
+func (d document) blocks() map[string]blockAt {
+	out := map[string]blockAt{}
+	var read func(module map[string]any, at string)
+	read = func(module map[string]any, at string) {
+		resources, _ := module["resources"].([]any)
+		for _, resource := range resources {
+			r := resource.(map[string]any)
+			expressions, _ := r["expressions"].(map[string]any)
+			out[at+r["address"].(string)] = blockAt{at, expressions}
+		}
+		calls, _ := module["module_calls"].(map[string]any)
+		for name, call := range calls {
+			if inner, ok := call.(map[string]any)["module"].(map[string]any); ok {
+				read(inner, at+"module."+name+".")
+			}
+		}
+	}
+	configuration, _ := d["configuration"].(map[string]any)
+	root, _ := configuration["root_module"].(map[string]any)
+	read(root, "")
+	return out
+}
+
+var (
+	instanceKey = regexp.MustCompile(`\[[^\]]*\]`)
+	attributeOf = regexp.MustCompile(`^([a-z][a-z0-9_]*\.[A-Za-z0-9_-]+)(\[[^\]]*\])?(?:\.([a-z_0-9]+))?(.*)$`)
+)
+
+// applying makes a plan what an apply would leave.
+type applying struct {
+	// at are the changes by address without indexes.
+	at map[string][]map[string]any
+	// blocks are those of the configuration.
+	blocks map[string]blockAt
+	// untold says an attribute takes a value from what the plan does not state,
+	// as a local.
+	untold bool
+}
+
+// applied is the plan as an apply would leave it: each value it does not know
+// is one invented, the same wherever a resource names another, or left out. It
+// is not whole when the plan does not state what a value comes from.
+func (d document) applied() (changes []map[string]any, whole bool) {
+	a := &applying{at: map[string][]map[string]any{}, blocks: d.blocks()}
+	for _, change := range d.changes() {
+		change = maps.Clone(change)
+		inner := maps.Clone(change["change"].(map[string]any))
+		change["change"] = inner
+		changes = append(changes, change)
+		after, stands := known(inner["after"], inner["after_unknown"]).(map[string]any)
+		if !stands {
+			continue
+		}
+		inner["after"] = after
+		plain := instanceKey.ReplaceAllString(change["address"].(string), "")
+		a.at[plain] = append(a.at[plain], change)
+	}
+	for _, change := range changes {
+		inner := change["change"].(map[string]any)
+		if after, stands := inner["after"].(map[string]any); stands {
+			for _, name := range []string{"id", "arn", "self_link"} {
+				if member(inner["after_unknown"], name) == true {
+					after[name] = a.nameOf(change, name)
+				}
+			}
+		}
+	}
+	for _, change := range changes {
+		inner := change["change"].(map[string]any)
+		if after, stands := inner["after"].(map[string]any); stands {
+			address := change["address"].(string)
+			block := a.blocks[instanceKey.ReplaceAllString(address, "")]
+			a.fill(after, inner["after_unknown"], block.expressions, block.module, instanceKey.FindString(address[len(block.module):]))
+		}
+		inner["after_unknown"] = map[string]any{}
+	}
+	return changes, !a.untold
+}
+
+// member is the named member of an object, nil for any other value.
+func member(of any, name string) any {
+	all, _ := of.(map[string]any)
+	return all[name]
+}
+
+// nameOf is the value invented for an attribute of a resource. The id of an
+// Azure resource starts with that of the one it is a part of.
+func (a *applying) nameOf(change map[string]any, name string) string {
+	address, kind := change["address"].(string), change["type"].(string)
+	after := member(change["change"], "after")
+	if stated, _ := member(after, "type").(string); kind == "azapi_resource" {
+		kind, _, _ = strings.Cut(stated, "@")
+	}
+	if identifier, _ := member(after, "cluster_identifier").(string); name == "id" && identifier != "" && strings.HasSuffix(kind, "_cluster") {
+		return identifier
+	}
+	if !strings.HasPrefix(kind, "azurerm_") && !strings.Contains(kind, "/") {
+		return address + "/" + name
+	}
+	own := kind[strings.LastIndex(kind, "/")+1:] + "/" + strings.ReplaceAll(address, "/", "-")
+	block := a.blocks[instanceKey.ReplaceAllString(address, "")]
+	if parent, _ := block.expressions["parent_id"].(map[string]any); parent != nil && strings.Count(kind, "/") > 1 {
+		if ids := a.values(parent, false, block.module, instanceKey.FindString(address[len(block.module):])); len(ids) == 1 {
+			return ids[0].(string) + "/" + own
+		}
+	}
+	return "/subscriptions/s/resourceGroups/g/providers/test/" + own
+}
+
+// fill gives the attributes marked as not known the values of what they refer
+// to. own is the index of the resource.
+func (a *applying) fill(into map[string]any, marks any, expressions map[string]any, module, own string) {
+	all, _ := marks.(map[string]any)
+	for name, mark := range all {
+		list, isList := mark.([]any)
+		if instances, isBlock := expressions[name].([]any); isBlock {
+			items, _ := into[name].([]any)
+			for n, item := range items {
+				if values, isObject := item.(map[string]any); isObject && n < len(list) {
+					a.fill(values, list[n], instanceOf(values, instances, n), module, own)
+				}
+			}
+			continue
+		}
+		expression, stated := expressions[name].(map[string]any)
+		if !stated {
+			continue
+		}
+		if name == "body" {
+			into[name] = a.body(into[name], mark, "", a.values(expression, true, module, own))
+			continue
+		}
+		many := isList || strings.HasSuffix(name, "s") && name != "alias"
+		if mark != true && !isList {
+			continue
+		}
+		switch found := a.values(expression, many, module, own); {
+		case len(found) > 0 && many:
+			into[name] = found
+		case len(found) == 1:
+			into[name] = found[0]
+		case len(found) > 1:
+			a.untold = true
+		}
+	}
+}
+
+// instanceOf is the instance of a block that states the values: a set has them
+// in an order of its own.
+func instanceOf(values map[string]any, instances []any, n int) map[string]any {
+	for _, instance := range instances {
+		same, constants := true, 0
+		for name, expression := range instance.(map[string]any) {
+			if constant := member(expression, "constant_value"); constant != nil {
+				constants++
+				same = same && fmt.Sprint(constant) == fmt.Sprint(values[name])
+			}
+		}
+		if same && constants > 0 {
+			return instance.(map[string]any)
+		}
+	}
+	if n >= len(instances) {
+		n = len(instances) - 1
+	}
+	return instances[n].(map[string]any)
+}
+
+// values answers what the references of an expression give. With all it answers
+// one of each instance, where no index chooses.
+func (a *applying) values(expression map[string]any, all bool, module, own string) (found []any) {
+	references, _ := expression["references"].([]any)
+	for _, reference := range references {
+		text := reference.(string)
+		if slices.ContainsFunc(references, func(other any) bool {
+			return len(other.(string)) > len(text) && strings.HasPrefix(other.(string), text)
+		}) {
+			// Terraform lists aws_lb.web behind aws_lb.web.arn.
+			continue
+		}
+		parts := attributeOf.FindStringSubmatch(text)
+		kind, _, _ := strings.Cut(text, ".")
+		switch {
+		case kind == "var" || kind == "local" || kind == "module" || kind == "terraform_data":
+			a.untold = true
+			continue
+		case parts == nil:
+			continue
+		}
+		targets, index := a.at[module+parts[1]], parts[2]
+		if index == "" && !all || strings.HasPrefix(index, "[each.") || strings.HasPrefix(index, "[count.") {
+			index = own
+		}
+		if n := slices.IndexFunc(targets, func(target map[string]any) bool { return strings.HasSuffix(target["address"].(string), index) }); index != "" && n >= 0 {
+			targets = targets[n : n+1]
+		}
+		for _, target := range targets {
+			after := target["change"].(map[string]any)["after"].(map[string]any)
+			name := parts[3]
+			if name == "" {
+				name = "id"
+			}
+			if parts[4] != "" {
+				// It is of a part of the resource, as a frontend.
+				found = append(found, a.nameOf(target, "id")+"/"+name+"/one")
+				continue
+			}
+			if after[name] == nil {
+				after[name] = a.nameOf(target, name)
+			}
+			found = append(found, after[name])
+		}
+	}
+	return found
+}
+
+// body fills the body of an azapi resource, whose references do not say which
+// property each is of: the kind of the resource in its id tells.
+func (a *applying) body(value, mark any, path string, found []any) any {
+	switch v := value.(type) {
+	case map[string]any:
+		marks, _ := mark.(map[string]any)
+		for name, inner := range marks {
+			if filled := a.body(v[name], inner, path+"."+strings.ToLower(name), found); filled != nil {
+				v[name] = filled
+			}
+		}
+		return v
+	case []any:
+		marks, _ := mark.([]any)
+		for n := range min(len(v), len(marks)) {
+			v[n] = a.body(v[n], marks[n], path, found)
+		}
+		return v
+	}
+	if mark != true {
+		return value
+	}
+	var of []any
+	for _, one := range found {
+		steps := strings.Split(fmt.Sprint(one), "/")
+		if len(steps) < 3 || strings.Contains(path, strings.TrimSuffix(strings.ToLower(steps[len(steps)-2]), "s")) {
+			of = append(of, one)
+		}
+	}
+	if len(of) == 0 && len(found) == 1 {
+		of = found
+	}
+	if len(of) != 1 {
+		a.untold = true
+		return nil
+	}
+	return of[0]
+}
+
+// turned is a plan of the same configuration that takes back what the change
+// does.
+func turned(changes []map[string]any) []map[string]any {
+	other := map[string]string{"create": "delete", "delete": "create"}
+	return remade(changes, func(inner map[string]any) map[string]any {
+		actions := slices.Clone(inner["actions"].([]any))
+		if len(actions) == 1 {
+			if back := other[actions[0].(string)]; back != "" {
+				actions[0] = back
+			}
+		}
+		return map[string]any{"actions": actions, "before": inner["after"], "after": inner["before"], "after_unknown": map[string]any{}}
+	})
+}
+
+// remade answers the changes, each made another. It leaves out one that has
+// become nil.
+func remade(changes []map[string]any, change func(map[string]any) map[string]any) []map[string]any {
+	var out []map[string]any
+	for _, one := range changes {
+		copied := maps.Clone(one)
+		if copied["change"] = change(one["change"].(map[string]any)); copied["change"].(map[string]any) != nil {
+			out = append(out, copied)
+		}
+	}
+	return out
+}
+
+// sideText is one side of an estimate as text.
+func sideText(r *Result, after bool) map[string]string {
+	out := map[string]string{}
+	for _, resource := range r.Resources {
+		parts := resource.Before
+		if after {
+			parts = resource.After
+		}
+		var lines []string
+		for _, part := range parts {
+			lines = append(lines, fmt.Sprintf("%s: %s x %s = %s of %s", part.Component, part.Quantity, part.UnitPrice, part.Cost, part.SkuPriceID))
+		}
+		out[resource.Address] = strings.Join(lines, "\n")
+	}
+	return out
+}
+
+// withoutBlocks is the document with no block of any resource in its
+// configuration, as when the change takes the blocks of what it deletes away.
+func (d document) withoutBlocks() document {
+	configuration := maps.Clone(d["configuration"].(map[string]any))
+	configuration["root_module"] = map[string]any{}
+	copied := maps.Clone(d)
+	copied["configuration"] = configuration
+	return copied
+}
+
+// alike holds a side of one estimate to a side of another. When the plan does
+// not state all it holds, a resource may have no price, which is then named,
+// and never another.
+func alike(t *testing.T, what string, one, other *Result, after, otherAfter, whole bool) {
+	t.Helper()
+	is, was := sideText(one, after), sideText(other, otherAfter)
+	for _, address := range slices.Sorted(maps.Keys(is)) {
+		if is[address] == was[address] {
+			continue
+		}
+		// The side with fewer lines says which it lacks.
+		short, onAfter := other, otherAfter
+		if partOf(is[address], was[address]) {
+			short, onAfter = one, after
+		}
+		named := slices.ContainsFunc(short.Resources, func(r Resource) bool {
+			return r.Address == address && (r.Unsupported != "" || onAfter && len(r.LeftOut) > 0 || !onAfter && len(r.notPricedBefore)+len(r.unpricedBefore) > 0)
+		})
+		if whole || !named || !partOf(was[address], is[address]) && !partOf(is[address], was[address]) {
+			t.Errorf("%s: %s is\n%s\nand\n%s\nand the parts that lack a price are named: %v", what, address, is[address], was[address], named)
+		}
+	}
+}
+
+// partOf says every line of some is one of all.
+func partOf(some, all string) bool {
+	return some == "" || !slices.ContainsFunc(strings.Split(some, "\n"), func(line string) bool { return !slices.Contains(strings.Split(all, "\n"), line) })
+}
+
+// TestAPlanAndItsReverseSwapTheirSides holds each golden Terraform plan to the
+// one that takes it back, to the one that deletes all it leaves together with
+// the blocks, and to one that changes nothing.
+func TestAPlanAndItsReverseSwapTheirSides(t *testing.T) {
+	f := newFixture(t)
+	eachGolden(t, func(t *testing.T, dir string) {
+		doc := readDocument(t, dir)
+		if doc.ofStack() || doc.ofPreview() || doc.ofWhatIf() {
+			t.Skip()
+		}
+		changes, whole := doc.applied()
+		file := usageOf(t, dir)
+		there, back := estimateOf(t, f, doc.with(changes), file), estimateOf(t, f, doc.with(turned(changes)), file)
+		alike(t, "before, reversed", there, back, false, true, whole)
+		alike(t, "after, reversed", there, back, true, false, whole)
+		gone := remade(turned(changes), func(inner map[string]any) map[string]any {
+			if inner["before"] == nil {
+				return nil
+			}
+			return map[string]any{"actions": []any{"delete"}, "before": inner["before"], "after": nil, "after_unknown": map[string]any{}}
+		})
+		alike(t, "after, deleted with its block", there, estimateOf(t, f, doc.withoutBlocks().with(gone), file), true, false, false)
+		stays := remade(changes, func(inner map[string]any) map[string]any {
+			if inner["after"] == nil {
+				return nil
+			}
+			return map[string]any{"actions": []any{"no-op"}, "before": inner["after"], "after": inner["after"], "after_unknown": map[string]any{}}
+		})
+		same := estimateOf(t, f, doc.with(stays), file)
+		alike(t, "with no change", same, same, true, false, true)
+	})
+}
+
+// planning is a resource of a plan written for a test: its sides, the marks of
+// what only the apply tells, and its block, nil for one the configuration no
+// longer has.
+type planning struct {
+	address, actions, before, after, unknown, block string
+}
+
+// planText is a plan of AWS's provider in eu-central-1.
+func planText(resources ...planning) []byte {
+	var changes, blocks []string
+	or := func(text, other string) string { return map[bool]string{true: other, false: text}[text == ""] }
+	for _, r := range resources {
+		kind, name, _ := strings.Cut(r.address, ".")
+		changes = append(changes, fmt.Sprintf(`{"address": %q, "mode": "managed", "type": %q, "name": %q, "provider_name": "registry.terraform.io/hashicorp/aws",
+			"change": {"actions": ["%s"], "before": %s, "after": %s, "after_unknown": %s}}`,
+			r.address, kind, name, strings.ReplaceAll(r.actions, " ", `", "`), or(r.before, "null"), or(r.after, "null"), or(r.unknown, "{}")))
+		if r.block != "" {
+			blocks = append(blocks, fmt.Sprintf(`{"address": %q, "mode": "managed", "type": %q, "name": %q, "provider_config_key": "aws", "expressions": %s}`, r.address, kind, name, r.block))
+		}
+	}
+	return fmt.Appendf(nil, `{"format_version": "1.2", "resource_changes": [%s], "configuration": {
+		"provider_config": {"aws": {"name": "aws", "full_name": "registry.terraform.io/hashicorp/aws", "expressions": {"region": {"constant_value": "eu-central-1"}}}},
+		"root_module": {"resources": [%s]}}}`, strings.Join(changes, ","), strings.Join(blocks, ","))
+}
+
+// TestTheMonthBeforeAChangeIsOfWhatStoodThen prices changes that make or
+// remove what another resource takes its price from.
+func TestTheMonthBeforeAChangeIsOfWhatStoodThen(t *testing.T) {
+	f := newFixture(t)
+	const (
+		arn      = "arn:aws:ecs:eu-central-1:123456789012:task-definition/app:"
+		instance = `{"id": "i-1", "instance_type": "m7i.xlarge", "root_block_device": [{"volume_type": "gp3", "volume_size": 8}]}`
+		service  = `{"id": "s", "name": "app", "launch_type": "FARGATE", "desired_count": 3, "task_definition": %s}`
+		small    = `{"id": "app", "family": "app", "revision": 1, "arn": "` + arn + `1", "requires_compatibilities": ["FARGATE"], "cpu": "1024", "memory": "2048"}`
+		large    = `{"id": "app", "family": "app", "revision": 2, "arn": "` + arn + `2", "requires_compatibilities": ["FARGATE"], "cpu": "4096", "memory": "8192"}`
+		refers   = `{"launch_type": {"constant_value": "FARGATE"}, "desired_count": {"constant_value": 3}, "task_definition": {"references": ["aws_ecs_task_definition.app.arn", "aws_ecs_task_definition.app"]}}`
+		task     = `{"family": {"constant_value": "app"}, "cpu": {}, "memory": {}, "requires_compatibilities": {}}`
+		group    = `{"id": "web", "desired_capacity": 4, "min_size": 4, "max_size": 4, "availability_zones": ["eu-central-1a"], "launch_template": [{"id": "lt-1", "version": "$Latest"}]}`
+		source   = `{"id": "m", "event_source_arn": "arn:aws:sqs:eu-central-1:123456789012:orders", "provisioned_poller_config": %s}`
+	)
+	quote := func(revision string) string { return `"` + arn + revision + `"` }
+	template := func(kind string) string {
+		return `{"id": "lt-1", "name": "web", "latest_version": 1, "default_version": 1, "instance_type": "` + kind + `"}`
+	}
+	for _, c := range []struct {
+		name, before, after, usage string
+		plan                       []byte
+		// oneSide are the parts with a price after the change alone.
+		oneSide []string
+	}{
+		{"a launch template of a group that stays", "297.6", "645.79", "", planText(
+			planning{"aws_launch_template.web", "update", template("m7i.large"), template("m7i.xlarge"), `{"latest_version": true}`, `{"instance_type": {"constant_value": "m7i.xlarge"}}`},
+			planning{"aws_autoscaling_group.web", "no-op", group, group, "", `{"desired_capacity": {"constant_value": 4}, "availability_zones": {"constant_value": ["eu-central-1a"]}, "launch_template": [{"id": {"references": ["aws_launch_template.web.id", "aws_launch_template.web"]}, "version": {"constant_value": "$Latest"}}]}`},
+		), nil},
+		{"a log group whose block is gone", "350", "0", "resources:\n  aws_cloudwatch_log_group.audit:\n    ingested_gb: 1000\n    stored_gb: 1000\n", planText(
+			planning{"aws_cloudwatch_log_group.audit", "delete", `{"id": "audit", "name": "audit", "log_group_class": "INFREQUENT_ACCESS"}`, "", "", ""},
+		), nil},
+		{"an instance that is forgotten and made again", "162.09", "324.18", "", planText(
+			planning{"aws_instance.web", "create forget", instance, instance, `{"id": true}`, `{"instance_type": {"constant_value": "m7i.xlarge"}}`},
+		), nil},
+		{"an instance that is forgotten", "162.09", "162.09", "", planText(
+			planning{"aws_instance.web", "forget", instance, "", "", ""},
+		), nil},
+		{"a task that grows", "138.38", "553.54", "", planText(
+			planning{"aws_ecs_task_definition.app", "delete create", small, large, `{"arn": true, "id": true, "revision": true}`, task},
+			planning{"aws_ecs_service.app", "update", fmt.Sprintf(service, quote("1")), fmt.Sprintf(service, "null"), `{"task_definition": true}`, refers},
+		), nil},
+		{"a service that goes with its task", "553.54", "0", "", planText(
+			planning{"aws_ecs_task_definition.app", "delete", large, "", "", ""},
+			planning{"aws_ecs_service.app", "delete", fmt.Sprintf(service, quote("2")), "", "", ""},
+		), nil},
+		{"a service that goes and leaves its task", "553.54", "0", "", planText(
+			planning{"aws_ecs_task_definition.app", "no-op", large, large, "", task},
+			planning{"aws_ecs_service.app", "delete", fmt.Sprintf(service, quote("2")), "", "", ""},
+		), nil},
+		{"pollers turned on", "0", "882.38", "", planText(
+			planning{"aws_lambda_event_source_mapping.orders", "update", fmt.Sprintf(source, "[]"), fmt.Sprintf(source, `[{"minimum_pollers": 20}]`), "", `{"event_source_arn": {}, "provisioned_poller_config": [{"minimum_pollers": {"constant_value": 20}}]}`},
+		), nil},
+		{"pollers turned off", "882.38", "0", "", planText(
+			planning{"aws_lambda_event_source_mapping.orders", "update", fmt.Sprintf(source, `[{"minimum_pollers": 20}]`), fmt.Sprintf(source, "[]"), "", `{"event_source_arn": {}}`},
+		), nil},
+		{"a service that ran a task of another family", "0", "553.54", "", planText(
+			planning{"aws_ecs_task_definition.app", "no-op", large, large, "", task},
+			planning{"aws_ecs_service.app", "update", fmt.Sprintf(service, `"arn:aws:ecs:eu-central-1:123456789012:task-definition/old:7"`), fmt.Sprintf(service, quote("2")), "", refers},
+		), []string{"vcpu", "memory"}},
+	} {
+		file := &usage.File{}
+		if c.usage != "" {
+			var err error
+			if file, err = usage.Parse([]byte("version: 1\n" + c.usage)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		result := estimateOf(t, f, c.plan, file)
+		before, after := result.Totals()
+		if before.Round(2).String() != c.before || after.Round(2).String() != c.after {
+			t.Errorf("%s: %s before and %s after, want %s and %s\n%s", c.name, before.Round(2), after.Round(2), c.before, c.after, summary(result))
+		}
+		var oneSide []string
+		for _, r := range result.Resources {
+			oneSide = append(oneSide, r.PricedAfterOnly()...)
+		}
+		if !slices.Equal(oneSide, c.oneSide) {
+			t.Errorf("%s: %q have a price after the change alone, want %q", c.name, oneSide, c.oneSide)
+		}
+	}
+}
+
+// valuesOf decodes the JSON values of a file, one after another.
+func valuesOf(t *testing.T, data []byte) []map[string]any {
+	t.Helper()
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.UseNumber()
+	var values []map[string]any
+	for decoder.More() {
+		var value map[string]any
+		if err := decoder.Decode(&value); err != nil {
+			t.Fatal(err)
+		}
+		values = append(values, value)
+	}
+	return values
+}
+
+// changesIn answers the changes a change set, a preview or the result of a
+// what-if lists.
+func changesIn(value map[string]any) []map[string]any {
+	doc := document(value)
+	switch {
+	case doc.ofStack():
+		var out []map[string]any
+		for _, change := range doc.changes() {
+			if of, _ := change["ResourceChange"].(map[string]any); of != nil {
+				out = append(out, of)
+			}
+		}
+		return out
+	case doc.ofPreview(), value["changes"] != nil, value["properties"] != nil:
+		return doc.changes()
+	}
+	return nil
+}
+
+// deploying makes a change set what the deployment leaves: a value is the
+// physical id of the resource its template names there.
+func deploying(values []map[string]any) {
+	for n, value := range values {
+		if !document(value).ofStack() || n+1 == len(values) {
+			continue
+		}
+		resources := member(values[n+1], "Resources")
+		if body, isObject := values[n+1]["TemplateBody"].(map[string]any); isObject {
+			resources = member(body, "Resources")
+		}
+		if resources == nil {
+			continue
+		}
+		physical := map[string]string{}
+		for _, change := range changesIn(value) {
+			name := change["LogicalResourceId"].(string)
+			if physical[name], _ = change["PhysicalResourceId"].(string); physical[name] == "" {
+				physical[name] = name + "-id"
+				change["PhysicalResourceId"] = physical[name]
+			}
+		}
+		var fill func(value, template any) any
+		fill = func(value, template any) any {
+			switch v := value.(type) {
+			case string:
+				name, _ := member(template, "Ref").(string)
+				if of, isList := member(template, "Fn::GetAtt").([]any); isList {
+					name = fmt.Sprint(of[0])
+				}
+				if id := physical[name]; id != "" {
+					return id
+				}
+				items, isList := template.([]any)
+				if joined, isJoin := member(template, "Fn::Join").([]any); isJoin && strings.Contains(v, "{{changeSet:") {
+					items, isList = joined[1].([]any)
+				}
+				if isList {
+					list := make([]any, len(items))
+					for n, item := range items {
+						list[n] = fill(v, item)
+					}
+					return list
+				}
+			case map[string]any:
+				for name := range v {
+					v[name] = fill(v[name], member(template, name))
+				}
+			case []any:
+				list, _ := template.([]any)
+				for n := range v {
+					if n < len(list) {
+						v[n] = fill(v[n], list[n])
+					}
+				}
+			}
+			return value
+		}
+		for _, change := range changesIn(value) {
+			name := change["LogicalResourceId"].(string)
+			text, _ := change["AfterContext"].(string)
+			var context map[string]any
+			decoder := json.NewDecoder(strings.NewReader(text))
+			decoder.UseNumber()
+			if decoder.Decode(&context) == nil {
+				context["Properties"] = fill(context["Properties"], member(member(resources, name), "Properties"))
+				filled, _ := json.Marshal(context)
+				change["AfterContext"] = string(filled)
+			}
+		}
+	}
+}
+
+// swap makes a change the one that takes it back.
+func swap(change map[string]any, kind, before, after string, other map[string]string) {
+	if back := other[fmt.Sprint(change[kind])]; back != "" {
+		change[kind] = back
+	}
+	was, is := change[before], change[after]
+	delete(change, before)
+	delete(change, after)
+	if is != nil {
+		change[before] = is
+	}
+	if was != nil {
+		change[after] = was
+	}
+}
+
+// fileOf writes values one after another, as valuesOf reads them.
+func fileOf(values []map[string]any) []byte {
+	var out []byte
+	for _, value := range values {
+		text, err := json.Marshal(value)
+		if err != nil {
+			panic(err)
+		}
+		out = append(append(out, text...), '\n')
+	}
+	return out
+}
+
+// TestAChangeOfAnyFormAndItsReverseSwapTheirSides does the same with the change
+// sets, the previews and the what-if results.
+func TestAChangeOfAnyFormAndItsReverseSwapTheirSides(t *testing.T) {
+	f := newFixture(t)
+	stacks, stated := stackWriter{types: stackTypes(t), properties: stackProperties(t)}, previewWriter{types: pulumiTypes(t)}
+	eachGolden(t, func(t *testing.T, dir string) {
+		data, err := os.ReadFile(filepath.Join(dir, "plan.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		hold := func(form string, data []byte, file *usage.File) {
+			values := valuesOf(t, data)
+			deploying(values)
+			for _, value := range values {
+				for _, change := range changesIn(value) {
+					// One that stays when the stack lets go of it does not
+					// come back.
+					delete(change, "PolicyAction")
+					for _, side := range []string{"oldState", "newState"} {
+						if state, _ := change[side].(map[string]any); state != nil {
+							delete(state, "retainOnDelete")
+						}
+					}
+				}
+			}
+			there := estimateOf(t, f, fileOf(values), file)
+			for _, value := range values {
+				for _, change := range changesIn(value) {
+					switch {
+					case change["op"] != nil:
+						swap(change, "op", "oldState", "newState", map[string]string{"create": "delete", "delete": "create"})
+					case change["changeType"] != nil:
+						swap(change, "changeType", "before", "after", map[string]string{"Create": "Delete", "Delete": "Create"})
+					default:
+						swap(change, "Action", "BeforeContext", "AfterContext", map[string]string{"Add": "Remove", "Remove": "Add"})
+					}
+				}
+			}
+			back := estimateOf(t, f, fileOf(values), file)
+			alike(t, form+", before", there, back, false, true, false)
+			alike(t, form+", after", there, back, true, false, false)
+		}
+		if !bytes.Contains(data, []byte(`"format_version"`)) {
+			hold("as written", data, usageOf(t, dir))
+			return
+		}
+		p, err := plan.Parse(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		usageText, err := os.ReadFile(filepath.Join(dir, "usage.yaml"))
+		if err != nil {
+			usageText = []byte("version: 1\n")
+		}
+		usageAs := func(renamed map[string]string) *usage.File {
+			file, err := usage.Parse(usageInStacks(t, p, usageText, renamed))
+			if err != nil {
+				t.Fatal(err)
+			}
+			return file
+		}
+		if bytes.Contains(data, []byte(`hashicorp/aws"`)) {
+			if text, renamed, _ := stacks.write(t, p, data); len(renamed) > 0 {
+				hold("as a change set", text, usageAs(renamed))
+			}
+		}
+		if text, renamed := stated.write(t, p, data); len(renamed) > 0 {
+			hold("as a preview", text, usageAs(renamed))
+		}
+	})
+}
