@@ -33,17 +33,17 @@ google_monitoring_metric_descriptor.sizes
   after metric data: 100 MiB x 0.33 USD = 33 USD, C747-6D3A-D4DC150 in global, assumed_usage: data_points is 1310720, from the usage file's google_monitoring_metric_descriptor.sizes
   note on metric volume: The free part and the lower prices past 100,000 MiB are for all the metrics of a billing account together. The estimate states the first price.
 google_monitoring_uptime_check_config.api
-  note on free executions: Google charges nothing for the first million executions of a project in a month. The estimate gives them to the checks of the plan in address order, as if each ran as often as this one.
+  note on free executions: Google charges nothing for the first million executions of a project in a month. The estimate gives them to the checks of the plan in address order, those that exist first, as if each ran as often as this one.
 google_monitoring_uptime_check_config.counted
   after synthetic runs: 5000 Units x 0.0015 USD = 7.5 USD, E40B-3204-D003100 in global, assumed_usage: executions is 5000, from the usage file's google_monitoring_uptime_check_config.counted
   note on free runs: Google charges nothing for the first 100 runs of the synthetic monitors of a billing account in a month. The estimate states the price past them. The function the monitor calls is charged on its own.
 google_monitoring_uptime_check_config.login
-  note on free executions: Google charges nothing for the first million executions of a project in a month. The estimate gives them to the checks of the plan in address order, as if each ran as often as this one.
+  note on free executions: Google charges nothing for the first million executions of a project in a month. The estimate gives them to the checks of the plan in address order, those that exist first, as if each ran as often as this one.
 google_monitoring_uptime_check_config.search
-  note on free executions: Google charges nothing for the first million executions of a project in a month. The estimate gives them to the checks of the plan in address order, as if each ran as often as this one.
+  note on free executions: Google charges nothing for the first million executions of a project in a month. The estimate gives them to the checks of the plan in address order, those that exist first, as if each ran as often as this one.
 google_monitoring_uptime_check_config.shop
   after executions: 71360 Units x 0.00038 USD = 27.1168 USD, A4A2-E6B7-D1D81000000 in global, complete
-  note on free executions: Google charges nothing for the first million executions of a project in a month. The estimate gives them to the checks of the plan in address order, as if each ran as often as this one.
+  note on free executions: Google charges nothing for the first million executions of a project in a month. The estimate gives them to the checks of the plan in address order, those that exist first, as if each ran as often as this one.
 google_monitoring_uptime_check_config.synthetic
   after synthetic runs: 4464 Units x 0.0015 USD = 6.696 USD, E40B-3204-D003100 in global, defaulted_attribute: executions defaulted to 4464: a synthetic monitor runs once in each period
   note on free runs: Google charges nothing for the first 100 runs of the synthetic monitors of a billing account in a month. The estimate states the price past them. The function the monitor calls is charged on its own.

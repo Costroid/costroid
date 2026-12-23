@@ -8,7 +8,7 @@ google_compute_forwarding_rule.scheme_untold
   left out proxy instances, service endpoint and endpoint data: load_balancing_scheme decides, and is not known until apply
   left out inbound data: inbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0129 per unit GiB
   left out outbound data: outbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.013 per unit GiB
-  priced on google_compute_forwarding_rule.external_untold, shared minimum: Google prices up to five forwarding rules of a project's region as one, for each kind of load balancer. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
+  priced on google_compute_forwarding_rule.external_untold, shared minimum: Google prices up to five forwarding rules of a project's region as one, for each kind of load balancer. The estimate puts that price on one rule, the first in address order of those that exist or else of those the plan adds, and counts only the rules in the plan.
 google_compute_forwarding_rule.target_untold
   unsupported: first five rules, proxy instances, inbound data and outbound data: target decides, and is not known until apply
   left out first five rules, proxy instances, inbound data and outbound data: target decides, and is not known until apply

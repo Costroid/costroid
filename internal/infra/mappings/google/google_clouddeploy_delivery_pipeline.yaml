@@ -38,7 +38,7 @@ not_priced:
   - name: free pipeline
     note: true
     when: 'many && runs'
-    reason: Google charges nothing for the first pipeline of a billing account that has several targets, nor for one that has no release in the month. The estimate gives the free one to the first of the plan in address order and takes the others as used.
+    reason: Google charges nothing for the first pipeline of a billing account that has several targets, nor for one that has no release in the month. The estimate gives the free one to one of the plan, the first in address order of those that exist or else of those it adds, and takes the others as used.
   - name: suspended
     note: true
     when: 'many && !runs'
