@@ -15,7 +15,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 ### What you can now do
 
 - **See more settings that would cost less on the pull request.** The comment now also offers:
-  - Graviton classes for RDS and Aurora: a `t3`, `m5` or `r5` class gets the `t4g`, `m6g` or `r6g` class of the same size, where the engine's version runs on it. For a database that already runs, it says that the change restarts it and when AWS applies it.
+  - Graviton classes for RDS, Aurora, DocumentDB and Neptune: a `t3`, `m5` or `r5` class gets the `t4g`, `m6g` or `r6g` class of the same size, where the engine's version runs on it. For a database that already runs, it says that the change restarts it and when AWS applies it.
   - Premium SSD v2 for an Azure Premium SSD that states its zone and is attached with no host caching, at the size, the IOPS and the throughput it has now.
   - Premium v3 for an App Service plan of `S1` to `S3` or `P1v2` to `P3v2`, at a size with at least the same cores and memory.
   - `gp3` for an EBS volume that states no `type`, which AWS makes `gp2`.
