@@ -1,0 +1,25 @@
+month 2026-12, 744 hours; before 214.016875, after 330.640875
+aws:autoscaling:Group::web-group
+  before compute: 1488 Hours x 0.09 USD = 133.92 USD, EUC1SKU0028.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, operating_system defaulted to Linux
+  before volume: 60 GB-Months x 0.08 USD = 4.8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  after compute: 1488 Hours x 0.163 USD = 242.544 USD, EUC1SKU0040.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, operating_system defaulted to Linux
+  after volume: 60 GB-Months x 0.08 USD = 4.8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws:ebs:Volume::archive
+  before storage: 100 GB-Months x 0.08 USD = 8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  before gp3 iops: 3000 IOPS-Months x 0.005 USD = 15 USD, EUC1SKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  before gp3 throughput: 0.3662109375 GiBps-Months x 40 USD = 14.6484375 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 100 GB-Months x 0.08 USD = 8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after gp3 iops: 3000 IOPS-Months x 0.005 USD = 15 USD, EUC1SKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after gp3 throughput: 0.3662109375 GiBps-Months x 40 USD = 14.6484375 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws:ebs:Volume::index
+  before storage: 100 GB-Months x 0.08 USD = 8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  before gp3 iops: 3000 IOPS-Months x 0.005 USD = 15 USD, EUC1SKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  before gp3 throughput: 0.3662109375 GiBps-Months x 40 USD = 14.6484375 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 200 GB-Months x 0.08 USD = 16 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after gp3 iops: 3000 IOPS-Months x 0.005 USD = 15 USD, EUC1SKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after gp3 throughput: 0.3662109375 GiBps-Months x 40 USD = 14.6484375 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws:ec2:LaunchTemplate::web
+  priced on aws:autoscaling:Group::web-group, instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the resource that names it, such as an aws:autoscaling:Group, an aws:ec2:Fleet or an aws:ec2:Instance.

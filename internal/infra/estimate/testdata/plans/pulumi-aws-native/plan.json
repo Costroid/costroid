@@ -154,8 +154,7 @@
             "writeCapacityUnits": 5
           }
         },
-        "propertyDependencies": {},
-        "id": "carts-3f2a"
+        "propertyDependencies": {}
       }
     },
     {
@@ -189,7 +188,6 @@
         "type": "aws-native:kms:Key",
         "parent": "urn:pulumi:dev::shop::pulumi:pulumi:Stack::shop-dev",
         "provider": "urn:pulumi:dev::shop::pulumi:providers:aws-native::default_1_89_0::04da6b54-80e4-46f7-96ec-b56ff0331ba9",
-        "id": "11111111-2222",
         "inputs": {
           "enableKeyRotation": false,
           "keyPolicy": {

@@ -56,6 +56,7 @@ type previewStep struct {
 type previewState struct {
 	Type           string              `json:"type"`
 	ID             string              `json:"id"`
+	ImportID       string              `json:"importID"`
 	Custom         bool                `json:"custom"`
 	Delete         bool                `json:"delete"`
 	RetainOnDelete bool                `json:"retainOnDelete"`
@@ -389,6 +390,13 @@ func (r *previews) stood(step previewStep) error {
 func (r *previews) make(step previewStep, actions []string, before, after *previewState, notes ...Part) error {
 	name, _ := readURN(step.URN)
 	state := *cmp.Or(after, before, &previewState{})
+	if before != nil && slices.Contains(actions, "update") {
+		// Pulumi gives the state after an update its id with the update.
+		state.ID = cmp.Or(state.ID, before.ID)
+	}
+	if step.Op == previewImport {
+		state.ID = cmp.Or(state.ID, state.ImportID)
+	}
 	one := &previewed{name: name, state: state, existing: step.Op == previewRead, step: r.step}
 	one.pulumi = &Pulumi{Type: pulumi.Short(name.kind()), Body: Body{at: map[string]string{}, Notes: notes}}
 	made := &Resource{Actions: actions, Type: one.pulumi.Type, Pulumi: one.pulumi}

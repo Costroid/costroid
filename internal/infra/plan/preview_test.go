@@ -369,6 +369,31 @@ func TestAPropertyNamesTheResourceItsValueComesFrom(t *testing.T) {
 	}
 }
 
+// TestAChangedResourceKeepsItsID reads the states Pulumi writes with
+// no id: the one after an update, and an import's, which has it under another
+// name. What refers to the resource by its id still finds it.
+func TestAChangedResourceKeepsItsID(t *testing.T) {
+	changed := aStepOf("update", server, "changed",
+		stateOf(t, `{"instanceType": "m7i.large"}`, map[string]any{"id": "i-01"}), stateOf(t, `{"instanceType": "m7i.xlarge"}`))
+	imported := aStepOf("import", server, "imported", nil,
+		stateOf(t, `{"instanceType": "m7i.2xlarge"}`, map[string]any{"importID": "i-03"}))
+	p, by := readPreviews(t, previewOf(t, nil, changed, imported,
+		made(t, "aws:ec2/eip:Eip", "toChanged", `{"instance": "i-01"}`, needs("instance", urnOf(server, "changed"))),
+		made(t, "aws:ec2/eip:Eip", "toImported", `{"instance": "i-03"}`, needs("instance", urnOf(server, "imported"))),
+	))
+	for name, want := range map[string]string{"toChanged": "m7i.xlarge", "toImported": "m7i.2xlarge"} {
+		found, ok := p.Referenced(by["aws:ec2:Eip::"+name], "instance", "aws_instance")
+		got := ""
+		if ok {
+			v, _ := found.Get("instance_type")
+			got = fmt.Sprint(v.Raw)
+		}
+		if got != want {
+			t.Errorf("%s names an instance of type %q, want %q", name, got, want)
+		}
+	}
+}
+
 // TestAPreviewSaysWhatItLeavesOut counts the resources of a preview written
 // without --show-sames, and reads one that ended in an error.
 func TestAPreviewSaysWhatItLeavesOut(t *testing.T) {
