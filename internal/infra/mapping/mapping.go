@@ -3330,6 +3330,7 @@ func (e *evaluation) refAttr(function string, args ...ref.Val) ref.Val {
 		why = fmt.Sprintf("the plan does not tell the %s that %s refers to", other, path)
 	} else {
 		value, err := object.Get(attribute)
+		e.out(fmt.Sprintf("%s of the %s that %s refers to", attribute, other, path), value)
 		switch {
 		case err != nil:
 			e.failed = err.Error()
@@ -3404,6 +3405,7 @@ func (e *evaluation) referrerAttr(_ string, args ...ref.Val) ref.Val {
 		why = fmt.Sprintf("%d resources of %s refer to it through %s", len(found), other, path)
 	} else {
 		value, err := found[0].Get(attribute)
+		e.out(fmt.Sprintf("%s of the %s that refers to it", attribute, other), value)
 		switch {
 		case err != nil:
 			e.failed = err.Error()
@@ -3453,6 +3455,7 @@ func (e *evaluation) anyReferrer(_ string, args ...ref.Val) ref.Val {
 			e.sensitive = e.sensitive || value.Sensitive
 			return types.True
 		}
+		e.out(fmt.Sprintf("%s of one %s that refers to it", attribute, other), value)
 		later = later || value.State == plan.Unknown
 	}
 	if later {
@@ -3927,7 +3930,9 @@ func IsTakenOut(path string) string {
 func (e *evaluation) finish(part *Part) {
 	for _, path := range e.takenOut {
 		// One clause for each attribute is enough.
-		e.reasons = slices.DeleteFunc(e.reasons, func(reason string) bool { return strings.HasPrefix(reason, path+" defaulted to ") })
+		e.reasons = slices.DeleteFunc(e.reasons, func(reason string) bool {
+			return strings.HasPrefix(reason, path+" defaulted to ") || strings.HasPrefix(reason, path+" is not ")
+		})
 		e.degrade(DefaultedAttribute, IsTakenOut(path))
 	}
 	part.Quality, part.Reasons, part.Sensitive, part.TakenOut = e.quality, e.reasons, e.sensitive, e.takenOut

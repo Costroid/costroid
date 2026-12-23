@@ -57,7 +57,8 @@ type WasteChange int
 const (
 	// WasteAbsent is a resource that has no such cost before the change.
 	WasteAbsent WasteChange = iota
-	// WasteKept is a cost the resource has before the change and after it.
+	// WasteKept is a cost the resource has before the change and after it, or
+	// one that only a default ends, in place of a setting the change takes out.
 	WasteKept
 	// WasteEnded is a cost the resource has before the change and not after
 	// it: a setting, a replacement or a deletion ends it.
@@ -184,7 +185,7 @@ func endedByAnother(m *mapping.Mapping, resource plan.Resource, priced Resource)
 		return false
 	}
 	for _, remedy := range m.Remedies {
-		if priced.held(remedy.Parts) && !holds(priced, remedy.Parts) {
+		if priced.held(remedy.Parts) && !holds(priced, remedy.Parts) && !priced.loses(remedy.Parts) {
 			return true
 		}
 	}
@@ -271,6 +272,8 @@ func wastesOf(o Options, m *mapping.Mapping, resource plan.Resource, priced Reso
 			// Nothing tells what the resource is after the change, as when
 			// the plan does not know its region yet.
 			waste.Change, waste.Repriced = WasteKept, Repriced{Remedy: name, Pattern: remedy.Pattern, Refused: NoValue, Reason: priced.Unsupported}
+		case priced.loses(remedy.Parts):
+			waste.Change, waste.Repriced = WasteKept, Repriced{Remedy: name, Pattern: remedy.Pattern, Refused: NoValue, Reason: "the change takes out a setting, and nothing says that the cost ends with it"}
 		case !holds(priced, remedy.Parts):
 			waste.Change = WasteEnded
 		default:
@@ -296,4 +299,9 @@ func wastesOf(o Options, m *mapping.Mapping, resource plan.Resource, priced Reso
 func (r Resource) held(components []string) bool {
 	return slices.ContainsFunc(r.Before, func(part Priced) bool { return slices.Contains(components, part.Component) }) ||
 		slices.ContainsFunc(r.unpricedBefore, func(component string) bool { return slices.Contains(components, component) })
+}
+
+// loses says one of the components is gone with a default alone.
+func (r Resource) loses(components []string) bool {
+	return slices.ContainsFunc(r.goneByDefault, func(component string) bool { return slices.Contains(components, component) })
 }

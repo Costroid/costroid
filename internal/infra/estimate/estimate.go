@@ -150,6 +150,9 @@ type Resource struct {
 	// unpricedBefore names its parts before the change that no price
 	// answered, and notPricedBefore those its mapping does not price.
 	unpricedBefore, notPricedBefore []string
+	// goneByDefault names its parts before the change that are gone with the
+	// defaults of what the change takes out. Nothing says that they do not stay.
+	goneByDefault []string
 
 	// FromBill are the quantities after the change that come from a bill, as
 	// the usage file holds them.
@@ -288,11 +291,12 @@ func (r *Resource) leaveUndecided(component, reason string) {
 // the defaults of what the change takes out. The first part that stays says
 // it, since the resource's figure rests on them, or else a note does.
 func (r *Resource) lose(gone mapping.Part) {
-	has := func(parts []Priced) bool {
-		return slices.ContainsFunc(parts, func(part Priced) bool { return part.Component == gone.Component })
+	component := []string{gone.Component}
+	if !r.held(component) || holds(*r, component) {
+		return
 	}
+	r.goneByDefault = append(r.goneByDefault, gone.Component)
 	switch {
-	case !has(r.Before) || has(r.After):
 	case len(r.After) == 0:
 		r.LeftOut = append(r.LeftOut, LeftOut{Component: gone.Component, Reason: strings.Join(gone.Reasons, "; "), Note: true})
 	default:

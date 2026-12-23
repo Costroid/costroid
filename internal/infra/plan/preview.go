@@ -992,14 +992,18 @@ func (r *previews) linkNative(l link) error {
 		p.set[at], p.references[at], p.blocks[at] = map[string]bool{}, map[string][]string{}, map[string][][]string{}
 	}
 	top, _, _ := strings.Cut(l.name, "[")
-	p.set[at][top] = true
 	refs := []string{}
 	if l.path == "" {
 		// The resource its own body is a part of.
+		p.set[at][top] = true
 		refs = append(refs, one.made[0].configAddress+".id")
 	} else {
 		steps := strings.SplitN(l.path, ".", 3)
 		property := indexes.ReplaceAllString(steps[1], "")
+		// The provider answers every property, those of no program too.
+		if _, stated := one.state.Inputs[nativePath(property)]; stated {
+			p.set[at][top] = true
+		}
 		refs = r.named(one, nativePath(property), l.value, l.to, property != steps[1])
 	}
 	if len(refs) == 0 {
