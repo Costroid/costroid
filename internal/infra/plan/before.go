@@ -189,7 +189,8 @@ func newLinker(p *Plan) *linker {
 func (l *linker) values(r Resource) *linked {
 	one := l.of[r.n]
 	found := linking{of: one, named: l.named, parents: true, references: map[string][]string{}, blocks: map[string][][]string{}}
-	out := &linked{references: found.references, blocks: found.blocks, unproven: map[string]bool{}, set: map[string]bool{}}
+	found.doubts = &doubts{at: map[string]bool{}}
+	out := &linked{references: found.references, blocks: found.blocks, unproven: found.doubts.at, set: map[string]bool{}}
 	for name, value := range one.values {
 		if out.set[name] = value != "" && holdsValue(value); out.set[name] && !slices.Contains(ownOnly, name) {
 			found.attribute(name, value)
@@ -245,6 +246,9 @@ func (l *linker) before(r, now Resource) {
 			continue
 		}
 		out.references[path], out.blocks[path] = found.references[path], found.blocks[path]
+		if found.unproven[path] {
+			out.unproven[path] = true
+		}
 		if len(was) > 0 && len(out.references[path]) == 0 && followed && len(targets) > 0 {
 			out.unproven[path] = l.within(targets, was)
 		}
@@ -255,13 +259,67 @@ func (l *linker) before(r, now Resource) {
 		if wasLater || !isLater && reflect.DeepEqual(was, is) {
 			continue
 		}
-		// One the configuration leaves out and only the apply tells is filled in
-		// by the provider.
-		out.set[name] = found.set[name] && !(isLater && !p.set[r.configAddress][name])
+		// The provider fills in the blocks that the configuration leaves out and
+		// only the apply tells, as the volumes of an instance.
+		out.set[name] = found.set[name] && !(isLater && !p.set[r.configAddress][name] && ofBlocks(was))
 	}
 	if len(out.references)+len(out.set) > 0 {
 		p.links[r.n] = out
 	}
+}
+
+// ofBlocks says whether the values of an attribute are its blocks.
+func ofBlocks(values []any) bool {
+	return slices.ContainsFunc(values, func(value any) bool {
+		if items, listed := value.([]any); listed {
+			return ofBlocks(items)
+		}
+		_, block := value.(map[string]any)
+		return block
+	})
+}
+
+// doubts are what the names in a state leave open. A name is of one resource of
+// its type in one account and Region alone, and a plan can hold several.
+type doubts struct {
+	met bool
+	at  map[string]bool
+}
+
+// nearest leaves out of what a name is of each resource that stands elsewhere
+// than of, and one stands where of does. It notes whether several of one type
+// are left.
+func (d *doubts) nearest(of *stood, found []*stood) []*stood {
+	if len(found) < 2 {
+		return found
+	}
+	near := map[string]int{}
+	for _, one := range found {
+		if one != of && !one.elsewhere(of) {
+			near[one.Type]++
+		}
+	}
+	return slices.DeleteFunc(slices.Clone(found), func(one *stood) bool {
+		d.met = d.met || near[one.Type] > 1
+		return near[one.Type] > 0 && one.elsewhere(of)
+	})
+}
+
+// elsewhere says the values of two resources state another Region, account or
+// project for each.
+func (r *stood) elsewhere(other *stood) bool {
+	apart := func(a, b string) bool { return a != "" && b != "" && a != b }
+	project := func(of *stood) string { text, _ := of.values["project"].(string); return text }
+	return apart(r.ownRegion(), other.ownRegion()) || apart(r.account(), other.account()) || apart(project(r), project(other))
+}
+
+// account is the AWS account in the ARN of the resource.
+func (r *stood) account() string {
+	arn, _ := r.values["arn"].(string)
+	if parts := strings.SplitN(arn, ":", 6); len(parts) == 6 && parts[0] == "arn" {
+		return parts[4]
+	}
+	return ""
 }
 
 // bears says every value is one of a resource the targets name, and every such
@@ -274,8 +332,11 @@ func (l *linker) bears(r Resource, targets []target, values []any) bool {
 		named := func(one *stood) bool { return t.names(one.Resource, r) }
 		for n, value := range values {
 			text, isText := value.(string)
-			if isText && (slices.ContainsFunc(l.held[holding{t.address, plainID(text), true}], named) ||
-				slices.ContainsFunc(l.held[holding{t.address, text, false}], named)) {
+			if !isText {
+				continue
+			}
+			if slices.ContainsFunc(l.held[holding{t.address, plainID(text), true}], named) ||
+				slices.ContainsFunc(l.held[holding{t.address, text, false}], named) && !l.namesPeer(t, text) {
 				borne[n], has = true, true
 			}
 		}
@@ -284,6 +345,15 @@ func (l *linker) bears(r Resource, targets []target, values []any) bool {
 		}
 	}
 	return len(borne) == len(values)
+}
+
+// namesPeer says a text is what a resource of the type of t is named by. A
+// target that holds it in an attribute then is not what it named: the master
+// user of one cluster can have the name of another, and a pool holds the id of
+// the pool it is a part of.
+func (l *linker) namesPeer(t target, text string) bool {
+	kind, _, _ := strings.Cut(configName(t.address), ".")
+	return slices.ContainsFunc(l.named[plainID(text)], func(one *stood) bool { return one.Type == kind })
 }
 
 // within says a value may be made of what names a resource of the types the

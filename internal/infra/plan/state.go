@@ -469,7 +469,10 @@ type linking struct {
 	of    *stood
 	named map[string][]*stood
 	// parents says an id of Azure's names each resource it is a part of too.
-	parents    bool
+	parents bool
+	// doubts, when set, notes the paths at which one text names several
+	// resources of a type that may each be the one meant.
+	doubts     *doubts
 	set        map[string]bool
 	references map[string][]string
 	blocks     map[string][][]string
@@ -512,6 +515,9 @@ func (l linking) block(path string, value any) {
 }
 
 func (l linking) add(path string, refs []string) {
+	if l.doubts != nil && l.doubts.met {
+		l.doubts.at[path], l.doubts.met = true, false
+	}
 	for _, ref := range refs {
 		if !slices.Contains(l.references[path], ref) {
 			l.references[path] = append(l.references[path], ref)
@@ -546,6 +552,9 @@ func (l linking) refs(text string) []string {
 	for (len(found) == 0 || l.parents) && strings.HasPrefix(id, "/subscriptions/") && strings.Count(id, "/") > 9 {
 		id = id[:strings.LastIndex(id[:strings.LastIndex(id, "/")], "/")]
 		found = append(slices.Clip(found), l.named[id]...)
+	}
+	if l.doubts != nil {
+		found = l.doubts.nearest(l.of, found)
 	}
 	for _, other := range found {
 		if other != l.of {

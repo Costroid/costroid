@@ -826,8 +826,8 @@ func (r *previews) linkAttributes(one *previewed) {
 	filled, _ := inputs["__defaults"].([]any)
 	of := one.schema()
 	for name, child := range of.inner {
-		_, stated := inputs[child.name]
-		set[name] = stated && !slices.Contains(filled, any(child.name))
+		// A program that gives a list with nothing in it asks for none.
+		set[name] = holdsValue(inputs[child.name]) && !slices.Contains(filled, any(child.name))
 	}
 	if len(of.inner) == 0 {
 		// The table has no attribute of a type nothing prices, as a Lambda
