@@ -44,12 +44,12 @@
     "list_cost": {
       "description": "What the priced resources of every state cost in the month.",
       "type": "string",
-      "pattern": "^[0-9]+(\\.[0-9]+)?$"
+      "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,12})?$"
     },
     "list_cost_decrease": {
       "description": "What they cost less with every setting whose in_sum is true. Settings of one resource are priced together, so this can be less than the sum of their own figures.",
       "type": "string",
-      "pattern": "^[0-9]+(\\.[0-9]+)?$"
+      "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,12})?$"
     },
     "states": {
       "description": "One entry for each state, in the order they were named.",
@@ -175,12 +175,12 @@
         "list_cost": {
           "description": "What its priced resources cost in the month.",
           "type": "string",
-          "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,12})?$"
         },
         "list_cost_decrease": {
           "description": "What they cost less with every setting whose in_sum is true.",
           "type": "string",
-          "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,12})?$"
         }
       },
       "required": [
@@ -346,7 +346,7 @@
         "list_cost_decrease": {
           "description": "What the instances cost less in the month at list price, with these settings alone.",
           "type": "string",
-          "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,12})?$"
         },
         "quality": {
           "description": "What the figure rests on: complete, assumed_usage for a quantity or choice the state does not hold, or defaulted_attribute for a value the state leaves out.",
@@ -517,7 +517,7 @@
             "list_unit_price": {
               "description": "What one costs.",
               "type": "string",
-              "pattern": "^[0-9]+(\\.[0-9]+)?$"
+              "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,12})?$"
             },
             "price_bundle": {
               "description": "The bundle of the price.",
@@ -697,7 +697,7 @@
             },
             {
               "type": "string",
-              "pattern": "^[0-9]+(\\.[0-9]+)?$"
+              "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,12})?$"
             }
           ]
         },
@@ -738,6 +738,7 @@
           "then": {
             "properties": {
               "bill_ids": {
+                "type": "array",
                 "minItems": 1
               }
             }
@@ -745,6 +746,7 @@
           "else": {
             "properties": {
               "bill_ids": {
+                "type": "array",
                 "maxItems": 0
               }
             }
@@ -878,6 +880,7 @@
       "then": {
         "properties": {
           "settings": {
+            "type": "array",
             "minItems": 1
           }
         }
@@ -885,6 +888,7 @@
       "else": {
         "properties": {
           "settings": {
+            "type": "array",
             "maxItems": 0
           }
         }
