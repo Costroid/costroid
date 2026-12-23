@@ -715,6 +715,22 @@ var agentInstall = regexp.MustCompile(`^npm install --global --ignore-scripts @(
 // It is the one other line that names npm, and only Claude Code's job runs it.
 const claudeInstaller = `node "$(npm root --global)/@anthropic-ai/claude-code/install.cjs"`
 
+// ownCommands are the commands a job of the template lists itself. A !reference
+// among them repeats those of another job, which is read by its own name.
+type ownCommands []string
+
+func (c *ownCommands) UnmarshalYAML(list *yaml.Node) error {
+	if list.Kind != yaml.SequenceNode {
+		return fmt.Errorf("line %d: the commands are no list", list.Line)
+	}
+	for _, command := range list.Content {
+		if command.Tag != "!reference" {
+			*c = append(*c, command.Value)
+		}
+	}
+	return nil
+}
+
 // TestTheGitLabTemplateRunsNoPackageManager reads every job of the template.
 // The install runs no package manager, and no job runs one but the agent's
 // own install from npm, at an exact version with install scripts off, and, in
@@ -726,20 +742,14 @@ func TestTheGitLabTemplateRunsNoPackageManager(t *testing.T) {
 	source, _ := readGitLabTemplate(t)
 	var root map[string]struct {
 		Image        any         `yaml:"image"`
-		BeforeScript []yaml.Node `yaml:"before_script"`
-		Script       []string    `yaml:"script"`
+		BeforeScript ownCommands `yaml:"before_script"`
+		Script       ownCommands `yaml:"script"`
 	}
 	if err := yaml.Unmarshal([]byte(source), &root); err != nil {
 		t.Fatal(err)
 	}
 	for name, job := range root {
-		commands := slices.Clone(job.Script)
-		for _, command := range job.BeforeScript {
-			// A !reference repeats the commands of a job read here by its own name.
-			if command.Tag != "!reference" {
-				commands = append(commands, command.Value)
-			}
-		}
+		commands := slices.Concat(job.Script, job.BeforeScript)
 		installsClaude := slices.ContainsFunc(commands, func(command string) bool {
 			found := agentInstall.FindStringSubmatch(strings.TrimSpace(command))
 			return found != nil && found[1] == "anthropic-ai/claude-code"

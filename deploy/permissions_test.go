@@ -232,7 +232,7 @@ func repositoryPath(file string) string {
 func gitlabJobs(t *testing.T, runs recipeRuns) []recipeJob {
 	t.Helper()
 	var template map[string]struct {
-		Script []string `yaml:"script"`
+		Script ownCommands `yaml:"script"`
 	}
 	if err := yaml.Unmarshal(read(t, gitLabTemplate), &template); err != nil {
 		t.Fatal(err)
