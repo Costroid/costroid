@@ -109,7 +109,12 @@ USD 135.102 a month for 2026-12 (744 hours), USD 0.00 before the change, from pr
 6 parts are left out, and no figure here holds their cost: stderr names each.
 ```
 
-`terraform show -json | costroid infra savings -` reads what already runs and names the settings that do the same for less, with what each saves a month. [`docs/savings.md`](docs/savings.md) starts with what leaves your machine. In no release yet: this is on `main`, after 1.0.0-alpha.51.
+[What already runs](docs/savings.md):
+
+```sh
+# In no release yet: this is on `main`, after 1.0.0-alpha.51.
+terraform show -json | costroid infra savings -  # the settings that do the same for less; the state stays on your machine
+```
 
 ## More
 

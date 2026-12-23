@@ -295,9 +295,10 @@ type FromBill struct {
 type Priced struct {
 	Component, Service, Category, Region string
 	SkuID, SkuPriceID, Unit              string
-	// BillID is the id the bill charges the part under, empty when it is not
-	// known.
-	BillID string
+	// BillIDs are the ids the bill charges the part under, none when they are
+	// not known. It has several where the bill divides the part, as between the
+	// nodes of a cache.
+	BillIDs []string
 	// Provider is the price's ServiceProviderName.
 	Provider                  string
 	UnitPrice, Quantity, Cost decimal.Decimal
@@ -1170,7 +1171,7 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 		return leave(fmt.Sprintf("the quantity %s times the price %s has more than %d digits after the point", part.Quantity, unitPrice, maxScale))
 	}
 	priced := Priced{
-		Component: part.Component, BillID: part.BillID, Service: part.Service, Category: part.Category, Region: location,
+		Component: part.Component, BillIDs: part.BillIDs, Service: part.Service, Category: part.Category, Region: location,
 		SkuID: row.SkuId, SkuPriceID: row.SkuPriceId, Unit: row.PricingUnit, Provider: row.ServiceProviderName,
 		UnitPrice: unitPrice, Quantity: part.Quantity, Cost: cost,
 		Quality: part.Quality, Reasons: part.Reasons, Spot: spot(provider, row), sensitive: part.Sensitive,

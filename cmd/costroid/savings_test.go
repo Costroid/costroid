@@ -176,7 +176,7 @@ func TestInfraSavingsSaysWhatItCannotRead(t *testing.T) {
 	}
 	// The other commands of the group read a plan, and a state has no change.
 	for _, command := range []string{"estimate", "usage"} {
-		if code, _, stderr := execute(t, "infra", command, "--plan", "shop.json"); code == 0 || !strings.Contains(stderr, "costroid infra savings reads it") {
+		if code, _, stderr := execute(t, "infra", command, "--plan", "shop.json"); code == 0 || !strings.Contains(stderr, "costroid infra savings reads a state") {
 			t.Errorf("infra %s on a state: exit %d, %s", command, code, stderr)
 		}
 	}

@@ -1527,7 +1527,7 @@ A part that had no price before the change has a row without the tag. A part tha
 It is null in these cases:
 
 - The plan does not state the id. A resource the change creates or replaces has none until the apply, and the next plan of the project states it.
-- No export has shown how the bill writes the type. The table below holds the types that one has shown.
+- No export and no page of the provider has shown how the bill writes the type. The table below holds the types that one has shown.
 - The repository is public, or the CI system does not say who can read it. An id can hold an account number.
 
 No comment on a pull request shows the id.
@@ -1539,12 +1539,16 @@ No comment on a pull request shows the id.
 | `aws_ebs_snapshot`, `aws_ebs_snapshot_copy`, `aws_ebs_snapshot_import` | The snapshot's ARN, with the account, which the provider's ARN leaves out |
 | `aws_nat_gateway` | The gateway's ARN, made from its id and the ARN of its subnet. Null when the plan does not hold the subnet |
 | `aws_rds_cluster`, `aws_docdb_cluster` | An ARN that ends in the cluster's resource id, `cluster-…`, and not in its name |
+| `aws_opensearch_domain`, `aws_elasticsearch_domain` | The domain's ARN. In no release yet: this is on `main`, after 1.0.0-alpha.51. |
+| `aws_elasticache_replication_group` | The ARN of each node, which ends in `:cluster:` and the node's name, and not the group's. A row states it for a group of one node. In no release yet: this is on `main`, after 1.0.0-alpha.51. |
+| `aws_rds_cluster` that is a Multi-AZ cluster | The ARN of each instance for its hours and for Extended Support, so a row states none. In no release yet: this is on `main`, after 1.0.0-alpha.51. |
+| `azurerm_postgresql_flexible_server` | The server's id in Azure Resource Manager. In no release yet: this is on `main`, after 1.0.0-alpha.51. |
 | `aws_vpn_connection` | The connection's ARN for its hours and addresses, and its bare id, `vpn-…`, for its data |
 | `aws_s3_bucket` | The bucket's name |
 | `aws_alb`, `aws_apprunner_service`, `aws_cloudfront_distribution`, `aws_cloudwatch_log_group`, `aws_db_cluster_snapshot`, `aws_db_instance`, `aws_docdb_cluster_instance`, `aws_dynamodb_table`, `aws_ec2_transit_gateway_peering_attachment`, `aws_ec2_transit_gateway_vpc_attachment`, `aws_ecr_repository`, `aws_ecrpublic_repository`, `aws_efs_file_system`, `aws_eip`, `aws_eks_cluster`, `aws_elasticache_cluster`, `aws_elb`, `aws_kms_key`, `aws_lambda_function`, `aws_lb`, `aws_opensearchserverless_collection`, `aws_rds_cluster_instance`, `aws_redshiftserverless_namespace`, `aws_route53_zone`, `aws_secretsmanager_secret`, `aws_sfn_state_machine`, `aws_sns_topic`, `aws_sqs_queue`, `aws_transfer_server`, `aws_vpc_endpoint`, `aws_wafv2_web_acl` | The resource's ARN |
 | `azurerm_app_configuration`, `azurerm_application_gateway`, `azurerm_container_group`, `azurerm_container_registry`, `azurerm_dns_zone`, `azurerm_express_route_circuit`, `azurerm_fabric_capacity`, `azurerm_key_vault`, `azurerm_kubernetes_cluster`, `azurerm_lb`, `azurerm_linux_virtual_machine`, `azurerm_linux_virtual_machine_scale_set`, `azurerm_log_analytics_workspace`, `azurerm_logic_app_workflow`, `azurerm_managed_disk`, `azurerm_monitor_action_group`, `azurerm_mssql_database`, `azurerm_mssql_elasticpool`, `azurerm_mysql_flexible_server`, `azurerm_orchestrated_virtual_machine_scale_set`, `azurerm_private_dns_zone`, `azurerm_private_endpoint`, `azurerm_public_ip`, `azurerm_service_plan`, `azurerm_servicebus_namespace`, `azurerm_storage_account`, `azurerm_storage_sync`, `azurerm_synapse_spark_pool`, `azurerm_synapse_workspace`, `azurerm_virtual_machine`, `azurerm_virtual_machine_scale_set`, `azurerm_virtual_network_gateway`, `azurerm_windows_virtual_machine`, `azurerm_windows_virtual_machine_scale_set` | The resource's id in Azure Resource Manager. A virtual machine's disk has its own |
 
-A part that the bill charges under a resource no plan states, such as a public address under its network interface, has no id. The forms are those of [FOCUS's public sample data](https://github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS-Sample-Data), whose names are masked, and the bucket's is from an AWS bill. A bill can spell an id in other letter case, so compare without regard to it.
+A part that the bill charges under a resource no plan states, such as a public address under its network interface, has no id. The forms are those of [FOCUS's public sample data](https://github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS-Sample-Data), whose names are masked, and the bucket's is from an AWS bill. The queries of [AWS's dashboard for Extended Support](https://github.com/aws-solutions-library-samples/cloud-intelligence-dashboards-framework/blob/f64aeb77b61ac26c3a06975a84ab41a0baaad583/dashboards/extended-support-cost-projection/extended-support-cost-projection.yaml) read a search domain, a cache group's nodes and a Multi-AZ cluster's instances from the Cost and Usage Report. Microsoft states [the id of every Azure resource](https://learn.microsoft.com/en-us/azure/cost-management-billing/automate/understand-usage-details-fields). A bill can spell an id in other letter case, so compare without regard to it.
 
 [Costroid Platform](export.md#costroid-platform) takes the column from `integration/v0.13` on.
 

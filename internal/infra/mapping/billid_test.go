@@ -18,7 +18,9 @@ import (
 // a rule, by the attributes a plan states for it. The AWS and the Azure forms
 // are those of the rows in FOCUS's public sample data, FOCUS-1.0 of
 // FinOps-Open-Cost-and-Usage-Spec/FOCUS-Sample-Data, whose letters are masked.
-// A bucket stands there under no id, and a bill of AWS's own names it.
+// A bucket stands there under no id, and a bill of AWS's own names it. A
+// search domain's is the one AWS's queries of the bill read, and that of a
+// PostgreSQL server Microsoft's page on the fields of its cost files states.
 var billedIDs = map[string]struct{ attributes, id string }{
 	"aws_alb":                                    {`{"arn": "arn:aws:elasticloadbalancing:eu-central-1:111122223333:loadbalancer/app/web/50dc6c495c0c9188"}`, "arn:aws:elasticloadbalancing:eu-central-1:111122223333:loadbalancer/app/web/50dc6c495c0c9188"},
 	"aws_apprunner_service":                      {`{"arn": "arn:aws:apprunner:eu-central-1:111122223333:service/api/8fe1e10304f84fd2b0df550fe98a71fa"}`, "arn:aws:apprunner:eu-central-1:111122223333:service/api/8fe1e10304f84fd2b0df550fe98a71fa"},
@@ -41,12 +43,14 @@ var billedIDs = map[string]struct{ attributes, id string }{
 	"aws_eip":                                    {`{"arn": "arn:aws:ec2:eu-central-1:111122223333:elastic-ip/eipalloc-0abc", "id": "eipalloc-0abc"}`, "arn:aws:ec2:eu-central-1:111122223333:elastic-ip/eipalloc-0abc"},
 	"aws_eks_cluster":                            {`{"arn": "arn:aws:eks:eu-central-1:111122223333:cluster/main"}`, "arn:aws:eks:eu-central-1:111122223333:cluster/main"},
 	"aws_elasticache_cluster":                    {`{"arn": "arn:aws:elasticache:eu-central-1:111122223333:cluster:sessions"}`, "arn:aws:elasticache:eu-central-1:111122223333:cluster:sessions"},
+	"aws_elasticsearch_domain":                   {`{"arn": "arn:aws:es:eu-central-1:111122223333:domain/logs"}`, "arn:aws:es:eu-central-1:111122223333:domain/logs"},
 	"aws_elb":                                    {`{"arn": "arn:aws:elasticloadbalancing:eu-central-1:111122223333:loadbalancer/classic"}`, "arn:aws:elasticloadbalancing:eu-central-1:111122223333:loadbalancer/classic"},
 	"aws_instance":                               {`{"id": "i-0abc12345def67890", "arn": "arn:aws:ec2:eu-central-1:111122223333:instance/i-0abc12345def67890"}`, "i-0abc12345def67890"},
 	"aws_kms_key":                                {`{"arn": "arn:aws:kms:eu-central-1:111122223333:key/ac7e5b35-1e26-4f57-88ba-0123456789ab"}`, "arn:aws:kms:eu-central-1:111122223333:key/ac7e5b35-1e26-4f57-88ba-0123456789ab"},
 	"aws_lambda_function":                        {`{"arn": "arn:aws:lambda:eu-central-1:111122223333:function:resize", "id": "resize"}`, "arn:aws:lambda:eu-central-1:111122223333:function:resize"},
 	"aws_lb":                                     {`{"arn": "arn:aws:elasticloadbalancing:eu-central-1:111122223333:loadbalancer/net/tcp/50dc6c495c0c9188"}`, "arn:aws:elasticloadbalancing:eu-central-1:111122223333:loadbalancer/net/tcp/50dc6c495c0c9188"},
 	"aws_nat_gateway":                            {`{"id": "nat-0abc", "subnet_id": "subnet-0abc"}`, "arn:aws:ec2:eu-central-1:111122223333:natgateway/nat-0abc"},
+	"aws_opensearch_domain":                      {`{"arn": "arn:aws:es:eu-central-1:111122223333:domain/search"}`, "arn:aws:es:eu-central-1:111122223333:domain/search"},
 	"aws_opensearchserverless_collection":        {`{"arn": "arn:aws:aoss:eu-central-1:111122223333:collection/s2cc6tlu2o8c"}`, "arn:aws:aoss:eu-central-1:111122223333:collection/s2cc6tlu2o8c"},
 	"aws_rds_cluster":                            {`{"arn": "arn:aws:rds:eu-central-1:111122223333:cluster:orders", "id": "orders", "cluster_resource_id": "cluster-VT2MFF65C76"}`, "arn:aws:rds:eu-central-1:111122223333:cluster:cluster-VT2MFF65C76"},
 	"aws_rds_cluster_instance":                   {`{"arn": "arn:aws:rds:eu-central-1:111122223333:db:orders-1"}`, "arn:aws:rds:eu-central-1:111122223333:db:orders-1"},
@@ -91,6 +95,7 @@ var billedInAzure = map[string]string{
 	"azurerm_mssql_elasticpool":                      "Microsoft.Sql/servers/main/elasticPools",
 	"azurerm_mysql_flexible_server":                  "Microsoft.DBforMySQL/flexibleServers",
 	"azurerm_orchestrated_virtual_machine_scale_set": "Microsoft.Compute/virtualMachineScaleSets",
+	"azurerm_postgresql_flexible_server":             "Microsoft.DBforPostgreSQL/flexibleServers",
 	"azurerm_private_dns_zone":                       "Microsoft.Network/privateDnsZones",
 	"azurerm_private_endpoint":                       "Microsoft.Network/privateEndpoints",
 	"azurerm_public_ip":                              "Microsoft.Network/publicIPAddresses",
@@ -117,7 +122,7 @@ func TestEachBillIDIsInTheFormABillWrites(t *testing.T) {
 	subnet := object(t, `{"id": "subnet-0abc", "arn": "arn:aws:ec2:eu-central-1:111122223333:subnet/subnet-0abc"}`, `{}`)
 	seen := 0
 	for _, m := range set.byType {
-		if m.BillID == nil {
+		if m.BillID == nil || !m.HasBillID() {
 			continue
 		}
 		seen++
@@ -142,6 +147,54 @@ func TestEachBillIDIsInTheFormABillWrites(t *testing.T) {
 	}
 	if want := len(billedIDs) + len(billedInAzure); seen != want {
 		t.Errorf("%d types have a rule, and the tables hold %d", seen, want)
+	}
+}
+
+// billedInParts are the types whose parts the bill divides between several ids,
+// by a component, the attributes a state holds and the ids.
+var billedInParts = map[string]struct {
+	component, attributes string
+	ids                   []string
+}{
+	"aws_elasticache_replication_group": {
+		"extended support year 3",
+		`{"arn": "arn:aws:elasticache:eu-central-1:111122223333:replicationgroup:sessions", "member_clusters": ["sessions-0001-001", "sessions-0001-002"]}`,
+		[]string{"arn:aws:elasticache:eu-central-1:111122223333:cluster:sessions-0001-001", "arn:aws:elasticache:eu-central-1:111122223333:cluster:sessions-0001-002"},
+	},
+	"aws_rds_cluster": {
+		"instance hours",
+		`{"arn": "arn:aws:rds:eu-central-1:111122223333:cluster:orders", "cluster_resource_id": "cluster-ABC", "cluster_members": ["orders-instance-1", "orders-instance-2"]}`,
+		[]string{"arn:aws:rds:eu-central-1:111122223333:db:orders-instance-1", "arn:aws:rds:eu-central-1:111122223333:db:orders-instance-2"},
+	},
+}
+
+func TestABillDividesAPartBetweenIDs(t *testing.T) {
+	set, err := Load(mappings.Files, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for kind, tc := range billedInParts {
+		m, _ := set.Lookup("hashicorp/aws", kind)
+		of := func(attributes, sensitive string) []string {
+			ids, err := m.partBillIDs(tc.component, &evaluation{in: Input{After: databaseBefore(t, attributes, sensitive)}, m: m})
+			if err != nil {
+				t.Fatal(err)
+			}
+			return ids
+		}
+		if ids := of(tc.attributes, `{}`); !slices.Equal(ids, tc.ids) || !m.HasBillIDFor(tc.component) {
+			t.Errorf("%s: %q, want %q", kind, ids, tc.ids)
+		}
+		// One id that is not known leaves the bill with a part no one names.
+		for _, none := range [][2]string{{`{}`, `{}`}, {tc.attributes, `{"arn": true}`}, {strings.Replace(tc.attributes, `": ["`, `": [null, "`, 1), `{}`}} {
+			if ids := of(none[0], none[1]); ids != nil {
+				t.Errorf("%s of %s: %q", kind, none[0], ids)
+			}
+		}
+	}
+	group, _ := set.Lookup("hashicorp/aws", "aws_elasticache_replication_group")
+	if _, why, err := group.BillIDOf(Input{}); err != nil || why != "no rule gives the id the bill writes for aws_elasticache_replication_group" || group.HasBillIDFor("backup storage") {
+		t.Errorf("the group itself is named on the bill: %q, %v", why, err)
 	}
 }
 
@@ -172,10 +225,12 @@ func TestABillIDThatCannotBeOneIsNone(t *testing.T) {
 // or a block in a component that is priced once.
 func TestABillIDNamesPartsTheMappingHas(t *testing.T) {
 	for parts, want := range map[string]string{
-		`{names: []}`:                            "bill_id, part 1 names no component",
-		`{names: [dis]}`:                         `bill_id names the part "dis", and no component's name starts so`,
-		`{names: [disk], value: 'attr("none")'}`: "bill_id, part disk: ",
-		`{names: [disk], value: 'attr("block[each].subnet")'}`: "only a component that states each has a block to read",
+		`{names: []}`:                             "bill_id, part 1 names no component",
+		`{names: [dis]}`:                          `bill_id names the part "dis", and no component's name starts so`,
+		`{names: [disk], value: 'attr("none")'}`:  "bill_id, part disk: ",
+		`{names: [disk], values: 'attr("kind")'}`: "bill_id, part disk: ",
+		`{names: [disk], value: 'attr("kind")', values: '[attr("kind")]'}`: "bill_id, part disk has both a value and values",
+		`{names: [disk], value: 'attr("block[each].subnet")'}`:             "only a component that states each has a block to read",
 	} {
 		_, err := load(t, remedied("bill_id: {value: 'attr(\"kind\")', parts: ["+parts+"]}\n"))
 		if err == nil || !strings.Contains(err.Error(), want) {
@@ -200,13 +255,13 @@ func TestTheGuideListsEachTypeWithABillID(t *testing.T) {
 			}
 		}
 	}
-	for _, table := range [][]string{slices.Collect(maps.Keys(billedIDs)), slices.Collect(maps.Keys(billedInAzure))} {
-		for _, kind := range table {
-			if !listed[kind] {
-				t.Errorf("the guide does not list %s", kind)
-			}
-			delete(listed, kind)
+	kinds := slices.Concat(slices.Collect(maps.Keys(billedIDs)), slices.Collect(maps.Keys(billedInAzure)), slices.Collect(maps.Keys(billedInParts)))
+	slices.Sort(kinds)
+	for _, kind := range slices.Compact(kinds) {
+		if !listed[kind] {
+			t.Errorf("the guide does not list %s", kind)
 		}
+		delete(listed, kind)
 	}
 	for kind := range listed {
 		t.Errorf("the guide lists %s, which has no rule", kind)

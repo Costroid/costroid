@@ -100,6 +100,10 @@ sources:
     retrieved: 2026-12-16
     for: the day Extended Support's year 1 pricing starts for Aurora MySQL versions 2 and 3
     quote: "RDS start of Extended Support year 1 pricing date"
+  - url: https://github.com/aws-solutions-library-samples/cloud-intelligence-dashboards-framework/blob/f64aeb77b61ac26c3a06975a84ab41a0baaad583/dashboards/extended-support-cost-projection/extended-support-cost-projection.yaml
+    retrieved: 2026-12-23
+    for: the bill names each instance of a Multi-AZ cluster by its own ARN, which AWS's own query of the Cost and Usage Report reads
+    quote: "WHEN (c.line_item_usage_type LIKE '%Multi-AZClusterUsage%') THEN 'MULTI-AZ-CLUSTER' [...] split_part(c.line_item_resource_id, ':', 7) = rdsu.dbresourceidentifier"
 usage:
   client_cross_zone_gb:
     kind: number
@@ -206,11 +210,14 @@ tables:
       mysql 8.4: "2032-08-01T00:00:00Z"
       mysql 9.7: "2034-08-01T00:00:00Z"
 # The bill names an Aurora cluster by its resource id, cluster-ABC, and not by
-# the name in its ARN. No sample shows a Multi-AZ cluster.
+# the name in its ARN. It names each instance of a Multi-AZ cluster, and no
+# sample shows how it names the cluster's storage.
 bill_id:
   value: 'attr("arn").split(":cluster:")[0] + ":cluster:" + attr("cluster_resource_id")'
   parts:
-    - names: [instance hours, storage, provisioned iops, gp3, backup storage, extended support, data between zones, database insights, insights]
+    - names: [instance hours, extended support]
+      values: 'attr("cluster_members").map(member, attr("arn").split(":cluster:")[0] + ":db:" + member)'
+    - names: [storage, provisioned iops, gp3, backup storage, data between zones, database insights, insights]
 not_priced:
   - name: clients in other zones
     when: '!usage_stated("client_cross_zone_gb")'
