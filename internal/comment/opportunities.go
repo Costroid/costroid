@@ -116,16 +116,24 @@ func basisOf(entry opportunity.Entry) string {
 // GitLab's job token reads no notes, so there the description names the
 // opportunities.
 func (i Input) acted() string {
-	if i.Opportunities == nil || !i.onGitHub() {
+	if !i.onGitHub() {
 		return ""
 	}
+	if i.Opportunities == nil {
+		return opportunity.Report(i.HeadSHA, i.earlier.ActsOn)
+	}
+	return opportunity.Report(i.HeadSHA, actsOn(i.Opportunities.Entries))
+}
+
+// actsOn are the ids of the opportunities the change acts on, each once.
+func actsOn(entries []opportunity.Entry) []string {
 	var ids []string
-	for _, entry := range i.Opportunities.Entries {
-		if entry.State == opportunity.Acts {
+	for _, entry := range entries {
+		if entry.State == opportunity.Acts && !slices.Contains(ids, entry.OpportunityID) {
 			ids = append(ids, entry.OpportunityID)
 		}
 	}
-	return opportunity.Report(i.HeadSHA, ids)
+	return ids
 }
 
 // actedOn says that the change ends the cost an opportunity is about, on

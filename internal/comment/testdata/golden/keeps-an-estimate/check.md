@@ -14,7 +14,7 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 | --- | --- | --- |
 | USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
-Infrastructure, estimated: USD 164.27 for 2026-12, as [the report before this one](https://github.com/example/widgets/runs/88001) on the same commit states it.
+Infrastructure, estimated: USD 164.27 for 2026-12, as [an earlier report](https://github.com/example/widgets/runs/88001) on the same commit states it.
 
 <details>
 <summary>Cap, budget, policy, agents, models and catalog</summary>

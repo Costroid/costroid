@@ -71,7 +71,7 @@ func printPlanPatch(repo repository, flags initFlags, release pin, shown string,
 	fmt.Fprintf(said, "costroid: printed a patch for %s, and wrote nothing\n", shown)
 	fmt.Fprint(said, wrap("That workflow reports what your agent's runs cost, and a repository has one report. So the patch adds the plan to it as a job of its own, beside the agent's, and the one comment states both. Apply it from the repository's root with git apply. https://docs.costroid.com/infrastructure#beside-an-agents-workflow says more.", usageWidth))
 	if events, _ := workflowEvents(source); slices.ContainsFunc(events, isWrittenEvent) {
-		fmt.Fprint(said, "\n"+wrap("A push to a pull request makes the plan. A run that a comment starts makes none, so its comment says that there is no estimate, until the next push.", usageWidth))
+		fmt.Fprint(said, "\n"+wrap("A push to a pull request makes the plan. A run that a comment starts makes none. Its comment repeats the estimate that its commit has, and says so where the commit has none.", usageWidth))
 	}
 	printPlanNeeds(said, flags, recipe)
 	if commands := append(repo.climb(), planCommands(flags, []byte(job))...); len(commands) > 0 {

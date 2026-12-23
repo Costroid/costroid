@@ -5,11 +5,13 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/Costroid/costroid/internal/comment"
+	"github.com/Costroid/costroid/internal/opportunity"
 	"github.com/Costroid/costroid/internal/policy"
 	"github.com/Costroid/costroid/internal/scm/scmtest"
 )
@@ -19,7 +21,7 @@ const (
 	// do not, and planLimit one the plan goes over.
 	runLimit  = "policy:\n  enforce: true\n  run_budget_usd: 0.001\n"
 	planLimit = "policy:\n  enforce: true\n  run_budget_usd: 5\n  infrastructure_budget:\n    amount: \"50\"\n    currency: USD\n"
-	planCost  = "Infrastructure, estimated: USD 91.68 for 2026-12, as [the report before this one](https://github.com/example/widgets/runs/"
+	planCost  = "Infrastructure, estimated: USD 91.68 for 2026-12, as [an earlier report](https://github.com/example/widgets/runs/"
 )
 
 // reportedCommit is a pull request whose newest commit has a report already:
@@ -130,10 +132,47 @@ func TestACommentKeepsTheEstimateOfItsCommit(t *testing.T) {
 		if !strings.Contains(body, planCost+"1001) on the same commit states it.") || len(block.Estimates) != 1 || block.Estimates[0].ListCost != "91.68" {
 			t.Errorf("%s: the object holds %+v, and the comment says\n%s", name, block.Estimates, body)
 		}
+		if first := repository.Checks[0].ID; block.Earlier == nil || block.Earlier.FailedCheckRunID != first || strings.Contains(body, "An earlier report](") {
+			t.Errorf("%s: the object names %+v, and the first check is the one the estimate failed:\n%s", name, block.Earlier, body)
+		}
 	}
 	check, block, body := commentRun(t, repository, "--plan-result", "failure")
 	if check.Conclusion != policy.Failure || strings.Contains(body, planCost) || block.Earlier == nil || block.Earlier.EstimatesCheckRunID != 0 || !strings.Contains(body, "the plan ended in an error") {
 		t.Errorf("beside a plan that failed, the check concludes %s and names %+v:\n%s", check.Conclusion, block.Earlier, body)
+	}
+}
+
+// TestACommentKeepsWhatTheMergeReads reports a plan that acts on an
+// opportunity, and then two runs that a comment starts. costroid merged reads
+// the comment that stands at the merge, so that one has to name it too.
+func TestACommentKeepsWhatTheMergeReads(t *testing.T) {
+	inPullRequest(t)
+	directory := agentAndPlan(t, projectPlan(t))
+	note, err := ledgerNote(opportunity.Ended).Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, opportunityNotePath(filepath.Join(directory, planFile)), note)
+	stub := writtenEnvironment(t, "issue_comment", "dana")
+	stub.SetPrivate(true)
+	stub.FilesAt[defaultCommit] = map[string]string{"costroid.yml": planLimit}
+	withPlatform(t, newMatcher(t, http.StatusOK, ledgerMatches))
+	if code, _, stderr := execute(t, "report", "--rows", directory, "--agent-result", "success", "--plan-result", "success"); code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	named := func() []string { return opportunity.Reported(stub.Comments[0].Body, comment.Marker, pushedCommit) }
+	if got := named(); !slices.Equal(got, []string{"opp-1"}) {
+		t.Fatalf("the push's report names %q", got)
+	}
+	repository := &reviewedRepository{Stub: stub}
+	for range 2 {
+		_, block, body := commentRun(t, repository, "--plan-result", "skipped")
+		if got := named(); !slices.Equal(got, []string{"opp-1"}) || block.Opportunities != nil || !strings.Contains(body, "The change acts on 1 opportunity of Costroid Platform, which that report names.") {
+			t.Errorf("a comment's run names %q, and its object %+v:\n%s", got, block.Opportunities, body)
+		}
+	}
+	if commentRun(t, repository, "--plan-result", "failure"); named() != nil {
+		t.Errorf("beside a plan that failed, the comment names %q", named())
 	}
 }
 
