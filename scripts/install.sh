@@ -186,7 +186,7 @@ if [ -z "$verified" ]; then
   # not at fault: a network that blocks Sigstore's host reads so.
   case $mirror:$said in
     :*"trusted root is required"*)
-      fail "cosign could not read Sigstore's trusted root from tuf-repo-cdn.sigstore.dev, so the signature on SHA256SUMS of v$version was not checked and nothing was installed: let this machine reach that host, or install from a mirror as $repository/blob/main/docs/mirror.md shows"
+      fail "cosign could not read Sigstore's trusted root from tuf-repo-cdn.sigstore.dev, so the signature on SHA256SUMS of v$version was not checked and nothing was installed: let this machine reach that host, install from a mirror as $repository/blob/main/docs/mirror.md shows, or install costroid by hand, with its SHA-256 checked and no signature, as $repository/blob/main/docs/install.md#the-binary shows"
       ;;
   esac
   fail "the signature on SHA256SUMS of v$version does not verify, so nothing was installed"
