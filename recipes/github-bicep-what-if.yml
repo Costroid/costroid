@@ -93,7 +93,7 @@ jobs:
       # says why.
       - name: Estimate
         if: always()
-        uses: Costroid/costroid/action@67752874099d10a972b777877f13bafcbb6a5167 # v1.0.0-alpha.49
+        uses: Costroid/costroid/action@e199559117c60e65f04aaea3e658b1aff26c89a6 # v1.0.0-alpha.50
         with:
           stage: estimate
           infrastructure-plan: ${{ runner.temp }}/what-if.json
@@ -112,7 +112,7 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: Costroid/costroid/action@67752874099d10a972b777877f13bafcbb6a5167 # v1.0.0-alpha.49
+      - uses: Costroid/costroid/action@e199559117c60e65f04aaea3e658b1aff26c89a6 # v1.0.0-alpha.50
         with:
           stage: ingest
           ingest-url: ${{ vars.COSTROID_INGEST_URL }}
@@ -133,7 +133,7 @@ jobs:
       # answers 403 and comment.show_cost cannot be read.
       contents: read
       pull-requests: write
-    uses: Costroid/costroid/.github/workflows/report.yml@67752874099d10a972b777877f13bafcbb6a5167 # v1.0.0-alpha.49
+    uses: Costroid/costroid/.github/workflows/report.yml@e199559117c60e65f04aaea3e658b1aff26c89a6 # v1.0.0-alpha.50
     with:
       # No agent runs here, so the report names none.
       agent-result: none

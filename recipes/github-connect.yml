@@ -27,7 +27,7 @@ jobs:
       # The proof is the job's OIDC token, issued for the tenant's audience.
       id-token: write
     steps:
-      - uses: Costroid/costroid/action@67752874099d10a972b777877f13bafcbb6a5167 # v1.0.0-alpha.49
+      - uses: Costroid/costroid/action@e199559117c60e65f04aaea3e658b1aff26c89a6 # v1.0.0-alpha.50
         with:
           stage: install
       - name: Bind the owner

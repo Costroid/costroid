@@ -48,7 +48,7 @@ jobs:
           path: ${{ runner.temp }}/info
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
-      - uses: Costroid/costroid/action@67752874099d10a972b777877f13bafcbb6a5167 # v1.0.0-alpha.49
+      - uses: Costroid/costroid/action@e199559117c60e65f04aaea3e658b1aff26c89a6 # v1.0.0-alpha.50
         with:
           stage: install
       # A refused or missing artifact writes empty rows and the reason, which
@@ -83,7 +83,7 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: Costroid/costroid/action@67752874099d10a972b777877f13bafcbb6a5167 # v1.0.0-alpha.49
+      - uses: Costroid/costroid/action@e199559117c60e65f04aaea3e658b1aff26c89a6 # v1.0.0-alpha.50
         with:
           stage: ingest
           ingest-url: ${{ vars.COSTROID_INGEST_URL }}
