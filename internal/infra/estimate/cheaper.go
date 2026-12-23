@@ -112,7 +112,7 @@ func (r *Result) cheaper(o Options, m *mapping.Mapping, rule mapping.Cheaper, re
 		if err != nil {
 			return nil, false, err
 		}
-		if stated.Sensitive || n == 0 && stated.State != plan.Known {
+		if stated.Sensitive || n == 0 && stated.State != plan.Known && !rule.Unset {
 			return nil, false, nil
 		}
 		from := plainly(stated)
