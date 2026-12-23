@@ -287,9 +287,10 @@
         "pull-requests": "read"
       },
       "what": "a pull request's commits",
-      "why": "Lists the pull request's commits, to add up the runs reported on each.",
+      "why": "Lists the pull request's commits, to add up the runs reported on each. Where receipts are on, counts the commits after the one a receipt was written for, and the other accounts that have commits.",
       "by": [
-        "scm.GitHub.PullCommits"
+        "scm.GitHub.PullCommits",
+        "scm.GitHub.PullCommitAuthors"
       ],
       "commands": [
         "costroid report"
@@ -299,6 +300,31 @@
         "url": "https://docs.github.com/en/rest/pulls/pulls#list-commits-on-a-pull-request",
         "read": "2026-11-24",
         "says": "The fine-grained token must have the following permission set: \"Pull requests\" repository permissions (read) This endpoint can be used without authentication or the aforementioned permissions if only public resources are requested."
+      }
+    },
+    {
+      "id": "read-comment-editor",
+      "host": "github",
+      "base": "api",
+      "method": "POST",
+      "path": "/graphql",
+      "access": "read",
+      "permissions": {
+        "pull-requests": "read"
+      },
+      "what": "who last edited the author's receipt",
+      "why": "Where receipts are on, reads a receipt's comment that was edited: its text, when it was last edited and by whom, so an edit by anyone but its author is refused. It is a GraphQL query, which is posted and changes nothing.",
+      "by": [
+        "scm.GitHub.LastEdit"
+      ],
+      "commands": [
+        "costroid report"
+      ],
+      "source": {
+        "kind": "run",
+        "run": "51433854108",
+        "read": "2026-12-23",
+        "says": "On a public repository, the job's token read a comment's last editor and the time of its last edit with pull-requests: read alone, with checks: write, contents: read and pull-requests: write, and with no permission at all. A private repository was not asked."
       }
     },
     {
@@ -1721,6 +1747,7 @@
             "get-pull-request",
             "list-pull-requests",
             "list-pull-commits",
+            "read-comment-editor",
             "list-reviews"
           ],
           "steps": []
@@ -1803,6 +1830,7 @@
             "get-pull-request",
             "list-pull-requests",
             "list-pull-commits",
+            "read-comment-editor",
             "list-reviews"
           ],
           "steps": []
@@ -1886,6 +1914,7 @@
             "get-pull-request",
             "list-pull-requests",
             "list-pull-commits",
+            "read-comment-editor",
             "list-reviews"
           ],
           "steps": []
@@ -1968,6 +1997,7 @@
             "get-pull-request",
             "list-pull-requests",
             "list-pull-commits",
+            "read-comment-editor",
             "list-reviews"
           ],
           "steps": []
@@ -2050,6 +2080,7 @@
             "get-pull-request",
             "list-pull-requests",
             "list-pull-commits",
+            "read-comment-editor",
             "list-reviews"
           ],
           "steps": []
@@ -2132,6 +2163,7 @@
             "get-pull-request",
             "list-pull-requests",
             "list-pull-commits",
+            "read-comment-editor",
             "list-reviews"
           ],
           "steps": []
@@ -2215,6 +2247,7 @@
             "get-pull-request",
             "list-pull-requests",
             "list-pull-commits",
+            "read-comment-editor",
             "list-reviews"
           ],
           "steps": []
@@ -2297,6 +2330,7 @@
             "get-pull-request",
             "list-pull-requests",
             "list-pull-commits",
+            "read-comment-editor",
             "list-reviews"
           ],
           "steps": []
@@ -2379,6 +2413,7 @@
             "get-pull-request",
             "list-pull-requests",
             "list-pull-commits",
+            "read-comment-editor",
             "list-reviews"
           ],
           "steps": []
@@ -2461,6 +2496,7 @@
             "get-pull-request",
             "list-pull-requests",
             "list-pull-commits",
+            "read-comment-editor",
             "list-reviews"
           ],
           "steps": []
@@ -2771,6 +2807,7 @@
             "get-pull-request",
             "list-pull-requests",
             "list-pull-commits",
+            "read-comment-editor",
             "list-reviews"
           ],
           "steps": []
@@ -2854,6 +2891,7 @@
             "get-pull-request",
             "list-pull-requests",
             "list-pull-commits",
+            "read-comment-editor",
             "list-reviews"
           ],
           "steps": []
@@ -2937,6 +2975,7 @@
             "get-pull-request",
             "list-pull-requests",
             "list-pull-commits",
+            "read-comment-editor",
             "list-reviews"
           ],
           "steps": []
@@ -3049,6 +3088,7 @@
             "get-pull-request",
             "list-pull-requests",
             "list-pull-commits",
+            "read-comment-editor",
             "list-reviews"
           ],
           "steps": []

@@ -12,19 +12,25 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/Costroid/costroid/internal/vcs"
 )
 
 const (
 	// Marker opens a receipt's comment. Costroid's own comment opens with
 	// another marker, and neither is a prefix of the other.
 	Marker = "<!-- costroid:receipt -->"
-	// Schema is the version of the receipt contract this release writes and
-	// reads.
+	// Schema is the version of the receipt contract this release writes. It
+	// reads this one and SchemaV02.
 	Schema = "costroid.receipt/0.1"
+	// SchemaV02 is the version that names the commit a receipt was written
+	// for and counts what it leaves out.
+	SchemaV02 = "costroid.receipt/0.2"
 	// ClaudeCode is the one agent whose session files this version of the
 	// contract reads.
 	ClaudeCode = "claude-code"
@@ -59,8 +65,11 @@ var (
 
 // Receipt is one receipt, as the contract lays it out.
 type Receipt struct {
-	Schema  string `json:"schema"`
-	Branch  string `json:"branch"`
+	Schema string `json:"schema"`
+	Branch string `json:"branch"`
+	// Head is the commit the receipt was written for, which SchemaV02 states
+	// and Schema does not.
+	Head    string `json:"head,omitempty"`
 	Written string `json:"written"`
 	// Since is the UTC day of the oldest entry of the branch's reflog on the
 	// machine, nil when the reflog holds none.
@@ -68,6 +77,29 @@ type Receipt struct {
 	Agents          []string  `json:"agents"`
 	Sessions        []Session `json:"sessions"`
 	SessionsOmitted int       `json:"sessions_omitted"`
+	// LeftOut is what the machine holds that may belong to the branch and
+	// that no session counts, which SchemaV02 states and Schema does not.
+	LeftOut *LeftOut `json:"left_out,omitempty"`
+}
+
+// LeftOut counts what a receipt leaves out.
+type LeftOut struct {
+	// SessionsUnread are the repository's sessions whose files hold a line
+	// the reader could not read, each left out whole.
+	SessionsUnread int64 `json:"sessions_unread"`
+	// RequestsWithoutBranch, RequestsWithoutTime and RequestsUnnamed are
+	// requests whose lines recorded no branch, no time or a later one, or a
+	// session's id or version a receipt cannot state.
+	RequestsWithoutBranch int64 `json:"requests_without_branch"`
+	RequestsWithoutTime   int64 `json:"requests_without_time"`
+	RequestsUnnamed       int64 `json:"requests_unnamed"`
+	// WebSearches are the searches the counted requests ran, which no figure
+	// holds.
+	WebSearches int64 `json:"web_searches"`
+}
+
+func (l LeftOut) counts() []int64 {
+	return []int64{l.SessionsUnread, l.RequestsWithoutBranch, l.RequestsWithoutTime, l.RequestsUnnamed, l.WebSearches}
 }
 
 // Session is one entry: the requests of one session on one model, service
@@ -258,13 +290,29 @@ func shown(name string) string {
 }
 
 func decode(object []byte) (Receipt, error) {
-	top, err := fields(object, []string{"schema", "branch", "written", "since", "agents", "sessions", "sessions_omitted"}, nil)
+	top, err := fields(object, topKeys, []string{"head", "left_out"})
 	if err != nil {
 		return Receipt{}, fmt.Errorf("the receipt %w", err)
 	}
 	var receipt Receipt
 	if receipt.Schema, err = text(top["schema"]); err != nil {
 		return Receipt{}, fmt.Errorf("schema %w", err)
+	}
+	// Each version requires its own keys and holds no other's.
+	keys := topKeys
+	if receipt.Schema == SchemaV02 {
+		keys = append(slices.Clone(topKeys), "head", "left_out")
+	}
+	if _, err := fields(object, keys, nil); err != nil {
+		return Receipt{}, fmt.Errorf("the receipt %w", err)
+	}
+	if receipt.Schema == SchemaV02 {
+		if receipt.Head, err = text(top["head"]); err != nil {
+			return Receipt{}, fmt.Errorf("head %w", err)
+		}
+		if receipt.LeftOut, err = decodeLeftOut(top["left_out"]); err != nil {
+			return Receipt{}, fmt.Errorf("left_out %w", err)
+		}
 	}
 	if receipt.Branch, err = text(top["branch"]); err != nil {
 		return Receipt{}, fmt.Errorf("branch %w", err)
@@ -295,6 +343,28 @@ func decode(object []byte) (Receipt, error) {
 		receipt.Sessions = append(receipt.Sessions, session)
 	}
 	return receipt, nil
+}
+
+// topKeys are the keys both versions of the contract require.
+var topKeys = []string{"schema", "branch", "written", "since", "agents", "sessions", "sessions_omitted"}
+
+func decodeLeftOut(raw json.RawMessage) (*LeftOut, error) {
+	var left LeftOut
+	into := map[string]*int64{
+		"sessions_unread": &left.SessionsUnread, "requests_without_branch": &left.RequestsWithoutBranch,
+		"requests_without_time": &left.RequestsWithoutTime, "requests_unnamed": &left.RequestsUnnamed,
+		"web_searches": &left.WebSearches,
+	}
+	members, err := fields(raw, slices.Sorted(maps.Keys(into)), nil)
+	if err != nil {
+		return nil, err
+	}
+	for name, count := range into {
+		if *count, err = integer(members[name]); err != nil {
+			return nil, fmt.Errorf("%s %w", name, err)
+		}
+	}
+	return &left, nil
 }
 
 func decodeSession(raw json.RawMessage) (Session, error) {
@@ -430,8 +500,16 @@ func (r Receipt) Check() error {
 
 func (r Receipt) checkTop() error {
 	switch {
-	case r.Schema != Schema:
-		return fmt.Errorf("the schema is not %s", Schema)
+	case r.Schema != Schema && r.Schema != SchemaV02:
+		return fmt.Errorf("the schema is not %s or %s", Schema, SchemaV02)
+	case r.Schema == Schema && (r.Head != "" || r.LeftOut != nil):
+		return fmt.Errorf("%s names no head and nothing left out", Schema)
+	case r.Schema == SchemaV02 && !vcs.IsCommit(r.Head):
+		return errors.New("the head is not a full commit id")
+	case r.Schema == SchemaV02 && r.LeftOut == nil:
+		return errors.New("it does not say what it leaves out")
+	case r.LeftOut != nil && slices.ContainsFunc(r.LeftOut.counts(), func(count int64) bool { return count < 0 || count > maxRequests }):
+		return errors.New("left_out states a count that is not a whole number from 0")
 	case !ValidBranch(r.Branch):
 		return errors.New("the branch is not a branch name a receipt can be for")
 	case len(r.Sessions) == 0:

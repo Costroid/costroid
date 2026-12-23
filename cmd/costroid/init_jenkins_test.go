@@ -104,6 +104,7 @@ func TestInitRefusesWhatJenkinsHasNoUseFor(t *testing.T) {
 		"--ci atlantis":                           `--ci is jenkins, not "atlantis": https://docs.costroid.com/other-build-systems says what any other build system runs`,
 		"--ci jenkins --agent claude":             "--ci jenkins writes a pipeline that runs no agent, so --agent does not apply",
 		"--ci jenkins --pr":                       "--ci jenkins takes --out and --force, and --pr does not apply",
+		"--ci jenkins --receipts":                 "--ci jenkins takes --out and --force, and --receipts does not apply",
 		"--ci jenkins --existing ci.yml":          "--ci jenkins takes --out and --force, and --existing does not apply",
 		"--ci jenkins --action-ref " + testCommit: "--ci jenkins takes --out and --force, and --action-ref does not apply",
 		"bitbucket --ci jenkins":                  `the host is github, gitlab or azure, not "bitbucket"`,

@@ -466,7 +466,7 @@ func TestShortFormIsHeldToTheReportJobsRules(t *testing.T) {
 		{"fewer permissions", "      contents: read\n      pull-requests: write\n    uses: ", "      pull-requests: write\n    uses: ", RuleReportJob},
 		{"another permission", "      pull-requests: write\n    uses: ", "      pull-requests: write\n      actions: write\n    uses: ", RuleReportJob},
 		{"the secrets", "    with:\n      agent-result:", "    secrets: inherit\n    with:\n      agent-result:", RuleReportJob},
-		{"an input it does not take", "      agent-result: ${{ needs.agent.result }}\n", "      agent-result: ${{ needs.agent.result }}\n      receipts: \"true\"\n", RuleReportJob},
+		{"an input it does not take", "      agent-result: ${{ needs.agent.result }}\n", "      agent-result: ${{ needs.agent.result }}\n      platform-url: https://app.costroid.com\n", RuleReportJob},
 		{"another commit", pin[0], reportWorkflow + "@" + other + " " + "# " + pin[2], RuleReportJob},
 		{"another release", pin[0], reportWorkflow + "@" + pin[1] + " # v1.0.0-alpha.1", RuleReportJob},
 		{"a branch", pin[0], reportWorkflow + "@main # " + pin[2], RuleUnpinned},

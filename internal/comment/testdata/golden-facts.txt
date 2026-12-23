@@ -6493,12 +6493,86 @@ receipt-none	`cache_write_5m`
 receipt-none	`cached_input_reported`
 receipt-none	`claude-code`
 receipt-none	`claude-haiku-5-5`
+receipt-none	`costroid receipt`
 receipt-none	`costroid.yml`
 receipt-none	`input_uncached`
 receipt-none	`output`
 receipt-none	`policy.run_budget_usd`
 receipt-none	`reasoning_output`
 receipt-none	| client-side estimate, can pass the cap |
+receipt-part	0.0000008
+receipt-part	0.000136
+receipt-part	0.00015605
+receipt-part	0.000436875
+receipt-part	0.00089
+receipt-part	0.001619725
+receipt-part	0.01
+receipt-part	0.10
+receipt-part	0.125
+receipt-part	0.20
+receipt-part	0.50
+receipt-part	1
+receipt-part	11.4619213
+receipt-part	121
+receipt-part	14
+receipt-part	15605
+receipt-part	19
+receipt-part	2
+receipt-part	2026-11-18
+receipt-part	2026-11-20
+receipt-part	2026-11-22
+receipt-part	2026-12-21
+receipt-part	272
+receipt-part	3495
+receipt-part	4.998380275
+receipt-part	4450
+receipt-part	5.00
+receipt-part	8
+receipt-part	List-equivalent, not billed
+receipt-part	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
+receipt-part	USD 0.0000008
+receipt-part	USD 0.000136
+receipt-part	USD 0.00015605
+receipt-part	USD 0.000436875
+receipt-part	USD 0.00089
+receipt-part	USD 0.001619725
+receipt-part	USD 0.01
+receipt-part	USD 0.10
+receipt-part	USD 0.125
+receipt-part	USD 0.20
+receipt-part	USD 0.50
+receipt-part	USD 11.4619213
+receipt-part	USD 4.998380275
+receipt-part	USD 5.00
+receipt-part	Within budget, by the job's own figures: this run cost USD 0.001619725 at list (List-equivalent, not billed) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.
+receipt-part	](https://app.costroid.com/?installation=github%3A58120394)
+receipt-part	](https://docs.costroid.com/accuracy)
+receipt-part	](https://docs.costroid.com/export)
+receipt-part	](https://docs.costroid.com/policy)
+receipt-part	](https://github.com/example/widgets/actions/runs/19203384756)
+receipt-part	](https://github.com/example/widgets/pull/7#issuecomment-2471000001)
+receipt-part	`0.4.8`
+receipt-part	`9f2c6e1`
+receipt-part	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+receipt-part	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+receipt-part	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+receipt-part	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+receipt-part	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+receipt-part	`anthropic:informational:cached_input_reported`
+receipt-part	`anthropic:informational:reasoning_output`
+receipt-part	`cache_read`
+receipt-part	`cache_write_1h`
+receipt-part	`cache_write_5m`
+receipt-part	`cached_input_reported`
+receipt-part	`claude-code`
+receipt-part	`claude-haiku-5-5`
+receipt-part	`costroid.yml`
+receipt-part	`input_uncached`
+receipt-part	`octocat`
+receipt-part	`output`
+receipt-part	`policy.run_budget_usd`
+receipt-part	`reasoning_output`
+receipt-part	| client-side estimate, can pass the cap |
 receipt-refused	0.0000008
 receipt-refused	0.000136
 receipt-refused	0.00015605

@@ -6,18 +6,13 @@ Within budget, by the job's own figures: this run cost USD 0.001619725 at list (
 
 **Within budget, by the job's own figures: this run cost USD 0.001619725 at list (List-equivalent, not billed) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.**
 
+Developer-machine sessions, unchecked: USD 11.4619213 at list (List-equivalent, not billed), 2 sessions of Claude Code from 2026-11-18 to 2026-11-20 (UTC), as `octocat` stated them in [a comment](https://github.com/example/widgets/pull/7#issuecomment-2471000001) on 2026-11-20. One machine, Claude Code alone. It counts tokens alone, never a web search. No budget reads this figure, and it is not added to the run's.
+
 This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
 | Cost | Basis | Enforcement |
 | --- | --- | --- |
 | USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
-
-<details>
-<summary>Developer-machine sessions</summary>
-
-Developer-machine sessions, unchecked: USD 11.4619213 at list (List-equivalent, not billed), 2 sessions of Claude Code from 2026-11-18 to 2026-11-20 (UTC), as `octocat` stated them in [a comment](https://github.com/example/widgets/pull/7#issuecomment-2471000001) on 2026-11-20. It counts tokens alone, never a web search. No budget reads this figure, and it is not added to the run's.
-
-</details>
 
 <details>
 <summary>Cap, budget, policy, agents, models and catalog</summary>

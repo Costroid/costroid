@@ -313,7 +313,7 @@ func TestAReportStatesTheAuthorsReceiptApartFromTheRun(t *testing.T) {
 	postReceipt(t, stub, 41, "mallory", stranger)
 	postReceipt(t, stub, 40, "octocat", receiptOnBranch())
 	check, body, outputs := reportOutputs(t, stub)
-	line := "Developer-machine sessions, unchecked: USD 3.00 at list (List-equivalent, not billed), 2 sessions of Claude Code on 2026-11-21 (UTC), as `octocat` stated them in [a comment](https://github.com/example/widgets/pull/7#issuecomment-40) on 2026-11-22. It counts tokens alone, never a web search. No budget reads this figure, and it is not added to the run's."
+	line := "Developer-machine sessions, unchecked: USD 3.00 at list (List-equivalent, not billed), 2 sessions of Claude Code on 2026-11-21 (UTC), as `octocat` stated them in [a comment](https://github.com/example/widgets/pull/7#issuecomment-40) on 2026-11-22. One machine, Claude Code alone. It counts tokens alone, never a web search. No budget reads this figure, and it is not added to the run's."
 	if !strings.Contains(body, line) || !strings.Contains(check.Summary, line) {
 		t.Errorf("the comment or the check lacks the receipt's line:\n%s", body)
 	}
@@ -332,6 +332,112 @@ func TestAReportStatesTheAuthorsReceiptApartFromTheRun(t *testing.T) {
 	refused, body, _ := reportOutputs(t, off)
 	if !strings.Contains(body, "No developer-machine figure (receipts_off):") || !strings.Contains(refused.Text, `"reason": "receipts_off"`) || strings.Contains(body, "USD 3.00") {
 		t.Errorf("receipts off: the comment reads\n%s", body)
+	}
+}
+
+// receiptLineOf is what the report's comment says of developer-machine
+// sessions, and nothing where it says nothing.
+func receiptLineOf(body string) string {
+	for line := range strings.Lines(body) {
+		if strings.HasPrefix(line, "Developer-machine sessions") || strings.HasPrefix(line, "No developer-machine") {
+			return strings.TrimSpace(line)
+		}
+	}
+	return ""
+}
+
+// TestAReportReadsAReceiptItsAuthorEdited edits the comment of a posted
+// receipt: the report prices what the author's own edit left there, and pins
+// that body. It refuses what another account edited, what an edit GitHub names
+// no one for left, and the author's own edit when GitHub does not answer,
+// which the log says.
+func TestAReportReadsAReceiptItsAuthorEdited(t *testing.T) {
+	for name, edit := range map[string]struct {
+		editor string
+		fail   int
+		read   bool
+	}{
+		"its author":           {editor: "octocat", read: true},
+		"another account":      {editor: "mallory"},
+		"no one GitHub names":  {},
+		"GitHub does not say":  {editor: "octocat", fail: http.StatusBadGateway},
+		"the workflow's token": {editor: "github-actions[bot]"},
+	} {
+		stub := receiptReport(t)
+		postReceipt(t, stub, 40, "octocat", receiptOnBranch())
+		stub.Comments[0].UpdatedAt = stub.Comments[0].CreatedAt.Add(24 * time.Hour)
+		stub.Comments[0].Editor = edit.editor
+		if edit.fail != 0 {
+			stub.Fail["POST /graphql"] = edit.fail
+		}
+		code, _, stderr := execute(t, "report", "--rows", realRows, "--budget-usd", "5")
+		if code != 0 || len(stub.Checks) != 1 {
+			t.Fatalf("%s: exit %d, %d checks: %s", name, code, len(stub.Checks), stderr)
+		}
+		line := receiptLineOf(stub.Checks[0].Summary)
+		if edit.read && (!strings.Contains(line, "USD 3.00") || !strings.Contains(line, ") on 2026-11-23.")) {
+			t.Errorf("%s edited the receipt last: %s", name, line)
+		}
+		if !edit.read && !strings.HasPrefix(line, "No developer-machine figure (receipt_edited): the receipt `octocat` posted was last edited by another account, or by one GitHub does not name,") {
+			t.Errorf("%s edited the receipt last: %s", name, line)
+		}
+		if said := strings.Contains(stderr, "who last edited the receipt could not be read"); said != (edit.fail != 0) {
+			t.Errorf("%s: the log says the editor could not be read: %t\n%s", name, said, stderr)
+		}
+	}
+}
+
+// TestAReportSaysWhatAReceiptIsAPartOf posts a receipt of version 0.2 that
+// names its commit and what it leaves out, on a pull request whose commits
+// another person and an App wrote too: the line states each, and where the
+// commit is the head, or the list of commits cannot be read, it says nothing
+// of them.
+func TestAReportSaysWhatAReceiptIsAPartOf(t *testing.T) {
+	other := strings.Repeat("d", 40)
+	partial := receiptOnBranch()
+	partial.Schema, partial.Head = receipts.SchemaV02, earlierCommit
+	partial.LeftOut = &receipts.LeftOut{SessionsUnread: 2, RequestsWithoutBranch: 14}
+	const leaves = " It leaves out 2 sessions it could not read and 14 requests with no branch recorded."
+	const theirs = " 1 other account has commits on this pull request, and no session of theirs is in it."
+	for name, state := range map[string]struct {
+		head string
+		fail bool
+		want string
+	}{
+		"two commits before the head":         {head: earlierCommit, want: leaves + " It was written 2 commits before this head." + theirs},
+		"at the head":                         {head: headCommit, want: leaves + theirs},
+		"for a commit that was rewritten":     {head: strings.Repeat("e", 40), want: leaves + " It was written for a commit this pull request does not list." + theirs},
+		"with no list of the commits to read": {head: earlierCommit, fail: true, want: leaves},
+	} {
+		stub := receiptReport(t)
+		stub.Pulls = []scmtest.Pull{{
+			Number: 7, State: "open", HeadSHA: headCommit, Commits: []string{earlierCommit, other, headCommit},
+			Authors: map[string]string{earlierCommit: "octocat", other: "hubot", headCommit: "renovate[bot]"},
+		}}
+		if state.fail {
+			stub.Fail["GET /pulls/7/commits"] = http.StatusBadGateway
+		}
+		partial.Head = state.head
+		postReceipt(t, stub, 40, "octocat", partial)
+		_, body, _ := reportOutputs(t, stub)
+		if want := " on 2026-11-22. One machine, Claude Code alone." + state.want + " It counts tokens alone"; !strings.Contains(receiptLineOf(body), want) {
+			t.Errorf("a receipt written %s reads\n%s\nwant\n%s", name, receiptLineOf(body), want)
+		}
+	}
+}
+
+// TestAReportAsksNoAppForAReceipt reports on a pull request nobody posted a
+// receipt on: a person's says that none is stated, and an App's, which no
+// developer's machine stands behind, says nothing.
+func TestAReportAsksNoAppForAReceipt(t *testing.T) {
+	stub := receiptReport(t)
+	if _, body, _ := reportOutputs(t, stub); !strings.HasPrefix(receiptLineOf(body), "No developer-machine sessions are stated for this pull request,") {
+		t.Errorf("a person's pull request reads %q", receiptLineOf(body))
+	}
+	stub = receiptReport(t)
+	stub.Author = "renovate[bot]"
+	if _, body, _ := reportOutputs(t, stub); receiptLineOf(body) != "" {
+		t.Errorf("an App's pull request reads %q", receiptLineOf(body))
 	}
 }
 

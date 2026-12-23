@@ -192,10 +192,14 @@ func walks() map[string]func(context.Context, *walker) {
 		"scm.GitHub.Visibility":    gh(`{}`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.Visibility(ctx) }),
 		"scm.GitHub.PullRequest":   gh(`{}`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.PullRequest(ctx, 3) }),
 		"scm.GitHub.CanWrite":      gh(`{}`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.CanWrite(ctx, "octocat") }),
-		"scm.GitHub.PullCommits":   gh(`[]`, func(ctx context.Context, g *scm.GitHub) { _, _, _ = g.PullCommits(ctx, 3) }),
-		"scm.GitHub.CheckRuns":     gh(checkRuns, func(ctx context.Context, g *scm.GitHub) { _, _ = g.CheckRuns(ctx, walkCommit, "costroid") }),
-		"scm.GitHub.HeadCheckRuns": gh(checkRuns, func(ctx context.Context, g *scm.GitHub) { _, _ = g.HeadCheckRuns(ctx, walkCommit, "costroid") }),
-		"scm.GitHub.MergedInto":    gh(`[]`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.MergedInto(ctx, "main", 5) }),
+		"scm.GitHub.LastEdit": gh(`{}`, func(ctx context.Context, g *scm.GitHub) {
+			_, _ = g.LastEdit(ctx, scm.AuthoredComment{ID: 9, Node: "IC_kwDOA"})
+		}),
+		"scm.GitHub.PullCommitAuthors": gh(`[]`, func(ctx context.Context, g *scm.GitHub) { _, _, _ = g.PullCommitAuthors(ctx, 3) }),
+		"scm.GitHub.PullCommits":       gh(`[]`, func(ctx context.Context, g *scm.GitHub) { _, _, _ = g.PullCommits(ctx, 3) }),
+		"scm.GitHub.CheckRuns":         gh(checkRuns, func(ctx context.Context, g *scm.GitHub) { _, _ = g.CheckRuns(ctx, walkCommit, "costroid") }),
+		"scm.GitHub.HeadCheckRuns":     gh(checkRuns, func(ctx context.Context, g *scm.GitHub) { _, _ = g.HeadCheckRuns(ctx, walkCommit, "costroid") }),
+		"scm.GitHub.MergedInto":        gh(`[]`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.MergedInto(ctx, "main", 5) }),
 		"scm.GitHub.PullsChangedSince": gh(`[]`, func(ctx context.Context, g *scm.GitHub) {
 			_, _ = g.PullsChangedSince(ctx, "closed", time.Time{})
 		}),
@@ -410,10 +414,8 @@ func scriptCalls(t *testing.T) []sent {
 // tokens and of the gateway's artifact reader runs through a recording
 // transport, and a method with no walk fails. Each request must be one call
 // of the manifest that names the method in by; a call marked read must be a
-// GET or a HEAD; and every call must be reached by each code it names. A
-// GraphQL query would be a POST that changes nothing: there is none, and a
-// read call that posts fails here until this test reads its query for a
-// mutation. The gh api commands of the recipes and the action's request for
+// GET or a HEAD, or the post of a GraphQL query, which changes nothing; and
+// every call must be reached by each code it names. The gh api commands of the recipes and the action's request for
 // the job's OIDC token are read from their text. The App's token must ask for
 // what the manifest states the App asks, and no more than its calls need.
 func TestScopeManifest(t *testing.T) {
@@ -443,7 +445,7 @@ func TestScopeManifest(t *testing.T) {
 			t.Errorf("%s sends %s %s on %s, and %s lists no such call", request.by, request.method, request.path, request.base, docstest.ManifestFile)
 			continue
 		}
-		if call.Access == "read" && request.method != http.MethodGet && request.method != http.MethodHead {
+		if call.Access == "read" && request.method != http.MethodGet && request.method != http.MethodHead && !graphQLQuery(request) {
 			t.Errorf("%s sends %s %s, and %s marks it read", request.by, request.method, request.path, call.ID)
 		}
 		if !slices.Contains(call.By, request.by) {
@@ -452,7 +454,7 @@ func TestScopeManifest(t *testing.T) {
 		reached[[2]string{call.ID, request.by}] = true
 	}
 	for _, call := range manifest.Calls {
-		read := call.Method == http.MethodGet || call.Method == http.MethodHead
+		read := call.Method == http.MethodGet || call.Method == http.MethodHead || call.Path == graphQLPath
 		if read != (call.Access == "read") {
 			t.Errorf("%s is %s and marked %s", call.ID, call.Method, call.Access)
 		}
@@ -465,6 +467,19 @@ func TestScopeManifest(t *testing.T) {
 	holdTheApp(t, manifest, w.sent)
 	holdLocalCommands(t, manifest)
 	holdBases(t, manifest)
+}
+
+// graphQLPath is where GitHub's GraphQL API answers, below the REST API's root.
+const graphQLPath = "/graphql"
+
+// graphQLQuery says the request posts one GraphQL query: an operation that
+// GraphQL names a query, and no mutation beside it.
+func graphQLQuery(request sent) bool {
+	var asked struct {
+		Query string `json:"query"`
+	}
+	return request.path == graphQLPath && json.Unmarshal([]byte(request.body), &asked) == nil &&
+		strings.HasPrefix(asked.Query, "query(") && !strings.Contains(asked.Query, "mutation")
 }
 
 // githubTitles are GitHub's names for the permissions a workflow writes.

@@ -23,6 +23,15 @@ var contractDir = filepath.Join("testdata", "receipt-v0.1")
 //	git show receipt-contracts:receipt/v0.1/receipt.schema.json | sha256sum
 const contractSchemaSHA256 = "382ffaf62cdeca4cc8ffb7e0257f6157408a3f862fbc944e9bcb89678748d1ee"
 
+// The same of receipt/v0.2, which adds the commit a receipt was written for
+// and what it leaves out.
+var contractV02Dir = filepath.Join("testdata", "receipt-v0.2")
+
+const contractV02SchemaSHA256 = "6993ee06e4d597ff49553af00a5b338b256d4549099ae67c7649620e99cb17d0"
+
+// noEditor is a host that names no one as a comment's last editor.
+func noEditor(Posted) Edit { return Edit{} }
+
 // body is a receipt object as a comment carries it.
 func body(object string) string {
 	return Marker + "\n" + fenceOpen + strings.TrimSpace(object) + fenceClose + "\n"
@@ -37,7 +46,7 @@ func readFile(t *testing.T, path string) string {
 	return string(data)
 }
 
-func compileContract(t *testing.T) *jsonschema.Schema {
+func compileContract(t *testing.T, contractDir string) *jsonschema.Schema {
 	t.Helper()
 	file, err := os.Open(filepath.Join(contractDir, "receipt.schema.json"))
 	if err != nil {
@@ -60,36 +69,64 @@ func compileContract(t *testing.T) *jsonschema.Schema {
 }
 
 func TestReceiptContractCopyMatchesItsDigest(t *testing.T) {
-	sum := sha256.Sum256([]byte(readFile(t, filepath.Join(contractDir, "receipt.schema.json"))))
-	if got := hex.EncodeToString(sum[:]); got != contractSchemaSHA256 {
-		t.Errorf("the copy's SHA-256 is %s, and receipt/v0.1 is %s", got, contractSchemaSHA256)
+	for dir, want := range map[string]string{contractDir: contractSchemaSHA256, contractV02Dir: contractV02SchemaSHA256} {
+		sum := sha256.Sum256([]byte(readFile(t, filepath.Join(dir, "receipt.schema.json"))))
+		if got := hex.EncodeToString(sum[:]); got != want {
+			t.Errorf("the SHA-256 of the copy in %s is %s, and the contract's is %s", dir, got, want)
+		}
 	}
 }
 
-// TestEveryContractExampleIsReadAsTheContractSays reads each example of the
-// contract as a comment's body: every accepted example is read, and every
-// rejected one, Codex's among them, is refused.
+// TestEveryContractExampleIsReadAsTheContractSays reads each example of both
+// versions of the contract as a comment's body: every accepted example is
+// read, and every rejected one, Codex's among them, is refused. Version 0.2's
+// example of another version is a 0.1 receipt with the keys only 0.2 holds.
 func TestEveryContractExampleIsReadAsTheContractSays(t *testing.T) {
-	accepted, _ := filepath.Glob(filepath.Join(contractDir, "*.json"))
-	read := 0
-	for _, path := range accepted {
-		if filepath.Base(path) == "receipt.schema.json" {
-			continue
+	for dir, want := range map[string]struct{ accepted, rejected int }{contractDir: {3, 32}, contractV02Dir: {4, 41}} {
+		accepted, _ := filepath.Glob(filepath.Join(dir, "*.json"))
+		read := 0
+		for _, path := range accepted {
+			if filepath.Base(path) == "receipt.schema.json" {
+				continue
+			}
+			if _, err := Parse(body(readFile(t, path))); err != nil {
+				t.Errorf("%s: %v", path, err)
+				continue
+			}
+			read++
 		}
-		if _, err := Parse(body(readFile(t, path))); err != nil {
-			t.Errorf("%s: %v", filepath.Base(path), err)
-			continue
+		rejected, _ := filepath.Glob(filepath.Join(dir, "rejected", "*.json"))
+		if read != want.accepted || len(rejected) != want.rejected {
+			t.Fatalf("%s: %d accepted examples read and %d rejected ones found, want %d and %d", dir, read, len(rejected), want.accepted, want.rejected)
 		}
-		read++
+		for _, path := range rejected {
+			if _, err := Parse(body(readFile(t, path))); err == nil {
+				t.Errorf("%s was read", path)
+			}
+		}
 	}
-	rejected, _ := filepath.Glob(filepath.Join(contractDir, "rejected", "*.json"))
-	if read != 3 || len(rejected) != 32 {
-		t.Fatalf("%d accepted examples read and %d rejected ones found, want 3 and 32", read, len(rejected))
+}
+
+// TestAReceiptSaysWhatItLeavesOut reads version 0.2's example that leaves
+// something out: the commit and each count come back as stated, and the
+// receipt prints again as the bytes it was read from, in the contract's
+// order.
+func TestAReceiptSaysWhatItLeavesOut(t *testing.T) {
+	object := readFile(t, filepath.Join(contractV02Dir, "left-something-out.json"))
+	read, err := Parse(body(object))
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, path := range rejected {
-		if _, err := Parse(body(readFile(t, path))); err == nil {
-			t.Errorf("%s was read", filepath.Base(path))
-		}
+	want := LeftOut{SessionsUnread: 2, RequestsWithoutBranch: 14, RequestsWithoutTime: 1, RequestsUnnamed: 5, WebSearches: 7}
+	if read.Head != "4f6c1f0b2d7a9e3c5b8d0a1f2e3c4b5a69788796" || read.LeftOut == nil || *read.LeftOut != want || read.SessionsOmitted != 3 {
+		t.Errorf("read %+v, left out %+v", read, read.LeftOut)
+	}
+	if again, err := read.Body(); err != nil || again != body(object) {
+		t.Errorf("printed again:\n%s\n%v", again, err)
+	}
+	read.LeftOut = nil
+	if _, err := read.Body(); err == nil {
+		t.Error("a 0.2 receipt that says nothing of what it leaves out was printed")
 	}
 }
 
@@ -100,7 +137,7 @@ func TestEveryContractExampleIsReadAsTheContractSays(t *testing.T) {
 func TestAReceiptThatStatesACostIsRefused(t *testing.T) {
 	for _, name := range []string{"states-a-cost.json", "states-a-price.json", "states-a-currency.json", "states-a-cost-as-a-token-class.json"} {
 		posted := Posted{ID: 1, Body: body(readFile(t, filepath.Join(contractDir, "rejected", name))), CreatedAt: created, UpdatedAt: created}
-		reading, found := Newest([]Posted{posted}, "fix/retry-backoff", true)
+		reading, found := Newest([]Posted{posted}, "fix/retry-backoff", true, noEditor)
 		if !found || reading.Refused != Invalid || len(reading.Receipt.Sessions) != 0 {
 			t.Errorf("%s: refused %q with %d sessions read", name, reading.Refused, len(reading.Receipt.Sessions))
 		}
@@ -195,7 +232,7 @@ func TestAReceiptPastedInABrowserIsRead(t *testing.T) {
 		}
 	}
 	at := time.Date(2026, 11, 20, 16, 42, 7, 0, time.UTC)
-	reading, _ := Newest([]Posted{{ID: 1, Body: crlf, CreatedAt: at, UpdatedAt: at}}, "fix/retry-backoff", true)
+	reading, _ := Newest([]Posted{{ID: 1, Body: crlf, CreatedAt: at, UpdatedAt: at}}, "fix/retry-backoff", true, noEditor)
 	sum := sha256.Sum256([]byte(crlf))
 	if reading.Refused != "" || reading.SHA256 != hex.EncodeToString(sum[:]) {
 		t.Errorf("a receipt in CRLF: refused %q, digest %s", reading.Refused, reading.SHA256)
@@ -206,7 +243,7 @@ func TestAReceiptPastedInABrowserIsRead(t *testing.T) {
 // optional field and holds its object to the copied schema, and reads it back
 // to the same receipt.
 func TestAPrintedReceiptHoldsToTheContract(t *testing.T) {
-	schema := compileContract(t)
+	schema := compileContract(t, contractDir)
 	stated := sampleReceipt()
 	stated.Sessions[0].AssumedTTL = []string{"1h"}
 	printed, err := stated.Body()
@@ -261,20 +298,44 @@ func posted(id int64, at time.Time, edited time.Duration, stated Receipt) Posted
 	return Posted{ID: id, Body: text, CreatedAt: at, UpdatedAt: at.Add(edited)}
 }
 
-// TestAnEditedReceiptIsRefused reads a receipt whose comment was changed after
-// it was posted: it is refused, none of its sessions is read, and the pin
-// still names the comment and the digest of its body as the host returned it.
-// A receipt changed in the same second it was posted is not edited.
-func TestAnEditedReceiptIsRefused(t *testing.T) {
-	edited := posted(7, created, 5*time.Second, sampleReceipt())
-	reading, found := Newest([]Posted{edited}, "fix/retry-backoff", true)
-	sum := sha256.Sum256([]byte(edited.Body))
-	if !found || reading.Refused != Edited || len(reading.Receipt.Sessions) != 0 || reading.Comment.ID != 7 || reading.SHA256 != hex.EncodeToString(sum[:]) {
-		t.Errorf("an edited receipt: %+v", reading)
+// TestAnEditedReceiptIsReadWhenItsAuthorEditedItLast reads a receipt whose
+// comment was changed after it was posted. When the host names its author as
+// the last editor, the body the host gave with that name is read and pinned,
+// and never the one listed before it, and the receipt was stated when it was
+// edited. When the host names another account, or no one, it is refused, none
+// of its sessions is read, and the pin still names the comment and the digest
+// of its body as listed. The host is not asked about a receipt no one edited.
+func TestAnEditedReceiptIsReadWhenItsAuthorEditedItLast(t *testing.T) {
+	listed := posted(7, created, 5*time.Second, sampleReceipt())
+	newer := sampleReceipt()
+	newer.Sessions = newer.Sessions[:1]
+	current, err := newer.Body()
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := created.Add(time.Hour)
+	reading, found := Newest([]Posted{listed}, "fix/retry-backoff", true, func(asked Posted) Edit {
+		if asked.ID != 7 {
+			t.Errorf("asked who edited comment %d", asked.ID)
+		}
+		return Edit{Body: current, At: at, ByAuthor: true}
+	})
+	if !found || reading.Refused != "" || len(reading.Receipt.Sessions) != 1 || reading.SHA256 != digest(current) || !reading.Stated.Equal(at) || !reading.Comment.CreatedAt.Equal(created) {
+		t.Errorf("a receipt its author edited: %+v", reading)
+	}
+	for name, edited := range map[string]Edit{"another account": {Body: current, At: at}, "no one": {}} {
+		reading, found := Newest([]Posted{listed}, "fix/retry-backoff", true, func(Posted) Edit { return edited })
+		if !found || reading.Refused != Edited || len(reading.Receipt.Sessions) != 0 || reading.Comment.ID != 7 || reading.SHA256 != digest(listed.Body) {
+			t.Errorf("a receipt %s edited last: %+v", name, reading)
+		}
 	}
 	unedited := posted(7, created, 0, sampleReceipt())
-	if reading, _ := Newest([]Posted{unedited}, "fix/retry-backoff", true); reading.Refused != "" || len(reading.Receipt.Sessions) != 2 {
-		t.Errorf("an unedited receipt: refused %q, %d sessions", reading.Refused, len(reading.Receipt.Sessions))
+	reading, _ = Newest([]Posted{unedited}, "fix/retry-backoff", true, func(Posted) Edit {
+		t.Error("asked who edited a receipt no one edited")
+		return Edit{}
+	})
+	if reading.Refused != "" || len(reading.Receipt.Sessions) != 2 || !reading.Stated.Equal(created) {
+		t.Errorf("an unedited receipt: refused %q, %d sessions, stated %s", reading.Refused, len(reading.Receipt.Sessions), reading.Stated)
 	}
 }
 
@@ -291,15 +352,15 @@ func TestTheNewestReceiptDecides(t *testing.T) {
 		posted(10, created, 0, older),
 		posted(20, created.Add(time.Hour), 0, older),
 	}
-	reading, found := Newest(comments, "fix/retry-backoff", true)
+	reading, found := Newest(comments, "fix/retry-backoff", true, noEditor)
 	if !found || reading.Comment.ID != 30 || len(reading.Receipt.Sessions) != 2 {
 		t.Errorf("the newest is comment %d with %d sessions, want 30 with 2", reading.Comment.ID, len(reading.Receipt.Sessions))
 	}
 	refused := posted(40, created.Add(2*time.Hour), time.Minute, older)
-	if reading, _ := Newest(append(comments, refused), "fix/retry-backoff", true); reading.Comment.ID != 40 || reading.Refused != Edited {
+	if reading, _ := Newest(append(comments, refused), "fix/retry-backoff", true, noEditor); reading.Comment.ID != 40 || reading.Refused != Edited {
 		t.Errorf("a newer edited receipt: comment %d, refused %q", reading.Comment.ID, reading.Refused)
 	}
-	if _, found := Newest(nil, "fix/retry-backoff", true); found {
+	if _, found := Newest(nil, "fix/retry-backoff", true, noEditor); found {
 		t.Error("no comment gave a receipt")
 	}
 }
@@ -311,13 +372,13 @@ func TestTheNewestReceiptDecides(t *testing.T) {
 func TestAReceiptThatNamesAnotherBranchIsRefused(t *testing.T) {
 	comment := posted(7, created, 0, sampleReceipt())
 	for branch, want := range map[string]Refusal{"fix/retry-backoff": "", "fix/retry": OtherBranch, "main": OtherBranch, "fix/retry-backoff2": OtherBranch} {
-		reading, _ := Newest([]Posted{comment}, branch, true)
+		reading, _ := Newest([]Posted{comment}, branch, true, noEditor)
 		if reading.Refused != want || (want != "") != (len(reading.Receipt.Sessions) == 0) {
 			t.Errorf("on %s: refused %q with %d sessions, want %q", branch, reading.Refused, len(reading.Receipt.Sessions), want)
 		}
 	}
 	for _, off := range []Posted{comment, posted(8, created, time.Minute, sampleReceipt()), {ID: 9, Body: "not a receipt", CreatedAt: created, UpdatedAt: created}} {
-		if reading, _ := Newest([]Posted{off}, "main", false); reading.Refused != Off {
+		if reading, _ := Newest([]Posted{off}, "main", false, noEditor); reading.Refused != Off {
 			t.Errorf("receipts off: comment %d refused %q", off.ID, reading.Refused)
 		}
 	}

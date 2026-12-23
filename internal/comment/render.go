@@ -655,15 +655,16 @@ type view struct {
 	// rows hold none. It opens the section Beside folds.
 	Infrastructure *infrastructureView
 	// Beside are the figures that are not this run's, and the notes on them,
-	// a paragraph each: an estimate that was not there, the receipt's line
-	// and the change's total. No rule reads one, and none qualifies the
-	// table, so with Infrastructure they are folded into one section, and
-	// besideHolds names what it holds.
+	// a paragraph each: an estimate that was not there and the change's
+	// total. No rule reads one, and none qualifies the table, so with
+	// Infrastructure they are folded into one section, and besideHolds names
+	// what it holds.
 	Beside      []string
 	besideHolds []string
 	// Receipt is the receipt's one line, empty where the workflow did not
-	// ask for receipts. Of the lines in Beside the job summary holds this one
-	// alone, folded under its own name.
+	// ask for receipts. It stands in the open under the verdict, because a
+	// small figure of the run alone would mislead where most of the work is
+	// done elsewhere.
 	Receipt string
 	// Accuracy is the accuracy line, empty without a record or a figure. It
 	// is the last of the Details, and on a job summary that folds none, the
@@ -742,7 +743,6 @@ func (i Input) view() view {
 	}
 	result.Opportunities = slices.Concat(i.opportunityParagraphs(shown), i.cheaperParagraphs(shown), i.avoidableParagraphs(shown))
 	result.Receipt = i.receiptLine(shown)
-	result.setBeside(receiptHolds, result.Receipt)
 	if shown && i.capCheck().passed() {
 		result.PastCap = i.capLine()
 	}
@@ -793,16 +793,6 @@ func (v *view) setBeside(holds string, paragraphs ...string) {
 			v.besideHolds = append(v.besideHolds, holds)
 		}
 	}
-}
-
-// receiptHolds names a receipt's line in the label of the section that folds
-// it.
-const receiptHolds = "developer-machine sessions"
-
-// ReceiptSummary labels the section the job summary folds a receipt's line
-// in.
-func (view) ReceiptSummary() string {
-	return capital(receiptHolds)
 }
 
 // BesideSummary labels the folded section by what it holds, and is empty when

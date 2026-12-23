@@ -65,6 +65,7 @@ func (f initFlags) checkCI() error {
 		{"--auth", f.auth != ""},
 		{"--action-ref", f.actionRef != ""},
 		{"--post-review", f.postReview},
+		{"--receipts", f.receipts},
 		{"--platform-url", f.platformURL != ""},
 		{"--skills", f.skills},
 		{"--pr", f.pr},

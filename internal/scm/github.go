@@ -323,7 +323,9 @@ func (g *GitHub) UpdateCheck(ctx context.Context, id int64, check CheckRun) erro
 }
 
 type issueComment struct {
-	ID   int64  `json:"id"`
+	ID int64 `json:"id"`
+	// Node is the comment's id in GitHub's GraphQL API.
+	Node string `json:"node_id"`
 	Body string `json:"body"`
 	// CreatedAt and UpdatedAt are kept as the host wrote them, so a value
 	// that is no time costs only the comment that holds it.
@@ -426,17 +428,20 @@ func (g *GitHub) eachComment(ctx context.Context, pullRequest int, visit func(is
 // it was created and when it was last changed.
 type AuthoredComment struct {
 	ID        int64
+	Node      string
 	Body      string
 	CreatedAt time.Time
 	UpdatedAt time.Time
 }
 
 // PullOrigin is who opened a pull request and the branch it comes from, as
-// the host states them now. Fork says the branch is in another repository.
+// the host states them now. Fork says the branch is in another repository,
+// and Bot that the author is an App's account and no person's.
 type PullOrigin struct {
 	Author string
 	Branch string
 	Fork   bool
+	Bot    bool
 }
 
 // PullOrigin reads the pull request's author and head branch.
@@ -448,15 +453,24 @@ func (g *GitHub) PullOrigin(ctx context.Context, number int) (PullOrigin, error)
 				FullName string `json:"full_name"`
 			} `json:"repo"`
 		} `json:"head"`
-		User struct {
-			Login string `json:"login"`
-		} `json:"user"`
+		User account `json:"user"`
 	}
 	if err := g.do(ctx, http.MethodGet, g.repo(fmt.Sprintf("/pulls/%d", number)), nil, &answer); err != nil {
 		return PullOrigin{}, err
 	}
 	fork := answer.Head.Repo == nil || !strings.EqualFold(answer.Head.Repo.FullName, g.repository)
-	return PullOrigin{Author: answer.User.Login, Branch: answer.Head.Ref, Fork: fork}, nil
+	return PullOrigin{Author: answer.User.Login, Branch: answer.Head.Ref, Fork: fork, Bot: answer.User.bot()}, nil
+}
+
+// account is an account as GitHub names it. An App's reads the type Bot, and
+// one that acts for itself ends its login in [bot] too.
+type account struct {
+	Login string `json:"login"`
+	Type  string `json:"type"`
+}
+
+func (a account) bot() bool {
+	return a.Type == "Bot" || strings.HasSuffix(a.Login, botSuffix)
 }
 
 // AuthorComments lists the comments on the pull request that author posted
@@ -477,7 +491,7 @@ func (g *GitHub) AuthorComments(ctx context.Context, pullRequest int, author, ma
 		created, createdErr := time.Parse(time.RFC3339, comment.CreatedAt)
 		updated, updatedErr := time.Parse(time.RFC3339, comment.UpdatedAt)
 		if createdErr == nil && updatedErr == nil {
-			found = append(found, AuthoredComment{ID: comment.ID, Body: comment.Body, CreatedAt: created, UpdatedAt: updated})
+			found = append(found, AuthoredComment{ID: comment.ID, Node: comment.Node, Body: comment.Body, CreatedAt: created, UpdatedAt: updated})
 		}
 		return true
 	})
@@ -957,13 +971,93 @@ func (g *GitHub) CanWrite(ctx context.Context, login string) (bool, error) {
 	return answer.Permission == "admin" || answer.Permission == "write", nil
 }
 
+// CommentEdit is a comment as its last edit left it, all from one answer:
+// its body, when it was last edited, and the person who did. Editor is empty
+// when GitHub names none, as for an account that is gone, or an App.
+type CommentEdit struct {
+	Body   string
+	At     time.Time
+	Editor string
+}
+
+// lastEditQuery reads one comment by its node id.
+const lastEditQuery = `query($id: ID!) { node(id: $id) { ... on IssueComment { databaseId body lastEditedAt editor { __typename login } } } }`
+
+// LastEdit reads who last edited the comment. The REST API states that a
+// comment changed and never by whom, so this asks the GraphQL API, which
+// answers a read with the permission the list of comments needs.
+func (g *GitHub) LastEdit(ctx context.Context, comment AuthoredComment) (CommentEdit, error) {
+	var answer struct {
+		Data struct {
+			Node *struct {
+				ID     int64     `json:"databaseId"`
+				Body   string    `json:"body"`
+				At     time.Time `json:"lastEditedAt"`
+				Editor *struct {
+					Type  string `json:"__typename"`
+					Login string `json:"login"`
+				} `json:"editor"`
+			} `json:"node"`
+		} `json:"data"`
+	}
+	question := map[string]any{"query": lastEditQuery, "variables": map[string]string{"id": comment.Node}}
+	if err := g.graphQL(ctx, question, &answer); err != nil {
+		return CommentEdit{}, err
+	}
+	node := answer.Data.Node
+	if node == nil || node.ID != comment.ID {
+		return CommentEdit{}, fmt.Errorf("scm: GitHub's GraphQL API answered no comment %d", comment.ID)
+	}
+	edit := CommentEdit{Body: node.Body, At: node.At}
+	if node.Editor != nil && node.Editor.Type == "User" {
+		edit.Editor = node.Editor.Login
+	}
+	return edit, nil
+}
+
+// graphQL sends one read to the GraphQL API, which on github.com is below the
+// API's root, and on a GitHub Enterprise Server beside the REST API's.
+func (g *GitHub) graphQL(ctx context.Context, question, out any) error {
+	if g.limits != nil {
+		release, err := g.limits.Admit(g.installation, false)
+		if err != nil {
+			return err
+		}
+		defer release()
+	}
+	token, err := g.tokens.Token(ctx)
+	if err != nil {
+		return err
+	}
+	return send(ctx, g.client, http.MethodPost, strings.TrimSuffix(g.api, "/v3"), "/graphql", "Bearer "+token, question, out)
+}
+
+// PullCommit is one commit of a pull request. Author is the login of the
+// person GitHub ties it to, empty for an App's and for an author GitHub ties
+// to no account.
+type PullCommit struct {
+	SHA    string
+	Author string
+}
+
 // PullCommits pages through the pull request's commits, oldest first. GitHub
 // lists 250 at most, and a list that reaches 250 is capped.
 func (g *GitHub) PullCommits(ctx context.Context, number int) ([]string, bool, error) {
+	listed, capped, err := g.PullCommitAuthors(ctx, number)
 	var commits []string
+	for _, commit := range listed {
+		commits = append(commits, commit.SHA)
+	}
+	return commits, capped, err
+}
+
+// PullCommitAuthors lists what PullCommits lists, each with its author.
+func (g *GitHub) PullCommitAuthors(ctx context.Context, number int) ([]PullCommit, bool, error) {
+	var commits []PullCommit
 	for page := 1; len(commits) < maxPullCommits; page++ {
 		var answer []struct {
-			SHA string `json:"sha"`
+			SHA    string   `json:"sha"`
+			Author *account `json:"author"`
 		}
 		query := url.Values{"per_page": {strconv.Itoa(commitsPerPage)}, "page": {strconv.Itoa(page)}}
 		if err := g.do(ctx, http.MethodGet, g.repo(fmt.Sprintf("/pulls/%d/commits?%s", number, query.Encode())), nil, &answer); err != nil {
@@ -973,7 +1067,11 @@ func (g *GitHub) PullCommits(ctx context.Context, number int) ([]string, bool, e
 			if !vcs.IsCommit(commit.SHA) {
 				return nil, false, fmt.Errorf("scm: pull request %d lists a commit that is not a full SHA", number)
 			}
-			commits = append(commits, commit.SHA)
+			author := ""
+			if commit.Author != nil && !commit.Author.bot() {
+				author = commit.Author.Login
+			}
+			commits = append(commits, PullCommit{commit.SHA, author})
 		}
 		if len(answer) < commitsPerPage {
 			break

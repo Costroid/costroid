@@ -2,7 +2,9 @@ package scm_test
 
 import (
 	"context"
+	"net/http"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -113,5 +115,88 @@ func TestPullOriginNamesTheAuthorAndTheHeadBranch(t *testing.T) {
 		if origin, err := adapter(t, stub).PullOrigin(context.Background(), 7); err != nil || !origin.Fork {
 			t.Errorf("head repository %q: %+v, %v", fork, origin, err)
 		}
+	}
+	stub.Author = "renovate[bot]"
+	if origin, err := adapter(t, stub).PullOrigin(context.Background(), 7); err != nil || !origin.Bot {
+		t.Errorf("an App's pull request: %+v, %v", origin, err)
+	}
+}
+
+// TestLastEditNamesThePersonWhoEditedTheComment asks who last edited each of
+// four comments: one its author edited, one another person did, one an App
+// did and one whose editor's account is gone. Only a person is named, and the
+// body and the time come from the same answer. A comment no one edited has
+// neither, and an answer about another comment, or about none, is an error.
+// Every question is one read.
+func TestLastEditNamesThePersonWhoEditedTheComment(t *testing.T) {
+	stub := scmtest.New(t)
+	host := adapter(t, stub)
+	edited := posted.Add(time.Hour)
+	stub.Comments = []scmtest.Comment{
+		{ID: 8001865992, Body: receiptMarker + "\nmine", Login: "octocat", CreatedAt: posted, UpdatedAt: edited, Editor: "octocat"},
+		{ID: 2, Body: receiptMarker + "\ntheirs", Login: "octocat", CreatedAt: posted, UpdatedAt: edited, Editor: "hubot"},
+		{ID: 3, Body: receiptMarker + "\nan app's", Login: "octocat", CreatedAt: posted, UpdatedAt: edited, Editor: "octocat[bot]"},
+		{ID: 4, Body: receiptMarker + "\ngone", Login: "octocat", CreatedAt: posted, UpdatedAt: edited},
+		{ID: 5, Body: receiptMarker + "\nas posted", Login: "octocat", CreatedAt: posted, UpdatedAt: posted},
+	}
+	listed, err := host.AuthorComments(context.Background(), 7, "octocat", receiptMarker)
+	if err != nil || len(listed) != 5 {
+		t.Fatalf("%d comments, %v", len(listed), err)
+	}
+	stub.Comments[0].Body = receiptMarker + "\nmine, again"
+	for index, want := range []scm.CommentEdit{
+		{Body: receiptMarker + "\nmine, again", At: edited, Editor: "octocat"},
+		{Body: receiptMarker + "\ntheirs", At: edited, Editor: "hubot"},
+		{Body: receiptMarker + "\nan app's", At: edited},
+		{Body: receiptMarker + "\ngone", At: edited},
+		{Body: receiptMarker + "\nas posted"},
+	} {
+		if edit, err := host.LastEdit(context.Background(), listed[index]); err != nil || edit != want {
+			t.Errorf("comment %d: %+v, %v, want %+v", listed[index].ID, edit, err, want)
+		}
+	}
+	another := listed[0]
+	another.ID = 9
+	for name, comment := range map[string]scm.AuthoredComment{"another comment's node": another, "no node": {ID: 5}} {
+		if edit, err := host.LastEdit(context.Background(), comment); err == nil {
+			t.Errorf("%s: %+v", name, edit)
+		}
+	}
+	stub.Fail["POST /graphql"] = http.StatusForbidden
+	if _, err := host.LastEdit(context.Background(), listed[0]); err == nil {
+		t.Error("a refused question is no error")
+	}
+}
+
+// TestAnEnterpriseServerAnswersItsOwnGraphQL asks a GitHub Enterprise Server,
+// whose REST API is at /api/v3 and whose GraphQL API is at /api/graphql.
+func TestAnEnterpriseServerAnswersItsOwnGraphQL(t *testing.T) {
+	stub := scmtest.New(t)
+	stub.Comments = []scmtest.Comment{{ID: 6, Body: receiptMarker, Login: "octocat", CreatedAt: posted, UpdatedAt: posted.Add(time.Hour), Editor: "octocat"}}
+	host, err := scm.NewGitHub(scm.GitHubOptions{API: stub.Server.URL + "/api/v3", Repository: scmtest.Repository, Tokens: scm.StaticToken(stub.Token), Client: stub.Server.Client()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	listed, err := host.AuthorComments(context.Background(), 7, "octocat", receiptMarker)
+	if err != nil || len(listed) != 1 {
+		t.Fatalf("%d comments, %v", len(listed), err)
+	}
+	if edit, err := host.LastEdit(context.Background(), listed[0]); err != nil || edit.Editor != "octocat" {
+		t.Errorf("%+v, %v", edit, err)
+	}
+	if last := stub.Requests[len(stub.Requests)-1]; last != "POST /api/graphql" {
+		t.Errorf("the question went to %s", last)
+	}
+}
+
+// TestPullCommitAuthorsNamesPeopleAlone lists a pull request whose commits a
+// person, an App and an address GitHub ties to no account wrote.
+func TestPullCommitAuthorsNamesPeopleAlone(t *testing.T) {
+	stub := scmtest.New(t)
+	first, second, third := strings.Repeat("a", 40), strings.Repeat("b", 40), strings.Repeat("c", 40)
+	stub.Pulls = []scmtest.Pull{{Number: 7, Commits: []string{first, second, third}, Authors: map[string]string{first: "octocat", second: "renovate[bot]"}}}
+	commits, capped, err := adapter(t, stub).PullCommitAuthors(context.Background(), 7)
+	if want := []scm.PullCommit{{SHA: first, Author: "octocat"}, {SHA: second}, {SHA: third}}; err != nil || capped || !slices.Equal(commits, want) {
+		t.Errorf("%+v, %t, %v", commits, capped, err)
 	}
 }
