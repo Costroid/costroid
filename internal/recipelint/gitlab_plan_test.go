@@ -19,11 +19,12 @@ import (
 
 // The jobs of the GitLab template that ask a cloud what a merge request
 // changes, and the environment their credential is scoped to.
-var planJobs = []string{"costroid:terraform", "costroid:cloudformation", "costroid:bicep", "costroid:pulumi"}
+var planJobs = []string{"costroid:terraform", "costroid:cloudformation", "costroid:bicep", "costroid:pulumi", terragruntJob}
 
 const (
 	planEnvironment = "costroid-plan"
-	planNeeds       = "    - job: costroid:terraform\n      optional: true\n    - job: costroid:pulumi\n      optional: true\n    - job: costroid:cloudformation\n      optional: true\n    - job: costroid:bicep\n      optional: true\n"
+	terragruntJob   = "costroid:terragrunt"
+	planNeeds       = "    - job: costroid:terraform\n      optional: true\n    - job: costroid:terragrunt\n      optional: true\n    - job: costroid:pulumi\n      optional: true\n    - job: costroid:cloudformation\n      optional: true\n    - job: costroid:bicep\n      optional: true\n"
 	installLines    = "[.costroid-install, before_script]"
 	// planSecret stands in for what a plan holds and no one else may read.
 	planSecret = "the-database-password"
@@ -161,7 +162,7 @@ func newPlanShell(t *testing.T) *planShell {
 	}
 	directories := []string{s.bin}
 	for _, directory := range filepath.SplitList(os.Getenv("PATH")) {
-		if !slices.ContainsFunc([]string{"terraform", "tofu", "bicep"}, func(program string) bool {
+		if !slices.ContainsFunc([]string{"terraform", "tofu", "terragrunt", "bicep"}, func(program string) bool {
 			_, err := os.Stat(filepath.Join(directory, program))
 			return err == nil
 		}) {
@@ -172,7 +173,7 @@ func newPlanShell(t *testing.T) *planShell {
 	s.stub("costroid", `printf '%s ' "$@" >> "$STUB_ROOT/argv"; echo >> "$STUB_ROOT/argv"
 env >> "$STUB_ROOT/env"
 case "$1 $2 $3" in
-  "infra estimate --plan") cp "$4" "$STUB_ROOT/read.json"; exit "${STUB_ESTIMATE:-0}" ;;
+  "infra estimate --plan") cp -r "$4" "$STUB_ROOT/read.json"; exit "${STUB_ESTIMATE:-0}" ;;
   "prices build --for-plan") exit "${STUB_READABLE:-0}" ;;
 esac`)
 	return s
@@ -196,6 +197,13 @@ func (s *planShell) jobAfter(name string, own []string, env ...string) (int, str
 	}
 	lines := append([]string{"fail() { echo \"costroid: $1\" >&2; exit 1; }", before[1].Value}, own...)
 	for _, line := range sequence(field(members[0], "script")) {
+		if line.Tag == "!reference" {
+			from := sequence(line)
+			for _, shared := range sequence(field(field(root, from[0].Value), from[1].Value)) {
+				lines = append(lines, shared.Value)
+			}
+			continue
+		}
 		lines = append(lines, line.Value)
 	}
 	given := []string{"PATH=" + s.path, "STUB_ROOT=" + s.root, "TMPDIR=" + filepath.Join(s.root, "tmp"), "CI_PROJECT_DIR=" + s.checkout, "COSTROID_CLOUD_TOKEN=the-id-token"}
@@ -310,14 +318,14 @@ func TestGitLabPlanJobsKeepThePlanOutOfTheCheckout(t *testing.T) {
 		argv string
 		jobs []string
 	}{
-		{"priced", nil, 0, "infra estimate --plan PLAN --out costroid-rows.jsonl \n", planJobs},
-		{"priced from a bundle", []string{"COSTROID_PRICES=prices"}, 0, "infra estimate --plan PLAN --prices prices --out costroid-rows.jsonl \n", planJobs},
+		{"priced", nil, 0, "infra estimate --plan PLAN --out costroid-rows.jsonl \n", planJobs[:4]},
+		{"priced from a bundle", []string{"COSTROID_PRICES=prices"}, 0, "infra estimate --plan PLAN --prices prices --out costroid-rows.jsonl \n", planJobs[:4]},
 		{"the plan failed", []string{"STUB_PLAN=3"}, 3, fmt.Sprintf(unavailable, "plan_failed"), planJobs[:3]},
-		{"the preview failed", []string{"STUB_PLAN=3"}, 1, fmt.Sprintf(unavailable, "plan_failed"), planJobs[3:]},
+		{"the preview failed", []string{"STUB_PLAN=3"}, 1, fmt.Sprintf(unavailable, "plan_failed"), planJobs[3:4]},
 		{"the saved plan does not read", []string{"STUB_SHOW=4"}, 4, fmt.Sprintf(unavailable, "show_failed"), planJobs[:1]},
 		{"the change set does not read", []string{"STUB_SHOW=4"}, 4, fmt.Sprintf(unavailable, "plan_failed"), planJobs[1:2]},
-		{"no price list answers", []string{"STUB_ESTIMATE=125"}, 0, "infra estimate --plan PLAN --out costroid-rows.jsonl \nprices build --for-plan PLAN --cache-key \n" + fmt.Sprintf(unavailable, "prices_not_built"), planJobs},
-		{"costroid cannot read the plan", []string{"STUB_ESTIMATE=125", "STUB_READABLE=125"}, 0, "infra estimate --plan PLAN --out costroid-rows.jsonl \nprices build --for-plan PLAN --cache-key \n" + fmt.Sprintf(unavailable, "plan_unreadable"), planJobs},
+		{"no price list answers", []string{"STUB_ESTIMATE=125"}, 0, "infra estimate --plan PLAN --out costroid-rows.jsonl \nprices build --for-plan PLAN --cache-key \n" + fmt.Sprintf(unavailable, "prices_not_built"), planJobs[:4]},
+		{"costroid cannot read the plan", []string{"STUB_ESTIMATE=125", "STUB_READABLE=125"}, 0, "infra estimate --plan PLAN --out costroid-rows.jsonl \nprices build --for-plan PLAN --cache-key \n" + fmt.Sprintf(unavailable, "plan_unreadable"), planJobs[:4]},
 		{"the stack does not change", []string{"STUB_UNCHANGED=1"}, 0, "infra estimate --plan PLAN --out costroid-rows.jsonl \n", planJobs[1:2]},
 	} {
 		for _, job := range test.jobs {
@@ -427,6 +435,7 @@ func TestGitLabPlanJobsInstallOnlyWhatMatchesItsPin(t *testing.T) {
 		{"tofu as pinned", planJobs[0], "TERRAFORM_DISTRIBUTION=opentofu OPENTOFU_SHA256=" + pin, map[string]string{"terraform": "exit 9"}, 0, "tofu runs\ninstalled the providers", "infra estimate --plan "},
 		{"another tofu", planJobs[0], "TERRAFORM_DISTRIBUTION=opentofu", nil, 1, "costroid: tofu 1.13.13 does not match its pinned SHA-256", "infra estimate --unavailable plan_failed "},
 		{"an unknown tool", planJobs[0], "TERRAFORM_DISTRIBUTION=tofu", nil, 1, "costroid: TERRAFORM_DISTRIBUTION is terraform or opentofu, not tofu", "infra estimate --unavailable plan_failed "},
+		{"another terragrunt", terragruntJob, "", map[string]string{"terraform": terraformStub}, 1, "costroid: terragrunt 1.2.4 does not match its pinned SHA-256", "infra estimate --unavailable plan_failed "},
 		{"tofu in the image", planJobs[0], "", map[string]string{"tofu": terraformStub}, 0, "installed the providers", "infra estimate --plan "},
 	} {
 		t.Run(test.name, func(t *testing.T) {

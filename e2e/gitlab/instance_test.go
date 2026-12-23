@@ -87,10 +87,14 @@ type layout struct {
 // start runs GitLab and a runner with no network but loopback. The runner
 // shares GitLab's network namespace, so each reaches the other at 127.0.0.1,
 // and it runs jobs in its own container with the binary at binary. Its
-// terraform is testdata/terraform.sh.
+// terraform is testdata/terraform.sh, and its terragrunt testdata/terragrunt.sh.
 func start(t *testing.T, binary string) *instance {
 	t.Helper()
 	terraform, err := filepath.Abs("testdata/terraform.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	terragrunt, err := filepath.Abs("testdata/terragrunt.sh")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,7 +105,8 @@ func start(t *testing.T, binary string) *instance {
 			failed:   "Job failed: exit status %d",
 			gitlab:   []string{"--network", "none"},
 			runner: []string{"--network", "container:" + in.gitlab, "--volume", binary + ":/usr/local/bin/costroid:ro",
-				"--volume", terraform + ":/usr/local/bin/terraform:ro"},
+				"--volume", terraform + ":/usr/local/bin/terraform:ro",
+				"--volume", terragrunt + ":/usr/local/bin/terragrunt:ro"},
 		}
 	})
 }

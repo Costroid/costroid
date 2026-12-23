@@ -84,10 +84,8 @@ func (f foundTerraform) shippedNeeds(shipped string) string {
 	switch {
 	case directory != "" || !ownDirectory.MatchString(shipped):
 		return inDirectory(shipped, directory)
-	case f.terragrunt && ownDirectoryNote.MatchString(shipped):
-		return terragruntNeeds(shipped)
 	case f.terragrunt:
-		return "This repository runs Terraform through Terragrunt, and the file init wrote runs terraform alone. Change its plan step to one that saves a plan with Terragrunt. " + shipped
+		return terragruntNeeds(shipped)
 	case len(f.directories) == 0:
 		return "init found no directory of Terraform to plan: it leaves out modules, examples and tests. " + shipped
 	case len(f.directories) == 1:

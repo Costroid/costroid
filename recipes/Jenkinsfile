@@ -64,6 +64,9 @@ pipeline {
     timeout(time: 30, unit: 'MINUTES')
   }
   environment {
+    // What the repository deploys with: terraform, or terragrunt, which plans every
+    // unit the pull request changes and reads no TF_DIRECTORY.
+    COSTROID_PLAN = 'terraform'
     // Terraform or OpenTofu: the directory it runs in, from the repository's root,
     // or several with commas between them, which are planned one after another.
     TF_DIRECTORY = 'infra'
@@ -92,6 +95,8 @@ pipeline {
     TERRAFORM_SHA256 = 'c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510'
     OPENTOFU_VERSION = '1.13.13'
     OPENTOFU_SHA256 = 'fd5382d25a14f19fd03c6190407bd1e940492b81cbf72c00a6d0743a0eba7068'
+    TERRAGRUNT_VERSION = '1.2.4'
+    TERRAGRUNT_SHA256 = '333353b0cf5de257062f8794028f6dafe3c321782776b3ae8462954afa740bf7'
     CHECKPOINT_DISABLE = '1'
   }
   stages {
@@ -118,6 +123,11 @@ pipeline {
           rm -rf "$WORKSPACE_TMP/costroid" costroid-rows
           mkdir -p "$WORKSPACE_TMP/costroid" costroid-rows
           chmod 700 "$WORKSPACE_TMP/costroid"
+          case $COSTROID_PLAN in
+            terraform) ;;
+            terragrunt) TF_DIRECTORY=. ;;
+            *) echo "costroid: COSTROID_PLAN is terraform or terragrunt, not $COSTROID_PLAN" >&2; exit 1 ;;
+          esac
           # One line for each directory. Plan number n of several is priced in n.
           printf '%s\n' "$TF_DIRECTORY" | tr ',' '\n' | sed 's/^ *//; s/ *$//; /^$/d' >"$WORKSPACE_TMP/costroid/directories"
           head=$(git rev-parse --verify --quiet "refs/remotes/origin/$BRANCH_NAME^{commit}") || head=
@@ -156,6 +166,30 @@ pipeline {
                   { echo "costroid: $tool $release does not match its pinned SHA-256" >&2; exit 1; }
                 unzip -q "$private/$tool.zip" "$tool" -d "$private/bin"
                 terraform="$private/bin/$tool"
+              fi
+              if [ "$COSTROID_PLAN" = terragrunt ]; then
+                terragrunt=$(command -v terragrunt || true)
+                if [ -z "$terragrunt" ]; then
+                  terragrunt="$private/terragrunt"
+                  curl --fail --silent --show-error --location --proto '=https' --output "$terragrunt" \
+                    "https://github.com/gruntwork-io/terragrunt/releases/download/v${TERRAGRUNT_VERSION}/terragrunt_linux_amd64"
+                  echo "$TERRAGRUNT_SHA256  $terragrunt" | sha256sum --check --status ||
+                    { echo "costroid: terragrunt $TERRAGRUNT_VERSION does not match its pinned SHA-256" >&2; exit 1; }
+                  chmod 0755 "$terragrunt"
+                fi
+                base=$(git merge-base "refs/remotes/origin/$CHANGE_TARGET" HEAD) ||
+                  { echo "costroid: the checkout does not hold $CHANGE_TARGET, so nothing tells which units change: let the job build the merge of a pull request with its target" >&2; exit 1; }
+                # Plans every unit the pull request changes and no other. A unit it
+                # removes is planned as removed. No unit is applied. Where one fails,
+                # the others are priced and the comment names it.
+                mkdir "$private/1"
+                TG_TF_PATH=$terraform TG_DOWNLOAD_DIR="$private/units" "$terragrunt" run --all --non-interactive \
+                  --log-level error --tf-forward-stdout \
+                  --filter "[$base...HEAD]" --filter-allow-destroy \
+                  --json-out-dir "$private/1/plans" \
+                  --report-file "$private/1/plans/units.json" --report-format json \
+                  -- plan -input=false -lock=false >/dev/null
+                exit
               fi
               failed=0
               number=0
@@ -209,8 +243,10 @@ pipeline {
             if [ ! -e costroid-usage.yaml ] && [ -e "$directory/costroid-usage.yaml" ]; then
               usage="$directory/costroid-usage.yaml"
             fi
-            if [ -f "$private/$number/plan.json" ]; then
-              costroid infra estimate --plan "$private/$number/plan.json" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} ${project:+--project "$project"} ${usage:+--usage "$usage"} --replace --out "$rows" ||
+            plan="$private/$number/plan.json"
+            [ ! -s "$private/$number/plans/units.json" ] || plan="$private/$number/plans"
+            if [ -e "$plan" ]; then
+              costroid infra estimate --plan "$plan" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} ${project:+--project "$project"} ${usage:+--usage "$usage"} --replace --out "$rows" ||
                 echo "costroid: the plan was not priced, and the comment says why" >&2
             else
               reason=plan_failed

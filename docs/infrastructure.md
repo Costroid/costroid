@@ -2674,9 +2674,9 @@ In a report step of your own, `costroid report --rows <directory> --agent-result
 
 ### Terragrunt
 
-In a repository of Terragrunt, `init` writes one job that plans every unit a pull request changes. One comment states the sum of them all, and its table names the unit beside each resource. A pull request that changes no unit gets a comment that says so.
+In a repository of Terragrunt, `init` writes one job that plans every unit a pull request changes, on GitHub, [GitLab](gitlab-infrastructure.md#price-your-own-repository), [Azure DevOps](azure-devops.md#price-your-own-repository) and [Jenkins](other-build-systems.md#your-own-repository). One comment states the sum of them all, and where several change its table names the unit beside each resource. A pull request that changes no unit gets a comment that says so.
 
-The job plans with one command:
+On GitHub the job plans with this command. The others run it too, with the commit the pull request starts from in place of `HEAD^1`:
 
 ```sh
 terragrunt run --all --non-interactive \
@@ -2686,15 +2686,15 @@ terragrunt run --all --non-interactive \
   -- plan -input=false -lock=false
 ```
 
-- **What is planned.** The units that differ from the base branch, those that read a file that does, such as `root.hcl` or a local module, and those the pull request removes. Terragrunt's page on [Git expressions](https://docs.terragrunt.com/features/filter/git) says how it finds them. The job checks out two levels of history for it, with `fetch-depth: 2`.
+- **What is planned.** The units that differ from the base branch, those that read a file that does, such as `root.hcl` or a local module, and those the pull request removes. Terragrunt's page on [Git expressions](https://docs.terragrunt.com/features/filter/git) says how it finds them. The job on GitHub checks out two levels of history for it, with `fetch-depth: 2`.
 - **What is not.** `run --all` with `plan` applies nothing. With `--filter-allow-destroy`, a unit the pull request removes is planned as removed, so the comment shows what leaves the bill.
 - **A unit that fails.** The others keep their figures. The comment names the unit that has none, and the job fails.
 - **A new unit that depends on another new one.** Its plan needs an output that does not exist yet. Give the `dependency` block [`mock_outputs`](https://docs.terragrunt.com/reference/hcl/blocks/dependency), or the unit has no figure until the other is applied.
-- **The release.** The workflow installs Terragrunt 1.2.4 from GitHub and checks its SHA-256. To run another, set `TERRAGRUNT_VERSION` and `TERRAGRUNT_SHA256` to what its release page states. Take 1.1 or later: from there a change to a local module counts for the units that use it.
+- **The release.** The job installs Terragrunt 1.2.4 from GitHub and checks its SHA-256. To run another, set `TERRAGRUNT_VERSION` and `TERRAGRUNT_SHA256` to what its release page states. Take 1.1 or later: from there a change to a local module counts for the units that use it.
 - **The cloud.** `init` reads it from the `provider` blocks your files hold or generate, and from `remote_state` where there is none. One credential reads for every unit. Where each environment has an account of its own, let that credential assume a role in each.
 - **Quantities.** A `costroid-usage.yaml` at the root holds for every unit. With none there, each unit's own directory can hold one.
 
-On another system, run the same command in the job that plans, and price the directory it writes:
+On any other system, run the same command in the job that plans, and price the directory it writes:
 
 ```sh
 costroid infra estimate --plan terragrunt-plans --out costroid-rows.jsonl --replace --optional
