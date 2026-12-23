@@ -144,3 +144,53 @@ func TestANoteNamesThePartsOfTheChangeWithNoPrice(t *testing.T) {
 		}
 	}
 }
+
+// TestTheNoteOfTwoEstimatesForgetsNeither joins the notes of two estimates in
+// one rows file in both orders. A missing estimate stays missing, whatever
+// the other says, and each joined note reads back in its one form.
+func TestTheNoteOfTwoEstimatesForgetsNeither(t *testing.T) {
+	part := MissingPart{Resource: "aws_lb.web", Part: "hours", Key: "availability_zones", Currency: "USD", UnitPrice: "0.0123", Unit: "Hours"}
+	unpriced := UnpricedPart{Resource: "aws_lb.web", Part: "hours"}
+	failed, unchanged := NotAvailableFor("network", ReasonPlanFailed), NotAvailableFor("edge", ReasonUnchanged)
+	free := NotAvailableFor("roles", ReasonNothingPriced).WithoutCharge(3, 1)
+	left := LeftOut("edge", []MissingPart{part, part, part}, 2).WithoutCharge(4, 0).WithUnpriced([]UnpricedPart{unpriced, unpriced, unpriced})
+	for name, c := range map[string]struct {
+		a, b           EstimateNote
+		reason, source string
+	}{
+		"a failed plan and parts left out":  {failed, left, ReasonPlanFailed, "network"},
+		"a failed plan and no change":       {failed, unchanged, ReasonPlanFailed, "network"},
+		"a failed plan and nothing priced":  {failed, free, ReasonPlanFailed, "network"},
+		"nothing priced and no change":      {free, unchanged, ReasonNothingPriced, "roles"},
+		"nothing priced and parts left out": {free, left, ReasonNothingPriced, "roles"},
+		"no change and parts left out":      {unchanged, left, ReasonUnchanged, "edge"},
+	} {
+		for order, both := range map[string]EstimateNote{"": c.a.With(c.b), ", turned round": c.b.With(c.a)} {
+			data, err := json.Marshal(both)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if read, err := ParseEstimateNote(data); err != nil || read.Reason != c.reason || read.Source != c.source {
+				t.Errorf("%s%s: the note is %s, %v", name, order, data, err)
+			}
+		}
+	}
+	if both := free.With(left); both.Free != 7 || both.PartOf != 1 {
+		t.Errorf("the resources with no charge are %d and %d", both.Free, both.PartOf)
+	}
+	if both := NotAvailable("edge").With(failed); both.Reason != ReasonPlanFailed {
+		t.Errorf("of two failures the note keeps %s, not the later", both.Reason)
+	}
+	both := left.With(left)
+	data, err := json.Marshal(both)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ParseEstimateNote(data); err != nil || len(both.Missing) != MaxMissing || both.More != 1 || both.ByUse != 4 || both.Free != 8 ||
+		len(both.UnpricedChanges) != MaxUnpriced || both.UnpricedChangesMore != 1 {
+		t.Errorf("two notes of parts left out join as %s, %v", data, err)
+	}
+	if len(left.Missing) != 3 || len(left.UnpricedChanges) != 3 {
+		t.Error("joining two notes changed one of them")
+	}
+}

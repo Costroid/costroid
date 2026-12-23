@@ -154,6 +154,72 @@ func TestTheNoteOffGitHubSaysEveryStateOfAPlan(t *testing.T) {
 	}
 }
 
+// TestAMissingEstimateIsNotForgottenBesideAnother prices two plans into one
+// rows file, one of which fails, in both orders. The plan that is there stands
+// within the limit, and the report never says that the whole does. The guide
+// shows the title.
+func TestAMissingEstimateIsNotForgottenBesideAnother(t *testing.T) {
+	guide := readFile(t, "../../docs/infrastructure.md")
+	bundle := estimatetest.Bundle(t)
+	priced := []string{"--plan", goldenPlan(t, "update"), "--prices", bundle, "--at", "2026-12-15T12:00:00Z", "--source", "edge"}
+	broken := writeTemp(t, "broken.json", `{"format_version":"1.2","errored":true}`)
+	unchanged := []string{"--plan", writeTemp(t, "unchanged.json", `{"Changes": []}`), "--source", "network"}
+	const increase, budget = "infrastructure_increase", "infrastructure_budget"
+	for _, c := range []struct {
+		name    string
+		other   []string
+		code    int
+		rule    string
+		exit    int
+		opens   string
+		because string
+	}{
+		{"a plan that failed", []string{"--unavailable", "plan_failed", "--source", "network"}, 0, increase, 3, "**Not decided, because another estimate is missing: an infrastructure estimate takes USD 18.88 a month off for 2026-12, ", "The plan ended in an error"},
+		{"a plan the command refuses", []string{"--plan", broken, "--prices", bundle, "--source", "network"}, 125, budget, 3, "**Not decided, because another estimate is missing: an infrastructure estimate is USD 91.68 for 2026-12, ", "Costroid could not read the plan"},
+		{"a plan that is not there", []string{"--plan", filepath.Join(t.TempDir(), "none.json"), "--prices", bundle, "--source", "network"}, 125, budget, 3, "**Not decided, because another estimate is missing: ", "The step that writes it did not run"},
+		{"no price bundle", []string{"--plan", goldenPlan(t, "update"), "--prices", t.TempDir(), "--source", "network"}, 125, budget, 3, "**Not decided, because another estimate is missing: ", "The prices the workflow names hold no price bundle"},
+		{"no change, under a budget", unchanged, 0, budget, 3, "**Not decided, because another estimate is missing: ", "The template changes nothing"},
+		{"no change, under the increase", unchanged, 0, increase, 0, "**Within limit, by the job's own figures: ", "the template changes nothing"},
+	} {
+		for order, failsFirst := range map[string]bool{"first": true, "last": false} {
+			t.Run(c.name+", "+order, func(t *testing.T) {
+				stub := gitLabEnvironment(t)
+				stub.Files[baseCommit] = map[string]string{configFile: "policy:\n  " + c.rule + ":\n    amount: 200\n    currency: USD\n"}
+				t.Setenv(agentResultVariable, noAgentRuns)
+				rows := filepath.Join(t.TempDir(), "costroid-rows.jsonl")
+				estimate := func(args []string, want int) string {
+					code, _, stderr := execute(t, append([]string{"infra", "estimate", "--out", rows}, args...)...)
+					if code != want {
+						t.Fatalf("exit %d, want %d: %s", code, want, stderr)
+					}
+					return stderr
+				}
+				if failsFirst {
+					estimate(c.other, c.code)
+				}
+				said := strings.Contains(estimate(priced, 0), "costroid: warning: an earlier estimate for "+rows+" is not available: ")
+				if want := failsFirst && !strings.HasPrefix(c.name, "no change"); said != want {
+					t.Errorf("the estimate warns of the earlier one %t, want %t", said, want)
+				}
+				if !failsFirst {
+					estimate(c.other, c.code)
+				}
+				code, _, stderr := execute(t, "report", "--rows", rows, "--exit-on-verdict")
+				if len(stub.Notes) != 1 {
+					t.Fatalf("%d notes: %s", len(stub.Notes), stderr)
+				}
+				people, _, _ := strings.Cut(stub.Notes[0].Body, "<summary>Machine")
+				if code != c.exit || !strings.HasPrefix(people, "<!-- costroid:comment -->\n"+c.opens) || !strings.Contains(people, c.because) || !strings.Contains(people, "\nAnother infrastructure estimate: ") {
+					t.Errorf("exit %d, want %d, and the note reads\n%s", code, c.exit, people)
+				}
+				if title, _, _ := strings.Cut(strings.TrimPrefix(people, "<!-- costroid:comment -->\n**"), "**"); c.name == "a plan that failed" && !strings.Contains(guide, "\n"+title+"\n") {
+					t.Errorf("the guide does not show the title %q", title)
+				}
+			})
+		}
+	}
+}
+
 // TestAPlanWithinItsLimitExitsThreeWhenItsNoteIsNotPosted holds the report to
 // its note: with no warning on the job, nobody would see that it is missing.
 func TestAPlanWithinItsLimitExitsThreeWhenItsNoteIsNotPosted(t *testing.T) {

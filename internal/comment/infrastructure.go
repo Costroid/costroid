@@ -698,10 +698,14 @@ func (i Input) estimateUnavailable() string {
 	if i.EstimateNote == nil || i.EstimateNote.Sentence() == "" {
 		return ""
 	}
-	line := "Infrastructure estimate: not available (" + i.EstimateNote.Sentence() + ")."
+	lead := "Infrastructure estimate: "
+	if len(i.Ledger.Infrastructure.Figures) > 0 {
+		lead = "Another infrastructure estimate: "
+	}
+	line := lead + "not available (" + i.EstimateNote.Sentence() + ")."
 	if i.EstimateNote.Reason == focusfile.ReasonUnchanged {
 		// Nothing failed, so no word says that something is missing.
-		line = "Infrastructure estimate: none, because " + i.EstimateNote.Sentence() + "."
+		line = lead + "none, because " + i.EstimateNote.Sentence() + "."
 	}
 	if known := i.EstimateNote.NoCharge(); known != "" {
 		line += " " + known

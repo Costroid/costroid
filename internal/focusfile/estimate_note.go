@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -218,6 +219,56 @@ func NotAvailable(source string) EstimateNote {
 func NotAvailableFor(source, reason string) EstimateNote {
 	return EstimateNote{Estimate: notAvailable, Reason: reason, Source: source}
 }
+
+// With is the one note of two estimates whose rows are in the same file, this
+// one and a later one. An estimate that is missing stays missing when another
+// one is there, so its reason stands. Of two reasons the note keeps the one
+// that says the least is known, and the later of two alike. The parts two
+// estimates left out are named together, and what they count is added up.
+func (u EstimateNote) With(later EstimateNote) EstimateNote {
+	both := later
+	if u.weight() > later.weight() {
+		both.Estimate, both.Reason, both.Source = u.Estimate, u.Reason, u.Source
+	}
+	both.Missing, both.More, both.ByUse = nil, 0, 0
+	both.UnpricedChanges, both.UnpricedChangesMore = nil, 0
+	both.Free, both.PartOf = 0, 0
+	if both.Reason == "" || both.Reason == ReasonNothingPriced {
+		both.Free, both.PartOf = bounded(u.Free+later.Free), bounded(u.PartOf+later.PartOf)
+	}
+	if both.Reason != "" {
+		return both
+	}
+	both.ByUse = bounded(u.ByUse + later.ByUse)
+	both.Missing, both.More = first(MaxMissing, u.Missing, later.Missing, u.More+later.More)
+	both.UnpricedChanges, both.UnpricedChangesMore = first(MaxUnpriced, u.UnpricedChanges, later.UnpricedChanges, u.UnpricedChangesMore+later.UnpricedChangesMore)
+	return both
+}
+
+// weight orders the notes by how little they leave known: parts left out, no
+// change, nothing priced, and an estimate that was not made.
+func (u EstimateNote) weight() int {
+	switch u.Reason {
+	case "":
+		return 0
+	case ReasonUnchanged:
+		return 1
+	case ReasonNothingPriced:
+		return 2
+	}
+	return 3
+}
+
+// first is the first limit entries of two lists, and how many are left with
+// those the lists did not name.
+func first[T any](limit int, a, b []T, more int) ([]T, int) {
+	all := slices.Concat(a, b)
+	kept := min(len(all), limit)
+	return all[:kept], bounded(more + len(all) - kept)
+}
+
+// bounded holds a sum of counts to what a note can state.
+func bounded(n int) int { return min(n, maxCounted) }
 
 // Sentence is the words for the note's reason.
 func (u EstimateNote) Sentence() string {

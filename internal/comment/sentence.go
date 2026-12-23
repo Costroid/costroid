@@ -432,6 +432,10 @@ func (b telling) keptClaim(result policy.Result, said cut) claim {
 		return b.undecided("the "+ruleNoun(result.Rule, b.request)+" could not be checked", said)
 	}
 	kept.figure, kept.limit = b.against(result, said, false)
+	if why := b.estimateMissing(result.Rule); why != "" {
+		// What is there stands within the limit, and nobody knows the whole.
+		kept.state, kept.closing = "Not decided, because another estimate is missing", capital(why)+"."
+	}
 	return kept
 }
 

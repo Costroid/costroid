@@ -2596,7 +2596,25 @@ The command leaves a note beside the rows file, `costroid-rows.infrastructure.js
 Infrastructure estimate: not available (the step that writes it did not run or wrote nothing, as on a fork's pull request that gets no secret).
 ```
 
-The note holds a reason from a closed list and the source, and nothing else. The reasons are `no_file`, and the action's own for a plan, which [Price a plan in the action](#price-a-plan-in-the-action) lists. The run's result object beside the rows does not carry it. The report's machine block states it as the last entry of `estimates`, `{"source": "infrastructure", "reason": "no_file"}`, with no amount. A later command that reads the file removes the note. The GitLab template keeps `costroid-rows.infrastructure.json` in the agent job's `artifacts`, beside the other two files.
+The note holds a reason from a closed list and the source, and nothing else. The reasons are `no_file`, and the action's own for a plan, which [Price a plan in the action](#price-a-plan-in-the-action) lists. The run's result object beside the rows does not carry it. The report's machine block states it as the last entry of `estimates`, `{"source": "infrastructure", "reason": "no_file"}`, with no amount. The GitLab template keeps `costroid-rows.infrastructure.json` in the agent job's `artifacts`, beside the other two files.
+
+### Several estimates in one rows file
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+A job can add several estimates to one rows file, such as the plans of three directories, one command after the other. Their rows are added up for each source, and the limits hold the sum. Give each its own `--source` to hold and show them apart.
+
+When one of them is missing, the others are not the whole, and the report says so. The title starts with `Not decided`, and the check stays `neutral`:
+
+```markdown
+Not decided, because another estimate is missing: an infrastructure estimate takes USD 18.88 a month off for 2026-12, within the USD 200.00 infrastructure increase limit. The plan ended in an error, so it holds nothing to price, as the job log says.
+```
+
+- The order does not matter. The note beside the rows stays when a later command adds rows, and that command warns that an earlier estimate is missing.
+- An `infra estimate --out` that fails leaves the note too, so a job that goes on after it cannot pass for a whole one.
+- An estimate that is over a limit still fails the check.
+- A change set that changes nothing adds nothing, so a limit on the increase is still decided. A budget for the month is not, because nobody knows what that stack costs.
+- To start again, remove the rows file and the notes beside it.
 
 ## Savings opportunities
 
