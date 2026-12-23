@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -72,23 +73,23 @@ func azurePipelinePaths(root string) []string {
 }
 
 // azureParameter finds a parameter of the pipeline init writes, with its
-// default, and azureVariable a variable of its settings.
+// default, and planVariable a variable of its settings.
 var (
 	azureParameter = regexp.MustCompile(`(?m)^ +- name: (plan|azureConnection|awsConnection|secrets)\n +type: string\n +default: *(.*?) *$`)
-	azureVariable  = regexp.MustCompile(`(?m)^  (TF_DIRECTORY|PULUMI_DIRECTORY|PULUMI_STACK|TEMPLATE_FILE|STACK_NAME|BICEP_FILE|BICEP_PARAMETERS|AZURE_RESOURCE_GROUP): *(.*?) *$`)
+	planVariable   = regexp.MustCompile(`(?m)^ +(TF_DIRECTORY|PULUMI_DIRECTORY|PULUMI_STACK|TEMPLATE_FILE|STACK_NAME|BICEP_FILE|BICEP_PARAMETERS|AZURE_RESOURCE_GROUP): *(.*?) *$`)
 )
 
 // planSettings are the settings each plan reads: the ones that name a
 // path in the repository, and the ones that name something in a cloud, with
-// the name the shipped file has in its place.
+// the names the shipped files have in its place.
 var planSettings = map[string]struct {
 	paths []string
-	names map[string]string
+	names map[string][]string
 }{
 	terraformPlan:               {paths: []string{"TF_DIRECTORY"}},
-	templatePlans[pulumiRecipe]: {paths: []string{"PULUMI_DIRECTORY"}, names: map[string]string{"PULUMI_STACK": "my-organization/my-project/my-stack"}},
-	templatePlans[stackRecipe]:  {paths: []string{"TEMPLATE_FILE"}, names: map[string]string{"STACK_NAME": "my-stack"}},
-	templatePlans[bicepRecipe]:  {paths: []string{"BICEP_FILE", "BICEP_PARAMETERS"}, names: map[string]string{"AZURE_RESOURCE_GROUP": "my-group"}},
+	templatePlans[pulumiRecipe]: {paths: []string{"PULUMI_DIRECTORY"}, names: map[string][]string{"PULUMI_STACK": {"my-organization/my-project/my-stack"}}},
+	templatePlans[stackRecipe]:  {paths: []string{"TEMPLATE_FILE"}, names: map[string][]string{"STACK_NAME": {"my-stack"}}},
+	templatePlans[bicepRecipe]:  {paths: []string{"BICEP_FILE", "BICEP_PARAMETERS"}, names: map[string][]string{"AZURE_RESOURCE_GROUP": {"my-group", "my-resource-group"}}},
 }
 
 // azureSettingLines name what a pipeline still needs: a setting that is not
@@ -98,7 +99,7 @@ func azureSettingLines(root string, templates []installTemplate) []finding {
 	var lines []finding
 	for _, template := range templates {
 		settings := map[string]string{}
-		for _, pattern := range []*regexp.Regexp{azureParameter, azureVariable} {
+		for _, pattern := range []*regexp.Regexp{azureParameter, planVariable} {
 			for _, match := range pattern.FindAllSubmatch(template.source, -1) {
 				settings[string(match[1])] = strings.Trim(string(match[2]), `"'`)
 			}
@@ -129,9 +130,56 @@ func planSettingLines(root, file string, settings map[string]string) []finding {
 		}
 	}
 	for name, shipped := range plan.names {
-		if settings[name] == shipped {
-			lines = append(lines, warn(file+" still sets "+name+" to "+shipped+", the example's", "set it to your own"))
+		if slices.Contains(shipped, settings[name]) {
+			lines = append(lines, warn(file+" still sets "+name+" to "+settings[name]+", the example's", "set it to your own"))
 		}
 	}
 	return lines
+}
+
+// statedSettings are the plan's settings a workflow or a template states, by
+// name.
+func statedSettings(source []byte) map[string]string {
+	settings := map[string]string{}
+	for _, match := range planVariable.FindAllSubmatch(source, -1) {
+		settings[string(match[1])] = strings.Trim(string(match[2]), `"'`)
+	}
+	return settings
+}
+
+// workflowSettingLines hold the settings of each GitHub workflow that plans to
+// the repository. Such a workflow makes one kind of plan, which the settings
+// it states tell.
+func workflowSettingLines(root string, flows []workflow) []finding {
+	var lines []finding
+	for _, flow := range flows {
+		if len(flow.costroid) == 0 {
+			continue
+		}
+		settings := statedSettings(flow.source)
+		for _, kind := range slices.Sorted(maps.Keys(planSettings)) {
+			if _, stated := settings[planSettings[kind].paths[0]]; stated {
+				settings["plan"] = kind
+				lines = append(lines, planSettingLines(root, flow.path, settings)...)
+			}
+		}
+	}
+	return lines
+}
+
+// gitlabSettingLines hold the settings of the plan a GitLab template makes to
+// the repository. .gitlab-ci.yml may set them in the template's place, so one
+// that it names is left to the pipeline.
+func gitlabSettingLines(root string, template installTemplate) []finding {
+	settings := statedSettings(template.source)
+	if plan := gitlabPlan.FindSubmatchIndex(template.source); plan != nil {
+		line, _, _ := strings.Cut(string(template.source[plan[3]:]), "\n")
+		settings["plan"] = strings.Trim(strings.TrimSpace(line), `"'`)
+	}
+	if pipeline, err := os.ReadFile(filepath.Join(root, gitlabCI)); err == nil {
+		for _, match := range planVariable.FindAllSubmatch(pipeline, -1) {
+			delete(settings, string(match[1]))
+		}
+	}
+	return planSettingLines(root, template.path, settings)
 }

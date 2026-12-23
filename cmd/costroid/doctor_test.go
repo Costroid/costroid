@@ -947,6 +947,7 @@ func TestDoctorReadsAGitLabProject(t *testing.T) {
 
 	t.Run("a template with no agent", func(t *testing.T) {
 		root := initGitLab(t, "--agent", noAgent)
+		writeFile(t, filepath.Join(root, "infra", "main.tf"), "")
 		code, stdout, stderr := runDoctor(t, root, ghHost("", ""))
 		if code != 0 || strings.Contains(stdout, "warn: ") || strings.Contains(stdout, "fail: ") {
 			t.Fatalf("exit %d on what init wrote:\n%s%s", code, stdout, stderr)
