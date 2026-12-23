@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 531.14112
+month 2026-12, 744 hours; before 0, after 1003.968
 azurerm_postgresql_flexible_server.ha
   after compute: 744 Hours x 0.33808 USD = 251.53152 USD, 5c0985ad-bf61-4df8-8d9c-732b97ffa0d5/DZH6D805823B/6D76/vCore/Consumption/0 in westeurope, complete
   after standby: 744 Hours x 0.33808 USD = 251.53152 USD, 5c0985ad-bf61-4df8-8d9c-732b97ffa0d5/DZH6D805823B/6D76/vCore/Consumption/0 in westeurope, complete
@@ -8,8 +8,7 @@ azurerm_postgresql_flexible_server.ha
   left out geo redundant backup copy: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15248 per unit GB-Months
   left out storage performance tier: A storage tier set above the one its size gives may be billed apart, and Microsoft's pages read for this estimate do not say how. The storage is priced by its size.
 azurerm_postgresql_flexible_server.v6
-  unsupported: compute: westeurope sells no per-server price of PostgreSQL flexible server size Standard_D4s_v6: Azure states some series only per vCore, which is not priced yet; storage: storage_mb is not known until apply, and the mapping gives no default; backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15248 per unit GB-Months; other nodes: The compute and storage are priced for one node. The other nodes of an elastic cluster are not priced yet
-  left out compute: westeurope sells no per-server price of PostgreSQL flexible server size Standard_D4s_v6: Azure states some series only per vCore, which is not priced yet
+  after vcore compute: 2976 Hours x 0.15888 USD = 472.82688 USD, 7360b47d-7f8d-5162-afcc-7861b2c95573/DZH09F20DFCE/7360/1 vCore/Consumption/0 in westeurope, complete
   left out storage: storage_mb is not known until apply, and the mapping gives no default
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15248 per unit GB-Months
   left out other nodes: The compute and storage are priced for one node. The other nodes of an elastic cluster are not priced yet.
