@@ -88,7 +88,9 @@ func (a moduleAccess) env() []string {
 		return nil
 	}
 	type rewrite struct{ to, from string }
-	var rewrites []rewrite
+	// The first two read a public repository over HTTPS with no token. They are
+	// all the step has where the repository holds none.
+	rewrites := []rewrite{{"https://github.com/", "ssh://git@github.com/"}, {"https://github.com/", "git@github.com:"}}
 	// Git tells an Acme from an acme, and GitHub does not.
 	var spelled []string
 	for _, repository := range a.private {
@@ -101,13 +103,9 @@ func (a moduleAccess) env() []string {
 			rewrites = append(rewrites, rewrite{with, from + owner + "/"})
 		}
 	}
-	if len(a.open) > 0 {
-		for _, from := range []string{"ssh://git@github.com/", "git@github.com:"} {
-			rewrites = append(rewrites, rewrite{"https://github.com/", from})
-		}
-	}
 	env := []string{
 		"# Git reads the modules in " + a.owner + "'s other repositories with this token.",
+		fromSecret(modulesToken),
 		fmt.Sprintf("GIT_CONFIG_COUNT: %q", fmt.Sprint(len(rewrites))),
 	}
 	for i, r := range rewrites {
@@ -115,6 +113,12 @@ func (a moduleAccess) env() []string {
 	}
 	return env
 }
+
+// withoutToken is the line of the plan step's script for a repository that
+// holds no token, since the modules are public. An empty one opens nothing.
+const withoutToken = `# With no token, only public modules are read.
+[[ -n $MODULES_TOKEN ]] || export GIT_CONFIG_COUNT=2
+`
 
 // tokenPage is GitHub's page for a new token, filled in but for the choice of
 // repositories. The token lasts 90 days.
@@ -131,9 +135,13 @@ func (a moduleAccess) needs() string {
 	if len(a.private) > 1 {
 		those, them = "those repositories", "them"
 	}
-	said := " It reads modules from " + listedRepositories(a.private) + ", so " + modulesToken + " below holds a token that can read " + those + " and nothing else. The page " + a.tokenPage() + " makes it: select " + them + " there. Only the plan step gets it. " + cli.Documentation + "/infrastructure#modules-in-private-repositories says more, and what to change where they are public."
+	said := " It reads modules from " + listedRepositories(a.private) + ". Where that is public, leave " + modulesToken + " out. Where it is private, " + modulesToken + " below holds a token that can read " + those + " and nothing else. The page " + a.tokenPage() + " makes it: select " + them + " there. Only the plan step gets it. " + cli.Documentation + "/infrastructure#modules-in-private-repositories says more."
 	if len(a.open) > 0 {
 		said += " It reads " + listedRepositories(a.open) + " with no token, so each has to be public."
+	}
+	if len(a.private) > 1 {
+		said = strings.Replace(said, "Where that is public", "Where those are public", 1)
+		said = strings.Replace(said, "Where it is private", "Where one is private", 1)
 	}
 	return said
 }

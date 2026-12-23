@@ -97,7 +97,8 @@ costroid:terraform:
       - TF_DIRECTORY: [environments/dev, environments/prod]
 ```
 
-- **Workspaces.** Put `TF_WORKSPACE` beside `TF_DIRECTORY` in the matrix, and each workspace is a project of its own.
+- **Environments.** Where one directory has a file of values or of the state's settings for each environment, `init` writes an entry for each. `TF_CLI_ARGS_init` and `TF_CLI_ARGS_plan` give Terraform the files, and `COSTROID_PROJECT` is the name in the note. [The guide](infrastructure.md#what-a-plan-needs-beside-its-files) says what else `init` looks for.
+- **Workspaces.** Put `TF_WORKSPACE` beside `TF_DIRECTORY` in the matrix, and each workspace is a project of its own. `init` writes it where one backend holds the state of every environment.
 - **Other plans.** The jobs for Pulumi, CloudFormation and Bicep take a matrix too. List `PULUMI_STACK` with `PULUMI_DIRECTORY`, `STACK_NAME` with `TEMPLATE_FILE`, or `AZURE_RESOURCE_GROUP` with the two Bicep files. The note names each project by its stack or its resource group.
 - **A plan that fails.** The others keep their figures. The note names the project that has none and why, and no limit counts as kept.
 - **One credential for all.** Each job reads the same variables. Where each environment has a cloud account of its own, let that credential assume a role in each, in the directory's provider block.

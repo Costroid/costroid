@@ -2462,14 +2462,15 @@ The step needs no permission the agent's job does not hold. [`recipes/github-cla
 Terraform needs one credential, for your cloud, to read your resources and your state while it plans. The workflow gives it to the plan step alone. Costroid's step starts after that one, never gets the credential, and reads the saved plan and a public price list. The plan stays on the runner.
 
 1. Run `costroid init github --agent none`, or copy the recipe to `.github/workflows/costroid.yml`.
-2. Set `TF_DIRECTORY` in the workflow to the directory you run `terraform` in. `init` writes it where one directory alone holds Terraform, apart from modules, examples and tests. Where [several directories](#several-directories) do, it writes a job for each, and for [Terragrunt](#terragrunt) one job for every unit. Otherwise the file says `infra`, and `init` says why.
-3. Set the repository secrets of the plan step, which `init` lists, to [a credential that can only read](#make-a-credential-that-can-only-read). For AWS they are `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. The plan runs with `-lock=false`, so it writes no state lock. Or [store no key at all](#sign-in-with-no-stored-key).
+2. Set `TF_DIRECTORY` in the workflow to the directory you run `terraform` in. `init` writes it where one directory alone holds Terraform, apart from modules, examples and tests. Where [several directories](#several-directories) do, or one has files for several environments, it writes a job for each, and for [Terragrunt](#terragrunt) one job for every unit. Otherwise the file says `infra`, and `init` says why.
+3. Set the repository secrets and variables that `init` lists. The first are [a credential that can only read](#make-a-credential-that-can-only-read). For AWS they are `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. The plan runs with `-lock=false`, so it writes no state lock. Or [store no key at all](#sign-in-with-no-stored-key).
 4. Open a pull request.
 
-`init` reads four more things from your repository:
+`init` reads more from your repository:
 
-- **The cloud.** Where all of it is Azure's or all of it Google Cloud's, the workflow signs in there and reaches that cloud's hosts. Terraform of several clouds gets AWS's sign-in, and [the table below](#sign-in-another-way) has the others'.
-- **The version.** The workflow installs the newest Terraform. Where `required_version` asks for one release, such as `1.9.8`, or the patches of one minor, such as `~> 1.9.0`, it installs that. A `.terraform-version` file comes first.
+- **The clouds.** The workflow signs in to each of AWS, Azure and Google Cloud that your Terraform names, and reaches the hosts of those.
+- **What else a plan needs.** Values that no file gives, the settings of the state, and services beside your cloud. [The part on them](#what-a-plan-needs-beside-its-files) says what `init` writes.
+- **The version.** The workflow installs the newest Terraform. Where `required_version` asks for one release, such as `1.9.8`, or for a range the newest may be past, such as `~> 1.9.0` or `< 1.8`, it installs one of those. What the modules in the repository ask for counts too. A `.terraform-version` file comes first.
 - **OpenTofu.** The workflow installs and runs `tofu` where the lock files name `registry.opentofu.org`. With no lock file, a `.tofu` file or an `.opentofu-version` file says the same, and the second names the version.
 - **HCP Terraform.** Where a `cloud` block or a `remote` backend keeps the state in a workspace, [the workspace makes the plan](#plans-in-hcp-terraform). Modules from its private registry get the token they need.
 
@@ -2637,7 +2638,8 @@ The comment then says that there is no estimate, and the log of the plan step sa
 | `No valid credential sources found`, or `unable to build authorizer for Resource Manager API` | The secret is not set, or its name is not the one the workflow reads. Run `costroid doctor`, which lists the secrets that are missing. |
 | `Not authorized to perform sts:AssumeRoleWithWebIdentity`, `AADSTS700213` or `rejected by the attribute condition` | The cloud does not trust this repository's token. Under `--auth oidc`, look at the names in what [the commands](#sign-in-with-no-stored-key) made: the repository may have been renamed since. |
 | `No such file or directory`, for the working directory | Set `TF_DIRECTORY` to a directory of the repository. |
-| `No value for required variable` | Terraform reads no `prod.tfvars` by itself. Add `-var-file=prod.tfvars` to the `terraform plan` line, or set `TF_VAR_<name>` in the step's `env`, from a secret where the value is one. |
+| `No value for required variable` | Where the step's `env` holds `TF_VAR_<name>`, set the variable or the secret it reads. Otherwise [write one](#what-a-plan-needs-beside-its-files), or name the file that holds the value. |
+| `The state has no workspace` | `init` took the environment's name for the name of its workspace. Write the right one as `workspace` under `matrix`, or as `TF_WORKSPACE` where the workflow has one plan. `terraform workspace list` prints them. |
 | `Unsupported Terraform Core version`, or `Unsupported OpenTofu Core version` | Under `hashicorp/setup-terraform`, add a `with` block whose `terraform_version` names yours. Under `opentofu/setup-opentofu` it is `tofu_version`. |
 | `AccessDenied`, `AuthorizationFailed` or `Error 403` | The credential signs in and may not read what the log names. Add that read to it. [Make a credential that can only read](#make-a-credential-that-can-only-read) lists what the clouds' own reading roles leave out. |
 | `Terraform does not have the necessary permissions to register Resource Providers` | Version 4 of Azure's provider asks for more than reading. Set `ARM_RESOURCE_PROVIDER_REGISTRATIONS: none` in the step's `env`. |
@@ -2649,9 +2651,38 @@ The comment then says that there is no estimate, and the log of the plan step sa
 | `HCP Terraform made no plan: <run> is errored` | The plan failed there. The run's page in HCP Terraform holds its log. |
 | `curl: (22) The requested URL returned error: 404` | HCP Terraform answers so for a workspace the token may not see. Look at `HCP_WORKSPACE`, and at the workspaces the token's team has. |
 
+### What a plan needs beside its files
+
+You may give `terraform init` and `terraform plan` more than your files say: a value, a file of values, or the place of the state. A plan can also read a service that is not your cloud. `init` looks for each and writes it into the workflow, in Terraform's own variables:
+
+| The plan needs | What `init` writes | What is left to you |
+| --- | --- | --- |
+| A file of values, such as `prod.tfvars` | `TF_CLI_ARGS_plan`, with `-var-file` and the file | Nothing |
+| A file of the state's settings, such as `prod.s3.tfbackend` | `TF_CLI_ARGS_init`, with `-backend-config` and the file | Nothing |
+| A value that no file gives | `TF_VAR_<name>` in the plan step's `env` | The repository variable `init` names, or the secret where the Terraform marks the value as sensitive or its name says so |
+| A setting of the state that no file gives | `TF_CLI_ARGS_init`, from the repository variable `TF_CLI_ARGS_INIT` | The values, in the command `init` prints |
+| AWS's Region, where the provider states none | `AWS_REGION` | The repository variable |
+| Another service, such as Cloudflare or Datadog | Its host under `allowed-endpoints`, and the variables its provider reads | The secrets `init` names |
+
+`init` leaves a plan out, and says so, where it lacks one of these:
+
+- **The settings of several states.** Two states cannot share one variable. Write the settings of each as `init` under `matrix`, or keep them in a file for each, such as `prod.s3.tfbackend`, and run `init` again with `--force`.
+- **A profile of the AWS CLI.** A runner has no profiles. Leave `profile` out of the provider block and of the backend, and let the credential, or `assume_role`, name the account.
+- **A service `init` does not know.** Add its host to `allowed-endpoints`, and the variable its provider reads to the plan step's `env`:
+
+```yaml
+          allowed-endpoints: >
+            api.example.com:443
+```
+
+```yaml
+        env:
+          EXAMPLE_TOKEN: ${{ secrets.EXAMPLE_TOKEN }}
+```
+
 ### Several directories
 
-Many repositories hold a directory for each environment, or for each part of the system. `init` then writes a job for each, up to ten, and names the ones it left out. One comment states the sum of all of them, and its table names the directory beside each resource. The [limits you set](#the-policy) hold the sum.
+Many repositories hold a directory for each environment, or for each part of the system. `init` then writes a job for each, up to ten, and names the ones it left out. One comment states the sum of all of them, and its table names the directory beside each resource. The [limits you set](#the-policy) hold the sum. A directory in which every resource belongs to a service Costroid does not price is left out too, and `init` names it.
 
 To add a directory by hand, list yours under `matrix` in the `plan` job, and take out the `env` block at the top of the workflow:
 
@@ -2675,11 +2706,32 @@ Then three lines tell the plans apart:
 
 `costroid lint` names the line that is missing.
 
+**Environments.** Other repositories hold one directory, and a file of values or of the state's settings for each environment. `init` then writes a job for each environment, production first:
+
+```yaml
+      matrix:
+        include:
+          - directory: infra
+            environment: prod
+            init: -backend-config=prod.s3.tfbackend
+            plan: -var-file=prod.tfvars
+          - directory: infra
+            environment: dev
+            init: -backend-config=dev.s3.tfbackend
+            plan: -var-file=dev.tfvars
+    env:
+      TF_DIRECTORY: ${{ matrix.directory }}
+      TF_CLI_ARGS_init: ${{ matrix.init }}
+      TF_CLI_ARGS_plan: ${{ matrix.plan }}
+```
+
+The project is then `${{ matrix.directory }} ${{ matrix.environment }}`. Where one backend holds the states of all, each entry has a `workspace` too, which the job reads as `TF_WORKSPACE`. `init` takes the environment's name for it, and the step fails where the state has no workspace of that name.
+
 In a report step of your own, `costroid report --rows <directory> --agent-result none --plan-result <result>` does what `plan-result` does.
 
 - **A plan that fails.** The others keep their figures. The comment names the directory that has none and why, and no limit counts as kept.
 - **One credential for all.** Each job signs in with the same secrets. Where each environment has a cloud account of its own, let that credential assume a role in each, in the directory's provider block.
-- **More than ten.** Each directory is a job on a runner at each push. Leave out the ones whose cost you do not watch.
+- **More than ten.** Each plan is a job on a runner at each push. `init` writes the first environment of every directory before the second of any. Leave out the ones whose cost you do not watch.
 
 ### Terragrunt
 
@@ -2724,7 +2776,7 @@ The token is a [fine-grained personal access token](https://docs.github.com/en/a
 - **What it opens.** The code of those repositories, to read. Anyone who can push a branch to this repository can use it, so select no more than the plan needs.
 - **It ends.** After 90 days, or the days you choose, up to 366. The plan step then fails with `Failed to download module` until you store a new one.
 - **Approval.** An organization asks an owner to approve such a token, unless it has changed that rule.
-- **Modules that are public.** They need no token. Delete the lines that start with `GIT_CONFIG` from the plan step.
+- **Modules that are public.** They need no token. Leave the secret out, and the step reads them without one.
 - **More than one owner.** A token opens the repositories of one. `init` names the modules of any other, which have to be public.
 - **A GitHub App in place of a person's token.** Put [`actions/create-github-app-token`](https://github.com/actions/create-github-app-token) before the plan step, with `owner`, `repositories` and `permission-contents: read`, and read its `token` output where the step reads the secret. Add `api.github.com:443` to `allowed-endpoints`. That token lasts an hour, and the App's private key is the secret you store. GitHub can also take [the job's own identity](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/workload-federation-in-github-apps) in place of the key, but only for a workflow that runs on a branch, and this one runs on a pull request (read 2026-12-23).
 

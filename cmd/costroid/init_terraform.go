@@ -10,6 +10,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/Costroid/costroid/internal/infra/tffiles"
 )
 
 var (
@@ -31,7 +33,7 @@ var (
 
 // notRun names the directories whose Terraform nobody runs as it stands: modules
 // for others to call, examples and what tests plan.
-var notRun = []string{"modules", "examples", "example", "tests", "testdata", "fixtures"}
+var notRun = []string{"modules", "_modules", "examples", "example", "tests", "testdata", "fixtures"}
 
 // foundTerraform is what a repository's files say of the Terraform it runs: the
 // directories that hold some, from its root and in order, and whether it runs
@@ -45,17 +47,24 @@ type foundTerraform struct {
 	modules []moduleSource
 	// opentofu says that they run OpenTofu.
 	opentofu bool
+	// wants is what a plan of each directory asks for, and environments are the
+	// ones each is planned for.
+	wants        map[string]*tffiles.Needs
+	environments map[string][]planEnvironment
+	// host is where the file init writes runs, for GitHub and GitLab.
+	host string
+	// aside are the directories that hold nothing Costroid prices, which the
+	// workflow leaves out. unpriced says that none holds anything it does.
+	aside    []string
+	unpriced bool
 }
 
-// directory is the one directory found, when a pipeline can name it. It is empty
-// for several, for none, and for a repository of Terragrunt, which runs
+// directory is the one directory the file plans, where it makes one plan. It is
+// empty for several, for none, and for a repository of Terragrunt, which runs
 // Terraform elsewhere.
 func (f foundTerraform) directory() string {
-	if f.terragrunt || len(f.directories) != 1 {
-		return ""
-	}
-	if own := f.directories[0]; nameable(own) {
-		return own
+	if planned, _ := f.jobs(); len(planned) == 1 {
+		return planned[0].directory
 	}
 	return ""
 }
@@ -145,7 +154,9 @@ func findTerraform(root string) foundTerraform {
 		// A link or a pipe under such a name is not opened.
 		if entry.Type().IsRegular() {
 			source := configurationOf(file)
-			if !slices.ContainsFunc(strings.Split(directory, "/"), func(part string) bool { return part != "modules" && slices.Contains(notRun, part) }) {
+			if !slices.ContainsFunc(strings.Split(directory, "/"), func(part string) bool {
+				return part != "modules" && part != "_modules" && slices.Contains(notRun, part)
+			}) {
 				modules = append(modules, modulesOnGitHub(source)...)
 			}
 			for _, module := range modulesOf(source) {
@@ -160,7 +171,7 @@ func findTerraform(root string) foundTerraform {
 	for directory := range holds {
 		if !called[directory] && !slices.ContainsFunc(strings.Split(directory, "/"), func(part string) bool {
 			// Terragrunt runs the modules themselves.
-			return slices.Contains(notRun, part) && !(terragrunt && part == "modules")
+			return slices.Contains(notRun, part) && !(terragrunt && (part == "modules" || part == "_modules"))
 		}) {
 			own = append(own, directory)
 		}
@@ -170,7 +181,52 @@ func findTerraform(root string) foundTerraform {
 		units = nil
 	}
 	opentofu := openTofuRuns(root, append(unitDirectories(units), own...), slices.ContainsFunc(own, func(directory string) bool { return tofu[directory] }))
-	return foundTerraform{directories: own, terragrunt: terragrunt, units: units, modules: modules, opentofu: opentofu}
+	found := foundTerraform{directories: own, terragrunt: terragrunt, units: units, modules: modules, opentofu: opentofu}
+	if !terragrunt {
+		found.readNeeds(root)
+	}
+	return found
+}
+
+// readNeeds reads what a plan of each directory asks for, and leaves out the
+// directories whose plan would hold nothing to price.
+func (f *foundTerraform) readNeeds(root string) {
+	f.wants, f.environments = map[string]*tffiles.Needs{}, map[string][]planEnvironment{}
+	var priced, holds []string
+	stated := false
+	for _, directory := range f.directories {
+		needs := tffiles.ReadNeeds(root, filepath.Join(root, filepath.FromSlash(directory)))
+		f.wants[directory] = needs
+		stated = stated || needs.Backend != ""
+		if needs.Holds() {
+			holds = append(holds, directory)
+			if needs.Unread || needs.Modules || len(pricedClouds(needs)) > 0 {
+				priced = append(priced, directory)
+			}
+		}
+	}
+	all := f.directories
+	switch {
+	case len(priced) > 0:
+		f.directories = priced
+	case len(holds) > 0:
+		f.directories, f.unpriced = holds, true
+	default:
+		f.unpriced = true
+	}
+	for _, directory := range f.directories {
+		f.environments[directory] = environmentsOf(root, directory, f.wants[directory], all)
+	}
+	// Where the others say where their state is, one that does not, names no
+	// provider's settings and asks for a value that no file gives is a module.
+	if run := slices.DeleteFunc(slices.Clone(f.directories), func(directory string) bool {
+		needs := f.wants[directory]
+		return stated && needs.Backend == "" && !configured(needs) && !needs.Unread && len(f.environments[directory]) == 0 &&
+			slices.ContainsFunc(needs.Variables, func(v tffiles.Variable) bool { return v.Required })
+	}); len(run) > 0 {
+		f.directories = run
+	}
+	f.aside = slices.DeleteFunc(slices.Clone(all), func(directory string) bool { return slices.Contains(f.directories, directory) })
 }
 
 // modulesOf reads the directories the module blocks of a file name.
@@ -207,4 +263,14 @@ func inDirectory(needs, directory string) string {
 		where = "the repository's root"
 	}
 	return ownDirectory.ReplaceAllString(needs, "in "+where+", the one directory of Terraform init found. If you run it in another, set TF_DIRECTORY in $1.")
+}
+
+// configured says whether a provider block of the directory states something.
+func configured(needs *tffiles.Needs) bool {
+	for _, stated := range needs.Configured {
+		if len(stated) > 0 {
+			return true
+		}
+	}
+	return false
 }
