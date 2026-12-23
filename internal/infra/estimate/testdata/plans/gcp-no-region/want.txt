@@ -1,0 +1,33 @@
+month 2026-12, 744 hours; before 0, after 2212.9622
+google_bigtable_instance.events
+  after cluster nodes: 744 Hours x 1.21 USD = 900.24 USD, 1A9E-C5F2-7D300 in europe-west3, complete
+  left out cluster storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.29 per unit GiB-Months
+  left out backups and data boost: Backups, data in the infrequent access tier, Data Boost and data sent to a cluster in another region are charged by use and are not priced.
+google_compute_address.somewhere
+  unsupported: no region is stated for google_compute_address.somewhere or for its provider, and a plan file does not hold one that an environment variable or the provider's own settings give: set region in the provider block
+google_compute_global_address.unused
+  after unused static address: 744 Hours x 0.0172 USD = 12.7968 USD, 66A2-68EA-56BE0 in global, complete
+  left out unused address: Whether the plan's other resources use the address is read from the references it states. An address a resource outside the plan uses is billed at the rate of one in use.
+google_compute_global_forwarding_rule.shop
+  after first five rules: 744 Hours x 0.0371 USD = 27.6024 USD, DEE3-C42E-3E4D0 in global, complete
+  left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
+google_compute_global_forwarding_rule.tickets
+  priced on google_compute_global_forwarding_rule.shop, shared minimum: Google prices up to five global forwarding rules of a project as one, and up to five of an internal proxy network load balancer in each region. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
+  left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
+google_pubsub_topic.orders
+  no fixed monthly charge
+  left out messages published: published_gb is not set in the usage file, so the quantity is not known; the price is USD 54.4 per unit TiB
+  left out data transfer: Messages that cross a region, or leave Google Cloud, are charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first 10 GiB of each month off the bill of a billing account, for all its topics and subscriptions together. The estimate states the price without it.
+google_secret_manager_secret.token
+  no fixed monthly charge
+  left out active versions: active_versions is not set in the usage file, so the quantity is not known; the price is USD 0.083 per unit Months
+  left out access operations: access_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0000041 per unit Units
+  note on free tier: Google takes the first 6 versions, 10,000 operations and 3 rotations of each month off the bill of a billing account, for all its secrets together. The estimate states the price without it.
+google_secret_manager_secret_version.token
+  after active version: 1 Months x 0.083 USD = 0.083 USD, 8207-58FC-639B6 in global, complete
+  note on free tier: Google takes the first 6 versions, 10,000 operations and 3 rotations of each month off the bill of a billing account, for all its secrets together. The estimate states the price without it.
+google_spanner_instance.ledger
+  after compute capacity: 2232 Hours x 0.57 USD = 1272.24 USD, 4F1C-A7D3-60E90 in europe-west3, defaulted_attribute: edition defaulted to STANDARD: the plan states no edition, and Standard costs the least
+  left out ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+  left out backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region.

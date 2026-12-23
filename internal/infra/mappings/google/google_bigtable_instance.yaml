@@ -45,7 +45,8 @@ usage:
 let:
   # The regions whose SKUs name no region, but for the nodes of Enterprise Plus.
   unnamed: '["asia-east1", "europe-west1", "us-central1", "us-east1", "us-west1"]'
-  plus: 'attr("edition") == "ENTERPRISE_PLUS"'
+  # A provider older than the editions states none.
+  plus: '(known("edition") || configured("edition")) && attr("edition") == "ENTERPRISE_PLUS"'
 not_priced:
   - name: backups and data boost
     reason: Backups, data in the infrequent access tier, Data Boost and data sent to a cluster in another region are charged by use and are not priced.
