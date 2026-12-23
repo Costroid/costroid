@@ -404,9 +404,9 @@ const (
 
 // view lays out the section, nil when no row is outside an agent's. Withheld,
 // it names each figure's basis, currency, period and source without its
-// amount, and says where the amounts are: checkRuns is false on GitLab, which
-// has no check run. agent is false where the workflow runs none, so there is
-// no agent's figure to keep these apart from.
+// amount, and says where the amounts are: checkRuns is false off GitHub, which
+// alone has a check run. agent is false where the workflow runs none, so there
+// is no agent's figure to keep these apart from.
 func (i Infrastructure) view(shown, checkRuns, agent bool) *infrastructureView {
 	if len(i.Figures) == 0 {
 		return nil

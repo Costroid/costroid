@@ -43,7 +43,7 @@ func onAReceiptMachine(t *testing.T) {
 	t.Helper()
 	root, _ := receiptRepository(t)
 	config := t.TempDir()
-	for name, value := range map[string]string{claudeConfigVariable: config, "CI": "", "GITHUB_ACTIONS": "", "GITLAB_CI": ""} {
+	for name, value := range map[string]string{claudeConfigVariable: config, "CI": "", "GITHUB_ACTIONS": "", "GITLAB_CI": "", "TF_BUILD": ""} {
 		t.Setenv(name, value)
 	}
 	receipttest.Write(t, receipttest.OneRequest, config, root, "11111111-0000-4000-8000-000000000001",
@@ -118,7 +118,7 @@ func TestReceiptIsRefusedInsideCI(t *testing.T) {
 		t.Error("a CI job looked for a repository")
 		return repository{}, errors.New("unreached")
 	}
-	for _, ci := range []map[string]string{{"GITHUB_ACTIONS": "true"}, {"GITLAB_CI": "true"}, {"CI": "true"}, {"CI": "1"}} {
+	for _, ci := range []map[string]string{{"GITHUB_ACTIONS": "true"}, {"GITLAB_CI": "true"}, {"TF_BUILD": "True"}, {"CI": "true"}, {"CI": "1"}} {
 		ci[claudeConfigVariable] = config
 		code, stdout, stderr := runReceipt(t, machineEnvironment(ci), unreached)
 		if code != 125 || stdout != "" || !strings.HasPrefix(stderr, "costroid: receipt refused: this is a CI job\n") {

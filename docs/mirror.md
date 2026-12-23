@@ -4,7 +4,7 @@ A default install of Costroid reaches the internet from the machine it runs on. 
 
 ## What a default install reaches
 
-Read from the files that install Costroid, `scripts/install.sh`, `action/install.sh` and `recipes/gitlab-ci.yml`:
+Read from the files that install Costroid, `scripts/install.sh`, `action/install.sh`, `recipes/gitlab-ci.yml` and `recipes/azure-pipelines.yml`:
 
 | Host | What reaches it | Why |
 | ---- | --------------- | --- |
@@ -13,7 +13,7 @@ Read from the files that install Costroid, `scripts/install.sh`, `action/install
 | `tuf-repo-cdn.sigstore.dev` | cosign, in each | cosign reads Sigstore's trusted root here before it checks the signature (`tuf.DefaultMirror` in [`sigstore-go`](https://github.com/sigstore/sigstore-go/blob/main/pkg/tuf/options.go)) |
 | The registry of `COSTROID_JOB_IMAGE` | The GitLab runner, for each job of the template | The template's jobs run in that image, `node:24-bookworm` from Docker Hub by default. The runner pulls it, not the job |
 
-A job that prices a plan reaches more: [the hosts of the GitLab template's plan jobs](gitlab-infrastructure.md#a-runner-that-reaches-only-your-network), the clouds' price lists among them. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+A job that prices a plan reaches more: [the hosts of the GitLab template's plan jobs](gitlab-infrastructure.md#a-runner-that-reaches-only-your-network), the clouds' price lists among them. In no release yet: this is on `main`, after 1.0.0-alpha.49. [The Azure pipeline's](azure-devops.md#an-agent-that-reaches-only-your-network) are much the same.
 
 A job that runs the agent reaches more, and none of it is Costroid's: [What the agent's jobs still reach](#what-the-agents-jobs-still-reach) lists it. `costroid doctor` prints one `ok` line on a repository whose workflow or template installs Costroid: the three hosts above, and whether a mirror is named and where. It reads the files and tests no network.
 

@@ -100,6 +100,27 @@ func (i Input) agentRuleUnread(result policy.Result) bool {
 		result.Rule != policy.RuleAttribution && !slices.Contains(infrastructureRules, result.Rule)
 }
 
+// infrastructureAlone reports a workflow with no agent whose report has
+// nothing to answer for but Costroid's own rules.
+func (i Input) infrastructureAlone() bool {
+	if i.State != NoRows || i.Reason != NoAgent || i.Verdict == nil || i.refused() || i.approved() {
+		return false
+	}
+	return i.Verdict.Pack == nil || len(i.Verdict.Pack.Results) == 0
+}
+
+// ChangesNothing reports a workflow with no agent whose change set changes
+// nothing, as the job says, where a limit on the increase is the one rule set.
+// A change set that changes nothing lists no resource, so it says nothing of
+// what the stack costs, and a budget for the month stays unproven.
+func (i Input) ChangesNothing() bool {
+	if !i.infrastructureAlone() || i.EstimateNote == nil || i.EstimateNote.Reason != focusfile.ReasonUnchanged {
+		return false
+	}
+	return len(i.Ledger.Infrastructure.Figures) == 0 && len(i.Verdict.Results) > 0 &&
+		!slices.ContainsFunc(i.Verdict.Results, func(result policy.Result) bool { return result.Rule != policy.RuleInfrastructureIncrease })
+}
+
 // PlanWithin reports a workflow with no agent whose plan stands within every
 // limit set on it, by the job's own figures, with nothing else in the report
 // left to prove. The check stays neutral, as nothing outside the job checked
@@ -107,13 +128,7 @@ func (i Input) agentRuleUnread(result policy.Result) bool {
 // resource a limit holds that has no price, and for stale prices: each says
 // less than the limit asks.
 func (i Input) PlanWithin() bool {
-	if i.State != NoRows || i.Reason != NoAgent || i.Verdict == nil || i.refused() || i.approved() {
-		return false
-	}
-	if i.EstimateNote != nil && i.EstimateNote.Reason != "" {
-		return false
-	}
-	if i.Verdict.Pack != nil && len(i.Verdict.Pack.Results) > 0 {
+	if !i.infrastructureAlone() || i.EstimateNote != nil && i.EstimateNote.Reason != "" {
 		return false
 	}
 	budget, limited := false, false

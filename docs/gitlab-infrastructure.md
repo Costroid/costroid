@@ -238,13 +238,15 @@ With `COSTROID_GATE` set, the verdict is the exit code of the report's job:
 | --- | --- | --- |
 | Over a limit, with `enforce: true` | 1 | Fails |
 | Whole, priced, and within every limit | 0 | Passes with no warning |
+| A change set or a what-if that changes nothing, where only a limit on what a change adds is set | 0 | Passes with no warning |
 | Any other | 3 | Passes, and the job shows a warning |
 
 A plan within its limit is still neutral, and the note says that nothing outside the job checked its figures. The job shows no warning for it, so that a warning means there is something to look at. These keep the exit code at 3:
 
 - no limit is set, or the report could not post its note
 - the plan failed, or it holds [part of the resources](infrastructure.md#a-plan-that-leaves-resources-out)
-- no resource could be priced, or a change set holds no change
+- no resource could be priced
+- a change set holds no change, and a budget for the month is set: a change set that holds nothing does not say what the month costs
 - the change adds or changes a part that has no price
 - under `infrastructure_budget`, any resource of the plan has no price. Under `infrastructure_increase` alone, a resource the change leaves as it is adds nothing, with a price or without
 - the prices are [stale](infrastructure.md#old-prices): more than 90 days older than the plan

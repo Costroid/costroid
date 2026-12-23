@@ -20,7 +20,7 @@ func TestNoTestCanRunARealAgent(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", os.Getenv("PATH")+string(os.PathListSeparator)+installed)
-	for _, variable := range []string{"GITHUB_ACTIONS", "GITLAB_CI", credentialVariable} {
+	for _, variable := range []string{"GITHUB_ACTIONS", "GITLAB_CI", "TF_BUILD", credentialVariable} {
 		t.Setenv(variable, "")
 	}
 	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())

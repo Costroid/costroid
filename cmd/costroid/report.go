@@ -59,7 +59,7 @@ const (
 var rowIDPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 // errNoCISystem is why a report outside a supported CI system refuses to run.
-var errNoCISystem = cli.Stopped("report refused: neither GitHub Actions nor GitLab CI was detected", "report posts from a job of one of them.", "Run costroid report --preview --rows FILE to print the comment here.")
+var errNoCISystem = cli.Stopped("report refused: none of GitHub Actions, GitLab CI and Azure Pipelines was detected", "report posts from a job of one of them.", "Run costroid report --preview --rows FILE to print the comment here.")
 
 // reportEvent is the one GitHub event report posts on. On any other event the
 // event file names no head, and GITHUB_SHA can be the default branch's last
@@ -91,7 +91,7 @@ type reportFlags struct {
 	json        bool
 	// preview prints the comment and posts nothing.
 	preview bool
-	// exitOnVerdict ends a report on GitLab CI with the verdict's exit code.
+	// exitOnVerdict ends a report on GitLab CI or Azure Pipelines with the verdict's exit code.
 	exitOnVerdict bool
 	// budgetEmpty says --budget-usd was given empty, so it is no budget.
 	budgetEmpty bool
@@ -108,7 +108,7 @@ func parseReport(args []string, stdout, stderr io.Writer) (reportFlags, error) {
 	agentResult := set.String("agent-result", os.Getenv(agentResultVariable), "the agent job's result: success, failure, cancelled or skipped, or none where the workflow runs no agent")
 	asJSON := set.Bool("json", false, "print the result object on stdout")
 	preview := set.Bool("preview", false, "print the comment as Markdown and post nothing")
-	exitOnVerdict := set.Bool("exit-on-verdict", false, "on GitLab CI, exit 1 on a failure verdict and 3 on a neutral one")
+	exitOnVerdict := set.Bool("exit-on-verdict", false, "on GitLab CI and Azure Pipelines, exit 1 on a failure verdict and 3 on a neutral one")
 	recorded := set.String("recorded", "", "RUN_ID,DATE: the rows are the recorded run RUN_ID's from DATE, not the pull request's")
 	// report ignores an argument, and so every word after one.
 	if err := parseLeadingFlags(set, args, reportHelp, stdout, stderr); err != nil {
@@ -298,8 +298,9 @@ func readRowsWith(rows rowsFile, read func(io.Reader) (comment.Ledger, error)) (
 // reportCommand exits 0 once its flags parse and a CI system is found. A report
 // is never why a job fails, so every failure after that ends as a line on
 // stderr. Outside CI there is no job to protect, so it refuses and says why.
-// --preview needs no CI system. On GitLab CI, where no check can fail,
-// --exit-on-verdict makes the job's exit code the gate: verdictExit gives it.
+// --preview needs no CI system. On GitLab CI and Azure Pipelines, where no
+// check can fail, --exit-on-verdict makes the job's exit code the gate:
+// verdictExit gives it.
 func reportCommand(ctx context.Context, args []string, std stdio) int {
 	stdout, stderr := std.stdout, std.stderr
 	flags, err := parseReport(args, stdout, stderr)
@@ -319,9 +320,12 @@ func reportCommand(ctx context.Context, args []string, std stdio) int {
 	if system == cicontext.NoSystem {
 		return cli.Fail(stderr, errNoCISystem)
 	}
-	if flags.exitOnVerdict && system != cicontext.GitLabCI {
-		fmt.Fprintln(stderr, "costroid: warning: --exit-on-verdict applies on GitLab CI only. On GitHub Actions the costroid check is the gate, so the report exits 0")
+	if flags.exitOnVerdict && system == cicontext.GitHubActions {
+		fmt.Fprintln(stderr, "costroid: warning: --exit-on-verdict applies on GitLab CI and Azure Pipelines only. On GitHub Actions the costroid check is the gate, so the report exits 0")
 		flags.exitOnVerdict = false
+	}
+	if system == cicontext.AzurePipelines {
+		stdout, stderr = azureLog{stdout, flags.json}, azureLog{stderr, false}
 	}
 	if system == cicontext.GitHubActions {
 		if flags.recorded != nil && os.Getenv("GITHUB_EVENT_NAME") == followUpTrigger {
@@ -336,7 +340,7 @@ func reportCommand(ctx context.Context, args []string, std stdio) int {
 	input.RunURL = runURL(system)
 	input.CIRun = ciRunFromEnvironment(os.Getenv)
 	input.ReceiptsAsked = receiptsAsked(system, stderr)
-	target, err := targetFromEnvironment(system, flags, stderr)
+	target, err := targetFromEnvironment(ctx, system, flags, stderr)
 	input.HeadSHA = target.pull.head
 	posted := false
 	if err != nil {
@@ -352,8 +356,13 @@ func reportCommand(ctx context.Context, args []string, std stdio) int {
 		return 0
 	}
 	conclusion := input.Conclusion()
-	if posted && conclusion == policy.Neutral && input.PlanWithin() {
+	neutral := posted && conclusion == policy.Neutral
+	switch {
+	case neutral && input.PlanWithin():
 		cli.Say(stderr, "costroid: the whole plan is within its limit by the job's own figures, so the verdict is neutral and the report exits 0\n")
+		return 0
+	case neutral && input.ChangesNothing():
+		cli.Say(stderr, "costroid: the job's change set changes nothing, which no limit on the increase holds back, so the verdict is neutral and the report exits 0\n")
 		return 0
 	}
 	code := verdictExit(conclusion)
@@ -391,11 +400,13 @@ func reportRecordedOnFork(ctx context.Context, flags reportFlags, stdout, stderr
 }
 
 // exitVerdictNeutral is report's own code, under --exit-on-verdict on GitLab
-// CI alone. The GitLab recipe allows the job to fail on it and on no other
-// code, so a neutral verdict shows a warning and a failure verdict fails the
-// pipeline. A whole plan within its limit is neutral too and exits 0, as
-// Input.PlanWithin says: a warning on every good merge request is one nobody
-// reads.
+// CI and Azure Pipelines. The GitLab recipe allows the job to fail on it and
+// on no other code, and the Azure recipe ends its step well on it, so a
+// neutral verdict shows a warning and a failure verdict fails the pipeline. A
+// whole plan within its limit is neutral too and exits 0, as Input.PlanWithin
+// says, and so is a change set that changes nothing under a limit on the
+// increase alone, as Input.ChangesNothing says: a warning on every good merge
+// request is one nobody reads.
 const exitVerdictNeutral = 3
 
 // verdictExit maps the check's conclusion to the job's exit code. Neutral
@@ -960,7 +971,13 @@ func postComment(ctx context.Context, host scm.Reporter, input comment.Input, li
 		fmt.Fprintf(stderr, "costroid: comment not posted: %s\n", cli.Plain(err))
 		return false
 	}
-	if err := host.UpsertComment(ctx, pullRequest, comment.Marker, body); err != nil {
+	upsert := host.UpsertComment
+	if threads, ok := host.(scm.ThreadReporter); ok {
+		upsert = func(ctx context.Context, pullRequest int, marker, body string) error {
+			return threads.UpsertThread(ctx, pullRequest, marker, body, input.Conclusion() == policy.Failure)
+		}
+	}
+	if err := upsert(ctx, pullRequest, comment.Marker, body); err != nil {
 		fmt.Fprintf(stderr, "costroid: comment not posted: %s\n", cli.Plain(err))
 		return false
 	}
@@ -1073,7 +1090,7 @@ func holdToStatement(names catalog.Names, prices func() (*catalog.Catalog, error
 
 // workflowStart reads when the workflow this job runs from reached the base
 // branch, at the commit the settings are read at. A host without the history,
-// as GitLab is here, starts no period.
+// as GitLab and Azure Repos are here, starts no period.
 func workflowStart(ctx context.Context, host scm.Reporter, pull pullContext, stderr io.Writer) policy.Start {
 	history, ok := host.(policy.History)
 	if !ok {

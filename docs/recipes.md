@@ -188,6 +188,14 @@ gh-aw compiles its own workflow, so Costroid runs after it. [`recipes/github-gh-
 
 [`docs/required-check.md`](required-check.md#a-forks-pull-request) says what a fork's pull request gets, and [`docs/security.md`](security.md#a-forks-pull-request) why the follow-up never meets its code.
 
+## Azure DevOps with no agent
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+[`recipes/azure-pipelines.yml`](../recipes/azure-pipelines.yml) prices the Terraform plan, the Pulumi preview, the CloudFormation change set or the Bicep what-if of a pull request in Azure Repos. It runs no agent. `costroid init azure --agent none` writes it, and [`docs/azure-devops.md`](azure-devops.md) goes from an empty project to the first figure. No recipe runs a coding agent there yet.
+
+`costroid lint-recipes` holds the file to a rule of its own beside the others: `pipeline-token`. The build's token stands in the step that runs `costroid report` and in no other, and the checkout sets `persistCredentials: false`, so no step finds the token in git's configuration.
+
 ## What the job log shows
 
 The agent's own stream holds its reasoning, its replies and what it read. A public repository's job log is public, so the action writes that stream to a file on the runner, which the job never uploads, and the log shows Costroid's own lines only. Set `show-output: true` on the run step to print the stream, on a private repository.

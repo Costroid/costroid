@@ -19,10 +19,10 @@ import (
 // gitlabInitFix is what doctor sends a GitLab project with no template to.
 const gitlabInitFix = "run costroid init gitlab --agent claude"
 
-// gitlabTemplate is a GitLab template that installs Costroid: the release and
-// the commit it pins and the mirror it installs from, each with its line, and
-// the agent it runs.
-type gitlabTemplate struct {
+// installTemplate is a GitLab template or an Azure pipeline that installs
+// Costroid: the release and the commit it pins and the mirror it installs
+// from, each with its line, and the agent it runs.
+type installTemplate struct {
 	path                    string
 	source                  []byte
 	version, commit, mirror templateValue
@@ -41,9 +41,14 @@ var templateVariable = regexp.MustCompile(`(?m)^ +COSTROID_(VERSION|COMMIT|AGENT
 // readGitLabTemplates reads each file that installs Costroid on GitLab: the
 // one init writes, and each local file .gitlab-ci.yml includes. A file that
 // sets neither COSTROID_VERSION nor COSTROID_COMMIT is not one.
-func readGitLabTemplates(root string) ([]gitlabTemplate, error) {
-	var templates []gitlabTemplate
-	for _, name := range gitlabTemplatePaths(root) {
+func readGitLabTemplates(root string) ([]installTemplate, error) {
+	return readTemplates(root, gitlabTemplatePaths(root))
+}
+
+// readTemplates reads each of the files that pins Costroid.
+func readTemplates(root string, names []string) ([]installTemplate, error) {
+	var templates []installTemplate
+	for _, name := range names {
 		source, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(name)))
 		if errors.Is(err, fs.ErrNotExist) {
 			continue
@@ -51,7 +56,7 @@ func readGitLabTemplates(root string) ([]gitlabTemplate, error) {
 		if err != nil {
 			return nil, fmt.Errorf("read %s: %w", name, err)
 		}
-		template := gitlabTemplate{path: name, source: source}
+		template := installTemplate{path: name, source: source}
 		for _, match := range templateVariable.FindAllSubmatchIndex(source, -1) {
 			value := templateValue{value: strings.Trim(string(source[match[4]:match[5]]), `"'`), line: 1 + strings.Count(string(source[:match[0]]), "\n")}
 			switch string(source[match[2]:match[3]]) {
@@ -125,34 +130,40 @@ func localIncludes(include *yaml.Node) []string {
 // installs it and no workflow calls Costroid's action, or no workflow calls it
 // and the remote origin is on GitLab or the repository has .gitlab-ci.yml and
 // no workflow.
-func onGitLab(ctx context.Context, root string, host doctorHost, flows []workflow, templates []gitlabTemplate) bool {
+func onGitLab(ctx context.Context, root string, host doctorHost, flows []workflow, templates []installTemplate) bool {
 	if slices.ContainsFunc(flows, func(flow workflow) bool { return len(flow.costroid) > 0 }) {
 		return false
 	}
-	if len(templates) > 0 || originOnGitLab(ctx, root, host) {
+	if len(templates) > 0 || strings.Contains(remoteServer(originAddress(ctx, root, host)), gitlabHost) {
 		return true
 	}
 	_, err := os.Stat(filepath.Join(root, gitlabCI))
 	return err == nil && len(flows) == 0
 }
 
-// originOnGitLab reads the address of the remote origin with git, when git
-// is on PATH.
-func originOnGitLab(ctx context.Context, root string, host doctorHost) bool {
+// originAddress is the address of the remote origin as git states it, and
+// empty where git is not on PATH or names none.
+func originAddress(ctx context.Context, root string, host doctorHost) string {
 	path, err := host.lookPath("git")
 	if err != nil {
-		return false
+		return ""
 	}
 	address, err := host.output(ctx, root, path, "remote", "get-url", "origin")
-	return err == nil && strings.Contains(remoteServer(strings.TrimSpace(string(address))), gitlabHost)
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(address))
 }
 
-// gitlabLines hold each template to the rules of lint-recipes and check its
-// pins, as workflowLines and pinLines do on GitHub. On GitLab, a repository
-// with no template is sent to init gitlab.
-func gitlabLines(templates []gitlabTemplate, gitlab bool) []finding {
-	if gitlab && len(templates) == 0 {
+// templateLines hold each template to the rules of lint-recipes and check its
+// pins, as workflowLines and pinLines do on GitHub. A repository with no
+// template is sent to init for its host.
+func templateLines(templates []installTemplate, on string) []finding {
+	if on == gitlabHost && len(templates) == 0 {
 		return []finding{warn("no GitLab template installs Costroid", gitlabInitFix)}
+	}
+	if on == azureHost && len(templates) == 0 {
+		return []finding{warn("no Azure pipeline in this repository installs Costroid", azureInitFix)}
 	}
 	var lines []finding
 	for _, template := range templates {
@@ -163,7 +174,7 @@ func gitlabLines(templates []gitlabTemplate, gitlab bool) []finding {
 		if len(report.Findings) == 0 {
 			lines = append(lines, ok("%s: costroid lint-recipes finds nothing", template.path))
 		}
-		lines = append(lines, templatePinLines(template)...)
+		lines = append(lines, templatePinLines(template, on)...)
 	}
 	return lines
 }
@@ -171,8 +182,12 @@ func gitlabLines(templates []gitlabTemplate, gitlab bool) []finding {
 // templatePinLines hold a template to a release's version and the full
 // commit SHA its tag names: the template checks the binary it installs
 // against both.
-func templatePinLines(template gitlabTemplate) []finding {
-	const fix = "set COSTROID_VERSION to a release and COSTROID_COMMIT to the full commit SHA its tag names, as costroid init gitlab writes them"
+func templatePinLines(template installTemplate, on string) []finding {
+	command := "costroid init gitlab"
+	if on == azureHost {
+		command = azureInitCommand
+	}
+	fix := "set COSTROID_VERSION to a release and COSTROID_COMMIT to the full commit SHA its tag names, as " + command + " writes them"
 	version, commit := template.version, template.commit
 	at := func(value templateValue) string { return fmt.Sprintf("%s:%d", template.path, value.line) }
 	var lines []finding
@@ -198,7 +213,7 @@ func templatePinLines(template gitlabTemplate) []finding {
 
 // gitlabVariableLines say what doctor does not read on GitLab: the CI/CD
 // variables, which no gh lists.
-func gitlabVariableLines(templates []gitlabTemplate) []finding {
+func gitlabVariableLines(templates []installTemplate) []finding {
 	if len(templates) == 0 {
 		return nil
 	}

@@ -228,7 +228,7 @@ func (i Input) nextStep() string {
 		return configSentence(*i.Verdict, i.configRead())
 	case i.forkRows:
 		return ""
-	case i.Verdict.Conclusion == policy.Failure && !i.approved() && i.AccountHost != AccountGitLab:
+	case i.Verdict.Conclusion == policy.Failure && !i.approved() && i.onGitHub():
 		return "[The approval page](" + approvalPage + ") says how a reviewer approves a failed check."
 	case heldByWarnOnly(i.Verdict):
 		return warnOnlySentence(i.Verdict.WarnOnly, i.Preview)

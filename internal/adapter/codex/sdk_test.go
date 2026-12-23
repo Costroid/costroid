@@ -26,6 +26,7 @@ func sdkHome(t *testing.T) string {
 	t.Helper()
 	t.Setenv("GITHUB_ACTIONS", "")
 	t.Setenv("GITLAB_CI", "")
+	t.Setenv("TF_BUILD", "")
 	t.Setenv(codexAPIKeyVariable, "a-key")
 	home := t.TempDir()
 	t.Setenv("CODEX_HOME", home)

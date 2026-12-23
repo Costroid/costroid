@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"net/url"
 	"os"
 	"regexp"
 	"slices"
@@ -69,6 +70,7 @@ const (
 	NoSystem System = iota
 	GitHubActions
 	GitLabCI
+	AzurePipelines
 )
 
 // Detect finds the CI system from its own variables.
@@ -78,6 +80,8 @@ func Detect(getenv func(string) string) System {
 		return GitHubActions
 	case getenv("GITLAB_CI") == "true":
 		return GitLabCI
+	case strings.EqualFold(getenv("TF_BUILD"), "true"):
+		return AzurePipelines
 	}
 	return NoSystem
 }
@@ -91,6 +95,8 @@ func Read(getenv func(string) string) (Context, error) {
 		return readGitHub(getenv)
 	case GitLabCI:
 		return readGitLab(getenv), nil
+	case AzurePipelines:
+		return readAzure(getenv), nil
 	}
 	return Context{}, nil
 }
@@ -150,6 +156,33 @@ func readGitLab(getenv func(string) string) Context {
 		Run:           getenv("CI_PIPELINE_ID"),
 		Task:          getenv("CI_JOB_ID"),
 		Visibility:    getenv("CI_PROJECT_VISIBILITY"),
+	}
+	return context.checked()
+}
+
+// azureRepos is the provider an Azure pipeline states for a repository of
+// Azure Repos.
+const azureRepos = "TfsGit"
+
+// readAzure reads a build of Azure Pipelines. A pull request's build runs on
+// the merge commit Azure Repos made, so the head is the source commit the
+// build states beside it. A repository on another host is one this package
+// does not name, and the build then states its own ids alone.
+func readAzure(getenv func(string) string) Context {
+	context := Context{Run: getenv("BUILD_BUILDID"), Task: getenv("SYSTEM_JOBID")}
+	repository, ok := vcs.ParseAzure(getenv("BUILD_REPOSITORY_URI"))
+	if !ok || getenv("BUILD_REPOSITORY_PROVIDER") != azureRepos {
+		return context.checked()
+	}
+	context.RepositoryURL = repository.URL()
+	if address, err := url.Parse(context.RepositoryURL); err == nil {
+		// The tag names a host without its port.
+		context.Repository = repositoryOf(address.Hostname(), strings.TrimPrefix(address.EscapedPath(), "/"))
+	}
+	context.PullRequest = getenv("SYSTEM_PULLREQUEST_PULLREQUESTID")
+	context.Head = getenv("SYSTEM_PULLREQUEST_SOURCECOMMITID")
+	if getenv("BUILD_REASON") != "PullRequest" {
+		context.Head = getenv("BUILD_SOURCEVERSION")
 	}
 	return context.checked()
 }

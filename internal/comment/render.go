@@ -149,7 +149,8 @@ var (
 	installationPattern = regexp.MustCompile(`^[0-9]{1,20}$`)
 	digestPattern       = regexp.MustCompile(`^[0-9a-f]{64}$`)
 	// runURLPattern holds no character that can end a Markdown link target.
-	runURLPattern = regexp.MustCompile(`^https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~-]+)+$`)
+	// The one query it takes is an Azure DevOps build's.
+	runURLPattern = regexp.MustCompile(`^https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~-]+)+(\?buildId=[0-9]{1,20})?$`)
 	// originPattern is an https origin, and repositoryPattern the form of the
 	// costroid/repo tag without its percent sign. Neither holds a character
 	// that ends a Markdown link target or a query value.
@@ -162,10 +163,11 @@ const (
 	maxRunURLLength   = 512
 )
 
-// The hosts an account link can name.
+// The hosts a report posts to. An account link names GitHub and GitLab alone.
 const (
 	AccountGitHub = "github"
 	AccountGitLab = "gitlab"
+	AccountAzure  = "azure"
 )
 
 // RequestNoun is what a host calls a change proposed for merge: a merge
@@ -182,6 +184,12 @@ func RequestNoun(host string) string {
 // request is the word for a change on the host the report posts to.
 func (i Input) request() string {
 	return RequestNoun(i.AccountHost)
+}
+
+// onGitHub reports the host with check runs, and with an approval that a check
+// takes.
+func (i Input) onGitHub() bool {
+	return cmp.Or(i.AccountHost, AccountGitHub) == AccountGitHub
 }
 
 // installationKinds is the kind each host's installation id takes in the
@@ -595,7 +603,7 @@ type view struct {
 	// PastCap is the cap line of a run that went past its cap, which stands
 	// under the table. Any other cap line is folded with the details.
 	PastCap string
-	// CheckRuns is false on GitLab, which has no check run to name.
+	// CheckRuns is false off GitHub, which alone has a check run to name.
 	CheckRuns   bool
 	ShowAmounts bool
 	AmountsOff  bool
@@ -689,7 +697,7 @@ func (i Input) view() view {
 		Repriced:       i.Prices.repricedParagraph(),
 		Purpose:        purposeLine(i.request()),
 		AccountURL:     i.accountLink(),
-		CheckRuns:      i.AccountHost != AccountGitLab,
+		CheckRuns:      i.onGitHub(),
 		ExportURL:      exportURL,
 		CheckRunID:     i.CheckRunID,
 	}

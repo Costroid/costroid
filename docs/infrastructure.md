@@ -8,6 +8,7 @@
 - [Estimate a Pulumi stack](#estimate-a-pulumi-stack) prices what `pulumi preview` says. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 - [Price a plan with no agent](#price-a-plan-with-no-agent) puts the estimate on each pull request of a Terraform repository, with sections of their own for [Bicep](#price-a-bicep-deployment-on-each-pull-request), [CloudFormation](#price-a-cloudformation-stack-on-each-pull-request) and [Pulumi](#price-a-pulumi-stack-on-each-pull-request), and [the policy](#the-policy) holds it to a budget.
 - [Price infrastructure on each merge request](gitlab-infrastructure.md) does the same on GitLab, for Terraform, Pulumi, CloudFormation and Bicep. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+- [Price infrastructure on Azure DevOps](azure-devops.md) does it on each pull request in Azure Repos. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 - [Price a plan in the action](#price-a-plan-in-the-action) puts it beside the cost of the agent your workflow runs.
 - [What it prices](#what-it-prices) lists each resource type and what is left out of it.
 - [The usage file](#the-usage-file) states what a plan cannot, such as the gigabytes a gateway carries.

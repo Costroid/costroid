@@ -133,6 +133,17 @@ func (s Step) Name() string {
 	return cmp.Or(s.ID, s.Uses)
 }
 
+// Host is the host a grant's token is for, by the name of the recipe's file.
+// The App is GitHub's.
+func (g Grant) Host() string {
+	for _, host := range []string{"gitlab", "azure"} {
+		if strings.HasPrefix(filepath.Base(g.File), host+"-") {
+			return host
+		}
+	}
+	return "github"
+}
+
 // ManifestFile and ManifestSchema are the manifest and its JSON Schema, from
 // the repository's root.
 const (

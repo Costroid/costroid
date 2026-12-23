@@ -66,7 +66,8 @@ fences the answer as plain text, so no link, mention, image or HTML in it
 renders, cuts it to 30000 bytes and says the words are the agent's. With no
 answer in FILE, it creates no comment, and edits an earlier run's to say this
 run kept none. Like report, it exits 0 whatever the host answers, and outside
-GitHub Actions and GitLab CI it refuses and exits 125.`)}},
+GitHub Actions and GitLab CI it refuses and exits 125. That holds on Azure
+Pipelines, where this release posts no answer.`)}},
 	},
 	Environment: []cli.Block{cli.Rows{
 		{"GITHUB_TOKEN", "with --post on GitHub Actions, the token the comment is posted with"},
@@ -223,7 +224,10 @@ func postAnswer(ctx context.Context, path string, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "costroid: not posted: review posts on the pull_request event, and this run's event is %q\n", event)
 		return 0
 	}
-	target, err := targetFromEnvironment(system, reportFlags{}, stderr)
+	if system == cicontext.AzurePipelines {
+		return cli.Fail(stderr, errors.New("review refused: this release posts an agent's answer on GitHub and GitLab alone"))
+	}
+	target, err := targetFromEnvironment(ctx, system, reportFlags{}, stderr)
 	if err == nil && target.pull.pullRequest == 0 {
 		err = errors.New("the event names no pull request")
 	}

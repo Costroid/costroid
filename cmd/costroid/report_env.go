@@ -123,8 +123,12 @@ func resolveBranchHead(ctx context.Context, host scm.Reporter, branch string) (s
 // runURL is the page of the CI run this report belongs to, empty when the
 // environment does not name one. The comment checks its form again.
 func runURL(system cicontext.System) string {
-	if system == cicontext.GitLabCI {
+	switch system {
+	case cicontext.GitLabCI:
 		return os.Getenv("CI_PIPELINE_URL")
+	case cicontext.AzurePipelines:
+		// The project's id, because its name can hold a space.
+		return strings.TrimRight(os.Getenv("SYSTEM_COLLECTIONURI"), "/") + "/" + os.Getenv("SYSTEM_TEAMPROJECTID") + "/_build/results?buildId=" + os.Getenv("BUILD_BUILDID")
 	}
 	server, repository, run := os.Getenv("GITHUB_SERVER_URL"), os.Getenv("GITHUB_REPOSITORY"), os.Getenv("GITHUB_RUN_ID")
 	if server == "" || repository == "" || run == "" {
@@ -158,9 +162,12 @@ type reportTarget struct {
 // targetFromEnvironment selects the adapter. A job on a known CI system gets an
 // error when it lacks what a post needs, and that error ends as a line on
 // stderr.
-func targetFromEnvironment(system cicontext.System, flags reportFlags, stderr io.Writer) (reportTarget, error) {
-	if system == cicontext.GitLabCI {
+func targetFromEnvironment(ctx context.Context, system cicontext.System, flags reportFlags, stderr io.Writer) (reportTarget, error) {
+	switch system {
+	case cicontext.GitLabCI:
 		return gitLabTarget()
+	case cicontext.AzurePipelines:
+		return azureTarget(ctx)
 	}
 	pull, err := readPullContext()
 	if err != nil {
@@ -262,6 +269,67 @@ func gitLabTarget() (reportTarget, error) {
 		repository:    run.Repository,
 	}, nil
 }
+
+// azureTokenVariable holds the job's own token. Azure Pipelines gives it to a
+// step that maps it, SYSTEM_ACCESSTOKEN: $(System.AccessToken), and to no other.
+const azureTokenVariable = "SYSTEM_ACCESSTOKEN"
+
+// azureTarget reads a pull request's build in the customer's pipeline, so its
+// client is a plain one too. The variables name the pull request, and Azure
+// Repos' answer says which branch it merges into and whether the change comes
+// from a fork, which never gets a post. The address is the one the build
+// states, so a server's token goes to that server alone. No account is bound
+// to an organization, so the target names no installation and no platform.
+func azureTarget(ctx context.Context) (reportTarget, error) {
+	run, err := cicontext.Read(os.Getenv)
+	if err != nil {
+		return reportTarget{}, err
+	}
+	token := os.Getenv(azureTokenVariable)
+	switch {
+	case token == "":
+		return reportTarget{}, errors.New(azureTokenVariable + " is not set")
+	case run.Repository == "":
+		return reportTarget{}, errors.New("BUILD_REPOSITORY_URI names no repository of Azure Repos")
+	case run.PullRequest == "":
+		return reportTarget{}, errors.New("no pull request: SYSTEM_PULLREQUEST_PULLREQUESTID names none")
+	case run.Head == "":
+		return reportTarget{}, errors.New("no head commit: SYSTEM_PULLREQUEST_SOURCECOMMITID names none")
+	case strings.EqualFold(os.Getenv("SYSTEM_PULLREQUEST_ISFORK"), "true"):
+		return reportTarget{}, errAzureFork
+	}
+	number, err := strconv.Atoi(run.PullRequest)
+	if err != nil {
+		return reportTarget{}, fmt.Errorf("pull request: %w", err)
+	}
+	host, err := scm.NewAzure(scm.AzureOptions{
+		Collection: os.Getenv("SYSTEM_COLLECTIONURI"),
+		Project:    os.Getenv("SYSTEM_TEAMPROJECTID"),
+		Repository: os.Getenv("BUILD_REPOSITORY_ID"),
+		Tokens:     scm.StaticToken(token),
+		Client:     &http.Client{},
+	})
+	if err != nil {
+		return reportTarget{}, err
+	}
+	ctx, cancel := context.WithTimeout(ctx, settingsTimeout)
+	defer cancel()
+	stated, err := host.Pull(ctx, number)
+	if err != nil {
+		return reportTarget{}, err
+	}
+	if stated.Fork {
+		return reportTarget{}, errAzureFork
+	}
+	return reportTarget{
+		host:        host,
+		pull:        pullContext{head: run.Head, base: stated.TargetSHA, baseBranch: stated.TargetBranch, pullRequest: number},
+		accountHost: comment.AccountAzure,
+		repository:  run.Repository,
+	}, nil
+}
+
+var errAzureFork = errors.New("this build is for a fork's pull request")
 
 // gitLabInstallation is the installation a GitLab job names. The integration
 // contract binds a namespace only on gitlab.com, so a self-managed instance's

@@ -51,7 +51,7 @@
   },
   "$defs": {
     "permissions": {
-      "description": "Each permission the call or step needs at the least, and its level. On GitHub the names are a workflow's, so an App's pull_requests is pull-requests. On GitLab, api read is the read_api scope and api write the api scope.",
+      "description": "Each permission the call or step needs at the least, and its level. On GitHub the names are a workflow's, so an App's pull_requests is pull-requests. On GitLab, api read is the read_api scope and api write the api scope. On Azure DevOps, repository is the right Read on the repository and pull-request-contribute the right Contribute to pull requests.",
       "type": "object",
       "propertyNames": {
         "enum": [
@@ -61,7 +61,9 @@
           "id-token",
           "metadata",
           "pull-requests",
-          "api"
+          "api",
+          "repository",
+          "pull-request-contribute"
         ]
       },
       "additionalProperties": {
@@ -95,11 +97,12 @@
         "host": {
           "enum": [
             "github",
-            "gitlab"
+            "gitlab",
+            "azure"
           ]
         },
         "base": {
-          "description": "What the path follows: api is the host's REST root (api.github.com, GITHUB_API_URL or CI_API_V4_URL), and ACTIONS_ID_TOKEN_REQUEST_URL is the address GitHub Actions gives a job that holds id-token: write.",
+          "description": "What the path follows: api is the host's REST root (api.github.com, GITHUB_API_URL, CI_API_V4_URL or the address of an Azure DevOps organization), and ACTIONS_ID_TOKEN_REQUEST_URL is the address GitHub Actions gives a job that holds id-token: write.",
           "enum": [
             "api",
             "ACTIONS_ID_TOKEN_REQUEST_URL"

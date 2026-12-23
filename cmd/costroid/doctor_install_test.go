@@ -26,7 +26,7 @@ func installLines(stdout string) []string {
 }
 
 // TestDoctorNamesTheHostsAnInstallReaches runs doctor on what init writes for
-// GitHub and for GitLab, then with a mirror named in the workflow's step or the
+// each host, then with a mirror named in the workflow's step or the
 // template. Each time it prints one ok line: the hosts an
 // install downloads from, or where a mirror is named and which steps name none.
 // It reads the files and sends no request. A repository whose files install
@@ -53,8 +53,12 @@ func TestDoctorNamesTheHostsAnInstallReaches(t *testing.T) {
 	}
 	initIn := func(t *testing.T, host string) string {
 		t.Helper()
+		agent := "claude"
+		if host == azureHost {
+			agent = noAgent
+		}
 		root := t.TempDir()
-		if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, host, "--agent", "claude"); code != 0 {
+		if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, host, "--agent", agent); code != 0 {
 			t.Fatalf("init exited %d: %s", code, stderr)
 		}
 		return root
@@ -71,6 +75,11 @@ func TestDoctorNamesTheHostsAnInstallReaches(t *testing.T) {
 			writeFile(t, path, strings.Replace(readFile(t, path), "          stage: run\n", "          stage: run\n          mirror: "+mirror+"\n", 1))
 		}},
 		{name: "GitLab", host: "gitlab", want: "installing Costroid downloads from " + hosts + ", unless a CI/CD variable sets COSTROID_MIRROR, which doctor cannot read: " + docs},
+		{name: "Azure DevOps", host: "azure", want: "installing Costroid downloads from " + hosts + ": " + docs},
+		{name: "Azure DevOps with a mirror", host: "azure", change: func(t *testing.T, root string) {
+			path := filepath.Join(root, ".azuredevops/costroid.yml")
+			writeFile(t, path, strings.Replace(readFile(t, path), `  COSTROID_MIRROR: ""`, "  COSTROID_MIRROR: "+mirror, 1))
+		}},
 		{name: "GitLab with a mirror", host: "gitlab", change: func(t *testing.T, root string) {
 			path := filepath.Join(root, ".gitlab/costroid.yml")
 			writeFile(t, path, strings.Replace(readFile(t, path), `  COSTROID_MIRROR: ""`, "  COSTROID_MIRROR: "+mirror, 1))
@@ -98,13 +107,13 @@ func TestDoctorNamesTheHostsAnInstallReaches(t *testing.T) {
 }
 
 // mirrorLine is the line doctor prints for a repository whose files name the
-// mirror: on GitLab where the template names it, and on GitHub the agent's
+// mirror: off GitHub where the template names it, and on GitHub the agent's
 // step that names it and each other step of Costroid's action, which names
 // none.
 func mirrorLine(t *testing.T, root, host, hosts, mirror string) string {
 	t.Helper()
-	if host == "gitlab" {
-		return ".gitlab/costroid.yml:" + lineNumber(t, filepath.Join(root, ".gitlab/costroid.yml"), "  COSTROID_MIRROR: ") + " names the mirror " + mirror
+	if host != githubHost {
+		return initOut[host] + ":" + lineNumber(t, filepath.Join(root, initOut[host]), "  COSTROID_MIRROR: ") + " names the mirror " + mirror
 	}
 	path := ".github/workflows/costroid.yml"
 	source := readFile(t, filepath.Join(root, path))

@@ -52,7 +52,13 @@ describes the object.`)}},
 		{Heading: "On GitLab, and outside a repository", Body: []cli.Block{cli.Text(`On GitLab it checks the template that installs Costroid, .gitlab/costroid.yml
 or a local file .gitlab-ci.yml includes, and its pins, in place of the
 workflows. It reads no CI/CD variable there and runs no gh. Outside a git
-repository it checks this machine alone, and says so in a fail line.`)}},
+repository it checks this machine alone, and says so in a fail line.
+
+On Azure DevOps it checks the pipeline that installs Costroid,
+.azuredevops/costroid.yml or a file it finds beside it, in .azure-pipelines or
+under a name that starts azure-pipelines, with its pins and the settings that
+are not yours yet. It reads nothing in the project there, and names what the
+project needs.`)}},
 		{Heading: "Costroid Platform", Body: []cli.Block{cli.Text(`With COSTROID_PLATFORM_URL set in the shell, doctor asks Costroid Platform for
 the scopes of the integration token in COSTROID_PLATFORM_TOKEN and for the
 binding of the repository's owner. It names the token by that variable alone.`)}},
@@ -201,7 +207,7 @@ func doctor(ctx context.Context, root string, build buildInfo, host doctorHost, 
 	if *ci && host.getenv("GITHUB_ACTIONS") != "true" {
 		return cli.Fail(stderr, errors.New("--ci runs as a step of a GitHub Actions job, and GITHUB_ACTIONS is not true here"))
 	}
-	lines, gitlab, err := examine(ctx, root, build, host, *ci)
+	lines, on, err := examine(ctx, root, build, host, *ci)
 	if err != nil {
 		return cli.Fail(stderr, cli.File(err))
 	}
@@ -240,8 +246,11 @@ func doctor(ctx context.Context, root string, build buildInfo, host doctorHost, 
 	}
 	if found.Count.Warn == 0 && !*ci {
 		next := nextAfterDoctor
-		if gitlab {
+		switch on {
+		case gitlabHost:
 			next = nextAfterDoctorOnGitLab
+		case azureHost:
+			next = nextAfterDoctorOnAzure
 		}
 		cli.Say(stderr, "%s\n", next)
 	}
@@ -249,62 +258,64 @@ func doctor(ctx context.Context, root string, build buildInfo, host doctorHost, 
 }
 
 // examine runs every check in the order the table prints them, and says
-// whether the repository runs Costroid on GitLab. It reads the repository that
+// which host the repository runs Costroid on. It reads the repository that
 // holds root from its top. Outside a git repository it checks this machine
-// alone. On GitLab it reads the templates that install
+// alone. On GitLab and Azure DevOps it reads the templates that install
 // Costroid in place of the workflows, and never runs gh.
-func examine(ctx context.Context, root string, build buildInfo, host doctorHost, ci bool) ([]finding, bool, error) {
+func examine(ctx context.Context, root string, build buildInfo, host doctorHost, ci bool) ([]finding, string, error) {
 	root, outside := workingTree(ctx, root, host)
 	if outside {
 		ended, err := endedLines(root, nil, host.now())
 		if err != nil {
-			return nil, false, err
+			return nil, "", err
 		}
 		lines := append([]finding{releaseLine(build, nil, nil)}, ended...)
 		lines = append(lines, fail("this directory is in no git repository, so doctor checked only this machine", "run doctor at the root of your repository"))
-		return append(lines, machineLines(ctx, root, host, agentsRun(nil, nil))...), false, nil
+		return append(lines, machineLines(ctx, root, host, agentsRun(nil, nil))...), "", nil
 	}
 	flows, err := readWorkflows(root)
 	if err != nil {
-		return nil, false, err
+		return nil, "", err
 	}
-	templates, err := readGitLabTemplates(root)
+	templates, on, err := templatesOn(ctx, root, host, flows)
 	if err != nil {
-		return nil, false, err
+		return nil, "", err
 	}
 	ended, err := endedLines(root, flows, host.now())
 	if err != nil {
-		return nil, false, err
+		return nil, "", err
 	}
-	gitlab := onGitLab(ctx, root, host, flows, templates)
 	lines := append([]finding{releaseLine(build, flows, templates)}, ended...)
 	settings, err := configLines(root)
 	if err != nil {
-		return nil, false, err
+		return nil, "", err
 	}
 	lines = append(lines, settings...)
-	if !gitlab {
+	if on == githubHost {
 		lines = append(lines, workflowLines(root, flows)...)
 		models, err := modelLines(root, flows)
 		if err != nil {
-			return nil, false, err
+			return nil, "", err
 		}
 		lines = append(lines, models...)
 	}
-	lines = append(lines, gitlabLines(templates, gitlab)...)
-	lines = append(lines, installHostsLine(flows, templates, gitlab)...)
+	lines = append(lines, templateLines(templates, on)...)
+	lines = append(lines, installHostsLine(flows, templates, on)...)
 	agents := agentsRun(flows, templates)
 	lines = append(lines, machineLines(ctx, root, host, agents)...)
-	if gitlab {
+	switch on {
+	case gitlabHost:
 		lines = append(lines, gitlabVariableLines(templates)...)
-	} else {
+	case azureHost:
+		lines = append(lines, azureSettingLines(root, templates)...)
+	default:
 		lines = append(lines, repositoryLines(ctx, root, host, flows)...)
 	}
-	lines = append(lines, platformLines(ctx, root, host, gitlab)...)
+	lines = append(lines, platformLines(ctx, root, host, on)...)
 	if ci {
 		lines = append(lines, jobLines(root, host)...)
 	}
-	return lines, gitlab, nil
+	return lines, on, nil
 }
 
 // machineLines check the agents and the keys on this machine.
@@ -419,8 +430,8 @@ func readWorkflow(name string, source []byte) workflow {
 }
 
 // releaseLine states this binary's release beside the releases the
-// workflows and the GitLab templates pin.
-func releaseLine(build buildInfo, flows []workflow, templates []gitlabTemplate) finding {
+// workflows and the templates pin.
+func releaseLine(build buildInfo, flows []workflow, templates []installTemplate) finding {
 	if !releaseVersion.MatchString(build.version) {
 		return warn("costroid "+build.version+" is a development build, which belongs to no release", "install a release, as https://docs.costroid.com/install shows")
 	}
@@ -577,9 +588,9 @@ type localAgent struct {
 	name, installedBy string
 }
 
-// agentsRun names the agents the workflows and the GitLab templates start, or
-// claude when none does.
-func agentsRun(flows []workflow, templates []gitlabTemplate) []localAgent {
+// agentsRun names the agents the workflows and the templates start, or claude
+// when none does. Templates that all run no agent need none.
+func agentsRun(flows []workflow, templates []installTemplate) []localAgent {
 	var agents []localAgent
 	add := func(name, installedBy string) {
 		if !slices.ContainsFunc(agents, func(agent localAgent) bool { return agent.name == name }) {
@@ -600,7 +611,7 @@ func agentsRun(flows []workflow, templates []gitlabTemplate) []localAgent {
 			add("codex", "workflow")
 		}
 	}
-	if len(agents) == 0 {
+	if len(agents) == 0 && (len(templates) == 0 || slices.ContainsFunc(templates, func(template installTemplate) bool { return template.agent != noAgent })) {
 		add("claude", "")
 	}
 	slices.SortFunc(agents, func(a, b localAgent) int { return strings.Compare(a.name, b.name) })
@@ -1038,11 +1049,15 @@ const (
 // this shell, for the scopes of the integration token in
 // COSTROID_PLATFORM_TOKEN and for the binding of the repository's owner. They
 // name the token by its variable alone. On GitLab, outside its CI job, the
-// owner is not read, since doctor runs no gh there.
-func platformLines(ctx context.Context, root string, host doctorHost, gitlab bool) []finding {
+// owner is not read, since doctor runs no gh there. The pipeline on Azure
+// DevOps sends nothing to the platform.
+func platformLines(ctx context.Context, root string, host doctorHost, on string) []finding {
 	address := host.getenv(platformVariable)
 	if address == "" {
 		return nil
+	}
+	if on == azureHost {
+		return []finding{ok("%s is set in this shell, and the pipeline on Azure DevOps sends nothing to Costroid Platform, so doctor did not ask it", platformVariable)}
 	}
 	base, err := integrationBase(address)
 	if err != nil {
@@ -1067,7 +1082,7 @@ func platformLines(ctx context.Context, root string, host doctorHost, gitlab boo
 	if !slices.Contains(scopes.Scopes, "identity:read") {
 		return lines
 	}
-	return append(lines, bindingLines(ctx, root, host, target, gitlab)...)
+	return append(lines, bindingLines(ctx, root, host, target, on)...)
 }
 
 // tokenAnswer is the part of GET /tokens/current that doctor reads. The
@@ -1118,12 +1133,12 @@ func scopeLine(token tokenAnswer) finding {
 // bindingLines state the binding of the installation a CI job of this
 // repository proves, as GET /identity lists it, and on a line of its own a
 // binding of the same owner made through the GitHub App.
-func bindingLines(ctx context.Context, root string, host doctorHost, target platform, gitlab bool) []finding {
-	installation, err := ownerInstallation(ctx, root, host, gitlab)
+func bindingLines(ctx context.Context, root string, host doctorHost, target platform, on string) []finding {
+	installation, err := ownerInstallation(ctx, root, host, on)
 	if err != nil {
 		fix := "run doctor where gh can read the repository, or as a step of the connect job"
 		switch {
-		case gitlab:
+		case on == gitlabHost:
 			fix = "run doctor as a step of the connect job"
 		case ghStops(err):
 			fix = ghFix(err)
@@ -1177,12 +1192,12 @@ var installationStatus = regexp.MustCompile(`^(revoked|displaced)$`)
 // ownerInstallation names the installation a CI job of this repository
 // proves: from the job's own variables in CI, as connect reads them, and
 // elsewhere from the owner's account id that gh reads.
-func ownerInstallation(ctx context.Context, root string, host doctorHost, gitlab bool) (string, error) {
+func ownerInstallation(ctx context.Context, root string, host doctorHost, on string) (string, error) {
 	if host.getenv("GITHUB_ACTIONS") == "true" || host.getenv("GITLAB_CI") == "true" {
 		job, err := connectJob("", host.getenv)
 		return job.installation, err
 	}
-	if gitlab {
+	if on == gitlabHost {
 		return "", errors.New("outside its CI job, doctor does not read a GitLab project's owner")
 	}
 	if _, err := host.lookPath("gh"); err != nil {
