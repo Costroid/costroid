@@ -946,6 +946,9 @@ func addedValues(object string, block Block) []addedValue {
 		if slices.ContainsFunc(block.Opportunities.Entries, opportunity.Entry.SetsNoAttribute) {
 			found = append(found, addedValue{"an opportunity's setting in no form of an attribute of Terraform", schemaV025})
 		}
+		if slices.ContainsFunc(block.Opportunities.Entries, opportunity.Entry.OnADefault) {
+			found = append(found, addedValue{"an opportunity's figure on a default", schemaV025})
+		}
 	}
 	if block.CheaperSettings != nil && slices.ContainsFunc(block.CheaperSettings.Entries, func(entry opportunity.CheaperEntry) bool { return entry.Construct != "" }) {
 		found = append(found, addedValue{"the field cheaper_settings.entries.construct", schemaV025})

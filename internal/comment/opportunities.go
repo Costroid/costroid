@@ -20,6 +20,9 @@ var wasteWords = map[string]struct{ cost, until string }{
 	"AWS RDS Extended Support": {"Extended Support", "Standard support for %s ends on %s."},
 }
 
+// onADefault says beside a figure that a part of it is priced on a default.
+const onADefault = " The figure takes a default for a value the plan does not state."
+
 // changeReasons say why an offer has no figure.
 var changeReasons = map[string]string{
 	"unsupported":         "Costroid states no figure for it, because a part of the resource has no price.",
@@ -99,6 +102,9 @@ func offered(entry opportunity.Entry, shown bool) string {
 		text += setting + " end that cost."
 	default:
 		text += fmt.Sprintf("%s cost %s a month less at list price (%s).", setting, Money(change.Currency, change.ListCostDecrease), basisOf(entry))
+	}
+	if shown && entry.OnADefault() {
+		text += onADefault
 	}
 	if until, err := time.Parse(focus.InstantLayout, entry.ValueUntil); err == nil && known {
 		text += " " + fmt.Sprintf(words.until, span(entry.Value), until.Add(-time.Second).Format(time.DateOnly))

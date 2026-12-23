@@ -101,6 +101,9 @@ type Waste struct {
 const (
 	Complete     = "complete"
 	AssumedUsage = "assumed_usage"
+	// Defaulted is of a figure with a part priced on a default, because the
+	// plan does not state a value.
+	Defaulted = "defaulted_attribute"
 )
 
 var (
@@ -109,8 +112,11 @@ var (
 	currencyPattern = regexp.MustCompile(`^[A-Z]{3}$`)
 	instantPattern  = regexp.MustCompile(`^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$`)
 	lessPattern     = regexp.MustCompile(`^[0-9]{1,26}(\.[0-9]{1,12})?$`)
-	qualities       = []string{Complete, AssumedUsage}
-	reasons         = []string{"unsupported", "defaulted_attribute", "not_lower"}
+	// qualities stand the best first.
+	qualities = []string{Complete, AssumedUsage, Defaulted}
+	// reasons hold defaulted_attribute for a note of an earlier release, which
+	// stated no figure that rests on a default.
+	reasons = []string{"unsupported", Defaulted, "not_lower"}
 )
 
 // maxBillID is the longest id a query names, in characters.

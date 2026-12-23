@@ -114,6 +114,10 @@ var attribute = regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`)
 // template or a program does.
 func (e Entry) SetsNoAttribute() bool { return e.Setting != "" && !attribute.MatchString(e.Setting) }
 
+// OnADefault says that the entry's figure has a part priced on a default,
+// which only result/v0.25 and later can state.
+func (e Entry) OnADefault() bool { return e.Change != nil && e.Change.Quality == Defaulted }
+
 // NotReadFor is the object of a report that read no opportunity.
 func NotReadFor(reason string, resources Resources) *Found {
 	return &Found{NotRead: reason, Resources: resources}

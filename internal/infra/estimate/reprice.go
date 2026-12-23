@@ -48,9 +48,6 @@ const (
 	// RefusedUnsupported is a part with no price, as planned or with the
 	// setting changed.
 	RefusedUnsupported Refusal = "unsupported"
-	// RefusedDefaulted is a part priced on a default, because the plan does
-	// not state a value.
-	RefusedDefaulted Refusal = "defaulted_attribute"
 	// RefusedNotLower is a resource that costs no less with the setting
 	// changed.
 	RefusedNotLower Refusal = "not_lower"
@@ -163,24 +160,12 @@ func (a *Repriced) compare(m *mapping.Mapping, planned, changed Resource) {
 	with := fmt.Sprintf("with %s %s", a.Setting, a.Value)
 	d := difference(with, slices.Equal, compared{m, planned, changed})
 	a.Refused, a.Reason, a.Quality = d.refused, d.reason, mapping.Complete
-	if d.refused == RefusedUnsupported {
+	if d.refused != "" {
 		return
 	}
-	quality := mapping.Complete
-	for _, side := range []struct {
-		name  string
-		parts []Priced
-	}{{"as planned", planned.After}, {with, changed.After}} {
-		for _, part := range side.parts {
-			if part.Quality >= mapping.DefaultedAttribute {
-				a.Refused, a.Reason = RefusedDefaulted, fmt.Sprintf("%s is priced on a default %s: %s", part.Component, side.name, strings.Join(part.Reasons, "; "))
-				return
-			}
-			quality = max(quality, part.Quality)
-		}
-	}
-	if d.refused == "" {
-		a.Less, a.Quality = &d.less, quality
+	a.Less = &d.less
+	for _, part := range slices.Concat(planned.After, changed.After) {
+		a.Quality = max(a.Quality, part.Quality)
 	}
 }
 

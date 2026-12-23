@@ -288,8 +288,8 @@ func TestAVersionThePlanHidesOrTakesFromElsewhereIsNotNamed(t *testing.T) {
 }
 
 // TestAFigureNeedsBothSidesPricedAlike holds the refusals the RDS remedy
-// does not reach: a default, a cost that is no lower, and a part left out on
-// one side alone.
+// does not reach: a cost that is no lower, and a part left out on one side
+// alone. A default is no refusal, and the figure is of its quality.
 func TestAFigureNeedsBothSidesPricedAlike(t *testing.T) {
 	m := &mapping.Mapping{Components: []mapping.Component{{Name: "hours"}, {Name: "requests"}}}
 	priced := func(cost string, q mapping.Quality, left ...LeftOut) Resource {
@@ -300,19 +300,20 @@ func TestAFigureNeedsBothSidesPricedAlike(t *testing.T) {
 		name             string
 		planned, changed Resource
 		less             string
+		quality          mapping.Quality
 		refused          Refusal
 		reason           string
 	}{
-		{"lower", priced("10.5", mapping.Complete, metered), priced("4.25", mapping.AssumedUsage, metered), "6.25", "", ""},
-		{"equal", priced("10", mapping.Complete), priced("10", mapping.Complete), "none", RefusedNotLower, "it costs USD 10 a month as planned and USD 10 with size small"},
-		{"higher", priced("10", mapping.Complete), priced("12", mapping.Complete), "none", RefusedNotLower, "it costs USD 10 a month as planned and USD 12 with size small"},
-		{"defaulted", priced("10", mapping.Complete), priced("4", mapping.DefaultedAttribute), "none", RefusedDefaulted, "hours is priced on a default with size small: why"},
-		{"no price once changed", priced("10", mapping.Complete), priced("4", mapping.Complete, LeftOut{Component: "requests", Reason: "none is sold"}), "none", RefusedUnsupported, "requests has no price with size small: none is sold"},
-		{"another part left out", priced("10", mapping.Complete), priced("4", mapping.Complete, LeftOut{Component: "transfer"}), "none", RefusedUnsupported, "the parts not priced differ: none as planned, transfer with size small"},
+		{"lower", priced("10.5", mapping.Complete, metered), priced("4.25", mapping.AssumedUsage, metered), "6.25", mapping.AssumedUsage, "", ""},
+		{"equal", priced("10", mapping.Complete), priced("10", mapping.Complete), "none", mapping.Complete, RefusedNotLower, "it costs USD 10 a month as planned and USD 10 with size small"},
+		{"higher", priced("10", mapping.Complete), priced("12", mapping.Complete), "none", mapping.Complete, RefusedNotLower, "it costs USD 10 a month as planned and USD 12 with size small"},
+		{"defaulted", priced("10", mapping.Complete), priced("4", mapping.DefaultedAttribute), "6", mapping.DefaultedAttribute, "", ""},
+		{"no price once changed", priced("10", mapping.Complete), priced("4", mapping.Complete, LeftOut{Component: "requests", Reason: "none is sold"}), "none", mapping.Complete, RefusedUnsupported, "requests has no price with size small: none is sold"},
+		{"another part left out", priced("10", mapping.Complete), priced("4", mapping.Complete, LeftOut{Component: "transfer"}), "none", mapping.Complete, RefusedUnsupported, "the parts not priced differ: none as planned, transfer with size small"},
 	} {
 		got := Repriced{Setting: "size", Value: "small"}
 		got.compare(m, c.planned, c.changed)
-		if written(got.Less) != c.less || got.Refused != c.refused || got.Reason != c.reason {
+		if written(got.Less) != c.less || got.Refused != c.refused || got.Reason != c.reason || got.Quality != c.quality {
 			t.Errorf("%s: %s, %+v", c.name, written(got.Less), got)
 		}
 	}
