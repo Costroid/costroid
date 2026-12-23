@@ -235,6 +235,18 @@ func parseClaude(t *testing.T, extra map[string]any) Usage {
 	return one(t, batch)
 }
 
+func TestClaudeCodeReplyThatEndedEarlySaysItsCountCanBeAnEstimate(t *testing.T) {
+	for status, want := range map[string]bool{"cancelled": true, "failed": true, "": false, "done": false} {
+		usage := parseClaude(t, map[string]any{"request_status": status})
+		if slices.Contains(usage.Notes, NoteEndedEarly) != want {
+			t.Errorf("request_status %q: notes %v", status, usage.Notes)
+		}
+		if got := usage.Counts; !slices.Equal(got, parseClaude(t, nil).Counts) {
+			t.Errorf("request_status %q changed the counts: %v", status, got)
+		}
+	}
+}
+
 func TestClaudeCodeOwnShapeIsNotInclusive(t *testing.T) {
 	usage := parseClaude(t, nil)
 	if usage.Dialect != ClaudeCode || usage.Provider != providerAnthropic || usage.ID != "req_1" {

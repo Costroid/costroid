@@ -66,6 +66,17 @@ const (
 // serviceGemini is Gemini CLI's service.name and gen_ai.agent.name.
 const serviceGemini = "gemini-cli"
 
+// NoteEndedEarly marks a reply Claude Code stopped reading or that broke off.
+// Its documentation says the output count of such a reply can be an estimate.
+const NoteEndedEarly = "the reply ended early, so its output count can be an estimate"
+
+// The two values of Claude Code's request_status. A reply that ended as it
+// should states none.
+const (
+	statusCancelled = "cancelled"
+	statusFailed    = "failed"
+)
+
 // eventNames are the log bodies that are an event's name, not free text.
 var eventNames = set(eventClaudeRequest, eventClaudeShort, eventCursorRequest)
 
@@ -233,6 +244,10 @@ func readClaude(r *record) (counts, bool, bool) {
 		return counts{}, false, true
 	}
 	d := reader{r: r, ok: true}
+	var notes []string
+	if status := r.attrs.text("request_status"); status == statusCancelled || status == statusFailed {
+		notes = []string{NoteEndedEarly}
+	}
 	return counts{
 		input:           d.int("input_tokens"),
 		output:          d.int("output_tokens"),
@@ -241,6 +256,7 @@ func readClaude(r *record) (counts, bool, bool) {
 		write5m:         d.int("cache_creation_5m_tokens"),
 		write1h:         d.int("cache_creation_1h_tokens"),
 		subscriptionTTL: true,
+		notes:           notes,
 	}, true, d.ok
 }
 
