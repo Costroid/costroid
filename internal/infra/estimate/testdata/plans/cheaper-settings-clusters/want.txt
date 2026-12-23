@@ -1,0 +1,21 @@
+month 2026-12, 744 hours; before 0, after 3794.4
+aws_docdb_cluster.orders
+  no fixed monthly charge
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2528 per unit GB-Months
+  left out io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000039 per unit Requests
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.193 per unit GB-Months
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_docdb_cluster_instance.orders
+  after instance hours: 744 Hours x 2.675 USD = 1990.2 USD, DOCSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: storage_type of the aws_docdb_cluster that cluster_identifier refers to is not set, so storage_type defaulted to standard
+  left out cpu credits: cpu_credit_vcpu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.1824 per unit vCPU-Hours
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_neptune_cluster.links
+  no fixed monthly charge
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.106 per unit GB-Months
+  left out io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000664 per unit Requests
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2959 per unit GB-Months
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.
+aws_neptune_cluster_instance.links
+  after instance hours: 744 Hours x 2.425 USD = 1804.2 USD, NEPSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: storage_type of the aws_neptune_cluster that cluster_identifier refers to is not known until apply, so storage_type defaulted to standard
+  left out cpu credits: cpu_credit_vcpu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.2042 per unit vCPU-Hours
+  left out data transfer: Data to clients in other zones, to other Regions and to the internet depends on traffic the plan does not state.

@@ -67,6 +67,10 @@ var offered = map[string]struct {
 		"aws_memorydb_cluster.profiles memorydb_redis_to_valkey: engine redis to valkey, engine_version 7.1 to 7.2, USD 178.56 less, complete",
 		"aws_rds_cluster_instance.shop aurora_to_graviton: instance_class db.r5.large to db.r6g.large, USD 44.64 less, defaulted_attribute",
 	}},
+	"cheaper-settings-clusters": {offers: []string{
+		"aws_docdb_cluster_instance.orders documentdb_to_graviton: instance_class db.t3.medium to db.t4g.medium, USD 467.232 less, defaulted_attribute",
+		"aws_neptune_cluster_instance.links neptune_to_graviton: instance_class db.t3.medium to db.t4g.medium, USD 967.944 less, defaulted_attribute",
+	}},
 	"cheaper-settings-payers": {offers: []string{
 		"aws_instance.files ec2_disk_gp2_to_gp3: ebs_block_device[0].volume_type gp2 to gp3, ebs_block_device[0].iops <nil> to 3600, ebs_block_device[0].throughput <nil> to 250, USD 16.1171875 less, complete",
 		"aws_launch_template.index launch_template_i2_to_i3: instance_type i2.xlarge to i3.xlarge, USD 595.2 less, defaulted_attribute",
@@ -377,6 +381,54 @@ func TestGravitonIsOfferedWhereTheVersionRunsOnIt(t *testing.T) {
 	}
 }
 
+// TestGravitonIsOfferedByTheClustersVersion changes the cluster of a DocumentDB
+// or a Neptune instance, which states the version its instances run.
+func TestGravitonIsOfferedByTheClustersVersion(t *testing.T) {
+	f := newFixture(t)
+	const (
+		orders, ordersCluster = "aws_docdb_cluster_instance.orders", "aws_docdb_cluster.orders"
+		links, linksCluster   = "aws_neptune_cluster_instance.links", "aws_neptune_cluster.links"
+	)
+	for _, c := range []struct {
+		instance, changed string
+		set               map[string]any
+		offered           bool
+	}{
+		{orders, ordersCluster, map[string]any{"engine_version": "4.0.0"}, true},
+		{orders, ordersCluster, map[string]any{"engine_version": "8.0.0"}, true},
+		{orders, ordersCluster, map[string]any{"engine_version": "3.6.0"}, false},
+		{orders, ordersCluster, map[string]any{"engine_version": nil}, true},
+		{orders, ordersCluster, map[string]any{"engine_version": nil, "snapshot_identifier": "before"}, false},
+		{orders, ordersCluster, map[string]any{"engine_version": nil, "restore_to_point_in_time": []any{map[string]any{"source_cluster_identifier": "old"}}}, false},
+		{orders, ordersCluster, map[string]any{"global_cluster_identifier": "world"}, false},
+		{orders, orders, map[string]any{"instance_class": "db.r4.large"}, false},
+		{orders, orders, map[string]any{"instance_class": "db.r5.24xlarge"}, false},
+		{links, linksCluster, map[string]any{}, true},
+		{links, linksCluster, map[string]any{"engine_version": "1.4.5.0"}, true},
+		{links, linksCluster, map[string]any{"engine_version": "1.0.5.1"}, false},
+		{links, linksCluster, map[string]any{"snapshot_identifier": "before"}, false},
+		{links, links, map[string]any{"instance_class": "db.r5d.large"}, false},
+	} {
+		doc := readDocument(t, filepath.Join("testdata", "plans", "cheaper-settings-clusters"))
+		after := afterOf(t, doc, c.changed)
+		for path, value := range c.set {
+			// The provider chooses what the configuration leaves out.
+			markAt(t, doc, c.changed, path, "after_unknown")
+			if value != nil {
+				after[path] = value
+				unmarkAt(t, doc, c.changed, path)
+			}
+			configure(t, doc, c.changed, path, value)
+		}
+		_, lines := cheaper(t, optionsOf(t, f, doc, estimatetest.At))
+		if got := slices.ContainsFunc(lines, func(line string) bool {
+			return strings.HasPrefix(line, c.instance+" ") && strings.Contains(line, "_to_graviton:")
+		}); got != c.offered {
+			t.Errorf("%s with %v on %s: offered %t, want %t", c.instance, c.set, c.changed, got, c.offered)
+		}
+	}
+}
+
 // TestEachEngineRunsOnGravitonFromAVersion holds the rules' own expressions to
 // the versions AWS lists, with no price in the way.
 func TestEachEngineRunsOnGravitonFromAVersion(t *testing.T) {
@@ -532,6 +584,16 @@ func afterOf(t *testing.T, doc document, address string) map[string]any {
 	}
 	t.Fatalf("the plan has no %s", address)
 	return nil
+}
+
+// unmarkAt makes the value at path of one resource known.
+func unmarkAt(t *testing.T, doc document, address, path string) {
+	t.Helper()
+	for _, resource := range doc.changes() {
+		if resource["address"] == address {
+			delete(resource["change"].(map[string]any)["after_unknown"].(map[string]any), path)
+		}
+	}
 }
 
 // markAt marks the value at path of one resource in after_unknown, which takes
