@@ -388,7 +388,9 @@ type infrastructureView struct {
 	ByUse string
 	// NoCharge says how many resources are free or billed as part of
 	// another, so that they are not taken for unmatched ones.
-	NoCharge    string
+	NoCharge string
+	// Billed says how many quantities come from the customer's own bill.
+	Billed      string
 	Missing     []string
 	Apart       string
 	ShowAmounts bool
@@ -701,7 +703,7 @@ func (v *infrastructureView) withMissing(note *focusfile.EstimateNote, shown, pr
 	if note.ByUse > 0 || len(note.Missing) > 0 {
 		v.UsageFile = "`costroid infra usage --plan plan.json` writes a usage file with a line for each value the plan does not hold."
 	}
-	v.NoCharge = note.NoCharge()
+	v.NoCharge, v.Billed = note.NoCharge(), note.Billed()
 	if len(note.Missing) == 0 {
 		return
 	}

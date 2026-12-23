@@ -116,7 +116,7 @@ func TestAnEstimateBuildsItsPricesAndKeepsThemForTheDay(t *testing.T) {
 		t.Errorf("the second run, %v, asked the list %d times:\n%s\n%s", err, asked.Load(), again, stderr)
 	}
 	var usage bytes.Buffer
-	if err := infraUsageFile([]string{"--plan", plan}, func() time.Time { return time.Date(2026, 12, 15, 13, 0, 0, 0, time.UTC) }, &usage, &usage); err != nil {
+	if err := infraUsageFile(t.Context(), []string{"--plan", plan}, func() time.Time { return time.Date(2026, 12, 15, 13, 0, 0, 0, time.UTC) }, &usage, &usage); err != nil {
 		t.Fatal(err)
 	}
 	if written := readFile(t, defaultUsageFile); asked.Load() != 0 || !strings.Contains(usage.String(), "kept in "+dir) || !strings.Contains(written, "at USD ") {

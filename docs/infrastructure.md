@@ -147,7 +147,69 @@ In an entry, the words that pick a price of the whole resource come first, such 
 
 Run the command again when the plan changes. It adds the keys that are new and changes no line that is there, so your values and comments stay. On stderr, it names each entry and key the plan no longer asks for, which you can remove. It adds no line to a file whose entries are written in braces, such as `{data_processed_gb: 500}`, and says so.
 
-The resources that `count` or `for_each` makes from one block share an entry when they ask for the same keys, such as `aws_vpn_connection.shops[*]`. A key that only takes the place of a value the plan states, such as the node count of a group with a fixed size, is not in the file; the table of [The usage file](#the-usage-file) lists every key. The command makes no network call, and writes no value the plan marks as sensitive.
+The resources that `count` or `for_each` makes from one block share an entry when they ask for the same keys, such as `aws_vpn_connection.shops[*]`. A key that only takes the place of a value the plan states, such as the node count of a group with a fixed size, is not in the file; the table of [The usage file](#the-usage-file) lists every key. Without `--platform-url`, the command makes no network call. It writes no value the plan marks as sensitive.
+
+### Fill it from your bill
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+Last month's bill already holds how many gigabytes your gateway processed. With your bill on Costroid Platform, `infra usage` reads the quantities there and you type none:
+
+```sh
+export COSTROID_PLATFORM_TOKEN=costroid_it_...
+costroid infra usage --plan plan.json --prices prices --platform-url https://app.costroid.com
+```
+
+```text
+3 quantities come from your bill of November 2026 and 3 from similar resources.
+```
+
+It writes them at the end of the file, in two sections of their own:
+
+```yaml
+# From your bill. costroid infra usage writes these quantities again each time, so do
+# not change them here: a value of your own under resources comes first.
+billed:
+  month: 2026-11
+  resources:
+    aws_nat_gateway.main:
+      cross_zone_gb: 19
+      data_processed_gb: 812.4
+      internet_egress_gb: 96.5
+# For resources no bill knows yet: the middle value of others of their kind.
+typical:
+  month: 2026-11
+  resources:
+    aws_nat_gateway.second:
+      cross_zone_gb: {middle: 15, of: 4}
+      data_processed_gb: {middle: 640, of: 4}
+      internet_egress_gb: {middle: 88.2, of: 4}
+```
+
+- **`billed`** holds the resources that are there already. The bill counts what the provider charges, such as requests in blocks of 10,000, and a key counts what you would. So a value is the one at which Costroid's own estimate has the bill's quantity.
+- **`typical`** holds the resources the change creates, which no bill knows. A value is the middle one of the other resources of the same kind on your bill, and `of` says how many there are. With fewer than three, the key stays empty.
+
+The month is the newest one that has ended and whose bill the platform holds whole. A run says when the provider can still change that bill. Run the command again each month: it writes both sections anew. To state a value of your own, write it under `resources`, where it comes before the bill's. When the two differ, a run names both.
+
+A key stays empty when the bill gives it no single value, and stderr says why for the first ten: the bill holds nothing at that price, two keys are billed at one price, or several values give the same quantity. A resource that began within the month gets no value, since its quantity is not a month's. When the platform cannot be read, the file keeps what it has, and a warning says so.
+
+The estimate says which quantities are the bill's. A row's `ChargeDescription` names each:
+
+```text
+data_processed_gb is 812.4, from your bill of 2026-11
+data_processed_gb is 640, the middle value of 4 similar resources on your bill of 2026-11
+```
+
+The comment, and the table on the terminal, count them:
+
+```markdown
+9 quantities come from your bill of November 2026 and 1 from similar resources.
+```
+
+The command sends the ids of the plan's resources and of their prices to `POST /usage-readings` of [`integration/v0.13`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.13#the-usage-reading). It sends nothing else of the plan, and gets quantities back and no amount. Two things to know before you use it:
+
+- **The token reads the quantities of your whole bill.** Create it on Costroid Platform with the scope `usage:read`, which it holds alone. Use it on your own machine, or in a scheduled run of the default branch. Never give it to a job a pull request starts, whose code could read it: there the command refuses to run.
+- **The file shows how much you use.** It holds quantities, and no id of the bill and no amount. Leave it out of a public repository if that is not for everyone to read.
 
 ### When Terraform cannot plan
 

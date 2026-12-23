@@ -51,7 +51,7 @@ func TestABillGivesBackTheKeysItWasMadeFrom(t *testing.T) {
 			}
 			bill := Billed{}
 			for _, part := range priced.After {
-				bill[part.SkuID] = BilledQuantity{bill[part.SkuID].Quantity.Add(part.Quantity), part.Unit}
+				bill[part.SkuID] = BilledQuantity{Quantity: bill[part.SkuID].Quantity.Add(part.Quantity), Unit: part.Unit}
 			}
 			keys, err := s.solve(bill)
 			if err != nil {
@@ -106,13 +106,13 @@ func TestABillIsReadForAResourceThatIsThere(t *testing.T) {
 		return Options{Plan: p, Mappings: f.mappings, Usage: file, Bundle: f.bundle, At: estimatetest.At}
 	}
 	there := options(natPlan(t, `["no-op"]`, nat, nat))
-	skus, err := BilledSKUs(there, estimatetest.At)
+	asked, err := AskBill(there)
 	if err != nil {
 		t.Fatal(err)
 	}
 	const address = "aws_nat_gateway.main"
-	if len(skus[address]) == 0 {
-		t.Fatal("the gateway asks a bill for no SKU")
+	if len(asked.New) != 0 || len(asked.Resources) != 1 || asked.Resources[0].Address != address || asked.Resources[0].Provider != "aws" || !slices.Equal(asked.Resources[0].IDs, []string{natID}) {
+		t.Fatalf("the bill is asked %+v", asked)
 	}
 	// The SKU of the data is the one that a gigabyte more moves.
 	var data, unit string
@@ -125,11 +125,11 @@ func TestABillIsReadForAResourceThatIsThere(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Contains(skus[address], data) {
-		t.Errorf("the SKUs asked for are %v, without %s", skus[address], data)
+	if !slices.Contains(asked.Resources[0].SKUs, data) {
+		t.Errorf("the SKUs asked for are %v, without %s", asked.Resources[0].SKUs, data)
 	}
 	of := func(quantity, unit string) Billed {
-		return Billed{data: {decimal.MustParse(quantity), unit}}
+		return Billed{data: {Quantity: decimal.MustParse(quantity), Unit: unit}}
 	}
 	for name, tc := range map[string]struct {
 		plan  *plan.Plan
@@ -154,10 +154,83 @@ func TestABillIsReadForAResourceThatIsThere(t *testing.T) {
 			t.Errorf("%s: %v, open %v", name, keys[0].Values, keys[0].Open)
 		}
 	}
+
+	// A new gateway is asked of others: those the bill holds at the same
+	// hours as it, for data alone is a SKU of many kinds.
 	created := options(natPlan(t, `["create"]`, "null", nat))
-	keys, err := KeysFromBill(created, estimatetest.At, map[string]Billed{address: of("1", unit)})
-	if err != nil || len(keys) != 0 {
-		t.Errorf("a resource no bill can know has %v, %v", keys, err)
+	asked, err = AskBill(created)
+	if err != nil || len(asked.Resources) != 0 || !asked.Creates(address) {
+		t.Fatalf("a bill is asked of a new gateway %+v, %v", asked, err)
+	}
+	n := slices.IndexFunc(asked.New, func(n NewQuantity) bool { return n.SKU == data })
+	if n < 0 || len(asked.New[n].With) == 0 || slices.Contains(asked.New[n].With, data) {
+		t.Fatalf("a bill is asked of a new gateway %+v", asked.New)
+	}
+	keys, err := KeysFromBill(created, estimatetest.At, map[string]Billed{address: {data: {Quantity: decimal.FromInt(640), Unit: unit, Similar: 4}}})
+	if err != nil || len(keys) != 1 || keys[0].Similar["data_processed_gb"] != 4 || keys[0].Values["data_processed_gb"].String() != "640" {
+		t.Errorf("a new gateway has %+v, %v", keys, err)
+	}
+}
+
+// TestWhatANewResourceIsAskedOf asks only what tells the resource's kind: data
+// sent out is the same SKU for all kinds, and a resource with no fixed part
+// has nothing else to be known by.
+func TestWhatANewResourceIsAskedOf(t *testing.T) {
+	f := newFixture(t)
+	withKind, alone := 0, 0
+	for _, golden := range []string{"typical", "lambda-typical"} {
+		p, _ := readGolden(t, filepath.Join("testdata", "plans", golden))
+		options := Options{Plan: p, Mappings: f.mappings, Bundle: f.bundle, At: estimatetest.At}
+		asked, err := AskBill(options)
+		if err != nil {
+			t.Fatal(err)
+		}
+		egress := map[string]bool{}
+		if err := eachBilled(options, estimatetest.At, func(s *solver) error {
+			for _, name := range s.open {
+				if traffic.MatchString(name) {
+					moved, err := s.moves(name)
+					if err != nil {
+						return err
+					}
+					for sku := range moved {
+						egress[sku] = true
+					}
+				}
+			}
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+		for _, n := range asked.New {
+			switch {
+			case len(n.With) > 0:
+				withKind++
+			case egress[n.SKU]:
+				t.Errorf("%s: %s is asked of every kind at %s", golden, n.Address, n.SKU)
+			default:
+				alone++
+			}
+		}
+	}
+	if withKind == 0 || alone == 0 {
+		t.Errorf("%d quantities are asked of a kind and %d of a SKU alone", withKind, alone)
+	}
+}
+
+// TestTheIDsOfABillAreThoseThePlanStates leaves out an id no plan knows yet
+// and one that would fit any row.
+func TestTheIDsOfABillAreThoseThePlanStates(t *testing.T) {
+	for state, want := range map[string][]string{
+		`{"id":"api","arn":"arn:aws:lambda:eu-central-1:111122223333:function:api"}`: {"api", "arn:aws:lambda:eu-central-1:111122223333:function:api"},
+		`{"id":"arn:aws:x","arn":"ARN:aws:x"}`:                                       {"arn:aws:x"},
+		`{"id":"*","arn":""}`:                                                        nil,
+		`{"id":5}`:                                                                   nil,
+		`{}`:                                                                         nil,
+	} {
+		if got := billIDs(natPlan(t, `["update"]`, state, state).Resources[0]); !slices.Equal(got, want) {
+			t.Errorf("%s: %v, want %v", state, got, want)
+		}
 	}
 }
 
@@ -177,7 +250,7 @@ func TestAQuantityThatFitsSeveralValuesGivesNone(t *testing.T) {
 		}
 		bill := Billed{}
 		for sku, held := range many {
-			bill[sku] = BilledQuantity{held.is, held.unit}
+			bill[sku] = BilledQuantity{Quantity: held.is, Unit: held.unit}
 		}
 		keys, err := s.solve(bill)
 		if why := keys.Open["key_rotations"]; why != "" {

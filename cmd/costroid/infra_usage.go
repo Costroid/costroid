@@ -2,6 +2,7 @@ package main
 
 import (
 	"cmp"
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -26,12 +27,14 @@ import (
 
 // infraUsageFile writes the usage file of a plan: each key its resources ask
 // for, with no value. It adds to a file that is there and changes no line of
-// it.
-func infraUsageFile(args []string, now func() time.Time, stdout, stderr io.Writer) error {
+// it. With --platform-url, it puts beside them what the last whole month of
+// the person's own bill holds.
+func infraUsageFile(ctx context.Context, args []string, now func() time.Time, stdout, stderr io.Writer) error {
 	set := flag.NewFlagSet("infra usage", flag.ContinueOnError)
 	planPath := set.String("plan", "", "")
 	pricesDir := set.String("prices", "", "")
 	path := set.String("usage", defaultUsageFile, "")
+	address := set.String("platform-url", "", "")
 	if err := parseFlags(set, args, infraUsage, stdout, stderr); err != nil {
 		return err
 	}
@@ -42,6 +45,10 @@ func infraUsageFile(args []string, now func() time.Time, stdout, stderr io.Write
 		return cli.Mistaken("infra", errors.New("infra usage needs --plan, such as --plan plan.json"))
 	case *path == "":
 		return cli.Mistaken("infra", errors.New("--usage names no file"))
+	}
+	from, err := billPlatform(*address, os.Getenv, stderr)
+	if err != nil {
+		return err
 	}
 	data, err := os.ReadFile(*planPath)
 	if err != nil {
@@ -83,7 +90,23 @@ func infraUsageFile(args []string, now func() time.Time, stdout, stderr io.Write
 		}
 		bundle = keptToday(needs, now(), stderr)
 	}
-	keys, err := estimate.Keys(estimate.Options{Plan: p, Mappings: mappingSet, Usage: file, Bundle: bundle, At: now().UTC()})
+	// The keys are read without what an earlier run had from a bill, which
+	// this run writes again.
+	earlier := file.Bill
+	bill := earlier
+	file.Bill = usagefile.Bill{}
+	options := estimate.Options{Plan: p, Mappings: mappingSet, Usage: file, Bundle: bundle, At: now().UTC()}
+	var read *billRead
+	if from != nil {
+		switch is, err := from.readBill(ctx, options); {
+		case err != nil:
+			fmt.Fprintf(stderr, "costroid: warning: no quantity was read from a bill: %s\n", cli.Plain(err))
+		default:
+			read, bill = &is, is.bill
+			is.tell(*path, stderr)
+		}
+	}
+	keys, err := estimate.Keys(options)
 	if err != nil {
 		return err
 	}
@@ -95,13 +118,18 @@ func infraUsageFile(args []string, now func() time.Time, stdout, stderr io.Write
 		cli.Say(stderr, "costroid: note: in %s, %s. The line stays as it is\n", *path, clause)
 	}
 	write := usageWriter{built: builtOn(bundle), dated: !isNew, told: map[string]string{}}
+	file.Bill = bill
 	for n := range keys {
 		keys[n].Keys = slices.DeleteFunc(keys[n].Keys, func(key estimate.Key) bool {
 			return file.Names(keys[n].Of, key.Name)
 		})
 	}
 	keys = slices.DeleteFunc(keys, func(r estimate.ResourceKeys) bool { return len(r.Keys) == 0 })
+	if read != nil {
+		fmt.Fprintln(stdout, read.said())
+	}
 	switch {
+	case !bill.Equal(earlier):
 	case len(keys) == 0 && isNew:
 		fmt.Fprintln(stdout, "No resource of the plan asks for a usage key, so no file was written.")
 		return nil
@@ -112,8 +140,11 @@ func infraUsageFile(args []string, now func() time.Time, stdout, stderr io.Write
 	blocks := write.blocks(keys, p)
 	if isNew {
 		text, err = usagefile.Write(write.head(bundle), usageFoot, blocks)
-	} else {
+	} else if text, err = usagefile.SetBill(text, usagefile.Bill{}); err == nil && len(blocks) > 0 {
 		text, err = usagefile.Add(text, usageFoot, blocks)
+	}
+	if err == nil {
+		text, err = usagefile.SetBill(text, bill)
 	}
 	if err != nil {
 		return fmt.Errorf("usage file %s, which stays as it is: %w", *path, err)
@@ -124,6 +155,10 @@ func infraUsageFile(args []string, now func() time.Time, stdout, stderr io.Write
 	total := 0
 	for _, r := range keys {
 		total += len(r.Keys)
+	}
+	if total == 0 {
+		fmt.Fprintf(stdout, "Wrote %s, and no other key of the plan waits for a value.\n", *path)
+		return nil
 	}
 	what, where := "Wrote", "each empty until you fill it in"
 	if !isNew {

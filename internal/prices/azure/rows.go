@@ -83,6 +83,13 @@ var units = map[string]string{
 	"1": "Units", "1 Count": "Units", "1 Rotation": "Units", "10": "10 Units", "1K": "1000 Units", "10K": "10000 Units", "100K": "100000 Units", "1M": "1000000 Units", "10M": "10000000 Units",
 }
 
+// Unit answers the unit of a price by Azure's text for it, which its bill
+// writes too, and false for a text no price has a unit for.
+func Unit(provider string) (string, bool) {
+	unit, ok := units[provider]
+	return unit, ok
+}
+
 // counts are what add left out or kept once of a part's prices.
 type counts struct {
 	devTest, duplicates int64

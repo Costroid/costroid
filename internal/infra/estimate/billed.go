@@ -4,12 +4,14 @@ import (
 	"cmp"
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/infra/mapping"
+	"github.com/Costroid/costroid/internal/infra/plan"
 	"github.com/Costroid/costroid/internal/infra/usage"
 )
 
@@ -22,45 +24,137 @@ type Billed map[string]BilledQuantity
 type BilledQuantity struct {
 	Quantity decimal.Decimal
 	Unit     string
+	// Similar, when set, says the quantity is the middle one of so many other
+	// resources, and not the resource's own.
+	Similar int
+}
+
+// BillQuestion is what a bill is asked for a plan.
+type BillQuestion struct {
+	// Resources are those that were there before the change.
+	Resources []BilledResource
+	// New are the numbers of the resources the change creates, which no bill
+	// knows: each is asked of others of the resource's kind.
+	New []NewQuantity
+}
+
+// Creates says the resource is one the change creates.
+func (q BillQuestion) Creates(address string) bool {
+	return slices.ContainsFunc(q.New, func(n NewQuantity) bool { return n.Address == address })
+}
+
+// BilledResource is a resource the bill can hold, and what to read of it.
+type BilledResource struct {
+	Address string
+	// Provider is aws, azure or google.
+	Provider string
+	// IDs are those the plan states for the resource. A bill writes one of
+	// them, or one that ends in it.
+	IDs []string
+	// SKUs are those whose quantity the resource's usage keys decide.
+	SKUs []string
+}
+
+// NewQuantity is a SKU of a resource the change creates.
+type NewQuantity struct {
+	Address, Provider, SKU string
+	// With are the SKUs of what such a resource is charged whatever its use,
+	// as a gateway's hours. Only a resource the bill holds at one of them is
+	// of its kind. Empty when the SKU alone tells the kind.
+	With []string
 }
 
 // BilledKeys are the usage keys a bill gives a value for one resource.
 type BilledKeys struct {
 	usage.Of
 	Values map[string]decimal.Decimal
+	// Similar is of how many resources a value is the middle one, by its
+	// key, for a resource the change creates.
+	Similar map[string]int
 	// Open holds each number the resource asks for that the bill gives no
 	// value, and why.
 	Open map[string]string
 }
 
-// BilledSKUs lists, for each resource there is before the change, the SKUs
-// whose quantity its usage keys decide: those a bill is asked about. A word
-// the usage file does not state picks no SKU here.
-func BilledSKUs(o Options, month time.Time) (map[string][]string, error) {
-	out := map[string][]string{}
-	err := eachBilled(o, month, func(s *solver) error {
-		var skus []string
-		for _, name := range s.open {
-			moves, err := s.moves(name)
-			if err != nil {
-				return err
-			}
-			skus = append(skus, slices.Collect(maps.Keys(moves))...)
+// AskBill says what to ask a bill of the plan's resources. A word the usage
+// file does not state picks no SKU here.
+func AskBill(o Options) (BillQuestion, error) {
+	var out BillQuestion
+	err := eachBilled(o, o.At, func(s *solver) error {
+		moved, movers, err := s.movers()
+		if err != nil {
+			return err
 		}
-		if len(skus) > 0 {
-			slices.Sort(skus)
-			out[s.on.resource.Address] = slices.Compact(skus)
+		resource := s.on.resource
+		if !s.created {
+			ids := billIDs(resource)
+			skus := slices.Sorted(maps.Keys(movers))
+			if len(ids) > 0 && len(skus) > 0 {
+				out.Resources = append(out.Resources, BilledResource{Address: resource.Address, Provider: providers[resource.Provider], IDs: ids, SKUs: skus})
+			}
+			return nil
+		}
+		fixed, _, err := s.on.with(nil)
+		if err != nil {
+			return err
+		}
+		var with []string
+		for _, part := range fixed.After {
+			with = append(with, part.SkuID)
+		}
+		slices.Sort(with)
+		with = slices.Compact(with)
+		for _, name := range s.open {
+			if len(with) == 0 && traffic.MatchString(name) {
+				continue
+			}
+			for _, sku := range slices.Sorted(maps.Keys(moved[name])) {
+				if len(movers[sku]) == 1 && !slices.Contains(with, sku) {
+					out.New = append(out.New, NewQuantity{Address: resource.Address, Provider: providers[resource.Provider], SKU: sku, With: with[:min(len(with), maxWith)]})
+				}
+			}
 		}
 		return nil
 	})
 	return out, err
 }
 
+const (
+	// maxWith bounds the SKUs that tell a resource's kind.
+	maxWith = 16
+	// maxBillIDs is how many ids a plan states for one resource.
+	maxBillIDs = 2
+)
+
+// traffic names the keys of data that any resource can send, and of the
+// addresses any can hold: their price tells nothing of the resource's kind.
+var traffic = regexp.MustCompile(`_egress_gb$|cross_(zone|region)_gb$|^public_ipv4_addresses$`)
+
+// billIDs are the ids the plan states for a resource before the change.
+func billIDs(resource plan.Resource) []string {
+	out := make([]string, 0, maxBillIDs)
+	for _, name := range []string{"id", "arn"} {
+		value, err := resource.Before.Get(name)
+		text, ok := value.Raw.(string)
+		if err != nil || !ok || value.State != plan.Known || value.Sensitive || text == "" || text == "*" || len(text) > maxBillID {
+			continue
+		}
+		if !slices.ContainsFunc(out, func(other string) bool { return strings.EqualFold(other, text) }) {
+			out = append(out, text)
+		}
+	}
+	return out
+}
+
 // KeysFromBill answers the usage keys at which the estimate has the
 // quantities of a month's bill, by the address of each resource. The mapping
 // says what a key does to each quantity, so each number is the one at which
-// the two agree. It reads the resource as it is before the change, which is
-// the one the bill is of, and no number the usage file states.
+// the two agree. It reads a resource as it is before the change, which is the
+// one the bill is of, and no number the usage file states.
+//
+// A resource the change creates is read as it will be, and takes only a
+// number that stands on a SKU of its own: the middle of two quantities is not
+// the middle of what follows from both.
 func KeysFromBill(o Options, month time.Time, billed map[string]Billed) ([]BilledKeys, error) {
 	var out []BilledKeys
 	err := eachBilled(o, month, func(s *solver) error {
@@ -77,27 +171,34 @@ func KeysFromBill(o Options, month time.Time, billed map[string]Billed) ([]Bille
 	return out, err
 }
 
-// eachBilled calls do with a solver for each resource that was there before
-// the change and that a mapping reads usage keys for.
+// eachBilled calls do with a solver for each resource of the plan that a
+// mapping reads usage keys for.
 func eachBilled(o Options, month time.Time, do func(*solver) error) error {
 	start, end := monthOf(month)
 	r := &Result{Start: start, End: end, Hours: int(end.Sub(start) / time.Hour)}
 	o.Usage = o.Usage.Words()
 	for _, resource := range o.Plan.Resources {
 		m, mapped := o.Mappings.Lookup(resource.Provider, resource.Type)
-		if !mapped || resource.Creates() && !resource.Deletes() || len(m.Usage) == 0 {
+		if _, known := providers[resource.Provider]; !mapped || !known || len(m.Usage) == 0 {
 			continue
 		}
-		s := &solver{on: &keyReader{o: o, r: r, m: m, resource: resource, before: true}, values: map[string]mapping.Value{}}
-		if !resource.Deletes() || resource.Creates() {
-			s.after = &keyReader{o: o, r: r, m: m, resource: resource}
+		before := &keyReader{o: o, r: r, m: m, resource: resource, before: true}
+		after := &keyReader{o: o, r: r, m: m, resource: resource}
+		s := &solver{on: before, after: after, values: map[string]mapping.Value{}}
+		switch {
+		case resource.Creates() && !resource.Deletes():
+			s.on, s.after, s.created = after, nil, true
+		case resource.Deletes() && !resource.Creates():
+			s.after = nil
 		}
 		keys, err := s.on.read()
 		if err != nil {
 			return fmt.Errorf("%s: %w", resource.Address, err)
 		}
 		for _, key := range keys.Keys {
-			if key.Kind == "number" {
+			// What the estimate takes from the plan for a new resource says
+			// more of it than another resource does.
+			if key.Kind == "number" && (!s.created || !key.Assumed) {
 				s.open = append(s.open, key.Name)
 			}
 		}
@@ -111,8 +212,10 @@ func eachBilled(o Options, month time.Time, do func(*solver) error) error {
 
 type solver struct {
 	// on prices the resource before the change, and after once it is made,
-	// nil when the change deletes it.
+	// nil when the change deletes it. For one the change creates, on prices
+	// what it makes.
 	on, after *keyReader
+	created   bool
 	// open are the numbers with no value yet, and values those with one.
 	open   []string
 	values map[string]mapping.Value
@@ -122,23 +225,16 @@ type solver struct {
 // part in. A value can free the next: once a function's requests are known,
 // only its duration is left in its gigabyte-seconds.
 func (s *solver) solve(bill Billed) (BilledKeys, error) {
-	out := BilledKeys{Of: UsageOf(s.on.resource), Values: map[string]decimal.Decimal{}, Open: map[string]string{}}
+	out := BilledKeys{Of: UsageOf(s.on.resource), Values: map[string]decimal.Decimal{}, Similar: map[string]int{}, Open: map[string]string{}}
 	for found := true; found && len(s.open) > 0; {
 		found = false
-		movers, moved := map[string][]string{}, map[string]map[string]quantity{}
-		for _, name := range s.open {
-			skus, err := s.moves(name)
-			if err != nil {
-				return out, err
-			}
-			moved[name] = skus
-			for sku := range skus {
-				movers[sku] = append(movers[sku], name)
-			}
+		moved, movers, err := s.movers()
+		if err != nil {
+			return out, err
 		}
 		solved := map[string]decimal.Decimal{}
 		for _, name := range s.open {
-			value, why, err := s.from(bill, name, moved[name], movers)
+			value, similar, why, err := s.from(bill, name, moved[name], movers)
 			if err != nil {
 				return out, err
 			}
@@ -148,27 +244,45 @@ func (s *solver) solve(bill Billed) (BilledKeys, error) {
 			}
 			delete(out.Open, name)
 			solved[name] = value
+			if similar > 0 {
+				out.Similar[name] = similar
+			}
 		}
 		for name, value := range solved {
-			out.Values[name], s.values[name], found = value, mapping.Value{Number: &value}, true
+			out.Values[name], s.values[name], found = value, mapping.Value{Number: &value}, !s.created
 		}
 		s.open = slices.DeleteFunc(s.open, func(name string) bool { _, ok := solved[name]; return ok })
 	}
 	return out, nil
 }
 
-// from answers the value of a key by the SKUs it alone moves, or why there
-// is none.
-func (s *solver) from(bill Billed, name string, moved map[string]quantity, movers map[string][]string) (decimal.Decimal, string, error) {
-	var none, value decimal.Decimal
+// movers answers the SKUs each open key moves, and the open keys that move
+// each SKU.
+func (s *solver) movers() (moved map[string]map[string]quantity, movers map[string][]string, err error) {
+	moved, movers = map[string]map[string]quantity{}, map[string][]string{}
+	for _, name := range s.open {
+		if moved[name], err = s.moves(name); err != nil {
+			return nil, nil, err
+		}
+		for sku := range moved[name] {
+			movers[sku] = append(movers[sku], name)
+		}
+	}
+	return moved, movers, nil
+}
+
+// from answers the value of a key by the SKUs it alone moves and of how many
+// other resources it is the middle one, or why there is none.
+func (s *solver) from(bill Billed, name string, moved map[string]quantity, movers map[string][]string) (value decimal.Decimal, similar int, why string, err error) {
+	var none decimal.Decimal
 	if len(moved) == 0 {
-		return none, "it moves no quantity of the estimate by itself", nil
+		return none, 0, "it moves no quantity of the estimate by itself", nil
 	}
 	whole, err := s.whole(name)
 	if err != nil {
-		return none, "", err
+		return none, 0, "", err
 	}
-	found, why := false, ""
+	found := false
 	for _, sku := range slices.Sorted(maps.Keys(moved)) {
 		if others := movers[sku]; len(others) > 1 {
 			why = cmp.Or(why, "the bill does not tell it apart from "+strings.Join(slices.DeleteFunc(slices.Clone(others), func(other string) bool { return other == name }), " and "))
@@ -189,19 +303,21 @@ func (s *solver) from(bill Billed, name string, moved map[string]quantity, mover
 		}
 		switch {
 		case err != nil:
-			return none, "", err
+			return none, 0, "", err
 		case refused != "":
-			return none, refused, nil
+			return none, 0, refused, nil
 		case !found:
-			value, found = at, true
+			value, similar, found = at, held.Similar, true
 		case !near(value, at, whole):
-			return none, fmt.Sprintf("two SKUs of the bill give it two values, %s and %s", value, at), nil
+			return none, 0, fmt.Sprintf("two SKUs of the bill give it two values, %s and %s", value, at), nil
+		default:
+			similar = min(similar, held.Similar)
 		}
 	}
 	if !found {
-		return none, why, nil
+		return none, 0, why, nil
 	}
-	return value, "", nil
+	return value, similar, "", nil
 }
 
 // near says two values of a key agree: within one in a hundred, or one apart

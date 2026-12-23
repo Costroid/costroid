@@ -29,10 +29,13 @@ type Line struct {
 }
 
 // Names says whether an entry of the resource names the key, with a value or
-// without one.
+// without one, or a bill gives it one.
 func (f *File) Names(of Of, key string) bool {
 	if f == nil {
 		return false
+	}
+	if _, billed := f.Bill.lookup(of.Address, key); billed {
+		return true
 	}
 	return slices.ContainsFunc(f.entries, func(e entry) bool {
 		_, stated := e.values[key]
@@ -185,10 +188,7 @@ func checked(old *File, text []byte, blocks []Block) ([]byte, error) {
 	}
 	for _, e := range old.entries {
 		is := entries[e.key]
-		same := maps.EqualFunc(e.values, is.values, func(a, b Value) bool {
-			return a.Text == b.Text && (a.Number == nil) == (b.Number == nil) && (a.Number == nil || a.Number.Cmp(*b.Number) == 0)
-		})
-		if !same {
+		if !sameValues(e, is) {
 			return nil, fmt.Errorf("%w: %s would not state what it does now", ErrLayout, e.key)
 		}
 	}
@@ -259,4 +259,10 @@ func keyText(key string) string {
 	// A text always encodes.
 	_ = encoder.Encode(key)
 	return strings.TrimSpace(out.String())
+}
+
+func sameValues(a, b entry) bool {
+	return maps.EqualFunc(a.values, b.values, func(a, b Value) bool {
+		return a.Text == b.Text && (a.Number == nil) == (b.Number == nil) && (a.Number == nil || a.Number.Cmp(*b.Number) == 0)
+	})
 }

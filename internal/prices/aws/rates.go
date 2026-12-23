@@ -91,7 +91,7 @@ func (r *rates) row(record []string, f file, m meta, group *prices.Group) (price
 	row.SkuPriceEffectiveStart = prices.Text(effective.UTC().Format(prices.TimeLayout))
 	row.SkuPriceCreated, row.SkuPriceLastUpdated = m.published, m.published
 	row.ProviderUnit = r.get(record, "Unit")
-	if unit, ok := unitOf(row.ProviderUnit); ok {
+	if unit, ok := Unit(row.ProviderUnit); ok {
 		row.PricingUnit = unit
 	} else {
 		row.PricingUnit = row.ProviderUnit

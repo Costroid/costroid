@@ -135,9 +135,9 @@ var units = map[string]string{
 	"ReadRequestUnits": "ReadRequestUnits", "WriteRequestUnits": "WriteRequestUnits", "ReplicatedWriteRequestUnits": "ReplicatedWriteRequestUnits",
 }
 
-// unitOf answers the FOCUS unit for one of AWS's. AWS Config states some of
+// Unit answers the FOCUS unit for one of AWS's, which its bill writes too. AWS Config states some of
 // its units with the Region's prefix, as in EUC1-ConfigurationItemRecorded.
-func unitOf(provider string) (string, bool) {
+func Unit(provider string) (string, bool) {
 	if prefix, item, cut := strings.Cut(provider, "-"); cut && item == "ConfigurationItemRecorded" && len(prefix) == 4 {
 		provider = item
 	}
@@ -181,7 +181,7 @@ func (c *columns) row(record []string, f file, m meta, classes []string) (*price
 	row.SkuPriceEffectiveStart = prices.Text(effective.Format(prices.TimeLayout))
 	row.SkuPriceCreated, row.SkuPriceLastUpdated = m.published, m.published
 	row.ProviderUnit = c.get(record, "Unit")
-	if unit, ok := unitOf(row.ProviderUnit); ok {
+	if unit, ok := Unit(row.ProviderUnit); ok {
 		row.PricingUnit = unit
 	} else {
 		row.PricingUnit = row.ProviderUnit

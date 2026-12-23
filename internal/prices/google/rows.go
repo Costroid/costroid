@@ -78,6 +78,21 @@ var units = map[string]string{
 	"count": "Units",
 }
 
+// billed maps the units a bill of Google's writes, which are the API's
+// usageUnitDescription, to the usageUnit they describe.
+var billed = map[string]string{
+	"second": "s", "minute": "min", "hour": "h", "month": "mo", "day": "d",
+	"gibibyte": "GiBy", "gibibyte second": "GiBy.s", "gibibyte minute": "GiBy.min", "gibibyte hour": "GiBy.h", "gibibyte month": "GiBy.mo", "gibibyte day": "GiBy.d",
+	"mebibyte": "MiBy", "tebibyte": "TiBy", "tebibyte month": "TiBy.mo", "count": "count",
+}
+
+// Unit answers the unit of a price by the text a bill writes for it, and false
+// for a text no price has a unit for.
+func Unit(provider string) (string, bool) {
+	unit, ok := units[billed[provider]]
+	return unit, ok
+}
+
 // counts are what write left out of a service's SKUs.
 type counts struct {
 	unread  int64
