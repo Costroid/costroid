@@ -322,49 +322,28 @@ components:
     class: ondemand
     category: Storage
     unit: GB-Months
-    when: '((attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|stored") in table("meters") && !(attr("account_tier") == "Standard" && attr("access_tier", "Hot") == "Hot" && usage("storage_gb", 0) > 51200)'
+    when: '((attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|stored") in table("meters") && attr("account_tier") == "Standard" && attr("access_tier", "Hot") == "Hot"'
+    where:
+      productName: '(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "")'
+      skuName: '((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : ""))'
+      meterName: 'table("meters")[(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|stored"]'
+    tier_minimum: "0"
+    tiers:
+      - {from: "51200", name: capacity next 450 tb}
+      - {from: "512000", name: capacity over 500 tb}
+    quantity: 'usage("storage_gb")'
+  - name: capacity at one price
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: '((attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|stored") in table("meters") && !(attr("account_tier") == "Standard" && attr("access_tier", "Hot") == "Hot")'
     where:
       productName: '(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "")'
       skuName: '((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : ""))'
       meterName: 'table("meters")[(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|stored"]'
     tier_minimum: "0"
     quantity: 'usage("storage_gb")'
-  - name: capacity first 50 tb
-    service: Storage
-    class: ondemand
-    category: Storage
-    unit: GB-Months
-    when: 'usage("storage_gb", 0) > 51200 && attr("account_tier") == "Standard" && attr("access_tier", "Hot") == "Hot" && ((attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|stored") in table("meters")'
-    where:
-      productName: '(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "")'
-      skuName: '((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : ""))'
-      meterName: 'table("meters")[(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|stored"]'
-    tier_minimum: "0"
-    quantity: '51200'
-  - name: capacity next 450 tb
-    service: Storage
-    class: ondemand
-    category: Storage
-    unit: GB-Months
-    when: 'usage("storage_gb", 0) > 51200 && attr("account_tier") == "Standard" && attr("access_tier", "Hot") == "Hot" && ((attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|stored") in table("meters")'
-    where:
-      productName: '(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "")'
-      skuName: '((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : ""))'
-      meterName: 'table("meters")[(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|stored"]'
-    tier_minimum: "51200"
-    quantity: 'math.least(usage("storage_gb"), 512000) - 51200'
-  - name: capacity over 500 tb
-    service: Storage
-    class: ondemand
-    category: Storage
-    unit: GB-Months
-    when: 'usage("storage_gb", 0) > 512000 && attr("account_tier") == "Standard" && attr("access_tier", "Hot") == "Hot" && ((attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|stored") in table("meters")'
-    where:
-      productName: '(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "")'
-      skuName: '((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : ""))'
-      meterName: 'table("meters")[(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|stored"]'
-    tier_minimum: "512000"
-    quantity: 'usage("storage_gb") - 512000'
   - name: write operations
     service: Storage
     class: ondemand

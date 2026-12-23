@@ -45,6 +45,10 @@ components:
       description: '"CDC Bytes Processed "'
     unsold: '"Datastream"'
     tier_minimum: "0"
+    tiers:
+      - {from: "2500", name: changes next 2500 gib}
+      - {from: "5000", name: changes next 5000 gib}
+      - {from: "10000", name: changes over 10000 gib}
     quantity: usage("cdc_gb")
   - name: backfill
     service: Datastream

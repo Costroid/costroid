@@ -183,11 +183,17 @@ func as(change map[string]any, action string) map[string]any {
 
 func estimateOf(t *testing.T, f fixture, data []byte, file *usage.File) *Result {
 	t.Helper()
+	return estimateWith(t, Options{Mappings: f.mappings, Usage: file, Bundle: f.bundle, At: estimatetest.At}, data)
+}
+
+func estimateWith(t *testing.T, o Options, data []byte) *Result {
+	t.Helper()
 	p, err := plan.Parse(data)
 	if err != nil {
 		t.Fatal(err)
 	}
-	result, err := Run(Options{Plan: p, Mappings: f.mappings, Usage: file, Bundle: f.bundle, At: estimatetest.At})
+	o.Plan = p
+	result, err := Run(o)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -309,13 +315,16 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 // OpenSearch's collections, the first of which pays the least compute, a
 // Kinesis stream and its consumers, which read its shards, a network firewall
 // and its policy, which says whether it inspects TLS, and a web ACL and its
-// rule groups, whose rules count in each web ACL that has them. In a plan with
+// rule groups, whose rules count in each web ACL that has them, and SES's
+// managed pools, the first of which carries their fee. In a plan with
 // an Elastic IP address, so do AWS's instances, NAT gateways and load
 // balancers, whose use of the address prices it, and the health checks, which
 // are priced by what they check. An instance stays with the launch templates,
 // one of which may ask for the Spot market. The resources of the azapi
 // provider, which are one type whatever they make, stay together, and so do
-// those of a what-if, a change set and a preview.
+// those of a what-if, a change set and a preview. Each resource is priced from
+// the first tier here: TestThePartsOfAPlanFillTheTiersOfAPriceTogether holds
+// what the whole plan pays past it.
 func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 	f := newFixture(t)
 	eachGolden(t, func(t *testing.T, dir string) {
@@ -346,10 +355,13 @@ func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 			changes = append(changes, clusters)
 		}
 		half := func(part [][]map[string]any) []map[string]any { return slices.Concat(context, slices.Concat(part...)) }
-		wholeBefore, wholeAfter := estimateOf(t, f, doc.with(half(changes)), file).Totals()
+		estimate := func(data []byte) *Result {
+			return estimateWith(t, Options{Mappings: f.mappings, Usage: file, Bundle: f.bundle, At: estimatetest.At, eachAlone: true}, data)
+		}
+		wholeBefore, wholeAfter := estimate(doc.with(half(changes))).Totals()
 		for cut := 0; cut <= len(changes); cut++ {
-			firstBefore, firstAfter := estimateOf(t, f, doc.with(half(changes[:cut])), file).Totals()
-			restBefore, restAfter := estimateOf(t, f, doc.with(half(changes[cut:])), file).Totals()
+			firstBefore, firstAfter := estimate(doc.with(half(changes[:cut]))).Totals()
+			restBefore, restAfter := estimate(doc.with(half(changes[cut:]))).Totals()
 			if firstBefore.Add(restBefore).Cmp(wholeBefore) != 0 || firstAfter.Add(restAfter).Cmp(wholeAfter) != 0 {
 				t.Errorf("%s cut at %d: %s + %s before and %s + %s after, the whole %s and %s", dir, cut, firstBefore, restBefore, firstAfter, restAfter, wholeBefore, wholeAfter)
 			}
@@ -392,6 +404,7 @@ func together(kind string) bool {
 		"aws_memorydb_",
 		"aws_rds_",
 		"aws_redshift_",
+		"aws_sesv2_dedicated_ip_pool",
 		"aws_directory_service_",
 		"aws_apprunner_",
 		"aws_amplify_app",
@@ -530,6 +543,10 @@ var freePrices = []string{
 	"2be0cde9-a26f-41ec-8682-b0b9c3c37012/DZH318Z0BQBH/0032/Basic Pushes/Consumption/0",
 	// the first 10 million pushes of a Standard one
 	"5d392d84-c8d6-45d4-a758-790ed34f49c7/DZH318Z0BQBH/0030/Standard Pushes/Consumption/0",
+	// the 13 million operations and 1,000 connections the base charge of
+	// Service Bus includes
+	"2a9992f8-e914-490b-a7a6-6d21ba55acda/DZH318Z0BQN0/0052/Standard Messaging Operations/Consumption/0",
+	"85f84482-123e-44a9-a2d5-cb53f2abe0f8/DZH318Z0BQN0/0052/Standard Brokered Connection/Consumption/0",
 }
 
 // TestNoRowCostsNothingUnlessItsPriceIsNothing reads every golden's rows: a

@@ -526,7 +526,7 @@ func TestALoadBalancerPaysEachChainThatPointsAtIt(t *testing.T) {
 // read-access account at the redundancy Azure Files sells it as.
 func TestABlobAccountPaysEachCapacityTierAndAShareItsAccountsRedundancy(t *testing.T) {
 	priced, _ := azurePriced(t, "az-storage-typical", nil)
-	for component, want := range map[string]string{"capacity first 50 tb": "51200", "capacity next 450 tb": "460800", "capacity over 500 tb": "88000"} {
+	for component, want := range map[string]string{"capacity": "51200", "capacity next 450 tb": "460800", "capacity over 500 tb": "88000"} {
 		if got := priced["azurerm_storage_account.lake "+component].Quantity.String(); got != want {
 			t.Errorf("%s: %s GB, want %s", component, got, want)
 		}

@@ -39,7 +39,6 @@ aws_codepipeline.unstated
 aws_config_conformance_pack.unstated
   no fixed monthly charge
   left out conformance pack evaluations: evaluations is not set in the usage file, so the quantity is not known; the price is USD 0.2512 per unit Evaluations
-  note on volume: The tiers count the evaluations of the whole account. The estimate starts each resource in the first tier.
 aws_glue_crawler.unstated
   no fixed monthly charge
   left out crawler runs: dpu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.3101 per unit DPU-Hours

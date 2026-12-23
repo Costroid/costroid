@@ -44,4 +44,8 @@ components:
     where_ending:
       usageType: '"CW:MetricMonitorUsage"'
     tier_minimum: "0"
+    tiers:
+      - {from: "10000", name: additional metrics next 240000}
+      - {from: "250000", name: additional metrics next 750000}
+      - {from: "1000000", name: additional metrics over 1000000}
     quantity: '8'

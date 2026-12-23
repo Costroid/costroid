@@ -17,4 +17,5 @@ aws_cloudfront_monitoring_subscription.off
   priced elsewhere metrics turned off: The additional metrics are turned off, and the setting costs nothing.
 aws_cloudfront_monitoring_subscription.on
   after additional metrics: 8 Metrics x 0.2699 USD = 2.1592 USD, CWVSKU0000.JRTCKXETXF.6YS6EN2CT7 in us-east-1, complete
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on free metrics: AWS gives each account ten custom metrics free. The estimate states the list price and takes nothing off for them.

@@ -16,6 +16,10 @@ sources:
     retrieved: 2026-12-22
     for: the advanced tier is billed by the object
     quote: "For S3 Storage Lens advanced metrics and recommendations, you pay object monitoring charges"
+  - url: https://aws.amazon.com/s3/pricing/
+    retrieved: 2026-12-23
+    for: each dashboard has tiers of its own
+    quote: "tiered pricing is calculated separately for each dashboard"
   - url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage_lens.html
     retrieved: 2026-12-22
     for: the free tier has no charge
@@ -44,4 +48,5 @@ components:
     tiers:
       - {from: "25000000000", name: objects watched next 75 billion}
       - {from: "100000000000", name: objects watched over 100 billion}
+    tiers_alone: true
     quantity: 'usage("objects_monitored")'

@@ -29,6 +29,7 @@ aws:ec2:Instance::hidden
   left out compute: instanceType is a secret, which a preview does not state, and the mapping gives no default
   left out cpu credits: instanceType is a secret, which a preview does not state, and the mapping gives no default
   left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
   left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws:ec2:Instance::server
@@ -36,6 +37,7 @@ aws:ec2:Instance::server
   after root volume: 20 GB-Months x 0.08 USD = 1.6 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availabilityZone defaulted to eu-central-1
   after internet egress: 10 GB x 0.08 USD = 0.8 USD, DTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availabilityZone defaulted to eu-central-1, internet_egress_gb is 10, from the usage file's aws:ec2:Instance
   left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
   left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws:ec2:Instance::spare
@@ -44,6 +46,7 @@ aws:ec2:Instance::spare
   left out compute: instanceType is not known until the update, and the mapping gives no default
   left out cpu credits: instanceType is not known until the update, and the mapping gives no default
   left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
   left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws:ec2:NatGateway::out
@@ -73,5 +76,6 @@ shop:web:Service$aws:ec2:Instance::server
   after root volume: 20 GB-Months x 0.08 USD = 1.6 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after internet egress: 10 GB x 0.08 USD = 0.8 USD, DTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: internet_egress_gb is 10, from the usage file's aws:ec2:Instance
   left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
   left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.

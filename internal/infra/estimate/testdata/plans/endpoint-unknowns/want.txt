@@ -22,5 +22,6 @@ aws_vpc_endpoint.not_told
 aws_vpc_endpoint.told
   after endpoint hours: 1488 Hours x 0.013 USD = 19.344 USD, VPCSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, availability_zones is 2, from the usage file's aws_vpc_endpoint.told
   after data processed: 10 GB x 0.012 USD = 0.12 USD, VPCSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, data_processed_gb is 10, from the usage file's aws_vpc_endpoint.told
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 terraform_data.subnets
   free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 158386.748
+month 2026-12, 744 hours; before 0, after 158372.048
 aws_autoscaling_group.burst
   after compute: 1488000 Hours x 0.05 USD = 74400 USD, EUC1SKU0027.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
   after cpu credits: 300 vCPU-Hours x 0.053 USD = 15.9 USD, EUC1SKU0035.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux, cpu_credit_vcpu_hours is 300, from the usage file's aws_autoscaling_group.burst
@@ -6,14 +6,16 @@ aws_autoscaling_group.burst
   after detailed monitoring next 240000: 240000 Metrics x 0.12 USD = 28800 USD, CWSKU0014.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: detailed_monitoring_metrics is 600, from the usage file's aws_autoscaling_group.burst
   after detailed monitoring next 750000: 750000 Metrics x 0.06 USD = 45000 USD, CWSKU0014.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: detailed_monitoring_metrics is 600, from the usage file's aws_autoscaling_group.burst
   after detailed monitoring over 1000000: 200000 Metrics x 0.03 USD = 6000 USD, CWSKU0014.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: detailed_monitoring_metrics is 600, from the usage file's aws_autoscaling_group.burst
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out root volume: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state.
   left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_autoscaling_group.windows
   after cpu credits: 9 vCPU-Hours x 0.097 USD = 0.873 USD, EUC1SKU0036.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system is Windows, from the usage file's aws_autoscaling_group.windows, cpu_credit_vcpu_hours is 9, from the usage file's aws_autoscaling_group.windows
-  after detailed monitoring: 7 Metrics x 0.33 USD = 2.31 USD, CWSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: detailed_monitoring_metrics defaulted to 7: AWS counts 7 metrics for an instance in its own example, and the number depends on the instance type
+  after detailed monitoring over 1000000: 7 Metrics x 0.03 USD = 0.21 USD, CWSKU0014.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, defaulted_attribute: detailed_monitoring_metrics defaulted to 7: AWS counts 7 metrics for an instance in its own example, and the number depends on the instance type
   left out compute: in the prices of AmazonEC2 in eu-central-1, no price states every attribute asked for: CapacityStatus=Used, Instance Type=t3.medium, License Model=No License required, MarketOption=OnDemand, Operating System=Windows, Pre Installed S/W=NA, Tenancy=Shared, so the price list sells no such part there
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out root volume: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state.
@@ -29,15 +31,17 @@ aws_db_instance.orders
 aws_eks_node_group.burst
   after compute: 1488 Hours x 0.05 USD = 74.4 USD, EUC1SKU0027.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
   after cpu credits: 20 vCPU-Hours x 0.053 USD = 1.06 USD, EUC1SKU0035.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux, cpu_credit_vcpu_hours is 20, from the usage file's aws_eks_node_group.burst
-  after detailed monitoring: 14 Metrics x 0.33 USD = 4.62 USD, CWSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: detailed_monitoring_metrics defaulted to 7: AWS counts 7 metrics for an instance in its own example, and the number depends on the instance type
+  after detailed monitoring over 1000000: 14 Metrics x 0.03 USD = 0.42 USD, CWSKU0014.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, defaulted_attribute: detailed_monitoring_metrics defaulted to 7: AWS counts 7 metrics for an instance in its own example, and the number depends on the instance type
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out root volume: The launch template maps no root volume, so each node's root volume is the AMI's, whose type and size the plan does not state.
   left out other data transfer: Data the group's nodes send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_eks_node_group.windows
   after cpu credits: 8 vCPU-Hours x 0.097 USD = 0.776 USD, EUC1SKU0036.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: cpu_credit_vcpu_hours is 8, from the usage file's aws_eks_node_group.windows
-  after detailed monitoring: 7 Metrics x 0.33 USD = 2.31 USD, CWSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: detailed_monitoring_metrics defaulted to 7: AWS counts 7 metrics for an instance in its own example, and the number depends on the instance type
+  after detailed monitoring over 1000000: 7 Metrics x 0.03 USD = 0.21 USD, CWSKU0014.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, defaulted_attribute: detailed_monitoring_metrics defaulted to 7: AWS counts 7 metrics for an instance in its own example, and the number depends on the instance type
   left out compute: in the prices of AmazonEC2 in eu-central-1, no price states every attribute asked for: CapacityStatus=Used, Instance Type=t3.medium, License Model=No License required, MarketOption=OnDemand, Operating System=Windows, Pre Installed S/W=NA, Tenancy=Shared, so the price list sells no such part there
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out root volume: The launch template maps no root volume, so each node's root volume is the AMI's, whose type and size the plan does not state.
@@ -45,7 +49,8 @@ aws_eks_node_group.windows
 aws_instance.counted
   after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, operating_system defaulted to Linux, tenancy defaulted to default
   after root volume: 20 GB-Months x 0.08 USD = 1.6 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1
-  after detailed monitoring: 14 Metrics x 0.33 USD = 4.62 USD, CWSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: detailed_monitoring_metrics is 14, from the usage file's aws_instance.counted
+  after detailed monitoring over 1000000: 14 Metrics x 0.03 USD = 0.42 USD, CWSKU0014.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: detailed_monitoring_metrics is 14, from the usage file's aws_instance.counted
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_instance.t2
@@ -79,7 +84,8 @@ aws_instance.t3_windows
 aws_instance.watched
   after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, operating_system defaulted to Linux, tenancy defaulted to default
   after root volume: 20 GB-Months x 0.08 USD = 1.6 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1
-  after detailed monitoring: 7 Metrics x 0.33 USD = 2.31 USD, CWSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: detailed_monitoring_metrics defaulted to 7: AWS counts 7 metrics for an instance in its own example, and the number depends on the instance type
+  after detailed monitoring over 1000000: 7 Metrics x 0.03 USD = 0.21 USD, CWSKU0014.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, defaulted_attribute: detailed_monitoring_metrics defaulted to 7: AWS counts 7 metrics for an instance in its own example, and the number depends on the instance type
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_launch_template.burst

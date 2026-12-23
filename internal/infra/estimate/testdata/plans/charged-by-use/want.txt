@@ -1,14 +1,17 @@
-month 2026-12, 744 hours; before 0, after 1524.246
+month 2026-12, 744 hours; before 0, after 1502.246
 google_endpoints_service.main
   after api calls: 30000000 Units x 0.0000043 USD = 129 USD, 8AB1-A25F-47D12000000 in global, assumed_usage: api_calls is 30000000, from the usage file's google_endpoints_service.main
+  note on price steps: Google counts the use of the whole billing account towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on tiers: The free first 2,000,000 calls of a month and the lower price past a billion are for a billing account. The estimate states the price without them.
 google_endpoints_service.unstated
   no fixed monthly charge
   left out api calls: api_calls is not set in the usage file, so the quantity is not known; the price is USD 0.0000043 per unit Units
   note on tiers: The free first 2,000,000 calls of a month and the lower price past a billion are for a billing account. The estimate states the price without them.
 google_identity_platform_config.main
-  after active users: 70000 Units x 0.0072 USD = 504 USD, D7F4-8756-211A50000 in global, assumed_usage: active_users is 70000, from the usage file's google_identity_platform_config.main
+  after active users: 50000 Units x 0.0072 USD = 360 USD, D7F4-8756-211A50000 in global, assumed_usage: active_users is 70000, from the usage file's google_identity_platform_config.main
+  after active users past 100000: 20000 Units x 0.0061 USD = 122 USD, D7F4-8756-211A100000 in global, assumed_usage: active_users is 70000, from the usage file's google_identity_platform_config.main
   after federated active users: 250 Units x 0.0207 USD = 5.175 USD, A722-F2DB-FC5250 in global, assumed_usage: federated_active_users is 250, from the usage file's google_identity_platform_config.main
+  note on price steps: Google counts the use of the whole billing account towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   left out messages: A text message for a sign-in or a second factor is charged at the price of the country it goes to, past the first 10 of a day. It is not priced.
 google_network_management_connectivity_test.main
   after runs: 744 Units x 0.21 USD = 156.24 USD, B185-DBDE-810B21 in global, assumed_usage: test_runs is 744, from the usage file's google_network_management_connectivity_test.main

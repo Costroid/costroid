@@ -1,7 +1,7 @@
 month 2026-12, 744 hours; before 0, after 0.271
 google_dns_managed_zone.site
   after zone: 1 Months x 0.271 USD = 0.271 USD, 92B1-97BE-F2A50 in global, complete
+  note on price steps: Google counts the use of the whole billing account towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   left out queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.00000053 per unit Units
-  note on zone count: Google charges less for each zone a billing account has past its first 25. The estimate counts the zones of the plan, and no other zone of the account.
 google_dns_record_set.www
   free: https://cloud.google.com/dns/pricing google_dns_managed_zone

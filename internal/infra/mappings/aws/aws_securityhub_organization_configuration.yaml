@@ -51,7 +51,7 @@ not_priced:
   - name: free amounts
     note: true
     when: 'attr("auto_enable") || attr("organization_configuration[0].configuration_type", "LOCAL") == "CENTRAL"'
-    reason: AWS takes in the first 10,000 findings of an account in a Region each month free, and the estimate takes nothing off for them. It evaluates the first million rules free, which the estimate does take off.
+    reason: AWS takes in the first 10,000 findings of an account in a Region each month free, and the estimate takes nothing off for them. It evaluates the first million rules free, which the estimate takes off once for the plan.
   - name: items of aws config
     note: true
     when: 'attr("auto_enable") || attr("organization_configuration[0].configuration_type", "LOCAL") == "CENTRAL"'

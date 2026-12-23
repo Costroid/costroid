@@ -24,6 +24,7 @@ google_compute_forwarding_rule.partner
   after endpoint data: 1048576 GiB x 0.0151 USD = 15833.4976 USD, 101D-0DB4-30680 in global, assumed_usage: inbound_gb is 1000000, from the usage file's google_compute_forwarding_rule.partner, outbound_gb is 6000000, from the usage file's google_compute_forwarding_rule.partner
   after second tier endpoint data: 4194304 GiB x 0.0091 USD = 38168.1664 USD, 101D-0DB4-30681048576 in global, assumed_usage: inbound_gb is 1000000, from the usage file's google_compute_forwarding_rule.partner, outbound_gb is 6000000, from the usage file's google_compute_forwarding_rule.partner
   after third tier endpoint data: 1757120 GiB x 0.0061 USD = 10718.432 USD, 101D-0DB4-30685242880 in global, assumed_usage: inbound_gb is 1000000, from the usage file's google_compute_forwarding_rule.partner, outbound_gb is 6000000, from the usage file's google_compute_forwarding_rule.partner
+  note on price steps: Google counts the use of the whole billing account towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 google_compute_forwarding_rule.public[0]
   after first five rules: 744 Hours x 0.0401 USD = 29.8344 USD, 2E20-8F4A-90270 in europe-west3, complete
   after inbound data: 200 GiB x 0.0121 USD = 2.42 USD, A513-6A34-76490 in europe-west3, assumed_usage: inbound_gb is 200, from the usage file's google_compute_forwarding_rule.public[0]

@@ -11,12 +11,14 @@ azurerm_key_vault.keys
   left out certificate renewals: certificate_renewals is not set in the usage file, so the quantity is not known; the price is USD 3.7 per unit Units
 azurerm_key_vault_key.backup
   after advanced hsm key: 1 Units x 6.4 USD = 6.4 USD, fcd7d1c8-9f04-4567-bac1-90b424c21c05/DZH318Z0BQG0/001Z/Premium HSM-protected Advanced Key/Consumption/0 in westeurope, defaulted_attribute: active_versions defaulted to 1: a key in use has one version in use, and each older one used in the last 30 days adds one
+  note on price steps: Azure counts the use of the whole billing profile towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   priced elsewhere operations: What is done with the key is charged as an operation of its azurerm_key_vault.
 azurerm_key_vault_key.disks
   after hsm key: 3 Units x 1.32 USD = 3.96 USD, 1b0fd2b5-5164-44c7-942d-02aac243b8c7/DZH318Z0BQG0/001Z/Premium HSM-protected RSA 2048-bit key/Consumption/0 in westeurope, assumed_usage: active_versions is 3, from the usage file's azurerm_key_vault_key.disks
   priced elsewhere operations: What is done with the key is charged as an operation of its azurerm_key_vault.
 azurerm_key_vault_key.release
   after advanced hsm key: 1 Units x 6.4 USD = 6.4 USD, fcd7d1c8-9f04-4567-bac1-90b424c21c05/DZH318Z0BQG0/001Z/Premium HSM-protected Advanced Key/Consumption/0 in westeurope, defaulted_attribute: active_versions defaulted to 1: a key in use has one version in use, and each older one used in the last 30 days adds one
+  note on price steps: Azure counts the use of the whole billing profile towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   priced elsewhere operations: What is done with the key is charged as an operation of its azurerm_key_vault.
 azurerm_key_vault_key.token
   priced elsewhere operations: What is done with the key is charged as an operation of its azurerm_key_vault.

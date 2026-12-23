@@ -101,10 +101,9 @@ aws_sesv2_account_vdm_attributes.unstated
   note on pricing plans: An account on an SES pricing plan pays for these emails at the price of its plan. The estimate states the price without one.
   note on questions: AWS bills the questions asked on the dashboard past a free number each month. The estimate leaves them out.
 aws_sesv2_dedicated_ip_pool.later
-  unsupported: managed addresses: scaling_mode is not known until apply, and the mapping gives no default; emails through managed addresses: scaling_mode is not known until apply, and the mapping gives no default; emails sent: AWS also bills each email that goes through the managed addresses. State emails to price them
   left out managed addresses: scaling_mode is not known until apply, and the mapping gives no default
   left out emails through managed addresses: scaling_mode is not known until apply, and the mapping gives no default
-  note on several pools: AWS bills the monthly fee once for the account in a Region. With more managed pools than one, the estimate counts it for each.
+  priced on aws_sesv2_dedicated_ip_pool.later, shared fee: AWS bills the monthly fee once for the account in a Region. The estimate puts it on the first pool with managed addresses of the plan.
   left out emails sent: AWS also bills each email that goes through the managed addresses. State emails to price them.
 aws_sesv2_multi_region_endpoint.unstated
   no fixed monthly charge

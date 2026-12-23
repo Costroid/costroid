@@ -23,10 +23,6 @@ usage:
     description: The times the rule checks a resource in a month, over all the accounts of the organization.
 location: region()
 by_use: 'true'
-not_priced:
-  - name: volume
-    note: true
-    reason: Each account has price tiers of its own. The estimate reads the accounts as one, which can only make the price lower.
 components:
   - name: rule evaluations
     service: AWSConfig

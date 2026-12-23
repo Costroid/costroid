@@ -37,10 +37,6 @@ not_priced:
   - name: the protected resource
     when: 'known("resource_arn") && kind == ""'
     reason: The plan does not say what kind of resource the protection covers, and AWS bills its data out by the kind.
-  - name: volume
-    note: true
-    when: '!(ref_state("resource_arn", "aws_route53_zone", "arn") != "unresolved") && !(known("resource_arn") && attr("resource_arn").contains(":hostedzone/"))'
-    reason: The tiers count the data of the whole organization. The estimate starts each resource in the first tier.
 components:
   - name: load balancer data out
     service: AWSShield

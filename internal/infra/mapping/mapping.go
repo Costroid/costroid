@@ -73,6 +73,11 @@
 // ebs_block_device[each].volume_size. The tags are ordered: complete, assumed_usage, defaulted_attribute, then
 // unsupported, and a resource takes the worst of its parts.
 //
+// The parts of a plan that pay one price in tiers fill its tiers together,
+// whatever their resources and types, since a provider counts the use of a
+// whole account: those of a resource that stands before the change first, then
+// each in address order. tiers_alone says each resource has tiers of its own.
+//
 // let states an expression once, under a name every other expression of the
 // file may read, as the launch template's instance type a group's parts all
 // read. A name is read when an expression reaches it, once for each part, and
@@ -167,6 +172,12 @@ func (q Quality) String() string { return qualityNames[q] }
 // Global is the location of a mapping whose type has one price in every
 // region.
 const Global = `"global"`
+
+// SharesTiers says a part of the mapping fills the tiers of its price together
+// with other parts of the plan.
+func (m *Mapping) SharesTiers() bool {
+	return slices.ContainsFunc(m.Components, func(c Component) bool { return len(c.Tiers) > 0 && !c.TiersAlone })
+}
 
 // OnePlace says the mapping's location is a text and no program, so a price
 // of it holds in every region: Global, or AWS's aws-other.
@@ -443,7 +454,13 @@ type Component struct {
 	// is a part of its own at that tier's price, and the component keeps
 	// what is below the first. A quantity not known has the component's own
 	// part alone.
-	Tiers []Tier `yaml:"tiers"`
+	//
+	// A provider counts the use of a whole account towards a tier, so the
+	// resources of a plan that pay one price fill its tiers together.
+	// TiersAlone says each resource has tiers of its own instead, as each
+	// dashboard of S3 Storage Lens has.
+	Tiers      []Tier `yaml:"tiers"`
+	TiersAlone bool   `yaml:"tiers_alone"`
 	// Each, when set, prices the part once for every block of a list.
 	Each *Each `yaml:"each"`
 	// LeftOut, when set, says why the part is left out of the total even
@@ -466,6 +483,8 @@ type Component struct {
 	// factors are the usage keys the quantity only multiplies by.
 	factors    map[string]bool
 	times, per *decimal.Decimal
+	// starts is TierMinimum, where the component's own tier starts.
+	starts decimal.Decimal
 }
 
 // Set is the mappings, by provider and type.
@@ -940,9 +959,16 @@ func parse(files fs.FS, file string, schema schemaFile, common map[string]Table,
 				return nil, fail("%s: %q is not a decimal of 0 or above", what("tier_minimum"), c.TierMinimum)
 			}
 		}
-		if len(c.Tiers) > 0 && c.TierMinimum != "0" {
-			return nil, fail("%s: the component's own tier starts at 0, so it needs tier_minimum: \"0\"", what("tiers"))
+		if len(c.Tiers) > 0 {
+			if c.TierMinimum == "" {
+				return nil, fail("%s: tier_minimum says where the component's own tier starts, and it is not set", what("tiers"))
+			}
+			c.starts = decimal.MustParse(c.TierMinimum)
 		}
+		if c.TiersAlone && len(c.Tiers) == 0 {
+			return nil, fail("%s: the component has no tiers", what("tiers_alone"))
+		}
+		least := c.starts
 		for i := range c.Tiers {
 			tier := &c.Tiers[i]
 			if !nameText.MatchString(tier.Name) || names[tier.Name] {
@@ -952,9 +978,10 @@ func parse(files fs.FS, file string, schema schemaFile, common map[string]Table,
 			if c.Each != nil && !strings.HasPrefix(tier.Name, c.Each.Name+" ") {
 				return nil, fail("%s: %q does not start with %q, which each names", what("tiers"), tier.Name, c.Each.Name)
 			}
-			if tier.from, err = decimal.Parse(tier.From); err != nil || tier.from.Sign() <= 0 || i > 0 && tier.from.Cmp(c.Tiers[i-1].from) <= 0 {
+			if tier.from, err = decimal.Parse(tier.From); err != nil || tier.from.Cmp(least) <= 0 {
 				return nil, fail("%s: %q is not a decimal above the tier before it", what("tiers"), tier.From)
 			}
+			least = tier.from
 		}
 		if c.When != "" {
 			if c.when, err = programs.compile(c.When, cel.BoolType); err != nil {
@@ -2375,6 +2402,10 @@ type Input struct {
 	// RankAmong is Rank and First among those of the resources whose
 	// attribute of the name holds the text this one's does.
 	RankAmong func(name string) (int, string)
+	// Past answers how much of the tiers of a part the plan's other parts of
+	// the same price fill before this one, by the part's Shares. It is nil
+	// where the resource is read alone.
+	Past func(shares string) decimal.Decimal
 	// HasLocalZone says the prices hold a Local Zone of a region, so a zone
 	// the plan does not know could change the price.
 	HasLocalZone func(region string) bool
@@ -2479,7 +2510,10 @@ type Part struct {
 	// TierMinimum, when set, is where the quantity tier of the part's price
 	// starts.
 	TierMinimum string
-	Quality     Quality
+	// Shares, when set, names the component whose tiers the part is in, once
+	// for each block, when other resources of the plan fill them too.
+	Shares  string
+	Quality Quality
 	// Reasons say why the quality is not complete, each as one clause.
 	Reasons []string
 	// Sensitive says a value the plan marks sensitive picked the price, so
@@ -3788,7 +3822,17 @@ func (m *Mapping) price(c Component, e *evaluation) ([]Part, error) {
 		if part.BillID, err = m.partBillID(c.Name, e); err != nil {
 			return nil, err
 		}
-		return inTiers(part, c.Tiers), nil
+		if len(c.Tiers) == 0 {
+			return []Part{part}, nil
+		}
+		at := c.starts
+		if !c.TiersAlone {
+			part.Shares = c.Name + eachPlace + strconv.Itoa(e.block)
+			if e.in.Past != nil {
+				at = at.Add(e.in.Past(part.Shares))
+			}
+		}
+		return inTiers(part, at, c.Tiers), nil
 	}
 	return []Part{part}, nil
 }
@@ -3836,21 +3880,24 @@ const MaxBillID = 2048
 // dividedPlaces are the digits after the point a divided quantity keeps.
 const dividedPlaces = 6
 
-// inTiers splits a part's quantity over the tiers it reaches.
-func inTiers(part Part, tiers []Tier) []Part {
-	parts := []Part{part}
+// inTiers splits a part's quantity over the tiers it reaches, from the place
+// at, which is past those the quantity counted before it fills.
+func inTiers(part Part, at decimal.Decimal, tiers []Tier) []Part {
+	var parts []Part
 	for _, tier := range tiers {
-		past := part.Quantity.Sub(tier.from)
-		if past.Sign() <= 0 {
-			break
+		// room is what the tier before this one still takes.
+		if room := tier.from.Sub(at); room.Sign() > 0 {
+			past := part.Quantity.Sub(room)
+			if past.Sign() <= 0 {
+				break
+			}
+			part.Quantity = room
+			parts = append(parts, part)
+			part.Quantity, at = past, tier.from
 		}
-		last := &parts[len(parts)-1]
-		last.Quantity = last.Quantity.Sub(past)
-		next := part
-		next.Component, next.TierMinimum, next.Quantity = tier.Name, tier.from.String(), past
-		parts = append(parts, next)
+		part.Component, part.TierMinimum = tier.Name, tier.from.String()
 	}
-	return parts
+	return append(parts, part)
 }
 
 // Unpriced is a part of a resource's cost the mapping names and does not

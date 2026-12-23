@@ -1,16 +1,16 @@
 month 2026-12, 744 hours; before 0, after 1.72
 azurerm_dns_zone.later
   after zone: 1 Units x 0.58 USD = 0.58 USD, 8f967c58-b144-4bd7-8882-8bf02767c839/DZH318Z0BNX0/001M/Public Zone/Consumption/0 in Zone 1, complete
+  note on price steps: Azure counts the use of the whole billing profile towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   left out queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.45 per unit 1000000 Units
-  note on zone count: Azure charges less for each DNS zone a subscription has past its first 25. The estimate counts the public zones of the plan, and no other zone of the subscription.
 azurerm_private_dns_zone.many["a"]
   after zone: 1 Units x 0.57 USD = 0.57 USD, 0b608a26-f611-4232-8192-ce81b6b57194/DZH318Z0BNX0/001L/Private Zone/Consumption/0 in Zone 1, complete
+  note on price steps: Azure counts the use of the whole billing profile towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   left out queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.46 per unit 1000000 Units
-  note on zone count: Azure charges less for each DNS zone a subscription has past its first 25. The estimate counts the private zones of the plan, and no other zone of the subscription.
 azurerm_private_dns_zone.many["b"]
   after zone: 1 Units x 0.57 USD = 0.57 USD, 0b608a26-f611-4232-8192-ce81b6b57194/DZH318Z0BNX0/001L/Private Zone/Consumption/0 in Zone 1, complete
+  note on price steps: Azure counts the use of the whole billing profile towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   left out queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.46 per unit 1000000 Units
-  note on zone count: Azure charges less for each DNS zone a subscription has past its first 25. The estimate counts the private zones of the plan, and no other zone of the subscription.
 azurerm_resource_group.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
 azurerm_virtual_network.main

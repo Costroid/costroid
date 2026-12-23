@@ -65,7 +65,7 @@ azurerm_resource_group.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
 azurerm_storage_account.blocks
   no fixed monthly charge
-  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2528 per unit GB-Months
+  left out capacity at one price: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2528 per unit GB-Months
   left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.03792 per unit 10000 Units
   left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00304 per unit 10000 Units
   left out list operations: list_operations is not set in the usage file, so the quantity is not known; the price is USD 0.03792 per unit 10000 Units
@@ -75,7 +75,7 @@ azurerm_storage_account.fast_lake
   left out account kind not priced: Only block blob storage in a StorageV2, BlobStorage or BlockBlobStorage account is priced yet. A general-purpose v1 account, page blobs and a Premium account with a hierarchical namespace are not. A FileStorage account's shares are priced as azurerm_storage_share.
 azurerm_storage_account.lake
   no fixed monthly charge
-  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0216144 per unit GB-Months
+  left out capacity at one price: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0216144 per unit GB-Months
   left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.2167824 per unit 10000 Units
   left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0216144 per unit 10000 Units
   left out data retrieval: data_retrieval_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0216144 per unit GB
@@ -91,7 +91,7 @@ azurerm_storage_account.main
   left out other operations: other_operations is not set in the usage file, so the quantity is not known; the price is USD 0.000656 per unit 10000 Units
 azurerm_storage_account.names_later
   no fixed monthly charge
-  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2528 per unit GB-Months
+  left out capacity at one price: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2528 per unit GB-Months
   left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.03792 per unit 10000 Units
   left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00304 per unit 10000 Units
   left out list operations: list_operations is not set in the usage file, so the quantity is not known; the price is USD 0.03792 per unit 10000 Units

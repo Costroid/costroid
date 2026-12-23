@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 246.95
+month 2026-12, 744 hours; before 0, after 247.0691888
 aws_cloudwatch_event_api_destination.partner
   after invocations: 5000000 Chunks x 0.00000472 USD = 23.6 USD, EVTSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: invocations is 5000000, from the usage file's aws_cloudwatch_event_api_destination
 aws_cloudwatch_event_archive.orders
@@ -21,8 +21,8 @@ aws_pipes_pipe.orders
   after requests: 8000000 Chunks x 0.00000608 USD = 48.64 USD, EVTSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 8000000, from the usage file's aws_pipes_pipe
 aws_scheduler_schedule.nightly
   after invocations: 44640 Invocations x 0 USD = 0 USD, EVTSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: invocations defaulted to 44640: a schedule runs at most once a minute
-  note on free invocations: The free invocations of a month are shared by all the schedules of an account. The estimate prices each schedule as the only one.
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
 aws_scheduler_schedule.retried
-  after invocations: 14000000 Invocations x 0 USD = 0 USD, EVTSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: invocations is 15000000, from the usage file's aws_scheduler_schedule.retried
-  after invocations past 14 million: 1000000 Invocations x 0.00000267 USD = 2.67 USD, EVTSKU0009.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: invocations is 15000000, from the usage file's aws_scheduler_schedule.retried
-  note on free invocations: The free invocations of a month are shared by all the schedules of an account. The estimate prices each schedule as the only one.
+  after invocations: 13955360 Invocations x 0 USD = 0 USD, EVTSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: invocations is 15000000, from the usage file's aws_scheduler_schedule.retried
+  after invocations past 14 million: 1044640 Invocations x 0.00000267 USD = 2.7891888 USD, EVTSKU0009.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: invocations is 15000000, from the usage file's aws_scheduler_schedule.retried
+  note on price steps: AWS counts the use of the whole account, and of its organization's other accounts, towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.

@@ -43,4 +43,7 @@ components:
     where:
       description: '"Networking Private Service Connect Regional Based API Endpoints Data Processing"'
     tier_minimum: "0"
+    tiers:
+      - {from: "1048576", name: processed data past 1 pib}
+      - {from: "5242880", name: processed data past 5 pib}
     quantity: usage("processed_gb")
