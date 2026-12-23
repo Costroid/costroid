@@ -241,7 +241,9 @@ func TestInfraUsageKeepsTheTokenOutOfAPullRequest(t *testing.T) {
 // bill writes it, and leaves one no price has as it is.
 func TestTheUnitOfABillIsReadAsItsPricesUnit(t *testing.T) {
 	for _, tc := range [][3]string{
-		{"aws", "Hrs", "Hours"}, {"aws", "GB-Mo", "GB-Months"}, {"aws", "Hours", "Hours"}, {"aws", "Bananas", "Bananas"},
+		{"aws", "Hrs", "Hours"}, {"aws", "GB-Mo", "GB-Months"}, {"aws", "Hours", "Hours"},
+		{"aws", "Lambda-GB-Seconds", "GB-Seconds"}, {"aws", "MiB/Second-Months", "MiBps-Months"}, {"aws", "GiB/Second-Months", "GiBps-Months"}, {"aws", "GB-Months", "GB-Months"},
+		{"aws", "USW2-AmazonApiGatewayRequests", "Requests"}, {"aws", "Bananas", "Bananas"},
 		{"azure", "10K", "10000 Units"}, {"azure", "1 Hour", "Hours"}, {"azure", "Units", "Units"},
 		{"google", "gibibyte month", "GiB-Months"}, {"google", "hour", "Hours"}, {"google", "h", "h"},
 	} {

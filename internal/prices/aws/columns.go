@@ -135,13 +135,35 @@ var units = map[string]string{
 	"ReadRequestUnits": "ReadRequestUnits", "WriteRequestUnits": "WriteRequestUnits", "ReplicatedWriteRequestUnits": "ReplicatedWriteRequestUnits",
 }
 
-// Unit answers the FOCUS unit for one of AWS's, which its bill writes too. AWS Config states some of
-// its units with the Region's prefix, as in EUC1-ConfigurationItemRecorded.
+// Unit answers the FOCUS unit for one of the price list's. AWS Config states
+// some of its units with the Region's prefix, as in
+// EUC1-ConfigurationItemRecorded.
 func Unit(provider string) (string, bool) {
 	if prefix, item, cut := strings.Cut(provider, "-"); cut && item == "ConfigurationItemRecorded" && len(prefix) == 4 {
 		provider = item
 	}
 	unit, ok := units[provider]
+	return unit, ok
+}
+
+// billed maps the units AWS's FOCUS export writes in words of its own, in the
+// plural and with a rate spelled out, to the unit of the price. They are
+// those of the AWS rows in FOCUS's public sample data.
+var billed = map[string]string{
+	"Lambda-GB-Seconds": "GB-Seconds", "GiB/Second-Months": "GiBps-Months", "MiB/Second-Months": "MiBps-Months", "Counts": "Units",
+}
+
+// BilledUnit answers the FOCUS unit of a price by the text a bill writes for
+// it: the price list's, or one of the export's own. API Gateway's names the
+// Region, as in USW2-AmazonApiGatewayRequests.
+func BilledUnit(text string) (string, bool) {
+	if unit, ok := Unit(text); ok {
+		return unit, true
+	}
+	if name := strings.TrimSuffix(text, "s"); strings.HasSuffix(name, "ApiGatewayRequest") {
+		return "Requests", true
+	}
+	unit, ok := billed[text]
 	return unit, ok
 }
 
