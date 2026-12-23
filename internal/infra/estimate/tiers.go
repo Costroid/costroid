@@ -76,7 +76,13 @@ func (r *Result) fill(o Options) map[shareKey]decimal.Decimal {
 		if m, mapped := o.Mappings.Lookup(resource.Provider, resource.Type); !mapped || !m.SharesTiers() {
 			continue
 		}
-		m, provider := o.readable(resource, &Resource{})
+		var m *mapping.Mapping
+		var provider string
+		note := func(read func()) { r.unfilled = o.Plan.Missed(read) != "" || r.unfilled }
+		note(func() {
+			o.Plan.Miss(resource.Untold)
+			m, provider = o.readable(resource, &Resource{})
+		})
 		if m == nil {
 			continue
 		}
@@ -86,7 +92,8 @@ func (r *Result) fill(o Options) map[shareKey]decimal.Decimal {
 			}
 			var read reading
 			var err error
-			if read.parts, err = m.Evaluate(r.asks(o, m, provider, resource, after, &read.fromBill)); err != nil {
+			note(func() { read.parts, err = m.Evaluate(r.asks(o, m, provider, resource, after, &read.fromBill)) })
+			if err != nil {
 				// The resource says so in its own turn.
 				continue
 			}
@@ -157,12 +164,19 @@ var stepsNotes = map[string]string{
 const stepsNote = " towards the steps of a price that changes with volume. " +
 	"The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner."
 
+// unfilledNote is added to it for a plan that does not tell what one of its
+// resources uses of a price in tiers.
+const unfilledNote = " A resource of this plan that is not priced may use the same price, and this one is then at a later step."
+
 // noteSteps notes on the resource what stepsNotes say, each once.
-func (r *Resource) noteSteps(provider string, priced Priced) {
+func (r *Resource) noteSteps(provider string, priced Priced, unfilled bool) {
 	if priced.eachProject {
 		provider = "project"
 	}
 	note := LeftOut{Component: "price steps", Note: true, Reason: stepsNotes[provider]}
+	if unfilled {
+		note.Reason += unfilledNote
+	}
 	if !slices.ContainsFunc(r.LeftOut, func(left LeftOut) bool { return left.Reason == note.Reason }) {
 		r.LeftOut = append(r.LeftOut, note)
 	}

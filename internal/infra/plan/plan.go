@@ -95,6 +95,8 @@ type Plan struct {
 	forEach            map[string]stated
 	// read are the data resources the plan's prior state holds.
 	read []readResource
+	// gaps is set for a redacted plan, which leaves out what others state.
+	gaps *gaps
 }
 
 // readResource is a data resource of the prior state: its address and
@@ -201,6 +203,7 @@ type expression struct {
 // key is ignored: both programs add keys from one release to the next.
 type document struct {
 	FormatVersion    string `json:"format_version"`
+	RedactedVersion  string `json:"plan_format_version"`
 	TerraformVersion string `json:"terraform_version"`
 	Timestamp        string `json:"timestamp"`
 	Complete         *bool  `json:"complete"`
@@ -212,20 +215,22 @@ type document struct {
 	Variables       map[string]struct {
 		Value any `json:"value"`
 	} `json:"variables"`
-	Configuration struct {
-		ProviderConfig map[string]struct {
-			FullName    string `json:"full_name"`
-			Expressions struct {
-				Region *expression `json:"region"`
-			} `json:"expressions"`
-		} `json:"provider_config"`
-		RootModule module `json:"root_module"`
-	} `json:"configuration"`
-	PriorState struct {
+	Configuration configuration `json:"configuration"`
+	PriorState    struct {
 		Values struct {
 			RootModule stateModule `json:"root_module"`
 		} `json:"values"`
 	} `json:"prior_state"`
+}
+
+type configuration struct {
+	ProviderConfig map[string]struct {
+		FullName    string `json:"full_name"`
+		Expressions struct {
+			Region *expression `json:"region"`
+		} `json:"expressions"`
+	} `json:"provider_config"`
+	RootModule module `json:"root_module"`
 }
 
 type module struct {
@@ -310,8 +315,13 @@ type resourceChange struct {
 }
 
 // Parse reads a plan's JSON. It takes format_version 1.x, and refuses 2.x and
-// any other, naming the version.
-func Parse(data []byte) (*Plan, error) {
+// any other, naming the version. The redacted plan of HCP Terraform is for
+// ParseBeside.
+func Parse(data []byte) (*Plan, error) { return ParseBeside(data, "") }
+
+// ParseBeside is Parse for a plan whose .tf files are in directory, which are
+// read for a plan that leaves the configuration out.
+func ParseBeside(data []byte, directory string) (*Plan, error) {
 	if len(data) > MaxBytes {
 		return nil, fmt.Errorf("the plan is over %d bytes", MaxBytes)
 	}
@@ -333,6 +343,11 @@ func Parse(data []byte) (*Plan, error) {
 	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
 		return nil, errors.New("the plan holds more than one JSON value: give the output of one terraform show -json")
 	}
+	p := newPlan()
+	if doc.FormatVersion == "" && doc.RedactedVersion != "" {
+		doc.FormatVersion = doc.RedactedVersion
+		p.gaps = &gaps{answers: map[question]string{}}
+	}
 	major, _, _ := strings.Cut(doc.FormatVersion, ".")
 	if major != "1" {
 		if doc.FormatVersion == "" {
@@ -346,7 +361,11 @@ func Parse(data []byte) (*Plan, error) {
 	if doc.Values != nil {
 		return nil, errors.New("the file is a state, which holds what runs and no change. This command takes a plan, and costroid infra savings reads a state")
 	}
-	p := newPlan()
+	if p.gaps != nil {
+		if err := p.gaps.read(directory, &doc.Configuration); err != nil {
+			return nil, err
+		}
+	}
 	p.FormatVersion, p.Version, p.Errored = doc.FormatVersion, doc.TerraformVersion, doc.Errored
 	p.Partial = doc.partial()
 	for key, config := range doc.Configuration.ProviderConfig {
@@ -375,12 +394,15 @@ func Parse(data []byte) (*Plan, error) {
 			configAddress: BlockAddress(change.Address),
 			steps:         stepsOf(change.Address),
 		}
-		if r.ofAzapi() {
+		ofAzapi := r.ofAzapi()
+		p.withhold(&r, ofAzapi)
+		if ofAzapi {
 			if err := r.fromAzapi(); err != nil {
 				return nil, err
 			}
 			azapi = true
 		}
+		r.Before.gaps, r.After.gaps = p.gaps, p.gaps
 		p.add(r)
 	}
 	if azapi {
@@ -599,6 +621,9 @@ func (p *Plan) Region(r Resource) (string, error) {
 			}
 		}
 	}
+	if why := p.unreadFor(r); why != "" {
+		return "", errors.New(why)
+	}
 	if len(candidates) != 1 {
 		return "", fmt.Errorf("the plan names %d configurations of provider %s, and does not say which one %s uses", len(candidates), r.Provider, r.Address)
 	}
@@ -616,6 +641,11 @@ func (p *Plan) Region(r Resource) (string, error) {
 		}
 		if text, ok := p.variables[name].(string); ok && text != "" {
 			return text, nil
+		}
+		if p.gaps != nil {
+			why := "its provider reads the region from variable " + name + ", " + leftOut
+			p.gaps.meet(why)
+			return "", errors.New(why)
 		}
 	}
 	return "", fmt.Errorf("the provider configuration of %s states its region in a way the plan does not resolve: set region to a constant or a variable", r.Address)
@@ -636,6 +666,8 @@ type Object struct {
 	flat bool
 	// given are the attributes With has set, a line each.
 	given string
+	// gaps is that of a redacted plan, which holds no sensitive value.
+	gaps *gaps
 }
 
 // State says what a plan knows of an attribute.
@@ -678,11 +710,17 @@ func (o Object) Get(path string) (Value, error) {
 		if unknown == true {
 			return Value{State: Unknown, Sensitive: sensitive == true}, nil
 		}
+		if o.gaps != nil && sensitive == true {
+			break
+		}
 		value, unknown, sensitive = descend(value, step), descend(unknown, step), descend(sensitive, step)
 	}
 	switch {
 	case unknown == true:
 		return Value{State: Unknown, Sensitive: sensitive == true}, nil
+	case o.gaps != nil && sensitive == true:
+		o.gaps.meet(path + " is sensitive, " + leftOut)
+		return Value{State: Unknown, Sensitive: true}, nil
 	case value == nil:
 		return Value{State: Null}, nil
 	}
@@ -857,7 +895,7 @@ func (p *Plan) SubnetZones(r Resource, object Object, paths ...string) (zones []
 	for _, path := range paths {
 		// A path that refers to nothing and states no id, as a block the
 		// configuration leaves out, names no subnet.
-		refs := p.references[r.configAddress][strings.ReplaceAll(path, "[].", ".")]
+		refs := p.referencesFrom(r)[strings.ReplaceAll(path, "[].", ".")]
 		targets, ok := p.follow(prefix, "", refs, 0)
 		if !ok {
 			return nil, false
@@ -1063,8 +1101,14 @@ func (p *Plan) ask(r Resource, resourceType, path string, after bool) *answer {
 	defer p.answering.Unlock()
 	found, known := p.answers[asked]
 	if !known {
-		found = p.refer(asked)
+		missed := p.Missed(func() { found = p.refer(asked) })
 		p.answers[asked] = found
+		if missed != "" {
+			p.gaps.answers[asked] = missed
+		}
+	}
+	if p.gaps != nil {
+		p.gaps.meet(p.gaps.answers[asked])
 	}
 	return found
 }
@@ -1135,6 +1179,7 @@ func (p *Plan) refer(asked question) *answer {
 		if asked.after && other.Deletes() || !asked.after && other.Creates() {
 			continue
 		}
+		p.gaps.meet(other.Untold)
 		if isList {
 			// Each item of a list of texts may name a resource, as a NAT
 			// gateway's nat_ips names its addresses, in a block or not:
@@ -1174,7 +1219,7 @@ func (p *Plan) refer(asked question) *answer {
 		switch {
 		case ok:
 			found.add(other, target, byKey)
-		case p.names(other, asked.path) && !p.resolves(other, p.references[other.configAddress][key], asked.to):
+		case p.names(other, asked.path) && !p.resolves(other, p.referencesFrom(other)[key], asked.to):
 			return nil
 		}
 	}
@@ -1187,6 +1232,7 @@ func (p *Plan) blocksOf(r Resource) map[string][][]string {
 	if r.Azure != nil && r.Azure.As != "" {
 		return r.Azure.blocks
 	}
+	p.unreadFor(r)
 	return p.blocks[r.configAddress]
 }
 
@@ -1195,7 +1241,7 @@ func (p *Plan) blocksOf(r Resource) map[string][][]string {
 // reference goes through a value the plan does not resolve.
 func (p *Plan) targets(r Resource, path string) ([]target, bool) {
 	prefix := strings.TrimSuffix(r.configAddress, configName(r.configAddress))
-	found, ok := p.follow(prefix, "", p.references[r.configAddress][path], 0)
+	found, ok := p.follow(prefix, "", p.referencesFrom(r)[path], 0)
 	if !ok {
 		return nil, false
 	}
@@ -1292,7 +1338,7 @@ func (p *Plan) Refers(r Resource, path string) bool {
 	}
 	path = indexes.ReplaceAllString(path, "")
 	prefix := strings.TrimSuffix(r.configAddress, configName(r.configAddress))
-	return p.waits(prefix, p.references[r.configAddress][strings.ReplaceAll(path, "[].", ".")], 0) ||
+	return p.waits(prefix, p.referencesFrom(r)[strings.ReplaceAll(path, "[].", ".")], 0) ||
 		slices.ContainsFunc(p.blocks[r.configAddress][path], func(refs []string) bool { return p.waits(prefix, refs, 0) })
 }
 
@@ -1332,7 +1378,7 @@ func (p *Plan) names(r Resource, path string) bool {
 	if r.Azure != nil && r.Azure.later[path] {
 		return true
 	}
-	return len(p.references[r.configAddress][strings.ReplaceAll(path, "[].", ".")]) > 0
+	return len(p.referencesFrom(r)[strings.ReplaceAll(path, "[].", ".")]) > 0
 }
 
 // Hop is one step of a reference: the attribute that refers to a resource,
@@ -1349,6 +1395,7 @@ func (p *Plan) Configured(r Resource, name string) bool {
 	if r.Azure != nil && r.Azure.As != "" {
 		return r.Azure.given[name]
 	}
+	p.unreadFor(r)
 	return p.set[r.configAddress][name] && !p.leftUnset(r, name)
 }
 
@@ -1370,7 +1417,7 @@ func (p *Plan) referenced(r Resource, path, resourceType string, ownKey bool) (f
 	of := r
 	name := strings.ReplaceAll(path, "[].", ".")
 	for range maxInputDepth {
-		refs := p.references[r.configAddress][name]
+		refs := p.referencesFrom(r)[name]
 		if found, picked, ok := p.resolve(r, refs, resourceType, ownKey); ok {
 			return found, byKey || picked, true
 		}
@@ -1537,7 +1584,7 @@ func (p *Plan) follow(prefix, inside string, refs []string, depth int) ([]target
 		}
 		if call, output, rest, isOutput := outputOf(ref); isOutput {
 			inner := prefix + call.name + "."
-			s, stated := p.outputs[inner][output]
+			s, stated := p.output(inner, output)
 			if !stated || !s.constant && len(s.refs) == 0 {
 				return nil, false
 			}
