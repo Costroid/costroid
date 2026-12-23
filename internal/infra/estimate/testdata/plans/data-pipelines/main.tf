@@ -157,6 +157,15 @@ resource "google_database_migration_service_migration_job" "from_oracle" {
   destination      = google_database_migration_service_connection_profile.target.name
 }
 
+# A second job, whose changes start at the first step of their price again.
+resource "google_database_migration_service_migration_job" "from_oracle_again" {
+  location         = "europe-west3"
+  migration_job_id = "from-oracle-again"
+  type             = "CONTINUOUS"
+  source           = google_database_migration_service_connection_profile.oracle.name
+  destination      = google_database_migration_service_connection_profile.target.name
+}
+
 resource "google_database_migration_service_migration_job" "from_mysql" {
   location         = "europe-west3"
   migration_job_id = "from-mysql"

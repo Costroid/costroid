@@ -26,8 +26,11 @@ resources:
     cdc_gb: 300
     backfill_gb: 900
   google_database_migration_service_migration_job.from_oracle:
-    cdc_gb: 40
+    cdc_gb: 2600
     backfill_gb: 1200
+  google_database_migration_service_migration_job.from_oracle_again:
+    cdc_gb: 1000
+    backfill_gb: 0
   google_storage_transfer_job.from_files:
     transferred_gb: 5000
   google_storage_transfer_job.to_files:

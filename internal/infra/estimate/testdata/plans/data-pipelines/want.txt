@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 4100.35116
+month 2026-12, 744 hours; before 0, after 15521.15116
 google_data_loss_prevention_discovery_config.tables
   after data profiled: 3000 GiB x 0.041 USD = 123 USD, BA67-4DB8-00630 in global, assumed_usage: profiled_gb is 3000, from the usage file's google_data_loss_prevention_discovery_config.tables
   note on subscription: An organization with a discovery subscription pays for the subscription and not for the data. State 0 then.
@@ -27,10 +27,15 @@ google_database_migration_service_migration_job.from_elsewhere
 google_database_migration_service_migration_job.from_mysql
   priced elsewhere migration: Google charges nothing for a migration from MySQL or PostgreSQL to a database of the same kind.
 google_database_migration_service_migration_job.from_oracle
-  after changes: 40 GiB x 3.23 USD = 129.2 USD, 27F1-68AC-3B4A0 in europe-west3, assumed_usage: cdc_gb is 40, from the usage file's google_database_migration_service_migration_job.from_oracle
+  after changes: 2500 GiB x 3.23 USD = 8075 USD, 27F1-68AC-3B4A0 in europe-west3, assumed_usage: cdc_gb is 2600, from the usage file's google_database_migration_service_migration_job.from_oracle
+  after changes next 2500 gib: 100 GiB x 2.45 USD = 245 USD, 27F1-68AC-3B4A2500 in europe-west3, assumed_usage: cdc_gb is 2600, from the usage file's google_database_migration_service_migration_job.from_oracle
   after backfill: 1200 GiB x 0.69 USD = 828 USD, 6550-2E67-D9C7500 in europe-west3, assumed_usage: backfill_gb is 1200, from the usage file's google_database_migration_service_migration_job.from_oracle
-  note on price steps: Google counts the use of the whole billing account towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
   note on free backfill: Google takes the first 500 GiB of backfill of each month off the bill of a billing account. The estimate states the price without it.
+  note on price steps: Google's page says that it bills by the migration job, so the estimate starts the price of changes at its first step for each job. If Google adds up the jobs of a billing account, the bill is lower.
+google_database_migration_service_migration_job.from_oracle_again
+  after changes: 1000 GiB x 3.23 USD = 3230 USD, 27F1-68AC-3B4A0 in europe-west3, assumed_usage: cdc_gb is 1000, from the usage file's google_database_migration_service_migration_job.from_oracle_again
+  note on free backfill: Google takes the first 500 GiB of backfill of each month off the bill of a billing account. The estimate states the price without it.
+  note on price steps: Google's page says that it bills by the migration job, so the estimate starts the price of changes at its first step for each job. If Google adds up the jobs of a billing account, the bill is lower.
 google_dataflow_flex_template_job.flex
   after vcpus: 50 Hours x 0.0773 USD = 3.865 USD, 3AA0-C90D-FCC60 in europe-west3, defaulted_attribute: job_type defaulted to batch: the plan does not say if the job is a batch or a streaming one, vcpu_hours is 50, from the usage file's google_dataflow_flex_template_job.flex
   after memory: 200 GiB-Hours x 0.00491 USD = 0.982 USD, 56E5-01EC-00010 in europe-west3, defaulted_attribute: job_type defaulted to batch: the plan does not say if the job is a batch or a streaming one, memory_gb_hours is 200, from the usage file's google_dataflow_flex_template_job.flex
