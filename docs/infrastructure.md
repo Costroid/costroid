@@ -2447,7 +2447,7 @@ Terraform needs one credential, for your cloud, to read your resources and your 
 
 1. Run `costroid init github --agent none`, or copy the recipe to `.github/workflows/costroid.yml`.
 2. Set `TF_DIRECTORY` in the workflow to the directory you run `terraform` in. `init` writes it where one directory alone holds Terraform, apart from modules, examples and tests. Otherwise the file says `infra`, and `init` names the directories it found.
-3. Set the repository secrets of the plan step, which `init` lists, to a credential that can read and change nothing. For AWS they are `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. The plan runs with `-lock=false`, so it writes no state lock.
+3. Set the repository secrets of the plan step, which `init` lists, to [a credential that can only read](#make-a-credential-that-can-only-read). For AWS they are `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. The plan runs with `-lock=false`, so it writes no state lock.
 4. Open a pull request.
 
 `init` reads two more things from your Terraform:
@@ -2466,6 +2466,49 @@ The check and the comment then open with the estimate:
 To see a first comment before you make a key, leave out step 3. In place of step 2, set `TF_DIRECTORY` to `infra` and save the `main.tf` of [a first figure](#a-first-figure) as `infra/main.tf`. It plans a server and a NAT gateway with no AWS account.
 
 The check is neutral until you set a limit. [Hold what a change adds](#hold-what-a-change-adds) sets one on the change, and [the policy](#the-policy) one on the whole month. The check then opens with that rule, and fails when a pull request goes over it.
+
+### Make a credential that can only read
+
+A plan reads each resource your Terraform names, and the state. It changes neither here, since the workflow plans with `-lock=false`. Run the commands of your cloud with your own rights, and put your own names in place of `my-project` and the words in `<>`.
+
+**AWS.** The last command prints `AccessKeyId`, which is `AWS_ACCESS_KEY_ID`, and `SecretAccessKey`, which is `AWS_SECRET_ACCESS_KEY`:
+
+```sh
+aws iam create-user --user-name costroid-plan
+aws iam attach-user-policy --user-name costroid-plan \
+  --policy-arn arn:aws:iam::aws:policy/ReadOnlyAccess
+aws iam create-access-key --user-name costroid-plan
+```
+
+[`ReadOnlyAccess`](https://docs.aws.amazon.com/aws-managed-policy/latest/reference/ReadOnlyAccess.html) reads every object in your S3 buckets, the state among them (version 193, read 2026-12-23). To give less, start from a user with no policy and add the reads the plan's log asks for. Three things need a right more:
+
+- Terraform that manages the value of a secret in Secrets Manager: `secretsmanager:GetSecretValue` on that secret.
+- State or data under a KMS key of your own: `kms:Decrypt` on that key.
+- A provider block with `assume_role`: `sts:AssumeRole` on that role. The role then reads, so it is the one to keep to reading.
+
+**Azure.** The command prints three of the four values: `appId` is `ARM_CLIENT_ID`, `password` is `ARM_CLIENT_SECRET` and `tenant` is `ARM_TENANT_ID`. The fourth, `ARM_SUBSCRIPTION_ID`, is your subscription's id:
+
+```sh
+az ad sp create-for-rbac --name costroid-plan --role Reader \
+  --scopes "/subscriptions/<subscription id>"
+```
+
+- For state in Azure Storage, give the identity the role Storage Blob Data Reader on the container too, and set `ARM_USE_AZUREAD: "true"` in the plan step's `env`. Otherwise Terraform asks for the storage account's key, which Reader does not give.
+- Version 4 of the provider registers Azure's services in your subscription before it plans, and Reader may not. `init` sets `ARM_RESOURCE_PROVIDER_REGISTRATIONS` to `none`, unless your Terraform holds a setting of its own. For version 3, set `ARM_SKIP_PROVIDER_REGISTRATION` to `"true"` in its place. Version 5 registers none.
+
+**Google Cloud.** The file the last command writes is `GOOGLE_CREDENTIALS`:
+
+```sh
+gcloud iam service-accounts create costroid-plan --project=my-project
+gcloud projects add-iam-policy-binding my-project --role=roles/viewer \
+  --member="serviceAccount:costroid-plan@my-project.iam.gserviceaccount.com"
+gcloud iam service-accounts keys create costroid-plan.json \
+  --iam-account=costroid-plan@my-project.iam.gserviceaccount.com
+```
+
+Set the secret with `gh secret set GOOGLE_CREDENTIALS <costroid-plan.json`, and delete the file. For state in Cloud Storage, give the account the role `roles/storage.objectViewer` on that bucket.
+
+An organization made since 2024-05-03 [allows no such key](https://docs.cloud.google.com/resource-manager/docs/manage-baseline-constraints) unless its administrator lifts the rule (read 2026-12-23). [Sign in with no stored key](#sign-in-another-way) there.
 
 ### Sign in another way
 
@@ -2505,6 +2548,8 @@ The comment then says that there is no estimate, and the log of the plan step sa
 | `No such file or directory`, for the working directory | Set `TF_DIRECTORY` to a directory of the repository. |
 | `No value for required variable` | Terraform reads no `prod.tfvars` by itself. Add `-var-file=prod.tfvars` to the `terraform plan` line, or set `TF_VAR_<name>` in the step's `env`, from a secret where the value is one. |
 | `Unsupported Terraform Core version` | Under `hashicorp/setup-terraform`, add a `with` block whose `terraform_version` names yours. |
+| `AccessDenied`, `AuthorizationFailed` or `Error 403` | The credential signs in and may not read what the log names. Add that read to it. [Make a credential that can only read](#make-a-credential-that-can-only-read) lists what the clouds' own reading roles leave out. |
+| `Terraform does not have the necessary permissions to register Resource Providers` | Version 4 of Azure's provider asks for more than reading. Set `ARM_RESOURCE_PROVIDER_REGISTRATIONS: none` in the step's `env`. |
 | `domain not allowed`, in the log of `harden-runner` | Add the host to `allowed-endpoints`: your private registry, or `app.terraform.io:443` where HCP Terraform keeps your state. That state also needs a token, in `TF_TOKEN_app_terraform_io` in the step's `env`. |
 
 The workflow plans one directory. In a repository with one directory for each environment, name the one whose cost you want on the pull request.

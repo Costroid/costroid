@@ -19,36 +19,43 @@ type planSignIn struct {
 	hosts               []string
 	backend, stateHost  string
 	priceKey, planNeeds string
+	// gitlabNeeds is what init says of it where GitLab's template plans.
+	gitlabNeeds string
 }
 
 var planSignIns = map[string]planSignIn{
 	"azurerm": {
-		secrets:   []string{"ARM_CLIENT_ID", "ARM_CLIENT_SECRET", "ARM_SUBSCRIPTION_ID", "ARM_TENANT_ID"},
-		hosts:     []string{"login.microsoftonline.com:443", "management.azure.com:443", "prices.azure.com:443"},
-		backend:   "azurerm",
-		stateHost: "*.blob.core.windows.net:443",
-		planNeeds: "The plan step runs terraform in infra/. Set TF_DIRECTORY in the workflow to your own directory. The Terraform is Azure's, so the four secrets below hold an Azure identity that can only read, and only the plan step gets them: Costroid's step does not. For a sign-in with no stored secret, https://docs.costroid.com/infrastructure#sign-in-another-way shows the change.",
+		secrets:     []string{"ARM_CLIENT_ID", "ARM_CLIENT_SECRET", "ARM_SUBSCRIPTION_ID", "ARM_TENANT_ID"},
+		hosts:       []string{"login.microsoftonline.com:443", "management.azure.com:443", "prices.azure.com:443"},
+		backend:     "azurerm",
+		stateHost:   "*.blob.core.windows.net:443",
+		planNeeds:   "The plan step runs terraform in infra/. Set TF_DIRECTORY in the workflow to your own directory. The Terraform is Azure's, so the four secrets below hold an Azure identity that can only read, and only the plan step gets them: Costroid's step does not. For a sign-in with no stored secret, https://docs.costroid.com/infrastructure#sign-in-another-way shows the change.",
+		gitlabNeeds: "The job costroid:terraform runs terraform in infra/. Set TF_DIRECTORY in the template to your own directory. The Terraform is Azure's, so set ARM_CLIENT_ID, ARM_CLIENT_SECRET, ARM_TENANT_ID and ARM_SUBSCRIPTION_ID as CI/CD variables, to an identity that can only read. https://docs.costroid.com/gitlab-infrastructure#sign-in-to-your-cloud has a sign-in with no stored secret.",
 	},
 	"google": {
-		secrets:   []string{"GOOGLE_CREDENTIALS"},
-		hosts:     []string{"*.googleapis.com:443"},
-		priceKey:  "COSTROID_GCP_API_KEY",
-		planNeeds: "The plan step runs terraform in infra/. Set TF_DIRECTORY in the workflow to your own directory. The Terraform is Google Cloud's, so GOOGLE_CREDENTIALS holds the key of a service account that can only read, and only the plan step gets it. COSTROID_GCP_API_KEY opens Google's public price list and nothing in your project, and only Costroid's step gets it: https://docs.costroid.com/infrastructure#make-a-google-api-key shows how to make one. For a sign-in with no stored key, https://docs.costroid.com/infrastructure#sign-in-another-way shows the change.",
+		secrets:     []string{"GOOGLE_CREDENTIALS"},
+		hosts:       []string{"*.googleapis.com:443"},
+		priceKey:    "COSTROID_GCP_API_KEY",
+		planNeeds:   "The plan step runs terraform in infra/. Set TF_DIRECTORY in the workflow to your own directory. The Terraform is Google Cloud's, so GOOGLE_CREDENTIALS holds the key of a service account that can only read, and only the plan step gets it. COSTROID_GCP_API_KEY opens Google's public price list and nothing in your project, and only Costroid's step gets it: https://docs.costroid.com/infrastructure#make-a-google-api-key shows how to make one. For a sign-in with no stored key, https://docs.costroid.com/infrastructure#sign-in-another-way shows the change.",
+		gitlabNeeds: "The job costroid:terraform runs terraform in infra/. Set TF_DIRECTORY in the template to your own directory. The Terraform is Google Cloud's, so set GOOGLE_CREDENTIALS as a CI/CD variable, to the key of a service account that can only read. Set COSTROID_GCP_API_KEY too: it opens Google's public price list and nothing in your project. https://docs.costroid.com/gitlab-infrastructure#sign-in-to-your-cloud has a sign-in with no stored key.",
 	},
 }
 
 var (
 	// cloudBlock is a block that names a cloud by its provider: the provider's
 	// own, or a resource or a data source of it.
-	cloudBlock     = regexp.MustCompile(`(?m)^\s*(?:provider\s+"(aws|azurerm|azapi|google)(?:-beta)?"|(?:resource|data)\s+"(aws|azurerm|azapi|google)_)`)
-	stateBackend   = regexp.MustCompile(`(?m)^\s*backend\s+"([a-z]+)"`)
-	askedRelease   = regexp.MustCompile(`(?m)^\s*required_version\s*=\s*"\s*(=|~>)?\s*([0-9]+\.[0-9]+\.[0-9]+)\s*"`)
-	releaseAlone   = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)
-	planHostsNote  = regexp.MustCompile(`(?m)^( +# Block mode: the job reaches only these hosts\. ).*(?:\n +#.*)*$`)
-	planHosts      = regexp.MustCompile(`(?m)^( +)\*\.amazonaws\.com:443$`)
-	planCredential = regexp.MustCompile(`(?m)^( +)AWS_ACCESS_KEY_ID: .*\n +AWS_SECRET_ACCESS_KEY: .*$`)
-	estimateInputs = regexp.MustCompile(`(?m)^( +)with:\n +stage: estimate$`)
-	setupTerraform = regexp.MustCompile(`(?m)^(?: +#.*\n)*( +- uses: hashicorp/setup-terraform@.*)$`)
+	cloudBlock   = regexp.MustCompile(`(?m)^\s*(?:provider\s+"(aws|azurerm|azapi|google)(?:-beta)?"|(?:resource|data)\s+"(aws|azurerm|azapi|google)_)`)
+	stateBackend = regexp.MustCompile(`(?m)^\s*backend\s+"([a-z]+)"`)
+	askedRelease = regexp.MustCompile(`(?m)^\s*required_version\s*=\s*"\s*(=|~>)?\s*([0-9]+\.[0-9]+\.[0-9]+)\s*"`)
+	// ownRegistration is the provider's setting for the services it registers in
+	// the subscription, under the name of its version 4 or of the ones before.
+	ownRegistration = regexp.MustCompile(`(?m)^\s*(?:resource_provider_registrations|skip_provider_registration)\s*=`)
+	releaseAlone    = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)
+	planHostsNote   = regexp.MustCompile(`(?m)^( +# Block mode: the job reaches only these hosts\. ).*(?:\n +#.*)*$`)
+	planHosts       = regexp.MustCompile(`(?m)^( +)\*\.amazonaws\.com:443$`)
+	planCredential  = regexp.MustCompile(`(?m)^( +)AWS_ACCESS_KEY_ID: .*\n +AWS_SECRET_ACCESS_KEY: .*$`)
+	estimateInputs  = regexp.MustCompile(`(?m)^( +)with:\n +stage: estimate$`)
+	setupTerraform  = regexp.MustCompile(`(?m)^(?: +#.*\n)*( +- uses: hashicorp/setup-terraform@.*)$`)
 )
 
 // terraformSettings is what init reads from the Terraform it found and writes
@@ -60,6 +67,9 @@ type terraformSettings struct {
 	// version is the release of Terraform it asks for, where the newest may not
 	// be one it takes.
 	version string
+	// registers is true where the Terraform says itself which services Azure's
+	// provider registers.
+	registers bool
 }
 
 // readPlan reads the settings from the Terraform in the directories found. The
@@ -80,6 +90,7 @@ func readPlan(root string, found foundTerraform) terraformSettings {
 			for _, match := range cloudBlock.FindAllSubmatch(source, -1) {
 				clouds = append(clouds, strings.Replace(string(match[1])+string(match[2]), "azapi", "azurerm", 1))
 			}
+			settings.registers = settings.registers || ownRegistration.Match(source)
 			if match := stateBackend.FindSubmatch(source); match != nil {
 				settings.state = string(match[1])
 			}
@@ -128,6 +139,12 @@ func (s terraformSettings) lines() []recipeLine {
 	var credential []string
 	for _, name := range signIn.secrets {
 		credential = append(credential, fromSecret(name))
+	}
+	if s.cloud == "azurerm" && !s.registers {
+		// Version 4 of the provider registers services before each plan, which an
+		// identity that can only read may not. Version 5 does not, and version 3
+		// does not read the variable.
+		credential = append(credential, "ARM_RESOURCE_PROVIDER_REGISTRATIONS: none")
 	}
 	lines = append(lines,
 		recipeLine{planHostsNote, "The last ones are\n      # Terraform's and the cloud's own."},

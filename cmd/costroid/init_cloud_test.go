@@ -58,6 +58,56 @@ func TestInitWritesTheSignInOfTheCloudItFinds(t *testing.T) {
 	}
 }
 
+// TestInitKeepsAzuresProviderFromRegistering runs init over Terraform of Azure.
+// Version 4 of the provider registers services before a plan, which an identity
+// that can only read may not, and refuses the variable beside its older setting.
+func TestInitKeepsAzuresProviderFromRegistering(t *testing.T) {
+	for provider, want := range map[string]bool{
+		"provider \"azurerm\" {\n  features {}\n}\n":                                             true,
+		"provider \"azurerm\" {\n  # skip_provider_registration = true\n}\n":                     true,
+		"provider \"azurerm\" {\n  skip_provider_registration = true\n}\n":                       false,
+		"provider \"azurerm\" {\n  resource_provider_registrations = \"core\"\n}\n":              false,
+		"provider \"aws\" {\n}\n":                                                                false,
+		"provider \"azurerm\" {\n}\nvariable \"note_on_resource_provider_registrations\" {\n}\n": true,
+	} {
+		workflow, _ := initPlanWorkflow(t, map[string]string{"main.tf": provider})
+		_, plan, _ := strings.Cut(string(workflow), "      - name: Plan\n")
+		plan, _, _ = strings.Cut(plan, "        run: |\n")
+		if held := strings.Contains(plan, "\n          ARM_RESOURCE_PROVIDER_REGISTRATIONS: none\n"); held != want {
+			t.Errorf("with %q the plan step sets the registrations: %t, want %t:\n%s", provider, held, want, plan)
+		}
+	}
+}
+
+// TestInitNamesTheCloudsVariablesOnGitLab runs init for GitLab over the
+// Terraform of each cloud. It names that cloud's variables and no other's.
+func TestInitNamesTheCloudsVariablesOnGitLab(t *testing.T) {
+	names := map[string][]string{
+		"aws":     {"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"},
+		"azurerm": {"ARM_CLIENT_ID", "ARM_CLIENT_SECRET", "ARM_TENANT_ID", "ARM_SUBSCRIPTION_ID"},
+		"google":  {"GOOGLE_CREDENTIALS", "COSTROID_GCP_API_KEY"},
+	}
+	for cloud := range names {
+		root := t.TempDir()
+		writeFile(t, filepath.Join(root, "infra", "main.tf"), "provider \""+cloud+"\" {\n}\n")
+		code, stdout, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "gitlab", "--agent", noAgent)
+		if code != 0 {
+			t.Fatalf("%s: exit %d: %s", cloud, code, stderr)
+		}
+		said := strings.Join(strings.Fields(stdout+stderr), " ")
+		if !strings.Contains(said, "in infra/, the one directory of Terraform init found.") {
+			t.Errorf("%s: init does not name the directory: %s", cloud, said)
+		}
+		for of, variables := range names {
+			for _, name := range variables {
+				if held := strings.Contains(said, name); held != (of == cloud) {
+					t.Errorf("%s: init names %s: %t", cloud, name, held)
+				}
+			}
+		}
+	}
+}
+
 // TestInitKeepsTheTerraformTheRepositoryAsksFor runs init where the newest
 // Terraform may not be one the configuration takes. A constraint the newest
 // meets, or one init does not read, leaves the step as it is shipped.
