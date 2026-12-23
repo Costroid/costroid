@@ -28,6 +28,8 @@ const cheaperSchema = "costroid.cheaper/v1"
 const (
 	// RunsSame is the same offer: the provider makes the change in place.
 	RunsSame = "same"
+	// RunsRestart is the same offer, for a change that takes the resource down.
+	RunsRestart = "restart"
 	// RunsUpgrade is an upgrade to plan and test.
 	RunsUpgrade = "upgrade"
 	// RunsNone is no offer: the change would replace the resource.
@@ -83,7 +85,7 @@ type Cheaper struct {
 	Page string `yaml:"page"`
 	Read string `yaml:"read"`
 	// Running is what a resource that runs before the change is offered:
-	// RunsSame, RunsUpgrade or RunsNone.
+	// RunsSame, RunsRestart, RunsUpgrade or RunsNone.
 	Running string `yaml:"running"`
 	// StackReplaces says that CloudFormation replaces a resource that runs for
 	// the change, so one that a stack holds gets no offer.
@@ -92,6 +94,9 @@ type Cheaper struct {
 	// as "pays for Extended Support", and what its new version is a version of.
 	Now     string `yaml:"now"`
 	Product string `yaml:"product"`
+	// Down is the sentence that says when a restart takes a resource that runs
+	// down.
+	Down string `yaml:"down"`
 	// Support says that the value offered is a version whose standard support
 	// ends on the day its table states.
 	Support bool `yaml:"support"`
@@ -186,10 +191,12 @@ func (c Cheaper) unsound() string {
 		return "needs the https url of the provider's page and the day it was read"
 	case !cheaperSentence.MatchString(c.Keeps) || !strings.HasSuffix(c.Keeps, "."):
 		return "needs a sentence that says what stays the same"
-	case !slices.Contains([]string{RunsSame, RunsUpgrade, RunsNone}, c.Running):
-		return "needs running: same, upgrade or none"
+	case !slices.Contains([]string{RunsSame, RunsRestart, RunsUpgrade, RunsNone}, c.Running):
+		return "needs running: same, restart, upgrade or none"
 	case (c.Running == RunsUpgrade) != (c.Now != "") || (c.Now != "") != (c.Product != ""):
 		return "needs now and product where running is upgrade, and nowhere else"
+	case (c.Running == RunsRestart) != (c.Down != "") || c.Down != "" && !(cheaperSentence.MatchString(c.Down) && strings.HasSuffix(c.Down, ".")):
+		return "needs down, a sentence, where running is restart, and nowhere else"
 	}
 	if c.MadeFrom && (len(c.PaidBy) == 0 || c.Running != RunsNone) {
 		return "needs paid_by and running: none where made_from is set"

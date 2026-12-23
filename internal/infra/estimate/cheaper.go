@@ -101,7 +101,11 @@ func (r *Result) cheaper(o Options, m *mapping.Mapping, rule mapping.Cheaper, re
 	if runs && (rule.Running == mapping.RunsNone || rule.StackReplaces && resource.CloudFormation != nil) {
 		return nil, true, nil
 	}
-	found, known, err := m.OfferOf(rule, inPlace(o.Plan, o.Usage, resource, resource.After, true, r.Hours, o.At))
+	in := inPlace(o.Plan, o.Usage, resource, resource.After, true, r.Hours, o.At)
+	// A reference that picks one of several by the resource's own key counts as
+	// stated here, as it does for the ones that pay.
+	in.ReferrerByKey = nil
+	found, known, err := m.OfferOf(rule, in)
 	if found == nil || err != nil {
 		return nil, known, err
 	}

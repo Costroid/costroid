@@ -96,3 +96,24 @@ resource "azurerm_managed_disk" "replica" {
   create_option        = "Empty"
   disk_size_gb         = 64
 }
+
+# Two Premium SSDs of a machine in zone 1. The first asks for no host caching,
+# as Premium SSD v2 has none.
+resource "azurerm_managed_disk" "journal" {
+  for_each             = { journal = 128, tables = 1024 }
+  name                 = each.key
+  location             = azurerm_resource_group.main.location
+  resource_group_name  = azurerm_resource_group.main.name
+  storage_account_type = "Premium_LRS"
+  create_option        = "Empty"
+  disk_size_gb         = each.value
+  zone                 = "1"
+}
+
+resource "azurerm_virtual_machine_data_disk_attachment" "journal" {
+  for_each           = { journal = "None", tables = "ReadOnly" }
+  managed_disk_id    = azurerm_managed_disk.journal[each.key].id
+  virtual_machine_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example/providers/Microsoft.Compute/virtualMachines/database"
+  lun                = 0
+  caching            = each.value
+}

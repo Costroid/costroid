@@ -27,6 +27,8 @@ var unreleased = []struct{ page, line string }{
 	{"otlp.md", "| `costroid.web_searches` |"},
 	{"reconcile.md", "Web searches are no tokens,"},
 	{"infrastructure.md", "| `aws_ebs_volume` that states no `type` |"},
+	{"infrastructure.md", "| `aws_db_instance` with PostgreSQL, MySQL or MariaDB, and"},
+	{"infrastructure.md", "| `azurerm_managed_disk` of `Premium_LRS` that states its zone"},
 	{"infrastructure.md", "| `azurerm_service_plan` of size `S1` to `S3`"},
 }
 

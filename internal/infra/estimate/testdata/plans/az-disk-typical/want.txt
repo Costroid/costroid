@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 1354.4316096
+month 2026-12, 744 hours; before 0, after 1593.0556096
 azurerm_managed_disk.archive
   after disk: 1 Months x 4.784 USD = 4.784 USD, 24acd85f-3054-4be6-8d73-e4d53c633266/DZH015938584/FCB2/S6 LRS Disk/Consumption/0 in westeurope, complete
   after transactions: 250 10000 Units x 0.00096 USD = 0.24 USD, d7ac27f7-8e4c-4cdd-857f-903e3742239e/DZH1D7A0E905/50CE/S6 LRS Disk Operations/Consumption/0 in westeurope, assumed_usage: transactions is 2500000, from the usage file's azurerm_managed_disk.archive
@@ -8,6 +8,10 @@ azurerm_managed_disk.database
   left out burst transactions: Bursting is billed for each 10,000 transactions past the disk's own IOPS, which depend on load the plan does not state.
 azurerm_managed_disk.fast
   after disk: 1 Months x 398.128 USD = 398.128 USD, 8e749846-bed2-4dc4-89ad-c78a9de59ec8/DZH88A6294B0/4E04/P40 LRS Disk/Consumption/0 in westeurope, complete
+azurerm_managed_disk.journal["journal"]
+  after disk: 1 Months x 30.416 USD = 30.416 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, complete
+azurerm_managed_disk.journal["tables"]
+  after disk: 1 Months x 208.208 USD = 208.208 USD, 2eb0f417-0fbf-4419-8dd7-1ce6da8492a1/DZHC8E2B9C80/A058/P30 LRS Disk/Consumption/0 in westeurope, complete
 azurerm_managed_disk.logs
   after disk: 1 Months x 45.408 USD = 45.408 USD, 80c0abe5-9fc4-4883-8582-8da2586d4662/DZHD16364C1D/8D32/E15 ZRS Disk/Consumption/0 in westeurope, complete
   after transactions: 12 10000 Units x 0.00304 USD = 0.03648 USD, f2ca3558-a558-4d65-88e7-c3a3ade484c4/DZHDF818347A/6593/E15 ZRS Disk Operations/Consumption/0 in westeurope, assumed_usage: transactions is 120000, from the usage file's azurerm_managed_disk.logs
@@ -23,3 +27,7 @@ azurerm_managed_disk.v2
   after premium ssd v2 throughput: 130200 Hours x 0.00009168 USD = 11.936736 USD, a0ea4f3c-6bc5-4f6f-8d59-f25592a660da/DZH27E498FB4/04A1/Premium LRS Provisioned Throughput (MBps)/Consumption/125 in westeurope, complete
 azurerm_resource_group.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_virtual_machine_data_disk_attachment.journal["journal"]
+  free: https://azure.microsoft.com/en-us/pricing/details/managed-disks/ azurerm_managed_disk
+azurerm_virtual_machine_data_disk_attachment.journal["tables"]
+  free: https://azure.microsoft.com/en-us/pricing/details/managed-disks/ azurerm_managed_disk

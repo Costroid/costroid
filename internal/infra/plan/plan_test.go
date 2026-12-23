@@ -189,6 +189,9 @@ func TestWithSetsOneAttributeAndLeavesTheObjectAsItWas(t *testing.T) {
 	if version, engine, iops := read(object, "version"), read(object, "engine"), read(object, "disk[0].iops"); version.State != Unknown || engine.Raw != "postgres" || !engine.Sensitive || iops.State != Unknown {
 		t.Errorf("the object changed: %+v, %+v, %+v", version, engine, iops)
 	}
+	if !changed.Given("disk") || !changed.Given("on") || changed.Given("size") || object.Given("version") {
+		t.Error("Given does not name what With set, and nothing else")
+	}
 	if _, err := object.With("disk[", "gp3"); err == nil {
 		t.Error("a malformed path was set")
 	}

@@ -831,7 +831,7 @@ func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Obje
 			return p.Referenced(resource, path, resourceType)
 		},
 		Configured: func(name string) bool {
-			return p.Configured(resource, name)
+			return object.Given(name) || p.Configured(resource, name)
 		},
 		Refers: func(path string) bool {
 			return p.Refers(resource, path)

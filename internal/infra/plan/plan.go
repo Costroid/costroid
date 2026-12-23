@@ -621,6 +621,8 @@ type Object struct {
 	// body's properties, or in the typeProperties of one of its objects, stand
 	// beside those around them.
 	flat bool
+	// given are the attributes With has set, a line each.
+	given string
 }
 
 // State says what a plan knows of an attribute.
@@ -687,8 +689,12 @@ func (o Object) With(path string, value any) (Object, error) {
 	}
 	o.value = replaced(o.value, steps, value)
 	o.unknown, o.sensitive = cleared(o.unknown, steps), cleared(o.sensitive, steps)
+	o.given += steps[0].key + "\n"
 	return o, nil
 }
+
+// Given says whether With set the attribute name, or a part of it.
+func (o Object) Given(name string) bool { return strings.Contains("\n"+o.given, "\n"+name+"\n") }
 
 // replaced is a copy of the value with the one the steps lead to set.
 func replaced(value any, steps []step, to any) any {
