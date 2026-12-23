@@ -291,6 +291,7 @@ types:
         items:
           id: {from: LaunchTemplateId, to: [aws_launch_template], later: true}
           name: {from: LaunchTemplateName, to: [aws_launch_template], later: true}
+      max_size: MaxSize
       min_size: MinSize
       mixed_instances_policy:
         from: MixedInstancesPolicy

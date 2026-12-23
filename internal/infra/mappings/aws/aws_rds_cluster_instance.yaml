@@ -4,6 +4,10 @@ type: aws_rds_cluster_instance
 provider_version: 6.75.0
 schema_version: 0
 sources:
+  - url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/USER_PerfInsights.Enabling.html
+    retrieved: 2026-12-08
+    for: an instance takes Performance Insights and its retention from the cluster
+    quote: "Cluster level settings apply to all DB instances in the cluster."
   - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
     retrieved: 2026-12-15
     for: the attribute paths, from terraform providers schema -json
@@ -90,13 +94,16 @@ usage:
     unit: vCPU-Hours
     description: The vCPU-hours of CPU credits a burstable instance spends past its baseline in a month.
 let:
-  version: 'known("engine_version") ? attr("engine_version") : ref_attr("cluster_identifier", "aws_rds_cluster", "engine_version", "latest")'
+  # The cluster decides these for its instances. One whose configuration leaves a
+  # setting out shows the old value until the apply, though the change moves the
+  # cluster's.
+  version: 'known("engine_version") && (configured("engine_version") || !ref_moves("cluster_identifier", "aws_rds_cluster", "engine_version")) ? attr("engine_version") : ref_attr("cluster_identifier", "aws_rds_cluster", "engine_version", "latest")'
   # AWS takes 5.7 and 8.0 alone for Aurora MySQL version 2 and version 3.
   major: 'attr("engine") + " " + (version.contains("mysql_aurora.") ? version.split("mysql_aurora.")[1].split(".")[0] : attr("engine") == "aurora-mysql" && version.startsWith("8.0") ? "3" : attr("engine") == "aurora-mysql" && version.startsWith("5.7") ? "2" : version.split(".")[0])'
   serverless: 'attr("instance_class") == "db.serverless"'
   advanced: 'ref_attr("cluster_identifier", "aws_rds_cluster", "database_insights_mode", "standard") == "advanced"'
-  insights_on: 'stands("performance_insights_enabled") ? attr("performance_insights_enabled") : ref_attr("cluster_identifier", "aws_rds_cluster", "performance_insights_enabled", false)'
-  retention: 'stands("performance_insights_retention_period", "performance_insights_enabled") ? attr("performance_insights_retention_period") : ref_attr("cluster_identifier", "aws_rds_cluster", "performance_insights_retention_period", 7)'
+  insights_on: 'stands("performance_insights_enabled") && (configured("performance_insights_enabled") || !ref_moves("cluster_identifier", "aws_rds_cluster", "performance_insights_enabled")) ? attr("performance_insights_enabled") : ref_attr("cluster_identifier", "aws_rds_cluster", "performance_insights_enabled", false)'
+  retention: 'stands("performance_insights_retention_period", "performance_insights_enabled") && (configured("performance_insights_retention_period") || !ref_moves("cluster_identifier", "aws_rds_cluster", "performance_insights_retention_period")) ? attr("performance_insights_retention_period") : ref_attr("cluster_identifier", "aws_rds_cluster", "performance_insights_retention_period", 7)'
   kept: '!advanced && insights_on && retention > 7'
   months: '(retention + 30) / 31'
 location: 'known("availability_zone") ? location("availability_zone") : configured("db_subnet_group_name") ? location_of_subnets_via("db_subnet_group_name", "aws_db_subnet_group", "subnet_ids") : location_of_subnets_via("cluster_identifier", "aws_rds_cluster", "db_subnet_group_name", "aws_db_subnet_group", "subnet_ids")'

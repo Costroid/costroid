@@ -870,6 +870,9 @@ func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Obje
 		Unlinked: func(resourceType, path string) bool {
 			return p.Unlinked(resource, resourceType, path)
 		},
+		ReferencedMoves: func(path, resourceType, name string) bool {
+			return p.ReferencedMoves(resource, path, resourceType, name)
+		},
 		NamedIn: func(resourceType, path string) bool {
 			return p.NamedIn(resource, resourceType, path)
 		},
