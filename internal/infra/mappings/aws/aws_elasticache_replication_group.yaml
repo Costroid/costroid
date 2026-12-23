@@ -44,6 +44,10 @@ sources:
     retrieved: 2026-12-22
     for: data between a node and a client in another zone is billed at the client alone
     quote: "there is no data transfer charge for traffic in or out of the ElastiCache node itself."
+  - url: https://github.com/aws-solutions-library-samples/cloud-intelligence-dashboards-framework/blob/f64aeb77b61ac26c3a06975a84ab41a0baaad583/dashboards/extended-support-cost-projection/extended-support-cost-projection.yaml
+    retrieved: 2026-12-23
+    for: the bill names each node of a group by the ARN of its cluster, which AWS's own query of the Cost and Usage Report reads
+    quote: "split_part(c.line_item_resource_id, ':', 7) = ecsu.cacheclusterid"
 usage:
   client_cross_zone_gb:
     kind: number
@@ -94,6 +98,12 @@ tables:
       "5": "2029-02-01T00:00:00Z"
       "6": "2030-02-01T00:00:00Z"
 location: region()
+# The bill names the nodes of a group, orders-001 or orders-0001-001, and not
+# the group. FOCUS's public sample data has such rows.
+bill_id:
+  parts:
+    - names: [nodes, extended support]
+      values: 'attr("member_clusters").map(node, attr("arn").split(":replicationgroup:")[0] + ":cluster:" + node)'
 not_priced:
   - name: clients in other zones
     when: '!usage_stated("client_cross_zone_gb")'

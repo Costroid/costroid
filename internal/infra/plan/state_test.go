@@ -199,9 +199,9 @@ func TestAStateHoldsWhatIsMadeElsewhereOnce(t *testing.T) {
 func TestNoErrorOfAStateHoldsAValueOfIt(t *testing.T) {
 	for name, one := range map[string]struct{ text, says string }{
 		"empty":               {"", "the file is empty"},
-		"cut":                 {shownState[:strings.Index(shownState, secret)+4], "does not read past byte"},
-		"no JSON":             {secret, "does not read past byte"},
-		"a text":              {`"` + secret + `"`, "does not read past byte"},
+		"cut":                 {shownState[:strings.Index(shownState, secret)+4], "as the JSON of a state past byte"},
+		"no JSON":             {secret, "as the JSON of a state past byte"},
+		"a text":              {`"` + secret + `"`, "as the JSON of a state past byte"},
 		"two":                 {shownState + rawStateText, "more than one JSON value"},
 		"a shape":             {strings.Replace(shownState, `"mode":"managed"`, `"mode":["`+secret+`"]`, 1), "a shape this release does not read"},
 		"a raw shape":         {strings.Replace(rawStateText, `"name":"this"`, `"name":["`+secret+`"]`, 1), "a shape this release does not read"},

@@ -50,6 +50,8 @@ type savings struct {
 	// ConditionUnknown counts the resources a rule has no answer for because
 	// the state leaves out a value it reads.
 	ConditionUnknown int `json:"condition_unknown"`
+	// ToFollow is all that a tool that reads the bill needs of the object.
+	ToFollow toFollow `json:"to_follow"`
 }
 
 // savingsSum is what the resources of one state, or of all of them, come to.
@@ -319,8 +321,11 @@ func savingsIn(o estimate.Options, result *estimate.Result, names []string) (*sa
 		}
 		offered[state][counted] = append(offered[state][counted], offer)
 	}
-	charged := make([][]estimate.AvoidableCharge, len(names))
-	for _, charge := range result.Avoidable(o) {
+	charged, charges := make([][]estimate.AvoidableCharge, len(names)), result.Avoidable(o)
+	if out.ToFollow, err = following(o, offers.Offers, together, charges); err != nil {
+		return nil, err
+	}
+	for _, charge := range charges {
 		state, address := of(charge.Address)
 		charge.Address = address
 		charged[state] = append(charged[state], charge)

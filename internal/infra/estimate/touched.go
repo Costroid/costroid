@@ -83,7 +83,7 @@ func (r *Result) Touched(o Options, limit int) (Touches, error) {
 		case !changes(resource):
 			out.Unchanged++
 			continue
-		case m.BillID == nil || m.BillID.Off != "":
+		case !m.HasBillID() || m.BillID.Off != "":
 			out.NoRule++
 			continue
 		case resource.Creates():

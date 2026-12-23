@@ -58,5 +58,10 @@
       "reason": "no mapping prices example_widget of example/example yet"
     }
   ],
-  "condition_unknown": 1
+  "condition_unknown": 1,
+  "to_follow": {
+    "as_of": "2026-12-15T12:00:00Z",
+    "currency": "USD",
+    "entries": []
+  }
 }

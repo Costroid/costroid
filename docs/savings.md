@@ -11,7 +11,7 @@ A state holds secrets: database passwords, keys, the user data of your servers. 
 - The state is read on the machine you run the command on. It is sent nowhere, and no copy of it is saved.
 - Costroid asks the public price lists of AWS, Azure and Google Cloud for the prices of a service in a region, such as Amazon RDS in `eu-central-1`. That is all they learn. With [`--prices`](prices.md) the command makes no request at all.
 - No error repeats a value of the state, also when the file is cut short or is no state.
-- The screen and `--json` hold the addresses of resources, and the settings that cost less with their values, such as `gp2`. A value the state marks as sensitive is not among them.
+- The screen and `--json` hold the addresses of resources, and the settings that cost less with their values, such as `gp2`. `--json` also holds the id your provider gave each of those resources, and such an id can hold your account number. A value the state marks as sensitive is not among them.
 - It needs no account with us and no token. For Google Cloud's prices it needs [an API key of your own](infrastructure.md#make-a-google-api-key).
 
 Pipe the state in, as below, and it never becomes a file that someone could commit.
@@ -251,7 +251,43 @@ terraform show -json | costroid infra savings --json - > savings.json
   "look_at": [],
   "avoidable_charges": [],
   "unpriced": [],
-  "condition_unknown": 0
+  "condition_unknown": 0,
+  "to_follow": {
+    "as_of": "2026-12-15T12:00:00Z",
+    "currency": "USD",
+    "entries": [
+      {
+        "bill_ids": [
+          "arn:aws:rds:eu-central-1:123456789012:db:orders"
+        ],
+        "no_bill_id": null,
+        "list_cost_decrease": "148.8",
+        "quality": "complete",
+        "changes": [
+          {
+            "address": "aws_db_instance.orders",
+            "instances": 1,
+            "rule": "rds_postgres_extended_support",
+            "settings": [
+              {
+                "path": "engine_version",
+                "from": "13.20",
+                "to": "15"
+              },
+              {
+                "path": "allow_major_version_upgrade",
+                "from": null,
+                "to": true
+              }
+            ],
+            "add": null,
+            "page": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html",
+            "page_read": "2026-12-22"
+          }
+        ]
+      }
+    ]
+  }
 }
 ```
 
@@ -259,6 +295,23 @@ terraform show -json | costroid infra savings --json - > savings.json
 - `apply.when` is `at_once`, `maintenance_window` or `new_instances`. The last is for a launch template: only an instance made after the apply has the change.
 - `in_sum` is false for a setting that is another way to a saving of the same resource. `list_cost_decrease` at the top holds each resource once, so take it from there and do not add up the entries.
 - `look_at` holds the entries with no figure, `avoidable_charges` the charges by use, and `unpriced` each resource that has no price here, with the reason.
+- `to_follow` is for a tool that reads your bill. It is described below.
 - An amount is text, so that no reader rounds it. None is a saving made.
 
 [The JSON Schema](https://github.com/Costroid/costroid/blob/main/cmd/costroid/testdata/objects/savings.schema.json) describes each field.
+
+### Find a resource on the bill
+
+A saving is real when the bill shows it. For that, `to_follow` names each change by the ids your bill charges it under, so that a tool can read what the resource cost before the change and after it.
+
+- `bill_ids` are whole ids, as `vol-0abc12345def67890` or an ARN. A root volume has another id than its instance, and the nodes of a cache each have their own. [The id on the bill](infrastructure.md#the-id-on-the-bill) lists the forms. Compare them without regard to letter case, and never by a part of one.
+- One entry holds everything that is charged under the same ids. The version of an Aurora cluster and the class of its instances are one, because the bill shows one fall for both.
+- The volumes that one block makes with `count` or `for_each` are one entry too, where they take the same settings. One edit changes them all.
+- `no_bill_id` says why an entry has no id. `form_unknown`: no public page or bill shows how a bill names such a resource, as with Cloud SQL or MemoryDB. `not_in_state`: the state leaves out what the id is made of. `new_resources`: the setting is one of a launch template, and the instances it will reach do not run yet.
+- `list_cost_decrease` is what the changes of the entry take off together at list price. It is null for a charge by use.
+
+The list has no name of a state in it, and nothing that is not in the rest of the object but the ids. To see it alone:
+
+```sh
+jq .to_follow savings.json
+```

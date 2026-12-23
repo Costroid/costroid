@@ -72,7 +72,8 @@ func pageLines(t *testing.T) []string {
 	t.Helper()
 	var lines []string
 	for _, match := range pageLine.FindAllStringSubmatch(read(t, troubleshootingDoc), -1) {
-		lines = append(lines, match[1])
+		// In a table a line's pipe stands behind a backslash.
+		lines = append(lines, strings.ReplaceAll(match[1], `\|`, "|"))
 	}
 	if len(lines) == 0 {
 		t.Fatal("the page quotes no line")

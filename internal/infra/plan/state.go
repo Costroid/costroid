@@ -127,7 +127,7 @@ type rawState struct {
 }
 
 // howToState says what to give.
-const howToState = "give the output of terraform show -json, or of terraform state pull, or of the same command of OpenTofu"
+const howToState = "Give the output of terraform show -json, or of terraform state pull, or of the same command of OpenTofu"
 
 func (s *standing) read(data []byte) error {
 	if len(data) > MaxBytes {
@@ -138,22 +138,22 @@ func (s *standing) read(data []byte) error {
 	if err := decoder.Decode(&keys); err != nil {
 		// The decoder's own words can quote what it stopped at.
 		if errors.Is(err, io.EOF) {
-			return errors.New("the file is empty: the command that writes it failed, or wrote nothing")
+			return errors.New("the file is empty. The command that writes it failed, or wrote nothing")
 		}
-		return fmt.Errorf("the file is not the JSON of a state: it does not read past byte %d. A state keeps its form as JSON alone, so %s", decoder.InputOffset(), howToState)
+		return fmt.Errorf("the file does not read as the JSON of a state past byte %d. A state keeps its form as JSON alone. %s", decoder.InputOffset(), howToState)
 	}
 	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
-		return errors.New("the file holds more than one JSON value: give the output of one command")
+		return errors.New("the file holds more than one JSON value. Give the output of one command")
 	}
 	switch {
 	case keys["encrypted_data"] != nil:
-		return errors.New("OpenTofu encrypted this state: give the output of tofu show -json, which reads it")
+		return errors.New("OpenTofu encrypted this state. Give the output of tofu show -json, which reads it")
 	case ofCloudFormation(data) || ofPulumi(data) || keys["changes"] != nil && keys["format_version"] == nil:
-		return fmt.Errorf("the file is no state of Terraform's or OpenTofu's, which are the ones this command reads: %s", howToState)
+		return fmt.Errorf("the file is no state of Terraform's or OpenTofu's, which are the ones this command reads. %s", howToState)
 	case keys["version"] != nil && keys["format_version"] == nil:
 		return s.raw(data)
 	case keys["format_version"] == nil:
-		return fmt.Errorf("the file states no format_version: %s", howToState)
+		return fmt.Errorf("the file states no format_version. %s", howToState)
 	}
 	var doc struct {
 		FormatVersion    string `json:"format_version"`
@@ -168,7 +168,7 @@ func (s *standing) read(data []byte) error {
 		} `json:"prior_state"`
 	}
 	if !decode(data, &doc) {
-		return fmt.Errorf("the state has a shape this release does not read: %s", howToState)
+		return fmt.Errorf("the state has a shape this release does not read. %s", howToState)
 	}
 	if major, _, _ := strings.Cut(doc.FormatVersion, "."); major != "1" {
 		return errors.New("the state's format_version is not 1.x, which is what this release reads")
@@ -209,10 +209,10 @@ var providerName = regexp.MustCompile(`provider\["([^"]+)"\]`)
 func (s *standing) raw(data []byte) error {
 	var doc rawState
 	if !decode(data, &doc) {
-		return fmt.Errorf("the state has a shape this release does not read: %s", howToState)
+		return fmt.Errorf("the state has a shape this release does not read. %s", howToState)
 	}
 	if doc.Version != 4 {
-		return fmt.Errorf("the state is in version %d of its format, and this release reads version 4: give the output of terraform show -json", doc.Version)
+		return fmt.Errorf("the state is in version %d of its format, and this release reads version 4. Give the output of terraform show -json", doc.Version)
 	}
 	for _, r := range doc.Resources {
 		block := r.Type + "." + r.Name
@@ -224,7 +224,7 @@ func (s *standing) raw(data []byte) error {
 		}
 		name := providerName.FindStringSubmatch(r.Provider)
 		if name == nil {
-			return fmt.Errorf("the state does not say which provider made %s: give the output of terraform show -json", block)
+			return fmt.Errorf("the state does not say which provider made %s. Give the output of terraform show -json", block)
 		}
 		for _, instance := range r.Instances {
 			address := block
@@ -236,7 +236,7 @@ func (s *standing) raw(data []byte) error {
 				address += "[" + key.String() + "]"
 			}
 			if instance.Attributes == nil && instance.AttributesFlat != nil {
-				return fmt.Errorf("the state holds %s as Terraform before 0.12 wrote it: give the output of terraform show -json", address)
+				return fmt.Errorf("the state holds %s as Terraform before 0.12 wrote it. Give the output of terraform show -json", address)
 			}
 			before := len(s.all)
 			s.take(r.Mode, address, instance.Deposed, r.Type, name[1], instance.Attributes, sensitiveOf(instance.Sensitive))
