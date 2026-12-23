@@ -89,7 +89,7 @@ aws_nat_gateway.main  other data transfer                                       
 
 USD 135.102 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 0b1de62dcc2918d0.
 6 parts are left out, and no figure here holds their cost: stderr names each.
-QUALITY complete: the plan states every value; defaulted_attribute: the plan does not know a value until apply, so a stated default stands in.
+QUALITY complete: the plan states every value; defaulted_attribute: the plan does not know a value until apply, or the change takes it out, so a stated default stands in.
 4 parts wait for a value the plan does not hold: costroid infra usage --plan plan.json writes a usage file with a line for each.
 ```
 
@@ -400,6 +400,7 @@ A resource is called by its stack and its logical ID, as `shop/Web`, one of a ne
 - **A change set lists the resources that change.** The month's cost is theirs. The estimate leaves out what stays as it is, and says so on standard error, in its total and in the comment. A budget for the month can fail on such an estimate and [never pass on it](#the-policy). A new stack changes in every resource, so its estimate is whole.
 - **A resource that changes can take its price from one that stays.** An ECS service costs what its task definition asks for, an Auto Scaling group what its launch template does, and an Aurora instance has another price in an I/O-Optimized cluster. Costroid reads the one that stays from the template after the change set, with the stack's parameters, and adds it to no figure. Without the template, or where a condition or another function sets the value, the part it decides is named or takes a stated default.
 - **A value only the deployment knows**, such as an instance type from the Parameter Store, is named. It never counts as zero.
+- **A property you take out of the template.** AWS does not say whether the resource keeps the value it had. The month after the change has the default, and its quality is `defaulted_attribute`, with the property in the reason: `the change takes out Properties.Iops, so a default stands in for it`. To be sure of the figure, state the value you want.
 - **A nested stack** has a change set of its own. Describe it too and write it to the same file. One that is not in the file is named.
 - **Several stacks** go in one file, one after the other. One that has no change beside others that do is left out.
 - **A change set that holds no change** has nothing to price. The command says so and exits 0.
@@ -503,7 +504,7 @@ A resource is called by its type and its name, as `aws:ec2:Instance::web`. The c
 
 - **A value only the update knows** is named. It never counts as zero.
 - **The region** comes from the resource, then from its provider, then from the configuration of the stack, as `aws:region`.
-- **A property you take out of the program** can stay in the cloud. The `aws`, `azure` and `gcp` providers keep a value that the cloud also fills in, such as the IOPS of a gp3 volume, and the preview does not mention it. Costroid reads it from the state, so both months have it. With `aws-native` and `azure-native` the change takes the property away, and the month after it has the default.
+- **A property you take out of the program** can stay in the cloud. The `aws`, `azure` and `gcp` providers keep a value that the cloud also fills in, such as the IOPS of a gp3 volume, and the preview does not mention it. Costroid reads it from the state, so both months have it. With `aws-native` and `azure-native` the change takes the property away, and the month after it has the default. Azure [resets such a property to its default](https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/deployment-modes). AWS does not say what it does, so with `aws-native` the quality is `defaulted_attribute`, and the reason names the property.
 - **A component** has no cost of its own. The resources in it do.
 - **A resource with `protect`** is priced as any other.
 - **Several stacks** go in one file, one preview after the other.

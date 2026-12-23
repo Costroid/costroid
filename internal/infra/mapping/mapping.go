@@ -2646,6 +2646,13 @@ type Part struct {
 	// Withheld, when set, says why the part is left out of the total though
 	// its price is known.
 	Withheld string
+	// TakenOut names the attributes the change takes out that the part reads,
+	// where the cloud does not say whether their values stay. Reasons have a
+	// clause for each.
+	TakenOut []string
+	// Gone says the resource does not have the part with the defaults of
+	// TakenOut in place of the values.
+	Gone bool
 }
 
 // evaluation is the state of one component's programs for one resource.
@@ -2676,6 +2683,9 @@ type evaluation struct {
 	// whatever the value turns out to be.
 	toCome []string
 	strict bool
+	// takenOut names the attributes a program read a default for because the
+	// change takes them out, where the cloud does not say what they become.
+	takenOut []string
 	// optional says the programs are of a part not priced, whose condition
 	// asks known() for the sake of the answer false.
 	optional bool
@@ -2686,11 +2696,31 @@ func (e *evaluation) at(path ref.Val) string {
 	return strings.ReplaceAll(string(path.(types.String)), eachPlace, "["+strconv.Itoa(e.block)+"]")
 }
 
+// out notes that the attribute at path is one the change takes out, when it
+// is. It counts for the quality of a priced part alone, in finish.
+func (e *evaluation) out(path string, value plan.Value) {
+	if value.TakenOut && !slices.Contains(e.takenOut, path) {
+		e.takenOut = append(e.takenOut, path)
+	}
+}
+
 func (e *evaluation) degrade(q Quality, reason string) {
 	e.quality = max(e.quality, q)
 	if !slices.Contains(e.reasons, reason) {
 		e.reasons = append(e.reasons, reason)
 	}
+}
+
+// has answers whether the resource has a value of its own at the attribute
+// name, and notes one the change takes out.
+func (e *evaluation) has(name string, asked func(name string) bool) ref.Val {
+	if asked(name) {
+		return types.True
+	}
+	if value, err := e.in.After.Get(name); err == nil {
+		e.out(name, value)
+	}
+	return types.False
 }
 
 // waits notes a value that only the apply tells, which a program reads a
@@ -2791,6 +2821,7 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			if err == nil && value.State == plan.Unknown && !e.optional && e.refers(attributeOf(path)) && e.waits(path) {
 				return errStop
 			}
+			e.out(path, value)
 			return types.Bool(err == nil && value.State == plan.Known && value.Raw != nil)
 		},
 		laterPath: func(_ string, args ...ref.Val) ref.Val {
@@ -2912,7 +2943,9 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			return types.Int(e.in.RefCount(string(args[0].(types.String)), string(args[1].(types.String))))
 		},
 		configuredSet: func(_ string, args ...ref.Val) ref.Val {
-			return types.Bool(e.in.Configured != nil && e.in.Configured(string(args[0].(types.String))))
+			return e.has(string(args[0].(types.String)), func(name string) bool {
+				return e.in.Configured != nil && e.in.Configured(name)
+			})
 		},
 		standsKept: func(_ string, args ...ref.Val) ref.Val {
 			names, err := args[0].ConvertToNative(reflect.TypeFor[[]string]())
@@ -2920,7 +2953,9 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 				return types.WrapErr(err)
 			}
 			asked := names.([]string)
-			return types.Bool(e.in.Stands != nil && e.in.Stands(asked[0], asked[1:]...))
+			return e.has(asked[0], func(name string) bool {
+				return e.in.Stands != nil && e.in.Stands(name, asked[1:]...)
+			})
 		},
 		unlinkedFrom: func(_ string, args ...ref.Val) ref.Val {
 			return types.Bool(e.in.Unlinked != nil && e.in.Unlinked(string(args[0].(types.String)), string(args[1].(types.String))))
@@ -2973,6 +3008,8 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 				return types.String("unknown")
 			case err == nil && value.State == plan.Unknown && e.in.RefConfigured != nil && e.in.RefConfigured(path, other, attribute):
 				return types.String("unknown")
+			case err == nil:
+				e.out(fmt.Sprintf("%s of the %s that %s refers to", attribute, other, path), value)
 			}
 			return types.String("unset")
 		},
@@ -3177,6 +3214,7 @@ func (e *evaluation) attrAs(as func(any) ref.Val, args []ref.Val) ref.Val {
 		return errStop
 	}
 	e.sensitive = e.sensitive || value.Sensitive
+	e.out(path, value)
 	switch {
 	case value.State == plan.Known && strings.HasSuffix(path, `"]`):
 		return types.String(fmt.Sprint(value.Raw))
@@ -3782,16 +3820,25 @@ func written(v ref.Val) string {
 // Evaluate prices the mapping's components for one resource: each part the
 // resource has, with its attributes, quantity and quality. A part whose
 // value is not known, or whose quantity no one gave, says so and is not
-// priced.
+// priced. The parts that are gone come last.
 func (m *Mapping) Evaluate(in Input) ([]Part, error) {
-	var parts []Part
+	var parts, gone []Part
+	add := func(priced []Part) {
+		for _, part := range priced {
+			if part.Gone {
+				gone = append(gone, part)
+			} else {
+				parts = append(parts, part)
+			}
+		}
+	}
 	for _, c := range m.Components {
 		if c.Each == nil {
 			priced, err := m.price(c, &evaluation{in: in, m: m, done: parts})
 			if err != nil {
 				return nil, err
 			}
-			parts = append(parts, priced...)
+			add(priced)
 			continue
 		}
 		counted := &evaluation{in: in, m: m}
@@ -3818,7 +3865,7 @@ func (m *Mapping) Evaluate(in Input) ([]Part, error) {
 		for block := range int(blocks.(types.Int)) {
 			// What lowered the quality of the count lowers each part's.
 			priced, err := m.price(c, &evaluation{in: in, m: m, done: parts, block: block,
-				quality: counted.quality, reasons: slices.Clone(counted.reasons), sensitive: counted.sensitive})
+				quality: counted.quality, reasons: slices.Clone(counted.reasons), sensitive: counted.sensitive, takenOut: slices.Clone(counted.takenOut)})
 			if err != nil {
 				return nil, err
 			}
@@ -3827,10 +3874,22 @@ func (m *Mapping) Evaluate(in Input) ([]Part, error) {
 					priced[n].Component = c.Each.numbered(block, priced[n].Component)
 				}
 			}
-			parts = append(parts, priced...)
+			add(priced)
+		}
+		if blocks == types.IntZero && len(counted.takenOut) > 0 {
+			add([]Part{counted.gone(c)})
 		}
 	}
-	return parts, nil
+	return append(parts, gone...), nil
+}
+
+// gone is a part the resource does not have with the defaults of what the
+// change takes out.
+func (e *evaluation) gone(c Component) Part {
+	part := c.part()
+	e.finish(&part)
+	part.Gone = true
+	return part
 }
 
 // run evaluates a program. It is false when the program stopped, and the
@@ -3850,10 +3909,21 @@ func (e *evaluation) run(program cel.Program, vars cel.FunctionActivation) (ref.
 	return out, true
 }
 
+// IsTakenOut is the reason of a part that reads the default of an attribute the
+// change takes out.
+func IsTakenOut(path string) string {
+	return fmt.Sprintf("the change takes out %s, so a default stands in for it", path)
+}
+
 // finish states the evaluation's quality in the part, and why it has no
 // price when it stopped.
 func (e *evaluation) finish(part *Part) {
-	part.Quality, part.Reasons, part.Sensitive = e.quality, e.reasons, e.sensitive
+	for _, path := range e.takenOut {
+		// One clause for each attribute is enough.
+		e.reasons = slices.DeleteFunc(e.reasons, func(reason string) bool { return strings.HasPrefix(reason, path+" defaulted to ") })
+		e.degrade(DefaultedAttribute, IsTakenOut(path))
+	}
+	part.Quality, part.Reasons, part.Sensitive, part.TakenOut = e.quality, e.reasons, e.sensitive, e.takenOut
 	switch {
 	case e.failed != "":
 		part.Quality, part.Unsupported = Unsupported, e.failed
@@ -3893,7 +3963,10 @@ func (m *Mapping) price(c Component, e *evaluation) ([]Part, error) {
 		}
 		if out != types.True {
 			why, err := e.undecided(c.when)
-			if err != nil || why == "" {
+			switch {
+			case err == nil && why == "" && len(e.takenOut) > 0:
+				return []Part{e.gone(c)}, nil
+			case err != nil || why == "":
 				return nil, err
 			}
 			part.Quality, part.Unsupported, part.Undecided = Unsupported, why, true

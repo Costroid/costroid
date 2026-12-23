@@ -467,6 +467,72 @@ types:
 	}
 }
 
+// TestAPropertyTheChangeTakesOutIsSaid reads which attributes lose the value
+// they had. A default that stands in the place of one does not hide it.
+func TestAPropertyTheChangeTakesOutIsSaid(t *testing.T) {
+	const file = `schema: costroid.cloudformation/v1
+types:
+  AWS::Shop::Thing:
+    as: aws_thing
+    settings:
+      level: {from: Level}
+      count: {from: Count, default: 1}
+      size: {from: Size, later: true}
+      goes_to: {which: {bucket: Bucket, queue: Queue}, default: nowhere}
+      disks: {from: Disks, items: {size: Size, kind: {from: Kind, default: slow}}}
+`
+	types, err := readTypes([]byte(file), "types.yaml", cloudFormationSchema, cloudFormationType, "aws_")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const all = `{"Level":"x","Count":3,"Size":4,"Bucket":"b","Disks":[{"Size":5,"Kind":"fast"}]}`
+	paths := []string{"level", "count", "size", "goes_to", "disks", "disks[0].size", "disks[0].kind"}
+	for name, c := range map[string]struct {
+		before, after string
+		actions       []string
+		want          []string
+	}{
+		"nothing":            {all, all, []string{"update"}, nil},
+		"every property":     {all, `{}`, []string{"update"}, paths},
+		"a replacement":      {all, `{}`, []string{"delete", "create"}, nil},
+		"one that changes":   {all, `{"Level":"y","Count":2,"Size":5,"Queue":"q","Disks":[{"Size":6,"Kind":"slow"}]}`, []string{"update"}, []string{"goes_to"}},
+		"a part of a block":  {all, `{"Level":"x","Count":3,"Size":4,"Bucket":"b","Disks":[{"Size":5}]}`, []string{"update"}, []string{"disks[0].kind"}},
+		"one of two blocks":  {`{"Disks":[{"Size":5,"Kind":"fast"},{"Size":6}]}`, `{"Disks":[{"Size":6}]}`, []string{"update"}, nil},
+		"one that waits":     {`{"Level":"x"}`, `{"Level":"{{changeSet:KNOWN_AFTER_APPLY}}"}`, []string{"update"}, nil},
+		"one never stated":   {`{}`, `{}`, []string{"update"}, nil},
+		"one that is stated": {`{}`, all, []string{"update"}, nil},
+	} {
+		sides := [2]Object{}
+		for n, properties := range []string{c.before, c.after} {
+			side, err := contextOf(contextJSON(properties))
+			if err != nil {
+				t.Fatal(err)
+			}
+			sides[n] = side.properties
+		}
+		r := &Resource{Actions: c.actions, CloudFormation: &CloudFormation{Body: Body{at: map[string]string{}}}}
+		(&stacks{}).translate(r, types["aws::shop::thing"], &changeSet{}, stackChange{}, sides[0], sides[1], propertiesOf)
+		var got []string
+		for _, path := range paths {
+			if v, err := r.After.Get(path); err != nil {
+				t.Fatal(err)
+			} else if v.TakenOut {
+				got = append(got, path)
+			}
+		}
+		if !slices.Equal(got, c.want) {
+			t.Errorf("%s: the change takes out %v, want %v", name, got, c.want)
+		}
+		offered, err := r.After.With("count", int64(7))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if v, _ := offered.Get("count"); v.TakenOut {
+			t.Errorf("%s: a count that is offered is taken out", name)
+		}
+	}
+}
+
 // TestAnAttributeIsNamedByItsProperty names the property that states an
 // attribute, and the one that would where the template has none.
 func TestAnAttributeIsNamedByItsProperty(t *testing.T) {

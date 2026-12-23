@@ -673,6 +673,9 @@ type Object struct {
 	given string
 	// gaps is that of a redacted plan, which holds no sensitive value.
 	gaps *gaps
+	// out are the attributes the change takes out of a resource that stays,
+	// with the values they had, where the cloud does not say what they become.
+	out any
 }
 
 // State says what a plan knows of an attribute.
@@ -696,6 +699,10 @@ type Value struct {
 	// Sensitive says the plan marks the value sensitive. It may pick a price,
 	// and it is never printed.
 	Sensitive bool
+	// TakenOut says the change takes the attribute out, and the cloud does not
+	// say whether the value it had then stays. A value that is Known is then a
+	// default in its place.
+	TakenOut bool
 }
 
 // maxPathSteps bounds a path's steps.
@@ -710,10 +717,17 @@ func (o Object) Get(path string) (Value, error) {
 	if err != nil {
 		return Value{}, err
 	}
+	found := o.at(path, steps)
+	found.TakenOut = o.takesOut(steps, found.Raw)
+	return found, nil
+}
+
+// at is Get for the steps of a path, but for what the change takes out.
+func (o Object) at(path string, steps []step) Value {
 	value, unknown, sensitive := o.value, o.unknown, o.sensitive
 	for _, step := range steps {
 		if unknown == true {
-			return Value{State: Unknown, Sensitive: sensitive == true}, nil
+			return Value{State: Unknown, Sensitive: sensitive == true}
 		}
 		if o.gaps != nil && sensitive == true {
 			break
@@ -722,14 +736,31 @@ func (o Object) Get(path string) (Value, error) {
 	}
 	switch {
 	case unknown == true:
-		return Value{State: Unknown, Sensitive: sensitive == true}, nil
+		return Value{State: Unknown, Sensitive: sensitive == true}
 	case o.gaps != nil && sensitive == true:
 		o.gaps.meet(path + " is sensitive, " + leftOut)
-		return Value{State: Unknown, Sensitive: true}, nil
+		return Value{State: Unknown, Sensitive: true}
 	case value == nil:
-		return Value{State: Null}, nil
+		return Value{State: Null}
 	}
-	return Value{State: Known, Raw: value, Sensitive: marked(sensitive)}, nil
+	return Value{State: Known, Raw: value, Sensitive: marked(sensitive)}
+}
+
+// takesOut says the change takes out the attribute the steps lead to, whose
+// value is now. A block that stays, and loses a part, is not taken out.
+func (o Object) takesOut(steps []step, now any) bool {
+	if o.out == nil {
+		return false
+	}
+	had := o.out
+	for _, step := range steps {
+		had = descend(had, step)
+	}
+	switch had.(type) {
+	case []any, map[string]any:
+		return holdsValue(had) && !holdsValue(now)
+	}
+	return had != nil
 }
 
 // With answers the attributes with the one at path set to a text, an int64 or
@@ -744,7 +775,7 @@ func (o Object) With(path string, value any) (Object, error) {
 		value = json.Number(strconv.FormatInt(whole, 10))
 	}
 	o.value = replaced(o.value, steps, value)
-	o.unknown, o.sensitive = cleared(o.unknown, steps), cleared(o.sensitive, steps)
+	o.unknown, o.sensitive, o.out = cleared(o.unknown, steps), cleared(o.sensitive, steps), cleared(o.out, steps)
 	o.given += steps[0].key + "\n"
 	return o, nil
 }

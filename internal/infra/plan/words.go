@@ -67,6 +67,8 @@ var (
 	referring = regexp.MustCompile(` that ([a-z][a-z0-9_.\[\]]*) refers to\b`)
 	// attribute is a word of a sentence only an attribute's name can be.
 	attribute = regexp.MustCompile(`[a-z][a-z0-9]*_[a-z0-9_]+(?:\[[0-9]+\])?(?:\.[a-z0-9_]+(?:\[[0-9]+\])?)*`)
+	// removed is the attribute a change takes out.
+	removed = regexp.MustCompile(`^the change takes out ([a-z][a-z0-9_.\[\]]*)`)
 	// instance is which instance of a block an attribute is in.
 	instance = regexp.MustCompile(`\[[0-9]+\]`)
 )
@@ -113,6 +115,10 @@ func (r Resource) Words(sentence string) string {
 		}
 		return clause
 	})
+	if found := removed.FindStringSubmatchIndex(sentence); found != nil {
+		name := sentence[found[2]:found[3]]
+		sentence = sentence[:found[2]] + cmp.Or(body.stating(name), name) + sentence[found[3]:]
+	}
 	sentence = attribute.ReplaceAllStringFunc(sentence, func(name string) string {
 		return cmp.Or(body.stating(name), name)
 	})

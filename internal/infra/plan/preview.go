@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -487,7 +488,9 @@ func whole(state *previewState) map[string]any {
 }
 
 // keeping is what the program gives a resource, with what its provider filled
-// in before where no program says anything of it.
+// in before where no program says anything of it. The provider sends each
+// property that changes whole, so one that does not keeps what was filled in
+// inside it too.
 func keeping(inputs map[string]any, before *previewState) map[string]any {
 	all := maps.Clone(inputs)
 	if all == nil {
@@ -495,7 +498,8 @@ func keeping(inputs map[string]any, before *previewState) map[string]any {
 	}
 	for name, value := range before.Outputs {
 		_, now := all[name]
-		if _, was := before.Inputs[name]; !now && !was {
+		was, stated := before.Inputs[name]
+		if !now && !stated || now && stated && reflect.DeepEqual(all[name], was) {
 			all[name] = value
 		}
 	}
