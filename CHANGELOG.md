@@ -2,6 +2,25 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.52
+
+### What you can now do
+
+- **See more settings that would cost less on the pull request.** The comment now also offers:
+  - Graviton classes for RDS and Aurora: a `t3`, `m5` or `r5` class gets the `t4g`, `m6g` or `r6g` class of the same size, where the engine's version runs on it. For a database that already runs, it says that the change restarts it and when AWS applies it.
+  - Premium SSD v2 for an Azure Premium SSD that states its zone and is attached with no host caching, at the size, the IOPS and the throughput it has now.
+  - Premium v3 for an App Service plan of `S1` to `S3` or `P1v2` to `P3v2`, at a size with at least the same cores and memory.
+  - `gp3` for an EBS volume that states no `type`, which AWS makes `gp2`.
+- **See what data to S3 and DynamoDB costs through a NAT gateway.** AWS makes no charge for a gateway endpoint that carries the same data. When a plan adds or changes a NAT gateway and shows no such endpoint in its VPC, the comment states the price of a GB, the endpoint to add and what to check first. It gives no sum, because a plan does not say how much data goes there. The result object holds these under `avoidable_charges` and is then `costroid.result/0.23`. `comment.cheaper_settings` turns them off with the cheaper settings. [`docs/infrastructure.md`](docs/infrastructure.md#data-that-a-free-endpoint-carries) has the rules.
+
+### Fixed
+
+- **A very long report left the pull request with no check.** GitHub refuses a comment over 65,536 characters, and a check whose summary or text is over 65,535. A report that would pass that size now shortens its long lists and counts what it left out. The verdict, the total and every figure stay whole. [`docs/agents.md`](docs/agents.md#when-a-report-is-too-long) says what gives way first.
+
+### Not proven yet
+
+- No plan of a public module met the conditions for the offer of Premium SSD v2, so only our own test plans have shown it.
+
 ## 1.0.0-alpha.51 (2026-12-23)
 
 ### Before you move the pin
