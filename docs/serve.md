@@ -414,6 +414,8 @@ The edge keeps an allowlist of attributes. Everything else is dropped before any
 
 A version in the last column is a run in [`docs/adapters.md`](adapters.md#recorded-runs) that sent its telemetry to a local sink. The bodies it sent are not kept as test data. `No` means the dialect rests on no run at all.
 
+Claude Code 2.1.349 and later sends one event for each try, and `request_status` on a reply it stopped reading (`cancelled`) or that broke off (`failed`). [Its documentation](https://code.claude.com/docs/en/monitoring-usage) says the output count of such a reply "can be an estimate". The tokens are priced like any others, and each of the request's rows says so. Before 2.1.349, by [its changelog](https://code.claude.com/docs/en/changelog), stopped and retried replies, billed auto mode checks and background requests sent no event, so their cost is missing from the ledger.
+
 The Gemini CLI dialect is built from Gemini CLI's telemetry source at tag `v0.67.0`, read on 2026-11-08, and so is its test data. Each file under `internal/otlp/testdata/gemini/` says `from-source` in its name. Every attribute is a whole number of tokens:
 
 | Attribute                    | Set from                                           | Priced as                                                     |

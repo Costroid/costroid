@@ -48,7 +48,7 @@ var allowed = set(
 	"gen_ai.conversation.id", "session.id", "gen_ai.agent.name", "gen_ai.agent.version",
 	keyInput, keyOutput, keyCacheRead, keyCacheWrite, keyReasoning,
 	keyCacheCreationOld, keyPromptTokensOld, keyCompletionTokensOld,
-	"event.name", "model", "request_id", "speed",
+	"event.name", "model", "request_id", "request_status", "speed",
 	"input_tokens", "output_tokens", "cache_read_tokens", "cache_creation_tokens",
 	"cache_creation_5m_tokens", "cache_creation_1h_tokens",
 	keyCodexReasoning,
