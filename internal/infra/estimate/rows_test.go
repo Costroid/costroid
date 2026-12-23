@@ -80,7 +80,7 @@ func TestARemovedResourceStatesWhatItCostAndARowAtZero(t *testing.T) {
 	rows := result.Rows(RowOptions{Source: "infrastructure", Plan: data})
 	removed := rows[0]
 	notes := focusfile.ReadNotes(removed.ChargeDescription)
-	if removed.SkuMeter != "removed" || removed.ListCost.Sign() != 0 || notes.Prior.String() != "4" || notes.Change.String() != "-4" || notes.Resources != 3 {
+	if removed.SkuMeter != "storage, no longer used" || removed.SkuID == "unknown" || removed.Tags[focus.TagSkuMonthlyChange] != "-4" || removed.ListCost.Sign() != 0 || notes.Prior.String() != "4" || notes.Change.String() != "-4" || notes.Resources != 3 {
 		t.Errorf("the removed volume's row: %s %s %s", removed.SkuMeter, removed.ListCost, removed.ChargeDescription)
 	}
 }
@@ -175,19 +175,24 @@ func TestAPartPricedOnOneSideIsLeftOutOfTheIncreaseAndNamed(t *testing.T) {
 		increase  string
 		unpriced  map[string][]string
 		afterOnly []string
+		// atSkus is the change at the SKU of each row of the instance, empty
+		// where the row states none.
+		atSkus map[string]string
 	}{
-		"a price on both sides": {nil, "-18.88", nil, nil},
+		"a price on both sides": {nil, "-18.88", nil, nil, map[string]string{"compute": "59.52", "root volume": "0", "compute, no longer used": "-74.4"}},
 		"no price after the change": {
 			[]string{`"instance_type":"c7i.large"`, `"instance_type":"m7zz.large"`}, "-4",
 			map[string][]string{"aws_instance.app": {"compute"}}, nil,
+			map[string]string{"root volume": "0"},
 		},
 		"no price before the change": {
 			[]string{`"instance_type":"m7i.large"`, `"instance_type":"m7zz.large"`}, "-4",
 			map[string][]string{"aws_instance.app": {"compute"}}, []string{"compute"},
+			map[string]string{"compute": "", "root volume": "0"},
 		},
 		"no price on either side": {
 			[]string{`"instance_type":"m7i.large"`, `"instance_type":"m7zz.large"`, `"instance_type":"c7i.large"`, `"instance_type":"c7zz.large"`}, "-4",
-			nil, nil,
+			nil, nil, map[string]string{"root volume": "0"},
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -205,14 +210,20 @@ func TestAPartPricedOnOneSideIsLeftOutOfTheIncreaseAndNamed(t *testing.T) {
 			if !maps.EqualFunc(unpriced, tc.unpriced, slices.Equal) {
 				t.Errorf("the parts with no price are %v, want %v", unpriced, tc.unpriced)
 			}
-			increase, count, listed, prior := decimal.Decimal{}, 0, decimal.Decimal{}, decimal.Decimal{}
+			increase, count, listed, prior, atSkus := decimal.Decimal{}, 0, decimal.Decimal{}, decimal.Decimal{}, map[string]string{}
 			for _, row := range result.Rows(RowOptions{Source: "infrastructure", Plan: data}) {
+				if row.Tags[focus.TagResource] == "aws_instance.app" {
+					atSkus[string(row.SkuMeter)] = row.Tags[focus.TagSkuMonthlyChange]
+				}
 				notes := focusfile.ReadNotes(row.ChargeDescription)
 				increase, count = increase.Add(*notes.Increase()), count+notes.UnpricedChanges
 				listed, prior = listed.Add(row.ListCost), prior.Add(notes.Prior.Add(*notes.Change))
 			}
 			if increase.String() != tc.increase || count != len(tc.unpriced) {
 				t.Errorf("the rows state an increase of %s and %d parts with no price, want %s and %d", increase, count, tc.increase, len(tc.unpriced))
+			}
+			if !maps.Equal(atSkus, tc.atSkus) {
+				t.Errorf("the rows state the changes %v at each SKU, want %v", atSkus, tc.atSkus)
 			}
 			if listed.Cmp(prior) != 0 {
 				t.Errorf("the rows add up to %s, and what they state before the change and of it to %s", listed, prior)
@@ -280,7 +291,7 @@ func TestARowNamesItsResourceAndTheFirstItsChange(t *testing.T) {
 			}
 		}
 	}
-	if want := map[string]string{"aws_ebs_volume.old": "-4", "aws_instance.app": "-14.88", "aws_nat_gateway.main": "0"}; !maps.Equal(changes, want) || parts["aws_instance.app"] != 2 {
+	if want := map[string]string{"aws_ebs_volume.old": "-4", "aws_instance.app": "-14.88", "aws_nat_gateway.main": "0"}; !maps.Equal(changes, want) || parts["aws_instance.app"] != 3 {
 		t.Errorf("the changes are %v over %v parts, want %v", changes, parts, want)
 	}
 
@@ -291,7 +302,7 @@ func TestARowNamesItsResourceAndTheFirstItsChange(t *testing.T) {
 	_, section, _ := strings.Cut(string(page), "### The resource a row prices\n")
 	_, block, _ := strings.Cut(section, "```json\n")
 	shown, _, _ := strings.Cut(block, "\n```")
-	want := map[string]string{focus.TagResource: "aws_instance.app", focus.TagMonthlyChange: changes["aws_instance.app"], focus.TagProject: "network"}
+	want := map[string]string{focus.TagResource: "aws_instance.app", focus.TagMonthlyChange: changes["aws_instance.app"], focus.TagSkuMonthlyChange: "59.52", focus.TagProject: "network"}
 	var tags map[string]string
 	if err := json.Unmarshal([]byte(shown), &tags); err != nil || !maps.Equal(tags, want) {
 		t.Errorf("the page shows %s, want %v: %v", shown, want, err)
@@ -321,6 +332,57 @@ func TestAMonthlyChangeLeavesOutAPartPricedOnOneSide(t *testing.T) {
 	if oneSided == 0 {
 		t.Error("no resource of the plan has a part priced on one side")
 	}
+}
+
+// TestTheChangesAtEachSKUAddUpToTheResources prices every golden plan: over the
+// rows of a resource, the changes at each SKU add up to the change that its
+// first row states, a row of a SKU the resource leaves is at zero under the
+// SKU's own unit price, and no two rows of a plan share an id.
+func TestTheChangesAtEachSKUAddUpToTheResources(t *testing.T) {
+	type resourceSums struct{ stated, atSkus decimal.Decimal }
+	f := newFixture(t)
+	eachGolden(t, func(t *testing.T, dir string) {
+		amount := func(text string) decimal.Decimal {
+			size, below := strings.CutPrefix(text, "-")
+			value, err := decimal.Parse(size)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if below {
+				value = decimal.Decimal{}.Sub(value)
+			}
+			return value
+		}
+		result, data := f.run(t, dir)
+		resources, ids := map[string]*resourceSums{}, map[string]bool{}
+		for _, row := range result.Rows(RowOptions{Source: "infrastructure", Plan: data}) {
+			if ids[row.RowID] {
+				t.Errorf("two rows have the id %s", row.RowID)
+			}
+			ids[row.RowID] = true
+			sums := resources[row.Tags[focus.TagResource]]
+			if sums == nil {
+				sums = &resourceSums{}
+				resources[row.Tags[focus.TagResource]] = sums
+			}
+			if change, stated := row.Tags[focus.TagMonthlyChange]; stated {
+				sums.stated = amount(change)
+			}
+			change, stated := row.Tags[focus.TagSkuMonthlyChange]
+			if stated {
+				sums.atSkus = sums.atSkus.Add(amount(change))
+			}
+			if focusfile.IsLeftMeter(string(row.SkuMeter)) && (!stated || amount(change).Sign() >= 0 || row.ListCost.Sign() != 0 ||
+				row.PricingQuantity.Sign() != 0 || row.ListUnitPrice.Sign() <= 0 || row.SkuID == "unknown") {
+				t.Errorf("%s: the row of %s, a SKU left, states %s of %s at %s, and the change %q", row.Tags[focus.TagResource], row.SkuID, row.ListCost, row.PricingQuantity, row.ListUnitPrice, change)
+			}
+		}
+		for address, sums := range resources {
+			if sums.stated.Cmp(sums.atSkus) != 0 {
+				t.Errorf("%s states a change of %s, and its rows add up to %s", address, sums.stated, sums.atSkus)
+			}
+		}
+	})
 }
 
 // TestAnEstimateWithNoResourceNamesNone estimates a plan of nothing for a

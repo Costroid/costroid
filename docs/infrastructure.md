@@ -1439,9 +1439,9 @@ Every row states its quality, the worst of what its part rests on, in the tag `c
 | `assumed_usage`       | A quantity or a choice came from the usage file, or from the mapping's stated fallback, such as Linux for an instance's operating system |
 | `defaulted_attribute` | The plan does not know a value until apply, and the mapping's default stood in for it. An unknown Availability Zone prices in the region |
 
-A part that is not priced is no row. It is named on standard error and in the table, and counted in the comment. A plan whose only figures wait for the usage file gets one row at zero, `fixed monthly charge`, which carries those counts.
+A part that is not priced is no row. It is named on standard error and in the table, and counted in the comment. A plan whose only figures wait for the usage file gets one row at zero, `fixed monthly charge`, which carries those counts. [An estimate that priced nothing](export.md#an-estimate-that-priced-nothing) says what Costroid Platform gets in its place.
 
-The tag `costroid/price_bundle` names the bundle the row was priced from: its id, then `@sha256:` and the SHA-256 of its manifest. Both tags are defined by [`tags/v0.8`](https://github.com/Costroid/costroid-schemas/tree/main/tags/v0.8), and the rows follow [`focus-row/v0.13`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.13). A row's `PricingCategory` is `Standard`, or `Dynamic` for a part priced at a Spot price, which FOCUS asks of a price the provider determines and may change; [`docs/export.md`](export.md#the-row-contract) says how a batch to Costroid Platform states it. The row's `ChargeDescription` says the same for people, in one sentence after the resource's address, with the reasons for the quality. No code reads that sentence back: the comment counts qualities from the tag. A semicolon in an address, which a `for_each` key may hold, is written as a comma, so no address can add a note of its own. This row is for an instance whose type the change moves from m7i.large to c7i.large:
+The tag `costroid/price_bundle` names the bundle the row was priced from: its id, then `@sha256:` and the SHA-256 of its manifest. Both tags are defined by [`tags/v0.9`](https://github.com/Costroid/costroid-schemas/tree/main/tags/v0.9), and the rows follow [`focus-row/v0.14`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.14). A row's `PricingCategory` is `Standard`, or `Dynamic` for a part priced at a Spot price, which FOCUS asks of a price the provider determines and may change; [`docs/export.md`](export.md#the-row-contract) says how a batch to Costroid Platform states it. The row's `ChargeDescription` says the same for people, in one sentence after the resource's address, with the reasons for the quality. No code reads that sentence back: the comment counts qualities from the tag. A semicolon in an address, which a `for_each` key may hold, is written as a comma, so no address can add a note of its own. This row is for an instance whose type the change moves from m7i.large to c7i.large:
 
 ```text
 resource name aws_instance.app; Estimated from price bundle 5efc0261067a91d0 (manifest sha256 1ac7e91b77917fca9137f70e5c98fcbb4ebcf898b3208547f997ca356b628bf7), quality assumed_usage: operating_system defaulted to Linux; prior monthly cost 76.8; monthly change -14.88
@@ -1469,23 +1469,42 @@ A free amount is a first step at no price. The estimate either takes it off once
 
 ### The resource a row prices
 
-Three tags name what a row is an estimate of, so a ledger can find the row of one resource without reading a sentence:
+Four tags name what a row is an estimate of, so a ledger can find the row of one resource without reading a sentence:
 
-| Tag                       | On                                             | Value                                                                       |
-| ------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------- |
-| `costroid/resource`       | Every row that names a resource                | Its address in the plan                                                     |
-| `costroid/monthly_change` | The first row of each resource                 | What the change adds to its monthly cost, below zero when it takes away     |
-| `costroid/project`        | Every row, when `--project` names the project  | The project's name                                                          |
+| Tag                           | On                                             | Value                                                                       |
+| ----------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------- |
+| `costroid/resource`           | Every row that names a resource                | Its address in the plan                                                     |
+| `costroid/monthly_change`     | The first row of each resource                 | What the change adds to its monthly cost, below zero when it takes away     |
+| `costroid/sku_monthly_change` | Every row whose cost is known on both sides    | What the change adds to the monthly cost at the row's own SKU               |
+| `costroid/project`            | Every row, when `--project` names the project  | The project's name                                                          |
 
 The first row of an instance that a change makes smaller, estimated with `--project network`, holds these beside its other tags:
 
 ```json
-{ "costroid/monthly_change": "-14.88", "costroid/project": "network", "costroid/resource": "aws_instance.app" }
+{ "costroid/monthly_change": "-14.88", "costroid/project": "network", "costroid/resource": "aws_instance.app", "costroid/sku_monthly_change": "59.52" }
 ```
 
 `costroid/monthly_change` is over the parts that have a price before the change and after it, or that the change adds or takes away. It leaves out a part Costroid could not price, and one with a price on one side alone, because nobody knows what the change does to its cost. In an address, a character a comment does not show becomes `?`, and an address past 256 characters is cut and ends in a digest.
 
-[Costroid Platform](export.md#costroid-platform) takes the three from `integration/v0.12` on.
+[Costroid Platform](export.md#costroid-platform) takes these three from `integration/v0.12` on.
+
+#### The change at each SKU
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.51.
+
+A bill charges each SKU on lines of its own, so a resource's change as one figure cannot be put beside it. `costroid/sku_monthly_change` splits it. That instance leaves one size for a smaller one and keeps its disk, and its rows read:
+
+| `SkuMeter` | `ListCost` | `costroid/sku_monthly_change` |
+| ---------- | ---------- | ----------------------------- |
+| `compute` | 59.52 | 59.52 |
+| `root volume` | 2.4 | 0 |
+| `compute, no longer used` | 0 | -74.4 |
+
+The third is the row of the SKU the instance leaves: `ListCost` and the quantity are 0, `SkuId` and `ListUnitPrice` are those of the old size, and `SkuMeter` ends in `, no longer used`. A resource the change removes has one such row for each SKU it had. The values of a resource's rows add up to its `costroid/monthly_change`.
+
+A part that had no price before the change has a row without the tag. A part that had one, and has none after the change, has no row and is named among the parts left out. The comment's table and its figures leave the rows of SKUs left out.
+
+[Costroid Platform](export.md#costroid-platform) takes the tag and these rows from `integration/v0.16` on.
 
 ### The id on the bill
 
@@ -2098,7 +2117,7 @@ resources:
 
 ### What changes
 
-A plan that changes or removes resources prices both sides. The first row of each resource states its monthly cost before the change and the change, and a removed resource gets one row at zero that states both. The comment adds them up: the figure before the change, the change, the parts left out and the rows by quality.
+A plan that changes or removes resources prices both sides. The first row of each resource states its monthly cost before the change and the change, and a removed resource has rows at zero, [one for each SKU it had](#the-change-at-each-sku), the first of which states both. The comment adds them up: the figure before the change, the change, the parts left out and the rows by quality.
 
 An address longer than 256 characters, which a deep module or a long `for_each` key can make, is cut to 240 characters, then `...#` and the first 12 hexadecimal digits of the SHA-256 of the whole address. Two long addresses that start alike keep names of their own.
 
@@ -2166,7 +2185,7 @@ Every row of the file is read, whatever its resource, sub-account or project. Ro
 
 ## What a row says
 
-Each row follows the row contract [`focus-row/v0.13`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.13), as the agent's rows do. Its basis is `estimate`. The contract keeps an estimate in `ListCost`:
+Each row follows the row contract [`focus-row/v0.14`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.14), as the agent's rows do. Its basis is `estimate`. The contract keeps an estimate in `ListCost`:
 
 | Column                                     | Value                                    |
 | ------------------------------------------ | ---------------------------------------- |
@@ -2500,7 +2519,78 @@ The workflow plans one directory. In a repository with one directory for each en
 **No infrastructure estimate: the plan ended in an error, so it holds nothing to price, as the job log says.**
 ```
 
-- **A push that skips the workflow.** If you add a `paths` filter, a later push can take the last infrastructure file out of the pull request. The workflow then does not run, and the comment keeps the figures of the commit before. Leave the path filter off the job that reports, or an earlier comment stands.
+- **A push that skips the workflow.** If you add a `paths` filter, a later push can take the last infrastructure file out of the pull request. The workflow then does not run, and the comment keeps the figures of the commit before. So does [Costroid Platform](export.md#an-estimate-that-priced-nothing). [Plan only when the infrastructure changes](#plan-only-when-the-infrastructure-changes) shows a job that decides for itself instead.
+
+### Plan only when the infrastructure changes
+
+Do not put a `paths` filter on the workflow. Let the job start on every push, and look at the change itself. When the pull request changes nothing under `TF_DIRECTORY`, the job skips the plan and says so: the check is neutral, which passes a required check, an earlier comment loses its figures, and a pull request that never had a comment gets none.
+
+On GitHub Actions, put these steps in place of the `plan` job's, from the checkout on. They keep the recipe's plan step, its sign-in and its hosts:
+
+```yaml
+      - uses: actions/checkout@<commit>
+        with:
+          persist-credentials: false
+          # The merge of the pull request, and the base branch it merges into.
+          fetch-depth: 2
+      - name: Look for infrastructure in the change
+        id: change
+        run: |
+          plan=true
+          if git diff --quiet HEAD^1 HEAD -- "$TF_DIRECTORY"; then plan=false; fi
+          echo "plan=$plan" >>"$GITHUB_OUTPUT"
+      - uses: hashicorp/setup-terraform@<commit>
+        if: steps.change.outputs.plan == 'true'
+      - name: Plan
+        if: steps.change.outputs.plan == 'true'
+        working-directory: ${{ env.TF_DIRECTORY }}
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          CHECKPOINT_DISABLE: "1"
+        run: |
+          terraform init -input=false
+          terraform plan -input=false -lock=false -out=plan.tfplan
+      - name: Estimate
+        if: always() && steps.change.outputs.plan != 'false'
+        uses: Costroid/costroid/action@<commit>
+        with:
+          stage: estimate
+          infrastructure-plan: ${{ env.TF_DIRECTORY }}/plan.tfplan
+          infrastructure-optional: "true"
+          billing-account: ${{ github.repository_owner }}
+      # Nothing to plan: the note says so to the report and to Costroid Platform.
+      - uses: Costroid/costroid/action@<commit>
+        if: steps.change.outputs.plan == 'false'
+        with:
+          stage: install
+      - name: Say that there is nothing to plan
+        if: steps.change.outputs.plan == 'false'
+        run: costroid infra estimate --unavailable no_project --out "$RUNNER_TEMP/costroid-rows.jsonl"
+      - uses: actions/upload-artifact@<commit>
+        if: steps.change.outputs.plan == 'false'
+        with:
+          name: costroid-rows
+          path: ${{ runner.temp }}/costroid-rows.infrastructure.json
+```
+
+With the [GitLab template](gitlab-infrastructure.md), add this to your `.gitlab-ci.yml` in place of `rules:changes` on `costroid:terraform`. The template's job already says why a plan did not run, and `reason` is the word it says it with:
+
+```yaml
+costroid:terraform:
+  before_script:
+    - !reference [.costroid-plan, before_script]
+    - |
+      base=$CI_MERGE_REQUEST_DIFF_BASE_SHA
+      if git fetch --quiet --depth 1 origin "$base" && git diff --quiet "$base" HEAD -- "$TF_DIRECTORY"; then
+        reason=no_project
+        exit 0
+      fi
+```
+
+If the plan reads files outside `TF_DIRECTORY`, such as modules the repository shares, name those directories after it in the `git diff`. Any other pull request that changes them would then get no estimate.
+
+On another build system, [`docs/other-build-systems.md`](other-build-systems.md) says how the same is stated.
 
 ### Beside an agent's workflow
 
@@ -2780,7 +2870,7 @@ The command leaves a note beside the rows file, `costroid-rows.infrastructure.js
 Infrastructure estimate: not available (the step before it failed or did not run, as its log says, or a fork's pull request got no secret).
 ```
 
-The note holds a reason from a closed list, the source and the project when `--project` names one, and nothing else. The reasons are `no_file`, and the action's own for a plan, which [Price a plan in the action](#price-a-plan-in-the-action) lists. The run's result object beside the rows does not carry it. The report's machine block states it as the last entry of `estimates`, `{"source": "infrastructure", "reason": "no_file"}`, with no amount. The GitLab template keeps `costroid-rows.infrastructure.json` in the agent job's `artifacts`, beside the other two files.
+The note holds a reason from a closed list, the source and the project when `--project` names one. On a pull request whose estimate priced nothing it also holds [what Costroid Platform is told](export.md#an-estimate-that-priced-nothing), which names no resource. The reasons are `no_file`, and the action's own for a plan, which [Price a plan in the action](#price-a-plan-in-the-action) lists. The run's result object beside the rows does not carry it. The report's machine block states it as the last entry of `estimates`, `{"source": "infrastructure", "reason": "no_file"}`, with no amount. The GitLab template keeps `costroid-rows.infrastructure.json` in the agent job's `artifacts`, beside the other two files.
 
 ### Several estimates in one rows file
 

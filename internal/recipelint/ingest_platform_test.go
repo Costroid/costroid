@@ -98,3 +98,29 @@ func TestIngestWithNeitherDestinationSendsNothing(t *testing.T) {
 		t.Fatalf("exit %d: %s", code, output)
 	}
 }
+
+// An estimate that priced nothing can leave its note and no rows. The note goes
+// to the platform through export, and nothing goes to the ledger.
+func TestIngestSendsAnEstimateWithNoRowsToThePlatformAlone(t *testing.T) {
+	s := newShell(t)
+	env := append(s.stubOIDC(), s.stubExport()...)
+	if err := os.Remove(filepath.Join(s.root, "rows.jsonl")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(s.root, "rows.infrastructure.json"), []byte("{}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, output := s.run("ingest.sh", env...)
+	if code != 0 || strings.Contains(output, "left no rows") {
+		t.Fatalf("exit %d: %s", code, output)
+	}
+	if _, err := os.Stat(filepath.Join(s.root, "export")); err != nil {
+		t.Error("costroid export did not run")
+	}
+	if _, err := os.Stat(filepath.Join(s.root, "post")); !os.IsNotExist(err) {
+		t.Error("it posted to the ledger")
+	}
+	if code, output = s.run("ingest.sh", append(env, "COSTROID_PLATFORM_URL=")...); code != 0 || !strings.Contains(output, "the run left no rows") {
+		t.Errorf("with the ledger alone, exit %d: %s", code, output)
+	}
+}

@@ -41,7 +41,7 @@ const (
 // waits as a CI job would.
 var testPace = verdictPace{interval: time.Millisecond, limit: 5 * time.Second}
 
-// exampleRows and exampleCSV are focus-row/v0.13's examples, and earlierRows
+// exampleRows and exampleCSV are focus-row/v0.14's examples, and earlierRows
 // and earlierCSV the same rows as an earlier release wrote them, which the
 // focus package's tests hold to the schemas' copies.
 var (
@@ -71,7 +71,13 @@ type platformStub struct {
 	identityRefused *turn
 	identityDrops   bool
 
+	// refusals answer PUT /estimates/{estimate_id} in turn. Once they run out,
+	// the statement is stored.
+	refusals []turn
+
 	mu       sync.Mutex
+	stated   []*http.Request
+	said     []string
 	exports  []*http.Request
 	bodies   [][]byte
 	audience []string
@@ -119,10 +125,18 @@ func speaksEvery() map[string]contract {
 	return states
 }
 
-// speaksBefore13 states each version export sends by from before
-// integration/v0.13, the one that takes rows as this binary writes them.
-func speaksBefore13() map[string]contract {
+// speaksBefore16 states each version export sends by from before
+// integration/v0.16, the one that takes rows as this binary writes them.
+func speaksBefore16() map[string]contract {
 	states := speaksEvery()
+	delete(states, contractV16.path())
+	return states
+}
+
+// speaksBefore13 states each version export sends by from before
+// integration/v0.13, the first whose rows name the id on the bill.
+func speaksBefore13() map[string]contract {
+	states := speaksBefore16()
 	delete(states, contractV13.path())
 	return states
 }
@@ -207,6 +221,21 @@ func (s *platformStub) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		w.WriteHeader(s.status)
 		w.Write([]byte(s.body))
+	case r.Method == http.MethodPut && strings.HasPrefix(rest, "/estimates/") && prefix == contractV16.path():
+		body := new(bytes.Buffer)
+		body.ReadFrom(r.Body)
+		s.stated, s.said = append(s.stated, r), append(s.said, body.String())
+		if n := len(s.stated); n <= len(s.refusals) {
+			w.WriteHeader(s.refusals[n-1].status)
+			w.Write([]byte(s.refusals[n-1].body))
+			return
+		}
+		grade := unverified
+		if r.Header.Get("Costroid-Run-Token") != "" {
+			grade = tokenVerified
+		}
+		w.WriteHeader(http.StatusCreated)
+		w.Write([]byte(`{"run_identity":"` + grade + `"}`))
 	case r.Method == http.MethodGet && strings.HasPrefix(rest, "/exports/"):
 		s.verdict = append(s.verdict, r.URL.Path)
 		answer := ingested(11, 0)
@@ -326,7 +355,7 @@ func TestExportSendsTheContractHeaders(t *testing.T) {
 // answer states it, naming that version on stderr. A platform that states
 // none gets nothing.
 func TestExportSendsTheContractThePlatformStates(t *testing.T) {
-	if !slices.Equal(exportContracts, []contract{contractV13, contractV12, contractV10, contractV07, contractV06, contractV04, contractV03, contractV02}) {
+	if !slices.Equal(exportContracts, []contract{contractV16, contractV13, contractV12, contractV10, contractV07, contractV06, contractV04, contractV03, contractV02}) {
 		t.Fatalf("export sends by %v", exportContracts)
 	}
 	v04, v03, v02 := contractV04, contractV03, contractV02
@@ -335,7 +364,8 @@ func TestExportSendsTheContractThePlatformStates(t *testing.T) {
 		want   contract
 		asked  int
 	}{
-		"a platform that states v0.13":                      {speaksEvery(), contractV13, 1},
+		"a platform that states v0.16":                      {speaksEvery(), contractV16, 1},
+		"a platform that states v0.13":                      {speaksBefore16(), contractV13, 1},
 		"a platform that states v0.12":                      {speaksBefore13(), contractV12, 1},
 		"a platform that states v0.10":                      {speaksBefore12(), contractV10, 1},
 		"a platform that states v0.7":                       {speaksBefore10(), contractV07, 1},
@@ -408,7 +438,7 @@ func TestExportFallsBackToV02WhenIdentityIsRefused(t *testing.T) {
 			if len(stub.verdict) != 1 || stub.verdict[0] != batch {
 				t.Errorf("the verdict was asked at %q, want %s", stub.verdict, batch)
 			}
-			if want := []string{contractV13.path() + "/identity", contractV12.path() + "/identity", contractV10.path() + "/identity", contractV07.path() + "/identity", contractV06.path() + "/identity", contractV04.path() + "/identity", contractV03.path() + "/identity", contractV02.path() + "/identity"}; !slices.Equal(stub.identity, want) {
+			if want := []string{contractV16.path() + "/identity", contractV13.path() + "/identity", contractV12.path() + "/identity", contractV10.path() + "/identity", contractV07.path() + "/identity", contractV06.path() + "/identity", contractV04.path() + "/identity", contractV03.path() + "/identity", contractV02.path() + "/identity"}; !slices.Equal(stub.identity, want) {
 				t.Errorf("GET /identity was asked at %q, want %q", stub.identity, want)
 			}
 			want := "costroid: warning: Costroid Platform refused the identity request: " + name + ", so export could not read the platform's contract and sends the batch by integration/v0.2, as it did before. Give the token identity:read to send by the newest version\n"

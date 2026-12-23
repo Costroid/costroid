@@ -37,21 +37,22 @@ const currency = "USD"
 // The row contract and the tag set the rows follow, as Costroid/costroid-schemas
 // publishes them.
 const (
-	RowContract = "focus-row/v0.13"
-	TagSet      = "tags/v0.8"
+	RowContract = "focus-row/v0.14"
+	TagSet      = "tags/v0.9"
 )
 
 // Rows are the estimate's rows: one for each part priced after the change,
-// and one at zero for a resource whose cost the change ends. The first row
-// of each resource states its monthly cost before the change and the change,
-// and every other row states zero for both, so the rows add up to the
-// plan's. A resource that costs only what its use adds has no row, but a
-// plan with no other row gets one at zero for the first of them. So does a
-// plan whose every resource is known and costs nothing by itself: its estimate
-// is zero, and not one that is missing. A plan with no price has no row only
-// when Costroid does not know what one of its resources costs. The first
-// row of all counts the resources no price matched, the parts left out, and
-// the parts the change adds or changes that have no price.
+// and one at zero for each SKU that a part leaves, as each part of a resource
+// the change removes does. The first row of each resource states its monthly
+// cost before the change and the change, and every other row states zero for
+// both, so the rows add up to the plan's. Each row's tag states what the change
+// does at the row's own SKU. A resource that costs only what its use adds has
+// no row, but a plan with no other row gets one at zero for the first of them.
+// So does a plan whose every resource is known and costs nothing by itself:
+// its estimate is zero, and not one that is missing. A plan with no price has
+// no row only when Costroid does not know what one of its resources costs. The
+// first row of all counts the resources no price matched, the parts left out,
+// and the parts the change adds or changes that have no price.
 func (r *Result) Rows(o RowOptions) []focus.Row {
 	digest := sha256.Sum256(o.Plan)
 	standIn := strings.Join([]string{o.Source, o.Tags[focus.TagCommitSHA], o.Tags[focus.TagWorkflowRunID], hex.EncodeToString(digest[:]), r.BundleID}, ":")
@@ -65,6 +66,9 @@ func (r *Result) Rows(o RowOptions) []focus.Row {
 		// first says that the row is the resource's first, the one that states
 		// its change.
 		first bool
+		// moved is what the change does to the cost at the row's SKU, nil when
+		// nobody knows.
+		moved *decimal.Decimal
 	}
 	var entries []entry
 	unmatched, leftOut, unpriced := 0, 0, 0
@@ -82,32 +86,32 @@ func (r *Result) Rows(o RowOptions) []focus.Row {
 		for _, p := range resource.After {
 			after = after.Add(p.Cost)
 		}
-		parts := resource.After
+		parts := resource.moves()
 		if len(parts) == 0 {
 			if before.Sign() == 0 {
 				continue
 			}
-			parts = []Priced{ended(resource)}
+			parts = []moved{{part: ended(resource)}}
 		}
-		for n, part := range parts {
+		for n, each := range parts {
 			prior, change, oneSided := decimal.Decimal{}, decimal.Decimal{}, decimal.Decimal{}
 			if n == 0 {
 				prior, change, oneSided = before, after.Sub(before), resource.OneSided
 			}
-			entries = append(entries, entry{resource.Address, part, focusfile.Notes{Prior: &prior, Change: &change, OneSided: oneSided}, n == 0})
+			entries = append(entries, entry{resource.Address, each.part, focusfile.Notes{Prior: &prior, Change: &change, OneSided: oneSided}, n == 0, each.by})
 		}
 	}
 	if len(entries) == 0 {
 		part, address, ok := r.unused()
 		if !ok && r.CostsNothing() {
-			part, address, ok = Priced{Component: "no charge of its own"}, "", true
+			part, address, ok = Priced{Component: focusfile.MeterNoCharge}, "", true
 			if sorted := r.Sorted(); len(sorted) > 0 {
 				address = sorted[0].Address
 			}
 		}
 		if ok {
 			prior, change := decimal.Decimal{}, decimal.Decimal{}
-			entries = append(entries, entry{address, part, focusfile.Notes{Prior: &prior, Change: &change}, true})
+			entries = append(entries, entry{address, part, focusfile.Notes{Prior: &prior, Change: &change}, true, nil})
 		}
 	}
 	if len(entries) > 0 {
@@ -124,6 +128,9 @@ func (r *Result) Rows(o RowOptions) []focus.Row {
 		if e.first && e.address != "" {
 			row.Tags[focus.TagMonthlyChange] = e.notes.Increase().String()
 		}
+		if e.moved != nil {
+			row.Tags[focus.TagSkuMonthlyChange] = e.moved.String()
+		}
 		rows = append(rows, row)
 	}
 	return rows
@@ -138,8 +145,59 @@ func (r *Result) CostsNothing() bool {
 	})
 }
 
-// ended is the part of a resource whose cost the change ends: nothing, at
-// the worst quality of what it cost before.
+// moved is a part of a resource, and what the change does to the monthly cost
+// at the part's SKU, nil when nobody knows.
+type moved struct {
+	part Priced
+	by   *decimal.Decimal
+}
+
+// atSku is one part's cost at one SKU.
+type atSku struct{ component, sku string }
+
+// moves are the parts priced after the change, then those of the SKUs that a
+// part leaves, at zero. The changes add up to the resource's own, over the
+// parts with a price on both sides.
+func (r Resource) moves() []moved {
+	before, after := map[atSku]decimal.Decimal{}, map[atSku]decimal.Decimal{}
+	for _, part := range r.Before {
+		at := atSku{part.Component, part.SkuID}
+		before[at] = before[at].Add(part.Cost)
+	}
+	var all []moved
+	for _, part := range r.After {
+		if r.hadNoPrice(part.Component) {
+			all = append(all, moved{part: part})
+			continue
+		}
+		// A SKU's cost before the change comes off the first of its rows.
+		at := atSku{part.Component, part.SkuID}
+		by := part.Cost
+		if _, counted := after[at]; !counted {
+			by = by.Sub(before[at])
+		}
+		after[at] = after[at].Add(part.Cost)
+		all = append(all, moved{part, &by})
+	}
+	lost := r.pricedBeforeOnly()
+	for _, part := range r.Before {
+		at := atSku{part.Component, part.SkuID}
+		cost, held := before[at]
+		if _, kept := after[at]; kept || !held || cost.Sign() == 0 || slices.Contains(lost, part.Component) {
+			continue
+		}
+		delete(before, at)
+		by := decimal.Decimal{}.Sub(cost)
+		part.Component = focusfile.LeftMeter(part.Component)
+		part.Cost, part.Quantity, part.SpotRead = decimal.Decimal{}, decimal.Decimal{}, time.Time{}
+		all = append(all, moved{part, &by})
+	}
+	return all
+}
+
+// ended is the part of a resource that had a cost before the change, and of
+// which nobody knows what a part costs after it: nothing, at the worst quality
+// of what it cost before.
 func ended(resource Resource) Priced {
 	first := resource.Before[0]
 	part := Priced{Component: "removed", BillID: first.BillID, Service: first.Service, Category: first.Category, Region: first.Region, Provider: first.Provider}
@@ -162,7 +220,7 @@ func (r *Result) unused() (Priced, string, bool) {
 		for _, left := range resource.LeftOut {
 			if left.Missing != nil {
 				return Priced{
-					Component: "fixed monthly charge", Service: left.Service, Category: left.Category, Region: left.Region, Provider: left.Provider,
+					Component: focusfile.MeterByUse, Service: left.Service, Category: left.Category, Region: left.Region, Provider: left.Provider,
 					Reasons: []string{"the resource has no fixed monthly charge, and what its use adds is left out"},
 				}, resource.Address, true
 			}
@@ -250,7 +308,7 @@ func shortened(address string) string {
 	return cut(address, keptAddress+digestEnding)
 }
 
-// outsideAddress are the characters tags/v0.8 takes in no address. The key of
+// outsideAddress are the characters tags/v0.9 takes in no address. The key of
 // an instance can hold any.
 var outsideAddress = regexp.MustCompile(`[^A-Za-z0-9 .,:;()'=_/+?#\[\]"-]`)
 

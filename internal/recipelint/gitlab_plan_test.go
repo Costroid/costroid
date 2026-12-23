@@ -182,13 +182,19 @@ esac`)
 // with the install left out.
 func (s *planShell) job(name string, env ...string) (int, string) {
 	s.t.Helper()
+	return s.jobAfter(name, nil, env...)
+}
+
+// jobAfter is job with a team's own lines at the end of the before_script.
+func (s *planShell) jobAfter(name string, own []string, env ...string) (int, string) {
+	s.t.Helper()
 	_, root := gitLabTemplate(s.t)
 	members := chain(root, field(root, name))
 	before := sequence(field(field(root, ".costroid-plan"), "before_script"))
 	if len(before) != 2 || before[0].Tag != "!reference" || text(before[0]) != ".costroid-install\nbefore_script" {
 		s.t.Fatalf("the plan's jobs do not start with %s", installLines)
 	}
-	lines := []string{"fail() { echo \"costroid: $1\" >&2; exit 1; }", before[1].Value}
+	lines := append([]string{"fail() { echo \"costroid: $1\" >&2; exit 1; }", before[1].Value}, own...)
 	for _, line := range sequence(field(members[0], "script")) {
 		lines = append(lines, line.Value)
 	}

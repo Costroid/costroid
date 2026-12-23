@@ -40,6 +40,16 @@ var pricesAge = regexp.MustCompile(`^prices ([1-9][0-9]{0,5}) days older than th
 // provider changes as often as daily, and the day the price was read.
 var spotNote = regexp.MustCompile(`^Spot price read on ([0-9]{4}-[0-9]{2}-[0-9]{2}), which the provider may change any day$`)
 
+// noLongerUsed ends the SkuMeter of a row at zero that names a SKU a part of
+// the resource leaves.
+const noLongerUsed = ", no longer used"
+
+// LeftMeter is the SkuMeter of the row of a SKU that the component leaves.
+func LeftMeter(component string) string { return component + noLongerUsed }
+
+// IsLeftMeter says that a SkuMeter is one LeftMeter writes.
+func IsLeftMeter(meter string) bool { return strings.HasSuffix(meter, noLongerUsed) }
+
 // StaleWarning and Stale are the days by which an estimate's prices may be
 // older than its plan before the comment says so, and before it says they
 // are stale.

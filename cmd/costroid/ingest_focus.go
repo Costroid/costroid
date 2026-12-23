@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/comment"
@@ -33,6 +34,8 @@ type estimateFlags struct {
 	// alone says the rows file holds this estimate and no other, so what an
 	// earlier one left there goes.
 	alone bool
+	// began is when the command began, before it read a plan.
+	began time.Time
 }
 
 // ingestEstimate adds the rows of an infrastructure estimate's file to the

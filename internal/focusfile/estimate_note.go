@@ -13,8 +13,8 @@ import (
 
 // MaxEstimateNoteBytes bounds the note a reader takes. A note that the
 // estimate is not available is under 100 bytes, and one of parts left out
-// at most about 2 KiB.
-const MaxEstimateNoteBytes = 8192
+// at most about 2 KiB. A statement of MaxOutcomes projects can add 17 KiB.
+const MaxEstimateNoteBytes = 32768
 
 // The values the note's estimate field takes: the estimate is not
 // available, or it left parts out for want of their quantities.
@@ -109,6 +109,9 @@ type EstimateNote struct {
 	// FromBill counts the quantities the usage file has from a bill, an entry
 	// for each month.
 	FromBill []BillQuantities `json:"from_bill,omitempty"`
+	// Statement names the projects whose plan was read and priced no part, for
+	// the job that sends the rows. An earlier release passes over it.
+	Statement *Statement `json:"statement,omitempty"`
 }
 
 // MissingProject is a project whose estimate is not available, and why.
@@ -366,6 +369,7 @@ func (u EstimateNote) With(later EstimateNote) EstimateNote {
 	} else if u.weight() == later.weight() {
 		both.Projects, both.ProjectsMore = u.projectsWith(later)
 	}
+	both.Statement = u.statementWith(later)
 	both.Missing, both.More, both.ByUse = nil, 0, 0
 	both.UnpricedChanges, both.UnpricedChangesMore = nil, 0
 	both.Free, both.PartOf, both.FromBill = 0, 0, nil
@@ -459,7 +463,7 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 		}
 	case partsLeftOut:
 		if note.Reason != "" || len(note.Projects)+note.ProjectsMore != 0 || len(note.Missing) > MaxMissing || len(note.UnpricedChanges) > MaxUnpriced || len(note.FromBill) > maxBillMonths ||
-			len(note.Missing)+note.ByUse+note.Free+note.PartOf+len(note.UnpricedChanges)+len(note.FromBill) == 0 {
+			len(note.Missing)+note.ByUse+note.Free+note.PartOf+len(note.UnpricedChanges)+len(note.FromBill) == 0 && note.Statement == nil {
 			return EstimateNote{}, errors.New("focusfile: the note of parts left out is not in its one form")
 		}
 		for _, part := range note.Missing {
@@ -479,6 +483,11 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 		}
 	default:
 		return EstimateNote{}, errors.New("focusfile: the note states no estimate this release knows")
+	}
+	if note.Statement != nil {
+		if err := note.Statement.check(); err != nil {
+			return EstimateNote{}, fmt.Errorf("focusfile: the note: %w", err)
+		}
 	}
 	if err := CheckSource(note.Source); err != nil {
 		return EstimateNote{}, fmt.Errorf("focusfile: the note's source %w", err)

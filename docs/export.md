@@ -12,10 +12,11 @@ Any tool that reads newline-delimited JSON reads this file. Load amounts as deci
 
 ### The row contract
 
-The row and its tags each have a contract, published in [Costroid/costroid-schemas](https://github.com/Costroid/costroid-schemas). `costroid run`, `costroid ingest-run` and `costroid infra estimate` write rows of [`focus-row/v0.13`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.13) with tags of [`tags/v0.8`](https://github.com/Costroid/costroid-schemas/tree/main/tags/v0.8). [The FOCUS 1.5 columns and the request key](#the-focus-15-columns-and-the-request-key) says what `focus-row/v0.11` added, [The resource an estimate prices](infrastructure.md#the-resource-a-row-prices) what `focus-row/v0.12` did, and [The id on the bill](infrastructure.md#the-id-on-the-bill) what this version does. `costroid export` sends a batch to Costroid Platform by an integration contract, and each version of that contract names the rows and tags it carries:
+The row and its tags each have a contract, published in [Costroid/costroid-schemas](https://github.com/Costroid/costroid-schemas). `costroid run`, `costroid ingest-run` and `costroid infra estimate` write rows of [`focus-row/v0.14`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.14) with tags of [`tags/v0.9`](https://github.com/Costroid/costroid-schemas/tree/main/tags/v0.9). [The FOCUS 1.5 columns and the request key](#the-focus-15-columns-and-the-request-key) says what `focus-row/v0.11` added, [The resource an estimate prices](infrastructure.md#the-resource-a-row-prices) what `focus-row/v0.12` did, [The id on the bill](infrastructure.md#the-id-on-the-bill) what `focus-row/v0.13` did, and [What the newest rows add](#what-the-newest-rows-add) what this version does. `costroid export` sends a batch to Costroid Platform by an integration contract, and each version of that contract names the rows and tags it carries:
 
 | Integration contract | Rows | Tags |
 | -------------------- | ---- | ---- |
+| `integration/v0.16` | `focus-row/v0.14` | `tags/v0.9` |
 | `integration/v0.13` | `focus-row/v0.13` | `tags/v0.8` |
 | `integration/v0.12` | `focus-row/v0.12` | `tags/v0.8` |
 | `integration/v0.10` | `focus-row/v0.11` | `tags/v0.7` |
@@ -27,15 +28,31 @@ The row and its tags each have a contract, published in [Costroid/costroid-schem
 
 [Costroid Platform](#costroid-platform) says which version `costroid export` sends by.
 
-A batch by `integration/v0.13` holds the rows as the file states them, but for the claim each row makes. A batch by `integration/v0.12` holds them without the column `ResourceId`, and export says how many rows lost an id. A batch by `integration/v0.10` holds them without it too, and without `costroid/resource`, `costroid/monthly_change` and `costroid/project`, which only `tags/v0.8` defines, and export says how many rows lost one.
+A batch by `integration/v0.16` holds the rows as the file states them, but for the claim each row makes. A batch by `integration/v0.13` lacks [what the newest rows add](#what-the-newest-rows-add). A batch by `integration/v0.12` lacks the column `ResourceId` as well, and export says how many rows lost an id. A batch by `integration/v0.10` lacks it too, and `costroid/resource`, `costroid/monthly_change` and `costroid/project`, which `tags/v0.8` added, and export says how many rows lost one. The release 1.0.0-alpha.49 writes no such tag and sends by `integration/v0.10`.
 
-A batch by a version before `integration/v0.10` lacks that column and those three tags too, and differs in three more ways:
+A batch by a version before `integration/v0.10` lacks all of these too, and differs in three more ways:
 
 - It has 40 columns, in FOCUS 1.4. The five that `focus-row/v0.11` adds stay in the rows file.
 - It leaves out `costroid/workload`, which `tags/v0.7` added. Export says on how many rows it did, and sends every other tag as the rows state it.
 - It states `PricingCategory` `Standard` for an infrastructure estimate's row priced at a Spot price, which the rows file states as `Dynamic` ([Pricing category](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.11#pricing-category)). Export says on how many rows it did. The row's `ChargeDescription`, which says the day the Spot price was read, goes as it is, and the rows file keeps `Dynamic`.
 
 A row that names a credential in `SubAccountId` states its name in `SubAccountName`, as [A credential's name](#a-credentials-name) says. Every version of the row contract takes text or null there, so the versions above stay as they are.
+
+### What the newest rows add
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.51. That release writes rows of `focus-row/v0.13` and sends them by `integration/v0.13`.
+
+`focus-row/v0.14` has the columns of the version before it, and adds two kinds of row and one tag. A platform that states no `integration/v0.16` does not know them, so a batch to it differs from the rows file:
+
+| In the rows file | In a batch by an earlier version |
+| ---------------- | -------------------------------- |
+| A request's [web searches](bases.md#web-searches) are a row, with `web_search` in `SkuMeter` | The row is left out, and the batch costs less by it. The `ChargeDescription` of one token row of the request says how many searches there were and what each cost: `web searches left out: 3, at USD 0.01 each` |
+| `costroid/sku_monthly_change` states [the change at each SKU](infrastructure.md#the-change-at-each-sku) of an estimate | The tag is left out |
+| A SKU that a part of a resource leaves has a row at zero | The row is left out. A resource the change removes keeps one row, with `removed` in `SkuMeter` |
+
+Export says each on standard error, with the count. The rows file keeps everything, so the batch sent again once the platform states `integration/v0.16` restates it whole.
+
+A reader of rows files that holds each row to `focus-row/v0.13` refuses `web_search`. `costroid serve` of an earlier release does too, so upgrade it before the jobs that send to it.
 
 ### The FOCUS 1.5 columns and the request key
 
@@ -82,11 +99,32 @@ curl --header "Authorization: Bearer $TOKEN" \
 
 ## Costroid Platform
 
-`costroid export` sends a rows file to Costroid Platform as one batch, by the integration contract [`integration/v0.13`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.13), or by `integration/v0.12`, `integration/v0.10`, `integration/v0.7`, `integration/v0.6`, `integration/v0.4`, `integration/v0.3` or `integration/v0.2` to a platform that states no later version. It reads the version from `GET /identity`, under `v0.13` first, then `v0.12`, `v0.10`, `v0.7`, `v0.6`, `v0.4`, `v0.3` and `v0.2`, and names it on standard error. It asks for neither `v0.8` nor `v0.9`, whose request key is defined for fewer rows, nor for `v0.11`, whose rows are those of `v0.10`. A platform that does not speak a version answers its path with 404 `NOT_FOUND`, and the command asks the next. `integration/v0.6` sends a batch as `integration/v0.4` does. The body is the rows as CSV, in the form [the row contract](#the-row-contract) of that version gives it: a header of its columns, 46 by `integration/v0.13`, 45 by `integration/v0.12` and `integration/v0.10`, and 40 by an earlier version, a blank cell for null, and `Tags` and the two details columns as JSON in one cell each. Each row's `costroid/run_identity` is set as [What a row claims](#what-a-row-claims) says, and a tag the version does not define is left out, as [The row contract](#the-row-contract) says. Nothing else in the row changes.
+`costroid export` sends a rows file to Costroid Platform as one batch, by the integration contract [`integration/v0.16`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.16), or by `integration/v0.13`, `integration/v0.12`, `integration/v0.10`, `integration/v0.7`, `integration/v0.6`, `integration/v0.4`, `integration/v0.3` or `integration/v0.2` to a platform that states no later version. It reads the version from `GET /identity`, under `v0.16` first, then `v0.13`, `v0.12`, `v0.10`, `v0.7`, `v0.6`, `v0.4`, `v0.3` and `v0.2`, and names it on standard error. It asks for neither `v0.8` nor `v0.9`, whose request key is defined for fewer rows, nor for `v0.11`, whose rows are those of `v0.10`. It asks for `v0.15`, whose rows are those of `v0.13`, only where the rows come from [a GitLab you run](connect.md#on-a-gitlab-you-run), because no earlier version takes them. A platform that does not speak a version answers its path with 404 `NOT_FOUND`, and the command asks the next. `integration/v0.6` sends a batch as `integration/v0.4` does. The body is the rows as CSV, in the form [the row contract](#the-row-contract) of that version gives it: a header of its columns, 46 by `integration/v0.16` and `integration/v0.13`, 45 by `integration/v0.12` and `integration/v0.10`, and 40 by an earlier version, a blank cell for null, and `Tags` and the two details columns as JSON in one cell each. Each row's `costroid/run_identity` is set as [What a row claims](#what-a-row-claims) says, and a tag the version does not define is left out, as [The row contract](#the-row-contract) says. Nothing else in the row changes.
 
 The platform needs an integration token, which a tenant administrator creates there. It needs the `rows:write` scope, and `identity:read` on GitHub Actions. Elsewhere, a token without `identity:read` still sends, by `integration/v0.2`, and `costroid export` warns that it could not read the platform's contract. Keep it as a secret named `COSTROID_PLATFORM_TOKEN`. `costroid export` reads it from `COSTROID_PLATFORM_TOKEN` and never from an argument. [`docs/connect.md`](connect.md) says why one token per owner, with `installations:write` as well, serves both commands.
 
 The platform takes rows only under an installation its tenant has bound, so bind the owner first, as [Bind the owner](#bind-the-owner) shows.
+
+### An estimate that priced nothing
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.51.
+
+A pull request can hold a plan with no figure. Its page on Costroid Platform should then say so, and must not keep the figure of an earlier commit. A row at zero cannot say it, because zero is an amount. So `costroid infra estimate` writes what it found into the note beside the rows, and `costroid export` sends that to `PUT /estimates/{estimate_id}` of [`integration/v0.16`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.16), with no amount:
+
+| What the estimate found | What the platform is told |
+| ----------------------- | ------------------------- |
+| Resources whose cost waits for the usage file, or that have no price yet, and nothing it could price | `no_price` |
+| Resources that have no charge of their own, a change set that changes nothing, or [no project to plan](infrastructure.md#plan-only-when-the-infrastructure-changes) | `no_cost_change` |
+| At least one price | Nothing. The rows say it |
+| A plan that failed, or that could not be read | Nothing. The report says it on the pull request |
+
+One statement covers the projects of one job: the repository, the pull request, the commit, when the estimate began, and each project's name with its outcome. A project that a later command of the job priced is left out. The statement holds no resource, no count and no price.
+
+Its id is the run's. On GitHub Actions it is the repository id, the run id and the attempt, as for a batch. On GitLab it is `gitlab`, the project's, the pipeline's and the job's ids, with a number for the server in front of them on a GitLab you run. A job that is run again says the same again, and nothing changes. On GitHub Actions the job's OIDC token goes with it when the job runs for that very pull request and commit, and it is stored `token_verified`. Any other statement is stored `unverified`.
+
+The rows at zero that stand for such a plan in the rows file stay out of the batch. If the file holds nothing else, no batch is sent. A platform that states no `integration/v0.16` gets those rows, as before, and no statement.
+
+Nothing here fails the job. If the platform refuses the statement, export warns and exits as it would have without it. Outside a pull request, no statement is written.
 
 ### Reconciliation rows
 
@@ -160,7 +198,7 @@ The job never fails the pipeline. What it does when it sends nothing:
 | What happened | What the job shows |
 | ------------- | ------------------ |
 | The merge request comes from a fork | No job. The template runs no agent and no plan for it, so there are no rows |
-| The plan or the agent left no rows | A line in its log, and it passes |
+| The plan or the agent left no rows | A line in its log, and it passes. An estimate that priced nothing [is still told to the platform](#an-estimate-that-priced-nothing) |
 | The namespace is not bound yet, or a quota is spent | A line in its log, and it passes. The rows stay in the pipeline's artifact for 7 days, so run the job again |
 | The token does not reach the job, the platform refused the rows, or it could not be reached | A line in its log, and GitLab marks the job with a warning |
 
