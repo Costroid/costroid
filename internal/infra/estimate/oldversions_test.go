@@ -1,6 +1,7 @@
 package estimate
 
 import (
+	"fmt"
 	"maps"
 	"path/filepath"
 	"slices"
@@ -288,5 +289,54 @@ func TestAnUpgradeInABicepFileEndsTheFee(t *testing.T) {
 		if waste := touches.Resources[0].Wastes[0]; waste.Pattern != "Azure PostgreSQL Extended Support" || waste.Change != c.want || waste.Repriced.Value != c.value {
 			t.Errorf("to version %s: %+v", c.to, waste)
 		}
+	}
+}
+
+// TestAnUpgradeOfAPulumiClusterEndsTheFeeOfItsInstances: the state of an
+// instance holds the version its cluster gave it, which no program states, so
+// the upgrade of the cluster moves it with either provider. A version that
+// leaves a program of aws-native is a default, and the instance says so.
+func TestAnUpgradeOfAPulumiClusterEndsTheFeeOfItsInstances(t *testing.T) {
+	f := newFixture(t)
+	const (
+		classic = `{"config": {"aws:region": "eu-central-1"}, "steps": [
+			{"op": "update", "urn": "urn:pulumi:p::s::aws:rds/cluster:Cluster::c",
+				"oldState": {"custom": true, "type": "aws:rds/cluster:Cluster", "id": "ledger", "inputs": {"engine": "aurora-postgresql", "engineVersion": "13.18"}, "outputs": {"engine": "aurora-postgresql", "engineVersion": "13.18"}},
+				"newState": {"custom": true, "type": "aws:rds/cluster:Cluster", "inputs": {"engine": "aurora-postgresql"%s}}},
+			{"op": "same", "urn": "urn:pulumi:p::s::aws:rds/clusterInstance:ClusterInstance::i",
+				"oldState": %[2]s, "newState": %[2]s}], "changeSummary": {"update": 1, "same": 1}}`
+		instance = `{"custom": true, "type": "aws:rds/clusterInstance:ClusterInstance", "id": "ledger-0",
+			"inputs": {"clusterIdentifier": "ledger", "engine": "aurora-postgresql", "instanceClass": "db.r6g.large"},
+			"outputs": {"clusterIdentifier": "ledger", "engine": "aurora-postgresql", "instanceClass": "db.r6g.large", "engineVersion": "13.18"},
+			"propertyDependencies": {"clusterIdentifier": ["urn:pulumi:p::s::aws:rds/cluster:Cluster::c"]}}`
+	)
+	native := strings.NewReplacer("aws:rds/cluster:Cluster", "aws-native:rds:DbCluster", "aws:rds/clusterInstance:ClusterInstance", "aws-native:rds:DbInstance",
+		"aws:region", "aws-native:region", "clusterIdentifier", "dbClusterIdentifier", "instanceClass", "dbInstanceClass")
+	const upgraded = `, "engineVersion": "16.6"`
+	for name, c := range map[string]struct {
+		form   *strings.Replacer
+		to     string
+		kept   bool
+		reason string
+	}{
+		"aws, upgraded":        {form: strings.NewReplacer(), to: upgraded},
+		"aws, taken out":       {form: strings.NewReplacer(), kept: true},
+		"aws-native, upgraded": {form: native, to: upgraded},
+		"aws-native, taken out": {form: native,
+			reason: "the change takes out engineVersion of the aws-native:rds:DbCluster that dbClusterIdentifier refers to, so a default stands in for it"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			result := estimateOf(t, f, []byte(c.form.Replace(fmt.Sprintf(classic, c.to, instance))), &usage.File{})
+			n := slices.IndexFunc(result.Resources, func(r Resource) bool { return strings.HasSuffix(r.Address, "::i") })
+			if n < 0 {
+				t.Fatalf("%+v", result.Resources)
+			}
+			fee := []string{"extended support"}
+			if r := result.Resources[n]; !r.held(fee) || holds(r, fee) != c.kept || r.loses(fee) != (c.reason != "") {
+				t.Errorf("before %+v, after %+v", r.Before, r.After)
+			} else if c.reason != "" && !slices.Contains(r.After[0].Reasons, c.reason) {
+				t.Errorf("the reasons are %q", r.After[0].Reasons)
+			}
+		})
 	}
 }
