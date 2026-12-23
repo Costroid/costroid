@@ -72,6 +72,10 @@ sources:
     retrieved: 2026-12-22
     for: retention is billed by the hour for the months it is set to
     quote: "Retention is metered hourly and is based on the retention period configured, not on actual data stored."
+  - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-rds-dbcluster.html
+    retrieved: 2026-12-18
+    for: 5.7 and 8.0 alone name Aurora MySQL version 2 and version 3
+    quote: "to use the default engine version for Aurora MySQL version 2 or version 3, respectively."
 usage:
   acu_hours:
     kind: number
@@ -86,6 +90,9 @@ usage:
     unit: vCPU-Hours
     description: The vCPU-hours of CPU credits a burstable instance spends past its baseline in a month.
 let:
+  version: 'known("engine_version") ? attr("engine_version") : ref_attr("cluster_identifier", "aws_rds_cluster", "engine_version", "latest")'
+  # AWS takes 5.7 and 8.0 alone for Aurora MySQL version 2 and version 3.
+  major: 'attr("engine") + " " + (version.contains("mysql_aurora.") ? version.split("mysql_aurora.")[1].split(".")[0] : attr("engine") == "aurora-mysql" && version.startsWith("8.0") ? "3" : attr("engine") == "aurora-mysql" && version.startsWith("5.7") ? "2" : version.split(".")[0])'
   serverless: 'attr("instance_class") == "db.serverless"'
   advanced: 'ref_attr("cluster_identifier", "aws_rds_cluster", "database_insights_mode", "standard") == "advanced"'
   insights_on: 'configured("performance_insights_enabled") ? attr("performance_insights_enabled") : ref_attr("cluster_identifier", "aws_rds_cluster", "performance_insights_enabled", false)'
@@ -157,10 +164,10 @@ not_priced:
     when: '!(attr("engine") in table("operations"))'
     reason: The engine is not priced yet. An instance of a Multi-AZ DB cluster is priced with aws_rds_cluster.
   - name: serverless extended support
-    when: 'attr("engine") in table("operations") && attr("instance_class") == "db.serverless" && cel.bind(k, cel.bind(v, (known("engine_version") ? attr("engine_version") : ref_attr("cluster_identifier", "aws_rds_cluster", "engine_version", "latest")), attr("engine") + " " + (v.contains("mysql_aurora.") ? v.split("mysql_aurora.")[1].split(".")[0] : v.split(".")[0])), k in table("extended_support_starts") && month_hours_from(timestamp(table("extended_support_starts")[k])) > 0)'
+    when: 'attr("engine") in table("operations") && attr("instance_class") == "db.serverless" && cel.bind(k, major, k in table("extended_support_starts") && month_hours_from(timestamp(table("extended_support_starts")[k])) > 0)'
     reason: Extended Support of a Serverless v2 instance is billed for each capacity unit hour, which the plan does not state. It is not priced yet.
   - name: extended support version
-    when: 'attr("engine") in table("operations") && !(cel.bind(v, (known("engine_version") ? attr("engine_version") : ref_attr("cluster_identifier", "aws_rds_cluster", "engine_version", "latest")), attr("engine") + " " + (v.contains("mysql_aurora.") ? v.split("mysql_aurora.")[1].split(".")[0] : v.split(".")[0])) in table("extended_support_names")) && cel.bind(v, (known("engine_version") ? attr("engine_version") : ref_attr("cluster_identifier", "aws_rds_cluster", "engine_version", "latest")), attr("engine") + " " + (v.contains("mysql_aurora.") ? v.split("mysql_aurora.")[1].split(".")[0] : v.split(".")[0])) != attr("engine") + " latest"'
+    when: 'attr("engine") in table("operations") && !(major in table("extended_support_names")) && major != attr("engine") + " latest"'
     reason: The version is not in the table of support dates this release holds, so whether the instance pays for Extended Support is not known.
   - name: extended support of an unknown version
     when: 'attr("engine") in table("operations") && !configured("engine_version") && ref_state("cluster_identifier", "aws_rds_cluster", "engine_version") == "unresolved" && ref_attr("cluster_identifier", "aws_rds_cluster", "engine_lifecycle_support", "open-source-rds-extended-support") != "open-source-rds-extended-support-disabled"'
@@ -224,23 +231,23 @@ components:
     class: ondemand
     category: Databases
     unit: vCPU-Hours
-    when: 'attr("engine") in table("operations") && attr("instance_class") != "db.serverless" && cel.bind(k, cel.bind(v, (known("engine_version") ? attr("engine_version") : ref_attr("cluster_identifier", "aws_rds_cluster", "engine_version", "latest")), attr("engine") + " " + (v.contains("mysql_aurora.") ? v.split("mysql_aurora.")[1].split(".")[0] : v.split(".")[0])), k in table("extended_support_names") && month_hours_from(timestamp(table("extended_support_starts")[k])) > month_hours_from(timestamp(table("year_three_starts")[k]))) && ref_attr("cluster_identifier", "aws_rds_cluster", "engine_lifecycle_support", "open-source-rds-extended-support") != "open-source-rds-extended-support-disabled"'
+    when: 'attr("engine") in table("operations") && attr("instance_class") != "db.serverless" && cel.bind(k, major, k in table("extended_support_names") && month_hours_from(timestamp(table("extended_support_starts")[k])) > month_hours_from(timestamp(table("year_three_starts")[k]))) && ref_attr("cluster_identifier", "aws_rds_cluster", "engine_lifecycle_support", "open-source-rds-extended-support") != "open-source-rds-extended-support-disabled"'
     where:
       operation: table("operations")[attr("engine")]
     where_ends:
-      usageType: '"ExtendedSupport:Yr1-Yr2:" + table("extended_support_names")[cel.bind(v, (known("engine_version") ? attr("engine_version") : ref_attr("cluster_identifier", "aws_rds_cluster", "engine_version", "latest")), attr("engine") + " " + (v.contains("mysql_aurora.") ? v.split("mysql_aurora.")[1].split(".")[0] : v.split(".")[0]))]'
-    quantity: 'sku_attr("instance hours", "vCPU") * cel.bind(k, cel.bind(v, (known("engine_version") ? attr("engine_version") : ref_attr("cluster_identifier", "aws_rds_cluster", "engine_version", "latest")), attr("engine") + " " + (v.contains("mysql_aurora.") ? v.split("mysql_aurora.")[1].split(".")[0] : v.split(".")[0])), month_hours_from(timestamp(table("extended_support_starts")[k])) - month_hours_from(timestamp(table("year_three_starts")[k])))'
+      usageType: '"ExtendedSupport:Yr1-Yr2:" + table("extended_support_names")[major]'
+    quantity: 'sku_attr("instance hours", "vCPU") * cel.bind(k, major, month_hours_from(timestamp(table("extended_support_starts")[k])) - month_hours_from(timestamp(table("year_three_starts")[k])))'
   - name: extended support year 3
     service: AmazonRDS
     class: ondemand
     category: Databases
     unit: vCPU-Hours
-    when: 'attr("engine") in table("operations") && attr("instance_class") != "db.serverless" && cel.bind(k, cel.bind(v, (known("engine_version") ? attr("engine_version") : ref_attr("cluster_identifier", "aws_rds_cluster", "engine_version", "latest")), attr("engine") + " " + (v.contains("mysql_aurora.") ? v.split("mysql_aurora.")[1].split(".")[0] : v.split(".")[0])), k in table("extended_support_names") && month_hours_from(timestamp(table("year_three_starts")[k])) > month_hours_from(timestamp(table("extended_support_ends")[k]))) && ref_attr("cluster_identifier", "aws_rds_cluster", "engine_lifecycle_support", "open-source-rds-extended-support") != "open-source-rds-extended-support-disabled"'
+    when: 'attr("engine") in table("operations") && attr("instance_class") != "db.serverless" && cel.bind(k, major, k in table("extended_support_names") && month_hours_from(timestamp(table("year_three_starts")[k])) > month_hours_from(timestamp(table("extended_support_ends")[k]))) && ref_attr("cluster_identifier", "aws_rds_cluster", "engine_lifecycle_support", "open-source-rds-extended-support") != "open-source-rds-extended-support-disabled"'
     where:
       operation: table("operations")[attr("engine")]
     where_ends:
-      usageType: '"ExtendedSupport:Yr3:" + table("extended_support_names")[cel.bind(v, (known("engine_version") ? attr("engine_version") : ref_attr("cluster_identifier", "aws_rds_cluster", "engine_version", "latest")), attr("engine") + " " + (v.contains("mysql_aurora.") ? v.split("mysql_aurora.")[1].split(".")[0] : v.split(".")[0]))]'
-    quantity: 'sku_attr("instance hours", "vCPU") * cel.bind(k, cel.bind(v, (known("engine_version") ? attr("engine_version") : ref_attr("cluster_identifier", "aws_rds_cluster", "engine_version", "latest")), attr("engine") + " " + (v.contains("mysql_aurora.") ? v.split("mysql_aurora.")[1].split(".")[0] : v.split(".")[0])), month_hours_from(timestamp(table("year_three_starts")[k])) - month_hours_from(timestamp(table("extended_support_ends")[k])))'
+      usageType: '"ExtendedSupport:Yr3:" + table("extended_support_names")[major]'
+    quantity: 'sku_attr("instance hours", "vCPU") * cel.bind(k, major, month_hours_from(timestamp(table("year_three_starts")[k])) - month_hours_from(timestamp(table("extended_support_ends")[k])))'
   - name: database insights
     service: AmazonCloudWatch
     class: ondemand

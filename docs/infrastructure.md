@@ -211,7 +211,7 @@ Microsoft.Web/serverfarms.plan  instance hours          1488 Hours  USD 0.163   
 Microsoft.Web/serverfarms.plan  internet data transfer                                       left out
 Microsoft.Web/serverfarms.plan  other data transfer                                          left out
 
-USD 360.84 a month for 2026-12 (744 hours), USD 121.272 before the change, from price bundle 13dde741ec4557ca.
+USD 360.84 a month for 2026-12 (744 hours), USD 121.272 before the change, from price bundle 6b5de656095fca7e.
 ```
 
 The unit prices of this example are made up. Yours are Azure's list prices of the day. The change adds USD 239.568 a month here: the cache and the second instance. The site `shop-web` runs on the plan and has no charge of its own.
@@ -285,7 +285,7 @@ shop/Web      root volume          50 GB-Months  USD 0.08    USD 4.00   defaulte
 shop/Web      internet egress                                           left out
 shop/Web      other data transfer                                       left out
 
-USD 83.364 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 13dde741ec4557ca.
+USD 83.364 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 6b5de656095fca7e.
 ```
 
 The unit prices of this example are made up. Yours are AWS's list prices of the day, in the stack's own Region.
@@ -379,7 +379,7 @@ aws:ec2:Instance::web               other data transfer                         
 aws:secretsmanager:Secret::api-key  secret               1 Secrets     USD 0.50    USD 0.50   complete
 aws:secretsmanager:Secret::api-key  requests                                                  left out
 
-USD 83.364 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 13dde741ec4557ca.
+USD 83.364 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 6b5de656095fca7e.
 ```
 
 The unit prices of this example are made up. Yours are the list prices of the day, in the region of the stack.
@@ -2638,16 +2638,19 @@ Each rule comes from the provider's own page, which the comment links. These are
 | Resource | Offered | When it already runs | The provider's page |
 | -------- | ------- | -------------------- | ------------------- |
 | `aws_ebs_volume`, and the root volume of an `aws_instance` | `gp2` to `gp3`, with the IOPS and the throughput `gp2` gives at the size | Offered | [Amazon EBS](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html) |
+| `aws_launch_template` for its first volume, and `aws_instance` for its one extra volume | `gp2` to `gp3`, the same way | Not offered | [Amazon EBS](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html) |
 | `aws_ebs_volume` | `io1` above 32,000 IOPS to `io2` | Offered | [Amazon EBS](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html) |
-| `aws_opensearch_domain` | `gp2` to `gp3`, on `t3`, `c5`, `m5` and `r5` instances and the Graviton types from the sixth generation | Not offered | [AWS](https://aws.amazon.com/blogs/big-data/lower-your-amazon-opensearch-service-storage-cost-with-gp3-amazon-ebs-volumes/) |
-| `aws_instance` | `m4`, `c4` and `r4` up to `4xlarge` to the same size of `m5`, `c5` and `r5` | Not offered | [Amazon EC2](https://docs.aws.amazon.com/ec2/latest/instancetypes/pg.html) |
-| `aws_instance` | `i2` to the same size of `i3` | Not offered | [Amazon EC2](https://aws.amazon.com/ec2/previous-generation/) |
+| `aws_opensearch_domain`, `aws_elasticsearch_domain` | `gp2` to `gp3`, on `t3`, `c5`, `m5` and `r5` instances and the Graviton types from the sixth generation | Not offered | [AWS](https://aws.amazon.com/blogs/big-data/lower-your-amazon-opensearch-service-storage-cost-with-gp3-amazon-ebs-volumes/) |
+| `aws_instance`, `aws_launch_template` | `m4`, `c4` and `r4` up to `4xlarge` to the same size of `m5`, `c5` and `r5` | Not offered | [Amazon EC2](https://docs.aws.amazon.com/ec2/latest/instancetypes/pg.html) |
+| `aws_instance`, `aws_launch_template` | `i2` to the same size of `i3` | Not offered | [Amazon EC2](https://aws.amazon.com/ec2/previous-generation/) |
 | `aws_elasticache_replication_group`, `aws_elasticache_serverless_cache` | Redis OSS 7 to Valkey | An upgrade | [Amazon ElastiCache](https://aws.amazon.com/elasticache/faqs/) |
 | `aws_memorydb_cluster` | Redis OSS 7 to Valkey | An upgrade | [AWS](https://aws.amazon.com/blogs/database/amazon-elasticache-and-amazon-memorydb-announce-support-for-valkey/) |
-| `aws_db_instance` with PostgreSQL or MySQL | A version with standard support | An upgrade | [Amazon RDS](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html) |
+| `aws_db_instance`, and an `aws_rds_cluster` in three zones, with PostgreSQL or MySQL | A version with standard support | An upgrade | [Amazon RDS](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html) |
+| `aws_rds_cluster` with Aurora | A version with standard support | An upgrade | [Amazon Aurora](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/extended-support-charges.html) |
+| `aws_docdb_cluster` with version 3.6 | Version 5.0 | An upgrade | [Amazon DocumentDB](https://docs.aws.amazon.com/documentdb/latest/devguide/docdb-mvu.html) |
 | `aws_eks_cluster` | A version with standard support | An upgrade | [Amazon EKS](https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html) |
 | `aws_elasticache_cluster`, `aws_elasticache_replication_group` | Redis OSS 7.1 | An upgrade | [Amazon ElastiCache](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/extended-support-charges.html) |
-| `aws_opensearch_domain` | A version with standard support | An upgrade | [Amazon OpenSearch Service](https://docs.aws.amazon.com/opensearch-service/latest/developerguide/what-is.html) |
+| `aws_opensearch_domain`, `aws_elasticsearch_domain` | A version with standard support | An upgrade | [Amazon OpenSearch Service](https://docs.aws.amazon.com/opensearch-service/latest/developerguide/what-is.html) |
 | `google_sql_database_instance` that states the edition `ENTERPRISE` | A version with standard support | An upgrade | [PostgreSQL](https://docs.cloud.google.com/sql/docs/postgres/db-versions), [MySQL](https://docs.cloud.google.com/sql/docs/mysql/db-versions) |
 | `google_container_cluster` | A version with standard support | An upgrade | [GKE](https://cloud.google.com/kubernetes-engine/pricing) |
 | `azurerm_postgresql_flexible_server` | PostgreSQL 16 | An upgrade | [Microsoft](https://learn.microsoft.com/en-us/azure/postgresql/configure-maintain/extended-support) |
@@ -2655,12 +2658,14 @@ Each rule comes from the provider's own page, which the comment links. These are
 
 An offer needs all of this:
 
-- The pull request adds the resource or changes it. One the plan leaves as it is gets no offer.
+- The pull request adds the resource or changes it, or one that pays for its settings. The instances of an Aurora or DocumentDB cluster pay for the cluster's version, and a group's instances for the launch template. The figure is then the sum over all of them. A resource the plan leaves as it is gets no offer otherwise.
 - The plan states every value the rule reads. Where one is unknown until the apply, or marked sensitive, there is no offer, and the machine block counts the resource.
 - The resource, priced again, costs less. From 171 to 250 GiB, `gp3` with what `gp2` gave costs more, so no offer is made.
-- Every part of the resource that has a price today has one with the new setting.
+- Every part of the resource that has a price today has one with the new setting. A part the setting does not reach may have none, as the root volume of an instance whose plan does not state it.
+- The provider supports the new setting on what the plan states. An `r4` database class does not run the newer versions, so it gets no newer version. A cluster of a global database gets none either, because AWS upgrades its clusters together.
+- No instance of the launch template or the `aws_instance` runs on Spot capacity, when the offer is another instance type. No list holds a Spot price.
 
-A CloudFormation change set, a Bicep or ARM what-if and a Pulumi preview get the same offers, and the comment then names the settings as that file does. CloudFormation replaces an instance whose root volume changes its type, and can replace an OpenSearch domain whose version changes, so a change set gets neither offer for one that already runs.
+A CloudFormation change set, a Bicep or ARM what-if and a Pulumi preview get the same offers, and the comment then names the settings as that file does. CloudFormation replaces an instance whose root volume changes its type, and can replace an OpenSearch or Elasticsearch domain whose version changes, so a change set gets neither offer for one that already runs.
 
 ### Before you take one
 
@@ -2673,8 +2678,10 @@ For a resource that already runs, "An upgrade" in the table means that the comme
 ```
 
 - **A newer version of a database.** Test the application on a copy first. Terraform refuses a new major version of an `aws_db_instance` until `allow_major_version_upgrade` is `true`. A parameter group belongs to one version, so the newer version needs its own.
+- **Aurora and DocumentDB.** Terraform refuses a new major version of the cluster too until `allow_major_version_upgrade` is `true`. The cluster is not available during an upgrade in place. When DocumentDB instances have a `t3` or `t4g` class, give the primary one at least `db.r5.large` or `db.r6g.large` before you start, as AWS asks. It can go back afterwards.
 - **Kubernetes.** A control plane moves one minor version at a time. The comment names the version that ends the fee, which can be several upgrades away. Upgrade the nodes and the add-ons with it.
 - **Valkey.** It reads the commands of Redis OSS 7. Check that the client library works with it, and give the cache a parameter group of the Valkey family.
+- **A launch template.** It costs nothing itself, so the comment names the instances made from it. The offer is for instances that do not run yet. A group that runs keeps its instances until they are replaced, so a template in use gets no offer.
 - **A newer instance type.** `m5`, `c5`, `r5` and `i3` present their disks as NVMe devices or need the ENA driver, so an old image may not start. Check the image first.
 
 ### Leave one out

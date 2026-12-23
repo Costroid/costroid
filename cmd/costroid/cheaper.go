@@ -85,7 +85,7 @@ func readCheaperSettings(note *opportunity.Note, settings *comment.Config, stder
 	for _, rule := range carried {
 		rules = append(rules, opportunity.CheaperRule{
 			Name: rule.Name, Page: rule.Page, Read: rule.Read,
-			Keeps: rule.Keeps, Now: rule.Now, Product: rule.Product, Support: rule.Support, Check: rule.Check,
+			Keeps: rule.Keeps, Now: rule.Now, Product: rule.Product, Support: rule.Support, MadeFrom: rule.MadeFrom, Check: rule.Check,
 		})
 	}
 	return note.CheaperSettings(rules, func(address string) bool {

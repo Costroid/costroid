@@ -2039,7 +2039,19 @@
    "as": "aws_docdb_event_subscription"
   },
   "aws:docdb/globalCluster:GlobalCluster": {
-   "as": "aws_docdb_global_cluster"
+   "as": "aws_docdb_global_cluster",
+   "computed": [
+    "arn",
+    "engine",
+    "engine_version",
+    "global_cluster_members",
+    "global_cluster_resource_id",
+    "id",
+    "region",
+    "source_db_cluster_identifier",
+    "status",
+    "storage_encrypted"
+   ]
   },
   "aws:docdb/subnetGroup:SubnetGroup": {
    "as": "aws_docdb_subnet_group"
@@ -6576,7 +6588,23 @@
    ]
   },
   "aws:rds/globalCluster:GlobalCluster": {
-   "as": "aws_rds_global_cluster"
+   "as": "aws_rds_global_cluster",
+   "computed": [
+    "arn",
+    "database_name",
+    "endpoint",
+    "engine",
+    "engine_lifecycle_support",
+    "engine_version",
+    "engine_version_actual",
+    "global_cluster_members",
+    "global_cluster_resource_id",
+    "id",
+    "region",
+    "source_db_cluster_identifier",
+    "storage_encrypted",
+    "tags_all"
+   ]
   },
   "aws:rds/instance:Instance": {
    "as": "aws_db_instance",

@@ -45,6 +45,9 @@ func cheaperParagraph(entry opportunity.CheaperEntry) string {
 	if entry.Instances > 1 {
 		resource, together = fmt.Sprintf("%d of %s", entry.Instances, resource), " together"
 	}
+	if words.MadeFrom {
+		resource, together = "The instances made from "+resource, " together"
+	}
 	less := fmt.Sprintf("would%s cost %s a month less at list price", together, Money(change.Currency, change.ListCostDecrease))
 	last := settingText(entry.Settings[len(entry.Settings)-1].To)
 	until := ""

@@ -23,7 +23,7 @@ func carriedRules(t *testing.T) []opportunity.CheaperRule {
 	for _, rule := range carried {
 		rules = append(rules, opportunity.CheaperRule{
 			Name: rule.Name, Page: rule.Page, Read: rule.Read,
-			Keeps: rule.Keeps, Now: rule.Now, Product: rule.Product, Support: rule.Support, Check: rule.Check,
+			Keeps: rule.Keeps, Now: rule.Now, Product: rule.Product, Support: rule.Support, MadeFrom: rule.MadeFrom, Check: rule.Check,
 		})
 	}
 	return rules
@@ -72,6 +72,9 @@ func cheaperStates(t *testing.T) map[string]Input {
 	cache := cheaperOffer("aws_memorydb_cluster.profiles", "memorydb_redis_to_valkey", "engine", "redis", "valkey", "178.56")
 	cache.Settings = append(cache.Settings, cheaperOffer("a", "b", "engine_version", "7.1", "7.2", "1").Settings...)
 	cache.Runs = true
+	web := cheaperOffer("aws_launch_template.web", "launch_template_previous_generation", "instance_type", "m4.large", "m5.large", "12.4")
+	pools := cheaperOffer("aws_launch_template.pool", "launch_template_i2_to_i3", "instance_type", "i2.xlarge", "i3.xlarge", "9.5")
+	pools.Instances = 2
 	small := cheaperOffer("aws_ebs_volume.small", "ebs_io1_to_io2", "type", "io1", "io2", "0.99")
 
 	states := map[string]Input{}
@@ -79,6 +82,7 @@ func cheaperStates(t *testing.T) map[string]Input {
 		"cheaper-settings":         {Offers: []opportunity.CheaperOffer{orders, pages, disks}, Unknown: 1},
 		"cheaper-settings-new":     {Offers: []opportunity.CheaperOffer{fresh, small}},
 		"cheaper-settings-more":    {Offers: []opportunity.CheaperOffer{small, disks, orders, cache, pages}, Omitted: 2},
+		"cheaper-settings-made":    {Offers: []opportunity.CheaperOffer{web, pools}},
 		"cheaper-settings-unknown": {Unknown: 3},
 	} {
 		input := withHCPEstimate(t, realInput(t), hcpEstimateLines(t, "USD"))
@@ -103,6 +107,9 @@ func TestTheCommentStatesTheCheaperSettings(t *testing.T) {
 		"cheaper-settings-more": {orders,
 			"`aws_memorydb_cluster.profiles` runs Redis OSS. Valkey `7.2` would cost USD 178.56 a month less at list price. It is an upgrade to plan and test. The node type and the number of nodes stay as they are ([page](https://aws.amazon.com/blogs/database/amazon-elasticache-and-amazon-memorydb-announce-support-for-valkey/)).",
 			pages + " The machine block counts 4 more like these."},
+		"cheaper-settings-made": {
+			"The instances made from `aws_launch_template.web` would together cost USD 12.40 a month less at list price with `instance_type` set to `m5.large`. The newer type has the same vCPUs and at least the memory ([page](https://docs.aws.amazon.com/ec2/latest/instancetypes/pg.html)). Check first: the image needs the NVMe and ENA drivers.",
+			"The instances made from 2 of `aws_launch_template.pool` would together cost USD 9.50 a month less at list price with `instance_type` set to `i3.xlarge`. The newer type has the same vCPUs and memory, and more local storage ([page](https://aws.amazon.com/ec2/previous-generation/)). Check first: the image needs the NVMe and ENA drivers."},
 		"cheaper-settings-unknown":  nil,
 		"cheaper-settings-withheld": nil,
 	}

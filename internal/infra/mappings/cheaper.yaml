@@ -24,6 +24,7 @@ rules:
   - name: ec2_root_gp2_to_gp3
     type: aws_instance
     when: attr("root_block_device[0].volume_type") == "gp2"
+    apart: [compute, cpu credits, volume]
     set:
       - {path: 'root_block_device[0].volume_type', to: '"gp3"'}
       - {path: 'root_block_device[0].iops', to: 'math.greatest(3000, math.least(attr("root_block_device[0].volume_size") * 3, 16000))'}
@@ -33,13 +34,48 @@ rules:
     read: 2026-12-21
     running: same
     stack_replaces: true
+  # Terraform does not change such a volume of an instance that runs. Several
+  # volumes have no order in the plan, so none could be named.
+  - name: ec2_disk_gp2_to_gp3
+    type: aws_instance
+    when: 'configured("ebs_block_device") && attr("ebs_block_device").size() == 1 && attr("ebs_block_device[0].volume_type") == "gp2"'
+    apart: [compute, cpu credits, root volume]
+    set:
+      - {path: 'ebs_block_device[0].volume_type', to: '"gp3"'}
+      - {path: 'ebs_block_device[0].iops', to: 'math.greatest(3000, math.least(attr("ebs_block_device[0].volume_size") * 3, 16000))'}
+      - {path: 'ebs_block_device[0].throughput', to: 'attr("ebs_block_device[0].volume_size") > 170 ? 250 : 128'}
+    keeps: It keeps the IOPS and the throughput that `gp2` gives at this size.
+    page: https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html
+    read: 2026-12-21
+    running: none
+  # The instances made from a launch template pay for what it states. One that
+  # runs keeps what it has until it is replaced.
+  - name: launch_template_gp2_to_gp3
+    type: aws_launch_template
+    when: 'configured("block_device_mappings") && attr("block_device_mappings[0].ebs[0].volume_type") == "gp2"'
+    paid_by: &launched
+      - type: aws_autoscaling_group
+        through: launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name
+      - {type: aws_eks_node_group, through: 'launch_template[].id or launch_template[].name'}
+      - {type: aws_instance, through: 'launch_template[].id or launch_template[].name'}
+    made_from: true
+    apart: [compute, cpu credits]
+    set:
+      - {path: 'block_device_mappings[0].ebs[0].volume_type', to: '"gp3"'}
+      - {path: 'block_device_mappings[0].ebs[0].iops', to: 'math.greatest(3000, math.least(attr("block_device_mappings[0].ebs[0].volume_size") * 3, 16000))'}
+      - {path: 'block_device_mappings[0].ebs[0].throughput', to: 'attr("block_device_mappings[0].ebs[0].volume_size") > 170 ? 250 : 128'}
+    keeps: It keeps the IOPS and the throughput that `gp2` gives at this size.
+    page: https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html
+    read: 2026-12-21
+    running: none
 
   # A version past its standard support pays Extended Support. The version
   # offered is the oldest that keeps standard support for a year more, or the
-  # one that keeps it longest.
+  # one that keeps it longest. The classes left out are deprecated for both
+  # engines, or were made before the newer versions.
   - name: rds_postgres_extended_support
     type: aws_db_instance
-    when: attr("engine") == "postgres"
+    when: 'attr("engine") == "postgres" && !attr("instance_class").matches("^db[.](m3|m4|r3|r4|t2)[.]")'
     parts: [extended support, extended support year 3]
     set:
       - {path: engine_version, to: 'first_lasting("extended_support_starts", "postgres ", 12)'}
@@ -54,6 +90,36 @@ rules:
       engine_upgrade: the application and any parameter group fit the newer version.
   - name: rds_mysql_extended_support
     type: aws_db_instance
+    when: 'attr("engine") == "mysql" && !attr("instance_class").matches("^db[.](m3|m4|r3|r4|t2)[.]")'
+    parts: [extended support, extended support year 3]
+    set:
+      - {path: engine_version, to: 'first_lasting("extended_support_starts", "mysql ", 12)'}
+    keeps: The instance class and the storage stay as they are.
+    page: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html
+    read: 2026-12-22
+    running: upgrade
+    now: pays for Extended Support
+    product: MySQL
+    support: true
+    check:
+      engine_upgrade: the application and any parameter group fit the newer version.
+  - name: rds_cluster_postgres_extended_support
+    type: aws_rds_cluster
+    when: attr("engine") == "postgres"
+    parts: [extended support, extended support year 3]
+    set:
+      - {path: engine_version, to: 'first_lasting("extended_support_starts", "postgres ", 12)'}
+    keeps: The instance class and the storage stay as they are.
+    page: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html
+    read: 2026-12-22
+    running: upgrade
+    now: pays for Extended Support
+    product: PostgreSQL
+    support: true
+    check:
+      engine_upgrade: the application and any parameter group fit the newer version.
+  - name: rds_cluster_mysql_extended_support
+    type: aws_rds_cluster
     when: attr("engine") == "mysql"
     parts: [extended support, extended support year 3]
     set:
@@ -65,6 +131,59 @@ rules:
     now: pays for Extended Support
     product: MySQL
     support: true
+    check:
+      engine_upgrade: the application and any parameter group fit the newer version.
+  # The instances of an Aurora cluster pay for its version. The classes left
+  # out do not run the newer one. AWS upgrades the clusters of a global database
+  # together, through it, so one of them alone gets no offer.
+  - name: aurora_postgres_extended_support
+    type: aws_rds_cluster
+    when: 'attr("engine") == "aurora-postgresql" && !configured("global_cluster_identifier") && !(known("global_cluster_identifier") && attr("global_cluster_identifier") != "") && referred_by("aws_rds_global_cluster", "source_db_cluster_identifier", 0) == 0'
+    paid_by:
+      - {type: aws_rds_cluster_instance, through: cluster_identifier, repeats: engine_version, unlike: {instance_class: '^db[.](r3|r4|t2)[.]'}}
+    parts: [extended support, extended support year 3]
+    set:
+      - {path: engine_version, to: 'first_lasting("extended_support_starts", "aurora-postgresql ", 12)'}
+    keeps: The instances and their classes stay as they are.
+    page: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/extended-support-charges.html
+    read: 2026-11-24
+    running: upgrade
+    now: pays for Extended Support
+    product: Aurora PostgreSQL
+    support: true
+    check:
+      engine_upgrade: the application and any parameter group fit the newer version.
+  - name: aurora_mysql_extended_support
+    type: aws_rds_cluster
+    when: 'attr("engine") == "aurora-mysql" && !configured("global_cluster_identifier") && !(known("global_cluster_identifier") && attr("global_cluster_identifier") != "") && referred_by("aws_rds_global_cluster", "source_db_cluster_identifier", 0) == 0'
+    paid_by:
+      - {type: aws_rds_cluster_instance, through: cluster_identifier, repeats: engine_version, unlike: {instance_class: '^db[.](r3[.]|r4[.]|t2[.]|t3[.]small$)'}}
+    parts: [extended support, extended support year 3]
+    set:
+      - {path: engine_version, to: 'first_lasting("extended_support_starts", "aurora-mysql ", 12) == "3" ? "8.0" : ""'}
+    keeps: The instances and their classes stay as they are.
+    page: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/extended-support-charges.html
+    read: 2026-11-24
+    running: upgrade
+    now: pays for Extended Support
+    product: Aurora MySQL
+    support: true
+    check:
+      engine_upgrade: the application and any parameter group fit the newer version.
+  - name: documentdb_extended_support
+    type: aws_docdb_cluster
+    when: 'attr("engine_version").startsWith("3.6") && !configured("global_cluster_identifier") && !(known("global_cluster_identifier") && attr("global_cluster_identifier") != "") && referred_by("aws_docdb_global_cluster", "source_db_cluster_identifier", 0) == 0'
+    paid_by:
+      - {type: aws_docdb_cluster_instance, through: cluster_identifier, unlike: {instance_class: '^db[.]r4[.]'}}
+    parts: [extended support, extended support year 3]
+    set:
+      - {path: engine_version, to: '"5.0.0"'}
+    keeps: The instances, their classes and the endpoints stay as they are.
+    page: https://docs.aws.amazon.com/documentdb/latest/devguide/docdb-mvu.html
+    read: 2026-12-09
+    running: upgrade
+    now: pays for Extended Support
+    product: Amazon DocumentDB
     check:
       engine_upgrade: the application and any parameter group fit the newer version.
   # Amazon EKS gives a version 14 months of standard support, so a year more
@@ -83,8 +202,11 @@ rules:
     support: true
     check:
       engine_upgrade: the workloads and the add-ons run on the newer version.
+  # The node types are the ones ElastiCache lists beside Redis OSS versions up
+  # to 7.1.
   - name: elasticache_group_extended_support
     type: aws_elasticache_replication_group
+    when: attr("node_type").matches("^cache[.](t3|t4g|m4|m5|m6g|m7g|r4|r5|r6g|r6gd|r7g|c7gn)[.]")
     parts: [extended support, extended support year 3]
     set:
       - {path: engine_version, to: '"7.1"'}
@@ -98,6 +220,7 @@ rules:
       engine_upgrade: the application and any parameter group fit the newer version.
   - name: elasticache_cluster_extended_support
     type: aws_elasticache_cluster
+    when: attr("node_type").matches("^cache[.](t3|t4g|m4|m5|m6g|m7g|r4|r5|r6g|r6gd|r7g|c7gn)[.]")
     parts: [extended support, extended support year 3]
     set:
       - {path: engine_version, to: '"7.1"'}
@@ -110,10 +233,11 @@ rules:
     check:
       engine_upgrade: the application and any parameter group fit the newer version.
   # The versions of one major number leave standard support together, so the
-  # lowest of them that still has it is offered.
+  # lowest of them that still has it is offered. M3 instances stay with 6.5
+  # and earlier.
   - name: opensearch_extended_support
     type: aws_opensearch_domain
-    when: attr("engine_version").contains("_")
+    when: 'attr("engine_version").contains("_") && !attr("cluster_config[0].instance_type").startsWith("m3.") && !attr("cluster_config").exists(c, has(c.dedicated_master_type) && c.dedicated_master_type != null && c.dedicated_master_type.startsWith("m3."))'
     parts: [extended support, extended support data nodes]
     set:
       - path: engine_version
@@ -125,6 +249,23 @@ rules:
     stack_replaces: true
     now: pays for Extended Support
     product: The version
+    support: true
+    check:
+      engine_upgrade: the application and its client work with the newer version.
+  - name: elasticsearch_extended_support
+    type: aws_elasticsearch_domain
+    when: '!attr("cluster_config[0].instance_type").startsWith("m3.") && !attr("cluster_config").exists(c, has(c.dedicated_master_type) && c.dedicated_master_type != null && c.dedicated_master_type.startsWith("m3."))'
+    parts: [extended support, extended support data nodes]
+    set:
+      - path: elasticsearch_version
+        to: 'cel.bind(major, attr("elasticsearch_version").split(".")[0] + ".", cel.bind(next, first_lasting("extended_support_starts", "Elasticsearch_" + major, 12), next == "" ? "" : major + next))'
+    keeps: The instances and the storage stay as they are.
+    page: https://docs.aws.amazon.com/opensearch-service/latest/developerguide/what-is.html
+    read: 2026-12-20
+    running: upgrade
+    stack_replaces: true
+    now: pays for Extended Support
+    product: Elasticsearch
     support: true
     check:
       engine_upgrade: the application and its client work with the newer version.
@@ -208,7 +349,7 @@ rules:
   # which one resource's settings do not say.
   - name: elasticache_redis_to_valkey
     type: aws_elasticache_replication_group
-    when: attr("engine") == "redis" && attr("engine_version").startsWith("7.") && !global_store
+    when: 'attr("engine") == "redis" && attr("engine_version").startsWith("7.") && !global_store && attr("node_type").matches("^cache[.](t3|t4g|m4|m5|m6g|m7g|r4|r5|r6g|r6gd|r7g|c7gn)[.]")'
     set:
       - {path: engine, to: '"valkey"'}
       - {path: engine_version, to: '"7.2"'}
@@ -267,6 +408,8 @@ rules:
   - name: ec2_previous_generation
     type: aws_instance
     when: 'attr("instance_type").matches("^(m4|c4|r4)[.](large|xlarge|2xlarge|4xlarge)$") && (!configured("tenancy") || attr("tenancy") != "host")'
+    without: [spot compute]
+    apart: [root volume, volume]
     set:
       - {path: instance_type, to: 'attr("instance_type").replace("4.", "5.")'}
     keeps: The newer type has the same vCPUs and at least the memory.
@@ -278,6 +421,39 @@ rules:
   - name: ec2_i2_to_i3
     type: aws_instance
     when: 'attr("instance_type").matches("^i2[.](xlarge|2xlarge|4xlarge|8xlarge)$") && (!configured("tenancy") || attr("tenancy") != "host")'
+    without: [spot compute]
+    apart: [root volume, volume]
+    set:
+      - {path: instance_type, to: 'attr("instance_type").replace("i2.", "i3.")'}
+    keeps: The newer type has the same vCPUs and memory, and more local storage.
+    page: https://aws.amazon.com/ec2/previous-generation/
+    read: 2026-11-30
+    running: none
+    check:
+      image_drivers: the image needs the NVMe and ENA drivers.
+
+  - name: launch_template_previous_generation
+    type: aws_launch_template
+    when: 'configured("instance_type") && attr("instance_type").matches("^(m4|c4|r4)[.](large|xlarge|2xlarge|4xlarge)$") && (!configured("placement") || attr("placement[0].tenancy", "") != "host")'
+    paid_by: *launched
+    without: [spot compute]
+    made_from: true
+    apart: [root volume, node volume, volume]
+    set:
+      - {path: instance_type, to: 'attr("instance_type").replace("4.", "5.")'}
+    keeps: The newer type has the same vCPUs and at least the memory.
+    page: https://docs.aws.amazon.com/ec2/latest/instancetypes/pg.html
+    read: 2026-12-21
+    running: none
+    check:
+      image_drivers: the image needs the NVMe and ENA drivers.
+  - name: launch_template_i2_to_i3
+    type: aws_launch_template
+    when: 'configured("instance_type") && attr("instance_type").matches("^i2[.](xlarge|2xlarge|4xlarge|8xlarge)$") && (!configured("placement") || attr("placement[0].tenancy", "") != "host")'
+    paid_by: *launched
+    without: [spot compute]
+    made_from: true
+    apart: [root volume, node volume, volume]
     set:
       - {path: instance_type, to: 'attr("instance_type").replace("i2.", "i3.")'}
     keeps: The newer type has the same vCPUs and memory, and more local storage.
@@ -292,6 +468,17 @@ rules:
   # What a running domain does while its volumes change is not on a page read.
   - name: opensearch_gp2_to_gp3
     type: aws_opensearch_domain
+    when: 'attr("ebs_options[0].volume_type") == "gp2" && attr("cluster_config[0].instance_type").matches("^(t3|c5|m5|r5|[cmr][678]g)[.]")'
+    set:
+      - {path: 'ebs_options[0].volume_type', to: '"gp3"'}
+      - {path: 'ebs_options[0].iops', to: 'math.greatest(3000, math.least(attr("ebs_options[0].volume_size") * 3, 16000))'}
+      - {path: 'ebs_options[0].throughput', to: 'attr("ebs_options[0].volume_size") > 170 ? 250 : 128'}
+    keeps: It keeps the IOPS and the throughput that `gp2` gives at this size.
+    page: https://aws.amazon.com/blogs/big-data/lower-your-amazon-opensearch-service-storage-cost-with-gp3-amazon-ebs-volumes/
+    read: 2026-12-22
+    running: none
+  - name: elasticsearch_gp2_to_gp3
+    type: aws_elasticsearch_domain
     when: 'attr("ebs_options[0].volume_type") == "gp2" && attr("cluster_config[0].instance_type").matches("^(t3|c5|m5|r5|[cmr][678]g)[.]")'
     set:
       - {path: 'ebs_options[0].volume_type', to: '"gp3"'}

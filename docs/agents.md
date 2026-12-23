@@ -253,7 +253,7 @@ Each entry holds an `address`, an `opportunity_id` and a `state`:
 }
 ```
 
-`settings` is what to change: the attribute's path as the plan names it, its value now, which is null where the plan states none, and the value to set. Change all of them together, because the figure is for all of them. `instances` counts the resources of one block that take the same settings, and the decrease is theirs together. `already_runs` says that the resource exists, so a change of engine or version is an upgrade to plan. `until` is the instant the new version leaves standard support, where the provider has set one.
+`settings` is what to change: the attribute's path as the plan names it, its value now, which is null where the plan states none, and the value to set. Change all of them together, because the figure is for all of them. `instances` counts the resources of one block that take the same settings, and the decrease is theirs together. `address` names the resource to change. Where others pay for its settings, as the instances of an Aurora cluster do for its version or those made from a launch template, the decrease is theirs. `already_runs` says that the resource exists, so a change of engine or version is an upgrade to plan. `until` is the instant the new version leaves standard support, where the provider has set one.
 
 `check` names what Costroid cannot tell. Look at each before you change the setting:
 

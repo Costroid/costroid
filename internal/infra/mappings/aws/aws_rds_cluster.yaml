@@ -88,6 +88,18 @@ sources:
     retrieved: 2026-12-22
     for: retention is billed by the hour for the months it is set to
     quote: "Retention is metered hourly and is based on the retention period configured, not on actual data stored."
+  - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-rds-dbcluster.html
+    retrieved: 2026-12-18
+    for: 5.7 and 8.0 alone name Aurora MySQL version 2 and version 3
+    quote: "to use the default engine version for Aurora MySQL version 2 or version 3, respectively."
+  - url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraPostgreSQLReleaseNotes/aurorapostgresql-release-calendar.html
+    retrieved: 2026-12-16
+    for: the day Extended Support's year 1 pricing starts for each Aurora PostgreSQL major version
+    quote: "Start of RDS Extended Support year 1 pricing"
+  - url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraMySQLReleaseNotes/AuroraMySQL.release-calendars.html
+    retrieved: 2026-12-16
+    for: the day Extended Support's year 1 pricing starts for Aurora MySQL versions 2 and 3
+    quote: "RDS start of Extended Support year 1 pricing date"
 usage:
   client_cross_zone_gb:
     kind: number
@@ -140,8 +152,17 @@ tables:
       mysql 8.4: MySQL8.4
       mysql 9.7: MySQL9.7
   extended_support_starts:
-    description: The moment Extended Support's year 1 pricing starts for each engine's major version, in UTC.
+    description: The moment Extended Support's year 1 pricing starts for each engine's major version, in UTC. The instances of an Aurora cluster pay it.
     values:
+      aurora-postgresql 11: "2024-04-01T00:00:00Z"
+      aurora-postgresql 12: "2025-03-01T00:00:00Z"
+      aurora-postgresql 13: "2026-03-01T00:00:00Z"
+      aurora-postgresql 14: "2027-03-01T00:00:00Z"
+      aurora-postgresql 15: "2028-03-01T00:00:00Z"
+      aurora-postgresql 16: "2029-03-01T00:00:00Z"
+      aurora-postgresql 17: "2030-03-01T00:00:00Z"
+      aurora-mysql 2: "2024-12-01T00:00:00Z"
+      aurora-mysql 3: "2028-05-01T00:00:00Z"
       postgres 11: "2024-04-01T00:00:00Z"
       postgres 12: "2025-03-01T00:00:00Z"
       postgres 13: "2026-03-01T00:00:00Z"

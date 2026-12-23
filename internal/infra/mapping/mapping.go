@@ -567,6 +567,16 @@ func Load(files fs.FS, types []string) (*Set, error) {
 		if err != nil {
 			return nil, err
 		}
+		for _, resourceType := range slices.Sorted(maps.Keys(cheaper)) {
+			if _, here := schema.Types[resourceType]; !here {
+				continue
+			}
+			for _, rule := range cheaper[resourceType] {
+				if err := set.checkPayers(rule, schema, types == nil); err != nil {
+					return nil, fmt.Errorf("%s: rule %s %w", CheaperRules, rule.Name, err)
+				}
+			}
+		}
 		provider := strings.TrimPrefix(schema.Provider, "registry.terraform.io/")
 		if err := set.readFree(files, freeTypes{
 			file: path.Join(dir.Name(), FreeTypes), provider: provider, version: schema.Version, payer: provider, form: typeName,

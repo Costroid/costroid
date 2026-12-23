@@ -126,6 +126,9 @@ type CheaperRule struct {
 	// new version is one of. Support says the value offered is a version.
 	Keeps, Now, Product string
 	Support             bool
+	// MadeFrom says that the instances made from the resource pay, and not the
+	// resource itself.
+	MadeFrom bool
 	// Check is what a person looks at first, in words, by its kind.
 	Check map[string]string
 }

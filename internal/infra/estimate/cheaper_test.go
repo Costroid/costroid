@@ -24,6 +24,9 @@ var offered = map[string]struct {
 	offers   []string
 	unstated int
 }{
+	"asg-typical": {offers: []string{
+		"aws_launch_template.reports launch_template_gp2_to_gp3: block_device_mappings[0].ebs[0].volume_type gp2 to gp3, block_device_mappings[0].ebs[0].iops <nil> to 3000, block_device_mappings[0].ebs[0].throughput <nil> to 128, USD 1.0828125 less, complete",
+	}},
 	"az-databases-old-versions": {offers: []string{
 		"azurerm_mysql_flexible_server.shop azure_mysql_extended_support: version 5.7 to 8.4, USD 3135.5136 less, complete",
 		"azurerm_mysql_flexible_server.wiki azure_mysql_extended_support: version 5.7 to 8.4, USD 195.9696 less, complete",
@@ -47,9 +50,28 @@ var offered = map[string]struct {
 		"aws_instance.web ec2_root_gp2_to_gp3: root_block_device[0].volume_type gp2 to gp3, root_block_device[0].iops <nil> to 3000, root_block_device[0].throughput <nil> to 128, USD 1.8828125 less, complete",
 		"aws_memorydb_cluster.profiles memorydb_redis_to_valkey: engine redis to valkey, engine_version 7.1 to 7.2, USD 178.56 less, complete",
 	}},
+	"cheaper-settings-payers": {offers: []string{
+		"aws_instance.files ec2_disk_gp2_to_gp3: ebs_block_device[0].volume_type gp2 to gp3, ebs_block_device[0].iops <nil> to 3600, ebs_block_device[0].throughput <nil> to 250, USD 16.1171875 less, complete",
+		"aws_launch_template.index launch_template_i2_to_i3: instance_type i2.xlarge to i3.xlarge, USD 595.2 less, defaulted_attribute",
+		"aws_launch_template.web launch_template_gp2_to_gp3: block_device_mappings[0].ebs[0].volume_type gp2 to gp3, block_device_mappings[0].ebs[0].iops <nil> to 3000, block_device_mappings[0].ebs[0].throughput <nil> to 128, USD 2.165625 less, defaulted_attribute",
+		"aws_launch_template.web launch_template_previous_generation: instance_type m4.large to m5.large, USD 7.44 less, defaulted_attribute",
+		"aws_rds_cluster.ledger aurora_postgres_extended_support: engine_version 13.18 to 15, USD 297.6 less, defaulted_attribute, until 2028-03-01",
+		"aws_rds_cluster.shop rds_cluster_mysql_extended_support: engine_version 8.0.40 to 8.4, USD 446.4 less, defaulted_attribute, until 2029-08-01",
+	}, unstated: 2},
+	"cheaper-settings-payers-running": {offers: []string{
+		"aws_rds_cluster.ledger aurora_postgres_extended_support: engine_version 13.18 to 15, USD 297.6 less, defaulted_attribute, until 2028-03-01, already runs",
+	}},
 	"cheaper-settings-running": {offers: []string{
 		"aws_db_instance.orders rds_postgres_extended_support: engine_version 13.20 to 15, USD 297.6 less, complete, until 2028-03-01, already runs",
 		"aws_ebs_volume.data ebs_gp2_to_gp3: type gp2 to gp3, iops 900 to 3600, throughput 0 to 250, USD 16.1171875 less, complete, already runs",
+	}, unstated: 2},
+	"cluster-typical": {offers: []string{
+		"aws_rds_cluster.events rds_cluster_postgres_extended_support: engine_version 13.20 to 15, USD 446.4 less, defaulted_attribute, until 2028-03-01",
+		"aws_rds_cluster.forum aurora_mysql_extended_support: engine_version 5.7.mysql_aurora.2.12.4 to 8.0, USD 297.6 less, defaulted_attribute, until 2028-05-01",
+		"aws_rds_cluster.ledger aurora_postgres_extended_support: engine_version 13.18 to 15, USD 297.6 less, defaulted_attribute, until 2028-03-01",
+	}},
+	"documentdb-typical": {offers: []string{
+		"aws_docdb_cluster.old documentdb_extended_support: engine_version 3.6.0 to 5.0.0, USD 1783.2192 less, complete",
 	}, unstated: 2},
 	"eks-typical": {offers: []string{
 		"aws_eks_cluster.legacy eks_extended_support: version 1.34 to 1.36, USD 288 less, defaulted_attribute, until 2027-08-02",
@@ -58,6 +80,9 @@ var offered = map[string]struct {
 		"google_container_cluster.shop gke_extended_period: min_master_version 1.32 to 1.36, USD 530.472 less, complete, until 2027-08-09",
 		"google_container_cluster.stock gke_extended_period: min_master_version 1.33.5-gke.1080000 to 1.36, USD 530.472 less, complete, until 2027-08-09",
 	}, unstated: 2},
+	"nodes-typical": {offers: []string{
+		"aws_launch_template.edge launch_template_gp2_to_gp3: block_device_mappings[0].ebs[0].volume_type gp2 to gp3, block_device_mappings[0].ebs[0].iops <nil> to 3000, block_device_mappings[0].ebs[0].throughput <nil> to 128, USD 2.8153125 less, complete",
+	}},
 	"rds-istanbul": {offers: []string{
 		"aws_db_instance.local rds_postgres_extended_support: engine_version 13.20 to 15, USD 193.44 less, defaulted_attribute, until 2028-03-01",
 	}},
@@ -72,7 +97,11 @@ var offered = map[string]struct {
 	"rds-unknowns": {offers: []string{
 		"aws_db_instance.primary rds_postgres_extended_support: engine_version 13.20 to 15, USD 148.8 less, defaulted_attribute, until 2028-03-01",
 	}, unstated: 4},
+	"search-minimal": {offers: []string{
+		"aws_elasticsearch_domain.older elasticsearch_gp2_to_gp3: ebs_options[0].volume_type gp2 to gp3, ebs_options[0].iops <nil> to 3000, ebs_options[0].throughput <nil> to 128, USD 0.13 less, complete",
+	}},
 	"search-typical": {offers: []string{
+		"aws_elasticsearch_domain.archive elasticsearch_extended_support: elasticsearch_version 6.3 to 6.8, USD 900.24 less, complete, until 2027-11-07",
 		"aws_opensearch_domain.old opensearch_extended_support: engine_version Elasticsearch_7.4 to Elasticsearch_7.10, USD 1243.968 less, complete, until 2027-11-07",
 		"aws_opensearch_domain.old opensearch_gp2_to_gp3: ebs_options[0].volume_type gp2 to gp3, ebs_options[0].iops <nil> to 3000, ebs_options[0].throughput <nil> to 128, USD 3.46 less, complete",
 	}, unstated: 1},
@@ -194,8 +223,9 @@ func TestAnUnstatedValueLeavesTheOfferOut(t *testing.T) {
 				slices.Sort(paths)
 				for _, path := range slices.Compact(paths) {
 					// The rule asks for the tenancy only of an instance whose
-					// configuration sets one.
-					if strings.Contains(rule.When, `!configured("`+path+`")`) {
+					// configuration sets one, or sets the block that holds it.
+					block, _, _ := strings.Cut(path, "[0]")
+					if strings.Contains(rule.When, `!configured("`+block+`")`) {
 						continue
 					}
 					for _, mark := range []string{"after_unknown", "after_sensitive"} {
@@ -213,6 +243,65 @@ func TestAnUnstatedValueLeavesTheOfferOut(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestAPayerDecidesWhetherItsClusterGetsAnOffer changes one instance of the
+// Aurora cluster that two instances pay for.
+func TestAPayerDecidesWhetherItsClusterGetsAnOffer(t *testing.T) {
+	f := newFixture(t)
+	const (
+		offer  = "aws_rds_cluster.ledger aurora_postgres_extended_support:"
+		reader = "aws_rds_cluster_instance.reader"
+		writer = "aws_rds_cluster_instance.writer"
+	)
+	set := func(address, path string, value any) func(*testing.T, document) {
+		return func(t *testing.T, doc document) { afterOf(t, doc, address)[path] = value }
+	}
+	mark := func(address, path, mark string) func(*testing.T, document) {
+		return func(t *testing.T, doc document) { markAt(t, doc, address, path, mark) }
+	}
+	for _, c := range []struct {
+		name    string
+		change  func(*testing.T, document)
+		less    string
+		unknown int
+	}{
+		{"as planned", func(*testing.T, document) {}, "297.6", 2},
+		{"a class the newer version does not run on", set(reader, "instance_class", "db.r4.large"), "", 2},
+		{"a class not known", mark(writer, "instance_class", "after_unknown"), "", 3},
+		{"a sensitive class", mark(writer, "instance_class", "after_sensitive"), "", 3},
+		{"a repeated version not known", mark(writer, "engine_version", "after_unknown"), "", 2},
+		{"the cluster in a global database", set("aws_rds_cluster.ledger", "global_cluster_identifier", "world"), "", 2},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			doc := readDocument(t, filepath.Join("testdata", "plans", "cheaper-settings-payers"))
+			c.change(t, doc)
+			found, lines := cheaper(t, optionsOf(t, f, doc, estimatetest.At))
+			n := slices.IndexFunc(lines, func(l string) bool { return strings.HasPrefix(l, offer) })
+			switch {
+			case c.less == "" && n >= 0:
+				t.Errorf("offers %s", lines[n])
+			case c.less != "" && (n < 0 || !strings.Contains(lines[n], "USD "+c.less+" less")):
+				t.Errorf("the offers are %q, want one of %s less", lines, c.less)
+			}
+			if found.Unknown != c.unknown {
+				t.Errorf("%d resources leave a value out, want %d", found.Unknown, c.unknown)
+			}
+		})
+	}
+}
+
+// afterOf is what the plan makes of one resource.
+func afterOf(t *testing.T, doc document, address string) map[string]any {
+	t.Helper()
+	for _, resource := range doc.changes() {
+		if resource["address"] == address {
+			return resource["change"].(map[string]any)["after"].(map[string]any)
+		}
+	}
+	t.Fatalf("the plan has no %s", address)
+	return nil
 }
 
 // markAt marks the value at path of one resource in after_unknown, which takes
@@ -261,9 +350,17 @@ func TestTheOffersNameTheSettingsAsTheResourceIsWritten(t *testing.T) {
 			"site/Data ebs_gp2_to_gp3: Properties.VolumeType gp2 to gp3, Properties.Iops <nil> to 3000, Properties.Throughput <nil> to 128, USD 0.8828125 less, complete",
 			"site/Jobs/Worker ec2_root_gp2_to_gp3: Properties.BlockDeviceMappings[0].Ebs.VolumeType gp2 to gp3, Properties.BlockDeviceMappings[0].Ebs.Iops <nil> to 3000, Properties.BlockDeviceMappings[0].Ebs.Throughput <nil> to 128, USD 0.8828125 less, complete",
 		}},
+		// The root volume stands second in the template, and the other first.
+		{"cfn-first", `{\"DeviceName\":\"/dev/xvda\",\"Ebs\":{\"VolumeType\":\"gp3\",\"VolumeSize\":\"50\"}}`,
+			`{\"DeviceName\":\"/dev/sdf\",\"Ebs\":{\"VolumeType\":\"gp2\",\"VolumeSize\":\"1200\"}},{\"DeviceName\":\"/dev/xvda\",\"Ebs\":{\"VolumeType\":\"gp2\",\"VolumeSize\":\"50\"}}`, []string{
+				"shop/Web ec2_disk_gp2_to_gp3: Properties.BlockDeviceMappings[0].Ebs.VolumeType gp2 to gp3, Properties.BlockDeviceMappings[0].Ebs.Iops <nil> to 3600, Properties.BlockDeviceMappings[0].Ebs.Throughput <nil> to 250, USD 16.1171875 less, defaulted_attribute",
+				"shop/Web ec2_root_gp2_to_gp3: Properties.BlockDeviceMappings[1].Ebs.VolumeType gp2 to gp3, Properties.BlockDeviceMappings[1].Ebs.Iops <nil> to 3000, Properties.BlockDeviceMappings[1].Ebs.Throughput <nil> to 128, USD 0.8828125 less, defaulted_attribute",
+			}},
 		{"pulumi-shop", `"gp3"`, `"gp2"`, []string{
 			"aws:ebs:Volume::data ebs_gp2_to_gp3: type gp2 to gp3, iops <nil> to 3000, throughput <nil> to 250, USD 1.1171875 less, complete",
+			"aws:ec2:Instance::hidden ec2_root_gp2_to_gp3: rootBlockDevice.volumeType gp2 to gp3, rootBlockDevice.iops <nil> to 3000, rootBlockDevice.throughput <nil> to 128, USD 0.2828125 less, defaulted_attribute",
 			"aws:ec2:Instance::server ec2_root_gp2_to_gp3: rootBlockDevice.volumeType gp2 to gp3, rootBlockDevice.iops <nil> to 3000, rootBlockDevice.throughput <nil> to 128, USD 0.2828125 less, defaulted_attribute",
+			"aws:ec2:Instance::spare ec2_root_gp2_to_gp3: rootBlockDevice.volumeType gp2 to gp3, rootBlockDevice.iops <nil> to 3000, rootBlockDevice.throughput <nil> to 128, USD 0.2828125 less, defaulted_attribute",
 			"shop:web:Service$aws:ec2:Instance::server ec2_root_gp2_to_gp3: rootBlockDevice.volumeType gp2 to gp3, rootBlockDevice.iops <nil> to 3000, rootBlockDevice.throughput <nil> to 128, USD 0.2828125 less, complete, already runs",
 		}},
 		{"az-azapi-data", `"version":"17"`, `"version":"12"`, []string{

@@ -33,6 +33,9 @@ type Options struct {
 	// priced.
 	At time.Time
 
+	// instead are the attributes after the change to read of the resources at
+	// these addresses in place of the plan's, where another refers to them.
+	instead map[string]plan.Object
 	// probe, when set, asks one resource which usage keys it reads.
 	probe *probe
 }
@@ -560,6 +563,9 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 			return out, nil
 		}
 		in := input(o.Plan, o.Usage, resource, side.object, side.after, region, r.Hours, o.At)
+		if side.after && len(o.instead) > 0 {
+			in.Referenced = o.referencedInstead(resource, in.Referenced)
+		}
 		group := func(of plan.Resource, object plan.Object) string { return r.rankGroup(o, m, of, object, side.after) }
 		among := region
 		if m.Location == mapping.Global {
