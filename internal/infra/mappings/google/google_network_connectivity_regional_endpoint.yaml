@@ -22,10 +22,6 @@ usage:
     kind: number
     unit: GiB
     description: The data sent to and received from the API through the endpoint in a month.
-not_priced:
-  - name: tiers
-    note: true
-    reason: The price of the data falls past 1 PiB a month. The estimate states the first price.
 components:
   - name: endpoint
     service: Networking

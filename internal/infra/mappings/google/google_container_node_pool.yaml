@@ -112,7 +112,7 @@ not_priced:
     when: 'known("node_config[0].image_type") && attr("node_config[0].image_type", "").upperAscii().startsWith("WINDOWS")'
     reason: A Windows Server node carries a licence charge for each vCPU on top of the VM's price, which is not priced yet on GKE.
   - name: other data transfer
-    reason: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
+    reason: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
   - name: data to a region not named
     when: 'usage_stated("cross_region_gb") && !usage_stated("cross_region_to")'
     reason: The usage file states cross_region_gb without cross_region_to, the region the data goes to. The price depends on both regions.

@@ -30,7 +30,7 @@ google_database_migration_service_migration_job.from_oracle
   after changes: 40 GiB x 3.23 USD = 129.2 USD, 27F1-68AC-3B4A0 in europe-west3, assumed_usage: cdc_gb is 40, from the usage file's google_database_migration_service_migration_job.from_oracle
   after backfill: 1200 GiB x 0.69 USD = 828 USD, 6550-2E67-D9C7500 in europe-west3, assumed_usage: backfill_gb is 1200, from the usage file's google_database_migration_service_migration_job.from_oracle
   note on price steps: Google counts the use of the whole billing account towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
-  note on tiers: The lower prices past 2,500 GiB of changes a month and the free first 500 GiB of backfill are for a billing account. The estimate states the price without them.
+  note on free backfill: Google takes the first 500 GiB of backfill of each month off the bill of a billing account. The estimate states the price without it.
 google_dataflow_flex_template_job.flex
   after vcpus: 50 Hours x 0.0773 USD = 3.865 USD, 3AA0-C90D-FCC60 in europe-west3, defaulted_attribute: job_type defaulted to batch: the plan does not say if the job is a batch or a streaming one, vcpu_hours is 50, from the usage file's google_dataflow_flex_template_job.flex
   after memory: 200 GiB-Hours x 0.00491 USD = 0.982 USD, 56E5-01EC-00010 in europe-west3, defaulted_attribute: job_type defaulted to batch: the plan does not say if the job is a batch or a streaming one, memory_gb_hours is 200, from the usage file's google_dataflow_flex_template_job.flex
@@ -84,12 +84,12 @@ google_datastream_stream.orders
   after changes: 300 GiB x 3.19 USD = 957 USD, A255-16C1-7E4B0 in europe-west3, assumed_usage: cdc_gb is 300, from the usage file's google_datastream_stream.orders
   after backfill: 900 GiB x 0.67 USD = 603 USD, 532C-A465-C457500 in europe-west3, assumed_usage: backfill_gb is 900, from the usage file's google_datastream_stream.orders
   note on price steps: Google counts the use of the whole billing account towards the steps of a price that changes with volume. The estimate counts the resources of this plan together and starts them at the first step. Other use moves the bill to a later step sooner.
-  note on tiers: The lower prices past 2,500 GiB of changes a month and the free first 500 GiB of backfill are for all the streams of a billing account together. The estimate states the price without them.
+  note on free backfill: Google takes the first 500 GiB of backfill of each month off the bill of a billing account, for all its streams together. The estimate states the price without it.
 google_datastream_stream.unstated
   no fixed monthly charge
   left out changes: cdc_gb is not set in the usage file, so the quantity is not known; the price is USD 3.19 per unit GiB
   left out backfill: backfill_gb is not set in the usage file, so the quantity is not known; the price is USD 0.67 per unit GiB
-  note on tiers: The lower prices past 2,500 GiB of changes a month and the free first 500 GiB of backfill are for all the streams of a billing account together. The estimate states the price without them.
+  note on free backfill: Google takes the first 500 GiB of backfill of each month off the bill of a billing account, for all its streams together. The estimate states the price without it.
 google_storage_transfer_job.buckets
   priced elsewhere transfer: Google has no charge for this transfer itself. The requests and the data are charged on the buckets, and by the provider it reads from.
 google_storage_transfer_job.from_files

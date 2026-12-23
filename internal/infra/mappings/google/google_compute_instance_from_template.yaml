@@ -168,7 +168,7 @@ not_priced:
     when: 'told && public && !spot'
     reason: Google gives each billing account one free hour a month of an external address in use on a standard VM. The estimate does not take it off.
   - name: other data transfer
-    reason: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
+    reason: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
   - name: data to a region not named
     when: 'usage_stated("cross_region_gb") && !usage_stated("cross_region_to")'
     reason: The usage file states cross_region_gb without cross_region_to, the region the data goes to. The price depends on both regions.
