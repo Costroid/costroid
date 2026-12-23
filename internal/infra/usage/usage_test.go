@@ -97,7 +97,7 @@ resources:
 
 func TestAFileThatIsNotAUsageFileIsRefused(t *testing.T) {
 	for text, want := range map[string]string{
-		"version: 2\nresources: {}\n":                                "states version 2, and this release reads version 1",
+		"version: 3\nresources: {}\n":                                "states version 3, and this release reads versions 1 and 2",
 		"version: 1\nresources:\n  Not-A-Key:\n    a: 1\n":           `key "Not-A-Key" is not a resource address`,
 		"version: 1\nresources:\n  aws_instance:\n    Bad: 1\n":      `"Bad" is not a usage key`,
 		"version: 1\nresources:\n  aws_instance:\n    hours: -1\n":   `"-1" is not a number from 0`,

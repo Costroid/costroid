@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -99,6 +100,87 @@ type EstimateNote struct {
 	// UnpricedChangesMore counts the rest.
 	UnpricedChanges     []UnpricedPart `json:"unpriced_changes,omitempty"`
 	UnpricedChangesMore int            `json:"unpriced_changes_more,omitempty"`
+	// FromBill counts the quantities the usage file has from a bill, an entry
+	// for each month.
+	FromBill []BillQuantities `json:"from_bill,omitempty"`
+}
+
+// BillQuantities counts the quantities of an estimate that are of one month's
+// bill.
+type BillQuantities struct {
+	// Month is the billed month, as 2026-11.
+	Month string `json:"month"`
+	// Own are those the bill holds of the resource itself, and Similar those
+	// that are the middle value of others of its kind.
+	Own     int `json:"own"`
+	Similar int `json:"similar"`
+}
+
+// maxBillMonths bounds the months a note names. Each project's usage file
+// is of one.
+const maxBillMonths = 12
+
+func (q BillQuantities) check() error {
+	if _, err := time.Parse(billMonth, q.Month); err != nil || !counted(q.Own) || !counted(q.Similar) || q.Own+q.Similar == 0 {
+		return errors.New("the note's count of quantities from a bill is not in its one form")
+	}
+	return nil
+}
+
+// billMonth is how a note and a usage file write a month.
+const billMonth = "2006-01"
+
+// Sentence says how many quantities are of the bill.
+func (q BillQuantities) Sentence() string {
+	at, err := time.Parse(billMonth, q.Month)
+	if err != nil {
+		return ""
+	}
+	month := at.Format("January 2006")
+	come := func(n int) string {
+		if n == 1 {
+			return "1 quantity comes from "
+		}
+		return fmt.Sprintf("%d quantities come from ", n)
+	}
+	switch {
+	case q.Own+q.Similar == 0:
+		return ""
+	case q.Similar == 0:
+		return come(q.Own) + "your bill of " + month + "."
+	case q.Own == 0:
+		return come(q.Similar) + "similar resources on your bill of " + month + "."
+	}
+	return fmt.Sprintf("%syour bill of %s and %d from similar resources.", come(q.Own), month, q.Similar)
+}
+
+// WithBill is the note with the counts of the quantities from a bill.
+func (u EstimateNote) WithBill(counts []BillQuantities) EstimateNote {
+	u.FromBill = nil
+	for _, more := range counts {
+		if more.Own+more.Similar == 0 {
+			continue
+		}
+		n := slices.IndexFunc(u.FromBill, func(q BillQuantities) bool { return q.Month == more.Month })
+		switch {
+		case n >= 0:
+			u.FromBill[n].Own, u.FromBill[n].Similar = bounded(u.FromBill[n].Own+more.Own), bounded(u.FromBill[n].Similar+more.Similar)
+		case len(u.FromBill) < maxBillMonths:
+			u.FromBill = append(u.FromBill, more)
+		}
+	}
+	slices.SortFunc(u.FromBill, func(a, b BillQuantities) int { return strings.Compare(a.Month, b.Month) })
+	return u
+}
+
+// Billed says how many of the estimate's quantities are of a bill, empty when
+// none is.
+func (u EstimateNote) Billed() string {
+	var said []string
+	for _, quantities := range u.FromBill {
+		said = append(said, quantities.Sentence())
+	}
+	return strings.Join(said, " ")
 }
 
 // MaxUnpriced is how many of the unpriced parts of a change a note names.
@@ -243,7 +325,7 @@ func (u EstimateNote) With(later EstimateNote) EstimateNote {
 	}
 	both.Missing, both.More, both.ByUse = nil, 0, 0
 	both.UnpricedChanges, both.UnpricedChangesMore = nil, 0
-	both.Free, both.PartOf = 0, 0
+	both.Free, both.PartOf, both.FromBill = 0, 0, nil
 	if both.Reason == "" || both.Reason == ReasonNothingPriced {
 		both.Free, both.PartOf = bounded(u.Free+later.Free), bounded(u.PartOf+later.PartOf)
 	}
@@ -251,6 +333,7 @@ func (u EstimateNote) With(later EstimateNote) EstimateNote {
 		return both
 	}
 	both.ByUse = bounded(u.ByUse + later.ByUse)
+	both = both.WithBill(slices.Concat(u.FromBill, later.FromBill))
 	both.Missing, both.More = first(MaxMissing, u.Missing, later.Missing, u.More+later.More)
 	both.UnpricedChanges, both.UnpricedChangesMore = first(MaxUnpriced, u.UnpricedChanges, later.UnpricedChanges, u.UnpricedChangesMore+later.UnpricedChangesMore)
 	return both
@@ -305,14 +388,15 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 		if note.Sentence() == "" {
 			return EstimateNote{}, errors.New("focusfile: the note states a reason this release does not know")
 		}
-		if len(note.Missing) > 0 || note.More != 0 || note.ByUse != 0 || len(note.UnpricedChanges) > 0 || note.UnpricedChangesMore != 0 {
+		if len(note.Missing) > 0 || note.More != 0 || note.ByUse != 0 || len(note.UnpricedChanges) > 0 || note.UnpricedChangesMore != 0 || len(note.FromBill) > 0 {
 			return EstimateNote{}, errors.New("focusfile: a note that the estimate is not available names parts left out of it")
 		}
 		if note.Reason != ReasonNothingPriced && note.Free+note.PartOf > 0 {
 			return EstimateNote{}, errors.New("focusfile: a note that the plan was not priced counts its resources")
 		}
 	case partsLeftOut:
-		if note.Reason != "" || len(note.Missing) > MaxMissing || len(note.UnpricedChanges) > MaxUnpriced || len(note.Missing)+note.ByUse+note.Free+note.PartOf+len(note.UnpricedChanges) == 0 {
+		if note.Reason != "" || len(note.Missing) > MaxMissing || len(note.UnpricedChanges) > MaxUnpriced || len(note.FromBill) > maxBillMonths ||
+			len(note.Missing)+note.ByUse+note.Free+note.PartOf+len(note.UnpricedChanges)+len(note.FromBill) == 0 {
 			return EstimateNote{}, errors.New("focusfile: the note of parts left out is not in its one form")
 		}
 		for _, part := range note.Missing {
@@ -323,6 +407,11 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 		for _, part := range note.UnpricedChanges {
 			if err := part.check(); err != nil {
 				return EstimateNote{}, fmt.Errorf("focusfile: the note of parts with no price: %w", err)
+			}
+		}
+		for _, quantities := range note.FromBill {
+			if err := quantities.check(); err != nil {
+				return EstimateNote{}, fmt.Errorf("focusfile: %w", err)
 			}
 		}
 	default:

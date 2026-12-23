@@ -2337,6 +2337,11 @@ type Value struct {
 	Number *decimal.Decimal
 	Text   string
 	From   string
+	// Month is the billed month a quantity is of, as 2026-11, empty for a
+	// value a person wrote, and Similar how many resources it is the middle
+	// of, 0 for the resource's own.
+	Month   string
+	Similar int
 }
 
 // Part is one component, evaluated for one resource.
@@ -3376,7 +3381,7 @@ func (e *evaluation) usage(_ string, args ...ref.Val) ref.Val {
 			e.failed = reason
 			return errStop
 		}
-		e.degrade(AssumedUsage, fmt.Sprintf("%s is %s, from the usage file's %s", key, statedValue(value), value.From))
+		e.degrade(AssumedUsage, fmt.Sprintf("%s is %s, %s", key, statedValue(value), value.source()))
 		if value.Number != nil {
 			if n, whole := wholeNumber(*value.Number); whole {
 				return n
@@ -3422,6 +3427,17 @@ func (k UsageKey) refuses(name string, v Value) string {
 		return fmt.Sprintf("the usage file's %s states %s %q, which is not one of %s", v.From, name, v.Text, strings.Join(k.Values, ", "))
 	}
 	return ""
+}
+
+// source says where a value comes from, as a reason ends.
+func (v Value) source() string {
+	switch {
+	case v.Month == "":
+		return "from the usage file's " + v.From
+	case v.Similar > 0:
+		return fmt.Sprintf("the middle value of %d similar resources on your bill of %s", v.Similar, v.Month)
+	}
+	return "from your bill of " + v.Month
 }
 
 func statedValue(v Value) string {

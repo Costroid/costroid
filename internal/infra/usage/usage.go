@@ -23,7 +23,8 @@ import (
 // MaxBytes bounds the file a reader takes.
 const MaxBytes = 1 << 20
 
-// Version is the one version of the file this release reads.
+// Version is the version of a file that a person writes. One that holds
+// quantities of a bill is of BillVersion.
 const Version = 1
 
 // Value is one stated value: a number or a text.
@@ -33,11 +34,18 @@ type Value struct {
 	Text   string
 	// From is the key of the file that stated it, as aws_nat_gateway.*.
 	From string
+	// Month is the billed month a quantity is of, empty for a value a person
+	// wrote. Similar, when set, says the value is the middle one of so many
+	// resources on that bill, and not the resource's own.
+	Month   string
+	Similar int
 }
 
 // File is a read usage file.
 type File struct {
 	entries []entry
+	// Bill holds the quantities the file has from a bill.
+	Bill Bill
 }
 
 type entry struct {
@@ -103,6 +111,8 @@ var (
 type document struct {
 	Version   int                             `yaml:"version"`
 	Resources map[string]map[string]yaml.Node `yaml:"resources"`
+	Billed    *billedSection                  `yaml:"billed"`
+	Typical   *typicalSection                 `yaml:"typical"`
 }
 
 // Parse reads a usage file. A key that is neither an address, an address
@@ -119,10 +129,17 @@ func Parse(data []byte) (*File, error) {
 	if err := decoder.Decode(&doc); err != nil {
 		return nil, fmt.Errorf("the usage file: %w", err)
 	}
-	if doc.Version != Version {
-		return nil, fmt.Errorf("the usage file states version %d, and this release reads version %d", doc.Version, Version)
+	switch holds := doc.Billed != nil || doc.Typical != nil; {
+	case doc.Version != Version && doc.Version != BillVersion:
+		return nil, fmt.Errorf("the usage file states version %d, and this release reads versions %d and %d", doc.Version, Version, BillVersion)
+	case holds && doc.Version != BillVersion:
+		return nil, fmt.Errorf("the usage file states version %d and holds quantities of a bill, which version %d does", doc.Version, BillVersion)
 	}
-	f := &File{}
+	bill, err := readBill(doc.Billed, doc.Typical)
+	if err != nil {
+		return nil, err
+	}
+	f := &File{Bill: bill}
 	for key, values := range doc.Resources {
 		e := entry{key: key, name: short(key), values: map[string]Value{}, empty: map[string]bool{}}
 		switch {
@@ -195,8 +212,8 @@ func read(node yaml.Node) (Value, error) {
 	return Value{}, fmt.Errorf("%q is not a number or a text", node.Value)
 }
 
-// Words is the file without its numbers, for a reader that finds them another
-// way.
+// Words is the file without its numbers and without those of a bill, for a
+// reader that finds them another way.
 func (f *File) Words() *File {
 	if f == nil {
 		return nil
@@ -211,7 +228,7 @@ func (f *File) Words() *File {
 }
 
 // Lookup answers the value of key for the resource, from the entry that names
-// it the most exactly of those that state the key.
+// it the most exactly of those that state the key, and else from the bill.
 func (f *File) Lookup(of Of, key string) (Value, bool) {
 	if f == nil {
 		return Value{}, false
@@ -223,7 +240,10 @@ func (f *File) Lookup(of Of, key string) (Value, bool) {
 			found, nearest = value, e.names(of)
 		}
 	}
-	return found, nearest < another
+	if nearest == another {
+		return f.Bill.lookup(of.Address, key)
+	}
+	return found, true
 }
 
 // keys are those the entry holds, with a value or without one.

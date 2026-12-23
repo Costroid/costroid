@@ -136,6 +136,10 @@ type Resource struct {
 	// unpricedBefore names its parts before the change that no price
 	// answered, and notPricedBefore those its mapping does not price.
 	unpricedBefore, notPricedBefore []string
+
+	// FromBill are the quantities after the change that come from a bill, as
+	// the usage file holds them.
+	FromBill []FromBill
 }
 
 // compare finds the parts whose cost the change moves by an amount no price
@@ -240,6 +244,16 @@ func (r *Resource) leaveUndecided(component, reason string) {
 		last := len(left.Parts) - 1
 		left.Component = strings.Join(left.Parts[:last], ", ") + " and " + left.Parts[last]
 	}
+}
+
+// FromBill is a usage key whose value the usage file has from a bill.
+type FromBill struct {
+	Key string
+	// Month is the billed month, as 2026-11.
+	Month string
+	// Similar is of how many other resources the value is the middle one, 0
+	// for the resource's own.
+	Similar int
 }
 
 // Priced is one part of a resource's cost, priced.
@@ -580,6 +594,9 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 		if o.probe != nil && o.probe.before != side.after {
 			in.Usage, in.Asked = o.probe.usage(in.Usage), o.probe.heard
 		}
+		if side.after && o.probe == nil {
+			in.Usage = out.noting(in.Usage)
+		}
 		parts, err := m.Evaluate(in)
 		if err != nil {
 			return Resource{}, err
@@ -673,6 +690,17 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 	return out, nil
 }
 
+// noting answers what file does and keeps each quantity that is of a bill.
+func (r *Resource) noting(file func(string) (mapping.Value, bool)) func(string) (mapping.Value, bool) {
+	return func(key string) (mapping.Value, bool) {
+		value, ok := file(key)
+		if ok && value.Month != "" && !slices.ContainsFunc(r.FromBill, func(q FromBill) bool { return q.Key == key }) {
+			r.FromBill = append(r.FromBill, FromBill{Key: key, Month: value.Month, Similar: value.Similar})
+		}
+		return value, ok
+	}
+}
+
 // input is what a mapping reads of one side of a resource, but for whether
 // the prices hold a Local Zone, which the caller answers.
 func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Object, after bool, region string, hours int, at time.Time) mapping.Input {
@@ -680,7 +708,7 @@ func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Obje
 		Address: resource.Address, Type: resource.Type, After: object, MonthHours: hours,
 		Usage: func(key string) (mapping.Value, bool) {
 			value, ok := u.Lookup(UsageOf(resource), key)
-			return mapping.Value{Number: value.Number, Text: value.Text, From: value.From}, ok
+			return mapping.Value{Number: value.Number, Text: value.Text, From: value.From, Month: value.Month, Similar: value.Similar}, ok
 		},
 		Region: region,
 		At:     at,

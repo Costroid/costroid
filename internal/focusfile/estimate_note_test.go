@@ -96,6 +96,39 @@ func TestTheNoteSaysWhichResourcesHaveNoChargeOfTheirOwn(t *testing.T) {
 	}
 }
 
+// TestTheNoteCountsTheQuantitiesOfABill writes each count, reads it back and
+// finds its sentence, and joins the notes of two estimates by month.
+func TestTheNoteCountsTheQuantitiesOfABill(t *testing.T) {
+	for want, counts := range map[string][]BillQuantities{
+		"1 quantity comes from your bill of November 2026.":                                                                        {{"2026-11", 1, 0}},
+		"9 quantities come from your bill of November 2026 and 1 from similar resources.":                                          {{"2026-11", 9, 1}},
+		"1 quantity comes from your bill of November 2026 and 2 from similar resources.":                                           {{"2026-11", 1, 2}},
+		"2 quantities come from similar resources on your bill of November 2026.":                                                  {{"2026-11", 0, 1}, {"2026-11", 0, 1}},
+		"1 quantity comes from similar resources on your bill of October 2026. 3 quantities come from your bill of November 2026.": {{"2026-11", 3, 0}, {"2026-10", 0, 1}, {"2026-09", 0, 0}},
+	} {
+		note := LeftOut("infrastructure", nil, 0).WithBill(counts)
+		read, err := ParseEstimateNote(must(json.Marshal(note)))
+		if err != nil || read.Billed() != want {
+			t.Errorf("%v reads %q, %v, want %q", counts, read.Billed(), err, want)
+		}
+	}
+	a, b := LeftOut("edge", nil, 0).WithBill([]BillQuantities{{"2026-11", 9, 0}}), LeftOut("network", nil, 0).WithBill([]BillQuantities{{"2026-11", 1, 2}})
+	if both := a.With(b); both.Billed() != "10 quantities come from your bill of November 2026 and 2 from similar resources." || a.FromBill[0].Own != 9 {
+		t.Errorf("two estimates have %q", both.Billed())
+	}
+	if both := a.With(NotAvailableFor("network", ReasonPlanFailed)); both.Billed() != "" {
+		t.Errorf("a failed plan has %q", both.Billed())
+	}
+	for _, counts := range []string{`{"month":"2026-13","own":1,"similar":0}`, `{"month":"2026-11","own":0,"similar":0}`, `{"month":"2026-11","own":-1,"similar":2}`, `{"month":"2026-11","own":1000001,"similar":0}`, `{"month":"[x](y)","own":1,"similar":0}`} {
+		if _, err := ParseEstimateNote([]byte(`{"estimate":"left_out","source":"infrastructure","from_bill":[` + counts + `]}`)); err == nil {
+			t.Errorf("%s is read", counts)
+		}
+	}
+	if _, err := ParseEstimateNote([]byte(`{"estimate":"not_available","reason":"no_file","source":"infrastructure","from_bill":[{"month":"2026-11","own":1,"similar":0}]}`)); err == nil {
+		t.Error("quantities beside no estimate are read")
+	}
+}
+
 func must(data []byte, err error) []byte {
 	if err != nil {
 		panic(err)

@@ -109,6 +109,8 @@ var documentedBlocks = map[place]held{
 	{"docs/serve.md", "The verdict", "json"}:                                        {shows: "the body of a request to the service"},
 	{"docs/serve.md", "A repository's own pack", "json"}:                            {shows: "the body of a request to the service"},
 	{"docs/tags.md", "Tag a run with its work item, arm, team or workload", "json"}: {test: "TestTagsDocExampleRuns", in: thisPackage},
+	{"docs/infrastructure.md", "Fill it from your bill", "text"}:                    {test: "TestInfraUsageReadsTheBill", in: thisPackage},
+	{"docs/infrastructure.md", "Fill it from your bill", "markdown"}:                {test: "TestTheCommentCountsTheQuantitiesOfTheBill", in: "internal/comment"},
 	{"docs/infrastructure.md", "Quality", "text"}:                                   {test: "TestTheInfrastructurePageQuotesAGoldenRow", in: "internal/infra/estimate"},
 	{"docs/infrastructure.md", "Savings opportunities", "markdown"}:                 {test: thisTest, in: "internal/comment"},
 	{"docs/agents.md", "Savings opportunities", "json"}:                             {test: thisTest, in: "internal/comment"},

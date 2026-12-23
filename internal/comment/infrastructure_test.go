@@ -397,6 +397,25 @@ func TestResourcesWithNoChargeAreSaidToBeKnown(t *testing.T) {
 	}
 }
 
+// TestTheCommentCountsTheQuantitiesOfTheBill shows the line that
+// docs/infrastructure.md does, amounts shown or withheld.
+func TestTheCommentCountsTheQuantitiesOfTheBill(t *testing.T) {
+	line := strings.TrimSpace(docstest.At(t, "../..", docstest.Place{Page: "docs/infrastructure.md", Heading: "Fill it from your bill", Language: "markdown"})[0])
+	note := focusfile.LeftOut(estimateSource, nil, 0).WithBill([]focusfile.BillQuantities{{Month: "2026-11", Own: 9, Similar: 1}})
+	input := withEstimate(t, realInput(t), twoCurrencies)
+	input.EstimateNote = &note
+	for _, amounts := range []Amounts{input.Amounts, AmountsOff} {
+		input.Amounts = amounts
+		body, err := Comment(input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Count(body, "\n"+line+"\n") != 1 {
+			t.Errorf("amounts %v: the comment reads:\n%s", amounts, readable(body))
+		}
+	}
+}
+
 // TestEachReasonAnEstimateIsNotAvailableHasItsOwnSentence renders the note of
 // each reason on the closed list, and finds that reason's sentence. Only a
 // missing file's and a missing key's name a fork, which gets no secret.

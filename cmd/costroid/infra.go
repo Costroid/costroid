@@ -53,6 +53,7 @@ var infraUsage = cli.Page{
 		"                        [--project NAME] [--replace] [--billing-account ID]",
 		"                        [--tag KEY=VALUE]... [--focus-profile strict]",
 		"costroid infra usage --plan FILE [--prices DIR] [--usage FILE]",
+		"                     [--platform-url URL]",
 	},
 	Examples: []string{
 		"costroid infra estimate --plan plan.json",
@@ -73,6 +74,7 @@ var infraUsage = cli.Page{
 		{"--unavailable REASON", "with --out, read no plan, add no rows and leave the note that the estimate is not available for REASON, as the action does for a plan it cannot read or price"},
 		{"--replace", "with --out, make the file hold this estimate alone: what an earlier one left there goes, its note too, so the newest plan of a project counts and no other"},
 		{"--billing-account ID", "the account the resources are billed to"},
+		{"--platform-url URL", "with usage, Costroid Platform's https origin, to fill the file from your own bill"},
 	}, rowFlagRows),
 	Sections: []cli.Section{
 		{Heading: "estimate", Body: []cli.Block{
@@ -108,7 +110,13 @@ value is empty for you to fill in. With --prices, or after an estimate that
 kept its prices today, the keys whose next unit costs the most come first. Run
 it again after the plan changes: it adds the keys that are new, changes no line
 of the file, and names on stderr those the plan no longer asks for. It makes no
-network call.`),
+network call without --platform-url.`),
+			cli.Text(`With --platform-url, usage asks Costroid Platform what the plan's resources used
+in the last whole month of your bill, and writes the quantities in a section of
+their own, billed. For a resource the change creates, it takes the middle value
+of three or more others of its kind, in the section typical. A value of your own
+under resources comes first. Each run writes both sections again. It sends the
+resources' ids and the ids of their prices, and gets no amount back.`),
 		}},
 		{Heading: "The usage file", Body: []cli.Block{
 			cli.Text(`The usage file states what a plan cannot: the data a gateway processes, an
@@ -136,6 +144,7 @@ OIDC token. Azure Pipelines' variables are read too.`)}},
 	},
 	Environment: []cli.Block{cli.Rows{accountEnvironment[0], ciEnvironment,
 		{google.KeyVariable, "the API key a build of Google Cloud's prices needs, without --prices"},
+		{platformTokenVariable, "with --platform-url, an integration token that holds usage:read alone"},
 		{priceListVariable, "without --prices, a mirror of AWS's price list, or provider=URL items, comma-separated, read in place of the providers' own"},
 	}},
 	Exits: []cli.Row{
@@ -156,7 +165,7 @@ func infraCommand(ctx context.Context, args []string, stdout, stderr io.Writer) 
 	case "estimate":
 		err = infraEstimate(ctx, args[1:], time.Now, stdout, stderr)
 	case "usage":
-		err = infraUsageFile(args[1:], time.Now, stdout, stderr)
+		err = infraUsageFile(ctx, args[1:], time.Now, stdout, stderr)
 	case "help", "-h", "--help":
 		fmt.Fprint(stdout, infraUsage)
 		return 0
@@ -377,6 +386,7 @@ func leaveEstimate(options estimate.Options, result *estimate.Result, of estimat
 	ci := readCI(stderr)
 	written := result.Rows(estimate.RowOptions{Source: source, Tags: ci.Tags(), BillingAccount: of.billing, Project: flags.estimate.project, Plan: of.plan})
 	free, partOf := withoutCharge(result)
+	billed := fromBill(result)
 	if len(written) == 0 {
 		return missing(focusfile.NotAvailableFor(source, focusfile.ReasonNothingPriced).WithoutCharge(free, partOf))
 	}
@@ -391,8 +401,8 @@ func leaveEstimate(options estimate.Options, result *estimate.Result, of estimat
 		}
 	}
 	var partly *focusfile.EstimateNote
-	if parts, byUse, unpriced := missingParts(result, flags.estimate.project); len(parts)+byUse+free+partOf+len(unpriced) > 0 {
-		note := focusfile.LeftOut(source, parts, byUse).WithoutCharge(free, partOf).WithUnpriced(unpriced)
+	if parts, byUse, unpriced := missingParts(result, flags.estimate.project); len(parts)+byUse+free+partOf+len(unpriced)+len(billed) > 0 {
+		note := focusfile.LeftOut(source, parts, byUse).WithoutCharge(free, partOf).WithUnpriced(unpriced).WithBill(billed)
 		partly = &note
 	}
 	sayAddedBefore(flags, of.plan, stderr)
@@ -644,6 +654,30 @@ func withoutCharge(r *estimate.Result) (free, partOf int) {
 func sayNoCharge(stdout io.Writer, r *estimate.Result) {
 	if known := (focusfile.EstimateNote{}).WithoutCharge(withoutCharge(r)).NoCharge(); known != "" {
 		fmt.Fprintln(stdout, known)
+	}
+}
+
+// fromBill counts the quantities of the resources, as they are after the
+// change, that the usage file has from a bill.
+func fromBill(r *estimate.Result) []focusfile.BillQuantities {
+	var out []focusfile.BillQuantities
+	for _, resource := range r.Resources {
+		for _, quantity := range resource.FromBill {
+			one := focusfile.BillQuantities{Month: quantity.Month, Own: 1}
+			if quantity.Similar > 0 {
+				one.Own, one.Similar = 0, 1
+			}
+			out = append(out, one)
+		}
+	}
+	return focusfile.EstimateNote{}.WithBill(out).FromBill
+}
+
+// sayFromBill prints, under the figure, how many of its quantities are of a
+// bill, in the comment's words.
+func sayFromBill(stdout io.Writer, r *estimate.Result) {
+	if said := (focusfile.EstimateNote{}).WithBill(fromBill(r)).Billed(); said != "" {
+		fmt.Fprintln(stdout, said)
 	}
 }
 
@@ -933,6 +967,7 @@ func printEstimate(stdout io.Writer, r *estimate.Result) {
 		fmt.Fprintf(stdout, "\n%s a month for %s (%d hours)%s, %s before the change, from price bundle %s.\n",
 			comment.Money("USD", after.String()), r.Start.Format("2006-01"), r.Hours, only, comment.Money("USD", before.String()), r.BundleID)
 	}
+	sayFromBill(stdout, r)
 	sayNoCharge(stdout, r)
 	if unmatched, left := countLeftOut(r); unmatched+left > 0 {
 		var counts []string
