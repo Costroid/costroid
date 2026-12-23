@@ -10,9 +10,11 @@ rules:
   # gp3 comes with 3,000 IOPS and 125 MiB/s, and gp2 gives 3 IOPS a GiB, with
   # bursts to 3,000, and 128 or 250 MiB/s by its size. The offer buys what gp2
   # gave, so from 171 to 250 GiB it costs more, and there is none.
+  # A volume that states no type gets gp2.
   - name: ebs_gp2_to_gp3
     type: aws_ebs_volume
-    when: attr("type") == "gp2"
+    when: '!configured("type") && !known("type") || attr("type") == "gp2"'
+    unset: true
     set:
       - {path: type, to: '"gp3"'}
       - {path: iops, to: 'math.greatest(3000, math.least(attr("size") * 3, 16000))'}
@@ -394,7 +396,7 @@ rules:
   # Up to 32,000 IOPS the two cost the same.
   - name: ebs_io1_to_io2
     type: aws_ebs_volume
-    when: attr("type") == "io1" && attr("iops") > 32000
+    when: '(configured("type") || known("type")) && attr("type") == "io1" && attr("iops") > 32000'
     set:
       - {path: type, to: '"io2"'}
     keeps: The size and the IOPS stay as they are, and AWS states a higher durability for `io2`.
@@ -487,4 +489,21 @@ rules:
     keeps: It keeps the IOPS and the throughput that `gp2` gives at this size.
     page: https://aws.amazon.com/blogs/big-data/lower-your-amazon-opensearch-service-storage-cost-with-gp3-amazon-ebs-volumes/
     read: 2026-12-22
+    running: none
+
+  # Microsoft says it of P0v3 against Standard and Premium v2, and of the whole
+  # tier that its processors are faster. By its price pages S1 to S3 and P1v2 to
+  # P3v2 have 1, 2 and 4 cores, up to 14 GB and up to 250 GB of storage, and
+  # P0v3 to P2v3 the same cores with 4, 8 and 16 GB and 250 GB. A plan that runs
+  # can sit in a deployment without Premium v3, and its outbound addresses can
+  # change.
+  - name: app_service_to_premium_v3
+    type: azurerm_service_plan
+    when: attr("sku_name").matches("^(S[123]|P[123]v2)$")
+    apart: [internet data transfer]
+    set:
+      - {path: sku_name, to: '{"1": "P0v3", "2": "P1v3", "3": "P2v3"}[attr("sku_name").substring(1, 2)]'}
+    keeps: The newer size has the same vCPUs, and at least the memory and the storage.
+    page: https://azure.microsoft.com/en-us/blog/new-azure-app-service-plans-fuel-greater-choice-and-savings/
+    read: 2026-12-06
     running: none

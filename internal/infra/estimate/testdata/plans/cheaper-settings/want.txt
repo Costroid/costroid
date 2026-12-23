@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 7122.3
+month 2026-12, 744 hours; before 0, after 7128.3
 aws_ebs_volume.data["a"]
   after storage: 1200 GB-Months x 0.1 USD = 120 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
 aws_ebs_volume.data["b"]
@@ -11,6 +11,8 @@ aws_ebs_volume.ledger
   after io1 iops: 40000 IOPS-Months x 0.065 USD = 2600 USD, EUC1SKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
 aws_ebs_volume.middle
   after storage: 171 GB-Months x 0.1 USD = 17.1 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_ebs_volume.plain
+  after storage: 60 GB-Months x 0.1 USD = 6 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: type defaulted to gp2
 aws_ebs_volume.scratch
   after storage: 100 GB-Months x 0.1 USD = 10 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
 aws_elasticache_cluster.session

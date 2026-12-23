@@ -72,8 +72,10 @@ type Cheaper struct {
 	// which costs nothing itself, so a report names them.
 	MadeFrom bool `yaml:"made_from"`
 	// Set are the settings to change, all together. The first is the one the
-	// offer is about, which the plan must state.
-	Set []CheaperSetting `yaml:"set"`
+	// offer is about, which the plan must state, or may leave to the provider
+	// where Unset is true.
+	Set   []CheaperSetting `yaml:"set"`
+	Unset bool             `yaml:"unset"`
 	// Keeps is a sentence that says what stays the same, true by the page.
 	Keeps string `yaml:"keeps"`
 	// Page is the provider's page the rule comes from, and Read the day it was

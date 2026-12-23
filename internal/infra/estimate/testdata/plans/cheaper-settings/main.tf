@@ -35,6 +35,12 @@ resource "aws_ebs_volume" "middle" {
   size              = 171
 }
 
+# A volume with no type gets gp2.
+resource "aws_ebs_volume" "plain" {
+  availability_zone = "eu-central-1a"
+  size              = 60
+}
+
 # io2 costs less than io1 past 32,000 IOPS, and the same up to there.
 resource "aws_ebs_volume" "ledger" {
   availability_zone = "eu-central-1a"
