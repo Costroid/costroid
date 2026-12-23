@@ -68,7 +68,7 @@ Jenkins can build the pull request merged with its target. That merge is a commi
 
    ```dockerfile
    FROM ghcr.io/runatlantis/atlantis:v0.50.0
-   COPY --from=ghcr.io/costroid/costroid:1.0.0-alpha.50 /usr/local/bin/costroid /usr/local/bin/costroid
+   COPY --from=ghcr.io/costroid/costroid:1.0.0-alpha.51 /usr/local/bin/costroid /usr/local/bin/costroid
    ```
 
 2. Save the recipe as the file `--repo-config` names, or merge it into the one you have. In place of `/.*/`, name your repositories.

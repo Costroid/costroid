@@ -27,7 +27,7 @@ The row and its tags each have a contract, published in [Costroid/costroid-schem
 
 [Costroid Platform](#costroid-platform) says which version `costroid export` sends by.
 
-A batch by `integration/v0.13` holds the rows as the file states them, but for the claim each row makes. A batch by `integration/v0.12` holds them without the column `ResourceId`, and export says how many rows lost an id. A batch by `integration/v0.10` holds them without it too, and without `costroid/resource`, `costroid/monthly_change` and `costroid/project`, which only `tags/v0.8` defines, and export says how many rows lost one. The release 1.0.0-alpha.50 writes no such tag and sends by `integration/v0.10`.
+A batch by `integration/v0.13` holds the rows as the file states them, but for the claim each row makes. A batch by `integration/v0.12` holds them without the column `ResourceId`, and export says how many rows lost an id. A batch by `integration/v0.10` holds them without it too, and without `costroid/resource`, `costroid/monthly_change` and `costroid/project`, which only `tags/v0.8` defines, and export says how many rows lost one.
 
 A batch by a version before `integration/v0.10` lacks that column and those three tags too, and differs in three more ways:
 
