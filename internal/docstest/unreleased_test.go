@@ -18,35 +18,7 @@ var unreleasedMark = regexp.MustCompile("In no release yet: this is on `main`, a
 // table row. Each must stand under a heading whose section opens with the
 // mark, or carry the mark on its own line. A release removes the marks and
 // empties this list.
-var unreleased = []struct{ page, line string }{
-	{"infrastructure.md", "| `aws_sns_topic_data_protection_policy` |"},
-	{"infrastructure.md", "| `aws_opensearchserverless_collection_group` |"},
-	{"infrastructure.md", "| `aws_opensearch_vpc_endpoint`, `aws_opensearchserverless_vpc_endpoint`, `aws_msk_vpc_connection` |"},
-	{"infrastructure.md", "| `aws_dms_replication_config` |"},
-	{"infrastructure.md", "| `aws_cloudwatch_log_delivery` |"},
-	{"infrastructure.md", "| `aws_dsql_cluster` |"},
-	{"infrastructure.md", "| `aws_lb_trust_store` |"},
-	{"infrastructure.md", "| `data_processed_gb`, `availability_zones` | `aws_opensearch_vpc_endpoint`, `aws_opensearchserverless_vpc_endpoint`, `aws_msk_vpc_connection` |"},
-	{"infrastructure.md", "| `dcu_hours` | `aws_dms_replication_config` |"},
-	{"infrastructure.md", "| `indexing_ocu_hours`, `search_ocu_hours` | `aws_opensearchserverless_collection_group` |"},
-	{"infrastructure.md", "| `log_gb` | `aws_cloudwatch_log_delivery` |"},
-	{"infrastructure.md", "| `dpus`, `storage_gb`, `recovery_storage_gb` | `aws_dsql_cluster` |"},
-	{"infrastructure.md", "| `load_balancers` | `aws_lb_trust_store` |"},
-	{"infrastructure.md", "| `scanned_gb`, `audit_report_gb` | `aws_sns_topic_data_protection_policy` |"},
-	{"infrastructure.md", "A Google resource is priced in its `region`"},
-	{"troubleshooting.md", "| `costroid: <address> is not priced: no region is stated for <address>"},
-	{"export.md", "After the facts, the job sends the [closures and a sweep]"},
-	{"export.md", "- When GitLab cancels the pipeline before the job starts"},
-	{"troubleshooting.md", "| `costroid: on GitLab CI merged sends the merge facts of a push and the closures"},
-	{"troubleshooting.md", "| `costroid: on GitLab CI merged runs in the pipeline of a branch"},
-	{"troubleshooting.md", "| `costroid: CI_PIPELINE_ID is <pipeline>"},
-	{"infrastructure.md", "- The line names each project that is missing when every failed command had a `--project`."},
-	{"serve.md", "### A GitLab on another port, path or issuer"},
-	{"troubleshooting.md", "| `costroid: --gitlab-host <value> names <name>, which is not a GitLab host."},
-	{"troubleshooting.md", "| `costroid: --gitlab-host <value> states an issuer that is not"},
-	{"troubleshooting.md", "| `costroid: --gitlab-host <value> states an issuer for gitlab.com"},
-	{"troubleshooting.md", "| `costroid: --gitlab-host <value> states the issuer of <host>"},
-}
+var unreleased = []struct{ page, line string }{}
 
 // latestRelease is the version of the first release CHANGELOG.md describes.
 func latestRelease(t *testing.T) string {
