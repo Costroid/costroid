@@ -143,6 +143,9 @@ type Ledger struct {
 	// and basis: every figure, in no order. The comment and the result object
 	// sort and cap them (cacheInOrder).
 	Cache []CacheFigure
+	// cacheLimit is how many of them a report has room for, 0 for the usual
+	// maxCacheFigures.
+	cacheLimit int
 }
 
 // FallbackRows names some of the rows the fallback tier priced: their models,

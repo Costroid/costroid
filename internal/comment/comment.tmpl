@@ -265,12 +265,16 @@ Amounts are withheld, because `comment.show_cost` or the repository's visibility
 
 [Costroid Platform (not open yet)]({{.AccountURL}}) · [Export to your FinOps platform or warehouse]({{.ExportURL}})
 
+{{if .Block -}}
 <details>
 <summary>{{if .CheckRunID}}Machine block, copied from check run {{.CheckRunID}}{{else if .CheckRuns}}Machine block, the check run was not posted{{else}}Machine block{{end}}</summary>
 
 {{.Block}}
 
 </details>
+{{else -}}
+The machine block has no room in this comment. {{if .CheckRunID}}Check run {{.CheckRunID}} carries it.{{else}}`costroid report --json` prints it.{{end}}
+{{end -}}
 {{end -}}
 
 {{- define "summary" -}}

@@ -329,6 +329,20 @@ Each entry holds an `address`, an `opportunity_id` and a `state`:
 
 Entries that `comment.cheaper_settings` turns off are not counted. Never multiply the price by a quantity the object does not state, and never state the result as a saving made.
 
+## When a report is too long
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.51. That release posts the report as it is, and GitHub refuses a longer one.
+
+GitHub takes [65,535 characters](https://docs.github.com/en/rest/checks/runs) in a check run's summary and as many in its text, and about as many in a comment. Costroid holds each of them to 65,535 bytes. GitLab and Azure Repos take more, and get the same comment.
+
+A report over that size loses entries from the end of its long lists, and each list counts what it lost:
+
+1. `avoidable_charges`, then `cheaper_settings`, then `opportunities`, down to one entry each.
+2. The lines of the infrastructure table, the arithmetic of each figure, and `cache`.
+3. The names of models and prices, and those of the projects that have no estimate.
+
+The verdict, the total, `figures` and `estimates` are always whole. If a comment still has no room, it leaves out its copy of this object and says where to read it: in the check run on GitHub, and from `costroid report --json` on GitLab and Azure Repos.
+
 ## Read the cap
 
 `cap` is the cap the run was given. It is null when the report was not told the cap. Otherwise it sets the cap beside the figures in its currency:
