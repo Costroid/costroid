@@ -1,0 +1,70 @@
+{
+ "format_version": "1.0",
+ "terraform_version": "1.14.0",
+ "values": {
+  "outputs": {},
+  "root_module": {
+   "resources": [
+    {
+     "address": "aws_vpc.main",
+     "mode": "managed",
+     "type": "aws_vpc",
+     "name": "main",
+     "provider_name": "registry.terraform.io/hashicorp/aws",
+     "schema_version": 0,
+     "values": {
+      "id": "vpc-1",
+      "arn": "arn:aws:ec2:eu-central-1:123456789012:vpc/vpc-1"
+     },
+     "sensitive_values": {}
+    },
+    {
+     "address": "aws_subnet.public",
+     "mode": "managed",
+     "type": "aws_subnet",
+     "name": "public",
+     "provider_name": "registry.terraform.io/hashicorp/aws",
+     "schema_version": 0,
+     "values": {
+      "id": "subnet-1",
+      "arn": "arn:aws:ec2:eu-central-1:123456789012:subnet/subnet-1",
+      "vpc_id": "vpc-1",
+      "availability_zone": "eu-central-1a"
+     },
+     "sensitive_values": {}
+    },
+    {
+     "address": "aws_eip.nat",
+     "mode": "managed",
+     "type": "aws_eip",
+     "name": "nat",
+     "provider_name": "registry.terraform.io/hashicorp/aws",
+     "schema_version": 0,
+     "values": {
+      "id": "eipalloc-1",
+      "arn": "arn:aws:ec2:eu-central-1:123456789012:elastic-ip/eipalloc-1",
+      "allocation_id": "eipalloc-1",
+      "association_id": "eipassoc-1",
+      "domain": "vpc"
+     },
+     "sensitive_values": {}
+    },
+    {
+     "address": "aws_nat_gateway.main",
+     "mode": "managed",
+     "type": "aws_nat_gateway",
+     "name": "main",
+     "provider_name": "registry.terraform.io/hashicorp/aws",
+     "schema_version": 0,
+     "values": {
+      "id": "nat-1",
+      "allocation_id": "eipalloc-1",
+      "subnet_id": "subnet-1",
+      "connectivity_type": "public"
+     },
+     "sensitive_values": {}
+    }
+   ]
+  }
+ }
+}

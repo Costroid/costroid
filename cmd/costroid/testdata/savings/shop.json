@@ -1,0 +1,127 @@
+{
+ "format_version": "1.0",
+ "terraform_version": "1.14.0",
+ "values": {
+  "outputs": {
+   "password": {
+    "sensitive": true,
+    "value": "hunter2-hunter2"
+   }
+  },
+  "root_module": {
+   "resources": [
+    {
+     "address": "aws_ebs_volume.data[\"a\"]",
+     "mode": "managed",
+     "type": "aws_ebs_volume",
+     "name": "data",
+     "provider_name": "registry.terraform.io/hashicorp/aws",
+     "schema_version": 0,
+     "values": {
+      "id": "vol-a",
+      "arn": "arn:aws:ec2:eu-central-1:123456789012:volume/vol-a",
+      "availability_zone": "eu-central-1a",
+      "type": "gp2",
+      "size": 1200,
+      "iops": 3600,
+      "throughput": 0
+     },
+     "sensitive_values": {},
+     "index": "a"
+    },
+    {
+     "address": "aws_ebs_volume.data[\"b\"]",
+     "mode": "managed",
+     "type": "aws_ebs_volume",
+     "name": "data",
+     "provider_name": "registry.terraform.io/hashicorp/aws",
+     "schema_version": 0,
+     "values": {
+      "id": "vol-b",
+      "arn": "arn:aws:ec2:eu-central-1:123456789012:volume/vol-b",
+      "availability_zone": "eu-central-1a",
+      "type": "gp2",
+      "size": 1200,
+      "iops": 3600,
+      "throughput": 0
+     },
+     "sensitive_values": {},
+     "index": "b"
+    },
+    {
+     "address": "aws_instance.web",
+     "mode": "managed",
+     "type": "aws_instance",
+     "name": "web",
+     "provider_name": "registry.terraform.io/hashicorp/aws",
+     "schema_version": 0,
+     "values": {
+      "id": "i-1",
+      "arn": "arn:aws:ec2:eu-central-1:123456789012:instance/i-1",
+      "availability_zone": "eu-central-1a",
+      "instance_type": "m4.large",
+      "tenancy": "default",
+      "ami": "ami-1",
+      "user_data": "hunter2-hunter2",
+      "associate_public_ip_address": false,
+      "root_block_device": [
+       {
+        "volume_id": "vol-root",
+        "volume_type": "gp3",
+        "volume_size": 30,
+        "iops": 3000,
+        "throughput": 125
+       }
+      ],
+      "ebs_block_device": []
+     },
+     "sensitive_values": {
+      "user_data": true
+     }
+    },
+    {
+     "address": "aws_db_instance.orders",
+     "mode": "managed",
+     "type": "aws_db_instance",
+     "name": "orders",
+     "provider_name": "registry.terraform.io/hashicorp/aws",
+     "schema_version": 0,
+     "values": {
+      "id": "db-1",
+      "identifier": "orders",
+      "arn": "arn:aws:rds:eu-central-1:123456789012:db:orders",
+      "engine": "postgres",
+      "engine_version": "13.20",
+      "engine_lifecycle_support": "open-source-rds-extended-support",
+      "instance_class": "db.m7g.large",
+      "multi_az": false,
+      "availability_zone": "eu-central-1a",
+      "storage_type": "gp3",
+      "allocated_storage": 100,
+      "password": "hunter2-hunter2",
+      "apply_immediately": false,
+      "allow_major_version_upgrade": null
+     },
+     "sensitive_values": {
+      "password": true
+     }
+    },
+    {
+     "address": "aws_sns_topic.orders",
+     "mode": "managed",
+     "type": "aws_sns_topic",
+     "name": "orders",
+     "provider_name": "registry.terraform.io/hashicorp/aws",
+     "schema_version": 0,
+     "values": {
+      "id": "arn:aws:sns:eu-central-1:123456789012:orders",
+      "arn": "arn:aws:sns:eu-central-1:123456789012:orders",
+      "name": "orders",
+      "fifo_topic": false
+     },
+     "sensitive_values": {}
+    }
+   ]
+  }
+ }
+}

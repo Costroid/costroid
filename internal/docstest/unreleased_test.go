@@ -19,6 +19,13 @@ var unreleasedMark = regexp.MustCompile("In no release yet: this is on `main`, a
 // mark, or carry the mark on its own line. A release removes the marks and
 // empties this list.
 var unreleased = []struct{ page, line string }{
+	{"savings.md", "# Find the savings in what already runs"},
+	{"README.md", "- [`savings.md`](savings.md)"},
+	{"output.md", "| `costroid infra savings` | What"},
+	{"output.md", "| `costroid infra savings` | `costroid.savings/0.1`"},
+	{"infrastructure.md", "- [Find the savings in what already runs]"},
+	{"infrastructure.md", "The third column is what a pull request says"},
+	{"troubleshooting.md", "### Savings from a state"},
 	{"agents.md", "### The web searches of a figure"},
 	{"agents.md", "## Avoidable charges"},
 	{"agents.md", "## When a report is too long"},

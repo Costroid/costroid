@@ -5,6 +5,14 @@
 #
 # now, product, keeps and check are words a report writes, so each is a whole
 # clause or sentence and holds nothing of the plan.
+#
+# apply is what the next terraform apply does to a resource that runs, from the
+# provider's page it names: at_once, in the next maintenance_window unless
+# apply_immediately is true, or to new_instances of a launch template alone.
+# steps says that the provider moves one version at a time, before is what has to
+# be done first, and also lists the settings the provider refuses the change
+# without. A rule with look in place of apply gives a resource that runs no
+# figure, because the change can lose data or needs what a state does not hold.
 schema: costroid.cheaper/v1
 rules:
   # gp3 comes with 3,000 IOPS and 125 MiB/s, and gp2 gives 3 IOPS a GiB, with
@@ -23,6 +31,10 @@ rules:
     page: https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html
     read: 2026-12-21
     running: same
+    apply: &apply_ebs
+      when: at_once
+      does: The volume can stay in use. On an instance type of a previous generation AWS can need the instance stopped or the volume detached.
+      page: https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_ModifyVolume.html
   - name: ec2_root_gp2_to_gp3
     type: aws_instance
     when: attr("root_block_device[0].volume_type") == "gp2"
@@ -35,8 +47,9 @@ rules:
     page: https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html
     read: 2026-12-21
     running: same
+    apply: *apply_ebs
     stack_replaces: true
-  # Terraform does not change such a volume of an instance that runs. Several
+  # Terraform replaces an instance that runs for such a change. Several
   # volumes have no order in the plan, so none could be named.
   - name: ec2_disk_gp2_to_gp3
     type: aws_instance
@@ -50,6 +63,9 @@ rules:
     page: https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html
     read: 2026-12-21
     running: none
+    look:
+      why: Terraform replaces the instance when this block changes, and the disk with it. Change the volume in AWS first, and then write the same in the block.
+      page: https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_ModifyVolume.html
   # The instances made from a launch template pay for what it states. One that
   # runs keeps what it has until it is replaced.
   - name: launch_template_gp2_to_gp3
@@ -59,7 +75,7 @@ rules:
       - type: aws_autoscaling_group
         through: launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name
       - {type: aws_eks_node_group, through: 'launch_template[].id or launch_template[].name'}
-      - {type: aws_instance, through: 'launch_template[].id or launch_template[].name'}
+      - {type: aws_instance, through: 'launch_template[].id or launch_template[].name', keeps_its_own: true}
     made_from: true
     apart: [compute, cpu credits, root volume]
     set:
@@ -70,6 +86,10 @@ rules:
     page: https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html
     read: 2026-12-21
     running: none
+    apply:
+      when: new_instances
+      does: New instances get it. An Auto Scaling group keeps the ones that run until it replaces them, and an EKS node group replaces its nodes.
+      page: https://docs.aws.amazon.com/autoscaling/ec2/APIReference/API_UpdateAutoScalingGroup.html
 
   # A version past its standard support pays Extended Support. The version
   # offered is the oldest that keeps standard support for a year more, or the
@@ -85,6 +105,11 @@ rules:
     page: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html
     read: 2026-12-22
     running: upgrade
+    apply: &apply_rds_upgrade
+      when: maintenance_window
+      does: The database is down while it upgrades.
+      also: [{path: allow_major_version_upgrade, to: 'true'}]
+      page: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_UpgradeDBInstance.Upgrading.html
     now: pays for Extended Support
     product: PostgreSQL
     support: true
@@ -100,6 +125,7 @@ rules:
     page: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html
     read: 2026-12-22
     running: upgrade
+    apply: *apply_rds_upgrade
     now: pays for Extended Support
     product: MySQL
     support: true
@@ -115,6 +141,7 @@ rules:
     page: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html
     read: 2026-12-22
     running: upgrade
+    apply: *apply_rds_upgrade
     now: pays for Extended Support
     product: PostgreSQL
     support: true
@@ -130,6 +157,7 @@ rules:
     page: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html
     read: 2026-12-22
     running: upgrade
+    apply: *apply_rds_upgrade
     now: pays for Extended Support
     product: MySQL
     support: true
@@ -150,6 +178,11 @@ rules:
     page: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/extended-support-charges.html
     read: 2026-11-24
     running: upgrade
+    apply:
+      when: maintenance_window
+      does: The cluster can be down for a time while its instances upgrade.
+      also: [{path: allow_major_version_upgrade, to: 'true'}]
+      page: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/USER_UpgradeDBInstance.PostgreSQL.html
     now: pays for Extended Support
     product: Aurora PostgreSQL
     support: true
@@ -167,6 +200,11 @@ rules:
     page: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/extended-support-charges.html
     read: 2026-11-24
     running: upgrade
+    apply:
+      when: maintenance_window
+      does: The cluster is down while it upgrades.
+      also: [{path: allow_major_version_upgrade, to: 'true'}]
+      page: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraMySQL.Updates.MajorVersionUpgrade.html
     now: pays for Extended Support
     product: Aurora MySQL
     support: true
@@ -188,6 +226,10 @@ rules:
     page: &to_graviton https://aws.amazon.com/blogs/database/key-considerations-in-moving-to-graviton2-for-amazon-rds-and-amazon-aurora-databases/
     read: 2026-11-26
     running: restart
+    apply: &apply_class
+      when: maintenance_window
+      does: The database is down while AWS changes its class.
+      page: https://docs.aws.amazon.com/AmazonRDS/latest/APIReference/API_ModifyDBInstance.html
     down: &down_for_class The database is down while AWS changes its class, in its next maintenance window unless the change is applied immediately.
   - name: aurora_to_graviton
     type: aws_rds_cluster_instance
@@ -200,6 +242,7 @@ rules:
     page: *to_graviton
     read: 2026-11-26
     running: restart
+    apply: *apply_class
     down: *down_for_class
   # AWS lists r6g and t4g beside every DocumentDB version but 3.6. A cluster that
   # states no version gets a newer one, unless it is made from another.
@@ -216,6 +259,10 @@ rules:
     page: https://aws.amazon.com/blogs/database/achieve-better-performance-on-amazon-documentdb-with-aws-graviton2-instances/
     read: 2026-12-23
     running: restart
+    apply:
+      when: maintenance_window
+      does: The database is down while AWS changes its class.
+      page: https://docs.aws.amazon.com/documentdb/latest/developerguide/db-instance-modify.html
     down: *down_for_class
   # Neptune runs on r6g and t4g from engine 1.1.0.0.
   - name: neptune_to_graviton
@@ -230,6 +277,10 @@ rules:
     page: https://docs.aws.amazon.com/neptune/latest/userguide/engine-releases-1.1.0.0.html
     read: 2026-12-23
     running: restart
+    apply:
+      when: maintenance_window
+      does: The database is down while AWS changes its class.
+      page: https://docs.aws.amazon.com/neptune/latest/userguide/manage-console-instances-modify.html
     down: *down_for_class
   - name: documentdb_extended_support
     type: aws_docdb_cluster
@@ -243,6 +294,11 @@ rules:
     page: https://docs.aws.amazon.com/documentdb/latest/devguide/docdb-mvu.html
     read: 2026-12-09
     running: upgrade
+    apply:
+      when: maintenance_window
+      does: The cluster is down while it upgrades, and restarts several times.
+      also: [{path: allow_major_version_upgrade, to: 'true'}]
+      page: https://docs.aws.amazon.com/documentdb/latest/devguide/docdb-mvu.html
     now: pays for Extended Support
     product: Amazon DocumentDB
     check:
@@ -258,6 +314,11 @@ rules:
     page: https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html
     read: 2026-12-22
     running: upgrade
+    apply:
+      when: at_once
+      does: Applications that run are not affected.
+      steps: EKS moves one minor version at a time, so a version further on takes one apply for each.
+      page: https://docs.aws.amazon.com/eks/latest/userguide/update-cluster.html
     now: pays for extended support
     product: Kubernetes
     support: true
@@ -275,6 +336,10 @@ rules:
     page: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/extended-support-charges.html
     read: 2026-12-17
     running: upgrade
+    apply: &apply_cache
+      when: maintenance_window
+      does: Open connections are closed and writes stop for some seconds. Without Multi-AZ the cache serves nothing while it upgrades.
+      page: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/VersionManagement-upgrade-considerations.html
     now: pays for Extended Support
     product: Redis OSS
     check:
@@ -289,6 +354,7 @@ rules:
     page: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/extended-support-charges.html
     read: 2026-12-17
     running: upgrade
+    apply: *apply_cache
     now: pays for Extended Support
     product: Redis OSS
     check:
@@ -307,6 +373,10 @@ rules:
     page: https://docs.aws.amazon.com/opensearch-service/latest/developerguide/what-is.html
     read: 2026-12-20
     running: upgrade
+    apply: &apply_search_upgrade
+      when: at_once
+      does: The domain keeps serving and can be slower. The upgrade cannot be paused or undone.
+      page: https://docs.aws.amazon.com/opensearch-service/latest/developerguide/version-migration.html
     stack_replaces: true
     now: pays for Extended Support
     product: The version
@@ -324,6 +394,7 @@ rules:
     page: https://docs.aws.amazon.com/opensearch-service/latest/developerguide/what-is.html
     read: 2026-12-20
     running: upgrade
+    apply: *apply_search_upgrade
     stack_replaces: true
     now: pays for Extended Support
     product: Elasticsearch
@@ -343,6 +414,10 @@ rules:
     page: https://docs.cloud.google.com/sql/docs/postgres/db-versions
     read: 2026-12-22
     running: upgrade
+    apply:
+      when: at_once
+      does: The instance is down for some minutes or longer, and keeps its name and its address.
+      page: https://docs.cloud.google.com/sql/docs/postgres/upgrade-major-db-version-inplace
     now: pays for extended support
     product: The version
     support: true
@@ -359,6 +434,11 @@ rules:
     page: https://docs.cloud.google.com/sql/docs/mysql/db-versions
     read: 2026-12-16
     running: upgrade
+    apply:
+      when: at_once
+      does: The instance is down while it upgrades.
+      steps: Google moves MySQL one major version at a time, so 5.7 goes to 8.0 first.
+      page: https://docs.cloud.google.com/sql/docs/mysql/upgrade-major-db-version-inplace
     now: pays for extended support
     product: The version
     check:
@@ -372,6 +452,11 @@ rules:
     page: https://cloud.google.com/kubernetes-engine/pricing
     read: 2026-12-22
     running: upgrade
+    apply:
+      when: at_once
+      does: The control plane of a zonal cluster is away for some minutes.
+      steps: GKE moves the control plane one minor version at a time, so a version further on takes one apply for each.
+      page: https://docs.cloud.google.com/kubernetes-engine/docs/how-to/upgrading-a-cluster
     now: pays the fee of the extended period
     product: Kubernetes
     support: true
@@ -388,6 +473,11 @@ rules:
     page: https://learn.microsoft.com/en-us/azure/postgresql/configure-maintain/extended-support
     read: 2026-12-07
     running: upgrade
+    apply:
+      when: at_once
+      does: The server is down while it upgrades, and keeps its name.
+      before: Delete its read replicas, as Azure asks.
+      page: https://learn.microsoft.com/en-us/azure/postgresql/configure-maintain/concepts-major-version-upgrade
     now: pays for extended support
     product: PostgreSQL
     check:
@@ -401,6 +491,11 @@ rules:
     page: https://learn.microsoft.com/en-us/azure/mysql/concepts-version-policy
     read: 2026-11-26
     running: upgrade
+    apply:
+      when: at_once
+      does: The server is down while it upgrades.
+      steps: Azure moves MySQL one major version at a time, so 5.7 goes to 8.0 first.
+      page: https://learn.microsoft.com/en-us/azure/mysql/flexible-server/how-to-upgrade-faq
     now: pays for extended support
     product: MySQL
     check:
@@ -418,6 +513,7 @@ rules:
     page: https://aws.amazon.com/elasticache/faqs/
     read: 2026-12-11
     running: upgrade
+    apply: *apply_cache
     now: runs Redis OSS
     product: Valkey
     check:
@@ -432,6 +528,10 @@ rules:
     page: https://aws.amazon.com/elasticache/faqs/
     read: 2026-12-11
     running: upgrade
+    apply:
+      when: at_once
+      does: The cache serves reads throughout, and stops writes for some seconds.
+      page: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/VersionManagement.HowTo.html
     now: runs Redis OSS
     product: Valkey
     check:
@@ -447,6 +547,10 @@ rules:
     page: https://aws.amazon.com/blogs/database/amazon-elasticache-and-amazon-memorydb-announce-support-for-valkey/
     read: 2026-11-01
     running: upgrade
+    apply:
+      when: at_once
+      does: The cluster serves reads throughout, and stops writes for some seconds.
+      page: https://docs.aws.amazon.com/memorydb/latest/devguide/engine-versions.html
     now: runs Redis OSS
     product: Valkey
     check:
@@ -462,6 +566,7 @@ rules:
     page: https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html
     read: 2026-12-21
     running: same
+    apply: *apply_ebs
 
   # The sizes with the same vCPUs, and at least the memory, the network and the
   # bandwidth to EBS. The larger ones of m4, c4 and r4 have no such size. t2 is
@@ -477,6 +582,11 @@ rules:
     page: https://docs.aws.amazon.com/ec2/latest/instancetypes/pg.html
     read: 2026-12-21
     running: none
+    apply:
+      when: at_once
+      does: The instance stops for some minutes and starts on other hardware. A public address that is no Elastic IP changes.
+      before: Install the ENA and NVMe drivers on the instance, and name each file system in /etc/fstab by its UUID or label, as AWS asks.
+      page: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/change-instance-type-of-ebs-backed-instance.html
     check:
       image_drivers: the image needs the NVMe and ENA drivers.
   - name: ec2_i2_to_i3
@@ -490,6 +600,9 @@ rules:
     page: https://aws.amazon.com/ec2/previous-generation/
     read: 2026-11-30
     running: none
+    look:
+      why: The data on the local disks of an i2 instance is lost when its type changes, and a state does not say what they hold.
+      page: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-store-lifetime.html
     check:
       image_drivers: the image needs the NVMe and ENA drivers.
 
@@ -506,6 +619,10 @@ rules:
     page: https://docs.aws.amazon.com/ec2/latest/instancetypes/pg.html
     read: 2026-12-21
     running: none
+    apply:
+      when: new_instances
+      does: New instances get it. An Auto Scaling group keeps the ones that run until it replaces them, and an EKS node group replaces its nodes.
+      page: https://docs.aws.amazon.com/autoscaling/ec2/APIReference/API_UpdateAutoScalingGroup.html
     check:
       image_drivers: the image needs the NVMe and ENA drivers.
   - name: launch_template_i2_to_i3
@@ -521,6 +638,9 @@ rules:
     page: https://aws.amazon.com/ec2/previous-generation/
     read: 2026-11-30
     running: none
+    look:
+      why: The data on the local disks of an i2 instance is lost when its type changes, and a state does not say what they hold.
+      page: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-store-lifetime.html
     check:
       image_drivers: the image needs the NVMe and ENA drivers.
 
@@ -538,6 +658,10 @@ rules:
     page: https://aws.amazon.com/blogs/big-data/lower-your-amazon-opensearch-service-storage-cost-with-gp3-amazon-ebs-volumes/
     read: 2026-12-22
     running: none
+    apply: &apply_search_disk
+      when: at_once
+      does: AWS moves the data to new nodes. The domain keeps serving and can be slower until that ends.
+      page: https://docs.aws.amazon.com/opensearch-service/latest/developerguide/managedomains-configuration-changes.html
   - name: elasticsearch_gp2_to_gp3
     type: aws_elasticsearch_domain
     when: 'attr("ebs_options[0].volume_type") == "gp2" && attr("cluster_config[0].instance_type").matches("^(t3|c5|m5|r5|[cmr][678]g)[.]")'
@@ -549,6 +673,7 @@ rules:
     page: https://aws.amazon.com/blogs/big-data/lower-your-amazon-opensearch-service-storage-cost-with-gp3-amazon-ebs-volumes/
     read: 2026-12-22
     running: none
+    apply: *apply_search_disk
   # Premium SSD gives a disk the IOPS and MB/s of its size, and up to 512 GiB
   # bursts of 3,500 and 170. The offer buys them, so a small disk costs more and
   # gets none. Premium SSD v2 takes no host caching, so the attachment must ask
@@ -574,6 +699,9 @@ rules:
     page: https://learn.microsoft.com/en-us/azure/virtual-machines/disks-types
     read: 2026-12-06
     running: none
+    look:
+      why: Not every region and zone has Premium SSD v2, and the machine restarts for the change. Azure lists what else the disk and the machine need, as a backup policy.
+      page: https://learn.microsoft.com/en-us/azure/virtual-machines/disks-convert-types
 
   # Microsoft says it of P0v3 against Standard and Premium v2, and of the whole
   # tier that its processors are faster. By its price pages S1 to S3 and P1v2 to
@@ -591,3 +719,6 @@ rules:
     page: https://azure.microsoft.com/en-us/blog/new-azure-app-service-plans-fuel-greater-choice-and-savings/
     read: 2026-12-06
     running: none
+    look:
+      why: A plan can sit in a deployment without Premium v3, and the app then has to be deployed again elsewhere. Its outbound addresses can change too.
+      page: https://learn.microsoft.com/en-us/azure/app-service/app-service-configure-premium-v3-tier

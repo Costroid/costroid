@@ -1,0 +1,60 @@
+{
+  "schema": "costroid.savings/0.1",
+  "currency": "USD",
+  "cost_basis": "estimate",
+  "charge_period_start": "2026-12-01T00:00:00Z",
+  "charge_period_end": "2027-01-01T00:00:00Z",
+  "price_bundle": "0024d74a409d0493@sha256:16989082522b55baa6a4cda71223cb67fa6f448215b07038d99e50bc8db952c7",
+  "resources": {
+    "total": 2,
+    "priced": 1,
+    "billed_by_use": 0,
+    "without_charge": 0,
+    "unpriced": 1,
+    "with_cheaper_setting": 0
+  },
+  "list_cost": "892.8",
+  "list_cost_decrease": "0",
+  "states": [
+    {
+      "name": "old.json",
+      "resources": {
+        "total": 2,
+        "priced": 1,
+        "billed_by_use": 0,
+        "without_charge": 0,
+        "unpriced": 1,
+        "with_cheaper_setting": 0
+      },
+      "list_cost": "892.8",
+      "list_cost_decrease": "0"
+    }
+  ],
+  "cheaper_settings": [],
+  "look_at": [
+    {
+      "state": "old.json",
+      "address": "aws_instance.old",
+      "instances": 1,
+      "rule": "ec2_i2_to_i3",
+      "settings": [
+        {
+          "path": "instance_type",
+          "from": "i2.xlarge",
+          "to": "i3.xlarge"
+        }
+      ],
+      "why": "The data on the local disks of an i2 instance is lost when its type changes, and a state does not say what they hold.",
+      "page": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-store-lifetime.html"
+    }
+  ],
+  "avoidable_charges": [],
+  "unpriced": [
+    {
+      "state": "old.json",
+      "address": "example_widget.a",
+      "type": "example_widget"
+    }
+  ],
+  "condition_unknown": 1
+}

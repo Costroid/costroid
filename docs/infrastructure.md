@@ -12,6 +12,7 @@
 - [Price infrastructure from any build system](other-build-systems.md) does it from Jenkins, Atlantis or another one, for a repository on any of the three hosts.
 - [Price a plan in the action](#price-a-plan-in-the-action) puts it beside the cost of the agent your workflow runs.
 - [Cheaper settings](#cheaper-settings) names a setting that costs less on the resources a pull request changes.
+- [Find the savings in what already runs](savings.md) names the cheaper settings of every resource you have, from its Terraform state. In no release yet: this is on `main`, after 1.0.0-alpha.51.
 - [What it prices](#what-it-prices) lists each resource type and what is left out of it.
 - [The usage file](#the-usage-file) states what a plan cannot, such as the gigabytes a gateway carries.
 - [The command](#the-command) reads an estimate that another tool made.
@@ -3161,6 +3162,8 @@ Each rule comes from the provider's own page, which the comment links. These are
 | `azurerm_managed_disk` of `Premium_LRS` that states its zone, attached with `caching` set to `None` | `PremiumV2_LRS`, with the IOPS, the throughput and the sector size Premium SSD gives at the size. In no release yet: this is on `main`, after 1.0.0-alpha.51. | Not offered | [Microsoft](https://learn.microsoft.com/en-us/azure/virtual-machines/disks-types) |
 | `azurerm_service_plan` of size `S1` to `S3` or `P1v2` to `P3v2` | `P0v3`, `P1v3` or `P2v3`, the size with the same vCPUs. In no release yet: this is on `main`, after 1.0.0-alpha.51. | Not offered | [Microsoft](https://azure.microsoft.com/en-us/blog/new-azure-app-service-plans-fuel-greater-choice-and-savings/) |
 
+The third column is what a pull request says of a resource that already runs. To ask the same rules of everything you run, with no pull request, give [`costroid infra savings`](savings.md) your state. It says there what a change does to a resource that "Not offered" stands for. In no release yet: this is on `main`, after 1.0.0-alpha.51.
+
 An offer needs all of this:
 
 - The pull request adds the resource or changes it, or one that pays for its settings. The instances of an Aurora or DocumentDB cluster pay for the cluster's version, and a group's instances for the launch template. The figure is then the sum over all of them. A resource the plan leaves as it is gets no offer otherwise.
@@ -3183,7 +3186,7 @@ For a resource that already runs, "An upgrade" in the table means that the comme
 ```
 
 - **Another class of a database.** A database that runs is down while AWS changes its class. That happens in its next maintenance window, or at once with `apply_immediately`. The figure is at list price: a reserved instance covers one type of class, so one you hold for `r5` does not cover `r6g`.
-- **A newer version of a database.** Test the application on a copy first. Terraform refuses a new major version of an `aws_db_instance` until `allow_major_version_upgrade` is `true`. A parameter group belongs to one version, so the newer version needs its own.
+- **A newer version of a database.** Test the application on a copy first. Terraform refuses a new major version of an `aws_db_instance` until `allow_major_version_upgrade` is `true`. A parameter group belongs to one version, so the newer version needs its own. Azure and Cloud SQL move MySQL one major version at a time, so 5.7 goes to 8.0 first and then to 8.4.
 - **Aurora and DocumentDB.** Terraform refuses a new major version of the cluster too until `allow_major_version_upgrade` is `true`. The cluster is not available during an upgrade in place. When DocumentDB instances have a `t3` or `t4g` class, give the primary one at least `db.r5.large` or `db.r6g.large` before you start, as AWS asks. It can go back afterwards.
 - **Kubernetes.** A control plane moves one minor version at a time. The comment names the version that ends the fee, which can be several upgrades away. Upgrade the nodes and the add-ons with it.
 - **Valkey.** It reads the commands of Redis OSS 7. Check that the client library works with it, and give the cache a parameter group of the Valkey family.

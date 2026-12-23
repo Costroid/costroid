@@ -49,6 +49,8 @@ type Plan struct {
 	// Preview is set for the previews of Pulumi, whose plan names no version and
 	// no time.
 	Preview *Preview
+	// Standing is set for what states hold, which changes nothing.
+	Standing *Standing
 	// Timestamp is when the plan was made, zero when it states none or a
 	// time that does not read.
 	Timestamp time.Time
@@ -198,14 +200,16 @@ type expression struct {
 // document is the part of the plan's JSON this package reads. Every other
 // key is ignored: both programs add keys from one release to the next.
 type document struct {
-	FormatVersion    string           `json:"format_version"`
-	TerraformVersion string           `json:"terraform_version"`
-	Timestamp        string           `json:"timestamp"`
-	Complete         *bool            `json:"complete"`
-	Errored          bool             `json:"errored"`
-	ResourceChanges  []resourceChange `json:"resource_changes"`
-	DeferredChanges  []any            `json:"deferred_changes"`
-	Variables        map[string]struct {
+	FormatVersion    string `json:"format_version"`
+	TerraformVersion string `json:"terraform_version"`
+	Timestamp        string `json:"timestamp"`
+	Complete         *bool  `json:"complete"`
+	Errored          bool   `json:"errored"`
+	// Values is what a state holds in place of the changes of a plan.
+	Values          json.RawMessage  `json:"values"`
+	ResourceChanges []resourceChange `json:"resource_changes"`
+	DeferredChanges []any            `json:"deferred_changes"`
+	Variables       map[string]struct {
 		Value any `json:"value"`
 	} `json:"variables"`
 	Configuration struct {
@@ -281,10 +285,13 @@ type stateModule struct {
 }
 
 type stateResource struct {
-	Address string         `json:"address"`
-	Mode    string         `json:"mode"`
-	Type    string         `json:"type"`
-	Values  map[string]any `json:"values"`
+	Address         string         `json:"address"`
+	Mode            string         `json:"mode"`
+	Type            string         `json:"type"`
+	ProviderName    string         `json:"provider_name"`
+	DeposedKey      string         `json:"deposed_key"`
+	Values          map[string]any `json:"values"`
+	SensitiveValues any            `json:"sensitive_values"`
 }
 
 type resourceChange struct {
@@ -335,6 +342,9 @@ func Parse(data []byte) (*Plan, error) {
 			return nil, errors.New("the plan states no format_version: give the output of terraform show -json for a saved plan, of az deployment group what-if --no-pretty-print for a Bicep file or an ARM template, of aws cloudformation describe-change-set --include-property-values for a CloudFormation, SAM or CDK stack, or of pulumi preview --json --show-sames for a Pulumi one")
 		}
 		return nil, fmt.Errorf("the plan's format_version is %q, and this release reads 1.x", doc.FormatVersion)
+	}
+	if doc.Values != nil {
+		return nil, errors.New("the file is a state, which holds what runs and no change: costroid infra savings reads it, and this command takes a plan")
 	}
 	p := newPlan()
 	p.FormatVersion, p.Version, p.Errored = doc.FormatVersion, doc.TerraformVersion, doc.Errored
@@ -569,6 +579,9 @@ func source(name string) string {
 func (p *Plan) Region(r Resource) (string, error) {
 	if r.region != "" {
 		return r.region, nil
+	}
+	if p.Standing != nil {
+		return "", fmt.Errorf("the state does not say which region %s is in", r.Address)
 	}
 	if p.Preview != nil {
 		return "", fmt.Errorf("the preview does not say which region %s is in: run pulumi preview with --show-sames, so that it lists the provider, or set the region in the stack's configuration", r.Address)
@@ -1240,20 +1253,21 @@ func (p *Plan) RefCount(r Resource, path, resourceType string) int {
 // target_resource_id, refers to another resource than one of the type asked
 // for, and the plan knows it. resourceType is the type asked for.
 func (p *Plan) resolves(r Resource, refs []string, resourceType string) bool {
-	if targets, ok := p.follow("", "", refs, 0); p.Preview != nil && ok && len(refs) > 0 && len(p.among(targets, resourceType)) == 0 {
+	if targets, ok := p.follow("", "", refs, 0); p.matched() && ok && len(refs) > 0 && len(p.among(targets, resourceType)) == 0 {
 		return true
 	}
 	_, _, ok := p.resolve(r, refs, "", true)
 	return ok
 }
 
-// among answers those of the targets that may be of a type. A preview of Pulumi
+// among answers those of the targets that may be of a type. A name in a state
+// can be that of resources of several types, and a preview of Pulumi
 // says of a property which resources its value comes from, and so of the
 // properties of a block all that the whole block names: the type a reader asks
 // for tells which is meant. Every target of another plan is its reference's
 // own.
 func (p *Plan) among(targets []target, resourceType string) []target {
-	if p.Preview == nil || resourceType == "" {
+	if !p.matched() || resourceType == "" {
 		return targets
 	}
 	return slices.DeleteFunc(slices.Clone(targets), func(t target) bool {
