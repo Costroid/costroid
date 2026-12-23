@@ -371,14 +371,21 @@ func check(sets []*changeSet) error {
 	return nil
 }
 
+// home is the account and Region of the stack.
+func (c *changeSet) home() string {
+	home, _, _ := strings.Cut(c.StackID, ":stack/")
+	return home
+}
+
 // stacks reads change sets into a plan.
 type stacks struct {
 	plan  *Plan
 	types map[string]azapiType
 	sets  []*changeSet
 	// physical are the resources by their physical ids, which name one that
-	// is there before the change.
+	// is there before the change, and homes the account and Region of each.
 	physical map[string][]*Resource
+	homes    map[*Resource]string
 	// stay counts the resources of the templates that are in no change set and
 	// in the plan for those that refer to them alone.
 	stay int
@@ -423,7 +430,7 @@ func (s *stacks) read() error {
 		}
 	}
 	var all []*Resource
-	s.physical = map[string][]*Resource{}
+	s.physical, s.homes = map[string][]*Resource{}, map[*Resource]string{}
 	for _, set := range s.sets {
 		under, err := set.address()
 		if err != nil {
@@ -454,6 +461,7 @@ func (s *stacks) read() error {
 				values, _ := made[0].After.value.(map[string]any)
 				ids = append(ids, (&stood{values: values}).ids()...)
 			}
+			s.homes[made[0]] = set.home()
 			for n, id := range ids {
 				if id != "" && !slices.Contains(ids[:n], id) {
 					s.physical[id] = append(s.physical[id], made[0])
@@ -930,8 +938,7 @@ func (s *stacks) byPhysical(l link) []*Resource {
 	var found []*Resource
 	for _, text := range texts(l.value.Raw) {
 		if s.before && s.physical[text] == nil && strings.HasPrefix(text, "arn:") {
-			// An ARN ends in the name, which is the physical id of many.
-			text = text[strings.LastIndexAny(text, ":/")+1:]
+			text = s.endOf(text, l.to)
 		}
 		for _, r := range s.physical[text] {
 			// The readers of what stood before ask for a type themselves.
@@ -940,7 +947,27 @@ func (s *stacks) byPhysical(l link) []*Resource {
 			}
 		}
 	}
+	// Another account or Region can have one of the same name.
+	if near := slices.DeleteFunc(slices.Clone(found), func(r *Resource) bool { return s.homes[r] != l.set.home() }); len(near) > 0 {
+		return near
+	}
 	return found
+}
+
+// endOf answers the physical id that an ARN ends in, which is the name of many
+// resources. That of a log group has slashes in it, and its ARN a last part that
+// stands for the streams.
+func (s *stacks) endOf(arn string, types []string) string {
+	arn = strings.TrimSuffix(arn, ":*")
+	for at, c := range arn {
+		if c != ':' && c != '/' {
+			continue
+		}
+		if slices.ContainsFunc(s.physical[arn[at+1:]], func(r *Resource) bool { return len(types) == 0 || slices.Contains(types, r.Type) }) {
+			return arn[at+1:]
+		}
+	}
+	return arn
 }
 
 // mayName says the value of an attribute has the physical id of a resource it

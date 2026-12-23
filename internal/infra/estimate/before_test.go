@@ -435,12 +435,24 @@ func TestTheMonthBeforeAChangeIsOfWhatStoodThen(t *testing.T) {
 		refers   = `{"launch_type": {"constant_value": "FARGATE"}, "desired_count": {"constant_value": 3}, "task_definition": {"references": ["aws_ecs_task_definition.app.arn", "aws_ecs_task_definition.app"]}}`
 		task     = `{"family": {"constant_value": "app"}, "cpu": {}, "memory": {}, "requires_compatibilities": {}}`
 		group    = `{"id": "web", "desired_capacity": 4, "min_size": 4, "max_size": 4, "availability_zones": ["eu-central-1a"], "launch_template": [{"id": "lt-1", "version": "$Latest"}]}`
+		names    = `{"cluster_identifier": {"references": ["aws_rds_cluster.reports.id", "aws_rds_cluster.reports"]}, "engine": {}, "instance_class": {}}`
+		database = `{"cluster_identifier": {}, "engine": {}, "storage_type": {}, "master_username": {}}`
+		mixed    = `"mixed_instances_policy": [{"instances_distribution": [{"on_demand_percentage_above_base_capacity": 100}], "launch_template": [{"launch_template_specification": [{"launch_template_id": "lt-1", "version": "$Default"}], "override": [{"instance_type": "m7i.xlarge", "weighted_capacity": "", "instance_requirements": []}]}]}]`
+		few      = `{"id": "web", "desired_capacity": 2, "min_size": 2, "max_size": 2, "availability_zones": ["eu-central-1a"], "launch_template": %s, ` + mixed + `}`
+		nodes    = `{"id": "n", "cluster_name": "c", "node_group_name": %q, "scaling_config": [{"desired_size": 2, "max_size": 2, "min_size": 2}]%s}`
 		source   = `{"id": "m", "event_source_arn": "arn:aws:sqs:eu-central-1:123456789012:orders", "provisioned_poller_config": %s}`
 	)
 	quote := func(revision string) string { return `"` + arn + revision + `"` }
 	template := func(kind string) string {
 		return `{"id": "lt-1", "name": "web", "latest_version": 1, "default_version": 1, "instance_type": "` + kind + `"}`
 	}
+	cluster := func(id, region, storage, user string) string {
+		return fmt.Sprintf(`{"id": %q, "cluster_identifier": %[1]q, "region": %q, "engine": "aurora-postgresql", "storage_type": %q, "master_username": %q}`, id, region, storage, user)
+	}
+	writer := func(cluster string) string {
+		return fmt.Sprintf(`{"id": "w", "identifier": "w", "region": "eu-central-1", "cluster_identifier": %q, "engine": "aurora-postgresql", "instance_class": "db.r7g.large"}`, cluster)
+	}
+	moved := planning{"aws_rds_cluster_instance.w", "update", writer("app"), writer("reports"), "", names}
 	for _, c := range []struct {
 		name, before, after, usage string
 		plan                       []byte
@@ -482,6 +494,35 @@ func TestTheMonthBeforeAChangeIsOfWhatStoodThen(t *testing.T) {
 			planning{"aws_ecs_task_definition.app", "no-op", large, large, "", task},
 			planning{"aws_ecs_service.app", "update", fmt.Sprintf(service, `"arn:aws:ecs:eu-central-1:123456789012:task-definition/old:7"`), fmt.Sprintf(service, quote("2")), "", refers},
 		), []string{"vcpu", "memory"}},
+		{"an instance that leaves a cluster whose name is a user of the next", "290.16", "223.2", "", planText(
+			planning{"aws_rds_cluster.app", "no-op", cluster("app", "eu-central-1", "aurora-iopt1", "root"), cluster("app", "eu-central-1", "aurora-iopt1", "root"), "", database},
+			planning{"aws_rds_cluster.reports", "no-op", cluster("reports", "eu-central-1", "", "app"), cluster("reports", "eu-central-1", "", "app"), "", database},
+			moved,
+		), nil},
+		{"an instance that leaves a cluster with a namesake in another Region", "290.16", "223.2", "", planText(
+			planning{"aws_rds_cluster.app", "no-op", cluster("app", "eu-central-1", "aurora-iopt1", "root"), cluster("app", "eu-central-1", "aurora-iopt1", "root"), "", database},
+			planning{"aws_rds_cluster.far", "no-op", cluster("app", "us-east-1", "", "root"), cluster("app", "us-east-1", "", "root"), "", database},
+			planning{"aws_rds_cluster.reports", "no-op", cluster("reports", "eu-central-1", "", "root"), cluster("reports", "eu-central-1", "", "root"), "", database},
+			moved,
+		), nil},
+		{"an instance that leaves one of two clusters nothing tells apart", "0", "223.2", "", planText(
+			planning{"aws_rds_cluster.app", "no-op", cluster("app", "eu-central-1", "aurora-iopt1", "root"), cluster("app", "eu-central-1", "aurora-iopt1", "root"), "", database},
+			planning{"aws_rds_cluster.other", "no-op", cluster("app", "eu-central-1", "", "root"), cluster("app", "eu-central-1", "", "root"), "", database},
+			planning{"aws_rds_cluster.reports", "no-op", cluster("reports", "eu-central-1", "", "root"), cluster("reports", "eu-central-1", "", "root"), "", database},
+			moved,
+		), []string{"instance hours"}},
+		{"a service that leaves its launch type for Spot", "138.38", "138.38", "", planText(
+			planning{"aws_ecs_task_definition.app", "no-op", small, small, "", task},
+			planning{"aws_ecs_service.app", "update", fmt.Sprintf(service, quote("1")), strings.Replace(fmt.Sprintf(service, quote("1")), "{", `{"capacity_provider_strategy": [{"capacity_provider": "FARGATE_SPOT", "weight": 1, "base": null}], `, 1), "",
+				strings.Replace(refers, `"launch_type": {"constant_value": "FARGATE"}`, `"capacity_provider_strategy": [{"capacity_provider": {"constant_value": "FARGATE_SPOT"}, "weight": {"constant_value": 1}}]`, 1)},
+		), nil},
+		{"a group that leaves its policy for a template", "322.9", "148.8", "", planText(
+			planning{"aws_launch_template.web", "no-op", template("m7i.large"), template("m7i.large"), "", `{"instance_type": {"constant_value": "m7i.large"}}`},
+			planning{"aws_autoscaling_group.web", "update", fmt.Sprintf(few, "[]"), fmt.Sprintf(few, `[{"id": "lt-1", "version": "$Latest"}]`), "", `{"desired_capacity": {"constant_value": 2}, "availability_zones": {"constant_value": ["eu-central-1a"]}, "launch_template": [{"id": {"references": ["aws_launch_template.web.id", "aws_launch_template.web"]}, "version": {"constant_value": "$Latest"}}]}`},
+		), nil},
+		{"nodes made again without their type", "148.8", "74.4", "", planText(
+			planning{"aws_eks_node_group.n", "delete create", fmt.Sprintf(nodes, "n", `, "instance_types": ["m7i.large"]`), fmt.Sprintf(nodes, "m", ""), `{"id": true, "instance_types": true}`, `{"cluster_name": {}, "node_group_name": {}, "scaling_config": [{"desired_size": {}, "max_size": {}, "min_size": {}}]}`},
+		), nil},
 	} {
 		file := &usage.File{}
 		if c.usage != "" {
@@ -502,6 +543,59 @@ func TestTheMonthBeforeAChangeIsOfWhatStoodThen(t *testing.T) {
 		if !slices.Equal(oneSide, c.oneSide) {
 			t.Errorf("%s: %q have a price after the change alone, want %q", c.name, oneSide, c.oneSide)
 		}
+	}
+}
+
+// TestAChangeSetReadsWhatStoodByItsARN takes away a flow log and the log group
+// it wrote to, whose class sets the price. Its ARN has slashes in the name and
+// ends in a part for the streams, and a stack of another Region has a log group
+// of the same name.
+func TestAChangeSetReadsWhatStoodByItsARN(t *testing.T) {
+	stack := func(region, class string, more ...string) string {
+		group := fmt.Sprintf(`{"Type": "Resource", "ResourceChange": {"Action": "Remove", "LogicalResourceId": "Group", "PhysicalResourceId": "/flows/app", "ResourceType": "AWS::Logs::LogGroup",
+			"BeforeContext": "{\"Properties\":{\"LogGroupName\":\"/flows/app\",\"LogGroupClass\":\"%s\"}}"}}`, class)
+		return fmt.Sprintf(`{"ChangeSetId": "arn:aws:cloudformation:%[1]s:111122223333:changeSet/x/%[1]s", "ChangeSetName": "x", "StackId": "arn:aws:cloudformation:%[1]s:111122223333:stack/flows/1",
+			"StackName": "flows-%[1]s", "Status": "CREATE_COMPLETE", "CreationTime": "2026-12-01T00:00:00+00:00", "Changes": [%[2]s]}
+			{"TemplateBody": {"Resources": {}}}
+			`, region, strings.Join(append(more, group), ", "))
+	}
+	flow := `{"Type": "Resource", "ResourceChange": {"Action": "Remove", "LogicalResourceId": "Flow", "PhysicalResourceId": "fl-1", "ResourceType": "AWS::EC2::FlowLog",
+		"BeforeContext": "{\"Properties\":{\"LogDestinationType\":\"cloud-watch-logs\",\"LogDestination\":\"arn:aws:logs:eu-central-1:111122223333:log-group:/flows/app:*\"}}"}}`
+	file, err := usage.Parse([]byte("version: 1\nresources:\n  flows-eu-central-1/Flow:\n    log_gb: 1000\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := newFixture(t)
+	price := func(class, elsewhere string) string {
+		result := estimateOf(t, f, []byte(stack("us-east-1", elsewhere)+stack("eu-central-1", class, flow)), file)
+		for address, text := range sideText(result, false) {
+			if strings.HasSuffix(address, "/Flow") && text != "" {
+				return text
+			}
+		}
+		t.Fatalf("the flow log has no price before the change:\n%s", summary(result))
+		return ""
+	}
+	standard, rare := price("STANDARD", "INFREQUENT_ACCESS"), price("INFREQUENT_ACCESS", "STANDARD")
+	if !strings.Contains(standard, "= 365.9 ") || !strings.Contains(rare, "= 267.5 ") {
+		t.Errorf("a flow log to a log group of the standard class costs\n%s\nand to one of infrequent access\n%s", standard, rare)
+	}
+}
+
+// TestAPreviewGivesAnEmptyListForNone prices the writes of a table whose
+// program lists no replica as those of any table.
+func TestAPreviewGivesAnEmptyListForNone(t *testing.T) {
+	table := func(replicas string) string {
+		return `{"steps": [{"op": "delete", "urn": "urn:pulumi:prod::shop::aws:dynamodb/table:Table::orders", "oldState": {
+			"urn": "urn:pulumi:prod::shop::aws:dynamodb/table:Table::orders", "custom": true, "type": "aws:dynamodb/table:Table", "id": "orders", "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::eu::1",
+			"inputs": {"name": "orders", "billingMode": "PROVISIONED", "readCapacity": 10, "writeCapacity": 5` + replicas + `}, "outputs": {"name": "orders", "billingMode": "PROVISIONED", "readCapacity": 10, "writeCapacity": 5` + replicas + `}}},
+			{"op": "same", "urn": "urn:pulumi:prod::shop::pulumi:providers:aws::eu", "newState": {"urn": "urn:pulumi:prod::shop::pulumi:providers:aws::eu", "custom": true, "type": "pulumi:providers:aws", "id": "1", "inputs": {"region": "eu-central-1"}}}], "changeSummary": {"delete": 1}}`
+	}
+	f := newFixture(t)
+	none, _ := estimateOf(t, f, []byte(table("")), &usage.File{}).Totals()
+	empty, _ := estimateOf(t, f, []byte(table(`, "replicas": []`)), &usage.File{}).Totals()
+	if none.Sign() == 0 || none.String() != empty.String() {
+		t.Errorf("a table costs %s and with an empty list of replicas %s", none, empty)
 	}
 }
 

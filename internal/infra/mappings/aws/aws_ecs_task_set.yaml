@@ -124,7 +124,9 @@ let:
   # The FARGATE provider is On-Demand and FARGATE_SPOT is Spot. Every other
   # provider is the cluster's own instances.
   providers: 'configured("capacity_provider_strategy") ? values("capacity_provider_strategy[].capacity_provider") : []'
-  runs_on: 'configured("launch_type") ? (attr("launch_type") == "FARGATE" ? "fargate" : "instances") : providers.size() == 0 ? "cluster default" : "FARGATE" in providers ? (providers.size() == 1 ? "fargate" : "several") : "FARGATE_SPOT" in providers ? "spot" : "instances"'
+  # What a task runs on is known without its configuration where it stands and
+  # names no provider.
+  runs_on: 'configured("launch_type") || providers.size() == 0 && known("launch_type") ? (attr("launch_type") == "FARGATE" ? "fargate" : "instances") : providers.size() == 0 ? "cluster default" : "FARGATE" in providers ? (providers.size() == 1 ? "fargate" : "several") : "FARGATE_SPOT" in providers ? "spot" : "instances"'
   on_fargate: 'runs_on in ["fargate", "several", "spot"] || runs_on == "cluster default" && stated'
   task_known: 'ref_state("task_definition", "aws_ecs_task_definition", "cpu") != "unresolved"'
   # A strategy splits the tasks past its base by weight. AWS does not say how
