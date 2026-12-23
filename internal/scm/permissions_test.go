@@ -233,6 +233,11 @@ func walks() map[string]func(context.Context, *walker) {
 			}
 			_, _ = w.gitlab().MergedPullsAt(ctx, walkCommit)
 		},
+		"scm.GitLab.PullsChangedSince": func(ctx context.Context, w *walker) {
+			w.answering(`[]`)
+			_, _ = w.gitlab().PullsChangedSince(ctx, "closed", time.Time{})
+			_, _ = w.gitlab().PullsChangedSince(ctx, "open", time.Time{})
+		},
 		"scm.GitLab.CommitStatus": func(ctx context.Context, w *walker) {
 			w.answering(`[]`)
 			_, _ = w.gitlab().CommitStatus(ctx, 3, walkCommit, "atlantis/plan")

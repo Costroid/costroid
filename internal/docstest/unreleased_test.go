@@ -35,6 +35,11 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `scanned_gb`, `audit_report_gb` | `aws_sns_topic_data_protection_policy` |"},
 	{"infrastructure.md", "A Google resource is priced in its `region`"},
 	{"troubleshooting.md", "| `costroid: <address> is not priced: no region is stated for <address>"},
+	{"export.md", "After the facts, the job sends the [closures and a sweep]"},
+	{"export.md", "- When GitLab cancels the pipeline before the job starts"},
+	{"troubleshooting.md", "| `costroid: on GitLab CI merged sends the merge facts of a push and the closures"},
+	{"troubleshooting.md", "| `costroid: on GitLab CI merged runs in the pipeline of a branch"},
+	{"troubleshooting.md", "| `costroid: CI_PIPELINE_ID is <pipeline>"},
 }
 
 // latestRelease is the version of the first release CHANGELOG.md describes.

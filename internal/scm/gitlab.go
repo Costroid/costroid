@@ -227,6 +227,8 @@ func (g *GitLab) Visibility(ctx context.Context) (Visibility, error) {
 type gitLabMergeRequest struct {
 	IID             int        `json:"iid"`
 	State           string     `json:"state"`
+	UpdatedAt       time.Time  `json:"updated_at"`
+	ClosedAt        *time.Time `json:"closed_at"`
 	MergedAt        *time.Time `json:"merged_at"`
 	Description     *string    `json:"description"`
 	SHA             string     `json:"sha"`
@@ -282,4 +284,65 @@ func (g *GitLab) mergedPull(ctx context.Context, number int, sha string) (Merged
 		return MergedPull{}, fmt.Errorf("scm: merge request %d does not state when it merged as commit %s", number, sha)
 	}
 	return MergedPull{Number: number, MergedAt: request.MergedAt.UTC(), MergeCommitSHA: sha, Body: textOf(request.Description)}, nil
+}
+
+// PullsChangedSince lists the project's merge requests in one state, as the
+// method of GitHub does: open, or closed, which on GitLab is two lists, those
+// closed and those merged. One that both name, closed, opened again and merged
+// between the two reads, is the merged one.
+func (g *GitLab) PullsChangedSince(ctx context.Context, state string, since time.Time) (ChangedPulls, error) {
+	read := func(named string) (ChangedPulls, error) {
+		return changedSince(state, since, func(page int) (changedPage, error) { return g.changedPage(ctx, named, since, page) })
+	}
+	switch state {
+	case "open":
+		return read("opened")
+	case "closed":
+	default:
+		return ChangedPulls{}, fmt.Errorf("scm: no list of merge requests in state %q", state)
+	}
+	list, err := read("closed")
+	if err != nil {
+		return ChangedPulls{}, err
+	}
+	merged, err := read("merged")
+	if err != nil {
+		return ChangedPulls{}, err
+	}
+	list.Pulls = slices.DeleteFunc(list.Pulls, func(closed ChangedPull) bool {
+		return slices.ContainsFunc(merged.Pulls, func(pull ChangedPull) bool { return pull.Number == closed.Number })
+	})
+	list.Pulls = append(list.Pulls, merged.Pulls...)
+	list.Moved = list.Moved || merged.Moved
+	if merged.Reached.After(list.Reached) {
+		list.Reached = merged.Reached
+	}
+	return list, nil
+}
+
+// changedPage reads one page of the project's merge requests in one of
+// GitLab's states.
+func (g *GitLab) changedPage(ctx context.Context, state string, since time.Time, page int) (changedPage, error) {
+	var answer []gitLabMergeRequest
+	query := url.Values{
+		"state": {state}, "scope": {"all"}, "order_by": {"updated_at"}, "sort": {"desc"}, "updated_after": {since.UTC().Format(time.RFC3339)},
+		"per_page": {strconv.Itoa(pullsPerPage)}, "page": {strconv.Itoa(page)},
+	}
+	dated := &datedAnswer{body: &answer}
+	if err := g.do(ctx, http.MethodGet, g.projectPath("/merge_requests?"+query.Encode()), nil, dated); err != nil {
+		return changedPage{}, err
+	}
+	read := changedPage{size: len(answer), date: dated.date}
+	for _, request := range answer {
+		listed := ChangedPull{Number: request.IID, UpdatedAt: request.UpdatedAt.UTC()}
+		switch {
+		case state == "merged" && request.MergedAt != nil:
+			listed.Merged, listed.MergedAt, listed.ClosedAt = true, request.MergedAt.UTC(), request.MergedAt.UTC()
+			listed.MergeCommitSHA, listed.Body = request.mergedCommit(), textOf(request.Description)
+		case state == "closed" && request.ClosedAt != nil:
+			listed.ClosedAt = request.ClosedAt.UTC()
+		}
+		read.pulls = append(read.pulls, listed)
+	}
+	return read, nil
 }

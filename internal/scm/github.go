@@ -617,13 +617,26 @@ func (g *GitHub) PullsChangedSince(ctx context.Context, state string, since time
 	if state != "open" && state != "closed" {
 		return ChangedPulls{}, fmt.Errorf("scm: no list of pull requests in state %q", state)
 	}
-	list, pages, err := g.readChanged(ctx, state, since)
+	return changedSince(state, since, func(page int) (changedPage, error) { return g.changedPage(ctx, state, page) })
+}
+
+// changedPage is one page of a list of pull requests, the latest change
+// first: what it names, how many it holds, and the instant of its answer.
+type changedPage struct {
+	pulls []ChangedPull
+	size  int
+	date  time.Time
+}
+
+// changedSince reads a list as PullsChangedSince says, a page at a time.
+func changedSince(state string, since time.Time, page func(int) (changedPage, error)) (ChangedPulls, error) {
+	list, pages, err := readChanged(state, since, page)
 	if err != nil || pages == 1 {
 		return list, err
 	}
 	asOf, earlier := list.AsOf, list
 	for read := 2; read <= maxListReads; read++ {
-		later, _, err := g.readChanged(ctx, state, since)
+		later, _, err := readChanged(state, since, page)
 		if err != nil {
 			return ChangedPulls{}, err
 		}
@@ -668,59 +681,72 @@ func agree(earlier, later ChangedPulls) bool {
 }
 
 // readChanged reads the list once, and says how many pages it asked for.
-func (g *GitHub) readChanged(ctx context.Context, state string, since time.Time) (list ChangedPulls, pages int, err error) {
+func readChanged(state string, since time.Time, ask func(int) (changedPage, error)) (list ChangedPulls, pages int, err error) {
 	seen := map[int]bool{}
 	var reached time.Time
 	for page := 1; page <= maxPullPages; page++ {
-		var answer []struct {
-			Number         int        `json:"number"`
-			UpdatedAt      time.Time  `json:"updated_at"`
-			ClosedAt       *time.Time `json:"closed_at"`
-			MergedAt       *time.Time `json:"merged_at"`
-			MergeCommitSHA string     `json:"merge_commit_sha"`
-			Body           *string    `json:"body"`
-		}
-		query := url.Values{
-			"state": {state}, "sort": {"updated"}, "direction": {"desc"},
-			"per_page": {strconv.Itoa(pullsPerPage)}, "page": {strconv.Itoa(page)},
-		}
-		dated := &datedAnswer{body: &answer}
-		if err := g.do(ctx, http.MethodGet, g.repo("/pulls?"+query.Encode()), nil, dated); err != nil {
+		answer, err := ask(page)
+		if err != nil {
 			return ChangedPulls{}, 0, err
 		}
 		pages = page
 		if page == 1 {
-			list.AsOf = dated.date.UTC()
+			list.AsOf = answer.date.UTC()
 		}
-		for _, pull := range answer {
+		for _, pull := range answer.pulls {
 			if pull.UpdatedAt.Before(since) {
 				return list, pages, nil
 			}
-			reached = pull.UpdatedAt.UTC()
+			reached = pull.UpdatedAt
 			// An update during the list moves a pull request to its top, so a
 			// later page can name one an earlier page did.
 			if pull.Number <= 0 || seen[pull.Number] {
 				continue
 			}
-			seen[pull.Number] = true
-			listed := ChangedPull{Number: pull.Number, UpdatedAt: pull.UpdatedAt.UTC()}
-			if state == "closed" {
-				if pull.ClosedAt == nil {
-					return ChangedPulls{}, 0, fmt.Errorf("scm: the list of closed pull requests names pull request %d with no closed_at", pull.Number)
-				}
-				listed.ClosedAt, listed.Merged = pull.ClosedAt.UTC(), pull.MergedAt != nil
-				if listed.Merged {
-					listed.MergedAt, listed.MergeCommitSHA, listed.Body = pull.MergedAt.UTC(), pull.MergeCommitSHA, textOf(pull.Body)
-				}
+			if state == "closed" && pull.ClosedAt.IsZero() {
+				return ChangedPulls{}, 0, fmt.Errorf("scm: the list of those that ended names number %d with no instant for its end", pull.Number)
 			}
-			list.Pulls = append(list.Pulls, listed)
+			seen[pull.Number] = true
+			list.Pulls = append(list.Pulls, pull)
 		}
-		if len(answer) < pullsPerPage {
+		if answer.size < pullsPerPage {
 			return list, pages, nil
 		}
 	}
 	list.Reached = reached
 	return list, pages, nil
+}
+
+// changedPage reads one page of the repository's pull requests in one state.
+func (g *GitHub) changedPage(ctx context.Context, state string, page int) (changedPage, error) {
+	var answer []struct {
+		Number         int        `json:"number"`
+		UpdatedAt      time.Time  `json:"updated_at"`
+		ClosedAt       *time.Time `json:"closed_at"`
+		MergedAt       *time.Time `json:"merged_at"`
+		MergeCommitSHA string     `json:"merge_commit_sha"`
+		Body           *string    `json:"body"`
+	}
+	query := url.Values{
+		"state": {state}, "sort": {"updated"}, "direction": {"desc"},
+		"per_page": {strconv.Itoa(pullsPerPage)}, "page": {strconv.Itoa(page)},
+	}
+	dated := &datedAnswer{body: &answer}
+	if err := g.do(ctx, http.MethodGet, g.repo("/pulls?"+query.Encode()), nil, dated); err != nil {
+		return changedPage{}, err
+	}
+	read := changedPage{size: len(answer), date: dated.date}
+	for _, pull := range answer {
+		listed := ChangedPull{Number: pull.Number, UpdatedAt: pull.UpdatedAt.UTC()}
+		if state == "closed" && pull.ClosedAt != nil {
+			listed.ClosedAt, listed.Merged = pull.ClosedAt.UTC(), pull.MergedAt != nil
+			if listed.Merged {
+				listed.MergedAt, listed.MergeCommitSHA, listed.Body = pull.MergedAt.UTC(), pull.MergeCommitSHA, textOf(pull.Body)
+			}
+		}
+		read.pulls = append(read.pulls, listed)
+	}
+	return read, nil
 }
 
 // MergedPull is a pull request, or on GitLab a merge request, that a commit

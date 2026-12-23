@@ -79,11 +79,11 @@ closed, and sends nothing when they closed none. On a schedule or a start by
 hand there is no push, so it sends only what the sweep finds. On any other
 event it sends nothing and says so.
 
-On GitLab CI it runs in a pipeline of a push to a branch. It asks GitLab,
-under CI_JOB_TOKEN, which merge requests the pushed commit closed, and sends
-nothing when it closed none, or when the pipeline is of another kind. It
-sends no closure and no sweep from there, and Costroid Platform takes facts
-from gitlab.com alone.`)}},
+On GitLab CI it runs in a pipeline of a branch. On a push it asks GitLab,
+under CI_JOB_TOKEN, which merge requests the pushed commit closed. On a push,
+a schedule or a start by hand it then sends what the sweep finds, and in a
+pipeline of another kind, or of a tag, it sends nothing. Costroid Platform
+takes facts from gitlab.com alone, and --dry-run reads any GitLab.`)}},
 		{Heading: "What it sends", Body: []cli.Block{cli.Text(`It sends by integration/v0.11, or by v0.9, v0.7, v0.6 or v0.5 to a platform
 that states no later version, under the integration token in COSTROID_PLATFORM_TOKEN,
 and names the version on standard error. The fact is the same in each, but
@@ -107,7 +107,8 @@ by the versions above where not. The merge id is gitlab-, the project's id, a
 hyphen and the merge request's number. The job's ID token in
 COSTROID_PLATFORM_RUN_TOKEN rides with each fact by v0.14, and the platform
 grades the fact by it as above. An earlier version takes no run token from
-GitLab, so a fact by it is stored as unverified.`)}},
+GitLab, so a fact by it is stored as unverified. No version takes GitLab's
+with a closure or a sweep, so these are stored as unverified.`)}},
 		{Heading: "Closures and sweeps", Body: []cli.Block{cli.Text(`By integration/v0.9 or later, after the facts, merged lists the pull requests GitHub
 updated since --since: the closed ones, and the open ones. It sends the
 merge fact of each merged pull request the push did not send, so a merge
@@ -127,7 +128,12 @@ up to the instant its sweeps cover without a gap. When a fact, a closure or
 a withdrawal is refused, or three reads of a list never agree, merged sends
 no sweep and says so. The token needs
 merges:write for these too, and pull-requests: read is all GitHub is asked
-with.`)}},
+with.
+
+On GitLab CI a pull request here is a merge request, and CI_JOB_TOKEN reads
+the lists. The closure id is gitlab-, the project's id, a hyphen and the merge
+request's number. The sweep id is gitlab-, the project's id, the pipeline's id
+and the job's id, joined by hyphens.`)}},
 		{Heading: "When the platform does not take a fact", Body: []cli.Block{cli.Text(`A server error or a lost connection is sent again every 2 s for up to 60 s.
 On 402 or 409 INSTALLATION_NOT_BOUND nothing in the fact is wrong, and
 nothing keeps it: merged warns and exits 0, and the job sends it when it runs
@@ -210,7 +216,9 @@ type pushRun struct {
 	repo, repositoryID, tip string
 	commits                 []string
 	push                    bool
-	runID, attempt          string
+	// runID and attempt name the run's sweep: on GitLab the pipeline and the
+	// job, which a job run again gets anew.
+	runID, attempt string
 }
 
 func (p pushRun) sweepRun() sweepRun {
@@ -239,12 +247,26 @@ type mergedSend struct {
 	stdout, stderr io.Writer
 }
 
+// host names the job's host.
+func (s *mergedSend) host() string {
+	if s.gitLab {
+		return "GitLab"
+	}
+	return "GitHub"
+}
+
 // noun is what the job's host calls a pull request.
 func (s *mergedSend) noun() string {
 	if s.gitLab {
 		return "merge request"
 	}
 	return "pull request"
+}
+
+// capitalNoun is noun at the start of a sentence.
+func (s *mergedSend) capitalNoun() string {
+	noun := s.noun()
+	return strings.ToUpper(noun[:1]) + noun[1:]
 }
 
 // mergedCommand sends with a client that follows no redirect, as export's does.
@@ -256,8 +278,7 @@ func mergedCommand(ctx context.Context, args []string, std stdio) int {
 	return merged(ctx, args, asking(client, std.stderr), os.Getenv, ingestPace, std.stdout, std.stderr)
 }
 
-// merged reads the push and GitHub's answer before it reaches the platform,
-// so a push that closed nothing needs no token. The send is asked again at
+// merged reads the push and the host's answer before it reaches the platform. The send is asked again at
 // export's verdict pace.
 func merged(ctx context.Context, args []string, client *http.Client, getenv func(string) string, pace verdictPace, stdout, stderr io.Writer) int {
 	flags, err := parseMerged(args, stdout, stderr)
@@ -289,12 +310,30 @@ func merged(ctx context.Context, args []string, client *http.Client, getenv func
 	if err != nil {
 		return cli.Fail(stderr, err)
 	}
+	send.refProtected = getenv("GITHUB_REF_PROTECTED")
+	return send.run(ctx, host, push, since, now, flags.dryRun, func() int { return send.open(ctx, getenv) })
+}
+
+// endedHost is what merged asks a host: the merged pull requests whose merge
+// put a commit on a branch, and those that ended or opened again since an
+// instant.
+type endedHost interface {
+	MergedPullsAt(ctx context.Context, commit string) ([]scm.MergedPull, error)
+	PullsChangedSince(ctx context.Context, state string, since time.Time) (scm.ChangedPulls, error)
+}
+
+// run reads the push from its host, opens the send, and sends the facts of
+// the push and then what the sweep finds. open settles the version and the
+// run token, and returns the exit code of a failure, or 0.
+func (s *mergedSend) run(ctx context.Context, host endedHost, push pushRun, since, now time.Time, dry bool, open func() int) int {
+	stderr := s.stderr
 	var facts []mergeFact
 	if push.push {
+		var err error
 		facts, err = closedBy(push, func(commit string) ([]scm.MergedPull, error) {
 			pulls, err := host.MergedPullsAt(ctx, commit)
 			if err != nil {
-				return nil, fmt.Errorf("ask GitHub which pull requests commit %s closed: %w", commit, err)
+				return nil, fmt.Errorf("ask %s which %ss commit %s closed: %w", s.host(), s.noun(), commit, err)
 			}
 			return pulls, nil
 		})
@@ -302,39 +341,40 @@ func merged(ctx context.Context, args []string, client *http.Client, getenv func
 			return cli.Fail(stderr, err)
 		}
 		if len(facts) == 0 {
-			cli.Say(stderr, "costroid: the push to %s closed no pull request, so no merge fact was sent\n", push.tip)
+			cli.Say(stderr, "costroid: the push to %s closed no %s, so no merge fact was sent\n", push.tip, s.noun())
 		}
 	}
-	if flags.dryRun {
-		return dryRun(ctx, facts, host, push, since, now, stdout, stderr)
+	if dry {
+		return s.dryRun(ctx, facts, host, push, since, now)
 	}
-	send.tip, send.refProtected = push.tip, getenv("GITHUB_REF_PROTECTED")
-	if code := send.open(ctx, getenv); code != 0 {
+	s.tip = push.tip
+	if code := open(); code != 0 {
 		return code
 	}
-	worst := send.all(ctx, facts)
-	if worst != 0 || send.held {
+	worst := s.all(ctx, facts)
+	if worst != 0 || s.held {
 		// A refusal of a merge fact names the token, the run token or the
 		// plan, which a closure would meet again.
 		return worst
 	}
-	if !send.version.takesClosures() {
-		cli.Say(stderr, "costroid: Costroid Platform states integration/v%s, which has no closure path, so merged sent no closure\n", send.version.Version)
+	if !s.version.takesClosures() {
+		cli.Say(stderr, "costroid: Costroid Platform states integration/v%s, which has no closure path, so merged sent no closure\n", s.version.Version)
 		return worst
 	}
-	plan, err := readSweep(ctx, host, push.sweepRun(), since, now, stderr)
+	plan, err := s.readSweep(ctx, host, push.sweepRun(), since, now)
 	if err != nil {
 		return cli.Fail(stderr, err)
 	}
-	return max(worst, send.sweep(ctx, push.sweepRun(), plan, facts))
+	return max(worst, s.sweep(ctx, push.sweepRun(), plan, facts))
 }
 
 // dryRun prints, for --dry-run, each merge fact and each closure merged would
 // send, the push's facts first and then the sweep's, and reaches nothing but
-// GitHub. Which closures a reopened pull request would withdraw needs the
+// the host. Which closures a reopened pull request would withdraw needs the
 // platform, so none is printed.
-func dryRun(ctx context.Context, facts []mergeFact, host *scm.GitHub, run pushRun, since, now time.Time, stdout, stderr io.Writer) int {
-	plan, err := readSweep(ctx, host, run.sweepRun(), since, now, stderr)
+func (s *mergedSend) dryRun(ctx context.Context, facts []mergeFact, host endedHost, run pushRun, since, now time.Time) int {
+	stdout, stderr := s.stdout, s.stderr
+	plan, err := s.readSweep(ctx, host, run.sweepRun(), since, now)
 	if err != nil {
 		return cli.Fail(stderr, err)
 	}
@@ -726,8 +766,7 @@ func (s *mergedSend) refused(fact mergeFact, refused *refusal) int {
 		s.held = true
 		return 0
 	case refused.status == http.StatusConflict && refused.code == mergeFactConflict:
-		kind := s.noun()
-		fmt.Fprintf(s.stderr, "costroid: %v. %s %d of %s already holds a different fact, and a %s merges once, so merged does not send it again\n", refused, strings.ToUpper(kind[:1])+kind[1:], fact.document.PullRequest, fact.document.Repo, kind)
+		fmt.Fprintf(s.stderr, "costroid: %v. %s %d of %s already holds a different fact, and a %s merges once, so merged does not send it again\n", refused, s.capitalNoun(), fact.document.PullRequest, fact.document.Repo, s.noun())
 		if s.version.takesOpportunities() {
 			cli.Say(s.stderr, "costroid: a %s line changed after the merge makes the fact a different one, and the first stands\n", strings.TrimSpace(opportunity.LineKey))
 		}

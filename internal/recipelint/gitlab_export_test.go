@@ -153,13 +153,15 @@ func TestGitLabExportSaysWhyItSentNothing(t *testing.T) {
 }
 
 // The job that states a merge runs where the job that binds the namespace runs
-// on a push, with the same token and no code, waits for no other job, and can
-// fail without failing the pipeline.
-func TestGitLabMergedRunsOnAPushToTheDefaultBranch(t *testing.T) {
+// on a push, and there on a schedule and a start by hand too, with the same
+// token and no code, waits for no other job, and can fail without failing the
+// pipeline.
+func TestGitLabMergedRunsOnTheDefaultBranch(t *testing.T) {
 	_, root := gitLabTemplate(t)
 	connect, merged := gitLabJob(t, "costroid:connect"), gitLabJob(t, "costroid:merged")
 	bind, rules := sequence(field(connect, "rules")), sequence(field(merged, "rules"))
-	if len(rules) != 1 || len(bind) != 2 || text(rules[0]) != text(bind[1]) {
+	const push, any = `$CI_PIPELINE_SOURCE == "push"`, `$CI_PIPELINE_SOURCE =~ /^(push|schedule|web)$/`
+	if len(rules) != 1 || len(bind) != 2 || scalarField(rules[0], "if") != strings.Replace(scalarField(bind[1], "if"), push, any, 1) {
 		t.Errorf("the rules read %q", text(field(merged, "rules")))
 	}
 	if text(field(merged, "environment")) != text(field(connect, "environment")) {

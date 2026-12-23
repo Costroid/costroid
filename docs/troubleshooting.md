@@ -383,8 +383,9 @@ The `ingest` stage. Each line here is a warning annotation, and the job still pa
 | `costroid: merge <id> reads unverified because integration/v<version> takes no run token from GitLab CI` | The platform states a version before `integration/v0.14`. The fact went without the job's ID token. | None. The fact still counts the merge |
 | `costroid: merge <id> reads unverified because no run token went with it: give the job an ID token named COSTROID_PLATFORM_RUN_TOKEN, as https://docs.costroid.com/export shows` | On GitLab CI, the job holds no ID token under that name. | Copy the job's `id_tokens` from the template's `costroid:merged` |
 | `costroid: the push to <sha> closed no merge request, so no merge fact was sent` | No merged merge request put the pushed commit on the branch, as on a direct push. The command exits 0. | None |
-| `costroid: on GitLab CI merged sends the merge facts of a push, and CI_PIPELINE_SOURCE is <source>, so nothing was sent` | The pipeline is of another kind, such as a schedule. The command exits 0. | Run the job on a push, as the template does |
-| `costroid: on GitLab CI merged sends the merge facts of a push to a branch, and this pipeline is for a tag, so nothing was sent` | GitLab calls the push of a tag a push too. The command exits 0. | None |
+| `costroid: on GitLab CI merged sends the merge facts of a push and the closures of a push, a schedule or a start by hand, and CI_PIPELINE_SOURCE is <source>, so nothing was sent` | The pipeline is of another kind, such as a merge request's. The command exits 0. In no release yet: this is on `main`, after 1.0.0-alpha.50. | Run the job on a push, a schedule or a start by hand, as the template does |
+| `costroid: on GitLab CI merged runs in the pipeline of a branch, and this pipeline is for a tag, so nothing was sent` | GitLab calls the push of a tag a push too. The command exits 0. In no release yet: this is on `main`, after 1.0.0-alpha.50. | None |
+| `costroid: CI_PIPELINE_ID is <pipeline> and CI_JOB_ID <job>, not numbers, so no sweep id can be derived` | A runner sets both. The command ran outside a job, or something unset them. The command exits 125. In no release yet: this is on `main`, after 1.0.0-alpha.50. | Run it in the job |
 | `costroid: CI_SERVER_HOST is <host>, and Costroid Platform binds a GitLab namespace only on gitlab.com, so it takes no merge fact from here` | `costroid merged` ran on a self-managed GitLab. The command exits 125. | Unset `COSTROID_PLATFORM_URL` |
 | `costroid: CI_JOB_TOKEN is not set: run merged in a GitLab CI job, which GitLab gives one` | The command asks GitLab with the job's own token. The command exits 125. | Run it in the job |
 | `costroid: COSTROID_PLATFORM_RUN_TOKEN does not hold an ID token: set it only through the job's id_tokens` | The variable holds something else, such as a CI/CD variable of the same name. Nothing was sent. The command exits 125. | Remove that variable, and set `id_tokens` as the template does |
@@ -392,7 +393,7 @@ The `ingest` stage. Each line here is a warning annotation, and the job still pa
 
 ## Sending closures to Costroid Platform
 
-After the merge facts, `costroid merged` sends the merge fact of each merged pull request of the span that the push did not send, a closure for each pull request that closed without a merge, and withdraws the closure of one that is open again. It ends with a sweep, which tells the platform that every closure from one instant to another was sent. [`docs/export.md`](export.md#closures-and-sweeps) says what each holds.
+After the merge facts, `costroid merged` sends the merge fact of each merged pull request of the span that the push did not send, a closure for each pull request that closed without a merge, and withdraws the closure of one that is open again. It ends with a sweep, which tells the platform that every closure from one instant to another was sent. On GitLab CI the lines say `merge request` where these say `pull request`, and `GitLab` where these say `GitHub`. [`docs/export.md`](export.md#closures-and-sweeps) says what each holds.
 
 | Line | Meaning | Fix |
 | ---- | ------- | --- |
