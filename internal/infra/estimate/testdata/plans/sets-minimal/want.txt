@@ -2,7 +2,7 @@ month 2026-12, 744 hours; before 0, after 46.128
 aws_ecs_service.web
   priced elsewhere tasks of task sets: The service's deployment controller is external, so its tasks run in its task sets, which are priced as aws_ecs_task_set.
 aws_ecs_task_definition.web
-  free: https://aws.amazon.com/ecs/pricing/
+  priced on aws_ecs_task_set.web, tasks of a service: The tasks are priced on the service that runs them. For tasks that a schedule, a pipeline or a person starts from the same definition, state fargate_task_hours.
 aws_ecs_task_set.web
   after vcpu: 744 Hours x 0.05 USD = 37.2 USD, ECSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after memory: 1488 Hours x 0.006 USD = 8.928 USD, ECSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete

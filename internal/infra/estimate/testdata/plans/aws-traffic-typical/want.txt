@@ -22,7 +22,7 @@ aws_ecs_service.app
   after data to another region: 5 GB x 0.023 USD = 0.115 USD, DTSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: cross_region_to is eu-west-1, from the usage file's aws_ecs_service.app, cross_region_gb is 5, from the usage file's aws_ecs_service.app
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
 aws_ecs_task_definition.app
-  free: https://aws.amazon.com/ecs/pricing/
+  priced on aws_ecs_service.app, tasks of a service: The tasks are priced on the service that runs them. For tasks that a schedule, a pipeline or a person starts from the same definition, state fargate_task_hours.
 aws_ecs_task_set.green
   after data to other zones: 90 GB x 0.011 USD = 0.99 USD, DTSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: cross_zone_gb is 45, from the usage file's aws_ecs_task_set.green
   after data to another region: 6 GB x 0.023 USD = 0.138 USD, DTSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: cross_region_to is eu-west-1, from the usage file's aws_ecs_task_set.green, cross_region_gb is 6, from the usage file's aws_ecs_task_set.green

@@ -88,4 +88,4 @@ shop/Web
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out other data transfer: Data the service's tasks send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 shop/WebTask
-  free: https://aws.amazon.com/ecs/pricing/
+  priced on shop/Web, tasks of a service: The tasks are priced on the service that runs them. For tasks that a schedule, a pipeline or a person starts from the same definition, state fargate_task_hours.

@@ -65,9 +65,13 @@ func TestTheEstimateSaysHowTheChangeMovesThePriceOfUse(t *testing.T) {
 	table := func(mode, class string) string {
 		return fmt.Sprintf(`{"name": "orders", "billing_mode": %q, "table_class": %q, "read_capacity": 5, "write_capacity": 5, "replica": []}`, mode, class)
 	}
+	task := func(cpu, memory, launch string) string {
+		return fmt.Sprintf(`{"family": "report", "network_mode": "awsvpc", "requires_compatibilities": [%q], "cpu": %q, "memory": %q, "ephemeral_storage": [], "runtime_platform": []}`, launch, cpu, memory)
+	}
 	const (
 		functionBlock = `{"function_name": {}, "memory_size": {}, "architectures": {}, "ephemeral_storage": [{"size": {}}]}`
 		tableBlock    = `{"name": {}, "billing_mode": {}, "table_class": {}, "read_capacity": {}, "write_capacity": {}}`
+		taskBlock     = `{"family": {}, "network_mode": {}, "requires_compatibilities": {}, "cpu": {}, "memory": {}}`
 	)
 	for name, c := range map[string]struct {
 		actions, before, after, block, usage string
@@ -117,10 +121,23 @@ func TestTheEstimateSaysHowTheChangeMovesThePriceOfUse(t *testing.T) {
 			"update", function(512, "x86_64", 512), function(512, "x86_64", 10240), functionBlock, "",
 			"it average_duration_ms moves 4.75",
 		},
+		"twice the size of a task that no service runs": {
+			"delete create", task("1024", "2048", "FARGATE"), task("2 vCPU", "4 GB", "FARGATE"), taskBlock, "",
+			"it fargate_task_hours moves 100",
+		},
+		"twice the memory of such a task": {
+			"delete create", task("1024", "2048", "FARGATE"), task("1024", "4096", "FARGATE"), taskBlock, "",
+			"it fargate_task_hours moves 19.35",
+		},
+		"such a task moves to instances": {"delete create", task("1024", "2048", "FARGATE"), task("1024", "2048", "EC2"), taskBlock, "", ""},
+		"a task moves from instances":    {"delete create", task("1024", "2048", "EC2"), task("1024", "2048", "FARGATE"), taskBlock, "", ""},
 	} {
 		kind := "aws_lambda_function"
 		if c.block == tableBlock {
 			kind = "aws_dynamodb_table"
+		}
+		if c.block == taskBlock {
+			kind = "aws_ecs_task_definition"
 		}
 		got := useOf(t, f, planText(planning{kind + ".it", c.actions, c.before, c.after, "", c.block}), c.usage)
 		if got = strings.ReplaceAll(got, kind+".it ", "it "); got != c.want {

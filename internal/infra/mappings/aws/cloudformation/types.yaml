@@ -1228,6 +1228,8 @@ types:
       cpu: Cpu
       ephemeral_storage: {from: EphemeralStorage, items: {size_in_gib: SizeInGiB}}
       memory: Memory
+      network_mode: NetworkMode
+      requires_compatibilities: RequiresCompatibilities
       runtime_platform:
         from: RuntimePlatform
         items:

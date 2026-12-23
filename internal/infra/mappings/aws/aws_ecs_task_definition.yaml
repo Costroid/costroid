@@ -1,0 +1,164 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_ecs_task_definition
+provider_version: 6.75.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-21
+    for: the attribute paths of the task definition, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonECS/20261210175500/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the usage types of Fargate's vCPU, memory and storage hours, on x86 and Arm and on Windows, whose licence has one of its own
+    sha256: 615a5a1e711373f6d758f15ef8164b631f80da49b0e1a9af87506e43d6165878
+  - url: https://docs.aws.amazon.com/AmazonECS/latest/APIReference/API_RegisterTaskDefinition.html
+    retrieved: 2026-12-23
+    for: a task on Fargate has the network mode awsvpc, so a definition with another one runs on instances alone
+    quote: "For Amazon ECS tasks on Fargate, the `awsvpc` network mode is required."
+  - url: https://docs.aws.amazon.com/AmazonECS/latest/APIReference/API_RegisterTaskDefinition.html
+    retrieved: 2026-12-23
+    for: a definition that states no CPU or no memory for the whole task runs on instances alone
+    quote: "This field is required for Fargate."
+  - url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html
+    retrieved: 2026-12-21
+    for: a task's CPU is stated in units of 1,024 a vCPU or in vCPUs, and its memory in MiB or in GB of 1,024 MiB
+    quote: "you can specify a CPU value either as `1024` in CPU units or `1 vCPU` in vCPUs"
+  - url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html
+    retrieved: 2026-12-21
+    for: a task definition that states no architecture runs on x86, and one that states no operating system on Linux
+    quote: "If the parameter is left as `null`, the default value is automatically assigned upon the initiation of a task hosted on Fargate."
+  - url: https://aws.amazon.com/fargate/pricing/
+    retrieved: 2026-12-21
+    for: the first 20 GB of a task's storage cost nothing
+    quote: "20 GB of ephemeral storage is available for all Fargate Tasks and Pods by default"
+  - url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/cluster-regions-zones.html
+    retrieved: 2026-12-21
+    for: a task on Fargate is always in the region's own zones, so its price is the region's
+    quote: "Amazon ECS on AWS Fargate workloads aren't supported in Local Zones, Wavelength Zones, or on AWS Outposts at this time."
+  - url: https://aws.amazon.com/fargate/pricing/
+    retrieved: 2026-12-22
+    for: the regular price is the most a Fargate Spot task costs
+    quote: "at up to a 70% discount off the regular Fargate price."
+  - url: https://aws.amazon.com/fargate/pricing/
+    retrieved: 2026-12-22
+    for: the vCPUs and the memory of a task have a Spot price, and its storage has none
+    quote: "The following table displays the current Spot price for vCPU-hour and GB-hour for each region."
+usage:
+  fargate_task_hours:
+    kind: number
+    unit: task-hours
+    description: The hours that all On-Demand Fargate tasks started from the definition run in a month, such as 15 for a task of 30 minutes a day. Leave out the tasks that a service runs.
+  fargate_spot_task_hours:
+    kind: number
+    unit: task-hours
+    description: The hours that all Fargate Spot tasks started from the definition run in a month. Leave out the tasks that a service runs.
+  spot_price_percent:
+    kind: number
+    unit: percent
+    description: What the Fargate Spot tasks are expected to cost, in percent of the regular Fargate price, such as 40. AWS's price list holds no Spot price, so without it the estimate takes 100, the most they can cost.
+let:
+  in_service: 'referred_by("aws_ecs_service", "task_definition", 0) + referred_by("aws_ecs_task_set", "task_definition", 0) > 0'
+  # A definition that names no launch type can run on Fargate when it states
+  # what Fargate asks of it. free.yaml takes out every other network mode.
+  asked: 'attr("requires_compatibilities", [])'
+  fits: 'attr("cpu", "") != "" && attr("memory", "") != "" && (asked.size() == 0 || "FARGATE" in asked)'
+  spot: 'fits && usage_stated("fargate_spot_task_hours")'
+  on_demand: 'fits && (usage_stated("fargate_task_hours") || !spot && !in_service)'
+  cpu: 'attr("cpu").lowerAscii().replace(" ", "")'
+  cpu_units: 'cpu.endsWith("vcpu") ? (cpu in ["0.25vcpu", ".25vcpu"] ? 256 : cpu in ["0.5vcpu", ".5vcpu"] ? 512 : int(cpu.replace("vcpu", "")) * 1024) : int(cpu)'
+  memory: 'attr("memory").lowerAscii().replace(" ", "")'
+  memory_mib: 'memory.endsWith("gb") ? (memory in ["0.5gb", ".5gb"] ? 512 : int(memory.replace("gb", "")) * 1024) : int(memory)'
+  system: 'attr("runtime_platform[0].operating_system_family", "LINUX")'
+  architecture: 'attr("runtime_platform[0].cpu_architecture", "X86_64")'
+  platform: 'system.startsWith("WINDOWS") ? "Fargate-Windows-" : architecture == "ARM64" ? "Fargate-ARM-" : "Fargate-"'
+  storage_gib: 'attr("ephemeral_storage[0].size_in_gib", 20)'
+location: region()
+by_use: '!in_service && fits'
+not_priced:
+  - name: tasks of a service
+    elsewhere: true
+    when: 'fits && !on_demand && !spot'
+    priced_on: 'referrer("aws_ecs_service", "task_definition") != "" ? referrer("aws_ecs_service", "task_definition") : referrer("aws_ecs_task_set", "task_definition")'
+    reason: The tasks are priced on the service that runs them. For tasks that a schedule, a pipeline or a person starts from the same definition, state fargate_task_hours.
+  - name: tasks on instances
+    elsewhere: true
+    when: '!fits'
+    reason: The definition leaves Fargate out, or states no CPU and memory for the whole task, so its tasks run on a cluster's own instances, which are priced as instances.
+  - name: spot prices
+    note: true
+    when: spot
+    reason: AWS's price list holds no Spot price. The Spot tasks are priced at the regular Fargate price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  - name: public addresses and data transfer
+    when: on_demand || spot
+    charge: use
+    reason: AWS bills a public IPv4 address that a task is given for its hours, and the data the task sends out. Whoever starts the task decides on the address, so the definition does not tell.
+components:
+  - name: vcpu
+    service: AmazonECS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: on_demand
+    where_ends:
+      usageType: platform + "vCPU-Hours:perCPU"
+    quantity: cpu_units * usage("fargate_task_hours")
+    times: "0.0009765625"
+  - name: spot vcpu
+    service: AmazonECS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: spot
+    where_ends:
+      usageType: platform + "vCPU-Hours:perCPU"
+    quantity: 'cpu_units * usage("fargate_spot_task_hours") * usage("spot_price_percent", 100, "the regular Fargate price is the most a Spot task can cost")'
+    times: "0.000009765625"
+  - name: memory
+    service: AmazonECS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: on_demand
+    where_ends:
+      usageType: platform + "GB-Hours"
+    quantity: memory_mib * usage("fargate_task_hours")
+    times: "0.0009765625"
+  - name: spot memory
+    service: AmazonECS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: spot
+    where_ends:
+      usageType: platform + "GB-Hours"
+    quantity: 'memory_mib * usage("fargate_spot_task_hours") * usage("spot_price_percent", 100, "the regular Fargate price is the most a Spot task can cost")'
+    times: "0.000009765625"
+  - name: windows licence
+    service: AmazonECS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: on_demand && system.startsWith("WINDOWS")
+    where_ends:
+      usageType: '"Fargate-Windows-OS-Hours:perCPU"'
+    quantity: cpu_units * usage("fargate_task_hours")
+    times: "0.0009765625"
+  - name: storage past 20 gb
+    service: AmazonECS
+    class: ondemand
+    category: Compute
+    unit: GB-Hours
+    when: on_demand && storage_gib > 20
+    where_ends:
+      usageType: '"Fargate-EphemeralStorage-GB-Hours"'
+    quantity: (storage_gib - 20) * usage("fargate_task_hours")
+  - name: spot storage past 20 gb
+    service: AmazonECS
+    class: ondemand
+    category: Compute
+    unit: GB-Hours
+    when: spot && storage_gib > 20
+    where_ends:
+      usageType: '"Fargate-EphemeralStorage-GB-Hours"'
+    quantity: (storage_gib - 20) * usage("fargate_spot_task_hours")

@@ -556,6 +556,8 @@
   "EphemeralStorage": "object",
   "EphemeralStorage.SizeInGiB": "integer",
   "Memory": "string",
+  "NetworkMode": "string",
+  "RequiresCompatibilities": "list",
   "RuntimePlatform": "object",
   "RuntimePlatform.CpuArchitecture": "string",
   "RuntimePlatform.OperatingSystemFamily": "string"

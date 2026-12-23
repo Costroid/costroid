@@ -2,7 +2,7 @@ month 2026-12, 744 hours; before 0, after 0
 aws_ecs_service.web
   priced elsewhere tasks of task sets: The service's deployment controller is external, so its tasks run in its task sets, which are priced as aws_ecs_task_set.
 aws_ecs_task_definition.web
-  free: https://aws.amazon.com/ecs/pricing/
+  priced on aws_ecs_task_set.elsewhere, tasks of a service: The tasks are priced on the service that runs them. For tasks that a schedule, a pipeline or a person starts from the same definition, state fargate_task_hours.
 aws_ecs_task_set.elsewhere
   unsupported: vcpu: fargate_tasks is not set in the usage file, so the quantity is not known; the price is USD 0.05 per unit Hours; memory: fargate_tasks is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; other data transfer: Data the task set's tasks send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to
   left out vcpu: fargate_tasks is not set in the usage file, so the quantity is not known; the price is USD 0.05 per unit Hours
