@@ -21,6 +21,9 @@ env:
   TEMPLATE_FILE: template.yaml
   STACK_NAME: my-stack
   AWS_REGION: us-east-1
+  # A bucket of yours in that Region, which the step uploads the template to.
+  # AWS wants one for a SAM app and for a template over 51,200 bytes.
+  TEMPLATE_BUCKET: ""
 
 concurrency:
   group: costroid-${{ github.event.pull_request.number }}
@@ -63,9 +66,18 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
         run: |
           umask 077
-          aws cloudformation deploy --no-execute-changeset --no-fail-on-empty-changeset \
+          template=$TEMPLATE_FILE
+          set --
+          if [ -n "$TEMPLATE_BUCKET" ]; then
+            # Uploads what the template names as files too, such as a function's
+            # code as it stands in the repository. Nothing builds or runs it.
+            set -- --s3-bucket "$TEMPLATE_BUCKET" --s3-prefix costroid
+            aws cloudformation package --template-file "$template" "$@" --output-template-file "$RUNNER_TEMP/template.yaml" >"$RUNNER_TEMP/made.txt"
+            template=$RUNNER_TEMP/template.yaml
+          fi
+          aws cloudformation deploy --no-execute-changeset --no-fail-on-empty-changeset "$@" \
             --stack-name "$STACK_NAME" \
-            --template-file "$TEMPLATE_FILE" \
+            --template-file "$template" \
             --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM CAPABILITY_AUTO_EXPAND >"$RUNNER_TEMP/made.txt"
           change_set=$(sed -n 's|.*\(arn:[^ ]*:changeSet/[^ ]*\).*|\1|p' "$RUNNER_TEMP/made.txt")
           if grep -q '^No changes to deploy' "$RUNNER_TEMP/made.txt"; then

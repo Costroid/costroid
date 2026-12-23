@@ -94,12 +94,12 @@ var (
 	receiverHost = regexp.MustCompile(`(?m)^( +)results-receiver\.actions\.githubusercontent\.com:443$`)
 	// The first line of each recipe's step that holds the credential, after its
 	// umask where it has one.
-	planScript   = regexp.MustCompile(`(?m)^( +)(terraform init -input=false|terragrunt run --all |if ! pulumi preview |aws cloudformation deploy )`)
+	planScript   = regexp.MustCompile(`(?m)^( +)(terraform init -input=false|terragrunt run --all |if ! pulumi preview |template=\$TEMPLATE_FILE\n)`)
 	bicepSecrets = regexp.MustCompile(`(?m)^( +)AZURE_CLIENT_ID: .*\n +AZURE_CLIENT_SECRET: .*\n +AZURE_TENANT_ID: .*\n +AZURE_SUBSCRIPTION_ID: .*$`)
 	bicepSignIn  = regexp.MustCompile(`(?m)^( +)az login --service-principal --username "\$AZURE_CLIENT_ID" --password="\$AZURE_CLIENT_SECRET" `)
 	// ownSettings is what init says of the settings of a recipe that plans, up to
 	// where it speaks of the credential.
-	ownSettings    = regexp.MustCompile(`^.*? to your own(?: directory)?\.`)
+	ownSettings    = regexp.MustCompile(`^.*? (?:to|with) your own(?: directory)?\.`)
 	signInVariable = regexp.MustCompile(`(?m)^ +([A-Za-z0-9_]+): \$\{\{\s*vars\.([A-Z0-9_]+)\s*\}\}$`)
 	// tokenHeader words a recipe's header for a sign-in that stores no key.
 	tokenHeader = strings.NewReplacer(

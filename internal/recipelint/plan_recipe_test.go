@@ -224,7 +224,9 @@ esac
 // fails the step and leaves no such file, and so does an answer that names no
 // change set. A template that changes nothing passes and leaves a change set
 // with no change. A change set that was made is deleted in each case.
-// No line the step prints holds the number of the account.
+// No line the step prints holds the number of the account. With a bucket named,
+// the step uploads the template and what it names there first, and one that
+// cannot be uploaded makes no change set.
 func TestTheChangeSetStepKeepsAChangeSetOnlyOnceItHasAllOfIt(t *testing.T) {
 	script := planScript(t, stackRecipe, "Change set")
 	const made = "arn:aws:cloudformation:eu-central-1:111122223333:changeSet/awscli-cloudformation-package-deploy-1766361600/5b0c8c3a"
@@ -232,6 +234,8 @@ func TestTheChangeSetStepKeepsAChangeSetOnlyOnceItHasAllOfIt(t *testing.T) {
 printf '%s\n' "$*" >>"$RUNNER_TEMP/asked"
 [ "$2" != "$FAILS" ] || { echo "An error occurred (AccessDenied)" >&2; exit 254; }
 case "$2" in
+package)
+	printf 'Successfully packaged artifacts\n' ;;
 deploy)
 	printf '\nWaiting for changeset to be created..\n'
 	[ -z "$SAYS" ] || { printf '\n%s\n' "$SAYS"; exit 0; }
@@ -244,13 +248,17 @@ esac
 	for _, c := range []struct {
 		fails, says, kept string
 		passes, deleted   bool
+		bucket            string
 	}{
-		{"", "", whole, true, true},
-		{"", "No changes to deploy. Stack shop is up to date", unchanged, true, false},
-		{"", "Something else", "", false, false},
-		{"deploy", "", "", false, false},
-		{"describe-change-set", "", "", false, true},
-		{"get-template", "", "", false, true},
+		{"", "", whole, true, true, ""},
+		{"", "No changes to deploy. Stack shop is up to date", unchanged, true, false, ""},
+		{"", "Something else", "", false, false, ""},
+		{"deploy", "", "", false, false, ""},
+		{"describe-change-set", "", "", false, true, ""},
+		{"get-template", "", "", false, true, ""},
+		{"", "", whole, true, true, "shop-builds"},
+		{"", "No changes to deploy. Stack shop is up to date", unchanged, true, false, "shop-builds"},
+		{"package", "", "", false, false, "shop-builds"},
 	} {
 		bin, temp := t.TempDir(), t.TempDir()
 		if err := os.WriteFile(filepath.Join(bin, "aws"), []byte(aws), 0o755); err != nil {
@@ -259,7 +267,7 @@ esac
 		command := exec.Command("bash", "-e", "-c", script)
 		command.Env = []string{
 			"PATH=" + bin + ":" + os.Getenv("PATH"), "RUNNER_TEMP=" + temp, "FAILS=" + c.fails, "SAYS=" + c.says, "MADE=" + made,
-			"STACK_NAME=shop", "TEMPLATE_FILE=infra/my template.yaml",
+			"STACK_NAME=shop", "TEMPLATE_FILE=infra/my template.yaml", "TEMPLATE_BUCKET=" + c.bucket,
 		}
 		printed, err := command.CombinedOutput()
 		kept, unread := os.ReadFile(filepath.Join(temp, "change-set.json"))
@@ -274,6 +282,19 @@ esac
 			t.Errorf("aws %q fails, says %q: aws was asked\n%s", c.fails, c.says, asked)
 		}
 		wants := []string{"cloudformation deploy --no-execute-changeset --no-fail-on-empty-changeset --stack-name shop --template-file infra/my template.yaml "}
+		if c.bucket != "" {
+			const to = "--s3-bucket shop-builds --s3-prefix costroid "
+			wants = []string{
+				"cloudformation package --template-file infra/my template.yaml " + to + "--output-template-file " + temp + "/template.yaml\n",
+				"cloudformation deploy --no-execute-changeset --no-fail-on-empty-changeset " + to + "--stack-name shop --template-file " + temp + "/template.yaml ",
+			}
+		}
+		if c.fails == "package" {
+			wants = wants[:1]
+			if strings.Contains(asked, "cloudformation deploy ") {
+				t.Errorf("a template that was not uploaded is deployed:\n%s", asked)
+			}
+		}
 		if c.kept == whole {
 			wants = append(wants, "describe-change-set --change-set-name "+made+" --include-property-values", "get-template --change-set-name "+made+" --template-stage Processed")
 		}

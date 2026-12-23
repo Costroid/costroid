@@ -61,6 +61,7 @@ func TestInitSignsAPlanInWithTheJobsToken(t *testing.T) {
 		"Google Cloud":   {"infra/main.tf", provider("google"), "Plan", []string{"GOOGLE_WORKLOAD_IDENTITY_PROVIDER"}, []string{"COSTROID_GCP_API_KEY"}},
 		"Bicep":          {"main.bicep", "param a string\n", "What-if", []string{"AZURE_CLIENT_ID", "AZURE_TENANT_ID", "AZURE_SUBSCRIPTION_ID"}, nil},
 		"CloudFormation": {"stack.yaml", "AWSTemplateFormatVersion: '2010-09-09'\n", "Change set", []string{"AWS_ROLE_ARN"}, nil},
+		"the CDK":        {"cdk.json", "{}", "Change set", []string{"AWS_ROLE_ARN"}, nil},
 		"Pulumi":         {"Pulumi.yaml", "name: shop\nruntime: nodejs\n", "Preview", []string{"AWS_ROLE_ARN"}, []string{"PULUMI_ACCESS_TOKEN"}},
 	} {
 		workflow, said := oidcWorkflow(t, githubHost, c.file, c.text)
@@ -121,7 +122,7 @@ if [ "$1 $2" = "sts assume-role-with-web-identity" ]; then
 fi
 printf '%s|%s|%s\n' "$AWS_ACCESS_KEY_ID" "$AWS_SECRET_ACCESS_KEY" "$AWS_SESSION_TOKEN" >"$RUNNER_TEMP/credential"
 [ -z "$GOOGLE_APPLICATION_CREDENTIALS" ] || cp "$GOOGLE_APPLICATION_CREDENTIALS" "$RUNNER_TEMP/read.json"
-case "$*" in *what-if*) echo '{}' ;; *deploy*) echo 'No changes to deploy' ;; esac
+case "$*" in *what-if*) echo '{}' ;; *" deploy "*) echo 'No changes to deploy' ;; *get-caller-identity*) echo 111122223333 ;; esac
 `
 		signed = "KEYID|key/Secret+1|session==\n"
 	)
@@ -130,6 +131,7 @@ case "$*" in *what-if*) echo '{}' ;; *deploy*) echo 'No changes to deploy' ;; es
 	}{
 		"Terraform on AWS": {"infra/main.tf", "provider \"aws\" {\n}\n", "Plan", "sts.amazonaws.com", "terraform plan ", signed},
 		"CloudFormation":   {"stack.yaml", "AWSTemplateFormatVersion: '2010-09-09'\n", "Change set", "sts.amazonaws.com", "aws cloudformation deploy ", signed},
+		"the CDK":          {"cdk.json", "{}", "Change set", "sts.amazonaws.com", "aws cloudformation package --template-file cdk.out/shop.template.json --s3-bucket cdk-hnb659fds-assets-111122223333-eu-west-1 --s3-prefix costroid ", signed},
 		"Pulumi":           {"Pulumi.yaml", "name: shop\nruntime: nodejs\n", "Preview", "sts.amazonaws.com", "pulumi preview ", signed},
 		"Bicep":            {"main.bicep", "param a string\n", "What-if", "api://AzureADTokenExchange", "az login --service-principal --username client --federated-token job.token.value --tenant tenant ", "||\n"},
 		"Google Cloud":     {"infra/main.tf", "provider \"google\" {\n}\n", "Plan", "", "terraform plan ", "||\n"},
@@ -150,6 +152,7 @@ case "$*" in *what-if*) echo '{}' ;; *deploy*) echo 'No changes to deploy' ;; es
 			command := exec.Command("bash", "-e", "-c", script)
 			command.Env = []string{
 				"PATH=" + bin + ":" + os.Getenv("PATH"), "RUNNER_TEMP=" + temp, "ANSWER=" + answer,
+				"STACK_NAME=shop", "AWS_REGION=eu-west-1",
 				"ACTIONS_ID_TOKEN_REQUEST_URL=https://token.example/id?v=2", "ACTIONS_ID_TOKEN_REQUEST_TOKEN=may-ask",
 				"AWS_ROLE_ARN=arn:aws:iam::111122223333:role/plan", "AZURE_CLIENT_ID=client", "AZURE_TENANT_ID=tenant", "AZURE_CONFIG_DIR=" + filepath.Join(temp, "azure"),
 			}

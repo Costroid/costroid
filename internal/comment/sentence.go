@@ -80,7 +80,7 @@ func (i Input) telling() telling {
 		told.approval = i.Approval
 	}
 	if i.titled() {
-		told.moves = i.Ledger.Infrastructure.Figures[0].changeSentence("")
+		told.moves = i.Ledger.Infrastructure.Figures[0].changeAndUse("", i.unstatedUse())
 	}
 	return told
 }

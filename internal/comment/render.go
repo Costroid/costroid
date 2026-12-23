@@ -721,7 +721,7 @@ func (i Input) view() view {
 		CheckRunID:     i.CheckRunID,
 	}
 	projects := i.severalProjects()
-	result.InfrastructureLines = i.Ledger.Infrastructure.openLines(shown, i.titled())
+	result.InfrastructureLines = i.Ledger.Infrastructure.openLines(shown, i.titled(), i.unstatedUse())
 	if earlier := i.earlierEstimates(shown); shown {
 		result.InfrastructureLines = append(result.InfrastructureLines, earlier...)
 	} else {

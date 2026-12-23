@@ -506,6 +506,25 @@ func TestGitLabPlanJobsKeepSeveralPlansApart(t *testing.T) {
 	}
 }
 
+// uploadedFirst are the calls of a job that names a bucket for its template, up
+// to the change set.
+var uploadedFirst = regexp.MustCompile(`^cloudformation package --template-file template\.yaml --s3-bucket shop-builds --s3-prefix costroid --output-template-file (\S+/template\.yaml)
+cloudformation deploy --no-execute-changeset --no-fail-on-empty-changeset --s3-bucket shop-builds --s3-prefix costroid --stack-name my-stack --template-file (\S+/template\.yaml) `)
+
+// TestGitLabUploadsATemplateToTheBucketItIsGiven holds the job to the order of
+// the recipe for GitHub: the template goes to the bucket, and the change set is
+// made of what was uploaded.
+func TestGitLabUploadsATemplateToTheBucketItIsGiven(t *testing.T) {
+	s := newPlanShell(t)
+	s.stubClouds()
+	if code, output := s.job("costroid:cloudformation", "COSTROID_PLAN=cloudformation", "TEMPLATE_BUCKET=shop-builds"); code != 0 {
+		t.Fatalf("exit %d: %s", code, output)
+	}
+	if made := uploadedFirst.FindStringSubmatch(s.recorded("calls")); made == nil || made[1] != made[2] {
+		t.Errorf("aws was asked\n%s", s.recorded("calls"))
+	}
+}
+
 // The jobs that read the rows take those of several plans together, with their
 // notes, and the report is told when one of them left nothing.
 func TestGitLabReadsSeveralPlansTogether(t *testing.T) {

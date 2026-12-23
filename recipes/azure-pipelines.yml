@@ -52,6 +52,9 @@ variables:
   # is deployed to.
   TEMPLATE_FILE: template.yaml
   STACK_NAME: my-stack
+  # A bucket of yours in the stack's region, which the job uploads the template
+  # to. AWS wants one for a SAM app and for a template over 51,200 bytes.
+  TEMPLATE_BUCKET: ""
   # The region of the stack, and the one the AWS connection signs in through.
   AWS_REGION: us-east-1
   # Bicep: the file you deploy and its parameters, from the repository's root,
@@ -292,9 +295,19 @@ jobs:
             # stack that runs keeps the parameters it has. For others, add
             # --parameter-overrides as your deployment has them.
             cloudformation)
-              aws cloudformation deploy --no-execute-changeset --no-fail-on-empty-changeset \
+              template=$TEMPLATE_FILE
+              set --
+              if [ -n "${TEMPLATE_BUCKET:-}" ]; then
+                # Uploads what the template names as files too, such as a
+                # function's code as it stands in the repository. Nothing builds
+                # or runs it.
+                set -- --s3-bucket "$TEMPLATE_BUCKET" --s3-prefix costroid
+                aws cloudformation package --template-file "$template" "$@" --output-template-file "$private/template.yaml" >"$private/made.txt"
+                template=$private/template.yaml
+              fi
+              aws cloudformation deploy --no-execute-changeset --no-fail-on-empty-changeset "$@" \
                 --stack-name "$STACK_NAME" \
-                --template-file "$TEMPLATE_FILE" \
+                --template-file "$template" \
                 --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM CAPABILITY_AUTO_EXPAND >"$private/made.txt"
               if grep -q '^No changes to deploy' "$private/made.txt"; then
                 echo '{"Changes": []}' >"$private/answer.json"

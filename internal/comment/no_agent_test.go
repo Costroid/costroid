@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/policy"
 )
@@ -158,5 +159,42 @@ func TestAPlanThatFailedIsWrittenAsV020(t *testing.T) {
 	older := strings.Replace(object, `"`+schemaV020+`"`, `"`+schemaV019+`"`, 1)
 	if _, err := ParseResult(fenced(older)); err == nil || !strings.Contains(err.Error(), "the estimate reason plan_failed, which only costroid.result/0.20 defines") {
 		t.Errorf("stated as 0.19: %v", err)
+	}
+}
+
+// TestAChangeThatMovesNothingSaysThatItLeavesTheUseOut reads the title of a
+// change whose resources bill by use. More memory for eight functions moves no
+// monthly charge and costs more with each run, so the title does not say that
+// it moves nothing and leave it there. An amount that moves says what it did
+// before, and so does a figure that no use is missing from.
+func TestAChangeThatMovesNothingSaysThatItLeavesTheUseOut(t *testing.T) {
+	const still = "The change does not move it"
+	part := focusfile.MissingPart{Resource: "shop/Worker", Part: "requests", Key: "requests", Currency: "USD", UnitPrice: "0.0000003", Unit: "Requests"}
+	other := part
+	other.Part, other.Key = "duration", "average_duration_ms"
+	for name, c := range map[string]struct {
+		cost, change string
+		note         focusfile.EstimateNote
+		want         string
+	}{
+		"several by use":                  {"0", "0", focusfile.LeftOut(estimateSource, nil, 8), still + ", and it leaves out what the use of 8 resources costs."},
+		"several beside a monthly charge": {"73", "0", focusfile.LeftOut(estimateSource, nil, 8), still + ", and it leaves out what the use of 8 resources costs."},
+		"one by use":                      {"0", "0", focusfile.LeftOut(estimateSource, []focusfile.MissingPart{part, other}, 0), still + ", and it leaves out what the use of 1 resource costs."},
+		"a part beside a monthly charge":  {"73", "0", focusfile.LeftOut(estimateSource, []focusfile.MissingPart{part}, 0), still + "."},
+		"no use left out":                 {"0", "0", focusfile.LeftOut(estimateSource, nil, 0), still + "."},
+		"an amount that moves":            {"73", "20", focusfile.LeftOut(estimateSource, nil, 8), "The change adds USD 20.00 a month."},
+	} {
+		input := noAgentStates(t)["no-agent"]
+		figure := &input.Ledger.Infrastructure.Figures[0]
+		cost, change := decimal.MustParse(c.cost), decimal.MustParse(c.change)
+		figure.Cost, figure.Stated.Change = cost, &change
+		input.EstimateNote = &c.note
+		if title := VerdictSentence(input); !strings.HasSuffix(title, " "+c.want) {
+			t.Errorf("%s: the title is %q, want it to end with %q", name, title, c.want)
+		}
+		beside := input.Ledger.Infrastructure.openLines(true, false, input.unstatedUse())
+		if want := strings.Replace(c.want, "move it", "move the estimate", 1); c.change == "0" && !strings.Contains(beside[0], want) {
+			t.Errorf("%s: beside an agent's figure the comment says %q, want %q", name, beside[0], want)
+		}
 	}
 }

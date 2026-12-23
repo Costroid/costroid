@@ -157,6 +157,18 @@ type azureShell struct {
 	env  []string
 }
 
+// TestAzureUploadsATemplateToTheBucketItIsGiven is the same for the pipeline.
+func TestAzureUploadsATemplateToTheBucketItIsGiven(t *testing.T) {
+	s := newAzureShell(t, "cloudformation", "TEMPLATE_BUCKET=shop-builds")
+	s.stubClouds()
+	if code, output := s.step("plan", planStep, "AWS_ACCESS_KEY_ID=key", "AWS_SECRET_ACCESS_KEY=secret"); code != 0 {
+		t.Fatalf("exit %d: %s", code, output)
+	}
+	if made := uploadedFirst.FindStringSubmatch(s.recorded("calls")); made == nil || made[1] != made[2] {
+		t.Errorf("aws was asked\n%s", s.recorded("calls"))
+	}
+}
+
 func newAzureShell(t *testing.T, plan string, env ...string) *azureShell {
 	t.Helper()
 	s := &azureShell{planShell: newPlanShell(t)}

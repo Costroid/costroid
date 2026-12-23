@@ -102,6 +102,7 @@ terraform plan -out=plan.bin
 terraform show -json plan.bin > plan.json
 costroid infra estimate --plan plan.json # each charge, the month before the change and after it; AWS and Azure need no key
 costroid init github --agent none       # the same on each pull request, with no agent; gitlab and azure too
+                                        # CloudFormation, SAM, the CDK, Bicep and Pulumi: init finds which you use
 ```
 
 For [a server and NAT gateway](docs/infrastructure.md#a-first-figure), 2026-12-22:

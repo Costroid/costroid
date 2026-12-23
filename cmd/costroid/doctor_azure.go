@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"maps"
@@ -10,6 +11,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/Costroid/costroid/internal/cli"
 )
 
 // azureInitCommand writes the pipeline, and azureInitFix is what doctor sends
@@ -77,7 +80,7 @@ func azurePipelinePaths(root string) []string {
 // default, and planVariable a variable of its settings.
 var (
 	azureParameter = regexp.MustCompile(`(?m)^ +- name: (plan|azureConnection|awsConnection|secrets)\n +type: string\n +default: *(.*?) *$`)
-	planVariable   = regexp.MustCompile(`(?m)^ +(TF_DIRECTORY|PULUMI_DIRECTORY|PULUMI_STACK|TEMPLATE_FILE|STACK_NAME|BICEP_FILE|BICEP_PARAMETERS|AZURE_RESOURCE_GROUP): *(.*?) *$`)
+	planVariable   = regexp.MustCompile(`(?m)^ +(TF_DIRECTORY|PULUMI_DIRECTORY|PULUMI_STACK|TEMPLATE_FILE|STACK_NAME|TEMPLATE_BUCKET|BICEP_FILE|BICEP_PARAMETERS|AZURE_RESOURCE_GROUP): *(.*?) *$`)
 )
 
 // planSettings are the settings each plan reads: the ones that name a
@@ -126,7 +129,7 @@ func planSettingLines(root, file string, settings map[string]string) []finding {
 		if value == "" || strings.Contains(value, "$") {
 			continue
 		}
-		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(value))); err != nil {
+		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(value))); err != nil && !writtenByCDK(root, value) {
 			lines = append(lines, warn(file+" sets "+name+" to "+value+", which this repository does not hold", "set it to your own path, from the repository's root"))
 		}
 	}
@@ -135,7 +138,42 @@ func planSettingLines(root, file string, settings map[string]string) []finding {
 			lines = append(lines, warn(file+" still sets "+name+" to "+settings[name]+", the example's", "set it to your own"))
 		}
 	}
+	if bucket, stated := settings[stackBucket]; stated && bucket == "" && settings["plan"] == templatePlans[stackRecipe] {
+		if why := wantsBucket(filepath.Join(root, filepath.FromSlash(settings[stackTemplate]))); why != "" {
+			lines = append(lines, warn(file+" names no bucket in "+stackBucket+", and "+why, "set it to a bucket that the key can write to, as "+cli.Documentation+"/infrastructure#large-templates-and-sam says"))
+		}
+	}
 	return lines
+}
+
+// writtenByCDK says that a path is of a template the CDK writes in the build,
+// so the repository holds its app and not the file.
+func writtenByCDK(root, file string) bool {
+	app, _, written := strings.Cut("./"+file, "/"+cdkOutput+"/")
+	if !written {
+		return false
+	}
+	_, err := os.Stat(filepath.Join(root, filepath.FromSlash(app), cdkSettings))
+	return err == nil
+}
+
+// maxTemplateBody is the longest template CloudFormation takes with no bucket.
+const maxTemplateBody = 51200
+
+// wantsBucket says why CloudFormation reads a template from a bucket alone,
+// empty for one it takes as it is.
+func wantsBucket(file string) string {
+	info, err := os.Stat(file)
+	if err != nil {
+		return ""
+	}
+	if text, err := readStart(file); err == nil && bytes.Contains(text, samTransform) {
+		return "AWS reads the code of a SAM app from one"
+	}
+	if info.Size() > maxTemplateBody {
+		return "AWS reads a template over 51,200 bytes from one"
+	}
+	return ""
 }
 
 // statedSettings are the plan's settings a workflow or a template states, by
@@ -159,7 +197,13 @@ func workflowSettingLines(root string, flows []workflow) []finding {
 		}
 		settings := statedSettings(flow.source)
 		for _, kind := range slices.Sorted(maps.Keys(planSettings)) {
-			if _, stated := settings[planSettings[kind].paths[0]]; stated {
+			// A workflow for a CDK app states its stack and no template.
+			_, stated := settings[planSettings[kind].paths[0]]
+			for name := range planSettings[kind].names {
+				_, named := settings[name]
+				stated = stated || named
+			}
+			if stated {
 				settings["plan"] = kind
 				lines = append(lines, planSettingLines(root, flow.path, settings)...)
 			}
