@@ -4,6 +4,11 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 ## 1.0.0-alpha.53 (2026-12-23)
 
+### A wrong figure that is not cured yet
+
+- **`policy.infrastructure_increase` can pass a change that adds more than its limit.** Some resources take their price from another one: an Auto Scaling group from its launch template, an ECS service from its task definition. Where the change edits or removes that other one, the month before the change is read as if the change were made already. The difference is then too small, and can read as zero. The rule has done this since 1.0.0-alpha.50, which brought it. A resource that a `removed` block forgets and that goes on running can also be left out of the month after.
+- **What is right:** the month after the change, but for that last case. `policy.infrastructure_budget` holds that month to an amount and never uses the one before. Set it beside the other rule until a release says that this is cured.
+
 ### Before you move the pin
 
 - **A workflow you have keeps doing what it does.** Most of this release is in what `costroid init` writes. To get it, run the same `init` command again with `--force`. That replaces the file, so compare the two before you commit, and put your own edits back.
