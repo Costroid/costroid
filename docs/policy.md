@@ -288,6 +288,7 @@ No figure (agent_error): the agent ended in an error before it reported usage, s
 | `Over budget`, `Over limit`, then ", demoted to a warning" | A ledger demoted the rule by its override rate, so its failure warns until the date the sentence names | `neutral`, or `failure` when another rule fails |
 | Any of the three, then ", approved by" and a login     | A reviewer approved that failure on this commit                                              | `neutral`  |
 | Any of the three, then ", on a fork's own rows"        | A fork's own run wrote the rows, so the follow-up holds the check, in the warn-only period and after it | `neutral`  |
+| `Failed by an earlier report on this commit`           | A person's comment or review started the run. The run broke no rule, and a check on the same commit failed before it | `failure`, or `neutral` with ", approved by" and a login |
 | `No budget set`                                        | `costroid.yml` sets nothing a rule reads                                                     | `neutral`  |
 | `Not decided`                                          | `costroid.yml` could not be used, the rule named could not be checked, or the policy pack is not valid or could not be read | `neutral`  |
 | `Pack rule failed` and the pack's rule in brackets     | A rule of the repository's own pack failed, and no rule of Costroid's failed                 | `failure`  |

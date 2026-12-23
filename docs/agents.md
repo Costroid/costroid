@@ -1,6 +1,6 @@
 # Read a result from an agent
 
-Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.24`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.24). An object states its own version in `schema`.
+Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.25`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.25). An object states its own version in `schema`.
 
 ## Where the object is
 
@@ -65,6 +65,8 @@ An object is `costroid.result/0.18`, whatever else it holds, when an entry of `e
 An object is [`costroid.result/0.21`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.21) when its estimate does not hold every resource. The entry of `estimates` then states `covers`: `changes` for a CloudFormation change set, whose amount is of the resources that change and not of the whole stack, and `part` for a plan that leaves resources out, as one made with `-target` does. An object is 0.21 too when the reason of an entry is `infrastructure_unchanged`: the template changes nothing in the stack, which is no fault. The reason `no_project` is another: the build system planned no project at this commit. The last is the `project` of an entry of `opportunities` or `cheaper_settings`, which tells apart two projects that hold the same address.
 
 An object is [`costroid.result/0.24`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.24), whatever else it holds, when the reason of an entry of `estimates` is `past_most`: the pull request changes more plans than one run makes. The figures beside it are of the plans the run made, so they are not the whole.
+
+An object is [`costroid.result/0.25`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.25), whatever else it holds, when it states `earlier`: what a run that a person's comment or review started keeps of the reports before it on the same commit. `failed_check_run_id` names the check run that failed, and `policy.conclusion` is `failure` because of it. `estimates_check_run_id` names the check run whose `estimates` these are, so a reader that adds estimates up counts them once.
 
 ```json
 {

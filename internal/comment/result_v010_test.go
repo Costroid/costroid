@@ -202,12 +202,12 @@ func TestResultWithoutAnEstimateIsWhatItWas(t *testing.T) {
 	stated := 0
 	for name, input := range states {
 		if len(input.Ledger.Infrastructure.Figures) > 0 || input.estimateUnavailable() != "" {
-			if !addedIn021(input) && input.AvoidableCharges == nil && !addedIn024(input) {
+			if !addedIn021(input) && input.AvoidableCharges == nil && !addedIn024(input) && !addedIn025(input) {
 				stated++
 			}
 			continue
 		}
-		if holdsP95(input) || holdsPack(input) || holdsReceipt(input) || holdsDemotion(input) || readsARecording(input) || holdsInfrastructureBudget(input) || holdsInfrastructureIncrease(input) || holdsCache(input) || input.Opportunities != nil || input.Reason == NoAgent || addedIn022(input) || input.AvoidableCharges != nil {
+		if holdsP95(input) || holdsPack(input) || holdsReceipt(input) || holdsDemotion(input) || readsARecording(input) || holdsInfrastructureBudget(input) || holdsInfrastructureIncrease(input) || holdsCache(input) || input.Opportunities != nil || input.Reason == NoAgent || addedIn022(input) || input.AvoidableCharges != nil || addedIn025(input) {
 			continue
 		}
 		for file, object := range machineBlocks(t, input) {
@@ -379,7 +379,13 @@ func blockKeysBefore021() []string {
 // blockKeysBefore023 are the keys of Block without avoidable_charges, which only
 // result/v0.23 holds.
 func blockKeysBefore023() []string {
-	return slices.DeleteFunc(everyBlockKey(), func(key string) bool { return key == "avoidable_charges" })
+	return slices.DeleteFunc(keysBeforeV025(), func(key string) bool { return key == "avoidable_charges" })
+}
+
+// keysBeforeV025 are the keys of Block without earlier, which only result/v0.25
+// holds.
+func keysBeforeV025() []string {
+	return slices.DeleteFunc(everyBlockKey(), func(key string) bool { return key == "earlier" })
 }
 
 // everyBlockKey are Block's JSON keys, sorted.

@@ -178,7 +178,12 @@ The last three come from a person who writes on the pull request, so the report 
 - **Which limits.** It reads `costroid.yml` from the default branch, whichever branch the pull request merges into.
 - **A comment that starts no agent.** The run leaves no rows, and the report posts nothing. The check and the comment of the last run stay.
 
-Each run posts its own check, and GitHub shows the last one. A run over its budget reads as failed until the next run on that commit. The [budget of the whole pull request](policy.md) adds every run up, so a cheap comment does not clear it.
+Each run posts its own check, and GitHub shows the last one. So a run that a comment or a review starts keeps two things that an earlier report said of the same commit:
+
+- **A failed check stays failed.** One cheap comment does not clear it. The comment on the pull request links the check that failed and names the rules it broke. A push makes a new commit, which is judged by itself, and [an approval](approval.md) clears the check as it does any other.
+- **The infrastructure estimate stays.** Such a run makes no plan, so the comment states the estimate of the report that has one, with a link to it. The limits on the infrastructure read as they did there.
+
+When GitHub does not say what the earlier check concluded, nothing is posted, so the failed check stays in its place.
 
 A comment starts your workflow as the default branch has it. So merge the patch first, and the next comment shows a figure. `costroid init --existing` says so.
 

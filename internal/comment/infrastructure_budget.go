@@ -116,12 +116,18 @@ func (b Block) estimatedMonth(currency string) (month Period, one bool) {
 
 // month is the one calendar month an estimate is for.
 func (e BlockEstimate) month() (month Period, monthly bool) {
-	start, startErr := time.Parse(focus.InstantLayout, e.ChargePeriodStart)
-	end, endErr := time.Parse(focus.InstantLayout, e.ChargePeriodEnd)
-	if startErr != nil || endErr != nil || !(policy.EstimateFigure{Start: start, End: end}).Monthly() {
+	period, timed := e.period()
+	if !timed || !(policy.EstimateFigure{Start: period.Start, End: period.End}).Monthly() {
 		return Period{}, false
 	}
-	return Period{Start: start, End: end}, true
+	return period, true
+}
+
+// period is the charge period an estimate is for, false when it states none.
+func (e BlockEstimate) period() (period Period, timed bool) {
+	start, startErr := time.Parse(focus.InstantLayout, e.ChargePeriodStart)
+	end, endErr := time.Parse(focus.InstantLayout, e.ChargePeriodEnd)
+	return Period{Start: start, End: end}, startErr == nil && endErr == nil
 }
 
 // unpricedChanges names the parts of the change that the infrastructure

@@ -71,7 +71,7 @@ func (i Input) telling() telling {
 	told := telling{
 		Block:           i.fields(),
 		forkRows:        i.forkRows,
-		besideEstimates: len(i.Ledger.Infrastructure.Figures) > 0,
+		besideEstimates: len(i.Ledger.Infrastructure.Figures) > 0 || i.earlier.Estimated != 0,
 		request:         i.request(),
 		partial:         i.Ledger.partial(),
 		searches:        i.searches(),
@@ -152,6 +152,8 @@ func (b telling) sentenceAt(said cut) string {
 	switch {
 	case b.RunReason == ArtifactRefused:
 		return refusedSentence
+	case b.keepsFailure():
+		return b.keptFailure(said).text(said, withheld)
 	case packDecides:
 		return b.packClaim(pack, said).text(said, withheld)
 	case ruled && decided.Demoted != nil && policy.Demotable(decided.Rule) && !b.forkRows:
@@ -318,9 +320,14 @@ func (b telling) overClaim(result policy.Result, said cut) claim {
 		over.closing = "After " + b.warnOnlyEnd() + " this fails the check."
 	case b.approval != nil:
 		over.state += ", approved by " + b.approval.Approver
-		over.closing = "The approval covers commit " + b.approval.HeadSHA[:min(len(b.approval.HeadSHA), shortCommitLength)] + " and ends with a new push."
+		over.closing = approvalCloses(*b.approval)
 	}
 	return over
+}
+
+// approvalCloses says which commit an approval covers and when it ends.
+func approvalCloses(approval Approval) string {
+	return "The approval covers commit " + approval.HeadSHA[:min(len(approval.HeadSHA), shortCommitLength)] + " and ends with a new push."
 }
 
 // demotedClaim is the sentence for a rule a ledger demoted by its override

@@ -111,7 +111,8 @@ const policyLink = "[The policy page](https://docs.costroid.com/policy)"
 // TestAFailingCheckNamesItsNextStepInOneSentenceWithOneLink holds every golden
 // state whose check fails to a next step above the evidence, in the comment,
 // the check's summary and the job summary: one sentence, with the one link
-// that stands there. A failed rule's step is the approval
+// that stands there but the one to an earlier report whose failure the check
+// keeps. A failed rule's step is the approval
 // page. A refused artifact's is not, because no approval changes that check:
 // its sentence says so and links the section of the troubleshooting page that
 // holds the artifact's line, which this test finds on the page.
@@ -133,7 +134,7 @@ func TestAFailingCheckNamesItsNextStepInOneSentenceWithOneLink(t *testing.T) {
 			t.Fatal(err)
 		}
 		for surface, text := range map[string]string{"comment": r.comment, "check's summary": check.Summary, "job summary": r.summary} {
-			if step, links := nextStepOf(text); step != want || links != 1 || !oneSentence(step) {
+			if step, links := nextStepOf(text); step != want || links != 1+strings.Count(input.earlierFailure(), "](") || !oneSentence(step) {
 				t.Errorf("%s: the %s names the next step as %q, with %d links above the heading", name, surface, step, links)
 			}
 		}

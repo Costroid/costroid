@@ -95,6 +95,7 @@ func (i Input) reading(sentence string, shown bool) []string {
 			paragraphs = append(paragraphs, paragraph)
 		}
 	}
+	add(i.earlierFailure())
 	add(i.unpricedChanges())
 	add(i.recordedLine())
 	add(i.recordingLine())
@@ -176,6 +177,8 @@ func (i Input) otherRules(shown, attribution bool) []string {
 		decided, ruled = infrastructureDeciding(i.Verdict)
 		stated = ruled && standsWithin(decided)
 	}
+	// The sentence names the earlier report, and no rule of this run.
+	stated = stated && !i.keepsFailure()
 	unread := false
 	var lines []string
 	for _, result := range i.Verdict.Results {
