@@ -2,6 +2,37 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.56 (2026-12-24)
+
+### Before you move the pin
+
+- A workflow that reports already goes on reporting pushes alone. To have the runs of comments and issues too, change the `if` of its report job, as [`docs/existing-workflow.md`](docs/existing-workflow.md#which-events-report) shows.
+- A result object is [`costroid.result/0.25`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.25) where a report keeps something of an earlier one, names a CDK construct or a template's own setting, or states an opportunity's figure that rests on a default. A reader that accepts only the versions it knows needs it.
+
+### What is new
+
+- **A run that an `@claude` comment or a review starts gets its check and its comment.** `report` posted for `pull_request` alone. It now asks GitHub for the pull request's newest commit, reads `costroid.yml` from the default branch, and counts the run only where the person who started it may write to the repository.
+- **A comment does not clear a failed check.** A run that a comment or a review starts keeps the failure of an earlier report on the same commit, names it and links to it. An approval or a new commit clears it.
+- **A comment's run keeps the estimate of its commit.** Such a run makes no plan, so its comment repeats the infrastructure estimate that an earlier report stated, with a link to it.
+- **A run that an issue starts gets its check.** The action takes `agent-branch`, and `report` puts the check on the branch the agent made. The pull request opened from it has the check already, and its total counts the run. `costroid init github --existing` writes both lines.
+- **An agent's run and a plan can be two jobs of one workflow.** The check and the comment state both, and the agent's job needs no credential of your cloud. `plan-result` had the report read the plans alone.
+- **`costroid init github --agent none` adds the plan to the workflow you have.** Where a workflow reports an agent's runs already, it prints a patch. It refused.
+- A pull request that changes a CloudFormation, SAM or CDK stack now says which savings opportunities on Costroid Platform name its resources, and whether the change ends their cost. It names the setting as the template does, and the CDK construct that makes the resource.
+- **The report knows seven more fees for a version past its standard support.** They are the fees of EKS, ElastiCache, OpenSearch and DocumentDB, of Aurora and Multi-AZ clusters, and of Azure's PostgreSQL and MySQL servers. Where Costroid Platform has an opportunity for one, the pull request that upgrades is told that it ends the fee, and one that keeps the fee gets the setting that ends it.
+- **`init --receipts` has the check read what developers state about their own machines.** One person turns it on for the repository. Each developer still posts their own receipt.
+- **You can now edit your receipt in place.** The check reads it when you were the last to edit the comment. It refuses a receipt that someone else edited.
+- **The line on developers' machines moved up and says more.** It stands right under the verdict and says what the figure leaves out: sessions it could not read, commits made since, and other people's work. No budget reads it, as before. The commit is in a receipt of version 0.2, and `costroid receipt` still prints 0.1.
+
+### Fixed
+
+- A Dataproc Metastore service that scales is priced at its smallest size after an update, no longer at nothing.
+
+### How we checked it
+
+- The runs of comments, reviews and issues were tested against a stand-in for GitHub. None has run on GitHub itself yet.
+- GitHub named the last editor of an edited comment to a workflow that can only read pull requests, on a public repository. A private one was not asked.
+- A template that CDK 2.1152.0 wrote gave the ARNs and the constructs. No change set of a real account was read, and no real bill with one of the seven fees.
+
 ## 1.0.0-alpha.55 (2026-12-24)
 
 ### Before you move the pin
