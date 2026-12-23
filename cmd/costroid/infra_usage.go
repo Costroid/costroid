@@ -46,6 +46,10 @@ func infraUsageFile(ctx context.Context, args []string, now func() time.Time, st
 	case *path == "":
 		return cli.Mistaken("infra", errors.New("--usage names no file"))
 	}
+	if !named(set, "usage") {
+		// The file the estimate reads is the one to add to.
+		*path = cmp.Or(usageFile("", *planPath), *path)
+	}
 	from, err := billPlatform(*address, os.Getenv, stderr)
 	if err != nil {
 		return err

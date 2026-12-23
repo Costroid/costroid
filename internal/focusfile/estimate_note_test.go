@@ -289,3 +289,31 @@ func TestTheNoteOfTwoEstimatesForgetsNeither(t *testing.T) {
 		t.Error("joining two notes changed one of them")
 	}
 }
+
+// TestTheNoteNamesTheUsageFilesOfEachEstimate joins the notes of several
+// projects: a file two of them read is named once, a missing estimate keeps the
+// names beside it, and no name leaves the characters a code span can hold.
+func TestTheNoteNamesTheUsageFilesOfEachEstimate(t *testing.T) {
+	of := func(name string) EstimateNote { return LeftOut("infrastructure", nil, 0).WithUsageFile(name) }
+	both := of("dev/costroid-usage.yaml").With(of("costroid-usage.yaml")).With(of("dev/costroid-usage.yaml")).With(of("a`b.yaml"))
+	both = both.With(NotAvailableFor("infrastructure", ReasonPlanFailed))
+	read, err := ParseEstimateNote(must(json.Marshal(both)))
+	if err != nil || read.Reason != ReasonPlanFailed || strings.Join(read.UsageFiles, " ") != "dev/costroid-usage.yaml costroid-usage.yaml" || read.UsageFilesMore != 1 {
+		t.Errorf("the note reads %+v, %v", read, err)
+	}
+	many := of("0.yaml")
+	for _, name := range []string{"1", "2", "3", "4", "5", "6"} {
+		many = many.With(of(name + ".yaml"))
+	}
+	if len(many.UsageFiles) != maxUsageFiles || many.UsageFilesMore != 2 {
+		t.Errorf("seven files are named as %+v", many)
+	}
+	if none := of(""); none.UsageFiles != nil || none.UsageFilesMore != 0 {
+		t.Errorf("no file is named as %+v", none)
+	}
+	for _, files := range []string{`["a` + "`" + `b"]`, `["a\nb"]`, `[""]`, `["1","2","3","4","5","6"]`, `["` + strings.Repeat("a", 257) + `"]`} {
+		if _, err := ParseEstimateNote([]byte(`{"estimate":"left_out","source":"infrastructure","usage_files":` + files + `}`)); err == nil {
+			t.Errorf("%.40s is read", files)
+		}
+	}
+}
