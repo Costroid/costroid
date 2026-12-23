@@ -577,7 +577,7 @@ func sayPreview(stderr io.Writer, p *plan.Plan) {
 // error, as one does with no credentials for the provider, and its JSON then
 // names no resource: read as a plan, it would say that nothing costs money.
 func parsePlan(path string, data []byte) (*plan.Plan, error) {
-	p, err := plan.Parse(data)
+	p, err := plan.ParseBeside(data, filepath.Dir(path))
 	if err != nil {
 		return nil, fmt.Errorf("plan %s: %w", path, err)
 	}

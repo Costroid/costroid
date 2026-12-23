@@ -97,7 +97,10 @@ type Result struct {
 	// ranks keeps the places in each group rank counts among.
 	ranks map[rankKey]places
 	// groups keeps what each resource's mapping answers rank_by with.
-	groups map[groupKey]string
+	groups map[groupKey]rankGroup
+	// unfilled says a redacted plan does not tell what one of its resources
+	// uses of a price in tiers.
+	unfilled bool
 	// filled keeps what the plan's other parts fill of the tiers of each
 	// part, nil until one asks.
 	filled map[shareKey]decimal.Decimal
@@ -582,10 +585,15 @@ func (o Options) readable(resource plan.Resource, out *Resource) (*mapping.Mappi
 	if of := resource.Body(); of != nil {
 		untold = cmp.Or(untold, of.UntoldAfter, of.UntoldBefore)
 	}
-	free, charged, isFree := freeOf(o.Plan, o.Mappings, resource)
+	var free mapping.Free
+	var charged string
+	var isFree bool
+	missed := o.Plan.Missed(func() { free, charged, isFree = freeOf(o.Plan, o.Mappings, resource) })
 	switch {
 	case untold != "" && isFree && (!free.Always() || resource.IsStack()) || resource.Untold != "" && !isFree:
 		out.Unsupported = untold
+	case isFree && missed != "" && !free.Always():
+		out.Unsupported = missed
 	case isFree && charged != "":
 		out.Unsupported = charged
 	case isFree:
@@ -635,7 +643,7 @@ func (r *Result) asks(o Options, m *mapping.Mapping, provider string, resource p
 	if m.OnePlace() {
 		among = everywhere
 	}
-	in.Rank, in.First = r.rank(o.Plan, resource, among, after, "", group)
+	in.RankMissed = o.Plan.Missed(func() { in.Rank, in.First = r.rank(o.Plan, resource, among, after, "", group) })
 	in.RankAmong = func(name string) (int, string) { return r.rank(o.Plan, resource, among, after, name, group) }
 	in.HasLocalZone = func(region string) bool { return hasLocalZone(o.Bundle, provider, region) }
 	in.SkuAttr = func(part mapping.Part, column string) (string, error) {
@@ -719,7 +727,7 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 			default:
 				*side.into = append(*side.into, priced)
 				if side.after && part.Shares != "" {
-					out.noteSteps(provider, priced)
+					out.noteSteps(provider, priced, r.unfilled)
 				}
 			}
 		}
@@ -815,7 +823,7 @@ func inPlace(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Ob
 // the prices hold a Local Zone, which the caller answers.
 func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Object, after bool, region string, hours int, at time.Time) mapping.Input {
 	return mapping.Input{
-		Address: resource.Address, Type: resource.Type, After: object, MonthHours: hours,
+		Missed: p.Missed, Address: resource.Address, Type: resource.Type, After: object, MonthHours: hours,
 		Usage: func(key string) (mapping.Value, bool) {
 			value, ok := u.Lookup(UsageOf(resource), key)
 			return mapping.Value{Number: value.Number, Text: value.Text, From: value.From, Month: value.Month, Similar: value.Similar}, ok
@@ -930,7 +938,14 @@ func readOf(m *prices.Manifest, provider string) (oldest time.Time, regions, ser
 // resource states, as AWS's provider states one for each resource since its
 // version 6, else, for Google, the region of the zone or the location it
 // states, else its provider configuration's.
-func regionOf(p *plan.Plan, resource plan.Resource, object plan.Object) (string, error) {
+func regionOf(p *plan.Plan, resource plan.Resource, object plan.Object) (region string, err error) {
+	if missed := p.Missed(func() { region, err = placeOf(p, resource, object) }); missed != "" && err == nil {
+		return "", errors.New(missed)
+	}
+	return region, err
+}
+
+func placeOf(p *plan.Plan, resource plan.Resource, object plan.Object) (string, error) {
 	if providers[resource.Provider] == "azure" {
 		// An Azure resource states its location, which its mapping reads.
 		return "", nil
@@ -965,10 +980,11 @@ type rankKey struct {
 }
 
 // places are the resources of a rankKey by address, each with its place, and
-// the address of the first.
+// the address of the first. missed is what a redacted plan does not tell of
+// one of them, which may then have another place.
 type places struct {
-	of    map[string]int
-	first string
+	of            map[string]int
+	first, missed string
 }
 
 // groupKey names one resource on one side of the change.
@@ -976,6 +992,10 @@ type groupKey struct {
 	address string
 	after   bool
 }
+
+// rankGroup is what rank_by says of a resource, and what a redacted plan left
+// out of what it read.
+type rankGroup struct{ text, missed string }
 
 // rankGroup answers what the mapping's rank_by says of a resource, which is
 // asked once for each side.
@@ -986,13 +1006,16 @@ func (r *Result) rankGroup(o Options, m *mapping.Mapping, resource plan.Resource
 	key := groupKey{resource.Address, after}
 	group, found := r.groups[key]
 	if !found {
-		group = m.RankGroup(input(o.Plan, o.Usage, resource, object, after, "", r.Hours, o.At))
+		group.missed = o.Plan.Missed(func() {
+			group.text = m.RankGroup(input(o.Plan, o.Usage, resource, object, after, "", r.Hours, o.At))
+		})
 		if r.groups == nil {
-			r.groups = map[groupKey]string{}
+			r.groups = map[groupKey]rankGroup{}
 		}
 		r.groups[key] = group
 	}
-	return group
+	o.Plan.Miss(group.missed)
+	return group.text
 }
 
 // everywhere, in place of a region, has rank count the resources of every
@@ -1024,22 +1047,25 @@ func (r *Result) rank(p *plan.Plan, resource plan.Resource, region string, after
 	of, found := r.ranks[key]
 	if !found {
 		var standing, created []string
-		for _, other := range p.Resources {
-			if other.Type != key.kind || providers[other.Provider] != key.provider || after && other.Deletes() || !after && other.Creates() {
-				continue
-			}
-			object, holds := stated(other)
-			if place, err := regionOf(p, other, object); (region == everywhere || err == nil && place == region) && holds == text && group(other, object) == key.group {
-				if other.Creates() {
-					created = append(created, other.Address)
-				} else {
-					standing = append(standing, other.Address)
+		missed := p.Missed(func() {
+			for _, other := range p.Resources {
+				if other.Type != key.kind || providers[other.Provider] != key.provider || after && other.Deletes() || !after && other.Creates() {
+					continue
+				}
+				p.Miss(other.Untold)
+				object, holds := stated(other)
+				if place, err := regionOf(p, other, object); (region == everywhere || err == nil && place == region) && holds == text && group(other, object) == key.group {
+					if other.Creates() {
+						created = append(created, other.Address)
+					} else {
+						standing = append(standing, other.Address)
+					}
 				}
 			}
-		}
+		})
 		slices.Sort(standing)
 		slices.Sort(created)
-		of = places{of: map[string]int{}}
+		of = places{of: map[string]int{}, missed: missed}
 		for n, address := range append(standing, created...) {
 			of.of[address] = n + 1
 			of.first = cmp.Or(of.first, address)
@@ -1049,6 +1075,7 @@ func (r *Result) rank(p *plan.Plan, resource plan.Resource, region string, after
 		}
 		r.ranks[key] = of
 	}
+	p.Miss(of.missed)
 	if of.of[resource.Address] == 0 {
 		return 0, ""
 	}
@@ -1063,6 +1090,7 @@ func ofType(p *plan.Plan, resource plan.Resource, resourceType string, after boo
 		if other.Type != resourceType || providers[other.Provider] != providers[resource.Provider] || after && other.Deletes() || !after && other.Creates() {
 			continue
 		}
+		p.Miss(other.Untold)
 		object := other.Before
 		if after {
 			object = other.After
