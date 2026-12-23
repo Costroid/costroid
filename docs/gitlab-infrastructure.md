@@ -120,7 +120,7 @@ A note shows one merge request. To keep every merge request's estimate beside th
 
 A plan reads your resources and your state, so it needs a credential that can read and change nothing. Set it as CI/CD variables of the project, each with the environment scope `costroid-plan`. Only the plan's job is in that environment. Leave them unprotected, because a [protected variable](https://docs.gitlab.com/ci/variables/) does not reach an ordinary branch's merge request.
 
-Each cloud takes a stored key, or the job's [ID token](https://docs.gitlab.com/ci/secrets/id_token_authentication/) in place of one. The token lasts as long as the job, so nothing is stored in GitLab. Prefer it where your cloud can reach your GitLab.
+Each cloud takes a stored key, or the job's [ID token](https://docs.gitlab.com/ci/secrets/id_token_authentication/) in place of one. The token lasts as long as the job, so nothing is stored in GitLab. Prefer it where your cloud can reach your GitLab. `costroid init gitlab --agent none --auth oidc` names the variables your files need for it.
 
 | Cloud | With a key | With the job's ID token |
 | ----- | ---------- | ----------------------- |

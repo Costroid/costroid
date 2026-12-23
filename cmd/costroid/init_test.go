@@ -1708,7 +1708,7 @@ func TestInitAuthSubscriptionWritesTheOAuthRecipe(t *testing.T) {
 		{[]string{"github", "--agent", "codex-action", "--auth", "subscription"}, "--auth subscription writes the claude-code-action recipe"},
 		{[]string{"gitlab", "--agent", "claude", "--auth", "subscription"}, "--auth subscription writes the claude-code-action recipe"},
 		{[]string{"github", "--existing", "claude.yml", "--auth", "subscription"}, "--existing keeps the sign-in the workflow has"},
-		{[]string{"github", "--agent", "claude-code-action", "--auth", "oauth"}, `--auth is api-key or subscription, not "oauth"`},
+		{[]string{"github", "--agent", "claude-code-action", "--auth", "oauth"}, `--auth is api-key, subscription or oidc, not "oauth"`},
 	} {
 		root := t.TempDir()
 		code, stdout, stderr := runInit(t, root, releaseBuild, costroid.Recipes, refusal.args...)

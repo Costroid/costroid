@@ -2449,7 +2449,7 @@ Terraform needs one credential, for your cloud, to read your resources and your 
 
 1. Run `costroid init github --agent none`, or copy the recipe to `.github/workflows/costroid.yml`.
 2. Set `TF_DIRECTORY` in the workflow to the directory you run `terraform` in. `init` writes it where one directory alone holds Terraform, apart from modules, examples and tests. Where [several directories](#several-directories) do, it writes a job for each. Otherwise the file says `infra`, and `init` says why.
-3. Set the repository secrets of the plan step, which `init` lists, to [a credential that can only read](#make-a-credential-that-can-only-read). For AWS they are `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. The plan runs with `-lock=false`, so it writes no state lock.
+3. Set the repository secrets of the plan step, which `init` lists, to [a credential that can only read](#make-a-credential-that-can-only-read). For AWS they are `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. The plan runs with `-lock=false`, so it writes no state lock. Or [store no key at all](#sign-in-with-no-stored-key).
 4. Open a pull request.
 
 `init` reads two more things from your Terraform:
@@ -2510,7 +2510,101 @@ gcloud iam service-accounts keys create costroid-plan.json \
 
 Set the secret with `gh secret set GOOGLE_CREDENTIALS <costroid-plan.json`, and delete the file. For state in Cloud Storage, give the account the role `roles/storage.objectViewer` on that bucket.
 
-An organization made since 2024-05-03 [allows no such key](https://docs.cloud.google.com/resource-manager/docs/manage-baseline-constraints) unless its administrator lifts the rule (read 2026-12-23). [Sign in with no stored key](#sign-in-another-way) there.
+An organization made since 2024-05-03 [allows no such key](https://docs.cloud.google.com/resource-manager/docs/manage-baseline-constraints) unless its administrator lifts the rule (read 2026-12-23). [Sign in with no stored key](#sign-in-with-no-stored-key) there.
+
+### Sign in with no stored key
+
+`--auth oidc` writes the same workflow with no key of your cloud in it:
+
+```sh
+costroid init github --agent none --auth oidc
+```
+
+The plan step asks GitHub for the job's [ID token](https://docs.github.com/en/actions/reference/security/oidc) and your cloud takes it in place of a key. GitHub stores the name of an identity, in a repository variable, and no secret. In your cloud you make that identity once. It trusts the pull requests of your repository and can only read.
+
+GitHub's tokens name a repository in one of two ways: by its name, or, where it was made, renamed or moved after 2026-07-15, by its name and its number (read 2026-12-23). The commands for AWS and Azure trust both, so you need not know which yours is. Run these two lines first, in your clone, with `gh` signed in:
+
+```sh
+name=$(gh api 'repos/{owner}/{repo}' --jq .full_name)
+numbered=$(gh api 'repos/{owner}/{repo}' --jq '"\(.owner.login)@\(.owner.id)/\(.name)@\(.id)"')
+```
+
+Then run your cloud's commands in the same shell, with your own rights. They need nothing filled in.
+
+**AWS.** The first command fails when the account knows GitHub already. Go on with the second then:
+
+```sh
+aws iam create-open-id-connect-provider \
+  --url https://token.actions.githubusercontent.com --client-id-list sts.amazonaws.com
+account=$(aws sts get-caller-identity --query Account --output text)
+aws iam create-role --role-name costroid-plan --assume-role-policy-document '{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Principal": {"Federated": "arn:aws:iam::'"$account"':oidc-provider/token.actions.githubusercontent.com"},
+    "Action": "sts:AssumeRoleWithWebIdentity",
+    "Condition": {"StringEquals": {
+      "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+      "token.actions.githubusercontent.com:sub": [
+        "repo:'"$name"':pull_request",
+        "repo:'"$numbered"':pull_request"
+      ]
+    }}
+  }]
+}'
+aws iam attach-role-policy --role-name costroid-plan \
+  --policy-arn arn:aws:iam::aws:policy/ReadOnlyAccess
+gh variable set AWS_ROLE_ARN --body "arn:aws:iam::$account:role/costroid-plan"
+```
+
+**Azure.** The identity reads the subscription `az` is set to:
+
+```sh
+subscription=$(az account show --query id --output tsv)
+client=$(az ad app create --display-name costroid-plan --query appId --output tsv)
+object=$(az ad sp create --id "$client" --query id --output tsv)
+az role assignment create --role Reader --scope "/subscriptions/$subscription" \
+  --assignee-object-id "$object" --assignee-principal-type ServicePrincipal
+trust() {
+  az ad app federated-credential create --id "$client" --parameters '{
+    "name": "'"$1"'",
+    "issuer": "https://token.actions.githubusercontent.com",
+    "subject": "repo:'"$2"':pull_request",
+    "audiences": ["api://AzureADTokenExchange"]
+  }'
+}
+trust costroid-by-name "$name"
+trust costroid-by-number "$numbered"
+gh variable set ARM_CLIENT_ID --body "$client"
+gh variable set ARM_SUBSCRIPTION_ID --body "$subscription"
+gh variable set ARM_TENANT_ID --body "$(az account show --query tenantId --output tsv)"
+```
+
+**Google Cloud.** The project is the one `gcloud` is set to, and the repository is known by its number alone. No service account is needed:
+
+```sh
+project=$(gcloud config get-value project)
+number=$(gcloud projects describe "$project" --format='value(projectNumber)')
+repository=$(gh api 'repos/{owner}/{repo}' --jq .id)
+gcloud iam workload-identity-pools create costroid --location=global
+gcloud iam workload-identity-pools providers create-oidc github \
+  --location=global --workload-identity-pool=costroid \
+  --issuer-uri=https://token.actions.githubusercontent.com \
+  --attribute-mapping=google.subject=assertion.repository_id \
+  --attribute-condition="assertion.repository_id == '$repository' && assertion.event_name == 'pull_request'"
+pool="projects/$number/locations/global/workloadIdentityPools/costroid"
+gcloud projects add-iam-policy-binding "$project" --role=roles/viewer \
+  --member="principal://iam.googleapis.com/$pool/subject/$repository"
+gh variable set GOOGLE_WORKLOAD_IDENTITY_PROVIDER --body "$pool/providers/github"
+```
+
+Google's price list still needs [its own key](#make-a-google-api-key), which opens nothing in your project.
+
+- **What the role leaves out.** The [rights to add](#make-a-credential-that-can-only-read) are the same as for a key: to the state, to a secret's value, or to a role in another account.
+- **Who can use it.** Whoever can push a branch to the repository can, as with a stored key. A pull request from a fork gets no token.
+- **Which steps can.** The cloud's credential stands in the plan step and ends with it. GitHub lets every step of the job ask for an ID token, though, so keep steps you do not trust out of that job. Costroid's step asks for none.
+- **CloudFormation, Bicep and Pulumi.** The flag works for them too. For CloudFormation, attach [the policy that cannot deploy](#make-a-key-that-cannot-deploy) in place of `ReadOnlyAccess`. For Bicep, assign [the role that can ask for a what-if](#make-an-identity-that-can-only-read) in place of Reader, and name the three variables `AZURE_CLIENT_ID`, `AZURE_SUBSCRIPTION_ID` and `AZURE_TENANT_ID`. For Pulumi the flag writes AWS's sign-in, and the token for Pulumi stays a secret.
+- **An AWS partition of its own.** In GovCloud or China, write `aws-us-gov` or `aws-cn` for `aws` in the ARNs, and set `AWS_REGION` in the plan step's `env` to a Region there.
 
 ### Sign in another way
 
@@ -2524,22 +2618,6 @@ For another cloud than the one `init` wrote, change the plan step's `env` and th
 
 Google's price list needs a key of its own, `COSTROID_GCP_API_KEY`, on Costroid's step. It is the one key that step reads, and it opens nothing in your project. [Make a Google API key](#make-a-google-api-key) shows how.
 
-To sign in with a role in place of a key, give the job `id-token: write` and put your cloud's sign-in action before the plan step, whose `env` then needs no key:
-
-```yaml
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      # The steps before, as they are.
-      - uses: aws-actions/configure-aws-credentials@<commit>
-        with:
-          role-to-assume: arn:aws:iam::111122223333:role/costroid-plan
-          aws-region: eu-central-1
-```
-
-Such an action signs in the whole job. The role's short-lived credential then stands in the environment of every later step, Costroid's among them. Costroid does not read it, and a role that can only read is still the right one.
-
 ### When the plan step fails
 
 The comment then says that there is no estimate, and the log of the plan step says why. These are the usual reasons in a repository's first run:
@@ -2547,6 +2625,7 @@ The comment then says that there is no estimate, and the log of the plan step sa
 | The plan step's log says | What to do |
 | --- | --- |
 | `No valid credential sources found`, or `unable to build authorizer for Resource Manager API` | The secret is not set, or its name is not the one the workflow reads. Run `costroid doctor`, which lists the secrets that are missing. |
+| `Not authorized to perform sts:AssumeRoleWithWebIdentity`, `AADSTS700213` or `rejected by the attribute condition` | The cloud does not trust this repository's token. Under `--auth oidc`, look at the names in what [the commands](#sign-in-with-no-stored-key) made: the repository may have been renamed since. |
 | `No such file or directory`, for the working directory | Set `TF_DIRECTORY` to a directory of the repository. |
 | `No value for required variable` | Terraform reads no `prod.tfvars` by itself. Add `-var-file=prod.tfvars` to the `terraform plan` line, or set `TF_VAR_<name>` in the step's `env`, from a secret where the value is one. |
 | `Unsupported Terraform Core version` | Under `hashicorp/setup-terraform`, add a `with` block whose `terraform_version` names yours. |
@@ -2707,7 +2786,7 @@ az ad sp create-for-rbac --name costroid-what-if --role "Read and what-if" \
 
 A new role can take a few minutes to be found. The last command prints the values of three secrets: `appId` is `AZURE_CLIENT_ID`, `password` is `AZURE_CLIENT_SECRET` and `tenant` is `AZURE_TENANT_ID`. The fourth, `AZURE_SUBSCRIPTION_ID`, is your subscription's id.
 
-To sign in with no stored password, give the job `id-token: write`, put `azure/login` before the what-if step, and take the `az login` line, the `trap` line and `AZURE_CONFIG_DIR` out of that step. Such an action signs in the whole job, as [Sign in another way](#sign-in-another-way) says.
+To store no password, run `init` with `--auth oidc` and [make the identity](#sign-in-with-no-stored-key) with this role.
 
 ## Price a CloudFormation stack on each pull request
 
@@ -2772,7 +2851,7 @@ A change set changes nothing until someone executes it, which takes a right of i
 
 The second statement is for a template with a transform, such as SAM's, and the third for one that reads a parameter from the Parameter Store, as the CDK's do. Leave out what your template does not need. When AWS wants to read something else to work out the change, the step fails and its log names the right to add.
 
-To sign in with a role in place of a key, change the workflow as [Sign in another way](#sign-in-another-way) shows for AWS.
+To sign in with a role in place of a key, run `init` with `--auth oidc` and [make the role](#sign-in-with-no-stored-key) with this policy.
 
 ### SAM and the CDK
 
@@ -2830,7 +2909,7 @@ The check, the comment and [the policy](#the-policy) then work as they do [for a
 
 **The cloud key.** A preview compares the program with the stack's state, so it asks your cloud for little: who the key belongs to, and what the program looks up, such as the newest image or the default network. Start from a user or a role with no rights, run the preview, and add the reads it names. On Azure, the `Reader` role does. On Google Cloud, `roles/viewer` does.
 
-To sign in with a role in place of a key, change the workflow as [Sign in another way](#sign-in-another-way) shows. With `id-token: write` the branch's program can ask GitHub for a token of its own too, so let the role trust this repository and nothing more, and keep it to reading.
+To sign in with a role in place of a key, run `init` with `--auth oidc` and [make the role](#sign-in-with-no-stored-key) with those rights. It writes AWS's sign-in. The job may then ask GitHub for a token, and the branch's program can do so too, so let the role trust this repository and nothing more, and keep it to reading.
 
 ## Price a plan in the action
 
