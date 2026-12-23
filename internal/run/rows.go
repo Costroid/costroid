@@ -133,48 +133,66 @@ func (b rowBuilder) sessionRows(report adapter.Report, notes []string) ([]focus.
 			return nil, fmt.Errorf("run: request %s: %w", request.ID, err)
 		}
 		reported := request.Model
-		request, err := b.withContextTier(b.pricedAs(request))
+		searches := b.pricedAs(request)
+		request, err := b.withContextTier(searches)
 		if err != nil {
 			return nil, err
 		}
-		searches, err := b.webSearches(request)
+		price, err := b.searchPrice(request)
 		if err != nil {
 			return nil, err
 		}
-		var searched []string
-		if searches.Count > 0 {
-			searched = []string{searches.Note()}
+		var unpriced []string
+		if request.WebSearches > 0 && price == nil {
+			unpriced = []string{focus.WebSearches{Count: request.WebSearches}.Note()}
 		}
 		for _, count := range request.Tokens.Counts() {
-			row, err := b.row(report, request, reported, count, slices.Concat(notes, searched))
+			row, err := b.row(report, request, reported, count, slices.Concat(notes, unpriced))
 			if err != nil {
 				return nil, err
 			}
 			rows = append(rows, row)
-			// One row of the request notes its searches, so a reader that adds
-			// the rows' notes counts each search once.
-			searched = nil
+			// One row of the request notes the searches no row prices, so a
+			// reader that adds the rows' notes counts each search once.
+			unpriced = nil
 		}
+		if price == nil {
+			continue
+		}
+		row, err := b.searchRow(report, searches, reported, price, notes)
+		if err != nil {
+			return nil, err
+		}
+		rows = append(rows, row)
 	}
 	return rows, nil
 }
 
-// webSearches are the web searches a request ran, with what the catalog says
-// one costs, and the zero value for a request that ran none.
-func (b rowBuilder) webSearches(request adapter.Request) (focus.WebSearches, error) {
+// searchPrice is what the catalog says the web searches a request ran cost. It
+// is nil for a request that ran none, and where the catalog states no price.
+func (b rowBuilder) searchPrice(request adapter.Request) (*focus.Price, error) {
 	if request.WebSearches <= 0 {
-		return focus.WebSearches{}, nil
+		return nil, nil
 	}
 	start, _ := focus.ChargePeriod(request.Start, request.End)
-	each, priced, err := b.catalog.WebSearch(request.Provider, start)
+	price, priced, err := b.catalog.WebSearch(request.Provider, start)
+	if err != nil || !priced {
+		return nil, err
+	}
+	return &price, nil
+}
+
+// searchRow is the row of the web searches a request ran, which its provider
+// bills beside the tokens. A search has no context tier, so request is the
+// one whose tier was not read yet, without what that reading notes.
+func (b rowBuilder) searchRow(report adapter.Report, request adapter.Request, reported string, price *focus.Price, notes []string) (focus.Row, error) {
+	charge, err := b.charge(report, request, reported, adapter.Count{Class: focus.WebSearch, Tokens: request.WebSearches})
 	if err != nil {
-		return focus.WebSearches{}, err
+		return focus.Row{}, err
 	}
-	searches := focus.WebSearches{Count: request.WebSearches}
-	if priced {
-		searches.Each = &each
-	}
-	return searches, nil
+	charge.Price = price
+	charge.Notes = b.notes(request, reported, notes, nil)
+	return focus.NewRow(charge), nil
 }
 
 // pricedAs is the request as its rows are priced: on a name prices.models
@@ -215,27 +233,9 @@ func (b rowBuilder) otherSheets(report adapter.Report) []string {
 // row prices one class of a request as pricedAs gave it. reported is the
 // model name the agent reported, which the row's costroid/model keeps.
 func (b rowBuilder) row(report adapter.Report, request adapter.Request, reported string, count adapter.Count, notes []string) (focus.Row, error) {
-	provider, err := b.catalog.ServiceProviderName(request.Provider)
+	charge, err := b.charge(report, request, reported, count)
 	if err != nil {
 		return focus.Row{}, err
-	}
-	charge := focus.Charge{
-		RowID:               focus.RowIdentity(request.ID, count.Class),
-		RequestKey:          focus.RequestKey(request.ID),
-		Provider:            request.Provider,
-		ServiceProviderName: provider,
-		Model:               request.Model,
-		Class:               count.Class,
-		Tokens:              count.Tokens,
-		Start:               request.Start,
-		End:                 request.End,
-		Account:             b.account,
-		Credential:          b.credentialID(),
-		Region:              request.Region,
-		ServiceTier:         request.ServiceTier,
-		CatalogVersion:      b.catalog.Version(),
-		Basis:               report.CostBasis,
-		Tags:                b.tags(report, request, reported, count.Class),
 	}
 	if count.Class.Informational() {
 		charge.Notes = []string{focus.NoteInformational}
@@ -273,13 +273,47 @@ func (b rowBuilder) row(report adapter.Report, request adapter.Request, reported
 			}
 		}
 	}
+	charge.Notes = b.notes(request, reported, notes, charge.Notes)
+	return focus.NewRow(charge), nil
+}
+
+// charge is one class of a request with every fact but its price and notes.
+func (b rowBuilder) charge(report adapter.Report, request adapter.Request, reported string, count adapter.Count) (focus.Charge, error) {
+	provider, err := b.catalog.ServiceProviderName(request.Provider)
+	if err != nil {
+		return focus.Charge{}, err
+	}
+	charge := focus.Charge{
+		RowID:               focus.RowIdentity(request.ID, count.Class),
+		RequestKey:          focus.RequestKey(request.ID),
+		Provider:            request.Provider,
+		ServiceProviderName: provider,
+		Model:               request.Model,
+		Class:               count.Class,
+		Tokens:              count.Tokens,
+		Start:               request.Start,
+		End:                 request.End,
+		Account:             b.account,
+		Credential:          b.credentialID(),
+		Region:              request.Region,
+		ServiceTier:         request.ServiceTier,
+		CatalogVersion:      b.catalog.Version(),
+		Basis:               report.CostBasis,
+		Tags:                b.tags(report, request, reported, count.Class),
+	}
 	if b.enforcement.Grade == adapter.GradeGatewayPrecheck && b.held != nil {
 		bound, err := overshootBound(b.catalog, b.held.grant, request)
 		if err != nil {
-			return focus.Row{}, err
+			return focus.Charge{}, err
 		}
 		charge.OvershootBound = &bound
 	}
+	return charge, nil
+}
+
+// notes are a row's notes in their order: the session's, the request's own,
+// what priced the row and how the run was held.
+func (b rowBuilder) notes(request adapter.Request, reported string, session, priced []string) []string {
 	var own []string
 	if request.Note != "" {
 		own = []string{request.Note}
@@ -287,8 +321,7 @@ func (b rowBuilder) row(report adapter.Report, request adapter.Request, reported
 	if reported != request.Model {
 		own = append(own, focus.MappedNote(request.Model))
 	}
-	charge.Notes = slices.Concat(notes, own, charge.Notes, []string{b.enforcement.Note})
-	return focus.NewRow(charge), nil
+	return slices.Concat(session, own, priced, []string{b.enforcement.Note})
 }
 
 // reach is the input that selects an entry's context tier: the most any one
@@ -399,27 +432,15 @@ func listTotal(rows []focus.Row) decimal.Decimal {
 	return total
 }
 
-// LeftOut is what the rows' notes say their total leaves out: the web searches
-// the run made, and what they cost at list.
-type LeftOut struct {
-	WebSearches int64
-	Cost        decimal.Decimal
-	// Unpriced counts the searches the catalog states no price for, which
-	// Cost leaves out.
-	Unpriced int64
-}
-
-func leftOut(rows []focus.Row) LeftOut {
-	var left LeftOut
+// unpricedSearches counts the web searches the catalog states no price for,
+// which the rows note and their total leaves out.
+func unpricedSearches(rows []focus.Row) int64 {
+	var count int64
 	for _, row := range rows {
 		searches, _ := focus.WebSearchesNoted(row.ChargeDescription)
-		left.WebSearches += searches.Count
-		left.Cost = left.Cost.Add(searches.Cost())
-		if searches.Each == nil {
-			left.Unpriced += searches.Count
-		}
+		count += searches.Count
 	}
-	return left
+	return count
 }
 
 // FallbackModel is a model with tokens the catalog's fallback tier priced.

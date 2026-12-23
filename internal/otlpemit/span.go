@@ -42,6 +42,7 @@ const (
 	keyServiceTier    = "x_CostroidServiceTier"
 	keyCatalogVersion = "x_CostroidCatalogVersion"
 	keyRowID          = "x_CostroidRowId"
+	keyWebSearches    = focus.AttributeWebSearches
 
 	keyServiceName    = "service.name"
 	keyServiceVersion = "service.version"
@@ -117,6 +118,7 @@ func spanOf(q *request) span {
 	attributes = withCount(attributes, keyCacheRead, read)
 	attributes = withCount(attributes, keyCacheWrite, written)
 	attributes = withCount(attributes, keyReasoning, q.tokens[focus.ReasoningOutput])
+	attributes = withCount(attributes, keyWebSearches, q.tokens[focus.WebSearch])
 	attributes = withTag(attributes, keyConversation, q.tags[focus.TagSessionID])
 	attributes = withTag(attributes, keyAgentName, q.tags[focus.TagAgent])
 	attributes = withTag(attributes, keyAgentVersion, q.tags[focus.TagAgentVersion])

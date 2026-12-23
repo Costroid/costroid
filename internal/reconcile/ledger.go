@@ -97,6 +97,9 @@ type Ledger struct {
 	Repeats int
 	// Uncredentialed counts rows that name no credential and were given none.
 	Uncredentialed int
+	// searches holds the web searches of each credential's day, which its rows
+	// count beside the tokens this ledger compares.
+	searches map[Key]daySearches
 	// Gatewayed counts, per source, the rows drawn on a gateway's run key
 	// when no upstream credential names the provider key the gateway holds.
 	// They stay under the run key, which no provider's report names.
@@ -119,6 +122,21 @@ type LedgerOptions struct {
 
 type account struct {
 	source, credential string
+}
+
+// daySearches is the web searches an API key was billed for on one day, and
+// their list cost.
+type daySearches struct {
+	count, list decimal.Decimal
+}
+
+// note says what the comparison leaves out of the day's rows.
+func (d daySearches) note() string {
+	noun := "web searches"
+	if d.count.Cmp(decimal.FromInt(1)) == 0 {
+		noun = "web search"
+	}
+	return fmt.Sprintf("the rows also hold %s %s, USD %s at list, which a comparison of tokens leaves out on both sides", d.count, noun, d.list)
 }
 
 // crossing is the first and the last UTC day of one row's charge period.
@@ -156,8 +174,8 @@ type recordKey struct {
 	model, tier, region string
 }
 
-// ReadLedger totals the JSON-line rows charged inside the range. Rows that are
-// not token rows from a reconciled provider are left out. A row whose
+// ReadLedger totals the JSON-line rows charged inside the range. Rows that
+// a reconciled provider's report does not hold are left out. A row whose
 // SubAccountId is null is read as fallbackCredential when one is given.
 func ReadLedger(rows io.Reader, within Range, fallbackCredential string) (*Ledger, error) {
 	return ReadLedgerWith(rows, within, LedgerOptions{Credential: fallbackCredential})
@@ -165,7 +183,10 @@ func ReadLedger(rows io.Reader, within Range, fallbackCredential string) (*Ledge
 
 // ReadLedgerWith is ReadLedger with every way a credential is read.
 func ReadLedgerWith(rows io.Reader, within Range, options LedgerOptions) (*Ledger, error) {
-	ledger := &Ledger{groups: map[Key]*ledgerGroup{}, crossings: map[account][]crossing{}, Gatewayed: map[string]int{}}
+	ledger := &Ledger{
+		groups: map[Key]*ledgerGroup{}, crossings: map[account][]crossing{},
+		searches: map[Key]daySearches{}, Gatewayed: map[string]int{},
+	}
 	seen := map[string]bool{}
 	decoder := json.NewDecoder(rows)
 	for number := 1; ; number++ {
@@ -201,10 +222,11 @@ func ReadLedgerWith(rows io.Reader, within Range, options LedgerOptions) (*Ledge
 	}
 }
 
-// reconciled reports whether a provider's report holds the row's tokens.
+// reconciled reports whether a provider's report holds the row's tokens, or
+// its web searches.
 func (r ledgerRow) reconciled() bool {
 	source, known := sources[r.ServiceProviderName]
-	if !known || r.SkuMeter.Informational() || r.ConsumedUnit != tokensUnit {
+	if !known || r.SkuMeter.Informational() || r.ConsumedUnit != tokensUnit && r.SkuMeter != focus.WebSearch {
 		return false
 	}
 	// A provider's model served by a cloud is billed by the cloud, and its
@@ -291,7 +313,7 @@ func (l *Ledger) add(row ledgerRow, options LedgerOptions) error {
 	if row.BillingCurrency != currency {
 		return fmt.Errorf("currency %q: list prices are in USD and currencies never mix", row.BillingCurrency)
 	}
-	tokens, err := decimal.Parse(row.ConsumedQuantity)
+	quantity, err := decimal.Parse(row.ConsumedQuantity)
 	if err != nil {
 		return fmt.Errorf("ConsumedQuantity: %w", err)
 	}
@@ -300,13 +322,21 @@ func (l *Ledger) add(row ledgerRow, options LedgerOptions) error {
 		return fmt.Errorf("ListCost: %w", err)
 	}
 	key := Key{sources[row.ServiceProviderName], credential, row.firstDay()}
+	measured := focus.CostBasis(row.tag(focus.TagCostBasis)) == focus.Measured
+	if row.SkuMeter == focus.WebSearch {
+		if measured {
+			held := l.searches[key]
+			l.searches[key] = daySearches{held.count.Add(quantity), held.list.Add(list)}
+		}
+		return nil
+	}
 	group := l.groups[key]
 	if group == nil {
 		group = newLedgerGroup()
 		l.groups[key] = group
 	}
 	group.upstream = group.upstream || upstream
-	group.tokens[row.SkuMeter] = group.tokens[row.SkuMeter].Add(tokens)
+	group.tokens[row.SkuMeter] = group.tokens[row.SkuMeter].Add(quantity)
 	priced := priceKey{row.model(), row.tier(), row.region(), row.SkuMeter}
 	if !slices.Contains(group.skus[priced], row.SkuPriceID) {
 		group.skus[priced] = append(group.skus[priced], row.SkuPriceID)
@@ -314,12 +344,12 @@ func (l *Ledger) add(row ledgerRow, options LedgerOptions) error {
 	if row.tag(focus.TagAssumedTTL) != "" || strings.Contains(row.ChargeDescription, lifetimeAssumedNote) {
 		group.assumedLifetime = true
 	}
-	if focus.CostBasis(row.tag(focus.TagCostBasis)) == focus.Measured {
+	if measured {
 		group.billed = true
 		group.list = group.list.Add(list)
 		group.classList[row.SkuMeter] = group.classList[row.SkuMeter].Add(list)
 		group.rows++
-		group.addMeasured(row, tokens)
+		group.addMeasured(row, quantity)
 	}
 	return nil
 }

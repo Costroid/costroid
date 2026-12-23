@@ -1,4 +1,4 @@
-// Package focus holds the Costroid FOCUS row, version 0.13, and its writer.
+// Package focus holds the Costroid FOCUS row, version 0.14, and its writer.
 package focus
 
 import (
@@ -24,7 +24,7 @@ const (
 	PricingDynamic  = "Dynamic"
 )
 
-// TokenClass is a value of SkuMeter.
+// TokenClass is a value of SkuMeter: a class of tokens, or WebSearch.
 type TokenClass string
 
 // The classes a row can carry.
@@ -38,6 +38,9 @@ const (
 	Output              TokenClass = "output"
 	ReasoningOutput     TokenClass = "reasoning_output"
 	CachedInputReported TokenClass = "cached_input_reported"
+	// WebSearch is the searches a request ran on its provider's own search
+	// tool. It counts requests and no tokens, so its row's units are its own.
+	WebSearch TokenClass = "web_search"
 )
 
 // Informational reports whether a class repeats tokens a billed class counts.
@@ -91,6 +94,9 @@ const (
 	TagResource      = "costroid/resource"
 	TagMonthlyChange = "costroid/monthly_change"
 	TagProject       = "costroid/project"
+	// TagSkuMonthlyChange, of tags/v0.9, is what the change adds to the
+	// resource's monthly cost at the row's own SKU.
+	TagSkuMonthlyChange = "costroid/sku_monthly_change"
 )
 
 // CostBasis is a value of costroid/cost_basis.

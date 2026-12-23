@@ -103,6 +103,8 @@ const (
 type counts struct {
 	input, output, cacheRead, reasoning int64
 	cacheWrite, write5m, write1h        int64
+	// searches is the web searches a sender of Costroid's own spans states.
+	searches int64
 	// inclusive means input already holds cache reads and writes.
 	inclusive bool
 	// exclusiveBelowCache reads an inclusive input as exclusive when the
@@ -297,6 +299,7 @@ func readStandard(r *record) (counts, bool, bool) {
 		cacheRead:  d.int(keyCacheRead),
 		cacheWrite: d.int(keyCacheWrite, keyCacheCreationOld),
 		reasoning:  d.int(keyReasoning, keyCodexReasoning),
+		searches:   d.int(focus.AttributeWebSearches),
 		inclusive:  true,
 	}, true, d.ok
 }
@@ -450,6 +453,7 @@ func (u *Usage) applyCounts(c counts) bool {
 	u.add(focus.Output, c.output)
 	u.add(focus.ReasoningOutput, c.reasoning)
 	u.add(focus.CachedInputReported, c.cacheRead)
+	u.add(focus.WebSearch, c.searches)
 	u.Notes = append(u.Notes, c.notes...)
 	if u.Dialect == OpenCode {
 		u.Notes = append(u.Notes, "OpenCode telemetry reports no cache writes, so any are counted as uncached input")

@@ -51,8 +51,11 @@ func (r row) line(t *testing.T) string {
 	t.Helper()
 	rowCounter++
 	unit := "Tokens"
-	if r.class.Informational() {
+	switch {
+	case r.class.Informational():
 		unit = "Informational Tokens"
+	case r.class == focus.WebSearch:
+		unit = "Requests"
 	}
 	var credential any
 	if r.credential != "" {

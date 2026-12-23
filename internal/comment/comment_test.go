@@ -38,13 +38,21 @@ var update = flag.Bool("update", false, "rewrite docs/comment-example.md and the
 // million, so its own arithmetic holds whatever cost says.
 type rowFields struct {
 	currency, cost, basis, attribution, enforcement, agent, model, priceID, description string
+	// searches is how many web searches the row counts, zero on a row of
+	// tokens.
+	searches int64
 }
 
 func sampleFields() rowFields {
-	return rowFields{"USD", "0.1", "measured", "exact", "wrapper-watchdog", "codex", "gpt-5.5", "openai:gpt-5.5:global:standard:output", "gpt-5.5 output tokens"}
+	return rowFields{"USD", "0.1", "measured", "exact", "wrapper-watchdog", "codex", "gpt-5.5", "openai:gpt-5.5:global:standard:output", "gpt-5.5 output tokens", 0}
 }
 
 func (f rowFields) line() string {
+	if f.searches > 0 {
+		count := decimal.FromInt(f.searches)
+		return fmt.Sprintf(`{"BillingCurrency":%q,"ListCost":%q,"ListUnitPrice":"10","PricingQuantity":%q,"PricingUnit":"1000 Requests","ConsumedQuantity":%q,"SkuMeter":"web_search","SkuPriceId":"anthropic:fee:web-search","ChargeDescription":%q,"x_CostroidCatalogVersion":"0.1.0","Tags":{"costroid/cost_basis":%q,"costroid/attribution_grade":%q,"costroid/enforcement_grade":%q,"costroid/agent":%q,"costroid/model":%q}}`,
+			f.currency, f.cost, count.DivPow10(3), count, f.description, f.basis, f.attribution, f.enforcement, f.agent, f.model)
+	}
 	return fmt.Sprintf(`{"BillingCurrency":%q,"ListCost":%q,"ListUnitPrice":%q,"PricingQuantity":"1","PricingUnit":"1000000 Tokens","ConsumedQuantity":"1000000","SkuMeter":"output","SkuPriceId":%q,"ChargeDescription":%q,"x_CostroidCatalogVersion":"0.1.0","Tags":{"costroid/cost_basis":%q,"costroid/attribution_grade":%q,"costroid/enforcement_grade":%q,"costroid/agent":%q,"costroid/model":%q,"team":7}}`,
 		f.currency, f.cost, f.cost, f.priceID, f.description, f.basis, f.attribution, f.enforcement, f.agent, f.model)
 }

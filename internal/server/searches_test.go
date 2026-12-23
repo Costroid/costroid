@@ -2,6 +2,7 @@ package server
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/Costroid/costroid/internal/decimal"
@@ -29,5 +30,31 @@ func TestServeKeepsTheWebSearchesARowLeavesOut(t *testing.T) {
 		if searches.Count != want || stored.ListCost.String() != "20" {
 			t.Errorf("%q is stored as %q, at USD %s", description, stored.ChargeDescription, stored.ListCost)
 		}
+	}
+}
+
+// TestServePricesARowOfWebSearches sends a request's searches as a row. Serve
+// prices them itself, by the catalog's fee, whatever the row says they cost,
+// and a provider whose sheet states no price for a search is refused by name.
+func TestServePricesARowOfWebSearches(t *testing.T) {
+	sent := row("req-1", focus.WebSearch, 3)
+	sent["ChargeDescription"] = "claude-opus-5-5 web searches"
+	sent["ConsumedUnit"], sent["SkuPriceId"], sent["ListCost"] = "Requests", "anthropic:fee:web-search", "9"
+	w, ledger := memoryWorld(t)
+	w.rows(w.token(), lines(t, sent)).want(t, http.StatusOK)
+	stored := ledger.only(t, tenantA).Row
+	if stored.ListCost.String() != "0.03" || stored.EffectiveCost.String() != "0.03" || stored.ConsumedUnit != "Requests" ||
+		stored.PricingQuantity.String() != "0.003" || stored.SkuPriceID != "anthropic:fee:web-search" ||
+		stored.ChargeDescription != "claude-opus-5-5 web searches" {
+		t.Errorf("stored %+v", stored)
+	}
+
+	unpriced := row("req-2", focus.WebSearch, 3)
+	unpriced["SkuId"] = "google/gemini-3.5-flash/web_search"
+	tags(unpriced)[focus.TagModel] = "gemini-3.5-flash"
+	answer := w.rows(w.token(), lines(t, unpriced))
+	answer.want(t, http.StatusUnprocessableEntity)
+	if !strings.Contains(string(answer.body), "The catalog has no price for this row's web searches.") {
+		t.Errorf("the refusal reads %s", answer.body)
 	}
 }

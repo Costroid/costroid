@@ -342,6 +342,9 @@ func (c comparison) row(key Key) (Row, error) {
 		row.Notes = append(row.Notes, "a price the report implies missed the catalog past the report's last stated digit: this is a defect")
 	}
 	row.Notes = append(row.Notes, dollarNotes...)
+	if searches, held := c.ledger.searches[key]; held {
+		row.Notes = append(row.Notes, searches.note())
+	}
 	rounding := row.Rounding()
 	for _, held := range rounding.Classes {
 		row.Notes = append(row.Notes, roundingNote(row.Dollars, held, rounding))

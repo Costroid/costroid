@@ -10,7 +10,7 @@ The rows file is the one `costroid run --out` or `costroid ingest-run --out` wro
 
 ## What a span holds
 
-A span is named `chat <model>`, of kind client, and runs from the request's `ChargePeriodStart` to its `ChargePeriodEnd`, in whole seconds. The rows of one request, one per token class, make one span.
+A span is named `chat <model>`, of kind client, and runs from the request's `ChargePeriodStart` to its `ChargePeriodEnd`, in whole seconds. The rows of one request, one per token class and one for its web searches, make one span.
 
 | Attribute | Value |
 | --------- | ----- |
@@ -20,6 +20,7 @@ A span is named `chat <model>`, of kind client, and runs from the request's `Cha
 | `gen_ai.usage.input_tokens` | Every input token: uncached, cache read and cache write |
 | `gen_ai.usage.output_tokens` | Output tokens |
 | `gen_ai.usage.cache_read.input_tokens`, `gen_ai.usage.cache_write.input_tokens`, `gen_ai.usage.reasoning.output_tokens` | Set when not zero. The cache write count sums every lifetime |
+| `costroid.web_searches` | The web searches the provider ran for the request, set when not zero. Their cost is in `costroid.cost.amount`. In no release yet: this is on `main`, after 1.0.0-alpha.51. |
 | `gen_ai.conversation.id`, `gen_ai.agent.name`, `gen_ai.agent.version` | The rows' session, agent and agent version |
 | `vcs.repository.url.full`, `vcs.change.id`, `vcs.ref.head.revision`, `cicd.pipeline.run.id` | The repository, pull request, head commit and CI run the rows name |
 | `focus.workload.id` | The workload the rows name in `costroid/workload`, else their agent. |
@@ -83,7 +84,7 @@ A protocol, timeout or compression the specification does not define draws a war
 
 An agent that sends its own telemetry to the same backend states the same tokens there. Filter on `service.name` before adding token counts up.
 
-`costroid serve` reads these spans at `/otlp/v1/traces`: their token counts, `costroid.cost.basis`, `costroid.enforcement_grade` and the two [FOCUS keys](#the-focus-keys). It reprices every request from its own catalog and never reads the amount. A span carries no provider request id, so a request whose rows the same ledger already took counts twice. Send a run to a ledger one way, its rows or its spans. [`docs/serve.md`](serve.md) says how `serve` reads OTLP.
+`costroid serve` reads these spans at `/otlp/v1/traces`: their token counts, `costroid.web_searches`, `costroid.cost.basis`, `costroid.enforcement_grade` and the two [FOCUS keys](#the-focus-keys). It reprices every request from its own catalog and never reads the amount. A span carries no provider request id, so a request whose rows the same ledger already took counts twice. Send a run to a ledger one way, its rows or its spans. [`docs/serve.md`](serve.md) says how `serve` reads OTLP.
 
 `serve` reads a span from a sender it has no dialect for as the GenAI convention asks: the cache reads and writes "SHOULD be included in `gen_ai.usage.input_tokens`" ([attribute registry](https://opentelemetry.io/docs/specs/semconv/registry/attributes/gen-ai/), semantic conventions v1.41.0, retrieved 2026-11-12). A span whose cache counts pass its input can only come from a sender that leaves them out, as Anthropic's API reports input. `serve` reads that input as uncached and keeps the cache counts, and each of the request's rows says so. Such a sender whose input is above its cache counts cannot be told apart from one that follows the convention, and its figure reads low.
 

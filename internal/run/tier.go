@@ -80,12 +80,13 @@ func (b rowBuilder) tokensFigure(request adapter.Request) (*decimal.Decimal, str
 		return nil, "", nil
 	}
 	words := "USD " + stated.String()
-	searches, err := b.webSearches(request)
-	if err != nil || searches.Cost().Sign() == 0 {
+	price, err := b.searchPrice(request)
+	if err != nil || price == nil || price.ListUnitPrice.Sign() == 0 {
 		return stated, words, err
 	}
-	tokens := stated.Sub(searches.Cost())
-	return &tokens, words + " less USD " + searches.Cost().String() + " for its web searches", nil
+	searches := price.ListUnitPrice.Mul(focus.PricingQuantity(focus.WebSearch, decimal.FromInt(request.WebSearches)))
+	tokens := stated.Sub(searches)
+	return &tokens, words + " less USD " + searches.String() + " for its web searches", nil
 }
 
 // tiered is what an entry's billed tokens come to at the context tier its
