@@ -59,8 +59,6 @@ When `COSTROID_PLATFORM_PROOF` is empty, `connect` stops and prints the audience
 
 ### Two tokens on GitLab
 
-> In no release yet: this is on `main`, after 1.0.0-alpha.49.
-
 The template's `costroid:export` sends the rows with the token `costroid:connect` binds with, and one token is enough. To keep `installations:write` out of the pipelines of merge requests, make two:
 
 1. A token with `identity:read`, `installations:write` and `merges:write`, as `COSTROID_PLATFORM_TOKEN` with the environment scope `costroid-connect`. `costroid:connect` and `costroid:merged` read it. Protect this variable, since both run on the default branch.

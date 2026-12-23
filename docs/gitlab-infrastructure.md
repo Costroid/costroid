@@ -1,7 +1,5 @@
 # Price infrastructure on each merge request
 
-> In no release yet: this is on `main`, after 1.0.0-alpha.49.
-
 With `COSTROID_AGENT` set to `none`, the GitLab template [`recipes/gitlab-ci.yml`](../recipes/gitlab-ci.yml) prices the infrastructure a merge request changes and posts one note: what the month will cost, and what the change adds. It reads a Terraform or OpenTofu plan, a Pulumi preview, a CloudFormation change set or a Bicep what-if. It runs no coding agent, reads no model key and deploys nothing.
 
 - [A first figure](#a-first-figure) starts from an empty project and needs no cloud account.

@@ -27,7 +27,7 @@ The row and its tags each have a contract, published in [Costroid/costroid-schem
 
 [Costroid Platform](#costroid-platform) says which version `costroid export` sends by.
 
-A batch by `integration/v0.13` holds the rows as the file states them, but for the claim each row makes. A batch by `integration/v0.12` holds them without the column `ResourceId`, and export says how many rows lost an id. A batch by `integration/v0.10` holds them without it too, and without `costroid/resource`, `costroid/monthly_change` and `costroid/project`, which only `tags/v0.8` defines, and export says how many rows lost one. The release 1.0.0-alpha.49 writes no such tag and sends by `integration/v0.10`. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+A batch by `integration/v0.13` holds the rows as the file states them, but for the claim each row makes. A batch by `integration/v0.12` holds them without the column `ResourceId`, and export says how many rows lost an id. A batch by `integration/v0.10` holds them without it too, and without `costroid/resource`, `costroid/monthly_change` and `costroid/project`, which only `tags/v0.8` defines, and export says how many rows lost one. The release 1.0.0-alpha.49 writes no such tag and sends by `integration/v0.10`.
 
 A batch by a version before `integration/v0.10` lacks that column and those three tags too, and differs in three more ways:
 
@@ -150,8 +150,6 @@ On GitLab CI, the template's `costroid:connect` job does the same in a scheduled
 The job takes its proof through `id_tokens`, as `COSTROID_PLATFORM_PROOF`, with that audience. It runs in `.post`, and GitLab's [CI/CD YAML reference](https://docs.gitlab.com/ci/yaml/) states, read 2026-11-08: "If a pipeline contains only jobs in the `.pre` or `.post` stages, it does not run." So the scheduled pipeline needs one job of yours in another stage. Add a daily pipeline schedule on the default branch, and keep that branch protected.
 
 ### From the GitLab template
-
-> In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
 The job `costroid:export` sends the rows of each merge request, an agent's run or [an infrastructure estimate](gitlab-infrastructure.md), once `COSTROID_PLATFORM_URL` is set. It reads the same token as `costroid:connect`, from the same environment, so [the variables that bind the namespace](#bind-the-owner) are all it needs. The token carries `rows:write` beside `identity:read` and `installations:write`, and `merges:write` for [the merge facts](#on-gitlab-ci).
 
@@ -343,8 +341,6 @@ costroid merged --dry-run
 ```
 
 #### On GitLab CI
-
-> In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
 The template's job `costroid:merged` sends the merge facts from a project on gitlab.com. It runs on each push to the default branch, under the same three variables as `costroid:connect`, which [Bind the owner](#bind-the-owner) lists. Give the token `merges:write` beside its other scopes. There is nothing else to set up: the job asks GitLab with its own `CI_JOB_TOKEN`, which may read a commit's merge requests ([CI/CD job token](https://docs.gitlab.com/ci/jobs/ci_job_token/), read 2026-12-23).
 
