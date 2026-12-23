@@ -1,0 +1,82 @@
+package main
+
+import (
+	"path/filepath"
+	"strings"
+	"testing"
+
+	costroid "github.com/Costroid/costroid"
+)
+
+// TestDoctorHoldsThePlansSettingsToTheRepository runs doctor on what init wrote
+// for each kind of plan, on GitHub and on GitLab. It names a path that the
+// repository does not hold and a name that is still the example's, and is
+// silent once each is set, in the template or in the pipeline around it.
+func TestDoctorHoldsThePlansSettingsToTheRepository(t *testing.T) {
+	for _, c := range []struct {
+		host, file string
+		warns      []string
+		set        [][2]string
+	}{
+		{githubHost, "stacks/main.tf", []string{"sets TF_DIRECTORY to infra, which this repository does not hold"}, [][2]string{{"TF_DIRECTORY: infra", "TF_DIRECTORY: stacks"}}},
+		{githubHost, "infra/main.tf", nil, nil},
+		{githubHost, "Pulumi.yaml", []string{"still sets PULUMI_STACK to my-organization/my-project/my-stack, the example's"}, [][2]string{{"my-organization/my-project/my-stack", "example/shop/dev"}}},
+		{githubHost, "infra/main.bicep", []string{"sets BICEP_PARAMETERS to infra/main.bicepparam, which this repository does not hold", "still sets AZURE_RESOURCE_GROUP to my-resource-group, the example's"},
+			[][2]string{{"BICEP_PARAMETERS: infra/main.bicepparam", "BICEP_PARAMETERS: infra/main.bicep"}, {"AZURE_RESOURCE_GROUP: my-resource-group", "AZURE_RESOURCE_GROUP: shop"}}},
+		{githubHost, "cdk.json", []string{"sets TEMPLATE_FILE to template.yaml, which this repository does not hold", "still sets STACK_NAME to my-stack, the example's"},
+			[][2]string{{"TEMPLATE_FILE: template.yaml", "TEMPLATE_FILE: cdk.json"}, {"STACK_NAME: my-stack", "STACK_NAME: shop"}}},
+		{gitlabHost, "stacks/main.tf", []string{"sets TF_DIRECTORY to infra, which this repository does not hold"}, [][2]string{{"TF_DIRECTORY: infra", "TF_DIRECTORY: stacks"}}},
+		{gitlabHost, "Pulumi.yaml", []string{"still sets PULUMI_STACK to my-organization/my-project/my-stack, the example's"}, [][2]string{{"my-organization/my-project/my-stack", "example/shop/dev"}}},
+	} {
+		t.Run(c.host+" "+c.file, func(t *testing.T) {
+			root := doctorRepository(t, map[string]string{c.file: ""})
+			if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, c.host, "--agent", noAgent); code != 0 {
+				t.Fatalf("init exited %d: %s", code, stderr)
+			}
+			warned := func() (warnings []string) {
+				_, stdout, _ := runDoctor(t, root, ghHost("", ""))
+				for line := range strings.Lines(stdout) {
+					if rest, ok := strings.CutPrefix(line, "warn: "+initOut[c.host]+" "); ok && strings.Contains(rest, "set it to your own") {
+						warnings = append(warnings, rest)
+					}
+				}
+				return warnings
+			}
+			got := warned()
+			if len(got) != len(c.warns) {
+				t.Fatalf("doctor warns %q, want %d warnings", got, len(c.warns))
+			}
+			for i, want := range c.warns {
+				if !strings.HasPrefix(got[i], want) {
+					t.Errorf("doctor warns %q, want %q", got[i], want)
+				}
+			}
+			file := filepath.Join(root, filepath.FromSlash(initOut[c.host]))
+			written := readFile(t, file)
+			for _, set := range c.set {
+				if strings.Count(written, set[0]) != 1 {
+					t.Fatalf("the file holds %q %d times", set[0], strings.Count(written, set[0]))
+				}
+				written = strings.Replace(written, set[0], set[1], 1)
+			}
+			writeFile(t, file, written)
+			if left := warned(); left != nil {
+				t.Errorf("doctor still warns %q", left)
+			}
+		})
+	}
+}
+
+// TestDoctorLeavesASettingThePipelineSets has .gitlab-ci.yml set the directory
+// in the template's place, as the guide shows.
+func TestDoctorLeavesASettingThePipelineSets(t *testing.T) {
+	root := doctorRepository(t, map[string]string{"stacks/main.tf": ""})
+	if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, gitlabHost, "--agent", noAgent); code != 0 {
+		t.Fatalf("init exited %d: %s", code, stderr)
+	}
+	file := filepath.Join(root, gitlabCI)
+	writeFile(t, file, readFile(t, file)+"\ncostroid:terraform:\n  variables:\n    TF_DIRECTORY: stacks\n")
+	if _, stdout, _ := runDoctor(t, root, ghHost("", "")); strings.Contains(stdout, "TF_DIRECTORY") {
+		t.Errorf("doctor speaks of a directory the pipeline sets:\n%s", stdout)
+	}
+}

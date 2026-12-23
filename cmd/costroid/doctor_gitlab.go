@@ -221,13 +221,14 @@ func templatePinLines(template installTemplate, on string) []finding {
 }
 
 // gitlabVariableLines say what doctor does not read on GitLab: the CI/CD
-// variables, which no gh lists.
-func gitlabVariableLines(templates []installTemplate) []finding {
+// variables, which no gh lists. With no agent it checks what the plan's job
+// states first.
+func gitlabVariableLines(root string, templates []installTemplate) []finding {
 	if len(templates) == 0 {
 		return nil
 	}
 	if templates[0].agent == noAgent {
-		return []finding{ok("on GitLab doctor reads no CI/CD variables; the template needs your cloud's credential scoped to the environment costroid-plan and %s to costroid-report, as https://docs.costroid.com/gitlab-infrastructure says", gitLabTokenVariable)}
+		return append(gitlabSettingLines(root, templates[0]), ok("on GitLab doctor reads no CI/CD variables; the template needs your cloud's credential scoped to the environment costroid-plan and %s to costroid-report, as https://docs.costroid.com/gitlab-infrastructure says", gitLabTokenVariable))
 	}
 	key := gitlabKeys[templates[0].agent]
 	if key == "" {
