@@ -28,6 +28,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 - **`costroid serve` stops at start, with exit 2, on a `--gitlab-host` that no token could match**: one with a scheme, a port or a path, `github.com`, or an issuer that two hosts share. It used to start and refuse each token. [`docs/serve.md`](docs/serve.md#a-gitlab-on-another-port-path-or-issuer) shows how to state a port or a path.
 - On GitLab.com, `costroid:merged` in the new template also runs on a schedule and on a start by hand on the default branch. It needs no new token or scope.
+- On a GitLab you run, a project that already sets `COSTROID_PLATFORM_URL` and `COSTROID_PLATFORM_AUDIENCE` now sends its rows and merges, once an administrator has added the server on Costroid Platform. Until then the jobs warn and the pipeline passes.
 
 ### What you can now do
 
@@ -35,7 +36,8 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - **See fewer free resources named as unknown.** 2,261 types are known to have no charge of their own, up from 2,242. On Azure the maintenance windows of an AKS cluster and the sign-in settings of a container app are among them.
 - **Price a Google Cloud plan whose provider states no region.** Most published modules leave the region out, and every resource that did not state its own was named as not priced. What has one price in the whole world, such as a secret, a topic or a global address, is now priced. A part that needs the region is named with what is missing. The same holds for AWS services with one price worldwide, such as Route 53 and CloudFront.
 - **See which project's estimate is missing.** When a pull request changes several Terraform projects and one plan fails, the comment names that project if each `costroid infra estimate` has a `--project`. The Atlantis recipe gives one.
-- **Show the merged share of a GitLab.com project on Costroid Platform.** `costroid:merged` now also sends which merge requests closed without a merge in the past 14 days. Set `COSTROID_SINCE` for one start by hand to read further back. The platform marks these closures as unverified. [`docs/export.md`](docs/export.md#on-gitlab-ci) has the details.
+- **Show the merged share of a GitLab.com project on Costroid Platform.** `costroid:merged` now also sends which merge requests closed without a merge in the past 14 days. Set `COSTROID_SINCE` for one start by hand to read further back. The job's ID token goes with them. [`docs/export.md`](docs/export.md#on-gitlab-ci) has the details.
+- **Send rows and merges from a GitLab you run to Costroid Platform.** An administrator adds the server once, by its host, on the CI integration page. It needs no proof and no daily job, and the platform never calls your GitLab. With the server's public keys pasted there too, a merge reads "Verified by your GitLab". [`docs/connect.md`](docs/connect.md#on-a-gitlab-you-run) has the steps.
 - **Sign in to `costroid serve` from a GitLab on another port, under a path or with an issuer of its own**, with `--gitlab-host gitlab.example.com=https://gitlab.example.com:8443`.
 
 ### Fixed
@@ -44,13 +46,14 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - A PostgreSQL flexible server on Azure of a series that Azure prices by the vCore, such as `GP_Standard_D2s_v3`, had no compute price. It is now the size's vCores times that price, twice with high availability.
 - A PostgreSQL flexible server written with `azapi`, Bicep or Pulumi that states no storage size was left out whole. Now only its storage is.
 - A merge whose pipeline GitLab cancelled, because another push followed at once, had no merge fact. The next run of `costroid:merged` sends it.
+- A merge or a close that came after the job's token goes with the next run of `costroid merged`, which says how many wait. Costroid Platform refuses them under the earlier token.
 - The estimate said that a provider's region could not be resolved where the provider stated none.
 - With two `google` provider blocks in a plan, the first five global forwarding rules of a project were counted once for each block.
 - The estimate said that logs AWS services write to a log group have no price yet. They are priced on the flow log or the log delivery that sends them.
 
 ### Not proven yet
 
-- What 1.0.0-alpha.50 lists as not proven still stands. On a self-managed GitLab CE 19.5.1 the job of a schedule printed the right closures with `--dry-run`. Nobody has sent closures or a sweep from gitlab.com yet.
+- What 1.0.0-alpha.50 lists as not proven still stands. On a self-managed GitLab CE 19.5.1 the jobs sent an agent's rows, an infrastructure estimate, merges, closures and sweeps to a test instance of Costroid Platform. Nobody has sent closures or a sweep from gitlab.com yet.
 
 ## 1.0.0-alpha.50 (2026-12-23)
 
