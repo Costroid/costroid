@@ -1,0 +1,38 @@
+month 2026-12, 744 hours; before 0, after 51.2772
+aws_ecs_service.api
+  after vcpu: 744 Hours x 0.05 USD = 37.2 USD, ECSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after memory: 1488 Hours x 0.006 USD = 8.928 USD, ECSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the service's tasks send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_ecs_task_definition.agent
+  priced elsewhere tasks on instances: The definition leaves Fargate out, or states no CPU and memory for the whole task, so its tasks run on a cluster's own instances, which are priced as instances.
+aws_ecs_task_definition.api
+  after vcpu: 2 Hours x 0.05 USD = 0.1 USD, ECSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_task_hours is 2, from the usage file's aws_ecs_task_definition.api
+  after memory: 4 Hours x 0.006 USD = 0.024 USD, ECSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_task_hours is 2, from the usage file's aws_ecs_task_definition.api
+  left out public addresses and data transfer: AWS bills a public IPv4 address that a task is given for its hours, and the data the task sends out. Whoever starts the task decides on the address, so the definition does not tell.
+aws_ecs_task_definition.collector
+  free: https://docs.aws.amazon.com/AmazonECS/latest/APIReference/API_RegisterTaskDefinition.html
+aws_ecs_task_definition.crawl
+  after spot vcpu: 20 Hours x 0.05 USD = 1 USD, ECSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_spot_task_hours is 200, from the usage file's aws_ecs_task_definition.crawl, spot_price_percent is 40, from the usage file's aws_ecs_task_definition.crawl
+  after spot memory: 40 Hours x 0.006 USD = 0.24 USD, ECSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_spot_task_hours is 200, from the usage file's aws_ecs_task_definition.crawl, spot_price_percent is 40, from the usage file's aws_ecs_task_definition.crawl
+  after spot storage past 20 gb: 2000 GB-Hours x 0.0002 USD = 0.4 USD, ECSSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_spot_task_hours is 200, from the usage file's aws_ecs_task_definition.crawl
+  note on spot prices: AWS's price list holds no Spot price. The Spot tasks are priced at the regular Fargate price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  left out public addresses and data transfer: AWS bills a public IPv4 address that a task is given for its hours, and the data the task sends out. Whoever starts the task decides on the address, so the definition does not tell.
+aws_ecs_task_definition.nightly
+  after vcpu: 62 Hours x 0.04 USD = 2.48 USD, ECSSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_task_hours is 15.5, from the usage file's aws_ecs_task_definition.nightly
+  after memory: 124 Hours x 0.0048 USD = 0.5952 USD, ECSSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_task_hours is 15.5, from the usage file's aws_ecs_task_definition.nightly
+  after storage past 20 gb: 1550 GB-Hours x 0.0002 USD = 0.31 USD, ECSSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_task_hours is 15.5, from the usage file's aws_ecs_task_definition.nightly
+  left out public addresses and data transfer: AWS bills a public IPv4 address that a task is given for its hours, and the data the task sends out. Whoever starts the task decides on the address, so the definition does not tell.
+aws_ecs_task_definition.report
+  no fixed monthly charge
+  left out vcpu: fargate_task_hours is not set in the usage file, so the quantity is not known; the price is USD 0.05 per unit Hours
+  left out memory: fargate_task_hours is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out public addresses and data transfer: AWS bills a public IPv4 address that a task is given for its hours, and the data the task sends out. Whoever starts the task decides on the address, so the definition does not tell.
+aws_ecs_task_definition.sized_by_container
+  priced elsewhere tasks on instances: The definition leaves Fargate out, or states no CPU and memory for the whole task, so its tasks run on a cluster's own instances, which are priced as instances.
+aws_ecs_task_definition.windows
+  no fixed monthly charge
+  left out vcpu: fargate_task_hours is not set in the usage file, so the quantity is not known; the price is USD 0.06 per unit Hours
+  left out memory: fargate_task_hours is not set in the usage file, so the quantity is not known; the price is USD 0.007 per unit Hours
+  left out windows licence: fargate_task_hours is not set in the usage file, so the quantity is not known; the price is USD 0.052 per unit Hours
+  left out public addresses and data transfer: AWS bills a public IPv4 address that a task is given for its hours, and the data the task sends out. Whoever starts the task decides on the address, so the definition does not tell.

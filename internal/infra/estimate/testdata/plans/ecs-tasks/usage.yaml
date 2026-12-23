@@ -1,0 +1,9 @@
+version: 1
+resources:
+  aws_ecs_task_definition.nightly:
+    fargate_task_hours: 15.5
+  aws_ecs_task_definition.crawl:
+    fargate_spot_task_hours: 200
+    spot_price_percent: 40
+  aws_ecs_task_definition.api:
+    fargate_task_hours: 2

@@ -331,10 +331,17 @@ groups:
   - source:
       url: https://aws.amazon.com/ecs/pricing/
       retrieved: 2026-12-20
-      for: a task definition and a cluster's choice of capacity are free; the tasks are priced on the service that runs them
+      for: a cluster's choice of capacity is free; the tasks are priced on the service that runs them
       quote: "There is no additional charge for Amazon ECS orchestration."
     types:
       - aws_ecs_cluster_capacity_providers
+  - source:
+      url: https://docs.aws.amazon.com/AmazonECS/latest/APIReference/API_RegisterTaskDefinition.html
+      retrieved: 2026-12-23
+      for: only a definition with the network mode awsvpc runs on Fargate; the tasks of any other run on instances, which are priced as instances
+      quote: "For Amazon ECS tasks on Fargate, the `awsvpc` network mode is required."
+    unless: [network_mode=awsvpc]
+    types:
       - aws_ecs_task_definition
   - source:
       url: https://aws.amazon.com/kms/pricing/

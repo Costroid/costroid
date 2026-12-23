@@ -259,14 +259,20 @@ func (u *useReader) read() ([]UseMove, error) {
 			return nil, err
 		}
 		move := UseMove{Address: u.resource.Address, Type: cmp.Or(u.resource.WrittenAs(), u.resource.Type), Key: name}
+		starts, ends := cost[0].Sign() <= 0, cost[1].Sign() <= 0
+		if starts != ends {
+			if other, err := u.elsewhere(starts); err != nil || other {
+				return nil, err
+			}
+		}
 		switch {
 		case cost.none(), sure && about(cost[0], cost[1]):
 			continue
 		case !sure:
 			move.Price = focusfile.UsePriceVaries
-		case cost[0].Sign() <= 0:
+		case starts:
 			move.Price = focusfile.UsePriceStarts
-		case cost[1].Sign() <= 0:
+		case ends:
 			move.Price = focusfile.UsePriceEnds
 		default:
 			move.Price = focusfile.UsePriceMoves
@@ -278,6 +284,15 @@ func (u *useReader) read() ([]UseMove, error) {
 		return nil, nil
 	}
 	return out, nil
+}
+
+// elsewhere says another resource prices a part of this one on a side of the
+// change, as the instances that run a task do. A use that costs nothing here
+// then need not be free there.
+func (u *useReader) elsewhere(before bool) (bool, error) {
+	var noted []FromBill
+	unpriced, err := u.m.Unpriced(u.r.asks(u.o, u.m, providers[u.resource.Provider], u.resource, !before, &noted))
+	return slices.ContainsFunc(unpriced, func(part mapping.Unpriced) bool { return part.Elsewhere }), err
 }
 
 // stays says the use costs the same on both sides at a few, at a thousand and

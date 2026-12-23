@@ -25,7 +25,7 @@ bare/Table
   left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.35 per unit GB-Months
   note on free capacity and storage: AWS gives each account 25 units of read and of write capacity on provisioned Standard tables and 25 GB of Standard storage a month free in each Region. The estimate states the list price and takes nothing off for it.
 bare/Task
-  free: https://aws.amazon.com/ecs/pricing/
+  free: https://docs.aws.amazon.com/AmazonECS/latest/APIReference/API_RegisterTaskDefinition.html
 bare/Template
   priced on bare/Fleet, instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the resource that names it, such as an AWS::AutoScaling::AutoScalingGroup, an AWS::EC2::EC2Fleet or an AWS::EC2::Instance.
 bare/Web
