@@ -758,6 +758,18 @@ func inProject(project string, several bool) string {
 	return "in " + span(project) + ", "
 }
 
+// missingEstimate is how the verdict sentence opens when a figure stands within
+// its limit and another estimate is not there.
+const missingEstimate = "Not decided, because another estimate is missing"
+
+// estimateLacks says that the figures stand beside an estimate that failed and
+// that the verdict sentence does not say so. A reader would take them for the
+// whole, so the line that names the failure stands in the open.
+func (i Input) estimateLacks(sentence string) bool {
+	return i.EstimateNote != nil && i.EstimateNote.Reason != focusfile.ReasonUnchanged && len(i.Ledger.Infrastructure.Figures) > 0 &&
+		!strings.HasPrefix(sentence, missingEstimate)
+}
+
 // estimateUnavailable is the line that says an estimate the workflow named was
 // not there, and why, from the note's closed list. A note outside it is
 // dropped.

@@ -595,6 +595,11 @@ func previewReport(ctx context.Context, flags reportFlags, at time.Time, stdout,
 	err := previewRowsExist(flags)
 	if err == nil {
 		input := heldRowsInput(flags, stderr)
+		if flags.agentResult == "" && onlyEstimates(input) {
+			// A person who priced a plan ran no agent, and no job is said to
+			// have.
+			input = withAgentResult(input, noAgentRuns, stderr)
+		}
 		prices := sync.OnceValues(catalog.Load)
 		held := flags.rows
 		if input.Refused == nil {
@@ -602,6 +607,9 @@ func previewReport(ctx context.Context, flags reportFlags, at time.Time, stdout,
 		}
 		input.Installation = flags.installation
 		input.Amounts = comment.AmountsShown
+		if input.Refused == nil && input.Recorded == nil {
+			input.CheaperSettings = readCheaperSettings(readOpportunityNotes(flags.rows, stderr), heldCommentSettings(stderr), stderr)
+		}
 		input.Verdict = previewVerdict(ctx, held, input.State, at, stderr)
 		input.Preview = true
 		err = printPreview(stdout, stderr, input, flags.rows)
@@ -610,6 +618,32 @@ func previewReport(ctx context.Context, flags reportFlags, at time.Time, stdout,
 		return cli.Fail(stderr, err)
 	}
 	return 0
+}
+
+// onlyEstimates says that the rows a person previews are those of an estimate
+// alone, with no word of a run beside them.
+func onlyEstimates(input comment.Input) bool {
+	return input.State == comment.NoRows && input.RunReason == "" && input.AgentError == "" && input.ReaderLine == "" && input.Refused == nil &&
+		len(input.Ledger.Infrastructure.Figures) > 0
+}
+
+// heldCommentSettings are the comment settings of the costroid.yml in the
+// working directory, and nil when it does not read, which turns the cheaper
+// settings off as a report does.
+func heldCommentSettings(stderr io.Writer) *comment.Config {
+	data, err := os.ReadFile(configFile)
+	if errors.Is(err, fs.ErrNotExist) {
+		return &comment.Config{}
+	}
+	var settings comment.Config
+	if err == nil {
+		settings, _, err = comment.ParseConfig(data)
+	}
+	if err != nil {
+		fmt.Fprintf(stderr, "costroid: warning: no cheaper setting is stated: %v\n", err)
+		return nil
+	}
+	return &settings
 }
 
 // printPreview prints the comment on standard output and nothing else there,

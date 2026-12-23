@@ -211,6 +211,19 @@ func TestADirectoryOfEstimatesIsOneReport(t *testing.T) {
 	if strings.Contains(comment, "Within budget") || !strings.Contains(comment, "Not decided, because another estimate is missing") || !strings.Contains(comment, "The plan ended in an error") {
 		t.Errorf("a missing project reads as\n%s", comment)
 	}
+	if open, _, _ := strings.Cut(comment, "<details>"); strings.Contains(open, "Another infrastructure estimate") {
+		t.Errorf("the comment says twice that a project is missing:\n%s", open)
+	}
+	// With no limit the title states the sum alone, so a line under it says
+	// that a project is missing from it.
+	if err := os.Remove(configFile); err != nil {
+		t.Fatal(err)
+	}
+	comment, _ = previewed(t, directory)
+	if open, _, _ := strings.Cut(comment, "<details>"); !strings.Contains(open, "USD 733.44 for 2026-12") || strings.Count(comment, "\nAnother infrastructure estimate: ") != 1 ||
+		!strings.Contains(open, "\nAnother infrastructure estimate: not available (the plan ended in an error") {
+		t.Errorf("with no limit a missing project reads as\n%s", open)
+	}
 	// The missing one alone, as when every project's plan failed.
 	alone := t.TempDir()
 	done(t, missingPlan(filepath.Join(alone, "9.jsonl"))...)

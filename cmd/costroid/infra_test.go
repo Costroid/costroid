@@ -278,7 +278,7 @@ func TestTheInfrastructureBudgetHoldsARunWithNoAgentRows(t *testing.T) {
 		if err := os.WriteFile("costroid.yml", []byte(config), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		if code, body, stderr := execute(t, "report", "--rows", tc.rows, "--preview"); code != 0 || !strings.Contains(body, tc.want) {
+		if code, body, stderr := execute(t, "report", "--rows", tc.rows, "--preview", "--agent-result", "failure"); code != 0 || !strings.Contains(body, tc.want) {
 			t.Errorf("%s under a budget of USD %s: exit %d, no %q in:\n%s%s", tc.rows, tc.budget, code, tc.want, body, stderr)
 		}
 	}

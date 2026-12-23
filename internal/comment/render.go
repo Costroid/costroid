@@ -715,7 +715,12 @@ func (i Input) view() view {
 	if result.Infrastructure != nil {
 		result.besideHolds, estimate = append(result.besideHolds, "infrastructure figures"), ""
 	}
-	result.setBeside(estimate, i.estimateUnavailable())
+	switch line := i.estimateUnavailable(); {
+	case line != "" && i.estimateLacks(sentence):
+		result.InfrastructureLines = append(result.InfrastructureLines, line)
+	default:
+		result.setBeside(estimate, line)
+	}
 	result.Opportunities = append(i.opportunityParagraphs(shown), i.cheaperParagraphs(shown)...)
 	result.Receipt = i.receiptLine(shown)
 	result.setBeside(receiptHolds, result.Receipt)
