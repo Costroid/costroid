@@ -97,6 +97,9 @@ type Stub struct {
 	FilesAt map[string]map[string]string
 	// Branches maps a branch to the commit at its head.
 	Branches map[string]string
+	// Held maps a commit to those its history holds beside itself. A
+	// comparison finds every other commit one ahead of it.
+	Held map[string][]string
 	// Statuses are the statuses of every commit, oldest first.
 	Statuses []CommitStatus
 	// Pulls are the repository's pull requests. The list of a commit's pull
@@ -229,6 +232,13 @@ func (s *Stub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.listPulls(w, r)
 	case r.Method == http.MethodGet && strings.Contains(path, "/commits/") && strings.HasSuffix(path, "/branches-where-head"):
 		s.listBranchesAt(w, path)
+	case r.Method == http.MethodGet && strings.Contains(path, "/compare/"):
+		base, head, _ := strings.Cut(path[strings.LastIndex(path, "/")+1:], "...")
+		ahead := 1
+		if head == base || slices.Contains(s.Held[base], head) {
+			ahead = 0
+		}
+		s.answer(w, map[string]any{"ahead_by": ahead})
 	case r.Method == http.MethodPost && strings.HasSuffix(path, "/check-runs"):
 		s.postCheck(w, body)
 	case r.Method == http.MethodPatch && strings.Contains(path, "/check-runs/"):

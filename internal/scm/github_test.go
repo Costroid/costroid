@@ -270,6 +270,30 @@ func TestBranchesAtNamesEveryBranchWhoseHeadIsTheCommit(t *testing.T) {
 	}
 }
 
+func TestHoldsReadsWhetherACommitIsAheadOfAnother(t *testing.T) {
+	stub := scmtest.New(t)
+	stub.Held = map[string][]string{sampleSHA: {movedSHA}}
+	host := adapter(t, stub)
+	for _, c := range []struct {
+		head, commit string
+		held         bool
+	}{{sampleSHA, movedSHA, true}, {sampleSHA, sampleSHA, true}, {movedSHA, sampleSHA, false}} {
+		if held, err := host.Holds(context.Background(), c.head, c.commit); err != nil || held != c.held {
+			t.Errorf("%s holds %s: %t, %v", c.head, c.commit, held, err)
+		}
+	}
+	if !strings.HasSuffix(stub.Requests[0], "/compare/"+sampleSHA+"..."+movedSHA+"?per_page=1&page=2") {
+		t.Errorf("request = %s", stub.Requests[0])
+	}
+	if _, err := host.Holds(context.Background(), "main", sampleSHA); err == nil {
+		t.Error("a ref that is not a SHA was compared")
+	}
+	stub.Fail["GET /repos/example/widgets/compare/"] = http.StatusNotFound
+	if _, err := host.Holds(context.Background(), sampleSHA, movedSHA); !errors.As(err, new(*scm.StatusError)) {
+		t.Errorf("a refused comparison: %v", err)
+	}
+}
+
 func TestReadFileDecodesTheFileAndNamesAMissingOne(t *testing.T) {
 	stub := scmtest.New(t)
 	stub.Files["costroid.yml"] = "comment:\n  show_cost: false\n"

@@ -44,6 +44,7 @@ const (
 	gitLabTokenVariable  = "COSTROID_GITLAB_TOKEN"
 	agentResultVariable  = "COSTROID_AGENT_RESULT"
 	planResultVariable   = "COSTROID_PLAN_RESULT"
+	agentBranchVariable  = "COSTROID_AGENT_BRANCH"
 	// refusedVariable and refusedCountVariable carry what the action's
 	// install found in a costroid-rows artifact it refused.
 	refusedVariable      = "COSTROID_ARTIFACT_REFUSED"
@@ -63,8 +64,8 @@ var rowIDPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
 var errNoCISystem = cli.Stopped("report refused: none of GitHub Actions, GitLab CI and Azure Pipelines was detected", "report posts from a job of one of them.", "On another build system, state the pull request with --pull-request and --commit.", "Run costroid report --preview --rows FILE to print the comment here.")
 
 // reportEvent is the GitHub event of a push to a pull request. Report posts on
-// it and on the events of a person who writes on one, which isWrittenEvent
-// names. On any other event the event file names no pull request, and
+// it and on the events of a person who writes on one or on an issue, which
+// isPersonEvent names. On any other event the event file names no pull request, and
 // GITHUB_SHA can be the default branch's last commit, so a check would land on
 // a commit the run did not review.
 const reportEvent = "pull_request"
@@ -73,12 +74,12 @@ const reportEvent = "pull_request"
 // event it posts on.
 func eventRefusal(eventName string) string {
 	switch {
-	case eventName == reportEvent, isWrittenEvent(eventName):
+	case eventName == reportEvent, isPersonEvent(eventName):
 		return ""
 	case eventName == followUpTrigger:
 		return "not posted: report posts on a pull request's own events, and a workflow_run job posts through costroid follow-up"
 	}
-	return fmt.Sprintf("not posted: report posts on the pull_request event and on a comment or a review on a pull request, and this run's event is %q. "+
+	return fmt.Sprintf("not posted: report posts on the pull_request event, on a comment or a review on a pull request, and for a run that an issue starts, and this run's event is %q. "+
 		"https://docs.costroid.com/existing-workflow says how to report from the workflow you have", eventName)
 }
 
@@ -380,7 +381,7 @@ func reportCommand(ctx context.Context, args []string, std stdio) int {
 	}
 	event := os.Getenv("GITHUB_EVENT_NAME")
 	written := writtenPull{}
-	onWritten := system == cicontext.GitHubActions && isWrittenEvent(event)
+	onWritten := system == cicontext.GitHubActions && isPersonEvent(event)
 	if onWritten {
 		if written, err = readWrittenPull(event, os.Getenv("GITHUB_EVENT_PATH")); err != nil {
 			fmt.Fprintf(stderr, "costroid: not posted: %s\n", cli.Plain(err))
@@ -389,7 +390,11 @@ func reportCommand(ctx context.Context, args []string, std stdio) int {
 	}
 	input := rowsInput(flags, stderr)
 	if onWritten && leftNothing(input) {
-		fmt.Fprintf(stderr, "costroid: not posted: %s\n", cli.Plain(errCommentNoRows))
+		why := errCommentNoRows
+		if written.onIssue {
+			why = errIssueNoRows
+		}
+		fmt.Fprintf(stderr, "costroid: not posted: %s\n", cli.Plain(why))
 		return 0
 	}
 	var target reportTarget
@@ -403,7 +408,11 @@ func reportCommand(ctx context.Context, args []string, std stdio) int {
 			input = withPlanMissing(input, flags.planEnd(), focusfile.ReasonPlanFailed, focusfile.ReasonNoFile)
 		}
 		target, err = targetFromEnvironment(ctx, system, flags, stderr)
-		if onWritten && err == nil {
+		switch {
+		case err != nil || !onWritten:
+		case written.onIssue:
+			target.pull, err = bindAgentBranch(ctx, target.host, written)
+		default:
 			target.pull, err = bindWrittenPull(ctx, target.host, event, written, os.Getenv("GITHUB_REPOSITORY"))
 			if err == nil {
 				target.earlier, err = readEarlier(ctx, target.host, target.pull.head, unplanned)
@@ -994,7 +1003,7 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 		input.CheaperSettings = readCheaperSettings(notes, settings, stderr)
 		input.AvoidableCharges = readAvoidableCharges(notes, settings, stderr)
 	}
-	commits := policy.Commits{Base: pull.settingsRef(), Head: pull.head, PullRequest: pull.pullRequest > 0}
+	commits := policy.Commits{Base: pull.settingsRef(), Head: pull.head, PullRequest: pull.pullRequest > 0 || pull.branch}
 	base := readBaseConfig(ctx, host, commits)
 	prices := sync.OnceValues(catalog.Load)
 	names := statedNames(base, prices, stderr)

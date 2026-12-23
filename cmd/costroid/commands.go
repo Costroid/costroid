@@ -630,7 +630,12 @@ of a fork's pull request.`)}},
 		{Heading: "A run a comment starts", Body: []cli.Block{cli.Text(`On GitHub Actions report also posts for a run that a comment or a review on a
 pull request starts, on the head the pull request has when it posts, and by the
 default branch's costroid.yml. The run counts only when the person who started
-it may write to the repository. A run that left no rows posts nothing.`)}},
+it may write to the repository. A run that left no rows posts nothing.
+
+A run that an issue starts has no pull request yet. report puts its check on the
+newest commit of the branch COSTROID_AGENT_BRANCH names, and the pull request
+somebody opens from that branch has the check already.
+https://docs.costroid.com/existing-workflow#a-run-that-an-issue-starts says more.`)}},
 		{Heading: "Any other build system", Body: []cli.Block{cli.Text(`--pull-request states the address of the pull request's page as a browser shows
 it, on GitHub, GitLab or Azure Repos, and --commit the head commit that was
 planned. report asks the host for the rest with the one token of that host:
@@ -699,6 +704,7 @@ figures. https://docs.costroid.com/agents describes the object.`), resultFileHel
 		{commitVariable, "the head commit, when --commit is not given"},
 		{installationVariable, "the installation, when --installation-id is not given"},
 		{agentResultVariable, "the agent job's result, when --agent-result is not given"},
+		{agentBranchVariable, "on GitHub Actions, the branch the agent made in a run that an issue starts; the action's agent-branch input sets it"},
 		{planResultVariable, "the result of the job that plans the projects, when --plan-result is not given"},
 		{receiptsVariable, "true reads the receipt the pull request's author posted; the action's receipts input sets it"},
 		{platformVariable, "Costroid Platform's origin, for the account link"},

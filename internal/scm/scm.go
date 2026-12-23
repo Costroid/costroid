@@ -69,6 +69,12 @@ type ForkHeads interface {
 	BranchesAt(ctx context.Context, sha string) ([]string, error)
 }
 
+// Ancestry reads how two commits of one repository stand to each other.
+type Ancestry interface {
+	// Holds reports whether the history of the commit head holds commit.
+	Holds(ctx context.Context, head, commit string) (bool, error)
+}
+
 // ListedCheck is one completed check run as a commit's list gives it.
 type ListedCheck struct {
 	ID   int64
