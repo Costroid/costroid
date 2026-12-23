@@ -149,6 +149,7 @@ func writeEstimateNote(flags ingestRunFlags, note focusfile.EstimateNote, stderr
 // file holds this estimate alone, the rows of the one before go too, once the
 // note is there: at no moment does the file read as an estimate of this plan.
 func noteNotEstimated(flags ingestRunFlags, note focusfile.EstimateNote, stderr io.Writer) error {
+	note = note.OfProject(flags.estimate.project)
 	if !flags.estimate.alone {
 		writeEstimateNote(flags, note, stderr)
 		return nil
@@ -213,7 +214,7 @@ func replaceNote(path, text string) error {
 // rows that are there.
 func sayEarlierMissing(rows string, stderr io.Writer) {
 	note := readEstimateNote(rowsFile{path: rows}, stderr)
-	if note == nil || note.Sentence() == "" || note.Reason == focusfile.ReasonUnchanged || note.Reason == focusfile.ReasonNoProject {
+	if note == nil || !note.Failed() {
 		return
 	}
 	fmt.Fprintf(stderr, "costroid: warning: an earlier estimate for %s is not available: %s. The report will say so. To start again, remove that file and %s\n", rows, note.Sentence(), estimateNotePath(rows))

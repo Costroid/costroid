@@ -285,6 +285,10 @@ func TestAtlantisSaysWhichPlanNeverCame(t *testing.T) {
 			}
 			passed, status, output := server.plan("", network, broken)
 			notDecided("at first", passed, status, output)
+			// A project that is locked leaves no file to name it.
+			if named := strings.Contains(server.comment(), "not available for `"+shop.name+"` ("); named != (name != "the project is locked") {
+				t.Errorf("the comment names the project %t:\n%s", named, server.comment())
+			}
 			// Another project's plan does not say that this one is well.
 			passed, status, output = server.plan("network", network)
 			notDecided("after another project's plan", passed, status, output)
