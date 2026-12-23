@@ -13,12 +13,12 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 - **A run that an `@claude` comment or a review starts gets its check and its comment.** `report` posted for `pull_request` alone. It now asks GitHub for the pull request's newest commit, reads `costroid.yml` from the default branch, and counts the run only where the person who started it may write to the repository.
 - **A comment does not clear a failed check.** A run that a comment or a review starts keeps the failure of an earlier report on the same commit, names it and links to it. An approval or a new commit clears it.
-- **A comment's run keeps the estimate of its commit.** Such a run makes no plan, so its comment repeats the infrastructure estimate that an earlier report stated, with a link to it.
+- **A comment's run keeps the estimate of its commit.** Such a run makes no plan, so its comment repeats the infrastructure estimate that an earlier report stated, with a link to it. It names the savings opportunities the change acts on too, so `costroid merged` still has the saving measured.
 - **A run that an issue starts gets its check.** The action takes `agent-branch`, and `report` puts the check on the branch the agent made. The pull request opened from it has the check already, and its total counts the run. `costroid init github --existing` writes both lines.
 - **An agent's run and a plan can be two jobs of one workflow.** The check and the comment state both, and the agent's job needs no credential of your cloud. `plan-result` had the report read the plans alone.
 - **`costroid init github --agent none` adds the plan to the workflow you have.** Where a workflow reports an agent's runs already, it prints a patch. It refused.
 - A pull request that changes a CloudFormation, SAM or CDK stack now says which savings opportunities on Costroid Platform name its resources, and whether the change ends their cost. It names the setting as the template does, and the CDK construct that makes the resource.
-- **The report knows seven more fees for a version past its standard support.** They are the fees of EKS, ElastiCache, OpenSearch and DocumentDB, of Aurora and Multi-AZ clusters, and of Azure's PostgreSQL and MySQL servers. Where Costroid Platform has an opportunity for one, the pull request that upgrades is told that it ends the fee, and one that keeps the fee gets the setting that ends it.
+- **The report knows seven more fees for a version past its standard support.** They are the fees of EKS, ElastiCache, OpenSearch and DocumentDB, of Aurora and Multi-AZ clusters, and of Azure's PostgreSQL and MySQL servers. Where Costroid Platform has an opportunity for one, the pull request that upgrades is told that it ends the fee, and one that keeps the fee gets the setting that ends it. A CloudFormation template, or a Pulumi program with `aws-native`, that only leaves the version out is not told so, because AWS does not say that the version moves.
 - An estimate of a CloudFormation change set, or of a Pulumi preview with `aws-native`, says when a price rests on the default of a property that the change takes out. AWS does not say whether the old value stays.
 - **`init --receipts` has the check read what developers state about their own machines.** One person turns it on for the repository. Each developer still posts their own receipt.
 - **You can now edit your receipt in place.** The check reads it when you were the last to edit the comment. It refuses a receipt that someone else edited.
@@ -27,6 +27,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 ### Fixed
 
 - A Dataproc Metastore service that scales is priced at its smallest size after an update, no longer at nothing.
+- In a Pulumi stack with `aws-native`, the upgrade of an Aurora cluster ends the fee for the old version of its instances in the estimate. The fee stayed in the month after.
 
 ### How we checked it
 
@@ -62,7 +63,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 - A test takes each setting that can stay behind out of every Terraform test plan that states it, one at a time, and holds both months to the plan that states it. The providers of Azure and Google planned their 11 kinds of resource from a state we wrote. Nothing was applied in a cloud.
 - The Azure step that `init` writes ran with Terraform 1.17.3 on our own machine. No pipeline ran in an Azure DevOps organization or on GitLab.com.
-- In a Pulumi preview, a setting that leaves the program is still priced at its default after the change. The preview does not write the value the provider keeps.
+- In a Pulumi preview, the `aws`, `azure` and `gcp` providers keep the value of a setting that leaves the program, and both months have it. With `aws-native` and `azure-native` the month after the change has the default.
 
 ## 1.0.0-alpha.54 (2026-12-24)
 
