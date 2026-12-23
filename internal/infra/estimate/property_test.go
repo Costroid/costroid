@@ -34,6 +34,11 @@ func readDocument(t *testing.T, dir string) document {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return documentOf(t, data)
+}
+
+func documentOf(t *testing.T, data []byte) document {
+	t.Helper()
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.UseNumber()
 	var doc document

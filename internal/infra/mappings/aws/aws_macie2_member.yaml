@@ -46,7 +46,7 @@ usage:
     unit: GB
     description: The gigabytes that Macie reads by itself in a month in the member account. What a job reads is priced on aws_macie2_classification_job.
 location: region()
-by_use: '!configured("status") || attr("status") != "PAUSED"'
+by_use: '!stands("status") || attr("status") != "PAUSED"'
 not_priced:
   - name: paused
     elsewhere: true
@@ -58,7 +58,7 @@ components:
     class: ondemand
     category: Security
     unit: Bucket-Days
-    when: '!configured("status") || attr("status") != "PAUSED"'
+    when: '!stands("status") || attr("status") != "PAUSED"'
     where_ends:
       usageType: '"PaidDataInventoryEvaluation"'
     quantity: 'usage("buckets") * month_hours()'
@@ -68,7 +68,7 @@ components:
     class: ondemand
     category: Security
     unit: Object-Days
-    when: '!configured("status") || attr("status") != "PAUSED"'
+    when: '!stands("status") || attr("status") != "PAUSED"'
     where_ends:
       usageType: '"PaidAutomatedObjectMonitoring"'
     quantity: 'usage("objects") * month_hours()'
@@ -78,7 +78,7 @@ components:
     class: ondemand
     category: Security
     unit: GB
-    when: 'usage_stated("scanned_gb") && (!configured("status") || attr("status") != "PAUSED")'
+    when: 'usage_stated("scanned_gb") && (!stands("status") || attr("status") != "PAUSED")'
     where_ends:
       usageType: '"SensitiveDataDiscovery"'
     tier_minimum: "0"
@@ -92,7 +92,7 @@ components:
     class: ondemand
     category: Security
     unit: GB
-    when: '!usage_stated("scanned_gb") && (!configured("status") || attr("status") != "PAUSED")'
+    when: '!usage_stated("scanned_gb") && (!stands("status") || attr("status") != "PAUSED")'
     where_ends:
       usageType: '"SensitiveDataDiscovery"'
     tier_minimum: "1"

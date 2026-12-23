@@ -42,7 +42,7 @@ usage:
     unit: GB
     description: For a connection to another Region, the data this side receives in a month, which the other side pays for.
 let:
-  peer: 'configured("peer_region") ? attr("peer_region") : region()'
+  peer: 'stands("peer_region") ? attr("peer_region") : region()'
 location: region()
 by_use: 'true'
 not_priced:

@@ -26,7 +26,7 @@ usage:
     unit: Emails
     description: The emails sent through the managed addresses in a month, counted once for each recipient.
 let:
-  managed: 'configured("scaling_mode") && attr("scaling_mode") == "MANAGED"'
+  managed: 'stands("scaling_mode") && attr("scaling_mode") == "MANAGED"'
 location: region()
 rank_by: 'managed ? "managed" : "standard"'
 not_priced:

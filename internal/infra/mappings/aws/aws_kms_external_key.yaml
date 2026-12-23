@@ -30,7 +30,7 @@ usage:
     unit: requests
     description: The requests to the key in a month, such as Encrypt, Decrypt, Sign and GenerateDataKey. GenerateDataKeyPair has prices of its own and is not among them.
 let:
-  spec: 'configured("key_spec") ? attr("key_spec") : "SYMMETRIC_DEFAULT"'
+  spec: 'stands("key_spec") ? attr("key_spec") : "SYMMETRIC_DEFAULT"'
   request_group: 'spec == "RSA_2048" ? "aws-kms-Requests-Asymmetric-RSA_2048" : spec == "SYMMETRIC_DEFAULT" || spec.startsWith("HMAC_") ? "awskms-APIRequest-All" : "awskms-Requests-Asymmetric"'
 location: region()
 not_priced:

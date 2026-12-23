@@ -129,9 +129,9 @@ tables:
       af-south-1: ZA
 let:
   attached: 'configured("transit_gateway_id") && !configured("vpn_concentrator_id")'
-  private: 'configured("outside_ip_address_type") && attr("outside_ip_address_type") == "PrivateIpv4"'
-  accelerated: 'configured("enable_acceleration") && attr("enable_acceleration")'
-  kind: 'configured("vpn_concentrator_id") ? "VPN-concentrator-site" : (configured("tunnel_bandwidth") && attr("tunnel_bandwidth") == "large" ? "VPN-large" : "VPN")'
+  private: 'stands("outside_ip_address_type") && attr("outside_ip_address_type") == "PrivateIpv4"'
+  accelerated: 'stands("enable_acceleration") && attr("enable_acceleration")'
+  kind: 'configured("vpn_concentrator_id") ? "VPN-concentrator-site" : (stands("tunnel_bandwidth") && attr("tunnel_bandwidth") == "large" ? "VPN-large" : "VPN")'
   placed: 'usage_stated("endpoint_location") || region() in table("locations")'
   here: 'usage("endpoint_location", region() in table("locations") ? table("locations")[region()] : "", "the connection ends on AWS in the Region of the resource")'
   there: 'usage("client_location", here, "the other end is taken to be where the connection ends on AWS")'

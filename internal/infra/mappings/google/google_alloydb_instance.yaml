@@ -64,13 +64,13 @@ tables:
       z4d-standardlssd: "63"
 let:
   trial: 'ref_state("cluster", "google_alloydb_cluster", "subscription_type") == "known" && ref_attr("cluster", "google_alloydb_cluster", "subscription_type") == "TRIAL"'
-  stopped: '(configured("activation_policy") ? attr("activation_policy") : "ALWAYS") == "NEVER"'
+  stopped: '(stands("activation_policy") ? attr("activation_policy") : "ALWAYS") == "NEVER"'
   runs: '!trial && !stopped'
   machine: 'attr("machine_config[0].machine_type", "n2-highmem-" + string(attr("machine_config[0].cpu_count")), "the plan names no machine type, and an N2 costs what a C4A does")'
   # The series the price depends on: the name of the type without its size.
   series: 'machine.startsWith("n2-highmem-") || machine.startsWith("c4a-highmem-") ? "n2" : machine.startsWith("c4-highmem-") ? "c4" : machine.startsWith("z") ? machine.split("-")[0] + "-" + machine.split("-")[3] : "other"'
   vcpus: 'int(machine.split("-")[2])'
-  nodes: 'attr("instance_type") == "READ_POOL" ? attr("read_pool_config[0].node_count") : (configured("availability_type") ? attr("availability_type") : "REGIONAL") == "ZONAL" ? 1 : 2'
+  nodes: 'attr("instance_type") == "READ_POOL" ? attr("read_pool_config[0].node_count") : (stands("availability_type") ? attr("availability_type") : "REGIONAL") == "ZONAL" ? 1 : 2'
 not_priced:
   - name: free trial
     note: true

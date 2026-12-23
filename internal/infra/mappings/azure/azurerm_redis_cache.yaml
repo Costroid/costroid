@@ -39,7 +39,7 @@ let:
   size: '(premium ? "P" : "C") + string(attr("capacity"))'
   # A cache with no shard_count is not clustered, which costs what one shard does.
   shards: 'configured("shard_count") ? math.greatest(attr("shard_count"), 1) : 1'
-  replicas: 'configured("replicas_per_primary") ? attr("replicas_per_primary") : configured("replicas_per_master") ? attr("replicas_per_master") : 1'
+  replicas: 'stands("replicas_per_primary", "replicas_per_master") ? attr("replicas_per_primary") : stands("replicas_per_master", "replicas_per_primary") ? attr("replicas_per_master") : 1'
 not_priced:
   - name: data between zones
     charge: use

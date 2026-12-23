@@ -30,7 +30,7 @@ usage:
     unit: Users
     description: The users who sign in through SAML or OIDC in a month. They are billed at one price, and the plan sets none of it.
 let:
-  tier: 'configured("user_pool_tier") ? attr("user_pool_tier") : "ESSENTIALS"'
+  tier: 'stands("user_pool_tier") ? attr("user_pool_tier") : "ESSENTIALS"'
 location: region()
 by_use: 'true'
 not_priced:

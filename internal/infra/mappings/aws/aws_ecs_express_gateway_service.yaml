@@ -38,12 +38,12 @@ usage:
     unit: load balancers
     description: The Application Load Balancers that ECS makes for the services of the VPC, one for up to 25 of them. State them on one service.
 let:
-  cpu: '(configured("cpu") ? attr("cpu") : "256").lowerAscii().replace(" ", "")'
+  cpu: '(stands("cpu") ? attr("cpu") : "256").lowerAscii().replace(" ", "")'
   cpu_units: 'cpu.endsWith("vcpu") ? (cpu in ["0.25vcpu", ".25vcpu"] ? 256 : cpu in ["0.5vcpu", ".5vcpu"] ? 512 : int(cpu.replace("vcpu", "")) * 1024) : int(cpu)'
-  memory: '(configured("memory") ? attr("memory") : "512").lowerAscii().replace(" ", "")'
+  memory: '(stands("memory") ? attr("memory") : "512").lowerAscii().replace(" ", "")'
   memory_mib: 'memory.endsWith("gb") ? (memory in ["0.5gb", ".5gb"] ? 512 : int(memory.replace("gb", "")) * 1024) : int(memory)'
-  platform: '(configured("cpu_architecture") ? attr("cpu_architecture") : "X86_64") == "ARM64" ? "Fargate-ARM-" : "Fargate-"'
-  tasks: 'usage("tasks", configured("scaling_target") && attr("scaling_target").exists(t, t.min_task_count != null) ? int(attr("scaling_target")[0].min_task_count) : 1, "a service starts at the least its scaling keeps")'
+  platform: '(stands("cpu_architecture") ? attr("cpu_architecture") : "X86_64") == "ARM64" ? "Fargate-ARM-" : "Fargate-"'
+  tasks: 'usage("tasks", stands("scaling_target") && attr("scaling_target").exists(t, t.min_task_count != null) ? int(attr("scaling_target")[0].min_task_count) : 1, "a service starts at the least its scaling keeps")'
 location: region()
 not_priced:
   - name: load balancer in use

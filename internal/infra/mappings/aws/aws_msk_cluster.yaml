@@ -76,7 +76,7 @@ let:
   express: 'typed && broker.startsWith("express.")'
   standard: 'typed && broker.startsWith("kafka.")'
   brokers: 'attr("number_of_broker_nodes")'
-  tiered: 'configured("storage_mode") && attr("storage_mode") == "TIERED"'
+  tiered: 'stands("storage_mode") && attr("storage_mode") == "TIERED"'
   sign_ins: '(attr("broker_node_group_info[0].connectivity_info[0].vpc_connectivity[0].client_authentication[0].sasl[0].iam", false) ? 1 : 0) + (attr("broker_node_group_info[0].connectivity_info[0].vpc_connectivity[0].client_authentication[0].sasl[0].scram", false) ? 1 : 0) + (attr("broker_node_group_info[0].connectivity_info[0].vpc_connectivity[0].client_authentication[0].tls", false) ? 1 : 0)'
 location: region()
 not_priced:

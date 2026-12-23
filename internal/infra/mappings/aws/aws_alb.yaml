@@ -168,7 +168,7 @@ components:
     class: ondemand
     category: Networking
     unit: Hours
-    when: 'attr("load_balancer_type", "application") != "gateway" && (configured("internal") ? !attr("internal") : true) && !configured("customer_owned_ipv4_pool") && (configured("ip_address_type") ? attr("ip_address_type") : "ipv4") != "dualstack-without-public-ipv4" && ref_count("subnet_mapping[].allocation_id", "aws_eip") == 0'
+    when: 'attr("load_balancer_type", "application") != "gateway" && (stands("internal") ? !attr("internal") : true) && !configured("customer_owned_ipv4_pool") && (stands("ip_address_type") ? attr("ip_address_type") : "ipv4") != "dualstack-without-public-ipv4" && ref_count("subnet_mapping[].allocation_id", "aws_eip") == 0'
     where:
       Group: '"VPCPublicIPv4Address"'
     where_ends:
@@ -179,7 +179,7 @@ components:
     class: ondemand
     category: Networking
     unit: GB
-    when: 'attr("load_balancer_type", "application") != "gateway" && (configured("internal") ? !attr("internal") : true)'
+    when: 'attr("load_balancer_type", "application") != "gateway" && (stands("internal") ? !attr("internal") : true)'
     where:
       Transfer Type: '"AWS Outbound"'
       To Location: '"External"'

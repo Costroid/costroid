@@ -52,13 +52,13 @@ tables:
       R.4X: "4"
       R.8X: "8"
 let:
-  worker: 'configured("worker_type") ? attr("worker_type") : ""'
+  worker: 'stands("worker_type", "max_capacity") ? attr("worker_type") : ""'
   memory: 'worker.startsWith("R.")'
   flex: 'attr("execution_class", "STANDARD") == "FLEX"'
   ray: 'attr("command[0].name", "glueetl") == "glueray"'
   shell: 'attr("command[0].name", "glueetl") == "pythonshell"'
-  sixth: 'configured("glue_version") && double(attr("glue_version")) >= 6.0'
-  dpus: 'usage_stated("dpus") ? usage("dpus") : configured("max_capacity") ? attr("max_capacity") : worker in table("workers") && configured("number_of_workers") ? attr("number_of_workers") * int(table("workers")[worker]) : usage("dpus")'
+  sixth: 'stands("glue_version") && double(attr("glue_version")) >= 6.0'
+  dpus: 'usage_stated("dpus") ? usage("dpus") : stands("max_capacity", "worker_type", "number_of_workers") ? attr("max_capacity") : worker in table("workers") && stands("number_of_workers", "max_capacity") ? attr("number_of_workers") * int(table("workers")[worker]) : usage("dpus")'
 location: region()
 by_use: 'true'
 not_priced:

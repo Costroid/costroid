@@ -88,7 +88,7 @@ not_priced:
     when: attr("on_demand_bursting_enabled", false)
     reason: Bursting is billed for each 10,000 transactions past the disk's own IOPS, which depend on load the plan does not state.
   - name: ultra disk performance not stated
-    when: attr("storage_account_type") == "UltraSSD_LRS" && !(configured("disk_iops_read_write") && configured("disk_mbps_read_write"))
+    when: attr("storage_account_type") == "UltraSSD_LRS" && !(stands("disk_iops_read_write", "storage_account_type") && stands("disk_mbps_read_write", "storage_account_type"))
     reason: Azure sets an Ultra Disk's IOPS and throughput from its size when the plan does not state them, and they are billed. What the plan does not state is not priced.
 components:
   - name: disk
@@ -99,8 +99,8 @@ components:
     when: &tiered attr("storage_account_type") in table("kinds")
     where:
       productName: table("products")[table("kinds")[attr("storage_account_type")]]
-      meterName: &tier '(configured("tier") ? attr("tier") : table("kinds")[attr("storage_account_type")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("storage_account_type")] == "S" ? 32 : 4, attr("disk_size_gb")), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))]) + " " + attr("storage_account_type").split("_")[1] + " Disk"'
-    unsold: '(configured("tier") ? attr("tier") : table("kinds")[attr("storage_account_type")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("storage_account_type")] == "S" ? 32 : 4, attr("disk_size_gb")), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))]) + " " + attr("storage_account_type").split("_")[1] + " managed disk"'
+      meterName: &tier '(stands("tier", "storage_account_type", "disk_size_gb") ? attr("tier") : table("kinds")[attr("storage_account_type")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("storage_account_type")] == "S" ? 32 : 4, attr("disk_size_gb")), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))]) + " " + attr("storage_account_type").split("_")[1] + " Disk"'
+    unsold: '(stands("tier", "storage_account_type", "disk_size_gb") ? attr("tier") : table("kinds")[attr("storage_account_type")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("storage_account_type")] == "S" ? 32 : 4, attr("disk_size_gb")), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))]) + " " + attr("storage_account_type").split("_")[1] + " managed disk"'
     quantity: "1"
   - name: transactions
     service: Storage
@@ -140,7 +140,7 @@ components:
     class: ondemand
     category: Storage
     unit: Hours
-    when: attr("storage_account_type") == "PremiumV2_LRS" && configured("disk_iops_read_write") && attr("disk_iops_read_write") > 3000
+    when: attr("storage_account_type") == "PremiumV2_LRS" && stands("disk_iops_read_write", "storage_account_type") && attr("disk_iops_read_write") > 3000
     where:
       productName: '"Azure Premium SSD v2"'
       meterName: '"Premium LRS Provisioned IOPS"'
@@ -151,7 +151,7 @@ components:
     class: ondemand
     category: Storage
     unit: Hours
-    when: attr("storage_account_type") == "PremiumV2_LRS" && configured("disk_mbps_read_write") && attr("disk_mbps_read_write") > 125
+    when: attr("storage_account_type") == "PremiumV2_LRS" && stands("disk_mbps_read_write", "storage_account_type") && attr("disk_mbps_read_write") > 125
     where:
       productName: '"Azure Premium SSD v2"'
       meterName: '"Premium LRS Provisioned Throughput (MBps)"'
@@ -172,7 +172,7 @@ components:
     class: ondemand
     category: Storage
     unit: Hours
-    when: attr("storage_account_type") == "UltraSSD_LRS" && configured("disk_iops_read_write")
+    when: attr("storage_account_type") == "UltraSSD_LRS" && stands("disk_iops_read_write", "storage_account_type")
     where:
       productName: '"Ultra Disks"'
       meterName: '"Ultra LRS Provisioned IOPS"'
@@ -182,7 +182,7 @@ components:
     class: ondemand
     category: Storage
     unit: Hours
-    when: attr("storage_account_type") == "UltraSSD_LRS" && configured("disk_mbps_read_write")
+    when: attr("storage_account_type") == "UltraSSD_LRS" && stands("disk_mbps_read_write", "storage_account_type")
     where:
       productName: '"Ultra Disks"'
       meterName: '"Ultra LRS Provisioned Throughput (MBps)"'

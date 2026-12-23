@@ -72,7 +72,7 @@ components:
     class: ondemand
     category: Storage
     unit: GB-Months
-    when: 'family in table("included_gb") && configured("allocated_storage") && attr("allocated_storage") > included'
+    when: 'family in table("included_gb") && stands("allocated_storage") && attr("allocated_storage") > included'
     where_ends:
       usageType: 'zones ? "DMS:Multi-AZ-GP2-Storage" : "DMS:GP2-Storage"'
     quantity: 'attr("allocated_storage") - included'

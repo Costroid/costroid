@@ -42,7 +42,7 @@ let:
   memory: 'attr("instance_configuration[0].memory", "2048").replace(" ", "").lowerAscii()'
   cpu_units: 'cpu.endsWith("vcpu") ? (cpu == "0.25vcpu" ? 256 : cpu == "0.5vcpu" ? 512 : int(cpu.replace("vcpu", "")) * 1024) : int(cpu)'
   memory_mb: 'memory.endsWith("gb") ? (memory == "0.5gb" ? 512 : int(memory.replace("gb", "")) * 1024) : int(memory)'
-  kept: 'configured("auto_scaling_configuration_arn") ? ref_attr("auto_scaling_configuration_arn", "aws_apprunner_auto_scaling_configuration_version", "min_size", 1) : 1'
+  kept: 'configured("auto_scaling_configuration_arn") ? ref_attr("auto_scaling_configuration_arn", "aws_apprunner_auto_scaling_configuration_version", "min_size", 1) : stands("auto_scaling_configuration_arn") ? math.greatest(1, sum(plan_values("aws_apprunner_auto_scaling_configuration_version", "min_size", {"arn": attr("auto_scaling_configuration_arn")}))) : 1'
 location: region()
 components:
   - name: memory kept ready

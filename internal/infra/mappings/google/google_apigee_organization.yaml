@@ -41,7 +41,7 @@ usage:
     description: The API calls a month that an Extensible proxy takes, over all environments of the organization.
 let:
   hybrid: 'attr("runtime_type", "CLOUD") == "HYBRID"'
-  billing: 'hybrid ? "SUBSCRIPTION" : configured("billing_type") ? attr("billing_type") : attr("billing_type", "PAYG", "the plan states no billing type, and pay-as-you-go is the one with public prices")'
+  billing: 'hybrid ? "SUBSCRIPTION" : stands("billing_type") ? attr("billing_type") : attr("billing_type", "PAYG", "the plan states no billing type, and pay-as-you-go is the one with public prices")'
   payg: 'billing == "PAYG"'
 not_priced:
   - name: evaluation

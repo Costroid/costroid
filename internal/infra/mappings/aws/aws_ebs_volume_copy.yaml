@@ -30,13 +30,13 @@ usage:
     unit: GB
     description: The gigabytes of the source that hold data when the copy is made. They are billed once, in the month of the copy.
 let:
-  kind: 'configured("volume_type") ? attr("volume_type") : ref_state("source_volume_id", "aws_ebs_volume", "type") == "unset" ? "gp2" : ref_attr("source_volume_id", "aws_ebs_volume", "type")'
-  size: 'configured("size") ? attr("size") : ref_state("source_volume_id", "aws_ebs_volume", "size") == "unset" ? attr("size") : ref_attr("source_volume_id", "aws_ebs_volume", "size")'
-  iops_or_included: 'configured("iops") ? attr("iops") : ref_state("source_volume_id", "aws_ebs_volume", "iops") == "unset" ? 3000 : ref_attr("source_volume_id", "aws_ebs_volume", "iops")'
-  iops: 'configured("iops") ? attr("iops") : ref_state("source_volume_id", "aws_ebs_volume", "iops") == "unset" ? attr("iops") : ref_attr("source_volume_id", "aws_ebs_volume", "iops")'
-  throughput_or_included: 'configured("throughput") ? attr("throughput") : ref_state("source_volume_id", "aws_ebs_volume", "throughput") == "unset" ? 125 : ref_attr("source_volume_id", "aws_ebs_volume", "throughput")'
-  throughput: 'configured("throughput") ? attr("throughput") : ref_state("source_volume_id", "aws_ebs_volume", "throughput") == "unset" ? attr("throughput") : ref_attr("source_volume_id", "aws_ebs_volume", "throughput")'
-  untold: '!configured("volume_type") && ref_state("source_volume_id", "aws_ebs_volume", "type") in ["unknown", "unresolved"]'
+  kind: 'stands("volume_type") ? attr("volume_type") : ref_state("source_volume_id", "aws_ebs_volume", "type") == "unset" ? "gp2" : ref_attr("source_volume_id", "aws_ebs_volume", "type")'
+  size: 'stands("size") ? attr("size") : ref_state("source_volume_id", "aws_ebs_volume", "size") == "unset" ? attr("size") : ref_attr("source_volume_id", "aws_ebs_volume", "size")'
+  iops_or_included: 'stands("iops", "volume_type") ? attr("iops") : ref_state("source_volume_id", "aws_ebs_volume", "iops") == "unset" ? 3000 : ref_attr("source_volume_id", "aws_ebs_volume", "iops")'
+  iops: 'stands("iops", "volume_type") ? attr("iops") : ref_state("source_volume_id", "aws_ebs_volume", "iops") == "unset" ? attr("iops") : ref_attr("source_volume_id", "aws_ebs_volume", "iops")'
+  throughput_or_included: 'stands("throughput", "volume_type") ? attr("throughput") : ref_state("source_volume_id", "aws_ebs_volume", "throughput") == "unset" ? 125 : ref_attr("source_volume_id", "aws_ebs_volume", "throughput")'
+  throughput: 'stands("throughput", "volume_type") ? attr("throughput") : ref_state("source_volume_id", "aws_ebs_volume", "throughput") == "unset" ? attr("throughput") : ref_attr("source_volume_id", "aws_ebs_volume", "throughput")'
+  untold: '!stands("volume_type") && ref_state("source_volume_id", "aws_ebs_volume", "type") in ["unknown", "unresolved"]'
 location: region()
 not_priced:
   - name: copied volume

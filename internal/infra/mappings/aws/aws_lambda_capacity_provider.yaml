@@ -25,7 +25,7 @@ usage:
     unit: Hours
     description: The hours that the instances run in a month, all added up.
 let:
-  allowed: 'configured("instance_requirements") && attr("instance_requirements").exists(r, r.allowed_instance_types != null) ? attr("instance_requirements")[0].allowed_instance_types : []'
+  allowed: 'stands("instance_requirements") && attr("instance_requirements").exists(r, r.allowed_instance_types != null) ? attr("instance_requirements")[0].allowed_instance_types : []'
   kind: 'allowed.size() == 1 && allowed[0] != null ? string(allowed[0]) : usage("instance_type")'
 location: region()
 by_use: 'true'
