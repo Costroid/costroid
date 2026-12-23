@@ -2452,10 +2452,11 @@ Terraform needs one credential, for your cloud, to read your resources and your 
 3. Set the repository secrets of the plan step, which `init` lists, to [a credential that can only read](#make-a-credential-that-can-only-read). For AWS they are `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. The plan runs with `-lock=false`, so it writes no state lock. Or [store no key at all](#sign-in-with-no-stored-key).
 4. Open a pull request.
 
-`init` reads two more things from your Terraform:
+`init` reads three more things from your repository:
 
 - **The cloud.** Where all of it is Azure's or all of it Google Cloud's, the workflow signs in there and reaches that cloud's hosts. Terraform of several clouds gets AWS's sign-in, and [the table below](#sign-in-another-way) has the others'.
 - **The version.** The workflow installs the newest Terraform. Where `required_version` asks for one release, such as `1.9.8`, or the patches of one minor, such as `~> 1.9.0`, it installs that. A `.terraform-version` file comes first.
+- **OpenTofu.** The workflow installs and runs `tofu` where the lock files name `registry.opentofu.org`. With no lock file, a `.tofu` file or an `.opentofu-version` file says the same, and the second names the version.
 
 If your organization allows only some actions, [allow these first](recipes.md#where-an-organization-allows-only-some-actions).
 
@@ -2628,7 +2629,7 @@ The comment then says that there is no estimate, and the log of the plan step sa
 | `Not authorized to perform sts:AssumeRoleWithWebIdentity`, `AADSTS700213` or `rejected by the attribute condition` | The cloud does not trust this repository's token. Under `--auth oidc`, look at the names in what [the commands](#sign-in-with-no-stored-key) made: the repository may have been renamed since. |
 | `No such file or directory`, for the working directory | Set `TF_DIRECTORY` to a directory of the repository. |
 | `No value for required variable` | Terraform reads no `prod.tfvars` by itself. Add `-var-file=prod.tfvars` to the `terraform plan` line, or set `TF_VAR_<name>` in the step's `env`, from a secret where the value is one. |
-| `Unsupported Terraform Core version` | Under `hashicorp/setup-terraform`, add a `with` block whose `terraform_version` names yours. |
+| `Unsupported Terraform Core version`, or `Unsupported OpenTofu Core version` | Under `hashicorp/setup-terraform`, add a `with` block whose `terraform_version` names yours. Under `opentofu/setup-opentofu` it is `tofu_version`. |
 | `AccessDenied`, `AuthorizationFailed` or `Error 403` | The credential signs in and may not read what the log names. Add that read to it. [Make a credential that can only read](#make-a-credential-that-can-only-read) lists what the clouds' own reading roles leave out. |
 | `Terraform does not have the necessary permissions to register Resource Providers` | Version 4 of Azure's provider asks for more than reading. Set `ARM_RESOURCE_PROVIDER_REGISTRATIONS: none` in the step's `env`. |
 | `domain not allowed`, in the log of `harden-runner` | Add the host to `allowed-endpoints`: your private registry, or `app.terraform.io:443` where HCP Terraform keeps your state. That state also needs a token, in `TF_TOKEN_app_terraform_io` in the step's `env`. |
@@ -2939,7 +2940,7 @@ If the job limits its egress, as the GitHub recipes do with `harden-runner`, add
 | `prices.azure.com:443` | The build of Azure's prices |
 | `cloudbilling.googleapis.com:443` | The build of Google's prices |
 | `registry.terraform.io:443`, `releases.hashicorp.com:443` | `terraform init`, for HashiCorp's providers, and `hashicorp/setup-terraform` |
-| `registry.opentofu.org:443` | `tofu init`, in place of Terraform's two. The registry sends the download to GitHub, which the recipes allow |
+| `registry.opentofu.org:443`, `get.opentofu.org:443` | `tofu init`, and `opentofu/setup-opentofu`, in place of Terraform's two. The registry sends the download to GitHub, which the recipes allow |
 | Your cloud's own API | `terraform plan`, when it signs in and refreshes the state |
 
 `costroid lint` reads your workflow and names the hosts of the first five rows that such a list lacks.
