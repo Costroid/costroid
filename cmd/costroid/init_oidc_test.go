@@ -55,8 +55,8 @@ func TestInitSignsAPlanInWithTheJobsToken(t *testing.T) {
 		file, text, step   string
 		variables, secrets []string
 	}{
-		"AWS":            {"infra/main.tf", provider("aws"), "Plan", []string{"AWS_ROLE_ARN"}, nil},
-		"two clouds":     {"infra/main.tf", provider("aws") + provider("google"), "Plan", []string{"AWS_ROLE_ARN"}, nil},
+		"AWS":            {"infra/main.tf", provider("aws"), "Plan", []string{"AWS_ROLE_ARN", "AWS_REGION"}, nil},
+		"two clouds":     {"infra/main.tf", provider("aws") + provider("google"), "Plan", []string{"AWS_ROLE_ARN", "GOOGLE_WORKLOAD_IDENTITY_PROVIDER", "AWS_REGION"}, []string{"COSTROID_GCP_API_KEY"}},
 		"Azure":          {"infra/main.tf", provider("azurerm"), "Plan", []string{"ARM_CLIENT_ID", "ARM_SUBSCRIPTION_ID", "ARM_TENANT_ID"}, nil},
 		"Google Cloud":   {"infra/main.tf", provider("google"), "Plan", []string{"GOOGLE_WORKLOAD_IDENTITY_PROVIDER"}, []string{"COSTROID_GCP_API_KEY"}},
 		"Bicep":          {"main.bicep", "param a string\n", "What-if", []string{"AZURE_CLIENT_ID", "AZURE_TENANT_ID", "AZURE_SUBSCRIPTION_ID"}, nil},

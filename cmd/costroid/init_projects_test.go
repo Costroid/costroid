@@ -174,7 +174,7 @@ func TestInitPlansEachDirectoryOnTheOtherSystems(t *testing.T) {
 // TestADirectoryInitQuotesKeepsItsDollarSign writes the note of a directory no
 // file can name as it is.
 func TestADirectoryInitQuotesKeepsItsDollarSign(t *testing.T) {
-	said := projectNeeds("The step runs terraform in infra/. Set TF_DIRECTORY in the workflow to your own directory.", []string{"a", "b"}, []string{"$1"})
+	said := projectNeeds("The step runs terraform in infra/. Set TF_DIRECTORY in the workflow to your own directory.", []planJob{{directory: "a"}, {directory: "b"}}, []planJob{{directory: "$1"}})
 	if !strings.Contains(said, "take it out of matrix in the workflow. init found") || !strings.HasSuffix(said, `planned: "$1".`) {
 		t.Errorf("init says %q", said)
 	}

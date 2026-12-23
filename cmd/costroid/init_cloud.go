@@ -7,7 +7,10 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
+
+	"github.com/Costroid/costroid/internal/infra/tffiles"
 )
 
 // planSignIn is what the recipe that plans Terraform on GitHub holds for a
@@ -72,10 +75,23 @@ type terraformSettings struct {
 	// version is the release of Terraform it asks for, where the newest may not
 	// be one it takes.
 	version string
-	// projects are the directories the workflow plans side by side, where it
-	// plans several. versions are the releases they ask for, in the same order,
-	// where those differ.
-	projects, versions []string
+	// clouds are all of them, in order.
+	clouds []string
+	// jobs are the plans the workflow makes side by side, where it makes several,
+	// each with the release it asks for where those differ. alone is the
+	// environment of the one plan it makes otherwise.
+	jobs  []planJob
+	alone planEnvironment
+	// asks are the variables no file gives a value to, region says that AWS's
+	// provider states none, and services is what else the plans reach.
+	asks []tffiles.Variable
+	// reads are the variables of the environment that files of Terragrunt read.
+	reads []string
+	// missing are the settings of the state that no file gives and that one
+	// variable of the repository can hold for every plan.
+	missing  []string
+	region   bool
+	services services
 	// registers is true where the Terraform says itself which services Azure's
 	// provider registers.
 	registers bool
@@ -128,31 +144,119 @@ func readPlan(root string, found foundTerraform) terraformSettings {
 	}
 	if settings.terragrunt = found.terragrunt; found.terragrunt {
 		clouds = append(clouds, settings.readTerragrunt(root, found.units)...)
+		for _, directory := range found.directories {
+			settings.services.add(tffiles.ReadNeeds(root, filepath.Join(root, filepath.FromSlash(directory))))
+		}
 		settings.version = releaseAsked(root, ".", settings.versionFile, "")
 	} else {
 		settings.hcp = usesOf(uses)
 	}
-	slices.Sort(clouds)
-	if clouds = slices.Compact(clouds); len(clouds) == 1 {
-		settings.cloud = clouds[0]
-	}
-	if settings.projects, _ = found.projects(); len(settings.projects) == 0 {
-		if directory := found.directory(); directory != "" {
-			settings.directory = directory
-			settings.version = releaseAsked(root, directory, settings.versionFile, asked[directory])
+	planned, _ := found.jobs()
+	for _, job := range planned {
+		clouds = append(clouds, settings.ask(found.wants[job.directory], job)...)
+		if lacks := found.stateLacks(job); found.sharesState(lacks) {
+			settings.missing = append(settings.missing, lacks...)
 		}
+	}
+	slices.Sort(settings.missing)
+	settings.missing = slices.Compact(settings.missing)
+	slices.Sort(clouds)
+	if settings.clouds = slices.Compact(clouds); len(settings.clouds) == 1 {
+		settings.cloud = settings.clouds[0]
+	}
+	releaseOf := func(directory string) string {
+		return releaseAsked(root, directory, settings.versionFile, cmp.Or(asked[directory], releaseRange(found.wants[directory])))
+	}
+	if len(planned) == 1 {
+		settings.directory, settings.alone = planned[0].directory, planned[0].planEnvironment
+		settings.version = releaseOf(settings.directory)
+	}
+	if len(planned) < 2 {
 		return settings
 	}
-	for _, directory := range settings.projects {
-		settings.versions = append(settings.versions, cmp.Or(releaseAsked(root, directory, settings.versionFile, asked[directory]), "latest"))
+	settings.jobs = planned
+	versions := make([]string, len(planned))
+	for i, job := range planned {
+		versions[i] = cmp.Or(releaseOf(job.directory), "latest")
 	}
-	if one := slices.Compact(slices.Clone(settings.versions)); len(one) == 1 {
-		settings.versions = nil
-		if one[0] != "latest" {
-			settings.version = one[0]
+	if one := slices.Compact(slices.Clone(versions)); len(one) > 1 {
+		for i := range planned {
+			planned[i].version = versions[i]
 		}
+	} else if one[0] != "latest" {
+		settings.version = one[0]
 	}
 	return settings
+}
+
+// ask adds what one plan asks for beside its files, and lists the clouds it
+// names. A workspace of HCP Terraform that makes the plan holds all of it.
+func (s *terraformSettings) ask(needs *tffiles.Needs, job planJob) []string {
+	if needs == nil {
+		return nil
+	}
+	clouds := pricedClouds(needs)
+	if s.hcp.plans {
+		return clouds
+	}
+	for _, variable := range needs.Variables {
+		if at := slices.IndexFunc(s.asks, func(held tffiles.Variable) bool { return held.Name == variable.Name }); at >= 0 {
+			s.asks[at].Secret = s.asks[at].Secret || variable.Secret
+		} else if variable.Required && !slices.Contains(job.given, variable.Name) {
+			s.asks = append(s.asks, variable)
+		}
+	}
+	slices.SortFunc(s.asks, func(a, b tffiles.Variable) int { return strings.Compare(a.Name, b.Name) })
+	s.region = s.region || needs.Regionless || slices.Contains(lacksOfBackend(needs, job.settings), "region")
+	s.services.add(needs)
+	return clouds
+}
+
+// constraint is one part of a required_version.
+var constraint = regexp.MustCompile(`^(=|!=|>=|<=|>|<|~>)?\s*v?([0-9]+(?:\.[0-9]+){0,2})$`)
+
+// releaseRange writes what a configuration and its modules ask of the release,
+// as the setup actions read a range, or nothing where the newest will do.
+func releaseRange(needs *tffiles.Needs) string {
+	if needs == nil {
+		return ""
+	}
+	var parts []string
+	bounded := false
+	for _, asked := range needs.Releases {
+		for _, one := range strings.Split(asked, ",") {
+			match := constraint.FindStringSubmatch(strings.TrimSpace(one))
+			if match == nil {
+				return ""
+			}
+			numbers := strings.Split(match[2], ".")
+			var part []string
+			switch match[1] {
+			case "!=":
+				return ""
+			case ">=", ">":
+				part = []string{match[1] + match[2]}
+			case "~>":
+				// ~> 1.9.2 stays below 1.10, and ~> 1.9 below 2.
+				last := max(0, len(numbers)-2)
+				number, _ := strconv.Atoi(numbers[last])
+				part = []string{">=" + match[2], "<" + strings.Join(append(slices.Clone(numbers[:last]), strconv.Itoa(number+1)), ".")}
+				bounded = bounded || len(numbers) == 3 || numbers[0] == "0"
+			default:
+				part = []string{match[1] + match[2]}
+				bounded = true
+			}
+			for _, of := range part {
+				if !slices.Contains(parts, of) {
+					parts = append(parts, of)
+				}
+			}
+		}
+	}
+	if !bounded {
+		return ""
+	}
+	return strings.Join(parts, " ")
 }
 
 // cloudsIn lists the clouds a configuration names by their providers.
@@ -183,56 +287,139 @@ func releaseAsked(root, directory, versionFile, required string) string {
 
 // lines are the lines of the recipe the settings change.
 func (s terraformSettings) lines() []recipeLine {
-	lines := s.projectLines()
+	alone := s.alone.variables()
+	if len(s.missing) > 0 {
+		// Terraform reads one variable, so it holds what the files give too.
+		alone = slices.DeleteFunc(alone, func(line string) bool { return strings.HasPrefix(line, initArguments+": ") })
+		alone = append(alone, initArguments+": "+strings.Join(append(slices.Clone(s.alone.init), initArgumentsOfRepo), " "))
+	}
+	if len(s.jobs) > 0 {
+		alone = nil
+	}
+	lines := append(s.projectLines(), environmentLines(alone, "  ")...)
 	if s.terragrunt {
 		lines = terragruntLines(s.version)
-	} else if s.versions != nil {
+	} else if slices.ContainsFunc(s.jobs, func(j planJob) bool { return j.version != "" }) {
 		lines = append(lines, recipeLine{setupTerraform, "\n        with:\n          terraform_version: ${{ matrix.terraform }}"})
 	} else if s.version != "" {
 		lines = append(lines, recipeLine{setupTerraform, "\n        with:\n          terraform_version: \"" + s.version + "\""})
 	}
 	workspace := "${{ matrix.workspace }}"
-	if len(s.projects) == 0 {
+	if len(s.jobs) == 0 {
 		workspace = s.hcp.workspaceOf(s.directory)
 	}
-	if env := append(s.modules.env(), s.hcp.env(workspace)...); len(env) > 0 {
+	if env := slices.Concat(s.askedLines(), s.services.env, s.modules.env(), s.hcp.env(workspace)); len(env) > 0 {
 		lines = append(lines, recipeLine{noCheckpoint, strings.ReplaceAll(strings.Join(append(env, `CHECKPOINT_DISABLE: "1"`), "\n          "), "$", "$$")})
+	}
+	var first string
+	if slices.ContainsFunc(s.asks, giveable) {
+		first += emptyVariables
+	}
+	if s.modules.owner != "" {
+		first += withoutToken
+	}
+	if first != "" && !s.hcp.plans {
+		lines = append(lines, recipeLine{planScript, strings.NewReplacer("$", "$$", "\n", "\n          ").Replace(first) + "${2}"})
 	}
 	lines = append(lines, s.hcp.lines()...)
 	if s.hcp.plans {
 		// The workspace holds the cloud's credential.
 		lines = append(lines, recipeLine{awsSecrets, ""})
 	}
-	signIn, ok := planSignIns[s.cloud]
-	if !ok {
-		return lines
+	clouds := s.clouds
+	if len(clouds) == 0 {
+		// The recipe ships with AWS's sign-in.
+		clouds = []string{"aws"}
 	}
-	hosts := signIn.hosts
-	if signIn.stateHost != "" && s.state == signIn.backend {
-		hosts = append(slices.Clone(hosts), signIn.stateHost)
+	var hosts, credential []string
+	for _, cloud := range clouds {
+		if cloud == "aws" {
+			hosts = append(hosts, "*.amazonaws.com:443")
+			credential = append(credential, awsCredential(s.oidc)...)
+			continue
+		}
+		signIn := planSignIns[cloud]
+		hosts = append(hosts, signIn.hosts...)
+		if signIn.stateHost != "" && s.state == signIn.backend && !slices.Contains(s.services.hosts, "*.core.windows.net:443") {
+			hosts = append(hosts, signIn.stateHost)
+		}
+		if s.oidc {
+			credential = append(credential, tokenSignIns[cloud].envLines()...)
+		} else {
+			for _, name := range signIn.secrets {
+				credential = append(credential, fromSecret(name))
+			}
+		}
+		if cloud == "azurerm" && !s.registers {
+			// Version 4 of the provider registers services before each plan, which an
+			// identity that can only read may not. Version 5 does not, and version 3
+			// does not read the variable.
+			credential = append(credential, "ARM_RESOURCE_PROVIDER_REGISTRATIONS: none")
+		}
+		if signIn.priceKey != "" {
+			lines = append(lines, recipeLine{estimateInputs, "env:\n          " + fromSecret(signIn.priceKey) + "\n        with:\n          stage: estimate"})
+		}
 	}
-	var credential []string
-	for _, name := range signIn.secrets {
-		credential = append(credential, fromSecret(name))
+	if hosts = append(hosts, s.services.hosts...); !slices.Equal(hosts, []string{"*.amazonaws.com:443"}) {
+		lines = append(lines,
+			recipeLine{planHostsNote, "The last ones are\n      # Terraform's and the cloud's own."},
+			recipeLine{planHosts, strings.Join(hosts, "\n            ")},
+		)
 	}
-	if s.oidc {
-		credential = tokenSignIns[s.cloud].envLines()
+	if !s.hcp.plans && (s.oidc || !slices.Equal(clouds, []string{"aws"})) {
+		lines = append(lines, recipeLine{planCredential, strings.ReplaceAll(strings.Join(credential, "\n          "), "$", "$$")})
 	}
-	if s.cloud == "azurerm" && !s.registers {
-		// Version 4 of the provider registers services before each plan, which an
-		// identity that can only read may not. Version 5 does not, and version 3
-		// does not read the variable.
-		credential = append(credential, "ARM_RESOURCE_PROVIDER_REGISTRATIONS: none")
+	return lines
+}
+
+// emptyVariables is the line of the plan step's script for a value that the
+// repository does not hold.
+const emptyVariables = `# One that is not set yet is empty here, which Terraform would take for a value.
+for name in ${!TF_VAR_@}; do [[ -n ${!name} ]] || unset "$name"; done
+`
+
+// awsCredential is what the plan step's env holds for AWS.
+func awsCredential(oidc bool) []string {
+	if oidc {
+		return awsRole.envLines()
 	}
-	lines = append(lines,
-		recipeLine{planHostsNote, "The last ones are\n      # Terraform's and the cloud's own."},
-		recipeLine{planHosts, strings.Join(hosts, "\n            ")},
-	)
-	if !s.hcp.plans {
-		lines = append(lines, recipeLine{planCredential, strings.Join(credential, "\n          ")})
+	return []string{fromSecret("AWS_ACCESS_KEY_ID"), fromSecret("AWS_SECRET_ACCESS_KEY")}
+}
+
+// variableOfRepository is the name GitHub takes for a variable or a secret.
+var variableOfRepository = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+
+// giveable says whether a variable of the repository can hold the value.
+func giveable(v tffiles.Variable) bool { return variableOfRepository.MatchString(v.Name) }
+
+// secretWords are what the name of a variable that holds a secret says.
+var secretWords = regexp.MustCompile(`(?i)(?:passw|passphrase|secret|token|credential|private|webhook|connection_string|key$|(?:^|_)(?:pass|pwd|auth|pat)(?:_|$))`)
+
+// heldValue is a line of an env block that reads a value from the repository: a
+// secret where it is one, or where its name says so, and a variable otherwise.
+func heldValue(name string, secret bool) string {
+	from := "vars"
+	if secret || secretWords.MatchString(name) {
+		from = "secrets"
 	}
-	if signIn.priceKey != "" {
-		lines = append(lines, recipeLine{estimateInputs, "env:\n          " + fromSecret(signIn.priceKey) + "\n        with:\n          stage: estimate"})
+	return name + ": ${{ " + from + "." + strings.ToUpper(name) + " }}"
+}
+
+// askedLines give the plan step the values that no file gives, from the
+// variables and the secrets of the repository.
+func (s terraformSettings) askedLines() []string {
+	var lines []string
+	for _, v := range s.asks {
+		if !giveable(v) {
+			continue
+		}
+		lines = append(lines, heldValue("TF_VAR_"+v.Name, v.Secret))
+	}
+	for _, name := range s.reads {
+		lines = append(lines, heldValue(name, false))
+	}
+	if s.region {
+		lines = append(lines, fromVariable("AWS_REGION"))
 	}
 	return lines
 }

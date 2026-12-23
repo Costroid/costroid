@@ -483,6 +483,7 @@ func TestGitLabPlanJobsKeepSeveralPlansApart(t *testing.T) {
 		{"a directory", planJobs[0], []string{"TF_DIRECTORY=infra"}, "infra estimate --plan PLAN --project infra --usage infra/costroid-usage.yaml --out costroid-rows/2.jsonl \n"},
 		{"the root", planJobs[0], []string{"TF_DIRECTORY=."}, "infra estimate --plan PLAN --project root --out costroid-rows/2.jsonl \n"},
 		{"a workspace", planJobs[0], []string{"TF_DIRECTORY=infra", "TF_WORKSPACE=eu"}, "infra estimate --plan PLAN --project infra eu --usage infra/costroid-usage.yaml --out costroid-rows/2.jsonl \n"},
+		{"the plan of an environment", planJobs[0], []string{"TF_DIRECTORY=infra", "COSTROID_PROJECT=infra prod", "TF_CLI_ARGS_plan=-var-file=prod.tfvars"}, "infra estimate --plan PLAN --project infra prod --usage infra/costroid-usage.yaml --out costroid-rows/2.jsonl \n"},
 		{"a stack", planJobs[1], []string{"COSTROID_PLAN=cloudformation", "STACK_NAME=shop-eu", "TEMPLATE_FILE=infra/shop.yaml"}, "infra estimate --plan PLAN --project shop-eu --usage infra/costroid-usage.yaml --out costroid-rows/2.jsonl \n"},
 		{"one that failed", planJobs[0], []string{"TF_DIRECTORY=infra", "STUB_PLAN=3"}, "infra estimate --unavailable plan_failed --project infra --out costroid-rows/2.jsonl \n"},
 		{"one alone", planJobs[0], []string{"TF_DIRECTORY=infra", "CI_NODE_TOTAL=1", "CI_NODE_INDEX="}, "infra estimate --plan PLAN --usage infra/costroid-usage.yaml --out costroid-rows.jsonl \n"},

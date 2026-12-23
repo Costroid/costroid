@@ -205,7 +205,7 @@ costroid:codex:
         cloudformation) directory=$(dirname "$TEMPLATE_FILE") project=$STACK_NAME ;;
         bicep) directory=$(dirname "$BICEP_FILE") project=$AZURE_RESOURCE_GROUP ;;
         terragrunt) directory=. project=. ;;
-        *) directory=$TF_DIRECTORY project="$TF_DIRECTORY${TF_WORKSPACE:+ $TF_WORKSPACE}" ;;
+        *) directory=$TF_DIRECTORY project=${COSTROID_PROJECT:-$TF_DIRECTORY${TF_WORKSPACE:+ $TF_WORKSPACE}} ;;
       esac
       # With parallel: matrix on the job, each plan keeps rows of its own and says
       # how many plans there are. The note names each by what the matrix sets.

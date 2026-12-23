@@ -19,14 +19,14 @@ func TestDoctorHoldsThePlansSettingsToTheRepository(t *testing.T) {
 		warns       []string
 		set         [][2]string
 	}{
-		{githubHost, "stacks/-a/main.tf stacks/b/main.tf", []string{"sets TF_DIRECTORY to infra, which this repository does not hold"}, [][2]string{{"TF_DIRECTORY: infra", "TF_DIRECTORY: stacks"}}},
+		{githubHost, "stacks/-a/main.tf stacks/-b/main.tf", []string{"sets TF_DIRECTORY to infra, which this repository does not hold"}, [][2]string{{"TF_DIRECTORY: infra", "TF_DIRECTORY: stacks"}}},
 		{githubHost, "infra/main.tf", nil, nil},
 		{githubHost, "Pulumi.yaml", []string{"still sets PULUMI_STACK to my-organization/my-project/my-stack, the example's"}, [][2]string{{"my-organization/my-project/my-stack", "example/shop/dev"}}},
 		{githubHost, "infra/main.bicep", []string{"sets BICEP_PARAMETERS to infra/main.bicepparam, which this repository does not hold", "still sets AZURE_RESOURCE_GROUP to my-resource-group, the example's"},
 			[][2]string{{"BICEP_PARAMETERS: infra/main.bicepparam", "BICEP_PARAMETERS: infra/main.bicep"}, {"AZURE_RESOURCE_GROUP: my-resource-group", "AZURE_RESOURCE_GROUP: shop"}}},
 		{githubHost, "cdk.json", []string{"sets TEMPLATE_FILE to template.yaml, which this repository does not hold", "still sets STACK_NAME to my-stack, the example's"},
 			[][2]string{{"TEMPLATE_FILE: template.yaml", "TEMPLATE_FILE: cdk.json"}, {"STACK_NAME: my-stack", "STACK_NAME: shop"}}},
-		{gitlabHost, "stacks/-a/main.tf stacks/b/main.tf", []string{"sets TF_DIRECTORY to infra, which this repository does not hold"}, [][2]string{{"TF_DIRECTORY: infra", "TF_DIRECTORY: stacks"}}},
+		{gitlabHost, "stacks/-a/main.tf stacks/-b/main.tf", []string{"sets TF_DIRECTORY to infra, which this repository does not hold"}, [][2]string{{"TF_DIRECTORY: infra", "TF_DIRECTORY: stacks"}}},
 		{gitlabHost, "Pulumi.yaml", []string{"still sets PULUMI_STACK to my-organization/my-project/my-stack, the example's"}, [][2]string{{"my-organization/my-project/my-stack", "example/shop/dev"}}},
 	} {
 		t.Run(c.host+" "+c.files, func(t *testing.T) {
