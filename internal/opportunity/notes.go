@@ -13,7 +13,8 @@ import (
 const MaxNotesBytes = 8 * MaxNoteBytes
 
 // Notes are the notes of the plans one report reads, one for each. They stay
-// apart, because each states the prices and the month of its own figures.
+// apart, because each states the prices and the month of its own figures. Two
+// rows files can hold the same plan, as of two workspaces, and count twice.
 type Notes []Note
 
 // ParseNotes reads notes, one to a line, and refuses them all when one has a
@@ -36,8 +37,8 @@ func ParseNotes(data []byte) (Notes, error) {
 	return notes, nil
 }
 
-// With is the notes and one more. It takes the place of an earlier note of the
-// same plan, so no resource is named or offered a setting twice.
+// With is the notes of one rows file and one more. It takes the place of an
+// earlier note of the same plan, so no resource is named or offered a setting twice.
 func (n Notes) With(note Note) Notes {
 	others := slices.DeleteFunc(slices.Clone(n), func(other Note) bool { return other.Plan == note.Plan })
 	return append(others, note)
