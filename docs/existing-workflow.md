@@ -188,6 +188,10 @@ Where a comment or a review can start your workflow, the patch's report job runs
 
 A fork's pull request receives no secrets on `pull_request`, so your Claude step has no key there, and the fork's token cannot post the check. [`recipes/github-follow-up.yml`](../recipes/github-follow-up.yml) posts it from your repository. It watches the workflow named `costroid`, so put your workflow's `name` in its `workflows:` list. [`docs/recipes.md`](recipes.md#a-forks-pull-request) says more.
 
+## Add a Terraform plan
+
+`costroid init github --agent none` finds this workflow and prints a second patch. It adds a job that plans and prices your Terraform, and the one comment then states both costs. [Beside an agent's workflow](infrastructure.md#beside-an-agents-workflow) shows it.
+
 ## On a Claude subscription
 
 A workflow that signs Claude in with `claude_code_oauth_token` in place of `anthropic_api_key` reports the same way. On Pro and Max, `claude setup-token` prints that token ([setup.md](https://github.com/anthropics/claude-code-action/blob/v1.0.248/docs/setup.md) of `claude-code-action`). `costroid init github --agent claude-code-action --auth subscription` writes such a workflow where you have none. The run's execution file states how it was billed in `apiKeySource`. A value that names a key reads `measured`. Any other value reads `list_equivalent`: the tokens priced at the API's list rate, which says what the run would cost on a key, and the comment prints "not billed" beside the amount. A recorded run on a subscription's token, `claude-code-action` v1.0.248 on 2026-11-11, reads `list_equivalent`, and the comment says so beside its figure ([`docs/adapters.md`](adapters.md)). [`docs/bases.md`](bases.md) defines both bases.

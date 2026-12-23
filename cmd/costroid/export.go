@@ -1093,7 +1093,7 @@ func recordedAttempt(rows rowsFile, file []byte, run string) (string, error) {
 	if rows.onStandardInput() {
 		return "", nil
 	}
-	path := runResultPath(rows.path)
+	path := rows.runResult()
 	info, err := os.Lstat(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return "", nil

@@ -241,8 +241,8 @@ func TestInstallTakesTheRowsAndTheRunObjectOrNoArtifact(t *testing.T) {
 
 // TestInstallTakesTheRowsOfEveryProject gives the report and the ingest stage
 // what the jobs of a matrix keep: rows and a note for each project, by a digest
-// of its name. The ledger is sent one file, so the rows are joined for it. A
-// workflow of one plan has no such files, and one of several no other.
+// of its name. The ledger is sent one file, so the rows are joined for it, those
+// of an agent's job first. A workflow of one job has no such files.
 func TestInstallTakesTheRowsOfEveryProject(t *testing.T) {
 	const one, two = "costroid-rows-0123456789abcdef", "costroid-rows-fedcba9876543210"
 	kept := map[string]string{one + ".jsonl": "{\"a\":1}\n", one + ".infrastructure.json": "{}", two + ".jsonl": "{\"b\":2}\n", two + ".opportunities.json": "{}"}
@@ -266,6 +266,16 @@ func TestInstallTakesTheRowsOfEveryProject(t *testing.T) {
 			t.Errorf("%s: a project's own rows: %v", stage, err)
 		}
 	}
+	agent := map[string]string{"costroid-rows.jsonl": "{\"run\":1}\n", "costroid-rows.run.json": "{}", one + ".jsonl": "{\"a\":1}\n", one + ".infrastructure.json": "{}"}
+	for stage, want := range map[string]string{"report": "{\"run\":1}\n", "ingest": "{\"run\":1}\n{\"a\":1}\n"} {
+		r, code, output := install(stage, "success", agent)
+		if code != 0 || !r.installed() {
+			t.Fatalf("%s beside an agent: exit %d: %s", stage, code, output)
+		}
+		if held := read(t, filepath.Join(r.root, "costroid-rows-in", "costroid-rows.jsonl")); held != want {
+			t.Errorf("%s beside an agent: the rows read %q, want %q", stage, held, want)
+		}
+	}
 	if r, code, output := install("ingest", "failure", nil); code != 0 || read(t, filepath.Join(r.root, "costroid-rows-in", "costroid-rows.jsonl")) != "" {
 		t.Errorf("no project kept anything: exit %d: %s", code, output)
 	}
@@ -274,7 +284,6 @@ func TestInstallTakesTheRowsOfEveryProject(t *testing.T) {
 		files  map[string]string
 	}{
 		"projects in a workflow of one plan": {"", kept},
-		"an agent's rows beside projects":    {"success", map[string]string{"costroid-rows.jsonl": "{}\n"}},
 		"a run object of a project":          {"success", map[string]string{one + ".run.json": "{}"}},
 		"a name that is no digest":           {"success", map[string]string{"costroid-rows-prod.jsonl": "{}\n"}},
 	} {

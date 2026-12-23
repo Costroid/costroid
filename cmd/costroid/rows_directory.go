@@ -21,9 +21,12 @@ const (
 )
 
 // rowsDirectory is a directory of rows files as a report and an export read it,
-// one file for each estimate. Estimates that run at the same moment then write to no
-// file together, so none loses another's rows or note.
+// one file for each estimate, and defaultRowsFile for the agent's run where the
+// workflow has one. Jobs that run at the same moment then write to no file
+// together, so none loses another's rows or note.
 type rowsDirectory struct {
+	// rows are the agent's first and the estimates' after them, as one job that
+	// does both writes them, so the digest the run's object states still holds.
 	rows []byte
 	// note joins the notes, nil when no estimate left one.
 	note *focusfile.EstimateNote
@@ -52,6 +55,7 @@ func (r *rowsFile) gather(mayBeEmpty bool) error {
 	if err != nil {
 		return err
 	}
+	var agent []byte
 	directory := &rowsDirectory{rows: []byte{}, empty: true}
 	for _, entry := range entries {
 		path := filepath.Join(r.path, entry.Name())
@@ -61,7 +65,11 @@ func (r *rowsFile) gather(mayBeEmpty bool) error {
 			if err != nil {
 				return fmt.Errorf("the rows file %s: %w", path, err)
 			}
-			directory.rows = append(directory.rows, data...)
+			if entry.Name() == defaultRowsFile {
+				agent = data
+			} else {
+				directory.rows = append(directory.rows, data...)
+			}
 		case strings.HasSuffix(path, noteEnding):
 			data, err := readNoteFile(path, focusfile.MaxEstimateNoteBytes)
 			if err != nil {
@@ -86,6 +94,7 @@ func (r *rowsFile) gather(mayBeEmpty bool) error {
 	if directory.empty && !mayBeEmpty {
 		return fmt.Errorf("the directory %s holds no rows file, which ends in %s, and no estimate's note", r.path, rowsEnding)
 	}
+	directory.rows = append(agent, directory.rows...)
 	r.directory = directory
 	return nil
 }
@@ -110,6 +119,15 @@ func readRowsBeside(path string) ([]byte, error) {
 // alone reports rows that no file of their own name stands beside: standard
 // input's, and a directory's.
 func (r rowsFile) alone() bool { return r.onStandardInput() || r.directory != nil }
+
+// runResult is the path of the result object of the agent's run: beside the rows
+// file, or in the directory that holds the rows of the run and of the plans.
+func (r rowsFile) runResult() string {
+	if r.directory != nil {
+		return runResultPath(filepath.Join(r.path, defaultRowsFile))
+	}
+	return runResultPath(r.path)
+}
 
 // writeRowsAlone makes the rows the whole of the file, in one rename, so a
 // reader finds the earlier rows or these. A path that names something else

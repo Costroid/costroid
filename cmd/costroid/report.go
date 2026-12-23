@@ -399,7 +399,7 @@ func reportCommand(ctx context.Context, args []string, std stdio) int {
 		input.CIRun = ciRunFromEnvironment(os.Getenv)
 		input.ReceiptsAsked = receiptsAsked(system, stderr)
 		if flags.planMissing() {
-			input = withPlanMissing(input, focusfile.ReasonPlanFailed, focusfile.ReasonNoFile)
+			input = withPlanMissing(input, flags.planEnd(), focusfile.ReasonPlanFailed, focusfile.ReasonNoFile)
 		}
 		target, err = targetFromEnvironment(ctx, system, flags, stderr)
 		if onWritten && err == nil {
@@ -412,7 +412,7 @@ func reportCommand(ctx context.Context, args []string, std stdio) int {
 		target, err = statedTarget(ctx, *flags.stated, flags)
 		switch {
 		case target.planMissing:
-			input = withPlanMissing(input, focusfile.ReasonPlanFailed)
+			input = withPlanMissing(input, focusfile.ReasonPlanFailed, focusfile.ReasonPlanFailed)
 		case err == nil && flags.rows.directory != nil && flags.rows.directory.empty:
 			note := focusfile.NotAvailableFor(focusfile.DefaultSource, focusfile.ReasonNoProject)
 			input.EstimateNote = &note
@@ -812,10 +812,10 @@ type statedAgentError struct {
 // A run that wrote no object, as an older release does, gives no reason, and
 // neither do rows on standard input, which no object stands beside.
 func readRunReason(rows rowsFile, stderr io.Writer) statedReason {
-	if rows.alone() {
+	if rows.onStandardInput() {
 		return statedReason{}
 	}
-	path := runResultPath(rows.path)
+	path := rows.runResult()
 	info, err := os.Lstat(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return statedReason{}
@@ -892,8 +892,17 @@ func (f reportFlags) planMissing() bool {
 	return f.planResult != "" && f.planResult != agentSucceeded
 }
 
-// checkPlanResult refuses a plan's result where the report has another word for
-// it, or an agent's rows to read as well.
+// planEnd is why the estimate of a job that did not succeed is missing: it did
+// not run, as on a comment beside an agent that does, or it ended in an error.
+func (f reportFlags) planEnd() string {
+	if f.planResult == agentSkipped {
+		return focusfile.ReasonNoFile
+	}
+	return focusfile.ReasonPlanFailed
+}
+
+// checkPlanResult refuses a plan's result that is none a job has, and one where
+// the report has another word for it.
 func checkPlanResult(flags reportFlags) error {
 	switch flags.planResult {
 	case "":
@@ -902,11 +911,8 @@ func checkPlanResult(flags reportFlags) error {
 	default:
 		return fmt.Errorf("--plan-result is success, failure, cancelled or skipped, as the job's result reads, not %q", flags.planResult)
 	}
-	switch {
-	case flags.stated != nil:
+	if flags.stated != nil {
 		return errors.New("--plan-result is a job's of GitHub Actions: with --pull-request, name the status of the plans with --plan-status")
-	case flags.agentResult != noAgentRuns:
-		return fmt.Errorf("--plan-result is for a workflow that prices plans and runs no agent, so it needs --agent-result %s", noAgentRuns)
 	}
 	return nil
 }
