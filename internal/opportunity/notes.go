@@ -102,16 +102,27 @@ func (n Notes) Withheld() bool {
 }
 
 // Query names each id of the notes once. Two addresses can hold one id, as a
-// resource imported twice does.
+// resource imported twice does. The ids of the settings come after those of
+// the resources, and the ones past what a query takes are left out.
 func (n Notes) Query() Query {
 	var query Query
 	seen := map[string]bool{}
+	add := func(ids ...string) {
+		for _, id := range ids {
+			if !seen[fold(id)] && len(query.ResourceIDs) < MaxAsked {
+				seen[fold(id)] = true
+				query.ResourceIDs = append(query.ResourceIDs, id)
+			}
+		}
+	}
 	for _, note := range n {
 		for _, resource := range note.Changed {
-			if id := fold(resource.BillID); !seen[id] {
-				seen[id] = true
-				query.ResourceIDs = append(query.ResourceIDs, resource.BillID)
-			}
+			add(resource.BillID)
+		}
+	}
+	for _, note := range n {
+		for _, resource := range note.Changed {
+			add(resource.Billed...)
 		}
 	}
 	return query
@@ -123,6 +134,11 @@ func (n Notes) Read(list List) *Found {
 	for _, note := range n {
 		read, disagree := note.read(list)
 		entries, disagrees = append(entries, read...), disagrees+disagree
+	}
+	for _, match := range list.Matches {
+		if match.ofList() {
+			entries = append(entries, n.made(match)...)
+		}
 	}
 	slices.SortStableFunc(entries, func(a, b Entry) int {
 		return cmp.Or(cmp.Compare(a.Address, b.Address), cmp.Compare(a.OpportunityID, b.OpportunityID), cmp.Compare(a.Project, b.Project))

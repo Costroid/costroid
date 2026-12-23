@@ -85,6 +85,9 @@ type Entry struct {
 	// PricesFrom is the day of the prices Change is made from. The comment
 	// names it, and the object does not hold it.
 	PricesFrom string `json:"-"`
+	// NamedOn is the day of the list that named the change, empty for a waste
+	// found on the bill, and Pattern is then the rule. The object leaves it out.
+	NamedOn string `json:"-"`
 }
 
 // Change is what a resource would cost less with one setting changed.

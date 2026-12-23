@@ -171,3 +171,5 @@ Costroid is the cost check for pull requests. [How the check decides](https://do
 ```
 
 </details>
+
+<!-- costroid:opportunities 9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d 3f6c2a8e-91d4-4b0f-a2e7-5c18d9b04e61 -->

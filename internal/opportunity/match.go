@@ -8,13 +8,14 @@ import (
 	"io"
 	"regexp"
 	"slices"
+	"time"
 	"unicode/utf8"
 )
 
 // MaxAsked bounds the resources one query names.
 const MaxAsked = 200
 
-// Query is the body of POST /opportunity-matches of integration/v0.11.
+// Query is the body of POST /opportunity-matches of integration/v0.11 and later.
 type Query struct {
 	ResourceIDs []string `json:"resource_ids"`
 }
@@ -25,13 +26,63 @@ type List struct {
 	Matches []Match `json:"matches"`
 }
 
-// Match is one opportunity and the ids asked about that it names.
+// Match is one opportunity and the ids asked about that it names. One of a
+// waste found on the bill has a Pattern and a FindingMonth. One of a list of
+// cheaper settings, which integration/v0.18 answers too, has the rest.
 type Match struct {
 	OpportunityID string   `json:"opportunity_id"`
 	Name          string   `json:"name"`
 	Pattern       string   `json:"pattern"`
 	FindingMonth  string   `json:"finding_month"`
 	ResourceIDs   []string `json:"resource_ids"`
+	// NamedOn is the day of the list, Resources how many ids the opportunity has
+	// in all, and Changes the settings to write, all of them.
+	NamedOn   string        `json:"named_on"`
+	Resources int           `json:"resources"`
+	Changes   []NamedChange `json:"changes"`
+}
+
+// NamedChange is what one rule named: settings that go together.
+type NamedChange struct {
+	Rule     string `json:"rule"`
+	Settings []struct {
+		Path string          `json:"path"`
+		To   json.RawMessage `json:"to"`
+	} `json:"settings"`
+}
+
+// maxNamed bounds the changes of one match, and maxNamedSettings the settings
+// of one change.
+const (
+	maxNamed         = 16
+	maxNamedSettings = 8
+)
+
+// ofList says that the match is of a list of cheaper settings.
+func (m Match) ofList() bool { return m.Pattern == "" && m.FindingMonth == "" }
+
+// formed says that the match is in the form the contract gives its kind.
+func (m Match) formed() bool {
+	if !idPattern.MatchString(m.OpportunityID) || !bounded(m.Name, maxName) || len(m.ResourceIDs) == 0 {
+		return false
+	}
+	if !m.ofList() {
+		return bounded(m.Pattern, maxPattern) && monthPattern.MatchString(m.FindingMonth) && m.NamedOn == "" && m.Resources == 0 && len(m.Changes) == 0
+	}
+	if _, err := time.Parse(time.DateOnly, m.NamedOn); err != nil || m.Resources < len(m.ResourceIDs) || len(m.Changes) == 0 || len(m.Changes) > maxNamed {
+		return false
+	}
+	return !slices.ContainsFunc(m.Changes, func(change NamedChange) bool {
+		if !rulePattern.MatchString(change.Rule) || len(change.Settings) == 0 || len(change.Settings) > maxNamedSettings {
+			return true
+		}
+		for _, setting := range change.Settings {
+			if !pathPattern.MatchString(setting.Path) || !valuePattern.Match(setting.To) {
+				return true
+			}
+		}
+		return false
+	})
 }
 
 var monthPattern = regexp.MustCompile(`^[0-9]{4}-(0[1-9]|1[0-2])$`)
@@ -53,8 +104,7 @@ func ParseList(data []byte, query Query) (List, error) {
 		return List{}, errors.New("the answer states no matches or no instant it was read at")
 	}
 	for n, match := range list.Matches {
-		if !idPattern.MatchString(match.OpportunityID) || !bounded(match.Name, maxName) || !bounded(match.Pattern, maxPattern) ||
-			!monthPattern.MatchString(match.FindingMonth) || len(match.ResourceIDs) == 0 {
+		if !match.formed() {
 			return List{}, fmt.Errorf("match %d is not in the form the contract gives it", n+1)
 		}
 		if slices.ContainsFunc(match.ResourceIDs, func(id string) bool { return !slices.Contains(query.ResourceIDs, id) }) {
@@ -74,7 +124,7 @@ func bounded(text string, limit int) bool {
 func (n Note) read(list List) (entries []Entry, disagrees int) {
 	for _, resource := range n.Changed {
 		for _, match := range list.Matches {
-			if !slices.ContainsFunc(match.ResourceIDs, func(id string) bool { return fold(id) == fold(resource.BillID) }) {
+			if match.ofList() || !slices.ContainsFunc(match.ResourceIDs, func(id string) bool { return fold(id) == fold(resource.BillID) }) {
 				continue
 			}
 			entry := Entry{
@@ -98,6 +148,64 @@ func (n Note) read(list List) (entries []Entry, disagrees int) {
 		}
 	}
 	return entries, disagrees
+}
+
+// made are the entries of a match of a list whose every change the plans make,
+// on every resource it is about, and none where they leave one undone. A
+// change is made where each of its settings has the value named after the
+// change of the plan, and the plan gave one of them that value.
+func (n Notes) made(match Match) (entries []Entry) {
+	names := func(resource Changed, id string) bool {
+		return slices.ContainsFunc(resource.Billed, func(billed string) bool { return fold(billed) == fold(id) })
+	}
+	done := map[int]bool{}
+	if len(match.ResourceIDs) != match.Resources {
+		return nil
+	}
+	for _, id := range match.ResourceIDs {
+		reached := false
+		for _, note := range n {
+			for _, resource := range note.Changed {
+				if !names(resource, id) {
+					continue
+				}
+				for index, change := range match.Changes {
+					if !resource.makes(change) {
+						continue
+					}
+					reached = true
+					entry := Entry{
+						Project: note.Project, Address: clean(resource.Address, outsideAddress, maxAddress),
+						OpportunityID: match.OpportunityID, Name: clean(match.Name, outsideName, maxName),
+						Pattern: change.Rule, State: Acts, NamedOn: match.NamedOn,
+					}
+					if done[index] = true; !slices.Contains(entries, entry) {
+						entries = append(entries, entry)
+					}
+				}
+			}
+		}
+		if !reached {
+			return nil
+		}
+	}
+	if len(done) != len(match.Changes) {
+		return nil
+	}
+	return entries
+}
+
+// makes says that the change of the resource is the one named.
+func (c Changed) makes(change NamedChange) bool {
+	made := false
+	for _, setting := range change.Settings {
+		at := slices.IndexFunc(c.Set, func(set Set) bool { return set.Path == setting.Path && bytes.Equal(set.To, setting.To) })
+		if at < 0 {
+			return false
+		}
+		made = made || c.Set[at].Changed
+	}
+	return made
 }
 
 func (n Note) offer(entry *Entry, waste Waste) {

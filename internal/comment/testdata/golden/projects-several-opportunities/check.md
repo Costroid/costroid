@@ -14,11 +14,7 @@ In `live/shop staging`, `module.db.aws_db_instance.billing` is named by the oppo
 
 In `network`, `module.db.aws_db_instance.billing` is named by the opportunity `Idle databases (USD)` on Costroid Platform.
 
-This change ends Extended Support on `module.db.aws_db_instance.orders` in `live/shop staging` and `module.db.aws_db_instance.orders` in `network`, which the opportunity `AWS RDS Extended Support (USD)` names. To have Costroid Platform measure the saving after the merge, add this line to the pull request's description:
-
-```
-Costroid-Opportunity: 3f6c2a8e-91d4-4b0f-a2e7-5c18d9b04e61
-```
+This change ends Extended Support on `module.db.aws_db_instance.orders` in `live/shop staging` and `module.db.aws_db_instance.orders` in `network`, which the opportunity `AWS RDS Extended Support (USD)` names. Costroid Platform measures the saving after the merge, once [`costroid merged`](https://docs.costroid.com/export#the-opportunities-a-pull-request-names) has sent it.
 
 <details>
 <summary>Infrastructure figures</summary>

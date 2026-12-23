@@ -589,6 +589,9 @@ type traceLine struct {
 
 type view struct {
 	Marker string
+	// Acted is the line that names, for costroid merged, the opportunities
+	// whose cost the change ends. The host does not show it.
+	Acted string
 	// Sentence is the verdict sentence, the first thing read on every
 	// surface.
 	Sentence string
@@ -694,6 +697,7 @@ func (i Input) view() view {
 	sentence := told.sentence()
 	result := view{
 		Marker:         Marker,
+		Acted:          i.acted(),
 		Sentence:       sentence,
 		Reading:        i.reading(sentence, shown),
 		RunLine:        runLine(i.runCommit(), i.RunURL),
