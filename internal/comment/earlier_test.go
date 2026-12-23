@@ -72,7 +72,7 @@ func earlierStates(t *testing.T) map[string]Input {
 // the words of each state.
 func TestACommentsRunKeepsWhatTheCommitShowed(t *testing.T) {
 	const (
-		estimate = "Infrastructure, estimated: USD 164.27 for 2026-12, as [the report before this one](https://github.com/example/widgets/runs/88001) on the same commit states it."
+		estimate = "Infrastructure, estimated: USD 164.27 for 2026-12, as [an earlier report](https://github.com/example/widgets/runs/88001) on the same commit states it."
 		failure  = "[An earlier report](https://github.com/example/widgets/runs/88001) on this commit failed on the run budget."
 		keeps    = "A run that a comment or a review starts does not clear it."
 	)
@@ -87,7 +87,7 @@ func TestACommentsRunKeepsWhatTheCommitShowed(t *testing.T) {
 		"keeps-a-failure":                 {policy.Failure, "Failed by an earlier report on this commit: this run cost USD 0.001619725 at list (List-equivalent, not billed). " + keeps, []string{failure, "Run budget: ", "[The approval page]"}, []string{failure + " " + keeps}},
 		"keeps-a-failure-approved":        {policy.Neutral, "Failed by an earlier report on this commit, approved by octocat: this run cost USD 0.001619725 at list (List-equivalent, not billed). The approval covers commit 9f2c6e1 and ends with a new push.", []string{failure + " " + keeps, "`octocat` approved commit"}, []string{"[The approval page]"}},
 		"keeps-a-failure-with-no-figures": {policy.Failure, "Failed by an earlier report on this commit: this run has no figures. " + keeps, []string{failure, "No figure (no_usage)"}, nil},
-		"keeps-an-estimate-withheld":      {policy.Neutral, "Within budget, by the job's own figures: ", []string{"Infrastructure, estimated, in USD for 2026-12, as [the report before this one]"}, []string{"164.27", "45.85"}},
+		"keeps-an-estimate-withheld":      {policy.Neutral, "Within budget, by the job's own figures: ", []string{"Infrastructure, estimated, in USD for 2026-12, as [an earlier report]"}, []string{"164.27", "45.85"}},
 		"keeps-a-failure-withheld":        {policy.Failure, "Failed by an earlier report on this commit: this run was priced at list", []string{failure}, []string{"0.0016"}},
 	} {
 		input := states[name]
