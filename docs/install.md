@@ -18,6 +18,8 @@ On a machine that reaches only your own network, the script installs from a mirr
 
 Its last line is the command to run next, `costroid demo`. When `$HOME/.local/bin` is not on your `PATH`, it names the binary by its full path, and the line above it adds the directory to `PATH` in that shell.
 
+On a network that reaches GitHub and blocks Sigstore, the script cannot check the signature and installs nothing. The commands below work there. They check the SHA-256 and no signature, so check [the signature](#the-signature) from another machine if you need it.
+
 ## The binary
 
 The commands below install `1.0.0-alpha.49`, the release the recipes pin. It is a pre-release. Download the binary for your platform from [the release](https://github.com/Costroid/costroid/releases/tag/v1.0.0-alpha.49), check it against `SHA256SUMS`, and put it in `~/.local/bin`, where the script installs, with no `sudo`:
