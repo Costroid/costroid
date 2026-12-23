@@ -101,3 +101,17 @@ func TestInitWritesTheTerraformDirectory(t *testing.T) {
 		}
 	}
 }
+
+// TestInitReadsPastAComment reads a file whose first line is a comment: what
+// follows it still names the cloud, the release and the module that is called.
+func TestInitReadsPastAComment(t *testing.T) {
+	workflow, _ := initPlanWorkflow(t, map[string]string{
+		"live/main.tf": "# The live environment.\nterraform {\n  required_version = \"~> 1.9.0\"\n}\n// The cloud.\nprovider \"azurerm\" {\n}\n/* module \"old\" {\n  source = \"../unused\"\n} */\nmodule \"app\" {\n  source = \"../app\"\n}\n",
+		"app/main.tf":  "",
+	})
+	for _, want := range []string{"TF_DIRECTORY: live\n", "ARM_CLIENT_ID: ", "terraform_version: \"~1.9.0\"\n"} {
+		if !strings.Contains(string(workflow), want) {
+			t.Errorf("the workflow holds no %q:\n%s", want, workflow)
+		}
+	}
+}
