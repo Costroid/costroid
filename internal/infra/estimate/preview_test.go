@@ -734,6 +734,7 @@ func TestEveryAttributeAPriceReadsHasItsPropertyInPulumi(t *testing.T) {
 			missing[name] = true
 		}
 	}
+	inJSON := jsonPaths(t)
 	unread := maps.Clone(noProperty)
 	for _, pattern := range []string{"aws/aws_*.yaml", "azure/azurerm_*.yaml", "google/google_*.yaml"} {
 		for as, paths := range attributesRead(t, pattern, "id") {
@@ -746,6 +747,9 @@ func TestEveryAttributeAPriceReadsHasItsPropertyInPulumi(t *testing.T) {
 			}
 			for path := range paths {
 				path = inBlock.ReplaceAllString(path, "[]")
+				if top, _, nested := strings.Cut(path, "[]."); nested && of.kinds[top] == "string" && inJSON[as][path] != "" {
+					path = top // Pulumi's provider holds the same text.
+				}
 				if at := strings.LastIndexAny(path, ".["); at > 0 && of.kinds[path[:at]] == "map" {
 					path = path[:at] // One key of a map has the name the program gives it.
 				}

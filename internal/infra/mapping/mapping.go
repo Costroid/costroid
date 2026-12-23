@@ -708,6 +708,29 @@ type directory struct {
 	cheaper map[string][]Cheaper
 }
 
+// open adds the paths inside the attributes that hold JSON as a text, which the
+// file at name lists, if there is one.
+func (s *schemaFile) open(files fs.FS, name string) error {
+	text, err := fs.ReadFile(files, name)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	inside, err := plan.JSONPaths(text)
+	if err != nil {
+		return err
+	}
+	for of, paths := range inside {
+		if s.Types[of].Paths == nil {
+			return fmt.Errorf("%s: schema.json holds no type %s", name, of)
+		}
+		maps.Copy(s.Types[of].Paths, paths)
+	}
+	return nil
+}
+
 // readMappings adds the mappings of a directory to the set, with those of the
 // types named ready to price, and answers the directory's schema. The name of
 // a file is its type's.
@@ -722,6 +745,9 @@ func (s *Set) readMappings(files fs.FS, of directory, types []string) (schemaFil
 	}
 	if err := json.Unmarshal(text, &schema); err != nil {
 		return schema, fmt.Errorf("%s/schema.json: %w", of.path, err)
+	}
+	if err := schema.open(files, path.Join(of.path, plan.JSONTexts)); err != nil {
+		return schema, err
 	}
 	names, err := fs.Glob(files, path.Join(of.path, of.names))
 	if err != nil {

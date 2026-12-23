@@ -102,11 +102,16 @@ var cloudFormationTypes = sync.OnceValues(func() (map[string]azapiType, error) {
 	if err := json.Unmarshal(schema, &kinds); err != nil {
 		return nil, fmt.Errorf("%s: %w", awsSchema, err)
 	}
+	texts, err := jsonTexts()
+	if err != nil {
+		return nil, err
+	}
 	for _, of := range types {
 		of.each(func(t azapiType) {
 			paths := map[string]string{}
 			for _, as := range t.makes() {
 				maps.Copy(paths, kinds.Types[as].Paths)
+				addKinds(paths, "", texts[as].Settings)
 			}
 			setKinds(t.Settings, "", paths)
 		})

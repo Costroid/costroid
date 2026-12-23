@@ -35,11 +35,11 @@ usage:
   vcpu_hours:
     kind: number
     unit: Hours
-    description: The vCPUs of the jobs on Fargate times the hours they run in a month.
+    description: The vCPUs of the jobs on Fargate times the hours they run in a month, but for jobs whose definition states its hours.
   memory_gb_hours:
     kind: number
     unit: Hours
-    description: The gigabytes of memory of the jobs on Fargate times the hours they run in a month.
+    description: The gigabytes of memory of the jobs on Fargate times the hours they run in a month, but for jobs whose definition states its hours.
   spot_price_percent:
     kind: number
     unit: percent

@@ -408,6 +408,36 @@ types:
       type: Type
   AWS::Batch::JobDefinition:
     as: aws_batch_job_definition
+    settings:
+      container_properties:
+        from: ContainerProperties
+        items:
+          ephemeral_storage: {from: EphemeralStorage, items: {size_in_gib: SizeInGiB}}
+          memory: {from: ResourceRequirements, where: {Type: [MEMORY]}, items: {value: Value}}
+          runtime_platform:
+            from: RuntimePlatform
+            items:
+              cpu_architecture: CpuArchitecture
+              operating_system_family: OperatingSystemFamily
+          vcpu: {from: ResourceRequirements, where: {Type: [VCPU]}, items: {value: Value}}
+      ecs_properties:
+        from: EcsProperties
+        items:
+          task_properties:
+            from: TaskProperties
+            items:
+              containers:
+                from: Containers
+                items:
+                  memory: {from: ResourceRequirements, where: {Type: [MEMORY]}, items: {value: Value}}
+                  vcpu: {from: ResourceRequirements, where: {Type: [VCPU]}, items: {value: Value}}
+              ephemeral_storage: {from: EphemeralStorage, items: {size_in_gib: SizeInGiB}}
+              runtime_platform:
+                from: RuntimePlatform
+                items:
+                  cpu_architecture: CpuArchitecture
+                  operating_system_family: OperatingSystemFamily
+      platform_capabilities: PlatformCapabilities
   AWS::Batch::JobQueue:
     as: aws_batch_job_queue
   AWS::Batch::SchedulingPolicy:

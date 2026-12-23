@@ -68,10 +68,15 @@ func TestTheEstimateSaysHowTheChangeMovesThePriceOfUse(t *testing.T) {
 	task := func(cpu, memory, launch string) string {
 		return fmt.Sprintf(`{"family": "report", "network_mode": "awsvpc", "requires_compatibilities": [%q], "cpu": %q, "memory": %q, "ephemeral_storage": [], "runtime_platform": []}`, launch, cpu, memory)
 	}
+	job := func(platform, vcpu, memory string) string {
+		properties := fmt.Sprintf(`{"image": "report", "resourceRequirements": [{"type": "VCPU", "value": %q}, {"type": "MEMORY", "value": %q}]}`, vcpu, memory)
+		return fmt.Sprintf(`{"name": "report", "platform_capabilities": [%q], "container_properties": %q}`, platform, properties)
+	}
 	const (
 		functionBlock = `{"function_name": {}, "memory_size": {}, "architectures": {}, "ephemeral_storage": [{"size": {}}]}`
 		tableBlock    = `{"name": {}, "billing_mode": {}, "table_class": {}, "read_capacity": {}, "write_capacity": {}}`
 		taskBlock     = `{"family": {}, "network_mode": {}, "requires_compatibilities": {}, "cpu": {}, "memory": {}}`
+		jobBlock      = `{"name": {}, "platform_capabilities": {}, "container_properties": {}}`
 	)
 	for name, c := range map[string]struct {
 		actions, before, after, block, usage string
@@ -129,6 +134,15 @@ func TestTheEstimateSaysHowTheChangeMovesThePriceOfUse(t *testing.T) {
 			"delete create", task("1024", "2048", "FARGATE"), task("1024", "4096", "FARGATE"), taskBlock, "",
 			"it fargate_task_hours moves 19.35",
 		},
+		"twice the size of a batch job": {
+			"update", job("FARGATE", "0.5", "1024"), job("FARGATE", "1", "2048"), jobBlock, "",
+			"it fargate_job_hours moves 100",
+		},
+		"twice the memory of a batch job": {
+			"update", job("FARGATE", "1", "2048"), job("FARGATE", "1", "4096"), jobBlock, "",
+			"it fargate_job_hours moves 19.35",
+		},
+		"a batch job on instances":       {"update", job("EC2", "1", "2048"), job("EC2", "2", "4096"), jobBlock, "", ""},
 		"such a task moves to instances": {"delete create", task("1024", "2048", "FARGATE"), task("1024", "2048", "EC2"), taskBlock, "", ""},
 		"a task moves from instances":    {"delete create", task("1024", "2048", "EC2"), task("1024", "2048", "FARGATE"), taskBlock, "", ""},
 	} {
@@ -138,6 +152,9 @@ func TestTheEstimateSaysHowTheChangeMovesThePriceOfUse(t *testing.T) {
 		}
 		if c.block == taskBlock {
 			kind = "aws_ecs_task_definition"
+		}
+		if c.block == jobBlock {
+			kind = "aws_batch_job_definition"
 		}
 		got := useOf(t, f, planText(planning{kind + ".it", c.actions, c.before, c.after, "", c.block}), c.usage)
 		if got = strings.ReplaceAll(got, kind+".it ", "it "); got != c.want {

@@ -1,0 +1,155 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_batch_job_definition
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-21
+    for: the attribute paths of the job definition, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonECS/20261210175500/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the usage types of Fargate's vCPU, memory and storage hours, on x86 and Arm and on Windows, whose licence has one of its own
+    sha256: 615a5a1e711373f6d758f15ef8164b631f80da49b0e1a9af87506e43d6165878
+  - url: https://docs.aws.amazon.com/batch/latest/APIReference/API_RegisterJobDefinition.html
+    retrieved: 2026-12-23
+    for: a job runs on Fargate when its definition says so
+    quote: "To run the job on Fargate resources, specify `FARGATE`."
+  - url: https://docs.aws.amazon.com/batch/latest/APIReference/API_ResourceRequirement.html
+    retrieved: 2026-12-23
+    for: the memory of a job on Fargate is in MiB, beside its vCPUs, such as 0.25
+    quote: "For jobs that are running on Fargate resources, then `value` is the hard limit (in MiB), and must match one of the supported values and the `VCPU` values must be one of the values supported for that memory value."
+  - url: https://docs.aws.amazon.com/batch/latest/APIReference/API_RuntimePlatform.html
+    retrieved: 2026-12-23
+    for: a job runs on x86 and on Linux when its definition does not say
+    quote: "The default value is `X86_64`."
+  - url: https://aws.amazon.com/fargate/pricing/
+    retrieved: 2026-12-21
+    for: the first 20 GB of a task's storage cost nothing
+    quote: "20 GB of ephemeral storage is available for all Fargate Tasks and Pods by default"
+  - url: https://aws.amazon.com/fargate/pricing/
+    retrieved: 2026-12-22
+    for: the regular price is the most a Fargate Spot task costs
+    quote: "at up to a 70% discount off the regular Fargate price."
+  - url: https://aws.amazon.com/fargate/pricing/
+    retrieved: 2026-12-22
+    for: the vCPUs and the memory of a task have a Spot price, and its storage has none
+    quote: "The following table displays the current Spot price for vCPU-hour and GB-hour for each region."
+usage:
+  fargate_job_hours:
+    kind: number
+    unit: job-hours
+    description: The hours that all jobs of the definition run on On-Demand Fargate in a month, each job of an array and each retry too. Leave them out of the compute environment's vcpu_hours and memory_gb_hours.
+  fargate_spot_job_hours:
+    kind: number
+    unit: job-hours
+    description: The hours that all jobs of the definition run on Fargate Spot in a month. Leave them out of the compute environment's vcpu_hours and memory_gb_hours.
+  spot_price_percent:
+    kind: number
+    unit: percent
+    description: What the Fargate Spot jobs are expected to cost, in percent of the regular Fargate price, such as 40. AWS's price list holds no Spot price, so without it the estimate takes 100, the most they can cost.
+let:
+  fargate: '"FARGATE" in attr("platform_capabilities")'
+  # A job is of one container, or of several that ecs_properties lists.
+  told: '!known_later("container_properties") && !known_later("ecs_properties")'
+  several: 'attr("ecs_properties", []).size() > 0'
+  sizes: 'several ? values("ecs_properties[].task_properties[].containers[].vcpu[].value") : values("container_properties[].vcpu[].value")'
+  memories: 'several ? values("ecs_properties[].task_properties[].containers[].memory[].value") : values("container_properties[].memory[].value")'
+  sized: 'fargate && told && sizes.size() > 0 && memories.size() > 0'
+  spot: 'sized && usage_stated("fargate_spot_job_hours")'
+  on_demand: 'sized && (usage_stated("fargate_job_hours") || !spot)'
+  vcpu_thousandths: 'several ? quantities("ecs_properties[0].task_properties[0].containers[].vcpu[0].value", "0", "m") : quantities("container_properties[].vcpu[0].value", "0", "m")'
+  memory_mib: 'sum(memories.map(m, int(m)))'
+  system: 'several ? attr("ecs_properties[0].task_properties[0].runtime_platform[0].operating_system_family", "LINUX") : attr("container_properties[0].runtime_platform[0].operating_system_family", "LINUX")'
+  architecture: 'several ? attr("ecs_properties[0].task_properties[0].runtime_platform[0].cpu_architecture", "X86_64") : attr("container_properties[0].runtime_platform[0].cpu_architecture", "X86_64")'
+  platform: 'system.startsWith("WINDOWS") ? "Fargate-Windows-" : architecture == "ARM64" ? "Fargate-ARM-" : "Fargate-"'
+  storage_gib: 'several ? attr("ecs_properties[0].task_properties[0].ephemeral_storage[0].size_in_gib", 20) : attr("container_properties[0].ephemeral_storage[0].size_in_gib", 20)'
+location: region()
+by_use: 'fargate'
+not_priced:
+  - name: jobs on instances
+    elsewhere: true
+    when: '!fargate'
+    reason: The jobs run on the instances of a compute environment, which are priced there or as instances.
+  - name: jobs of a size to come
+    charge: use
+    when: 'fargate && !told'
+    reason: The size of the jobs stands beside a value that only the apply tells, such as the ARN of a new role, and the plan then shows none of it. The compute environment's vcpu_hours and memory_gb_hours price the jobs.
+  - name: spot prices
+    note: true
+    when: spot
+    reason: AWS's price list holds no Spot price. The Spot jobs are priced at the regular Fargate price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  - name: public addresses and data transfer
+    charge: use
+    when: sized
+    reason: AWS bills a public IPv4 address that a job is given for its hours, and the data the job sends out. Neither is priced yet.
+components:
+  - name: vcpu
+    service: AmazonECS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: on_demand
+    where_ends:
+      usageType: platform + "vCPU-Hours:perCPU"
+    quantity: vcpu_thousandths * usage("fargate_job_hours")
+    times: "0.001"
+  - name: spot vcpu
+    service: AmazonECS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: spot
+    where_ends:
+      usageType: platform + "vCPU-Hours:perCPU"
+    quantity: 'vcpu_thousandths * usage("fargate_spot_job_hours") * usage("spot_price_percent", 100, "the regular Fargate price is the most a Spot task can cost")'
+    times: "0.00001"
+  - name: memory
+    service: AmazonECS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: on_demand
+    where_ends:
+      usageType: platform + "GB-Hours"
+    quantity: memory_mib * usage("fargate_job_hours")
+    times: "0.0009765625"
+  - name: spot memory
+    service: AmazonECS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: spot
+    where_ends:
+      usageType: platform + "GB-Hours"
+    quantity: 'memory_mib * usage("fargate_spot_job_hours") * usage("spot_price_percent", 100, "the regular Fargate price is the most a Spot task can cost")'
+    times: "0.000009765625"
+  - name: windows licence
+    service: AmazonECS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: on_demand && system.startsWith("WINDOWS")
+    where_ends:
+      usageType: '"Fargate-Windows-OS-Hours:perCPU"'
+    quantity: vcpu_thousandths * usage("fargate_job_hours")
+    times: "0.001"
+  - name: storage past 20 gb
+    service: AmazonECS
+    class: ondemand
+    category: Compute
+    unit: GB-Hours
+    when: on_demand && storage_gib > 20
+    where_ends:
+      usageType: '"Fargate-EphemeralStorage-GB-Hours"'
+    quantity: (storage_gib - 20) * usage("fargate_job_hours")
+  - name: spot storage past 20 gb
+    service: AmazonECS
+    class: ondemand
+    category: Compute
+    unit: GB-Hours
+    when: spot && storage_gib > 20
+    where_ends:
+      usageType: '"Fargate-EphemeralStorage-GB-Hours"'
+    quantity: (storage_gib - 20) * usage("fargate_spot_job_hours")

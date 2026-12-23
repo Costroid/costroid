@@ -1,0 +1,7 @@
+version: 1
+resources:
+  aws_batch_job_definition.nightly:
+    fargate_job_hours: 15.5
+  aws_batch_job_definition.crawl:
+    fargate_spot_job_hours: 200
+    spot_price_percent: 40
