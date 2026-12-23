@@ -57,14 +57,24 @@ type Note struct {
 type Changed struct {
 	Address string `json:"address"`
 	// Construct is the path of the CDK construct that makes the resource.
-	Construct string  `json:"construct,omitempty"`
-	BillID    string  `json:"bill_id"`
-	Wastes    []Waste `json:"wastes,omitempty"`
+	Construct string `json:"construct,omitempty"`
+	BillID    string `json:"bill_id"`
+	// MoreBillIDs are the other ids the bill charges the resource under, as
+	// those of a cache group's nodes after the first.
+	MoreBillIDs []string `json:"more_bill_ids,omitempty"`
+	Wastes      []Waste  `json:"wastes,omitempty"`
 	// Set are settings that a list of cheaper ones can name, as they stand after
 	// a change that makes one of them or more, and Billed the ids the bill
 	// charges for them. Both are there or neither.
 	Set    []Set    `json:"set,omitempty"`
 	Billed []string `json:"billed,omitempty"`
+}
+
+func (c Changed) billIDs() []string { return append([]string{c.BillID}, c.MoreBillIDs...) }
+
+// billedAs says the id is one of the resource's, in any letter case.
+func (c Changed) billedAs(id string) bool {
+	return slices.ContainsFunc(c.billIDs(), func(own string) bool { return fold(own) == fold(id) })
 }
 
 // Set is one setting after the change, its value the JSON of a text, a whole
@@ -161,12 +171,17 @@ func (n Note) check() error {
 	if r.Asked > MaxAsked || n.Withheld && len(n.Changed) > 0 || !n.Withheld && len(n.Changed) != r.Asked {
 		return errors.New("it does not name the resources it counts")
 	}
+	asked := 0
 	for _, resource := range n.Changed {
-		if !bounded(resource.Address, maxAddress) || !bounded(resource.BillID, maxBillID) {
+		ids := resource.billIDs()
+		if !bounded(resource.Address, maxAddress) || slices.ContainsFunc(ids, func(id string) bool { return !bounded(id, maxBillID) }) {
 			return errors.New("a resource has no address or no id")
 		}
 		if resource.Construct != "" && !bounded(resource.Construct, maxAddress) {
 			return errors.New("a resource's construct is longer than an address")
+		}
+		if asked += len(ids); asked > MaxAsked {
+			return fmt.Errorf("its resources have over %d ids", MaxAsked)
 		}
 		for _, waste := range resource.Wastes {
 			if err := waste.check(); err != nil {

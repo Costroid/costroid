@@ -40,6 +40,8 @@ func TestARemedyThatNamesNoPartSettingOrTableIsRefusedAtLoad(t *testing.T) {
 		{remedy("old_disk", "Old disk", "[disk]", "size", good), `changes "size", which is no top-level text attribute of example_disk`},
 		{remedy("old_disk", "Old disk", "[disk]", `"block[].subnet"`, good), "no top-level text attribute"},
 		{remedy("old_disk", "Old disk", "[disk]", "kind", "1"), "is a int, and it must be a string"},
+		{remedy("old_disk", "Old disk", "[disk]", `""`, good), "names a setting and its value together, or neither"},
+		{remedy("old_disk", "Old disk", "[disk]", "kind", ""), "names a setting and its value together, or neither"},
 		{remedy("old_disk", "Old disk", "[disk]", "kind", `first_lasting("none", "", 12)`), "the file states no table none"},
 		{remedy("old_disk", "Old disk", "[disk]", "kind", `first_lasting("words", "", 12)`), "a of the table words is no moment"},
 		{"bill_id: {value: 'attr(\"size\")'}\n", "bill_id: "},
@@ -107,5 +109,19 @@ func TestABillIDRuleThatIsOffSaysWhyAndAnswersNothing(t *testing.T) {
 	m, _ := set.Lookup("example/cloud", "example_disk")
 	if id, why, err := m.BillIDOf(Input{After: object(t, `{"kind": "ssd"}`, `{}`)}); err != nil || id != "" || why != "No bill with a disk has been read." {
 		t.Errorf("%q, %q, %v", id, why, err)
+	}
+}
+
+// TestARemedyOfAnotherResourcesSettingHasNoValue: the version of a cluster's
+// instance is the cluster's, so the mapping names the waste alone.
+func TestARemedyOfAnotherResourcesSettingHasNoValue(t *testing.T) {
+	set, err := load(t, remedied("remedies:\n  old_disk: {pattern: Old disk, parts: [disk]}\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, _ := set.Lookup("example/cloud", "example_disk")
+	answer, why, err := m.RemedyValue("old_disk", Input{})
+	if err != nil || answer.Value != "" || why != "no setting of the resource itself ends the cost" {
+		t.Errorf("%+v, %q, %v", answer, why, err)
 	}
 }

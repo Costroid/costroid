@@ -76,6 +76,14 @@ tables:
       "5": "2029-02-01T00:00:00Z"
       "6": "2030-02-01T00:00:00Z"
 location: region()
+# 7.1 is the last version of Redis OSS, for the node types ElastiCache lists
+# beside it. A node of a replication group takes the group's version.
+remedies:
+  elasticache_extended_support:
+    pattern: AWS ElastiCache Extended Support
+    parts: [extended support, extended support year 3]
+    setting: engine_version
+    value: '!configured("replication_group_id") && node_type.matches("^cache[.](t3|t4g|m4|m5|m6g|m7g|r4|r5|r6g|r6gd|r7g|c7gn)[.]") ? "7.1" : ""'
 # No sample shows what the bill charges the other parts under.
 bill_id:
   value: attr("arn")

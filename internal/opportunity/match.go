@@ -124,7 +124,7 @@ func bounded(text string, limit int) bool {
 func (n Note) read(list List) (entries []Entry, disagrees int) {
 	for _, resource := range n.Changed {
 		for _, match := range list.Matches {
-			if match.ofList() || !slices.ContainsFunc(match.ResourceIDs, func(id string) bool { return fold(id) == fold(resource.BillID) }) {
+			if match.ofList() || !slices.ContainsFunc(match.ResourceIDs, resource.billedAs) {
 				continue
 			}
 			entry := Entry{

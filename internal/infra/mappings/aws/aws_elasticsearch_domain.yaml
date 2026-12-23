@@ -153,6 +153,17 @@ tables:
       24xlarge: "768"
       32xlarge: "1024"
 location: region()
+# The versions of one major number leave standard support together, so the
+# lowest of them that still has it ends the cost. M3 instances stay with 6.5
+# and earlier.
+remedies:
+  opensearch_extended_support:
+    pattern: AWS OpenSearch Extended Support
+    parts: [extended support, extended support data nodes, extended support managers, extended support warm nodes]
+    setting: elasticsearch_version
+    value: >-
+      cel.bind(major, attr("elasticsearch_version").split(".")[0] + ".", cel.bind(next, first_lasting("extended_support_starts", "Elasticsearch_" + major, 12),
+      next == "" || attr("cluster_config[0].instance_type", "").startsWith("m3.") || attr("cluster_config", []).exists(c, has(c.dedicated_master_type) && c.dedicated_master_type != null && c.dedicated_master_type.startsWith("m3.")) ? "" : major + next))
 bill_id:
   value: attr("arn")
 not_priced:

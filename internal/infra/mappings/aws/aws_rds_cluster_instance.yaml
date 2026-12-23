@@ -166,6 +166,11 @@ tables:
       aurora-postgresql 17: "2033-03-01T00:00:00Z"
       aurora-mysql 2: "2029-07-01T00:00:00Z"
       aurora-mysql 3: "2029-08-01T00:00:00Z"
+# The version is the cluster's, so no setting of the instance ends the cost.
+remedies:
+  rds_extended_support:
+    pattern: AWS RDS Extended Support
+    parts: [extended support, extended support year 3]
 # A bill charges serverless capacity under the cluster or the instance, by its
 # version, and retained insights under no resource.
 bill_id:

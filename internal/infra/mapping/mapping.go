@@ -98,7 +98,8 @@
 // remedies names, for a kind of waste, the one setting that ends it: the
 // waste's pattern, the components that are its cost, the attribute to
 // change and, as a CEL text, the value to give it. An empty text says no
-// value ends the cost. first_lasting(table, prefix, months) reads a table
+// value ends the cost. A remedy with neither says that another resource's
+// setting ends it, as the version of an Aurora instance is its cluster's. first_lasting(table, prefix, months) reads a table
 // of moments: of the keys that start with the prefix it answers the rest of
 // the one whose moment comes first among those at least the months after the
 // day of at(), as the oldest major version with a year of standard support
@@ -248,10 +249,11 @@ type Remedy struct {
 	// Parts are the components the waste's cost is: a resource with none of
 	// them has nothing to remedy.
 	Parts []string `yaml:"parts"`
-	// Setting is the top-level text attribute to change.
+	// Setting is the top-level text attribute to change, empty when another
+	// resource holds the setting that ends the cost.
 	Setting string `yaml:"setting"`
-	// Value, a CEL text, is the value to give it, empty when none ends the
-	// cost.
+	// Value, a CEL text, is the value to give it, and answers an empty text
+	// when none ends the cost.
 	Value string `yaml:"value"`
 
 	value cel.Program
@@ -1079,13 +1081,18 @@ func parse(files fs.FS, file string, schema schemaFile, common map[string]Table,
 		switch {
 		case !usageName.MatchString(name) || !patternText.MatchString(remedy.Pattern) || len(remedy.Parts) == 0:
 			return nil, fail("remedy %q needs a name in lower-case words joined by _, the pattern it remedies and the parts that are its cost", name)
-		case resource.Paths[remedy.Setting] != "string" || strings.ContainsAny(remedy.Setting, ".["):
+		case (remedy.Setting == "") != (remedy.Value == ""):
+			return nil, fail("remedy %s names a setting and its value together, or neither", name)
+		case remedy.Setting != "" && (resource.Paths[remedy.Setting] != "string" || strings.ContainsAny(remedy.Setting, ".[")):
 			return nil, fail("remedy %s changes %q, which is no top-level text attribute of %s", name, remedy.Setting, m.Type)
 		}
 		for _, part := range remedy.Parts {
 			if !names[part] {
 				return nil, fail("remedy %s ends the part %q, and no component has that name", name, part)
 			}
+		}
+		if remedy.Setting == "" {
+			continue
 		}
 		if remedy.value, err = programs.compile(remedy.Value, cel.StringType); err != nil {
 			return nil, fail("remedy %s, value: %v", name, err)
@@ -4223,8 +4230,11 @@ type Answer struct {
 // sensitive, which the answer would tell, or no value that ends the cost.
 func (m *Mapping) RemedyValue(name string, in Input) (answer Answer, why string, err error) {
 	remedy, ok := m.Remedies[name]
-	if !ok {
+	switch {
+	case !ok:
 		return Answer{}, "", fmt.Errorf("%s names no remedy %s", m.file, name)
+	case remedy.Setting == "":
+		return Answer{}, "no setting of the resource itself ends the cost", nil
 	}
 	return m.text(remedy.value, in, "no value of "+remedy.Setting+" ends the cost")
 }

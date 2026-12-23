@@ -89,6 +89,14 @@ tables:
     values:
       Standard_B1ms: B1MS
       Standard_B2s: B2S
+# Microsoft has set no day for the versions after 14, and the PostgreSQL
+# community ends its support of 15 in November 2027.
+remedies:
+  postgresql_extended_support:
+    pattern: Azure PostgreSQL Extended Support
+    parts: [extended support]
+    setting: version
+    value: '"16"'
 bill_id:
   value: attr("id")
 not_priced:
