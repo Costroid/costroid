@@ -23,7 +23,7 @@ func carriedRules(t *testing.T) []opportunity.CheaperRule {
 	for _, rule := range carried {
 		rules = append(rules, opportunity.CheaperRule{
 			Name: rule.Name, Page: rule.Page, Read: rule.Read,
-			Keeps: rule.Keeps, Down: rule.Down, Now: rule.Now, Product: rule.Product, Support: rule.Support, MadeFrom: rule.MadeFrom, Check: rule.Check,
+			Keeps: rule.Keeps, Down: rule.Down, Steps: rule.Apply.Steps, Now: rule.Now, Product: rule.Product, Support: rule.Support, MadeFrom: rule.MadeFrom, Check: rule.Check,
 		})
 	}
 	return rules
@@ -140,6 +140,22 @@ func TestTheCommentStatesTheCheaperSettings(t *testing.T) {
 		}
 		if len(want[name]) == 0 && strings.Contains(visiblePart(comment), "at list price") {
 			t.Errorf("%s: the comment states a cheaper setting", name)
+		}
+	}
+}
+
+// A provider that moves one version at a time refuses the one that ends the
+// charge until the versions between are done, so the comment says so of a
+// resource that runs, and not of one the pull request creates.
+func TestTheCommentSaysThatAnUpgradeTakesSteps(t *testing.T) {
+	carts := cheaperOffer("azurerm_mysql_flexible_server.carts", "azure_mysql_extended_support", "version", "5.7", "8.4", "44.64")
+	for _, runs := range []bool{true, false} {
+		carts.Runs = runs
+		input := realInput(t)
+		input.CheaperSettings = cheaperFound(t, opportunity.CheaperNote{Offers: []opportunity.CheaperOffer{carts}})
+		got := input.cheaperParagraphs(true)
+		if len(got) != 1 || strings.HasSuffix(got[0], " Azure moves MySQL one major version at a time, so 5.7 goes to 8.0 first.") != runs {
+			t.Errorf("where the server runs is %t the comment reads %q", runs, got)
 		}
 	}
 }

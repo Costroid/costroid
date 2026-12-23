@@ -42,6 +42,9 @@ func ruleLabel(rule, request string) string {
 	return ruleLabels[rule]
 }
 
+// Capital is text with its first letter in upper case.
+func Capital(text string) string { return capital(text) }
+
 // capital is text with its first letter in upper case.
 func capital(text string) string {
 	if text == "" {

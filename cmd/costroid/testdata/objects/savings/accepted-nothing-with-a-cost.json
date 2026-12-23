@@ -1,0 +1,38 @@
+{
+  "schema": "costroid.savings/0.1",
+  "currency": "USD",
+  "cost_basis": "estimate",
+  "charge_period_start": "2026-12-01T00:00:00Z",
+  "charge_period_end": "2027-01-01T00:00:00Z",
+  "price_bundle": null,
+  "resources": {
+    "total": 1,
+    "priced": 0,
+    "billed_by_use": 0,
+    "without_charge": 1,
+    "unpriced": 0,
+    "with_cheaper_setting": 0
+  },
+  "list_cost": "0",
+  "list_cost_decrease": "0",
+  "states": [
+    {
+      "name": "free.json",
+      "resources": {
+        "total": 1,
+        "priced": 0,
+        "billed_by_use": 0,
+        "without_charge": 1,
+        "unpriced": 0,
+        "with_cheaper_setting": 0
+      },
+      "list_cost": "0",
+      "list_cost_decrease": "0"
+    }
+  ],
+  "cheaper_settings": [],
+  "look_at": [],
+  "avoidable_charges": [],
+  "unpriced": [],
+  "condition_unknown": 0
+}

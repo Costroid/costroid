@@ -3,6 +3,7 @@ package opportunity
 import (
 	"cmp"
 	"errors"
+	"math"
 	"regexp"
 	"slices"
 
@@ -144,6 +145,15 @@ type AvoidableUnit struct {
 // leave nothing to state. One whose rule is not one of rules comes from another
 // release and is left out, as is one leftOut says the repository turns off.
 func (n Notes) AvoidableCharges(rules []AvoidableRule, leftOut func(address string) bool) *AvoidableFound {
+	return n.avoidableCharges(rules, leftOut, maxEntries)
+}
+
+// EveryAvoidableCharge is AvoidableCharges with no bound on the entries.
+func (n Notes) EveryAvoidableCharge(rules []AvoidableRule, leftOut func(address string) bool) *AvoidableFound {
+	return n.avoidableCharges(rules, leftOut, math.MaxInt)
+}
+
+func (n Notes) avoidableCharges(rules []AvoidableRule, leftOut func(address string) bool, most int) *AvoidableFound {
 	found := &AvoidableFound{}
 	for _, note := range n {
 		if note.Avoidable == nil {
@@ -178,8 +188,8 @@ func (n Notes) AvoidableCharges(rules []AvoidableRule, leftOut func(address stri
 	slices.SortStableFunc(found.Entries, func(a, b AvoidableEntry) int {
 		return cmp.Or(cmp.Compare(a.Address, b.Address), cmp.Compare(a.Rule, b.Rule), cmp.Compare(a.Project, b.Project))
 	})
-	if past := len(found.Entries) - maxEntries; past > 0 {
-		found.Entries, found.EntriesOmitted = found.Entries[:maxEntries], found.EntriesOmitted+past
+	if past := len(found.Entries) - most; past > 0 {
+		found.Entries, found.EntriesOmitted = found.Entries[:most], found.EntriesOmitted+past
 	}
 	return found
 }

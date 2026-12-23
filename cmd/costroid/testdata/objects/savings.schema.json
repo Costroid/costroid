@@ -1,0 +1,638 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Costroid/costroid/main/cmd/costroid/testdata/objects/savings.schema.json",
+  "title": "What costroid infra savings --json prints, version 0.1",
+  "description": "What the resources of one Terraform state or more cost in a calendar month at list price, and the settings that do the same for less. Amounts are estimates for one month, exact, as decimal text. None is a saving made. It holds the names of resources and of settings with their values, and no value the state marks as sensitive.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "costroid.savings/0.1"
+    },
+    "currency": {
+      "description": "The currency of every amount. All of them are in one.",
+      "const": "USD"
+    },
+    "cost_basis": {
+      "description": "Every figure is an estimate at list price. A savings plan, a reservation or a discount of your own can already cover a resource.",
+      "const": "estimate"
+    },
+    "charge_period_start": {
+      "description": "The start of the month priced, in UTC.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "charge_period_end": {
+      "description": "The end of it, which is no longer part of it.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "price_bundle": {
+      "description": "The bundle of the prices, by its id and the digest of its manifest. Null where no resource needs a price and none was named.",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}@sha256:[0-9a-f]{64}$"
+        }
+      ]
+    },
+    "resources": {
+      "$ref": "#/$defs/resources"
+    },
+    "list_cost": {
+      "description": "What the priced resources of every state cost in the month.",
+      "type": "string",
+      "pattern": "^[0-9]+(\\.[0-9]+)?$"
+    },
+    "list_cost_decrease": {
+      "description": "What they cost less with every setting whose in_sum is true. Settings of one resource are priced together, so this can be less than the sum of their own figures.",
+      "type": "string",
+      "pattern": "^[0-9]+(\\.[0-9]+)?$"
+    },
+    "states": {
+      "description": "One entry for each state, in the order they were named.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/state"
+      },
+      "minItems": 1
+    },
+    "cheaper_settings": {
+      "description": "Every setting that does the same for less, the largest first.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/cheaper_setting"
+      }
+    },
+    "look_at": {
+      "description": "Changes that would cost less, and that can lose data or need what a state does not say. None has a figure.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/look_at"
+      }
+    },
+    "avoidable_charges": {
+      "description": "Charges by use that a free resource beside this one ends. A state does not hold the use, so each states the price of a unit and no sum.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/avoidable_charge"
+      }
+    },
+    "unpriced": {
+      "description": "The resources with no price here. No amount holds their cost.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/unpriced"
+      }
+    },
+    "condition_unknown": {
+      "description": "How many resources leave out a value that tells whether a cheaper setting fits.",
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "schema",
+    "currency",
+    "cost_basis",
+    "charge_period_start",
+    "charge_period_end",
+    "price_bundle",
+    "resources",
+    "list_cost",
+    "list_cost_decrease",
+    "states",
+    "cheaper_settings",
+    "look_at",
+    "avoidable_charges",
+    "unpriced",
+    "condition_unknown"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "resources": {
+      "description": "How many resources there are, data sources left out.",
+      "type": "object",
+      "properties": {
+        "total": {
+          "description": "All of them: the sum of priced, billed_by_use, without_charge and unpriced.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "priced": {
+          "description": "Those with a price for a part or more. list_cost holds them.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "billed_by_use": {
+          "description": "Those that cost only by a use that no usage file states.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "without_charge": {
+          "description": "Those that are free by the provider's own pages, or billed as part of another.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "unpriced": {
+          "description": "Those that unpriced lists.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "with_cheaper_setting": {
+          "description": "Those that a setting of list_cost_decrease is for. One can be a launch template, which others pay for.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "total",
+        "priced",
+        "billed_by_use",
+        "without_charge",
+        "unpriced",
+        "with_cheaper_setting"
+      ],
+      "additionalProperties": false
+    },
+    "state": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "The file as it was named, or stdin.",
+          "type": "string",
+          "minLength": 1
+        },
+        "resources": {
+          "$ref": "#/$defs/resources"
+        },
+        "list_cost": {
+          "description": "What its priced resources cost in the month.",
+          "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]+)?$"
+        },
+        "list_cost_decrease": {
+          "description": "What they cost less with every setting whose in_sum is true.",
+          "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]+)?$"
+        }
+      },
+      "required": [
+        "name",
+        "resources",
+        "list_cost",
+        "list_cost_decrease"
+      ],
+      "additionalProperties": false
+    },
+    "setting": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "The attribute, by its path in the resource.",
+          "type": "string",
+          "minLength": 1
+        },
+        "from": {
+          "description": "What the state holds. Null where it holds nothing.",
+          "type": [
+            "string",
+            "integer",
+            "boolean",
+            "null"
+          ]
+        },
+        "to": {
+          "description": "What to write.",
+          "type": [
+            "string",
+            "integer",
+            "boolean"
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "from",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    "cheaper_setting": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "description": "The state it is in, by the name under states.",
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "description": "The resource's address in the state, without an index where instances is above 1.",
+          "type": "string",
+          "minLength": 1
+        },
+        "instances": {
+          "description": "How many instances of the resource the entry stands for.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "rule": {
+          "description": "The rule, by a name that keeps its meaning.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "already_runs": {
+          "description": "Always true: a state holds what runs.",
+          "const": true
+        },
+        "settings": {
+          "description": "The settings to write, all together. Write one whose from and to are alike too, because the provider may have chosen it.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/setting"
+          },
+          "minItems": 1
+        },
+        "page": {
+          "description": "The provider's page the rule comes from.",
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "page_read": {
+          "description": "The day it was read.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "check": {
+          "description": "What a person looks at first, by kind. A later release may add one.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "until": {
+          "description": "The moment from which the setting keeps the cost away no longer, as when a version leaves standard support. Null where no page states one.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+            }
+          ]
+        },
+        "change": {
+          "$ref": "#/$defs/change"
+        },
+        "in_sum": {
+          "description": "Whether list_cost_decrease holds it. One that it does not hold is another way to a saving of the same resource.",
+          "type": "boolean"
+        },
+        "keeps": {
+          "description": "What stays the same, as a sentence.",
+          "type": "string",
+          "minLength": 1
+        },
+        "apply": {
+          "$ref": "#/$defs/apply"
+        }
+      },
+      "required": [
+        "state",
+        "address",
+        "instances",
+        "rule",
+        "already_runs",
+        "settings",
+        "page",
+        "page_read",
+        "check",
+        "until",
+        "change",
+        "in_sum",
+        "keeps",
+        "apply"
+      ],
+      "additionalProperties": false
+    },
+    "change": {
+      "type": "object",
+      "properties": {
+        "currency": {
+          "description": "The currency of every amount. All of them are in one.",
+          "const": "USD"
+        },
+        "charge_period_start": {
+          "description": "The start of the month priced, in UTC.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        },
+        "charge_period_end": {
+          "description": "The end of it.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        },
+        "cost_basis": {
+          "const": "estimate"
+        },
+        "list_cost_decrease": {
+          "description": "What the instances cost less in the month at list price, with these settings alone.",
+          "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]+)?$"
+        },
+        "quality": {
+          "description": "What the figure rests on: complete, assumed_usage for a quantity or choice the state does not hold, or defaulted_attribute for a value the state leaves out.",
+          "enum": [
+            "complete",
+            "assumed_usage",
+            "defaulted_attribute"
+          ]
+        },
+        "price_bundle": {
+          "description": "The bundle of the prices.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}@sha256:[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "currency",
+        "charge_period_start",
+        "charge_period_end",
+        "cost_basis",
+        "list_cost_decrease",
+        "quality",
+        "price_bundle"
+      ],
+      "additionalProperties": false
+    },
+    "apply": {
+      "description": "What the next terraform apply does to the resource.",
+      "type": "object",
+      "properties": {
+        "when": {
+          "description": "at_once with the next apply, in place. maintenance_window in the next one, or at once with apply_immediately = true. new_instances for a launch template: the instances made after it have the change.",
+          "enum": [
+            "at_once",
+            "maintenance_window",
+            "new_instances"
+          ]
+        },
+        "does": {
+          "description": "What happens to the resource then, as a sentence.",
+          "type": "string",
+          "minLength": 1
+        },
+        "steps": {
+          "description": "That the provider moves one version at a time, as a sentence.",
+          "type": "string",
+          "minLength": 1
+        },
+        "before": {
+          "description": "What has to be done first, as a sentence.",
+          "type": "string",
+          "minLength": 1
+        },
+        "also": {
+          "description": "Settings to write beside the others, without which the provider refuses the change.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/setting"
+          }
+        },
+        "page": {
+          "description": "The provider's page that says so.",
+          "type": "string",
+          "pattern": "^https://"
+        }
+      },
+      "required": [
+        "when",
+        "does",
+        "also",
+        "page"
+      ],
+      "additionalProperties": false
+    },
+    "look_at": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "description": "The state it is in, by the name under states.",
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "description": "The resource's address in the state, without an index where instances is above 1.",
+          "type": "string",
+          "minLength": 1
+        },
+        "instances": {
+          "description": "How many instances of the resource the entry stands for.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "rule": {
+          "description": "The rule, by a name that keeps its meaning.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "settings": {
+          "description": "The settings that would cost less.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/setting"
+          },
+          "minItems": 1
+        },
+        "why": {
+          "description": "Why a person looks first, as a sentence or two.",
+          "type": "string",
+          "minLength": 1
+        },
+        "page": {
+          "description": "The provider's page that says so.",
+          "type": "string",
+          "pattern": "^https://"
+        }
+      },
+      "required": [
+        "state",
+        "address",
+        "instances",
+        "rule",
+        "settings",
+        "why",
+        "page"
+      ],
+      "additionalProperties": false
+    },
+    "avoidable_charge": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "description": "The state it is in, by the name under states.",
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "description": "The resource's address in the state, without an index where instances is above 1.",
+          "type": "string",
+          "minLength": 1
+        },
+        "instances": {
+          "description": "How many instances of the resource the entry stands for.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "rule": {
+          "description": "The rule, by a name that keeps its meaning.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "already_runs": {
+          "description": "Always true: a state holds what runs.",
+          "const": true
+        },
+        "charge": {
+          "description": "The list price of one unit.",
+          "type": "object",
+          "properties": {
+            "currency": {
+              "description": "The currency of every amount. All of them are in one.",
+              "const": "USD"
+            },
+            "pricing_unit": {
+              "description": "The unit, as GB.",
+              "type": "string",
+              "minLength": 1
+            },
+            "list_unit_price": {
+              "description": "What one costs.",
+              "type": "string",
+              "pattern": "^[0-9]+(\\.[0-9]+)?$"
+            },
+            "price_bundle": {
+              "description": "The bundle of the price.",
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}@sha256:[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "currency",
+            "pricing_unit",
+            "list_unit_price",
+            "price_bundle"
+          ],
+          "additionalProperties": false
+        },
+        "add": {
+          "description": "The free resource to add.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "description": "Its type.",
+              "type": "string",
+              "minLength": 1
+            },
+            "settings": {
+              "description": "What it states.",
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "description": "The attribute.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "to": {
+                    "description": "Its value.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path",
+                  "to"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "type",
+            "settings"
+          ],
+          "additionalProperties": false
+        },
+        "page": {
+          "description": "The provider's page the rule comes from.",
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "page_read": {
+          "description": "The day it was read.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "check": {
+          "description": "What a person looks at first, by kind. A later release may add one.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "state",
+        "address",
+        "instances",
+        "rule",
+        "already_runs",
+        "charge",
+        "add",
+        "page",
+        "page_read",
+        "check"
+      ],
+      "additionalProperties": false
+    },
+    "unpriced": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "description": "The state it is in, by the name under states.",
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "description": "The resource's address in the state, without an index where instances is above 1.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "description": "Its type.",
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "description": "Why it has no price.",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "state",
+        "address",
+        "type",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
