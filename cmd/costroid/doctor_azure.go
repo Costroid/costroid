@@ -104,7 +104,7 @@ func azureSettingLines(root string, templates []installTemplate) []finding {
 				settings[string(match[1])] = strings.Trim(string(match[2]), `"'`)
 			}
 		}
-		lines = append(lines, planSettingLines(root, template.path, settings)...)
+		lines = append(lines, eachDirectoryLines(root, template, settings)...)
 		if settings["azureConnection"]+settings["awsConnection"]+settings["secrets"] == "" {
 			lines = append(lines, warn(template.path+" names no credential, so the plan reaches no cloud", "set azureConnection, awsConnection or secrets at its top, as "+azurePage+"#sign-in-to-your-cloud says"))
 		}
@@ -185,6 +185,24 @@ func gitlabSettingLines(root string, template installTemplate) []finding {
 		for _, match := range planVariable.FindAllSubmatch(pipeline, -1) {
 			delete(settings, string(match[1]))
 		}
+		if len(statedDirectories(pipeline)) > 0 {
+			delete(settings, planSettings[terraformPlan].paths[0])
+		}
 	}
-	return planSettingLines(root, template.path, settings)
+	return eachDirectoryLines(root, template, settings)
+}
+
+// eachDirectoryLines hold a template's settings to the repository, and each
+// directory of a matrix where it plans several.
+func eachDirectoryLines(root string, template installTemplate, settings map[string]string) []finding {
+	directories := statedDirectories(template.source)
+	if settings["plan"] != terraformPlan || len(directories) < 2 {
+		return planSettingLines(root, template.path, settings)
+	}
+	var lines []finding
+	for _, directory := range directories {
+		settings["TF_DIRECTORY"] = directory
+		lines = append(lines, planSettingLines(root, template.path, settings)...)
+	}
+	return lines
 }

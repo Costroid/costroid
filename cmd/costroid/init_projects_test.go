@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Costroid/costroid"
 	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/recipelint"
 )
@@ -125,5 +126,56 @@ func TestAPlansResultIsRefusedWhereItSaysNothing(t *testing.T) {
 	}
 	if _, err := os.Stat(rows); err != nil {
 		t.Error(err)
+	}
+}
+
+// TestInitPlansEachDirectoryOnTheOtherSystems runs init for GitLab, Azure
+// Pipelines and Jenkins where several directories hold Terraform. Each file
+// plans them all, and doctor holds each directory to the repository.
+func TestInitPlansEachDirectoryOnTheOtherSystems(t *testing.T) {
+	const own = "in a job of its own, and one comment states them all. To leave one out, take it out of matrix in the "
+	for name, c := range map[string]struct {
+		args                []string
+		file, says, planned string
+	}{
+		"GitLab": {[]string{gitlabHost, "--agent", noAgent}, initOut[gitlabHost],
+			"The job costroid:terraform runs terraform in the root and live/shop-eu, each " + own + "template. Then set",
+			"  parallel:\n    matrix:\n      - TF_DIRECTORY:\n          - .\n          - live/shop-eu\n  variables:\n    # Installed when"},
+		"Azure Pipelines": {[]string{azureHost, "--agent", noAgent}, initOut[azureHost],
+			"The pipeline runs terraform in the root and live/shop-eu, each " + own + "file.",
+			"    strategy:\n      matrix:\n        root:\n          TF_DIRECTORY: .\n          COSTROID_PROJECT: root\n        live_shop_eu:\n          TF_DIRECTORY: live/shop-eu\n          COSTROID_PROJECT: live/shop-eu\n"},
+		"Jenkins": {[]string{"--ci", jenkinsCI}, jenkinsOut,
+			"The file runs terraform in the root and live/shop-eu, one after another, and one comment states them all. To leave one out, take it out of TF_DIRECTORY. Then name",
+			"    TF_DIRECTORY = '., live/shop-eu'\n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := doctorRepository(t, map[string]string{"main.tf": "", "live/shop-eu/main.tf": ""})
+			code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, c.args...)
+			if said := strings.Join(strings.Fields(stderr), " "); code != 0 || !strings.Contains(said, c.says) {
+				t.Fatalf("exit %d: %s", code, stderr)
+			}
+			if written := readFile(t, filepath.Join(root, filepath.FromSlash(c.file))); !strings.Contains(written, c.planned) || strings.Contains(written, "infra\n") {
+				t.Errorf("%s does not hold %q, or still names infra", c.file, c.planned)
+			}
+			const absent = "which this repository does not hold"
+			if _, stdout, _ := runDoctor(t, root, ghHost("", "")); strings.Contains(stdout, absent) {
+				t.Errorf("doctor says:\n%s", stdout)
+			}
+			if err := os.Rename(filepath.Join(root, "live"), filepath.Join(root, "gone")); err != nil {
+				t.Fatal(err)
+			}
+			if _, stdout, _ := runDoctor(t, root, ghHost("", "")); strings.Count(stdout, absent) != 1 || !strings.Contains(stdout, "sets TF_DIRECTORY to live/shop-eu, "+absent) {
+				t.Errorf("doctor says:\n%s", stdout)
+			}
+		})
+	}
+}
+
+// TestADirectoryInitQuotesKeepsItsDollarSign writes the note of a directory no
+// file can name as it is.
+func TestADirectoryInitQuotesKeepsItsDollarSign(t *testing.T) {
+	said := projectNeeds("The step runs terraform in infra/. Set TF_DIRECTORY in the workflow to your own directory.", []string{"a", "b"}, []string{"$1"})
+	if !strings.Contains(said, "take it out of matrix in the workflow. init found") || !strings.HasSuffix(said, `planned: "$1".`) {
+		t.Errorf("init says %q", said)
 	}
 }

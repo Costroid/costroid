@@ -57,7 +57,7 @@ Then set the CI/CD variable `COSTROID_GATE` to `true`, so a change over the limi
 
 | `COSTROID_PLAN` | The job | Set in it |
 | --------------- | ------- | --------- |
-| `terraform` | `costroid:terraform` | `TF_DIRECTORY`, the directory you run `terraform` in. `init` sets it when one directory alone holds Terraform |
+| `terraform` | `costroid:terraform` | `TF_DIRECTORY`, the directory you run `terraform` in. `init` sets it, or [a matrix of several](#several-directories) |
 | `pulumi` | `costroid:pulumi` | `PULUMI_DIRECTORY`, and `PULUMI_STACK` as `organization/project/stack` |
 | `cloudformation` | `costroid:cloudformation` | `TEMPLATE_FILE`, `STACK_NAME` and `AWS_REGION` |
 | `bicep` | `costroid:bicep` | `BICEP_FILE`, `BICEP_PARAMETERS` and `AZURE_RESOURCE_GROUP` |
@@ -80,7 +80,25 @@ If your `.gitlab-ci.yml` lists its own `stages` without `test`, set `stage` on `
 - **CloudFormation.** The job makes a change set, reads it and deletes it. [The guide's notes](infrastructure.md#price-a-cloudformation-stack-on-each-pull-request) on new stacks, parameters and large templates hold here too. For SAM or the CDK, build the template in a job of its own with no credential, keep it as that job's artifact, and add that job to `needs` of `costroid:cloudformation`.
 - **Bicep.** With no parameters file, take out the line that builds it and the `--parameters` line. For ARM templates, take out both `build` lines and name your own files.
 
-A `costroid-usage.yaml` in the repository's root is read as [the usage file](infrastructure.md#the-usage-file), which states what a plan cannot, such as the gigabytes a gateway carries.
+A `costroid-usage.yaml` in the repository's root is read as [the usage file](infrastructure.md#the-usage-file), which states what a plan cannot, such as the gigabytes a gateway carries. Where the root holds none, the one beside the plan is read, and the note names the file.
+
+### Several directories
+
+Many repositories hold a directory for each environment, or for each part of the system. `init` then writes one job for each, up to ten, and names the ones it left out. One note states them all. The table of the note names the project beside each resource, and [the limits you set](infrastructure.md#the-policy) hold the sum of all of them.
+
+To list them yourself, give the job a matrix, in the template or in the file that includes it:
+
+```yaml
+costroid:terraform:
+  parallel:
+    matrix:
+      - TF_DIRECTORY: [environments/dev, environments/prod]
+```
+
+- **Workspaces.** Put `TF_WORKSPACE` beside `TF_DIRECTORY` in the matrix, and each workspace is a project of its own.
+- **Other plans.** The jobs for Pulumi, CloudFormation and Bicep take a matrix too. List `PULUMI_STACK` with `PULUMI_DIRECTORY`, `STACK_NAME` with `TEMPLATE_FILE`, or `AZURE_RESOURCE_GROUP` with the two Bicep files. The note names each project by its stack or its resource group.
+- **A plan that fails.** The others keep their figures. The note names the project that has none and why, and no limit counts as kept.
+- **One credential for all.** Each job reads the same variables. Where each environment has a cloud account of its own, let that credential assume a role in each, in the directory's provider block.
 
 ### State that GitLab keeps
 

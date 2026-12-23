@@ -46,10 +46,10 @@ func TestDoctorReadsAnAzurePipeline(t *testing.T) {
 		},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			// Two directories of Terraform, so init cannot tell which is the one.
+			// Of two directories of Terraform, one has a name init does not write.
 			files := map[string]string{c.file: ""}
 			if c.name == "Terraform" {
-				files["stacks/b/main.tf"] = ""
+				files["stacks/-b/main.tf"] = ""
 			}
 			root := doctorRepository(t, files)
 			if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, azureHost, "--agent", noAgent); code != 0 {

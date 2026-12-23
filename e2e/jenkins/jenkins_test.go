@@ -42,10 +42,12 @@ type build struct {
 	limit                string
 	fork                 string
 	fails, merged, stale bool
-	passes               bool
-	says                 []string
-	log                  string
-	comments             int
+	// directories are what TF_DIRECTORY names, infra when it is empty.
+	directories string
+	passes      bool
+	says        []string
+	log         string
+	comments    int
 }
 
 func TestTheRecipeInJenkinsfileRunner(t *testing.T) {
@@ -77,6 +79,8 @@ esac
 		{name: "over the limit", limit: "50", says: []string{"Over budget: an infrastructure estimate is USD 91.68"}, log: "Costroid ended with exit code 1", comments: 1},
 		{name: "no limit is set", limit: noLimit, passes: true, says: []string{"USD 91.68 for 2026-12"}, log: reads, comments: 1},
 		{name: "the plan fails", limit: "200", fails: true, says: []string{"No infrastructure estimate: the plan ended in an error"}, log: reads, comments: 1},
+		{name: "two directories", limit: "200", directories: "infra, live", passes: true, says: []string{"Within budget, by the job's own figures: an infrastructure estimate is USD 183.36", "In `live`, "}, comments: 1},
+		{name: "two directories and one plan", limit: "200", directories: "gone, infra", says: []string{"because another estimate is missing: an infrastructure estimate is USD 91.68", "not available for `gone` (the plan ended in an error"}, log: "the plan of gone failed", comments: 1},
 		{name: "a newer push", limit: "200", stale: true, log: "a newer push has a build of its own"},
 		{name: "a fork", limit: "200", fork: "someone", passes: true, log: "This pull request comes from a fork"},
 	} {
@@ -109,6 +113,9 @@ func (b build) run(t *testing.T, tools string) {
   cp /tools/costroid "$WORKSPACE_TMP/costroid-bin/costroid"
 '''`)
 	source = strings.Replace(source, "COSTROID_PRICES = ''", "COSTROID_PRICES = '/prices'", 1)
+	if b.directories != "" {
+		source = strings.Replace(source, "TF_DIRECTORY = 'infra'", "TF_DIRECTORY = '"+b.directories+"'", 1)
+	}
 	write(t, filepath.Join(configuration, "Jenkinsfile"), source)
 	write(t, filepath.Join(configuration, "scm.yaml"), `scm:
   git:
@@ -152,10 +159,12 @@ func pullRequest(t *testing.T, merged bool) (directory, head string) {
 		return run(t, "git", append([]string{"-C", directory, "-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false"}, arguments...)...)
 	}
 	git("init", "-q", "-b", "main")
-	if err := os.Mkdir(filepath.Join(directory, "infra"), 0o755); err != nil {
-		t.Fatal(err)
+	for _, name := range []string{"infra", "live"} {
+		if err := os.Mkdir(filepath.Join(directory, name), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		write(t, filepath.Join(directory, name, "main.tf"), "")
 	}
-	write(t, filepath.Join(directory, "infra", "main.tf"), "")
 	git("add", ".")
 	git("commit", "-q", "-m", "Start")
 	git("checkout", "-q", "-b", "change")

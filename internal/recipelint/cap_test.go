@@ -33,7 +33,7 @@ func TestTwoDifferentCapsAreFlagged(t *testing.T) {
 		{"claude_args hold another cap", "github-claude-code-action.yml", "claude_args: --max-turns 10 --max-budget-usd ${{ env.COSTROID_BUDGET_USD }}", "claude_args: --max-turns 10 --max-budget-usd 3", true},
 		{"the read step's claude-args hold another cap", "github-claude-code-action.yml", "claude-args: --max-turns 10 --max-budget-usd ${{ env.COSTROID_BUDGET_USD }}", "claude-args: --max-turns 10 --max-budget-usd=3", true},
 		{"GitLab's agent holds another cap", "gitlab-ci.yml", `costroid run --budget-usd "$COSTROID_BUDGET_USD"`, "costroid run --budget-usd 2", true},
-		{"GitLab's report restates another cap", "gitlab-ci.yml", "costroid report --rows costroid-rows.jsonl", "costroid report --rows costroid-rows.jsonl --budget-usd 9", true},
+		{"GitLab's report restates another cap", "gitlab-ci.yml", "costroid report --rows \"$rows\"", "costroid report --rows \"$rows\" --budget-usd 9", true},
 		{"the same cap written another way", "github-claude-code.yml", report, report + "          budget-usd: \"5.00\"\n", false},
 		{"a cap the file does not set", "github-claude-code.yml", report, report + "          budget-usd: ${{ vars.CAP }}\n", false},
 		{"the workflow's env read in the report step", "github-claude-code-action.yml", report, report + "          budget-usd: ${{ env.COSTROID_BUDGET_USD }}\n", false},

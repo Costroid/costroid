@@ -181,7 +181,7 @@ costroid:codex:
   # The public prices the job built, and nothing of the plan. They serve the
   # day's later pushes, and stand in when a price list does not answer.
   cache:
-    key: costroid-prices
+    key: costroid-prices$CI_NODE_INDEX
     paths:
       - .costroid-prices/
   artifacts:
@@ -193,10 +193,34 @@ costroid:codex:
       - costroid-rows.infrastructure.json
       # The resources the plan changes, which the report asks Costroid Platform about.
       - costroid-rows.opportunities.json
+      # The same three of each plan, where parallel gives the job several.
+      - costroid-rows/
   before_script:
     - !reference [.costroid-install, before_script]
     - |
-      rm -f costroid-rows.jsonl costroid-rows.infrastructure.json costroid-rows.opportunities.json
+      rm -rf costroid-rows.jsonl costroid-rows.infrastructure.json costroid-rows.opportunities.json costroid-rows
+      rows=costroid-rows.jsonl
+      case $COSTROID_PLAN in
+        pulumi) directory=$PULUMI_DIRECTORY project=$PULUMI_STACK ;;
+        cloudformation) directory=$(dirname "$TEMPLATE_FILE") project=$STACK_NAME ;;
+        bicep) directory=$(dirname "$BICEP_FILE") project=$AZURE_RESOURCE_GROUP ;;
+        *) directory=$TF_DIRECTORY project="$TF_DIRECTORY${TF_WORKSPACE:+ $TF_WORKSPACE}" ;;
+      esac
+      # With parallel: matrix on the job, each plan keeps rows of its own and says
+      # how many plans there are. The note names each by what the matrix sets.
+      if [ "${CI_NODE_TOTAL:-1}" -gt 1 ]; then
+        mkdir costroid-rows
+        rows="costroid-rows/$CI_NODE_INDEX.jsonl"
+        echo "$CI_NODE_TOTAL" >"costroid-rows/$CI_NODE_INDEX.total"
+        [ "$project" != . ] || project=root
+      else
+        project=
+      fi
+      # The usage file at the root is read, or else the one beside the plan.
+      usage=
+      if [ ! -e costroid-usage.yaml ] && [ -e "$directory/costroid-usage.yaml" ]; then
+        usage="$directory/costroid-usage.yaml"
+      fi
       # Only this job's user can read the directory.
       private=$(mktemp -d)
       reason=plan_failed
@@ -214,12 +238,12 @@ costroid:codex:
         export XDG_CACHE_HOME="$CI_PROJECT_DIR/.costroid-prices"
         if [ -f "$private/plan.json" ]; then
           reason=
-          if ! costroid infra estimate --plan "$private/plan.json" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} --out costroid-rows.jsonl; then
+          if ! costroid infra estimate --plan "$private/plan.json" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} ${project:+--project "$project"} ${usage:+--usage "$usage"} --out "$rows"; then
             reason=prices_not_built
-            costroid prices build --for-plan "$private/plan.json" --cache-key >/dev/null || reason=plan_unreadable
+            costroid prices build --for-plan "$private/plan.json" --cache-key ${usage:+--usage "$usage"} >/dev/null || reason=plan_unreadable
           fi
         fi
-        [ -z "$reason" ] || costroid infra estimate --unavailable "$reason" --out costroid-rows.jsonl || status=1
+        [ -z "$reason" ] || costroid infra estimate --unavailable "$reason" ${project:+--project "$project"} --out "$rows" || status=1
         rm -rf "$private"
         exit "$status"
       }
@@ -242,7 +266,8 @@ costroid:codex:
 costroid:terraform:
   extends: .costroid-plan
   variables:
-    # The directory terraform runs in, from the repository's root.
+    # The directory terraform runs in, from the repository's root. For several, see
+    # https://docs.costroid.com/gitlab-infrastructure#several-directories.
     TF_DIRECTORY: infra
     # Installed when the image holds neither terraform nor tofu.
     TERRAFORM_VERSION: 1.17.3
@@ -438,6 +463,10 @@ costroid:ingest:
       when: always
   script:
     - |
+      # Several plans each left a file of rows.
+      if [ -d costroid-rows ]; then
+        for file in costroid-rows/*.jsonl; do [ ! -f "$file" ] || cat "$file"; done >costroid-rows.jsonl
+      fi
       printf 'Authorization: Bearer %s\n' "$COSTROID_ID_TOKEN" |
         curl --fail --silent --show-error --proto '=https' --header @- \
           --header 'Content-Type: application/x-ndjson' \
@@ -487,7 +516,21 @@ costroid:report:
   script:
     - touch costroid-rows.jsonl
     - if [ "$COSTROID_AGENT" = none ]; then export COSTROID_AGENT_RESULT=none; fi
-    - costroid report --rows costroid-rows.jsonl ${COSTROID_GATE:+--exit-on-verdict}
+    - |
+      rows=costroid-rows.jsonl
+      # A plan of several whose job ended before it could say so is missing, and
+      # the figures of the others are not the whole.
+      if [ -d costroid-rows ]; then
+        rows=costroid-rows
+        kept=0
+        for said in costroid-rows/*.total; do
+          total=$(cat "$said")
+          if [ -s "${said%.total}.jsonl" ] || [ -s "${said%.total}.infrastructure.json" ]; then kept=$((kept + 1)); fi
+        done
+        export COSTROID_PLAN_RESULT=success
+        [ "$kept" -eq "$total" ] || export COSTROID_PLAN_RESULT=failure
+      fi
+      costroid report --rows "$rows" ${COSTROID_GATE:+--exit-on-verdict}
 
 # Binds the project's namespace to its Costroid Platform tenant, so its rows
 # can be sent there. On a GitLab you run it binds nothing, and says whether an
@@ -558,6 +601,10 @@ costroid:export:
     - |
       [ -n "${COSTROID_PLATFORM_TOKEN:-}" ] ||
         fail "COSTROID_PLATFORM_TOKEN does not reach this job, so no rows were sent to Costroid Platform: set it with the environment scope costroid-connect, and not protected"
+      # Several plans each left a file of rows.
+      if [ -d costroid-rows ]; then
+        for file in costroid-rows/*.jsonl; do [ ! -f "$file" ] || cat "$file"; done >costroid-rows.jsonl
+      fi
       if [ ! -s costroid-rows.jsonl ] && [ ! -s costroid-rows.infrastructure.json ]; then
         echo "costroid: this pipeline left no rows to send to Costroid Platform" >&2
         exit 0

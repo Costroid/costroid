@@ -43,6 +43,7 @@ parameters:
 
 variables:
   # Terraform or OpenTofu: the directory it runs in, from the repository's root.
+  # For several, see https://docs.costroid.com/azure-devops#several-directories.
   TF_DIRECTORY: infra
   # Pulumi: the directory of Pulumi.yaml, from the repository's root, and the stack.
   PULUMI_DIRECTORY: .
@@ -325,6 +326,23 @@ jobs:
           set -euo pipefail
           private="$AGENT_TEMPDIRECTORY/costroid"
           trap 'rm -rf "$private"' EXIT
+          # Several plans, with a matrix on the job, each keep an artifact of their
+          # own, and COSTROID_PROJECT names each in the comment.
+          project="${COSTROID_PROJECT:-}"
+          artifact=costroid-rows
+          [ -z "$project" ] || artifact="costroid-rows-$(printf '%s' "$project" | sha256sum | cut -c 1-16)"
+          echo "##vso[task.setvariable variable=costroidArtifact]$artifact-$SYSTEM_JOBATTEMPT"
+          # The usage file at the root is read, or else the one beside the plan.
+          case $COSTROID_PLAN in
+            pulumi) directory=$PULUMI_DIRECTORY ;;
+            cloudformation) directory=$(dirname "$TEMPLATE_FILE") ;;
+            bicep) directory=$(dirname "$BICEP_FILE") ;;
+            *) directory=$TF_DIRECTORY ;;
+          esac
+          usage=
+          if [ ! -e costroid-usage.yaml ] && [ -e "$directory/costroid-usage.yaml" ]; then
+            usage="$directory/costroid-usage.yaml"
+          fi
           rows="$AGENT_TEMPDIRECTORY/costroid-rows"
           mkdir -p "$rows"
           touch "$rows/costroid-rows.jsonl"
@@ -334,21 +352,23 @@ jobs:
           if [ -f "$private/reason" ]; then reason=$(cat "$private/reason"); fi
           if [ -f "$private/plan.json" ]; then
             reason=
-            if ! costroid infra estimate --plan "$private/plan.json" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} --out "$rows/costroid-rows.jsonl"; then
+            if ! costroid infra estimate --plan "$private/plan.json" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} ${project:+--project "$project"} ${usage:+--usage "$usage"} --out "$rows/costroid-rows.jsonl"; then
               reason=prices_not_built
-              costroid prices build --for-plan "$private/plan.json" --cache-key >/dev/null || reason=plan_unreadable
+              costroid prices build --for-plan "$private/plan.json" --cache-key ${usage:+--usage "$usage"} >/dev/null || reason=plan_unreadable
             fi
           fi
-          [ -z "$reason" ] || costroid infra estimate --unavailable "$reason" --out "$rows/costroid-rows.jsonl"
+          [ -z "$reason" ] || costroid infra estimate --unavailable "$reason" ${project:+--project "$project"} --out "$rows/costroid-rows.jsonl"
         displayName: Price it
         condition: succeededOrFailed()
+        env:
+          COSTROID_PLAN: ${{ parameters.plan }}
       # A job that is run again needs an artifact name of its own.
       - task: PublishBuildArtifacts@1
         displayName: Keep the rows
         condition: succeededOrFailed()
         inputs:
           PathtoPublish: $(Agent.TempDirectory)/costroid-rows
-          ArtifactName: costroid-rows-$(System.JobAttempt)
+          ArtifactName: $(costroidArtifact)
           publishLocation: Container
 
   # Writes the comment with the build's own token, and holds no cloud credential
@@ -360,6 +380,8 @@ jobs:
     dependsOn: plan
     condition: and(not(canceled()), eq(variables['Build.Reason'], 'PullRequest'), ne(variables['System.PullRequest.IsFork'], 'True'))
     timeoutInMinutes: 5
+    variables:
+      planResult: $[ dependencies.plan.result ]
     steps:
       - checkout: none
       - bash: |
@@ -415,6 +437,24 @@ jobs:
           set -euo pipefail
           rows=$(find "$AGENT_TEMPDIRECTORY/rows" -name costroid-rows.jsonl -type f | sort --version-sort | tail -n 1)
           [ -n "$rows" ] || { echo "costroid: the plan's job left no rows" >&2; exit 1; }
+          # Several plans each left an artifact. Of one that was run again, the
+          # newest counts, and its files stand last in the order of the names.
+          if [[ $rows =~ costroid-rows-[0-9a-f]{16}-[0-9]+/costroid-rows\.jsonl$ ]]; then
+            together="$AGENT_TEMPDIRECTORY/costroid-together"
+            mkdir -p "$together"
+            while IFS= read -r file; do
+              artifact=$(basename "$(dirname "$file")")
+              rm -f "$together/${artifact%-*}".*
+              for kept in "$(dirname "$file")"/costroid-rows.*; do
+                cp "$kept" "$together/${artifact%-*}.${kept##*/costroid-rows.}"
+              done
+            done < <(find "$AGENT_TEMPDIRECTORY/rows" -name costroid-rows.jsonl -type f | sort --version-sort)
+            rows=$together
+            # A plan whose job ended before it could keep anything is missing, and
+            # the figures of the others are not the whole.
+            export COSTROID_PLAN_RESULT=success
+            case ${PLANRESULT:-} in Failed | Canceled) export COSTROID_PLAN_RESULT=failure ;; esac
+          fi
           code=0
           costroid report --rows "$rows" --agent-result none --exit-on-verdict || code=$?
           if [ "$code" -eq 3 ]; then
