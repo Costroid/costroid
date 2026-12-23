@@ -29,6 +29,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - **Make a credential that can only read.** The guide now has the commands for AWS, Azure and Google Cloud, and [lists what each cloud's reading role leaves out](docs/infrastructure.md#make-a-credential-that-can-only-read).
 - **Plan with OpenTofu.** `costroid init --agent none` sees which of the two a repository runs and writes the plan for it. On GitLab, Azure DevOps and Jenkins the setting is `TERRAFORM_DISTRIBUTION`.
 - **Price every unit a pull request changes with Terragrunt.** `costroid init github --agent none` writes one job that plans those units and no other. One comment states the sum of them, and names the unit beside each resource. [`docs/infrastructure.md`](docs/infrastructure.md#terragrunt) has the command.
+- **Plan with modules from private repositories.** Where your Terraform or Terragrunt calls a module in another repository of your organization, `costroid init github --agent none` gives the plan step a token that only reads it, and links to the page that makes one. [`docs/infrastructure.md`](docs/infrastructure.md#modules-in-private-repositories) says what the token opens and when it ends.
 - **Price a directory of plans at once.** `costroid infra estimate --plan`, `costroid prices build --for-plan` and the action's `infrastructure-plan` take a directory. Each plan in it is [a project named after its path](docs/infrastructure.md#a-directory-of-plans).
 
 ### Fixed
@@ -43,6 +44,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - `--auth oidc` has not signed in to a real account of any cloud. Its steps for AWS and Google Cloud ran against stand-ins on our own machine. The one for Azure has not run.
 - The workflows for several directories and for OpenTofu have not run on GitHub or Azure DevOps. The ones for several directories ran on a real GitLab and a real Jenkins.
 - The workflow for Terragrunt ran with the real Terragrunt on our own machine, with units that hold no resource of a cloud.
+- The token for modules in private repositories has not read one on GitHub. The settings that hand it to Git ran with Terraform, OpenTofu and Terragrunt against repositories on our own machine.
 - No plan of a public module met the conditions for the offer of Premium SSD v2, so only our own test plans have shown it.
 - The searches, the change at each SKU and the word that a plan has no price are held to the published `integration/v0.16`. No batch of it has gone to a live platform yet.
 
