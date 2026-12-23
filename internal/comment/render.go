@@ -717,7 +717,7 @@ func (i Input) view() view {
 		CheckRunID:     i.CheckRunID,
 	}
 	projects := i.severalProjects()
-	result.InfrastructureLines = i.Ledger.Infrastructure.openLines(shown, i.titled())
+	result.InfrastructureLines = i.Ledger.Infrastructure.openLines(shown, i.titled(), i.unstatedUse())
 	result.Infrastructure = i.Ledger.Infrastructure.view(shown, result.CheckRuns, i.Reason != NoAgent, projects)
 	result.Infrastructure.withMissing(i.EstimateNote, shown, projects)
 	// An estimate that was not there is named in the label only when no

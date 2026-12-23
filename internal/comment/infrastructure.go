@@ -521,8 +521,8 @@ const maxOpenInfrastructure = 3
 // is left out of it. A comment that withholds amounts has none to state, and
 // its section names each figure. titled says the verdict sentence above states
 // the one figure and what the change moves, so only what is left out of it is
-// said here.
-func (i Infrastructure) openLines(shown, titled bool) []string {
+// said here. use is what unstatedUse counts.
+func (i Infrastructure) openLines(shown, titled bool, use int) []string {
 	switch {
 	case !shown:
 		return nil
@@ -535,7 +535,11 @@ func (i Infrastructure) openLines(shown, titled bool) []string {
 	var lines []string
 	for _, figure := range i.Figures[:min(len(i.Figures), maxOpenInfrastructure)] {
 		line := figure.line(true)
-		if change := figure.changeSentence("the estimate"); change != "" {
+		change := figure.changeSentence("the estimate")
+		if len(i.Figures) == 1 {
+			change = figure.changeAndUse("the estimate", use)
+		}
+		if change != "" {
 			line += " " + change
 		}
 		if left := figure.Stated.leftOutSentence("it"); left != "" {
@@ -594,6 +598,35 @@ func (f InfrastructureFigure) changeSentence(estimate string) string {
 		return "The change takes " + Money(f.Currency, decimal.Decimal{}.Sub(change).String()) + " a month off" + spaced("", estimate) + "."
 	}
 	return "The change does not move " + cmp.Or(estimate, "it") + "."
+}
+
+// changeAndUse is changeSentence, and for a change that moves nothing it says
+// that the use of some resources is not in the figure: more memory for a
+// function moves no monthly charge and still costs more with each run.
+func (f InfrastructureFigure) changeAndUse(estimate string, use int) string {
+	said := f.changeSentence(estimate)
+	if use == 0 || said == "" || f.Stated.Change.Sign() != 0 {
+		return said
+	}
+	return strings.TrimSuffix(said, ".") + fmt.Sprintf(", and it leaves out what the use of %d %s costs.", use, plural(use, "resource", "resources"))
+}
+
+// unstatedUse counts the resources that cost only what their use adds, which
+// the estimate leaves out. The note counts several of them. It names the parts
+// of one, which are all there is to a figure of zero.
+func (i Input) unstatedUse() int {
+	note := i.EstimateNote
+	switch {
+	case note == nil || len(i.Ledger.Infrastructure.Figures) != 1:
+		return 0
+	case note.ByUse > 0 || len(note.Missing) == 0 || i.Ledger.Infrastructure.Figures[0].Cost.Sign() != 0:
+		return note.ByUse
+	}
+	resources := map[string]bool{}
+	for _, part := range note.Missing {
+		resources[part.Project+"\n"+part.Resource] = true
+	}
+	return len(resources)
 }
 
 // spaced is a phrase about the estimate after a word that leads to it, empty

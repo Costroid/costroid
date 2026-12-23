@@ -70,7 +70,7 @@ The parameter `plan`, at the top of the file, names what the repository deploys 
 | `terraform` | `TF_DIRECTORY`, the directory you run `terraform` in. `init` sets it, or [a matrix of several](#several-directories) |
 | `terragrunt` | Nothing. The job plans every unit the pull request changes |
 | `pulumi` | `PULUMI_DIRECTORY`, and `PULUMI_STACK` as `organization/project/stack` |
-| `cloudformation` | `TEMPLATE_FILE`, `STACK_NAME` and `AWS_REGION` |
+| `cloudformation` | `TEMPLATE_FILE`, `STACK_NAME` and `AWS_REGION`, and `TEMPLATE_BUCKET` for a SAM app or a large template |
 | `bicep` | `BICEP_FILE`, `BICEP_PARAMETERS` and `AZURE_RESOURCE_GROUP` |
 
 Set them in the file. A pull request's build takes each parameter's default, so change the default. For two stacks, [give the job a matrix](#several-directories). A second pipeline would write to the same comment, and the later build's figures would stand.
@@ -79,7 +79,7 @@ Set them in the file. A pull request's build takes each parameter's default, so 
 - **Terragrunt.** One job plans the units that differ from the target branch, and those the pull request removes. One comment states the sum of them all, and its table names the unit beside each resource. The job installs the Terragrunt it pins, or uses the `terragrunt` the agent holds, and runs the tool the bullet above describes. It compares the merge that the build checks out with the target branch's side of it, so keep `fetchDepth: 2`. [The guide's part on Terragrunt](infrastructure.md#terragrunt) has the command, and says what a unit that fails does.
 - **Modules in a private repository.** The checkout leaves no token behind (`persistCredentials: false`), so `terraform init` cannot fetch a module from another private repository unless you give it a credential for that.
 - **Pulumi.** The job runs `pulumi install` and then `pulumi preview`. The agent must hold Pulumi and what your program is written in.
-- **CloudFormation.** The job makes a change set, reads it and deletes it. [The guide's notes](infrastructure.md#price-a-cloudformation-stack-on-each-pull-request) on new stacks, parameters and large templates hold here too. For SAM or the CDK, build the template in a job of its own with no credential, and hand it on as an artifact.
+- **CloudFormation.** The job makes a change set, reads it and deletes it. [The guide's notes](infrastructure.md#price-a-cloudformation-stack-on-each-pull-request) on new stacks and parameters hold here too, and so does [its part on large templates and SAM](infrastructure.md#large-templates-and-sam): name a bucket in `TEMPLATE_BUCKET`. For the CDK, build the template in a job of its own with no credential, and hand it on as an artifact.
 - **Bicep.** With no parameters file, take out the line that builds it and the `--parameters` line. For ARM templates, take out both `build` lines and name your own files.
 
 A `costroid-usage.yaml` in the repository's root is read as [the usage file](infrastructure.md#the-usage-file), which states what a plan cannot, such as the gigabytes a gateway carries. Where the root holds none, the one beside the plan is read, and the comment names the file.

@@ -361,6 +361,9 @@ func TestInitWithNoAgentPricesWhatTheRepositoryDeploys(t *testing.T) {
 		}
 		found := findTerraform(root)
 		said, want, directory := stdout+stderr, forms[c.want], found.directory()
+		if c.want == "CloudFormation" {
+			want.needs = findStack(root).needs(want.needs)
+		}
 		if flat := strings.Join(strings.Fields(said), " "); !strings.Contains(flat, found.named(inDirectory(want.needs, directory))) || strings.Count(said, "gh secret set ") != len(want.secrets) {
 			t.Errorf("%s: init says:\n%s", name, said)
 		}

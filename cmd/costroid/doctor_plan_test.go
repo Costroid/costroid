@@ -24,15 +24,26 @@ func TestDoctorHoldsThePlansSettingsToTheRepository(t *testing.T) {
 		{githubHost, "Pulumi.yaml", []string{"still sets PULUMI_STACK to my-organization/my-project/my-stack, the example's"}, [][2]string{{"my-organization/my-project/my-stack", "example/shop/dev"}}},
 		{githubHost, "infra/main.bicep", []string{"sets BICEP_PARAMETERS to infra/main.bicepparam, which this repository does not hold", "still sets AZURE_RESOURCE_GROUP to my-resource-group, the example's"},
 			[][2]string{{"BICEP_PARAMETERS: infra/main.bicepparam", "BICEP_PARAMETERS: infra/main.bicep"}, {"AZURE_RESOURCE_GROUP: my-resource-group", "AZURE_RESOURCE_GROUP: shop"}}},
-		{githubHost, "cdk.json", []string{"sets TEMPLATE_FILE to template.yaml, which this repository does not hold", "still sets STACK_NAME to my-stack, the example's"},
-			[][2]string{{"TEMPLATE_FILE: template.yaml", "TEMPLATE_FILE: cdk.json"}, {"STACK_NAME: my-stack", "STACK_NAME: shop"}}},
+		{githubHost, "cdk.json", []string{"still sets STACK_NAME to my-stack, the example's"}, [][2]string{{"STACK_NAME: my-stack", "STACK_NAME: shop"}}},
+		{githubHost, "infra/shop.template", []string{"still sets STACK_NAME to my-stack, the example's"}, [][2]string{{"STACK_NAME: my-stack", "STACK_NAME: shop"}}},
+		{githubHost, "sam.yaml", []string{"still sets STACK_NAME to my-stack, the example's", "names no bucket in TEMPLATE_BUCKET, and AWS reads the code of a SAM app from one"},
+			[][2]string{{"STACK_NAME: my-stack", "STACK_NAME: shop"}, {`TEMPLATE_BUCKET: ""`, "TEMPLATE_BUCKET: shop-builds"}}},
+		{githubHost, "large.yaml", []string{"still sets STACK_NAME to my-stack, the example's", "names no bucket in TEMPLATE_BUCKET, and AWS reads a template over 51,200 bytes from one"},
+			[][2]string{{"STACK_NAME: my-stack", "STACK_NAME: shop"}, {`TEMPLATE_BUCKET: ""`, "TEMPLATE_BUCKET: shop-builds"}}},
+		{gitlabHost, "infra/cdk.json", []string{"sets TEMPLATE_FILE to template.yaml, which this repository does not hold", "still sets STACK_NAME to my-stack, the example's"},
+			[][2]string{{"TEMPLATE_FILE: template.yaml", "TEMPLATE_FILE: infra/cdk.out/shop.template.json"}, {"STACK_NAME: my-stack", "STACK_NAME: shop"}}},
 		{gitlabHost, "stacks/-a/main.tf stacks/-b/main.tf", []string{"sets TF_DIRECTORY to infra, which this repository does not hold"}, [][2]string{{"TF_DIRECTORY: infra", "TF_DIRECTORY: stacks"}}},
 		{gitlabHost, "Pulumi.yaml", []string{"still sets PULUMI_STACK to my-organization/my-project/my-stack, the example's"}, [][2]string{{"my-organization/my-project/my-stack", "example/shop/dev"}}},
 	} {
 		t.Run(c.host+" "+c.files, func(t *testing.T) {
+			holds := map[string]string{
+				"infra/shop.template": "AWSTemplateFormatVersion: '2010-09-09'\n",
+				"sam.yaml":            "Transform: AWS::Serverless-2016-10-31\n",
+				"large.yaml":          "AWSTemplateFormatVersion: '2010-09-09'\n" + strings.Repeat("# a line\n", 6000),
+			}
 			files := map[string]string{}
 			for _, file := range strings.Fields(c.files) {
-				files[file] = ""
+				files[file] = holds[file]
 			}
 			root := doctorRepository(t, files)
 			if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, c.host, "--agent", noAgent); code != 0 {
@@ -41,7 +52,7 @@ func TestDoctorHoldsThePlansSettingsToTheRepository(t *testing.T) {
 			warned := func() (warnings []string) {
 				_, stdout, _ := runDoctor(t, root, ghHost("", ""))
 				for line := range strings.Lines(stdout) {
-					if rest, ok := strings.CutPrefix(line, "warn: "+initOut[c.host]+" "); ok && strings.Contains(rest, "set it to your own") {
+					if rest, ok := strings.CutPrefix(line, "warn: "+initOut[c.host]+" "); ok && strings.Contains(rest, "set it to ") {
 						warnings = append(warnings, rest)
 					}
 				}

@@ -513,6 +513,8 @@ type initFlags struct {
 	directory string
 	terraform foundTerraform
 	settings  terraformSettings
+	// stack is what init found of the CloudFormation a repository deploys.
+	stack foundStack
 }
 
 func parseInit(args []string, stdout, stderr io.Writer) (initFlags, error) {
@@ -1039,6 +1041,9 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 		} else {
 			name = cmp.Or(deployed, name)
 		}
+		if deployed == stackRecipe {
+			flags.stack = findStack(repo.root)
+		}
 		if deployed == "" {
 			flags.terraform = findTerraform(repo.root)
 			flags.terraform.host = flags.host
@@ -1313,6 +1318,9 @@ func buildRecipe(name string, source []byte, release pin, flags initFlags) ([]by
 	if flags.auth == oidcAuth && flags.host == githubHost {
 		recipe = rewordHeader(recipe, tokenHeader.Replace)
 	}
+	if flags.stack.app != "" && flags.host == githubHost {
+		recipe = rewordHeader(recipe, cdkHeader.Replace)
+	}
 	if flags.settings.hcp.plans && flags.host == githubHost {
 		recipe = rewordHeader(recipe, flags.settings.hcp.header)
 	}
@@ -1362,6 +1370,8 @@ func pinRecipe(name string, source []byte, release pin, flags initFlags) ([]byte
 			settings = append(settings, tokenLines(name, plan.clouds)...)
 		}
 		settings = append(settings, plan.workspaceLines(githubHost)...)
+		// After the sign-in, which the lines of a CDK app need.
+		settings = append(settings, flags.stack.lines(githubHost)...)
 		if flags.directory != "" {
 			settings = append(settings, recipeLine{planDirectory, flags.directory})
 		}
@@ -1396,7 +1406,7 @@ func pinRecipe(name string, source []byte, release pin, flags initFlags) ([]byte
 		settings = append(settings, environmentLines(flags.settings.alone.variables(), "    ")...)
 		settings = append(settings, flags.settings.workspaceLines(gitlabHost)...)
 	}
-	return setLines(name, source, settings)
+	return setLines(name, source, append(settings, flags.stack.lines(flags.host)...))
 }
 
 // recipeLine is a line of a recipe that init sets, and what it sets there.
@@ -1627,7 +1637,7 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 		case bytes.Contains(recipe, []byte("\n  BICEP_FILE: ")):
 			needs, of = bicepRecipeNeeds, bicepRecipe
 		case bytes.Contains(recipe, []byte("\n  STACK_NAME: ")):
-			needs, of = stackRecipeNeeds, stackRecipe
+			needs, of = flags.stack.needs(stackRecipeNeeds), stackRecipe
 		case bytes.Contains(recipe, []byte("\n  PULUMI_STACK: ")):
 			needs, of = pulumiRecipeNeeds, pulumiRecipe
 		}
@@ -1636,7 +1646,7 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 		}
 		needs = flags.settings.hcp.needs(needs, flags.settings.cloud, flags.auth == oidcAuth, !bytes.Contains(recipe, []byte(workspaceToSet))) + flags.settings.modules.needs()
 		fmt.Fprint(said, "\n"+wrap(flags.terraform.needsOf(needs), usageWidth))
-		for _, note := range append(flags.terraform.notes(), flags.settings.notes(githubHost)...) {
+		for _, note := range append(flags.terraform.notes(), append(flags.settings.notes(githubHost), flags.stack.notes()...)...) {
 			fmt.Fprint(said, "\n"+wrap(note, usageWidth))
 		}
 	}

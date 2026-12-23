@@ -60,7 +60,7 @@ Then set the CI/CD variable `COSTROID_GATE` to `true`, so a change over the limi
 | `terraform` | `costroid:terraform` | `TF_DIRECTORY`, the directory you run `terraform` in. `init` sets it, or [a matrix of several](#several-directories) |
 | `terragrunt` | `costroid:terragrunt` | Nothing. It plans every unit the merge request changes |
 | `pulumi` | `costroid:pulumi` | `PULUMI_DIRECTORY`, and `PULUMI_STACK` as `organization/project/stack` |
-| `cloudformation` | `costroid:cloudformation` | `TEMPLATE_FILE`, `STACK_NAME` and `AWS_REGION` |
+| `cloudformation` | `costroid:cloudformation` | `TEMPLATE_FILE`, `STACK_NAME` and `AWS_REGION`, and `TEMPLATE_BUCKET` for a SAM app or a large template |
 | `bicep` | `costroid:bicep` | `BICEP_FILE`, `BICEP_PARAMETERS` and `AZURE_RESOURCE_GROUP` |
 
 Set them in the template, or in the `.gitlab-ci.yml` that includes it, where they stay when you copy a newer template:
@@ -79,7 +79,7 @@ If your `.gitlab-ci.yml` lists its own `stages` without `test`, set `stage` on `
 - **Terraform.** The job installs the Terraform it pins, or uses the `terraform` or `tofu` your image holds. Name such an image in `COSTROID_JOB_IMAGE`. Where your repository runs OpenTofu, `init` sets `TERRAFORM_DISTRIBUTION` to `opentofu`, and the job takes `tofu` alone: the one in the image, or the one it pins. The plan runs with `-lock=false`, so it takes no lock and writes no state.
 - **Terragrunt.** One job plans the units that differ from where the merge request starts, and those it removes. One note states the sum of them all, and its table names the unit beside each resource. The job installs the Terragrunt it pins, or uses the `terragrunt` your image holds, and runs the tool the bullet above describes. It fetches the whole history, with `GIT_DEPTH: "0"`, to tell what changed. [The guide's part on Terragrunt](infrastructure.md#terragrunt) has the command, and says what a unit that fails does.
 - **Pulumi.** The job runs `pulumi install` and then `pulumi preview`, in Pulumi's image for TypeScript and JavaScript. For another language, name [Pulumi's image for it](https://hub.docker.com/u/pulumi), such as `pulumi/pulumi-python`, in `COSTROID_PLAN_IMAGE`, pinned by its digest.
-- **CloudFormation.** The job makes a change set, reads it and deletes it. [The guide's notes](infrastructure.md#price-a-cloudformation-stack-on-each-pull-request) on new stacks, parameters and large templates hold here too. For SAM or the CDK, build the template in a job of its own with no credential, keep it as that job's artifact, and add that job to `needs` of `costroid:cloudformation`.
+- **CloudFormation.** The job makes a change set, reads it and deletes it. [The guide's notes](infrastructure.md#price-a-cloudformation-stack-on-each-pull-request) on new stacks and parameters hold here too, and so does [its part on large templates and SAM](infrastructure.md#large-templates-and-sam): name a bucket in `TEMPLATE_BUCKET`. For the CDK, build the template in a job of its own with no credential, keep it as that job's artifact, and add that job to `needs` of `costroid:cloudformation`.
 - **Bicep.** With no parameters file, take out the line that builds it and the `--parameters` line. For ARM templates, take out both `build` lines and name your own files.
 
 A `costroid-usage.yaml` in the repository's root is read as [the usage file](infrastructure.md#the-usage-file), which states what a plan cannot, such as the gigabytes a gateway carries. Where the root holds none, the one beside the plan is read, and the note names the file.

@@ -381,7 +381,7 @@ aws cloudformation delete-stack --stack-name shop
 
 For a stack that runs, write `--change-set-type UPDATE`, and delete the change set alone when you are done. Add `--parameters` and `--capabilities` as you would to deploy, and `--include-nested-stacks` when the template has stacks in it.
 
-- **SAM:** `sam deploy --no-execute-changeset` makes the change set and prints its ARN. Give that as `--change-set-name` to the last three `aws` commands, with no `--stack-name`.
+- **SAM:** After `sam build`, `sam deploy --no-execute-changeset` makes the change set and prints its ARN. Give that as `--change-set-name` to the last three `aws` commands, with no `--stack-name`.
 - **The CDK:** `cdk deploy --method=prepare-change-set --change-set-name costroid` makes one for each stack. Run the last three `aws` commands for each, and write them all to one file.
 
 ### What is read from a change set
@@ -3015,10 +3015,10 @@ To store no password, run `init` with `--auth oidc` and [make the identity](#sig
 
 ## Price a CloudFormation stack on each pull request
 
-[`recipes/github-cloudformation-change-set.yml`](../recipes/github-cloudformation-change-set.yml) is the same workflow for a repository of CloudFormation templates, and with one more step for [SAM and the CDK](#sam-and-the-cdk). It makes a change set from the pull request's template, prices it and comments with the month's cost of what changes and with what the change adds. It then deletes the change set. It deploys nothing, runs no coding agent and reads no model key.
+[`recipes/github-cloudformation-change-set.yml`](../recipes/github-cloudformation-change-set.yml) is the same workflow for a repository of CloudFormation templates, of a [SAM app](#large-templates-and-sam) or of a [CDK app](#the-cdk). It makes a change set from the pull request's template, prices it and comments with the month's cost of what changes and with what the change adds. It then deletes the change set. It deploys nothing, runs no coding agent and reads no model key.
 
-1. Run `costroid init github --agent none`, which writes this recipe where the repository holds CloudFormation and no Terraform, Pulumi or Bicep. Or copy it to `.github/workflows/costroid.yml`.
-2. Set `TEMPLATE_FILE`, `STACK_NAME` and `AWS_REGION` in the workflow.
+1. Run `costroid init github --agent none`, which writes this recipe where the repository holds CloudFormation and no Terraform, Pulumi or Bicep. It names your template, and for a CDK app it adds the step that writes one. Or copy the recipe to `.github/workflows/costroid.yml`.
+2. Set `TEMPLATE_FILE`, `STACK_NAME` and `AWS_REGION` in the workflow, those that `init` did not find.
 3. [Make a key that cannot deploy](#make-a-key-that-cannot-deploy), and set the two repository secrets, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`.
 4. Open a pull request.
 
@@ -3036,7 +3036,7 @@ For a new stack that is every resource, and the comment does not say it. Set [`p
 - **AWS refuses the template.** The `plan` job fails with AWS's reason in its log, and the comment says there is no estimate.
 - **The stack runs.** It keeps the parameters it has. To price other values, add `--parameter-overrides Size=large` to the `aws cloudformation deploy` command.
 - **The stack is new.** Give each parameter with no default a value in the same way. AWS keeps an empty stack of that name, in the status `REVIEW_IN_PROGRESS`, which costs nothing. The same `aws cloudformation deploy` creates it for real once you merge.
-- **The template is over 51,200 bytes.** Add `--s3-bucket` with a bucket of yours, and let the key write to it.
+- **The template is over 51,200 bytes.** [Name a bucket](#large-templates-and-sam) in `TEMPLATE_BUCKET`.
 - **A nested stack that changes** is named and not priced, because this change set does not hold its resources.
 - **Several stacks.** Repeat the step for each. In the later ones, put `cat "$RUNNER_TEMP/answer.json" >>"$RUNNER_TEMP/change-set.json"` in place of the `mv` line.
 
@@ -3078,36 +3078,62 @@ The second statement is for a template with a transform, such as SAM's, and the 
 
 To sign in with a role in place of a key, run `init` with `--auth oidc` and [make the role](#sign-in-with-no-stored-key) with this policy.
 
-### SAM and the CDK
+### Large templates and SAM
 
-Both write a template, so build it in a step of its own before `Change set`. That step runs the branch's code and gets no credential.
+CloudFormation takes a template of up to 51,200 bytes as it is, and reads a larger one from a bucket. It also reads the code of a SAM app's functions from one. Name a bucket of yours in `TEMPLATE_BUCKET`, in the stack's Region. The step then uploads the template, and each file and directory it names, under `costroid/`. Let the key read and write there, with this statement beside those above:
 
-For the CDK, set `TEMPLATE_FILE` to the file it writes for your stack, such as `cdk.out/Shop.template.json`, and add `registry.npmjs.org:443` to `allowed-endpoints`:
+```json
+{
+  "Effect": "Allow",
+  "Action": ["s3:GetObject", "s3:PutObject"],
+  "Resource": "arn:aws:s3:::my-bucket/costroid/*"
+}
+```
+
+A SAM app needs nothing else: no `sam build`, no language on the runner and no more hosts. The step uploads the code as it stands in the repository and runs none of it, since no price depends on it. That code is not what your deployment built, so the change set lists each function as changed. What the change adds stays right, because the price of a function comes from its settings.
+
+- A lifecycle rule on `costroid/` clears the uploads.
+- Whoever can push a branch can have the template name any file on the runner, the job's key among them. So let only those who may hold that key read `costroid/`.
+- A function that is a container image has no file to upload. For such an app, run `sam build` in a step of its own. Then make the change set with `sam deploy --no-execute-changeset --no-fail-on-empty-changeset --stack-name "$STACK_NAME"` in place of `aws cloudformation deploy`, and name the bucket, the image repository and the capabilities as your deployment does. The rest of the step reads its answer as it is.
+
+A function has no monthly charge. The first comment says so, and that it leaves out what the use costs. State the use of all of them in [`costroid-usage.yaml`](#the-usage-file) in the repository's root, and the comment says what more memory or another architecture adds a month:
 
 ```yaml
+version: 1
+resources:
+  AWS::Lambda::Function:
+    requests: 1000000
+    average_duration_ms: 120
+```
+
+### The CDK
+
+The CDK writes a template for each stack, so `init` adds a step that has it do so before `Change set`. The step runs the branch's code and gets no credential:
+
+```yaml
+      # Has the CDK write the templates, which runs the branch's code, so this step
+      # gets no credential. Put what else your app needs to be built before it.
       - name: Synthesize
         run: |
           npm ci
-          npx cdk synth --quiet
+          npx cdk synth --quiet --no-notices "$STACK_NAME"
 ```
 
-The stack needs its account and Region in the code, and what it looks up in AWS in a committed `cdk.context.json`, since this step cannot ask AWS.
+The lines before the last one follow your lock file: `npm`, `yarn`, `pnpm`, or `pip` for an app in Python. The hosts they install from are in `allowed-endpoints`. For another language, write its own install there.
 
-For SAM, build with `sam build`, and add the hosts your build installs from to `allowed-endpoints`:
-
-```yaml
-      - name: Build
-        run: sam build --template-file "$TEMPLATE_FILE"
-```
-
-Then put `sam deploy` in place of `aws cloudformation deploy` in the `Change set` step. It uploads the code of your functions, so name the bucket you deploy from and let the key write to it:
+`STACK_NAME` is the one setting that names the stack, as `npx cdk list` prints it. Where your code gives the stack another name in AWS, with `stackName`, put that name after `--stack-name`. In place of a template in the repository, the `Change set` step reads the one the CDK wrote:
 
 ```sh
-sam deploy --no-execute-changeset --no-fail-on-empty-changeset \
-  --stack-name "$STACK_NAME" \
-  --s3-bucket my-deployment-bucket \
-  --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM CAPABILITY_AUTO_EXPAND >"$RUNNER_TEMP/made.txt"
+template=cdk.out/$STACK_NAME.template.json
+account=$(aws sts get-caller-identity --query Account --output text)
+TEMPLATE_BUCKET=cdk-hnb659fds-assets-$account-$AWS_REGION
 ```
+
+Most of the CDK's templates are too large to go without a bucket, so the step uploads them to the one that `cdk bootstrap` made. Give the key the statement of [the part above](#large-templates-and-sam) for that bucket, such as `arn:aws:s3:::cdk-hnb659fds-assets-111122223333-us-east-1/costroid/*`.
+
+- **The app looks something up in AWS.** The step cannot ask, so commit `cdk.context.json`, and give the stack its account and Region in the code.
+- **The app needs more than its packages**, such as a web page it uploads or another package of the repository. Build it in the same step, before the last line.
+- **The branch's code runs in the job that later holds the key.** Whoever can push a branch can change what that job runs. So give the key the policy above and no more.
 
 ## Price a Pulumi stack on each pull request
 
