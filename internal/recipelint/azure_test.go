@@ -167,7 +167,7 @@ func newAzureShell(t *testing.T, plan string, env ...string) *azureShell {
 	}
 	s.env = []string{
 		"PATH=" + s.path, "STUB_ROOT=" + s.planShell.root, "AGENT_TEMPDIRECTORY=" + filepath.Join(s.planShell.root, "tmp"),
-		"PIPELINE_WORKSPACE=" + workspace, "COSTROID_PLAN=" + plan,
+		"PIPELINE_WORKSPACE=" + workspace, "COSTROID_PLAN=" + plan, "SYSTEM_JOBATTEMPT=1",
 	}
 	for name, value := range azureVariables(field(s.root, "variables")) {
 		s.env = append(s.env, name+"="+value)
@@ -375,6 +375,69 @@ func TestAzureReportStepTurnsTheVerdictIntoTheBuildsResult(t *testing.T) {
 	}
 	if code, output := s.step("report", reportStep); code != 1 || !strings.Contains(output, "left no rows") {
 		t.Errorf("with no artifact the step ends with %d: %s", code, output)
+	}
+}
+
+// Several plans, as a matrix gives the job, each publish an artifact of their
+// own. The report takes them together, of each plan the newest attempt, and is
+// told when a job of the plans failed.
+func TestAzureKeepsSeveralPlansApart(t *testing.T) {
+	names := regexp.MustCompile(`##vso\[task\.setvariable variable=costroidArtifact\](\S+)`)
+	s := newAzureShell(t, "terraform")
+	s.stub("costroid", `printf '%s ' "$@" >> "$STUB_ROOT/argv"; echo "$COSTROID_PLAN_RESULT" >> "$STUB_ROOT/argv"
+case "$1" in infra) for last; do :; done; echo "$6" > "$last" ;; esac`)
+	s.stubClouds()
+	temporary := filepath.Join(s.planShell.root, "tmp")
+	publish := func(project, attempt string, env ...string) string {
+		env = append([]string{"TF_DIRECTORY=infra", "COSTROID_PROJECT=" + project, "SYSTEM_JOBATTEMPT=" + attempt}, env...)
+		if code, output := s.step("plan", planStep, env...); code != 0 {
+			t.Fatalf("the plan of %s: exit %d: %s", project, code, output)
+		}
+		code, output := s.step("plan", priceStep, env...)
+		artifact := names.FindStringSubmatch(output)
+		if code != 0 || artifact == nil {
+			t.Fatalf("the prices of %s: exit %d: %s", project, code, output)
+		}
+		if err := os.MkdirAll(filepath.Join(temporary, "rows"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Rename(filepath.Join(temporary, "costroid-rows"), filepath.Join(temporary, "rows", artifact[1])); err != nil {
+			t.Fatal(err)
+		}
+		return artifact[1]
+	}
+	write(t, filepath.Join(s.checkout, "infra", "costroid-usage.yaml"), "version: 1\n")
+	if alone := publish("", "1"); alone != "costroid-rows-1" {
+		t.Errorf("one plan is published as %s", alone)
+	}
+	if argv := s.recorded("argv"); !strings.Contains(argv, " --usage infra/costroid-usage.yaml --out ") || strings.Contains(argv, "--project") {
+		t.Errorf("costroid ran with %s", argv)
+	}
+	if err := os.RemoveAll(filepath.Join(temporary, "rows")); err != nil {
+		t.Fatal(err)
+	}
+	dev, again, prod := publish("dev", "1"), publish("dev", "10"), publish("prod eu", "1")
+	if form := regexp.MustCompile(`^costroid-rows-[0-9a-f]{16}-1$`); !form.MatchString(dev) || !form.MatchString(prod) || dev == prod || again != dev+"0" {
+		t.Fatalf("the artifacts are %s, %s and %s", dev, again, prod)
+	}
+	write(t, filepath.Join(temporary, "rows", dev, "costroid-rows.jsonl"), "an earlier attempt\n")
+	write(t, filepath.Join(temporary, "rows", dev, "costroid-rows.infrastructure.json"), "an earlier attempt\n")
+	for result, want := range map[string]string{"Succeeded": "success", "SucceededWithIssues": "success", "Failed": "failure", "Canceled": "failure"} {
+		if code, output := s.step("report", reportStep, "PLANRESULT="+result); code != 0 {
+			t.Fatalf("exit %d: %s", code, output)
+		}
+		together := filepath.Join(temporary, "costroid-together")
+		if argv := s.recorded("argv"); !strings.HasSuffix(argv, "report --rows "+together+" --agent-result none --exit-on-verdict "+want+"\n") {
+			t.Errorf("%s: costroid ran with\n%s", result, argv)
+		}
+		files, err := os.ReadDir(together)
+		if err != nil || len(files) != 2 {
+			t.Fatalf("the report reads %v, %v", files, err)
+		}
+		held := read(t, filepath.Join(together, files[0].Name())) + read(t, filepath.Join(together, files[1].Name()))
+		if !strings.Contains(held, "dev\n") || !strings.Contains(held, "prod eu\n") {
+			t.Errorf("the report reads %q", held)
+		}
 	}
 }
 

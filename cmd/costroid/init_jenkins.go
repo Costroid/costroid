@@ -10,6 +10,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"strings"
 
 	"github.com/Costroid/costroid/internal/cli"
 )
@@ -95,6 +96,10 @@ func initJenkins(repo repository, flags initFlags, build buildInfo, recipes fs.F
 	if directory := found.directory(); directory != "" {
 		settings = append(settings, recipeLine{jenkinsPlanDirectory, "'" + directory + "'"})
 	}
+	planned, left := found.projects()
+	if len(planned) > 0 {
+		settings = append(settings, recipeLine{jenkinsPlanDirectory, "'" + strings.Join(planned, ", ") + "'"})
+	}
 	if source, err = setLines(jenkinsRecipe, source, settings); err != nil {
 		return cli.Fail(stderr, err)
 	}
@@ -120,6 +125,9 @@ func initJenkins(repo repository, flags initFlags, build buildInfo, recipes fs.F
 		changed = append(changed, configFile)
 	}
 	needs := found.needs(jenkinsNeeds)
+	if len(planned) > 0 {
+		needs = jenkinsProjectNeeds(planned, left)
+	}
 	if deployedWith(repo.root) != "" {
 		needs = jenkinsOther
 	}
@@ -143,4 +151,14 @@ func headerMark(recipe []byte) string {
 		return "//"
 	}
 	return "#"
+}
+
+// jenkinsProjectNeeds writes the note of the shipped directory for a pipeline
+// that plans several, one after another in one stage.
+func jenkinsProjectNeeds(planned, left []string) string {
+	where := "in " + listedDirectories(planned) + ", one after another, and one comment states them all. To leave one out, take it out of TF_DIRECTORY."
+	if len(left) > 0 {
+		where += fmt.Sprintf(" init found %d directories and wrote %d. Add there each other one you want planned: %s.", len(planned)+len(left), len(planned), listedDirectories(left))
+	}
+	return ownDirectory.ReplaceAllLiteralString(jenkinsNeeds, where)
 }

@@ -26,7 +26,7 @@ func TestDoctorHoldsThePlansSettingsToTheRepository(t *testing.T) {
 			[][2]string{{"BICEP_PARAMETERS: infra/main.bicepparam", "BICEP_PARAMETERS: infra/main.bicep"}, {"AZURE_RESOURCE_GROUP: my-resource-group", "AZURE_RESOURCE_GROUP: shop"}}},
 		{githubHost, "cdk.json", []string{"sets TEMPLATE_FILE to template.yaml, which this repository does not hold", "still sets STACK_NAME to my-stack, the example's"},
 			[][2]string{{"TEMPLATE_FILE: template.yaml", "TEMPLATE_FILE: cdk.json"}, {"STACK_NAME: my-stack", "STACK_NAME: shop"}}},
-		{gitlabHost, "stacks/a/main.tf stacks/b/main.tf", []string{"sets TF_DIRECTORY to infra, which this repository does not hold"}, [][2]string{{"TF_DIRECTORY: infra", "TF_DIRECTORY: stacks"}}},
+		{gitlabHost, "stacks/-a/main.tf stacks/b/main.tf", []string{"sets TF_DIRECTORY to infra, which this repository does not hold"}, [][2]string{{"TF_DIRECTORY: infra", "TF_DIRECTORY: stacks"}}},
 		{gitlabHost, "Pulumi.yaml", []string{"still sets PULUMI_STACK to my-organization/my-project/my-stack, the example's"}, [][2]string{{"my-organization/my-project/my-stack", "example/shop/dev"}}},
 	} {
 		t.Run(c.host+" "+c.files, func(t *testing.T) {
@@ -101,9 +101,15 @@ func TestDoctorLeavesASettingThePipelineSets(t *testing.T) {
 	if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, gitlabHost, "--agent", noAgent); code != 0 {
 		t.Fatalf("init exited %d: %s", code, stderr)
 	}
+	if err := os.Rename(filepath.Join(root, "stacks"), filepath.Join(root, "live")); err != nil {
+		t.Fatal(err)
+	}
 	file := filepath.Join(root, gitlabCI)
-	writeFile(t, file, readFile(t, file)+"\ncostroid:terraform:\n  variables:\n    TF_DIRECTORY: stacks\n")
-	if _, stdout, _ := runDoctor(t, root, ghHost("", "")); strings.Contains(stdout, "TF_DIRECTORY") {
-		t.Errorf("doctor speaks of a directory the pipeline sets:\n%s", stdout)
+	include := readFile(t, file)
+	for _, set := range []string{"  variables:\n    TF_DIRECTORY: live\n", "  parallel:\n    matrix:\n      - TF_DIRECTORY: [live, live/shop]\n", "  parallel:\n    matrix:\n      - TF_DIRECTORY:\n          - live\n"} {
+		writeFile(t, file, include+"\ncostroid:terraform:\n"+set)
+		if _, stdout, _ := runDoctor(t, root, ghHost("", "")); strings.Contains(stdout, "TF_DIRECTORY") {
+			t.Errorf("doctor speaks of a directory the pipeline sets:\n%s", stdout)
+		}
 	}
 }

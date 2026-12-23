@@ -64,7 +64,8 @@ pipeline {
     timeout(time: 30, unit: 'MINUTES')
   }
   environment {
-    // Terraform or OpenTofu: the directory it runs in, from the repository's root.
+    // Terraform or OpenTofu: the directory it runs in, from the repository's root,
+    // or several with commas between them, which are planned one after another.
     TF_DIRECTORY = 'infra'
     // A bundle costroid prices build wrote, by its path in the repository. Empty,
     // the job builds the prices from the clouds' public price lists.
@@ -112,7 +113,8 @@ pipeline {
           rm -rf "$WORKSPACE_TMP/costroid" costroid-rows
           mkdir -p "$WORKSPACE_TMP/costroid" costroid-rows
           chmod 700 "$WORKSPACE_TMP/costroid"
-          echo plan_failed >"$WORKSPACE_TMP/costroid/reason"
+          # One line for each directory. Plan number n of several is priced in n.
+          printf '%s\n' "$TF_DIRECTORY" | tr ',' '\n' | sed 's/^ *//; s/ *$//; /^$/d' >"$WORKSPACE_TMP/costroid/directories"
           head=$(git rev-parse --verify --quiet "refs/remotes/origin/$BRANCH_NAME^{commit}") || head=
           if [ -z "$head" ] || ! git merge-base --is-ancestor "$head" HEAD; then
             echo "costroid: the checkout does not hold the head of $BRANCH_NAME. A newer push has a build of its own" >&2
@@ -142,14 +144,33 @@ pipeline {
                 unzip -q "$private/terraform.zip" terraform -d "$private/bin"
                 terraform="$private/bin/terraform"
               fi
-              export TF_DATA_DIR="$private/terraform"
-              cd "$TF_DIRECTORY"
-              # It reads your state, takes no lock and writes no state.
-              "$terraform" init -input=false
-              "$terraform" plan -input=false -lock=false -out="$private/plan.tfplan" >/dev/null
-              echo show_failed >"$private/reason"
-              "$terraform" show -json "$private/plan.tfplan" >"$private/answer.json"
-              mv "$private/answer.json" "$private/plan.json"
+              failed=0
+              number=0
+              while IFS= read -r directory; do
+                number=$((number + 1))
+                mkdir "$private/$number"
+                echo plan_failed >"$private/$number/reason"
+                # A plan that fails leaves the next one its turn.
+                set +e
+                (
+                  set -e
+                  export TF_DATA_DIR="$private/$number/terraform"
+                  cd "$directory"
+                  # It reads your state, takes no lock and writes no state.
+                  "$terraform" init -input=false
+                  "$terraform" plan -input=false -lock=false -out="$private/$number/plan.tfplan" >/dev/null
+                  echo show_failed >"$private/$number/reason"
+                  "$terraform" show -json "$private/$number/plan.tfplan" >"$private/$number/answer.json"
+                  mv "$private/$number/answer.json" "$private/$number/plan.json"
+                ) </dev/null
+                code=$?
+                set -e
+                if [ "$code" -ne 0 ]; then
+                  echo "costroid: the plan of $directory failed, as the lines above say" >&2
+                  failed=$code
+                fi
+              done <"$private/directories"
+              exit "$failed"
             '''
           }
         }
@@ -159,13 +180,31 @@ pipeline {
           set +x -eu
           PATH="$WORKSPACE_TMP/costroid-bin:$PATH"
           private="$WORKSPACE_TMP/costroid"
-          rows=costroid-rows/costroid-rows.jsonl
-          if [ -f "$private/plan.json" ]; then
-            costroid infra estimate --plan "$private/plan.json" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} --replace --out "$rows" ||
-              echo "costroid: the plan was not priced, and the comment says why" >&2
-          else
-            costroid infra estimate --unavailable "$(cat "$private/reason")" --replace --out "$rows"
-          fi
+          several=$(sed -n 2p "$private/directories")
+          number=0
+          while IFS= read -r directory; do
+            number=$((number + 1))
+            rows=costroid-rows/costroid-rows.jsonl
+            project=
+            if [ -n "$several" ]; then
+              rows="costroid-rows/$number.jsonl"
+              project=$directory
+              [ "$project" != . ] || project=root
+            fi
+            # The usage file at the root is read, or else the one beside the plan.
+            usage=
+            if [ ! -e costroid-usage.yaml ] && [ -e "$directory/costroid-usage.yaml" ]; then
+              usage="$directory/costroid-usage.yaml"
+            fi
+            if [ -f "$private/$number/plan.json" ]; then
+              costroid infra estimate --plan "$private/$number/plan.json" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} ${project:+--project "$project"} ${usage:+--usage "$usage"} --replace --out "$rows" ||
+                echo "costroid: the plan was not priced, and the comment says why" >&2
+            else
+              reason=plan_failed
+              [ ! -f "$private/$number/reason" ] || reason=$(cat "$private/$number/reason")
+              costroid infra estimate --unavailable "$reason" ${project:+--project "$project"} --replace --out "$rows"
+            fi
+          done <"$private/directories"
         '''
         stash name: 'costroid-rows', includes: 'costroid-rows/**'
       }
@@ -207,7 +246,10 @@ pipeline {
                 */merge_requests/*) export COSTROID_GITLAB_TOKEN="$token" ;;
                 *) export COSTROID_AZURE_TOKEN="$token" ;;
               esac
-              costroid report --rows costroid-rows/costroid-rows.jsonl --pull-request "$CHANGE_URL" --commit "$(cat costroid-rows/commit)" --exit-on-verdict
+              # Several plans each left a file of rows.
+              rows=costroid-rows/costroid-rows.jsonl
+              for file in costroid-rows/1.*; do [ ! -f "$file" ] || rows=costroid-rows; done
+              costroid report --rows "$rows" --pull-request "$CHANGE_URL" --commit "$(cat costroid-rows/commit)" --exit-on-verdict
             ''')
             if (verdict == 3) {
               catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE') {
