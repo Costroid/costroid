@@ -27,6 +27,8 @@ usage:
     kind: number
     unit: calls
     description: The calls to web hooks the group makes in a month, one for each receiver.
+bill_id:
+  value: attr("id")
 not_priced:
   - name: messages and calls
     charge: use

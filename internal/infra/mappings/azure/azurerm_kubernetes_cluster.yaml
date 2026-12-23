@@ -148,6 +148,12 @@ let:
   balanced: 'attr("network_profile[0].outbound_type", "loadBalancer") == "loadBalancer" && attr("network_profile[0].load_balancer_sku", "standard") == "standard"'
   here: 'attr("location").lowerAscii().replace(" ", "")'
   one_continent: 'table("continent")[here] == table("continent")[usage("cross_region_to")]'
+# The bill charges the nodes, addresses and load balancer under resources of
+# their own, which no plan states.
+bill_id:
+  value: attr("id")
+  parts:
+    - names: [default pool, egress public ip, load balancer, internet data transfer, data to]
 not_priced:
   - name: nodes aks adds
     charge: use

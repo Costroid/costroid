@@ -41,6 +41,8 @@ let:
   spec: attr("customer_master_key_spec")
   request_group: 'spec == "RSA_2048" ? "aws-kms-Requests-Asymmetric-RSA_2048" : spec == "SYMMETRIC_DEFAULT" || spec.startsWith("HMAC_") ? "awskms-APIRequest-All" : "awskms-Requests-Asymmetric"'
 location: region()
+bill_id:
+  value: attr("arn")
 not_priced:
   - name: key store
     when: configured("custom_key_store_id")

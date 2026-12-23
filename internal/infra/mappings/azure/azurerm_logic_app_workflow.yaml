@@ -39,6 +39,8 @@ usage:
     kind: number
     unit: GB
     description: The inputs and outputs the run history holds, on average over the month.
+bill_id:
+  value: attr("id")
 not_priced:
   - name: free actions
     note: true

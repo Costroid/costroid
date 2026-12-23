@@ -46,6 +46,11 @@ let:
   third: 'month_hours_from(timestamp("2028-03-31T00:00:00Z"))'
   ends: 'month_hours_from(timestamp("2029-03-31T00:00:00Z"))'
 location: region()
+# No sample shows what the bill charges serverless capacity under.
+bill_id:
+  value: attr("arn")
+  parts:
+    - names: [serverless capacity]
 not_priced:
   - name: extended support of an unknown version
     when: '!serverless && ref_state("cluster_identifier", "aws_docdb_cluster", "engine_version") == "unresolved"'

@@ -30,6 +30,8 @@ usage:
     kind: number
     unit: GB
     description: The gigabytes the load balancer processes in a month, inbound and outbound.
+bill_id:
+  value: attr("id")
 not_priced:
   - name: chains outside the plan
     when: attr("sku", "Basic") == "Gateway" && referred_by("azurerm_lb", "frontend_ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id") + referred_by("azurerm_network_interface", "ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id") == 0

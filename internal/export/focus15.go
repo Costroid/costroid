@@ -40,7 +40,8 @@ type focus15Column struct{ name, kind string }
 // focus15Columns are the columns of a file of default rows: every FOCUS 1.5
 // column a row fills, in the specification's alphabetical order, then the
 // custom columns. Each FOCUS column has the data type of its Cost and Usage
-// column table.
+// column table. ResourceId is not among them: FOCUS 1.5 says ResourceType "MUST
+// NOT be null when ResourceId is not null", and a row states no type.
 var focus15Columns = []focus15Column{
 	{"BilledCost", "DECIMAL"}, {"BillingAccountId", "STRING"}, {"BillingAccountName", "STRING"},
 	{"BillingCurrency", "STRING"}, {"BillingPeriodEnd", "DATETIME"}, {"BillingPeriodStart", "DATETIME"},

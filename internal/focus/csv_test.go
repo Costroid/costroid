@@ -6,6 +6,7 @@ import (
 	"encoding/csv"
 	"encoding/hex"
 	"encoding/json"
+	"io"
 	"maps"
 	"os"
 	"path/filepath"
@@ -15,10 +16,10 @@ import (
 	"testing"
 )
 
-// The two examples are focus-row/v0.11/examples/request-rows.jsonl and
+// The two examples are focus-row/v0.13/examples/request-rows.jsonl and
 // request-rows.csv of Costroid/costroid-schemas, copied. The digest is the
 // CSV's there, so a copy that drifts fails before it is compared.
-const schemasCSVDigest = "2ca9abe170ec37164b0df1f359491b21e7fd422ab6e59abd417934b042d19cc4"
+const schemasCSVDigest = "6a8e580b8d4e178dee34dc4f1acc0e1d2d682c42d8b6a0099688dc8603fdded1"
 
 func readTestdata(t *testing.T, name string) []byte {
 	t.Helper()
@@ -147,11 +148,45 @@ func TestCSVTakesTheRowsTheWriterWrites(t *testing.T) {
 		t.Fatalf("%d rows: %v", rows, err)
 	}
 	header, record, _ := strings.Cut(out.String(), "\n")
-	if header != strings.Join(csvColumns, ",") || len(csvColumns) != 45 {
+	if header != strings.Join(csvColumns, ",") || len(csvColumns) != 46 {
 		t.Fatalf("header %s", header)
 	}
 	if !strings.Contains(record, `,"{""costroid/agent"":""claude-code""}",0.1.0,,`) {
 		t.Errorf("record %s", record)
+	}
+}
+
+// TestCSVInTheColumnsOfVersion12 writes a row that names a resource by the id
+// on its bill, for a reader of version 0.12: the row's other cells are as
+// WriteCSV writes them. A line of version 0.12, which has no such column, gets
+// a blank cell.
+func TestCSVInTheColumnsOfVersion12(t *testing.T) {
+	row := NewRow(sampleCharge())
+	id := "vol-0abc12345def67890"
+	row.ResourceID = &id
+	var written, whole, earlier, blank bytes.Buffer
+	if err := NewWriter(&written).Write(row); err != nil {
+		t.Fatal(err)
+	}
+	line := written.String()
+	older := strings.Replace(line, `"ResourceId":"`+id+`",`, "", 1)
+	for _, out := range []struct {
+		write func(io.Writer, io.Reader) (int, error)
+		into  *bytes.Buffer
+		line  string
+	}{{WriteCSV, &whole, line}, {WriteV12CSV, &earlier, line}, {WriteCSV, &blank, older}} {
+		if _, err := out.write(out.into, strings.NewReader(out.line)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if older == line || strings.Count(whole.String(), ","+id+",") != 1 {
+		t.Fatalf("the row names no resource:\n%s", whole.String())
+	}
+	if want := strings.NewReplacer("ResourceId,", "", ","+id+",", ",").Replace(whole.String()); earlier.String() != want {
+		t.Errorf("version 0.12 reads\n%s\nwant\n%s", earlier.String(), want)
+	}
+	if want := strings.Replace(whole.String(), ","+id+",", ",,", 1); blank.String() != want {
+		t.Errorf("a row of version 0.12 goes as\n%s\nwant\n%s", blank.String(), want)
 	}
 }
 

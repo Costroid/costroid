@@ -136,6 +136,14 @@ let:
   here: 'usage("endpoint_location", region() in table("locations") ? table("locations")[region()] : "", "the connection ends on AWS in the Region of the resource")'
   there: 'usage("client_location", here, "the other end is taken to be where the connection ends on AWS")'
 location: region()
+# The bill charges the hours and the addresses under the ARN, and the data
+# under the bare id. No sample shows the other parts.
+bill_id:
+  value: attr("arn")
+  parts:
+    - names: [internet egress]
+      value: attr("id")
+    - names: [attachment hours, data processed, accelerator hours, data transfer premium]
 not_priced:
   - name: addresses of the accelerators
     when: accelerated

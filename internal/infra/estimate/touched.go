@@ -62,9 +62,6 @@ type Touches struct {
 	Unchanged int
 }
 
-// maxBillID bounds an id the bill writes, in bytes.
-const maxBillID = 2048
-
 // Touched says which resources the plan changes, by the ids the bill writes
 // for them, and what the change does about the waste their mappings know. It
 // answers at most limit resources and counts the rest. The Result is the one
@@ -99,7 +96,7 @@ func (r *Result) Touched(o Options, limit int) (Touches, error) {
 			return Touches{}, fmt.Errorf("%s: %w", resource.Address, err)
 		}
 		switch {
-		case id == "" || len(id) > maxBillID:
+		case id == "":
 			out.NoBillID++
 			continue
 		case len(out.Resources) == limit:

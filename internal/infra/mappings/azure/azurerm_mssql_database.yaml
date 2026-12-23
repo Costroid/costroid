@@ -116,6 +116,8 @@ tables:
       GeoZone: RA-GZRS
       Local: LRS
       Zone: ZRS
+bill_id:
+  value: attr("id")
 not_priced:
   - name: elastic pool
     elsewhere: true

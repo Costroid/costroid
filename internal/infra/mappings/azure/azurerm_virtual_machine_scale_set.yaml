@@ -109,6 +109,11 @@ let:
   windows: 'attr("os_profile_windows_config", []).size() > 0 || attr("storage_profile_os_disk[0].os_type", "").lowerAscii() == "windows"'
   charged: 'windows && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"])'
   vms: 'referred_by("azurerm_monitor_autoscale_setting", "target_resource_id") > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", attr("sku[0].capacity")), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : attr("sku[0].capacity")'
+# The bill charges each instance's disks under ids no plan states.
+bill_id:
+  value: attr("id")
+  parts:
+    - names: [data disks]
 not_priced:
   - name: low priority vms
     when: 'low'

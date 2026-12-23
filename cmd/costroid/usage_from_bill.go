@@ -34,10 +34,6 @@ const (
 	maxOpenNamed = 10
 )
 
-// contractV13 is version 0.12 with POST /usage-readings and the row's
-// ResourceId.
-var contractV13 = contract{Version: "0.13", TagSet: "tags/v0.8", FocusRow: "focus-row/v0.13"}
-
 // billPlatform is the platform infra usage reads a bill from, nil without
 // --platform-url. A pull request's code can read what its job holds, and the
 // token reads the whole bill, so such a job is refused.

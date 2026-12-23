@@ -234,8 +234,8 @@ func TestTouchedCountsEachResourceOnce(t *testing.T) {
 		planned(t, "new", "", "16.6", "create"),
 		hidden, unstated,
 	}
-	for _, other := range readDocument(t, filepath.Join("testdata", "plans", "volumes")).changes() {
-		if other["type"] == "aws_ebs_volume" {
+	for _, other := range readDocument(t, filepath.Join("testdata", "plans", "streams-typical")).changes() {
+		if other["type"] == "aws_kinesis_stream" {
 			changes = append(changes, other)
 			break
 		}

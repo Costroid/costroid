@@ -159,6 +159,13 @@ tables:
       aurora-postgresql 17: "2033-03-01T00:00:00Z"
       aurora-mysql 2: "2029-07-01T00:00:00Z"
       aurora-mysql 3: "2029-08-01T00:00:00Z"
+# A bill charges serverless capacity under the cluster or the instance, by its
+# version, and retained insights under no resource.
+bill_id:
+  value: attr("arn")
+  parts:
+    - names: [serverless capacity]
+    - names: [enhanced monitoring, database insights, insights]
 not_priced:
   - name: engine
     when: '!(attr("engine") in table("operations"))'

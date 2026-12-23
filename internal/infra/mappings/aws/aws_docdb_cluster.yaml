@@ -39,6 +39,10 @@ usage:
     description: The backups kept on average in a month, past the size of the cluster, which is free.
 location: region()
 by_use: "true"
+# The bill names a cluster by its resource id, cluster-ABC, and not by the
+# name in its ARN.
+bill_id:
+  value: 'attr("arn").split(":cluster:")[0] + ":cluster:" + attr("cluster_resource_id")'
 not_priced:
   - name: global cluster
     charge: use

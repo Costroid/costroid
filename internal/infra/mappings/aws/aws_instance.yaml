@@ -185,6 +185,20 @@ let:
   volume_throughput_or_included: 'attr("ebs_block_device[each].throughput", 125)'
   volume_throughput: 'attr("ebs_block_device[each].throughput")'
 location: location("availability_zone")
+# The bill charges a volume under its own id, the metrics of detailed
+# monitoring under the instance's ARN, and a public address under the network
+# interface that has it.
+bill_id:
+  value: attr("id")
+  parts:
+    - names: [root volume]
+      value: attr("root_block_device[0].volume_id")
+    - names: [volume]
+      value: attr("ebs_block_device[each].volume_id")
+    - names: [template volume]
+    - names: [detailed monitoring]
+      value: attr("arn")
+    - names: [public ipv4 address]
 not_priced:
   - name: spot prices
     note: true

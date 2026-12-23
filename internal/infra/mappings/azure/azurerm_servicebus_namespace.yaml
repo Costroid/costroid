@@ -52,6 +52,8 @@ let:
   # What the base charge does not include.
   operations: 'usage("operations") - (first ? 13000000 : 0)'
   connections: 'usage("brokered_connections") - (first ? 1000 : 0)'
+bill_id:
+  value: attr("id")
 not_priced:
   - name: base charge
     note: true

@@ -87,7 +87,10 @@ func AskBill(o Options) (BillQuestion, error) {
 		}
 		resource := s.on.resource
 		if !s.created {
-			ids := billIDs(resource)
+			ids, err := s.on.billIDs()
+			if err != nil {
+				return err
+			}
 			skus := slices.Sorted(maps.Keys(movers))
 			if len(ids) > 0 && len(skus) > 0 {
 				out.Resources = append(out.Resources, BilledResource{Address: resource.Address, Provider: providers[resource.Provider], IDs: ids, SKUs: skus})
@@ -123,27 +126,35 @@ const (
 	// maxWith bounds the SKUs that tell a resource's kind.
 	maxWith = 16
 	// maxBillIDs is how many ids a plan states for one resource.
-	maxBillIDs = 2
+	maxBillIDs = 3
 )
 
 // traffic names the keys of data that any resource can send, and of the
 // addresses any can hold: their price tells nothing of the resource's kind.
 var traffic = regexp.MustCompile(`_egress_gb$|cross_(zone|region)_gb$|^public_ipv4_addresses$`)
 
-// billIDs are the ids the plan states for a resource before the change.
-func billIDs(resource plan.Resource) []string {
+// billIDs are the ids of the resource before the change that its bill can
+// write: those the plan states, and the one its mapping makes of them, as an
+// Aurora cluster's, which the bill names by an id its ARN does not hold.
+func (k *keyReader) billIDs() ([]string, error) {
 	out := make([]string, 0, maxBillIDs)
-	for _, name := range []string{"id", "arn"} {
-		value, err := resource.Before.Get(name)
-		text, ok := value.Raw.(string)
-		if err != nil || !ok || value.State != plan.Known || value.Sensitive || text == "" || text == "*" || len(text) > maxBillID {
-			continue
-		}
-		if !slices.ContainsFunc(out, func(other string) bool { return strings.EqualFold(other, text) }) {
+	add := func(text string) {
+		if text != "" && !slices.ContainsFunc(out, func(other string) bool { return strings.EqualFold(other, text) }) {
 			out = append(out, text)
 		}
 	}
-	return out
+	resource := k.resource
+	for _, name := range []string{"id", "arn"} {
+		value, err := resource.Before.Get(name)
+		text, ok := value.Raw.(string)
+		if err != nil || !ok || value.State != plan.Known || value.Sensitive || text == "*" || len(text) > mapping.MaxBillID {
+			continue
+		}
+		add(text)
+	}
+	id, _, err := k.m.BillIDOf(input(k.o.Plan, k.o.Usage, resource, resource.Before, false, "", k.r.Hours, k.o.At))
+	add(id)
+	return out, err
 }
 
 // KeysFromBill answers the usage keys at which the estimate has the

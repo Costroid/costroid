@@ -55,6 +55,8 @@ usage:
     kind: number
     unit: milliseconds
     description: How long a run is billed for on average, in whole milliseconds, starting the function included.
+bill_id:
+  value: attr("arn")
 not_priced:
   - name: managed instances
     when: configured("capacity_provider_config")

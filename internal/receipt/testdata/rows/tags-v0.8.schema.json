@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/tags/v0.7/tags.schema.json",
-  "title": "Costroid per-PR tag set, version 0.7",
+  "$id": "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/tags/v0.8/tags.schema.json",
+  "title": "Costroid per-PR tag set, version 0.8",
   "description": "The value of the FOCUS Tags column on a Costroid row. Every Costroid key carries the costroid/ prefix. Keys without the prefix are user-defined tags and pass through, except on the hosted ingest path, costroid serve, which drops them and counts them by name.",
   "type": "object",
   "properties": {
@@ -88,6 +88,21 @@
       "description": "The price bundle an infrastructure estimate was priced from: the bundle id, 16 hexadecimal characters, then @sha256: and the SHA-256 of the bundle's manifest, lower case.",
       "type": "string",
       "pattern": "^[0-9a-f]{16}@sha256:[0-9a-f]{64}$"
+    },
+    "costroid/resource": {
+      "description": "On an infrastructure estimate's row: the address of the resource the row prices a part of, as the plan names it. A character outside the allowlist is replaced by ?, and an address past 256 characters is cut and ends in a digest. Has no OpenTelemetry attribute.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9 .,:;()'=_/+?#\\[\\]\"-]{1,256}$"
+    },
+    "costroid/monthly_change": {
+      "description": "On the first of a resource's rows: the resource's monthly list cost after the change minus its cost before, over the parts that have a price, in the row's BillingCurrency. Below zero when the change takes away. A part with no price, or with a price on one side of the change alone, is left out, because nobody knows what the change does to its cost. Has no OpenTelemetry attribute.",
+      "type": "string",
+      "pattern": "^-?[0-9]{1,26}(\\.[0-9]{1,12})?$"
+    },
+    "costroid/project": {
+      "description": "On an infrastructure estimate's row: the project whose plan was priced, as the caller names it, when the caller names one. A character outside the allowlist is replaced by ?, and a name past 64 characters is cut and ends in a digest. Has no OpenTelemetry attribute.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9 .,:()'=_/+?#\\[\\]\"-]{1,64}$"
     }
   },
   "required": [
@@ -123,7 +138,10 @@
           "costroid/repo_visibility",
           "costroid/origin",
           "costroid/estimate_quality",
-          "costroid/price_bundle"
+          "costroid/price_bundle",
+          "costroid/resource",
+          "costroid/monthly_change",
+          "costroid/project"
         ]
       },
       { "not": { "pattern": "^costroid/" } }
@@ -202,6 +220,24 @@
         "required": ["costroid/estimate_quality", "costroid/price_bundle"],
         "properties": { "costroid/cost_basis": { "const": "estimate" } }
       }
+    },
+    {
+      "description": "Only an estimate names a resource, a project or a monthly change.",
+      "if": {
+        "anyOf": [
+          { "required": ["costroid/resource"] },
+          { "required": ["costroid/monthly_change"] },
+          { "required": ["costroid/project"] }
+        ]
+      },
+      "then": {
+        "properties": { "costroid/cost_basis": { "const": "estimate" } }
+      }
+    },
+    {
+      "description": "A monthly change is a resource's, so the row names the resource.",
+      "if": { "required": ["costroid/monthly_change"] },
+      "then": { "required": ["costroid/resource"] }
     }
   ],
   "$defs": {

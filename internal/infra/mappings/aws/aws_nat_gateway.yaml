@@ -69,6 +69,10 @@ usage:
   cross_region_to:
     kind: text
     description: The Region that data goes to, by its code.
+# The provider states no ARN of a NAT gateway. The one of its subnet has the
+# same partition, Region and account.
+bill_id:
+  value: 'ref_attr("subnet_id", "aws_subnet", "arn").split(":subnet/")[0] + ":natgateway/" + attr("id")'
 not_priced:
   - name: public ipv4 addresses
     when: 'attr("availability_mode", "zonal") == "regional" && attr("connectivity_type", "public") == "public" && attr("availability_zone_address", []).size() == 0'

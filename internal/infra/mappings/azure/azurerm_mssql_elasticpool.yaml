@@ -66,6 +66,8 @@ tables:
 let:
   # General Purpose keeps the storage of a zone redundant pool in every zone.
   stored: 'table("storage")[attr("sku[0].name")] + (attr("sku[0].name") == "GP_Gen5" && attr("zone_redundant", false) ? " Zone Redundancy" : "")'
+bill_id:
+  value: attr("id")
 not_priced:
   - name: hardware not priced
     when: '!(attr("sku[0].name") in table("compute") || attr("sku[0].name") in table("edtu") || attr("sku[0].name") == "HS_Gen5")'

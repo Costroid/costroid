@@ -74,6 +74,8 @@ tables:
     values:
       "5.7": "2029-04-01T00:00:00Z"
       "8.0": "2029-06-01T00:00:00Z"
+bill_id:
+  value: attr("id")
 not_priced:
   - name: extended support of an unstated version
     when: '!known("version")'

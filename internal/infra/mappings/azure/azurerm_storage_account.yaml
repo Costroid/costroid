@@ -269,6 +269,8 @@ tables:
       "Premium Block Blob|Premium ZRS|read": "Premium ZRS Read Operations"
       "Premium Block Blob|Premium ZRS|stored": "Premium ZRS Data Stored"
       "Premium Block Blob|Premium ZRS|write": "Premium ZRS Write Operations"
+bill_id:
+  value: attr("id")
 not_priced:
   - name: account kind not priced
     when: '(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") == "" && !(attr("account_tier") == "Premium" && attr("account_kind", "StorageV2") == "FileStorage")'

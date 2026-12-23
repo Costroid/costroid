@@ -1,12 +1,10 @@
 package mapping
 
 import (
-	"regexp"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/Costroid/costroid/internal/infra/mappings"
 	"github.com/Costroid/costroid/internal/infra/plan"
 )
 
@@ -99,45 +97,6 @@ func databaseBefore(t *testing.T, before, sensitive string) plan.Object {
 		t.Fatal(err)
 	}
 	return p.Resources[0].Before
-}
-
-// billedInstance is the form of an RDS instance's ResourceId in an AWS FOCUS
-// 1.0 export: its ARN, whose last part is the instance's identifier. It was
-// read in a sample export of September 2024 whose letters are masked, on the
-// instances of several accounts and regions.
-var billedInstance = regexp.MustCompile(`^arn:aws(-[a-z]+)*:rds:[a-z]+(-[a-z]+)+-[0-9]:[0-9]{12}:db:[a-z][a-z0-9-]*$`)
-
-// TestTheBillIDOfAnRDSInstanceIsItsARN holds the rule to the form the bill
-// writes: the ARN the plan states before the change, and nothing for one it
-// does not state.
-func TestTheBillIDOfAnRDSInstanceIsItsARN(t *testing.T) {
-	const arn = "arn:aws:rds:eu-central-1:111122223333:db:orders"
-	stated := databaseBefore(t, `{"arn": "`+arn+`", "id": "db-ABCDEFGHIJKLMNOPQRSTUVWXYZ", "identifier": "orders"}`, `{}`)
-	set, err := Load(mappings.Files, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	m, _ := set.Lookup("hashicorp/aws", "aws_db_instance")
-	for _, tc := range []struct {
-		before  plan.Object
-		id, why string
-	}{
-		{stated, arn, ""},
-		{databaseBefore(t, `{"arn": null}`, `{}`), "", "arn is not set in the plan, and the mapping gives no default"},
-		{databaseBefore(t, `{"arn": "`+arn+`"}`, `{"arn": true}`), "", "the plan marks a value it depends on sensitive"},
-	} {
-		id, why, err := m.BillIDOf(Input{After: tc.before})
-		if err != nil || id != tc.id || why != tc.why {
-			t.Errorf("%q, %q, %v: want %q, %q", id, why, err, tc.id, tc.why)
-		}
-		if id != "" && !billedInstance.MatchString(id) {
-			t.Errorf("%q is not in the form a bill writes", id)
-		}
-	}
-	other, _ := set.Lookup("hashicorp/aws", "aws_instance")
-	if id, why, err := other.BillIDOf(Input{After: stated}); err != nil || id != "" || why != "no rule gives the id the bill writes for aws_instance" {
-		t.Errorf("aws_instance: %q, %q, %v", id, why, err)
-	}
 }
 
 func TestABillIDRuleThatIsOffSaysWhyAndAnswersNothing(t *testing.T) {

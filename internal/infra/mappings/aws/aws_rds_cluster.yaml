@@ -205,6 +205,12 @@ tables:
       mysql 8.0: "2029-08-01T00:00:00Z"
       mysql 8.4: "2032-08-01T00:00:00Z"
       mysql 9.7: "2034-08-01T00:00:00Z"
+# The bill names an Aurora cluster by its resource id, cluster-ABC, and not by
+# the name in its ARN. No sample shows a Multi-AZ cluster.
+bill_id:
+  value: 'attr("arn").split(":cluster:")[0] + ":cluster:" + attr("cluster_resource_id")'
+  parts:
+    - names: [instance hours, storage, provisioned iops, gp3, backup storage, extended support, data between zones, database insights, insights]
 not_priced:
   - name: clients in other zones
     when: '!usage_stated("client_cross_zone_gb")'

@@ -39,6 +39,8 @@ tables:
       XXXLarge: "80"
 let:
   priced: 'attr("node_size") in table("vcores") && attr("node_size_family") in ["MemoryOptimized", "HardwareAcceleratedGPU"]'
+bill_id:
+  value: attr("id")
 not_priced:
   - name: nodes
     when: 'known("node_size") && known("node_size_family") && !priced'

@@ -56,6 +56,8 @@ let:
   old_names: '{"Standard": "Standard", "HighPerformance": "High Performance", "UltraPerformance": "Ultra High Performance"}'
   autoscales: 'attr("maximum_scale_unit") != attr("minimum_scale_unit")'
   connections: 'referred_by("azurerm_virtual_network_gateway_connection", "virtual_network_gateway_id")'
+bill_id:
+  value: attr("id")
 not_priced:
   - name: retired sku
     when: 'retired'

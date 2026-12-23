@@ -23,9 +23,18 @@ const maxLineBytes = 1 << 20
 // hold an amount.
 var csvColumns, amountColumns = rowColumns()
 
+// ColumnResourceID is the column row version 0.13 adds.
+const ColumnResourceID = "ResourceId"
+
+// v12Columns are the columns of row versions 0.11 and 0.12: csvColumns without
+// the one version 0.13 adds.
+var v12Columns = slices.DeleteFunc(slices.Clone(csvColumns), func(column string) bool {
+	return column == ColumnResourceID
+})
+
 // focus14Columns are the columns of row version 0.10 and earlier, whose rows
-// are FOCUS 1.4's: csvColumns without the ones version 0.11 adds.
-var focus14Columns = slices.DeleteFunc(slices.Clone(csvColumns), func(column string) bool {
+// are FOCUS 1.4's: v12Columns without the ones version 0.11 adds.
+var focus14Columns = slices.DeleteFunc(slices.Clone(v12Columns), func(column string) bool {
 	return slices.Contains(focus15Columns, column)
 })
 
@@ -60,10 +69,17 @@ func IsAmountColumn(column string) bool {
 // policy reads one, so no -5, 1e3 or NaN reaches a cell. A line an earlier
 // release wrote holds none of the columns of row version 0.11. It is written
 // with the ones its other columns decide, and with no request key, because it
-// names no request. It returns the number of rows. A line that is not a row
+// names no request. A line of version 0.12 or earlier has no ResourceId, and
+// its cell is blank. It returns the number of rows. A line that is not a row
 // refuses the file, and the caller discards what was written.
 func WriteCSV(out io.Writer, lines io.Reader) (int, error) {
 	return writeCSV(out, lines, csvColumns)
+}
+
+// WriteV12CSV is WriteCSV in the columns of row versions 0.11 and 0.12, for a
+// reader that knows no ResourceId. It refuses the lines WriteCSV refuses.
+func WriteV12CSV(out io.Writer, lines io.Reader) (int, error) {
+	return writeCSV(out, lines, v12Columns)
 }
 
 // WriteFocus14CSV is WriteCSV in the columns of row version 0.10 and earlier,
@@ -125,6 +141,9 @@ func csvRecord(line []byte, columns []string) ([]string, error) {
 	}
 	if err := fillFocus15(fields); err != nil {
 		return nil, err
+	}
+	if _, stated := fields[ColumnResourceID]; !stated {
+		fields[ColumnResourceID] = json.RawMessage("null")
 	}
 	record := make([]string, 0, len(columns))
 	for _, column := range csvColumns {

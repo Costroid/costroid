@@ -24,18 +24,18 @@ func earlierRelease(path string) string {
 	return "costroid: " + path + " holds rows an earlier release wrote, which name no request, so export sends them by integration/v0.7 or earlier\n"
 }
 
-// TestVersion12IsTheContractThatTakesRowsAsWritten holds the version export
+// TestVersion13IsTheContractThatTakesRowsAsWritten holds the version export
 // sends by first to the contract's own copy, and to the row contract and the
 // tag set this binary's rows are held to.
-func TestVersion12IsTheContractThatTakesRowsAsWritten(t *testing.T) {
-	if contractV12.FocusRow != writtenRowContract || contractV12.TagSet != writtenTagSet {
-		t.Errorf("version 0.12 takes %s with %s, and this binary writes %s with %s", contractV12.FocusRow, contractV12.TagSet, writtenRowContract, writtenTagSet)
+func TestVersion13IsTheContractThatTakesRowsAsWritten(t *testing.T) {
+	if contractV13.FocusRow != writtenRowContract || contractV13.TagSet != writtenTagSet {
+		t.Errorf("version 0.13 takes %s with %s, and this binary writes %s with %s", contractV13.FocusRow, contractV13.TagSet, writtenRowContract, writtenTagSet)
 	}
-	schema := contractSchema(t, contractV12, "Contract")
+	schema := contractSchema(t, contractV13, "Contract")
 	for _, stated := range []struct {
 		contract contract
 		holds    bool
-	}{{contractV12, true}, {contractV10, false}} {
+	}{{contractV13, true}, {contractV12, false}} {
 		body := `{"version":"` + stated.contract.Version + `","tag_set":"` + stated.contract.TagSet + `","focus_row":"` + stated.contract.FocusRow + `"}`
 		if err := breaks(t, schema, body); (err == nil) != stated.holds {
 			t.Errorf("%s: %v", body, err)
@@ -62,7 +62,7 @@ func TestAnEarlierPlatformGetsTheRowsItAlwaysDid(t *testing.T) {
 }
 
 // TestRowsOfAnEarlierReleaseGoByTheVersionTheyWereWrittenFor sends a rows file
-// an earlier release wrote to a platform that states integration/v0.12. That
+// an earlier release wrote to a platform that states integration/v0.13. That
 // version requires each request's key, as v0.10 does, and no such row states
 // one, so export says so, asks for neither, and sends the file by v0.7 as the earlier
 // release did. A file that holds one such row among newer ones goes the same
@@ -89,20 +89,20 @@ func TestRowsOfAnEarlierReleaseGoByTheVersionTheyWereWrittenFor(t *testing.T) {
 	}
 }
 
-// TestVersion12CarriesARowAsItStands sends a project's estimate with a Spot
+// TestVersion13CarriesARowAsItStands sends a project's estimate with a Spot
 // price, beside the agent's rows, some of which name a workload. By
-// integration/v0.12
+// integration/v0.13
 // nothing is taken out: the batch is the rows file as focus-csv's contract
 // writes it, but for the run identity each row goes with, and export names no
 // tag it left out and no category it restated.
-func TestVersion12CarriesARowAsItStands(t *testing.T) {
+func TestVersion13CarriesARowAsItStands(t *testing.T) {
 	out := agentRows(t)
 	if code, _, stderr := execute(t, "infra", "estimate", "--plan", goldenPlan(t, "gce-typical"), "--prices", estimatetest.Bundle(t), "--at", "2026-12-15T12:00:00Z", "--project", "batch", "--out", out); code != 0 {
 		t.Fatalf("infra estimate: exit %d: %s", code, stderr)
 	}
 	stub := newPlatformStub(t, http.StatusAccepted, acceptedBatch)
 	code, stderr := exportBy(t, stub, pullRequestRun(stub), "--rows", out)
-	if code != 0 || len(stub.exports) != 1 || !strings.HasPrefix(stderr, versionLine(contractV12)) {
+	if code != 0 || len(stub.exports) != 1 || !strings.HasPrefix(stderr, versionLine(contractV13)) {
 		t.Fatalf("exit %d, %d exports: %s", code, len(stub.exports), stderr)
 	}
 	for _, said := range []string{"leaves", "Dynamic"} {
@@ -146,6 +146,93 @@ func TestVersion12CarriesARowAsItStands(t *testing.T) {
 	if dynamic == 0 || quality == 0 || named != quality {
 		t.Errorf("%d rows went as Dynamic, %d with their quality and %d with their resource and project", dynamic, quality, named)
 	}
+}
+
+// TestVersion12LosesTheIDOnTheBill sends an estimate that names a resource by
+// the id its bill writes to a platform that states integration/v0.12. The row
+// contract of that version has no such column, so the batch goes in the columns
+// it has, every other cell as the file states it, and export says how many rows
+// lost an id.
+func TestVersion12LosesTheIDOnTheBill(t *testing.T) {
+	out := billedRows(t, `{"private":true}`)
+	stub := newPlatformStub(t, http.StatusAccepted, acceptedBatch)
+	stub.states = speaksBefore13()
+	code, stderr := exportBy(t, stub, pullRequestRun(stub), "--rows", out)
+	want := versionLine(contractV12) + "costroid: the batch leaves ResourceId out of 2 rows: integration 0.12 does not define it\n"
+	if code != 0 || len(stub.exports) != 1 || !strings.HasPrefix(stderr, want) {
+		t.Fatalf("exit %d, %d exports: %s", code, len(stub.exports), stderr)
+	}
+	var stated bytes.Buffer
+	if _, err := focus.WriteV12CSV(&stated, strings.NewReader(readFile(t, out))); err != nil {
+		t.Fatal(err)
+	}
+	got, _, _ := strings.Cut(string(stub.bodies[0]), "\n")
+	if header, _, _ := strings.Cut(stated.String(), "\n"); got != header || strings.Contains(got, "ResourceId") {
+		t.Errorf("the batch's columns are %s", got)
+	}
+	if strings.Contains(string(stub.bodies[0]), "i-0abc12345def67890") {
+		t.Errorf("the batch holds the id:\n%s", stub.bodies[0])
+	}
+
+	stub = newPlatformStub(t, http.StatusAccepted, acceptedBatch)
+	if code, stderr = exportBy(t, stub, pullRequestRun(stub), "--rows", out); code != 0 || strings.Contains(stderr, "leaves") {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	if ids := strings.Count(string(stub.bodies[0]), ",i-0abc12345def67890,"); ids != 1 || !strings.Contains(string(stub.bodies[0]), ",vol-0abc12345def67890,") {
+		t.Errorf("by 0.13 the batch holds the instance's id on %d rows:\n%s", ids, stub.bodies[0])
+	}
+}
+
+// TestTheReportShowsNoIDOnTheBill reports the rows of a private repository,
+// which name what they price by the ids of its bill. A comment and a check are
+// read by more people than a bill is.
+func TestTheReportShowsNoIDOnTheBill(t *testing.T) {
+	rows := billedRows(t, `{"private":true}`)
+	clearCI(t)
+	code, stdout, stderr := execute(t, "report", "--preview", "--rows", rows)
+	if code != 0 || !strings.Contains(stdout, "aws_instance.web") {
+		t.Fatalf("report: exit %d: %s%s", code, stdout, stderr)
+	}
+	if strings.Contains(stdout+stderr, "0abc12345def67890") {
+		t.Errorf("the report shows an id of the bill:\n%s%s", stdout, stderr)
+	}
+}
+
+// TestAPublicRepositorysRowsNameNoIDOnTheBill reads the rows the same estimate
+// writes in a public repository, and where no one says who can read it.
+func TestAPublicRepositorysRowsNameNoIDOnTheBill(t *testing.T) {
+	for _, repository := range []string{`{"private":false}`, `{"visibility":"public","private":true}`, `{}`} {
+		if text := readFile(t, billedRows(t, repository)); strings.Contains(text, "0abc12345def67890") || strings.Count(text, `"ResourceId":null`) != 2 {
+			t.Errorf("%s: %s", repository, text)
+		}
+	}
+}
+
+// billedRows is a rows file of an estimate, made in a pull request's job of the
+// repository, of an instance that runs, with its root volume.
+func billedRows(t *testing.T, repository string) string {
+	t.Helper()
+	clearCI(t)
+	gitHubRun(t, repository)
+	dir := t.TempDir()
+	state := `{"id": "i-0abc12345def67890", "arn": "arn:aws:ec2:eu-central-1:111122223333:instance/i-0abc12345def67890", "ami": "ami-0abc", "instance_type": "%s", "tenancy": "default",
+		"availability_zone": "eu-central-1a", "root_block_device": [{"volume_id": "vol-0abc12345def67890", "volume_type": "gp3", "volume_size": 20, "iops": 3000, "throughput": 125}]}`
+	plan, usage, out := filepath.Join(dir, "plan.json"), filepath.Join(dir, "usage.yml"), filepath.Join(dir, "rows.jsonl")
+	for path, text := range map[string]string{
+		plan: `{"format_version": "1.2", "terraform_version": "1.13.4", "resource_changes": [{"address": "aws_instance.web", "mode": "managed", "type": "aws_instance", "name": "web",
+			"provider_name": "registry.terraform.io/hashicorp/aws", "change": {"actions": ["update"], "before": ` + fmt.Sprintf(state, "m7i.large") + `, "after": ` + fmt.Sprintf(state, "m7i.xlarge") + `, "after_unknown": {}}}],
+			"configuration": {"provider_config": {"aws": {"name": "aws", "full_name": "registry.terraform.io/hashicorp/aws", "expressions": {"region": {"constant_value": "eu-central-1"}}}},
+			"root_module": {"resources": [{"address": "aws_instance.web", "mode": "managed", "type": "aws_instance", "name": "web", "provider_config_key": "aws", "expressions": {}}]}}}`,
+		usage: "version: 1\nresources:\n  aws_instance.web:\n    operating_system: Linux\n",
+	} {
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if code, _, stderr := execute(t, "infra", "estimate", "--plan", plan, "--usage", usage, "--prices", estimatetest.Bundle(t), "--at", "2026-12-15T12:00:00Z", "--out", out); code != 0 {
+		t.Fatalf("infra estimate: exit %d: %s", code, stderr)
+	}
+	return out
 }
 
 // TestVersion10LosesTheTagsItDoesNotDefine sends a project's estimate to a
@@ -208,15 +295,15 @@ func TestVersion10LosesTheTagsItDoesNotDefine(t *testing.T) {
 	}
 }
 
-// TestVersion12BindsABatchToItsAttempt sends one attempt's rows, then another
-// attempt's under the same batch id, to a platform of integration/v0.12. The
+// TestVersion13BindsABatchToItsAttempt sends one attempt's rows, then another
+// attempt's under the same batch id, to a platform of integration/v0.13. The
 // second is refused, as by v0.7, and the line says the attempt it belongs to
 // is the one that restates it.
-func TestVersion12BindsABatchToItsAttempt(t *testing.T) {
+func TestVersion13BindsABatchToItsAttempt(t *testing.T) {
 	p := newAttemptPlatform(t)
-	p.version = contractV12
+	p.version = contractV13
 	rows := []byte(readFile(t, exampleRows))
-	if code, said := p.send(t, "1", "--rows", rowsOfAttempt(t, rows, 1), "--batch-id", "nightly"); code != 0 || !strings.Contains(said, versionLine(contractV12)) {
+	if code, said := p.send(t, "1", "--rows", rowsOfAttempt(t, rows, 1), "--batch-id", "nightly"); code != 0 || !strings.Contains(said, versionLine(contractV13)) {
 		t.Fatalf("exit %d: %s", code, said)
 	}
 	other := rows[:bytes.LastIndexByte(bytes.TrimSpace(rows), '\n')+1]

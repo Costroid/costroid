@@ -262,7 +262,7 @@ func TestDemoTakesNoArgument(t *testing.T) {
 // again from the recorded run, so the demo shows no figure the recording does
 // not hold. The demo keeps the rows in the version they were recorded under,
 // which the release Costroid/costroid-demo pins reads, so the columns
-// focus-row/v0.11 adds are in the new rows alone.
+// focus-row/v0.11 and v0.13 add are in the new rows alone.
 func TestDemoRowsAreWhatIngestRunReadsFromTheRecording(t *testing.T) {
 	outsideCI(t)
 	t.Setenv(billingAccountVariable, "")
@@ -283,7 +283,7 @@ func TestDemoRowsAreWhatIngestRunReadsFromTheRecording(t *testing.T) {
 	}
 	written, recorded := decodedRows(t, readFile(t, rows)), decodedRows(t, demoRows)
 	for i, row := range written {
-		for _, column := range []string{"CredentialId", "PrincipalId", "RequesterDetails", "SkuPriceDetails", focus.ColumnRequestKey} {
+		for _, column := range []string{"CredentialId", "PrincipalId", "RequesterDetails", "SkuPriceDetails", focus.ColumnRequestKey, focus.ColumnResourceID} {
 			if _, stated := row[column]; !stated {
 				t.Errorf("row %d lacks %s", i+1, column)
 			}

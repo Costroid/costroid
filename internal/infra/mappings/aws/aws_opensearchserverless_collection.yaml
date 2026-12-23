@@ -50,6 +50,11 @@ let:
   shares: '!configured("collection_group_name") && rank_in_region() > 1'
   least_hours: 'attr("standby_replicas", "ENABLED") == "DISABLED" ? month_hours() / 2 : month_hours()'
 location: region()
+# The bill charges the compute under the account, since collections share it.
+bill_id:
+  value: attr("arn")
+  parts:
+    - names: [indexing compute, least, search compute]
 not_priced:
   - name: shared compute
     note: true

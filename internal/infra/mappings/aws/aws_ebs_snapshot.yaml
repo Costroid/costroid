@@ -34,6 +34,9 @@ usage:
     unit: GB
     description: The data restored from the archive tier in a month.
 location: region()
+# The ARN of the provider leaves the account out, and the bill's holds it.
+bill_id:
+  value: '"arn:" + attr("arn").split(":")[1] + ":ec2:" + attr("arn").split(":")[3] + ":" + attr("owner_id") + ":snapshot/" + attr("id")'
 not_priced:
   - name: snapshot on an outpost
     when: configured("outpost_arn")

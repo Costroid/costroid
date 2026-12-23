@@ -26,6 +26,8 @@ usage:
     unit: GB-Months
     description: The images the repository keeps over the month, on average.
 location: '"us-east-1"'
+bill_id:
+  value: attr("arn")
 not_priced:
   - name: images pulled
     note: true

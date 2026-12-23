@@ -927,7 +927,7 @@ var docsFile = regexp.MustCompile(`\bdocs/([a-z0-9-]+)\.md(#[a-z0-9-]+)?`)
 // line a row of its own. serve and keys named an owner by its login, which can
 // change hands, and name it by its id now. merged prints and sends closures
 // as well as facts, so what it said of facts alone is said of both now. The
-// row contract follows FOCUS 1.5 now, so focus-csv holds its 45 columns.
+// row contract follows FOCUS 1.5 now, so focus-csv holds its 46 columns.
 var withdrawn = map[string][]string{
 	"validate":     {"A policy amount or approval.expires_days that YAML reads as a float, such as 5.0, is a problem too, because the check refuses it.", "costroid validate [costroid.yml]"},
 	"approve":      {"125 GitHub Actions was not detected, or an argument was given"},

@@ -141,8 +141,8 @@ func TestFocusCSVHeaderIsFocus15(t *testing.T) {
 		t.Fatalf("%d files, want 1", len(written.Files))
 	}
 	header := records(t, written.Files[0])[0]
-	if len(header) != 45 {
-		t.Errorf("%d columns, want the row contract's 45", len(header))
+	if len(header) != 46 {
+		t.Errorf("%d columns, want the row contract's 46", len(header))
 	}
 	for _, column := range header {
 		if !slices.Contains(focus15ColumnIDs, column) && !customColumn.MatchString(column) {

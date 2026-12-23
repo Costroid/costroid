@@ -41,6 +41,8 @@ let:
   memory_asked: 'quantities("container[].memory", "0", "m")'
   vcpus: 'cpu_asked > 1000 ? (cpu_asked + 999) / 1000 : 1'
   tenths: 'memory_asked > 1000 ? (memory_asked + 99) / 100 : 10'
+bill_id:
+  value: attr("id")
 not_priced:
   - name: dedicated group
     when: 'dedicated'

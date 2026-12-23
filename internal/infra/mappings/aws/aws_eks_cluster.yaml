@@ -111,6 +111,11 @@ tables:
       "1.35": "2028-03-27T00:00:00Z"
       "1.36": "2028-08-02T00:00:00Z"
       "1.37": "2028-12-01T00:00:00Z"
+# No sample shows what the bill charges a node under.
+bill_id:
+  value: attr("arn")
+  parts:
+    - names: [auto mode, hybrid nodes]
 not_priced:
   - name: extended support
     when: 'attr("upgrade_policy[0].support_type", "EXTENDED") == "EXTENDED" && attr("outpost_config", []).size() == 0 && attr("version", "latest") != "latest" && !(attr("version", "latest") in table("standard_support_ends"))'

@@ -37,7 +37,7 @@ const currency = "USD"
 // The row contract and the tag set the rows follow, as Costroid/costroid-schemas
 // publishes them.
 const (
-	RowContract = "focus-row/v0.12"
+	RowContract = "focus-row/v0.13"
 	TagSet      = "tags/v0.8"
 )
 
@@ -142,7 +142,7 @@ func (r *Result) CostsNothing() bool {
 // the worst quality of what it cost before.
 func ended(resource Resource) Priced {
 	first := resource.Before[0]
-	part := Priced{Component: "removed", Service: first.Service, Category: first.Category, Region: first.Region, Provider: first.Provider}
+	part := Priced{Component: "removed", BillID: first.BillID, Service: first.Service, Category: first.Category, Region: first.Region, Provider: first.Provider}
 	for _, before := range resource.Before {
 		if before.Quality > part.Quality {
 			part.Quality, part.Reasons = before.Quality, before.Reasons
@@ -190,12 +190,22 @@ func (r *Result) row(o RowOptions, standIn, address string, part Priced, notes f
 	if part.Spot {
 		row.PricingCategory = focus.PricingDynamic
 	}
+	if part.BillID != "" && address != "" && keptPrivate(o.Tags[focus.TagRepoVisibility]) {
+		row.ResourceID = &part.BillID
+	}
 	if part.Unit != "" {
 		row.ListUnitPrice, row.ContractedUnitPrice = part.UnitPrice, part.UnitPrice
 		row.PricingQuantity, row.ConsumedQuantity = part.Quantity, part.Quantity
 		row.PricingUnit, row.ConsumedUnit = part.Unit, part.Unit
 	}
 	return row
+}
+
+// keptPrivate says a repository is known to be private or internal. The id of
+// a resource on a bill can hold an account number, so no other repository's
+// rows state one.
+func keptPrivate(visibility string) bool {
+	return visibility == focus.VisibilityPrivate || visibility == focus.VisibilityInternal
 }
 
 // tags are the row's tags: the estimate's, then the project and the resource

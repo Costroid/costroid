@@ -21,6 +21,8 @@ sources:
     for: the data that arrives over the peering is not billed as processed
     quote: "Data processing charges do not apply for data sent from a peering attachment to a Transit Gateway."
 location: region()
+bill_id:
+  value: attr("arn")
 not_priced:
   - name: the other end
     reason: The owner of the transit gateway at the other end is billed for the attachment too, in its own Region. When both are yours, the bill has those hours a second time.

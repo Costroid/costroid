@@ -54,6 +54,8 @@ usage:
     kind: number
     unit: zones
     description: The Availability Zones of an interface endpoint whose subnets the plan does not tell, each billed its own hours.
+bill_id:
+  value: attr("arn")
 not_priced:
   - name: resource endpoint
     when: attr("vpc_endpoint_type", "Gateway") == "Resource"

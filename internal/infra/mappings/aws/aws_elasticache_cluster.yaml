@@ -76,6 +76,11 @@ tables:
       "5": "2029-02-01T00:00:00Z"
       "6": "2030-02-01T00:00:00Z"
 location: region()
+# No sample shows what the bill charges the other parts under.
+bill_id:
+  value: attr("arn")
+  parts:
+    - names: [backup storage, data between zones]
 not_priced:
   - name: clients in other zones
     when: '!usage_stated("client_cross_zone_gb")'

@@ -14,15 +14,15 @@ import (
 // SHA-256:
 //
 //	git show main:tags/v0.8/tags.schema.json | sha256sum
-//	git show main:focus-row/v0.12/row.schema.json | sha256sum
+//	git show main:focus-row/v0.13/row.schema.json | sha256sum
 const (
 	// writtenRowContract and writtenTagSet are the versions run and
 	// ingest-run write.
-	writtenRowContract = "focus-row/v0.12"
+	writtenRowContract = "focus-row/v0.13"
 	writtenTagSet      = "tags/v0.8"
 
-	workloadRowContract       = "testdata/focus-row-v0.12.schema.json"
-	workloadRowContractSHA256 = "fddb27b113ad37b84389eda53062526a5226bf7b583eec25bded7f5ca9b664cf"
+	workloadRowContract       = "testdata/focus-row-v0.13.schema.json"
+	workloadRowContractSHA256 = "4561f3b75f9f9b79b4fc596ab2f2766a74f625dda8a97e5a49db8291d056fca0"
 	workloadTagSet            = "testdata/tags-v0.8.schema.json"
 	workloadTagSetSHA256      = "3605a2305b7dadf338c2fdf61b782dbb87e608cea36f7aee1abee72dfa84794e"
 	workloadTagSetAddress     = "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/tags/v0.8/tags.schema.json"
@@ -47,7 +47,7 @@ func workloadsOf(t *testing.T, path string) []string {
 
 // TestAWorkloadReachesEveryRow runs the recorded Claude Code run in a
 // directory whose costroid.yml names a workload, and holds each row to
-// focus-row/v0.12 with tags/v0.8 beside it. A --tag workload= for the run takes
+// focus-row/v0.13 with tags/v0.8 beside it. A --tag workload= for the run takes
 // the file's place, and a workload that is the row's own agent is not written,
 // because a row without the tag is counted to its agent already.
 func TestAWorkloadReachesEveryRow(t *testing.T) {

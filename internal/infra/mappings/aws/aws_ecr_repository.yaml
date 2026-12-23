@@ -62,6 +62,11 @@ usage:
     description: The Region that data goes to, by its code.
 location: region()
 by_use: "true"
+# No sample shows what the bill charges the data sent under.
+bill_id:
+  value: attr("arn")
+  parts:
+    - names: [internet egress, data to another region]
 not_priced:
   - name: free data transfer
     note: true

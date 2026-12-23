@@ -22,6 +22,8 @@ usage:
     kind: number
     unit: hours
     description: The hours a month the capacity is not paused. Every hour of the month, when it is not stated.
+bill_id:
+  value: attr("id")
 not_priced:
   - name: storage
     reason: The data kept in OneLake is charged by the GB on top of the capacity. It is not priced.

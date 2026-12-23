@@ -80,3 +80,5 @@ components:
       skuName: 'sku'
       meterName: '"Automated Key Rotation"'
     quantity: usage("key_rotations")
+bill_id:
+  value: attr("id")

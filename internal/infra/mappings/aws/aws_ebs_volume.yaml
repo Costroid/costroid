@@ -121,3 +121,5 @@ components:
       usageType: '"EBS:VolumeIOUsage"'
     quantity: usage("io_requests_millions")
     times: "1000000"
+bill_id:
+  value: attr("id")

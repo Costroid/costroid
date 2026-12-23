@@ -48,6 +48,8 @@ usage:
     description: The memory a run of an express workflow is billed for on average, in whole MB. AWS rounds it up to the next 64.
 let:
   express: 'configured("type") && attr("type") == "EXPRESS"'
+bill_id:
+  value: attr("arn")
 not_priced:
   - name: free tier
     note: true

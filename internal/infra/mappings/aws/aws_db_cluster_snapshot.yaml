@@ -25,6 +25,8 @@ let:
   aurora: 'ref_attr("db_cluster_identifier", "aws_rds_cluster", "engine", "aurora-mysql").startsWith("aurora-")'
 location: region()
 by_use: 'true'
+bill_id:
+  value: attr("db_cluster_snapshot_arn")
 not_priced:
   - name: free storage
     note: true

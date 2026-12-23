@@ -44,6 +44,8 @@ let:
   tier: 'known("sku") || known_later("sku") ? attr("sku") : "PerGB2018"'
   told: '!known_later("sku")'
   committed: 'told && tier == "CapacityReservation"'
+bill_id:
+  value: attr("id")
 not_priced:
   - name: pricing tier
     when: 'told && !(tier in ["PerGB2018", "CapacityReservation", "LACluster"])'

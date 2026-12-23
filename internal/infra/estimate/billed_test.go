@@ -221,6 +221,7 @@ func TestWhatANewResourceIsAskedOf(t *testing.T) {
 // TestTheIDsOfABillAreThoseThePlanStates leaves out an id no plan knows yet
 // and one that would fit any row.
 func TestTheIDsOfABillAreThoseThePlanStates(t *testing.T) {
+	f := newFixture(t)
 	for state, want := range map[string][]string{
 		`{"id":"api","arn":"arn:aws:lambda:eu-central-1:111122223333:function:api"}`: {"api", "arn:aws:lambda:eu-central-1:111122223333:function:api"},
 		`{"id":"arn:aws:x","arn":"ARN:aws:x"}`:                                       {"arn:aws:x"},
@@ -228,7 +229,10 @@ func TestTheIDsOfABillAreThoseThePlanStates(t *testing.T) {
 		`{"id":5}`:                                                                   nil,
 		`{}`:                                                                         nil,
 	} {
-		if got := billIDs(natPlan(t, `["update"]`, state, state).Resources[0]); !slices.Equal(got, want) {
+		p := natPlan(t, `["update"]`, state, state)
+		m, _ := f.mappings.Lookup(p.Resources[0].Provider, p.Resources[0].Type)
+		k := &keyReader{o: Options{Plan: p, Usage: &usage.File{}, At: estimatetest.At}, r: &Result{}, m: m, resource: p.Resources[0]}
+		if got, err := k.billIDs(); err != nil || !slices.Equal(got, want) {
 			t.Errorf("%s: %v, want %v", state, got, want)
 		}
 	}

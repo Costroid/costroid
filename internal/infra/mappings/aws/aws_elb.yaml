@@ -77,6 +77,11 @@ usage:
   cross_region_to:
     kind: text
     description: The Region that data goes to, by its code.
+# The bill charges a public address under the network interface that has it.
+bill_id:
+  value: attr("arn")
+  parts:
+    - names: [public ipv4 addresses]
 not_priced:
   - name: free data transfer
     note: true

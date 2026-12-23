@@ -91,3 +91,5 @@ components:
     where_ends:
       usageType: '"AppRunner-Build-mins"'
     quantity: 'usage("build_minutes")'
+bill_id:
+  value: attr("arn")

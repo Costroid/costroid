@@ -38,6 +38,12 @@ usage:
     unit: queries
     description: The queries to records routed by geolocation in a month.
 location: region()
+# The sample bill has the queries under the zone, and no charge for the zone
+# itself.
+bill_id:
+  value: attr("arn")
+  parts:
+    - names: [hosted zone]
 not_priced:
   - name: zones past 25
     note: true

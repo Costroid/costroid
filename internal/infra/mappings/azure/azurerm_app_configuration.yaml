@@ -41,6 +41,8 @@ let:
   free: 'attr("sku") == "free"'
   replicas: 'attr("replica", []).size()'
   extra: 'attr("sku") == "premium" && replicas > 0 ? replicas - 1 : replicas'
+bill_id:
+  value: attr("id")
 not_priced:
   - name: free tier
     note: true

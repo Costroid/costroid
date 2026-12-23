@@ -45,6 +45,8 @@ usage:
     description: The vCore-hours a month of the clusters that run data flows on the Azure runtime every workspace has, at the Standard price.
 let:
   runtime: 'attr("managed_virtual_network_enabled", false) ? "Azure Hosted Managed VNET IR" : "Azure Hosted IR"'
+bill_id:
+  value: attr("id")
 not_priced:
   - name: pipeline operations
     note: true

@@ -53,3 +53,8 @@ components:
     where_ends:
       usageType: '"TransitGateway-Bytes"'
     quantity: usage("data_processed_gb")
+# The bill charges the data under the transit gateway.
+bill_id:
+  value: attr("arn")
+  parts:
+    - names: [data processed]

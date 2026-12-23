@@ -69,6 +69,8 @@ let:
   fifo: attr("fifo_topic")
 location: region()
 by_use: "true"
+bill_id:
+  value: attr("arn")
 not_priced:
   - name: free requests and deliveries
     note: true

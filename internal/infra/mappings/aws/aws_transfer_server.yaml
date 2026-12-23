@@ -52,6 +52,8 @@ let:
   as2: '"AS2" in protocols'
   files: 'protocols.filter(p, p != "AS2")'
 location: region()
+bill_id:
+  value: attr("arn")
 not_priced:
   - name: large as2 messages
     note: true

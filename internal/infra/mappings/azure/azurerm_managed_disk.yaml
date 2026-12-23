@@ -78,6 +78,8 @@ tables:
       P: Premium SSD Managed Disks
       E: Standard SSD Managed Disks
       S: Standard HDD Managed Disks
+bill_id:
+  value: attr("id")
 not_priced:
   - name: shared disk mounts
     when: attr("max_shares", 1) > 1

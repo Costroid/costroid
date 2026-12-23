@@ -35,6 +35,10 @@ sources:
 location: attr("location").lowerAscii().replace(" ", "")
 let:
   charged: 'attr("ip_version", "IPv4") == "IPv4" && !configured("public_ip_prefix_id")'
+bill_id:
+  value: attr("id")
+  parts:
+    - names: [ddos protection]
 not_priced:
   - name: ipv6 address
     note: true

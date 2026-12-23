@@ -26,6 +26,8 @@ usage:
     kind: number
     unit: queries
     description: The queries a month the zone answers.
+bill_id:
+  value: attr("id")
 not_priced:
   - name: zone count
     note: true

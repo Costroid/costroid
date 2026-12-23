@@ -39,6 +39,8 @@ usage:
     description: Those of the requests to a standard queue that carry a message group id, which AWS bills at the price of fair queues as well.
 location: region()
 by_use: "true"
+bill_id:
+  value: attr("arn")
 not_priced:
   - name: free requests
     note: true

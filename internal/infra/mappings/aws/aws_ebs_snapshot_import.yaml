@@ -54,3 +54,6 @@ components:
     where_ends:
       usageType: '"EBS:SnapshotArchiveRetrieval"'
     quantity: usage("archive_retrieval_gb")
+# The ARN of the provider leaves the account out, and the bill's holds it.
+bill_id:
+  value: '"arn:" + attr("arn").split(":")[1] + ":ec2:" + attr("arn").split(":")[3] + ":" + attr("owner_id") + ":snapshot/" + attr("id")'

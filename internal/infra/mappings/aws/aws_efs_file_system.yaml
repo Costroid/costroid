@@ -198,3 +198,8 @@ components:
     where_ends:
       usageType: '"WarmStorage-ByteHrs-EFS"'
     quantity: 'usage("backup_gb")'
+# The bill charges a backup under its recovery point.
+bill_id:
+  value: attr("arn")
+  parts:
+    - names: [backups]

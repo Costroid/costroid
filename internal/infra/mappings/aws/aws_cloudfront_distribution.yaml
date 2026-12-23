@@ -54,6 +54,8 @@ let:
   own_addresses: '!attr("viewer_certificate[0].cloudfront_default_certificate", false) && attr("viewer_certificate[0].ssl_support_method") == "vip"'
 location: '"aws-other"'
 by_use: '!own_addresses'
+bill_id:
+  value: attr("arn")
 not_priced:
   - name: price plan
     note: true

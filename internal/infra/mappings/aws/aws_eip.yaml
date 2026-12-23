@@ -41,6 +41,11 @@ sources:
     for: an IPAM pool can hold addresses of either kind, so the price of an address from one is not known
     quote: "The ID of an IPAM pool which has an Amazon-provided or BYOIP public IPv4 CIDR provisioned to it."
 location: 'configured("network_border_group") ? attr("network_border_group") : region()'
+# The bill charges an address in use under the network interface that has it.
+bill_id:
+  value: attr("arn")
+  parts:
+    - names: [address in use]
 not_priced:
   - name: address from an ipam pool
     when: 'configured("ipam_pool_id") && ref_state("ipam_pool_id", "aws_vpc_ipam_pool", "public_ip_source") != "known"'

@@ -213,6 +213,12 @@ let:
   sql_named: 'sql_edition != "" && sql_system != "" && !unstated_vcpus'
   sql_product: 'sql_system == "Windows" ? "SQL Server " + sql_edition : sql_system == "Linux " ? "SQL Server Linux " + sql_edition : "SQL Server " + sql_edition + sql_system'
   sql_vcpus: 'vcpus in ["1", "2", "4"] && !(sql_system in [" Red Hat Enterprise Linux", " SLES"]) ? "1-4" : vcpus'
+# The bill charges each instance's disks and address under ids no plan
+# states.
+bill_id:
+  value: attr("id")
+  parts:
+    - names: [os disk, data disk, public ip]
 not_priced:
   - name: ultra disk compatibility
     when: 'attr("additional_capabilities", []).size() > 0 && attr("additional_capabilities[0].ultra_ssd_enabled", false) && !(cel.bind(d, attr("data_disk", []).size(), d <= 4 && !(d > 0 && attr("data_disk[0].storage_account_type") == "UltraSSD_LRS") && !(d > 1 && attr("data_disk[1].storage_account_type") == "UltraSSD_LRS") && !(d > 2 && attr("data_disk[2].storage_account_type") == "UltraSSD_LRS") && !(d > 3 && attr("data_disk[3].storage_account_type") == "UltraSSD_LRS")))'

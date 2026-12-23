@@ -27,6 +27,8 @@ usage:
     kind: number
     unit: servers
     description: The servers registered with the service, but for those with Software Assurance, which Azure does not charge for.
+bill_id:
+  value: attr("id")
 not_priced:
   - name: first server
     note: true

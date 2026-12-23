@@ -107,6 +107,11 @@ let:
   write_units: 'usage_stated("write_capacity_units") ? usage("write_capacity_units") : attr("write_capacity") + (configured("global_secondary_index") ? sum(values("global_secondary_index[].write_capacity")) : 0)'
 location: region()
 by_use: on_demand
+# No sample shows what the bill charges a replica under.
+bill_id:
+  value: attr("arn")
+  parts:
+    - names: [replica, replicated]
 not_priced:
   - name: free capacity and storage
     note: true

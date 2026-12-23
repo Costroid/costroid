@@ -47,6 +47,8 @@ tables:
       Premium: "500"
 let:
   included: 'int(table("included")[attr("sku")])'
+bill_id:
+  value: attr("id")
 not_priced:
   - name: replica storage
     when: 'attr("georeplications", []).size() > 0'

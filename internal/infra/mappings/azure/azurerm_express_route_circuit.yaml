@@ -47,6 +47,8 @@ let:
   tier: 'attr("sku[0].tier")'
   metered: 'attr("sku[0].family") == "MeteredData"'
   plan: 'metered ? "Metered Data" : "Unlimited Data"'
+bill_id:
+  value: attr("id")
 not_priced:
   - name: circuit of a port
     note: true

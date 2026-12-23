@@ -80,6 +80,8 @@ let:
   targeted: '"TARGETED" in values("rule[].statement[].managed_rule_group_statement[].managed_rule_group_configs[].aws_managed_rules_bot_control_rule_set[].inspection_level")'
   capacity: 'usage("capacity_units", 1500)'
 location: 'attr("scope") == "CLOUDFRONT" ? "aws-other" : region()'
+bill_id:
+  value: attr("arn")
 not_priced:
   - name: prices from february 2027
     when: 'changed'

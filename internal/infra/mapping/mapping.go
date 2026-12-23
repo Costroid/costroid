@@ -238,12 +238,35 @@ type Remedy struct {
 
 // BillID is how the bill names a resource.
 type BillID struct {
-	// Value, a CEL text, reads the resource's attributes before the change.
+	// Value, a CEL text, reads the resource's attributes.
 	Value string `yaml:"value"`
 	// Off, when set, says why the rule answers nothing yet.
 	Off string `yaml:"off"`
+	// Parts are the parts of the cost the bill does not charge under the
+	// resource's id. The first entry that names a part is the one it takes.
+	Parts []BilledPart `yaml:"parts"`
 
 	value cel.Program
+}
+
+// BilledPart is how the bill names what some parts of a resource's cost are
+// charged under, as an instance's root volume, which has an id of its own.
+type BilledPart struct {
+	// Names are the names of components, or the words their names start with:
+	// root volume stands for root volume gp3 iops too.
+	Names []string `yaml:"names"`
+	// Value, a CEL text, is the id. In a component with each, it reads the
+	// block. Empty, no id the plan states is known to be the bill's.
+	Value string `yaml:"value"`
+
+	value cel.Program
+}
+
+// names says the entry names the component.
+func (p BilledPart) names(component string) bool {
+	return slices.ContainsFunc(p.Names, func(name string) bool {
+		return component == name || strings.HasPrefix(component, name+" ")
+	})
 }
 
 // Inherit names the resource an attribute comes from: the one of Type that
@@ -1007,6 +1030,27 @@ func parse(files fs.FS, file string, schema schemaFile, common map[string]Table,
 	if m.BillID != nil {
 		if m.BillID.value, err = programs.compile(m.BillID.Value, cel.StringType); err != nil {
 			return nil, fail("bill_id: %v", err)
+		}
+		for n := range m.BillID.Parts {
+			part := &m.BillID.Parts[n]
+			if len(part.Names) == 0 {
+				return nil, fail("bill_id, part %d names no component", n+1)
+			}
+			for _, name := range part.Names {
+				if !slices.ContainsFunc(m.Components, func(c Component) bool { return BilledPart{Names: []string{name}}.names(c.Name) }) {
+					return nil, fail("bill_id names the part %q, and no component's name starts so", name)
+				}
+			}
+			if part.Value == "" {
+				continue
+			}
+			// Only a component priced once for each block has a block to read.
+			programs.each = !slices.ContainsFunc(m.Components, func(c Component) bool { return part.names(c.Name) && c.Each == nil })
+			part.value, err = programs.compile(part.Value, cel.StringType)
+			programs.each = false
+			if err != nil {
+				return nil, fail("bill_id, part %s: %v", part.Names[0], err)
+			}
 		}
 	}
 	for _, name := range slices.Sorted(maps.Keys(m.Let)) {
@@ -2384,6 +2428,9 @@ type Part struct {
 	// Unsold names what the part is, for the sentence that says a
 	// location's price list sells none; empty when the mapping names none.
 	Unsold string
+	// BillID is the id the bill charges the part under, empty when the plan
+	// does not state it or no rule tells it.
+	BillID string
 	// Withheld, when set, says why the part is left out of the total though
 	// its price is known.
 	Withheld string
@@ -3650,10 +3697,53 @@ func (m *Mapping) price(c Component, e *evaluation) ([]Part, error) {
 	}
 	e.finish(&part)
 	if e.failed == "" && e.notSet == "" {
+		if part.BillID, err = m.partBillID(c.Name, e); err != nil {
+			return nil, err
+		}
 		return inTiers(part, c.Tiers), nil
 	}
 	return []Part{part}, nil
 }
+
+// partBillID answers the id the bill charges a component under, or empty. It
+// is evaluated for itself: an id that cannot be told changes nothing of the
+// price.
+func (m *Mapping) partBillID(component string, e *evaluation) (string, error) {
+	if m.BillID == nil || m.BillID.Off != "" {
+		return "", nil
+	}
+	program := m.BillID.value
+	if n := slices.IndexFunc(m.BillID.Parts, func(part BilledPart) bool { return part.names(component) }); n >= 0 {
+		program = m.BillID.Parts[n].value
+	}
+	if program == nil {
+		return "", nil
+	}
+	own := &evaluation{in: e.in, m: m, block: e.block}
+	vars, err := own.variables()
+	if err != nil {
+		return "", err
+	}
+	out, ok := own.run(program, vars)
+	if !ok || own.sensitive || own.quality != Complete {
+		return "", nil
+	}
+	return m.billed(string(out.(types.String))), nil
+}
+
+// billed is the id when it can be one a bill writes for a resource, and
+// empty when it cannot. Azure's bill names each resource by its id in Azure
+// Resource Manager, and azurerm gives some resources a URL as their id.
+func (m *Mapping) billed(id string) string {
+	arm := strings.HasPrefix(strings.ToLower(id), "/subscriptions/")
+	if id == "*" || len(id) > MaxBillID || m.Provider == "hashicorp/azurerm" && !arm {
+		return ""
+	}
+	return id
+}
+
+// MaxBillID is the longest id of a resource on a bill, in bytes.
+const MaxBillID = 2048
 
 // dividedPlaces are the digits after the point a divided quantity keeps.
 const dividedPlaces = 6
@@ -3801,8 +3891,12 @@ func (m *Mapping) BillIDOf(in Input) (id, why string, err error) {
 	case m.BillID.Off != "":
 		return "", m.BillID.Off, nil
 	}
-	answer, why, err := m.text(m.BillID.value, in, "the plan states an empty id")
-	return answer.Value, why, err
+	const empty = "the plan states no id a bill writes"
+	answer, why, err := m.text(m.BillID.value, in, empty)
+	if id := m.billed(answer.Value); id != "" || why != "" || err != nil {
+		return id, why, err
+	}
+	return "", empty, nil
 }
 
 // text runs a program that answers a text a report may state. It answers why

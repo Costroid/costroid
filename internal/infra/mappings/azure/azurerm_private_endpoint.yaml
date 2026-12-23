@@ -66,3 +66,5 @@ components:
       - {from: "1000000", name: data out past 1 pb}
       - {from: "5000000", name: data out past 5 pb}
     quantity: usage("data_out_gb")
+bill_id:
+  value: attr("id")

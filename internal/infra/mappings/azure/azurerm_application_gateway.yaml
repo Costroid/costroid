@@ -38,6 +38,8 @@ usage:
     kind: number
     unit: capacity units
     description: The capacity units the gateway uses in an average hour of the month. Azure bills the higher of these and the 10 it reserves for each instance of the count or the autoscale minimum. A Basic gateway reserves none.
+bill_id:
+  value: attr("id")
 not_priced:
   - name: v1 gateway
     when: '!(attr("sku[0].name") in ["Standard_v2", "WAF_v2", "Basic"])'

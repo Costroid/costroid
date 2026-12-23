@@ -1,4 +1,4 @@
-// Package focus holds the Costroid FOCUS row, version 0.11, and its writer.
+// Package focus holds the Costroid FOCUS row, version 0.13, and its writer.
 package focus
 
 import (
@@ -131,10 +131,14 @@ type Row struct {
 	PricingQuantity     decimal.Decimal `json:"PricingQuantity"`
 	PricingUnit         string          `json:"PricingUnit"`
 	// PrincipalID is null on every row: no row names a principal.
-	PrincipalID         *string           `json:"PrincipalId"`
-	RegionID            *string           `json:"RegionId"`
-	RegionName          *string           `json:"RegionName"`
-	RequesterDetails    []RequesterEntry  `json:"RequesterDetails"`
+	PrincipalID      *string          `json:"PrincipalId"`
+	RegionID         *string          `json:"RegionId"`
+	RegionName       *string          `json:"RegionName"`
+	RequesterDetails []RequesterEntry `json:"RequesterDetails"`
+	// ResourceID is the id the provider's bill writes for the resource an
+	// infrastructure estimate's row prices. It is null on every other row, and
+	// where the id is not known.
+	ResourceID          *string           `json:"ResourceId"`
 	ServiceCategory     string            `json:"ServiceCategory"`
 	ServiceName         string            `json:"ServiceName"`
 	ServiceProviderName string            `json:"ServiceProviderName"`

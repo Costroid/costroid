@@ -35,6 +35,8 @@ usage:
     kind: number
     unit: GB
     description: The log data the group keeps on average in a month, as CloudWatch compresses it.
+bill_id:
+  value: attr("arn")
 not_priced:
   - name: log class
     when: '!((configured("log_group_class") ? attr("log_group_class") : "STANDARD") in ["STANDARD", "INFREQUENT_ACCESS"])'

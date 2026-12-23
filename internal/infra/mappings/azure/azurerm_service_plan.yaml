@@ -183,6 +183,11 @@ let:
   on_hosts: 'ref_state("app_service_environment_id", "azurerm_app_service_environment_v3", "dedicated_host_count") == "known" && ref_attr("app_service_environment_id", "azurerm_app_service_environment_v3", "dedicated_host_count", 0) > 0'
   here: 'attr("location").lowerAscii().replace(" ", "")'
   one_continent: 'table("continent")[here] == table("continent")[usage("cross_region_to")]'
+# The bill charges what an app runs or sends under the app.
+bill_id:
+  value: attr("id")
+  parts:
+    - names: [execution time, executions, flex, internet data transfer, data to]
 not_priced:
   - name: shared plan
     when: 'known("sku_name") && attr("sku_name") in ["D1", "SHARED"]'

@@ -1429,7 +1429,7 @@ Every row states its quality, the worst of what its part rests on, in the tag `c
 
 A part that is not priced is no row. It is named on standard error and in the table, and counted in the comment. A plan whose only figures wait for the usage file gets one row at zero, `fixed monthly charge`, which carries those counts.
 
-The tag `costroid/price_bundle` names the bundle the row was priced from: its id, then `@sha256:` and the SHA-256 of its manifest. Both tags are defined by [`tags/v0.8`](https://github.com/Costroid/costroid-schemas/tree/main/tags/v0.8), and the rows follow [`focus-row/v0.12`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.12). A row's `PricingCategory` is `Standard`, or `Dynamic` for a part priced at a Spot price, which FOCUS asks of a price the provider determines and may change; [`docs/export.md`](export.md#the-row-contract) says how a batch to Costroid Platform states it. The row's `ChargeDescription` says the same for people, in one sentence after the resource's address, with the reasons for the quality. No code reads that sentence back: the comment counts qualities from the tag. A semicolon in an address, which a `for_each` key may hold, is written as a comma, so no address can add a note of its own. This row is for an instance whose type the change moves from m7i.large to c7i.large:
+The tag `costroid/price_bundle` names the bundle the row was priced from: its id, then `@sha256:` and the SHA-256 of its manifest. Both tags are defined by [`tags/v0.8`](https://github.com/Costroid/costroid-schemas/tree/main/tags/v0.8), and the rows follow [`focus-row/v0.13`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.13). A row's `PricingCategory` is `Standard`, or `Dynamic` for a part priced at a Spot price, which FOCUS asks of a price the provider determines and may change; [`docs/export.md`](export.md#the-row-contract) says how a batch to Costroid Platform states it. The row's `ChargeDescription` says the same for people, in one sentence after the resource's address, with the reasons for the quality. No code reads that sentence back: the comment counts qualities from the tag. A semicolon in an address, which a `for_each` key may hold, is written as a comma, so no address can add a note of its own. This row is for an instance whose type the change moves from m7i.large to c7i.large:
 
 ```text
 resource name aws_instance.app; Estimated from price bundle 5efc0261067a91d0 (manifest sha256 1ac7e91b77917fca9137f70e5c98fcbb4ebcf898b3208547f997ca356b628bf7), quality assumed_usage: operating_system defaulted to Linux; prior monthly cost 76.8; monthly change -14.88
@@ -1456,6 +1456,36 @@ The first row of an instance that a change makes smaller, estimated with `--proj
 `costroid/monthly_change` is over the parts that have a price before the change and after it, or that the change adds or takes away. It leaves out a part Costroid could not price, and one with a price on one side alone, because nobody knows what the change does to its cost. In an address, a character a comment does not show becomes `?`, and an address past 256 characters is cut and ends in a digest.
 
 [Costroid Platform](export.md#costroid-platform) takes the three from `integration/v0.12` on.
+
+### The id on the bill
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+`ResourceId` is FOCUS's column for the id a provider's bill writes for a resource. A row that knows the id states it, so a ledger can put what a pull request was estimated to cost beside what the bill then says. Each part of a resource states its own: an instance's root volume has another id than the instance.
+
+It is null in these cases:
+
+- The plan does not state the id. A resource the change creates or replaces has none until the apply, and the next plan of the project states it.
+- No export has shown how the bill writes the type. The table below holds the types that one has shown.
+- The repository is public, or the CI system does not say who can read it. An id can hold an account number.
+
+No comment on a pull request shows the id.
+
+| Resource type | The id on the bill |
+| ------------- | ------------------ |
+| `aws_instance` | The instance's id, `i-0abc12345def67890`. A volume has its own, `vol-…`, and detailed monitoring stands under the instance's ARN |
+| `aws_ebs_volume` | The volume's id, `vol-…` |
+| `aws_ebs_snapshot`, `aws_ebs_snapshot_copy`, `aws_ebs_snapshot_import` | The snapshot's ARN, with the account, which the provider's ARN leaves out |
+| `aws_nat_gateway` | The gateway's ARN, made from its id and the ARN of its subnet. Null when the plan does not hold the subnet |
+| `aws_rds_cluster`, `aws_docdb_cluster` | An ARN that ends in the cluster's resource id, `cluster-…`, and not in its name |
+| `aws_vpn_connection` | The connection's ARN for its hours and addresses, and its bare id, `vpn-…`, for its data |
+| `aws_s3_bucket` | The bucket's name |
+| `aws_alb`, `aws_apprunner_service`, `aws_cloudfront_distribution`, `aws_cloudwatch_log_group`, `aws_db_cluster_snapshot`, `aws_db_instance`, `aws_docdb_cluster_instance`, `aws_dynamodb_table`, `aws_ec2_transit_gateway_peering_attachment`, `aws_ec2_transit_gateway_vpc_attachment`, `aws_ecr_repository`, `aws_ecrpublic_repository`, `aws_efs_file_system`, `aws_eip`, `aws_eks_cluster`, `aws_elasticache_cluster`, `aws_elb`, `aws_kms_key`, `aws_lambda_function`, `aws_lb`, `aws_opensearchserverless_collection`, `aws_rds_cluster_instance`, `aws_redshiftserverless_namespace`, `aws_route53_zone`, `aws_secretsmanager_secret`, `aws_sfn_state_machine`, `aws_sns_topic`, `aws_sqs_queue`, `aws_transfer_server`, `aws_vpc_endpoint`, `aws_wafv2_web_acl` | The resource's ARN |
+| `azurerm_app_configuration`, `azurerm_application_gateway`, `azurerm_container_group`, `azurerm_container_registry`, `azurerm_dns_zone`, `azurerm_express_route_circuit`, `azurerm_fabric_capacity`, `azurerm_key_vault`, `azurerm_kubernetes_cluster`, `azurerm_lb`, `azurerm_linux_virtual_machine`, `azurerm_linux_virtual_machine_scale_set`, `azurerm_log_analytics_workspace`, `azurerm_logic_app_workflow`, `azurerm_managed_disk`, `azurerm_monitor_action_group`, `azurerm_mssql_database`, `azurerm_mssql_elasticpool`, `azurerm_mysql_flexible_server`, `azurerm_orchestrated_virtual_machine_scale_set`, `azurerm_private_dns_zone`, `azurerm_private_endpoint`, `azurerm_public_ip`, `azurerm_service_plan`, `azurerm_servicebus_namespace`, `azurerm_storage_account`, `azurerm_storage_sync`, `azurerm_synapse_spark_pool`, `azurerm_synapse_workspace`, `azurerm_virtual_machine`, `azurerm_virtual_machine_scale_set`, `azurerm_virtual_network_gateway`, `azurerm_windows_virtual_machine`, `azurerm_windows_virtual_machine_scale_set` | The resource's id in Azure Resource Manager. A virtual machine's disk has its own |
+
+A part that the bill charges under a resource no plan states, such as a public address under its network interface, has no id. The forms are those of [FOCUS's public sample data](https://github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS-Sample-Data), whose names are masked, and the bucket's is from an AWS bill. A bill can spell an id in other letter case, so compare without regard to it.
+
+[Costroid Platform](export.md#costroid-platform) takes the column from `integration/v0.13` on.
 
 ### The usage file
 
@@ -2107,7 +2137,7 @@ Every row of the file is read, whatever its resource, sub-account or project. Ro
 
 ## What a row says
 
-Each row follows the row contract [`focus-row/v0.12`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.12), as the agent's rows do. Its basis is `estimate`. The contract keeps an estimate in `ListCost`:
+Each row follows the row contract [`focus-row/v0.13`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.13), as the agent's rows do. Its basis is `estimate`. The contract keeps an estimate in `ListCost`:
 
 | Column                                     | Value                                    |
 | ------------------------------------------ | ---------------------------------------- |
@@ -2833,7 +2863,7 @@ An address without an index, such as `aws_ebs_volume.data`, stands for every ins
 
 Costroid Platform finds costs in your bill that a setting can end, such as RDS Extended Support, and keeps each kind as an opportunity. When a pull request's plan changes a resource that an open opportunity names, the report can say so, on the pull request where the setting is one line away.
 
-One resource type has it: `aws_db_instance`, which an AWS bill names by its ARN. The report has to name a resource by the id the bill writes for it, and a mapping states that id only once an export has shown its form. In no release yet: this is on `main`, after 1.0.0-alpha.49. That release knows no type's id, so its report asks nothing and its result says `no_resource`.
+The report has to name a resource by the id the bill writes for it. [The id on the bill](#the-id-on-the-bill) lists the types whose id Costroid knows, once an export has shown its form. In no release yet: this is on `main`, after 1.0.0-alpha.49. That release knows no type's id, so its report asks nothing and its result says `no_resource`.
 
 It takes three steps:
 

@@ -48,7 +48,7 @@ var ignoredColumns = columnSet(
 	"ChargeCategory", "ChargeClass", "ChargeDescription", "ChargeFrequency", "ConsumedUnit", "HostProviderName",
 	"InvoiceIssuerName", "PricingCategory", "PricingQuantity", "PricingUnit", "ServiceCategory", "ServiceName",
 	"RegionName", "ServiceProviderName", "ServiceSubcategory", "SubAccountName", "x_CostroidCatalogVersion",
-	"CredentialId", "PrincipalId", "RequesterDetails", "SkuPriceDetails",
+	"CredentialId", "PrincipalId", "RequesterDetails", "ResourceId", "SkuPriceDetails",
 )
 
 // costColumns are a sender's own figures. Each one seen is counted.

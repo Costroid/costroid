@@ -189,6 +189,12 @@ let:
   sql_named: 'sql_edition != "" && sql_system != "" && !unstated_vcpus'
   sql_product: 'sql_system == "Windows" ? "SQL Server " + sql_edition : sql_system == "Linux " ? "SQL Server Linux " + sql_edition : "SQL Server " + sql_edition + sql_system'
   sql_vcpus: 'vcpus in ["1", "2", "4"] && !(sql_system in [" Red Hat Enterprise Linux", " SLES"]) ? "1-4" : vcpus'
+# The bill charges a disk under its own id.
+bill_id:
+  value: attr("id")
+  parts:
+    - names: [os disk]
+      value: attr("storage_os_disk[0].managed_disk_id")
 not_priced:
   - name: ultra disk compatibility
     when: 'attr("additional_capabilities", []).size() > 0 && attr("additional_capabilities[0].ultra_ssd_enabled", false) && !(attr("storage_data_disk", []).size() == 0 && referred_by("azurerm_virtual_machine_data_disk_attachment", "virtual_machine_id") == 0)'
