@@ -284,6 +284,28 @@ func (r *Resource) leaveUndecided(component, reason string) {
 	}
 }
 
+// lose says of a part the resource had before the change that it is gone with
+// the defaults of what the change takes out. The first part that stays says
+// it, since the resource's figure rests on them, or else a note does.
+func (r *Resource) lose(gone mapping.Part) {
+	has := func(parts []Priced) bool {
+		return slices.ContainsFunc(parts, func(part Priced) bool { return part.Component == gone.Component })
+	}
+	switch {
+	case !has(r.Before) || has(r.After):
+	case len(r.After) == 0:
+		r.LeftOut = append(r.LeftOut, LeftOut{Component: gone.Component, Reason: strings.Join(gone.Reasons, "; "), Note: true})
+	default:
+		first := &r.After[0]
+		first.Quality = max(first.Quality, gone.Quality)
+		for _, reason := range gone.Reasons {
+			if !slices.Contains(first.Reasons, reason) {
+				first.Reasons = append(slices.Clip(first.Reasons), reason)
+			}
+		}
+	}
+}
+
 // FromBill is a usage key whose value the usage file has from a bill.
 type FromBill struct {
 	Key string
@@ -484,6 +506,21 @@ func (o Options) costs(resource plan.Resource, after bool) bool {
 		return there
 	}
 	return after && free.Waits(object, func(path string) bool { return o.Plan.Refers(resource, path) }) != ""
+}
+
+// turnedOff are the parts a resource had before a change that takes out what
+// turned its charge on, none when it takes nothing out.
+func (o Options) turnedOff(resource plan.Resource, before []Priced) []mapping.Part {
+	free, _ := o.Mappings.Free(resource.Provider, resource.Type)
+	path := free.TakenOut(resource.After)
+	if path == "" {
+		return nil
+	}
+	parts := make([]mapping.Part, len(before))
+	for n, part := range before {
+		parts[n] = mapping.Part{Component: part.Component, Quality: mapping.DefaultedAttribute, Reasons: []string{mapping.IsTakenOut(path)}}
+	}
+	return parts
 }
 
 // changesNoPrice is freeOf for a resource of the azapi provider that changes
@@ -699,12 +736,16 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 	// refused says a part after the change has no price for a reason other
 	// than a quantity no one gave.
 	refused, byUse, noRegion := false, false, ""
+	var gone []mapping.Part
 	sides := []struct {
 		into  *[]Priced
 		after bool
 	}{{&out.Before, false}, {&out.After, true}}
 	for _, side := range sides {
 		if !o.costs(resource, side.after) {
+			if side.after {
+				gone = append(gone, o.turnedOff(resource, out.Before)...)
+			}
 			continue
 		}
 		read, found := o.kept(resource, side.after)
@@ -722,6 +763,10 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 		for _, part := range parts {
 			if part.Undecided && side.after {
 				out.leaveUndecided(part.Component, part.Unsupported)
+				continue
+			}
+			if part.Gone {
+				gone = append(gone, part)
 				continue
 			}
 			priced, left := r.lookup(o, provider, part.Location, part)
@@ -744,6 +789,9 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 				// A part of no quantity costs nothing and is no row; a
 				// price of zero, as AWS states for an instance on a
 				// Dedicated Host, is one.
+				if len(part.TakenOut) > 0 {
+					gone = append(gone, part)
+				}
 			default:
 				*side.into = append(*side.into, priced)
 				if side.after && part.Shares != "" {
@@ -777,6 +825,9 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 			}
 			out.FromBill = read.fromBill
 		}
+	}
+	for _, part := range gone {
+		out.lose(part)
 	}
 	if of := resource.Body(); of != nil {
 		out.readBody(of)

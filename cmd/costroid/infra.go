@@ -1151,7 +1151,7 @@ var qualityWords = []struct {
 }{
 	{mapping.Complete, "the plan states every value"},
 	{mapping.AssumedUsage, "a quantity comes from the usage file or from a stated assumption"},
-	{mapping.DefaultedAttribute, "the plan does not know a value until apply, so a stated default stands in"},
+	{mapping.DefaultedAttribute, "the plan does not know a value until apply, or the change takes it out, so a stated default stands in"},
 }
 
 // sayQualities prints, under the figure, what the words in the table's last

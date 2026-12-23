@@ -289,6 +289,30 @@ func TestATypeOfTheCloudsOwnProviders(t *testing.T) {
 	}
 }
 
+// TestWhatACloudsOwnProviderFilledInStays reads an update that leaves a
+// property as it is. What the provider filled in inside it stays, and is not
+// taken out. A property that changes goes to the cloud whole.
+func TestWhatACloudsOwnProviderFilledInStays(t *testing.T) {
+	filled := map[string]any{"id": "fn", "outputs": map[string]any{"memorySize": 128, "ephemeralStorage": map[string]any{"size": 2048}, "architectures": []any{"arm64"}}}
+	for name, c := range map[string]struct {
+		before, after string
+		size          string
+		sizeOut, out  bool
+	}{
+		"left as it is": {`{"memorySize": 128, "ephemeralStorage": {}}`, `{"memorySize": 256, "ephemeralStorage": {}}`, "2048", false, false},
+		"changed":       {`{"memorySize": 128, "ephemeralStorage": {}}`, `{"memorySize": 256, "ephemeralStorage": {"other": 1}}`, "<nil>", true, false},
+		"taken out":     {`{"memorySize": 128, "ephemeralStorage": {}, "architectures": ["arm64"]}`, `{"memorySize": 256}`, "<nil>", true, true},
+	} {
+		_, by := readPreviews(t, previewOf(t, nil, aStepOf("update", "aws-native:lambda:Function", "f", stateOf(t, c.before, filled), stateOf(t, c.after))))
+		after := by["aws-native:lambda:Function::f"].After
+		size, _ := after.Get("ephemeral_storage[0].size")
+		architectures, _ := after.Get("architectures")
+		if fmt.Sprint(size.Raw) != c.size || size.TakenOut != c.sizeOut || architectures.TakenOut != c.out {
+			t.Errorf("%s: the size is %+v and the architectures %+v", name, size, architectures)
+		}
+	}
+}
+
 // TestTheAddressOfAPulumiResource gives two resources one name under two
 // components, two stacks one name, and a name no address can hold.
 func TestTheAddressOfAPulumiResource(t *testing.T) {

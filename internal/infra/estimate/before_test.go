@@ -14,6 +14,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/Costroid/costroid/internal/infra/mapping"
 	"github.com/Costroid/costroid/internal/infra/plan"
 	"github.com/Costroid/costroid/internal/infra/usage"
 )
@@ -776,6 +777,143 @@ func TestASettingThatLeavesAProgramIsPricedAsItStands(t *testing.T) {
 	if raceSlowdown == 1 && tried.Load() < 40 {
 		t.Errorf("%d settings were taken out, want 40 or more", tried.Load())
 	}
+}
+
+// TestAPropertyTakenOutOfATemplateIsSaid takes each property out of the change
+// sets of the goldens, one at a time. AWS does not say whether the value then
+// stays, so a part that costs another amount without it says that a default
+// stands in, and so does the resource when a part of it goes.
+func TestAPropertyTakenOutOfATemplateIsSaid(t *testing.T) {
+	f := newFixture(t)
+	w := stackWriter{types: stackTypes(t), properties: stackProperties(t)}
+	var tried, moved, lost atomic.Int64
+	eachGolden(t, func(t *testing.T, dir string) {
+		doc := readDocument(t, dir)
+		if doc["format_version"] == nil {
+			t.Skip()
+		}
+		applied, _ := doc.applied()
+		state := doc.with(remade(applied, func(inner map[string]any) map[string]any {
+			if inner["after"] == nil {
+				return nil
+			}
+			return map[string]any{"actions": []any{"update"}, "before": inner["after"], "after": inner["after"], "after_unknown": map[string]any{}}
+		}))
+		p, err := plan.Parse(state)
+		if err != nil {
+			t.Fatal(err)
+		}
+		text, renamed, _ := w.write(t, p, state)
+		if len(renamed) == 0 {
+			t.Skip()
+		}
+		stated := estimateOf(t, f, text, &usage.File{})
+		was, had := map[string]bool{}, map[string][]Priced{}
+		for _, r := range stated.Resources {
+			had[r.Address] = r.After
+			for _, part := range r.After {
+				was[partText(r.Address, part)] = true
+			}
+		}
+		seen := map[any]bool{}
+		for n, value := range valuesOf(t, text) {
+			for m, change := range changesIn(value) {
+				// One resource of each type is enough for a golden.
+				var context map[string]any
+				if seen[change["ResourceType"]] {
+					continue
+				}
+				seen[change["ResourceType"]] = true
+				if text, _ := change["AfterContext"].(string); json.Unmarshal([]byte(text), &context) != nil {
+					continue
+				}
+				for name := range object(context["Properties"]) {
+					values := valuesOf(t, text)
+					without := changesIn(values[n])[m]
+					left := maps.Clone(object(context["Properties"]))
+					delete(left, name)
+					after, err := json.Marshal(map[string]any{"Properties": left})
+					if err != nil {
+						t.Fatal(err)
+					}
+					without["AfterContext"] = string(after)
+					template := object(object(values[n+1]["TemplateBody"])["Resources"])
+					delete(object(object(template[change["LogicalResourceId"].(string)])["Properties"]), name)
+					tried.Add(1)
+					for _, r := range estimateOf(t, f, fileOf(values), &usage.File{}).Resources {
+						for _, part := range r.After {
+							if was[partText(r.Address, part)] || !strings.HasSuffix(r.Address, "/"+change["LogicalResourceId"].(string)) {
+								continue
+							}
+							moved.Add(1)
+							if part.Quality != mapping.DefaultedAttribute {
+								t.Errorf("without %s of %s, %s is %s: %v", name, change["ResourceType"], partText(r.Address, part), part.Quality, part.Reasons)
+							}
+						}
+						if !strings.HasSuffix(r.Address, "/"+change["LogicalResourceId"].(string)) || r.Unsupported != "" || name == "TaskDefinition" {
+							// No task runs without its definition.
+							continue
+						}
+						for _, part := range had[r.Address] {
+							same := func(other Priced) bool { return other.Component == part.Component }
+							left := func(left LeftOut) bool {
+								return left.Component == part.Component || slices.Contains(left.Parts, part.Component)
+							}
+							if slices.ContainsFunc(r.After, same) || slices.ContainsFunc(r.LeftOut, left) {
+								continue
+							}
+							lost.Add(1)
+							if len(r.After) == 0 || r.After[0].Quality != mapping.DefaultedAttribute {
+								t.Errorf("without %s of %s, %s is gone, and nothing says so: %+v", name, change["ResourceType"], partText(r.Address, part), r.After)
+							}
+						}
+					}
+				}
+			}
+		}
+	})
+	if raceSlowdown == 1 && (tried.Load() < 1000 || moved.Load() < 100 || lost.Load() < 90) {
+		t.Errorf("%d properties were taken out, %d parts moved and %d were lost", tried.Load(), moved.Load(), lost.Load())
+	}
+}
+
+// TestWhatTheChangeTakesOutIsNamed prices a volume that loses its IOPS in each
+// form, and says in the form's own words that the month after rests on a
+// default. Azure states what it does, and Terraform's providers keep the value.
+func TestWhatTheChangeTakesOutIsNamed(t *testing.T) {
+	f := newFixture(t)
+	const set = `{"ChangeSetId": "arn:aws:cloudformation:eu-central-1:111122223333:changeSet/x/1", "ChangeSetName": "x", "StackId": "arn:aws:cloudformation:eu-central-1:111122223333:stack/web/1",
+		"StackName": "web", "Status": "CREATE_COMPLETE", "CreationTime": "2026-12-01T00:00:00+00:00", "Changes": [{"Type": "Resource", "ResourceChange": {"Action": "Modify", "LogicalResourceId": "Data", "PhysicalResourceId": "vol-1", "ResourceType": "AWS::EC2::Volume", "Replacement": "False",
+		"BeforeContext": "{\"Properties\":{\"VolumeType\":\"gp3\",\"Size\":100,\"Iops\":6000}}", "AfterContext": "{\"Properties\":{\"VolumeType\":\"gp3\",\"Size\":100}}"}}]}
+		{"TemplateBody": {"Resources": {"Data": {"Type": "AWS::EC2::Volume", "Properties": {"VolumeType": "gp3", "Size": 100}}}}}`
+	preview := func(token, before, after string) string {
+		return fmt.Sprintf(`{"config": {"aws:region": "eu-central-1", "aws-native:region": "eu-central-1", "azure-native:location": "germanywestcentral"}, "steps": [{"op": "update", "urn": "urn:pulumi:dev::shop::%s::data",
+			"oldState": {"custom": true, "type": "%[1]s", "id": "vol-1", "inputs": %[2]s, "outputs": %[2]s}, "newState": {"custom": true, "type": "%[1]s", "inputs": %[3]s}}], "changeSummary": {"update": 1}}`, token, before, after)
+	}
+	for name, c := range map[string]struct {
+		text, after string
+		quality     mapping.Quality
+		reasons     []string
+	}{
+		"a change set": {set, "8", mapping.DefaultedAttribute, []string{"the change takes out Properties.Iops, so a default stands in for it"}},
+		"aws-native": {preview("aws-native:ec2:Volume", `{"volumeType": "gp3", "size": 100, "iops": 6000}`, `{"volumeType": "gp3", "size": 100}`),
+			"8", mapping.DefaultedAttribute, []string{"the change takes out iops, so a default stands in for it"}},
+		"aws": {preview("aws:ebs/volume:Volume", `{"type": "gp3", "size": 100, "iops": 6000}`, `{"type": "gp3", "size": 100}`),
+			"23", mapping.Complete, nil},
+	} {
+		result := estimateOf(t, f, []byte(c.text), &usage.File{})
+		if before, after := result.Totals(); before.String() != "23" || after.String() != c.after {
+			t.Errorf("%s: %s a month before and %s after, want 23 and %s", name, before, after, c.after)
+		}
+		if part := result.Resources[0].After[0]; part.Quality != c.quality || !slices.Equal(part.Reasons, c.reasons) {
+			t.Errorf("%s: %s, %q, want %s, %q", name, part.Quality, part.Reasons, c.quality, c.reasons)
+		}
+	}
+}
+
+// partText is a priced part of the resource at address, as text.
+func partText(address string, part Priced) string {
+	return fmt.Sprintf("%s %s: %s x %s = %s of %s", address, part.Component, part.Quantity, part.UnitPrice, part.Cost, part.SkuPriceID)
 }
 
 // TestAHealthCheckIsReadByTheNameAWSGives prices a health check that a change

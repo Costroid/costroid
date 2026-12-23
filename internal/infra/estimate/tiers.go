@@ -108,7 +108,7 @@ func (r *Result) fill(o Options) map[shareKey]decimal.Decimal {
 			}
 			last := ""
 			for _, part := range read.parts {
-				if part.Shares == "" || part.Shares == last || part.Undecided {
+				if part.Shares == "" || part.Shares == last || part.Undecided || part.Gone {
 					continue
 				}
 				// The tiers of a part are of one SKU, so the first that has a

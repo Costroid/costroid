@@ -819,7 +819,55 @@ func (s *stacks) translate(r *Resource, t azapiType, set *changeSet, of stackCha
 		if !r.Creates() && was != r.Type && stated.UntoldAfter == "" && stated.UntoldBefore == "" {
 			stated.UntoldBefore = otherKind
 		}
+		if out := takenOut(before.value, after.value, after.unknown); out != nil && !after.made {
+			before.value, before.unknown = out, nil
+			made := newSides()
+			made.alone = true
+			made.fill(before, path, t.Settings, func(string, string, Value) {})
+			r.After.out = made.value
+		}
 	}
+}
+
+// takenOut is the part of was that a change leaves out, nil for none. now and
+// unknown are what stands in its place. The items of a list whose length
+// changes are not told from each other, so none of them counts.
+func takenOut(was, now, unknown any) any {
+	switch {
+	case unknown == true || was == nil:
+		return nil
+	case now == nil && unknown == nil:
+		return was
+	}
+	switch was := was.(type) {
+	case map[string]any:
+		if _, isMap := now.(map[string]any); !isMap {
+			return nil
+		}
+		out := map[string]any{}
+		for name, value := range was {
+			if left := takenOut(value, member(now, name), member(unknown, name)); left != nil {
+				out[name] = left
+			}
+		}
+		if len(out) > 0 {
+			return out
+		}
+	case []any:
+		list, _ := now.([]any)
+		if len(list) != len(was) {
+			return nil
+		}
+		out, some := make([]any, len(was)), false
+		for n, value := range was {
+			out[n] = takenOut(value, list[n], descend(unknown, step{index: n}))
+			some = some || out[n] != nil
+		}
+		if some {
+			return out
+		}
+	}
+	return nil
 }
 
 // inProperties names the place of a property in a reason by the path of the
