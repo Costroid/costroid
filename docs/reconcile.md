@@ -157,7 +157,7 @@ These lines prove no price, and the row's notes name each one:
 
 A model the catalog has no price for is held to its [fallback price](catalog.md#the-fallback-tier), and the notes say so: the price of an earlier version of the model, which the provider can charge more or less than, or else the sheet's highest, which is an upper bound.
 
-Web searches are no tokens, so they stay out of the comparison. Anthropic's report bills them on lines of their own, which are in `other_cost`. OpenAI's line items are read as token cost, so a line for searches there reads as residual. Where the ledger's rows hold searches an API key was billed for, the row's notes say how many and what they cost at list. In no release yet: this is on `main`, after 1.0.0-alpha.51.
+Web searches are no tokens, so they stay out of the comparison. Anthropic's report bills them on lines of their own, which are in `other_cost`. OpenAI's line items are read as token cost, so a line for searches there reads as residual. Where the ledger's rows hold searches an API key was billed for, the row's notes say how many and what they cost at list.
 
 OpenAI's costs page shows one line item kind, `input_tokens`, which Costroid reads as uncached input ([Costs](https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage/methods/costs), retrieved 2026-11-07). It reads `input_cached_tokens`, `input_cache_write_30m_tokens`, `input_cache_write_12h_tokens` and `output_tokens` by the usage report's field names. No saved response has shown those four on a line item yet.
 

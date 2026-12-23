@@ -54,8 +54,6 @@ Amounts and token counts are decimal strings. `reasoning_output` and `cached_inp
 
 ### The web searches of a figure
 
-> In no release yet: this is on `main`, after 1.0.0-alpha.51. That release leaves web searches out of the cost, and no object holds them.
-
 A provider charges for each web search its own tool runs, and `list_cost` and every budget hold that charge. No token count does, so an entry whose rows hold searches states them as `web_searches`, such as `{ "count": "3", "list_cost": "0.03" }`, and the object is then [`costroid.result/0.22`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.22). `list_cost` less `web_searches.list_cost` is what the tokens cost.
 
 ## Prompt cache
@@ -271,8 +269,6 @@ Each entry holds an `address`, an `opportunity_id` and a `state`:
 
 ## Avoidable charges
 
-> In no release yet: this is on `main`, after 1.0.0-alpha.51.
-
 `avoidable_charges` names what a resource of the pull request charges by use for something a free resource beside it would do. A plan does not say how much is used, so an entry states the price of one unit and no sum. An object holds it when the run's job priced a plan with `costroid infra estimate` and a rule had something to say, and is then [`costroid.result/0.23`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.23). The copy that withholds amounts leaves it out. [`docs/infrastructure.md`](infrastructure.md#data-that-a-free-endpoint-carries) says when there is an entry.
 
 ```json
@@ -330,8 +326,6 @@ Each entry holds an `address`, an `opportunity_id` and a `state`:
 Entries that `comment.cheaper_settings` turns off are not counted. Never multiply the price by a quantity the object does not state, and never state the result as a saving made.
 
 ## When a report is too long
-
-> In no release yet: this is on `main`, after 1.0.0-alpha.51. That release posts the report as it is, and GitHub refuses a longer one.
 
 GitHub takes [65,535 characters](https://docs.github.com/en/rest/checks/runs) in a check run's summary and as many in its text, and about as many in a comment. Costroid holds each of them to 65,535 bytes. GitLab and Azure Repos take more, and get the same comment.
 
