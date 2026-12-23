@@ -94,12 +94,18 @@ func initJenkins(repo repository, flags initFlags, build buildInfo, recipes fs.F
 	}
 	settings := []recipeLine{{jenkinsVersion, "'" + release.version + "'"}, {jenkinsCommit, "'" + release.commit + "'"}}
 	found := findTerraform(repo.root)
+	// The pipeline gives a plan no environment of these yet.
+	found.environments = nil
 	if directory := found.directory(); directory != "" {
 		settings = append(settings, recipeLine{jenkinsPlanDirectory, "'" + directory + "'"})
 	}
-	planned, left := found.projects()
-	if len(planned) > 0 {
-		settings = append(settings, recipeLine{jenkinsPlanDirectory, "'" + strings.Join(planned, ", ") + "'"})
+	planned, left := found.jobs()
+	if len(planned) > 1 {
+		directories := make([]string, len(planned))
+		for i, job := range planned {
+			directories[i] = job.directory
+		}
+		settings = append(settings, recipeLine{jenkinsPlanDirectory, "'" + strings.Join(directories, ", ") + "'"})
 	}
 	if found.terragrunt {
 		settings = append(settings, recipeLine{jenkinsPlan, "'" + terragruntPlan + "'"})
@@ -131,14 +137,17 @@ func initJenkins(repo repository, flags initFlags, build buildInfo, recipes fs.F
 	if wrote {
 		changed = append(changed, configFile)
 	}
-	needs := found.needs(jenkinsNeeds)
-	if len(planned) > 0 {
+	needs := found.needsOf(jenkinsNeeds)
+	if len(planned) > 1 {
 		needs = found.named(jenkinsProjectNeeds(planned, left))
 	}
 	if deployedWith(repo.root) != "" {
 		needs = jenkinsOther
 	}
 	fmt.Fprint(said, "\n"+wrap(needs, usageWidth))
+	for _, note := range found.notes() {
+		fmt.Fprint(said, "\n"+wrap(note, usageWidth))
+	}
 	if host, err := remoteHost(repo.root); err == nil && host == azureHost {
 		fmt.Fprint(said, "\n"+wrap(jenkinsOnAzure, usageWidth))
 	}
@@ -162,10 +171,8 @@ func headerMark(recipe []byte) string {
 
 // jenkinsProjectNeeds writes the note of the shipped directory for a pipeline
 // that plans several, one after another in one stage.
-func jenkinsProjectNeeds(planned, left []string) string {
-	where := "in " + listedDirectories(planned) + ", one after another, and one comment states them all. To leave one out, take it out of TF_DIRECTORY."
-	if len(left) > 0 {
-		where += fmt.Sprintf(" init found %d directories and wrote %d. Add there each other one you want planned: %s.", len(planned)+len(left), len(planned), listedDirectories(left))
-	}
+func jenkinsProjectNeeds(planned, left []planJob) string {
+	where := "in " + listedJobs(planned) + ", one after another, and one comment states them all. To leave one out, take it out of TF_DIRECTORY."
+	where += othersFound(planned, left)
 	return ownDirectory.ReplaceAllLiteralString(jenkinsNeeds, where)
 }

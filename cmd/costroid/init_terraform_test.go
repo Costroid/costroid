@@ -27,7 +27,7 @@ func TestTerraformDirectory(t *testing.T) {
 		"one directory":                   {map[string]string{"environments/prod/main.tf": ""}, "environments/prod"},
 		"OpenTofu":                        {map[string]string{"tofu/main.tofu": ""}, "tofu"},
 		"JSON":                            {map[string]string{"stacks/main.tf.json": "{}"}, "stacks"},
-		"JSON beside another":             {map[string]string{"stacks/main.tf.json": "{}", "prod/main.tf": ""}, ""},
+		"JSON beside another":             {map[string]string{"stacks/main.tf.json": "{}", "prod/main.tf": "resource \"aws_vpc\" \"a\" {\n}\n"}, ""},
 		"two":                             {map[string]string{"dev/main.tf": "", "prod/main.tf": ""}, ""},
 		"infra and another":               {map[string]string{"infra/main.tf": "", "prod/main.tf": ""}, ""},
 		"what a tool downloaded":          {map[string]string{"prod/main.tf": "", "prod/.terraform/modules/a/main.tf": "", "node_modules/a/main.tf": ""}, "prod"},
@@ -36,7 +36,7 @@ func TestTerraformDirectory(t *testing.T) {
 		"a module nobody calls":           {map[string]string{"prod/main.tf": "", "modules/network/main.tf": ""}, "prod"},
 		"modules alone":                   {map[string]string{"modules/network/main.tf": ""}, ""},
 		"a call in a comment":             {map[string]string{"prod/main.tf": "/*\n" + calls("../old") + "*/\n# " + strings.ReplaceAll(calls("../old"), "\n", "\n# "), "old/main.tf": ""}, ""},
-		"a file under a source":           {map[string]string{"prod/main.tf": "resource \"aws_s3_object\" \"a\" {\n  source = \"../old\"\n}\n", "old/main.tf": ""}, ""},
+		"a file under a source":           {map[string]string{"prod/main.tf": "resource \"aws_s3_object\" \"a\" {\n  source = \"../old\"\n}\n", "old/main.tf": "resource \"aws_vpc\" \"a\" {\n}\n"}, ""},
 		"a call after another block":      {map[string]string{"prod/main.tf": "module \"a\" {\n  providers = { aws = aws.b }\n  source = \"../network\"\n}\n", "network/main.tf": ""}, ""},
 		"an example":                      {map[string]string{"main.tf": "", "examples/small/main.tf": "", "example/main.tf": ""}, "."},
 		"a module that its example calls": {map[string]string{"main.tf": "", "examples/small/main.tf": calls("../..")}, ""},
@@ -61,8 +61,9 @@ func TestTerraformDirectory(t *testing.T) {
 
 // TestInitWritesTheTerraformDirectory runs init for each host, and for Jenkins,
 // where one directory holds Terraform. The file it writes runs terraform there,
-// and init says so. doctor then has nothing to say of the directory. Where two
-// hold it, the file and the note stay as they are shipped.
+// and init says so. doctor then has nothing to say of the directory. Of two, it
+// takes the one whose name a file can hold, and names the other. Where it can
+// name neither, the file and the note stay as they are shipped.
 func TestInitWritesTheTerraformDirectory(t *testing.T) {
 	const set, note = "TF_DIRECTORY", "to your own directory."
 	for _, c := range []struct {
@@ -77,7 +78,8 @@ func TestInitWritesTheTerraformDirectory(t *testing.T) {
 		for _, at := range []struct{ files, writes, says string }{
 			{"environments/prod/main.tf", "environments/prod", "runs terraform in environments/prod/, the one directory of Terraform init found. If you run it in another, set TF_DIRECTORY in "},
 			{"main.tf examples/a/main.tf", ".", "runs terraform in the repository's root, the one directory of Terraform init found. If you run it in another, set TF_DIRECTORY in "},
-			{"-dev/main.tf prod/main.tf", "infra", "runs terraform in infra/. Set TF_DIRECTORY in "},
+			{"-dev/main.tf prod/main.tf", "prod", `runs terraform in prod. init found 2 directories and wrote one. The other: "-dev". `},
+			{"-dev/main.tf -prod/main.tf", "infra", "runs terraform in infra/. Set TF_DIRECTORY in "},
 		} {
 			files := map[string]string{}
 			for _, file := range strings.Fields(at.files) {

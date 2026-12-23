@@ -1041,6 +1041,11 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 		}
 		if deployed == "" {
 			flags.terraform = findTerraform(repo.root)
+			flags.terraform.host = flags.host
+			if flags.host == azureHost {
+				// Its pipelines give a job no environment of these yet.
+				flags.terraform.environments = nil
+			}
 			flags.directory = flags.terraform.directory()
 			flags.settings = readPlan(repo.root, flags.terraform)
 			if flags.host != githubHost && flags.terraform.terragrunt {
@@ -1343,11 +1348,13 @@ func pinRecipe(name string, source []byte, release pin, flags initFlags) ([]byte
 		source = actionPin.ReplaceAllLiteral(source, []byte(release.uses()))
 		source = workflowPin.ReplaceAllLiteral(source, []byte(release.reportWorkflow()))
 		plan := flags.settings
-		plan.oidc = flags.auth == oidcAuth
+		// The recipes that plan something else have their lines from tokenLines.
+		plan.oidc = flags.auth == oidcAuth && name == initRecipes[githubHost][noAgent]
 		settings := plan.lines()
-		if plan.oidc {
-			settings = append(settings, tokenLines(name, plan.cloud)...)
+		if flags.auth == oidcAuth {
+			settings = append(settings, tokenLines(name, plan.clouds)...)
 		}
+		settings = append(settings, plan.workspaceLines(githubHost)...)
 		if flags.directory != "" {
 			settings = append(settings, recipeLine{planDirectory, flags.directory})
 		}
@@ -1373,9 +1380,11 @@ func pinRecipe(name string, source []byte, release pin, flags initFlags) ([]byte
 		settings = append(settings, recipeLine{planDistribution, "opentofu"})
 	}
 	if azure {
-		settings = append(settings, azureProjectLines(flags.settings.projects)...)
+		settings = append(settings, azureProjectLines(flags.settings.jobs)...)
 	} else {
-		settings = append(settings, gitlabProjectLines(flags.settings.projects)...)
+		settings = append(settings, gitlabProjectLines(flags.settings.jobs)...)
+		settings = append(settings, environmentLines(flags.settings.alone.variables(), "    ")...)
+		settings = append(settings, flags.settings.workspaceLines(gitlabHost)...)
 	}
 	return setLines(name, source, settings)
 }
@@ -1603,7 +1612,7 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 	printSpend(said, flags, recipe)
 	printProgram(said, flags, recipe)
 	if flags.agent == noAgent && flags.host == githubHost {
-		needs, of := cmp.Or(planSignIns[flags.settings.cloud].planNeeds, planRecipeNeeds), ""
+		needs, of := flags.settings.planNeeds(), ""
 		switch {
 		case bytes.Contains(recipe, []byte("\n  BICEP_FILE: ")):
 			needs, of = bicepRecipeNeeds, bicepRecipe
@@ -1613,20 +1622,29 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 			needs, of = pulumiRecipeNeeds, pulumiRecipe
 		}
 		if flags.auth == oidcAuth {
-			needs = oidcNeeds(needs, githubHost, of, flags.settings.cloud)
+			needs = oidcNeeds(needs, githubHost, of, flags.settings.cloud, flags.settings.clouds)
 		}
 		needs += flags.settings.modules.needs()
 		fmt.Fprint(said, "\n"+wrap(flags.terraform.needsOf(needs), usageWidth))
+		for _, note := range append(flags.terraform.notes(), flags.settings.notes(githubHost)...) {
+			fmt.Fprint(said, "\n"+wrap(note, usageWidth))
+		}
 	}
 	commands := repo.climb()
 	if flags.host == gitlabHost && flags.agent == noAgent {
-		needs := cmp.Or(planSignIns[flags.settings.cloud].gitlabNeeds, gitlabPlanNeeds[flags.plan], gitlabPlanNeeds[terraformPlan])
+		needs := cmp.Or(flags.settings.gitlabNeeds(), gitlabPlanNeeds[flags.plan], gitlabPlanNeeds[terraformPlan])
 		if flags.auth == oidcAuth {
-			needs = oidcNeeds(needs, gitlabHost, plannedWith(flags.plan), flags.settings.cloud)
+			needs = oidcNeeds(needs, gitlabHost, plannedWith(flags.plan), flags.settings.cloud, flags.settings.clouds)
 		}
 		fmt.Fprint(said, "\n"+wrap(flags.terraform.needsOf(needs), usageWidth)+"\n"+wrap(gitlabPlanToken, usageWidth))
+		for _, note := range append(flags.terraform.notes(), flags.settings.notes(gitlabHost)...) {
+			fmt.Fprint(said, "\n"+wrap(note, usageWidth))
+		}
 	} else if flags.host == azureHost {
 		fmt.Fprint(said, "\n"+wrap(flags.terraform.needsOf(cmp.Or(azurePlanNeeds[flags.plan], azurePlanNeeds[terraformPlan])), usageWidth)+"\n"+wrap(azureCredential, usageWidth))
+		for _, note := range flags.terraform.notes() {
+			fmt.Fprint(said, "\n"+wrap(note, usageWidth))
+		}
 	} else if flags.host == gitlabHost {
 		fmt.Fprint(said, "\n"+wrap(fmt.Sprintf("Set %s as a CI/CD variable scoped to the environment costroid-agent, and COSTROID_GITLAB_TOKEN scoped to costroid-report. https://docs.costroid.com/recipes#give-the-report-a-token says which token. Every merge request needs the label %s.", gitlabKeys[flags.agent], agentLabel), usageWidth))
 	} else {
@@ -1635,6 +1653,9 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 		}
 		for _, name := range signInVariables(recipe) {
 			commands = append(commands, "gh variable set "+name)
+		}
+		if state := flags.settings.missing; len(state) > 0 {
+			commands = append(commands, "gh variable set TF_CLI_ARGS_INIT --body \""+stateArguments(state)+"\"")
 		}
 		if flags.platformURL != "" {
 			commands = append(commands, variableCommand(flags.platformURL))

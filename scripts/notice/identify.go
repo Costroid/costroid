@@ -16,6 +16,10 @@ type licence struct {
 	apache bool
 }
 
+// mpl is the licence whose terms ask that whoever gets the binary is told
+// where the source of the module is.
+const mpl = "MPL-2.0"
+
 // holder stands in a pattern for the words that name a copyright holder.
 const (
 	holder      = "\x00holder"
@@ -39,6 +43,7 @@ var licences = func() []licence {
 		{ids: []string{"MIT-0"}, pattern: patternWords(mitNoAttributionText)},
 		{ids: []string{"BSD-3-Clause"}, pattern: patternWords(bsd3Text)},
 		{ids: []string{"BSD-2-Clause"}, pattern: patternWords(bsd2Text)},
+		{ids: []string{mpl}, pattern: patternWords(mplText)},
 		// github.com/antlr4-go/antlr/v4 words its third clause without "the".
 		{ids: []string{"BSD-3-Clause"}, pattern: patternWords(strings.Replace(bsd3Text, "Neither the name of", "Neither name of", 1))},
 		{ids: []string{"BSD-2-Clause"}, pattern: patternWords(lz4LibraryTitle + "\n" + bsd2Text)},

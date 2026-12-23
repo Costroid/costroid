@@ -2,6 +2,7 @@ package main
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -11,8 +12,8 @@ import (
 
 // TestInitWritesTheSignInOfTheCloudItFinds runs init over the Terraform of each
 // cloud. The workflow reads that cloud's credential in the plan step and reaches
-// its hosts, and init lists its secrets. Terraform of two clouds, or of none,
-// leaves the shipped sign-in.
+// its hosts, and init lists its secrets. Terraform of two clouds has both, and
+// Terraform of none the shipped one.
 func TestInitWritesTheSignInOfTheCloudItFinds(t *testing.T) {
 	const aws, azure, google = "*.amazonaws.com:443", "management.azure.com:443", "*.googleapis.com:443"
 	shipped := []string{"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"}
@@ -20,20 +21,20 @@ func TestInitWritesTheSignInOfTheCloudItFinds(t *testing.T) {
 	for name, c := range map[string]struct {
 		files   map[string]string
 		secrets []string
-		host    string
+		hosts   []string
 		state   bool
 	}{
-		"AWS":                       {map[string]string{"infra/main.tf": "provider \"aws\" {\n}\n"}, shipped, aws, false},
-		"Azure":                     {map[string]string{"infra/main.tf": "provider \"azurerm\" {\n  features {}\n}\n"}, arm, azure, false},
-		"Azure, with its state":     {map[string]string{"infra/main.tf": "terraform {\n  backend \"azurerm\" {}\n}\n", "infra/vm.tf": "resource \"azurerm_resource_group\" \"a\" {\n}\n"}, arm, azure, true},
-		"Azure's API alone":         {map[string]string{"main.tf": "resource \"azapi_resource\" \"a\" {\n}\n"}, arm, azure, false},
-		"Azure in two directories":  {map[string]string{"dev/main.tf": "provider \"azurerm\" {\n}\n", "prod/main.tf": "provider \"azurerm\" {\n}\n"}, arm, azure, false},
-		"Google Cloud":              {map[string]string{"main.tf": "data \"google_project\" \"a\" {\n}\n"}, []string{"GOOGLE_CREDENTIALS", "COSTROID_GCP_API_KEY"}, google, false},
-		"Google Cloud's beta":       {map[string]string{"main.tf": "provider \"google-beta\" {\n}\n"}, []string{"GOOGLE_CREDENTIALS", "COSTROID_GCP_API_KEY"}, google, false},
-		"two clouds":                {map[string]string{"main.tf": "provider \"azurerm\" {\n}\nprovider \"aws\" {\n}\n"}, shipped, aws, false},
-		"Azure in a comment":        {map[string]string{"main.tf": "# provider \"azurerm\" {\n"}, shipped, aws, false},
-		"Azure in an example alone": {map[string]string{"main.tf": "", "examples/a/main.tf": "provider \"azurerm\" {\n}\n"}, shipped, aws, false},
-		"no Terraform":              {nil, shipped, aws, false},
+		"AWS":                       {map[string]string{"infra/main.tf": "provider \"aws\" {\n}\n"}, shipped, []string{aws}, false},
+		"Azure":                     {map[string]string{"infra/main.tf": "provider \"azurerm\" {\n  features {}\n}\n"}, arm, []string{azure}, false},
+		"Azure, with its state":     {map[string]string{"infra/main.tf": "terraform {\n  backend \"azurerm\" {}\n}\n", "infra/vm.tf": "resource \"azurerm_resource_group\" \"a\" {\n}\n"}, arm, []string{azure}, true},
+		"Azure's API alone":         {map[string]string{"main.tf": "resource \"azapi_resource\" \"a\" {\n}\n"}, arm, []string{azure}, false},
+		"Azure in two directories":  {map[string]string{"dev/main.tf": "provider \"azurerm\" {\n}\n", "prod/main.tf": "provider \"azurerm\" {\n}\n"}, arm, []string{azure}, false},
+		"Google Cloud":              {map[string]string{"main.tf": "data \"google_project\" \"a\" {\n}\n"}, []string{"GOOGLE_CREDENTIALS", "COSTROID_GCP_API_KEY"}, []string{google}, false},
+		"Google Cloud's beta":       {map[string]string{"main.tf": "provider \"google-beta\" {\n}\n"}, []string{"GOOGLE_CREDENTIALS", "COSTROID_GCP_API_KEY"}, []string{google}, false},
+		"two clouds":                {map[string]string{"main.tf": "provider \"azurerm\" {\n}\nprovider \"aws\" {\n}\n"}, append(slices.Clone(shipped), arm...), []string{aws, azure}, false},
+		"Azure in a comment":        {map[string]string{"main.tf": "# provider \"azurerm\" {\n"}, shipped, []string{aws}, false},
+		"Azure in an example alone": {map[string]string{"main.tf": "", "examples/a/main.tf": "provider \"azurerm\" {\n}\n"}, shipped, []string{aws}, false},
+		"no Terraform":              {nil, shipped, []string{aws}, false},
 	} {
 		workflow, said := initPlanWorkflow(t, c.files)
 		if got := secretNames(workflow); strings.Join(got, " ") != strings.Join(c.secrets, " ") {
@@ -45,7 +46,7 @@ func TestInitWritesTheSignInOfTheCloudItFinds(t *testing.T) {
 			}
 		}
 		for _, host := range []string{aws, azure, google} {
-			if held := strings.Contains(string(workflow), " "+host+"\n"); held != (host == c.host) {
+			if held := strings.Contains(string(workflow), " "+host+"\n"); held != slices.Contains(c.hosts, host) {
 				t.Errorf("%s: the workflow allows %s: %t", name, host, held)
 			}
 		}
@@ -151,8 +152,8 @@ func TestInitSaysWhyItNamesNoDirectory(t *testing.T) {
 	for _, c := range []struct{ files, says string }{
 		{"", "init found no directory of Terraform to plan: it leaves out modules, examples and tests. The plan step"},
 		{"modules/network/main.tf", "init found no directory of Terraform to plan: "},
-		{"dev/main.tf -prod/main.tf", `init found Terraform in 2 directories, "-prod" and dev, and the file it wrote plans one. The plan step`},
-		{"-a/a.tf -b/a.tf -c/a.tf -d/a.tf -e/a.tf main.tf", `init found Terraform in 6 directories, "-a", "-b", "-c", "-d" and 2 more, and `},
+		{"-dev/main.tf -prod/main.tf", `init found Terraform in 2 directories, "-dev" and "-prod", and the file it wrote plans one. The plan step`},
+		{"-a/a.tf -b/a.tf -c/a.tf -d/a.tf -e/a.tf -f/a.tf", `init found Terraform in 6 directories, "-a", "-b", "-c", "-d" and 2 more, and `},
 		{"-prod/main.tf", `init found Terraform in "-prod" alone, a name it does not write for you. `},
 	} {
 		files := map[string]string{}

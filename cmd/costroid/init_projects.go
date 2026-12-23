@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/Costroid/costroid/internal/cli"
 )
 
 // maxPlanJobs is how many directories the workflow init writes plans, each in a
@@ -20,12 +22,14 @@ const planResultInput = "plan-result: ${{ needs.plan.result }}"
 // The parts of the recipe that plans Terraform on GitHub which change where it
 // plans several directories.
 var (
-	oneDirectory     = regexp.MustCompile(`(?m)^()env:\n  # The directory terraform runs in, from the repository's root\..*\n(?:  #.*\n)*  TF_DIRECTORY: .*\n\n`)
-	directoryToSet   = regexp.MustCompile(`TF_DIRECTORY to the directory of your configuration`)
-	planJobTime      = regexp.MustCompile(`(?m)^(  plan:\n(?:    .*\n)*?    timeout-minutes: [0-9]+\n)`)
-	planInput        = regexp.MustCompile(`(?m)^( +infrastructure-plan: .*\n)`)
-	ingestStage      = regexp.MustCompile(`(?m)^( +stage: ingest\n)`)
-	noAgentReported  = regexp.MustCompile(`(?m)^( +agent-result: none\n)`)
+	oneDirectory    = regexp.MustCompile(`(?m)^()env:\n  # The directory terraform runs in, from the repository's root\..*\n(?:  #.*\n)*  TF_DIRECTORY: .*\n\n`)
+	directoryToSet  = regexp.MustCompile(`TF_DIRECTORY to the directory of your configuration`)
+	planJobTime     = regexp.MustCompile(`(?m)^(  plan:\n(?:    .*\n)*?    timeout-minutes: [0-9]+\n)`)
+	planInput       = regexp.MustCompile(`(?m)^( +infrastructure-plan: .*\n)`)
+	ingestStage     = regexp.MustCompile(`(?m)^( +stage: ingest\n)`)
+	noAgentReported = regexp.MustCompile(`(?m)^( +agent-result: none\n)`)
+	// statedDirectory is the line that names the one directory, whole.
+	statedDirectory  = regexp.MustCompile(`(?m)^( +TF_DIRECTORY: .*)$`)
 	matrixDirectory  = regexp.MustCompile(`(?m)^ +(?:- )?directory: *([^\s#].*?) *$`)
 	matrixList       = regexp.MustCompile(`(?m)^ +directory:\n((?: +(?:- |#).*\n)+)`)
 	matrixListedItem = regexp.MustCompile(`(?m)^ +- *(.*?) *$`)
@@ -41,84 +45,142 @@ var (
 	fromMatrix      = regexp.MustCompile(`(?m)^ +TF_DIRECTORY: \$\{\{ *matrix\.directory *\}\} *$`)
 )
 
-// projects are the directories a workflow plans side by side, and left the ones
-// it does not. There are none for one directory, which the recipe plans as it
-// is shipped, and for a repository of Terragrunt.
-func (f foundTerraform) projects() (planned, left []string) {
-	if f.terragrunt || len(f.directories) < 2 {
-		return nil, nil
-	}
-	for _, directory := range f.directories {
-		if nameable(directory) && len(planned) < maxPlanJobs {
-			planned = append(planned, directory)
-		} else {
-			left = append(left, directory)
-		}
-	}
-	if len(planned) < 2 {
-		return nil, nil
-	}
-	return planned, left
+// matrixEntry is a line of an entry of the matrix beside its directory: its
+// key, the variable of the job that takes it, and what a plan has there.
+type matrixEntry struct {
+	key, variable string
+	value         func(planJob) string
 }
 
-// projectLines are the lines of the recipe that change where it plans several
-// directories: a job for each, and one report that reads them all.
+// projectLines are the lines of the recipe that change where it makes several
+// plans: a job for each, and one report that reads them all.
 func (s terraformSettings) projectLines() []recipeLine {
-	if len(s.projects) == 0 {
+	if len(s.jobs) == 0 {
 		return nil
 	}
+	states := func(of func(planJob) bool) bool { return slices.ContainsFunc(s.jobs, of) }
+	environments := states(func(j planJob) bool { return j.name != "" })
+	entries := slices.DeleteFunc([]matrixEntry{
+		{"environment", "", func(j planJob) string { return j.name }},
+		{"terraform", "", func(j planJob) string { return j.version }},
+		{"workspace", "TF_WORKSPACE", func(j planJob) string { return j.workspace }},
+		{"init", "TF_CLI_ARGS_init", func(j planJob) string { return strings.Join(j.init, " ") }},
+		{"plan", "TF_CLI_ARGS_plan", func(j planJob) string { return strings.Join(j.plan, " ") }},
+	}, func(e matrixEntry) bool { return !states(func(j planJob) bool { return e.value(j) != "" }) })
 	var matrix strings.Builder
 	matrix.WriteString("    strategy:\n      # A plan that fails leaves the others their figures.\n      fail-fast: false\n      matrix:\n")
-	matrix.WriteString("        # The directories terraform runs in, from the repository's root. Each has\n        # a job of its own.\n")
-	if s.versions == nil {
+	if environments {
+		matrix.WriteString("        # The directories terraform runs in, from the repository's root, and the\n        # environments of each. Every one has a job of its own.\n")
+	} else {
+		matrix.WriteString("        # The directories terraform runs in, from the repository's root. Each has\n        # a job of its own.\n")
+	}
+	if len(entries) == 0 {
 		matrix.WriteString("        directory:\n")
-		for _, directory := range s.projects {
-			matrix.WriteString("          - " + directory + "\n")
-		}
 	} else {
 		matrix.WriteString("        include:\n")
-		for i, directory := range s.projects {
-			fmt.Fprintf(&matrix, "          - directory: %s\n            terraform: %q\n", directory, s.versions[i])
+	}
+	for _, job := range s.jobs {
+		if len(entries) == 0 {
+			matrix.WriteString("          - " + job.directory + "\n")
+			continue
+		}
+		matrix.WriteString("          - directory: " + job.directory + "\n")
+		for _, entry := range entries {
+			if value := entry.value(job); value != "" {
+				if value = yamlText(value); entry.key == "terraform" && value[0] != '"' {
+					value = strconv.Quote(value)
+				}
+				matrix.WriteString("            " + entry.key + ": " + value + "\n")
+			}
 		}
 	}
 	matrix.WriteString("    env:\n      TF_DIRECTORY: ${{ matrix.directory }}\n")
-	project := "matrix.directory"
-	if slices.Contains(s.projects, ".") {
-		project = "matrix.directory == '.' && 'root' || matrix.directory"
+	given := false
+	for _, entry := range entries {
+		if entry.variable == "" {
+			continue
+		}
+		value := "${{ matrix." + entry.key + " }}"
+		if entry.variable == initArguments && len(s.missing) > 0 {
+			value, given = value+" "+initArgumentsOfRepo, true
+		}
+		matrix.WriteString("      " + entry.variable + ": " + value + "\n")
+	}
+	if len(s.missing) > 0 && !given {
+		matrix.WriteString("      " + initArguments + ": " + initArgumentsOfRepo + "\n")
+	}
+	project := "${{ matrix.directory }}"
+	if states(func(j planJob) bool { return j.directory == "." }) {
+		project = "${{ matrix.directory == '.' && 'root' || matrix.directory }}"
+	}
+	if environments {
+		project += " ${{ matrix.environment }}"
 	}
 	return []recipeLine{
 		{directoryToSet, "the directories of your configurations under matrix"},
 		{oneDirectory, ""},
-		{planJobTime, matrix.String()},
-		{planInput, "          infrastructure-project: ${{ " + project + " }}\n"},
+		{planJobTime, strings.ReplaceAll(matrix.String(), "$", "$$")},
+		{planInput, "          infrastructure-project: " + strings.ReplaceAll(project, "$", "$$") + "\n"},
 		{ingestStage, "          " + planResultInput + "\n"},
 		{noAgentReported, "      " + planResultInput + "\n"},
 	}
 }
 
+// yamlText quotes a value that YAML would take for something other than a text.
+func yamlText(value string) string {
+	if yamlWord.MatchString(value) || strings.TrimLeft(value, "0123456789._") == "" {
+		return strconv.Quote(value)
+	}
+	return value
+}
+
+// environmentLines give the one plan of a recipe the variables of its
+// environment. indent is the one of TF_DIRECTORY there.
+func environmentLines(variables []string, indent string) []recipeLine {
+	var lines strings.Builder
+	for _, line := range variables {
+		lines.WriteString("\n" + indent + line)
+	}
+	if lines.Len() == 0 {
+		return nil
+	}
+	return []recipeLine{{statedDirectory, strings.ReplaceAll(lines.String(), "$", "$$")}}
+}
+
 // gitlabProjectLines are the lines of the GitLab template that change where it
-// plans several directories, each in a job of its own.
-func gitlabProjectLines(projects []string) []recipeLine {
-	if len(projects) == 0 {
+// makes several plans, each in a job of its own.
+func gitlabProjectLines(jobs []planJob) []recipeLine {
+	if len(jobs) == 0 {
 		return nil
 	}
 	var matrix strings.Builder
-	matrix.WriteString("  # The directories terraform runs in, from the repository's root. Each has a\n  # job of its own, and one note states them all.\n  parallel:\n    matrix:\n      - TF_DIRECTORY:\n")
-	for _, directory := range projects {
-		matrix.WriteString("          - " + directory + "\n")
+	if !slices.ContainsFunc(jobs, func(j planJob) bool { return len(j.variables()) > 0 }) {
+		matrix.WriteString("  # The directories terraform runs in, from the repository's root. Each has a\n  # job of its own, and one note states them all.\n  parallel:\n    matrix:\n      - TF_DIRECTORY:\n")
+		for _, job := range jobs {
+			matrix.WriteString("          - " + job.directory + "\n")
+		}
+		return []recipeLine{{gitlabDirectory, ""}, {gitlabPlanJob, matrix.String()}}
+	}
+	matrix.WriteString("  # The directories terraform runs in, from the repository's root, and the\n  # environments of each. Every one has a job of its own, and one note states\n  # them all.\n  parallel:\n    matrix:\n")
+	for _, job := range jobs {
+		matrix.WriteString("      - TF_DIRECTORY: " + job.directory + "\n        COSTROID_PROJECT: " + job.project() + "\n")
+		for _, line := range job.variables() {
+			matrix.WriteString("        " + line + "\n")
+		}
 	}
 	return []recipeLine{{gitlabDirectory, ""}, {gitlabPlanJob, matrix.String()}}
 }
 
 // azureProjectLines are those lines of the pipeline for Azure Pipelines.
-func azureProjectLines(projects []string) []recipeLine {
-	if len(projects) == 0 {
+func azureProjectLines(jobs []planJob) []recipeLine {
+	if len(jobs) == 0 {
 		return nil
 	}
 	var matrix strings.Builder
 	matrix.WriteString("    # The directories terraform runs in, from the repository's root. Each has a\n    # job of its own, and one comment states them all.\n    strategy:\n      matrix:\n")
 	taken := map[string]bool{}
-	for _, directory := range projects {
+	for _, job := range jobs {
+		directory := job.directory
 		// The name of a job here holds letters, digits and underscores, starts
 		// with a letter and has 100 characters at most.
 		project := directory
@@ -142,22 +204,60 @@ func azureProjectLines(projects []string) []recipeLine {
 // needsOf writes the note of the shipped directory for what init found: a
 // directory, several or none.
 func (f foundTerraform) needsOf(shipped string) string {
-	if planned, left := f.projects(); len(planned) > 0 {
+	switch planned, left := f.jobs(); {
+	case len(planned) > 1:
 		return f.named(projectNeeds(shipped, planned, left))
+	case len(planned) == 1 && len(left)+len(planned[0].name) > 0:
+		where := "in " + listedJobs(planned) + "."
+		if len(left) > 0 {
+			where += fmt.Sprintf(" init found %s and wrote one. The %s: %s. %s/infrastructure#several-directories shows how to add one.", countedPlans(planned, left), itOrThey(len(left), "other", "others"), listedJobs(left), cli.Documentation)
+		}
+		return f.named(ownDirectory.ReplaceAllLiteralString(shipped, where))
 	}
 	return f.needs(shipped)
 }
 
 // projectNeeds writes the note of the shipped directory for a workflow that
 // plans several: which ones, and which not.
-func projectNeeds(shipped string, planned, left []string) string {
-	where := fmt.Sprintf("in %s, each in a job of its own, and one comment states them all. To leave one out, take it out of matrix in $1.", listedDirectories(planned))
-	if len(left) > 0 {
-		where += fmt.Sprintf(" init found %d directories and wrote %d. Add there each other one you want planned: %s.", len(planned)+len(left), len(planned), listedDirectories(left))
-	}
+func projectNeeds(shipped string, planned, left []planJob) string {
+	where := fmt.Sprintf("in %s, each in a job of its own, and one comment states them all. To leave one out, take it out of matrix in $1.", listedJobs(planned))
+	where += othersFound(planned, left)
 	// A name that init quotes can hold a dollar sign.
 	where = strings.Replace(strings.ReplaceAll(where, "$", "$$"), "matrix in $$1.", "matrix in $1.", 1)
 	return ownDirectory.ReplaceAllString(shipped, where)
+}
+
+// countedPlans counts all that init found: directories, or plans where one has
+// several environments.
+func countedPlans(planned, left []planJob) string {
+	all := slices.Concat(planned, left)
+	if slices.ContainsFunc(all, func(j planJob) bool { return j.name != "" }) {
+		return fmt.Sprintf("%d plans to make", len(all))
+	}
+	return fmt.Sprintf("%d directories", len(all))
+}
+
+// othersFound says which plans a file init wrote does not make: each one of a few,
+// and of many the directories it plans nothing of.
+func othersFound(planned, left []planJob) string {
+	if len(left) == 0 {
+		return ""
+	}
+	said := fmt.Sprintf(" init found %s and wrote %d.", countedPlans(planned, left), len(planned))
+	if len(left) <= maxPlanJobs {
+		return said + " Add there each other one you want planned: " + listedJobs(left) + "."
+	}
+	said += " Add there each other one you want planned."
+	var none []string
+	for _, job := range left {
+		if !slices.Contains(none, job.directory) && !slices.ContainsFunc(planned, func(of planJob) bool { return of.directory == job.directory }) {
+			none = append(none, job.directory)
+		}
+	}
+	if len(none) > 0 {
+		said += " It plans nothing of " + countedDirectories(none) + "."
+	}
+	return said
 }
 
 // listedDirectories writes directories as a sentence names them.

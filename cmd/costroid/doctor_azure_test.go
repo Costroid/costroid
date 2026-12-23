@@ -21,7 +21,7 @@ func TestDoctorReadsAnAzurePipeline(t *testing.T) {
 		set        [][2]string
 	}{
 		{
-			name: "Terraform", file: "stacks/a/main.tf",
+			name: "Terraform", file: "stacks/-a/main.tf",
 			left: []string{"sets TF_DIRECTORY to infra, which this repository does not hold: set it to your own path"},
 			set:  [][2]string{{"  TF_DIRECTORY: infra\n", "  TF_DIRECTORY: stacks\n"}},
 		},
@@ -46,7 +46,7 @@ func TestDoctorReadsAnAzurePipeline(t *testing.T) {
 		},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			// Of two directories of Terraform, one has a name init does not write.
+			// Of two directories of Terraform, init writes the name of neither.
 			files := map[string]string{c.file: ""}
 			if c.name == "Terraform" {
 				files["stacks/-b/main.tf"] = ""

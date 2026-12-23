@@ -4,6 +4,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/Costroid/costroid/internal/cli"
@@ -112,7 +113,13 @@ func (s *terraformSettings) readTerragrunt(root string, files []string) (clouds 
 			backends = append(backends, string(match[1]))
 		}
 		s.registers = s.registers || ownRegistration.Match(source)
+		for _, match := range readsVariable.FindAllSubmatch(source, -1) {
+			if name := string(match[1]); variableOfRepository.MatchString(name) && !strings.HasPrefix(name, "GITHUB_") && !strings.HasPrefix(name, "CI") && !slices.Contains(ofTheMachine, name) && !slices.Contains(s.reads, name) {
+				s.reads = append(s.reads, name)
+			}
+		}
 	}
+	slices.Sort(s.reads)
 	if len(backends) > 0 {
 		s.state = backends[0]
 	}
@@ -127,6 +134,14 @@ func (s *terraformSettings) readTerragrunt(root string, files []string) (clouds 
 	}
 	return clouds
 }
+
+// readsVariable is a variable of the environment that a file of Terragrunt
+// reads and gives no other value for, and ofTheMachine are the ones every
+// runner has, or that the sign-in sets.
+var (
+	readsVariable = regexp.MustCompile(`\bget_env\(\s*"([^"]+)"\s*\)`)
+	ofTheMachine  = []string{"HOME", "PATH", "PWD", "USER", "AWS_ACCESS_KEY_ID", "AWS_PROFILE", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "ARM_CLIENT_ID", "ARM_CLIENT_SECRET", "ARM_SUBSCRIPTION_ID", "ARM_TENANT_ID", "GOOGLE_CREDENTIALS"}
+)
 
 // isUnit says that a file makes its directory one Terragrunt runs.
 func isUnit(name string) bool {

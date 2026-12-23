@@ -100,7 +100,7 @@ var (
 	// ownSettings is what init says of the settings of a recipe that plans, up to
 	// where it speaks of the credential.
 	ownSettings    = regexp.MustCompile(`^.*? to your own(?: directory)?\.`)
-	signInVariable = regexp.MustCompile(`\$\{\{\s*vars\.(AWS_ROLE_ARN|(?:ARM|AZURE)_(?:CLIENT|TENANT|SUBSCRIPTION)_ID|GOOGLE_WORKLOAD_IDENTITY_PROVIDER)\s*\}\}`)
+	signInVariable = regexp.MustCompile(`(?m)^ +([A-Za-z0-9_]+): \$\{\{\s*vars\.([A-Z0-9_]+)\s*\}\}$`)
 	// tokenHeader words a recipe's header for a sign-in that stores no key.
 	tokenHeader = strings.NewReplacer(
 		"the secrets of the plan step to a credential", "the variables of the plan step to an identity",
@@ -130,8 +130,8 @@ func (s tokenSignIn) at(line *regexp.Regexp, indent, next string) recipeLine {
 
 // tokenLines turn the credential of a recipe that plans into the job's ID
 // token. The lines of a Terraform recipe's settings have written the variables
-// of a cloud that is not AWS already.
-func tokenLines(name, cloud string) []recipeLine {
+// of its clouds already.
+func tokenLines(name string, clouds []string) []recipeLine {
 	const inScript = "          "
 	lines := []recipeLine{
 		{planPermission, "      id-token: write\n    steps:"},
@@ -143,13 +143,20 @@ func tokenLines(name, cloud string) []recipeLine {
 			bicepIdentity.at(bicepSignIn, inScript, `az login --service-principal --username "$$AZURE_CLIENT_ID" --federated-token "$$token" `),
 		)
 	}
-	signIn, ok := tokenSignIns[cloud]
-	if !ok {
-		signIn = awsRole
-		lines = append(lines, recipeLine{planCredential, strings.Join(signIn.envLines(), "\n"+inScript)})
+	if name != initRecipes[githubHost][noAgent] {
+		clouds = []string{"aws"}
+		lines = append(lines, recipeLine{planCredential, strings.ReplaceAll(strings.Join(awsRole.envLines(), "\n"+inScript), "$", "$$")})
+	} else if len(clouds) == 0 {
+		clouds = []string{"aws"}
 	}
-	if signIn.script != "" {
-		lines = append(lines, signIn.at(planScript, inScript, "${2}"))
+	for _, cloud := range clouds {
+		signIn, ok := tokenSignIns[cloud]
+		if !ok {
+			signIn = awsRole
+		}
+		if signIn.script != "" {
+			lines = append(lines, signIn.at(planScript, inScript, "${2}"))
+		}
 	}
 	return lines
 }
@@ -162,11 +169,18 @@ var oidcMay = map[string]string{
 	pulumiRecipe: "can only read",
 }
 
+// googlePriceKey is what init says of the key to Google's prices, where the
+// plan needs no key of the project.
+const googlePriceKey = " COSTROID_GCP_API_KEY opens Google's public price list and nothing in your project: " + cli.Documentation + "/infrastructure#make-a-google-api-key shows how to make one."
+
 // oidcNeeds is what init leaves to the person where the plan signs in with the
 // job's ID token. shipped is what it says of a stored key, of which the part
 // that names the settings stays. recipe is the one of GitHub that plans with
 // the same tool, on both hosts.
-func oidcNeeds(shipped, host, recipe, cloud string) string {
+func oidcNeeds(shipped, host, recipe, cloud string, clouds []string) string {
+	if recipe == "" && len(clouds) > 1 {
+		return oidcNeedsOfSeveral(shipped, host, clouds)
+	}
 	signIn := awsRole
 	if recipe == bicepRecipe {
 		signIn = bicepIdentity
@@ -191,9 +205,44 @@ func oidcNeeds(shipped, host, recipe, cloud string) string {
 	case recipe == pulumiRecipe:
 		said += " PULUMI_ACCESS_TOKEN is still a secret. A preview runs the program of the branch beside it, so use a token that can only preview the stack."
 	case cloud == "google":
-		said += " COSTROID_GCP_API_KEY opens Google's public price list and nothing in your project: " + cli.Documentation + "/infrastructure#make-a-google-api-key shows how to make one."
+		said += googlePriceKey
 	}
 	return ownSettings.FindString(shipped) + said
+}
+
+// oidcNeedsOfSeveral is oidcNeeds for a plan that signs in to several clouds.
+func oidcNeedsOfSeveral(shipped, host string, clouds []string) string {
+	var variables []string
+	for _, cloud := range clouds {
+		signIn, ok := tokenSignIns[cloud]
+		if !ok {
+			signIn = awsRole
+		}
+		variables = append(variables, signIn.variables...)
+	}
+	said := " The Terraform names " + cloudNames(clouds) + "."
+	if host == gitlabHost {
+		if slices.Contains(clouds, "azurerm") {
+			variables = append(variables, "ARM_USE_OIDC")
+		}
+		said += " The job signs in to each with its ID token, so GitLab stores no key of your clouds. Set " + joinNames(variables) + " as CI/CD variables. " + cli.Documentation + "/gitlab-infrastructure#trust-the-jobs-id-token says what each names, and has the commands."
+	} else {
+		said += " The plan signs in to each with the job's ID token, so the repository stores no key of your clouds, and Costroid's step gets no credential. " + joinNames(variables) + " below name identities that trust this repository's pull requests and can only read. " + cli.Documentation + "/infrastructure#sign-in-with-no-stored-key has the commands that make them and set the variables."
+	}
+	if slices.Contains(clouds, "google") {
+		said += googlePriceKey
+	}
+	return ownSettings.FindString(shipped) + said
+}
+
+// cloudNames names clouds as a sentence does.
+func cloudNames(clouds []string) string {
+	names := map[string]string{"aws": "AWS", "azurerm": "Azure", "google": "Google Cloud"}
+	var said []string
+	for _, cloud := range clouds {
+		said = append(said, names[cloud])
+	}
+	return joinNames(said)
 }
 
 // plannedWith is the recipe of GitHub that prices what a template prices as
@@ -215,12 +264,13 @@ func them(names []string) string {
 	return "the variables"
 }
 
-// signInVariables lists the repository variables that name the identity a
-// workflow signs in to a cloud with.
+// signInVariables lists the repository variables that a step reads under their
+// own names: the identity a workflow signs in to a cloud with, and the values
+// its plan asks for.
 func signInVariables(workflow []byte) []string {
 	var names []string
 	for _, match := range signInVariable.FindAllSubmatch(workflow, -1) {
-		if name := string(match[1]); !slices.Contains(names, name) {
+		if name := string(match[2]); strings.EqualFold(string(match[1]), name) && !strings.HasPrefix(name, "COSTROID_") && !slices.Contains(names, name) {
 			names = append(names, name)
 		}
 	}
