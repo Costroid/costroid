@@ -25,6 +25,8 @@ var shownParts = []struct {
 	{docstest.Place{Page: "docs/agents.md", Heading: "Read the pull request's total", Language: "json"}, []string{"lifetime"}, field("lifetime")},
 	{docstest.Place{Page: "docs/infrastructure.md", Heading: "What the comment shows", Language: "json"}, []string{"infrastructure"}, first("estimates")},
 	{docstest.Place{Page: "docs/agents.md", Heading: "Cheaper settings", Language: "json"}, []string{"cheaper-settings"}, field("cheaper_settings")},
+	{docstest.Place{Page: "docs/agents.md", Heading: "Avoidable charges", Language: "json"}, []string{"avoidable-charge"}, field("avoidable_charges")},
+	{docstest.Place{Page: "docs/infrastructure.md", Heading: "Data that a free endpoint carries", Language: "markdown"}, []string{"avoidable-charge"}, nil},
 	{docstest.Place{Page: "docs/infrastructure.md", Heading: "Cheaper settings", Language: "markdown"}, []string{"cheaper-settings"}, nil},
 	{docstest.Place{Page: "docs/infrastructure.md", Heading: "Before you take one", Language: "markdown"}, []string{"cheaper-settings"}, nil},
 	{docstest.Place{Page: "docs/policy.md", Heading: "What a verdict records", Language: "json"}, []string{"fail-shown"}, member("policy")},

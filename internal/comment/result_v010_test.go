@@ -188,8 +188,8 @@ func TestMachineBlockStatesEveryEstimateFigureOrCountsIt(t *testing.T) {
 
 // TestResultWithoutAnEstimateIsWhatItWas holds every golden state that states
 // no estimate, and holds no value only result/v0.11, result/v0.12,
-// result/v0.13, result/v0.14, result/v0.15, result/v0.19, result/v0.20 or
-// result/v0.22 defines, to result/v0.9:
+// result/v0.13, result/v0.14, result/v0.15, result/v0.19, result/v0.20,
+// result/v0.22 or result/v0.23 defines, to result/v0.9:
 // its schema string, no estimates field, and the copied 0.9 schema. A note
 // whose reason is off the closed list states no line, so it states no
 // estimate either. The states of result/v0.21 are read by their own test.
@@ -202,12 +202,12 @@ func TestResultWithoutAnEstimateIsWhatItWas(t *testing.T) {
 	stated := 0
 	for name, input := range states {
 		if len(input.Ledger.Infrastructure.Figures) > 0 || input.estimateUnavailable() != "" {
-			if !addedIn021(input) {
+			if !addedIn021(input) && input.AvoidableCharges == nil {
 				stated++
 			}
 			continue
 		}
-		if holdsP95(input) || holdsPack(input) || holdsReceipt(input) || holdsDemotion(input) || readsARecording(input) || holdsInfrastructureBudget(input) || holdsInfrastructureIncrease(input) || holdsCache(input) || input.Opportunities != nil || input.Reason == NoAgent || addedIn022(input) {
+		if holdsP95(input) || holdsPack(input) || holdsReceipt(input) || holdsDemotion(input) || readsARecording(input) || holdsInfrastructureBudget(input) || holdsInfrastructureIncrease(input) || holdsCache(input) || input.Opportunities != nil || input.Reason == NoAgent || addedIn022(input) || input.AvoidableCharges != nil {
 			continue
 		}
 		for file, object := range machineBlocks(t, input) {
@@ -373,7 +373,13 @@ func blockKeysBefore019() []string {
 // blockKeysBefore021 are Block's JSON keys, sorted, but cheaper_settings,
 // which only result/v0.21 holds.
 func blockKeysBefore021() []string {
-	return slices.DeleteFunc(everyBlockKey(), func(key string) bool { return key == "cheaper_settings" })
+	return slices.DeleteFunc(blockKeysBefore023(), func(key string) bool { return key == "cheaper_settings" })
+}
+
+// blockKeysBefore023 are the keys of Block without avoidable_charges, which only
+// result/v0.23 holds.
+func blockKeysBefore023() []string {
+	return slices.DeleteFunc(everyBlockKey(), func(key string) bool { return key == "avoidable_charges" })
 }
 
 // everyBlockKey are Block's JSON keys, sorted.

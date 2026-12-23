@@ -88,7 +88,5 @@ func readCheaperSettings(notes opportunity.Notes, settings *comment.Config, stde
 			Keeps: rule.Keeps, Down: rule.Down, Now: rule.Now, Product: rule.Product, Support: rule.Support, MadeFrom: rule.MadeFrom, Check: rule.Check,
 		})
 	}
-	return notes.CheaperSettings(rules, func(address string) bool {
-		return settings == nil || settings.CheaperLeftOut(address) || settings.CheaperLeftOut(plan.BlockAddress(address))
-	})
+	return notes.CheaperSettings(rules, cheaperLeftOut(settings))
 }
