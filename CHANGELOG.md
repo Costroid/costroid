@@ -10,6 +10,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - **Move every pin of a repository in one change, and upgrade a service of your own first.** Rows have a new token class, `web_search`. A release up to 1.0.0-alpha.51 refuses a file that holds it: a report job on the old pin exits 125, and an older `costroid serve` answers 422 and stores nothing. This release reads the rows of older ones.
 - A result object whose figure holds a search is `costroid.result/0.22` or later. A reader that accepts only the versions it knows needs it.
 - An estimate has more rows than before, and no other total. A SKU that a change stops using has a row at zero.
+- **A usage file beside your plan is now read.** With no `costroid-usage.yaml` at the repository's root, the action and `costroid infra estimate` read the one in the plan's directory. An estimate that left that file out can change, and a `policy.infrastructure_budget` with it. The log and the comment name the file.
 
 ### What you can now do
 
@@ -23,14 +24,22 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - **See the change at each SKU.** `costroid/sku_monthly_change` on a row says what the change adds or takes away there, so a move from one instance size to another reads as two amounts.
 - **Tell Costroid Platform that a plan has no price or changes no cost.** The figure of an earlier commit no longer stands for it. No new setting, token or scope is needed.
 - **Plan only when the infrastructure changes.** [`docs/infrastructure.md`](docs/infrastructure.md#plan-only-when-the-infrastructure-changes) has a job to paste for GitHub Actions and one for GitLab. It looks at the change itself, so the check still posts and an old figure does not stay.
+- **Plan every directory of a Terraform repository.** `costroid init --agent none` now writes a plan for each directory it finds, up to ten, on GitHub, GitLab, Azure DevOps and Jenkins. One comment states the sum of them, and names the directory beside each resource. [`docs/infrastructure.md`](docs/infrastructure.md#several-directories) shows how to add one by hand.
+- **Plan with no cloud key stored in your repository.** `costroid init --agent none --auth oidc` writes a plan that signs in to AWS, Azure or Google Cloud with the job's own token. [`docs/infrastructure.md`](docs/infrastructure.md#sign-in-with-no-stored-key) has the commands that make each cloud trust it.
+- **Make a credential that can only read.** The guide now has the commands for AWS, Azure and Google Cloud, and [lists what each cloud's reading role leaves out](docs/infrastructure.md#make-a-credential-that-can-only-read).
+- **Plan with OpenTofu.** `costroid init --agent none` sees which of the two a repository runs and writes the plan for it. On GitLab, Azure DevOps and Jenkins the setting is `TERRAFORM_DISTRIBUTION`.
 
 ### Fixed
 
+- On GitLab, Azure DevOps and Jenkins, `costroid init --agent none` named the sign-in of AWS alone. It now names the one of the cloud your Terraform uses.
+- On a network that reaches GitHub and blocks Sigstore, the install script named a mirror as the one way on. It now also names the install by hand, which checks the SHA-256 and no signature.
 - **A very long report left the pull request with no check.** GitHub refuses a comment over 65,536 characters, and a check whose summary or text is over 65,535. A report that would pass that size now shortens its long lists and counts what it left out. The verdict, the total and every figure stay whole. [`docs/agents.md`](docs/agents.md#when-a-report-is-too-long) says what gives way first.
 - `costroid emit-otlp` sent more than one span for a request that reads or writes a cache.
 
 ### Not proven yet
 
+- `--auth oidc` has not signed in to a real account of any cloud. Its steps for AWS and Google Cloud ran against stand-ins on our own machine. The one for Azure has not run.
+- The workflows for several directories and for OpenTofu have not run on GitHub or Azure DevOps. The ones for several directories ran on a real GitLab and a real Jenkins.
 - No plan of a public module met the conditions for the offer of Premium SSD v2, so only our own test plans have shown it.
 - The searches, the change at each SKU and the word that a plan has no price are held to the published `integration/v0.16`. No batch of it has gone to a live platform yet.
 
