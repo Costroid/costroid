@@ -460,7 +460,7 @@ func TestAzureInstallsWhatTheGitLabTemplateDoes(t *testing.T) {
 	}
 	pinned := azureVariables(field(root, "variables"))
 	held := 0
-	for _, job := range append([]string{".costroid-install", ".costroid-plan"}, planJobs...) {
+	for _, job := range append([]string{".costroid-install", ".costroid-plan", ".costroid-terraform"}, planJobs...) {
 		for name, value := range mergeVariables(field(field(gitlab, job), "variables")) {
 			if strings.HasSuffix(name, "_VERSION") || strings.HasSuffix(name, "_SHA256") {
 				held++
@@ -470,7 +470,7 @@ func TestAzureInstallsWhatTheGitLabTemplateDoes(t *testing.T) {
 			}
 		}
 	}
-	if held != 9 {
-		t.Errorf("held %d pins, want 9", held)
+	if held != 11 {
+		t.Errorf("held %d pins, want 11", held)
 	}
 }

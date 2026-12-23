@@ -29,8 +29,9 @@ var (
 	matrixDirectory  = regexp.MustCompile(`(?m)^ +(?:- )?directory: *([^\s#].*?) *$`)
 	matrixList       = regexp.MustCompile(`(?m)^ +directory:\n((?: +(?:- |#).*\n)+)`)
 	matrixListedItem = regexp.MustCompile(`(?m)^ +- *(.*?) *$`)
-	// The same parts of the files for GitLab and Azure Pipelines.
-	gitlabDirectory = regexp.MustCompile(`(?m)^()    # The directory terraform runs in, from the repository's root\..*\n(?:    #.*\n)*    TF_DIRECTORY: .*\n`)
+	// The same parts of the files for GitLab and Azure Pipelines. The directory is
+	// the one variable of GitLab's job, so its block goes with it.
+	gitlabDirectory = regexp.MustCompile(`(?m)^()  variables:\n    # The directory terraform runs in, from the repository's root\..*\n(?:    #.*\n)*    TF_DIRECTORY: .*\n`)
 	gitlabPlanJob   = regexp.MustCompile(`(?m)^(costroid:terraform:\n  extends: .*\n)`)
 	azureDirectory  = regexp.MustCompile(`(?m)^()  # Terraform or OpenTofu: the directory it runs in, .*\n(?:  #.*\n)*  TF_DIRECTORY: .*\n`)
 	azurePlanJob    = regexp.MustCompile(`(?m)^(  - job: plan\n(?:    .*\n)*?    timeoutInMinutes: [0-9]+\n)`)

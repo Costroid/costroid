@@ -9,8 +9,8 @@
 variables:
   # claude, codex or none.
   COSTROID_AGENT: claude
-  # With no agent, what the repository deploys with: terraform, pulumi,
-  # cloudformation or bicep. The job of that name below holds what to set.
+  # With no agent, what the repository deploys with: terraform, terragrunt,
+  # pulumi, cloudformation or bicep. The job of that name below holds what to set.
   COSTROID_PLAN: terraform
   # A bundle costroid prices build wrote, by its path in the repository or the
   # image. Empty, the job builds the prices from the clouds' public price lists.
@@ -161,7 +161,7 @@ costroid:codex:
       costroid run --budget-usd "$COSTROID_BUDGET_USD" --out costroid-rows.jsonl --
       codex exec --sandbox read-only --config otel.log_user_prompt=false "$COSTROID_PROMPT" </dev/null
 
-# With no agent, one of the three jobs below asks what the merge request changes
+# With no agent, one of the jobs below asks what the merge request changes
 # and prices the answer. Your cloud's credential stands in that job alone: set
 # its variables with the environment scope costroid-plan. The answer can hold
 # secrets, and an artifact can be downloaded, so the job writes it outside the
@@ -204,6 +204,7 @@ costroid:codex:
         pulumi) directory=$PULUMI_DIRECTORY project=$PULUMI_STACK ;;
         cloudformation) directory=$(dirname "$TEMPLATE_FILE") project=$STACK_NAME ;;
         bicep) directory=$(dirname "$BICEP_FILE") project=$AZURE_RESOURCE_GROUP ;;
+        terragrunt) directory=. project=. ;;
         *) directory=$TF_DIRECTORY project="$TF_DIRECTORY${TF_WORKSPACE:+ $TF_WORKSPACE}" ;;
       esac
       # With parallel: matrix on the job, each plan keeps rows of its own and says
@@ -223,6 +224,7 @@ costroid:codex:
       fi
       # Only this job's user can read the directory.
       private=$(mktemp -d)
+      plan="$private/plan.json"
       reason=plan_failed
       # Runs when the job's script ends, and when it fails. Costroid starts with
       # the credential's variables unset. A plan that failed fails the job, and
@@ -236,11 +238,11 @@ costroid:codex:
           AZURE_CLIENT_SECRET GOOGLE_CREDENTIALS GOOGLE_APPLICATION_CREDENTIALS \
           PULUMI_ACCESS_TOKEN PULUMI_CONFIG_PASSPHRASE
         export XDG_CACHE_HOME="$CI_PROJECT_DIR/.costroid-prices"
-        if [ -f "$private/plan.json" ]; then
+        if [ -e "$plan" ]; then
           reason=
-          if ! costroid infra estimate --plan "$private/plan.json" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} ${project:+--project "$project"} ${usage:+--usage "$usage"} --out "$rows"; then
+          if ! costroid infra estimate --plan "$plan" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} ${project:+--project "$project"} ${usage:+--usage "$usage"} --out "$rows"; then
             reason=prices_not_built
-            costroid prices build --for-plan "$private/plan.json" --cache-key ${usage:+--usage "$usage"} >/dev/null || reason=plan_unreadable
+            costroid prices build --for-plan "$plan" --cache-key ${usage:+--usage "$usage"} >/dev/null || reason=plan_unreadable
           fi
         fi
         [ -z "$reason" ] || costroid infra estimate --unavailable "$reason" ${project:+--project "$project"} --out "$rows" || status=1
@@ -261,14 +263,9 @@ costroid:codex:
           "$GOOGLE_WORKLOAD_IDENTITY_PROVIDER" "$private/token" >"$GOOGLE_APPLICATION_CREDENTIALS"
       fi
 
-# The plan reads your state, so it holds the resources before the change and
-# after it. It takes no lock and writes no state.
-costroid:terraform:
+.costroid-terraform:
   extends: .costroid-plan
   variables:
-    # The directory terraform runs in, from the repository's root. For several, see
-    # https://docs.costroid.com/gitlab-infrastructure#several-directories.
-    TF_DIRECTORY: infra
     # What plans: terraform, or opentofu. The first takes a tofu where there is no
     # terraform.
     TERRAFORM_DISTRIBUTION: terraform
@@ -278,12 +275,6 @@ costroid:terraform:
     OPENTOFU_VERSION: 1.13.13
     OPENTOFU_SHA256: fd5382d25a14f19fd03c6190407bd1e940492b81cbf72c00a6d0743a0eba7068
     CHECKPOINT_DISABLE: "1"
-  rules:
-    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
-      when: never
-    - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_ID != $CI_MERGE_REQUEST_PROJECT_ID
-      when: never
-    - if: $COSTROID_AGENT == "none" && $COSTROID_PLAN == "terraform"
   script:
     - |
       case "$TERRAFORM_DISTRIBUTION" in
@@ -303,6 +294,24 @@ costroid:terraform:
         unzip -q "$private/$tool.zip" "$tool" -d "$private/bin"
         terraform="$private/bin/$tool"
       fi
+
+# The plan reads your state, so it holds the resources before the change and
+# after it. It takes no lock and writes no state.
+costroid:terraform:
+  extends: .costroid-terraform
+  variables:
+    # The directory terraform runs in, from the repository's root. For several, see
+    # https://docs.costroid.com/gitlab-infrastructure#several-directories.
+    TF_DIRECTORY: infra
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+      when: never
+    - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_ID != $CI_MERGE_REQUEST_PROJECT_ID
+      when: never
+    - if: $COSTROID_AGENT == "none" && $COSTROID_PLAN == "terraform"
+  script:
+    - !reference [.costroid-terraform, script]
+    - |
       export TF_DATA_DIR="$private/terraform"
       cd "$TF_DIRECTORY"
       "$terraform" init -input=false
@@ -311,6 +320,55 @@ costroid:terraform:
       reason=show_failed
       "$terraform" show -json "$private/plan.tfplan" >"$private/show.json"
       mv "$private/show.json" "$private/plan.json"
+
+# Plans every unit the merge request changes and no other. A unit it removes is
+# planned as removed. No unit is applied, and no plan takes a lock.
+# https://docs.costroid.com/infrastructure#terragrunt says more.
+costroid:terragrunt:
+  extends: .costroid-terraform
+  variables:
+    # The whole history, to tell which units the merge request changes.
+    GIT_DEPTH: "0"
+    # Installed when the image does not hold it.
+    TERRAGRUNT_VERSION: 1.2.4
+    TERRAGRUNT_SHA256: 333353b0cf5de257062f8794028f6dafe3c321782776b3ae8462954afa740bf7
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+      when: never
+    - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_ID != $CI_MERGE_REQUEST_PROJECT_ID
+      when: never
+    - if: $COSTROID_AGENT == "none" && $COSTROID_PLAN == "terragrunt"
+  script:
+    - !reference [.costroid-terraform, script]
+    - |
+      terragrunt=$(command -v terragrunt || true)
+      if [ -z "$terragrunt" ]; then
+        terragrunt="$private/terragrunt"
+        curl --fail --silent --show-error --location --proto '=https' --output "$terragrunt" \
+          "https://github.com/gruntwork-io/terragrunt/releases/download/v${TERRAGRUNT_VERSION}/terragrunt_linux_amd64"
+        echo "$TERRAGRUNT_SHA256  $terragrunt" | sha256sum --check --status ||
+          fail "terragrunt $TERRAGRUNT_VERSION does not match its pinned SHA-256"
+        chmod 0755 "$terragrunt"
+      fi
+      # What the merge request starts from. Where GitLab tests the merged result,
+      # that is the target branch.
+      base=$CI_MERGE_REQUEST_DIFF_BASE_SHA
+      case ${CI_MERGE_REQUEST_EVENT_TYPE:-} in
+        merged_result | merge_train) base=$(git rev-parse HEAD^1) ;;
+      esac
+      git cat-file -e "$base^{commit}" 2>/dev/null ||
+        fail "the clone does not hold $base, where the merge request starts: set GIT_DEPTH to 0"
+      failed=0
+      # The changes stay out of the log, which members can read. Errors reach it.
+      TG_TF_PATH=$terraform TG_DOWNLOAD_DIR="$private/units" "$terragrunt" run --all --non-interactive \
+        --log-level error --tf-forward-stdout \
+        --filter "[$base...HEAD]" --filter-allow-destroy \
+        --json-out-dir "$private/plans" \
+        --report-file "$private/plans/units.json" --report-format json \
+        -- plan -input=false -lock=false >/dev/null || failed=$?
+      # Where a unit fails, the others are priced and the note names it.
+      [ ! -s "$private/plans/units.json" ] || plan="$private/plans"
+      exit "$failed"
 
 # A preview holds the resources before the change and after it, and changes
 # nothing. It runs the program of the branch beside the credential, so give the
@@ -460,6 +518,8 @@ costroid:ingest:
       optional: true
     - job: costroid:terraform
       optional: true
+    - job: costroid:terragrunt
+      optional: true
     - job: costroid:pulumi
       optional: true
     - job: costroid:cloudformation
@@ -507,6 +567,8 @@ costroid:report:
     - job: costroid:codex
       optional: true
     - job: costroid:terraform
+      optional: true
+    - job: costroid:terragrunt
       optional: true
     - job: costroid:pulumi
       optional: true
@@ -596,6 +658,8 @@ costroid:export:
     - job: costroid:codex
       optional: true
     - job: costroid:terraform
+      optional: true
+    - job: costroid:terragrunt
       optional: true
     - job: costroid:pulumi
       optional: true

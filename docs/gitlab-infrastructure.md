@@ -53,11 +53,12 @@ Then set the CI/CD variable `COSTROID_GATE` to `true`, so a change over the limi
 
 ## Price your own repository
 
-`COSTROID_PLAN` names what the repository deploys with, and each value has a job of its own. `costroid init` sets it from the files it finds: `terraform` where there are any `.tf` files, then `pulumi`, `bicep` and `cloudformation`.
+`COSTROID_PLAN` names what the repository deploys with, and each value has a job of its own. `costroid init` sets it from the files it finds: `terragrunt` where there is a `terragrunt.hcl`, `terraform` where there are any `.tf` files, then `pulumi`, `bicep` and `cloudformation`.
 
 | `COSTROID_PLAN` | The job | Set in it |
 | --------------- | ------- | --------- |
 | `terraform` | `costroid:terraform` | `TF_DIRECTORY`, the directory you run `terraform` in. `init` sets it, or [a matrix of several](#several-directories) |
+| `terragrunt` | `costroid:terragrunt` | Nothing. It plans every unit the merge request changes |
 | `pulumi` | `costroid:pulumi` | `PULUMI_DIRECTORY`, and `PULUMI_STACK` as `organization/project/stack` |
 | `cloudformation` | `costroid:cloudformation` | `TEMPLATE_FILE`, `STACK_NAME` and `AWS_REGION` |
 | `bicep` | `costroid:bicep` | `BICEP_FILE`, `BICEP_PARAMETERS` and `AZURE_RESOURCE_GROUP` |
@@ -76,6 +77,7 @@ costroid:terraform:
 If your `.gitlab-ci.yml` lists its own `stages` without `test`, set `stage` on `.costroid-plan` and on `.costroid-agent` to one of yours in the same way. GitLab checks the stage of every job in the template, those that never run for you included.
 
 - **Terraform.** The job installs the Terraform it pins, or uses the `terraform` or `tofu` your image holds. Name such an image in `COSTROID_JOB_IMAGE`. Where your repository runs OpenTofu, `init` sets `TERRAFORM_DISTRIBUTION` to `opentofu`, and the job takes `tofu` alone: the one in the image, or the one it pins. The plan runs with `-lock=false`, so it takes no lock and writes no state.
+- **Terragrunt.** One job plans the units that differ from where the merge request starts, and those it removes. One note states the sum of them all, and where several change its table names the unit beside each resource. The job installs the Terragrunt it pins, or uses the `terragrunt` your image holds, and runs the tool the bullet above describes. It fetches the whole history, with `GIT_DEPTH: "0"`, to tell what changed. [The guide's part on Terragrunt](infrastructure.md#terragrunt) has the command, and says what a unit that fails does.
 - **Pulumi.** The job runs `pulumi install` and then `pulumi preview`, in Pulumi's image for TypeScript and JavaScript. For another language, name [Pulumi's image for it](https://hub.docker.com/u/pulumi), such as `pulumi/pulumi-python`, in `COSTROID_PLAN_IMAGE`, pinned by its digest.
 - **CloudFormation.** The job makes a change set, reads it and deletes it. [The guide's notes](infrastructure.md#price-a-cloudformation-stack-on-each-pull-request) on new stacks, parameters and large templates hold here too. For SAM or the CDK, build the template in a job of its own with no credential, keep it as that job's artifact, and add that job to `needs` of `costroid:cloudformation`.
 - **Bicep.** With no parameters file, take out the line that builds it and the `--parameters` line. For ARM templates, take out both `build` lines and name your own files.
@@ -212,7 +214,7 @@ Where you cannot change that setting, store the secret.
 
 | Job | Holds | Can change |
 | --- | ----- | ---------- |
-| The plan's: `costroid:terraform`, `costroid:pulumi`, `costroid:cloudformation` or `costroid:bicep` | The repository, the cloud's credential and the ID token | What the credential allows: nothing, when it can only read. The CloudFormation job makes and deletes its change set |
+| The plan's: `costroid:terraform`, `costroid:terragrunt`, `costroid:pulumi`, `costroid:cloudformation` or `costroid:bicep` | The repository, the cloud's credential and the ID token | What the credential allows: nothing, when it can only read. The CloudFormation job makes and deletes its change set |
 | `costroid:report` | `COSTROID_GITLAB_TOKEN` and the plan job's rows. No repository and no cloud credential | Costroid's note. [`docs/permissions.md`](permissions.md#gitlab-ciyml) lists each call |
 | `costroid:ingest` | The rows. It runs only when you set `COSTROID_INGEST_URL` | Nothing in GitLab |
 | `costroid:export` | The rows and `COSTROID_PLATFORM_TOKEN`. It runs only when you set `COSTROID_PLATFORM_URL` | Nothing in GitLab |
@@ -292,7 +294,8 @@ The jobs download more than Costroid. Each host has a setting that names your ow
 | ---- | ------------ | --------------------- |
 | Docker Hub, and `mcr.microsoft.com` for Bicep | The runner, for the image | `COSTROID_JOB_IMAGE`, and `COSTROID_PLAN_IMAGE` for Pulumi, CloudFormation and Bicep |
 | `github.com`, `release-assets.githubusercontent.com`, `tuf-repo-cdn.sigstore.dev` | Every job, to install Costroid | `COSTROID_MIRROR`, as [`docs/mirror.md`](mirror.md) shows |
-| `releases.hashicorp.com`, or `github.com` and `release-assets.githubusercontent.com` for OpenTofu | `costroid:terraform`, for the tool itself | An image that holds `terraform` or `tofu` |
+| `releases.hashicorp.com`, or `github.com` and `release-assets.githubusercontent.com` for OpenTofu | `costroid:terraform` and `costroid:terragrunt`, for the tool itself | An image that holds `terraform` or `tofu` |
+| `github.com` and `release-assets.githubusercontent.com` | `costroid:terragrunt`, for Terragrunt | An image that holds `terragrunt` |
 | `registry.terraform.io` and `releases.hashicorp.com`, or `registry.opentofu.org` and `github.com` | `init`, for providers and modules | A [provider mirror](https://developer.hashicorp.com/terraform/cli/config/config-file#provider-installation), in a file that `TF_CLI_CONFIG_FILE` names |
 | `registry.npmjs.org`, or your language's own, and `get.pulumi.com` | `pulumi install`, for packages and providers | Your package registry, and an image that holds the providers |
 | `api.pulumi.com` | `costroid:pulumi`, for the state | `PULUMI_BACKEND_URL` |

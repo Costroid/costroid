@@ -245,8 +245,12 @@ var templatePlans = map[string]string{
 	pulumiRecipe: "pulumi",
 }
 
-// terraformPlan is the plan those two price in any other repository.
-const terraformPlan = "terraform"
+// The plans those two price in any other repository: Terraform's own, and that
+// of Terragrunt where it runs Terraform.
+const (
+	terraformPlan  = "terraform"
+	terragruntPlan = "terragrunt"
+)
 
 // sdkProgram is the program an SDK recipe runs, and sdkLockFile the lock file
 // npm ci installs its packages from, each from the repository's root.
@@ -1039,6 +1043,9 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 			flags.terraform = findTerraform(repo.root)
 			flags.directory = flags.terraform.directory()
 			flags.settings = readPlan(repo.root, flags.terraform)
+			if flags.host != githubHost && flags.terraform.terragrunt {
+				flags.plan = terragruntPlan
+			}
 			if flags.host == githubHost && len(flags.terraform.modules) > 0 {
 				// With no remote, the modules named with an SSH address still
 				// need the token.
@@ -1613,13 +1620,13 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 	}
 	commands := repo.climb()
 	if flags.host == gitlabHost && flags.agent == noAgent {
-		needs := cmp.Or(planSignIns[flags.settings.cloud].gitlabNeeds, gitlabPlanNeeds[flags.plan])
+		needs := cmp.Or(planSignIns[flags.settings.cloud].gitlabNeeds, gitlabPlanNeeds[flags.plan], gitlabPlanNeeds[terraformPlan])
 		if flags.auth == oidcAuth {
 			needs = oidcNeeds(needs, gitlabHost, plannedWith(flags.plan), flags.settings.cloud)
 		}
 		fmt.Fprint(said, "\n"+wrap(flags.terraform.needsOf(needs), usageWidth)+"\n"+wrap(gitlabPlanToken, usageWidth))
 	} else if flags.host == azureHost {
-		fmt.Fprint(said, "\n"+wrap(flags.terraform.needsOf(azurePlanNeeds[flags.plan]), usageWidth)+"\n"+wrap(azureCredential, usageWidth))
+		fmt.Fprint(said, "\n"+wrap(flags.terraform.needsOf(cmp.Or(azurePlanNeeds[flags.plan], azurePlanNeeds[terraformPlan])), usageWidth)+"\n"+wrap(azureCredential, usageWidth))
 	} else if flags.host == gitlabHost {
 		fmt.Fprint(said, "\n"+wrap(fmt.Sprintf("Set %s as a CI/CD variable scoped to the environment costroid-agent, and COSTROID_GITLAB_TOKEN scoped to costroid-report. https://docs.costroid.com/recipes#give-the-report-a-token says which token. Every merge request needs the label %s.", gitlabKeys[flags.agent], agentLabel), usageWidth))
 	} else {
