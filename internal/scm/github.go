@@ -845,6 +845,25 @@ func (g *GitHub) BranchesAt(ctx context.Context, sha string) ([]string, error) {
 	return branches, nil
 }
 
+// Holds compares the two commits. commit is in head's history when it is no
+// commit ahead of it. The second page of the answer states the same counts as
+// the first and leaves out the files.
+func (g *GitHub) Holds(ctx context.Context, head, commit string) (bool, error) {
+	if !vcs.IsCommit(head) || !vcs.IsCommit(commit) {
+		return false, errors.New("scm: a commit to compare is not a full SHA")
+	}
+	var answer struct {
+		AheadBy *int `json:"ahead_by"`
+	}
+	if err := g.do(ctx, http.MethodGet, g.repo("/compare/"+head+"..."+commit+"?per_page=1&page=2"), nil, &answer); err != nil {
+		return false, err
+	}
+	if answer.AheadBy == nil || *answer.AheadBy < 0 {
+		return false, errors.New("scm: the comparison does not say how far ahead the commit is")
+	}
+	return *answer.AheadBy == 0, nil
+}
+
 // ReadFile reads one file through the contents API. The path is escaped
 // segment by segment, so a file in a directory is asked for as the API names
 // it, with each / kept.

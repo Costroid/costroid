@@ -187,6 +187,7 @@ func walks() map[string]func(context.Context, *walker) {
 		"scm.GitHub.OpenPullsFrom": gh(`[]`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.OpenPullsFrom(ctx, "octocat", "feature") }),
 		"scm.GitHub.MergedPullsAt": gh(`[]`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.MergedPullsAt(ctx, walkCommit) }),
 		"scm.GitHub.BranchesAt":    gh(`[]`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.BranchesAt(ctx, walkCommit) }),
+		"scm.GitHub.Holds":         gh(`{}`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.Holds(ctx, walkCommit, walkCommit) }),
 		"scm.GitHub.ReadFile":      gh(`{}`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.ReadFile(ctx, "policy/costroid.rego", "main") }),
 		"scm.GitHub.Visibility":    gh(`{}`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.Visibility(ctx) }),
 		"scm.GitHub.PullRequest":   gh(`{}`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.PullRequest(ctx, 3) }),

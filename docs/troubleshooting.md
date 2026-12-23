@@ -519,7 +519,12 @@ The action's `agent-result` input passes the agent job's result to the report, a
 | `costroid: not posted: whether <person> may write to the repository could not be read: <error>` | GitHub did not say which role the person has, so the run does not count. GitHub answers 404 for an account that is no person's | Run the job again. `<error>` is GitHub's answer |
 | `costroid: not posted: the run left no rows, so the check and the comment on the pull request stay as they are` | A comment or a review started the workflow and no agent that Costroid reads, as most comments do | None. If an agent ran, look at its `read` step in the job's log |
 | `costroid: not posted: what an earlier report said of this commit could not be read: <error>` | A comment or a review started the run. It must not clear a check that failed, and GitHub did not say what the checks of the commit hold, or a later release of Costroid wrote the newest | Run the job again. If the error names a schema, have the workflow on the default branch install the same release |
-| `costroid: not posted: the comment is on an issue, and report posts on a pull request` | GitHub sends the same event for both | None |
+| `costroid: not posted: a run that an issue starts is reported on the branch its agent made, and agent-branch names none` | The run made no branch, or the `report` job is not told of it | None for a run that only answers. Otherwise hand the branch on, as [A run that an issue starts](existing-workflow.md#a-run-that-an-issue-starts) shows |
+| `costroid: not posted: the run left no rows, so there is nothing to report on its branch` | The issue, or the comment on it, started no agent | None |
+| `costroid: not posted: agent-branch <name> is no branch of this repository` | The action deletes a branch that got no commit, or somebody deleted it | None |
+| `costroid: not posted: agent-branch <name> is the default branch, and a run that an issue starts is reported on a branch of its own` | The agent works on the default branch itself | Have it make a branch for each issue |
+| `costroid: not posted: the default branch holds the head of <name>, so the run left no commit of its own` | The agent made the branch and pushed no commit, or the branch is merged | None |
+| `costroid: not posted: the head of <name> has a costroid check already` | Another run reported the same commit | None. The first check stays |
 | `costroid: not posted: no head commit: GITHUB_SHA and the event file name none` | The job is not on a commit Costroid can post to | Run the recipe on `pull_request` |
 | `costroid: not posted: this pipeline is for a fork's merge request` | GitLab ran the job for a fork | None. Forks get no note |
 | `costroid: not posted: this build is for a fork's pull request` | Azure Pipelines ran the job for a fork. | None. [A fork gets no comment](azure-devops.md#a-pull-request-from-a-fork) |
@@ -847,7 +852,7 @@ With `COSTROID_PLATFORM_URL` set in the shell, `doctor` asks Costroid Platform f
 | | `warn: <installation> was bound to tenant <tenant> and is <status>, so Costroid Platform refuses its rows with INSTALLATION_NOT_BOUND` | The same |
 | | `ok: tenant <tenant> also holds owner <owner> through the GitHub App installation <id>, proven at <time>` | Nothing for the App. Rows the recipes send name `github-owner:`, which only a job's proof binds, so the line above it is the one that decides whether they are taken |
 | | `warn: doctor did not read the binding, because it could not name the repository's owner: <error>` | Run `doctor` where `gh` can read the repository, or as a step of the connect job. On GitLab, `doctor` reads the owner only in a CI job |
-| The event, with `--ci` | `warn: the event is <event>, and costroid report posts only on pull_request, and on a comment or a review on a pull request` | Run the report job on one of them |
+| The event, with `--ci` | `warn: the event is <event>, and costroid report posts only on pull_request, on a comment or a review on a pull request, and for a run that an issue starts` | Run the report job on one of them |
 | The head, with `--ci` | `warn: the pull request's head is the fork <repository>, which receives no secrets and cannot post the check` | Add [`recipes/github-follow-up.yml`](../recipes/github-follow-up.yml), which posts the check from your repository |
 | The job, with `--ci` | `warn: job <job> of <file> declares no permissions, so it holds the repository's default token` | Declare the permissions the job needs, as the recipes do |
 

@@ -34,6 +34,12 @@ on:
           workflow runs no agent.
         type: string
         default: ""
+      agent-branch:
+        description: >-
+          The branch the agent made in a run that an issue starts, as the agent's job hands on
+          claude-code-action's output branch_name.
+        type: string
+        default: ""
       plan-result:
         description: >-
           The result of the job whose steps set infrastructure-project, as needs.<job>.result
@@ -90,6 +96,7 @@ jobs:
           stage: report
           release-commit: ${{ job.workflow_sha }}
           agent-result: ${{ inputs.agent-result }}
+          agent-branch: ${{ inputs.agent-branch }}
           plan-result: ${{ inputs.plan-result }}
           budget-usd: ${{ inputs.budget-usd }}
           post-review: ${{ inputs.post-review }}

@@ -170,8 +170,9 @@ The optional `OTEL_RESOURCE_ATTRIBUTES` line goes on your Codex step in the same
 | `issue_comment` | A comment under a pull request, such as `@claude add a test` |
 | `pull_request_review_comment` | A comment on a line of its change |
 | `pull_request_review` | A review |
+| `issues`, and `issue_comment` on an issue | An issue that a person opens, assigns or labels, or a comment on one. [A run that an issue starts](#a-run-that-an-issue-starts) has more |
 
-The last three come from a person who writes on the pull request, so the report treats them in its own way:
+The second, third and fourth come from a person who writes on the pull request, so the report treats them in its own way:
 
 - **Who counts.** Anyone can comment on a public repository. The report asks GitHub whether the person who started the run may write to the repository. If not, or if GitHub does not answer, it posts nothing and says why in the job's log.
 - **Which commit.** The event names no commit, or an older one, and the agent may have pushed since. The report asks GitHub for the pull request's head when it posts, and puts the check there. It never checks that commit out.
@@ -187,11 +188,32 @@ When GitHub does not say what the earlier check concluded, nothing is posted, so
 
 A comment starts your workflow as the default branch has it. So merge the patch first, and the next comment shows a figure. `costroid init --existing` says so.
 
-A run that an issue starts has no pull request yet, so it is not reported. Neither is a run on any other event: `report` posts nothing there, and one line says why. `costroid lint` judges those workflows too.
+A run on any other event is not reported: `report` posts nothing there, and one line says why. `costroid lint` judges those workflows too.
 
 Where a comment or a review can start your workflow, the patch's report job runs on those events too, and only when your agent's job ran. So a comment that starts no agent starts no report job either.
 
 A fork's pull request receives no secrets on `pull_request`, so your Claude step has no key there, and the fork's token cannot post the check. [`recipes/github-follow-up.yml`](../recipes/github-follow-up.yml) posts it from your repository. It watches the workflow named `costroid`, so put your workflow's `name` in its `workflows:` list. [`docs/recipes.md`](recipes.md#a-forks-pull-request) says more.
+
+## A run that an issue starts
+
+Somebody writes `@claude` on an issue. The action makes a branch, pushes to it and answers with a link that opens a pull request. No pull request exists while the run goes on, so there is none to comment on.
+
+The report puts the check on the branch's newest commit. GitHub keeps a check with its commit, so the pull request has the check when somebody opens it. The first report on the pull request writes the comment, and its total counts the issue's run.
+
+Two lines hand the branch on, and `costroid init github --existing` writes both where an issue can start your workflow:
+
+- In your agent's job: `agent-branch: ${{ steps.claude.outputs.branch_name }}` under `outputs`.
+- In the `report` job: `agent-branch: ${{ needs.review.outputs.agent-branch }}` beside `agent-result`.
+
+The rules of a comment on a pull request hold here too: the person who started the run must be able to write to the repository, and `costroid.yml` comes from the default branch. The run's own budget is judged on the branch. The pull request's budget is judged by the first report on the pull request, which judges its own run and not the issue's: a failed check on the branch's commit gives way to it.
+
+Nothing is posted, and one line in the log says why, when:
+
+- the run made no branch, or a branch with no commit of its own;
+- the branch is the default branch, or is not in this repository;
+- the commit has a `costroid` check already, so no run lays its check over another's.
+
+A run that only answers on the issue belongs to no pull request. Its cost is in the job's summary and in the `costroid-rows` artifact. `openai/codex-action` makes no branch, so the patch hands none on there.
 
 ## Add a Terraform plan
 

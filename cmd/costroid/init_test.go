@@ -1643,7 +1643,7 @@ func TestInitExistingReportsOnTheEventsThatStartTheWorkflow(t *testing.T) {
 	if !strings.Contains(mentionWorkflow, onPullRequest) {
 		t.Fatal("mentionWorkflow no longer holds the on block this test rewrites")
 	}
-	written := reportCondition([]byte(mentionWorkflow), "claude")
+	written, reviewed := reportCondition([]byte(mentionWorkflow), "claude", true), reportCondition([]byte(mentionWorkflow), "claude", false)
 	if written == pullRequestOnly || !strings.Contains(written, "needs.claude.result != 'skipped'") {
 		t.Fatalf("the condition of a workflow a comment starts reads %s", written)
 	}
@@ -1651,12 +1651,12 @@ func TestInitExistingReportsOnTheEventsThatStartTheWorkflow(t *testing.T) {
 		label, on, condition string
 		notes                []string
 	}{
-		{"comments, issues and a pull request", onPullRequest, written, []string{issueRuns}},
-		{"comments and issues", "on:\n  issue_comment:\n    types: [created]\n  issues:\n    types: [opened]\n", written, []string{defaultBranchRuns, issueRuns}},
-		{"a list of comments and reviews", "on: [issue_comment, pull_request_review]\n", written, []string{defaultBranchRuns}},
-		{"a list with a pull request", "on: [issue_comment, pull_request]\n", written, nil},
-		{"a review alone", "on: pull_request_review\n", written, []string{defaultBranchRuns}},
-		{"issues alone", "on: issues\n", pullRequestOnly, []string{noPullRequestEvent}},
+		{"comments, issues and a pull request", onPullRequest, written, []string{issueBranchRuns}},
+		{"comments and issues", "on:\n  issue_comment:\n    types: [created]\n  issues:\n    types: [opened]\n", written, []string{defaultBranchRuns, issueBranchRuns}},
+		{"a list of comments and reviews", "on: [issue_comment, pull_request_review]\n", written, []string{defaultBranchRuns, issueBranchRuns}},
+		{"a list with a pull request", "on: [issue_comment, pull_request]\n", written, []string{issueBranchRuns}},
+		{"a review alone", "on: pull_request_review\n", reviewed, []string{defaultBranchRuns}},
+		{"issues alone", "on: issues\n", "always() && (github.event_name == 'pull_request' || needs.claude.outputs.agent-branch)", []string{issueBranchRuns}},
 		{"pull_request_target alone", "on:\n  pull_request_target:\n", pullRequestOnly, []string{noPullRequestEvent}},
 		{"a pull request alone", "on: pull_request\n", pullRequestOnly, nil},
 		{"called by another workflow", "on:\n  workflow_call:\n", pullRequestOnly, nil},
@@ -1670,7 +1670,7 @@ func TestInitExistingReportsOnTheEventsThatStartTheWorkflow(t *testing.T) {
 				t.Fatalf("exit %d, stderr %q, patch:\n%s", code, stderr, patch)
 			}
 			flat := strings.Join(strings.Fields(stderr), " ")
-			for _, note := range []string{noPullRequestEvent, defaultBranchRuns, issueRuns} {
+			for _, note := range []string{noPullRequestEvent, defaultBranchRuns, issueRuns, issueBranchRuns} {
 				if says, want := strings.Contains(flat, note), slices.Contains(test.notes, note); says != want {
 					t.Errorf("the note %q is there: %t, want %t:\n%s", note, says, want, stderr)
 				}
@@ -1734,9 +1734,9 @@ func TestInitAuthSubscriptionWritesTheOAuthRecipe(t *testing.T) {
 
 // The report job runs on what starts the agent on a pull request, and on
 // nothing else.
-func TestExistingReportJobRunsOnlyOnPullRequests(t *testing.T) {
+func TestExistingReportJobRunsWhereReportPosts(t *testing.T) {
 	for _, test := range []struct{ label, workflow, job, condition string }{
-		{"claude-code-action on mentions", mentionWorkflow, "claude", "always() && (github.event_name == 'pull_request' || needs.claude.result != 'skipped' && (github.event.issue.pull_request || startsWith(github.event_name, 'pull_request_review')))"},
+		{"claude-code-action on mentions", mentionWorkflow, "claude", "always() && (github.event_name == 'pull_request' || needs.claude.result != 'skipped' && (github.event.issue.pull_request || needs.claude.outputs.agent-branch || startsWith(github.event_name, 'pull_request_review')))"},
 		{"claude-code-action", existingReview, "review", "always() && github.event_name == 'pull_request'"},
 		{"codex-action", existingCodexReview, "review", "always() && github.event_name == 'pull_request'"},
 	} {

@@ -2058,6 +2058,9 @@ type workflowPatch struct {
 	edits     []edit
 	note      string
 	appSignIn bool
+	// onBranch says the agent's job hands on the branch it makes for an issue,
+	// and the report job reads it.
+	onBranch bool
 }
 
 // addInputs adds post-review after a block's stage line when postReview is
@@ -2122,7 +2125,11 @@ func printExistingPatch(repo repository, flags initFlags, release pin, recipes f
 		cli.Say(stderr, "costroid: %s exists, and init left it as it is\n", connectWorkflow)
 	}
 	said := cli.Notes(stderr)
-	text := "Apply it from the repository's root with git apply. Your job keeps the permissions it has, and the read step asks for nothing more. The report job holds checks: write and pull-requests: write, runs on pull requests alone, and runs nothing the pull request wrote. https://docs.costroid.com/existing-workflow says more."
+	runsOn := "on pull requests alone"
+	if patch.onBranch {
+		runsOn = "on pull requests and on the branch Claude makes for an issue"
+	}
+	text := fmt.Sprintf("Apply it from the repository's root with git apply. Your job keeps the permissions it has, and the read step asks for nothing more. The report job holds checks: write and pull-requests: write, runs %s, and runs nothing the pull request wrote. https://docs.costroid.com/existing-workflow says more.", runsOn)
 	if patch.note != "" {
 		text += " " + patch.note
 	}
@@ -2133,7 +2140,7 @@ func printExistingPatch(repo repository, flags initFlags, release pin, recipes f
 	if other, err := reportingWorkflow(repo.root, shown); err == nil && other != "" && !reportsAgent(repo.file(filepath.FromSlash(other))) {
 		fmt.Fprint(said, "\n"+wrap(fmt.Sprintf(twoReports, other), usageWidth))
 	}
-	for _, note := range eventNotes(source, patch.appSignIn) {
+	for _, note := range eventNotes(source, patch.appSignIn, patch.onBranch) {
 		fmt.Fprint(said, "\n"+wrap(note, usageWidth))
 	}
 	if flags.platformURL != "" {
@@ -2259,11 +2266,23 @@ func existingEdits(source []byte, lines []string, release pin, flags initFlags) 
 		added = append(added, addInputs(readStep(dash, unit, stepID, release), flags.postReview, "execution-file:", readCap)...)
 	}
 	var report []string
-	condition := reportCondition(source, step.jobKey.Value)
+	if step.action.uses == claudeCodeAction && startsOnIssue(source) {
+		var output edit
+		if output, patch.onBranch = handsOnBranch(lines, step, unit, stepID); patch.onBranch {
+			patch.edits = append(patch.edits, output)
+		}
+	}
+	condition := reportCondition(source, step.jobKey.Value, patch.onBranch)
 	if flags.reportWorkflow {
 		report = reportCall(jobIndent, unit, reportName, step.jobKey.Value, condition, release, flags.postReview, reportCap)
 	} else {
 		report = addInputs(reportJob(jobIndent, unit, reportName, step.jobKey.Value, condition, release), flags.postReview, "stage: report", reportCap)
+	}
+	if patch.onBranch {
+		// The agent's result is the last input of both forms.
+		last := report[len(report)-1]
+		indent := last[:len(last)-len(strings.TrimLeft(last, " "))]
+		report = append(report, indent+agentBranchInput+": ${{ needs."+step.jobKey.Value+".outputs."+agentBranchInput+" }}")
 	}
 	jobsAdded := append([]string{""}, report...)
 	if flags.platformURL != "" {

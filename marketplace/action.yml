@@ -114,6 +114,14 @@ inputs:
       rows. none says the workflow runs no agent, so the report opens with the infrastructure
       estimate. Empty tells the report nothing.
     default: ""
+  agent-branch:
+    description: >-
+      For stage report, the branch the agent made in a run that an issue starts, as the agent's
+      job hands on claude-code-action's output branch_name. No pull request exists yet, so the
+      report puts the check on the branch's newest commit, and the pull request that somebody
+      opens from it has the check already. A run on a pull request does not read it. Empty
+      reports no run that an issue starts.
+    default: ""
   ingest-url:
     description: The ledger's rows endpoint.
     default: ""
@@ -302,6 +310,7 @@ runs:
         credential: ${{ inputs.credential }}
         github-token: ${{ inputs.github-token }}
         agent-result: ${{ inputs.agent-result }}
+        agent-branch: ${{ inputs.agent-branch }}
         ingest-url: ${{ inputs.ingest-url }}
         ingest-audience: ${{ inputs.ingest-audience }}
         platform-url: ${{ inputs.platform-url }}

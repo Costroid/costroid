@@ -255,7 +255,7 @@ func TestAJobWithoutATokenOrARepositoryExitsZeroAndSaysSo(t *testing.T) {
 // TestReportPostsOnAPullRequestsEventsAlone: report_comment_test.go has the
 // events of a person who writes on a pull request.
 func TestReportPostsOnAPullRequestsEventsAlone(t *testing.T) {
-	for _, event := range []string{"push", "schedule", "workflow_dispatch", "pull_request_target", "issues", "workflow_run", ""} {
+	for _, event := range []string{"push", "schedule", "workflow_dispatch", "pull_request_target", "discussion", "workflow_run", ""} {
 		t.Run(event, func(t *testing.T) {
 			stub := reportEnvironment(t, pullRequestEvent())
 			t.Setenv("GITHUB_EVENT_NAME", event)

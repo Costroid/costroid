@@ -30,8 +30,6 @@ func writtenEvent(t *testing.T, name, person string) string {
 	case "issue_comment":
 		event["issue"] = map[string]any{"number": 7, "body": "Adds a queue.", "pull_request": map[string]string{"url": "https://api.github.com/repos/example/widgets/pulls/7"}}
 		event["comment"] = map[string]any{"body": "@claude add a test", "user": map[string]string{"login": person}}
-	case "issues":
-		event["issue"] = map[string]any{"number": 8}
 	default:
 		event["pull_request"] = pull
 	}
@@ -119,13 +117,6 @@ func TestReportOnACommentPostsNothing(t *testing.T) {
 			}
 		})
 	}
-	t.Run("an issue", func(t *testing.T) {
-		stub := reportEnvironment(t, strings.Replace(writtenEvent(t, "issue_comment", "dana"), `"pull_request"`, `"other"`, 1))
-		t.Setenv("GITHUB_EVENT_NAME", "issue_comment")
-		if code, _, stderr := execute(t, "report", "--rows", realRows); code != 0 || len(stub.Requests) != 0 || !strings.Contains(stderr, "costroid: not posted: the comment is on an issue, and report posts on a pull request") {
-			t.Errorf("exit %d, requests %v: %s", code, stub.Requests, stderr)
-		}
-	})
 }
 
 // A fork's pull request is reported when a person who may write comments under

@@ -30,7 +30,6 @@ func isWrittenEvent(name string) bool {
 }
 
 var (
-	errCommentOnIssue = errors.New("the comment is on an issue, and report posts on a pull request")
 	errCommentNoRows  = errors.New("the run left no rows, so the check and the comment on the pull request stay as they are")
 	errCommentFork    = errors.New("a review on a fork's pull request runs with a read-only token, so it cannot post the check")
 	errCommentUnnamed = errors.New("the event names no pull request, or nobody who started it")
@@ -47,6 +46,8 @@ type writtenPull struct {
 	// fallback is the commit costroid.yml is read at when the default branch's
 	// head cannot be.
 	fallback string
+	// onIssue says that the person wrote on an issue, which has no pull request.
+	onIssue bool
 }
 
 func readWrittenPull(eventName, path string) (writtenPull, error) {
@@ -76,10 +77,11 @@ func readWrittenPull(eventName, path string) (writtenPull, error) {
 		return writtenPull{}, fmt.Errorf("read the event file: %w", err)
 	}
 	pull, fallback := event.PullRequest, ""
-	if eventName == underEvent {
-		if event.Issue != nil && event.Issue.PullRequest == nil {
-			return writtenPull{}, errCommentOnIssue
-		}
+	onIssue := event.Issue != nil && event.Issue.PullRequest == nil && (eventName == underEvent || eventName == issueEvent)
+	if onIssue && event.Sender.Login != "" {
+		return writtenPull{actor: event.Sender.Login, defaultBranch: event.Repository.DefaultBranch, onIssue: true}, nil
+	}
+	if eventName == underEvent || eventName == issueEvent {
 		// GitHub runs this event on the default branch's last commit.
 		pull, fallback = event.Issue, os.Getenv("GITHUB_SHA")
 	} else if pull != nil {
@@ -126,12 +128,8 @@ func bindWrittenPull(ctx context.Context, reporter scm.Reporter, eventName strin
 	}
 	ctx, cancel := context.WithTimeout(ctx, settingsTimeout)
 	defer cancel()
-	writes, err := host.CanWrite(ctx, written.actor)
-	if err != nil {
-		return pullContext{}, fmt.Errorf("whether %s may write to the repository could not be read: %w", written.actor, err)
-	}
-	if !writes {
-		return pullContext{}, fmt.Errorf("%s may not write to this repository, and a run counts only when a person who may starts it", written.actor)
+	if err := mayWrite(ctx, host, written.actor); err != nil {
+		return pullContext{}, err
 	}
 	current, err := host.PullRequest(ctx, written.number)
 	if err != nil {
@@ -157,6 +155,19 @@ func bindWrittenPull(ctx context.Context, reporter scm.Reporter, eventName strin
 		fork:        fork,
 		description: written.description,
 	}, nil
+}
+
+// mayWrite refuses a run whose starter may not write to the repository, or of
+// whom that cannot be read.
+func mayWrite(ctx context.Context, host scm.Host, person string) error {
+	writes, err := host.CanWrite(ctx, person)
+	if err != nil {
+		return fmt.Errorf("whether %s may write to the repository could not be read: %w", person, err)
+	}
+	if !writes {
+		return fmt.Errorf("%s may not write to this repository, and a run counts only when a person who may starts it", person)
+	}
+	return nil
 }
 
 // notABranchHead refuses a fork's head that is the head of a branch of this
