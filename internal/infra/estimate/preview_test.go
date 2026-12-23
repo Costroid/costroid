@@ -458,7 +458,7 @@ func (w previewWriter) write(t *testing.T, p *plan.Plan, data []byte) (text []by
 			}
 		}
 		if before := object(c["before"]); before != nil {
-			old := map[string]any{"id": before["id"], "outputs": of.outputs(before, ""), "inputs": of.inputs(before, nil, given, "", true)}
+			old := map[string]any{"id": before["id"], "outputs": of.outputs(before, ""), "inputs": of.inputs(before, nil, given, "", configs[keyless(address)] == nil)}
 			if isNative {
 				old["outputs"], old["inputs"] = own.before, own.before
 			}

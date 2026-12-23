@@ -16,8 +16,9 @@ import (
 // the same price and quantity as the instance's, and the same parts are left
 // out. The hours alone have another name, and say what share of the On-Demand
 // price they take. The goldens of Spot instances are left aside, as a request
-// has no market options, and those of CloudFormation and Pulumi, which name it
-// otherwise.
+// has no market options, those of instances made from a launch template, which
+// the provider does not hand to a request, and those of CloudFormation and
+// Pulumi, which name it otherwise.
 func TestASpotRequestIsPricedAsItsInstance(t *testing.T) {
 	f := newFixture(t)
 	read := func(dir, kind string) []Resource {
@@ -38,7 +39,8 @@ func TestASpotRequestIsPricedAsItsInstance(t *testing.T) {
 	}
 	seen := 0
 	for _, dir := range goldens(t) {
-		if doc := readDocument(t, dir); strings.HasPrefix(filepath.Base(dir), "spot-") || doc.ofStack() || doc.ofPreview() {
+		name := filepath.Base(dir)
+		if doc := readDocument(t, dir); strings.HasPrefix(name, "spot-") || strings.HasPrefix(name, "instance-templates") || doc.ofStack() || doc.ofPreview() {
 			continue
 		}
 		instances, requests := read(dir, "aws_instance"), read(dir, "aws_spot_instance_request")

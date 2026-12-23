@@ -552,6 +552,11 @@ func (one *previewed) attributes(made *Resource, alone bool, settings map[string
 		} else if was == nil {
 			s.unknown["id"] = true
 		}
+		if was == &one.before && made.Type == "aws_launch_template" {
+			// Each update makes one more version.
+			delete(s.value, "latest_version")
+			s.unknown["latest_version"] = true
+		}
 		return s.object()
 	}
 	if !made.Creates() {

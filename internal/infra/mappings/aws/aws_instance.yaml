@@ -96,6 +96,18 @@ sources:
     retrieved: 2026-12-22
     for: the On-Demand price is the most a Spot instance costs
     quote: "The price will never exceed the On-Demand price."
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_RunInstances.html
+    retrieved: 2026-12-23
+    for: an instance takes from its launch template what it does not state itself
+    quote: "Any additional parameters that you specify for the new instance overwrite the corresponding parameters included in the launch template."
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/launch-instances-from-launch-template.html
+    retrieved: 2026-12-23
+    for: an instance has the volumes of its template beside its own, and its own of a device both name; and it runs the template's default version when it names none
+    quote: "If the launch template has an existing volume defined for `/dev/xvdb`, its values are replaced with the specified values."
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/device_naming.html
+    retrieved: 2026-12-23
+    for: the device names of a root volume
+    quote: "/dev/sda1 or /dev/xvda"
 usage:
   spot_price_percent:
     kind: number
@@ -135,6 +147,35 @@ usage:
 let:
   # An instance is of the Spot market when it says so, or its template does.
   market: 'configured("instance_market_options") ? attr("instance_market_options[0].market_type", "spot") : !(ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "instance_market_options[0].market_type") in ["known", "unknown"]) ? "" : ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "instance_market_options[0].market_type")'
+  # A new instance takes from its template what it does not state itself. One
+  # that runs has taken it, and the plan holds what it has.
+  from_template: 'configured("launch_template") && !known("id")'
+  # The plan holds one version of a template, the newest. An instance made from
+  # another has settings no one can read here. A version that the apply tells is
+  # one the change makes, and so the newest. A template that is new has one.
+  version: 'from_template && !known_later("launch_template[0].version") && known("launch_template[0].version") ? attr("launch_template[0].version") : "$Latest"'
+  other_version: 'version != "$Latest" && ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "id") == "known" && (ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "latest_version") == "known" ? (version == "$Default" ? string(ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "default_version", 0)) : version) != string(ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "latest_version")) : version != "$Default" || !ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "update_default_version", false))'
+  template: 'from_template && !other_version && ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "name") != "unresolved"'
+  instance_type: 'known("instance_type") || !from_template || other_version || ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "instance_type") == "unset" ? attr("instance_type") : ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "instance_type")'
+  tenancy: 'known("tenancy") || !template || ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "placement[0].tenancy") == "unset" ? attr("tenancy", "default") : ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "placement[0].tenancy")'
+  monitored: 'known("monitoring") || !template || ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "monitoring[0].enabled") == "unset" ? attr("monitoring", false) : ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "monitoring[0].enabled")'
+  cpu_credits: 'known("credit_specification[0].cpu_credits") || !template || ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "credit_specification[0].cpu_credits") == "unset" ? attr("credit_specification[0].cpu_credits", instance_type.startsWith("t2.") ? "standard" : "unlimited") : ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "credit_specification[0].cpu_credits")'
+  # The template's volumes, without the ones the instance states itself.
+  devices: 'template && ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings") != "unset" ? ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings") : []'
+  device: 'ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].device_name", "")'
+  is_disk: 'ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs").size() > 0 && !(configured("root_block_device") && device in ["/dev/sda1", "/dev/xvda"]) && !(configured("ebs_block_device") && attr("ebs_block_device").exists(d, has(d.device_name) && d.device_name == device))'
+  template_root: '!configured("root_block_device") && devices.exists(d, has(d.device_name) && d.device_name in ["/dev/sda1", "/dev/xvda"] && has(d.ebs) && d.ebs.size() > 0)'
+  template_type: 'ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type")'
+  template_mapped: 'is_disk ? ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type", "") : ""'
+  template_size: 'ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_size")'
+  template_iops_or_included: 'ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops", 3000)'
+  template_iops: 'ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops")'
+  template_throughput_or_included: 'ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput", 125)'
+  template_throughput: 'ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput")'
+  template_public: 'template && ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") != "unset" ? string(ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address")) : ""'
+  # Whether the instance has a public address of its own: "asked" where the plan
+  # does not tell and the usage file has to.
+  public_address: 'known("associate_public_ip_address") ? string(attr("associate_public_ip_address")) : template_public in ["true", "false"] ? template_public : from_template && !template ? "asked" : ref_state("subnet_id", "aws_subnet", "map_public_ip_on_launch") == "unset" ? "false" : ref_state("subnet_id", "aws_subnet", "map_public_ip_on_launch") == "known" ? string(ref_attr("subnet_id", "aws_subnet", "map_public_ip_on_launch")) : !configured("network_interface") && !configured("primary_network_interface") ? "asked" : "false"'
   disks: 'configured("ebs_block_device") ? attr("ebs_block_device").size() : 0'
   volume_type: 'attr("ebs_block_device[each].volume_type")'
   volume_mapped: 'attr("ebs_block_device[each].volume_type", "")'
@@ -156,6 +197,12 @@ not_priced:
   - name: capacity block
     when: 'market == "capacity-block"'
     reason: An instance in a Capacity Block for ML is paid for up front with the block, whose price is not in the price list.
+  - name: template volume
+    when: 'other_version || from_template && ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "name") == "unresolved"'
+    reason: The instance is made from a launch template that the plan does not hold, or from an older version of one, so the volumes that template maps are not known.
+  - name: volumes that run
+    when: 'configured("launch_template") && known("id") && !configured("ebs_block_device") && attr("ebs_block_device", []).size() > 0'
+    reason: The instance runs with volumes its configuration does not state. They come from its launch template or were attached later, and the plan does not say which.
   - name: magnetic root volume requests
     charge: use
     when: 'attr("root_block_device[0].volume_type", "") == "standard"'
@@ -164,6 +211,10 @@ not_priced:
     charge: use
     when: 'configured("ebs_block_device") && attr("ebs_block_device").exists(d, has(d.volume_type) && d.volume_type == "standard")'
     reason: A volume of ebs_block_device is of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
+  - name: magnetic template volume requests
+    charge: use
+    when: 'devices.exists(d, has(d.ebs) && d.ebs.size() > 0 && has(d.ebs[0].volume_type) && d.ebs[0].volume_type == "standard")'
+    reason: A volume of the launch template is of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
   - name: free data transfer
     note: true
     when: usage_stated("internet_egress_gb")
@@ -179,10 +230,10 @@ not_priced:
     reason: cross_region_to names the Region the data leaves from. Data to another zone of that Region is stated as cross_zone_gb.
   - name: dedicated host
     elsewhere: true
-    when: attr("tenancy", "default") == "host"
+    when: tenancy == "host"
     reason: An instance on a Dedicated Host is billed through the host, which aws_ec2_host prices. AWS states the instance's own price as 0.
   - name: dedicated region fee
-    when: attr("tenancy", "default") == "dedicated"
+    when: tenancy == "dedicated"
     reason: Dedicated Instances also carry a fee by the hour for each Region that runs any, which is not priced yet.
 components:
   - name: compute
@@ -192,9 +243,9 @@ components:
     unit: Hours
     when: '!(market in ["spot", "capacity-block"])'
     where:
-      Instance Type: attr("instance_type")
+      Instance Type: instance_type
       Operating System: usage("operating_system", "Linux")
-      Tenancy: '{"default": "Shared", "dedicated": "Dedicated", "host": "Host"}[attr("tenancy", "default")]'
+      Tenancy: '{"default": "Shared", "dedicated": "Dedicated", "host": "Host"}[tenancy]'
       CapacityStatus: '"Used"'
       Pre Installed S/W: '"NA"'
       License Model: '"No License required"'
@@ -207,9 +258,9 @@ components:
     unit: Hours
     when: 'market == "spot"'
     where:
-      Instance Type: attr("instance_type")
+      Instance Type: instance_type
       Operating System: usage("operating_system", "Linux")
-      Tenancy: '{"default": "Shared", "dedicated": "Dedicated", "host": "Host"}[attr("tenancy", "default")]'
+      Tenancy: '{"default": "Shared", "dedicated": "Dedicated", "host": "Host"}[tenancy]'
       CapacityStatus: '"Used"'
       Pre Installed S/W: '"NA"'
       License Model: '"No License required"'
@@ -221,6 +272,7 @@ components:
     class: ondemand
     category: Storage
     unit: GB-Months
+    when: '!template_root'
     where:
       Product Family: '"Storage"'
       Volume API Name: attr("root_block_device[0].volume_type")
@@ -393,24 +445,124 @@ components:
     where_ends:
       usageType: '"EBS:VolumeP-IOPS.io2.tier3"'
     quantity: 'volume_iops - 64000'
+  - name: template volume
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    each:
+      name: template volume
+      blocks: devices.size()
+    when: is_disk
+    where:
+      Product Family: '"Storage"'
+      Volume API Name: template_type
+    where_ends:
+      usageType: 'cel.bind(t, template_type, t == "standard" ? "EBS:VolumeUsage" : "EBS:VolumeUsage." + (t == "io1" ? "piops" : t))'
+    quantity: 'template_size'
+  - name: template volume gp3 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    each:
+      name: template volume
+      blocks: devices.size()
+    when: 'template_mapped == "gp3" && template_iops_or_included > 3000'
+    where:
+      Volume API Name: '"gp3"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.gp3"'
+    quantity: 'template_iops - 3000'
+  - name: template volume gp3 throughput
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GiBps-Months
+    each:
+      name: template volume
+      blocks: devices.size()
+    when: 'template_mapped == "gp3" && template_throughput_or_included > 125'
+    where:
+      Volume API Name: '"gp3"'
+    where_ends:
+      usageType: '"EBS:VolumeP-Throughput.gp3"'
+    quantity: 'template_throughput - 125'
+    times: "0.0009765625"
+  - name: template volume io1 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    each:
+      name: template volume
+      blocks: devices.size()
+    when: 'template_mapped == "io1"'
+    where:
+      Volume API Name: '"io1"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.piops"'
+    quantity: 'template_iops'
+  - name: template volume io2 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    each:
+      name: template volume
+      blocks: devices.size()
+    when: 'template_mapped == "io2"'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2"'
+    quantity: 'math.least(template_iops, 32000)'
+  - name: template volume io2 iops tier 2
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    each:
+      name: template volume
+      blocks: devices.size()
+    when: 'template_mapped == "io2" && template_iops > 32000'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2.tier2"'
+    quantity: 'math.least(template_iops - 32000, 32000)'
+  - name: template volume io2 iops tier 3
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    each:
+      name: template volume
+      blocks: devices.size()
+    when: 'template_mapped == "io2" && template_iops > 64000'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2.tier3"'
+    quantity: 'template_iops - 64000'
   - name: cpu credits
     service: AmazonEC2
     class: ondemand
     category: Compute
     unit: vCPU-Hours
-    when: 'attr("instance_type").startsWith("t") && attr("credit_specification[0].cpu_credits", attr("instance_type").startsWith("t2.") ? "standard" : "unlimited") == "unlimited"'
+    when: 'instance_type.startsWith("t") && cpu_credits == "unlimited"'
     where:
       Product Family: '"CPU Credits"'
       Operating System: 'usage("operating_system", "Linux") == "Windows" ? "Windows" : "Linux"'
     where_ends:
-      usageType: '"CPUCredits:" + attr("instance_type").split(".")[0]'
+      usageType: '"CPUCredits:" + instance_type.split(".")[0]'
     quantity: usage("cpu_credit_vcpu_hours")
   - name: detailed monitoring
     service: AmazonCloudWatch
     class: ondemand
     category: Management and Governance
     unit: Metrics
-    when: 'attr("monitoring", false)'
+    when: monitored
     location: region()
     where:
       Region Code: region()
@@ -427,12 +579,12 @@ components:
     class: ondemand
     category: Networking
     unit: Hours
-    when: '(known("associate_public_ip_address") ? attr("associate_public_ip_address") : configured("launch_template") ? true : ref_state("subnet_id", "aws_subnet", "map_public_ip_on_launch") == "unset" ? false : ref_state("subnet_id", "aws_subnet", "map_public_ip_on_launch") == "known" ? ref_attr("subnet_id", "aws_subnet", "map_public_ip_on_launch") : !configured("network_interface") && !configured("primary_network_interface")) && referred_by("aws_eip", "instance", 0) + referred_by("aws_eip_association", "instance_id", 0) == 0'
+    when: 'public_address != "false" && referred_by("aws_eip", "instance", 0) + referred_by("aws_eip_association", "instance_id", 0) == 0'
     where:
       Group: '"VPCPublicIPv4Address"'
     where_ends:
       usageType: '"PublicIPv4:InUseAddress"'
-    quantity: 'month_hours() * ((known("associate_public_ip_address") || ref_state("subnet_id", "aws_subnet", "map_public_ip_on_launch") == "known" && !configured("launch_template")) ? 1 : usage("public_ipv4_addresses"))'
+    quantity: 'month_hours() * (public_address == "true" ? 1 : usage("public_ipv4_addresses"))'
   - name: internet egress
     service: AWSDataTransfer
     class: ondemand
