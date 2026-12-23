@@ -58,6 +58,19 @@ type Changed struct {
 	Address string  `json:"address"`
 	BillID  string  `json:"bill_id"`
 	Wastes  []Waste `json:"wastes,omitempty"`
+	// Set are settings that a list of cheaper ones can name, as they stand after
+	// a change that makes one of them or more, and Billed the ids the bill
+	// charges for them. Both are there or neither.
+	Set    []Set    `json:"set,omitempty"`
+	Billed []string `json:"billed,omitempty"`
+}
+
+// Set is one setting after the change, its value the JSON of a text, a whole
+// number or a bool, and whether the change gave it the value.
+type Set struct {
+	Path    string          `json:"path"`
+	To      json.RawMessage `json:"to"`
+	Changed bool            `json:"changed"`
 }
 
 // The values of a Waste's Change.
@@ -150,8 +163,46 @@ func (n Note) check() error {
 				return err
 			}
 		}
+		if err := resource.checkSet(); err != nil {
+			return err
+		}
 	}
 	return cmp.Or(n.Cheaper.check(), n.Avoidable.check())
+}
+
+// maxSet bounds the settings of one resource, and maxBilled the ids beside its
+// own: an Aurora cluster has one for each of its instances, 16 at most.
+const (
+	maxSet    = 16
+	maxBilled = 32
+)
+
+// NameSettings gives the resource its settings and their ids, and leaves out a
+// setting whose value has no form a note holds. With no id, or more than a note
+// holds, it gives none of either.
+func (c *Changed) NameSettings(set []Set, billed []string) {
+	set = slices.DeleteFunc(set, func(one Set) bool { return !pathPattern.MatchString(one.Path) || !valuePattern.Match(one.To) })
+	c.Set, c.Billed = set, billed
+	if len(set) == 0 || len(billed) == 0 || c.checkSet() != nil {
+		c.Set, c.Billed = nil, nil
+	}
+}
+
+func (c Changed) checkSet() error {
+	if len(c.Set) > maxSet || len(c.Billed) > maxBilled || (len(c.Set) == 0) != (len(c.Billed) == 0) {
+		return errors.New("a resource states settings with no id, or more than one resource has")
+	}
+	for _, id := range c.Billed {
+		if !bounded(id, maxBillID) {
+			return errors.New("a setting is billed under no id")
+		}
+	}
+	for _, set := range c.Set {
+		if !pathPattern.MatchString(set.Path) || !valuePattern.Match(set.To) {
+			return errors.New("a setting is not one a rule gives")
+		}
+	}
+	return nil
 }
 
 func (w Waste) check() error {

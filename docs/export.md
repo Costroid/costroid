@@ -302,25 +302,29 @@ The command reads the push's commits from the event, asks GitHub's list of each 
 
 #### The opportunities a pull request names
 
-A pull request can say which [savings opportunities](infrastructure.md#savings-opportunities) of Costroid Platform it acts on, so the platform measures the saving after the merge. Its description names each on a line of its own:
+A merge fact can say which [savings opportunities](infrastructure.md#savings-opportunities) of Costroid Platform the pull request acts on, so the platform measures each saving from the merge.
+
+On GitHub nobody has to write anything. When the report finds that the change ends the cost an opportunity names, or makes the setting an entry of a list names, its comment says so. After the merge `costroid merged` reads that comment and sends the ids. It believes only a comment that a workflow or a GitHub App wrote, and only a report on the last commit of the pull request.
+
+A person can name one too, and on GitLab a person has to, because a job's own token there cannot read the notes of a merge request. The description names each on a line of its own:
 
 ```markdown
 Costroid-Opportunity: 3f6c2a8e-91d4-4b0f-a2e7-5c18d9b04e61
 ```
 
-`costroid merged` reads the lines when it sends the merge fact, and the fact of `integration/v0.11` carries the ids in the order written:
+`costroid merged` reads the lines when it sends the merge fact. The fact of `integration/v0.11` and later carries their ids in the order written, and then the report's:
 
 ```json
 {"repo":"github.com/example/widgets","pull_request":1482,"merged_at":"2026-11-21T10:07:52Z","merge_commit_sha":"9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d","opportunities":["3f6c2a8e-91d4-4b0f-a2e7-5c18d9b04e61"]}
 ```
 
-- A description that names none sends no such key. Commit messages and comments are not read.
+- A pull request that names none sends no such key. Commit messages are not read, and neither is a person's comment.
 - An id is 1 to 64 letters, digits, `.`, `_` and `-`, with nothing after it on its line. A line of another form is left out, with a warning that counts it.
 - A repeated id is sent once. A fact holds eight at most: the first eight go, and a warning names the others.
 - An id the platform does not know links nothing and is not an error.
 - A platform that states an earlier version gets the fact without the ids, and the command says so.
 
-Write the line before the merge. A pull request merges once, so its first fact stands, and a line changed later makes a different one, which the platform refuses with 409 `MERGE_FACT_CONFLICT`. The one exception is the platform's own: a `token_verified` fact replaces an `unverified` one, whatever it names. Every daily sweep of the next 14 days reads the description again, so by `integration/v0.11` a sweep that meets the refusal warns, counts the fact as sent and passes. A fact the platform stored before it took opportunities is a different one too, so the ids of that merge are not added: link the pull request to the opportunity on Costroid Platform instead.
+Write the line before the merge. A pull request merges once, so its first fact stands, and a line changed later makes a different one, which the platform refuses with 409 `MERGE_FACT_CONFLICT`. The one exception is the platform's own: a `token_verified` fact replaces an `unverified` one, whatever it names. Every daily sweep of the next 14 days reads the description again and asks the platform for the fact it holds. Where the description names an opportunity the held fact does not, the platform refuses it, and the sweep warns, counts the fact as sent and passes. The report's comment is read once, when the platform holds no fact yet. A fact the platform stored before it took opportunities is a different one too, so the ids of that merge are not added: link the pull request to the opportunity on Costroid Platform instead.
 
 #### Why a push, and not the pull request's close
 

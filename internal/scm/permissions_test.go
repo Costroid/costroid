@@ -176,6 +176,9 @@ func walks() map[string]func(context.Context, *walker) {
 		"scm.GitHub.AuthorComments": gh(`[]`, func(ctx context.Context, g *scm.GitHub) {
 			_, _ = g.AuthorComments(ctx, 3, "octocat", walkMarker)
 		}),
+		"scm.GitHub.ReportComments": gh(`[]`, func(ctx context.Context, g *scm.GitHub) {
+			_, _ = g.ReportComments(ctx, 3, walkMarker)
+		}),
 		"scm.GitHub.PullOrigin": gh(`{}`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.PullOrigin(ctx, 3) }),
 		"scm.GitHub.FirstCommit": gh(`[]`, func(ctx context.Context, g *scm.GitHub) {
 			_, _ = g.FirstCommit(ctx, ".github/workflows/costroid.yml", "main")

@@ -99,7 +99,7 @@ The comment's copy that withholds amounts keeps `hit_rate`, and drops `tokens`, 
 
 ## Savings opportunities
 
-`opportunities` says which savings opportunities of Costroid Platform name a resource the pull request changes, and what the change does about each. An object holds it when the run's job priced a Terraform plan with `costroid infra estimate`, and is then [`costroid.result/0.19`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.19). [`docs/infrastructure.md`](infrastructure.md#savings-opportunities) says when a report asks.
+`opportunities` says which savings opportunities of Costroid Platform name a resource the pull request changes, and what the change does about each. `pattern` is the kind of cost that was found on the bill, or for an entry of a list of cheaper settings the name of its rule. An object holds it when the run's job priced a Terraform plan with `costroid infra estimate`, and is then [`costroid.result/0.19`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.19). [`docs/infrastructure.md`](infrastructure.md#savings-opportunities) says when a report asks.
 
 `resources` is always there. It counts the plan's resources of a type Costroid prices, each once: `asked`, and the reasons for the rest. When nothing was read, `not_read` says why and stands beside `resources` alone. No `not_read` and an empty `entries` means the platform answered, and no open opportunity names a resource it was asked about.
 
@@ -108,7 +108,7 @@ Each entry holds an `address`, an `opportunity_id` and a `state`:
 | `state` | What the change does | What to do |
 | ------- | -------------------- | ---------- |
 | `offer` | Leaves the cost. `setting` and `value` end it, until `value_until` where that is stated | Weigh the setting. `change.list_cost_decrease` is an estimate at list price for one month, which a copy that withholds amounts leaves out, and `change_reason` says why there is none |
-| `acts`  | Ends the cost | Add `Costroid-Opportunity: <opportunity_id>` to the pull request's description, on a line of its own |
+| `acts`  | Ends the cost, or makes the setting a list names | Nothing on GitHub, where [`costroid merged`](export.md#the-opportunities-a-pull-request-names) sends it after the merge. On GitLab, add `Costroid-Opportunity: <opportunity_id>` to the merge request's description, on a line of its own |
 | `named` | Costroid cannot tell | Read the opportunity on Costroid Platform |
 
 ```json

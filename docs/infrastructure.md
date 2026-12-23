@@ -3385,8 +3385,8 @@ The report has to name a resource by the id the bill writes for it. [The id on t
 
 It takes three steps:
 
-1. The step that runs `costroid infra estimate --out` leaves a second note beside the rows, `costroid-rows.opportunities.json` beside `costroid-rows.jsonl`. It names each resource the plan changes, its id on the bill, and whether the change keeps, ends or never had the cost. It names at most 200, and counts the rest, and the report asks about at most 200 of all the plans together. A resource the plan creates has no id on the bill yet, and one the plan leaves as it is is not named: both are counted.
-2. The report job sends those ids, and nothing else, to `POST /opportunity-matches` of [`integration/v0.11`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.11). The platform answers with the opportunities that name them, and with no amount. The agent's job never holds the token.
+1. The step that runs `costroid infra estimate --out` leaves a second note beside the rows, `costroid-rows.opportunities.json` beside `costroid-rows.jsonl`. It names each resource the plan changes, its id on the bill, and whether the change keeps, ends or never had the cost. Of a resource that has a [cheaper setting](#cheaper-settings) it also holds the value that setting has after the change. It names at most 200, and counts the rest, and the report asks about at most 200 of all the plans together. A resource the plan creates has no id on the bill yet, and one the plan leaves as it is is not named: both are counted.
+2. The report job sends those ids, and nothing else, to `POST /opportunity-matches` of `integration/v0.18`, or of [`integration/v0.11`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.11) where the platform speaks no later one. The platform answers with the opportunities that name them, and with no amount. The agent's job never holds the token.
 3. The comment says what the change does.
 
 When the change keeps the cost, the comment names the setting that ends it and what the resource would cost less:
@@ -3397,15 +3397,17 @@ When the change keeps the cost, the comment names the setting that ends it and w
 
 The figure is Costroid's own estimate. It prices the planned resource twice from the same bundle, with that one setting changed, and states the difference. It is a list price, never a verified saving, and it is in no total. Where a part has no price, or rests on a value the plan does not state, the comment names the setting and gives no figure. Costroid checks the price of a setting, not whether your database or your application can take it: a new major version of an engine is a migration to plan and test.
 
-When the change ends the cost, the comment gives a line to add to the pull request's description:
-
-```markdown
-Costroid-Opportunity: 3f6c2a8e-91d4-4b0f-a2e7-5c18d9b04e61
-```
-
-When the pull request merges, [`costroid merged`](export.md#the-opportunities-a-pull-request-names) sends the id with the merge fact, and the platform measures the saving from there. Write the line before the merge: one added later is refused.
+When the change ends the cost, the comment says so. After the merge, [`costroid merged`](export.md#the-opportunities-a-pull-request-names) reads the comment and sends the opportunity's id with the merge fact, and the platform measures the saving from there. Nobody writes anything. On GitLab the comment gives a line to add to the merge request's description before the merge, because a job's own token there cannot read notes.
 
 Costroid never edits the description, and never accepts or closes an opportunity. When an opportunity names a resource and Costroid knows no setting for it, the comment says only that. When the plan shows that the resource does not have the cost, the finding is older than the resource, and only the machine block counts it.
+
+An opportunity can also come from a list of cheaper settings that [`costroid infra savings`](savings.md) made and a person added on Costroid Platform. A platform that speaks `integration/v0.18` answers with what the list says to write, and Costroid compares it with the plan. The report says that the change makes it only when the plan gives every resource of the entry each of those settings:
+
+```markdown
+This change makes the cheaper setting on `module.db.aws_db_instance.orders` that the opportunity `module.db.aws_db_instance.orders` names, from the list of 2026-12-20. Costroid Platform measures the saving after the merge, once [`costroid merged`](https://docs.costroid.com/export#the-opportunities-a-pull-request-names) has sent it.
+```
+
+Where the plan makes a part of it, or another setting, the report says nothing of that entry. [Cheaper settings](#cheaper-settings) still offers what is left.
 
 The comment holds at most five such paragraphs, and the machine block 20 entries. The block's `opportunities` states them, as [`docs/agents.md`](agents.md#savings-opportunities) describes. The check's verdict never reads them: it is the same whatever the platform answers, and when it does not answer within 5 seconds.
 

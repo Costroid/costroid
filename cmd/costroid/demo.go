@@ -318,7 +318,7 @@ func forTerminal(markdown string) string {
 	for i := 0; i < len(lines); i++ {
 		line := lines[i]
 		switch {
-		case line == "" || line == comment.Marker || line == "<details>" || line == "</details>":
+		case line == "" || strings.HasPrefix(line, "<!-- ") || line == "<details>" || line == "</details>":
 		case strings.HasPrefix(line, "### "):
 			blocks = append(blocks, strings.TrimPrefix(line, "### "))
 		case summaryElement.MatchString(line):
