@@ -189,7 +189,7 @@ func TestAMissingEstimateIsNotForgottenBesideAnother(t *testing.T) {
 	}{
 		{"a plan that failed", []string{"--unavailable", "plan_failed", "--source", "network"}, 0, increase, 3, "**Not decided, because another estimate is missing: an infrastructure estimate takes USD 18.88 a month off for 2026-12, ", "The plan ended in an error"},
 		{"a plan the command refuses", []string{"--plan", broken, "--prices", bundle, "--source", "network"}, 125, budget, 3, "**Not decided, because another estimate is missing: an infrastructure estimate is USD 91.68 for 2026-12, ", "Costroid could not read the plan"},
-		{"a plan that is not there", []string{"--plan", filepath.Join(t.TempDir(), "none.json"), "--prices", bundle, "--source", "network"}, 125, budget, 3, "**Not decided, because another estimate is missing: ", "The step that writes it did not run"},
+		{"a plan that is not there", []string{"--plan", filepath.Join(t.TempDir(), "none.json"), "--prices", bundle, "--source", "network"}, 125, budget, 3, "**Not decided, because another estimate is missing: ", "The step before it failed or did not run"},
 		{"no price bundle", []string{"--plan", goldenPlan(t, "update"), "--prices", t.TempDir(), "--source", "network"}, 125, budget, 3, "**Not decided, because another estimate is missing: ", "The prices the workflow names hold no price bundle"},
 		{"no change, under a budget", unchanged, 0, budget, 3, "**Not decided, because another estimate is missing: ", "The template changes nothing"},
 		{"no change, under the increase", unchanged, 0, increase, 0, "**Within limit, by the job's own figures: ", "the template changes nothing"},
@@ -359,7 +359,7 @@ func TestInitWithNoAgentPricesWhatTheRepositoryDeploys(t *testing.T) {
 		if code != 0 {
 			t.Fatalf("%s: exit %d: %s", name, code, stderr)
 		}
-		said, want, directory := stdout+stderr, forms[c.want], terraformDirectory(root)
+		said, want, directory := stdout+stderr, forms[c.want], findTerraform(root).directory()
 		if flat := strings.Join(strings.Fields(said), " "); !strings.Contains(flat, inDirectory(want.needs, directory)) || strings.Count(said, "gh secret set ") != len(want.secrets) {
 			t.Errorf("%s: init says:\n%s", name, said)
 		}
@@ -418,7 +418,7 @@ func deployedPlanOnAzure(t *testing.T, name, root string) string {
 		settings[match[1]] = match[2]
 	}
 	said := strings.Join(strings.Fields(stdout+stderr), " ")
-	for _, sentence := range []string{inDirectory(azurePlanNeeds[settings["plan"]], terraformDirectory(root)), azureCredential, fmt.Sprintf(azureProjectSteps, initOut[azureHost]), "git add " + initOut[azureHost]} {
+	for _, sentence := range []string{inDirectory(azurePlanNeeds[settings["plan"]], findTerraform(root).directory()), azureCredential, fmt.Sprintf(azureProjectSteps, initOut[azureHost]), "git add " + initOut[azureHost]} {
 		if sentence == "" || !strings.Contains(said, sentence) {
 			t.Errorf("%s: on Azure DevOps, init does not say %q:\n%s", name, sentence, stderr)
 		}

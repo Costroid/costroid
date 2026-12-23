@@ -260,7 +260,7 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 	data, err := os.ReadFile(*planPath)
 	switch {
 	case errors.Is(err, fs.ErrNotExist) && *optional:
-		cli.Say(stderr, "costroid: the infrastructure estimate is not available: there is no plan at %s. The step that writes it did not run or wrote nothing, as on a fork's pull request that gets no secret. No rows were added to %s\n", *planPath, *out)
+		cli.Say(stderr, "costroid: the infrastructure estimate is not available: there is no plan at %s. The step before it failed or did not run, as its log says, or a fork's pull request got no secret. No rows were added to %s\n", *planPath, *out)
 		return noteNotEstimated(flags, focusfile.NotAvailable(*source), stderr)
 	case errors.Is(err, fs.ErrNotExist):
 		reason = focusfile.ReasonNoFile

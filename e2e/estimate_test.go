@@ -22,7 +22,7 @@ import (
 const (
 	estimateRows = 2
 	// notAvailable is the comment's line for an estimate that was not there.
-	notAvailable = "Infrastructure estimate: not available (the step that writes it did not run or wrote nothing, as on a fork's pull request that gets no secret)."
+	notAvailable = "Infrastructure estimate: not available (the step before it failed or did not run, as its log says, or a fork's pull request got no secret)."
 )
 
 // month is the period an estimator states: the month after the one the test

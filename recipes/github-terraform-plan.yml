@@ -1,8 +1,8 @@
 # Prices the Terraform plan of a pull request, then states on the pull request
 # what the month will cost and what the change adds. It runs no coding agent
 # and reads no model key. Copy to .github/workflows/costroid.yml, then set
-# TF_DIRECTORY to the directory of your configuration, and the two secrets of
-# the plan step to a credential that can only read. Only the plan step gets
+# TF_DIRECTORY to the directory of your configuration, and the secrets of the
+# plan step to a credential that can only read. Only the plan step gets
 # them: Costroid's step does not. A pull request from a fork gets no secret, so
 # it gets no plan and no comment. https://docs.costroid.com/infrastructure#price-a-plan-with-no-agent
 # says how to sign in to a cloud another way.
@@ -52,6 +52,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Installs the newest Terraform. Where required_version refuses it, add a
+      # with block whose terraform_version names yours, such as "1.9.8".
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
       # The plan reads your state, so it holds the resources before the change
       # and after it. This step alone gets the credential.

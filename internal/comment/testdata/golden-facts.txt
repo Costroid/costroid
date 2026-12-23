@@ -3324,7 +3324,7 @@ no-agent-no-estimate	](https://docs.costroid.com/export)
 no-agent-no-estimate	](https://docs.costroid.com/policy)
 no-agent-no-estimate	](https://github.com/example/widgets/actions/runs/19203384756)
 no-agent-no-estimate	`9f2c6e1`
-no-agent-not-available	No infrastructure estimate: the step that writes it did not run or wrote nothing, as on a fork's pull request that gets no secret.
+no-agent-not-available	No infrastructure estimate: the step before it failed or did not run, as its log says, or a fork's pull request got no secret.
 no-agent-not-available	](https://app.costroid.com/?installation=github%3A58120394)
 no-agent-not-available	](https://docs.costroid.com/export)
 no-agent-not-available	](https://docs.costroid.com/policy)
