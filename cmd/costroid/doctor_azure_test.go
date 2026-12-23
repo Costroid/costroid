@@ -21,7 +21,7 @@ func TestDoctorReadsAnAzurePipeline(t *testing.T) {
 		set        [][2]string
 	}{
 		{
-			name: "Terraform", file: "stacks/main.tf",
+			name: "Terraform", file: "stacks/a/main.tf",
 			left: []string{"sets TF_DIRECTORY to infra, which this repository does not hold: set it to your own path"},
 			set:  [][2]string{{"  TF_DIRECTORY: infra\n", "  TF_DIRECTORY: stacks\n"}},
 		},
@@ -46,7 +46,12 @@ func TestDoctorReadsAnAzurePipeline(t *testing.T) {
 		},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			root := doctorRepository(t, map[string]string{c.file: ""})
+			// Two directories of Terraform, so init cannot tell which is the one.
+			files := map[string]string{c.file: ""}
+			if c.name == "Terraform" {
+				files["stacks/b/main.tf"] = ""
+			}
+			root := doctorRepository(t, files)
 			if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, azureHost, "--agent", noAgent); code != 0 {
 				t.Fatalf("init exited %d: %s", code, stderr)
 			}

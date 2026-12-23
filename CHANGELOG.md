@@ -76,6 +76,7 @@ A resource the estimate cannot price is still named and never counted as zero.
 - **State a usage number with a fraction**, such as an average of 2.5 instances. Many keys refused one.
 - **Read a shorter log.** `costroid infra estimate` names each kind of left-out part once, with the resources it stands for, and a line under the table explains the words of its last column.
 - **Read an estimate as its comment on your own machine.** `costroid report --preview` of a priced plan opens with the estimate and names its cheaper settings. It said that the file holds no agent rows.
+- **Start without setting a directory.** `costroid init` writes the directory your Terraform is in, when one alone holds it apart from modules, examples and tests. It wrote `infra` for every repository.
 - **Hear of a wrong directory before the first pull request.** `costroid doctor` names a plan's directory or file that is not in the repository, and a setting that is still the example's.
 - **Learn which hosts a job blocks.** `costroid lint` prints the note `plan-hosts` when a job prices a plan behind `harden-runner` and its list of allowed hosts lacks a price list or Terraform's registry.
 - **Start with less to read.** The README says who Costroid is for and what it costs, and [`docs/glossary.md`](docs/glossary.md) explains the words of the comment. When `costroid init` refuses a workflow, it ends on what to do next. `costroid validate` names the nearest key for a misspelled one.

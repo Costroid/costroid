@@ -57,7 +57,7 @@ func TestInitWritesAJenkinsfile(t *testing.T) {
 			for _, want := range []string{
 				"costroid: wrote " + jenkinsOut + " from recipes/Jenkinsfile, pinned to v" + testRelease + " at " + testCommit,
 				"costroid: wrote costroid.yml, with every key commented out",
-				jenkinsNeeds, "git add " + jenkinsOut + " costroid.yml", "with " + jenkinsOut + " as its script path", firstPlanComment, nextAfterInit,
+				inDirectory(jenkinsNeeds, "infra"), "git add " + jenkinsOut + " costroid.yml", "with " + jenkinsOut + " as its script path", firstPlanComment, nextAfterInit,
 			} {
 				if !strings.Contains(flat, want) {
 					t.Errorf("stderr does not say %q:\n%s", want, stderr)
@@ -122,7 +122,7 @@ func TestInitRefusesWhatJenkinsHasNoUseFor(t *testing.T) {
 // is still the example's, then a pin that is none, and speaks of no server it
 // has not read.
 func TestDoctorReadsAJenkinsfile(t *testing.T) {
-	root := doctorRepository(t, map[string]string{"stacks/main.tf": "", "Jenkinsfile": "pipeline {}\n"})
+	root := doctorRepository(t, map[string]string{"stacks/a/main.tf": "", "stacks/b/main.tf": "", "Jenkinsfile": "pipeline {}\n"})
 	if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "--ci", "jenkins"); code != 0 {
 		t.Fatalf("init exited %d: %s", code, stderr)
 	}
