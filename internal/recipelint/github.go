@@ -65,16 +65,17 @@ var planHosts = func() map[string]bool {
 	return hosts
 }()
 
-// pricingJob says whether a job prices a Terraform plan, and whether it runs
-// an agent beside it. A plan step calls the APIs of whichever providers it
-// has, so in a job with no agent any host may be allowed.
+// pricingJob says whether a job prices a Terraform plan, or reads a bill for
+// one, and whether it runs an agent beside it. A plan step calls the APIs of
+// whichever providers it has, so in a job with no agent any host may be
+// allowed.
 type pricingJob struct {
 	plan, agent bool
 }
 
 func pricingOf(steps []*yaml.Node) pricingJob {
 	return pricingJob{
-		plan:  slices.ContainsFunc(steps, pricesPlan),
+		plan:  slices.ContainsFunc(steps, pricesPlan) || slices.ContainsFunc(steps, readsBill),
 		agent: slices.ContainsFunc(steps, func(step *yaml.Node) bool { return stepAgent(step) != "" }),
 	}
 }

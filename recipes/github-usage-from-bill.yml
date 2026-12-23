@@ -1,0 +1,160 @@
+# Fills Costroid's usage file from last month's bill, once a month, and opens a
+# pull request with it. The estimates of your pull requests then price what your
+# resources really use. Copy to .github/workflows/costroid-usage.yml on the
+# default branch, then set TF_DIRECTORY to the directory of your configuration.
+#
+# Read this first: COSTROID_USAGE_TOKEN reads the quantities of your whole bill.
+# Keep it as a secret of the environment costroid-usage, which admits the default
+# branch alone, so no pull request's workflow can read it. The pull request shows
+# how much you use to everyone who can read this repository.
+# https://docs.costroid.com/infrastructure#fill-it-once-a-month
+# says how to make both, and what else the workflow needs.
+name: costroid-usage
+
+on:
+  # On the tenth, because a provider still changes a month's bill in the first
+  # days of the next. GitHub runs a schedule from the default branch only.
+  schedule:
+    - cron: "41 6 10 * *"
+  # Run it by hand for the first file, or when the bill came later.
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  # The directory terraform runs in, from the repository's root.
+  TF_DIRECTORY: infra
+
+concurrency:
+  group: costroid-usage
+  cancel-in-progress: false
+
+jobs:
+  read-bill:
+    # The default branch only: the job holds the token that reads the bill.
+    if: >-
+      vars.COSTROID_PLATFORM_URL != ''
+      && (github.event_name == 'schedule'
+      || github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: costroid-usage
+    permissions:
+      contents: read
+    outputs:
+      month: ${{ steps.file.outputs.month }}
+    steps:
+      # Block mode: the job reaches only these hosts. The last four are
+      # Terraform's, the cloud's own and Costroid Platform's. For Azure, put
+      # login.microsoftonline.com, management.azure.com and prices.azure.com,
+      # each with :443, in place of AWS's, and for Google Cloud
+      # *.googleapis.com:443.
+      - uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        with:
+          egress-policy: block
+          disable-telemetry: true
+          allowed-endpoints: >-
+            github.com:443
+            results-receiver.actions.githubusercontent.com:443
+            productionresultssa*.blob.core.windows.net:443
+            release-assets.githubusercontent.com:443
+            tuf-repo-cdn.sigstore.dev:443
+            registry.terraform.io:443
+            releases.hashicorp.com:443
+            *.amazonaws.com:443
+            app.costroid.com:443
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          # The wrapper writes lines of its own into the plan's JSON.
+          terraform_wrapper: false
+      # The plan reads your state, so it holds the ids your bill knows the
+      # resources by. This step alone gets the cloud's credential, and the plan
+      # stays on the runner.
+      - name: Plan
+        working-directory: ${{ env.TF_DIRECTORY }}
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          CHECKPOINT_DISABLE: "1"
+        run: |
+          terraform init -input=false
+          terraform plan -input=false -lock=false -out="$RUNNER_TEMP/plan.tfplan"
+          terraform show -json "$RUNNER_TEMP/plan.tfplan" > "$RUNNER_TEMP/plan.json"
+      - uses: Costroid/costroid/action@67752874099d10a972b777877f13bafcbb6a5167 # v1.0.0-alpha.49
+        with:
+          stage: install
+      - name: Build the prices
+        run: costroid prices build --for-plan "$RUNNER_TEMP/plan.json" --out "$RUNNER_TEMP/prices"
+      # This step alone gets the token. It sends the ids of the plan's resources
+      # and of their prices, and gets quantities back.
+      - name: Read the bill
+        env:
+          COSTROID_PLATFORM_URL: ${{ vars.COSTROID_PLATFORM_URL }}
+          COSTROID_PLATFORM_TOKEN: ${{ secrets.COSTROID_USAGE_TOKEN }}
+        run: >-
+          costroid infra usage --plan "$RUNNER_TEMP/plan.json" --prices "$RUNNER_TEMP/prices"
+          --platform-url "$COSTROID_PLATFORM_URL"
+      # Names the bill's month when the file changed. Without a month there is
+      # nothing to propose, and the next job does not run.
+      - name: See what changed
+        id: file
+        run: |
+          if [ -n "$(git status --porcelain -- costroid-usage.yaml)" ]; then
+            echo "month=$(sed -n 's/^  month: //p' costroid-usage.yaml | head -n 1)" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.file.outputs.month != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: costroid-usage
+          path: costroid-usage.yaml
+          if-no-files-found: error
+          retention-days: 1
+
+  propose:
+    needs: read-bill
+    if: needs.read-bill.outputs.month != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # This job can write, so it holds no other credential and runs none of the
+    # repository's code.
+    permissions:
+      # Writes the branch that holds the file.
+      contents: write
+      # Opens the pull request. The repository must allow it: Settings, Actions,
+      # General, "Allow GitHub Actions to create and approve pull requests".
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: costroid-usage
+      - name: Open the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MONTH: ${{ needs.read-bill.outputs.month }}
+        shell: bash
+        run: |
+          branch="costroid/usage-$MONTH"
+          page="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$branch?expand=1"
+          title="Fill costroid-usage.yaml from the bill of $MONTH"
+          if [ -n "$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/heads/$branch" --jq '.[].ref')" ]; then
+            echo "::notice::The branch $branch is there already, so this run changes nothing. Delete it to have the file written again, or open its pull request at $page"
+            exit 0
+          fi
+          base="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$GITHUB_SHA" --jq .tree.sha)"
+          tree="$(jq -n --arg base "$base" --rawfile content costroid-usage.yaml \
+            '{base_tree: $base, tree: [{path: "costroid-usage.yaml", mode: "100644", type: "blob", content: $content}]}' |
+            gh api -X POST "repos/$GITHUB_REPOSITORY/git/trees" --input - --jq .sha)"
+          commit="$(gh api -X POST "repos/$GITHUB_REPOSITORY/git/commits" \
+            -f message="$title" -f tree="$tree" -f "parents[]=$GITHUB_SHA" --jq .sha)"
+          gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/heads/$branch" -f sha="$commit" --silent
+          body="The quantities under \`billed\` and \`typical\` come from your bill of $MONTH. Costroid's estimates use them once this is merged. A value of your own under \`resources\` comes before them.
+
+          GitHub holds the workflows of a pull request that a workflow opened. To see the estimate here, choose \"Approve workflows to run\"."
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pulls" -f title="$title" -f head="$branch" \
+            -f base="$GITHUB_REF_NAME" -f body="$body" --jq .html_url || {
+            echo "::error::GitHub opened no pull request. Allow it under Settings, Actions, General, \"Allow GitHub Actions to create and approve pull requests\", or open it yourself at $page"
+            exit 1
+          }

@@ -211,6 +211,27 @@ The command sends the ids of the plan's resources and of their prices to `POST /
 - **The token reads the quantities of your whole bill.** Create it on Costroid Platform with the scope `usage:read`, which it holds alone. Use it on your own machine, or in a scheduled run of the default branch. Never give it to a job a pull request starts, whose code could read it: there the command refuses to run.
 - **The file shows how much you use.** It holds quantities, and no id of the bill and no amount. Leave it out of a public repository if that is not for everyone to read.
 
+### Fill it once a month
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+[`recipes/github-usage-from-bill.yml`](../recipes/github-usage-from-bill.yml) runs the command for you. On the tenth of each month it plans your default branch, reads the bill, and opens a pull request with the new `costroid-usage.yaml`. You read the change and merge it.
+
+It needs five things:
+
+1. Copy the recipe to `.github/workflows/costroid-usage.yml` on the default branch. Set `TF_DIRECTORY` to the directory of your configuration.
+2. Make a GitHub environment named `costroid-usage`, under Settings, Environments. Under "Deployment branches and tags", let it admit the default branch alone.
+3. Create an integration token on Costroid Platform with the scope `usage:read`, and keep it as the secret `COSTROID_USAGE_TOKEN` of that environment. A secret of the repository would not do: whoever can push a branch can change a workflow there to read it.
+4. Set the repository variable `COSTROID_PLATFORM_URL`, and the two secrets of the plan step to a cloud credential that can only read. The recipe that [prices a plan on each pull request](#price-a-plan-with-no-agent) uses the same two.
+5. Under Settings, Actions, General, turn on "Allow GitHub Actions to create and approve pull requests". GitHub leaves it off in a personal repository, and an organization decides for its own.
+
+Then start it once by hand from the Actions tab, for the first file.
+
+- **One job reads and another writes.** The first job holds the cloud credential and the bill's token, each in its own step, and can only read the repository. The second can write, holds neither, and runs none of your code.
+- **One pull request a month.** Its branch is `costroid/usage-2026-11`. When the branch is there already, a run changes nothing and says so, so an edit of yours on it stays.
+- **No change, no pull request.** That is so when the platform does not hold the newest month whole yet, or could not be read. The run's log says which. Start the workflow by hand once the bill is there.
+- **The check waits for you.** GitHub holds the workflows of a pull request that a workflow opened. Choose "Approve workflows to run" on it to see the estimate with the new quantities ([GitHub's page on the token](https://docs.github.com/en/actions/concepts/security/github_token), read 2026-10-30).
+
 ### When Terraform cannot plan
 
 - **AWS.** Without credentials, the provider stops before it plans. The five settings in the `provider` block above let it plan new resources with no account. A configuration that looks something up in AWS, or that has a state to refresh, still needs credentials.

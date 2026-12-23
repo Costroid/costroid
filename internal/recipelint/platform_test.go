@@ -19,7 +19,7 @@ const connectRecipe = "github-connect.yml"
 // re-posts a check, the connect recipe binds the owner, the gateway recipe
 // mints and closes another run's key, and the upload recipes send the rows
 // other runs kept to another tool.
-var recipesWithoutRows = []string{"github-approval.yml", connectRecipe, "github-datadog-upload.yml", "github-follow-up.yml", "github-gateway.yml", "github-merged.yml", "github-vantage-upload.yml"}
+var recipesWithoutRows = []string{"github-approval.yml", connectRecipe, "github-datadog-upload.yml", "github-follow-up.yml", "github-gateway.yml", "github-merged.yml", "github-usage-from-bill.yml", "github-vantage-upload.yml"}
 
 // workflowFile is the part of a GitHub recipe these tests read.
 type workflowFile struct {

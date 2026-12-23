@@ -172,6 +172,8 @@ It needs one secret, `OPENAI_API_KEY`, the one `codex-action` already takes. The
 
 [`recipes/github-merged.yml`](../recipes/github-merged.yml) sends Costroid Platform one merge fact for each pull request a push to the default branch closed. Once a day, and after each push, it also sends a closure for each pull request closed without a merge ([`docs/export.md`](export.md#closures-and-sweeps)). Copy it to `.github/workflows/costroid-merged.yml` on the default branch, beside the connect workflow. It runs on a push, never on a pull request's close, because a push runs the default branch's own workflow file. [`docs/export.md`](export.md#merge-facts) says what a merge fact holds and what its run token proves.
 
+[`recipes/github-usage-from-bill.yml`](../recipes/github-usage-from-bill.yml) reads last month's bill on Costroid Platform once a month and opens a pull request with the quantities your infrastructure estimates need. Its token reads the quantities of your whole bill, so it belongs in an environment that admits the default branch alone. [Fill it once a month](infrastructure.md#fill-it-once-a-month) says what to set. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
 ## Vantage and Datadog
 
 [`recipes/github-vantage-upload.yml`](../recipes/github-vantage-upload.yml) and [`recipes/github-datadog-upload.yml`](../recipes/github-datadog-upload.yml) send one UTC day's rows to Vantage or to Datadog's Custom Costs, once a day, with your own token. Each reads the `costroid-rows` artifacts the repository's runs kept that day. Datadog counts a file sent twice twice. [`docs/export.md`](export.md#send-the-days-file) says what each needs and what a second send of a day does.

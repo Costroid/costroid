@@ -602,7 +602,7 @@
         "gh api"
       ],
       "commands": [
-        "gh api"
+        "gh api --paginate"
       ],
       "source": {
         "kind": "page",
@@ -629,13 +629,163 @@
       ],
       "commands": [
         "costroid gateway mint",
-        "gh api"
+        "gh api --paginate"
       ],
       "source": {
         "kind": "page",
         "url": "https://docs.github.com/en/rest/actions/artifacts#download-an-artifact",
         "read": "2026-11-24",
         "says": "The fine-grained token must have the following permission set: \"Actions\" repository permissions (read)"
+      }
+    },
+    {
+      "id": "list-matching-refs",
+      "host": "github",
+      "base": "api",
+      "method": "GET",
+      "path": "/repos/{owner}/{repo}/git/matching-refs/heads/{+branch}",
+      "access": "read",
+      "permissions": {
+        "contents": "read"
+      },
+      "what": "whether a branch is there",
+      "why": "Finds the branch an earlier run of the month made, which a second run leaves as it is.",
+      "by": [
+        "gh api"
+      ],
+      "commands": [
+        "gh api --input"
+      ],
+      "source": {
+        "kind": "page",
+        "url": "https://docs.github.com/rest/git/refs#list-matching-references",
+        "read": "2026-10-30",
+        "says": "The fine-grained token must have the following permission set: \"Contents\" repository permissions (read)"
+      }
+    },
+    {
+      "id": "get-commit",
+      "host": "github",
+      "base": "api",
+      "method": "GET",
+      "path": "/repos/{owner}/{repo}/git/commits/{commit_sha}",
+      "access": "read",
+      "permissions": {
+        "contents": "read"
+      },
+      "what": "the tree of a commit",
+      "why": "Reads the tree the new usage file is added to.",
+      "by": [
+        "gh api"
+      ],
+      "commands": [
+        "gh api --input"
+      ],
+      "source": {
+        "kind": "page",
+        "url": "https://docs.github.com/en/rest/git/commits#get-a-commit-object",
+        "read": "2026-11-15",
+        "says": "The fine-grained token must have the following permission set: \"Contents\" repository permissions (read)"
+      }
+    },
+    {
+      "id": "create-tree",
+      "host": "github",
+      "base": "api",
+      "method": "POST",
+      "path": "/repos/{owner}/{repo}/git/trees",
+      "access": "write",
+      "permissions": {
+        "contents": "write"
+      },
+      "what": "a tree that holds the new usage file",
+      "why": "Writes `costroid-usage.yaml`, and no other file.",
+      "by": [
+        "gh api"
+      ],
+      "commands": [
+        "gh api --input"
+      ],
+      "source": {
+        "kind": "page",
+        "url": "https://docs.github.com/en/rest/git/trees#create-a-tree",
+        "read": "2026-11-02",
+        "says": "The fine-grained token must have the following permission set: \"Contents\" repository permissions (write)"
+      }
+    },
+    {
+      "id": "create-commit",
+      "host": "github",
+      "base": "api",
+      "method": "POST",
+      "path": "/repos/{owner}/{repo}/git/commits",
+      "access": "write",
+      "permissions": {
+        "contents": "write"
+      },
+      "what": "a commit of the usage file",
+      "why": "Commits the file on the head the run read.",
+      "by": [
+        "gh api"
+      ],
+      "commands": [
+        "gh api --input"
+      ],
+      "source": {
+        "kind": "page",
+        "url": "https://docs.github.com/en/rest/git/commits#create-a-commit",
+        "read": "2026-11-15",
+        "says": "The fine-grained token must have the following permission set: \"Contents\" repository permissions (write)"
+      }
+    },
+    {
+      "id": "create-ref",
+      "host": "github",
+      "base": "api",
+      "method": "POST",
+      "path": "/repos/{owner}/{repo}/git/refs",
+      "access": "write",
+      "permissions": {
+        "contents": "write"
+      },
+      "what": "the branch of the pull request",
+      "why": "Names the commit `costroid/usage-` and the month.",
+      "by": [
+        "gh api"
+      ],
+      "commands": [
+        "gh api --input"
+      ],
+      "source": {
+        "kind": "page",
+        "url": "https://docs.github.com/rest/git/refs#create-a-reference",
+        "read": "2026-10-30",
+        "says": "The fine-grained token must have at least one of the following permission sets: \"Contents\" repository permissions (write); \"Contents\" repository permissions (write) and \"Workflows\" repository permissions (write)"
+      }
+    },
+    {
+      "id": "create-pull-request",
+      "host": "github",
+      "base": "api",
+      "method": "POST",
+      "path": "/repos/{owner}/{repo}/pulls",
+      "access": "write",
+      "permissions": {
+        "pull-requests": "write"
+      },
+      "what": "the pull request with the month's usage file",
+      "why": "Opens the pull request a person reads and merges.",
+      "by": [
+        "gh api"
+      ],
+      "commands": [
+        "gh api --input"
+      ],
+      "source": {
+        "kind": "page",
+        "url": "https://docs.github.com/en/rest/pulls/pulls#create-a-pull-request",
+        "read": "2026-10-30",
+        "says": "The fine-grained token must have the following permission set: \"Pull requests\" repository permissions (write)"
       }
     },
     {
@@ -2241,7 +2391,7 @@
       "job": "upload",
       "token": "GITHUB_TOKEN",
       "runs": [
-        "gh api"
+        "gh api --paginate"
       ],
       "permissions": {
         "actions": {
@@ -2687,12 +2837,59 @@
       }
     },
     {
+      "name": "github-usage-from-bill.yml, job read-bill",
+      "file": "recipes/github-usage-from-bill.yml",
+      "job": "read-bill",
+      "token": "GITHUB_TOKEN",
+      "runs": [
+        "actions/checkout"
+      ],
+      "permissions": {
+        "contents": {
+          "level": "read",
+          "calls": [],
+          "steps": [
+            "actions/checkout"
+          ]
+        }
+      }
+    },
+    {
+      "name": "github-usage-from-bill.yml, job propose",
+      "file": "recipes/github-usage-from-bill.yml",
+      "job": "propose",
+      "token": "GITHUB_TOKEN",
+      "runs": [
+        "gh api --input"
+      ],
+      "permissions": {
+        "contents": {
+          "level": "write",
+          "calls": [
+            "list-matching-refs",
+            "get-commit",
+            "create-tree",
+            "create-commit",
+            "create-ref"
+          ],
+          "steps": []
+        },
+        "pull-requests": {
+          "level": "write",
+          "calls": [
+            "create-pull-request"
+          ],
+          "steps": []
+        }
+      }
+    },
+    {
       "name": "github-vantage-upload.yml, job upload",
       "file": "recipes/github-vantage-upload.yml",
       "job": "upload",
       "token": "GITHUB_TOKEN",
       "runs": [
-        "gh api"
+        "gh api --paginate"
       ],
       "permissions": {
         "actions": {

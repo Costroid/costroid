@@ -27,6 +27,8 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "### The resource a row prices"},
 	{"export.md", "A batch by `integration/v0.13` holds the rows"},
 	{"infrastructure.md", "### Fill it from your bill"},
+	{"infrastructure.md", "### Fill it once a month"},
+	{"recipes.md", "[`recipes/github-usage-from-bill.yml`]"},
 	{"troubleshooting.md", "| `costroid: usage file <path>: the usage file states version"},
 	{"troubleshooting.md", "| `costroid: note: your value stays in"},
 	{"troubleshooting.md", "| `costroid: note: <address>: <usage key> has no value from the bill"},
