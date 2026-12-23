@@ -1,12 +1,13 @@
 # The project's pipeline: Costroid's recipe as it ships, on a push to the
-# default branch alone. A second job holds what costroid:merged holds, prints
-# the merge fact in place of sending it, and shows the claims of its ID token.
+# default branch and a schedule. A second job holds what costroid:merged holds,
+# prints the merge facts and the closures in place of sending them, and shows the claims of its ID token.
 include:
   - local: costroid-gitlab-ci.yml
 
 workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "schedule"
 
 variables:
   COSTROID_AGENT: none

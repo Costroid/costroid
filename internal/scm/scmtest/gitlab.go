@@ -68,7 +68,10 @@ type GitLab struct {
 	JobToken string
 	// Merges are the project's other merge requests, each merged or not.
 	Merges []MergeRequest
-	nextID int64
+	// ListDate, when set, is the Date header of each answer of the project's
+	// list of merge requests, GitLab's own clock.
+	ListDate time.Time
+	nextID   int64
 }
 
 // MergeRequest is a merge request as GitLab's API states one. An empty commit
@@ -81,6 +84,9 @@ type MergeRequest struct {
 	// Commits are the commits of its branch, its head aside.
 	Commits     []string
 	Description string
+	// UpdatedAt and ClosedAt are what the project's list states. A zero
+	// UpdatedAt is the instant it merged or closed, and a zero ClosedAt null.
+	UpdatedAt, ClosedAt time.Time
 }
 
 // NewGitLab starts a stub and stops it with the test.
@@ -163,6 +169,8 @@ func (s *GitLab) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (s *GitLab) route(w http.ResponseWriter, r *http.Request, path string, body []byte) {
 	notes := fmt.Sprintf("/merge_requests/%d/notes", GitLabRequest)
 	switch {
+	case path == "/merge_requests" && r.Method == http.MethodGet:
+		s.listMerges(w, r)
 	case jobTokenRead.MatchString(path) && r.Method == http.MethodGet && len(s.Merges) > 0:
 		s.readMerges(w, r, jobTokenRead.FindStringSubmatch(path))
 	case path == "" && r.Method == http.MethodGet:
@@ -360,10 +368,56 @@ func (s *GitLab) listStatuses(w http.ResponseWriter, r *http.Request) {
 	s.answer(w, http.StatusOK, list)
 }
 
-// jobTokenRead are the two reads of a merge request that GitLab's page on the
-// CI/CD job token lists, and that merged makes: a commit's merge requests, and
-// one merge request.
-var jobTokenRead = regexp.MustCompile(`^/(?:repository/commits/([0-9a-f]{40})/merge_requests|merge_requests/([0-9]+))$`)
+// jobTokenRead are the reads of merge requests that GitLab's page on the CI/CD
+// job token lists, and that merged makes: a commit's merge requests, one merge
+// request, and the project's.
+var jobTokenRead = regexp.MustCompile(`^/(?:repository/commits/([0-9a-f]{40})/merge_requests|merge_requests/([0-9]+)|merge_requests)$`)
+
+// listMerges answers a page of the project's merge requests in one state, the
+// latest change first, as GitLab orders them by updated_at.
+func (s *GitLab) listMerges(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query()
+	after, err := time.Parse(time.RFC3339, query.Get("updated_after"))
+	if err != nil || query.Get("order_by") != "updated_at" || query.Get("sort") != "desc" {
+		s.message(w, http.StatusBadRequest, "400 Bad request")
+		return
+	}
+	changed := func(m MergeRequest) time.Time {
+		for _, at := range []time.Time{m.UpdatedAt, m.MergedAt} {
+			if !at.IsZero() {
+				return at
+			}
+		}
+		return m.ClosedAt
+	}
+	held := slices.DeleteFunc(slices.Clone(s.Merges), func(m MergeRequest) bool {
+		return m.State != query.Get("state") || changed(m).Before(after)
+	})
+	slices.SortStableFunc(held, func(a, b MergeRequest) int { return changed(b).Compare(changed(a)) })
+	listed := []map[string]any{}
+	for _, request := range held {
+		answer := request.answer()
+		answer["updated_at"] = changed(request).Format(gitLabInstant)
+		answer["merged_at"], answer["closed_at"] = nil, nil
+		if !request.MergedAt.IsZero() {
+			answer["merged_at"] = request.MergedAt.Format(gitLabInstant)
+		}
+		if !request.ClosedAt.IsZero() {
+			answer["closed_at"] = request.ClosedAt.Format(gitLabInstant)
+		}
+		listed = append(listed, answer)
+	}
+	if !s.ListDate.IsZero() {
+		w.Header().Set("Date", s.ListDate.UTC().Format(http.TimeFormat))
+	}
+	size, _ := strconv.Atoi(query.Get("per_page"))
+	page, _ := strconv.Atoi(query.Get("page"))
+	first := min(max(page-1, 0)*size, len(listed))
+	s.answer(w, http.StatusOK, listed[first:min(first+size, len(listed))])
+}
+
+// gitLabInstant is the form of an instant in GitLab's API.
+const gitLabInstant = "2006-01-02T15:04:05.000Z07:00"
 
 func (s *GitLab) takesJobToken(r *http.Request) bool {
 	path, _ := strings.CutPrefix(r.URL.Path, gitLabRoot+"/projects/"+s.Project)
@@ -379,7 +433,7 @@ func (s *GitLab) readMerges(w http.ResponseWriter, r *http.Request, match []stri
 				answer := request.answer()
 				answer["merged_at"] = nil
 				if !request.MergedAt.IsZero() {
-					answer["merged_at"] = request.MergedAt.Format("2006-01-02T15:04:05.000Z07:00")
+					answer["merged_at"] = request.MergedAt.Format(gitLabInstant)
 				}
 				s.answer(w, http.StatusOK, answer)
 				return

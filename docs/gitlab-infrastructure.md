@@ -198,7 +198,7 @@ Where you cannot change that setting, store the secret.
 | `costroid:report` | `COSTROID_GITLAB_TOKEN` and the plan job's rows. No repository and no cloud credential | Costroid's note. [`docs/permissions.md`](permissions.md#gitlab-ciyml) lists each call |
 | `costroid:ingest` | The rows. It runs only when you set `COSTROID_INGEST_URL` | Nothing in GitLab |
 | `costroid:export` | The rows and `COSTROID_PLATFORM_TOKEN`. It runs only when you set `COSTROID_PLATFORM_URL` | Nothing in GitLab |
-| `costroid:merged` | `COSTROID_PLATFORM_TOKEN` and the job's own token and ID token. It runs only on a push to the default branch, when you set `COSTROID_PLATFORM_URL` and `COSTROID_PLATFORM_AUDIENCE` | Nothing in GitLab |
+| `costroid:merged` | `COSTROID_PLATFORM_TOKEN` and the job's own token and ID token. It runs only in a pipeline of the default branch, when you set `COSTROID_PLATFORM_URL` and `COSTROID_PLATFORM_AUDIENCE` | Nothing in GitLab |
 
 **The plan stays in its job.** A plan can hold passwords, and the members of a project can download a job's artifacts. So no artifact holds the plan. The job writes it to a directory that only its own user can read, prices it there with the credential's variables unset, and deletes the directory. For the same reason `terraform plan` prints nothing to the log but its errors, and a Pulumi preview that fails leaves out what the program said.
 
