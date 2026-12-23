@@ -88,7 +88,40 @@ func infrastructurePricedWithNoAgent(t *testing.T, gitlab *instance, user *clien
 	if third := project.planNote(request, head, withinPlanBudget); third.ID != first.ID {
 		t.Fatalf("the third push left note %d beside note %d", third.ID, first.ID)
 	}
+	project.severalDirectories(request, first.ID, planned)
 	project.expectMerged(request)
+}
+
+// severalDirectories gives the plan's job a matrix of two directories, as the
+// guide shows, where the template still names one. Each has a job of its own
+// and rows of its own, and one note states both, then one of them and that the
+// other has no plan.
+func (p *project) severalDirectories(request int, noteID int64, planned string) {
+	p.t.Helper()
+	pipeline := read(p.t, "testdata/gitlab-ci-infrastructure.yml") + "\ncostroid:terraform:\n  parallel:\n    matrix:\n      - TF_DIRECTORY: [infra, live]\n"
+	for _, step := range []struct {
+		message, live string
+		want          planGate
+		says          string
+		files         []action
+	}{
+		{"Plan two directories", "failed", planGate{gate{"failed", "neutral", 3}, "", "**Not decided, because another estimate is missing: an infrastructure estimate is USD "},
+			"Another infrastructure estimate: not available for `live` (the plan ended in an error",
+			[]action{update(".gitlab-ci.yml", pipeline), create("live/main.tf", "\n")}},
+		{"Mend the second", "success", withinPlanBudget, "\n- In `live`, `aws_nat_gateway.main`, ", []action{create("live/planned.json", planned)}},
+	} {
+		head := p.commit(sourceBranch, "", step.message, step.files...)
+		run := p.awaitPipeline(request, head)
+		jobs := p.jobs(run)
+		if len(jobs) != 3 || jobs[planJob+": [infra]"].Status != "success" || jobs[planJob+": [live]"].Status != step.live {
+			p.t.Fatalf("pipeline %d ran %+v, want a plan of infra and a %s one of live", run.ID, jobs, step.live)
+		}
+		p.expectReport(run, jobs[reportJob], step.want.gate)
+		sticky := p.planNote(request, head, step.want)
+		if sticky.ID != noteID || !strings.Contains(sticky.Body, step.says) {
+			p.t.Fatalf("note %d, want note %d with %q:\n%s", sticky.ID, noteID, step.says, sticky.Body)
+		}
+	}
 }
 
 func infrastructureBudget(usd string) string {

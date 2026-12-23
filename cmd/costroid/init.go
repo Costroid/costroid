@@ -1326,6 +1326,11 @@ func pinRecipe(name string, source []byte, release pin, flags initFlags) ([]byte
 	if flags.directory != "" {
 		settings = append(settings, recipeLine{planDirectory, flags.directory})
 	}
+	if azure {
+		settings = append(settings, azureProjectLines(flags.settings.projects)...)
+	} else {
+		settings = append(settings, gitlabProjectLines(flags.settings.projects)...)
+	}
 	return setLines(name, source, settings)
 }
 
@@ -1554,19 +1559,14 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 		case bytes.Contains(recipe, []byte("\n  PULUMI_STACK: ")):
 			needs = pulumiRecipeNeeds
 		}
-		if planned, left := flags.terraform.projects(); len(planned) > 0 {
-			needs = projectNeeds(needs, planned, left)
-		} else {
-			needs = flags.terraform.needs(needs)
-		}
-		fmt.Fprint(said, "\n"+wrap(needs, usageWidth))
+		fmt.Fprint(said, "\n"+wrap(flags.terraform.needsOf(needs), usageWidth))
 	}
 	commands := repo.climb()
 	if flags.host == gitlabHost && flags.agent == noAgent {
 		needs := cmp.Or(planSignIns[flags.settings.cloud].gitlabNeeds, gitlabPlanNeeds[flags.plan])
-		fmt.Fprint(said, "\n"+wrap(flags.terraform.needs(needs), usageWidth)+"\n"+wrap(gitlabPlanToken, usageWidth))
+		fmt.Fprint(said, "\n"+wrap(flags.terraform.needsOf(needs), usageWidth)+"\n"+wrap(gitlabPlanToken, usageWidth))
 	} else if flags.host == azureHost {
-		fmt.Fprint(said, "\n"+wrap(flags.terraform.needs(azurePlanNeeds[flags.plan]), usageWidth)+"\n"+wrap(azureCredential, usageWidth))
+		fmt.Fprint(said, "\n"+wrap(flags.terraform.needsOf(azurePlanNeeds[flags.plan]), usageWidth)+"\n"+wrap(azureCredential, usageWidth))
 	} else if flags.host == gitlabHost {
 		fmt.Fprint(said, "\n"+wrap(fmt.Sprintf("Set %s as a CI/CD variable scoped to the environment costroid-agent, and COSTROID_GITLAB_TOKEN scoped to costroid-report. https://docs.costroid.com/recipes#give-the-report-a-token says which token. Every merge request needs the label %s.", gitlabKeys[flags.agent], agentLabel), usageWidth))
 	} else {

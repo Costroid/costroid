@@ -100,7 +100,7 @@ func wholeText(t *testing.T, node *yaml.Node) string {
 // jobs write runs in TestGitLabPlanJobsKeepThePlanOutOfTheCheckout.
 func TestGitLabKeepsNoPlanAsAnArtifact(t *testing.T) {
 	_, root := gitLabTemplate(t)
-	known := []string{"costroid-rows.jsonl", "costroid-rows.run.json", "costroid-rows.infrastructure.json", "costroid-rows.opportunities.json"}
+	known := []string{"costroid-rows.jsonl", "costroid-rows.run.json", "costroid-rows.infrastructure.json", "costroid-rows.opportunities.json", "costroid-rows/"}
 	kept := 0
 	for _, item := range entries(root) {
 		artifacts := field(item.value, "artifacts")
@@ -119,8 +119,8 @@ func TestGitLabKeepsNoPlanAsAnArtifact(t *testing.T) {
 			t.Errorf("%s caches %q", item.key.Value, text(field(cache, "paths")))
 		}
 	}
-	if kept != 7 {
-		t.Errorf("read %d paths, want 7", kept)
+	if kept != 8 {
+		t.Errorf("read %d paths, want 8", kept)
 	}
 }
 
@@ -150,7 +150,7 @@ func newPlanShell(t *testing.T) *planShell {
 	if err := os.Mkdir(system, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	for _, tool := range []string{"bash", "env", "cat", "chmod", "cp", "grep", "ls", "mktemp", "mv", "rm", "sed", "sha256sum", "unzip"} {
+	for _, tool := range []string{"bash", "env", "basename", "cat", "chmod", "cp", "cut", "dirname", "find", "grep", "ls", "mkdir", "mktemp", "mv", "rm", "sed", "sha256sum", "sort", "tail", "touch", "unzip"} {
 		found, err := exec.LookPath(tool)
 		if err != nil {
 			t.Fatal(err)
@@ -452,6 +452,80 @@ func TestGitLabReportIsToldThatNoAgentRuns(t *testing.T) {
 		env := read(t, filepath.Join(s.root, "env"))
 		if got := strings.Contains(env, "COSTROID_AGENT_RESULT="); got != (want != "") || !strings.Contains(env, want) {
 			t.Errorf("with COSTROID_AGENT %s, the report ran with\n%s", agent, env)
+		}
+	}
+}
+
+// Several plans of one job, as parallel: matrix gives it, each keep rows of
+// their own under their project, and read the usage file beside their plan. One
+// alone keeps what it always did.
+func TestGitLabPlanJobsKeepSeveralPlansApart(t *testing.T) {
+	for _, test := range []struct {
+		name, job string
+		env       []string
+		argv      string
+	}{
+		{"a directory", planJobs[0], []string{"TF_DIRECTORY=infra"}, "infra estimate --plan PLAN --project infra --usage infra/costroid-usage.yaml --out costroid-rows/2.jsonl \n"},
+		{"the root", planJobs[0], []string{"TF_DIRECTORY=."}, "infra estimate --plan PLAN --project root --out costroid-rows/2.jsonl \n"},
+		{"a workspace", planJobs[0], []string{"TF_DIRECTORY=infra", "TF_WORKSPACE=eu"}, "infra estimate --plan PLAN --project infra eu --usage infra/costroid-usage.yaml --out costroid-rows/2.jsonl \n"},
+		{"a stack", planJobs[1], []string{"COSTROID_PLAN=cloudformation", "STACK_NAME=shop-eu", "TEMPLATE_FILE=infra/shop.yaml"}, "infra estimate --plan PLAN --project shop-eu --usage infra/costroid-usage.yaml --out costroid-rows/2.jsonl \n"},
+		{"one that failed", planJobs[0], []string{"TF_DIRECTORY=infra", "STUB_PLAN=3"}, "infra estimate --unavailable plan_failed --project infra --out costroid-rows/2.jsonl \n"},
+		{"one alone", planJobs[0], []string{"TF_DIRECTORY=infra", "CI_NODE_TOTAL=1", "CI_NODE_INDEX="}, "infra estimate --plan PLAN --usage infra/costroid-usage.yaml --out costroid-rows.jsonl \n"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			s := newPlanShell(t)
+			s.stubClouds()
+			write(t, filepath.Join(s.checkout, "infra", "costroid-usage.yaml"), "version: 1\n")
+			_, output := s.job(test.job, append([]string{"CI_NODE_TOTAL=3", "CI_NODE_INDEX=2"}, test.env...)...)
+			argv := regexp.MustCompile(regexp.QuoteMeta(filepath.Join(s.root, "tmp"))+`/\S+/plan\.json`).ReplaceAllString(s.recorded("argv"), "PLAN")
+			if argv != test.argv {
+				t.Errorf("costroid ran with\n%swant\n%s%s", argv, test.argv, output)
+			}
+			total, err := os.ReadFile(filepath.Join(s.checkout, "costroid-rows", "2.total"))
+			if several := test.name != "one alone"; several != (string(total) == "3\n") {
+				t.Errorf("the job says %q of how many plans there are, %v", total, err)
+			}
+			s.clean(output)
+		})
+	}
+}
+
+// The jobs that read the rows take those of several plans together, and the
+// report is told when one of them left nothing.
+func TestGitLabReadsSeveralPlansTogether(t *testing.T) {
+	kept := func(t *testing.T, s *shell, files map[string]string) {
+		if err := os.Mkdir(filepath.Join(s.root, "costroid-rows"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		for name, text := range files {
+			write(t, filepath.Join(s.root, "costroid-rows", name), text)
+		}
+	}
+	for name, test := range map[string]struct {
+		files  map[string]string
+		result string
+	}{
+		"each priced, or with its reason": {map[string]string{"1.total": "2\n", "2.total": "2\n", "1.jsonl": "{}\n", "2.infrastructure.json": "{}"}, "success"},
+		"one ended before its plan":       {map[string]string{"1.total": "2\n", "2.total": "2\n", "1.jsonl": "{}\n"}, "failure"},
+		"one never started":               {map[string]string{"1.total": "2\n", "1.jsonl": "{}\n"}, "failure"},
+	} {
+		s := newShell(t)
+		s.stub("costroid", `printf '%s ' "$@" > "`+s.root+`/argv"; echo "$COSTROID_PLAN_RESULT" > "`+s.root+`/result"`)
+		kept(t, s, test.files)
+		code, output := s.gitlabScript("costroid:report", "COSTROID_AGENT=none")
+		if argv, result := read(t, filepath.Join(s.root, "argv")), read(t, filepath.Join(s.root, "result")); code != 0 || argv != "report --rows costroid-rows " || result != test.result+"\n" {
+			t.Errorf("%s: exit %d, costroid ran with %q and the result %q: %s", name, code, argv, result, output)
+		}
+	}
+	for rows, files := range map[string]map[string]string{
+		"{\"a\":1}\n{\"b\":2}\n": {"1.jsonl": "{\"a\":1}\n", "2.jsonl": "{\"b\":2}\n", "3.infrastructure.json": "{}"},
+		"":                       {"1.infrastructure.json": "{}"},
+	} {
+		s, env := exportShell(t, "")
+		kept(t, s, files)
+		code, output, argv := s.exportJobRun(env...)
+		if got := read(t, filepath.Join(s.root, "costroid-rows.jsonl")); code != 0 || got != rows || (argv != nil) != (rows != "") {
+			t.Errorf("exit %d, the job sends %q with %q: %s", code, got, argv, output)
 		}
 	}
 }

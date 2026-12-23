@@ -122,7 +122,7 @@ func TestInitRefusesWhatJenkinsHasNoUseFor(t *testing.T) {
 // is still the example's, then a pin that is none, and speaks of no server it
 // has not read.
 func TestDoctorReadsAJenkinsfile(t *testing.T) {
-	root := doctorRepository(t, map[string]string{"stacks/a/main.tf": "", "stacks/b/main.tf": "", "Jenkinsfile": "pipeline {}\n"})
+	root := doctorRepository(t, map[string]string{"stacks/-a/main.tf": "", "stacks/b/main.tf": "", "Jenkinsfile": "pipeline {}\n"})
 	if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "--ci", "jenkins"); code != 0 {
 		t.Fatalf("init exited %d: %s", code, stderr)
 	}
