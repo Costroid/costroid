@@ -1558,7 +1558,8 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 	}
 	commands := repo.climb()
 	if flags.host == gitlabHost && flags.agent == noAgent {
-		fmt.Fprint(said, "\n"+wrap(flags.terraform.needs(gitlabPlanNeeds[flags.plan]), usageWidth)+"\n"+wrap(gitlabPlanToken, usageWidth))
+		needs := cmp.Or(planSignIns[flags.settings.cloud].gitlabNeeds, gitlabPlanNeeds[flags.plan])
+		fmt.Fprint(said, "\n"+wrap(flags.terraform.needs(needs), usageWidth)+"\n"+wrap(gitlabPlanToken, usageWidth))
 	} else if flags.host == azureHost {
 		fmt.Fprint(said, "\n"+wrap(flags.terraform.needs(azurePlanNeeds[flags.plan]), usageWidth)+"\n"+wrap(azureCredential, usageWidth))
 	} else if flags.host == gitlabHost {

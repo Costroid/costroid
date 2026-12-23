@@ -117,7 +117,7 @@ Mask the secrets. GitLab cannot mask Google's key file, because a masked value h
 
 What the credential needs:
 
-- **Terraform:** to read what the configuration names, and the state. On AWS the managed policy `ReadOnlyAccess` does, on Azure the role Reader, on Google Cloud the role Viewer. State kept in a bucket needs the right to read that bucket.
+- **Terraform:** to read what the configuration names, and the state. On AWS the managed policy `ReadOnlyAccess` does, on Azure the role Reader, on Google Cloud the role Viewer. State kept in a bucket needs the right to read that bucket. [The commands](infrastructure.md#make-a-credential-that-can-only-read) make each, and say what those roles leave out. Set the variables they name as CI/CD variables here.
 - **Pulumi:** [a token that can only preview, and a key that can only read](infrastructure.md#make-credentials-that-can-only-read).
 - **CloudFormation:** [a key that cannot deploy](infrastructure.md#make-a-key-that-cannot-deploy).
 - **Bicep:** [an identity that can only read](infrastructure.md#make-an-identity-that-can-only-read) and ask for a what-if.
