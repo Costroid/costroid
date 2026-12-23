@@ -31,10 +31,20 @@ workflows:
               directory="${COSTROID_STATE:-${ATLANTIS_DATA_DIR:-$HOME/.atlantis}/costroid}/$(printf '%s\n' "$PULL_URL" "$HEAD_COMMIT" | sha256sum | cut -c 1-64)"
               mkdir -p "$directory"
               echo "$directory/$(printf '%s\n' "$REPO_REL_DIR" "$WORKSPACE" "$PROJECT_NAME" | sha256sum | cut -c 1-64).jsonl"
+        # The comment names the project beside each resource when there are several,
+        # and names one that has no estimate.
+        - env:
+            name: COSTROID_PROJECT
+            command: |
+              project="${PROJECT_NAME:-$REPO_REL_DIR}"
+              if [ "$WORKSPACE" != default ]; then
+                project="$project $WORKSPACE"
+              fi
+              printf '%s\n' "$project"
         # Until the plan is priced, the project counts as one whose plan failed.
         # When Terraform ends in an error no later step runs, and this stands.
         - run:
-            command: costroid infra estimate --unavailable plan_failed --replace --out "$COSTROID_ROWS"
+            command: costroid infra estimate --unavailable plan_failed --project "$COSTROID_PROJECT" --replace --out "$COSTROID_ROWS"
             output: hide
         - init
         - plan
@@ -50,17 +60,12 @@ workflows:
               if command -v "$terraform$ATLANTIS_TERRAFORM_VERSION" >/dev/null; then
                 terraform="$terraform$ATLANTIS_TERRAFORM_VERSION"
               fi
-              # The comment names the project beside each resource when there are several.
-              project="${PROJECT_NAME:-$REPO_REL_DIR}"
-              if [ "$WORKSPACE" != default ]; then
-                project="$project $WORKSPACE"
-              fi
               json=$(mktemp)
               trap 'rm -f "$json"' EXIT
               if "$terraform" show -json "$PLANFILE" >"$json"; then
-                costroid infra estimate --plan "$json" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} --project "$project" --replace --out "$COSTROID_ROWS" || true
+                costroid infra estimate --plan "$json" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} --project "$COSTROID_PROJECT" --replace --out "$COSTROID_ROWS" || true
               else
-                costroid infra estimate --unavailable show_failed --replace --out "$COSTROID_ROWS"
+                costroid infra estimate --unavailable show_failed --project "$COSTROID_PROJECT" --replace --out "$COSTROID_ROWS"
               fi
             output: hide
 

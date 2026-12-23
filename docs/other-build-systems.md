@@ -114,7 +114,7 @@ What the build must state:
 | The pull request | `--pull-request`, or `COSTROID_PULL_REQUEST` | The address of its page, as a browser shows it |
 | The commit that was planned | `--commit`, or `COSTROID_HEAD_COMMIT` | The full id of the head commit. Many systems build a merge of the pull request with its target. That is another commit, and is refused |
 | The token | `GITHUB_TOKEN`, `COSTROID_GITLAB_TOKEN` or `COSTROID_AZURE_TOKEN` | [The token](#the-token). Only the one of the address's own host is read |
-| A plan that failed | `costroid infra estimate --unavailable plan_failed --replace --out <file>` | Your script, when `terraform plan` ends in an error. The comment then says so |
+| A plan that failed | `costroid infra estimate --unavailable plan_failed --replace --out <file>`, with `--project` where there are several | Your script, when `terraform plan` ends in an error. The comment then says so |
 
 The address says which host it is:
 

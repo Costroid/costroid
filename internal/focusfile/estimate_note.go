@@ -82,6 +82,12 @@ type EstimateNote struct {
 	Estimate string `json:"estimate"`
 	Reason   string `json:"reason,omitempty"`
 	Source   string `json:"source"`
+	// Projects names the first MaxMissing projects whose estimate is not
+	// available, and ProjectsMore counts the rest. An estimate that names no
+	// project leaves both out, for a list with one name missing would read as
+	// the whole. An earlier release passes over both.
+	Projects     []MissingProject `json:"projects,omitempty"`
+	ProjectsMore int              `json:"projects_more,omitempty"`
 	// Missing names the first MaxMissing parts left out for want of a
 	// usage key's value, and More counts the rest.
 	Missing []MissingPart `json:"left_out,omitempty"`
@@ -103,6 +109,40 @@ type EstimateNote struct {
 	// FromBill counts the quantities the usage file has from a bill, an entry
 	// for each month.
 	FromBill []BillQuantities `json:"from_bill,omitempty"`
+}
+
+// MissingProject is a project whose estimate is not available, and why.
+type MissingProject struct {
+	Project string `json:"project"`
+	Reason  string `json:"reason"`
+}
+
+// Sentence is the words for the reason.
+func (p MissingProject) Sentence() string { return reasonSentences[p.Reason] }
+
+func (p MissingProject) check() error {
+	switch {
+	case !IsProjectName(p.Project):
+		return errors.New("a project is not a name an estimate writes")
+	case !(EstimateNote{Reason: p.Reason}).Failed():
+		return errors.New("a project's reason is none this release knows")
+	}
+	return nil
+}
+
+// OfProject is the note with the project it is of, when it says that the
+// project's estimate is not available.
+func (u EstimateNote) OfProject(project string) EstimateNote {
+	if project != "" && u.Failed() {
+		u.Projects, u.ProjectsMore = []MissingProject{{Project: project, Reason: u.Reason}}, 0
+	}
+	return u
+}
+
+// Failed says that the note is of an estimate that is missing. A template that
+// changes nothing and a commit with no project to plan are no fault.
+func (u EstimateNote) Failed() bool {
+	return u.Sentence() != "" && u.Reason != ReasonUnchanged && u.Reason != ReasonNoProject
 }
 
 // BillQuantities counts the quantities of an estimate that are of one month's
@@ -322,6 +362,9 @@ func (u EstimateNote) With(later EstimateNote) EstimateNote {
 	both := later
 	if u.weight() > later.weight() {
 		both.Estimate, both.Reason, both.Source = u.Estimate, u.Reason, u.Source
+		both.Projects, both.ProjectsMore = u.Projects, u.ProjectsMore
+	} else if u.weight() == later.weight() {
+		both.Projects, both.ProjectsMore = u.projectsWith(later)
 	}
 	both.Missing, both.More, both.ByUse = nil, 0, 0
 	both.UnpricedChanges, both.UnpricedChangesMore = nil, 0
@@ -337,6 +380,18 @@ func (u EstimateNote) With(later EstimateNote) EstimateNote {
 	both.Missing, both.More = first(MaxMissing, u.Missing, later.Missing, u.More+later.More)
 	both.UnpricedChanges, both.UnpricedChangesMore = first(MaxUnpriced, u.UnpricedChanges, later.UnpricedChanges, u.UnpricedChangesMore+later.UnpricedChangesMore)
 	return both
+}
+
+// projectsWith names the projects of two notes together, and none when one of
+// them names none. A project that both name keeps the later reason.
+func (u EstimateNote) projectsWith(later EstimateNote) ([]MissingProject, int) {
+	if len(u.Projects) == 0 || len(later.Projects) == 0 {
+		return nil, 0
+	}
+	earlier := slices.DeleteFunc(slices.Clone(u.Projects), func(p MissingProject) bool {
+		return slices.ContainsFunc(later.Projects, func(q MissingProject) bool { return q.Project == p.Project })
+	})
+	return first(MaxMissing, earlier, later.Projects, u.ProjectsMore+later.ProjectsMore)
 }
 
 // weight orders the notes by how little they leave known: no project, parts
@@ -380,7 +435,7 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 	if err := json.Unmarshal(data, &note); err != nil {
 		return EstimateNote{}, fmt.Errorf("focusfile: the note: %w", err)
 	}
-	if !counted(note.More) || !counted(note.ByUse) || !counted(note.Free) || !counted(note.PartOf) || !counted(note.UnpricedChangesMore) {
+	if !counted(note.More) || !counted(note.ByUse) || !counted(note.Free) || !counted(note.PartOf) || !counted(note.UnpricedChangesMore) || !counted(note.ProjectsMore) {
 		return EstimateNote{}, errors.New("focusfile: the note states a count out of its bounds")
 	}
 	switch note.Estimate {
@@ -394,8 +449,16 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 		if note.Reason != ReasonNothingPriced && note.Free+note.PartOf > 0 {
 			return EstimateNote{}, errors.New("focusfile: a note that the plan was not priced counts its resources")
 		}
+		if len(note.Projects) > MaxMissing || len(note.Projects) == 0 && note.ProjectsMore != 0 || len(note.Projects) > 0 && !note.Failed() {
+			return EstimateNote{}, errors.New("focusfile: the note's projects are not in their one form")
+		}
+		for _, project := range note.Projects {
+			if err := project.check(); err != nil {
+				return EstimateNote{}, fmt.Errorf("focusfile: the note: %w", err)
+			}
+		}
 	case partsLeftOut:
-		if note.Reason != "" || len(note.Missing) > MaxMissing || len(note.UnpricedChanges) > MaxUnpriced || len(note.FromBill) > maxBillMonths ||
+		if note.Reason != "" || len(note.Projects)+note.ProjectsMore != 0 || len(note.Missing) > MaxMissing || len(note.UnpricedChanges) > MaxUnpriced || len(note.FromBill) > maxBillMonths ||
 			len(note.Missing)+note.ByUse+note.Free+note.PartOf+len(note.UnpricedChanges)+len(note.FromBill) == 0 {
 			return EstimateNote{}, errors.New("focusfile: the note of parts left out is not in its one form")
 		}

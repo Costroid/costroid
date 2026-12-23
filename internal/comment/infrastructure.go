@@ -770,6 +770,31 @@ func (i Input) estimateLacks(sentence string) bool {
 		!strings.HasPrefix(sentence, missingEstimate)
 }
 
+// missingProjects says why there is no estimate, and of which projects when the
+// note names them. Projects with one reason stand together.
+func missingProjects(note *focusfile.EstimateNote) string {
+	if len(note.Projects) == 0 {
+		return " (" + note.Sentence() + ")"
+	}
+	var reasons []string
+	named := map[string][]string{}
+	for _, project := range note.Projects {
+		if named[project.Reason] == nil {
+			reasons = append(reasons, project.Reason)
+		}
+		named[project.Reason] = append(named[project.Reason], span(project.Project))
+	}
+	said := make([]string, len(reasons))
+	for n, reason := range reasons {
+		said[n] = " for " + listed(named[reason], 0) + " (" + focusfile.MissingProject{Reason: reason}.Sentence() + ")"
+	}
+	text := strings.Join(said, ", or")
+	if note.ProjectsMore > 0 {
+		text += fmt.Sprintf(", nor for %d more", note.ProjectsMore)
+	}
+	return text
+}
+
 // estimateUnavailable is the line that says an estimate the workflow named was
 // not there, and why, from the note's closed list. A note outside it is
 // dropped.
@@ -781,7 +806,7 @@ func (i Input) estimateUnavailable() string {
 	if len(i.Ledger.Infrastructure.Figures) > 0 {
 		lead = "Another infrastructure estimate: "
 	}
-	line := lead + "not available (" + i.EstimateNote.Sentence() + ")."
+	line := lead + "not available" + missingProjects(i.EstimateNote) + "."
 	if i.EstimateNote.Reason == focusfile.ReasonUnchanged {
 		// Nothing failed, so no word says that something is missing.
 		line = lead + "none, because " + i.EstimateNote.Sentence() + "."
