@@ -128,7 +128,7 @@ is refused.`),
 		{Heading: "The rows", Body: []cli.Block{billingAccountHelp, rowFlagsHelp, cli.Text(`Inside GitHub Actions or GitLab CI, estimate states the repository, the pull
 request, the head commit and the CI run on every row. These are claims. Rows
 stay unverified and unattributed until a ledger checks them against the job's
-OIDC token.`)}},
+OIDC token. Azure Pipelines' variables are read too.`)}},
 	},
 	Environment: []cli.Block{cli.Rows{accountEnvironment[0], ciEnvironment,
 		{google.KeyVariable, "the API key a build of Google Cloud's prices needs, without --prices"},

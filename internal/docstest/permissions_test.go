@@ -172,11 +172,7 @@ func renderPermissions(m Manifest) string {
 // under it read and change through it. A recipe's job also shows the
 // metadata every workflow token reads, where a call reads it.
 func grantRows(m Manifest, grant Grant) [][]string {
-	host := "github"
-	if grant.Role != "" {
-		host = "gitlab"
-	}
-	calls, steps := m.Under(grant, host)
+	calls, steps := m.Under(grant, grant.Host())
 	levels := map[string]string{}
 	for name, granted := range grant.Permissions {
 		levels[name] = granted.Level
@@ -226,6 +222,9 @@ func withHeld(m Manifest, levels map[string]string, grant Grant, calls []Call) m
 
 func grantNotes(grant Grant) []string {
 	var notes []string
+	if grant.Host() == "azure" {
+		notes = append(notes, fmt.Sprintf("The `%s` job's token is the build's own, `System.AccessToken`, which it reads as `%s`. The rights are those of the account the project's builds run as.", grant.Job, grant.Token))
+	}
 	if grant.Role != "" {
 		notes = append(notes, fmt.Sprintf("The `%s` job's token is `%s`, and its user holds the %s role.", grant.Job, grant.Token, grant.Role))
 	}
@@ -259,8 +258,11 @@ func basis(source *Source, unverified string) string {
 }
 
 func sourceName(url string) string {
-	if strings.Contains(url, "gitlab.com") {
+	switch {
+	case strings.Contains(url, "gitlab.com"):
 		return "GitLab"
+	case strings.Contains(url, "learn.microsoft.com"):
+		return "Microsoft"
 	}
 	return "GitHub"
 }
@@ -286,7 +288,7 @@ func orNothing(items []string) string {
 }
 
 // needs names permissions as a reader sets them: a workflow's permission and
-// level, or GitLab's token scope.
+// level, GitLab's token scope, or a right on an Azure Repos repository.
 func needs(permissions map[string]string) string {
 	if len(permissions) == 0 {
 		return "the App's own signed token"
@@ -298,6 +300,10 @@ func needs(permissions map[string]string) string {
 			names = append(names, "`read_api` scope")
 		case name == "api":
 			names = append(names, "`api` scope")
+		case name == "repository":
+			names = append(names, "the right Read")
+		case name == "pull-request-contribute":
+			names = append(names, "the right Contribute to pull requests")
 		default:
 			names = append(names, fmt.Sprintf("`%s: %s`", name, permissions[name]))
 		}
@@ -313,7 +319,7 @@ func callName(call Call) string {
 }
 
 func hostName(host string) string {
-	return map[string]string{"github": "GitHub", "gitlab": "GitLab"}[host]
+	return map[string]string{"github": "GitHub", "gitlab": "GitLab", "azure": "Azure DevOps"}[host]
 }
 
 func codeList(items []string) string {

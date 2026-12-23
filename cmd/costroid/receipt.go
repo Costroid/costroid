@@ -51,7 +51,7 @@ the run's own rows already hold, and on a detached head.`)}},
 	},
 	Environment: []cli.Block{cli.Rows{
 		{claudeConfigVariable, "Claude Code's configuration directory, ~/.claude when unset"},
-		{"CI, GITHUB_ACTIONS, GITLAB_CI", "a CI job, where receipt refuses to run"},
+		{"CI, GITHUB_ACTIONS, GITLAB_CI, TF_BUILD", "a CI job, where receipt refuses to run"},
 	}},
 	Exits: []cli.Row{
 		{"0", "the receipt is printed"},

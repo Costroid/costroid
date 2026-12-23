@@ -123,6 +123,55 @@ func TestGitLabMergeRequestPipelineStatesTheCommitSHA(t *testing.T) {
 	}
 }
 
+// azure is a build of a pull request on Azure Repos, with the variables
+// Microsoft lists.
+func azure() map[string]string {
+	return map[string]string{
+		"TF_BUILD": "True", "BUILD_REASON": "PullRequest", "BUILD_REPOSITORY_PROVIDER": "TfsGit",
+		"BUILD_REPOSITORY_URI": "https://fabrikam@dev.azure.com/fabrikam/Web%20Shop/_git/Widgets", "BUILD_SOURCEVERSION": merge,
+		"SYSTEM_PULLREQUEST_PULLREQUESTID": "22", "SYSTEM_PULLREQUEST_SOURCECOMMITID": head,
+		"BUILD_BUILDID": "901", "SYSTEM_JOBID": "12f1170f-54f2-53f3-20dd-22fc7dff55f9",
+	}
+}
+
+func TestAnAzurePullRequestStatesTheHeadNeverTheMergeCommit(t *testing.T) {
+	context, err := Read(environment(azure()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{
+		focus.TagRepo: "dev.azure.com/fabrikam/web%20shop/_git/widgets", focus.TagPR: "22", focus.TagCommitSHA: head, focus.TagWorkflowRunID: "901",
+	}
+	if got := context.Tags(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("%v", got)
+	}
+	if context.RepositoryURL != "https://dev.azure.com/fabrikam/Web%20Shop/_git/Widgets" || context.Task == "" {
+		t.Fatalf("%+v", context)
+	}
+}
+
+func TestAnAzureBuildStatesWhatItsVariablesName(t *testing.T) {
+	for name, change := range map[string]struct {
+		set                    map[string]string
+		repository, head, pull string
+	}{
+		"a pull request that names no source commit": {map[string]string{"SYSTEM_PULLREQUEST_SOURCECOMMITID": ""}, "dev.azure.com/fabrikam/web%20shop/_git/widgets", "", "22"},
+		"a push": {map[string]string{"BUILD_REASON": "IndividualCI", "SYSTEM_PULLREQUEST_PULLREQUESTID": "", "SYSTEM_PULLREQUEST_SOURCECOMMITID": ""},
+			"dev.azure.com/fabrikam/web%20shop/_git/widgets", merge, ""},
+		"a server on a port of its own": {map[string]string{"BUILD_REPOSITORY_URI": "https://tfs.corp.example:8443/tfs/Default/shop/_git/widgets"}, "tfs.corp.example/tfs/default/shop/_git/widgets", head, "22"},
+		"a repository on GitHub":        {map[string]string{"BUILD_REPOSITORY_PROVIDER": "GitHub", "BUILD_REPOSITORY_URI": "https://github.com/acme/widgets"}, "", "", ""},
+	} {
+		values := azure()
+		for variable, value := range change.set {
+			values[variable] = value
+		}
+		context, err := Read(environment(values))
+		if err != nil || context.Repository != change.repository || context.Head != change.head || context.PullRequest != change.pull || context.Run != "901" {
+			t.Errorf("%s: %+v, %v", name, context, err)
+		}
+	}
+}
+
 func TestAValueThatMissesItsPatternIsNeverStated(t *testing.T) {
 	values := github(t, `{"pull_request":{"number":0,"head":{"sha":"not-a-sha"},"base":{"sha":"`+base+`"}}}`)
 	values["GITHUB_REPOSITORY"] = "acme/wid gets"
@@ -179,6 +228,9 @@ func TestDetectNamesTheSystemAndPrefersGitHub(t *testing.T) {
 		{map[string]string{"GITHUB_ACTIONS": "true"}, GitHubActions},
 		{map[string]string{"GITLAB_CI": "true"}, GitLabCI},
 		{map[string]string{"GITHUB_ACTIONS": "true", "GITLAB_CI": "true"}, GitHubActions},
+		{map[string]string{"TF_BUILD": "True"}, AzurePipelines},
+		{map[string]string{"TF_BUILD": "False"}, NoSystem},
+		{map[string]string{"GITLAB_CI": "true", "TF_BUILD": "True"}, GitLabCI},
 	}
 	for _, c := range cases {
 		if got := Detect(func(name string) string { return c.variables[name] }); got != c.want {

@@ -797,6 +797,211 @@
         "read": "2026-11-24",
         "says": "read_api: Grants read access to the API for the token’s scope."
       }
+    },
+    {
+      "id": "azure-list-threads",
+      "host": "azure",
+      "base": "api",
+      "method": "GET",
+      "path": "/{project}/_apis/git/repositories/{repository}/pullRequests/{pull_request}/threads",
+      "access": "read",
+      "permissions": {
+        "repository": "read"
+      },
+      "what": "the pull request's threads",
+      "why": "Finds the thread Costroid started earlier, so its comment is edited and never written twice.",
+      "by": [
+        "scm.Azure.UpsertThread",
+        "scm.Azure.UpsertComment",
+        "scm.Azure.HasComment"
+      ],
+      "commands": [
+        "costroid report"
+      ],
+      "source": {
+        "kind": "page",
+        "url": "https://learn.microsoft.com/en-us/azure/devops/organizations/security/permissions?view=azure-devops",
+        "read": "2026-12-23",
+        "says": "Read: Can clone, fetch, pull, and explore the contents of the repository."
+      }
+    },
+    {
+      "id": "azure-create-thread",
+      "host": "azure",
+      "base": "api",
+      "method": "POST",
+      "path": "/{project}/_apis/git/repositories/{repository}/pullRequests/{pull_request}/threads",
+      "access": "write",
+      "permissions": {
+        "pull-request-contribute": "write"
+      },
+      "what": "Costroid's thread",
+      "why": "Starts Costroid's thread on the pull request when it holds none.",
+      "by": [
+        "scm.Azure.UpsertThread",
+        "scm.Azure.UpsertComment"
+      ],
+      "commands": [
+        "costroid report"
+      ],
+      "source": {
+        "kind": "page",
+        "url": "https://learn.microsoft.com/en-us/azure/devops/organizations/security/permissions?view=azure-devops",
+        "read": "2026-12-23",
+        "says": "Contribute to pull requests: Can create, comment on, and vote on pull requests."
+      }
+    },
+    {
+      "id": "azure-update-comment",
+      "host": "azure",
+      "base": "api",
+      "method": "PATCH",
+      "path": "/{project}/_apis/git/repositories/{repository}/pullRequests/{pull_request}/threads/{thread}/comments/{comment}",
+      "access": "write",
+      "permissions": {
+        "pull-request-contribute": "write"
+      },
+      "what": "Costroid's thread",
+      "why": "Edits the comment that opens Costroid's thread, and no other.",
+      "by": [
+        "scm.Azure.UpsertThread",
+        "scm.Azure.UpsertComment"
+      ],
+      "commands": [
+        "costroid report"
+      ],
+      "source": {
+        "kind": "page",
+        "url": "https://learn.microsoft.com/en-us/azure/devops/organizations/security/permissions?view=azure-devops",
+        "read": "2026-12-23",
+        "says": "Contribute to pull requests: Can create, comment on, and vote on pull requests."
+      }
+    },
+    {
+      "id": "azure-update-thread",
+      "host": "azure",
+      "base": "api",
+      "method": "PATCH",
+      "path": "/{project}/_apis/git/repositories/{repository}/pullRequests/{pull_request}/threads/{thread}",
+      "access": "write",
+      "permissions": {
+        "pull-request-contribute": "write"
+      },
+      "what": "Costroid's thread",
+      "why": "Makes the thread active when the change is over a limit, and closes it once it is not.",
+      "by": [
+        "scm.Azure.UpsertThread",
+        "scm.Azure.UpsertComment"
+      ],
+      "commands": [
+        "costroid report"
+      ],
+      "source": {
+        "kind": "page",
+        "url": "https://learn.microsoft.com/en-us/azure/devops/organizations/security/permissions?view=azure-devops",
+        "read": "2026-12-23",
+        "says": "Contribute to pull requests: Can create, comment on, and vote on pull requests."
+      }
+    },
+    {
+      "id": "azure-get-pull-request",
+      "host": "azure",
+      "base": "api",
+      "method": "GET",
+      "path": "/{project}/_apis/git/repositories/{repository}/pullrequests/{pull_request}",
+      "access": "read",
+      "permissions": {
+        "repository": "read"
+      },
+      "what": "the pull request's target branch, and whether it comes from a fork",
+      "why": "Reads the branch the pull request merges into, whose `costroid.yml` holds the limits, and whether a fork opened it.",
+      "by": [
+        "scm.Azure.Pull"
+      ],
+      "commands": [
+        "costroid report"
+      ],
+      "source": {
+        "kind": "page",
+        "url": "https://learn.microsoft.com/en-us/azure/devops/organizations/security/permissions?view=azure-devops",
+        "read": "2026-12-23",
+        "says": "Read: Can clone, fetch, pull, and explore the contents of the repository."
+      }
+    },
+    {
+      "id": "azure-get-branch",
+      "host": "azure",
+      "base": "api",
+      "method": "GET",
+      "path": "/{project}/_apis/git/repositories/{repository}/refs",
+      "access": "read",
+      "permissions": {
+        "repository": "read"
+      },
+      "what": "the target branch's head commit",
+      "why": "Reads the commit at the head of the target branch, where `costroid.yml` is read.",
+      "by": [
+        "scm.Azure.BranchHead"
+      ],
+      "commands": [
+        "costroid report"
+      ],
+      "source": {
+        "kind": "page",
+        "url": "https://learn.microsoft.com/en-us/azure/devops/organizations/security/permissions?view=azure-devops",
+        "read": "2026-12-23",
+        "says": "Read: Can clone, fetch, pull, and explore the contents of the repository."
+      }
+    },
+    {
+      "id": "azure-read-file",
+      "host": "azure",
+      "base": "api",
+      "method": "GET",
+      "path": "/{project}/_apis/git/repositories/{repository}/items",
+      "access": "read",
+      "permissions": {
+        "repository": "read"
+      },
+      "what": "`costroid.yml` and the policy it names",
+      "why": "Reads `costroid.yml`, and the policy pack it names, at that commit.",
+      "by": [
+        "scm.Azure.ReadFile"
+      ],
+      "commands": [
+        "costroid report"
+      ],
+      "source": {
+        "kind": "page",
+        "url": "https://learn.microsoft.com/en-us/azure/devops/organizations/security/permissions?view=azure-devops",
+        "read": "2026-12-23",
+        "says": "Read: Can clone, fetch, pull, and explore the contents of the repository."
+      }
+    },
+    {
+      "id": "azure-get-repository",
+      "host": "azure",
+      "base": "api",
+      "method": "GET",
+      "path": "/{project}/_apis/git/repositories/{repository}",
+      "access": "read",
+      "permissions": {
+        "repository": "read"
+      },
+      "what": "whether the project is public",
+      "why": "Reads whether the project is public, which decides whether the comment shows amounts.",
+      "by": [
+        "scm.Azure.Visibility"
+      ],
+      "commands": [
+        "costroid report"
+      ],
+      "source": {
+        "kind": "page",
+        "url": "https://learn.microsoft.com/en-us/azure/devops/organizations/security/permissions?view=azure-devops",
+        "read": "2026-12-23",
+        "says": "Read: Can clone, fetch, pull, and explore the contents of the repository."
+      }
     }
   ],
   "steps": [
@@ -2410,6 +2615,37 @@
             "gitlab-get-branch",
             "gitlab-read-file",
             "gitlab-get-project"
+          ],
+          "steps": []
+        }
+      }
+    },
+    {
+      "name": "azure-pipelines.yml, job report",
+      "file": "recipes/azure-pipelines.yml",
+      "job": "report",
+      "token": "SYSTEM_ACCESSTOKEN",
+      "runs": [
+        "costroid report"
+      ],
+      "permissions": {
+        "pull-request-contribute": {
+          "level": "write",
+          "calls": [
+            "azure-create-thread",
+            "azure-update-comment",
+            "azure-update-thread"
+          ],
+          "steps": []
+        },
+        "repository": {
+          "level": "read",
+          "calls": [
+            "azure-list-threads",
+            "azure-get-pull-request",
+            "azure-get-branch",
+            "azure-read-file",
+            "azure-get-repository"
           ],
           "steps": []
         }

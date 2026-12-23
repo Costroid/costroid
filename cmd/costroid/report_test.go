@@ -31,6 +31,7 @@ func reportEnvironment(t *testing.T, event string) *scmtest.Stub {
 	}
 	t.Setenv("GITHUB_ACTIONS", "true")
 	t.Setenv("GITLAB_CI", "")
+	t.Setenv("TF_BUILD", "")
 	t.Setenv("GITHUB_TOKEN", stub.Token)
 	t.Setenv("GITHUB_API_URL", stub.Server.URL)
 	t.Setenv("GITHUB_REPOSITORY", "example/widgets")

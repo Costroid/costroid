@@ -28,6 +28,7 @@ import (
 const (
 	walkGitHub    = "https://api.github.test"
 	walkGitLab    = "https://gitlab.test/api/v4"
+	walkAzure     = "https://azure.test/example"
 	walkOIDC      = "https://token.actions.test/idtoken"
 	walkCommit    = "9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d"
 	walkMarker    = "<!-- costroid -->"
@@ -79,7 +80,7 @@ func (w *walker) client() *http.Client {
 func (w *walker) split(address *url.URL) (string, string) {
 	root := address.Scheme + "://" + address.Host
 	full := root + address.EscapedPath()
-	for _, base := range []struct{ name, prefix string }{{"api", walkGitHub}, {"api", walkGitLab}} {
+	for _, base := range []struct{ name, prefix string }{{"api", walkGitHub}, {"api", walkGitLab}, {"api", walkAzure}} {
 		if path, found := strings.CutPrefix(full, base.prefix); found && (path == "" || strings.HasPrefix(path, "/")) {
 			return base.name, path
 		}
@@ -112,6 +113,15 @@ func (w *walker) gitlab() *scm.GitLab {
 	return host
 }
 
+func (w *walker) azure() *scm.Azure {
+	const project, repository = "7484f783-66a3-4f27-b7cd-6b08b0b077ed", "3411ebc1-d5aa-464f-9615-0b527bc66719"
+	host, err := scm.NewAzure(scm.AzureOptions{Collection: walkAzure, Project: project, Repository: repository, Tokens: scm.StaticToken("token"), Client: w.client()})
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	return host
+}
+
 type fixedSigner struct{}
 
 func (fixedSigner) Sign(context.Context, [sha256.Size]byte) ([]byte, error) {
@@ -130,6 +140,15 @@ func walks() map[string]func(context.Context, *walker) {
 			call(ctx, w.github())
 		}
 	}
+	az := func(call func(context.Context, *scm.Azure), answers ...string) func(context.Context, *walker) {
+		return func(ctx context.Context, w *walker) {
+			for _, answer := range answers {
+				w.answering(answer)
+				call(ctx, w.azure())
+			}
+		}
+	}
+	thread := `{"value":[{"id":4,"status":"active","comments":[{"id":1,"commentType":"text","content":"` + walkMarker + `"}]}]}`
 	checkRuns := `{"total_count":0,"check_runs":[]}`
 	own := `[{"id":5,"body":"` + walkMarker + `","user":{"login":"github-actions[bot]"}}]`
 	return map[string]func(context.Context, *walker){
@@ -194,6 +213,22 @@ func walks() map[string]func(context.Context, *walker) {
 			_, _ = w.gitlab().Visibility(ctx)
 		},
 
+		"scm.Azure.PostCheck":   az(func(ctx context.Context, a *scm.Azure) { _, _ = a.PostCheck(ctx, scm.CheckRun{}) }, `{}`),
+		"scm.Azure.UpdateCheck": az(func(ctx context.Context, a *scm.Azure) { _ = a.UpdateCheck(ctx, 1, scm.CheckRun{}) }, `{}`),
+		"scm.Azure.UpsertComment": az(func(ctx context.Context, a *scm.Azure) {
+			_ = a.UpsertComment(ctx, 3, walkMarker, "body")
+		}, `{}`, thread),
+		"scm.Azure.UpsertThread": az(func(ctx context.Context, a *scm.Azure) {
+			_ = a.UpsertThread(ctx, 3, walkMarker, "body", false)
+		}, `{}`, thread),
+		"scm.Azure.HasComment": az(func(ctx context.Context, a *scm.Azure) { _, _ = a.HasComment(ctx, 3, walkMarker) }, `{}`),
+		"scm.Azure.Pull":       az(func(ctx context.Context, a *scm.Azure) { _, _ = a.Pull(ctx, 3) }, `{}`),
+		"scm.Azure.BranchHead": az(func(ctx context.Context, a *scm.Azure) { _, _ = a.BranchHead(ctx, "release/1") }, `{}`),
+		"scm.Azure.ReadFile": az(func(ctx context.Context, a *scm.Azure) {
+			_, _ = a.ReadFile(ctx, "policy/costroid.rego", walkCommit)
+		}, `{}`),
+		"scm.Azure.Visibility": az(func(ctx context.Context, a *scm.Azure) { _, _ = a.Visibility(ctx) }, `{}`),
+
 		"scm.AppTokens.Token": func(ctx context.Context, w *walker) {
 			w.answering(`{"token":"installation","expires_at":"2030-01-01T00:00:00Z"}`)
 			tokens := &scm.AppTokens{API: walkGitHub, AppID: "1", Installation: 9, Signer: fixedSigner{}, Now: time.Now, Client: w.client()}
@@ -231,6 +266,7 @@ func walks() map[string]func(context.Context, *walker) {
 var walkedTypes = []reflect.Type{
 	reflect.TypeFor[*scm.GitHub](),
 	reflect.TypeFor[*scm.GitLab](),
+	reflect.TypeFor[*scm.Azure](),
 	reflect.TypeFor[*scm.AppTokens](),
 	reflect.TypeFor[gateway.Artifacts](),
 }
@@ -319,7 +355,7 @@ func scriptCalls(t *testing.T) []sent {
 }
 
 // TestScopeManifest holds permissions.json to the code in both directions.
-// Every exported method of the GitHub and GitLab adapters, of the App's
+// Every exported method of the GitHub, GitLab and Azure adapters, of the App's
 // tokens and of the gateway's artifact reader runs through a recording
 // transport, and a method with no walk fails. Each request must be one call
 // of the manifest that names the method in by; a call marked read must be a
@@ -386,14 +422,18 @@ var githubTitles = map[string]string{
 }
 
 // stated is how a basis states one permission at one level: in GitHub's
-// words on a page, as a workflow writes it for a run, and as GitLab names the
-// scope.
+// words on a page, as a workflow writes it for a run, as GitLab names the
+// scope, and as Microsoft names the right.
 func stated(call docstest.Call, name, level string) string {
 	switch {
 	case call.Source.Kind == "run", name == "id-token":
 		return name + ": " + level
 	case name == "api" && level == "read":
 		return "read_api: Grants read access to the API"
+	case name == "repository":
+		return "Read: Can clone, fetch, pull, and explore"
+	case name == "pull-request-contribute":
+		return "Contribute to pull requests: Can create, comment on"
 	case name == "api":
 		return "api: Grants complete read and write access to the API"
 	}
@@ -425,6 +465,9 @@ func matchCall(manifest docstest.Manifest, request sent) (docstest.Call, bool) {
 	host := "github"
 	if strings.HasPrefix(request.by, "scm.GitLab.") {
 		host = "gitlab"
+	}
+	if strings.HasPrefix(request.by, "scm.Azure.") {
+		host = "azure"
 	}
 	for _, call := range manifest.Calls {
 		if call.Host == host && call.Base == request.base && call.Matches(request.method, request.path) {

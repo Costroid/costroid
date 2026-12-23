@@ -24,7 +24,7 @@ import (
 // and the command that prints it. names is the command line of costroid's it
 // names, left the one of another program that init leaves to the reader, and
 // page the page of the documentation it names where no command does the act:
-// no command opens a merge request.
+// no command opens a merge request, or a pull request on Azure DevOps.
 var nextSteps = []struct {
 	line, after string
 	names, left []string
@@ -35,6 +35,7 @@ var nextSteps = []struct {
 	{line: nextAfterInitOnGitLab, after: "init on GitLab", names: []string{"doctor"}},
 	{line: nextAfterDoctor, after: "doctor", left: []string{"gh", "pr", "create", "--fill"}},
 	{line: nextAfterDoctorOnGitLab, after: "doctor", page: "recipes#gitlab-ci"},
+	{line: nextAfterDoctorOnAzure, after: "doctor", page: "azure-devops"},
 	{line: nextAfterValidate, after: "validate", names: []string{"demo", "--out", "FILE"}},
 	{line: nextAfterDemoRows, after: "demo --out", names: []string{"policy", "--rows", "FILE"}},
 	{line: nextAfterDemoRowsAlone, after: "demo --out with no costroid.yml here", names: []string{"policy", "--rows", "FILE"}},
@@ -149,7 +150,7 @@ func TestEveryNextStepIsOneLineAndNamesACommandThatExists(t *testing.T) {
 			name, anchor, _ := strings.Cut(next.page, "#")
 			page := readFile(t, filepath.Join(filepath.Dir(troubleshootingPage), name+".md"))
 			heading := regexp.MustCompile(`(?mi)^#+ ` + strings.ReplaceAll(regexp.QuoteMeta(anchor), "-", "[ -]") + `$`)
-			if !strings.Contains(next.line, cli.Documentation+"/"+next.page+" ") || !heading.MatchString(page) {
+			if !strings.Contains(next.line, cli.Documentation+"/"+next.page+" ") || anchor != "" && !heading.MatchString(page) {
 				t.Errorf("%q does not name %s/%s, or docs/%s.md has no such heading", next.line, cli.Documentation, next.page, name)
 			}
 			if strings.Contains(next.line, "costroid ") {
@@ -292,7 +293,7 @@ func TestDoctorNamesThePullRequestWhenNothingIsLeftToFix(t *testing.T) {
 	if code != 0 || stderr != nextAfterDoctorOnGitLab+"\n" || strings.Contains(stdout, "Next:") {
 		t.Errorf("on GitLab: exit %d, stderr %q, stdout:\n%s", code, stderr, stdout)
 	}
-	troubleshootingLists(t, nextAfterDoctor, nextAfterDoctorOnGitLab)
+	troubleshootingLists(t, nextAfterDoctor, nextAfterDoctorOnGitLab, nextAfterDoctorOnAzure)
 }
 
 // TestAPackThatIsNotValidNamesTheCommandThatRunsItCorrected runs policy under

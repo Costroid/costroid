@@ -16,7 +16,7 @@ const executionFile = "../../internal/adapter/claudecode/testdata/not-recorded/e
 
 func clearCI(t *testing.T) {
 	t.Helper()
-	for _, variable := range []string{"GITHUB_ACTIONS", "GITLAB_CI", credentialVariable, billingAccountVariable} {
+	for _, variable := range []string{"GITHUB_ACTIONS", "GITLAB_CI", "TF_BUILD", credentialVariable, billingAccountVariable} {
 		t.Setenv(variable, "")
 	}
 	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())

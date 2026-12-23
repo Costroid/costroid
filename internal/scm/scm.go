@@ -1,5 +1,5 @@
-// Package scm reaches a source-code host through one interface. GitHub and
-// GitLab are the adapters so far.
+// Package scm reaches a source-code host through one interface. GitHub, GitLab
+// and Azure Repos are the adapters so far.
 package scm
 
 import (
@@ -117,6 +117,14 @@ type Reporter interface {
 	// ReadFile reads a file at a ref. A missing file is ErrNotFound.
 	ReadFile(ctx context.Context, path, ref string) ([]byte, error)
 	Visibility(ctx context.Context) (Visibility, error)
+}
+
+// ThreadReporter is a host whose comments are threads with a state. A report
+// there says whether its comment asks someone to act.
+type ThreadReporter interface {
+	// UpsertThread is UpsertComment, with the thread left open when act is
+	// true.
+	UpsertThread(ctx context.Context, pullRequest int, marker, body string, act bool) error
 }
 
 // CommentFinder finds a sticky comment without writing one.

@@ -12,12 +12,13 @@ import (
 
 // nestedFiles are files below the repository's root, by path, each with how
 // its path reaches GitHub's contents API, escaped segment by segment, and
-// GitLab's repository files API, escaped whole.
+// GitLab's repository files API, escaped whole, and Azure Repos' items API, as
+// a query's value.
 var nestedFiles = []struct {
-	path, github, gitlab string
+	path, github, gitlab, azure string
 }{
-	{".costroid/policy.rego", "/contents/.costroid/policy.rego?ref=", "/repository/files/.costroid%2Fpolicy.rego?ref="},
-	{"policy/team packs/a#b.rego", "/contents/policy/team%20packs/a%23b.rego?ref=", "/repository/files/policy%2Fteam%20packs%2Fa%23b.rego?ref="},
+	{".costroid/policy.rego", "/contents/.costroid/policy.rego?ref=", "/repository/files/.costroid%2Fpolicy.rego?ref=", "path=%2F.costroid%2Fpolicy.rego&"},
+	{"policy/team packs/a#b.rego", "/contents/policy/team%20packs/a%23b.rego?ref=", "/repository/files/policy%2Fteam%20packs%2Fa%23b.rego?ref=", "path=%2Fpolicy%2Fteam+packs%2Fa%23b.rego&"},
 }
 
 // TestANestedPathIsEscapedBySegment reads files in directories through each
@@ -28,11 +29,12 @@ var nestedFiles = []struct {
 // the host does. A path one level up the tree names no file.
 func TestANestedPathIsEscapedBySegment(t *testing.T) {
 	ctx := context.Background()
-	github, gitlab := scmtest.New(t), scmtest.NewGitLab(t)
-	gitlab.Files[sampleSHA] = map[string]string{}
+	github, gitlab, azure := scmtest.New(t), scmtest.NewGitLab(t), scmtest.NewAzure(t)
+	gitlab.Files[sampleSHA], azure.Files[sampleSHA] = map[string]string{}, map[string]string{}
 	for _, file := range nestedFiles {
 		github.Files[file.path] = "package costroid.pack\n"
 		gitlab.Files[sampleSHA][file.path] = "package costroid.pack\n"
+		azure.Files[sampleSHA][file.path] = "package costroid.pack\n"
 	}
 	for name, read := range map[string]struct {
 		reader interface {
@@ -43,6 +45,7 @@ func TestANestedPathIsEscapedBySegment(t *testing.T) {
 	}{
 		"GitHub": {adapter(t, github), func() []string { return github.Requests }, func(index int) string { return nestedFiles[index].github }},
 		"GitLab": {gitLabAdapter(t, gitlab), func() []string { return gitlab.Requests }, func(index int) string { return nestedFiles[index].gitlab }},
+		"Azure":  {azureAdapter(t, azure), func() []string { return azure.Requests }, func(index int) string { return nestedFiles[index].azure }},
 	} {
 		for index, file := range nestedFiles {
 			data, err := read.reader.ReadFile(ctx, file.path, sampleSHA)

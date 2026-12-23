@@ -1,0 +1,437 @@
+# Prices what a pull request changes in your infrastructure, and says it in one
+# comment on the pull request: what the month will cost and what the change
+# adds. For a repository in Azure Repos. Copy to .azuredevops/costroid.yml.
+# It runs no coding agent and reads no model key.
+# https://docs.costroid.com/azure-devops goes from an empty project to
+# the first figure. The plan's job holds your cloud's credential while it runs
+# what the pull request's branch says, this file included, so give it a
+# credential that can only read.
+
+# Azure Repos starts a pull request's build from a branch policy, never from
+# this file: add this pipeline as build validation on your target branch.
+trigger: none
+pr: none
+
+# A pull request's build takes the default of each, so set them here. Azure
+# DevOps looks up a connection and a group before the build starts, so name only
+# one that exists.
+parameters:
+  # What the repository deploys with. The settings of each are below.
+  - name: plan
+    type: string
+    default: terraform
+    values: [terraform, pulumi, cloudformation, bicep]
+  # The Azure Resource Manager service connection to sign in to Azure with.
+  - name: azureConnection
+    type: string
+    default: ""
+  # The AWS service connection to sign in to AWS with. It needs the extension
+  # AWS Toolkit for Azure DevOps.
+  - name: awsConnection
+    type: string
+    default: ""
+  # A variable group that holds a stored key, for any other cloud, for Pulumi, or
+  # in place of a connection. The Plan step lists the names it reads.
+  - name: secrets
+    type: string
+    default: ""
+  # Keeps the public prices a build downloads for the next one. An Azure DevOps
+  # Server has no such task: set false there.
+  - name: cachePrices
+    type: boolean
+    default: true
+
+variables:
+  # Terraform or OpenTofu: the directory it runs in, from the repository's root.
+  TF_DIRECTORY: infra
+  # Pulumi: the directory of Pulumi.yaml, from the repository's root, and the stack.
+  PULUMI_DIRECTORY: .
+  PULUMI_STACK: my-organization/my-project/my-stack
+  # CloudFormation: the template, from the repository's root, and the stack it
+  # is deployed to.
+  TEMPLATE_FILE: template.yaml
+  STACK_NAME: my-stack
+  # The region of the stack, and the one the AWS connection signs in through.
+  AWS_REGION: us-east-1
+  # Bicep: the file you deploy and its parameters, from the repository's root,
+  # and the resource group it is deployed to.
+  BICEP_FILE: main.bicep
+  BICEP_PARAMETERS: main.bicepparam
+  AZURE_RESOURCE_GROUP: my-group
+  # A bundle costroid prices build wrote, by its path in the repository. Empty,
+  # the job builds the prices from the clouds' public price lists.
+  COSTROID_PRICES: ""
+  # The release to install, and the commit its tag names. Its binary is checked
+  # against the release's SHA256SUMS, once cosign shows Costroid's release
+  # workflow signed that file at this tag and this commit. Change both together.
+  COSTROID_VERSION: 1.0.0-alpha.49
+  COSTROID_COMMIT: 67752874099d10a972b777877f13bafcbb6a5167
+  # An https URL that holds a folder for each release, named by its tag, with the
+  # release's files, cosign and Sigstore's trusted root. Set, the install reads
+  # every file from there and reaches no other host. https://docs.costroid.com/mirror has the list.
+  COSTROID_MIRROR: ""
+  # cosign as sigstore/cosign-installer v4.1.2 pins it.
+  COSIGN_VERSION: v3.0.6
+  COSIGN_SHA256: c956e5dfcac53d52bcf058360d579472f0c1d2d9b69f55209e256fe7783f4c74
+  # Sigstore's trusted root, as version 14 of the targets.json of Sigstore's TUF
+  # repository lists it. From a mirror, cosign checks the signature against it.
+  SIGSTORE_TRUSTED_ROOT_SHA256: 6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66
+  # Installed when the agent holds neither terraform nor tofu.
+  TERRAFORM_VERSION: 1.17.3
+  TERRAFORM_SHA256: c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510
+  # Installed from Microsoft's package on nuget.org when the agent holds no bicep.
+  BICEP_VERSION: 0.50.24
+  BICEP_SHA256: 241465bd948977a5ce272127d330ced921c21a99018302440cf4d3118f8313da
+  CHECKPOINT_DISABLE: "1"
+  PULUMI_SKIP_UPDATE_CHECK: "true"
+  AZURE_CORE_COLLECT_TELEMETRY: "false"
+
+# For an agent of your own, put name: and your pool's name in place of vmImage.
+# It must run Linux on x86-64 and hold bash, curl, CA certificates, sha256sum and
+# unzip, with the Azure CLI for Bicep, the AWS CLI for CloudFormation, or
+# Pulumi and what your program is written in.
+pool:
+  vmImage: ubuntu-24.04
+
+jobs:
+  # Asks your cloud what the change does and prices the answer. The answer can
+  # hold secrets, and an artifact can be downloaded, so the job writes it
+  # to the agent's temporary directory, prices it itself and deletes it. Its
+  # artifact is the priced rows and two notes for the report. No step here is
+  # given the token that can comment.
+  - job: plan
+    displayName: Price the change
+    condition: and(succeeded(), eq(variables['Build.Reason'], 'PullRequest'), ne(variables['System.PullRequest.IsFork'], 'True'))
+    timeoutInMinutes: 30
+    ${{ if ne(parameters.secrets, '') }}:
+      variables:
+        - group: ${{ parameters.secrets }}
+    steps:
+      - checkout: self
+        persistCredentials: false
+        fetchDepth: 1
+      - bash: |
+          set -euo pipefail
+          fail() { echo "costroid: $1" >&2; exit 1; }
+          fetch() { curl --fail --silent --show-error --location --proto '=https' --output "$scratch/$1" "$2/$1"; }
+          release="https://github.com/Costroid/costroid/releases/download/v${COSTROID_VERSION}"
+          cosign_release="https://github.com/sigstore/cosign/releases/download/${COSIGN_VERSION}"
+          from=
+          if [ -n "${COSTROID_MIRROR}" ]; then
+            case ${COSTROID_MIRROR} in https://*) ;; *) fail "COSTROID_MIRROR must be an https URL" ;; esac
+            release="${COSTROID_MIRROR%/}/v${COSTROID_VERSION}"
+            cosign_release=$release
+            from=" from $release"
+          fi
+          scratch=$(mktemp -d "$AGENT_TEMPDIRECTORY/install.XXXXXX")
+          fetch cosign-linux-amd64 "$cosign_release" ||
+            fail "could not download cosign ${COSIGN_VERSION}$from"
+          echo "${COSIGN_SHA256}  $scratch/cosign-linux-amd64" | sha256sum --check --status ||
+            fail "cosign ${COSIGN_VERSION} does not match its pinned SHA-256"
+          chmod 0755 "$scratch/cosign-linux-amd64"
+          fetch SHA256SUMS "$release" || fail "v${COSTROID_VERSION} has no SHA256SUMS$from"
+          fetch SHA256SUMS.sigstore.json "$release" || fail "v${COSTROID_VERSION} has no signature for SHA256SUMS$from"
+          set --
+          if [ -n "${COSTROID_MIRROR}" ]; then
+            fetch trusted_root.json "$release" || fail "v${COSTROID_VERSION} has no trusted_root.json$from"
+            echo "${SIGSTORE_TRUSTED_ROOT_SHA256}  $scratch/trusted_root.json" | sha256sum --check --status ||
+              fail "trusted_root.json$from does not match its pinned SHA-256"
+            set -- --trusted-root "$scratch/trusted_root.json"
+          fi
+          "$scratch/cosign-linux-amd64" verify-blob --bundle "$scratch/SHA256SUMS.sigstore.json" "$@" \
+            --certificate-identity "https://github.com/Costroid/costroid/.github/workflows/release.yml@refs/tags/v${COSTROID_VERSION}" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-github-workflow-sha "${COSTROID_COMMIT}" "$scratch/SHA256SUMS" >&2 ||
+            fail "the signature on SHA256SUMS of v${COSTROID_VERSION} does not verify, so nothing was installed"
+          fetch costroid-linux-amd64 "$release" || fail "v${COSTROID_VERSION} has no costroid-linux-amd64$from"
+          grep ' costroid-linux-amd64$' "$scratch/SHA256SUMS" | (cd "$scratch" && sha256sum --check --status) ||
+            fail "the binary for ${COSTROID_VERSION} does not match its line in the signed SHA256SUMS"
+          mkdir -p "$AGENT_TEMPDIRECTORY/bin"
+          install -m 0755 "$scratch/costroid-linux-amd64" "$AGENT_TEMPDIRECTORY/bin/costroid"
+          echo "##vso[task.prependpath]$AGENT_TEMPDIRECTORY/bin"
+          rm -rf "$scratch"
+          echo "costroid: installed ${COSTROID_VERSION}$from, checked by its signature" >&2
+        displayName: Install Costroid
+      # Each of these two steps leaves the credential in a file only this agent's
+      # user can read. The next step reads it and deletes it.
+      - ${{ if ne(parameters.azureConnection, '') }}:
+          - task: AzureCLI@2
+            displayName: Sign in to Azure
+            inputs:
+              azureSubscription: ${{ parameters.azureConnection }}
+              addSpnToEnvironment: true
+              visibleAzLogin: false
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                set -euo pipefail
+                umask 077
+                mkdir -p "$AGENT_TEMPDIRECTORY/costroid"
+                subscription=$(az account show --query id --output tsv)
+                {
+                  printf 'export ARM_CLIENT_ID=%q ARM_TENANT_ID=%q ARM_SUBSCRIPTION_ID=%q\n' "$servicePrincipalId" "$tenantId" "$subscription"
+                  # With workload identity federation the connection holds a token
+                  # and no key.
+                  if [ -n "${idToken:-}" ]; then
+                    printf 'export ARM_USE_OIDC=true ARM_OIDC_TOKEN=%q\n' "$idToken"
+                  else
+                    printf 'export ARM_CLIENT_SECRET=%q\n' "$servicePrincipalKey"
+                  fi
+                } >>"$AGENT_TEMPDIRECTORY/costroid/credential"
+      - ${{ if ne(parameters.awsConnection, '') }}:
+          - task: AWSShellScript@1
+            displayName: Sign in to AWS
+            inputs:
+              awsCredentials: ${{ parameters.awsConnection }}
+              regionName: $(AWS_REGION)
+              scriptType: inline
+              inlineScript: |
+                set -euo pipefail
+                umask 077
+                mkdir -p "$AGENT_TEMPDIRECTORY/costroid"
+                printf 'export AWS_ACCESS_KEY_ID=%q AWS_SECRET_ACCESS_KEY=%q AWS_SESSION_TOKEN=%q\n' \
+                  "$AWS_ACCESS_KEY_ID" "$AWS_SECRET_ACCESS_KEY" "${AWS_SESSION_TOKEN:-}" >>"$AGENT_TEMPDIRECTORY/costroid/credential"
+      # The one step your cloud's credential reaches. It changes nothing in the
+      # cloud. The changes stay out of the log, which members can read.
+      - bash: |
+          set -euo pipefail
+          umask 077
+          fail() { echo "costroid: $1" >&2; exit 1; }
+          private="$AGENT_TEMPDIRECTORY/costroid"
+          mkdir -p "$private"
+          echo plan_failed >"$private/reason"
+          # A name the variable group does not hold arrives as $(NAME).
+          for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN ARM_CLIENT_SECRET \
+            GOOGLE_CREDENTIALS PULUMI_ACCESS_TOKEN PULUMI_CONFIG_PASSPHRASE; do
+            case "${!name:-}" in '$('*) unset "$name" ;; esac
+          done
+          if [ -f "$private/credential" ]; then
+            . "$private/credential"
+            rm -f "$private/credential"
+          fi
+          case "$COSTROID_PLAN" in
+            # The plan reads your state, so it holds the resources before the
+            # change and after it. It takes no lock and writes no state.
+            terraform)
+              terraform=$(command -v terraform || command -v tofu || true)
+              if [ -z "$terraform" ]; then
+                curl --fail --silent --show-error --proto '=https' --output "$private/terraform.zip" \
+                  "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip"
+                echo "${TERRAFORM_SHA256}  $private/terraform.zip" | sha256sum --check --status ||
+                  fail "terraform ${TERRAFORM_VERSION} does not match its pinned SHA-256"
+                unzip -q "$private/terraform.zip" terraform -d "$private/bin"
+                terraform="$private/bin/terraform"
+              fi
+              export TF_DATA_DIR="$private/terraform"
+              cd "$TF_DIRECTORY"
+              "$terraform" init -input=false
+              "$terraform" plan -input=false -lock=false -out="$private/plan.tfplan" >/dev/null
+              echo show_failed >"$private/reason"
+              "$terraform" show -json "$private/plan.tfplan" >"$private/answer.json"
+              ;;
+            # A preview holds the resources before the change and after it. It
+            # runs the program of the branch beside the credential.
+            pulumi)
+              cd "$PULUMI_DIRECTORY"
+              pulumi install
+              # Its reason can hold values of the program, so the log leaves it out.
+              pulumi preview --stack "$PULUMI_STACK" --json --show-sames --non-interactive >"$private/answer.json" ||
+                fail "the preview of $PULUMI_STACK failed. Its reason can hold values of your program, so this log leaves it out. Run pulumi preview on your machine to read it"
+              ;;
+            # A change set holds the resources before the change and after it, and
+            # changes nothing until someone executes it. The job deletes it. A
+            # stack that runs keeps the parameters it has. For others, add
+            # --parameter-overrides as your deployment has them.
+            cloudformation)
+              aws cloudformation deploy --no-execute-changeset --no-fail-on-empty-changeset \
+                --stack-name "$STACK_NAME" \
+                --template-file "$TEMPLATE_FILE" \
+                --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM CAPABILITY_AUTO_EXPAND >"$private/made.txt"
+              if grep -q '^No changes to deploy' "$private/made.txt"; then
+                echo '{"Changes": []}' >"$private/answer.json"
+              else
+                change_set=$(sed -n 's|.*\(arn:[^ ]*:changeSet/[^ ]*\).*|\1|p' "$private/made.txt")
+                [ -n "$change_set" ] || fail "the AWS CLI names no change set, so there is nothing to price"
+                read_change_set() {
+                  aws cloudformation describe-change-set --change-set-name "$change_set" --include-property-values --output json &&
+                    aws cloudformation get-template --change-set-name "$change_set" --template-stage Processed --output json
+                }
+                answered=0
+                read_change_set >"$private/answer.json" || answered=$?
+                aws cloudformation delete-change-set --change-set-name "$change_set"
+                [ "$answered" -eq 0 ] || exit "$answered"
+              fi
+              ;;
+            # What-if compares the template with what runs, so its answer holds
+            # the resources before the change and after it.
+            bicep)
+              bicep=$(command -v bicep || true)
+              if [ -z "$bicep" ]; then
+                curl --fail --silent --show-error --proto '=https' --output "$private/bicep.zip" \
+                  "https://api.nuget.org/v3-flatcontainer/azure.bicep.commandline.linux-x64/${BICEP_VERSION}/azure.bicep.commandline.linux-x64.${BICEP_VERSION}.nupkg"
+                echo "${BICEP_SHA256}  $private/bicep.zip" | sha256sum --check --status ||
+                  fail "bicep ${BICEP_VERSION} does not match its pinned SHA-256"
+                unzip -q "$private/bicep.zip" tools/bicep -d "$private"
+                bicep="$private/tools/bicep"
+                chmod 0755 "$bicep"
+              fi
+              # An agent may have no ICU, which bicep looks for without this.
+              export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
+              "$bicep" build "$BICEP_FILE" --outfile "$private/template.json"
+              "$bicep" build-params "$BICEP_PARAMETERS" --outfile "$private/parameters.json"
+              export AZURE_CONFIG_DIR="$private/azure"
+              if [ -n "${ARM_OIDC_TOKEN:-}" ]; then
+                set -- --federated-token "$ARM_OIDC_TOKEN"
+              else
+                set -- --password="${ARM_CLIENT_SECRET:-}"
+              fi
+              az login --service-principal --username "${ARM_CLIENT_ID:-}" "$@" --tenant "${ARM_TENANT_ID:-}" --output none
+              az deployment group what-if \
+                --subscription "${ARM_SUBSCRIPTION_ID:-}" \
+                --resource-group "$AZURE_RESOURCE_GROUP" \
+                --template-file "$private/template.json" \
+                --parameters "@$private/parameters.json" \
+                --validation-level ProviderNoRbac \
+                --no-pretty-print >"$private/answer.json"
+              ;;
+            *) fail "the plan is terraform, pulumi, cloudformation or bicep, not $COSTROID_PLAN" ;;
+          esac
+          mv "$private/answer.json" "$private/plan.json"
+        displayName: Plan
+        env:
+          COSTROID_PLAN: ${{ parameters.plan }}
+          ${{ if ne(parameters.secrets, '') }}:
+            AWS_ACCESS_KEY_ID: $(AWS_ACCESS_KEY_ID)
+            AWS_SECRET_ACCESS_KEY: $(AWS_SECRET_ACCESS_KEY)
+            AWS_SESSION_TOKEN: $(AWS_SESSION_TOKEN)
+            ARM_CLIENT_SECRET: $(ARM_CLIENT_SECRET)
+            GOOGLE_CREDENTIALS: $(GOOGLE_CREDENTIALS)
+            PULUMI_ACCESS_TOKEN: $(PULUMI_ACCESS_TOKEN)
+            PULUMI_CONFIG_PASSPHRASE: $(PULUMI_CONFIG_PASSPHRASE)
+      # Public prices, and nothing of the plan. They serve the pull request's
+      # later builds, and stand in when a price list does not answer.
+      - ${{ if eq(parameters.cachePrices, true) }}:
+          - task: Cache@2
+            displayName: Keep the prices
+            condition: succeededOrFailed()
+            continueOnError: true
+            inputs:
+              key: '"costroid-prices" | "$(Build.BuildId)"'
+              restoreKeys: '"costroid-prices"'
+              path: $(Pipeline.Workspace)/.costroid-prices
+      # Runs when the plan failed too, and then leaves the note that says why. A
+      # plan that could not be priced does not fail the job.
+      - bash: |
+          set -euo pipefail
+          private="$AGENT_TEMPDIRECTORY/costroid"
+          trap 'rm -rf "$private"' EXIT
+          rows="$AGENT_TEMPDIRECTORY/costroid-rows"
+          mkdir -p "$rows"
+          touch "$rows/costroid-rows.jsonl"
+          export XDG_CACHE_HOME="$PIPELINE_WORKSPACE/.costroid-prices"
+          mkdir -p "$XDG_CACHE_HOME"
+          reason=plan_failed
+          if [ -f "$private/reason" ]; then reason=$(cat "$private/reason"); fi
+          if [ -f "$private/plan.json" ]; then
+            reason=
+            if ! costroid infra estimate --plan "$private/plan.json" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} --out "$rows/costroid-rows.jsonl"; then
+              reason=prices_not_built
+              costroid prices build --for-plan "$private/plan.json" --cache-key >/dev/null || reason=plan_unreadable
+            fi
+          fi
+          [ -z "$reason" ] || costroid infra estimate --unavailable "$reason" --out "$rows/costroid-rows.jsonl"
+        displayName: Price it
+        condition: succeededOrFailed()
+      # A job that is run again needs an artifact name of its own.
+      - task: PublishBuildArtifacts@1
+        displayName: Keep the rows
+        condition: succeededOrFailed()
+        inputs:
+          PathtoPublish: $(Agent.TempDirectory)/costroid-rows
+          ArtifactName: costroid-rows-$(System.JobAttempt)
+          publishLocation: Container
+
+  # Writes the comment with the build's own token, and holds no cloud credential
+  # and nothing of the branch. Its result is the verdict: a change over a limit
+  # you set fails the build. When the figures cannot show that a change is within
+  # its limit, the build passes with a warning, and the comment says why.
+  - job: report
+    displayName: Comment on the pull request
+    dependsOn: plan
+    condition: and(not(canceled()), eq(variables['Build.Reason'], 'PullRequest'), ne(variables['System.PullRequest.IsFork'], 'True'))
+    timeoutInMinutes: 5
+    steps:
+      - checkout: none
+      - bash: |
+          set -euo pipefail
+          fail() { echo "costroid: $1" >&2; exit 1; }
+          fetch() { curl --fail --silent --show-error --location --proto '=https' --output "$scratch/$1" "$2/$1"; }
+          release="https://github.com/Costroid/costroid/releases/download/v${COSTROID_VERSION}"
+          cosign_release="https://github.com/sigstore/cosign/releases/download/${COSIGN_VERSION}"
+          from=
+          if [ -n "${COSTROID_MIRROR}" ]; then
+            case ${COSTROID_MIRROR} in https://*) ;; *) fail "COSTROID_MIRROR must be an https URL" ;; esac
+            release="${COSTROID_MIRROR%/}/v${COSTROID_VERSION}"
+            cosign_release=$release
+            from=" from $release"
+          fi
+          scratch=$(mktemp -d "$AGENT_TEMPDIRECTORY/install.XXXXXX")
+          fetch cosign-linux-amd64 "$cosign_release" ||
+            fail "could not download cosign ${COSIGN_VERSION}$from"
+          echo "${COSIGN_SHA256}  $scratch/cosign-linux-amd64" | sha256sum --check --status ||
+            fail "cosign ${COSIGN_VERSION} does not match its pinned SHA-256"
+          chmod 0755 "$scratch/cosign-linux-amd64"
+          fetch SHA256SUMS "$release" || fail "v${COSTROID_VERSION} has no SHA256SUMS$from"
+          fetch SHA256SUMS.sigstore.json "$release" || fail "v${COSTROID_VERSION} has no signature for SHA256SUMS$from"
+          set --
+          if [ -n "${COSTROID_MIRROR}" ]; then
+            fetch trusted_root.json "$release" || fail "v${COSTROID_VERSION} has no trusted_root.json$from"
+            echo "${SIGSTORE_TRUSTED_ROOT_SHA256}  $scratch/trusted_root.json" | sha256sum --check --status ||
+              fail "trusted_root.json$from does not match its pinned SHA-256"
+            set -- --trusted-root "$scratch/trusted_root.json"
+          fi
+          "$scratch/cosign-linux-amd64" verify-blob --bundle "$scratch/SHA256SUMS.sigstore.json" "$@" \
+            --certificate-identity "https://github.com/Costroid/costroid/.github/workflows/release.yml@refs/tags/v${COSTROID_VERSION}" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-github-workflow-sha "${COSTROID_COMMIT}" "$scratch/SHA256SUMS" >&2 ||
+            fail "the signature on SHA256SUMS of v${COSTROID_VERSION} does not verify, so nothing was installed"
+          fetch costroid-linux-amd64 "$release" || fail "v${COSTROID_VERSION} has no costroid-linux-amd64$from"
+          grep ' costroid-linux-amd64$' "$scratch/SHA256SUMS" | (cd "$scratch" && sha256sum --check --status) ||
+            fail "the binary for ${COSTROID_VERSION} does not match its line in the signed SHA256SUMS"
+          mkdir -p "$AGENT_TEMPDIRECTORY/bin"
+          install -m 0755 "$scratch/costroid-linux-amd64" "$AGENT_TEMPDIRECTORY/bin/costroid"
+          echo "##vso[task.prependpath]$AGENT_TEMPDIRECTORY/bin"
+          rm -rf "$scratch"
+          echo "costroid: installed ${COSTROID_VERSION}$from, checked by its signature" >&2
+        displayName: Install Costroid
+      - task: DownloadBuildArtifacts@1
+        displayName: Take the rows
+        inputs:
+          buildType: current
+          downloadType: specific
+          itemPattern: costroid-rows-*/**
+          downloadPath: $(Agent.TempDirectory)/rows
+      - bash: |
+          set -euo pipefail
+          rows=$(find "$AGENT_TEMPDIRECTORY/rows" -name costroid-rows.jsonl -type f | sort --version-sort | tail -n 1)
+          [ -n "$rows" ] || { echo "costroid: the plan's job left no rows" >&2; exit 1; }
+          code=0
+          costroid report --rows "$rows" --agent-result none --exit-on-verdict || code=$?
+          if [ "$code" -eq 3 ]; then
+            echo "##vso[task.logissue type=warning]Costroid could not show that this change is within a limit. The comment on the pull request says why."
+            code=0
+          fi
+          exit "$code"
+        displayName: Report
+        env:
+          SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+
+  # A build that skips every job succeeds, so a fork's says that nothing was
+  # checked.
+  - job: fork
+    displayName: Say that a fork is not priced
+    condition: and(eq(variables['Build.Reason'], 'PullRequest'), eq(variables['System.PullRequest.IsFork'], 'True'))
+    steps:
+      - checkout: none
+      - bash: echo "##vso[task.logissue type=warning]This pull request comes from a fork, so Costroid ran no plan, priced nothing and holds it to no limit."
+        displayName: Not priced

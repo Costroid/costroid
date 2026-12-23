@@ -98,7 +98,7 @@ func (w *workspace) receiptOnAMachine(t *testing.T) string {
 	var env []string
 	for _, entry := range os.Environ() {
 		name, _, _ := strings.Cut(entry, "=")
-		if !slices.Contains([]string{"CI", "GITHUB_ACTIONS", "GITLAB_CI", "CLAUDE_CONFIG_DIR", "GIT_DIR", "GIT_WORK_TREE"}, name) {
+		if !slices.Contains([]string{"CI", "GITHUB_ACTIONS", "GITLAB_CI", "TF_BUILD", "CLAUDE_CONFIG_DIR", "GIT_DIR", "GIT_WORK_TREE"}, name) {
 			env = append(env, entry)
 		}
 	}

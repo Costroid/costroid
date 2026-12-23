@@ -461,6 +461,7 @@ func outsideCI(t *testing.T) {
 	t.Helper()
 	t.Setenv("GITHUB_ACTIONS", "")
 	t.Setenv("GITLAB_CI", "")
+	t.Setenv("TF_BUILD", "")
 }
 
 func absolute(t *testing.T, path string) string {

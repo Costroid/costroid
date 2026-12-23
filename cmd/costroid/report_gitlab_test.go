@@ -26,6 +26,7 @@ func gitLabEnvironment(t *testing.T) *scmtest.GitLab {
 	for name, value := range map[string]string{
 		"GITHUB_ACTIONS":                     "",
 		"GITLAB_CI":                          "true",
+		"TF_BUILD":                           "",
 		gitLabTokenVariable:                  stub.Token,
 		"CI_API_V4_URL":                      stub.API(),
 		"CI_SERVER_HOST":                     "gitlab.corp.example",
@@ -366,6 +367,7 @@ func TestAFailedGitLabPostNeverFailsTheJob(t *testing.T) {
 func TestReportOutsideCIRefusesAndNamesWhy(t *testing.T) {
 	t.Setenv("GITHUB_ACTIONS", "")
 	t.Setenv("GITLAB_CI", "")
+	t.Setenv("TF_BUILD", "")
 	code, _, stderr := execute(t, "report", "--rows", realRows)
 	if code != exitFailure || !strings.Contains(stderr, errNoCISystem.Error()) {
 		t.Errorf("exit %d: %s", code, stderr)
@@ -492,7 +494,7 @@ func TestReportExitsZeroWithoutOptIn(t *testing.T) {
 		stub := reportEnvironment(t, pullRequestEvent())
 		stub.Files[configFile] = enforcedOver
 		code, _, stderr := execute(t, "report", "--rows", realRows, "--exit-on-verdict")
-		want := "costroid: warning: --exit-on-verdict applies on GitLab CI only. On GitHub Actions the costroid check is the gate, so the report exits 0\n"
+		want := "costroid: warning: --exit-on-verdict applies on GitLab CI and Azure Pipelines only. On GitHub Actions the costroid check is the gate, so the report exits 0\n"
 		if code != 0 || !strings.Contains(stderr, want) {
 			t.Fatalf("exit %d: %s", code, stderr)
 		}

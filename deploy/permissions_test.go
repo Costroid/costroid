@@ -251,6 +251,37 @@ func gitlabJobs(t *testing.T, runs recipeRuns) []recipeJob {
 	return jobs
 }
 
+// azureJobs reads the pipeline's jobs. Their token holds the rights of the
+// account the project's builds run as, which a person sets, so what the
+// manifest states for a job is what it asks.
+func azureJobs(t *testing.T, runs recipeRuns) []recipeJob {
+	t.Helper()
+	const file = "recipes/azure-pipelines.yml"
+	var pipeline struct {
+		Jobs []struct {
+			Name  string `yaml:"job"`
+			Steps []struct {
+				Script string `yaml:"bash"`
+			} `yaml:"steps"`
+		} `yaml:"jobs"`
+	}
+	if err := yaml.Unmarshal(read(t, filepath.Join("..", file)), &pipeline); err != nil {
+		t.Fatal(err)
+	}
+	var jobs []recipeJob
+	for _, job := range pipeline.Jobs {
+		var made []string
+		for _, step := range job.Steps {
+			made = append(made, runs.inText(step.Script)...)
+		}
+		jobs = append(jobs, recipeJob{file, job.Name, "azure", nil, sortedUnique(made)})
+	}
+	if len(jobs) == 0 {
+		t.Fatal("the pipeline holds no job")
+	}
+	return jobs
+}
+
 // TestEveryRecipeAsksOnlyWhatItsCallsNeed reads every job of every recipe and
 // of the report workflow, what it asks of its token and what it runs, the action's stages and scripts
 // included, and holds it to permissions.json: the manifest states each job's
@@ -269,7 +300,7 @@ func TestEveryRecipeAsksOnlyWhatItsCallsNeed(t *testing.T) {
 			grants[[2]string{grant.File, grant.Job}] = grant
 		}
 	}
-	for _, job := range slices.Concat(githubJobs(t, runs), gitlabJobs(t, runs)) {
+	for _, job := range slices.Concat(githubJobs(t, runs), gitlabJobs(t, runs), azureJobs(t, runs)) {
 		key := [2]string{job.file, job.name}
 		grant, found := grants[key]
 		delete(grants, key)
@@ -284,7 +315,7 @@ func TestEveryRecipeAsksOnlyWhatItsCallsNeed(t *testing.T) {
 			t.Errorf("%s runs %v, and %s states %v", grant.Name, job.runs, docstest.ManifestFile, grant.Runs)
 		}
 		asked, held := job.asked, manifest.HeldBy(workflowToken)
-		if job.host == "gitlab" {
+		if job.host != "github" {
 			asked, held = map[string]string{}, nil
 			for name, granted := range grant.Permissions {
 				asked[name] = granted.Level

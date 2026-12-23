@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -60,12 +61,12 @@ func TestAWorkflowWithNoAgentAndNoEstimateSaysSo(t *testing.T) {
 	}
 }
 
-// TestTheNoteOnGitLabSaysEveryStateOfAPlan reports what the GitLab template's
-// plan jobs keep, as its report job does with COSTROID_GATE set. A plan over
-// its limit fails the pipeline. Every other state shows a warning and never a
+// TestTheNoteOffGitHubSaysEveryStateOfAPlan reports what the plan jobs of the
+// GitLab and Azure Pipelines templates keep, as their report jobs do. A plan
+// over its limit fails the pipeline. Every other state shows a warning and never a
 // clean pass, one within its limit included, because the job that priced the
 // plan runs what the branch says. The note states each.
-func TestTheNoteOnGitLabSaysEveryStateOfAPlan(t *testing.T) {
+func TestTheNoteOffGitHubSaysEveryStateOfAPlan(t *testing.T) {
 	bundle := estimatetest.Bundle(t)
 	whole := readFile(t, goldenPlan(t, "update"))
 	part := writeTemp(t, "part.json", strings.Replace(whole, `"complete":true`, `"complete":false`, 1))
@@ -95,11 +96,13 @@ func TestTheNoteOnGitLabSaysEveryStateOfAPlan(t *testing.T) {
 		{"the plan failed", []string{"--unavailable", "plan_failed"}, limit("infrastructure_budget", "200"), 3, "**No infrastructure estimate: the plan ended in an error, so it holds nothing to price, as the job log says.**", ""},
 		{"no price list answered", []string{"--unavailable", "prices_not_built"}, limit("infrastructure_budget", "200"), 3, "**No infrastructure estimate: the prices the plan needs could not be built, as the job log says", ""},
 		{"nothing priced", plan(free), limit("infrastructure_budget", "200"), 3, "**No infrastructure estimate: each resource of the plan is free or is one Costroid does not price yet, as the job log says", ""},
+		{"nothing changed, with a limit on the increase", plan(unchanged), limit("infrastructure_increase", "200"), 0, "", "the template changes nothing in the stack, so there is nothing to price"},
+		{"nothing changed, with both limits", plan(unchanged), limit("infrastructure_increase", "200") + "  infrastructure_budget:\n    amount: 200\n    currency: USD\n", 3, "", "the template changes nothing in the stack, so there is nothing to price"},
+		{"nothing changed, with no limit", plan(unchanged), "", 3, "", "the template changes nothing in the stack, so there is nothing to price"},
+		{"the plan failed under a limit on the increase", []string{"--unavailable", "plan_failed"}, limit("infrastructure_increase", "200"), 3, "", "the plan ended in an error"},
 		{"nothing changed", plan(unchanged), limit("infrastructure_budget", "200"), 3, "", "the template changes nothing in the stack, so there is nothing to price"},
 	} {
-		t.Run(state.name, func(t *testing.T) {
-			stub := gitLabEnvironment(t)
-			stub.Files[baseCommit] = map[string]string{configFile: state.settings}
+		stated := func(t *testing.T, notes func() []string) {
 			t.Setenv(agentResultVariable, noAgentRuns)
 			rows := filepath.Join(t.TempDir(), "costroid-rows.jsonl")
 			if code, _, stderr := execute(t, append([]string{"infra", "estimate", "--out", rows}, state.estimate...)...); code != 0 {
@@ -114,10 +117,11 @@ func TestTheNoteOnGitLabSaysEveryStateOfAPlan(t *testing.T) {
 				t.Fatal(err)
 			}
 			code, _, stderr := execute(t, "report", "--rows", rows, "--exit-on-verdict")
-			if len(stub.Notes) != 1 {
-				t.Fatalf("%d notes: %s", len(stub.Notes), stderr)
+			posted := notes()
+			if len(posted) != 1 {
+				t.Fatalf("%d notes: %s", len(posted), stderr)
 			}
-			people, _, _ := strings.Cut(stub.Notes[0].Body, "<summary>Machine")
+			people, _, _ := strings.Cut(posted[0], "<summary>Machine")
 			if code != state.exit || !strings.Contains(people, state.says) || !strings.HasPrefix(people, "<!-- costroid:comment -->\n"+state.opens) {
 				t.Errorf("exit %d, want %d, and the note reads\n%s", code, state.exit, people)
 			}
@@ -126,6 +130,26 @@ func TestTheNoteOnGitLabSaysEveryStateOfAPlan(t *testing.T) {
 					t.Errorf("the note says %q:\n%s", never, people)
 				}
 			}
+		}
+		t.Run("GitLab, "+state.name, func(t *testing.T) {
+			stub := gitLabEnvironment(t)
+			stub.Files[baseCommit] = map[string]string{configFile: state.settings}
+			stated(t, func() (bodies []string) {
+				for _, note := range stub.Notes {
+					bodies = append(bodies, note.Body)
+				}
+				return bodies
+			})
+		})
+		t.Run("Azure, "+state.name, func(t *testing.T) {
+			stub := azureEnvironment(t)
+			stub.Files[baseHead] = map[string]string{configFile: state.settings}
+			stated(t, func() (bodies []string) {
+				for _, thread := range stub.Threads {
+					bodies = append(bodies, thread.Body)
+				}
+				return bodies
+			})
 		})
 	}
 }
@@ -205,8 +229,9 @@ func TestInitWithNoAgentWritesARecipeAndItsLimit(t *testing.T) {
 // TestInitWithNoAgentPricesWhatTheRepositoryDeploys runs init in repositories
 // that hold Pulumi projects, Bicep files, CloudFormation templates, Terraform files, several of
 // them and none. A file of a hidden directory, or of a package npm installed,
-// is not the repository's own. On GitHub each has a recipe of its own, and on
-// GitLab a job of the one template.
+// is not the repository's own. On GitHub each has a recipe of its own, on
+// GitLab a job of the one template, and on Azure DevOps a value of the one
+// pipeline's parameter.
 func TestInitWithNoAgentPricesWhatTheRepositoryDeploys(t *testing.T) {
 	const template, sam = "AWSTemplateFormatVersion: \"2010-09-09\"\nResources: {}\n", "Transform: AWS::Serverless-2016-10-31\n"
 	forms := map[string]struct {
@@ -288,10 +313,67 @@ func TestInitWithNoAgentPricesWhatTheRepositoryDeploys(t *testing.T) {
 			}
 		}
 		written = readFile(t, filepath.Join(root, "ci", "costroid.yml"))
+		if again := deployedPlanOnAzure(t, name, root); again != plan {
+			t.Errorf("%s: on Azure DevOps, the pipeline prices %q, want %q", name, again, plan)
+		}
 		for _, line := range []string{"\n  COSTROID_AGENT: none\n", "\n  COSTROID_PLAN: " + plan + "\n", "\ncostroid:" + plan + ":\n"} {
 			if strings.Count(written, line) != 1 {
 				t.Errorf("%s: on GitLab, the template holds %q %d times", name, line, strings.Count(written, line))
 			}
+		}
+	}
+}
+
+// deployedPlanOnAzure runs init for Azure DevOps in the repository at root and
+// answers the plan the pipeline it wrote prices. init says what that plan
+// needs, where its credential goes and the steps left in the project, and
+// prints no command of another host's.
+func deployedPlanOnAzure(t *testing.T, name, root string) string {
+	t.Helper()
+	code, stdout, stderr := runInit(t, root, releaseBuild, costroid.Recipes, azureHost, "--agent", noAgent)
+	if code != 0 {
+		t.Fatalf("%s: on Azure DevOps, exit %d: %s", name, code, stderr)
+	}
+	settings := map[string]string{}
+	for _, match := range azureParameter.FindAllStringSubmatch(readFile(t, filepath.Join(root, initOut[azureHost])), -1) {
+		settings[match[1]] = match[2]
+	}
+	said := strings.Join(strings.Fields(stdout+stderr), " ")
+	for _, sentence := range []string{azurePlanNeeds[settings["plan"]], azureCredential, fmt.Sprintf(azureProjectSteps, initOut[azureHost]), "git add " + initOut[azureHost]} {
+		if sentence == "" || !strings.Contains(said, sentence) {
+			t.Errorf("%s: on Azure DevOps, init does not say %q:\n%s", name, sentence, stderr)
+		}
+	}
+	for _, never := range []string{"gh ", "ANTHROPIC_API_KEY", agentLabel, "merge request", "CI/CD variable"} {
+		if strings.Contains(said, never) {
+			t.Errorf("%s: on Azure DevOps, init says %q:\n%s", name, never, stderr)
+		}
+	}
+	return settings["plan"]
+}
+
+// TestInitOnAzureDevOpsRefusesWhatItDoesNotDo asks init for a pipeline with an
+// agent, and with each flag whose work is another host's. It writes nothing.
+func TestInitOnAzureDevOpsRefusesWhatItDoesNotDo(t *testing.T) {
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"--agent", "claude"}, `--agent on azure is one of none, not "claude"`},
+		{[]string{"--agent", noAgent, "--pr"}, "--pr opens a pull request with gh, which works on GitHub alone"},
+		{[]string{"--agent", noAgent, "--post-review"}, "--post-review posts the agent's answer on GitHub alone"},
+		{[]string{"--agent", noAgent, "--platform-url", "https://app.costroid.com"}, "the pipeline on Azure DevOps sends nothing to Costroid Platform"},
+		{[]string{"--agent", noAgent, "--skills"}, "the pipeline on Azure DevOps runs no agent"},
+		{[]string{"--agent", noAgent, "--action-ref", otherCommit}, "the Azure DevOps template installs a release by its version"},
+		{[]string{"--existing", "review.yml"}, "and the host is azure"},
+	} {
+		root := t.TempDir()
+		code, stdout, stderr := runInit(t, root, releaseBuild, costroid.Recipes, append([]string{azureHost}, c.args...)...)
+		if code != exitUsage || stdout != "" || !strings.Contains(stderr, c.want) {
+			t.Errorf("%v: exit %d, stdout %q, stderr %q, want %q", c.args, code, stdout, stderr, c.want)
+		}
+		if files := tree(t, root); len(files) != 0 {
+			t.Errorf("%v: init wrote %v", c.args, files)
 		}
 	}
 }

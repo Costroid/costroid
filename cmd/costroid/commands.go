@@ -212,18 +212,20 @@ func line(lines []string, i int) string {
 // The line a command that succeeded ends on names the command a person runs
 // next, on standard error, where --quiet drops it. demo ends on the verdict
 // sentence, so its line stands above that. On GitLab the noun is the host's,
-// a merge request. No command of costroid's opens one, so doctor's line there
-// names the page. validate names the command that writes rows to try its
-// file on, which works before any agent has run, and demo --out then names
-// the command that holds them to it. Where no costroid.yml is in the
-// directory yet, demo --out names the same command and no file: the verdict
-// it gives says that none is there and which key sets a budget.
+// a merge request. No command of costroid's opens one, there or on Azure
+// DevOps, so doctor's line on either names the page. validate names the
+// command that writes rows to try its file on, which works before any agent
+// has run, and demo --out then names the command that holds them to it. Where
+// no costroid.yml is in the directory yet, demo --out names the same command
+// and no file: the verdict it gives says that none is there and which key
+// sets a budget.
 const (
 	nextAfterDemo           = "Next: costroid init github --agent claude writes the workflow that posts this."
 	nextAfterInit           = "Next: costroid doctor checks this repository before its first pull request."
 	nextAfterInitOnGitLab   = "Next: costroid doctor checks this repository before its first merge request."
 	nextAfterDoctor         = "Next: gh pr create --fill opens the pull request that Costroid comments on."
 	nextAfterDoctorOnGitLab = "Next: open a merge request, as " + cli.Documentation + "/recipes#gitlab-ci says."
+	nextAfterDoctorOnAzure  = "Next: open a pull request, as " + cli.Documentation + "/azure-devops says."
 	nextAfterValidate       = "Next: costroid demo --out FILE writes a recorded run's rows to try this file on."
 	nextAfterDemoRows       = "Next: costroid policy --rows FILE holds these rows to costroid.yml here."
 	nextAfterDemoRowsAlone  = "Next: costroid policy --rows FILE gives the verdict on these rows."
@@ -449,7 +451,7 @@ var accountEnvironment = []cli.Row{
 }
 
 // ciEnvironment is what a CI system says about the job that runs the command.
-var ciEnvironment = cli.Row{"GITHUB_*, CI_*", "what GitHub Actions or GitLab CI sets about the job"}
+var ciEnvironment = cli.Row{"GITHUB_*, CI_*", "what GitHub Actions or GitLab CI sets about the job; on Azure Pipelines, its own variables"}
 
 // billingAccountHelp is accountHelp's first paragraph, for a command that
 // takes no credential.
@@ -466,7 +468,7 @@ const ciHelp cli.Text = `Inside GitHub Actions or GitLab CI, run and ingest-run 
 the pull request, the head commit and the CI run on every row, and run sets the
 vcs.* and cicd.* attributes through OTEL_RESOURCE_ATTRIBUTES for the agent.
 These are claims. Rows stay unverified and unattributed until a ledger checks
-them against the job's OIDC token.`
+them against the job's OIDC token. Azure Pipelines' variables are read too.`
 
 const resultFileHelp cli.Text = `run and ingest-run write the same object beside the rows file they created,
 whether or not --json is given and whatever their exit: --out rows.jsonl gives
@@ -585,7 +587,7 @@ var reportHelp = cli.Page{
 		{"--installation-id ID", "the GitHub App installation, github:<id> or the bare number; GitLab uses the project id"},
 		{"--agent-result RESULT", "the agent job's result: success, failure, cancelled or skipped, or none where the workflow runs no agent"},
 		{"--json", "print the result object on stdout"},
-		{"--exit-on-verdict", "on GitLab CI, exit 1 on a failure verdict and 3 on a neutral one, but 0 on a whole plan within its limit"},
+		{"--exit-on-verdict", "on GitLab CI, exit 1 on a failure verdict and 3 on a neutral one, but 0 on a whole plan within its limit; on Azure Pipelines too"},
 		{"--preview", "print the comment as Markdown and post nothing"},
 		{"--recorded RUN_ID,DATE", "the rows are the recorded run RUN_ID's from DATE, not the pull request's"},
 	},
@@ -602,7 +604,12 @@ GITHUB_* variables, then writes the step's outputs and a job summary. The
 summary withholds amounts and token counts where the comment does. On GitLab CI
 it posts one sticky merge request note, with COSTROID_GITLAB_TOKEN and the CI_*
 variables, and no check. It exits 0 whatever the host answers, so a failed post
-never fails the job. Outside both it refuses and exits 125.`)}},
+never fails the job. Outside both it refuses and exits 125.
+
+On Azure Pipelines it writes one comment thread on the pull request of an Azure
+Repos repository, with SYSTEM_ACCESSTOKEN, and posts no status. The thread is
+active while the change breaks a limit and closed otherwise. It refuses a build
+of a fork's pull request.`)}},
 		{Heading: "The cap and the account link", Body: []cli.Block{cli.Text(`The run's cap
 comes from its result object; --budget-usd is read only when there is none.
 --installation-id puts the GitHub App installation, github:<id> or the bare
@@ -612,7 +619,11 @@ in neither form is skipped with a warning. GitLab's link names the project id.`)
 code instead of 0: 1 on failure, 3 on neutral, 0 on success. Where no agent
 runs, a whole infrastructure plan within every limit exits 0 and stays neutral,
 as nothing outside the job checked its figures. On GitHub Actions the check is
-the gate, and the flag is ignored with a warning.`)}},
+the gate, and the flag is ignored with a warning.
+
+Azure Pipelines has no check either, so the flag works there as on GitLab CI. On
+both, a change set that changes nothing exits 0 too, where a limit on what a
+change adds is the only one set.`)}},
 		{Heading: "The agent's job", Body: []cli.Block{cli.Text(`--agent-result is the agent job's result as CI states it: success, failure,
 cancelled or skipped. Without it, COSTROID_AGENT_RESULT does. When the job was
 skipped and left no rows, the comment says the agent did not run on the pull
@@ -640,6 +651,7 @@ figures. https://docs.costroid.com/agents describes the object.`), resultFileHel
 	Environment: []cli.Block{cli.Rows{
 		{"GITHUB_TOKEN", "the token the check run and the comment are posted with"},
 		{gitLabTokenVariable, "the token the merge request note is posted with"},
+		{azureTokenVariable, "the build's token on Azure Pipelines, which the comment is written with: $(System.AccessToken)"},
 		{installationVariable, "the installation, when --installation-id is not given"},
 		{agentResultVariable, "the agent job's result, when --agent-result is not given"},
 		{receiptsVariable, "true reads the receipt the pull request's author posted; the action's receipts input sets it"},
@@ -648,10 +660,10 @@ figures. https://docs.costroid.com/agents describes the object.`), resultFileHel
 	}},
 	Exits: []cli.Row{
 		{"0", "the report ran, whatever the host answered, or --preview printed the comment"},
-		{"1", "with --exit-on-verdict on GitLab CI, the verdict is failure"},
+		{"1", "with --exit-on-verdict on GitLab CI, the verdict is failure; on Azure Pipelines too"},
 		cli.UsageExit,
-		{"3", "with --exit-on-verdict on GitLab CI, the verdict is neutral, or the report could not reach GitLab; a whole plan within its limit is neutral too, and exits 0"},
-		{"125", "neither GitHub Actions nor GitLab CI was detected, or --preview could not build the comment"},
+		{"3", "with --exit-on-verdict on GitLab CI, the verdict is neutral, or the report could not reach GitLab; a whole plan within its limit is neutral too, and exits 0; on Azure Pipelines too"},
+		{"125", "neither GitHub Actions nor GitLab CI was detected, or --preview could not build the comment; Azure Pipelines counts as one of them"},
 	},
 	Docs: "policy",
 }.String()

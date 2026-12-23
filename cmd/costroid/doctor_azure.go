@@ -1,0 +1,135 @@
+package main
+
+import (
+	"context"
+	"os"
+	"path"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+)
+
+// azureInitCommand writes the pipeline, and azureInitFix is what doctor sends
+// a repository on Azure DevOps with no pipeline to.
+const (
+	azureInitCommand = "costroid init azure --agent none"
+	azureInitFix     = "run " + azureInitCommand
+)
+
+// azurePage is the guide, which has the credential and the project's
+// settings.
+const azurePage = "https://docs.costroid.com/azure-devops"
+
+// templatesOn reads the templates that install Costroid in place of a
+// workflow, and says which host the repository runs Costroid on: GitHub when
+// a workflow calls Costroid's action, Azure DevOps when a pipeline installs it
+// or the remote origin is there, GitLab as onGitLab finds it, and GitHub for
+// any other.
+func templatesOn(ctx context.Context, root string, host doctorHost, flows []workflow) ([]installTemplate, string, error) {
+	templates, err := readGitLabTemplates(root)
+	if err != nil {
+		return nil, "", err
+	}
+	if len(templates) == 0 && !slices.ContainsFunc(flows, func(flow workflow) bool { return len(flow.costroid) > 0 }) {
+		pipelines, err := readTemplates(root, azurePipelinePaths(root))
+		if err != nil {
+			return nil, "", err
+		}
+		if len(pipelines) > 0 || onAzure(originAddress(ctx, root, host)) {
+			for index := range pipelines {
+				pipelines[index].agent = noAgent
+			}
+			return pipelines, azureHost, nil
+		}
+	}
+	if onGitLab(ctx, root, host, flows, templates) {
+		return templates, gitlabHost, nil
+	}
+	return templates, githubHost, nil
+}
+
+// azurePipelinePaths are the YAML files a repository keeps its pipelines in:
+// those of .azuredevops, where init writes, and of .azure-pipelines, and at the
+// root the ones whose name starts azure-pipelines. Azure DevOps takes a
+// pipeline from any path, so one kept elsewhere is not found.
+func azurePipelinePaths(root string) []string {
+	var paths []string
+	for _, pattern := range []string{path.Dir(initOut[azureHost]) + "/*", ".azure-pipelines/*", "azure-pipelines*"} {
+		for _, ending := range []string{".yml", ".yaml"} {
+			// The patterns are constants, so none is malformed.
+			found, _ := filepath.Glob(filepath.Join(root, filepath.FromSlash(pattern+ending)))
+			for _, file := range found {
+				if name, err := filepath.Rel(root, file); err == nil {
+					paths = append(paths, filepath.ToSlash(name))
+				}
+			}
+		}
+	}
+	return paths
+}
+
+// azureParameter finds a parameter of the pipeline init writes, with its
+// default, and azureVariable a variable of its settings.
+var (
+	azureParameter = regexp.MustCompile(`(?m)^ +- name: (plan|azureConnection|awsConnection|secrets)\n +type: string\n +default: *(.*?) *$`)
+	azureVariable  = regexp.MustCompile(`(?m)^  (TF_DIRECTORY|PULUMI_DIRECTORY|PULUMI_STACK|TEMPLATE_FILE|STACK_NAME|BICEP_FILE|BICEP_PARAMETERS|AZURE_RESOURCE_GROUP): *(.*?) *$`)
+)
+
+// azurePlanSettings are the settings each plan reads: the ones that name a
+// path in the repository, and the ones that name something in a cloud, with
+// the name the shipped file has in its place.
+var azurePlanSettings = map[string]struct {
+	paths []string
+	names map[string]string
+}{
+	terraformPlan:               {paths: []string{"TF_DIRECTORY"}},
+	templatePlans[pulumiRecipe]: {paths: []string{"PULUMI_DIRECTORY"}, names: map[string]string{"PULUMI_STACK": "my-organization/my-project/my-stack"}},
+	templatePlans[stackRecipe]:  {paths: []string{"TEMPLATE_FILE"}, names: map[string]string{"STACK_NAME": "my-stack"}},
+	templatePlans[bicepRecipe]:  {paths: []string{"BICEP_FILE", "BICEP_PARAMETERS"}, names: map[string]string{"AZURE_RESOURCE_GROUP": "my-group"}},
+}
+
+// azureSettingLines name what a pipeline still needs: a setting that is not
+// the repository's own yet, the credential its plan signs in with, and what
+// doctor cannot read in the project.
+func azureSettingLines(root string, templates []installTemplate) []finding {
+	var lines []finding
+	for _, template := range templates {
+		settings := map[string]string{}
+		for _, pattern := range []*regexp.Regexp{azureParameter, azureVariable} {
+			for _, match := range pattern.FindAllSubmatch(template.source, -1) {
+				settings[string(match[1])] = strings.Trim(string(match[2]), `"'`)
+			}
+		}
+		lines = append(lines, azurePlanLines(root, template.path, settings)...)
+		if settings["azureConnection"]+settings["awsConnection"]+settings["secrets"] == "" {
+			lines = append(lines, warn(template.path+" names no credential, so the plan reaches no cloud", "set azureConnection, awsConnection or secrets at its top, as "+azurePage+"#sign-in-to-your-cloud says"))
+		}
+	}
+	if len(templates) > 0 {
+		lines = append(lines, ok("on Azure DevOps doctor reads nothing in the project; the pipeline needs build validation on the target branch, and the build service the right to contribute to pull requests, as %s#add-it-to-your-project says", azurePage))
+	}
+	return lines
+}
+
+// azurePlanLines hold the settings of the pipeline's plan to the repository.
+// A value that holds a variable is known only in the build.
+func azurePlanLines(root, file string, settings map[string]string) []finding {
+	plan := azurePlanSettings[settings["plan"]]
+	var lines []finding
+	for _, name := range plan.paths {
+		value := settings[name]
+		if value == "" || strings.Contains(value, "$") {
+			continue
+		}
+		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(value))); err != nil {
+			lines = append(lines, warn(file+" sets "+name+" to "+value+", which this repository does not hold", "set it to your own path, from the repository's root"))
+		}
+	}
+	for name, shipped := range plan.names {
+		if settings[name] == shipped {
+			lines = append(lines, warn(file+" still sets "+name+" to "+shipped+", the example's", "set it to your own"))
+		}
+	}
+	return lines
+}

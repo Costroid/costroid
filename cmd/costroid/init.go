@@ -24,6 +24,7 @@ import (
 	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/comment"
 	"github.com/Costroid/costroid/internal/recipelint"
+	"github.com/Costroid/costroid/internal/vcs"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -43,6 +44,7 @@ to.`,
 		"              [--pr [--key-env NAME | --keep-org-secret]]",
 		"costroid init github --agent claude-code-action --auth subscription",
 		"costroid init github --agent none [--platform-url URL]",
+		"costroid init azure --agent none [--out PATH] [--force]",
 		"costroid init github --existing PATH [--action-ref SHA] [--post-review]",
 		"              [--platform-url URL] [--budget-usd AMOUNT] [--agent AGENT]",
 		"              [--report-workflow]",
@@ -53,10 +55,11 @@ to.`,
 		"costroid init gitlab --agent codex",
 		"costroid init github --agent none",
 		"costroid init gitlab --agent none",
+		"costroid init azure --agent none",
 		"costroid init github --existing .github/workflows/claude.yml > costroid.patch",
 	},
 	Flags: []cli.Row{
-		{"--agent AGENT", "the agent the recipe runs or reads: claude, codex, claude-code-action, codex-action, claude-agent-sdk or codex-sdk on GitHub, and claude or codex on GitLab, or none on either to price a Terraform plan, a Pulumi stack, a Bicep deployment or a CloudFormation stack"},
+		{"--agent AGENT", "the agent the recipe runs or reads: claude, codex, claude-code-action, codex-action, claude-agent-sdk or codex-sdk on GitHub, and claude or codex on GitLab, or none on either, or on azure, to price a Terraform plan, a Pulumi stack, a Bicep deployment or a CloudFormation stack"},
 		{"--host HOST", "the host the recipe runs on"},
 		{"--out PATH", "the file to write the recipe to"},
 		{"--force", "replace a file that exists"},
@@ -78,7 +81,8 @@ to.`,
 or --out, a path inside the repository. It refuses to replace a file without
 --force. It writes costroid.yml, with every key it reads commented out, only
 when there is none. On GitLab it adds the template to the include of
-.gitlab-ci.yml, and writes that file when there is none.
+.gitlab-ci.yml, and writes that file when there is none. On Azure DevOps it
+writes .azuredevops/costroid.yml, and names the steps left there.
 
 It holds the recipe to the rules of lint-recipes before it writes it. Then it
 prints what each push can spend and the commands that are left. It runs none
@@ -86,10 +90,10 @@ of them, unless --pr is given.`)}},
 		{Heading: "The host and the agent", Body: []cli.Block{cli.Text(`The host is the one the repository's remote names. github, gitlab or --host
 names it instead. --agent is claude, codex, claude-code-action, codex-action,
 claude-agent-sdk, codex-sdk or none on GitHub, and claude, codex or none on
-GitLab.
+GitLab. On Azure DevOps the host is azure, and --agent is none.
 
---agent none writes a workflow or a GitLab template that runs no agent and
-reads no model key. It prices the Terraform plan of a pull request or a merge
+--agent none writes a workflow, a GitLab template or an Azure pipeline that
+runs no agent and reads no model key. It prices the Terraform plan of a pull request or a merge
 request and states what the month will cost and what the change adds. In a
 repository that holds no Terraform, it prices the stack of its Pulumi.yaml, the
 deployment of its Bicep files, or the stack of its CloudFormation template, SAM
@@ -165,6 +169,7 @@ read or write a file or refused to, or a command --pr runs failed`},
 const (
 	githubHost         = "github"
 	gitlabHost         = "gitlab"
+	azureHost          = "azure"
 	costroidActionPath = "Costroid/costroid/action"
 	reportWorkflowPath = "Costroid/costroid/.github/workflows/report.yml"
 	claudeCodeAction   = "anthropics/claude-code-action"
@@ -209,18 +214,19 @@ var initRecipes = map[string]map[string]string{
 		"codex":  "gitlab-ci.yml",
 		noAgent:  "gitlab-ci.yml",
 	},
+	azureHost: {noAgent: "azure-pipelines.yml"},
 }
 
-// gitlabPlans names, for each recipe that prices what a repository deploys
-// with on GitHub, the plan the one GitLab template prices in its place.
-var gitlabPlans = map[string]string{
+// templatePlans names, for each recipe that prices what a repository deploys
+// with on GitHub, the plan the one template of GitLab, and the one of Azure
+// Pipelines, prices in its place.
+var templatePlans = map[string]string{
 	bicepRecipe:  "bicep",
 	stackRecipe:  "cloudformation",
 	pulumiRecipe: "pulumi",
 }
 
-// terraformPlan is the plan the GitLab template prices in any other
-// repository.
+// terraformPlan is the plan those two price in any other repository.
 const terraformPlan = "terraform"
 
 // sdkProgram is the program an SDK recipe runs, and sdkLockFile the lock file
@@ -249,10 +255,11 @@ var recipeBudget = regexp.MustCompile(`--budget-usd ([0-9]+(?:\.[0-9]+)?)\b`)
 var initOut = map[string]string{
 	githubHost: ".github/workflows/costroid.yml",
 	gitlabHost: ".gitlab/costroid.yml",
+	azureHost:  ".azuredevops/costroid.yml",
 }
 
 // hostNames is each host as its own pages write it.
-var hostNames = map[string]string{githubHost: "GitHub", gitlabHost: "GitLab"}
+var hostNames = map[string]string{githubHost: "GitHub", gitlabHost: "GitLab", azureHost: "Azure DevOps"}
 
 // gitlabKeys names the provider key each agent reads on GitLab, where the
 // template takes it from the job's environment.
@@ -283,21 +290,22 @@ var reservedKeys = []string{"budget_owner", "assumptions", "catalog", "agents"}
 var unreadKeys = []string{"policy.monthly_budget_usd"}
 
 var (
-	releaseVersion = regexp.MustCompile(`^v?[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$`)
-	fullSHA        = regexp.MustCompile(`^[0-9a-f]{40}$`)
-	actionPin      = regexp.MustCompile(regexp.QuoteMeta(costroidActionPath) + `@[0-9a-f]{40}(?: #[^\n]*)?`)
-	workflowPin    = regexp.MustCompile(regexp.QuoteMeta(reportWorkflowPath) + `@[0-9a-f]{40}(?: #[^\n]*)?`)
-	gitlabVersion  = regexp.MustCompile(`(?m)^( +COSTROID_VERSION: ).*$`)
-	gitlabCommit   = regexp.MustCompile(`(?m)^( +COSTROID_COMMIT: ).*$`)
-	gitlabAgent    = regexp.MustCompile(`(?m)^( +COSTROID_AGENT: ).*$`)
-	gitlabPlan     = regexp.MustCompile(`(?m)^( +COSTROID_PLAN: ).*$`)
-	gitlabBudget   = regexp.MustCompile(`(?m)^ +COSTROID_BUDGET_USD: "?([0-9]+(?:\.[0-9]+)?)"?$`)
-	agentStage     = regexp.MustCompile(`(?m)^( +)stage: (?:run|read)\n`)
-	reportStage    = regexp.MustCompile(`(?m)^( +)stage: report\n`)
-	variableName   = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
-	plainAmount    = regexp.MustCompile(`^[0-9]+(?:\.[0-9]+)?$`)
-	secretName     = regexp.MustCompile(`\$\{\{\s*secrets\.([A-Za-z_][A-Za-z0-9_]*)\s*\}\}`)
-	apiKeyInput    = regexp.MustCompile(`(?m)^( +)anthropic_api_key: \$\{\{ secrets\.ANTHROPIC_API_KEY \}\}$`)
+	releaseVersion   = regexp.MustCompile(`^v?[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$`)
+	fullSHA          = regexp.MustCompile(`^[0-9a-f]{40}$`)
+	actionPin        = regexp.MustCompile(regexp.QuoteMeta(costroidActionPath) + `@[0-9a-f]{40}(?: #[^\n]*)?`)
+	workflowPin      = regexp.MustCompile(regexp.QuoteMeta(reportWorkflowPath) + `@[0-9a-f]{40}(?: #[^\n]*)?`)
+	gitlabVersion    = regexp.MustCompile(`(?m)^( +COSTROID_VERSION: ).*$`)
+	gitlabCommit     = regexp.MustCompile(`(?m)^( +COSTROID_COMMIT: ).*$`)
+	gitlabAgent      = regexp.MustCompile(`(?m)^( +COSTROID_AGENT: ).*$`)
+	gitlabPlan       = regexp.MustCompile(`(?m)^( +COSTROID_PLAN: ).*$`)
+	azurePlanDefault = regexp.MustCompile(`(?m)^( +- name: plan\n +type: string\n +default: ).*$`)
+	gitlabBudget     = regexp.MustCompile(`(?m)^ +COSTROID_BUDGET_USD: "?([0-9]+(?:\.[0-9]+)?)"?$`)
+	agentStage       = regexp.MustCompile(`(?m)^( +)stage: (?:run|read)\n`)
+	reportStage      = regexp.MustCompile(`(?m)^( +)stage: report\n`)
+	variableName     = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+	plainAmount      = regexp.MustCompile(`^[0-9]+(?:\.[0-9]+)?$`)
+	secretName       = regexp.MustCompile(`\$\{\{\s*secrets\.([A-Za-z_][A-Za-z0-9_]*)\s*\}\}`)
+	apiKeyInput      = regexp.MustCompile(`(?m)^( +)anthropic_api_key: \$\{\{ secrets\.ANTHROPIC_API_KEY \}\}$`)
 	// copyInstruction is a recipe header's sentence that tells a reader where
 	// to copy the file, which init has done.
 	copyInstruction = regexp.MustCompile(`Copy (?:to|into) .*?(?:\.(?: |$)|, then )`)
@@ -470,8 +478,8 @@ type initFlags struct {
 	keyEnv, platformURL, budgetUSD              string
 	force, postReview, skills, pr, keepOrg      bool
 	reportWorkflow                              bool
-	// plan is what the GitLab template prices when it runs no agent, which
-	// init reads from the repository.
+	// plan is what the template of GitLab or of Azure Pipelines prices with
+	// no agent, which init reads from the repository.
 	plan string
 }
 
@@ -535,7 +543,7 @@ func (f initFlags) check() error {
 	_, known := initRecipes[f.host]
 	switch {
 	case f.host != "" && !known:
-		return fmt.Errorf("the host is github or gitlab, not %q", f.host)
+		return fmt.Errorf("the host is github, gitlab or azure, not %q", f.host)
 	case f.auth != "" && f.auth != apiKeyAuth && f.auth != subscriptionAuth:
 		return fmt.Errorf("--auth is %s or %s, not %q", apiKeyAuth, subscriptionAuth, f.auth)
 	case f.existing != "" && (f.out != "" || f.force):
@@ -564,6 +572,10 @@ func (f initFlags) checkHost() error {
 		return nil
 	}
 	switch {
+	case f.host == azureHost && f.platformURL != "":
+		return errors.New("--platform-url sets a GitHub repository variable, and the pipeline on Azure DevOps sends nothing to Costroid Platform")
+	case f.host == azureHost && f.skills:
+		return errors.New("--skills writes a skill that reads a coding agent's run, and the pipeline on Azure DevOps runs no agent")
 	case f.pr:
 		return errors.New("--pr opens a pull request with gh, which works on GitHub alone")
 	case f.postReview:
@@ -589,7 +601,7 @@ func resolveTarget(repo repository, flags initFlags, recipes fs.FS) (initFlags, 
 		case err != nil && flags.agent == "":
 			return flags, false, neitherNamed(recipes, err)
 		case err != nil:
-			return flags, false, fmt.Errorf("name the host, github or gitlab: %w", err)
+			return flags, false, fmt.Errorf("name the host, github, gitlab or azure: %w", err)
 		}
 		flags.host = host
 	}
@@ -627,7 +639,7 @@ func resolveTarget(repo repository, flags initFlags, recipes fs.FS) (initFlags, 
 	}
 	switch {
 	case flags.existing != "" && flags.host != githubHost:
-		return flags, false, cli.Mistaken("init", errors.New("--existing reads a GitHub workflow that runs claude-code-action or codex-action, and the host is gitlab"))
+		return flags, false, cli.Mistaken("init", fmt.Errorf("--existing reads a GitHub workflow that runs claude-code-action or codex-action, and the host is %s", flags.host))
 	case flags.existing != "" && flags.agent != "" && actionFor(flags.agent).uses == "":
 		return flags, false, cli.Mistaken("init", errors.New("--existing reads a GitHub workflow that runs claude-code-action or codex-action: pass one of those to --agent, or no --agent"))
 	case flags.existing == "" && flags.budgetUSD != "":
@@ -720,7 +732,7 @@ func agentNotNamed(recipes fs.FS, host string) error {
 // agent, in a repository whose remote names no host, for the reason given.
 // One refusal asks for both and lists each host's agents.
 func neitherNamed(recipes fs.FS, reason error) error {
-	choices, err := agentChoices(recipes, githubHost, gitlabHost)
+	choices, err := agentChoices(recipes, githubHost, gitlabHost, azureHost)
 	if err != nil {
 		return err
 	}
@@ -745,7 +757,7 @@ func agentChoices(recipes fs.FS, hosts ...string) ([]string, error) {
 			}
 			does[agent] = recipeDoes(source)
 			if agent == noAgent {
-				// The two hosts name the request in their own words.
+				// GitLab names the request in its own words.
 				does[agent] = "Prices a pull request's Terraform plan, Pulumi, Bicep or CloudFormation"
 				if host == gitlabHost {
 					does[agent] = strings.Replace(does[agent], "pull", "merge", 1)
@@ -785,8 +797,12 @@ func agentChoices(recipes fs.FS, hosts ...string) ([]string, error) {
 	return append(lines, "Example:", "  "+initExample(hosts[0])), nil
 }
 
-// initExample is the command that writes the recipe for Claude Code on host.
+// initExample is the command that writes the recipe for Claude Code on host,
+// or the one that runs no agent where a host has no other.
 func initExample(host string) string {
+	if initRecipes[host]["claude"] == "" {
+		return "costroid init " + host + " --agent " + noAgent
+	}
 	return "costroid init " + host + " --agent claude"
 }
 
@@ -811,14 +827,25 @@ func remoteHost(root string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("git could not read the remote %s: %w", name, err)
 	}
-	server := remoteServer(strings.TrimSpace(address))
+	address = strings.TrimSpace(address)
+	server := remoteServer(address)
 	switch {
+	case onAzure(address):
+		return azureHost, nil
 	case strings.Contains(server, githubHost):
 		return githubHost, nil
 	case strings.Contains(server, gitlabHost):
 		return gitlabHost, nil
 	}
-	return "", fmt.Errorf("the remote %s names neither", name)
+	return "", fmt.Errorf("the remote %s names none of them", name)
+}
+
+// onAzure says whether a remote's address is one of Azure Repos, on Azure
+// DevOps or on a server of its own. An organization there may hold another
+// host's name.
+func onAzure(address string) bool {
+	_, azure := vcs.ParseAzure(address)
+	return azure || strings.Contains(address, "/_git/")
 }
 
 // remoteName is the remote init reads the host from and --pr pushes to:
@@ -919,7 +946,7 @@ func existingWorkflows(root string) ([]existingWorkflow, error) {
 func resolvePin(build buildInfo, actionRef, host string) (pin, error) {
 	if actionRef != "" {
 		if host != githubHost {
-			return pin{}, cli.Mistaken("init", errors.New("--action-ref names a commit of Costroid's GitHub action, and the GitLab template installs a release by its version"))
+			return pin{}, cli.Mistaken("init", fmt.Errorf("--action-ref names a commit of Costroid's GitHub action, and the %s template installs a release by its version", hostNames[host]))
 		}
 		if !fullSHA.MatchString(actionRef) || strings.Trim(actionRef, "0") == "" {
 			return pin{}, cli.Mistaken("init", fmt.Errorf("--action-ref must be a full commit SHA, 40 lowercase hex characters, not %q", actionRef))
@@ -963,8 +990,8 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 	name := initRecipes[flags.host][flags.agent]
 	if flags.agent == noAgent {
 		deployed := deployedWith(repo.root)
-		if flags.host == gitlabHost {
-			flags.plan = cmp.Or(gitlabPlans[deployed], terraformPlan)
+		if flags.host != githubHost {
+			flags.plan = cmp.Or(templatePlans[deployed], terraformPlan)
 		} else {
 			name = cmp.Or(deployed, name)
 		}
@@ -1231,9 +1258,11 @@ func addPostReview(name string, recipe []byte) ([]byte, error) {
 }
 
 // pinRecipe rewrites a shipped recipe's Costroid pins to release. On GitLab
-// it also sets the template's agent, and what it prices with none.
+// it also sets the template's agent, and there and on Azure DevOps what the
+// template prices with none.
 func pinRecipe(name string, source []byte, release pin, flags initFlags) ([]byte, error) {
-	if !strings.HasPrefix(name, gitlabHost) {
+	azure := name == initRecipes[azureHost][noAgent]
+	if !azure && !strings.HasPrefix(name, gitlabHost) {
 		count := len(actionPin.FindAllIndex(source, -1))
 		if count == 0 {
 			return nil, fmt.Errorf("recipes/%s pins no %s", name, costroidActionPath)
@@ -1245,9 +1274,14 @@ func pinRecipe(name string, source []byte, release pin, flags initFlags) ([]byte
 		line  *regexp.Regexp
 		value string
 	}
-	settings := []setting{{gitlabVersion, release.version}, {gitlabCommit, release.commit}, {gitlabAgent, flags.agent}}
+	settings := []setting{{gitlabVersion, release.version}, {gitlabCommit, release.commit}}
+	plan := azurePlanDefault
+	if !azure {
+		plan = gitlabPlan
+		settings = append(settings, setting{gitlabAgent, flags.agent})
+	}
 	if flags.plan != "" {
-		settings = append(settings, setting{gitlabPlan, flags.plan})
+		settings = append(settings, setting{plan, flags.plan})
 	}
 	for _, set := range settings {
 		if count := len(set.line.FindAllIndex(source, -1)); count != 1 {
@@ -1476,6 +1510,8 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 	}
 	if flags.host == gitlabHost && flags.agent == noAgent {
 		fmt.Fprint(said, "\n"+wrap(gitlabPlanNeeds[flags.plan], usageWidth)+"\n"+wrap(gitlabPlanToken, usageWidth))
+	} else if flags.host == azureHost {
+		fmt.Fprint(said, "\n"+wrap(azurePlanNeeds[flags.plan], usageWidth)+"\n"+wrap(azureCredential, usageWidth))
 	} else if flags.host == gitlabHost {
 		fmt.Fprint(said, "\n"+wrap(fmt.Sprintf("Set %s as a CI/CD variable scoped to the environment costroid-agent, and COSTROID_GITLAB_TOKEN scoped to costroid-report. https://docs.costroid.com/recipes#give-the-report-a-token says which token. Every merge request needs the label %s.", gitlabKeys[flags.agent], agentLabel), usageWidth))
 	} else {
@@ -1487,7 +1523,7 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 		}
 	}
 	commands = append(commands, "git switch -c try-costroid", "git add "+strings.Join(changed, " "), `git commit -m "Add the costroid check"`, "git push --set-upstream origin try-costroid")
-	if flags.host != gitlabHost {
+	if flags.host == githubHost {
 		commands = append(commands, "gh pr create --fill")
 	}
 	if repo.noRemote {
@@ -1496,6 +1532,9 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 	fmt.Fprint(said, "\nThese commands are left, and init ran none of them:\n")
 	for _, command := range commands {
 		fmt.Fprintf(said, "  %s\n", command)
+	}
+	if flags.host == azureHost {
+		fmt.Fprint(said, "\n"+wrap(fmt.Sprintf(azureProjectSteps, changed[0]), usageWidth))
 	}
 	printAfterSteps(said, flags, changed, recipe)
 }
@@ -1626,13 +1665,28 @@ const (
 // gitlabPlanNeeds is what the GitLab template with no agent leaves to the
 // person for each plan it prices, and gitlabPlanToken what it leaves for all.
 var gitlabPlanNeeds = map[string]string{
-	terraformPlan:             "The job costroid:terraform runs terraform in infra/. Set TF_DIRECTORY in the template to your own directory. Then set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY as CI/CD variables, to a key that can only read. https://docs.costroid.com/gitlab-infrastructure#sign-in-to-your-cloud has Azure's and Google Cloud's, and a role in place of a key.",
-	gitlabPlans[bicepRecipe]:  "This repository holds Bicep files and no Terraform, so the job costroid:bicep prices a Bicep deployment. Set BICEP_FILE, BICEP_PARAMETERS and AZURE_RESOURCE_GROUP in the template to your own. Then set AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID and, unless the identity trusts your GitLab, AZURE_CLIENT_SECRET as CI/CD variables, to an identity that can only read and ask for a what-if. https://docs.costroid.com/gitlab-infrastructure#sign-in-to-your-cloud says how to make one.",
-	gitlabPlans[pulumiRecipe]: "This repository holds a Pulumi project and no Terraform, so the job costroid:pulumi prices a Pulumi stack. Set PULUMI_DIRECTORY and PULUMI_STACK in the template to your own. Then set PULUMI_ACCESS_TOKEN, AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY as CI/CD variables. A preview runs the program of the merge request's branch beside them, so use a token that can only preview the stack and a key that can only read. https://docs.costroid.com/gitlab-infrastructure#sign-in-to-your-cloud says how to make both, and has the other clouds'.",
-	gitlabPlans[stackRecipe]:  "This repository holds CloudFormation and no Terraform, so the job costroid:cloudformation prices a CloudFormation stack. Set TEMPLATE_FILE, STACK_NAME and AWS_REGION in the template to your own. Then set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY as CI/CD variables, to a key that can make a change set and cannot execute one. https://docs.costroid.com/gitlab-infrastructure#sign-in-to-your-cloud says what the key needs, and how to use a role in its place.",
+	terraformPlan:               "The job costroid:terraform runs terraform in infra/. Set TF_DIRECTORY in the template to your own directory. Then set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY as CI/CD variables, to a key that can only read. https://docs.costroid.com/gitlab-infrastructure#sign-in-to-your-cloud has Azure's and Google Cloud's, and a role in place of a key.",
+	templatePlans[bicepRecipe]:  "This repository holds Bicep files and no Terraform, so the job costroid:bicep prices a Bicep deployment. Set BICEP_FILE, BICEP_PARAMETERS and AZURE_RESOURCE_GROUP in the template to your own. Then set AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID and, unless the identity trusts your GitLab, AZURE_CLIENT_SECRET as CI/CD variables, to an identity that can only read and ask for a what-if. https://docs.costroid.com/gitlab-infrastructure#sign-in-to-your-cloud says how to make one.",
+	templatePlans[pulumiRecipe]: "This repository holds a Pulumi project and no Terraform, so the job costroid:pulumi prices a Pulumi stack. Set PULUMI_DIRECTORY and PULUMI_STACK in the template to your own. Then set PULUMI_ACCESS_TOKEN, AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY as CI/CD variables. A preview runs the program of the merge request's branch beside them, so use a token that can only preview the stack and a key that can only read. https://docs.costroid.com/gitlab-infrastructure#sign-in-to-your-cloud says how to make both, and has the other clouds'.",
+	templatePlans[stackRecipe]:  "This repository holds CloudFormation and no Terraform, so the job costroid:cloudformation prices a CloudFormation stack. Set TEMPLATE_FILE, STACK_NAME and AWS_REGION in the template to your own. Then set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY as CI/CD variables, to a key that can make a change set and cannot execute one. https://docs.costroid.com/gitlab-infrastructure#sign-in-to-your-cloud says what the key needs, and how to use a role in its place.",
 }
 
 const gitlabPlanToken = "Give each of them the environment scope costroid-plan, so no other job has it, and leave it unprotected. Set COSTROID_GITLAB_TOKEN with the scope costroid-report. https://docs.costroid.com/recipes#give-the-report-a-token says which token. Merge requests need no label."
+
+// azurePlanNeeds is what the Azure Pipelines file leaves to the person for
+// each plan it prices, azureCredential what it leaves for all, and
+// azureProjectSteps what is left in Azure DevOps once the file is pushed.
+var azurePlanNeeds = map[string]string{
+	terraformPlan:               "The pipeline runs terraform in infra/. Set TF_DIRECTORY in the file to your own directory.",
+	templatePlans[bicepRecipe]:  "This repository holds Bicep files and no Terraform, so the pipeline prices a Bicep deployment. Set BICEP_FILE, BICEP_PARAMETERS and AZURE_RESOURCE_GROUP in the file to your own. Its identity needs to read and to ask for a what-if, and nothing more.",
+	templatePlans[pulumiRecipe]: "This repository holds a Pulumi project and no Terraform, so the pipeline prices a Pulumi stack. Set PULUMI_DIRECTORY and PULUMI_STACK in the file to your own, and PULUMI_ACCESS_TOKEN in a variable group. A preview runs the program of the pull request's branch beside the credentials, so use a token that can only preview the stack and a key that can only read.",
+	templatePlans[stackRecipe]:  "This repository holds CloudFormation and no Terraform, so the pipeline prices a CloudFormation stack. Set TEMPLATE_FILE, STACK_NAME and AWS_REGION in the file to your own. Its key needs to make a change set, and must not be able to execute one.",
+}
+
+const (
+	azureCredential   = "Then name your cloud's credential in the parameters at the top of the file: a service connection in azureConnection or awsConnection, or in secrets a variable group that holds a stored key. Azure DevOps looks each up before a build starts, so name only one that exists. https://docs.costroid.com/azure-devops#sign-in-to-your-cloud says how to make each."
+	azureProjectSteps = "Three steps are then left in Azure DevOps. Create a pipeline from %s. Add it as build validation to the policies of the branch your pull requests go to. Allow the build service to contribute to pull requests on the repository. https://docs.costroid.com/azure-devops#add-it-to-your-project shows each."
+)
 
 // firstComment is said beside a costroid.yml that init commits for the first
 // time: a recipe's cap gives the check no budget to state, and the check reads

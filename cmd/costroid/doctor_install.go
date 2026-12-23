@@ -27,9 +27,9 @@ type mirrorNamed struct {
 // files alone: the hosts of a default install, and each mirror a workflow's
 // step or a template names. It tests no network and never fails or warns. A
 // repository whose files install no Costroid gets no line.
-func installHostsLine(flows []workflow, templates []gitlabTemplate, gitlab bool) []finding {
+func installHostsLine(flows []workflow, templates []installTemplate, on string) []finding {
 	var named, unnamed []string
-	if gitlab {
+	if on != githubHost {
 		for _, template := range templates {
 			if template.mirror.value == "" {
 				unnamed = append(unnamed, template.path)
@@ -56,7 +56,7 @@ func installHostsLine(flows []workflow, templates []gitlabTemplate, gitlab bool)
 		return nil
 	}
 	if len(named) == 0 {
-		if gitlab {
+		if on == gitlabHost {
 			return []finding{ok("installing Costroid downloads from %s, unless a CI/CD variable sets COSTROID_MIRROR, which doctor cannot read: %s", defaultInstallHosts, mirrorDocs)}
 		}
 		return []finding{ok("installing Costroid downloads from %s: %s", defaultInstallHosts, mirrorDocs)}

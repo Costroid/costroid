@@ -362,7 +362,7 @@ func readPush(getenv func(string) string, stderr io.Writer) (pushRun, string, er
 	switch cicontext.Detect(getenv) {
 	case cicontext.GitLabCI:
 		return pushRun{}, "", errors.New("merged reads the pull requests a commit closed from GitHub alone, so on GitLab CI it sends nothing")
-	case cicontext.NoSystem:
+	case cicontext.NoSystem, cicontext.AzurePipelines:
 		return pushRun{}, "", errors.New("merged runs in a GitHub Actions job on a push, and this is no GitHub Actions run")
 	}
 	event := getenv("GITHUB_EVENT_NAME")

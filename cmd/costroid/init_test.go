@@ -221,6 +221,9 @@ func TestInitWritesLintCleanRecipe(t *testing.T) {
 			if host == gitlabHost {
 				sentence = gitlabPlanNeeds[terraformPlan]
 			}
+			if host == azureHost {
+				sentence = azurePlanNeeds[terraformPlan]
+			}
 		}
 		if sentence == "" || !strings.Contains(flat, sentence) {
 			t.Errorf("stderr lacks the per-push sentence %q:\n%s", sentence, stderr)
@@ -452,6 +455,14 @@ func TestInitPinsTheBinarysOwnRelease(t *testing.T) {
 			}
 			want := len(actionPin.FindAll(shippedRecipe(t, recipe), -1))
 			pins := regexp.MustCompile(regexp.QuoteMeta(costroidActionPath)+`@\S+(?: #[^\n]*)?`).FindAllString(written, -1)
+			if host == azureHost {
+				for _, line := range []string{"  COSTROID_VERSION: " + testRelease + "\n", "  COSTROID_COMMIT: " + testCommit + "\n"} {
+					if strings.Count(written, line) != 1 {
+						t.Errorf("the pipeline does not set %q once", line)
+					}
+				}
+				return
+			}
 			if want == 0 || len(pins) != want {
 				t.Fatalf("init wrote %d pins, recipes/%s has %d", len(pins), recipe, want)
 			}
@@ -947,7 +958,7 @@ func TestInitWithNoAgentListsEachAgentOnceWithAnExample(t *testing.T) {
 			if host == githubHost && stderr != noAgentOnGitHub {
 				t.Errorf("init prints:\n%swant:\n%s", stderr, noAgentOnGitHub)
 			}
-			if !strings.HasPrefix(stderr, "costroid: name the agent with --agent\n") || !strings.HasSuffix(stderr, "\nExample:\n  costroid init "+host+" --agent claude\nRun costroid help init to see its usage.\n") {
+			if !strings.HasPrefix(stderr, "costroid: name the agent with --agent\n") || !strings.HasSuffix(stderr, "\nExample:\n  "+initExample(host)+"\nRun costroid help init to see its usage.\n") {
 				t.Errorf("the refusal does not open with what is missing and end on an example and the help:\n%s", stderr)
 			}
 			if host == gitlabHost && (!strings.Contains(stderr, "  claude  Runs Claude Code on") || !strings.Contains(stderr, "  codex  Runs Codex on")) {
@@ -995,7 +1006,7 @@ func TestInitNamesTheHostAndTheAgentInOneRefusal(t *testing.T) {
 	}
 
 	code, _, hostAlone := runInit(t, root, releaseBuild, costroid.Recipes, "--agent", "claude")
-	if want := "costroid: name the host, github or gitlab: the repository has no remote\nSee " + cli.Troubleshooting + ".\n"; code != exitFailure || hostAlone != want {
+	if want := "costroid: name the host, github, gitlab or azure: the repository has no remote\nSee " + cli.Troubleshooting + ".\n"; code != exitFailure || hostAlone != want {
 		t.Errorf("the agent named: exit %d, stderr:\n%swant:\n%s", code, hostAlone, want)
 	}
 	runsTheExample(t, root, stderr, githubHost)
@@ -1005,7 +1016,7 @@ func TestInitNamesTheHostAndTheAgentInOneRefusal(t *testing.T) {
 	if code, _, stderr := runInit(t, remote, releaseBuild, costroid.Recipes); code != exitUsage || stderr != noAgentOnGitHub {
 		t.Errorf("the host read from the remote: exit %d, stderr:\n%s", code, stderr)
 	}
-	troubleshootingLists(t, "costroid: name the host and the agent: <reason>", "costroid: name the host, github or gitlab: <reason>", "the repository has no remote")
+	troubleshootingLists(t, "costroid: name the host and the agent: <reason>", "costroid: name the host, github, gitlab or azure: <reason>", "the repository has no remote")
 }
 
 // TestInitSaysWhenThePushHasNoRemote runs init where git lists no remote.
@@ -1016,10 +1027,15 @@ func TestInitSaysWhenThePushHasNoRemote(t *testing.T) {
 	for host, want := range map[string]string{
 		githubHost: "\n\nThis repository has no remote: create it on GitHub and add it as origin before\nthe push." + left,
 		gitlabHost: "\n\nThis repository has no remote: create it on GitLab and add it as origin before\nthe push." + left,
+		azureHost:  "\n\nThis repository has no remote: create it on Azure DevOps and add it as origin\nbefore the push." + left,
 	} {
 		t.Chdir(gitRepository(t))
 		var stdout, stderr bytes.Buffer
-		if code := initRepository(locateRepository, releaseBuild, costroid.Recipes, testPR, []string{host, "--agent", "claude"}, &stderr, &stderr); code != 0 || !strings.Contains(stderr.String(), want) {
+		agent := "claude"
+		if host == azureHost {
+			agent = noAgent
+		}
+		if code := initRepository(locateRepository, releaseBuild, costroid.Recipes, testPR, []string{host, "--agent", agent}, &stderr, &stderr); code != 0 || !strings.Contains(stderr.String(), want) {
 			t.Errorf("%s: exit %d, stdout %q, and no line above the commands says the push has no remote:\n%s", host, code, stdout.String(), stderr.String())
 		}
 	}
@@ -1215,8 +1231,12 @@ func TestInitReadsTheHostFromTheRemote(t *testing.T) {
 		{[][2]string{{"fork", "https://gitlab.com/a/b"}, {"origin", "https://github.com/a/b"}}, nil, githubHost},
 		{[][2]string{{"origin", "https://github.com/example/widgets.git"}}, []string{"--host", "gitlab"}, gitlabHost},
 		{[][2]string{{"origin", "https://github.com/example/widgets.git"}}, []string{"gitlab"}, gitlabHost},
+		{[][2]string{{"origin", "https://example@dev.azure.com/example/Web%20shop/_git/widgets"}}, []string{"--agent", noAgent}, azureHost},
+		{[][2]string{{"origin", "git@ssh.dev.azure.com:v3/github/shop/widgets"}}, []string{"--agent", noAgent}, azureHost},
+		{[][2]string{{"origin", "https://gitlab.visualstudio.com/DefaultCollection/shop/_git/widgets"}}, []string{"--agent", noAgent}, azureHost},
+		{[][2]string{{"origin", "ssh://azure.example.com:22/tfs/DefaultCollection/shop/_git/widgets"}}, []string{"--agent", noAgent}, azureHost},
 		{nil, nil, "the repository has no remote"},
-		{[][2]string{{"origin", "https://example.com/widgets.git"}}, nil, "the remote origin names neither"},
+		{[][2]string{{"origin", "https://example.com/widgets.git"}}, nil, "the remote origin names none of them"},
 		{[][2]string{{"a", "https://github.com/a/b"}, {"b", "https://github.com/c/d"}}, nil, "2 remotes and none is origin"},
 		{[][2]string{{"origin", "https://github.com/a/b"}}, []string{"github", "--host", "gitlab"}, "the host is github or --host gitlab, not both"},
 	} {
@@ -1225,8 +1245,12 @@ func TestInitReadsTheHostFromTheRemote(t *testing.T) {
 			for _, remote := range test.remotes {
 				runGit(t, root, "remote", "add", remote[0], remote[1])
 			}
-			code, stdout, stderr := runInit(t, root, releaseBuild, costroid.Recipes, append(test.args, "--agent", "codex")...)
-			if test.want != githubHost && test.want != gitlabHost {
+			args := test.args
+			if test.want != azureHost {
+				args = append(args, "--agent", "codex")
+			}
+			code, stdout, stderr := runInit(t, root, releaseBuild, costroid.Recipes, args...)
+			if initOut[test.want] == "" {
 				// A host named twice is the command line's mistake, and a
 				// remote that names none is the repository's.
 				want := exitFailure
