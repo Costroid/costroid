@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -94,6 +96,47 @@ func newPRFlow(repo repository, flags initFlags, settings prSettings, workflow s
 	}
 	flow.listed = true
 	return flow, nil
+}
+
+// keptForPR says that the workflow init would write is there already, as init
+// writes it, and not committed: a plain init wrote it, so --pr goes on from
+// there. It refuses before anything is written where there is nothing for --pr
+// to do, or a file it would lose, and says what is.
+func keptForPR(repo repository, workflow string, recipe []byte, force bool) (bool, error) {
+	if branch, err := gitOutput(repo.root, "branch", "--list", prBranch); err == nil && branch != "" {
+		return false, fmt.Errorf("the branch %[1]s exists already, so init changed nothing. gh pr view %[1]s --web opens its pull request. Where it has none, git push --set-upstream origin %[1]s and gh pr create --fill --head %[1]s open one. To start again, delete the branch with git branch -D %[1]s from another branch, and run init again", prBranch)
+	}
+	switch _, err := os.Lstat(repo.file(filepath.FromSlash(workflow))); {
+	case errors.Is(err, fs.ErrNotExist) || err == nil && force:
+		return false, nil
+	case err != nil:
+		return false, fmt.Errorf("read %s: %w", workflow, err)
+	case inCommit(repo, workflow):
+		return false, fmt.Errorf("%s is committed already, so --pr has nothing to add. Push the branch it is on, and open a pull request with any change: its run posts the comment. To write the workflow again, pass --force", workflow)
+	case notCommitted(repo, workflow, recipe):
+		return true, nil
+	}
+	left := []string{workflow}
+	if untracked(repo.root, configFile) {
+		left = append(left, configFile)
+	}
+	commands := append(addingCommands(left), "gh pr create --fill")
+	for _, secret := range secretNames(recipe) {
+		commands = append([]string{"gh secret set " + secret}, commands...)
+	}
+	return false, fmt.Errorf("%s exists and is not what this command writes, so init left it. To open the pull request with it as it is, run %s. To write it again, pass --force", workflow, strings.Join(commands, " && "))
+}
+
+// inCommit reports whether the commit the repository is on holds file.
+func inCommit(repo repository, file string) bool {
+	held, err := gitOutput(repo.root, "ls-tree", "--name-only", "HEAD", "--", file)
+	return err == nil && held != ""
+}
+
+// notCommitted reports whether file is as init writes it and in no commit.
+func notCommitted(repo repository, file string, written []byte) bool {
+	there, err := os.ReadFile(repo.file(filepath.FromSlash(file)))
+	return err == nil && bytes.Equal(there, written) && !inCommit(repo, file)
 }
 
 // listSecretsCommand lists the repository's secrets by name.

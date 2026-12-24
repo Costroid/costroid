@@ -1091,6 +1091,9 @@ func TestInstallPageInitExamplesRun(t *testing.T) {
 			if at := slices.Index(args, "--existing"); at >= 0 && at+1 < len(args) {
 				writeFile(t, filepath.Join(root, args[at+1]), existingReview)
 			}
+			if !slices.Contains(args, "--agent") {
+				writeFile(t, filepath.Join(root, workflowDir, "claude-code-review.yml"), existingReview)
+			}
 			if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, args...); code != 0 {
 				t.Errorf("%s: exit %d, stderr %q", line, code, stderr)
 			}
@@ -2026,7 +2029,8 @@ func TestSchemaAndDocsNameOneReadPoint(t *testing.T) {
 
 // fakeGH, fakeGit and fakeStty stand in for gh, git and stty in the tests of
 // --pr. Each prints "ran:" and its arguments, a tab before each, to stderr,
-// and appends the same line without the prefix to $FAKE_LOG. They use only
+// and appends the same line without the prefix to $FAKE_LOG. git finds no
+// try-costroid and no committed file, and says nothing of either question. They use only
 // the shell's builtins, so with PATH set to their directory alone nothing
 // else runs.
 const (
@@ -2048,6 +2052,7 @@ esac
 exit 0
 `
 	fakeGit = `#!/bin/sh
+case "$3" in branch|ls-tree) exit 0 ;; esac
 printf 'ran:\tgit' >&2
 printf 'git' >> "$FAKE_LOG"
 for arg in "$@"; do printf '\t%s' "$arg" >&2; printf '\t%s' "$arg" >> "$FAKE_LOG"; done

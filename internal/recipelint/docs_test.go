@@ -438,10 +438,10 @@ func TestReadmeReadsInAMinute(t *testing.T) {
 		t.Errorf("README.md reads %d words outside its code and its licence, past %d", words, wholeReadme)
 	}
 	at := 0
-	for _, step := range []string{"\nsh costroid-install.sh\n", "\ncostroid demo ", "`--pr`", "\n## Without installing anything\n", "\ncostroid lint ", "costroid init github --existing ", "costroid report --preview --rows rows.jsonl\n"} {
+	for _, step := range []string{"\nsh costroid-install.sh\n", "\ncostroid demo ", "`--pr`", "\n## Without installing anything\n", "\ncostroid lint ", "costroid init github > costroid.patch", "costroid report --preview --rows rows.jsonl\n"} {
 		next := strings.Index(readme[at:], step)
 		if next < 0 {
-			t.Fatalf("README.md does not name %q after byte %d: it leads with the install, demo, --pr, a pasted recipe, lint, --existing, then report --preview", step, at)
+			t.Fatalf("README.md does not name %q after byte %d: it leads with the install, demo, --pr, a pasted recipe, lint, the patch, then report --preview", step, at)
 		}
 		at += next + len(step)
 	}
