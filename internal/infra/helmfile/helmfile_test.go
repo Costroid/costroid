@@ -268,6 +268,47 @@ func TestWhatHelmfileCannotRender(t *testing.T) {
 	}
 }
 
+// TestAChartThatCannotBeFetched names the chart and what helm says, which
+// helmfile's own message leaves out.
+func TestAChartThatCannotBeFetched(t *testing.T) {
+	const refused = "connect: connection refused"
+	bin := t.TempDir()
+	for name, script := range map[string]string{
+		"helmfile": `case "$*" in *" list "*|*" write-values "*) exit ;; esac
+if [ -e shop ]; then helm dependency build shop; else helm pull oci://127.0.0.1:1/charts/redis --version 1.0.0; fi && exit
+echo 'in ./helmfile.yaml: [release "a": command "helm" exited with non-zero status:' >&2; exit 1
+`,
+		"helm": "echo 'Error: dial tcp 127.0.0.1:1: " + refused + "' >&2; exit 1\n",
+	} {
+		write(t, filepath.Join(bin, name), "#!/bin/sh\n"+script)
+	}
+	all := tools(t)
+	all["stand-ins"] = bin + ":" + os.Getenv("PATH")
+	for name, path := range all {
+		for want, files := range map[string]map[string]string{
+			"chart oci://127.0.0.1:1/charts/redis could not be fetched: ": {
+				"helmfile.yaml": "repositories: [{name: closed, url: \"127.0.0.1:1/charts\", oci: true}]\nreleases: [{name: a, chart: closed/redis, version: 1.0.0}]\n",
+			},
+			"a dependency of chart shop could not be fetched: ": {
+				"helmfile.yaml":         "releases: [{name: a, chart: ./shop}]\n",
+				"shop/Chart.yaml":       "apiVersion: v2\nname: shop\nversion: 1.0.0\ndependencies: [{name: redis, version: 1.0.0, repository: \"oci://127.0.0.1:1/charts\"}]\n",
+				"shop/templates/a.yaml": "",
+			},
+		} {
+			t.Run(name+"/"+want, func(t *testing.T) {
+				t.Setenv("PATH", path)
+				root := t.TempDir()
+				for file, text := range files {
+					write(t, filepath.Join(root, file), text)
+				}
+				if text, _, err := printed(t, root, ""); err == nil || !strings.HasPrefix(err.Error(), want) || !strings.Contains(err.Error(), refused) || text != "" {
+					t.Errorf("%q and %v, want %s", text, err, want)
+				}
+			})
+		}
+	}
+}
+
 // TestTheImageStandsInForHelmfile gives the command a docker that runs the
 // stand-ins with the variables that a container would have, and no others.
 func TestTheImageStandsInForHelmfile(t *testing.T) {

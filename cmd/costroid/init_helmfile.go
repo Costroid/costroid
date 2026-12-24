@@ -140,13 +140,13 @@ func readHelmfiles(root string, files []string) foundHelmfiles {
 			if owner != "" {
 				full = owner + "-" + name
 			}
-			found.deployments = append(found.deployments, rendered{full, command + " --environment " + name, ""})
+			found.deployments = append(found.deployments, rendered{name: full, command: command + " --environment " + name})
 		}
 		if len(environments) == 0 {
 			if owner == "" {
 				owner = "app"
 			}
-			found.deployments = append(found.deployments, rendered{owner, command, ""})
+			found.deployments = append(found.deployments, rendered{name: owner, command: command})
 		}
 	}
 	found.hosts = slices.Sorted(maps.Keys(hosts))
