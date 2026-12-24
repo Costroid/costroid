@@ -336,3 +336,18 @@ func TestANoteSaysThatThePlansCameAsADirectory(t *testing.T) {
 		t.Error("the note of two estimates forgets that one is of a directory")
 	}
 }
+
+// TestTheNoteOfTwoEstimatesNamesTheirKindOfPlan keeps the kind of file only
+// where both estimates were made from one.
+func TestTheNoteOfTwoEstimatesNamesTheirKindOfPlan(t *testing.T) {
+	of := func(kind string) EstimateNote {
+		note := LeftOut(DefaultSource, nil, 1)
+		note.Plan = kind
+		return note
+	}
+	for _, c := range [][3]string{{PlanChangeSet, PlanChangeSet, PlanChangeSet}, {PlanChangeSet, "", ""}, {"", PlanPreview, ""}, {PlanWhatIf, PlanPreview, ""}} {
+		if got := of(c[0]).With(of(c[1])).Plan; got != c[2] {
+			t.Errorf("%q with %q is %q, want %q", c[0], c[1], got, c[2])
+		}
+	}
+}

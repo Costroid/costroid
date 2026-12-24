@@ -762,6 +762,23 @@ const missingLead = "Left out until the usage file states their quantities:"
 // useLead stands over what the change does to the price of the use left out.
 const useLead = "At the same use, the change moves what a unit of it costs, and no figure here holds that:"
 
+// usageAdvice names the command that writes the usage file, with the file it
+// takes. A plan of Terraform is one its reader makes every day. Any other kind
+// is a file of the job's, so the sentence links to how one is made.
+func usageAdvice(kind string) string {
+	const advice = "`costroid infra usage --plan %s.json` writes a usage file with a line for each value %s does not hold."
+	const making = " [How to make that file](https://docs.costroid.com/infrastructure#estimate-a-%s)."
+	switch kind {
+	case focusfile.PlanChangeSet:
+		return fmt.Sprintf(advice+making, "change-set", "the change set", "cloudformation-sam-or-cdk-stack")
+	case focusfile.PlanWhatIf:
+		return fmt.Sprintf(advice+making, "what-if", "the what-if", "bicep-or-arm-deployment")
+	case focusfile.PlanPreview:
+		return fmt.Sprintf(advice+making, "preview", "the preview", "pulumi-stack")
+	}
+	return fmt.Sprintf(advice, "plan", "the plan")
+}
+
 // withMissing adds the note's parts left out to the section, the unit
 // prices only when amounts are shown, and each part's project when the report
 // is of several.
@@ -774,7 +791,7 @@ func (v *infrastructureView) withMissing(note *focusfile.EstimateNote, shown, pr
 			note.ByUse, plural(note.ByUse, "resource has", "resources have"), plural(note.ByUse, "its", "their"))
 	}
 	if note.ByUse > 0 || len(note.Missing) > 0 {
-		v.UsageFile = "`costroid infra usage --plan plan.json` writes a usage file with a line for each value the plan does not hold."
+		v.UsageFile = usageAdvice(note.Plan)
 	}
 	if note.Use != nil && shown {
 		v.UseLead = useLead

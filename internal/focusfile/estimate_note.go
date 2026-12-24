@@ -133,7 +133,18 @@ type EstimateNote struct {
 	// of it is one of many, so the comment names its project though it stands
 	// alone. An earlier release passes over it.
 	Directory bool `json:"directory,omitempty"`
+	// Plan is the kind of file the estimate was made from, empty for a plan of
+	// Terraform and for plans of several kinds. The comment then says which file
+	// costroid infra usage takes. An earlier release passes over it.
+	Plan string `json:"plan,omitempty"`
 }
+
+// The kinds of file an estimate is made from beside a plan of Terraform.
+const (
+	PlanChangeSet = "change_set"
+	PlanWhatIf    = "what_if"
+	PlanPreview   = "preview"
+)
 
 // MissingProject is a project whose estimate is not available, and why.
 type MissingProject struct {
@@ -435,6 +446,9 @@ func (u EstimateNote) With(later EstimateNote) EstimateNote {
 	}
 	both.Statement = u.statementWith(later)
 	both.Directory = u.Directory || later.Directory
+	if u.Plan != later.Plan {
+		both.Plan = ""
+	}
 	both.Missing, both.More, both.ByUse, both.Use = nil, 0, 0, nil
 	both.UnpricedChanges, both.UnpricedChangesMore = nil, 0
 	both.Free, both.PartOf, both.FromBill = 0, 0, nil

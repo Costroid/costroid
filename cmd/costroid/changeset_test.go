@@ -51,7 +51,8 @@ func TestAChangeSetIsEstimatedAsAPlanIs(t *testing.T) {
 			t.Errorf("exit %d:\n%s", code, stderr)
 		}
 		code, stdout, stderr = execute(t, "report", "--rows", rows, "--preview")
-		if code != 0 || !strings.Contains(stdout, c.names) || strings.Contains(stdout, only) == c.whole || strings.Contains(stdout+stderr, "123456789012") {
+		if code != 0 || !strings.Contains(stdout, c.names) || strings.Contains(stdout, only) == c.whole || strings.Contains(stdout+stderr, "123456789012") ||
+			!strings.Contains(stdout, "`costroid infra usage --plan change-set.json` writes a usage file") {
 			t.Errorf("exit %d, whole %t:\n%s%s", code, c.whole, stdout, stderr)
 		}
 	}

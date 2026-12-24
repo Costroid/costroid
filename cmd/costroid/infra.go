@@ -534,7 +534,7 @@ func leaveEstimate(options estimate.Options, result *estimate.Result, of estimat
 	var partly *focusfile.EstimateNote
 	if parts, byUse, unpriced := missingParts(result, flags.estimate.project); stated != nil || of.usage != "" || flags.estimate.directory || len(parts)+byUse+free+partOf+len(unpriced)+len(billed)+len(of.use) > 0 {
 		note := focusfile.LeftOut(source, parts, byUse).WithUse(of.use, usedResources(of.use)).WithoutCharge(free, partOf).WithUnpriced(unpriced).WithBill(billed).WithUsageFile(fromHere(of.usage))
-		note.Statement, note.Directory = stated, flags.estimate.directory
+		note.Statement, note.Directory, note.Plan = stated, flags.estimate.directory, planKind(options.Plan)
 		partly = &note
 	}
 	sayAddedBefore(flags, of.plan, stderr)
@@ -588,6 +588,20 @@ func sayWhatIf(stderr io.Writer, p *plan.Plan) {
 	if n := p.WhatIf.Untouched; n > 0 {
 		cli.Say(stderr, "costroid: note: %s in the what-if result and not in the deployment, so not in the estimate. What-if also says so of what is past its limits on nested templates\n", count(n, "resource is", "resources are"))
 	}
+}
+
+// planKind is the word of an estimate's note for the file the plan was read
+// from, empty for a plan of Terraform.
+func planKind(p *plan.Plan) string {
+	switch {
+	case p.Stacks != nil:
+		return focusfile.PlanChangeSet
+	case p.WhatIf != nil:
+		return focusfile.PlanWhatIf
+	case p.Preview != nil:
+		return focusfile.PlanPreview
+	}
+	return ""
 }
 
 // sayStacks says what a change set does not state: the resources that stay as

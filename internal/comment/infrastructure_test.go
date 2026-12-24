@@ -629,3 +629,20 @@ func TestTheCommentNamesTheUsageFiles(t *testing.T) {
 		}
 	}
 }
+
+// TestTheCommentNamesTheFileTheUsageCommandTakes reads the sentence for each
+// kind of plan. A kind that a later release writes reads as Terraform's.
+func TestTheCommentNamesTheFileTheUsageCommandTakes(t *testing.T) {
+	const command, writes, making = "`costroid infra usage --plan ", ".json` writes a usage file with a line for each value the ", " [How to make that file](https://docs.costroid.com/infrastructure#estimate-a-"
+	for kind, want := range map[string]string{
+		"":                      command + "plan" + writes + "plan does not hold.",
+		"another":               command + "plan" + writes + "plan does not hold.",
+		focusfile.PlanChangeSet: command + "change-set" + writes + "change set does not hold." + making + "cloudformation-sam-or-cdk-stack).",
+		focusfile.PlanWhatIf:    command + "what-if" + writes + "what-if does not hold." + making + "bicep-or-arm-deployment).",
+		focusfile.PlanPreview:   command + "preview" + writes + "preview does not hold." + making + "pulumi-stack).",
+	} {
+		if got := usageAdvice(kind); got != want {
+			t.Errorf("%q reads %q, want %q", kind, got, want)
+		}
+	}
+}
