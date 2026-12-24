@@ -28,6 +28,8 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - **An Aurora, DocumentDB or Neptune instance whose cluster is named by a constant or a local value was priced as on Standard storage.** On an I/O-Optimized Aurora cluster it read 28 percent too low. Where the plan does not hold the cluster, the estimate says that its storage type is not known.
 - `costroid policy` said that every estimate was within the budget while another one was missing.
 - An HCP Terraform estimate whose change is not the difference of its two monthly costs is refused. One that found no price for any resource no longer reads `Within limit`.
+- **An interface endpoint was priced for too few zones where its list holds subnets that the plan does not.** A CloudFormation change set leaves out every subnet that does not change, so an endpoint in two zones could read as one: USD 9.67 a month for 19.34. Each listed subnet counts now. Where the plan does not tell all of them, the part is named as not priced.
+- What a deletion saves was wrong for two types. A deleted alarm on several metrics read as a high-resolution one, 0.70 for 0.24 a month on two metrics. A deleted EMR cluster had no price for its root volumes.
 - An address in the usage file that no resource of the plan has is named in the log.
 - A resource that stays beside its replacement keeps the use stated for its address. An entry under the address with ` (kept)` states another.
 
