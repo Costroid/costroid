@@ -66,6 +66,24 @@ stack_name = "shop-api-staging"
 			[]string{"TEMPLATE_FILE: api/template.yaml", "STACK_NAME: shop-api", "AWS_REGION: eu-west-1", "TEMPLATE_BUCKET: shop-builds"},
 			[]string{"prices the stack of api/template.yaml. Its settings come from samconfig.toml: compare them with your own. The two secrets", "init found another template, other.yaml, and the workflow does not price it. To price it too, name its stack in STACK_NAME after the first, as jobs=other.yaml."},
 		},
+		"SAM's settings of two environments": {
+			map[string]string{"template.yaml": samTemplate, "samconfig.toml": `[prod.deploy.parameters]
+stack_name = "shop-prod"
+region = "eu-west-1"
+s3_bucket = "prod-builds"
+["default".global.parameters]
+stack_name = "shop"
+[default.deploy.parameters]
+region = "eu-central-1"
+`},
+			[]string{"STACK_NAME: shop", "AWS_REGION: eu-central-1", `TEMPLATE_BUCKET: ""`},
+			[]string{"Set TEMPLATE_BUCKET in it to your own."},
+		},
+		"SAM's settings with no default": {
+			map[string]string{"template.yaml": samTemplate, "samconfig.toml": "[test.deploy.parameters]\nregion = \"eu-west-1\"\n[prod.deploy.parameters]\nstack_name = \"shop-prod\"\n"},
+			[]string{"STACK_NAME: my-stack", "AWS_REGION: eu-west-1"},
+			nil,
+		},
 		"a name YAML would read otherwise": {
 			map[string]string{"my stack.yaml": plainTemplate, "samconfig.toml": "stack_name = \"a: b\"\n"},
 			[]string{"TEMPLATE_FILE: template.yaml", "STACK_NAME: my-stack"},
@@ -108,8 +126,8 @@ func TestInitWritesTheStepsOfACDKApp(t *testing.T) {
 				"  # The stack, by the name npx cdk list gives it. For several, list them with a\n  # space between.\n  STACK_NAME: Shop Shop-Data\n  AWS_REGION: us-east-1\n\n",
 				"            registry.npmjs.org:443\n            *.amazonaws.com:443\n",
 				"          npm ci\n          xargs npx cdk synth --quiet --no-notices <<<\"$STACK_NAME\"\n",
-				"          for template in cdk.out/*.template.json; do\n",
-				"            template=cdk.out/$stack.template.json\n", "              manifest=cdk.out/manifest.json\n", "              TEMPLATE_BUCKET=cdk-hnb659fds-assets-$account-$AWS_REGION\n",
+				"          find cdk.out -name '*.template.json' | while read -r template; do\n",
+				"            # One stack leaves", "              found=$(find cdk.out -name manifest.json ", "              TEMPLATE_BUCKET=cdk-hnb659fds-assets-$account-$AWS_REGION\n",
 			},
 			[]string{"holds a CDK app and no Terraform, so the workflow prices the stacks of it. The step Synthesize builds the app of the repository's root. Set AWS_REGION in it to your own.", "init found 2 stacks in the app, and STACK_NAME lists them: Shop and Shop-Data. Take out those you do not deploy."},
 			"working-directory",
@@ -119,7 +137,7 @@ func TestInitWritesTheStepsOfACDKApp(t *testing.T) {
 			[]string{
 				"  STACK_NAME: my-stack\n", "            registry.npmjs.org:443\n            registry.yarnpkg.com:443\n",
 				"        working-directory: packages/infra\n        run: |\n          (cd ../.. && yarn install --frozen-lockfile)\n          xargs npx cdk synth ",
-				"            template=packages/infra/cdk.out/$stack.template.json\n", "              manifest=packages/infra/cdk.out/manifest.json\n", "              TEMPLATE_BUCKET=cdk-shop01-assets-$account-$AWS_REGION\n",
+				"              found=$(find packages/infra/cdk.out -name manifest.json ", "              TEMPLATE_BUCKET=cdk-shop01-assets-$account-$AWS_REGION\n",
 			},
 			[]string{"builds the app of packages/infra. Set STACK_NAME and AWS_REGION in it to your own."},
 			"hnb659fds",
@@ -130,11 +148,29 @@ func TestInitWritesTheStepsOfACDKApp(t *testing.T) {
 			nil,
 			"$(id)",
 		},
+		"Python, with the CDK's command in a package.json": {
+			map[string]string{"cdk.json": `{"app": "python3 app.py"}`, "requirements.txt": "aws-cdk-lib\n", "package.json": "{}", "package-lock.json": "{}"},
+			[]string{"            registry.npmjs.org:443\n            pypi.org:443\n", "          pip install --requirement requirements.txt\n          npm ci\n          xargs npx cdk synth "},
+			nil,
+			"npx --yes",
+		},
+		"Python, with no list of its packages": {
+			map[string]string{"cdk.json": `{"app": "poetry run python app.py"}`, "poetry.lock": ""},
+			[]string{"        run: |\n          xargs npx --yes aws-cdk@2 synth "},
+			[]string{"init found no requirements.txt or package.json of the app, so the step Synthesize does not install its packages. Add the command that does, and the hosts it reaches to allowed-endpoints."},
+			"npm install",
+		},
 		"no lock file": {
-			map[string]string{"cdk.json": "not JSON"},
-			[]string{"          npm install\n          xargs npx cdk synth "},
+			map[string]string{"infra/cdk.json": "not JSON", "package.json": "{}"},
+			[]string{"          (cd .. && npm install)\n          xargs npx cdk synth "},
 			nil,
 			"npm ci",
+		},
+		"several apps": {
+			map[string]string{"api/examples/cdk.json": "{}", "cdk.json": "{}", "package-lock.json": "{}", "web/cdk.json": "{}"},
+			[]string{"              found=$(find cdk.out -name manifest.json "},
+			[]string{"builds the app of the repository's root.", "init found 2 other CDK apps, web and api/examples, and the workflow does not price them."},
+			"working-directory",
 		},
 	} {
 		written, said := initStack(t, githubHost, c.files)
@@ -162,18 +198,12 @@ func TestInitWritesTheStepsOfACDKApp(t *testing.T) {
 	}
 }
 
-// TestTheGuideShowsTheStepsInitWritesForTheCDK holds the step and the lines of
-// the guide to those of a workflow init writes.
-func TestTheGuideShowsTheStepsInitWritesForTheCDK(t *testing.T) {
+// TestTheGuideShowsTheStepInitWritesForTheCDK holds the step of the guide to
+// that of a workflow init writes.
+func TestTheGuideShowsTheStepInitWritesForTheCDK(t *testing.T) {
 	written, _ := initStack(t, githubHost, map[string]string{"cdk.json": "{}", "package-lock.json": "{}"})
-	at := func(language string) string {
-		return docstest.At(t, repositoryRoot, docstest.Place{Page: "docs/infrastructure.md", Heading: "The CDK", Language: language})[0]
-	}
-	if step := at("yaml"); !strings.Contains(written, step+"\n") {
+	if step := docstest.At(t, repositoryRoot, docstest.Place{Page: "docs/infrastructure.md", Heading: "The CDK", Language: "yaml"})[0]; !strings.Contains(written, step+"\n") {
 		t.Errorf("the guide shows\n%s", step)
-	}
-	if script := "              " + strings.ReplaceAll(at("sh"), "\n", "\n              "); !strings.Contains(written, script+"\n") {
-		t.Errorf("the guide shows\n%s", script)
 	}
 }
 
@@ -191,9 +221,10 @@ func TestInitListsTenStacksOfALargeApp(t *testing.T) {
 }
 
 // TestTheChangeSetStepOfACDKAppGoesWhereTheCDKSays runs the step init writes
-// for a CDK app against a stand-in for aws. The name AWS knows a stack by and
-// its Region come from what the CDK wrote. A stack of another account gets no
-// change set, and the others are read.
+// for a CDK app against a stand-in for aws. The template, the name AWS knows a
+// stack by and its Region come from what the CDK wrote, in a directory of its
+// own for each stage. A stack of another account gets no change set, nor does
+// one the app does not have, and the others are read.
 func TestTheChangeSetStepOfACDKAppGoesWhereTheCDKSays(t *testing.T) {
 	written, _ := initStack(t, githubHost, map[string]string{"cdk.json": "{}", "package-lock.json": "{}"})
 	_, script := planStep(t, written, "Change set")
@@ -205,20 +236,30 @@ case "$*" in *get-caller-identity*) echo 111122223333 ;; *" deploy "*) echo 'No 
 	if err := os.WriteFile(filepath.Join(bin, "aws"), []byte(aws), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	writeFile(t, filepath.Join(checkout, "cdk.out", "manifest.json"), `{"artifacts": {
-"Network": {"environment": "aws://unknown-account/unknown-region", "properties": {}},
-"Edge": {"environment": "aws://111122223333/us-east-1", "properties": {"stackName": "shop-edge"}},
-"Other": {"environment": "aws://444455556666/us-east-1", "properties": {}},
-"Jobs": {"environment": "aws://unknown-account/eu-north-1", "properties": {}}}}`)
+	const stack = `{"type": "aws:cloudformation:stack", "environment": "aws://%s", "displayName": %q, "properties": {"templateFile": "%s.template.json"%s}}`
+	writeFile(t, filepath.Join(checkout, "cdk.out", "manifest.json"), fmt.Sprintf(`{"artifacts": {
+"assembly-Prod": {"type": "cdk:cloud-assembly", "properties": {"directoryName": "assembly-Prod"}},
+"Network.assets": {"type": "cdk:asset-manifest", "properties": {"file": "Network.assets.json"}},
+"Network": `+stack+`, "Edge": `+stack+`, "Other": `+stack+`,
+"Jobs": {"type": "aws:cloudformation:stack", "environment": "aws://unknown-account/eu-north-1", "properties": {"templateFile": "Jobs.template.json"}}}}`,
+		"unknown-account/unknown-region", "Network", "Network", "",
+		"111122223333/us-east-1", "Edge", "Edge", `, "stackName": "shop-edge"`,
+		"444455556666/us-east-1", "Other", "Other", ""))
+	writeFile(t, filepath.Join(checkout, "cdk.out", "assembly-Prod", "manifest.json"), fmt.Sprintf(`{"artifacts": {"ProdNetwork5D2C": `+stack+`}}`,
+		"111122223333/eu-west-3", "Prod/Network", "ProdNetwork5D2C", `, "stackName": "Prod-Network"`))
 	command := exec.Command("bash", "-e", "-c", script)
 	command.Dir = checkout
-	command.Env = []string{"PATH=" + bin + ":" + os.Getenv("PATH"), "RUNNER_TEMP=" + temp, "STACK_NAME=Network Edge Other Jobs", "AWS_REGION=eu-west-1"}
+	command.Env = []string{"PATH=" + bin + ":" + os.Getenv("PATH"), "RUNNER_TEMP=" + temp, "STACK_NAME=Network Edge Other Jobs Prod/Network Gone", "AWS_REGION=eu-west-1"}
 	printed, err := command.CombinedOutput()
-	if err == nil || !strings.Contains(string(printed), "::error::Other is for another AWS account than the one the key is of.") || strings.Contains(string(printed), "111122223333") || strings.Contains(string(printed), "444455556666") {
+	if err == nil || !strings.Contains(string(printed), "::error::Other is for another AWS account than the one the key is of.") || !strings.Contains(string(printed), "::error::The app has no stack named Gone.") || strings.Contains(string(printed), "111122223333") || strings.Contains(string(printed), "444455556666") {
 		t.Errorf("the step ends with %v:\n%s", err, printed)
 	}
 	asked := readFile(t, filepath.Join(temp, "asked"))
-	for stack, region := range map[string]string{"Network": "eu-west-1", "shop-edge": "us-east-1", "Jobs": "eu-north-1"} {
+	for stack, of := range map[string][2]string{"Network": {"eu-west-1", "Network"}, "shop-edge": {"us-east-1", "Edge"}, "Jobs": {"eu-north-1", "Jobs"}, "Prod-Network": {"eu-west-3", "assembly-Prod/ProdNetwork5D2C"}} {
+		region := of[0]
+		if want := region + " cloudformation package --template-file cdk.out/" + of[1] + ".template.json "; !strings.Contains(asked, want) {
+			t.Errorf("aws was not asked with %q:\n%s", want, asked)
+		}
 		if want := region + " cloudformation deploy --no-execute-changeset --no-fail-on-empty-changeset --s3-bucket cdk-hnb659fds-assets-111122223333-" + region + " --s3-prefix costroid --stack-name " + stack + " "; !strings.Contains(asked, want) {
 			t.Errorf("aws was not asked with %q:\n%s", want, asked)
 		}
@@ -226,10 +267,12 @@ case "$*" in *get-caller-identity*) echo 111122223333 ;; *" deploy "*) echo 'No 
 	if strings.Contains(asked, "--stack-name Other") {
 		t.Errorf("the stack of another account is asked for:\n%s", asked)
 	}
-	if refused := readFile(t, filepath.Join(temp, "change-set", "stacks.json")); refused != `[{"Name":"Other","Result":"failed"}]`+"\n" {
+	if refused := readFile(t, filepath.Join(temp, "change-set", "stacks.json")); refused != `[{"Name":"Other","Result":"failed"},{"Name":"Gone","Result":"failed"}]`+"\n" {
 		t.Errorf("the step names %s", refused)
 	}
-	if _, err := os.Stat(filepath.Join(temp, "change-set", "Edge", "plan.json")); err != nil {
-		t.Error(err)
+	for _, name := range []string{"Edge", "Prod/Network"} {
+		if _, err := os.Stat(filepath.Join(temp, "change-set", name, "plan.json")); err != nil {
+			t.Error(err)
+		}
 	}
 }

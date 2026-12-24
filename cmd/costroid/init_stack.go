@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"math"
 	"os"
 	"path"
@@ -29,15 +30,21 @@ type foundStack struct {
 	// sam says that the template is one of SAM, whose code AWS reads from a
 	// bucket.
 	sam bool
-	// app is the directory of the CDK app, and stacks the ones its code names.
-	app    string
-	stacks []string
+	// app is the directory of the CDK app, stacks the ones its code names, and
+	// apps the directories of the other apps.
+	app          string
+	stacks, apps []string
 	// qualifier is the part of the CDK's bucket that an app can choose.
 	qualifier string
-	// installs is the command that installs what the app needs, run in its
-	// directory, and hosts are the ones it reaches.
-	installs string
+	// installs are the commands that install what the app needs, run in its
+	// directory, and hosts are the ones they reach. ownCDK says that a
+	// package.json of the app or above it names its packages, and so the CDK's
+	// command.
+	installs []string
 	hosts    []string
+	ownCDK   bool
+	// unread says that init found no list of the packages of the app.
+	unread bool
 	// settings are the name of the stack, its Region and the bucket, where the
 	// repository states them, by the setting of the workflow.
 	settings map[string]string
@@ -55,7 +62,9 @@ var (
 	samTransform = []byte("AWS::Serverless-2016-10-31")
 	// samSetting is a line of SAM's settings that the workflow has a setting
 	// for, and stackSettings are those settings, in the workflow's order.
-	samSetting    = regexp.MustCompile(`(?m)^\s*(stack_name|region|s3_bucket)\s*=\s*"([A-Za-z0-9][A-Za-z0-9.-]*)"\s*(?:#.*)?$`)
+	// samSection is a line that starts the settings of an environment.
+	samSection    = regexp.MustCompile(`^\s*\[\s*"?([A-Za-z0-9_-]+)"?\s*[.\]]`)
+	samSetting    = regexp.MustCompile(`^\s*(stack_name|region|s3_bucket)\s*=\s*"([A-Za-z0-9][A-Za-z0-9.-]*)"\s*(?:#.*)?$`)
 	samSettingOf  = map[string]string{"stack_name": stackName, "region": stackRegion, "s3_bucket": stackBucket}
 	stackSettings = []string{stackName, stackRegion, stackBucket}
 	// cdkStack is a stack that the code of an app makes, by the name the CDK
@@ -70,7 +79,7 @@ var (
 	// The parts of the recipe that change for a CDK app.
 	stackTemplateLines = regexp.MustCompile(`(?m)^()  # The template, from the repository's root, and the stack it is deployed to\.\n(?:  #.*\n)*  TEMPLATE_FILE: .*$`)
 	stackBucketLines   = regexp.MustCompile(`(?m)^()  # A bucket of yours in that Region.*\n(?:  #.*\n)*  TEMPLATE_BUCKET: ""\n`)
-	stackTemplateOf    = regexp.MustCompile(`(?m)^()            template=\$TEMPLATE_FILE\n            case \$stack in .*$`)
+	stackTemplateOf    = regexp.MustCompile(`(?m)^()            template=\$TEMPLATE_FILE\n            case \$stack in .*\n`)
 	stackPlaced        = regexp.MustCompile(`(?m)^()              set --$`)
 	stackStep          = regexp.MustCompile(`(?m)^()      # A change set holds the resources before the change and after it, and$`)
 	awsHost            = regexp.MustCompile(`(?m)^( +)\*\.amazonaws\.com:443$`)
@@ -114,19 +123,19 @@ func findStack(root string) foundStack {
 		}
 	})
 	if apps = slices.DeleteFunc(apps, func(app string) bool { return !nameable(app) }); len(apps) > 0 {
-		return findApp(root, apps[0])
+		// The app nearest to the root is the repository's, and one below it is
+		// more often an example or a test.
+		slices.SortStableFunc(apps, func(a, b string) int { return cmp.Compare(depth(a), depth(b)) })
+		found := findApp(root, apps[0])
+		found.apps = apps[1:]
+		return found
 	}
 	found := foundStack{settings: map[string]string{}}
 	beside := ""
 	if len(settings) > 0 {
 		beside = path.Dir(settings[0])
 		text, _ := readStart(filepath.Join(root, filepath.FromSlash(settings[0])))
-		for _, match := range samSetting.FindAllSubmatch(text, -1) {
-			// The first is the default environment's.
-			if name := samSettingOf[string(match[1])]; found.settings[name] == "" {
-				found.settings[name] = string(match[2])
-			}
-		}
+		found.settings = samSettingsOf(string(text))
 	}
 	if len(templates) == 0 {
 		return found
@@ -143,6 +152,44 @@ func findStack(root string) foundStack {
 	return found
 }
 
+// depth is how many directories a path goes down.
+func depth(directory string) int {
+	if directory == "." {
+		return 0
+	}
+	return 1 + strings.Count(directory, "/")
+}
+
+// samSettingsOf reads the settings of the default environment, which sam deploy
+// takes when it is given none, or else of the first that states one. Those of
+// two environments are never one stack's.
+func samSettingsOf(text string) map[string]string {
+	of, first, environment := map[string]map[string]string{}, "", ""
+	for line := range strings.Lines(text) {
+		line = strings.TrimRight(line, "\r\n")
+		if section := samSection.FindStringSubmatch(line); section != nil {
+			environment = section[1]
+		}
+		match := samSetting.FindStringSubmatch(line)
+		if match == nil {
+			continue
+		}
+		if len(of) == 0 {
+			first = environment
+		}
+		if of[environment] == nil {
+			of[environment] = map[string]string{}
+		}
+		if name := samSettingOf[match[1]]; of[environment][name] == "" {
+			of[environment][name] = match[2]
+		}
+	}
+	if stated := of["default"]; stated != nil {
+		return stated
+	}
+	return maps.Clone(of[first])
+}
+
 // findApp reads a CDK app: the stacks its code names, and how what it needs is
 // installed.
 func findApp(root, app string) foundStack {
@@ -151,6 +198,8 @@ func findApp(root, app string) foundStack {
 		return filepath.Join(append([]string{root, filepath.FromSlash(app)}, names...)...)
 	}
 	var settings struct {
+		// App is the command that runs the app.
+		App     string         `json:"app"`
 		Context map[string]any `json:"context"`
 	}
 	if text, err := readStart(at(cdkSettings)); err == nil && json.Unmarshal(text, &settings) == nil {
@@ -172,49 +221,68 @@ func findApp(root, app string) foundStack {
 			}
 		}
 	}
-	found.installs, found.hosts = installsApp(root, app)
+	found.install(root, strings.Contains(settings.App, "python"))
 	return found
 }
 
 // codeOf is a source with no line that is a comment alone.
 func codeOf(source []byte) []byte { return commentLine.ReplaceAll(source, nil) }
 
-// installsApp says how the packages of a CDK app are installed, by the lock
-// file nearest to it, and which hosts that reaches.
-func installsApp(root, app string) (command string, hosts []string) {
+// install says how the packages of the CDK app are installed, by the lock file
+// nearest to it, and which hosts that reaches. An app in Python can have a
+// package.json too, for the CDK's command alone. For an app in another language
+// it names no command.
+func (f *foundStack) install(root string, python bool) {
 	holds := func(directory, name string) bool {
 		info, err := os.Lstat(filepath.Join(root, filepath.FromSlash(directory), name))
 		return err == nil && info.Mode().IsRegular()
 	}
-	if holds(app, "requirements.txt") && !holds(app, "package.json") {
-		return "python3 -m venv .venv\n. .venv/bin/activate\npip install --requirement requirements.txt", []string{npmHost, "pypi.org:443", "files.pythonhosted.org:443"}
+	f.hosts = []string{npmHost}
+	if holds(f.app, "requirements.txt") && (python || !holds(f.app, "package.json")) {
+		f.installs = []string{"python3 -m venv .venv", ". .venv/bin/activate", "pip install --requirement requirements.txt"}
+		f.hosts = append(f.hosts, "pypi.org:443", "files.pythonhosted.org:443")
+		if !holds(f.app, "package.json") {
+			return
+		}
+	} else if python {
+		f.unread = true
 	}
-	for directory, up := app, ""; ; directory, up = path.Dir(directory), up+"../" {
-		in := func(install string) string {
-			if up == "" {
-				return install
-			}
-			return "(cd " + strings.TrimSuffix(up, "/") + " && " + install + ")"
+	install := func(up, command string, hosts ...string) {
+		if up != "" {
+			command = "(cd " + strings.TrimSuffix(up, "/") + " && " + command + ")"
+		}
+		f.ownCDK, f.installs, f.hosts = true, append(f.installs, command), append(f.hosts, hosts...)
+	}
+	// named is the way to the nearest package.json, for an app with no lock file.
+	named, found := "", false
+	for directory, up := f.app, ""; ; directory, up = path.Dir(directory), up+"../" {
+		if !found && holds(directory, "package.json") {
+			named, found = up, true
 		}
 		switch {
 		case holds(directory, "package-lock.json"):
-			return in("npm ci"), []string{npmHost}
+			install(up, "npm ci")
 		case holds(directory, "yarn.lock"):
-			return in("yarn install --frozen-lockfile"), []string{npmHost, "registry.yarnpkg.com:443"}
+			install(up, "yarn install --frozen-lockfile", "registry.yarnpkg.com:443")
 		case holds(directory, "pnpm-lock.yaml"):
-			return in("npx --yes pnpm install --frozen-lockfile"), []string{npmHost}
-		case directory == ".":
-			return "npm install", []string{npmHost}
+			install(up, "npx --yes pnpm install --frozen-lockfile")
+		case directory != ".":
+			continue
+		case found:
+			install(named, "npm install")
+		default:
+			f.unread = true
 		}
+		return
 	}
 }
 
-// synthesizes is the command that writes the templates of the stack. An app in
-// Python has no package of its own that holds the CDK's command.
+// synthesizes is the command that writes the templates of the stack. An app
+// with no package.json has no package of its own that holds the CDK's command.
 func (f foundStack) synthesizes() string {
-	command := "npx cdk synth"
-	if strings.Contains(f.installs, "venv") {
-		command = "npx --yes aws-cdk@2 synth"
+	command := "npx --yes aws-cdk@2 synth"
+	if f.ownCDK {
+		command = "npx cdk synth"
 	}
 	// The list goes through xargs, which gives the CDK each name of it alone.
 	return "xargs " + command + ` --quiet --no-notices <<<"$STACK_NAME"
@@ -226,7 +294,7 @@ func (f foundStack) synthesizes() string {
 // is at once cdk deploy has uploaded it.
 const nestedTemplates = `# Names the template of each nested stack by its file, for the next step to
 # upload.
-for template in ` + cdkOutput + `/*.template.json; do
+find ` + cdkOutput + ` -name '*.template.json' | while read -r template; do
   jq '(.Resources[]? | select(.Metadata["aws:asset:property"]? == "TemplateURL")) |= (.Properties.TemplateURL = .Metadata["aws:asset:path"])' "$template" >"$RUNNER_TEMP/template.json"
   cp "$RUNNER_TEMP/template.json" "$template"
 done`
@@ -259,12 +327,18 @@ func (f foundStack) lines(host string) []recipeLine {
 	const inScript, inStack = "          ", "              "
 	output := path.Join(f.app, cdkOutput)
 	placed := strings.Join([]string{
-		"# The CDK says what AWS calls the stack, and which account and Region it",
-		"# is for where the code states them. The CDK's own bucket is named after",
-		"# both.",
-		"manifest=" + output + "/manifest.json",
-		`name=$(jq -r --arg stack "$stack" '.artifacts[$stack].properties.stackName // $stack' "$manifest")`,
-		`place=$(jq -r --arg stack "$stack" '.artifacts[$stack].environment' "$manifest")`,
+		"# The CDK says which template is the stack's, what AWS calls it, and which",
+		"# account and Region it is for where the code states them. Its own bucket is",
+		"# named after both. Each stage of an app has a directory with a manifest.",
+		"found=$(find " + output + ` -name manifest.json -exec jq -r --arg stack "$stack" '`,
+		`  (input_filename | rtrimstr("manifest.json")) as $in | .artifacts // empty | to_entries[]`,
+		`  | select(.value.type == "aws:cloudformation:stack" and (.value.displayName // .key) == $stack)`,
+		`  | "\($in)\(.value.properties.templateFile) \(.value.properties.stackName // .key) \(.value.environment)"' {} +)`,
+		`if [ -z "$found" ]; then`,
+		`  echo "::error::The app has no stack named $stack. The command npx cdk list names those it has."`,
+		"  exit 1",
+		"fi",
+		`read -r template name place <<<"$found"`,
 		"account=$(aws sts get-caller-identity --query Account --output text)",
 		`IFS=/ read -r _ _ owner region <<<"$place"`,
 		`if [ "$owner" != unknown-account ] && [ "$owner" != "$account" ]; then`,
@@ -283,11 +357,11 @@ func (f foundStack) lines(host string) []recipeLine {
 	if f.app != "." {
 		step += "        working-directory: " + f.app + "\n"
 	}
-	step += "        run: |\n" + inScript + strings.ReplaceAll(f.installs+"\n"+f.synthesizes(), "\n", "\n"+inScript) + "\n"
+	step += "        run: |\n" + inScript + strings.ReplaceAll(strings.Join(append(slices.Clone(f.installs), f.synthesizes()), "\n"), "\n", "\n"+inScript) + "\n"
 	return append(lines,
 		recipeLine{stackTemplateLines, "  # The stack, by the name npx cdk list gives it. For several, list them with a\n  # space between."},
 		recipeLine{stackBucketLines, ""},
-		recipeLine{stackTemplateOf, strings.ReplaceAll("            template="+output+"/$stack.template.json", "$", "$$")},
+		recipeLine{stackTemplateOf, ""},
 		recipeLine{stackPlaced, strings.ReplaceAll(inStack+placed, "$", "$$")},
 		recipeLine{stackStep, strings.ReplaceAll(step, "$", "$$") + "      # A change set holds the resources before the change and after it, and"},
 		recipeLine{awsHost, strings.Join(f.hosts, "\n            ") + "\n            *.amazonaws.com:443"},
@@ -344,8 +418,24 @@ func (f foundStack) needs(shipped string) string {
 	return strings.NewReplacer(append(words, sets, setting, changes, "says what the key needs.")...).Replace(shipped)
 }
 
-// notes say which stacks the workflow prices and which it leaves.
+// notes say which stacks the workflow prices and which it leaves, and what its
+// step leaves to the person.
 func (f foundStack) notes() []string {
+	var notes []string
+	if f.unread {
+		notes = append(notes, "init found no requirements.txt or package.json of the app, so the step Synthesize does not install its packages. Add the command that does, and the hosts it reaches to allowed-endpoints.")
+	}
+	switch len(f.apps) {
+	case 0:
+	case 1:
+		notes = append(notes, "init found another CDK app, "+f.apps[0]+", and the workflow does not price it.")
+	default:
+		notes = append(notes, fmt.Sprintf("init found %d other CDK apps, %s, and the workflow does not price them.", len(f.apps), firstOf(f.apps)))
+	}
+	return append(notes, f.stackNotes()...)
+}
+
+func (f foundStack) stackNotes() []string {
 	const (
 		list    = " To price it too, name its stack in STACK_NAME after the first, as jobs="
 		several = " " + cli.Documentation + "/infrastructure#several-stacks says more."

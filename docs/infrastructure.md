@@ -270,7 +270,8 @@ The estimate prices each resource that the change edits or replaces twice, befor
 - `up to 100% more` is the most that the whole use of a resource can cost more. How much it is depends on the mix: a function that runs for a short time pays mostly for its runs, which cost what they did.
 - `has a new cost for its use` is a use that cost nothing before, as the requests of a table that moves from capacity to requests.
 - `fargate_task_hours` of an `aws_ecs_task_definition` is the use of a task that no service runs, as one that a schedule starts. Twice the CPU and memory reads `costs 100% more` there. Where a service runs the task, the change is in the figure. `fargate_job_hours` of an `aws_batch_job_definition` is the same for a Batch job.
-- Where a price falls with volume, the share is that of the first units that cost anything. Where the use decides how far the price moves, the line says that and states no share.
+- `35.9% to 47.1% more, depending on how much is used` is where a price falls with volume, and not at the same volume before the change and after it. The two are the least and the most, over uses that cost up to 10,000 a month. A change can cost more at first and less later, as `from 30.4% less to 85% more`.
+- Where the use decides how far the price moves in another way, the line says that and states no share.
 - A use that the usage file states is in the figure, and has no line here.
 - [`policy.infrastructure_increase`](#hold-what-a-change-adds) holds amounts, so it does not count these shares. State the use in [the usage file](#the-usage-file) to have it count them.
 
@@ -3205,23 +3206,17 @@ The CDK writes a template for each stack, so `init` adds a step that has it do s
           xargs npx cdk synth --quiet --no-notices <<<"$STACK_NAME"
           # Names the template of each nested stack by its file, for the next step to
           # upload.
-          for template in cdk.out/*.template.json; do
+          find cdk.out -name '*.template.json' | while read -r template; do
             jq '(.Resources[]? | select(.Metadata["aws:asset:property"]? == "TemplateURL")) |= (.Properties.TemplateURL = .Metadata["aws:asset:path"])' "$template" >"$RUNNER_TEMP/template.json"
             cp "$RUNNER_TEMP/template.json" "$template"
           done
 ```
 
-The lines before `cdk synth` follow your lock file: `npm`, `yarn`, `pnpm`, or `pip` for an app in Python. The hosts they install from are in `allowed-endpoints`. For another language, write its own install there.
+The lines before `cdk synth` follow your lock file: `npm`, `yarn`, `pnpm`, or `pip` for an app in Python with a `requirements.txt`. The hosts they install from are in `allowed-endpoints`. For anything else, write the install there yourself, and `init` says so where it found no list of packages.
 
-`STACK_NAME` lists the stacks, each by the name `npx cdk list` prints first. `init` lists those your code names, ten at most, so take out the ones you do not deploy. In place of a template in the repository, the `Change set` step reads the one the CDK wrote for each. What AWS calls the stack, and its account and Region where your code states them, come from the CDK too:
+`STACK_NAME` lists the stacks, each by the name `npx cdk list` prints first. `init` lists those your code names, ten at most, so take out the ones you do not deploy. It does not list those of a stage, which you add as `Prod/Shop`. In place of a template in the repository, the `Change set` step reads the one the CDK wrote for each. What AWS calls the stack, and its account and Region where your code states them, come from the CDK too.
 
-```sh
-manifest=cdk.out/manifest.json
-name=$(jq -r --arg stack "$stack" '.artifacts[$stack].properties.stackName // $stack' "$manifest")
-place=$(jq -r --arg stack "$stack" '.artifacts[$stack].environment' "$manifest")
-```
-
-A stack your code gives no Region goes to `AWS_REGION`. One of another account than the key's gets no change set, and the comment names it.
+A stack your code gives no Region goes to `AWS_REGION`. One of another account than the key's gets no change set, and the comment names it. So does a name the app has no stack of.
 
 Most of the CDK's templates are too large to go without a bucket, so the step uploads them to the one that `cdk bootstrap` made. Give the key the statement of [the part above](#large-templates-and-sam) for that bucket in each Region, such as `arn:aws:s3:::cdk-hnb659fds-assets-111122223333-us-east-1/costroid/*`.
 
