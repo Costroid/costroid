@@ -95,7 +95,14 @@ usage:
     unit: GiB
     description: The size of the boot disk, when the plan does not state it. A disk made from an image takes the image's size, which the plan does not know until apply.
 let:
-  pooled: 'attr("boot_disk[0].initialize_params", []).size() > 0 && (known("boot_disk[0].initialize_params[0].storage_pool") || known_later("boot_disk[0].initialize_params[0].storage_pool"))'
+  # The state of a disk in no pool holds an empty text.
+  pooled: 'attr("boot_disk[0].initialize_params", []).size() > 0 && (ref_count("boot_disk[0].initialize_params[0].storage_pool", "google_compute_storage_pool") > 0 || (known_later("boot_disk[0].initialize_params[0].storage_pool") ? attr("boot_disk[0].initialize_params[0].storage_pool") != "" : attr("boot_disk[0].initialize_params[0].storage_pool", "") != ""))'
+  # The state holds the size and the type of a boot disk that is a resource of
+  # its own too.
+  own_boot_disk: 'ref_count("boot_disk[0].source", "google_compute_disk") + ref_count("boot_disk[0].source", "google_compute_region_disk") > 0'
+  # The size of a boot disk that stays when its VM goes, and is priced on its
+  # own, reads -1 here. One of 0 is sized by its image.
+  boot_stays: 'known("boot_disk[0].initialize_params[0].size") && attr("boot_disk[0].initialize_params[0].size", 0) < 0'
 not_priced:
   - name: free data transfer
     note: true
@@ -239,7 +246,7 @@ components:
     class: ondemand
     category: Storage
     unit: GiB-Months
-    when: '!pooled && attr("boot_disk[0].initialize_params", []).size() > 0'
+    when: '!pooled && !own_boot_disk && !boot_stays && attr("boot_disk[0].initialize_params", []).size() > 0'
     where_starts:
       description: 'table("disk_sku")[attr("boot_disk[0].initialize_params[0].type", "pd-standard", "Google makes a boot disk of type pd-standard when the plan names none")]'
     unsold: '"disk of type " + attr("boot_disk[0].initialize_params[0].type", "pd-standard")'

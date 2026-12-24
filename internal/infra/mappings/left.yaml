@@ -1,0 +1,161 @@
+# What goes on being billed after a resource is destroyed, and no plan sizes. Each
+# rule comes from the page of the vendor, or of its Terraform provider. An
+# estimate states the reason beside the resource that goes, and no figure.
+#
+# when are the attributes the resource must have before the change, and unless
+# those that stop the rule. "stated" stands for any value. An attribute that the
+# state leaves out meets neither.
+schema: costroid.left/v1
+rules:
+  - name: final snapshot
+    reason: Its destroy takes a final snapshot, which is billed by its size until somebody deletes it.
+    types:
+      - {type: aws_db_instance, when: {final_snapshot_identifier: stated}, unless: {skip_final_snapshot: "true"}}
+      - {type: aws_rds_cluster, when: {final_snapshot_identifier: stated}, unless: {skip_final_snapshot: "true"}}
+      - {type: aws_docdb_cluster, when: {final_snapshot_identifier: stated}, unless: {skip_final_snapshot: "true"}}
+      - {type: aws_neptune_cluster, when: {final_snapshot_identifier: stated}, unless: {skip_final_snapshot: "true"}}
+      - {type: aws_redshift_cluster, when: {final_snapshot_identifier: stated}, unless: {skip_final_snapshot: "true"}}
+      - {type: aws_elasticache_cluster, when: {final_snapshot_identifier: stated}}
+      - {type: aws_elasticache_replication_group, when: {final_snapshot_identifier: stated}}
+      - {type: aws_memorydb_cluster, when: {final_snapshot_name: stated}}
+      - {type: aws_ebs_volume, when: {final_snapshot: "true"}}
+      - {type: google_compute_disk, when: {create_snapshot_before_destroy: "true"}}
+      - {type: google_compute_region_disk, when: {create_snapshot_before_destroy: "true"}}
+    sources:
+      - url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.Retaining.html
+        retrieved: 2026-12-24
+        for: a final snapshot of RDS stays and is billed
+        quote: "Retained automated backups and manual snapshots incur billing charges until they're deleted. [...] The final snapshot doesn't expire."
+      - url: https://docs.aws.amazon.com/redshift/latest/mgmt/working-with-snapshots.html
+        retrieved: 2026-12-24
+        for: a manual snapshot of Redshift stays and is billed
+        quote: "By default, manual snapshots are retained indefinitely, even after you delete your cluster. Because snapshots accrue storage charges, it's important that you delete them when you no longer need them."
+      - url: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/backups-manual.html
+        retrieved: 2026-12-24
+        for: a backup of ElastiCache outlasts its cache
+        quote: "Even if you delete the cache, any manual backups from that cache are retained."
+      - url: https://docs.aws.amazon.com/memorydb/latest/devguide/snapshots-manual.html
+        retrieved: 2026-12-24
+        for: a snapshot of MemoryDB outlasts its cluster
+        quote: "Even if you delete a cluster or node, any manual snapshots from that cluster or node are retained."
+      - url: https://docs.aws.amazon.com/ebs/latest/userguide/ebs-deleting-snapshot.html
+        retrieved: 2026-12-24
+        for: a snapshot of EBS outlasts its volume
+        quote: "Deleting a volume has no effect on the snapshots made from it."
+      - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/compute_disk.html.markdown
+        retrieved: 2026-12-24
+        for: a disk of Google takes one only where it is told to
+        quote: "If set to true, a snapshot of the disk will be created before it is destroyed."
+  - name: final backup
+    reason: Its destroy takes a final backup, which is billed by its size for as long as it is kept.
+    types:
+      # The provider takes one of these unless it is told not to.
+      - {type: aws_fsx_windows_file_system, unless: {skip_final_backup: "true"}}
+      - {type: aws_fsx_openzfs_file_system, unless: {skip_final_backup: "true"}}
+      - {type: aws_fsx_lustre_file_system, when: {skip_final_backup: "false"}}
+      - {type: google_sql_database_instance, when: {settings.0.final_backup_config.0.enabled: "true"}}
+    sources:
+      - url: https://docs.aws.amazon.com/fsx/latest/APIReference/API_DeleteFileSystem.html
+        retrieved: 2026-12-24
+        for: a final backup of FSx stays until it is deleted
+        quote: "By default, when you delete an Amazon FSx for Windows File Server file system, a final backup is created upon deletion. This final backup isn't subject to the file system's retention policy, and must be manually deleted."
+      - url: https://aws.amazon.com/fsx/windows/pricing/
+        retrieved: 2026-12-24
+        for: a backup of FSx is billed
+        quote: "Backups—both automatic and user-initiated—incur backup storage charges."
+      - url: https://docs.cloud.google.com/sql/docs/mysql/backup-recovery/backups
+        retrieved: 2026-12-24
+        for: a final backup of Cloud SQL is billed for the days it is kept
+        quote: "Final backups are charged similar to other backups for the number of days retained."
+  - name: backups that stay
+    reason: Its backups are kept after it is deleted, and are billed by their size until their retention ends or somebody deletes them.
+    types:
+      - {type: aws_db_instance, when: {delete_automated_backups: "false"}, unless: {backup_retention_period: "0"}}
+      - {type: aws_rds_cluster, when: {delete_automated_backups: "false"}}
+      - {type: azurerm_mssql_database}
+      - {type: google_sql_database_instance, when: {settings.0.retain_backups_on_delete: "true"}}
+    sources:
+      - url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.Retaining.html
+        retrieved: 2026-12-24
+        for: a retained backup of RDS is billed
+        quote: "Retained automated backups and manual snapshots incur billing charges until they're deleted."
+      - url: https://learn.microsoft.com/en-us/azure/azure-sql/database/automated-backups-overview
+        retrieved: 2026-12-24
+        for: Azure keeps the backups of a deleted database, and bills them until they age out
+        quote: "Azure retains backups of a database to provide PITR even if you delete the database. [...] After all backups are deleted and PITR is no longer possible, billing stops."
+      - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/sql_database_instance.html.markdown
+        retrieved: 2026-12-24
+        for: Cloud SQL keeps the backups where it is told to
+        quote: "When this parameter is set to true, Cloud SQL retains backups of the instance even after the instance is deleted."
+  - name: what it holds
+    reason: Its destroy fails while anything is in it, so what it holds goes on being billed until somebody empties it.
+    types:
+      - {type: aws_s3_bucket, unless: {force_destroy: "true"}}
+      - {type: aws_s3_directory_bucket, unless: {force_destroy: "true"}}
+      - {type: aws_ecr_repository, unless: {force_delete: "true"}}
+      - {type: aws_backup_vault, unless: {force_destroy: "true"}}
+      - {type: google_storage_bucket, unless: {force_destroy: "true"}}
+      - {type: google_bigquery_dataset, unless: {delete_contents_on_destroy: "true"}}
+    sources:
+      - url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/delete-bucket.html
+        retrieved: 2026-12-24
+        for: S3 deletes no bucket that holds an object
+        quote: "You can delete buckets only if they don't have any objects in them."
+      - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/v6.75.0/website/docs/r/ecr_repository.html.markdown
+        retrieved: 2026-12-24
+        for: a repository with images is deleted only where force_delete says so
+        quote: "will delete the repository even if it contains images."
+      - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/v6.75.0/website/docs/r/backup_vault.html.markdown
+        retrieved: 2026-12-24
+        for: the same of a vault with recovery points, and by default they are not deleted
+        quote: "Whether to delete all recovery points stored in the vault so that the vault can be destroyed without error. Default value: `false`."
+      - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/storage_bucket.html.markdown
+        retrieved: 2026-12-24
+        for: the same of a bucket of Google
+        quote: "When true, before deleting a bucket, delete all objects within the bucket, or Anywhere Caches caching data for that bucket. Otherwise, buckets with objects/caches will fail."
+      - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/bigquery_dataset.html.markdown
+        retrieved: 2026-12-24
+        for: the same of a dataset with tables
+        quote: "destroying the resource will fail if tables are present."
+  - name: soft-deleted objects
+    reason: Google keeps the objects of a deleted bucket for the days of its soft delete policy, 7 unless the policy says otherwise, and bills them until then.
+    types:
+      - {type: google_storage_bucket, when: {force_destroy: "true"}, unless: {soft_delete_policy.0.retention_duration_seconds: "0"}}
+    sources:
+      - url: https://docs.cloud.google.com/storage/docs/soft-delete
+        retrieved: 2026-12-24
+        for: soft-deleted objects are billed
+        quote: "Soft-deleted objects continue to accrue storage charges until their retention period expires"
+  - name: key versions
+    reason: Google bills a key version that is scheduled for destruction like an active one, until the days of destroy_scheduled_duration are over.
+    types:
+      - {type: google_kms_crypto_key}
+      - {type: google_kms_crypto_key_version}
+    sources:
+      - url: https://cloud.google.com/kms/pricing
+        retrieved: 2026-12-24
+        for: a version that waits for its destruction is an active one
+        quote: "A key version is active if it is in any of these states: Enabled Disabled Scheduled for destruction"
+  - name: soft-deleted hsm
+    reason: Its purge protection keeps it after its destroy for the days of soft_delete_retention_days, and Azure bills it at its full hourly price until then.
+    types:
+      - {type: azurerm_key_vault_managed_hardware_security_module, when: {purge_protection_enabled: "true"}}
+    sources:
+      - url: https://learn.microsoft.com/en-us/azure/key-vault/managed-hsm/soft-delete-overview
+        retrieved: 2026-12-24
+        for: a deleted HSM is billed until it is purged, and purge protection holds it until its retention ends
+        quote: "Soft-deleted Managed HSM resources will continue to be billed at their full hourly rate until they're purged."
+  - name: what its workloads made
+    reason: Load balancers and volumes that the workloads of the cluster made can stay after it, and the plan does not list them. Delete the workloads before the cluster.
+    types:
+      - {type: aws_eks_cluster}
+      - {type: google_container_cluster}
+    sources:
+      - url: https://docs.aws.amazon.com/eks/latest/userguide/delete-cluster.html
+        retrieved: 2026-12-24
+        for: the load balancers of a cluster of EKS stay
+        quote: "If you don't delete the ingress resources, the application load balancer remains even if you deleted the cluster."
+      - url: https://docs.cloud.google.com/kubernetes-engine/docs/how-to/deleting-a-cluster
+        retrieved: 2026-12-24
+        for: the disks of a cluster of GKE stay
+        quote: "GKE retains persistent disk volumes during cluster deletion."

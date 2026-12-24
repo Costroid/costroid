@@ -792,6 +792,7 @@ types:
           # A disk with an id is made beside the VM, and priced there.
           storage_account_type: {from: managedDisk.storageAccountType, unless: [managedDisk.id]}
           id: {from: managedDisk.id}
+          name: {from: name}
       plan: {from: plan, items: {}}
       priority: {from: properties.priority, words: [Regular, Spot], default: Regular}
       size: {from: properties.hardwareProfile.vmSize}

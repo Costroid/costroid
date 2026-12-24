@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -15,44 +16,235 @@ import (
 
 // lasting is a block of a server whose volumes can stay without it.
 type lasting struct {
-	// block holds the volumes, and as is the type of one on its own.
-	block, as string
-	// goes is the attribute of the block that is false of a volume that stays.
-	goes string
+	// block holds the volumes, as is the type of one on its own, and noun is
+	// what its cloud calls it.
+	block, as, noun string
+	// fate says what becomes of the volume of an item once its server goes.
+	fate func(p *Plan, server Resource, item map[string]any) fate
 	// device and id are the attributes that name the volume.
 	device, id string
-	// of are the attributes of the volume by those of the block, and beside
+	// of are the attributes of the volume by the paths in the block, and beside
 	// those it has of its server.
 	of     map[string]string
 	beside []string
+	// kind is the path of the type of the disk. One without it has no price: it
+	// is a disk of its own, or a file in a storage account.
+	kind string
 	// leaves is the item that stays in the block for the volume, nil for none. A
 	// block that a server always has would read as one that the plan does not
-	// tell.
-	leaves map[string]any
+	// tell, and the image in it can carry a licence.
+	leaves func(item map[string]any) map[string]any
+	// why is the note of a volume that stays.
+	why string
 }
 
-// volumeAttributes are those of a volume by the ones of a server's block.
-var volumeAttributes = map[string]string{"volume_id": "id", "volume_type": "type", "volume_size": "size", "iops": "iops", "throughput": "throughput"}
+// fate is what becomes of a volume when its server goes.
+type fate int
+
+const (
+	goes fate = iota
+	stays
+	// unsure is of one whose fate the plan does not tell.
+	unsure
+)
+
+// unless answers the fate that a server's own flag gives: its volumes stay
+// unless the flag is true.
+func unless(flag string) func(*Plan, Resource, map[string]any) fate {
+	return func(_ *Plan, server Resource, _ map[string]any) fate {
+		if descend(server.After.value, step{key: flag}) == true {
+			return goes
+		}
+		return stays
+	}
+}
+
+// told answers the fate that the block's own flag gives: its volume goes unless
+// the flag is false.
+func told(flag string) func(*Plan, Resource, map[string]any) fate {
+	return func(_ *Plan, _ Resource, item map[string]any) fate {
+		if item[flag] == false {
+			return stays
+		}
+		return goes
+	}
+}
+
+const (
+	// outlasts is the note of a volume that is told to stay.
+	outlasts = "It is set to stay when its server goes, so it goes on costing the same."
+	// azureOutlasts is the one of a disk of azurerm_virtual_machine, which keeps
+	// its disks where nothing is said.
+	azureOutlasts = "Terraform deletes the disks of an azurerm_virtual_machine only where delete_os_disk_on_termination and delete_data_disks_on_termination say so, so it goes on costing the same."
+	// osDiskOutlasts is the one of the OS disk of the newer types, and
+	// bodyOutlasts of a VM that is written as the body of a call to Azure.
+	osDiskOutlasts = "The provider's features set delete_os_disk_on_deletion to false, so the disk stays when its VM goes. It goes on costing the same."
+	bodyOutlasts   = "Azure deletes an OS disk with its VM only where deleteOption is Delete, so it goes on costing the same."
+	// osDiskUntold is the note of a VM whose OS disk may stay.
+	osDiskUntold = "The plan does not tell whether the provider deletes the OS disk with the VM, as its delete_os_disk_on_deletion is not known here. A disk that stays goes on being billed."
+)
 
 var volumesOfServers = []lasting{
 	{
-		block: "root_block_device", as: "aws_ebs_volume", goes: "delete_on_termination", device: "device_name", id: "volume_id",
-		of: volumeAttributes, beside: []string{"availability_zone", "region"}, leaves: map[string]any{"volume_size": json.Number("0")},
+		block: "root_block_device", as: "aws_ebs_volume", noun: "volume", fate: told("delete_on_termination"), device: "device_name", id: "volume_id",
+		of: volumeAttributes, beside: []string{"availability_zone", "region"}, why: outlasts,
+		leaves: func(map[string]any) map[string]any { return map[string]any{"volume_size": json.Number("0")} },
 	},
 	{
-		block: ebsVolumes, as: "aws_ebs_volume", goes: "delete_on_termination", device: "device_name", id: "volume_id",
-		of: volumeAttributes, beside: []string{"availability_zone", "region"},
+		block: ebsVolumes, as: "aws_ebs_volume", noun: "volume", fate: told("delete_on_termination"), device: "device_name", id: "volume_id",
+		of: volumeAttributes, beside: []string{"availability_zone", "region"}, why: outlasts,
 	},
 }
+
+// volumeAttributes are those of a volume by the ones of a server's block, and
+// azureDisk and googleDisk those of the disks of the other clouds.
+var (
+	volumeAttributes = map[string]string{"volume_id": "id", "volume_type": "type", "volume_size": "size", "iops": "iops", "throughput": "throughput"}
+	azureDisk        = map[string]string{"managed_disk_id": "id", "managed_disk_type": "storage_account_type", "disk_size_gb": "disk_size_gb"}
+	googleDisk       = map[string]string{
+		"source": "self_link", "initialize_params.0.type": "type", "initialize_params.0.size": "size", "initialize_params.0.storage_pool": "storage_pool",
+		"initialize_params.0.provisioned_iops": "provisioned_iops", "initialize_params.0.provisioned_throughput": "provisioned_throughput",
+	}
+)
+
+// osDisk is the OS disk of the newer types of azurerm.
+var osDisk = []lasting{{
+	block: "os_disk", as: "azurerm_managed_disk", noun: "disk", fate: (*Plan).osDiskFate, device: "name", id: "id",
+	of:     map[string]string{"id": "id", "storage_account_type": "storage_account_type", "disk_size_gb": "disk_size_gb"},
+	kind:   "storage_account_type",
+	beside: []string{"location"}, leaves: without("storage_account_type"), why: osDiskOutlasts,
+}}
+
+// bootDisk is the one of Google's VMs. A size of -1 stands for a disk that
+// stays, as 0 is one that the image sizes.
+var bootDisk = []lasting{{
+	block: "boot_disk", as: "google_compute_disk", noun: "disk", fate: told("auto_delete"), device: "source", id: "source",
+	of: googleDisk, kind: "initialize_params.0.type", beside: []string{"zone", "project"}, why: outlasts,
+	leaves: func(item map[string]any) map[string]any {
+		return map[string]any{"initialize_params": []any{map[string]any{"image": pathIn(item, "initialize_params.0.image"), "size": json.Number("-1")}}}
+	},
+}}
 
 // outlasting are the blocks by the type of the server.
 var outlasting = map[string][]lasting{
 	"aws_instance":              volumesOfServers,
 	"aws_spot_instance_request": volumesOfServers,
+	"azurerm_virtual_machine": {
+		{
+			block: "storage_os_disk", as: "azurerm_managed_disk", noun: "disk", fate: unless("delete_os_disk_on_termination"), device: "name", id: "managed_disk_id",
+			of: azureDisk, kind: "managed_disk_type", beside: []string{"location"}, leaves: without("managed_disk_type"), why: azureOutlasts,
+		},
+		{
+			block: "storage_data_disk", as: "azurerm_managed_disk", noun: "disk", fate: unless("delete_data_disks_on_termination"), device: "name", id: "managed_disk_id",
+			of: azureDisk, kind: "managed_disk_type", beside: []string{"location"}, why: azureOutlasts,
+		},
+	},
+	"azurerm_linux_virtual_machine":   osDisk,
+	"azurerm_windows_virtual_machine": osDisk,
+	"google_compute_instance":         bootDisk,
 }
 
-// outlasts is the note of a volume that stays without its server.
-const outlasts = "It is set to stay when its server goes, so it goes on costing the same."
+// without is an item whose type of disk is taken away.
+func without(kind string) func(map[string]any) map[string]any {
+	return func(item map[string]any) map[string]any {
+		item = maps.Clone(item)
+		item[kind] = ""
+		return item
+	}
+}
+
+// pathIn is the value at a path of names and places, as
+// initialize_params.0.size, or true where the marks on it say so of all of it.
+func pathIn(value any, path string) any {
+	for part := range strings.SplitSeq(path, ".") {
+		at := step{key: part}
+		if n, err := strconv.Atoi(part); err == nil {
+			at = step{index: n}
+		}
+		if value == true {
+			return true
+		}
+		value = descend(value, at)
+	}
+	return value
+}
+
+// osDiskFate says what becomes of the OS disk of a VM of azurerm. Its provider
+// deletes the disk unless its features say otherwise. Azure keeps the disk of a
+// VM that is deleted by any other means, unless the VM's body has it deleted. A
+// disk of the VM's own host goes with it.
+func (p *Plan) osDiskFate(server Resource, item map[string]any) fate {
+	if holdsValue(item["diff_disk_settings"]) {
+		return goes
+	}
+	if server.Azure != nil {
+		switch option, _ := server.Azure.body.property("properties.storageProfile.osDisk.deleteOption"); {
+		case option.State == Unknown:
+			return unsure
+		case strings.EqualFold(fmt.Sprint(option.Raw), "Delete"):
+			return goes
+		}
+		return stays
+	}
+	if p.Preview != nil {
+		if server.keepsOSDisk {
+			return stays
+		}
+		return goes
+	}
+	// The blocks of the provider that the VM may use, which are all of them
+	// where its own block is gone. A plan also lists a provider that a module
+	// only asks for, with no features.
+	var may []provider
+	if config := p.providers[p.configured[server.configAddress]]; len(config.features) > 0 {
+		may = append(may, config)
+	} else {
+		for _, config := range p.providers {
+			if len(config.features) > 0 && source(config.fullName) == server.Provider {
+				may = append(may, config)
+			}
+		}
+	}
+	if len(may) == 0 {
+		return goes
+	}
+	first := p.keeps(may[0])
+	for _, config := range may[1:] {
+		if p.keeps(config) != first {
+			return unsure
+		}
+	}
+	return first
+}
+
+// keeps is the fate that the features of a block of azurerm give the OS disk.
+func (p *Plan) keeps(of provider) fate {
+	var features []struct {
+		VM []struct {
+			Deletes *expression `json:"delete_os_disk_on_deletion"`
+		} `json:"virtual_machine"`
+	}
+	if json.Unmarshal(of.features, &features) != nil {
+		return unsure
+	}
+	if len(features) == 0 || len(features[0].VM) == 0 || features[0].VM[0].Deletes == nil {
+		return goes
+	}
+	by := features[0].VM[0].Deletes
+	value := by.ConstantValue
+	if len(by.References) == 1 {
+		if name, isVariable := strings.CutPrefix(by.References[0], "var."); isVariable {
+			value = p.variables[name]
+		}
+	}
+	switch value {
+	case true, "true":
+		return goes
+	case false, "false":
+		return stays
+	}
+	return unsure
+}
 
 // outlast gives each volume that stays without its server a resource of its
 // own, before the change and after it, and takes it out of what the server was.
@@ -66,23 +258,36 @@ func (p *Plan) outlast() {
 	for at := range servers {
 		r := p.Resources[at]
 		n, stood := p.was[r.n]
-		if !stood || !slices.Contains(r.Actions, "delete") {
+		if !stood {
 			continue
 		}
 		was := p.stood.Resources[n]
+		var notes []Part
+		if p.mayLeave(r, was) {
+			notes = append(notes, Part{Name: "volumes that stay", Reason: groupVolumes})
+		}
+		var blocks []lasting
+		if slices.Contains(r.Actions, "delete") {
+			blocks = outlasting[was.Type]
+		}
 		values, _ := was.After.value.(map[string]any)
-		for _, l := range outlasting[was.Type] {
+		for _, l := range blocks {
 			items, _ := values[l.block].([]any)
 			marks, _ := descend(was.After.sensitive, step{key: l.block}).([]any)
 			for i := 0; i < len(items); i++ {
 				item, _ := items[i].(map[string]any)
-				if item[l.goes] != false || p.hasVolume(item[l.id]) {
+				fate := l.fate(p, was, item)
+				if fate == goes || p.hasVolume(item[l.id]) || l.kind != "" && cmp.Or(pathIn(item, l.kind), any("")) == "" {
+					continue
+				}
+				if fate == unsure {
+					notes = append(notes, Part{Name: "OS disk", Reason: osDiskUntold})
 					continue
 				}
 				p.stays(was, l, item, descend(was.After.sensitive, step{key: l.block}), i)
 				of[at] = append(of[at], p.Resources[len(p.Resources)-1])
 				if items = slices.Clone(items); l.leaves != nil {
-					items[i] = l.leaves
+					items[i] = l.leaves(item)
 				} else {
 					items = slices.Delete(items, i, i+1)
 					if i < len(marks) {
@@ -92,6 +297,10 @@ func (p *Plan) outlast() {
 				}
 				was.After = was.After.having(l.block, items, marks)
 			}
+		}
+		if len(notes) > 0 {
+			r.Notes = append(slices.Clip(r.Notes), notes...)
+			p.Resources[at] = r
 		}
 		if len(of[at]) > 0 {
 			gaps := r.Before.gaps
@@ -133,7 +342,7 @@ func (p *Plan) stays(was Resource, l lasting, item map[string]any, marks any, at
 	of, _ := was.After.value.(map[string]any)
 	values, sensitive, set := map[string]any{}, map[string]any{}, map[string]bool{}
 	give := func(name string, value any, marked bool) {
-		if !holdsValue(value) {
+		if value == "" || !holdsValue(value) {
 			return
 		}
 		values[name], set[name] = value, true
@@ -148,12 +357,16 @@ func (p *Plan) stays(was Resource, l lasting, item map[string]any, marks any, at
 	if mark != true {
 		mark = descend(marks, step{index: at})
 	}
-	for name, as := range l.of {
-		give(as, item[name], mark == true || descend(mark, step{key: name}) == true)
+	for path, as := range l.of {
+		give(as, pathIn(item, path), pathIn(mark, path) == true)
 	}
 	name := fmt.Sprintf("%d", at+1)
 	for _, by := range []string{l.device, l.id} {
 		if text, _ := item[by].(string); text != "" && (mark == nil || mark != true && descend(mark, step{key: by}) != true) {
+			// A disk that is named by its address goes by its own name.
+			if _, last, of := strings.Cut(text, "/disks/"); of {
+				text = last
+			}
 			name = text
 			break
 		}
@@ -162,17 +375,21 @@ func (p *Plan) stays(was Resource, l lasting, item map[string]any, marks any, at
 	if err != nil {
 		region = ""
 	}
+	why := l.why
+	if was.Azure != nil {
+		why = bodyOutlasts
+	}
 	address := strings.TrimSuffix(was.Address, keptSuffix)
 	side := Object{value: values, sensitive: sensitive, gaps: was.After.gaps}
 	kept := Resource{
-		Address: address + " volume " + name + keptSuffix, Type: l.as, Provider: was.Provider, Actions: []string{"no-op"},
+		Address: address + " " + l.noun + " " + name + keptSuffix, Type: l.as, Provider: was.Provider, Actions: []string{"no-op"},
 		Before: side, After: side, region: cmp.Or(was.region, region), configAddress: fmt.Sprintf("%s.kept%d", l.as, len(p.Resources)),
 	}
 	kept.steps = []addressStep{{name: kept.configAddress}}
 	for _, in := range []*Plan{p.stood, p} {
 		one := kept
 		if in == p {
-			one.Notes = []Part{{Name: "what stays", Reason: outlasts}}
+			one.Notes = []Part{{Name: "what stays", Reason: why}}
 			p.was[p.number+1] = len(p.stood.Resources) - 1
 		} else {
 			one.After.gaps, one.Before.gaps = p.stood.redactedGaps(), p.stood.redactedGaps()
@@ -182,19 +399,28 @@ func (p *Plan) stays(was Resource, l lasting, item map[string]any, marks any, at
 	}
 }
 
+// ownVolumes are the types of a volume of its own, or of one that is attached,
+// each with the attribute that names the volume.
+var ownVolumes = map[string]string{
+	"aws_ebs_volume": "id", "aws_ebs_volume_copy": "id", "aws_volume_attachment": "volume_id",
+	"azurerm_managed_disk": "id", "azurerm_virtual_machine_data_disk_attachment": "managed_disk_id",
+	"google_compute_disk": "self_link", "google_compute_region_disk": "self_link",
+}
+
 // hasVolume says the volume of an id is one that a resource of the plan makes
-// or attaches, before the change or after it.
+// or attaches, before the change or after it. Azure writes an id in any case.
 func (p *Plan) hasVolume(id any) bool {
-	if text, _ := id.(string); text == "" {
+	name, _ := id.(string)
+	if name == "" {
 		return false
 	}
 	for _, r := range p.Resources {
-		by := map[string]string{"aws_ebs_volume": "id", "aws_ebs_volume_copy": "id", "aws_volume_attachment": "volume_id"}[r.Type]
+		by := ownVolumes[r.Type]
 		if by == "" {
 			continue
 		}
 		for _, side := range []Object{r.Before, r.After} {
-			if descend(side.value, step{key: by}) == id {
+			if own, _ := descend(side.value, step{key: by}).(string); strings.EqualFold(own, name) {
 				return true
 			}
 		}

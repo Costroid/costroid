@@ -161,6 +161,10 @@ type Resource struct {
 	// Notes are facts about the change that no attribute states.
 	Notes []Part
 
+	// LeftBehind says the change takes the resource out of what it manages and
+	// leaves it in the cloud as it was, with what it was made from.
+	LeftBehind bool
+
 	// Again are the parts the resource had before the change of which only the
 	// apply tells whether it has them again, each by the start of its name.
 	Again []Part
@@ -170,6 +174,9 @@ type Resource struct {
 	// region is the Region of a resource whose plan states it beside it.
 	region        string
 	configAddress string
+	// keepsOSDisk says the provider of a resource of a preview keeps the OS disk
+	// of a VM of Azure that it deletes.
+	keepsOSDisk bool
 	// stays says the resource is one that a change set leaves out, because it
 	// stays as it is, and that is known from the template beside it. The plan
 	// does not list what else refers to it.
@@ -230,6 +237,8 @@ type provider struct {
 	fullName string
 	// region is nil when the configuration states none.
 	region *expression
+	// features are those of a block of azurerm, as the plan writes them.
+	features json.RawMessage
 }
 
 type expression struct {
@@ -265,7 +274,8 @@ type configuration struct {
 	ProviderConfig map[string]struct {
 		FullName    string `json:"full_name"`
 		Expressions struct {
-			Region *expression `json:"region"`
+			Region   *expression     `json:"region"`
+			Features json.RawMessage `json:"features"`
 		} `json:"expressions"`
 	} `json:"provider_config"`
 	RootModule module `json:"root_module"`
@@ -410,7 +420,7 @@ func ParseBeside(data []byte, directory string) (*Plan, error) {
 	p.FormatVersion, p.Version, p.Errored = doc.FormatVersion, doc.TerraformVersion, doc.Errored
 	p.Partial = doc.partial()
 	for key, config := range doc.Configuration.ProviderConfig {
-		p.providers[key] = provider{fullName: config.FullName, region: config.Expressions.Region}
+		p.providers[key] = provider{fullName: config.FullName, region: config.Expressions.Region, features: config.Expressions.Features}
 	}
 	for name, variable := range doc.Variables {
 		p.variables[name] = variable.Value

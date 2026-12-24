@@ -427,23 +427,26 @@ func valuesAt(value, unknown any, steps []string) (values []any, later bool) {
 // forgotten is the note of a resource that the plan forgets.
 const forgotten = "The plan forgets it and does not destroy it, so it goes on costing the same."
 
-// keep splits a change that forgets a resource, which goes on running outside
-// the configuration, in what the change makes, where it makes one, and what
-// stays.
-func (c resourceChange) keep() (made, stays *resourceChange) {
-	if !slices.Contains(c.Change.Actions, "forget") {
-		return &c, nil
+// keep splits a change that forgets a resource, or whose destroy leaves it in
+// the cloud, in what the change makes, where it makes one, and what stays. why
+// says why it stays.
+func (c resourceChange) keep() (made, stays *resourceChange, why string) {
+	if why = c.leftBehind(); why == "" {
+		if !slices.Contains(c.Change.Actions, "forget") {
+			return &c, nil, ""
+		}
+		why = forgotten
 	}
 	kept := c
 	kept.Change.Actions = []string{"no-op"}
 	kept.Change.After, kept.Change.AfterUnknown, kept.Change.AfterSensitive = c.Change.Before, nil, c.Change.BeforeSensitive
 	if !slices.Contains(c.Change.Actions, "create") {
-		return nil, &kept
+		return nil, &kept, why
 	}
 	// It is replaced, and the one before goes on beside the new one.
 	kept.Address += keptSuffix
 	c.Change.Actions, c.Change.Before, c.Change.BeforeSensitive = []string{"create"}, nil, nil
-	return &c, &kept
+	return &c, &kept, why
 }
 
 // take reads the changes of a plan of Terraform into p, and what stood before
@@ -454,7 +457,7 @@ func (p *Plan) take(changes []resourceChange) error {
 	p.was = map[int]int{}
 	var kept, forgets []int
 	azapi := false
-	one := func(change resourceChange, stays bool) error {
+	one := func(change resourceChange, why string) error {
 		r := change.resource()
 		ofAzapi := r.ofAzapi()
 		p.withhold(&r, ofAzapi)
@@ -465,12 +468,13 @@ func (p *Plan) take(changes []resourceChange) error {
 				return err
 			}
 		}
-		if stays {
-			r.Notes = append(r.Notes, Part{Name: "what stays", Reason: forgotten})
+		if why != "" {
+			r.Notes = append(r.Notes, Part{Name: "what stays", Reason: why})
 		}
+		r.LeftBehind = why != "" && why != forgotten
 		r.Before.gaps, r.After.gaps = p.redactedGaps(), p.redactedGaps()
 		p.add(r)
-		if stays {
+		if why != "" {
 			forgets = append(forgets, len(p.Resources)-1)
 		}
 		if r.Creates() {
@@ -492,14 +496,14 @@ func (p *Plan) take(changes []resourceChange) error {
 		if change.Mode != "managed" {
 			continue
 		}
-		made, stays := change.keep()
+		made, stays, why := change.keep()
 		if made != nil {
-			if err := one(*made, false); err != nil {
+			if err := one(*made, ""); err != nil {
 				return err
 			}
 		}
 		if stays != nil {
-			if err := one(*stays, true); err != nil {
+			if err := one(*stays, why); err != nil {
 				return err
 			}
 		}
@@ -517,8 +521,7 @@ func (p *Plan) take(changes []resourceChange) error {
 	}
 	p.linkStood(kept, forgets)
 	p.findUnlisted()
-	p.outlast()
-	return nil
+	return p.leave()
 }
 
 // linkStood finds what the resources refer to where the configuration does not

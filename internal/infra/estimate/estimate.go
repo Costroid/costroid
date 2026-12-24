@@ -724,6 +724,11 @@ func (r *Result) reads(o Options, m *mapping.Mapping, provider string, resource 
 		p, resource = p.Stood(resource)
 	}
 	in := inPlace(p, o.Usage, resource, resource.After, r.Hours, o.At)
+	if after && resource.LeftBehind {
+		// It goes on with what it was made from, which the change may take away.
+		stood, was := p.Stood(resource)
+		in = inPlace(stood, o.Usage, was, was.After, r.Hours, o.At)
+	}
 	if after && len(o.instead) > 0 {
 		in.Referenced = o.referencedInstead(resource, in.Referenced)
 	}
