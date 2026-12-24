@@ -407,10 +407,7 @@ type CheaperOffer struct {
 // sensitive.
 func (m *Mapping) OfferOf(rule Cheaper, in Input) (offer *CheaperOffer, known bool, err error) {
 	e := &evaluation{in: in, m: m}
-	vars, err := e.variables()
-	if err != nil {
-		return nil, false, err
-	}
+	vars := e.variables()
 	stated := func() bool {
 		return e.failed == "" && e.notSet == "" && !e.sensitive && len(e.toCome) == 0 && e.quality < DefaultedAttribute
 	}
