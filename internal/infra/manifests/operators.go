@@ -109,10 +109,35 @@ type taken struct {
 	makes []focusfile.WorkloadName
 }
 
+// stops are the annotations, and the label of RabbitMQ, that have an operator do
+// nothing for a resource, each with its value.
+var stops = map[string]string{
+	"cnpg.io/reconciliationLoop":             "disabled",
+	"strimzi.io/pause-reconciliation":        "true",
+	"eck.k8s.elastic.co/managed":             "false",
+	"eck.k8s.elastic.co/pause-orchestration": "true",
+	"common.k8s.elastic.co/pause":            "true",
+	"rabbitmq.com/pauseReconciliation":       "true",
+}
+
+// leftAlone says that the operator does nothing for the resource, so that what
+// runs is not what the manifests state.
+func (o object) leftAlone() bool {
+	for key, value := range stops {
+		if o.Metadata.Annotations[key] == value || o.Metadata.Labels[key] == value {
+			return true
+		}
+	}
+	return false
+}
+
 // operate counts what an operator makes from a resource, and names a resource
 // that it cannot count. all are the resources of the deployment, some of which
 // an operator reads beside this one.
 func (r *reading) operate(o object, all []object) error {
+	if o.leftAlone() {
+		return r.name(o)
+	}
 	made, err := operators[o.APIVersion+" "+o.Kind](o, all)
 	if err == nil {
 		err = made.check()

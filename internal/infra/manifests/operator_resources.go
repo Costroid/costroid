@@ -47,6 +47,7 @@ var operators = map[string]func(object, []object) (operated, error){
 
 	"elasticsearch.k8s.elastic.co/v1 Elasticsearch":               elasticsearch,
 	"kibana.k8s.elastic.co/v1 Kibana":                             kibana,
+	"logstash.k8s.elastic.co/v1alpha1 Logstash":                   logstash,
 	"autoscaling.k8s.elastic.co/v1alpha1 ElasticsearchAutoscaler": func(object, []object) (operated, error) { return operated{}, errNotCounted },
 }
 
@@ -480,6 +481,8 @@ func kafkaNodePool(o object, all []object) (operated, error) {
 	n := slices.IndexFunc(all, func(other object) bool { return other.named() == its })
 	inherits := !nodes.Resources.stated()
 	switch {
+	case n >= 0 && all[n].leftAlone():
+		return operated{}, errNotCounted
 	case n >= 0:
 		of, err := kafkaOf(all[n])
 		if err != nil && inherits {
@@ -525,16 +528,32 @@ type elasticSize struct {
 	Storage  quantity            `yaml:"storage"`
 }
 
-// elasticMemory is what Elasticsearch and Kibana are given where nothing states
-// a size.
-const elasticMemory = "2Gi"
+// elasticUsual is what Elasticsearch and Kibana are given where nothing states a
+// size.
+var elasticUsual = map[string]quantity{memory: "2Gi"}
 
-// over puts the size over what the pod template states.
-func (s elasticSize) over(own resources) resources {
-	if own.Requests == nil && own.Limits == nil && len(s.Requests)+len(s.Limits) == 0 {
-		return resources{Requests: map[string]quantity{memory: elasticMemory}}
+// over puts the size over what the pod template states, or the usual requests
+// where neither states any.
+func (s elasticSize) over(usual map[string]quantity) func(resources) resources {
+	return func(own resources) resources {
+		if own.Requests == nil && own.Limits == nil && len(s.Requests)+len(s.Limits) == 0 {
+			return resources{Requests: usual}
+		}
+		return resources{Requests: overlaid(own.Requests, s.Requests), Limits: overlaid(own.Limits, s.Limits)}
 	}
-	return resources{Requests: overlaid(own.Requests, s.Requests), Limits: overlaid(own.Limits, s.Limits)}
+}
+
+// has says whether one of the claims or one of the volumes has the name.
+func (t podTemplate) has(name string, claims []claimTemplate) bool {
+	return slices.ContainsFunc(t.Spec.Volumes, func(v podVolume) bool { return v.Name == name }) ||
+		slices.ContainsFunc(claims, func(c claimTemplate) bool { return c.Metadata.Name == name })
+}
+
+// usualClaim is one of the size that an operator gives where nothing states one.
+func usualClaim(name string, size quantity) claimTemplate {
+	claim := claimTemplate{Spec: claimSpec{Resources: resources{Requests: map[string]quantity{"storage": size}}}}
+	claim.Metadata.Name = name
+	return claim
 }
 
 const (
@@ -585,11 +604,9 @@ func elasticsearch(o object, all []object) (operated, error) {
 		name + "-es-http": spec.HTTP.Service, name + "-es-transport": spec.Transport.Service, name + "-es-remote-cluster": spec.Remote.Service,
 	})}
 	for _, set := range spec.NodeSets {
-		pods := podsMade{name: joined(name, "es", set.Name), count: set.Count.or(0), spec: set.Template.pod().alike("elasticsearch", set.Resources.over)}
-		if len(set.Claims) == 0 && !slices.ContainsFunc(set.Template.Spec.Volumes, func(v podVolume) bool { return v.Name == elasticVolume }) {
-			set.Claims = make([]claimTemplate, 1)
-			set.Claims[0].Metadata.Name = elasticVolume
-			set.Claims[0].Spec.Resources.Requests = map[string]quantity{"storage": elasticVolumeSize}
+		pods := podsMade{name: joined(name, "es", set.Name), count: set.Count.or(0), spec: set.Template.pod().alike("elasticsearch", set.Resources.over(elasticUsual))}
+		if len(set.Claims) == 0 && !set.Template.has(elasticVolume, nil) {
+			set.Claims = []claimTemplate{usualClaim(elasticVolume, elasticVolumeSize)}
 		}
 		for _, c := range set.Claims {
 			if set.Resources.Storage != "" && (c.Metadata.Name == elasticVolume || len(set.Claims) == 1) {
@@ -622,7 +639,49 @@ func kibana(o object, _ []object) (operated, error) {
 	}
 	name := o.Metadata.Name
 	return operated{
-		pods:     []podsMade{{name: name, count: spec.Count.or(0), spec: spec.Template.pod().alike("kibana", spec.Resources.over)}},
+		pods:     []podsMade{{name: name, count: spec.Count.or(0), spec: spec.Template.pod().alike("kibana", spec.Resources.over(elasticUsual))}},
 		services: balancers(map[string]serviceTemplate{name + "-kb-http": spec.HTTP.Service}),
 	}, nil
+}
+
+const (
+	logstashVolume     = "logstash-data"
+	logstashVolumeSize = "1536Mi"
+)
+
+// logstash reads a Logstash of Elastic's operator, which is one StatefulSet with
+// a claim for its data beside those that the resource states. Kubernetes keeps
+// the claims, and the operator refuses every change of them but a larger size.
+func logstash(o object, _ []object) (operated, error) {
+	spec, err := decoded[struct {
+		Count     *count          `yaml:"count"`
+		Resources elasticSize     `yaml:"resources"`
+		Template  podTemplate     `yaml:"podTemplate"`
+		Claims    []claimTemplate `yaml:"volumeClaimTemplates"`
+		Services  []struct {
+			Name    string          `yaml:"name"`
+			Service serviceTemplate `yaml:"service"`
+		} `yaml:"services"`
+	}](o)
+	if err != nil {
+		return operated{}, err
+	}
+	set, services := o.Metadata.Name+"-ls", map[string]serviceTemplate{}
+	for _, each := range spec.Services {
+		services[joined(set, each.Name)] = each.Service
+	}
+	usual := map[string]quantity{cpu: "1", memory: "2Gi"}
+	pods := podsMade{name: o.Metadata.Name, count: spec.Count.or(0), spec: spec.Template.pod().alike("logstash", spec.Resources.over(usual))}
+	claim := func(c claimTemplate, resizes resizing) {
+		made := setClaims{}.claim(c.Metadata.Name, set, c.Spec)
+		made.part, made.resizes = c.Metadata.Name, resizes
+		pods.claims = append(pods.claims, made)
+	}
+	for _, c := range spec.Claims {
+		claim(c, onlyGrows)
+	}
+	if !spec.Template.has(logstashVolume, spec.Claims) {
+		claim(usualClaim(logstashVolume, logstashVolumeSize), unstated)
+	}
+	return operated{pods: []podsMade{pods}, services: balancers(services)}, nil
 }

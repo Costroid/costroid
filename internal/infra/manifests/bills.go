@@ -72,6 +72,9 @@ const (
 	// bySet makes the StatefulSet again, which then keeps the claims as they are
 	// or deletes them, by its own policy.
 	bySet
+	// unstated is that of a claim which the resource leaves to the operator. It
+	// takes no statement of it later.
+	unstated
 	// anySize makes them again where they are to be smaller.
 	anySize
 )

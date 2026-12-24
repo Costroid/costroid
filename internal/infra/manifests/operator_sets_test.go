@@ -11,6 +11,7 @@ const (
 	ofAlertmanager = "monitoring.coreos.com/v1 Alertmanager"
 	ofRuler        = "monitoring.coreos.com/v1 ThanosRuler"
 	ofAgent        = "monitoring.coreos.com/v1alpha1 PrometheusAgent"
+	ofLogstash     = "logstash.k8s.elastic.co/v1alpha1 Logstash"
 	ofRabbit       = "rabbitmq.com/v1beta1 RabbitmqCluster"
 	ofXtraDB       = "pxc.percona.com/v1 PerconaXtraDBCluster"
 	ofMySQL        = "ps.percona.com/v1 PerconaServerMySQL"
@@ -79,6 +80,9 @@ func TestAResourceReadsAsTheSetsItsOperatorMakes(t *testing.T) {
 		}, func(s size) string {
 			return set("thanos-ruler-it", "thanos-ruler-it-data", s.count, s.disk, false, requests(s))
 		}},
+		ofLogstash: {"", func(s size) string {
+			return fmt.Sprintf("count: %d, resources: {requests: {%s}}, volumeClaimTemplates: [{metadata: {name: logstash-data}, spec: {resources: {requests: {storage: %s}}}}]", s.count, requests(s), s.disk)
+		}, func(s size) string { return set("it-ls", "logstash-data", s.count, s.disk, false, requests(s)) }},
 		ofRabbit: {"", func(s size) string {
 			return fmt.Sprintf("replicas: %d, resources: {requests: {%s}}, persistence: {storage: %s}", s.count, requests(s), s.disk)
 		}, func(s size) string { return set("it-server", "persistence", s.count, s.disk, true, requests(s)) }},
@@ -174,6 +178,10 @@ func TestWhatTheMonitoringAndTheQueueOperatorsMake(t *testing.T) {
 		"one that states its claims":      {resource(ofRabbit, "queue", "", set+"{volumeClaimTemplates: [{metadata: {name: persistence}, spec: {resources: {requests: {storage: 20Gi}}}}, {metadata: {name: log}, spec: {resources: {requests: {storage: 5Gi}}}}]}}}"), "RabbitmqCluster queue: 1 of 1000m 2048Mi\npersistence-queue-server-0: 20Gi\nlog-queue-server-0: 5Gi"},
 		"one whose Service is overridden": {resource(ofRabbit, "queue", "", "override: {service: {spec: {type: LoadBalancer}}}"), "RabbitmqCluster queue: 1 of 1000m 2048Mi\npersistence-queue-server-0: 10Gi\nService queue"},
 		"one that waits":                  {resource(ofRabbit, "queue", `, labels: {rabbitmq.com/pauseReconciliation: "true"}`, ""), "named: RabbitmqCluster queue"},
+		"a Logstash that says nothing":    {resource(ofLogstash, "in", "", "count: 1"), "Logstash in: 1 of 1000m 2048Mi\nlogstash-data-in-ls-0: 1Gi"},
+		"one that says more":              {resource(ofLogstash, "in", "", "count: 1, podTemplate: {spec: {containers: [{name: logstash, "+sized+"}, {name: side, "+small+"}]}}, volumeClaimTemplates: [{metadata: {name: queue}, spec: {storageClassName: quick, resources: {requests: {storage: 8Gi}}}}], services: [{name: beats, service: {spec: {type: LoadBalancer}}}, {name: api}]"), "Logstash in: 1 of 600m 1280Mi\nqueue-in-ls-0: 8Gi quick\nlogstash-data-in-ls-0: 1Gi\nService in-ls-beats"},
+		"one that keeps its data nowhere": {resource(ofLogstash, "in", "", "count: 2, "+sized+", podTemplate: {spec: {volumes: [{name: logstash-data, emptyDir: {}}]}}"), "Logstash in: 2 of 500m 1024Mi"},
+		"another version of the API":      {resource("rabbitmq.com/v1 RabbitmqCluster", "queue", "", "replicas: 3"), "named: RabbitmqCluster queue"},
 		"one of an odd size":              {resource(ofRabbit, "queue", "", "persistence: {storage: much}"), "named: RabbitmqCluster queue"},
 	} {
 		makes(t, name, c.text, c.want)
@@ -266,6 +274,9 @@ func TestTheClaimsOfASetStayAsItsOperatorSays(t *testing.T) {
 	queue := func(replicas int, more string) string {
 		return resource(ofRabbit, "queue", "", fmt.Sprintf("replicas: %d%s", replicas, more))
 	}
+	logstash := func(count int) string {
+		return resource(ofLogstash, "in", "", fmt.Sprintf("count: %d, volumeClaimTemplates: [{metadata: {name: logstash-data}, spec: {resources: {requests: {storage: 10Gi}}}}]", count))
+	}
 	finalizers := func(names string) string { return ", finalizers: [" + names + "]" }
 	xtradb := func(metadata, size string, count int, paused bool) string {
 		return resource(ofXtraDB, "db", metadata, fmt.Sprintf("pause: %t, pxc: {size: %d, %s}, proxysql: {enabled: true, size: 1, %s}", paused, count, disk(size), disk("1Gi")))
@@ -280,7 +291,10 @@ func TestTheClaimsOfASetStayAsItsOperatorSays(t *testing.T) {
 	replicated := func(paused bool) string {
 		return strings.TrimSuffix(postgres("", 1, paused, "repo1"), "}\n") + ", logicalReplicas: [{name: far, dataVolumeClaimSpec: {resources: {requests: {storage: 4Gi}}}}]}\n"
 	}
-	const deletes = ", persistentVolumeClaimRetentionPolicy: {whenDeleted: Delete, whenScaled: Delete}"
+	const (
+		deletes    = ", persistentVolumeClaimRetentionPolicy: {whenDeleted: Delete, whenScaled: Delete}"
+		onDeletion = ", persistentVolumeClaimRetentionPolicy: {whenDeleted: Delete}"
+	)
 	for name, c := range map[string]struct {
 		before, after string
 		gib           int64
@@ -290,6 +304,12 @@ func TestTheClaimsOfASetStayAsItsOperatorSays(t *testing.T) {
 		"fewer shards":                         {prometheus(1, 3, ""), prometheus(1, 1, ""), 30},
 		"no Prometheus":                        {prometheus(3, 1, ""), other, 30},
 		"no Prometheus, with its claims":       {prometheus(3, 1, deletes), other, 0},
+		"fewer shards, whose sets take theirs": {prometheus(1, 3, onDeletion), prometheus(1, 1, onDeletion), 10},
+		"fewer pods, which keep theirs":        {prometheus(3, 1, onDeletion), prometheus(1, 1, onDeletion), 30},
+		"fewer pods, by a rule that is new":    {prometheus(3, 1, ""), prometheus(1, 1, deletes), 10},
+		"fewer nodes of a Logstash":            {logstash(3), logstash(1), 30},
+		"no Logstash":                          {logstash(3), other, 30},
+		"a queue that gives up its volume":     {queue(3, ""), queue(3, `, persistence: {storage: "0"}`), 30},
 		"fewer nodes of a queue":               {queue(3, ""), queue(0, ""), 30},
 		"no queue":                             {queue(3, ""), other, 0},
 		"no queue, though it keeps its claims": {queue(3, ", override: {statefulSet: {spec: {persistentVolumeClaimRetentionPolicy: {whenDeleted: Retain}}}}"), other, 30},
@@ -336,6 +356,12 @@ func TestAnOperatorSaysWhichChangesOfAVolumeItMakes(t *testing.T) {
 		"a Prometheus": {func(size, class string) string {
 			return resource(ofPrometheus, "main", "", "storage: {volumeClaimTemplate: {spec: {storageClassName: "+class+", resources: {requests: {storage: "+size+"}}}}}")
 		}, never, never, never},
+		"a Prometheus whose set takes its claims with it": {func(size, class string) string {
+			return resource(ofPrometheus, "main", "", "persistentVolumeClaimRetentionPolicy: {whenDeleted: Delete}, storage: {volumeClaimTemplate: {spec: {storageClassName: "+class+", resources: {requests: {storage: "+size+"}}}}}")
+		}, "", "", ""},
+		"a Logstash": {func(size, class string) string {
+			return resource(ofLogstash, "in", "", "count: 1, volumeClaimTemplates: [{metadata: {name: logstash-data}, spec: {storageClassName: "+class+", resources: {requests: {storage: "+size+"}}}}]")
+		}, "", larger, larger},
 		"a RabbitMQ": {func(size, class string) string {
 			return resource(ofRabbit, "queue", "", "persistence: {storageClassName: "+class+", storage: "+size+"}")
 		}, "", larger, larger},
@@ -357,4 +383,37 @@ func TestAnOperatorSaysWhichChangesOfAVolumeItMakes(t *testing.T) {
 			}
 		}
 	}
+}
+
+// TestAVolumeThatTheOperatorLeftOutIsNotStatedLater reads the note on a Logstash
+// whose data moves from the usual claim to one that it states.
+func TestAVolumeThatTheOperatorLeftOutIsNotStatedLater(t *testing.T) {
+	usual := resource(ofLogstash, "in", "", "count: 1")
+	stated := resource(ofLogstash, "in", "", "count: 1, volumeClaimTemplates: [{metadata: {name: logstash-data}, spec: {resources: {requests: {storage: 10Gi}}}}]")
+	for name, sides := range map[string][2]string{"stated": {usual, stated}, "left out": {stated, usual}} {
+		if all := billedOf(t, Cluster{Region: inGoogles}, sides[0], sides[1]); len(all) != 1 || len(all[0].Notes) != 1 || !strings.Contains(all[0].Notes[0].Reason, "does not change the claims") {
+			t.Errorf("a volume that is %s: %+v, want a note that the operator does not change it", name, all)
+		}
+	}
+}
+
+// TestAResourceLeftAloneIsNamed has each operator told to do nothing, so that a
+// larger size changes nothing in the cluster.
+func TestAResourceLeftAloneIsNamed(t *testing.T) {
+	for name, c := range map[string]struct{ of, metadata, before, after string }{
+		"a database":     {ofPostgres, `annotations: {cnpg.io/reconciliationLoop: disabled}`, "storage: {size: 1Gi}", "storage: {size: 9Gi}"},
+		"connectors":     {"kafka.strimzi.io/v1 KafkaConnect", `annotations: {strimzi.io/pause-reconciliation: "true"}`, "replicas: 1", "replicas: 9"},
+		"a search":       {ofElastic, `annotations: {eck.k8s.elastic.co/managed: "false"}`, "nodeSets: [{name: a, count: 1}]", "nodeSets: [{name: a, count: 9}]"},
+		"a paused one":   {ofLogstash, `annotations: {eck.k8s.elastic.co/pause-orchestration: "true"}`, "count: 1", "count: 9"},
+		"a queue":        {ofRabbit, `labels: {rabbitmq.com/pauseReconciliation: "true"}`, "replicas: 1", "replicas: 9"},
+		"a Prometheus":   {ofPrometheus, "labels: {team: a}", "paused: true, replicas: 1", "paused: true, replicas: 9"},
+		"one of Percona": {ofPercona, "labels: {team: a}", "unmanaged: true, instances: [{name: a}]", "unmanaged: true, instances: [{name: a}, {name: b}]"},
+	} {
+		d := Compare("", read(t, resource(c.of, "it", ", "+c.metadata, c.before)), read(t, resource(c.of, "it", ", "+c.metadata, c.after)))
+		if len(d.Custom) != 1 || len(d.Workloads) != 0 || d.Volumes.After != 0 {
+			t.Errorf("%s: %+v, want it named and not counted", name, d)
+		}
+	}
+	pool := resource(ofPool, "own", ofQueue, "replicas: 2, roles: [broker], storage: {type: ephemeral}, "+sized)
+	makes(t, "a pool of a Kafka that rests", resource(ofKafka, "queue", `, annotations: {strimzi.io/pause-reconciliation: "true"}`, "kafka: {}, entityOperator: {topicOperator: {"+sized+"}}")+pool, "named: KafkaNodePool own\nnamed: Kafka queue")
 }

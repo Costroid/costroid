@@ -6,12 +6,8 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-const (
-	// rabbitPaused is the label of a cluster that the operator does nothing for.
-	rabbitPaused = "rabbitmq.com/pauseReconciliation"
-	// rabbitVolume is the claim that the operator refuses to take away.
-	rabbitVolume = "persistence"
-)
+// rabbitVolume is the claim that the operator refuses to take away.
+const rabbitVolume = "persistence"
 
 // rabbit reads a RabbitmqCluster: a StatefulSet and a Service, both of which
 // the resource can override in part. The operator deletes the claims with the
@@ -45,9 +41,6 @@ func rabbit(o object, _ []object) (operated, error) {
 	}](o)
 	if err != nil {
 		return operated{}, err
-	}
-	if o.Metadata.Labels[rabbitPaused] == "true" {
-		return operated{}, errNotCounted
 	}
 	over, name := spec.Override.Set.Spec, o.Metadata.Name
 	main := spec.Resources

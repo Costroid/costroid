@@ -292,7 +292,7 @@ func (s *Set) refused(c Cluster, in cloud, claim volumeClaim, before *Set) []pla
 		switch same := claim.class == was.class && !other; {
 		case claim.resizes == notInUse && claim.bytes > was.bytes:
 			reason = "resizeInUseVolumes is false, so the operator leaves the volumes that are there at their size. The figure holds once each of them is made again."
-		case claim.resizes == neverResized, claim.resizes == bySet:
+		case claim.resizes == neverResized, claim.resizes == bySet, claim.resizes == unstated, was.resizes == unstated:
 			reason = "The operator does not change the claims that are there. The figure holds once each claim is resized or made again."
 		case same && (claim.resizes == anySize || claim.bytes >= was.bytes):
 			return nil

@@ -170,7 +170,7 @@ func TestWhatAnOperatorMakesOfItsResource(t *testing.T) {
 		"a Kibana with pods for tasks":      {resource(ofKibana, "view", "", "count: 2, backgroundTasks: {count: 1}"), "named: Kibana view"},
 		"another operator's":                {resource("example.com/v1 Cache", "fast", "", "replicas: 3, "+sized), "named: Cache fast"},
 		"a version that nothing here knows": {resource("postgresql.cnpg.io/v2 Cluster", "db", "", "storage: {size: 10Gi}"), "named: Cluster db"},
-		"a Logstash of the usual size":      {resource("logstash.k8s.elastic.co/v1alpha1 Logstash", "in", "", "count: 3"), "named: Logstash in"},
+		"a Beat of the usual size":          {resource("beat.k8s.elastic.co/v1beta1 Beat", "in", "", "type: filebeat, daemonSet: {}"), "named: Beat in"},
 		"what makes no pod":                 {resource("postgresql.cnpg.io/v1 Database", "app", "", "name: app"), ""},
 		"a size in a form of its own":       {resource(ofPostgres, "db", "", "instances: some, "+sized), "named: Cluster db"},
 		"a size that is no amount":          {resource(ofPostgres, "db", "", "storage: {size: large}, "+sized), "named: Cluster db"},
