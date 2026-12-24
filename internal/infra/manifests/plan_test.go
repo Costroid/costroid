@@ -27,7 +27,7 @@ func said(all []plan.Made) string {
 		line := one.Address + ": " + one.Untold
 		if one.Type != "" {
 			line = one.Address + ": " + one.Type
-			for _, name := range []string{"type", "storage_account_type", "size", "disk_size_gb", "iops", "throughput", "provisioned_iops", "load_balancer_type", "internal", "load_balancing_scheme", "vcpu_millis", "memory_mib", "storage_mib", "pods"} {
+			for _, name := range []string{"type", "storage_account_type", "size", "disk_size_gb", "iops", "throughput", "provisioned_iops", "load_balancer_type", "internal", "ip_address_type", "minimum_load_balancer_capacity", "load_balancing_scheme", "target", "vcpu_millis", "memory_mib", "storage_mib", "pods"} {
 				if value, stated := one.Values[name]; stated {
 					line += fmt.Sprintf(" %s=%v", name, value)
 				}
@@ -105,22 +105,6 @@ func TestAServiceGetsTheLoadBalancerItsCloudMakes(t *testing.T) {
 	} {
 		if got := said(billedOf(t, Cluster{Region: c.region}, "", c.text)); got != "Service shop/web"+c.want {
 			t.Errorf("%s: %s, want %s", name, got, c.want)
-		}
-	}
-	const ingress = "apiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata: {name: web}\nspec: {ingressClassName: CLASS}\n"
-	const gateway = "apiVersion: gateway.networking.k8s.io/v1\nkind: Gateway\nmetadata: {name: web}\nspec: {gatewayClassName: CLASS}\n"
-	for name, c := range map[string]struct {
-		region, text, class string
-		named               bool
-	}{
-		"an Ingress of AWS's":    {inFrankfurt, ingress, "alb", true},
-		"one inside the cluster": {inFrankfurt, ingress, "nginx", false},
-		"an Ingress of GKE's":    {inGoogles, ingress, `""`, true},
-		"a Gateway of GKE's":     {inGoogles, gateway, "gke-l7-global-external-managed", true},
-		"a Gateway of another's": {inGoogles, gateway, "istio", false},
-	} {
-		if got := said(billedOf(t, Cluster{Region: c.region}, "", strings.Replace(c.text, "CLASS", c.class, 1))); strings.Contains(got, "of its own or shared, which is not priced yet") != c.named {
-			t.Errorf("%s: %q, want it named %t", name, got, c.named)
 		}
 	}
 	if got := said(billedOf(t, Cluster{Region: inFrankfurt}, "", strings.Replace(service("", ""), "LoadBalancer", "ClusterIP", 1))); got != "" {

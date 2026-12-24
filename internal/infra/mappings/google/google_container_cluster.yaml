@@ -78,6 +78,10 @@ usage:
     kind: number
     unit: GiB
     description: The memory an Autopilot cluster's general-purpose pods request, on average over the month, in GiB.
+  pod_vcpus:
+    kind: number
+    unit: vCPUs
+    description: The vCPUs an Autopilot cluster's general-purpose pods request, on average over the month.
 let:
   extended_channel: 'known("release_channel[0].channel") && attr("release_channel[0].channel", "") == "EXTENDED"'
   # The version the plan asks for, and the one the cluster runs: the later of
@@ -206,8 +210,11 @@ components:
     when: 'attr("enable_autopilot", false)'
     where_starts:
       description: '"Autopilot Pod mCPU Requests ("'
-    left_out: Google's price list names this price by the thousandth of a vCPU and its price page states one by the vCPU, and which of them the figure is for is not yet checked against the live API
     unsold: '"Autopilot pods at this price"'
+    quantity: 'month_hours() * usage("pod_vcpus")'
+    # The SKU names a thousandth of a vCPU, and Google's page states a vCPU's
+    # price. An hour of a vCPU costs more than this and a thousandth of it less.
+    thousandth_below: "0.005"
   - name: default pool vcpus
     service: Compute Engine
     class: ondemand

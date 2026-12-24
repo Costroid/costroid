@@ -1,15 +1,15 @@
-month 2026-12, 744 hours; before 0, after 2254.37952
+month 2026-12, 744 hours; before 0, after 6739.36032
 google_container_cluster.live
   after cluster fee: 744 Hours x 0.172 USD = 127.968 USD, F52D-A61F-C7D10 in global, complete
   after autopilot pod memory: 190464 GiB-Hours x 0.00827 USD = 1575.13728 USD, 1A3D-44C0-A5200 in europe-west3, assumed_usage: pod_memory_gb is 256, from the usage file's google_container_cluster.live
-  left out autopilot pod vcpus: Google's price list names this price by the thousandth of a vCPU and its price page states one by the vCPU, and which of them the figure is for is not yet checked against the live API; the price is USD 0.0000788 per unit Hours
+  after autopilot pod vcpus: 47616000 Hours x 0.0000788 USD = 3752.1408 USD, F3C6-E37E-910A0 in europe-west3, assumed_usage: pod_vcpus is 64, from the usage file's google_container_cluster.live
   note on free tier credit: Google credits each billing account every month against the fee of zonal and Autopilot clusters, enough for one such cluster. The estimate states the fee and does not take the credit off it.
   left out autopilot pod storage and other pods: The ephemeral storage Autopilot pods request is not priced. Neither are pods on Spot, on the Balanced, Scale-Out or Performance compute classes or on accelerators, which have prices of their own.
   left out data transfer: Data transfer depends on traffic the plan does not state.
 google_container_cluster.staging
   after cluster fee: 744 Hours x 0.172 USD = 127.968 USD, F52D-A61F-C7D10 in global, complete
   after autopilot pod memory: 35712 GiB-Hours x 0.00827 USD = 295.33824 USD, 1A3D-44C0-A5200 in europe-west3, assumed_usage: pod_memory_gb is 48, from the usage file's google_container_cluster.staging
-  left out autopilot pod vcpus: Google's price list names this price by the thousandth of a vCPU and its price page states one by the vCPU, and which of them the figure is for is not yet checked against the live API; the price is USD 0.0000788 per unit Hours
+  after autopilot pod vcpus: 9300000 Hours x 0.0000788 USD = 732.84 USD, F3C6-E37E-910A0 in europe-west3, assumed_usage: pod_vcpus is 12.5, from the usage file's google_container_cluster.staging
   note on free tier credit: Google credits each billing account every month against the fee of zonal and Autopilot clusters, enough for one such cluster. The estimate states the fee and does not take the credit off it.
   left out autopilot pod storage and other pods: The ephemeral storage Autopilot pods request is not priced. Neither are pods on Spot, on the Balanced, Scale-Out or Performance compute classes or on accelerators, which have prices of their own.
   left out data transfer: Data transfer depends on traffic the plan does not state.
