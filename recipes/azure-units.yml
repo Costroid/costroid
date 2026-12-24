@@ -1,0 +1,133 @@
+# Sends what your database counted, such as the orders of each product, to
+# Costroid Platform once a night, so that it can say what one order costs, on
+# Azure Pipelines. Copy to .azuredevops/costroid-units.yml on the default branch,
+# set the three lines that say so, and make a pipeline of it.
+#
+# The token can change what a unit cost says, and the job reads your database.
+# Keep both secrets in the variable group costroid-units, with a branch control
+# check that admits the default branch alone, so that no other branch's build
+# can read them. Never add this pipeline as build validation.
+# https://docs.costroid.com/unit-counts#as-a-pipeline-on-azure-devops says how.
+
+trigger: none
+pr: none
+
+# Where your default branch has another name than main, set it here and in the
+# condition below. The time is UTC.
+schedules:
+  - cron: "17 2 * * *"
+    displayName: Every night
+    branches:
+      include:
+        - main
+    # Without this, a night after a day with no commit has no run.
+    always: true
+
+parameters:
+  # Run it by hand for the first months, with as many days as they have.
+  - name: days
+    displayName: How many days to send, up to yesterday
+    type: number
+    default: 7
+
+variables:
+  COSTROID_PLATFORM_URL: https://app.costroid.com
+  # The release to install, and the commit its tag names. Its binary is checked
+  # against the release's SHA256SUMS, once cosign shows Costroid's release
+  # workflow signed that file at this tag and this commit. Change both together.
+  COSTROID_VERSION: 1.0.0-alpha.53
+  COSTROID_COMMIT: 2ab2799e658d04f8f63e42e5935016fc7f029d6b
+  # An https URL that holds a folder for each release, named by its tag, with the
+  # release's files, cosign and Sigstore's trusted root. Set, the install reads
+  # every file from there and reaches no other host. https://docs.costroid.com/mirror has the list.
+  COSTROID_MIRROR: ""
+  # cosign as sigstore/cosign-installer v4.1.2 pins it.
+  COSIGN_VERSION: v3.0.6
+  COSIGN_SHA256: c956e5dfcac53d52bcf058360d579472f0c1d2d9b69f55209e256fe7783f4c74
+  # Sigstore's trusted root, as version 14 of the targets.json of Sigstore's TUF
+  # repository lists it. From a mirror, cosign checks the signature against it.
+  SIGSTORE_TRUSTED_ROOT_SHA256: 6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66
+
+# For an agent of your own, put name: and your pool's name in place of vmImage.
+# It must run Linux on x86-64 and hold bash, curl, CA certificates and
+# sha256sum, and a client of your database.
+pool:
+  vmImage: ubuntu-24.04
+
+jobs:
+  - job: orders
+    displayName: Send the counts
+    # The default branch only, on the schedule or by hand: the job holds the
+    # database's address and the token.
+    condition: and(succeeded(), in(variables['Build.Reason'], 'Schedule', 'Manual'), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    timeoutInMinutes: 15
+    variables:
+      - group: costroid-units
+    steps:
+      - checkout: none
+      - bash: |
+          set -euo pipefail
+          fail() { echo "costroid: $1" >&2; exit 1; }
+          fetch() { curl --fail --silent --show-error --location --proto '=https' --output "$scratch/$1" "$2/$1"; }
+          release="https://github.com/Costroid/costroid/releases/download/v${COSTROID_VERSION}"
+          cosign_release="https://github.com/sigstore/cosign/releases/download/${COSIGN_VERSION}"
+          from=
+          if [ -n "${COSTROID_MIRROR}" ]; then
+            case ${COSTROID_MIRROR} in https://*) ;; *) fail "COSTROID_MIRROR must be an https URL" ;; esac
+            release="${COSTROID_MIRROR%/}/v${COSTROID_VERSION}"
+            cosign_release=$release
+            from=" from $release"
+          fi
+          scratch=$(mktemp -d "$AGENT_TEMPDIRECTORY/install.XXXXXX")
+          fetch cosign-linux-amd64 "$cosign_release" ||
+            fail "could not download cosign ${COSIGN_VERSION}$from"
+          echo "${COSIGN_SHA256}  $scratch/cosign-linux-amd64" | sha256sum -c >/dev/null 2>&1 ||
+            fail "cosign ${COSIGN_VERSION} does not match its pinned SHA-256"
+          chmod 0755 "$scratch/cosign-linux-amd64"
+          fetch SHA256SUMS "$release" || fail "v${COSTROID_VERSION} has no SHA256SUMS$from"
+          fetch SHA256SUMS.sigstore.json "$release" || fail "v${COSTROID_VERSION} has no signature for SHA256SUMS$from"
+          set --
+          if [ -n "${COSTROID_MIRROR}" ]; then
+            fetch trusted_root.json "$release" || fail "v${COSTROID_VERSION} has no trusted_root.json$from"
+            echo "${SIGSTORE_TRUSTED_ROOT_SHA256}  $scratch/trusted_root.json" | sha256sum -c >/dev/null 2>&1 ||
+              fail "trusted_root.json$from does not match its pinned SHA-256"
+            set -- --trusted-root "$scratch/trusted_root.json"
+          fi
+          "$scratch/cosign-linux-amd64" verify-blob --bundle "$scratch/SHA256SUMS.sigstore.json" "$@" \
+            --certificate-identity "https://github.com/Costroid/costroid/.github/workflows/release.yml@refs/tags/v${COSTROID_VERSION}" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-github-workflow-sha "${COSTROID_COMMIT}" "$scratch/SHA256SUMS" >&2 ||
+            fail "the signature on SHA256SUMS of v${COSTROID_VERSION} does not verify, so nothing was installed"
+          fetch costroid-linux-amd64 "$release" || fail "v${COSTROID_VERSION} has no costroid-linux-amd64$from"
+          grep ' costroid-linux-amd64$' "$scratch/SHA256SUMS" | (cd "$scratch" && sha256sum -c >/dev/null 2>&1) ||
+            fail "the binary for ${COSTROID_VERSION} does not match its line in the signed SHA256SUMS"
+          mkdir -p "$AGENT_TEMPDIRECTORY/bin"
+          install -m 0755 "$scratch/costroid-linux-amd64" "$AGENT_TEMPDIRECTORY/bin/costroid"
+          echo "##vso[task.prependpath]$AGENT_TEMPDIRECTORY/bin"
+          rm -rf "$scratch"
+          echo "costroid: installed ${COSTROID_VERSION}$from, checked by its signature" >&2
+        displayName: Install Costroid
+      # Set the query to your own: one line for each day and product. A run
+      # sends the last seven days again, so a night that was left out is
+      # filled by the next, and an order that came late is counted.
+      - bash: |
+          psql "$DATABASE_URL" --csv --set ON_ERROR_STOP=1 --set days="$DAYS" > orders.csv <<'SQL'
+          SELECT (created_at AT TIME ZONE 'UTC')::date AS day, product, count(*) AS orders
+          FROM orders
+          WHERE created_at >= date_trunc('day', now(), 'UTC') - make_interval(days => :'days'::int)
+            AND created_at < date_trunc('day', now(), 'UTC')
+          GROUP BY 1, 2;
+          SQL
+        displayName: Count the orders
+        env:
+          DATABASE_URL: $(DATABASE_URL)
+          DAYS: ${{ parameters.days }}
+      - bash: costroid units send --metric "$METRIC" --counts orders.csv --names "$NAMES"
+        displayName: Send the counts
+        env:
+          COSTROID_PLATFORM_TOKEN: $(COSTROID_UNIT_COUNTS_TOKEN)
+          # Set the id of the unit metric, from the address of its page.
+          METRIC: ""
+          # Set every product, with commas between them. A day without an
+          # order of one of them counts 0 of it.
+          NAMES: ""

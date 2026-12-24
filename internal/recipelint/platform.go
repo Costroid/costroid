@@ -103,8 +103,13 @@ func bringsBill(step *yaml.Node) bool {
 // sendsCounts reports a step that runs costroid units send, and not to print
 // the counts alone.
 func sendsCounts(step *yaml.Node) bool {
-	run := strings.ReplaceAll(scalarField(step, "run"), "\\\n", " ")
-	return slices.ContainsFunc(unitsCommand.FindAllString(run, -1), func(line string) bool {
+	return runsUnits(scalarField(step, "run"))
+}
+
+// runsUnits reads the same of a script.
+func runsUnits(script string) bool {
+	script = strings.ReplaceAll(script, "\\\n", " ")
+	return slices.ContainsFunc(unitsCommand.FindAllString(script, -1), func(line string) bool {
 		return !slices.Contains(strings.Fields(line), "--dry-run")
 	})
 }

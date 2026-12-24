@@ -60,6 +60,10 @@ func (l *linter) azure(root *yaml.Node) {
 		if reportCommand.MatchString(body.String()) {
 			l.azureReport(name, job, steps, body.String())
 		}
+		if held, found := nightlyHold(body.String()); found {
+			l.azureHeldAlone(root, name, job, steps, held)
+			continue
+		}
 		if len(azureCredentials(job)) > 0 && !strings.Contains(scalarField(job, "condition"), azureForkVariable) {
 			l.add(name, RuleReportJob, "the job signs in to a cloud, so its condition must test %s", azureForkVariable)
 		}

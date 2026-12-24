@@ -1,0 +1,108 @@
+# Brings the bill of Anthropic and OpenAI to Costroid Platform once a day, on
+# GitLab. Copy to .gitlab/costroid-bills.yml on the default branch, include it
+# in .gitlab-ci.yml, take out the job of a provider you do not use, and set the
+# id and the name of your organization in the other. A pipeline schedule starts it.
+#
+# The job holds an admin key of the provider, which can do more than read costs.
+# Keep both variables protected, masked and in the environment costroid-bills, so
+# that no pipeline of an unprotected branch can read them.
+# https://docs.costroid.com/bill#as-a-pipeline-on-gitlab says how.
+
+.costroid-nightly:
+  # It must hold bash or sh, curl, CA certificates and sha256sum. Name your own,
+  # pinned by its digest.
+  image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
+  variables:
+    # The release to install, and the commit its tag names. Its binary is checked
+    # against the release's SHA256SUMS, once cosign shows Costroid's release
+    # workflow signed that file at this tag and this commit. Change both together.
+    COSTROID_VERSION: 1.0.0-alpha.53
+    COSTROID_COMMIT: 2ab2799e658d04f8f63e42e5935016fc7f029d6b
+    # An https URL that holds a folder for each release, named by its tag, with the
+    # release's files, cosign and Sigstore's trusted root. Set, the install reads
+    # every file from there and reaches no other host. https://docs.costroid.com/mirror has the list.
+    COSTROID_MIRROR: ""
+    # cosign as sigstore/cosign-installer v4.1.2 pins it.
+    COSIGN_VERSION: v3.0.6
+    COSIGN_SHA256: c956e5dfcac53d52bcf058360d579472f0c1d2d9b69f55209e256fe7783f4c74
+    # Sigstore's trusted root, as version 14 of the targets.json of Sigstore's TUF
+    # repository lists it. From a mirror, cosign checks the signature against it.
+    SIGSTORE_TRUSTED_ROOT_SHA256: 6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66
+    COSTROID_PLATFORM_URL: https://app.costroid.com
+    # The job reads no file of the repository.
+    GIT_STRATEGY: empty
+  before_script:
+    - |
+      fail() { echo "costroid: $1" >&2; exit 1; }
+      fetch() { curl --fail --silent --show-error --location --proto '=https' --output "$scratch/$1" "$2/$1"; }
+      release="https://github.com/Costroid/costroid/releases/download/v${COSTROID_VERSION}"
+      cosign_release="https://github.com/sigstore/cosign/releases/download/${COSIGN_VERSION}"
+      from=
+      if [ -n "${COSTROID_MIRROR}" ]; then
+        case ${COSTROID_MIRROR} in https://*) ;; *) fail "COSTROID_MIRROR must be an https URL" ;; esac
+        release="${COSTROID_MIRROR%/}/v${COSTROID_VERSION}"
+        cosign_release=$release
+        from=" from $release"
+      fi
+      scratch=$(mktemp -d)
+      fetch cosign-linux-amd64 "$cosign_release" ||
+        fail "could not download cosign ${COSIGN_VERSION}$from"
+      echo "${COSIGN_SHA256}  $scratch/cosign-linux-amd64" | sha256sum -c >/dev/null 2>&1 ||
+        fail "cosign ${COSIGN_VERSION} does not match its pinned SHA-256"
+      chmod 0755 "$scratch/cosign-linux-amd64"
+      fetch SHA256SUMS "$release" || fail "v${COSTROID_VERSION} has no SHA256SUMS$from"
+      fetch SHA256SUMS.sigstore.json "$release" || fail "v${COSTROID_VERSION} has no signature for SHA256SUMS$from"
+      set --
+      if [ -n "${COSTROID_MIRROR}" ]; then
+        fetch trusted_root.json "$release" || fail "v${COSTROID_VERSION} has no trusted_root.json$from"
+        echo "${SIGSTORE_TRUSTED_ROOT_SHA256}  $scratch/trusted_root.json" | sha256sum -c >/dev/null 2>&1 ||
+          fail "trusted_root.json$from does not match its pinned SHA-256"
+        set -- --trusted-root "$scratch/trusted_root.json"
+      fi
+      "$scratch/cosign-linux-amd64" verify-blob --bundle "$scratch/SHA256SUMS.sigstore.json" "$@" \
+        --certificate-identity "https://github.com/Costroid/costroid/.github/workflows/release.yml@refs/tags/v${COSTROID_VERSION}" \
+        --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+        --certificate-github-workflow-sha "${COSTROID_COMMIT}" "$scratch/SHA256SUMS" >&2 ||
+        fail "the signature on SHA256SUMS of v${COSTROID_VERSION} does not verify, so nothing was installed"
+      fetch costroid-linux-amd64 "$release" || fail "v${COSTROID_VERSION} has no costroid-linux-amd64$from"
+      grep ' costroid-linux-amd64$' "$scratch/SHA256SUMS" | (cd "$scratch" && sha256sum -c >/dev/null 2>&1) ||
+        fail "the binary for ${COSTROID_VERSION} does not match its line in the signed SHA256SUMS"
+      install -m 0755 "$scratch/costroid-linux-amd64" /usr/local/bin/costroid
+      rm -rf "$scratch"
+      echo "costroid: installed ${COSTROID_VERSION}$from, checked by its signature" >&2
+
+# The jobs run in the stage test. Where you have no such stage, set another here.
+.costroid-bills:
+  extends: .costroid-nightly
+  stage: test
+  timeout: 30 minutes
+  # One run at a time.
+  resource_group: costroid-bills
+  environment:
+    name: costroid-bills
+    action: access
+  # The default branch only, on a schedule or by hand: the job holds an admin key.
+  rules:
+    - if: $CI_PIPELINE_SOURCE =~ /^(schedule|web)$/ && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+costroid:bill-anthropic:
+  extends: .costroid-bills
+  variables:
+    COSTROID_PLATFORM_TOKEN: $COSTROID_BILLS_TOKEN
+    # The id and the name of your organization at Anthropic, as its Console shows
+    # them under Settings. ANTHROPIC_ADMIN_KEY stays in the project's settings.
+    ACCOUNT_ID: ""
+    ACCOUNT_NAME: ""
+  script:
+    - costroid bill anthropic --account-id "$ACCOUNT_ID" --account-name "$ACCOUNT_NAME"
+
+costroid:bill-openai:
+  extends: .costroid-bills
+  variables:
+    COSTROID_PLATFORM_TOKEN: $COSTROID_BILLS_TOKEN
+    # The id and the name of your organization at OpenAI, as its settings show
+    # them. The id starts with org-. OPENAI_ADMIN_KEY stays in the project's settings.
+    ACCOUNT_ID: ""
+    ACCOUNT_NAME: ""
+  script:
+    - costroid bill openai --account-id "$ACCOUNT_ID" --account-name "$ACCOUNT_NAME"

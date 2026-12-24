@@ -199,6 +199,9 @@ func (l *linter) gitlabJob(root *yaml.Node, job entry) {
 	if reportCommand.MatchString(body) {
 		l.gitlabReport(root, job, members)
 	}
+	if held, found := nightlyHold(body); found {
+		l.gitlabHeldAlone(root, job, members, held)
+	}
 	agents := agentsNamed(body)
 	if len(agents) == 0 {
 		return
