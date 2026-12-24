@@ -146,7 +146,7 @@ func (u Unchanged) Sentence(change string) string {
 	var left []string
 	switch {
 	case u.Plans == 1:
-		left = append(left, "the Terraform plan")
+		left = append(left, "1 Terraform plan")
 	case u.Plans > 1:
 		left = append(left, fmt.Sprintf("the %d Terraform plans", u.Plans))
 	}
