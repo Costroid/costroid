@@ -23,6 +23,7 @@ type charge struct {
 	subAccount, subAccountName string
 	sku, skuDetails, skuPrice  string
 	costType, quantityUnit     string
+	tags                       string
 }
 
 // page is what every row of one file states alike.

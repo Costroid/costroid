@@ -765,12 +765,15 @@ var billHelp = cli.Page{
 month as one FOCUS 1.5 file and sends it to Costroid Platform.`,
 	Usage: []string{
 		"costroid bill anthropic --account-id ID --account-name NAME",
+		"                        [--teams FILE [--team-tag TAG]]",
 		"                        [--source NAME] [--out DIR]",
 		"costroid bill openai --account-id ID --account-name NAME",
 		"                     [--source NAME] [--out DIR]",
 	},
 	Examples: []string{
 		"costroid bill anthropic --account-id 1f0c --account-name \"Example Inc\"",
+		"costroid bill anthropic --account-id 1f0c --account-name \"Example Inc\" \\",
+		"    --teams teams.csv",
 		"costroid bill openai --account-id org-example --account-name \"Example Inc\" \\",
 		"    --out bills",
 	},
@@ -778,9 +781,18 @@ month as one FOCUS 1.5 file and sends it to Costroid Platform.`,
 		{"--account-id ID", "the billing account's id, which every row names"},
 		{"--account-name NAME", "the billing account's name, which every row names"},
 		{"--source NAME", "the name Costroid Platform keeps the bill under, when it is not the provider's: anthropic-research for a second organization at Anthropic"},
+		{"--teams FILE", "the file of who is in which team, or - for standard input: Anthropic's rows then carry the team"},
+		{"--team-tag TAG", "the tag that carries the team, as your cloud bills name it: team unless given"},
 		{"--out DIR", "write the files to this folder, and send nothing"},
 	},
 	Sections: []cli.Section{
+		{Heading: "Teams", Body: []cli.Block{cli.Text(`Anthropic's rows carry the product, such as claude_code, in the tag
+anthropic/product. With --teams the command also asks what each person cost,
+and each row carries the team of whoever ran it. The file is a CSV file with
+the columns address and team. No name and no address is written, sent or
+printed: they are read to find the team. A file that cannot be read ends the
+run, because a bill without the teams would take the place of the one with
+them.`)}},
 		{Heading: "Where it runs", Body: []cli.Block{cli.Text(`Run it once a day where the admin key is kept, never in a job that a pull
 request starts. The key goes to the provider alone. It is in no file, in no
 line this command prints and in no request to Costroid Platform.`)}},
@@ -801,7 +813,7 @@ how it went, so that a run that failed is seen there.`)}},
 	}},
 	Exits: []cli.Row{
 		{"0", "the files were sent or written, or nothing was new"},
-		{"1", "the provider refused the key or gave an answer that is no exact bill, or Costroid Platform refused a file"},
+		{"1", "the provider refused the key or gave an answer that is no exact bill, the file of teams could not be read, or Costroid Platform refused a file"},
 		cli.UsageExit,
 		{"125", "a key or a token is not set, or the provider or Costroid Platform did not answer"},
 	},

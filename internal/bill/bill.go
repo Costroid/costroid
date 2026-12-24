@@ -93,6 +93,20 @@ type Bill struct {
 	// Through is the last day the provider's figures reach, or zero where it
 	// had none.
 	Through time.Time
+	// WithoutTeam is how many people of the answer have no team, where teams
+	// are written.
+	WithoutTeam int
+	// Apart is how many charges carry no tag, because the provider's two
+	// answers do not state the same cost for them.
+	Apart int
+}
+
+// answer is what a provider answered: the charges, the last day its figures
+// reach, and what became of the teams.
+type answer struct {
+	charges            []charge
+	through            time.Time
+	withoutTeam, apart int
 }
 
 // Provider is one of the two whose bill can be read under an admin key.
@@ -105,6 +119,8 @@ type Provider struct {
 	service   string
 	authorize func(string) adminapi.Authorizer
 	columns   []column
+	// NamesPeople says that the provider answers a cost by person.
+	NamesPeople bool
 	// detailsWhereStated adds the details of the price as a last column to a
 	// file of which a charge states them.
 	detailsWhereStated bool
@@ -112,7 +128,7 @@ type Provider struct {
 	// before now a month may begin. Zero values bound nothing.
 	first Month
 	reach time.Duration
-	read  func(context.Context, *Reader, Month, time.Time) ([]charge, time.Time, error)
+	read  func(context.Context, *Reader, Month, time.Time) (answer, error)
 }
 
 // Providers are the two, by name.
@@ -131,6 +147,8 @@ type Reader struct {
 	Key      string
 	// Waits are how long to wait before each time a request is asked again.
 	Waits []time.Duration
+	// Teams are who is in which team, or nil. Only Anthropic names people.
+	Teams *Teams
 
 	names map[string]string
 }
@@ -145,13 +163,14 @@ func (r *Reader) Read(ctx context.Context, month Month, now time.Time) (Bill, er
 	if !until.After(month.start) {
 		return bill, nil
 	}
-	charges, through, err := r.Provider.read(ctx, r, month, until)
+	read, err := r.Provider.read(ctx, r, month, until)
 	if err != nil {
 		return Bill{}, fmt.Errorf("%s: %w", month, err)
 	}
-	bill.Through, bill.Rows = through, len(charges)
-	if len(charges) > 0 {
-		bill.File = r.write(month, charges)
+	bill.Through, bill.Rows = read.through, len(read.charges)
+	bill.WithoutTeam, bill.Apart = read.withoutTeam, read.apart
+	if len(read.charges) > 0 {
+		bill.File = r.write(month, read.charges)
 	}
 	return bill, nil
 }

@@ -1,0 +1,23 @@
+{
+ "data": [
+  {
+   "id": "ws-default",
+   "type": "workspace",
+   "name": "Default",
+   "archived_at": null
+  },
+  {
+   "id": "ws-code",
+   "type": "workspace",
+   "name": "Claude Code",
+   "archived_at": null
+  },
+  {
+   "id": "ws-prod",
+   "type": "workspace",
+   "name": "Production",
+   "archived_at": null
+  }
+ ],
+ "has_more": false
+}

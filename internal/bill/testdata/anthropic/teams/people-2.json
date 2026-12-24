@@ -1,0 +1,2971 @@
+{
+ "data": [
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "ivo.marek@example.com",
+     "name": "Ivo Marek",
+     "type": "user_actor",
+     "user_id": "user_01IvoMarek"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "347.1615000000",
+    "list_amount": "385.7350000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "ivo.marek@example.com",
+     "name": "Ivo Marek",
+     "type": "user_actor",
+     "user_id": "user_01IvoMarek"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "306.9729000000",
+    "list_amount": "341.0810000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "june.park@example.com",
+     "name": "June Park",
+     "type": "user_actor",
+     "user_id": "user_01JunePark"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "1350.7576875000",
+    "list_amount": "1500.8418750000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "june.park@example.com",
+     "name": "June Park",
+     "type": "user_actor",
+     "user_id": "user_01JunePark"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "4919.4174150000",
+    "list_amount": "5466.0193500000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "june.park@example.com",
+     "name": "June Park",
+     "type": "user_actor",
+     "user_id": "user_01JunePark"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "1893.5707500000",
+    "list_amount": "2103.9675000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "june.park@example.com",
+     "name": "June Park",
+     "type": "user_actor",
+     "user_id": "user_01JunePark"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "1674.3901500000",
+    "list_amount": "1860.4335000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "kai.moreno@example.com",
+     "name": "Kai Moreno",
+     "type": "user_actor",
+     "user_id": "user_01KaiMoreno"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "292.6665000000",
+    "list_amount": "325.1850000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "kai.moreno@example.com",
+     "name": "Kai Moreno",
+     "type": "user_actor",
+     "user_id": "user_01KaiMoreno"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "1065.8739600000",
+    "list_amount": "1184.3044000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "kai.moreno@example.com",
+     "name": "Kai Moreno",
+     "type": "user_actor",
+     "user_id": "user_01KaiMoreno"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "410.2830000000",
+    "list_amount": "455.8700000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "kai.moreno@example.com",
+     "name": "Kai Moreno",
+     "type": "user_actor",
+     "user_id": "user_01KaiMoreno"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "362.7864000000",
+    "list_amount": "403.0960000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "ada.byron@example.com",
+     "name": "Ada Byron",
+     "type": "user_actor",
+     "user_id": "user_01AdaByron"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "40.5222750000",
+    "list_amount": "45.0247500000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "ada.byron@example.com",
+     "name": "Ada Byron",
+     "type": "user_actor",
+     "user_id": "user_01AdaByron"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "147.5824860000",
+    "list_amount": "163.9805400000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "ada.byron@example.com",
+     "name": "Ada Byron",
+     "type": "user_actor",
+     "user_id": "user_01AdaByron"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "56.8053000000",
+    "list_amount": "63.1170000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "ada.byron@example.com",
+     "name": "Ada Byron",
+     "type": "user_actor",
+     "user_id": "user_01AdaByron"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "50.2313400000",
+    "list_amount": "55.8126000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "dina.haddad@example.com",
+     "name": "Dina Haddad",
+     "type": "user_actor",
+     "user_id": "user_01DinaHaddad"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "81.0448875000",
+    "list_amount": "90.0498750000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "dina.haddad@example.com",
+     "name": "Dina Haddad",
+     "type": "user_actor",
+     "user_id": "user_01DinaHaddad"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "295.1649990000",
+    "list_amount": "327.9611100000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "dina.haddad@example.com",
+     "name": "Dina Haddad",
+     "type": "user_actor",
+     "user_id": "user_01DinaHaddad"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "113.6119500000",
+    "list_amount": "126.2355000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "dina.haddad@example.com",
+     "name": "Dina Haddad",
+     "type": "user_actor",
+     "user_id": "user_01DinaHaddad"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "100.4629500000",
+    "list_amount": "111.6255000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "goran.ilic@example.com",
+     "name": "Goran Ilic",
+     "type": "user_actor",
+     "user_id": "user_01GoranIlic"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "121.5675000000",
+    "list_amount": "135.0750000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "goran.ilic@example.com",
+     "name": "Goran Ilic",
+     "type": "user_actor",
+     "user_id": "user_01GoranIlic"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "442.7475120000",
+    "list_amount": "491.9416800000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "goran.ilic@example.com",
+     "name": "Goran Ilic",
+     "type": "user_actor",
+     "user_id": "user_01GoranIlic"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "170.4186000000",
+    "list_amount": "189.3540000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "goran.ilic@example.com",
+     "name": "Goran Ilic",
+     "type": "user_actor",
+     "user_id": "user_01GoranIlic"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "150.6945600000",
+    "list_amount": "167.4384000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "june.park@example.com",
+     "name": "June Park",
+     "type": "user_actor",
+     "user_id": "user_01JunePark"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "162.0901125000",
+    "list_amount": "180.1001250000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "june.park@example.com",
+     "name": "June Park",
+     "type": "user_actor",
+     "user_id": "user_01JunePark"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "590.3300250000",
+    "list_amount": "655.9222500000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "june.park@example.com",
+     "name": "June Park",
+     "type": "user_actor",
+     "user_id": "user_01JunePark"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "227.2252500000",
+    "list_amount": "252.4725000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "june.park@example.com",
+     "name": "June Park",
+     "type": "user_actor",
+     "user_id": "user_01JunePark"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "200.9261700000",
+    "list_amount": "223.2513000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "message_batches_api",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-prod",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "api_key_id": "key-search",
+     "type": "api_actor"
+    },
+    "api_key_id": "key-search",
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "30.9504937500",
+    "list_amount": "34.3894375000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "message_batches_api",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-prod",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "api_key_id": "key-search",
+     "type": "api_actor"
+    },
+    "api_key_id": "key-search",
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "450.4508415000",
+    "list_amount": "500.5009350000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "message_batches_api",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-prod",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "api_key_id": "key-search",
+     "type": "api_actor"
+    },
+    "api_key_id": "key-search",
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "217.8173250000",
+    "list_amount": "242.0192500000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "message_batches_api",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-prod",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "api_key_id": "key-search",
+     "type": "api_actor"
+    },
+    "api_key_id": "key-search",
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "202.9514850000",
+    "list_amount": "225.5016500000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "messages_api",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-prod",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "api_key_id": "key-search",
+     "type": "api_actor"
+    },
+    "api_key_id": "key-search",
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "61.9009875000",
+    "list_amount": "68.7788750000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "messages_api",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-prod",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "api_key_id": "key-search",
+     "type": "api_actor"
+    },
+    "api_key_id": "key-search",
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "900.9016830000",
+    "list_amount": "1001.0018700000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "messages_api",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-prod",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "api_key_id": "key-search",
+     "type": "api_actor"
+    },
+    "api_key_id": "key-search",
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "435.6346500000",
+    "list_amount": "484.0385000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "messages_api",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-prod",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "api_key_id": "key-search",
+     "type": "api_actor"
+    },
+    "api_key_id": "key-search",
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "405.9029700000",
+    "list_amount": "451.0033000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "messages_api",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-prod",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "service_account_id": "svac_01triage",
+     "name": "Triage",
+     "type": "service_account_actor"
+    },
+    "api_key_id": "key-triage",
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "2970.2722500000",
+    "list_amount": "3300.3025000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "ada.byron@example.com",
+     "name": "Ada Byron",
+     "type": "user_actor",
+     "user_id": "user_01AdaByron"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "101.3056875000",
+    "list_amount": "112.5618750000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "ada.byron@example.com",
+     "name": "Ada Byron",
+     "type": "user_actor",
+     "user_id": "user_01AdaByron"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "368.9562150000",
+    "list_amount": "409.9513500000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "ada.byron@example.com",
+     "name": "Ada Byron",
+     "type": "user_actor",
+     "user_id": "user_01AdaByron"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "142.0132500000",
+    "list_amount": "157.7925000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "ada.byron@example.com",
+     "name": "Ada Byron",
+     "type": "user_actor",
+     "user_id": "user_01AdaByron"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "125.5783500000",
+    "list_amount": "139.5315000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "bo.lindqvist@example.com",
+     "name": "Bo Lindqvist",
+     "type": "user_actor",
+     "user_id": "user_01BoLindqvist"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "675.3729375000",
+    "list_amount": "750.4143750000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "bo.lindqvist@example.com",
+     "name": "Bo Lindqvist",
+     "type": "user_actor",
+     "user_id": "user_01BoLindqvist"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "2459.7082350000",
+    "list_amount": "2733.0091500000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "bo.lindqvist@example.com",
+     "name": "Bo Lindqvist",
+     "type": "user_actor",
+     "user_id": "user_01BoLindqvist"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "946.7617500000",
+    "list_amount": "1051.9575000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "bo.lindqvist@example.com",
+     "name": "Bo Lindqvist",
+     "type": "user_actor",
+     "user_id": "user_01BoLindqvist"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "837.1903500000",
+    "list_amount": "930.2115000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "cem.aydin@example.com",
+     "name": "Cem Aydin",
+     "type": "user_actor",
+     "user_id": "user_01CemAydin"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "168.8439375000",
+    "list_amount": "187.6043750000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "cem.aydin@example.com",
+     "name": "Cem Aydin",
+     "type": "user_actor",
+     "user_id": "user_01CemAydin"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "614.9271150000",
+    "list_amount": "683.2523500000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "cem.aydin@example.com",
+     "name": "Cem Aydin",
+     "type": "user_actor",
+     "user_id": "user_01CemAydin"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "236.6932500000",
+    "list_amount": "262.9925000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "cem.aydin@example.com",
+     "name": "Cem Aydin",
+     "type": "user_actor",
+     "user_id": "user_01CemAydin"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "209.2981500000",
+    "list_amount": "232.5535000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "dina.haddad@example.com",
+     "name": "Dina Haddad",
+     "type": "user_actor",
+     "user_id": "user_01DinaHaddad"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "202.6130625000",
+    "list_amount": "225.1256250000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "dina.haddad@example.com",
+     "name": "Dina Haddad",
+     "type": "user_actor",
+     "user_id": "user_01DinaHaddad"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "737.9125650000",
+    "list_amount": "819.9028500000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "dina.haddad@example.com",
+     "name": "Dina Haddad",
+     "type": "user_actor",
+     "user_id": "user_01DinaHaddad"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "284.0332500000",
+    "list_amount": "315.5925000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "dina.haddad@example.com",
+     "name": "Dina Haddad",
+     "type": "user_actor",
+     "user_id": "user_01DinaHaddad"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "251.1580500000",
+    "list_amount": "279.0645000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "emre.kaya@example.com",
+     "name": "Emre Kaya",
+     "type": "user_actor",
+     "user_id": "user_01EmreKaya"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "236.3821875000",
+    "list_amount": "262.6468750000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "emre.kaya@example.com",
+     "name": "Emre Kaya",
+     "type": "user_actor",
+     "user_id": "user_01EmreKaya"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "860.8980150000",
+    "list_amount": "956.5533500000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "emre.kaya@example.com",
+     "name": "Emre Kaya",
+     "type": "user_actor",
+     "user_id": "user_01EmreKaya"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "331.3732500000",
+    "list_amount": "368.1925000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "emre.kaya@example.com",
+     "name": "Emre Kaya",
+     "type": "user_actor",
+     "user_id": "user_01EmreKaya"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "293.0179500000",
+    "list_amount": "325.5755000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "fay.okoro@example.com",
+     "name": "Fay Okoro",
+     "type": "user_actor",
+     "user_id": "user_01FayOkoro"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "1350.7509375000",
+    "list_amount": "1500.8343750000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "fay.okoro@example.com",
+     "name": "Fay Okoro",
+     "type": "user_actor",
+     "user_id": "user_01FayOkoro"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "4919.4168750000",
+    "list_amount": "5466.0187500000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "fay.okoro@example.com",
+     "name": "Fay Okoro",
+     "type": "user_actor",
+     "user_id": "user_01FayOkoro"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "1893.5437500000",
+    "list_amount": "2103.9375000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "fay.okoro@example.com",
+     "name": "Fay Okoro",
+     "type": "user_actor",
+     "user_id": "user_01FayOkoro"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "1674.3847500000",
+    "list_amount": "1860.4275000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "goran.ilic@example.com",
+     "name": "Goran Ilic",
+     "type": "user_actor",
+     "user_id": "user_01GoranIlic"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "303.9204375000",
+    "list_amount": "337.6893750000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "goran.ilic@example.com",
+     "name": "Goran Ilic",
+     "type": "user_actor",
+     "user_id": "user_01GoranIlic"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "1106.8689150000",
+    "list_amount": "1229.8543500000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "goran.ilic@example.com",
+     "name": "Goran Ilic",
+     "type": "user_actor",
+     "user_id": "user_01GoranIlic"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "426.0532500000",
+    "list_amount": "473.3925000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "goran.ilic@example.com",
+     "name": "Goran Ilic",
+     "type": "user_actor",
+     "user_id": "user_01GoranIlic"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "376.7377500000",
+    "list_amount": "418.5975000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "hana.sato@example.com",
+     "name": "Hana Sato",
+     "type": "user_actor",
+     "user_id": "user_01HanaSato"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "337.6895625000",
+    "list_amount": "375.2106250000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "hana.sato@example.com",
+     "name": "Hana Sato",
+     "type": "user_actor",
+     "user_id": "user_01HanaSato"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "1229.8543650000",
+    "list_amount": "1366.5048500000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "hana.sato@example.com",
+     "name": "Hana Sato",
+     "type": "user_actor",
+     "user_id": "user_01HanaSato"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "473.3932500000",
+    "list_amount": "525.9925000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "hana.sato@example.com",
+     "name": "Hana Sato",
+     "type": "user_actor",
+     "user_id": "user_01HanaSato"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "418.5976500000",
+    "list_amount": "465.1085000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "ivo.marek@example.com",
+     "name": "Ivo Marek",
+     "type": "user_actor",
+     "user_id": "user_01IvoMarek"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "371.4586875000",
+    "list_amount": "412.7318750000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "ivo.marek@example.com",
+     "name": "Ivo Marek",
+     "type": "user_actor",
+     "user_id": "user_01IvoMarek"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "1352.8398150000",
+    "list_amount": "1503.1553500000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "ivo.marek@example.com",
+     "name": "Ivo Marek",
+     "type": "user_actor",
+     "user_id": "user_01IvoMarek"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "520.7332500000",
+    "list_amount": "578.5925000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "ivo.marek@example.com",
+     "name": "Ivo Marek",
+     "type": "user_actor",
+     "user_id": "user_01IvoMarek"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "460.4575500000",
+    "list_amount": "511.6195000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "june.park@example.com",
+     "name": "June Park",
+     "type": "user_actor",
+     "user_id": "user_01JunePark"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "2026.1289375000",
+    "list_amount": "2251.2543750000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "june.park@example.com",
+     "name": "June Park",
+     "type": "user_actor",
+     "user_id": "user_01JunePark"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "7379.1255150000",
+    "list_amount": "8199.0283500000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "june.park@example.com",
+     "name": "June Park",
+     "type": "user_actor",
+     "user_id": "user_01JunePark"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "2840.3257500000",
+    "list_amount": "3155.9175000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "june.park@example.com",
+     "name": "June Park",
+     "type": "user_actor",
+     "user_id": "user_01JunePark"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "2511.5791500000",
+    "list_amount": "2790.6435000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "kai.moreno@example.com",
+     "name": "Kai Moreno",
+     "type": "user_actor",
+     "user_id": "user_01KaiMoreno"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "438.9969375000",
+    "list_amount": "487.7743750000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "kai.moreno@example.com",
+     "name": "Kai Moreno",
+     "type": "user_actor",
+     "user_id": "user_01KaiMoreno"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "1598.8107150000",
+    "list_amount": "1776.4563500000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "kai.moreno@example.com",
+     "name": "Kai Moreno",
+     "type": "user_actor",
+     "user_id": "user_01KaiMoreno"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "615.4132500000",
+    "list_amount": "683.7925000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "deleted": false,
+     "email_address": "kai.moreno@example.com",
+     "name": "Kai Moreno",
+     "type": "user_actor",
+     "user_id": "user_01KaiMoreno"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "544.1773500000",
+    "list_amount": "604.6415000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "ada.byron@example.com",
+     "name": "Ada Byron",
+     "type": "user_actor",
+     "user_id": "user_01AdaByron"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "60.7834125000",
+    "list_amount": "67.5371250000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "ada.byron@example.com",
+     "name": "Ada Byron",
+     "type": "user_actor",
+     "user_id": "user_01AdaByron"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "221.3737290000",
+    "list_amount": "245.9708100000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "ada.byron@example.com",
+     "name": "Ada Byron",
+     "type": "user_actor",
+     "user_id": "user_01AdaByron"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "86.1079500000",
+    "list_amount": "95.6755000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "ada.byron@example.com",
+     "name": "Ada Byron",
+     "type": "user_actor",
+     "user_id": "user_01AdaByron"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "75.3470100000",
+    "list_amount": "83.7189000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "dina.haddad@example.com",
+     "name": "Dina Haddad",
+     "type": "user_actor",
+     "user_id": "user_01DinaHaddad"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "121.5671625000",
+    "list_amount": "135.0746250000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "dina.haddad@example.com",
+     "name": "Dina Haddad",
+     "type": "user_actor",
+     "user_id": "user_01DinaHaddad"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "442.7474850000",
+    "list_amount": "491.9416500000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "dina.haddad@example.com",
+     "name": "Dina Haddad",
+     "type": "user_actor",
+     "user_id": "user_01DinaHaddad"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "170.4172500000",
+    "list_amount": "189.3525000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "dina.haddad@example.com",
+     "name": "Dina Haddad",
+     "type": "user_actor",
+     "user_id": "user_01DinaHaddad"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "150.6942900000",
+    "list_amount": "167.4381000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "goran.ilic@example.com",
+     "name": "Goran Ilic",
+     "type": "user_actor",
+     "user_id": "user_01GoranIlic"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "182.3509125000",
+    "list_amount": "202.6121250000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "goran.ilic@example.com",
+     "name": "Goran Ilic",
+     "type": "user_actor",
+     "user_id": "user_01GoranIlic"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "664.1212410000",
+    "list_amount": "737.9124900000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "goran.ilic@example.com",
+     "name": "Goran Ilic",
+     "type": "user_actor",
+     "user_id": "user_01GoranIlic"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "255.6265500000",
+    "list_amount": "284.0295000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "goran.ilic@example.com",
+     "name": "Goran Ilic",
+     "type": "user_actor",
+     "user_id": "user_01GoranIlic"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "226.0415700000",
+    "list_amount": "251.1573000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "june.park@example.com",
+     "name": "June Park",
+     "type": "user_actor",
+     "user_id": "user_01JunePark"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "243.1346625000",
+    "list_amount": "270.1496250000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "june.park@example.com",
+     "name": "June Park",
+     "type": "user_actor",
+     "user_id": "user_01JunePark"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "885.4949970000",
+    "list_amount": "983.8833300000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "june.park@example.com",
+     "name": "June Park",
+     "type": "user_actor",
+     "user_id": "user_01JunePark"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "340.8358500000",
+    "list_amount": "378.7065000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "deleted": false,
+     "email_address": "june.park@example.com",
+     "name": "June Park",
+     "type": "user_actor",
+     "user_id": "user_01JunePark"
+    },
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "301.3888500000",
+    "list_amount": "334.8765000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "message_batches_api",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-prod",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "api_key_id": "key-search",
+     "type": "api_actor"
+    },
+    "api_key_id": "key-search",
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "33.7641750000",
+    "list_amount": "37.5157500000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "message_batches_api",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-prod",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "api_key_id": "key-search",
+     "type": "api_actor"
+    },
+    "api_key_id": "key-search",
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "491.4009180000",
+    "list_amount": "546.0010200000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "message_batches_api",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-prod",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "api_key_id": "key-search",
+     "type": "api_actor"
+    },
+    "api_key_id": "key-search",
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "237.6189000000",
+    "list_amount": "264.0210000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "message_batches_api",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-prod",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "api_key_id": "key-search",
+     "type": "api_actor"
+    },
+    "api_key_id": "key-search",
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "221.4016200000",
+    "list_amount": "246.0018000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "messages_api",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-prod",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "api_key_id": "key-search",
+     "type": "api_actor"
+    },
+    "api_key_id": "key-search",
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "67.5283500000",
+    "list_amount": "75.0315000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "messages_api",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-prod",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "api_key_id": "key-search",
+     "type": "api_actor"
+    },
+    "api_key_id": "key-search",
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "982.8018360000",
+    "list_amount": "1092.0020400000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "messages_api",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-prod",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "api_key_id": "key-search",
+     "type": "api_actor"
+    },
+    "api_key_id": "key-search",
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "475.2378000000",
+    "list_amount": "528.0420000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "messages_api",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-prod",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": {
+     "api_key_id": "key-search",
+     "type": "api_actor"
+    },
+    "api_key_id": "key-search",
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "442.8032400000",
+    "list_amount": "492.0036000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-12T00:00:00Z",
+   "ending_at": "2026-11-13T00:00:00Z",
+   "group": {
+    "product": "messages_api",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-prod",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": {
+     "service_account_id": "svac_01triage",
+     "name": "Triage",
+     "type": "service_account_actor"
+    },
+    "api_key_id": "key-triage",
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "3240.2970000000",
+    "list_amount": "3600.3300000000",
+    "currency": "USD",
+    "requests": null
+   }
+  }
+ ],
+ "has_more": false,
+ "data_refreshed_at": "2026-12-01T06:00:00Z",
+ "next_page": null
+}

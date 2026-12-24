@@ -38,6 +38,7 @@ func TestOnlyTheStepThatBringsTheBillGetsTheAdminKey(t *testing.T) {
 		"ANTHROPIC_ADMIN_KEY":  {"anthropic: Bring the bill"},
 		"OPENAI_ADMIN_KEY":     {"openai: Bring the bill"},
 		"COSTROID_BILLS_TOKEN": {"anthropic: Bring the bill", "openai: Bring the bill"},
+		"COSTROID_BILLS_TEAMS": {"anthropic: Bring the bill"},
 	}
 	if !maps.EqualFunc(holds, want, slices.Equal) {
 		t.Errorf("the secrets go to %v, want %v", holds, want)

@@ -1,0 +1,217 @@
+{
+  "data": [
+    {
+      "starting_at": "2026-11-10T00:00:00Z",
+      "ending_at": "2026-11-11T00:00:00Z",
+      "group": {
+        "product": "messages_api",
+        "workspace_id": "ws-ci",
+        "api_key_id": "key-ci",
+        "model": "example-model-1",
+        "service_tier": null,
+        "speed": null,
+        "actor": null,
+        "cost_type": "tokens",
+        "token_type": "cache_read_input_tokens"
+      },
+      "cost": {
+        "amount": "216.0000000000",
+        "list_amount": "240.0000000000",
+        "currency": "USD",
+        "requests": null
+      }
+    },
+    {
+      "starting_at": "2026-11-10T00:00:00Z",
+      "ending_at": "2026-11-11T00:00:00Z",
+      "group": {
+        "product": "messages_api",
+        "workspace_id": "ws-ci",
+        "api_key_id": "key-ci",
+        "model": "example-model-1",
+        "service_tier": null,
+        "speed": null,
+        "actor": null,
+        "cost_type": "tokens",
+        "token_type": "output_tokens"
+      },
+      "cost": {
+        "amount": "187.3341000000",
+        "list_amount": "208.1490000000",
+        "currency": "USD",
+        "requests": null
+      }
+    },
+    {
+      "starting_at": "2026-11-10T00:00:00Z",
+      "ending_at": "2026-11-11T00:00:00Z",
+      "group": {
+        "product": "messages_api",
+        "workspace_id": "ws-ci",
+        "api_key_id": "key-ci",
+        "model": "example-model-1",
+        "service_tier": null,
+        "speed": null,
+        "actor": null,
+        "cost_type": "tokens",
+        "token_type": "uncached_input_tokens"
+      },
+      "cost": {
+        "amount": "495.3331000000",
+        "list_amount": "550.3701000000",
+        "currency": "USD",
+        "requests": null
+      }
+    },
+    {
+      "starting_at": "2026-11-10T00:00:00Z",
+      "ending_at": "2026-11-11T00:00:00Z",
+      "group": {
+        "product": "messages_api",
+        "workspace_id": "ws-ci",
+        "api_key_id": "key-ci",
+        "model": "example-model-1",
+        "service_tier": null,
+        "speed": null,
+        "actor": null,
+        "cost_type": "web_search",
+        "token_type": null
+      },
+      "cost": {
+        "amount": "9.0000000000",
+        "list_amount": "10.0000000000",
+        "currency": "USD",
+        "requests": null
+      }
+    },
+    {
+      "starting_at": "2026-11-10T00:00:00Z",
+      "ending_at": "2026-11-11T00:00:00Z",
+      "group": {
+        "product": "messages_api",
+        "workspace_id": "ws-default",
+        "api_key_id": null,
+        "model": "example-model-1",
+        "service_tier": null,
+        "speed": null,
+        "actor": null,
+        "cost_type": "tokens",
+        "token_type": "uncached_input_tokens"
+      },
+      "cost": {
+        "amount": "1234.5678000000",
+        "list_amount": "1371.7419000000",
+        "currency": "USD",
+        "requests": null
+      }
+    },
+    {
+      "starting_at": "2026-11-11T00:00:00Z",
+      "ending_at": "2026-11-12T00:00:00Z",
+      "group": {
+        "product": "messages_api",
+        "workspace_id": "ws-ci",
+        "api_key_id": "key-ci",
+        "model": "example-model-1",
+        "service_tier": null,
+        "speed": null,
+        "actor": null,
+        "cost_type": "tokens",
+        "token_type": "output_tokens"
+      },
+      "cost": {
+        "amount": "135.0000000000",
+        "list_amount": "150.0000000000",
+        "currency": "USD",
+        "requests": null
+      }
+    },
+    {
+      "starting_at": "2026-11-11T00:00:00Z",
+      "ending_at": "2026-11-12T00:00:00Z",
+      "group": {
+        "product": "messages_api",
+        "workspace_id": "ws-ci",
+        "api_key_id": "key-ci",
+        "model": "example-model-1",
+        "service_tier": null,
+        "speed": null,
+        "actor": null,
+        "cost_type": "tokens",
+        "token_type": "uncached_input_tokens"
+      },
+      "cost": {
+        "amount": "540.0000000000",
+        "list_amount": "600.0000000000",
+        "currency": "USD",
+        "requests": null
+      }
+    },
+    {
+      "starting_at": "2026-11-12T00:00:00Z",
+      "ending_at": "2026-11-13T00:00:00Z",
+      "group": {
+        "product": "messages_api",
+        "workspace_id": "ws-ci",
+        "api_key_id": "key-ci",
+        "model": "example-model-1",
+        "service_tier": null,
+        "speed": null,
+        "actor": null,
+        "cost_type": "tokens",
+        "token_type": "uncached_input_tokens"
+      },
+      "cost": {
+        "amount": "180.0001000000",
+        "list_amount": "200.0001000000",
+        "currency": "USD",
+        "requests": null
+      }
+    },
+    {
+      "starting_at": "2026-11-12T00:00:00Z",
+      "ending_at": "2026-11-13T00:00:00Z",
+      "group": {
+        "product": "messages_api",
+        "workspace_id": "ws-ci",
+        "api_key_id": "key-nightly",
+        "model": "example-model-1",
+        "service_tier": null,
+        "speed": null,
+        "actor": null,
+        "cost_type": "tokens",
+        "token_type": "uncached_input_tokens"
+      },
+      "cost": {
+        "amount": "89.9999000000",
+        "list_amount": "99.9999000000",
+        "currency": "USD",
+        "requests": null
+      }
+    },
+    {
+      "starting_at": "2026-11-13T00:00:00Z",
+      "ending_at": "2026-11-14T00:00:00Z",
+      "group": {
+        "product": "messages_api",
+        "workspace_id": "ws-ci",
+        "api_key_id": "key-ci",
+        "model": "example-model-1",
+        "service_tier": null,
+        "speed": null,
+        "actor": null,
+        "cost_type": "tokens",
+        "token_type": "uncached_input_tokens"
+      },
+      "cost": {
+        "amount": "0.0000000000",
+        "list_amount": "0.0000000000",
+        "currency": "USD",
+        "requests": null
+      }
+    }
+  ],
+  "has_more": false,
+  "next_page": null,
+  "data_refreshed_at": "2026-12-01T06:00:00Z"
+}

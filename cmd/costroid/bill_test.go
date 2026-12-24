@@ -113,6 +113,10 @@ type billedOrganization struct {
 	status int
 	cents  string
 	asked  int
+	// teams is what standard input holds.
+	teams string
+	// wanted counts the questions that asked for people.
+	wanted int
 }
 
 func (o *billedOrganization) Do(request *http.Request) (*http.Response, error) {
@@ -130,15 +134,25 @@ func (o *billedOrganization) Do(request *http.Request) (*http.Response, error) {
 		if err != nil {
 			return nil, err
 		}
-		row := fmt.Sprintf(`{"starting_at":%q,"ending_at":%q,"group":{"workspace_id":null,"api_key_id":"key-1","model":null,"service_tier":null,"speed":null,"cost_type":"code_execution","token_type":null},"cost":{"amount":%q,"list_amount":%q,"currency":"USD"}}`,
-			from, first.AddDate(0, 0, 1).Format(time.RFC3339), o.cents, o.cents)
+		// Its second answer names the product and, where people are asked for,
+		// the one person who ran everything.
+		by := `"service_tier":null,"speed":null`
+		if groups := request.URL.Query()["group_by[]"]; slices.Contains(groups, "product") {
+			by = `"product":"claude_code","actor":null`
+			if slices.Contains(groups, "actor") {
+				o.wanted++
+				by = `"product":"claude_code","actor":{"type":"user_actor","user_id":"user_01","name":"Ada Byron","email_address":"ada.byron@example.com"}`
+			}
+		}
+		row := fmt.Sprintf(`{"starting_at":%q,"ending_at":%q,"group":{"workspace_id":null,"api_key_id":"key-1","model":null,%s,"cost_type":"code_execution","token_type":null},"cost":{"amount":%q,"list_amount":%q,"currency":"USD"}}`,
+			from, first.AddDate(0, 0, 1).Format(time.RFC3339), by, o.cents, o.cents)
 		body = strings.Replace(body, `[]`, `[`+row+`]`, 1)
 	}
 	return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body))}, nil
 }
 
 // bring runs the command against the stub, and fails the test when a secret
-// is anywhere but in the one header that carries it.
+// is anywhere but in the one header that carries it, or a person anywhere.
 func (s *providerBillPlatform) bring(t *testing.T, organization *billedOrganization, extra map[string]string, args ...string) (int, string) {
 	t.Helper()
 	values := map[string]string{anthropicKeyVariable: sentinelKey + "\n", platformVariable: s.server.URL, platformTokenVariable: testIntegrationToken}
@@ -156,15 +170,18 @@ func (s *providerBillPlatform) bring(t *testing.T, organization *billedOrganizat
 	code := billThrough(t.Context(), append([]string{"anthropic", "--account-id", "org-1", "--account-name", "Example Inc"}, args...), billWorld{
 		getenv: func(name string) string { return values[name] }, client: organization, waits: []time.Duration{0},
 		now: func() time.Time { return now }, platform: s.server.Client(), pace: testPace,
-	}, stdio{stdout: &stdout, stderr: &stderr})
-	for _, secret := range []string{testIntegrationToken, sentinelKey} {
+	}, stdio{stdin: strings.NewReader(organization.teams), stdout: &stdout, stderr: &stderr})
+	for _, secret := range []string{testIntegrationToken, sentinelKey, "Ada", "ada", "user_01"} {
 		if strings.Contains(stdout.String()+stderr.String(), secret) {
 			t.Errorf("the output holds a secret: %s%s", stdout.String(), stderr.String())
 		}
 	}
 	for _, request := range s.seen {
-		if held := fmt.Sprint(request.path, request.header, string(request.body)); strings.Contains(held, sentinelKey) {
-			t.Errorf("a request to the platform holds the admin key: %s", held)
+		held := fmt.Sprint(request.path, request.header, string(request.body))
+		for _, secret := range []string{sentinelKey, "Ada", "ada", "user_01"} {
+			if strings.Contains(held, secret) {
+				t.Errorf("a request to the platform holds %s: %s", secret, held)
+			}
 		}
 	}
 	return code, stderr.String()
@@ -259,6 +276,59 @@ func TestARunThatFailsSaysWhyInItsLogAndOnThePlatform(t *testing.T) {
 	}
 }
 
+func TestTheTeamsGoWithTheBillAndThePeopleDoNot(t *testing.T) {
+	const teams = "address,team\nada.byron@example.com,Web\n"
+	stub := newProviderBillPlatform(t)
+	stub.held["2026-12"] = "counted"
+	organization := &billedOrganization{teams: teams}
+	code, said := stub.bring(t, organization, nil, "--teams", "-", "--team-tag", "squad")
+	if want := "costroid: 1 team in standard input has one person: whoever sees such a team's cost sees what one person cost\n"; code != 0 || !strings.HasPrefix(said, want) {
+		t.Errorf("exit %d, want 0 and %q: %s", code, want, said)
+	}
+	at := slices.IndexFunc(stub.seen, func(request seenRequest) bool { return request.method == http.MethodPut })
+	if body := string(stub.seen[at].body); !strings.Contains(body, `,"{""squad"":""Web"",""anthropic/product"":""claude_code""}",code_execution`) {
+		t.Errorf("the row carries no team: %s", body)
+	}
+
+	stub = newProviderBillPlatform(t)
+	stub.held["2026-12"] = "counted"
+	organization = &billedOrganization{teams: "address,team\nleft@example.com,Web\nalso@example.com,Web\n"}
+	code, said = stub.bring(t, organization, nil, "--teams", "-")
+	if want := "costroid: 2027-01: 1 person has no team in the file, so that part of the bill names none\n"; code != 0 || !strings.Contains(said, want) {
+		t.Errorf("exit %d, want 0 and %q: %s", code, want, said)
+	}
+
+	organization = &billedOrganization{}
+	if code, said = stub.bring(t, organization, nil); code != 0 || organization.wanted != 0 {
+		t.Errorf("exit %d and people were asked for %d times with no file of teams: %s", code, organization.wanted, said)
+	}
+}
+
+func TestABillIsNotBroughtWithoutTheTeamsItWasAskedFor(t *testing.T) {
+	folder := t.TempDir()
+	for _, test := range []struct{ name, file, says string }{
+		{"no such file", "", "no such file or directory"},
+		{"an address twice", "address,team\nada.byron@example.com,Web\nada.byron@example.com,Data\n", "line 3 names a person whom line 2 names already"},
+		{"a person's name for a team", "address,team\nada.byron@example.com,Ada Byron\n", "line 2 of the file of teams has a person's name where the team stands"},
+	} {
+		path := filepath.Join(folder, "teams.csv")
+		if test.file != "" {
+			if err := os.WriteFile(path, []byte(test.file), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		stub := newProviderBillPlatform(t)
+		stub.held["2026-12"] = "counted"
+		code, said := stub.bring(t, &billedOrganization{}, nil, "--teams", path)
+		if code != exitRejected || !strings.Contains(said, test.says) || len(stub.sent()) != 0 {
+			t.Errorf("%s: exit %d after %v, want 1, nothing sent and %q: %s", test.name, code, stub.sent(), test.says, said)
+		}
+		if got := stub.lastRun(t); got != "failed bill_refused <nil> "+billRunNow {
+			t.Errorf("%s: the run says %q", test.name, got)
+		}
+	}
+}
+
 func TestATokenThatEndedIsSaidBeforeTheProviderIsAsked(t *testing.T) {
 	for name, test := range map[string]struct {
 		refuse turn
@@ -335,6 +405,10 @@ func TestBillRefusesACommandLineThatIsWrong(t *testing.T) {
 		append([]string{"anthropic", "--source", "openai"}, account...),
 		append([]string{"anthropic", "--source", "anthropic-Research"}, account...),
 		append([]string{"anthropic", "again"}, account...),
+		append([]string{"openai", "--teams", "teams.csv"}, account...),
+		append([]string{"anthropic", "--teams", ""}, account...),
+		append([]string{"anthropic", "--team-tag", "squad"}, account...),
+		append([]string{"anthropic", "--teams", "teams.csv", "--team-tag", "anthropic/product"}, account...),
 	} {
 		var stdout, stderr bytes.Buffer
 		if code := billThrough(t.Context(), args, billWorld{}, stdio{stdout: &stdout, stderr: &stderr}); code != cli.ExitUsage {

@@ -79,7 +79,7 @@ func TestTheSampleAnswersGiveTheBytesOfTheSampleFiles(t *testing.T) {
 		bodies   map[string][]string
 	}{
 		{anthropic, Account{"11111111-2222-4333-8444-555555555555", "Costroid Fixture AI Org"}, "2026-11", "2026-11-30", map[string][]string{
-			anthropicCostPath:       {"anthropic/cost-1.json", "anthropic/cost-2.json"},
+			anthropicCostPath:       {"anthropic/cost-1.json", "anthropic/cost-2.json", "anthropic/products-1.json"},
 			anthropicUsagePath:      {"anthropic/usage-1.json"},
 			anthropicWorkspacesPath: {"anthropic/workspaces-1.json"},
 		}},
@@ -155,7 +155,7 @@ func readAnalytics(t *testing.T, now, stamp string, rows ...string) (Bill, *answ
 	t.Helper()
 	client := &answers{bodies: map[string][]string{
 		anthropicUsagePath:      {analyticsBody(stamp)},
-		anthropicCostPath:       {analyticsBody(stamp, rows...)},
+		anthropicCostPath:       {analyticsBody(stamp, rows...), analyticsBody("null")},
 		anthropicWorkspacesPath: {workspacesBody},
 	}}
 	bill, err := reader(anthropic, client).Read(t.Context(), MonthOf(at(t, "2027-01-01T00:00:00Z")), at(t, now))

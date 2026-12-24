@@ -62,7 +62,11 @@ jobs:
           # Console shows them under Settings.
           ACCOUNT_ID: ""
           ACCOUNT_NAME: ""
-        run: costroid bill anthropic --account-id "$ACCOUNT_ID" --account-name "$ACCOUNT_NAME"
+          # Who is in which team, as a CSV file with the columns address and team.
+          # Leave the secret out, and the bill is not split by team.
+          # https://docs.costroid.com/bill#split-anthropics-bill-by-team
+          TEAMS: ${{ secrets.COSTROID_BILLS_TEAMS }}
+        run: printf '%s' "$TEAMS" | costroid bill anthropic --account-id "$ACCOUNT_ID" --account-name "$ACCOUNT_NAME" ${TEAMS:+--teams -}
 
   openai:
     if: >-

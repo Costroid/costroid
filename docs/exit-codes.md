@@ -69,7 +69,7 @@ With `--pull-request`, on [any other build system](other-build-systems.md#what-t
 | `costroid connect` | yes | the platform refused | yes |  |  |  | yes |
 | `costroid emit-otlp` | yes | the endpoint refused spans | yes |  |  |  | yes |
 | `costroid prices` | yes | `verify`: a shard or the signature does not match, or the bundle has an older layout; `lookup`: no one price matches, or the bundle has an older layout | yes |  |  |  | yes |
-| `costroid bill` | yes | the provider refused the key, its answer is no exact bill, or Costroid Platform refused | yes |  |  |  | yes |
+| `costroid bill` | yes | the provider refused the key, its answer is no exact bill, the file of teams could not be read, or Costroid Platform refused | yes |  |  |  | yes |
 | `costroid units` | yes | Costroid Platform refused the token or a day | yes |  |  |  | yes |
 | `costroid reconcile` | yes | a token miss or a price miss | yes |  |  |  | yes |
 | `costroid serve` | yes |  | yes |  |  |  | yes |

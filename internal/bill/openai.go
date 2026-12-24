@@ -100,7 +100,7 @@ var quantityUnits = map[string]struct {
 
 var currencyCode = regexp.MustCompile(`^[A-Za-z]{3}$`)
 
-func readOpenAI(ctx context.Context, r *Reader, month Month, until time.Time) ([]charge, time.Time, error) {
+func readOpenAI(ctx context.Context, r *Reader, month Month, until time.Time) (answer, error) {
 	var charges []charge
 	var through time.Time
 	days := map[time.Time]bool{}
@@ -139,14 +139,14 @@ func readOpenAI(ctx context.Context, r *Reader, month Month, until time.Time) ([
 		return next(*answer.HasMore.value, answer.NextPage)
 	})
 	if err != nil {
-		return nil, time.Time{}, err
+		return answer{}, err
 	}
 	for i := range charges {
 		if err := r.nameProject(ctx, &charges[i]); err != nil {
-			return nil, time.Time{}, err
+			return answer{}, err
 		}
 	}
-	return charges, through, nil
+	return answer{charges: charges, through: through}, nil
 }
 
 func (c costResult) charge(day time.Time) (charge, error) {

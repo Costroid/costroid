@@ -23,10 +23,12 @@ const (
 
 var anthropic = &Provider{
 	Name: "anthropic", Title: "Anthropic", Variable: "ANTHROPIC_ADMIN_KEY",
-	service:   "Claude API",
-	authorize: adminapi.Anthropic,
+	NamesPeople: true,
+	service:     "Claude API",
+	authorize:   adminapi.Anthropic,
 	columns: withColumns(
 		skuPriceDetails,
+		column{"Tags", func(_ *page, c *charge) string { return c.tags }},
 		column{"x_CostType", func(_ *page, c *charge) string { return c.costType }},
 	),
 	first: Month{time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)},
@@ -77,11 +79,21 @@ type analyticsCost struct {
 		CostType  stated[string] `json:"cost_type"`
 		TokenType stated[string] `json:"token_type"`
 	} `json:"group"`
-	Cost struct {
-		Amount     stated[string] `json:"amount"`
-		ListAmount stated[string] `json:"list_amount"`
-		Currency   stated[string] `json:"currency"`
-	} `json:"cost"`
+	Cost analyticsAmount `json:"cost"`
+}
+
+type analyticsAmount struct {
+	Amount     stated[string] `json:"amount"`
+	ListAmount stated[string] `json:"list_amount"`
+	Currency   stated[string] `json:"currency"`
+}
+
+// units are the amount after discounts and the amount at the list price, in
+// units of the currency. Anthropic states both in its hundredths.
+func (a analyticsAmount) units() (billed, list string, ok bool) {
+	billed, billedOK := shiftLeft(a.Amount.or(""), 2)
+	list, listOK := shiftLeft(a.ListAmount.or(""), 2)
+	return billed, list, billedOK && listOK && a.Currency.has()
 }
 
 type analyticsUsage struct {
@@ -148,12 +160,12 @@ func (s analyticsSpan) holds(from, until time.Time) bool {
 	return from.Equal(from.UTC().Truncate(24*time.Hour)) && until.Equal(from.Add(24*time.Hour)) && !from.Before(s.from) && !until.After(s.until)
 }
 
-func (s analyticsSpan) query(more ...string) url.Values {
+func (s analyticsSpan) query(dimensions []string, more ...string) url.Values {
 	return url.Values{
 		"starting_at":       {s.from.Format(midnight)},
 		"ending_at":         {s.until.Format(midnight)},
 		"time_bucket_width": {"1d"},
-		"group_by[]":        slices.Concat(analyticsDimensions, more),
+		"group_by[]":        slices.Concat(dimensions, more),
 		"limit":             {strconv.Itoa(anthropicPageSize)},
 		"order_by":          {"time"},
 		"order":             {"asc"},
@@ -191,11 +203,11 @@ func analytics[T any](ctx context.Context, r *Reader, address string, query url.
 	return whole, err
 }
 
-func readAnthropic(ctx context.Context, r *Reader, month Month, until time.Time) ([]charge, time.Time, error) {
+func readAnthropic(ctx context.Context, r *Reader, month Month, until time.Time) (answer, error) {
 	span := analyticsSpan{month.start, until}
 	usage := map[groupKey]counted{}
 	var costs []analyticsCost
-	wholeUsage, err := analytics(ctx, r, adminapi.AnthropicUsage, span.query(), func(row analyticsUsage) error {
+	wholeUsage, err := analytics(ctx, r, adminapi.AnthropicUsage, span.query(analyticsDimensions), func(row analyticsUsage) error {
 		key := row.Group.key(row.StartingAt.UTC())
 		if _, twice := usage[key]; twice || !row.Group.whole() || !span.holds(row.StartingAt, row.EndingAt) {
 			return notRead("Anthropic's usage answer holds a row twice, or one that is no day of the month")
@@ -205,9 +217,9 @@ func readAnthropic(ctx context.Context, r *Reader, month Month, until time.Time)
 		return err
 	})
 	if err != nil {
-		return nil, time.Time{}, err
+		return answer{}, err
 	}
-	wholeCost, err := analytics(ctx, r, adminapi.AnthropicCost, span.query("cost_type", "token_type"), func(row analyticsCost) error {
+	wholeCost, err := analytics(ctx, r, adminapi.AnthropicCost, span.query(analyticsDimensions, "cost_type", "token_type"), func(row analyticsCost) error {
 		if !row.Group.whole() || !span.holds(row.StartingAt, row.EndingAt) {
 			return notRead("Anthropic's cost answer holds a row that is no day of the month")
 		}
@@ -215,7 +227,7 @@ func readAnthropic(ctx context.Context, r *Reader, month Month, until time.Time)
 		return nil
 	})
 	if err != nil || wholeCost.IsZero() {
-		return nil, time.Time{}, err
+		return answer{}, err
 	}
 	// The day the figures were last whole at is not whole itself.
 	if wholeUsage.IsZero() || wholeCost.Before(wholeUsage) {
@@ -225,30 +237,47 @@ func readAnthropic(ctx context.Context, r *Reader, month Month, until time.Time)
 		until = whole
 	}
 	if !until.After(month.start) {
-		return nil, time.Time{}, nil
+		return answer{}, nil
 	}
-	charges, err := r.anthropicCharges(ctx, costs, usage, until)
-	return charges, until.AddDate(0, 0, -1), err
+	through := until.AddDate(0, 0, -1)
+	keyed, err := r.anthropicCharges(ctx, costs, usage, until)
+	if err != nil || len(keyed) == 0 {
+		return answer{through: through}, err
+	}
+	of, err := r.shares(ctx, span)
+	if err != nil {
+		return answer{}, err
+	}
+	read := answer{through: through}
+	if r.Teams != nil {
+		if read.withoutTeam, err = r.Teams.hold(of.people); err != nil {
+			return answer{}, err
+		}
+	}
+	read.charges, read.apart = r.tagged(keyed, of)
+	return read, nil
 }
 
-func (r *Reader) anthropicCharges(ctx context.Context, costs []analyticsCost, usage map[groupKey]counted, until time.Time) ([]charge, error) {
+func (r *Reader) anthropicCharges(ctx context.Context, costs []analyticsCost, usage map[groupKey]counted, until time.Time) ([]keyedCharge, error) {
 	type costKey struct {
-		groupKey
-		costType, tokenType, currency string
+		sharedKey
+		tier, speed string
 	}
 	seen := map[costKey]bool{}
-	var charges []charge
+	var charges []keyedCharge
 	for _, cost := range costs {
 		charge, err := cost.charge(usage)
 		if err != nil {
 			return nil, err
 		}
-		key := costKey{cost.Group.key(charge.day), charge.costType, cost.Group.TokenType.or(""), charge.currency}
+		group, tier := cost.Group.key(charge.day), cost.Group.Tier.or("")
+		shared := sharedKey{charge.day, group.workspace, group.apiKey, group.model, charge.costType, cost.Group.TokenType.or(""), charge.currency}
+		key := costKey{shared, tier, group.speed}
 		if seen[key] {
 			return nil, notRead("Anthropic's cost answer holds a row twice")
 		}
 		seen[key] = true
-		if !charge.day.Before(until) || charge.free(cost.Group.Tier.or("")) {
+		if !charge.day.Before(until) || charge.free(tier) {
 			continue
 		}
 		if charge.subAccount != "" {
@@ -256,7 +285,7 @@ func (r *Reader) anthropicCharges(ctx context.Context, costs []analyticsCost, us
 				return nil, err
 			}
 		}
-		charges = append(charges, charge)
+		charges = append(charges, keyedCharge{charge, shared, tier == tierBatch})
 	}
 	return charges, nil
 }
@@ -279,9 +308,8 @@ func (c analyticsCost) charge(usage map[groupKey]counted) (charge, error) {
 	case !c.Group.TokenType.present, (costType == costTokens) != known, known && !c.Group.Model.has(), !c.Cost.Currency.has():
 		return charge{}, notRead("Anthropic's cost answer holds a row this release does not read")
 	}
-	billed, billedOK := shiftLeft(c.Cost.Amount.or(""), 2)
-	list, listOK := shiftLeft(c.Cost.ListAmount.or(""), 2)
-	if !billedOK || !listOK {
+	billed, list, stated := c.Cost.units()
+	if !stated {
 		return charge{}, notRead("Anthropic's cost answer states an amount that is no plain decimal of cents")
 	}
 	model, tier, speed := c.Group.Model.or(""), c.Group.Tier, c.Group.Speed
@@ -299,16 +327,32 @@ func (c analyticsCost) charge(usage map[groupKey]counted) (charge, error) {
 	}
 	of.description = described(c.Group.Model, kind, tier, speed)
 	if counts, found := usage[c.Group.key(of.day)]; found && (known || costType == costWebSearch) {
-		of.consumed = strconv.FormatInt(counts[kind], 10)
+		of.consumedUnit, of.pricedUnit = "Requests", "1000 Requests"
 		if known {
 			of.consumedUnit, of.pricedUnit = "Tokens", "1000000 Tokens"
-			of.priced, _ = shiftLeft(of.consumed, 6)
-		} else {
-			of.consumedUnit, of.pricedUnit = "Requests", "1000 Requests"
-			of.priced, _ = shiftLeft(of.consumed, 3)
 		}
+		of.count(strconv.FormatInt(counts[kind], 10))
 	}
 	return of, nil
+}
+
+// count states a whole number of tokens or requests, and the blocks of them
+// that are priced.
+func (c *charge) count(number string) {
+	block := 3
+	if c.consumedUnit == "Tokens" {
+		block = 6
+	}
+	c.consumed = number
+	c.priced, _ = shiftLeft(number, block)
+}
+
+// counted is the count, or 0 where the usage answer states none.
+func (c charge) counted() string {
+	if c.consumed == "" {
+		return "0"
+	}
+	return c.consumed
 }
 
 // described is the model and what was charged, with the tier and the speed
@@ -347,12 +391,16 @@ func objectOf(named [][2]string) string {
 		if i > 0 {
 			object = append(object, ',')
 		}
-		// A text read from strict JSON is valid UTF-8, so it always quotes.
-		object, _ = jsontext.AppendQuote(object, property[0])
-		object = append(object, ':')
-		object, _ = jsontext.AppendQuote(object, property[1])
+		object = append(object, quoted(property[0])+":"+quoted(property[1])...)
 	}
 	return string(append(object, '}'))
+}
+
+// quoted is a text as JSON. One read from strict JSON is valid UTF-8, so it
+// always quotes.
+func quoted(text string) string {
+	value, _ := jsontext.AppendQuote(nil, text)
+	return string(value)
 }
 
 // nameOf is the name of a workspace. The list is asked for once in a run, with

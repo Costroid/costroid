@@ -1,0 +1,582 @@
+{
+ "data": [
+  {
+   "starting_at": "2026-11-10T00:00:00Z",
+   "ending_at": "2026-11-11T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": null,
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "2071.1863125000",
+    "list_amount": "2301.3181250000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-10T00:00:00Z",
+   "ending_at": "2026-11-11T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": null,
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "7543.1086650000",
+    "list_amount": "8381.2318500000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-10T00:00:00Z",
+   "ending_at": "2026-11-11T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": null,
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "2903.5732500000",
+    "list_amount": "3226.1925000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-10T00:00:00Z",
+   "ending_at": "2026-11-11T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": null,
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "2567.4178500000",
+    "list_amount": "2852.6865000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-10T00:00:00Z",
+   "ending_at": "2026-11-11T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": null,
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "202.6134000000",
+    "list_amount": "225.1260000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-10T00:00:00Z",
+   "ending_at": "2026-11-11T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": null,
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "737.9125920000",
+    "list_amount": "819.9028800000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-10T00:00:00Z",
+   "ending_at": "2026-11-11T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": null,
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "284.0346000000",
+    "list_amount": "315.5940000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-10T00:00:00Z",
+   "ending_at": "2026-11-11T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": null,
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "251.1583200000",
+    "list_amount": "279.0648000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-10T00:00:00Z",
+   "ending_at": "2026-11-11T00:00:00Z",
+   "group": {
+    "product": "message_batches_api",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-prod",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": null,
+    "api_key_id": "key-search",
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "28.1368125000",
+    "list_amount": "31.2631250000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-10T00:00:00Z",
+   "ending_at": "2026-11-11T00:00:00Z",
+   "group": {
+    "product": "message_batches_api",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-prod",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": null,
+    "api_key_id": "key-search",
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "409.5007650000",
+    "list_amount": "455.0008500000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-10T00:00:00Z",
+   "ending_at": "2026-11-11T00:00:00Z",
+   "group": {
+    "product": "message_batches_api",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-prod",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": null,
+    "api_key_id": "key-search",
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "198.0157500000",
+    "list_amount": "220.0175000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-10T00:00:00Z",
+   "ending_at": "2026-11-11T00:00:00Z",
+   "group": {
+    "product": "message_batches_api",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-prod",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": null,
+    "api_key_id": "key-search",
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "184.5013500000",
+    "list_amount": "205.0015000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-10T00:00:00Z",
+   "ending_at": "2026-11-11T00:00:00Z",
+   "group": {
+    "product": "messages_api",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-prod",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": null,
+    "api_key_id": "key-search",
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "56.2736250000",
+    "list_amount": "62.5262500000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-10T00:00:00Z",
+   "ending_at": "2026-11-11T00:00:00Z",
+   "group": {
+    "product": "messages_api",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-prod",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": null,
+    "api_key_id": "key-search",
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "819.0015300000",
+    "list_amount": "910.0017000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-10T00:00:00Z",
+   "ending_at": "2026-11-11T00:00:00Z",
+   "group": {
+    "product": "messages_api",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-prod",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": null,
+    "api_key_id": "key-search",
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "396.0315000000",
+    "list_amount": "440.0350000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-10T00:00:00Z",
+   "ending_at": "2026-11-11T00:00:00Z",
+   "group": {
+    "product": "messages_api",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-prod",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": null,
+    "api_key_id": "key-search",
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "369.0027000000",
+    "list_amount": "410.0030000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-10T00:00:00Z",
+   "ending_at": "2026-11-11T00:00:00Z",
+   "group": {
+    "product": "messages_api",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-prod",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": null,
+    "api_key_id": "key-triage",
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "2700.2475000000",
+    "list_amount": "3000.2750000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": null,
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "4142.3248125000",
+    "list_amount": "4602.5831250000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": null,
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "15086.2135050000",
+    "list_amount": "16762.4594500000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": null,
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "5806.9552500000",
+    "list_amount": "6452.1725000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "claude_code",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-1",
+    "actor": null,
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "5134.7974500000",
+    "list_amount": "5705.3305000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": null,
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_creation.ephemeral_5m_input_tokens"
+   },
+   "cost": {
+    "amount": "405.2247750000",
+    "list_amount": "450.2497500000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": null,
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "cache_read_input_tokens"
+   },
+   "cost": {
+    "amount": "1475.8250220000",
+    "list_amount": "1639.8055800000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": null,
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "output_tokens"
+   },
+   "cost": {
+    "amount": "568.0611000000",
+    "list_amount": "631.1790000000",
+    "currency": "USD",
+    "requests": null
+   }
+  },
+  {
+   "starting_at": "2026-11-11T00:00:00Z",
+   "ending_at": "2026-11-12T00:00:00Z",
+   "group": {
+    "product": "cowork",
+    "context_window": null,
+    "inference_geo": null,
+    "workspace_id": "ws-code",
+    "service_tier": null,
+    "speed": null,
+    "model": "example-model-2",
+    "actor": null,
+    "api_key_id": null,
+    "cost_type": "tokens",
+    "token_type": "uncached_input_tokens"
+   },
+   "cost": {
+    "amount": "502.3150200000",
+    "list_amount": "558.1278000000",
+    "currency": "USD",
+    "requests": null
+   }
+  }
+ ],
+ "has_more": true,
+ "data_refreshed_at": "2026-12-01T06:00:00Z",
+ "next_page": "page_2"
+}

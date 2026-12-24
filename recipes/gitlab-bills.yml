@@ -116,7 +116,10 @@ costroid:bill-anthropic:
     ACCOUNT_ID: ""
     ACCOUNT_NAME: ""
   script:
-    - costroid bill anthropic --account-id "$ACCOUNT_ID" --account-name "$ACCOUNT_NAME"
+    # COSTROID_BILLS_TEAMS is a CI/CD variable of the type File: who is in which
+    # team, as a CSV file with the columns address and team. Leave it out, and the
+    # bill is not split by team. https://docs.costroid.com/bill#split-anthropics-bill-by-team
+    - costroid bill anthropic --account-id "$ACCOUNT_ID" --account-name "$ACCOUNT_NAME" ${COSTROID_BILLS_TEAMS:+--teams "$COSTROID_BILLS_TEAMS"}
 
 costroid:bill-openai:
   extends: .costroid-bills

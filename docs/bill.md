@@ -84,6 +84,52 @@ No Azure agent has run this recipe yet. Its commands ran on Ubuntu 24.04 on 2026
 
 The image runs as a CronJob on Kubernetes in the same way, with the file's three values from a Secret.
 
+## Split Anthropic's bill by team
+
+Every row of Anthropic's bill carries the product it is of in the tag `anthropic/product`: `claude_code`, `messages_api` and Anthropic's other words. The team is yours to say. Write a CSV file with a line for each person:
+
+```csv
+address,team
+ada@example.com,Payments
+bo@example.com,Search
+```
+
+Then name it in the command:
+
+```sh
+costroid bill anthropic --account-id ORGANIZATION_ID --account-name "Example Inc" --teams teams.csv
+```
+
+The command now also asks Anthropic what each person cost, and each row carries the team of whoever ran it up in the tag `team`. Where your cloud bills use another tag for the team, give its name with `--team-tag`, such as `--team-tag cost-center`. One report then shows a team's cloud and its AI together.
+
+- **The people stay with the job.** A name, an address or an id of a person is in no file the command writes, in no line of its log and in no request to Costroid Platform. A team that is called as a person is, or holds an address, is refused.
+- **A team of one person is that person's cost.** Whoever may see the team's cost sees it. The log says how many such teams the file has.
+- **The amounts stay Anthropic's.** A row that several teams share is divided by what each of them cost, and the parts add up to it exactly.
+- **Some cost has no team:** that of a person the file leaves out, of an API key that is no person's, and of a service account. The log says how many people the file leaves out.
+- **Some rows can have no tag at all.** Anthropic answers the two questions one after the other. Where its figures changed in between, the row stays whole and the next run asks again.
+- Where your company pays for Claude Enterprise by seat, Anthropic's report holds only the use beyond the seats. The price of the seats is not in it.
+
+An address is matched whatever its case. Whoever Anthropic states without an address stands in the file by the id. A semicolon between the columns is read too, as a spreadsheet writes it in much of Europe. **Save this list** on Costroid Platform's Uploads page writes the file with everyone who cost something.
+
+A file that cannot be read ends the run, and the bill that Costroid Platform holds stays. A bill without the teams would take its place.
+
+Each run writes the teams of the file on this month and the one before. Someone who changes teams takes the cost of both months along.
+
+Where the file goes:
+
+- **GitHub.** Add its text as the secret `COSTROID_BILLS_TEAMS` to the environment `costroid-bills`. The recipe hands it to the command. A secret holds up to 48 KB ([Secrets reference](https://docs.github.com/en/actions/reference/security/secrets), read 2026-12-24), which is about a thousand people.
+- **GitLab.** Add the variable `COSTROID_BILLS_TEAMS` with the type **File**. Tick **Protect variable** and enter `costroid-bills` under **Environments**. GitLab masks no value of several lines, and the job prints none of it. A value typed on the page holds up to 10,000 characters ([CI/CD variables](https://docs.gitlab.com/ci/variables/), read 2026-12-24).
+- **Azure DevOps.** Upload it under **Pipelines**, **Library**, **Secure files** as `teams.csv`. Under **Approvals and checks** add the same **Branch control** as on the variable group. Then put this step before **Bring the bill**, and add `--teams "$(teams.secureFilePath)"` to the command ([Secure files](https://learn.microsoft.com/en-us/azure/devops/pipelines/library/secure-files?view=azure-devops), read 2026-12-24):
+
+  ```yaml
+  - task: DownloadSecureFile@1
+    name: teams
+    inputs:
+      secureFile: teams.csv
+  ```
+
+- **A container.** Mount the file, or give it on standard input with `--teams -`.
+
 ## Which days a run brings
 
 A run brings this month and the one before, each whole up to its last whole UTC day, because a provider still changes a month's figures in the days after it. Where Costroid Platform holds neither month, the run brings the last twelve.
@@ -113,6 +159,8 @@ The log says why in one sentence, and Costroid Platform says it under **When eac
 | `did not answer, asked 4 times` | Nothing. The next run brings the same days |
 | `Costroid Platform refused the token in COSTROID_PLATFORM_TOKEN` | Issue a new token with `bills:write` and put it in the old one's place |
 | `took no more files, because a limit of the organization is reached` | Nothing. The next run sends them |
+| `the teams in ... could not be read, so no bill is brought without them` | The line that follows says which line of the file to correct |
+| `has a person's name where the team stands` | Write the name of a team on that line |
 | `Anthropic's cost answer names a kind of cost this release does not read` | Update to the newest release. If it says the same, [open an issue](https://github.com/Costroid/costroid/issues) |
 
 ## Without Costroid Platform
@@ -123,4 +171,4 @@ The log says why in one sentence, and Costroid Platform says it under **When eac
 ANTHROPIC_ADMIN_KEY=... costroid bill anthropic --account-id ORGANIZATION_ID --account-name "Example Inc" --out bills
 ```
 
-It writes one file a month, such as `bills/anthropic-2027-01-focus-1.5.csv`. A row is one cost of one UTC day: a workspace or project, an API key, a model and a kind of token. `SkuPriceDetails` names the model as `ModelId`, and the kind of token as `TokenDirection` and `TokenCacheAction`, so a cache rate can be read from the file. `BilledCost` is what the provider bills after discounts, and `ListCost` its list price. OpenAI states no list price for a day before 2026-12-17, and `ListCost` then repeats the billed amount, as FOCUS asks.
+It writes one file a month, such as `bills/anthropic-2027-01-focus-1.5.csv`. A row is one cost of one UTC day: a workspace or project, an API key, a model and a kind of token. `SkuPriceDetails` names the model as `ModelId`, and the kind of token as `TokenDirection` and `TokenCacheAction`, so a cache rate can be read from the file. `Tags` holds the product and, with `--teams`, the team. `BilledCost` is what the provider bills after discounts, and `ListCost` its list price. OpenAI states no list price for a day before 2026-12-17, and `ListCost` then repeats the billed amount, as FOCUS asks.

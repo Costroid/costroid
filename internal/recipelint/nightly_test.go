@@ -145,7 +145,7 @@ func TestEveryNightlyRecipeAsksTheSameQuestion(t *testing.T) {
 	for file, wants := range map[string][]string{
 		"gitlab-units.yml": {query, `costroid units send --metric "$METRIC" --counts orders.csv --names "$NAMES"`},
 		"azure-units.yml":  {query, `costroid units send --metric "$METRIC" --counts orders.csv --names "$NAMES"`},
-		"gitlab-bills.yml": {`costroid bill anthropic --account-id "$ACCOUNT_ID" --account-name "$ACCOUNT_NAME"`, `costroid bill openai --account-id "$ACCOUNT_ID" --account-name "$ACCOUNT_NAME"`},
+		"gitlab-bills.yml": {`costroid bill anthropic --account-id "$ACCOUNT_ID" --account-name "$ACCOUNT_NAME" ${COSTROID_BILLS_TEAMS:+--teams "$COSTROID_BILLS_TEAMS"}`, `costroid bill openai --account-id "$ACCOUNT_ID" --account-name "$ACCOUNT_NAME"`},
 		"azure-bills.yml":  {`costroid bill anthropic --account-id "$ACCOUNT_ID" --account-name "$ACCOUNT_NAME"`, `costroid bill openai --account-id "$ACCOUNT_ID" --account-name "$ACCOUNT_NAME"`},
 	} {
 		text := squeeze(read(t, filepath.Join(recipesDir, file)))

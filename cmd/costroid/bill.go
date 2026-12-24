@@ -35,7 +35,9 @@ const (
 	billMonths      = 12
 	billMonthsAfter = 2
 	billFileMode    = 0o644
-	billFolderMode  = 0o755
+	// maxTeamsFile holds a line for each of some hundred thousand people.
+	maxTeamsFile   = 8 << 20
+	billFolderMode = 0o755
 )
 
 // billWaits are how long a run waits before it asks a provider again.
@@ -51,6 +53,9 @@ type billFlags struct {
 	account bill.Account
 	// out is the folder the files are written to in place of being sent.
 	out string
+	// teams is the file of who is in which team, or a dash for standard
+	// input, and teamTag the tag that carries the team.
+	teams, teamTag string
 }
 
 // billWorld is what a run reads and reaches: the environment, the provider's
@@ -85,6 +90,8 @@ func parseBill(args []string, stdout, stderr io.Writer) (billFlags, error) {
 	set.StringVar(&flags.account.Name, "account-name", "", "the billing account's name, which every row names")
 	set.StringVar(&flags.source, "source", "", "the name Costroid Platform keeps the bill under, when it is not the provider's")
 	set.StringVar(&flags.out, "out", "", "a folder to write the files to, in place of sending them")
+	set.StringVar(&flags.teams, "teams", "", "the file of who is in which team, or - for standard input")
+	set.StringVar(&flags.teamTag, "team-tag", bill.DefaultTeamTag, "the tag that carries the team")
 	if err := parseFlags(set, args, billHelp, stdout, stderr); err != nil {
 		return billFlags{}, err
 	}
@@ -92,6 +99,9 @@ func parseBill(args []string, stdout, stderr io.Writer) (billFlags, error) {
 		return billFlags{}, fmt.Errorf("bill needs a provider before its flags: %s", strings.Join(names, " or "))
 	}
 	if err := flags.account.Check(); err != nil {
+		return billFlags{}, err
+	}
+	if err := flags.checkTeams(set); err != nil {
 		return billFlags{}, err
 	}
 	if flags.source == "" {
@@ -103,6 +113,24 @@ func parseBill(args []string, stdout, stderr io.Writer) (billFlags, error) {
 	return flags, nil
 }
 
+// checkTeams refuses teams where no answer names a person, and a tag that
+// carries nothing.
+func (f billFlags) checkTeams(set *flag.FlagSet) error {
+	given := map[string]bool{}
+	set.Visit(func(one *flag.Flag) { given[one.Name] = true })
+	switch {
+	case !given["teams"] && given["team-tag"]:
+		return errors.New("--team-tag names the tag for the teams of --teams, which is not given")
+	case !given["teams"]:
+		return nil
+	case !f.provider.NamesPeople:
+		return fmt.Errorf("--teams is for costroid bill anthropic: %s's costs name no person", f.provider.Title)
+	case f.teams == "":
+		return errors.New("--teams names the file of who is in which team, or - for standard input, and it is empty")
+	}
+	return bill.CheckTeamTag(f.teamTag)
+}
+
 func billThrough(ctx context.Context, args []string, world billWorld, std stdio) int {
 	flags, err := parseBill(args, std.stdout, std.stderr)
 	if errors.Is(err, flag.ErrHelp) {
@@ -111,7 +139,7 @@ func billThrough(ctx context.Context, args []string, world billWorld, std stdio)
 	if err != nil {
 		return cli.Fail(std.stderr, cli.Mistaken("bill", err))
 	}
-	run := &billRun{flags: flags, world: world, stderr: std.stderr}
+	run := &billRun{flags: flags, world: world, stdin: std.stdin, stderr: std.stderr}
 	run.reader = &bill.Reader{
 		Provider: flags.provider, Account: flags.account, Client: world.client, Waits: world.waits,
 		// A secret pasted with its line end is the same key.
@@ -129,6 +157,7 @@ type billRun struct {
 	world  billWorld
 	reader *bill.Reader
 	target platform
+	stdin  io.Reader
 	stderr io.Writer
 
 	// failure is the first thing that went wrong.
@@ -150,6 +179,32 @@ func (r *billRun) failed(err error) {
 func (r *billRun) keyMissing() error {
 	provider := r.flags.provider
 	return &bill.Failure{Reason: bill.KeyMissing, Say: fmt.Sprintf("%s is not set, and %s answers its costs to an admin key alone", provider.Variable, provider.Title)}
+}
+
+// readTeams reads who is in which team. A file that cannot be read ends the
+// run: a bill without the teams would take the place of the one with them.
+func (r *billRun) readTeams() error {
+	path, name := r.flags.teams, r.flags.teams
+	if path == "" {
+		return nil
+	}
+	if path == standardInput {
+		name = standardInputName
+	}
+	data, err := readNamed(path, io.LimitReader(r.stdin, maxTeamsFile+1))
+	if err == nil && len(data) > maxTeamsFile {
+		err = fmt.Errorf("it is larger than %d MiB", maxTeamsFile>>20)
+	}
+	if err == nil {
+		r.reader.Teams, err = bill.ReadTeams(data, r.flags.teamTag)
+	}
+	if err != nil {
+		return &bill.Failure{Reason: bill.Refused, Say: fmt.Sprintf("the teams in %s could not be read, so no bill is brought without them: %v", name, err)}
+	}
+	if ones := r.reader.Teams.OfOne(); ones > 0 {
+		cli.Say(r.stderr, "costroid: %d %s in %s %s one person: whoever sees such a team's cost sees what one person cost\n", ones, plural("team", ones), name, has(ones))
+	}
+	return nil
 }
 
 // months are the count months up to the running one that the provider still
@@ -174,6 +229,10 @@ func (r *billRun) each(ctx context.Context, months []bill.Month, use func(bill.B
 		r.failed(r.keyMissing())
 		return
 	}
+	if err := r.readTeams(); err != nil {
+		r.failed(err)
+		return
+	}
 	for _, month := range months {
 		read, err := r.reader.Read(ctx, month, r.world.now())
 		if err != nil {
@@ -191,10 +250,25 @@ func (r *billRun) each(ctx context.Context, months []bill.Month, use func(bill.B
 			cli.Say(r.stderr, "costroid: %s holds no cost\n", month)
 			continue
 		}
+		r.sayTags(read)
 		if err := use(read); err != nil {
 			r.failed(err)
 			return
 		}
+	}
+}
+
+// sayTags says which rows carry no team, and names nobody.
+func (r *billRun) sayTags(read bill.Bill) {
+	if read.WithoutTeam > 0 {
+		people := "people have"
+		if read.WithoutTeam == 1 {
+			people = "person has"
+		}
+		cli.Say(r.stderr, "costroid: %s: %d %s no team in the file, so that part of the bill names none\n", read.Month, read.WithoutTeam, people)
+	}
+	if read.Apart > 0 {
+		cli.Say(r.stderr, "costroid: %s: %d %s no tag, because Anthropic's two answers do not agree on what was spent there\n", read.Month, read.Apart, plural("row", read.Apart)+" "+has(read.Apart))
 	}
 }
 
