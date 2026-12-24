@@ -21,6 +21,10 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - Where one project of several has no estimate, the comment keeps what it says of the others: the parts with no price, those that wait for a quantity in the usage file, and what the change does to the price of use. The comment could say that a change does not move the cost although it raised the price of use.
 - A change of volumes or load balancers alone says so in the first line. Hooks that Helm runs only for a chart's tests, a deletion or a rollback are not counted.
 - The comment says when an operator refuses to run fewer pods, as RabbitMQ's does. It said that the change moves the resource.
+- The comment no longer says that the estimate prices a load balancer whose class is not the cloud's own. It says that the estimate leaves it out.
+- A plan whose every resource waits for a quantity in the usage file is no longer said to hold only free resources and ones that Costroid does not price yet.
+- Where a comment withholds amounts, it no longer counts the web searches that a receipt leaves out. Their number times the public price is an amount.
+- The longest report could pass the 65,535 characters that GitHub takes. The names of usage files, the months of a bill and the last line of the infrastructure table now give way to a count.
 - `costroid doctor` no longer warns on `--values -`.
 
 ### How we checked it
