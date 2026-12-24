@@ -104,8 +104,8 @@ type Deployment struct {
 type NotPriced struct {
 	// Of is NotPricedAll or NotPricedPart, and empty where nothing is left out.
 	Of string `json:"of"`
-	// NoDefaultClass says that a claim is left out because it names no storage
-	// class, and nothing says what disk the cluster's default one makes.
+	// NoDefaultClass says that each claim left out names no storage class, and
+	// nothing says what disk the cluster's default one makes.
 	NoDefaultClass bool `json:"no_default_class,omitempty"`
 	// ConfigKey is the key of the deployment's entry in costroid.yml that cures
 	// it: ConfigRegion, ConfigDefaultClass, or empty where none does. The report's
@@ -113,10 +113,13 @@ type NotPriced struct {
 	ConfigKey string `json:"config_key,omitempty"`
 }
 
-// The values of NotPriced.
+// The values of NotPriced. A note and an object hold the first two. The third is
+// for what an earlier report asked, whose object is of a version that cannot say
+// what its estimate left out.
 const (
-	NotPricedAll  = "all"
-	NotPricedPart = "part"
+	NotPricedAll    = "all"
+	NotPricedPart   = "part"
+	NotPricedUntold = "untold"
 
 	ConfigRegion       = "region"
 	ConfigDefaultClass = "storage_classes.default"
@@ -125,10 +128,12 @@ const (
 // notHeld is NotPriced where an estimate was made of the deployment, or where
 // the one that was asked for leaves all of it out. It is the zero one otherwise.
 func (d Deployment) notHeld() NotPriced {
-	switch d.Priced {
-	case PricedApart, PricedPods:
+	switch {
+	case d.NotPriced.Of == NotPricedUntold:
+		return NotPriced{}
+	case d.Priced == PricedApart || d.Priced == PricedPods:
 		return d.NotPriced
-	case Unavailable, UnavailablePods:
+	case d.Priced == Unavailable || d.Priced == UnavailablePods:
 		if d.NotPriced.Of == NotPricedAll {
 			return d.NotPriced
 		}
@@ -474,7 +479,7 @@ func (d Deployment) Sentence() string {
 	if d.New && d.Moves() {
 		said += " There were no manifests before it to compare with, so all of it counts as new."
 	}
-	if d.NotPriced.Of != "" && (d.Priced == PricedApart || d.Priced == PricedPods) {
+	if (d.NotPriced.Of == NotPricedAll || d.NotPriced.Of == NotPricedPart) && (d.Priced == PricedApart || d.Priced == PricedPods) {
 		said += " The estimate leaves out volumes that the change moves."
 	}
 	return said
@@ -587,6 +592,9 @@ func (d Deployment) billed(code func(string) string) string {
 	if said == "" {
 		return ""
 	}
+	if d.NotPriced.Of == NotPricedUntold && (d.Priced == PricedApart || d.Priced == PricedPods) {
+		return "The change also asks for " + said + "."
+	}
 	return "The change also asks for " + said + "." + cmp.Or(d.leftOut(code, one), d.wherePriced(code, one))
 }
 
@@ -652,7 +660,7 @@ func (d Deployment) leftOut(code func(string) string, one bool) string {
 	case left.NoDefaultClass:
 		return " The estimate leaves out the volume claims that name no storage class." + cure
 	}
-	return " The estimate leaves out a part of " + them + ", and the job log says why."
+	return " The estimate leaves out volumes that the change moves, and the job log says why."
 }
 
 // counted is how many pods a workload has, in words.

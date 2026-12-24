@@ -195,7 +195,7 @@ func TestThePriceOfADeploymentIsNamedWhereItIs(t *testing.T) {
 		{PricedApart, "The estimate leaves them out, because the volume claims name no storage class." + cure, NotPriced{Of: NotPricedAll, NoDefaultClass: true}, true},
 		{PricedPods, "The estimate leaves out the volume claims that name no storage class." + cure, NotPriced{Of: NotPricedPart, NoDefaultClass: true}, true},
 		{PricedApart, "The estimate leaves them out, and the job log says why.", NotPriced{Of: NotPricedAll}, true},
-		{PricedApart, "The estimate leaves out a part of them, and the job log says why.", NotPriced{Of: NotPricedPart}, true},
+		{PricedApart, "The estimate leaves out volumes that the change moves, and the job log says why.", NotPriced{Of: NotPricedPart}, true},
 		{Unavailable, "The estimate leaves them out, because the volume claims name no storage class." + cure, NotPriced{Of: NotPricedAll, NoDefaultClass: true}, false},
 		{UnavailablePods, "There is no price for them this time.", NotPriced{Of: NotPricedPart, NoDefaultClass: true}, false},
 	} {
@@ -220,6 +220,7 @@ func TestThePriceOfADeploymentIsNamedWhereItIs(t *testing.T) {
 		"all of it, and no estimate":    {Deployment{Priced: UnavailablePods, NotPriced: NotPriced{Of: NotPricedAll}}, NotPriced{Of: NotPricedAll}},
 		"a part of a missing estimate":  {Deployment{Priced: Unavailable, NotPriced: NotPriced{Of: NotPricedPart, NoDefaultClass: true}}, NotPriced{}},
 		"an estimate nobody asked for":  {Deployment{Priced: NotAsked}, NotPriced{}},
+		"what an earlier one left out":  {Deployment{Priced: PricedApart, NotPriced: NotPriced{Of: NotPricedUntold}}, NotPriced{}},
 		"no region":                     {Deployment{}, NotPriced{Of: NotPricedAll, ConfigKey: "region"}},
 		"an estimate that holds it all": {Deployment{Priced: PricedApart}, NotPriced{}},
 	} {
@@ -242,7 +243,11 @@ func TestThePriceOfADeploymentIsNamedWhereItIs(t *testing.T) {
 	if (Kubernetes{Deployments: []Deployment{d}}).Check() == nil {
 		t.Error("a note may name any key")
 	}
-	d.NotPriced = NotPriced{}
+	// What an earlier report asked does not say what its estimate left out.
+	d.Priced, d.NotPriced = PricedApart, NotPriced{Of: NotPricedUntold}
+	if got := d.Lines(noCode)[0]; got != "The change also asks for 10 GiB more of volumes and 1 load balancer more." || strings.Contains(d.Sentence(), "leaves out") {
+		t.Errorf("of an earlier report: %q, %q", got, d.Sentence())
+	}
 	if d.NotPriced.Of = "most"; (Kubernetes{Deployments: []Deployment{d}}).Check() == nil {
 		t.Error("a note may say anything of what is left out")
 	}

@@ -1,6 +1,7 @@
 package manifests
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"slices"
@@ -36,8 +37,9 @@ func Billed(c Cluster, before, after *Set) (plan.Manifests, error) {
 }
 
 // NotPriced says how much has no price of the volumes and the load balancers that
-// the change moves, and whether that is for want of the cluster's default
-// storage class.
+// the change moves, and whether all of that is for want of the cluster's default
+// storage class. The estimate prices a volume that stands on both sides only
+// where it is told on both.
 func NotPriced(billed plan.Manifests) focusfile.NotPriced {
 	had := map[string]plan.Made{}
 	for _, one := range billed.Before {
@@ -46,6 +48,7 @@ func NotPriced(billed plan.Manifests) focusfile.NotPriced {
 	var moved []plan.Made
 	for _, is := range billed.After {
 		if was, stood := had[is.Address]; !stood || was.Size != is.Size {
+			is.Untold = cmp.Or(is.Untold, was.Untold)
 			moved = append(moved, is)
 		}
 		delete(had, is.Address)
@@ -58,8 +61,8 @@ func NotPriced(billed plan.Manifests) focusfile.NotPriced {
 	for _, one := range moved {
 		switch volume := one.Kind == "PersistentVolumeClaim"; {
 		case volume && one.Untold != "":
+			left.NoDefaultClass = one.Untold == noDefaultClass && (left.NoDefaultClass || left.Of == "")
 			left.Of = focusfile.NotPricedAll
-			left.NoDefaultClass = left.NoDefaultClass || one.Untold == noDefaultClass
 		case one.Untold != "":
 		case volume, slices.Contains([]string{"Service", "Ingress", "IngressGroup", "Gateway"}, one.Kind):
 			priced = true

@@ -42,7 +42,7 @@ The change also asks for 20 GiB more of volumes. The estimate leaves them out, b
 
 **`staging`**
 
-The change also asks for 20 GiB more of volumes. The estimate leaves out a part of them, and the job log says why.
+The change also asks for 20 GiB more of volumes. The estimate leaves out volumes that the change moves, and the job log says why.
 
 **`preview`**
 

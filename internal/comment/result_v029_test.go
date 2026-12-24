@@ -210,7 +210,7 @@ func TestWhatTheCommentLeavesOutHasItsField(t *testing.T) {
 		},
 		"left-out-of-clusters": {
 			{"The estimate leaves them out, because the volume claims name no storage class. State the disk of the cluster's default class as `default` under `storage_classes` in `costroid.yml`.", `"not_priced":{"of":"all","no_default_class":true,"config_key":"storage_classes.default"}`},
-			{"The estimate leaves out a part of them, and the job log says why.", `"not_priced":{"of":"part"}`},
+			{"The estimate leaves out volumes that the change moves, and the job log says why.", `"not_priced":{"of":"part"}`},
 			{"For their price, state the cluster's region under `kubernetes` in `costroid.yml`.", `"not_priced":{"of":"all","config_key":"region"}`},
 			{"The operator of RabbitmqCluster `shop/queue` refuses to run fewer pods, so they stay as they are and are not in this count.", `{"kind":"RabbitmqCluster","namespace":"shop","name":"queue","note":"operator_refuses"}`},
 			{"The change also moves Database `orders`. An operator makes the pods of such a resource, so what they ask for is not in this count.", `"custom_resources":[{"kind":"Database","name":"orders"},`},
@@ -341,6 +341,41 @@ func TestALaterReportKeepsWhatAnEstimateLeavesOut(t *testing.T) {
 	third := saidBefore(t, states["keeps-what-is-left-out"])
 	if !reflect.DeepEqual(third.LeftOut, first.LeftOut) || third.Estimated != earlierCheck {
 		t.Errorf("a third run reads %+v", third.LeftOut)
+	}
+}
+
+// TestALaterReportSaysWhatAnEarlierOneCouldSay repeats what an earlier report
+// says of volumes. An object of result/v0.29 says whether its estimate leaves
+// them out. An older one cannot, so nothing is said of their price.
+func TestALaterReportSaysWhatAnEarlierOneCouldSay(t *testing.T) {
+	const asks = "The change also asks for 20 GiB more of volumes."
+	for name, c := range map[string]struct {
+		schema string
+		left   focusfile.NotPriced
+		says   string
+	}{
+		"a price for each":        {schemaV029, focusfile.NotPriced{}, asks + " The estimate prices them.\n"},
+		"a part with no price":    {schemaV029, focusfile.NotPriced{Of: focusfile.NotPricedPart}, asks + " The estimate leaves out volumes that the change moves, and the job log says why.\n"},
+		"no word on what is left": {schemaV028, focusfile.NotPriced{}, asks + "\n"},
+		"none at all":             {schemaV027, focusfile.NotPriced{}, asks + "\n"},
+	} {
+		block := Block{Schema: c.schema, Kubernetes: &focusfile.Kubernetes{Deployments: []focusfile.Deployment{
+			{Name: "production", Priced: focusfile.PricedApart, Volumes: focusfile.CountChange{After: 20 << 30}, NotPriced: c.left},
+		}}}
+		var earlier Earlier
+		earlier.Clusters, earlier.Asked = block.Asked(earlierCheck)
+		earlier.Estimated, earlier.Estimates = earlierCheck, saidBefore(t, leftOutStates(t)["left-out"]).Estimates
+		later := withVerdict(t, goldenVerdict(t, underBudget, policy.Unverified, afterPeriod)).WithEarlier(earlier)
+		body, err := Comment(later)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if text, _, _ := strings.Cut(body, "<summary>Machine"); !strings.Contains(text, c.says) {
+			t.Errorf("%s: no %q in\n%s", name, c.says, text)
+		}
+		if strings.Contains(body, focusfile.NotPricedUntold) || block.Kubernetes.Deployments[0].NotPriced != c.left {
+			t.Errorf("%s: the object holds a word of no version, or the earlier one is written to", name)
+		}
 	}
 }
 

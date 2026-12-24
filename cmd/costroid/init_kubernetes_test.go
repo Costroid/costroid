@@ -191,17 +191,28 @@ metadata: {name: gone}
 spec:
   sources:
     - {repoURL: "https://charts.example.com", chart: gone, helm: {valueFiles: [$other/values.yaml]}}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: {name: twice}
+spec:
+  sources:
+    - {repoURL: "https://charts.example.com", chart: same, helm: {releaseName: one}}
+    - {repoURL: "https://charts.example.com", chart: same, helm: {releaseName: two}}
 `},
 			[]string{
-				`cache yq '.spec.source.helm | .valuesObject // .values // ""' argo/cache.yml | helm template redis oci://registry.example.com:5000/charts/redis --version "$(yq '.spec.source.targetRevision // ""' argo/cache.yml)" --values - --set "$(yq '[.spec.source.helm.parameters[] | .name + "=" + .value] | join(",")' argo/cache.yml)" --namespace shop`,
-				`db yq 'select(.metadata.name == "db") | .spec.sources[1].helm | .valuesObject // .values // ""' argo/more.yaml | helm template db postgresql --repo https://charts.example.com --version "$(yq 'select(.metadata.name == "db") | .spec.sources[1].targetRevision // ""' argo/more.yaml)" --values values/db.yaml --values -`,
+				"cache " + fromApplication("cache", "argo/cache.yml", ".spec.source", "helm template redis oci://registry.example.com:5000/charts/redis", " --values -") + " --namespace shop",
+				"db " + fromApplication("db", "argo/more.yaml", `.spec.sources[] | select(.chart == "postgresql") | `, "helm template db postgresql --repo https://charts.example.com", " --values values/db.yaml --values -"),
+				"twice " + fromApplication("twice", "argo/more.yaml", ".spec.sources[0]", "helm template one same --repo https://charts.example.com", " --values -"),
+				"twice-2 " + fromApplication("twice", "argo/more.yaml", ".spec.sources[1]", "helm template two same --repo https://charts.example.com", " --values -"),
 			},
 			[]string{"Charts come from registry.example.com:5000 and charts.example.com:443."},
 		},
 		"values that an Application states for a chart of the repository": {
 			map[string]string{"shop/Chart.yaml": aChart + "dependencies: [{name: redis, version: 1.0.0, repository: \"https://charts.example.com\"}, {name: pg, version: 1.0.0, repository: \"oci://registry.example.com:5000/charts\"}]\n",
 				"argo/shop.yaml": "apiVersion: argoproj.io/v1alpha1\nkind: Application\nmetadata: {name: shop}\nspec:\n  source:\n    path: shop\n    helm:\n      values: |\n        replicas: 3\n"},
-			[]string{`shop helm dependency update shop >&2 && yq '.spec.source.helm | .valuesObject // .values // ""' argo/shop.yaml | helm template shop shop --values -`},
+			[]string{"shop helm dependency update shop >&2 && " + strings.Replace(fromApplication("shop", "argo/shop.yaml", ".spec.source", "helm template shop shop", " --values -"),
+				` --version "$(yq -e 'select(.kind == "Application" and .metadata.name == "shop") | .spec.source.targetRevision // ""' argo/shop.yaml)"`, "", 1)},
 			nil,
 		},
 		"plain manifests beside a chart of a registry": {
@@ -248,6 +259,17 @@ spec:
 	}
 }
 
+// fromApplication is the command that reads a chart's version, its values and
+// its parameters from an Application of Argo CD, whichever documents the file
+// holds beside it.
+func fromApplication(name, file, at, template, values string) string {
+	reads := func(what string) string {
+		return `yq -e 'select(.kind == "Application" and .metadata.name == "` + name + `") | ` + at + what + "' " + file
+	}
+	return reads(`.helm | .valuesObject // .values // ""`) + " | " + template + ` --version "$(` + reads(`.targetRevision // ""`) + `)"` + values +
+		` --set "$(` + reads(`.helm.parameters // [] | map(.name + "=" + .value) | join(",")`) + `)"`
+}
+
 // TestInitAllowsTheHostsARegistrySendsADownloadTo has a chart of each registry
 // that is known to sign a download in on one host or to send it from another.
 func TestInitAllowsTheHostsARegistrySendsADownloadTo(t *testing.T) {
@@ -267,6 +289,9 @@ func TestInitAllowsTheHostsARegistrySendsADownloadTo(t *testing.T) {
 		if strings.Contains(said, "A host that sends the download elsewhere") {
 			t.Errorf("%s: init leaves a host to find that it wrote: %s", from, said)
 		}
+	}
+	if written, _ := initStack(t, githubHost, map[string]string{"shop/Chart.yaml": aChart + "dependencies: [{name: db, version: 1.0.0, repository: \"http://charts.example.com\"}]\n"}); !strings.Contains(written, "\n            charts.example.com:80\n") {
+		t.Error("the job does not reach a repository without TLS at its port")
 	}
 	if _, said := initStack(t, githubHost, map[string]string{"shop/Chart.yaml": aChart + "dependencies: [{name: db, version: 1.0.0, repository: \"https://charts.example.com\"}]\n"}); !strings.Contains(said, "A host that sends the download elsewhere needs that one in allowed-endpoints too.") {
 		t.Errorf("init does not say that another host may be missing: %s", said)

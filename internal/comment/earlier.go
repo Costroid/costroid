@@ -141,7 +141,8 @@ func (b Block) Estimated(id int64) (Earlier, bool) {
 
 // Asked is what the object check run id carries says the change asks of its
 // clusters, and the check run that says so first. It is nil when the object says
-// nothing of them that a reader can take.
+// nothing of them that a reader can take. An object older than result/v0.29 does
+// not say what the estimate leaves out of them.
 func (b Block) Asked(id int64) (*focusfile.Kubernetes, int64) {
 	if b.Kubernetes == nil || b.Kubernetes.Check() != nil {
 		return nil, 0
@@ -149,7 +150,14 @@ func (b Block) Asked(id int64) (*focusfile.Kubernetes, int64) {
 	if b.Earlier != nil && b.Earlier.KubernetesCheckRunID != 0 {
 		id = b.Earlier.KubernetesCheckRunID
 	}
-	return b.Kubernetes, id
+	asked := *b.Kubernetes
+	if slices.Index(knownSchemas, b.Schema) < slices.Index(knownSchemas, schemaV029) {
+		asked.Deployments = slices.Clone(asked.Deployments)
+		for n := range asked.Deployments {
+			asked.Deployments[n].NotPriced.Of = focusfile.NotPricedUntold
+		}
+	}
+	return &asked, id
 }
 
 // ActsOn are the ids of the opportunities the object says the change acts on,

@@ -366,10 +366,13 @@ func fromRegistry(chart, repository string, repositories map[string]string) (arg
 
 // withPort is the host of an address with the port it is reached at.
 func withPort(address *url.URL) string {
-	if address.Port() == "" {
-		return address.Host + ":443"
+	switch {
+	case address.Port() != "":
+		return address.Host
+	case address.Scheme == "http":
+		return address.Host + ":80"
 	}
-	return address.Host
+	return address.Host + ":443"
 }
 
 // readHelm finds the charts that a workflow installs, of the repository and of
@@ -493,35 +496,52 @@ type applicationSource struct {
 
 // readApplications finds the charts that Applications of Argo CD deploy, of the
 // repository and of a registry. What an Application states itself, the version
-// of a chart and the values, the command reads from the file, so that a change
-// to it counts.
+// of a chart, the values and the parameters, the command reads from the file, so
+// that a change to it counts.
 func readApplications(root, file string, text []byte, charts map[string]chartFile, add func(release)) {
 	decoder := yaml.NewDecoder(bytes.NewReader(text))
-	var all []application
 	for {
 		var of application
 		if decoder.Decode(&of) != nil {
-			break
+			return
 		}
-		all = append(all, of)
-	}
-	for _, of := range all {
 		if of.Kind != "Application" || !plainWord.MatchString(of.Metadata.Name) {
 			continue
 		}
+		// The file may hold more documents, now or on the other side of a change.
+		// yq fails where none is this Application, and helm would take the newest
+		// version and the chart's own values.
 		reads := func(what string) string {
-			if len(all) > 1 {
-				what = `select(.metadata.name == "` + of.Metadata.Name + `") | ` + what
-			}
-			return "yq '" + what + "' " + file
+			return `yq -e 'select(.kind == "Application" and .metadata.name == "` + of.Metadata.Name + `") | ` + what + "' " + file
 		}
 		if of.Spec.Source != nil && len(of.Spec.Sources) == 0 {
 			of.from(*of.Spec.Source, ".spec.source", root, reads, charts, add)
 		}
-		for n, source := range of.Spec.Sources {
-			of.from(source, fmt.Sprintf(".spec.sources[%d]", n), root, reads, charts, add)
+		for n := range of.Spec.Sources {
+			of.from(of.Spec.Sources[n], of.sourceAt(n), root, reads, charts, add)
 		}
 	}
+}
+
+// sourceAt starts the path at which yq finds a key of one of several sources: by
+// its chart or its path, since a change can put another source before it, and by
+// its place where two have the same.
+func (a application) sourceAt(n int) string {
+	source := a.Spec.Sources[n]
+	key, value := "chart", source.Chart
+	if value == "" {
+		key, value = "path", source.Path
+	}
+	same := 0
+	for _, other := range a.Spec.Sources {
+		if source.Chart != "" && other.Chart == value || source.Chart == "" && other.Path == value {
+			same++
+		}
+	}
+	if same > 1 || !plainWord.MatchString(value) {
+		return fmt.Sprintf(".spec.sources[%d]", n)
+	}
+	return fmt.Sprintf(".spec.sources[] | select(.%s == %q) | ", key, value)
 }
 
 // from adds the deployment that one source of an Application makes.
@@ -553,18 +573,18 @@ func (a application) from(source applicationSource, at, root string, reads func(
 		}
 		files = append(files, file)
 	}
+	for _, each := range source.Helm.Parameters {
+		if !plainWord.MatchString(each.Name) || strings.Contains(each.Value, ",") {
+			return
+		}
+	}
+	// The values come through a pipe, whose failure is the command's. One of a yq
+	// inside an argument of helm is not.
 	input := ""
-	if source.Chart != "" || source.Helm.Values != "" || !source.Helm.Object.IsZero() {
+	if source.Chart != "" || source.Helm.Values != "" || !source.Helm.Object.IsZero() || len(source.Helm.Parameters) > 0 {
 		input = reads(at+`.helm | .valuesObject // .values // ""`) + " | "
 		files = append(files, "-")
-	}
-	if len(source.Helm.Parameters) > 0 {
-		for _, each := range source.Helm.Parameters {
-			if !plainWord.MatchString(each.Name) || strings.Contains(each.Value, ",") {
-				return
-			}
-		}
-		options = append(options, `--set "$(`+reads(`[`+at+`.helm.parameters[] | .name + "=" + .value] | join(",")`)+`)"`)
+		options = append(options, `--set "$(`+reads(at+`.helm.parameters // [] | map(.name + "=" + .value) | join(",")`)+`)"`)
 	}
 	if plainWord.MatchString(a.Spec.Destination.Namespace) {
 		options = append(options, "--namespace "+a.Spec.Destination.Namespace)
