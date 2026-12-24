@@ -331,6 +331,14 @@ func (d Deployment) Unpriced() Deployment {
 	return d
 }
 
+// WithoutAmounts is the deployment for a comment that withholds amounts.
+func (d Deployment) WithoutAmounts() Deployment {
+	if node := d.Node.priced(); node != nil {
+		d.Node = &Node{Type: node.Type, Region: node.Region, Unpriced: nodeWithheld}
+	}
+	return d
+}
+
 // Sentence is the claim, with what it leaves out.
 func (d Deployment) Sentence() string {
 	said := d.Claim()
