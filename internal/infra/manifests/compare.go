@@ -36,7 +36,7 @@ func Compare(name string, before, after *Set) focusfile.Deployment {
 		w.Notes = notes(was, is, stood && stands)
 		if is.pods.Least < was.pods.Least && slices.ContainsFunc(before.billed.claims, func(claim volumeClaim) bool {
 			from, to := before.left(claim, after)
-			lost := claim.shrunk && claim.stuck(after) // its pods stay
+			lost := claim.shrunk && before.stuck(claim, after) // its pods stay
 			return claim.of == of && !claim.podOwn && !lost && from < to
 		}) {
 			w.Notes = append(w.Notes, focusfile.NoteKeepsVolumes)

@@ -38,9 +38,18 @@ type volumeClaim struct {
 	// shrunk that each goes with a pod that is taken away. Kubernetes keeps
 	// both unless the manifest says otherwise.
 	dropped, shrunk bool
+	// ended says that the claims go when the resource turns off the program
+	// that they are of.
+	ended bool
 	// part is what of a resource the claim holds, where its operator refuses a
 	// change that takes the part away.
 	part string
+	// fixed says that the operator gives pods that are there no part that they
+	// have not, and together that it takes the changes of all volumes of the
+	// pods or none.
+	fixed, together bool
+	// fills says that the operator makes the volume larger as it fills.
+	fills bool
 	// podOwn says that the claim goes with its pod, as that of an ephemeral
 	// volume does, and none other's.
 	podOwn bool
@@ -73,7 +82,7 @@ const (
 	// or deletes them, by its own policy.
 	bySet
 	// unstated is that of a claim which the resource leaves to the operator. It
-	// takes no statement of it later.
+	// takes no statement of it later, and otherwise holds it as onlyGrows does.
 	unstated
 	// anySize makes them again where they are to be smaller.
 	anySize
@@ -84,8 +93,9 @@ type storageClass struct {
 	provisioner string
 	// parameters are by their names in lower case.
 	parameters map[string]string
-	// retains says that a disk stays when its claim is deleted.
-	retains bool
+	// retains says that a disk stays when its claim is deleted, and grows that a
+	// claim that is there can ask for more.
+	retains, grows bool
 }
 
 // service is one of type LoadBalancer.
@@ -183,7 +193,7 @@ func (b *billed) bills(o object) error {
 			}
 		}
 	case group == "storage.k8s.io" && o.Kind == "StorageClass":
-		class := storageClass{provisioner: o.Provisioner.Value, parameters: map[string]string{}, retains: o.Reclaim.Value == "Retain"}
+		class := storageClass{provisioner: o.Provisioner.Value, parameters: map[string]string{}, retains: o.Reclaim.Value == "Retain", grows: o.Expansion.Value == "true"}
 		var parameters map[string]quantity
 		if o.Parameters.Decode(&parameters) != nil {
 			return errForm

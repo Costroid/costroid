@@ -21,6 +21,8 @@ type operated struct {
 	// under is the resource that this one takes its size from, the zero one for
 	// none.
 	under focusfile.WorkloadName
+	// neverFewer says that the operator refuses to take some of the pods away.
+	neverFewer bool
 }
 
 // podsMade are equal pods that an operator makes.
@@ -38,9 +40,10 @@ type claimMade struct {
 	names claimNames
 	spec  claimSpec
 	// These are as in volumeClaim.
-	dropped, shrunk, podOwn bool
-	resizes                 resizing
-	part                    string
+	dropped, shrunk, podOwn, ended bool
+	fixed, together, fills         bool
+	resizes                        resizing
+	part                           string
 }
 
 // claimNames are how an operator names the claims of its pods: a number stands
@@ -107,6 +110,8 @@ type taken struct {
 	text  string
 	under focusfile.WorkloadName
 	makes []focusfile.WorkloadName
+	// neverFewer is as in operated.
+	neverFewer bool
 }
 
 // stops are the annotations, and the label of RabbitMQ, that have an operator do
@@ -149,7 +154,7 @@ func (r *reading) operate(o object, all []object) error {
 	if err != nil {
 		return errForm
 	}
-	holds := taken{text: string(text), under: made.under}
+	holds := taken{text: string(text), under: made.under, neverFewer: made.neverFewer}
 	names := func(kind, name string) focusfile.WorkloadName {
 		of := focusfile.WorkloadName{Kind: kind, Namespace: o.Metadata.Namespace, Name: name}
 		holds.makes = append(holds.makes, of)
@@ -157,7 +162,7 @@ func (r *reading) operate(o object, all []object) error {
 	}
 	claim := func(c claimMade, as volumeClaim) error {
 		as.by, as.kept, as.dropped, as.shrunk, as.podOwn = o.named(), o.kept(), c.dropped, c.shrunk, c.podOwn
-		as.resizes, as.part = c.resizes, c.part
+		as.resizes, as.part, as.ended, as.fixed, as.together, as.fills = c.resizes, c.part, c.ended, c.fixed, c.together, c.fills
 		return r.set.billed.claim(as, c.spec)
 	}
 	for _, pods := range made.pods {
@@ -188,9 +193,24 @@ func (r *reading) operate(o object, all []object) error {
 }
 
 // level has both sides of a change name a resource that one of them cannot
-// count. Its pods would seem to come or to go otherwise.
+// count, or whose operator refuses the change. Its pods would seem to come or to
+// go otherwise.
 func level(before, after *Set) (*Set, *Set) {
-	return before.without(after.custom), after.without(before.custom)
+	refused := maps.Clone(after.custom)
+	for of, holds := range after.operated {
+		if holds.neverFewer && before.runsMore(of, after) {
+			refused[of] = holds.text
+		}
+	}
+	before = before.without(refused)
+	return before, after.without(before.custom)
+}
+
+// runsMore says whether the resource runs more pods here than in the other set,
+// which runs some.
+func (s *Set) runsMore(of focusfile.WorkloadName, other *Set) bool {
+	left := other.workloads[of].pods.Least
+	return left > 0 && s.workloads[of].pods.Least > left
 }
 
 // without is the set with the resources that others names no longer counted, and
