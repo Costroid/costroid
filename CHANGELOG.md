@@ -7,17 +7,28 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 ### Before you move the pin
 
 - The month of a resource that already runs can read higher than before. Its price was missing where the plan of an update stated an empty text or a 0 for a setting nobody made. `policy.infrastructure_budget` counts it now.
+- Another run on the same commit no longer clears a failed check. A re-run of the run that failed does, once it judges the rule, and so does an approval or a new commit.
+- An Aurora instance on an I/O-Optimized cluster can cost more than before, where a constant names its cluster.
+- The month before and after a replacement is higher where the old resource stays and the usage file states its use. The increase is the same.
 
 ### Fixed
 
+- **A force push started the total of a pull request again from zero.** The report now reads the runs on the commits that the push replaced. Where GitHub does not name them, the total says that reports can be missing.
+- **A later check of the same name hid a failure on the same commit.**
 - **A change to a resource that already runs could take its price away.** For an update, the providers of Google and AWS state an empty text, a 0 or a false where nobody made a setting, and the plan of a new resource states null. Costroid read them as chosen. A new display name on a Spanner instance that scales by its nodes, or a new image on a Cloud Run worker pool, read as USD 0.00 a month after the change, and an alarm on several metrics as three times its price. Both sides of the change now leave out what nobody set, for every resource type.
 - What your configuration gives stays, a 0 included, also through a variable or the input of a module. A 0 that comes from a local value or from another resource reads as not set where the state held nothing before, because a plan does not hold what a local value comes to.
 - An estimate says that it assumed the zone of a database instance, or its storage type, where the state of a running one holds an empty text for it.
+- **An Aurora, DocumentDB or Neptune instance whose cluster is named by a constant or a local value was priced as on Standard storage.** On an I/O-Optimized Aurora cluster it read 28 percent too low. Where the plan does not hold the cluster, the estimate says that its storage type is not known.
+- `costroid policy` said that every estimate was within the budget while another one was missing.
+- An HCP Terraform estimate whose change is not the difference of its two monthly costs is refused. One that found no price for any resource no longer reads `Within limit`.
+- An address in the usage file that no resource of the plan has is named in the log.
+- A resource that stays beside its replacement keeps the use stated for its address. An entry under the address with ` (kept)` states another.
 
 ### How we checked it
 
 - Three plans that Terraform made for 29 resources that run hold the prices. 26 of the resources are compared with figures worked out by hand from the list prices. The providers planned with invented keys and a state written by hand, so no real cloud account was changed.
 - Every other plan of the tests is read again as an update, with an empty text, a 0 and a false in the place of what nobody set, and its prices stay the same.
+- The force push and the two checks of one name were seen on GitHub first. The HCP Terraform cases are made documents, and no real run of HCP Terraform was read.
 
 ## 1.0.0-alpha.63 (2026-12-24)
 
