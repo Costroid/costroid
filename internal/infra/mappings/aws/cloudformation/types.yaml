@@ -291,6 +291,7 @@ types:
         items:
           id: {from: LaunchTemplateId, to: [aws_launch_template], later: true}
           name: {from: LaunchTemplateName, to: [aws_launch_template], later: true}
+          version: Version
       min_size: MinSize
       mixed_instances_policy:
         from: MixedInstancesPolicy
@@ -310,6 +311,7 @@ types:
                 items:
                   launch_template_id: {from: LaunchTemplateId, to: [aws_launch_template], later: true}
                   launch_template_name: {from: LaunchTemplateName, to: [aws_launch_template], later: true}
+                  version: Version
               override:
                 from: Overrides
                 items:
@@ -814,6 +816,7 @@ types:
             items:
               launch_template_id: {from: LaunchTemplateId, to: [aws_launch_template]}
               launch_template_name: {from: LaunchTemplateName, to: [aws_launch_template]}
+              version: Version
           override:
             from: Overrides
             items:
@@ -933,6 +936,7 @@ types:
       arn: "The template names no such value: AWS tells it after the deployment."
       ebs_block_device.volume_id: "The template names no such value: AWS tells it after the deployment."
       root_block_device.volume_id: "The template names no such value: AWS tells it after the deployment."
+      instance_lifecycle: "The template names no such value: AWS tells it after the deployment."
       instance_market_options: "AWS::EC2::Instance has no such property: only its launch template asks for Spot."
       primary_network_interface: "CloudFormation states it among NetworkInterfaces."
       public_dns: "The template names no such value: AWS tells it after the deployment."
@@ -1038,6 +1042,7 @@ types:
             items:
               id: {from: LaunchTemplateId, to: [aws_launch_template]}
               name: {from: LaunchTemplateName, to: [aws_launch_template]}
+              version: Version
           overrides:
             from: Overrides
             items:
@@ -1311,6 +1316,7 @@ types:
         items:
           id: {from: Id, to: [aws_launch_template], later: true}
           name: {from: Name, to: [aws_launch_template], later: true}
+          version: Version
       scaling_config: {from: ScalingConfig, items: {desired_size: DesiredSize}}
       subnet_ids: {from: Subnets, to: [aws_subnet]}
       warm_pool_config: {from: WarmPoolConfig, items: {}}

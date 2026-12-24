@@ -870,6 +870,9 @@ func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Obje
 		ReadByKey: func(path, resourceType string) string {
 			return p.ReadByKey(resource, path, resourceType)
 		},
+		NotStated: func(path, resourceType string) string {
+			return p.NotStated(resource, path, resourceType)
+		},
 		ReadByModule: func(path, resourceType string) string {
 			return p.ReadByModule(resource, path, resourceType)
 		},
