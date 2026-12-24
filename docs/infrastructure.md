@@ -255,6 +255,10 @@ The configuration in a plan is the one after the change. What a resource used be
 
 A resource that a `removed` block forgets with `destroy = false` goes on running, so it stays in the month after the change. When the same change makes it again, the old one is `aws_instance.web (kept)`.
 
+An EBS volume can stay when its instance goes. Where `delete_on_termination` is `false` of the root volume or of an `ebs_block_device`, and the change removes or replaces the instance, AWS goes on billing the volume. It stays in the month after the change as `aws_instance.web volume /dev/sdf (kept)`. A new instance whose block says the same gets a volume of its own beside it. A change set and a preview read the same way.
+
+An instance that is replaced costs what it ran with in the month before, also where the change takes the `ebs_block_device` out of the file. A volume made from a snapshot that the file does not state can be one that the image maps. The plan does not say whether the new instance has it again, so it is named.
+
 ### What a change does to the price of use
 
 A function has no monthly charge, so twice the memory adds nothing to the month. It still makes each millisecond cost twice as much. The estimate says so with no usage file, because that holds however often the function runs. The comment on a change that doubles the memory of one function, and moves one table to the infrequent-access class, opens with it:

@@ -261,8 +261,9 @@ func (l *linker) before(r, now Resource) {
 		}
 		// The provider fills in the blocks that the configuration leaves out and
 		// only the apply tells, as the volumes of an instance. Of a block that a
-		// dynamic one makes the plan tells a part.
-		filled := descend(now.After.unknown, step{key: name}) == true && !p.set[r.configAddress][name]
+		// dynamic one makes the plan tells a part. The volumes that a server had
+		// were there, whoever wrote them.
+		filled := descend(now.After.unknown, step{key: name}) == true && !p.set[r.configAddress][name] && !(name == ebsVolumes && len(outlasting[r.Type]) > 0)
 		out.set[name] = found.set[name] && !(filled && ofBlocks(was))
 	}
 	if len(out.references)+len(out.set) > 0 {
@@ -516,6 +517,7 @@ func (p *Plan) take(changes []resourceChange) error {
 	}
 	p.linkStood(kept, forgets)
 	p.findUnlisted()
+	p.outlast()
 	return nil
 }
 

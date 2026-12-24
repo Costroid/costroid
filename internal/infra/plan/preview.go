@@ -171,6 +171,7 @@ func parsePreviews(data []byte) (*Plan, error) {
 		return nil, err
 	}
 	p.from(stood.plan)
+	p.outlast()
 	return p, nil
 }
 
