@@ -14,6 +14,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - **`costroid init` fits the workflow to a SAM app and to a CDK app.** It names the template and what `samconfig.toml` states. For a CDK app it adds the step that writes the template, for npm, yarn, pnpm or pip. Compare the settings it found with your own.
 - **Large templates and SAM apps are priced with one setting.** Name a bucket in `TEMPLATE_BUCKET`, in the recipes for GitHub, GitLab and Azure Pipelines. The job uploads the template and the code it names, and runs none of that code. The key needs `s3:GetObject` and `s3:PutObject` on `costroid/` in that bucket.
 - **The GitHub workflow for CloudFormation prices several stacks.** List them in `STACK_NAME`, as `shop jobs=infra/jobs.yaml`, where a stack may name a template of its own. A stack that AWS refuses is named in the comment, and the others keep their figures. For a CDK app, `init` lists the stacks your code names, and each is priced in the Region the code states.
+- **Nested stacks are priced.** Where a pull request changes a stack nested in another, of CloudFormation or of the CDK, the comment prices what changes in it. A workflow you have already needs the recipe's new `Change set` step, and the key needs the nested stacks in its policy.
 - **The estimate says what a change does to the price of use, with no usage file.** More memory for a function adds nothing to the month and makes each run dearer. The comment now says by how much, such as "the use of 8 resources costs up to 100% more", and names each usage key. It states a share only where it holds whatever the use is.
 - **Fargate tasks that no service runs have a price.** A task that a schedule or a pipeline starts was listed as free, so doubling it added nothing and said nothing. The comment now says what the change does to the price of its use, and `fargate_task_hours` in the usage file puts the cost in the figure.
 - A change to an AWS Batch job on Fargate says what it does to the price of the job's hours, and `fargate_job_hours` or `fargate_spot_job_hours` in the usage file puts the jobs in the figure. Before, the job definition was listed as free.
@@ -24,6 +25,8 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 - **A commit with no infrastructure estimate no longer reads "Within budget" beside a limit on the infrastructure.** An agent that a comment started can push a commit that no plan runs on. The check now says that the limit could not be checked, and the comment links the last estimate, with its amount and its commit.
 - A plan of the default branch is no longer priced as the pull request's. The estimate's rows name their commit, and the report reads them on that commit alone.
+- The estimate of a new stack is whole where a condition of its template leaves a resource out. It was said to be of the resources that change, so a budget for the month could not pass on it.
+- The comment names the file that `costroid infra usage` takes for a change set, a what-if or a Pulumi preview. It named `plan.json` to everyone.
 
 ### How we checked it
 
