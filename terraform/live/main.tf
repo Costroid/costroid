@@ -20,5 +20,5 @@ provider "aws" {
 resource "aws_ebs_volume" "data" {
   availability_zone = "eu-central-1a"
   type              = "gp3"
-  size              = 250
+  size              = var.data_size
 }
