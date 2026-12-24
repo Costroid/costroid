@@ -305,7 +305,7 @@ func TestANoteNamesFirstWhatHadAPrice(t *testing.T) {
 			t.Errorf("%s: read %s, %v, want %s", name, got, err, c.want)
 		}
 	}
-	long := NoPricePart{UnpricedPart{Resource: strings.Repeat("ş", maxMissingResource), Part: strings.Repeat("a", maxMissingName)}, true}
+	long := NoPricePart{UnpricedPart{Resource: strings.Repeat("ş", maxMissingResource), Part: strings.Repeat("a", maxMissingName)}, true, strings.Repeat("k", maxMissingName)}
 	if data := must(json.Marshal(LeftOut("infrastructure", nil, 0).WithUnpriced(slices.Repeat([]UnpricedPart{long.UnpricedPart}, 9)).WithNoPrice(slices.Repeat([]NoPricePart{long}, 9)))); len(data) > MaxEstimateNoteBytes {
 		t.Errorf("a note of the longest names has %d bytes, past the bound of %d", len(data), MaxEstimateNoteBytes)
 	}

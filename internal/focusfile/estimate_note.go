@@ -252,6 +252,9 @@ func (p NoteParts) Check() error {
 		if err := part.check(); err != nil {
 			return fmt.Errorf("the parts of the plan with no price: %w", err)
 		}
+		if part.Key != "" && (len(part.Key) > maxMissingName || !missingName.MatchString(part.Key)) {
+			return errors.New("the parts of the plan with no price: a part's usage key is not one a mapping declares")
+		}
 		if part.HadPrice {
 			had++
 		}
@@ -490,6 +493,9 @@ type NoPricePart struct {
 	UnpricedPart
 	// HadPrice says that it had one before the change.
 	HadPrice bool `json:"had_price,omitempty"`
+	// Key is the usage key that nobody stated and that decides its price, empty
+	// where no key does.
+	Key string `json:"usage_key,omitempty"`
 }
 
 // rank orders the parts by what a reader looks at first.
