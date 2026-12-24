@@ -303,7 +303,7 @@ func TestAListAndTheDocumentsBetweenAreRead(t *testing.T) {
 func TestAnOperatorsResourceIsNamedAndNotCounted(t *testing.T) {
 	const database = "apiVersion: acme.example/v1\nkind: Database\nmetadata: {name: orders}\nspec: {instances: N, resources: {requests: {cpu: 1}}}\n---\napiVersion: acme.example/v1\nkind: Route\nmetadata: {name: r}\nspec: {to: N}\n"
 	d := Compare("", read(t, strings.ReplaceAll(database, "N", "1")), read(t, strings.ReplaceAll(database, "N", "2")))
-	if want := []focusfile.WorkloadName{{Kind: "Database", Name: "orders"}}; !slices.Equal(d.Custom, want) {
+	if want := []focusfile.CustomResource{{WorkloadName: focusfile.WorkloadName{Kind: "Database", Name: "orders"}}}; !slices.Equal(d.Custom, want) {
 		t.Errorf("the change names %+v, want %+v", d.Custom, want)
 	}
 	if got, want := d.Sentence(), "the change does not move what the pods ask for, and moves what is listed below."; got != want {

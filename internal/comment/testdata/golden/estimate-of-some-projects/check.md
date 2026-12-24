@@ -32,7 +32,7 @@ The estimate states no currency, so USD is the currency the workflow stated. Bef
 
 ```json
 {
-  "schema": "costroid.result/0.28",
+  "schema": "costroid.result/0.29",
   "conclusion": "neutral",
   "state": "no_rows",
   "reason": "no_agent",
@@ -69,7 +69,11 @@ The estimate states no currency, so USD is the currency the workflow stated. Bef
       "charge_period_end": "2027-01-01T00:00:00Z",
       "cost_basis": "estimate",
       "list_cost": "164.27",
-      "rows": 1
+      "rows": 1,
+      "left_out": {
+        "resources": 1,
+        "resources_read": 9
+      }
     },
     {
       "source": "infrastructure",

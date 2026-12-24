@@ -399,7 +399,7 @@ func cacheLine(figure CacheFigure, agents bool, amounts bool) string {
 		name = figure.Agent.Code() + " on " + figure.Model.Code()
 	}
 	basis := basisLabels[figure.Basis]
-	catalogs := codes(figure.Catalogs)
+	catalogs := saidCatalogs(figure.Catalogs)
 	head := fmt.Sprintf("Prompt cache, %s", name)
 	switch figure.State {
 	case CacheNoPrices:
@@ -439,7 +439,7 @@ func releaseUnreadWords(figure CacheFigure) string {
 	if len(figure.Catalogs) == 0 {
 		return "No cache was read or written, and the rows name no catalog release that says whether the model has a prompt cache."
 	}
-	return fmt.Sprintf("No cache was read or written, and this release of Costroid does not carry catalog %s, which says whether the model has a prompt cache.", codes(figure.Catalogs))
+	return fmt.Sprintf("No cache was read or written, and this release of Costroid does not carry catalog %s, which says whether the model has a prompt cache.", saidCatalogs(figure.Catalogs))
 }
 
 // unpricedWords says why a figure states no efficiency.
@@ -449,15 +449,6 @@ func unpricedWords(figure CacheFigure) string {
 			figure.UnpricedRows, plural(figure.UnpricedRows, "row states", "rows state"))
 	}
 	return "the uncached price is zero, so caching saved nothing to measure"
-}
-
-// codes joins names as code spans.
-func codes(names []Data) string {
-	spans := make([]string, 0, len(names))
-	for _, name := range names {
-		spans = append(spans, name.Code())
-	}
-	return strings.Join(spans, ", ")
 }
 
 // blockCache writes the figures as result/0.17 holds them, in

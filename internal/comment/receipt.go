@@ -147,6 +147,7 @@ type BlockReceipt struct {
 	FirstDay string               `json:"first_day,omitempty"`
 	LastDay  string               `json:"last_day,omitempty"`
 	Figures  []BlockReceiptFigure `json:"figures,omitempty"`
+	LeftOut  *BlockReceiptLeftOut `json:"left_out,omitempty"`
 	Reason   ReceiptReason        `json:"reason,omitempty"`
 }
 
@@ -213,6 +214,7 @@ func (i Input) blockReceipts(shown bool) []BlockReceipt {
 			}
 			entry.Figures = append(entry.Figures, line)
 		}
+		entry.LeftOut = r.blockLeftOut()
 	}
 	return []BlockReceipt{entry}
 }

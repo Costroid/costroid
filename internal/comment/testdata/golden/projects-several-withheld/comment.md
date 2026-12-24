@@ -42,7 +42,7 @@ Costroid is the cost check for pull requests. [How the check decides](https://do
 
 ```json
 {
-  "schema": "costroid.result/0.20",
+  "schema": "costroid.result/0.29",
   "check_run_id": 16873409921,
   "conclusion": "neutral",
   "state": "no_rows",
@@ -83,6 +83,33 @@ Costroid is the cost check for pull requests. [How the check decides](https://do
     }
   ],
   "estimates_omitted": 0,
+  "left_out": {
+    "parts": [
+      {
+        "project": "network",
+        "resource": "aws_nat_gateway.main",
+        "part": "data processed",
+        "usage_key": "data_processed_gb"
+      },
+      {
+        "project": "live/shop staging",
+        "resource": "aws_nat_gateway.main",
+        "part": "data processed",
+        "usage_key": "data_processed_gb"
+      }
+    ],
+    "unpriced_changes": [
+      {
+        "project": "network",
+        "resource": "aws_instance.web",
+        "part": "root volume"
+      },
+      {
+        "project": "live/shop staging",
+        "resource": "aws_instance.web"
+      }
+    ]
+  },
   "policy": {
     "conclusion": "neutral",
     "trust": "unverified",

@@ -61,15 +61,15 @@ func TestAPlansAvoidableChargesReachTheComment(t *testing.T) {
 		open = "Check first: open connections to S3 break when the endpoint is added."
 	)
 	for _, c := range []struct {
-		name, plan, config, schema string
-		entries                    int
-		says, not                  []string
+		name, plan, config string
+		entries            int
+		says, not          []string
 	}{
-		{"new", "nat-gateways", "", "costroid.result/0.23", 2, []string{"Data to S3 through each of 2 `aws_nat_gateway.main` " + s3, "Data to DynamoDB through each of 2 `aws_nat_gateway.main` "}, []string{open, "machine block counts"}},
-		{"running", "nat-gateways-running", "", "costroid.result/0.23", 1, []string{"Data to S3 through `aws_nat_gateway.main` " + s3, open}, []string{"Data to DynamoDB"}},
-		{"off", "nat-gateways", "comment:\n  cheaper_settings: false\n", "costroid.result/0.19", 0, nil, []string{"Data to "}},
-		{"one left out", "nat-gateways", "comment:\n  cheaper_settings:\n    except: [aws_nat_gateway.main]\n", "costroid.result/0.19", 0, nil, []string{"Data to "}},
-		{"amounts off", "nat-gateways", "comment:\n  show_cost: false\n", "costroid.result/0.23", 2, nil, []string{"Data to "}},
+		{"new", "nat-gateways", "", 2, []string{"Data to S3 through each of 2 `aws_nat_gateway.main` " + s3, "Data to DynamoDB through each of 2 `aws_nat_gateway.main` "}, []string{open, "machine block counts"}},
+		{"running", "nat-gateways-running", "", 1, []string{"Data to S3 through `aws_nat_gateway.main` " + s3, open}, []string{"Data to DynamoDB"}},
+		{"off", "nat-gateways", "comment:\n  cheaper_settings: false\n", 0, nil, []string{"Data to "}},
+		{"one left out", "nat-gateways", "comment:\n  cheaper_settings:\n    except: [aws_nat_gateway.main]\n", 0, nil, []string{"Data to "}},
+		{"amounts off", "nat-gateways", "comment:\n  show_cost: false\n", 2, nil, []string{"Data to "}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			out := agentRows(t)
@@ -89,7 +89,7 @@ func TestAPlansAvoidableChargesReachTheComment(t *testing.T) {
 			if err := json.Unmarshal([]byte(stdout), &result); err != nil {
 				t.Fatal(err)
 			}
-			if result.Schema != c.schema || len(result.Avoidable.Entries) != c.entries {
+			if result.Schema != "costroid.result/0.29" || len(result.Avoidable.Entries) != c.entries {
 				t.Errorf("%s holds %+v", result.Schema, result.Avoidable)
 			}
 			body, _, _ := strings.Cut(stub.Comments[0].Body, "<details>\n<summary>Machine")

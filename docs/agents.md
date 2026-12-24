@@ -1,6 +1,6 @@
 # Read a result from an agent
 
-Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.28`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.28). An object states its own version in `schema`.
+Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.29`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.29). An object states its own version in `schema`.
 
 ## Where the object is
 
@@ -80,6 +80,17 @@ An object is [`costroid.result/0.27`](https://github.com/Costroid/costroid-schem
 Both can be of an earlier report on the same commit. `earlier.estimates_check_run_id` then names the check run that `price_of_use` is of, and `earlier.kubernetes_check_run_id` the one that `kubernetes` is of.
 
 An object is [`costroid.result/0.28`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.28), whatever else it holds, when an entry of `estimates` with a `reason` holds `projects`: the projects that have no estimate, each with a `reason` of its own. It names five at most, and `projects_omitted` counts the rest. The figures beside it hold none of theirs, so they are not the whole.
+
+An object is [`costroid.result/0.29`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.29), whatever else it holds, when the comment names something that a figure leaves out:
+
+- **`left_out`** names the parts of the infrastructure estimates that no figure holds. Each entry of `parts` waits for a quantity: state its `usage_key` for its `resource` in the [usage file](infrastructure.md#write-the-usage-file), and the next estimate holds it. `unit_price` is the list price of one `unit`. `resources_by_use` counts the resources that have no fixed monthly charge and whose use nobody stated. `unpriced_changes` are parts that the change adds or changes and that have no price, or a price on one side of the change alone, so no increase holds them.
+- **`left_out` of an entry of `estimates`** counts what that one figure leaves out: `resources` with no matching price of `resources_read`, and `parts` of the priced ones. `one_sided_change` is the part of the month's difference that is not in the change, because its price is on one side alone.
+- **`web_searches_left_out` of an entry of `figures`** counts the web searches that no row prices. `list_cost` is what they cost at list, and `unpriced` counts those that the catalog states no price for.
+- **`left_out` of an entry of `receipts`** counts what a developer's receipt does not hold, such as `requests_without_branch` and `commits_since`.
+- **`not_priced` of an entry of `kubernetes.deployments`** says in `of` whether the estimate leaves out `all` or `part` of the volumes and load balancers that the change moves. `priced` stands beside it and does not say so. `config_key` is the key that cures it, in the deployment's entry under `kubernetes` in `costroid.yml`: `region`, or `storage_classes.default` where a volume claim names no storage class. Without a `config_key` the job's log says why.
+- **`note` of an entry of `custom_resources`** is `operator_refuses` where the change asks an operator for fewer pods than it runs and the operator does not take pods away, as RabbitMQ's does. The pods stay, and so does their cost.
+
+`parts` and `unpriced_changes` hold five entries at most, and the count beside each says how many more there are.
 
 ```json
 {

@@ -347,7 +347,7 @@ func TestResultV013SchemaCopyMatchesItsDigest(t *testing.T) {
 		code   []string
 		schema []string
 	}{
-		"a receipt":       {jsonKeys(reflect.TypeFor[BlockReceipt]()), entry},
+		"a receipt":       {keysWithoutLeftOut(reflect.TypeFor[BlockReceipt]()), entry},
 		"its comment":     {jsonKeys(reflect.TypeFor[BlockReceiptComment]()), slices.Sorted(maps.Keys(document.Defs.ReceiptComment.Properties))},
 		"its figure":      {jsonKeys(reflect.TypeFor[BlockReceiptFigure]()), slices.Sorted(maps.Keys(document.Defs.ReceiptFigure.Properties))},
 		"a refused entry": {[]string{"comment", "reason"}, slices.Sorted(maps.Keys(document.Defs.ReceiptRefused.Properties))},
@@ -376,6 +376,7 @@ func TestAnObjectWithAReceiptIsWrittenAsV013(t *testing.T) {
 		}
 	}
 	for name, input := range states {
+		input = whole(input)
 		objects := copies(t, input)
 		for copied, object := range objects {
 			var block Block
@@ -461,13 +462,16 @@ func TestEveryVersionAReleasePostsIsRead(t *testing.T) {
 		schemaV012: states["pack-rule-warns"], schemaV013: states["receipt"], schemaV014: states["demoted-run-budget"],
 		schemaV016: states["infrastructure-budget-over"], schemaV017: states["prompt-cache-measured"], schemaV018: keyless,
 		schemaV019: states["opportunity-offer"], schemaV020: states["infrastructure-increase-over"],
-		schemaV021: states["changes-only"], schemaV022: states["web-searches"], schemaV023: states["avoidable-charge"], schemaV024: namingNone(states["projects-past-the-most"]), schemaV025: states["stack-offer-construct"], schemaV026: states["fails-on-an-earlier-commit"], schemaV027: states["keeps-use-and-clusters"], schemaV028: states["keeps-an-estimate-of-some-projects"],
+		schemaV021: states["changes-only"], schemaV022: states["web-searches"], schemaV023: states["avoidable-charge"], schemaV024: namingNone(states["projects-past-the-most"]), schemaV025: states["stack-offer-construct"], schemaV026: states["fails-on-an-earlier-commit"], schemaV027: states["keeps-use-and-clusters"], schemaV028: states["keeps-an-estimate-of-some-projects"], schemaV029: states["receipt-part"],
 	}
 	for _, version := range PostedSchemas() {
 		input, known := examples[version]
 		if !known {
 			t.Errorf("%s: no golden state writes it", version)
 			continue
+		}
+		if version != schemaV029 {
+			input = whole(input)
 		}
 		object, err := Result(input)
 		if err != nil {

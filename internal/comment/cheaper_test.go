@@ -167,6 +167,7 @@ func TestTheCommentSaysThatAnUpgradeTakesSteps(t *testing.T) {
 func TestCheaperSettingsAreWrittenAsV021(t *testing.T) {
 	schema := compileSchemaFile(t, resultV021SchemaPath)
 	for name, input := range cheaperStates(t) {
+		input = whole(input)
 		without := input
 		without.CheaperSettings = nil
 		if input.Conclusion() != without.Conclusion() || VerdictSentence(input) != VerdictSentence(without) {

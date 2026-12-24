@@ -39,7 +39,7 @@ At the same use, the change moves what a unit of it costs, and no figure here ho
 
 ```json
 {
-  "schema": "costroid.result/0.27",
+  "schema": "costroid.result/0.29",
   "conclusion": "neutral",
   "state": "no_rows",
   "reason": "no_agent",
@@ -76,10 +76,17 @@ At the same use, the change moves what a unit of it costs, and no figure here ho
       "charge_period_end": "2027-01-01T00:00:00Z",
       "cost_basis": "estimate",
       "list_cost": "164.27",
-      "rows": 1
+      "rows": 1,
+      "left_out": {
+        "resources": 1,
+        "resources_read": 9
+      }
     }
   ],
   "estimates_omitted": 0,
+  "left_out": {
+    "resources_by_use": 9
+  },
   "price_of_use": {
     "resources": 9,
     "moves": [

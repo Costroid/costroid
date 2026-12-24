@@ -45,7 +45,7 @@ func TestResultV027SchemaCopyMatchesItsDigest(t *testing.T) {
 	if !strings.HasSuffix(document.ID, "/result/v0.27/result.schema.json") || !strings.Contains(string(document.Properties["schema"]), `"`+schemaV027+`"`) {
 		t.Errorf("the copied schema is %s, naming %s; Block emits %q", document.ID, document.Properties["schema"], schemaV027)
 	}
-	if fromSchema, fromBlock := slices.Sorted(maps.Keys(document.Properties)), everyBlockKey(); !slices.Equal(fromSchema, fromBlock) {
+	if fromSchema, fromBlock := slices.Sorted(maps.Keys(document.Properties)), keysBeforeV029(); !slices.Equal(fromSchema, fromBlock) {
 		t.Errorf("Block's keys %v, the schema's %v", fromBlock, fromSchema)
 	}
 }
@@ -85,6 +85,7 @@ func TestUseAndClustersAreWrittenAsV027(t *testing.T) {
 	states := useAndClusterStates(t)
 	maps.Copy(states, clusterStates(t))
 	for name, input := range states {
+		input = whole(input)
 		for copied, object := range copies(t, input) {
 			var block Block
 			if err := json.Unmarshal([]byte(object), &block); err != nil {

@@ -14,7 +14,7 @@ func Compare(name string, before, after *Set) focusfile.Deployment {
 	if before == nil {
 		before = &Set{}
 	}
-	before, after = level(before, after)
+	before, after, refused := level(before, after)
 	d.Least.Before, d.Most.Before, d.EachNode.Before = before.totals()
 	d.Least.After, d.Most.After, d.EachNode.After = after.totals()
 	d.Volumes, d.LoadBalancers = volumes(before, after), focusfile.CountChange{Before: before.balancers(nil), After: after.balancers(before)}
@@ -50,7 +50,11 @@ func Compare(name string, before, after *Set) focusfile.Deployment {
 		switch {
 		case before.custom[of] == after.custom[of]:
 		case len(d.Custom) < focusfile.MaxWorkloads:
-			d.Custom = append(d.Custom, of)
+			custom := focusfile.CustomResource{WorkloadName: of}
+			if refused[of] {
+				custom.Note = focusfile.NoteOperatorRefuses
+			}
+			d.Custom = append(d.Custom, custom)
 		default:
 			d.MoreCustom++
 		}

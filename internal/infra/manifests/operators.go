@@ -195,15 +195,15 @@ func (r *reading) operate(o object, all []object) error {
 // level has both sides of a change name a resource that one of them cannot
 // count, or whose operator refuses the change. Its pods would seem to come or to
 // go otherwise.
-func level(before, after *Set) (*Set, *Set) {
-	refused := maps.Clone(after.custom)
+func level(before, after *Set) (*Set, *Set, map[focusfile.WorkloadName]bool) {
+	uncounted, refused := maps.Clone(after.custom), map[focusfile.WorkloadName]bool{}
 	for of, holds := range after.operated {
 		if holds.neverFewer && before.runsMore(of, after) {
-			refused[of] = holds.text
+			uncounted[of], refused[of] = holds.text, true
 		}
 	}
-	before = before.without(refused)
-	return before, after.without(before.custom)
+	before = before.without(uncounted)
+	return before, after.without(before.custom), refused
 }
 
 // runsMore says whether the resource runs more pods here than in the other set,

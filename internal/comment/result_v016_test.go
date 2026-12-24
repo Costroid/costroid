@@ -105,6 +105,7 @@ func TestAnObjectWithAnInfrastructureBudgetIsWrittenAsV016(t *testing.T) {
 	schema := compileSchemaFile(t, resultV016SchemaPath)
 	held := 0
 	for name, input := range infrastructureBudgetStates(t) {
+		input = whole(input)
 		if holdsInfrastructureIncrease(input) || addedIn021(input) {
 			// It is result/v0.20 or result/v0.21, which its own test holds.
 			continue
@@ -180,7 +181,7 @@ func withoutInfrastructureBudget(verdict *policy.Verdict) *policy.Verdict {
 func TestAV016ObjectIsReadAsItsReleaseWroteIt(t *testing.T) {
 	states := infrastructureBudgetStates(t)
 	for _, name := range []string{"infrastructure-budget-over", "infrastructure-budget-within", "infrastructure-budget-other-currency"} {
-		object, err := Result(states[name])
+		object, err := Result(whole(states[name]))
 		if err != nil {
 			t.Fatal(err)
 		}

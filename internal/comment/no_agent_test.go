@@ -107,6 +107,7 @@ func TestAReportWithNoAgentOpensWithTheEstimate(t *testing.T) {
 func TestAReportWithNoAgentIsWrittenAsV020(t *testing.T) {
 	schema := compileSchemaFile(t, resultV020SchemaPath)
 	for name, input := range noAgentStates(t) {
+		input = whole(input)
 		for copied, object := range copies(t, input) {
 			var block Block
 			if err := json.Unmarshal([]byte(object), &block); err != nil {

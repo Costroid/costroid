@@ -57,12 +57,12 @@ func TestResultV028SchemaCopyMatchesItsDigest(t *testing.T) {
 	if !strings.HasSuffix(document.ID, "/result/v0.28/result.schema.json") || !strings.Contains(string(document.Properties["schema"]), `"`+schemaV028+`"`) {
 		t.Errorf("the copied schema is %s, naming %s; Block emits %q", document.ID, document.Properties["schema"], schemaV028)
 	}
-	if fromSchema, fromBlock := slices.Sorted(maps.Keys(document.Properties)), everyBlockKey(); !slices.Equal(fromSchema, fromBlock) {
+	if fromSchema, fromBlock := slices.Sorted(maps.Keys(document.Properties)), keysBeforeV029(); !slices.Equal(fromSchema, fromBlock) {
 		t.Errorf("Block's keys %v, the schema's %v", fromBlock, fromSchema)
 	}
 	stated := maps.Clone(document.Defs.Figure.Properties)
 	maps.Copy(stated, document.Defs.NotAvailable.Properties)
-	if fromCode, fromSchema := jsonKeys(reflect.TypeFor[BlockEstimate]()), slices.Sorted(maps.Keys(stated)); !slices.Equal(fromCode, fromSchema) {
+	if fromCode, fromSchema := keysWithoutLeftOut(reflect.TypeFor[BlockEstimate]()), slices.Sorted(maps.Keys(stated)); !slices.Equal(fromCode, fromSchema) {
 		t.Errorf("an estimate: the code writes %v, result/v0.28 states %v", fromCode, fromSchema)
 	}
 	if fromCode, fromSchema := jsonKeys(reflect.TypeFor[focusfile.MissingProject]()), slices.Sorted(maps.Keys(document.Defs.Project.Properties)); !slices.Equal(fromCode, fromSchema) {
@@ -116,6 +116,7 @@ func TestAMissingEstimateNamesItsProjects(t *testing.T) {
 	schema := compileSchemaFile(t, resultV028SchemaPath)
 	states := missingProjectStates(t)
 	for name, input := range states {
+		input = whole(input)
 		lead := "Another infrastructure estimate was not available there "
 		if strings.HasPrefix(name, "estimate-") {
 			lead = "Another infrastructure estimate: not available "

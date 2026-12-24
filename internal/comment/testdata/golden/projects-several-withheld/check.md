@@ -40,7 +40,7 @@ The rows carry their amounts, and so does the check run's machine block.
 
 ```json
 {
-  "schema": "costroid.result/0.21",
+  "schema": "costroid.result/0.29",
   "conclusion": "neutral",
   "state": "no_rows",
   "reason": "no_agent",
@@ -81,6 +81,39 @@ The rows carry their amounts, and so does the check run's machine block.
     }
   ],
   "estimates_omitted": 0,
+  "left_out": {
+    "parts": [
+      {
+        "project": "network",
+        "resource": "aws_nat_gateway.main",
+        "part": "data processed",
+        "usage_key": "data_processed_gb",
+        "currency": "USD",
+        "unit_price": "0.052",
+        "unit": "GB"
+      },
+      {
+        "project": "live/shop staging",
+        "resource": "aws_nat_gateway.main",
+        "part": "data processed",
+        "usage_key": "data_processed_gb",
+        "currency": "USD",
+        "unit_price": "0.052",
+        "unit": "GB"
+      }
+    ],
+    "unpriced_changes": [
+      {
+        "project": "network",
+        "resource": "aws_instance.web",
+        "part": "root volume"
+      },
+      {
+        "project": "live/shop staging",
+        "resource": "aws_instance.web"
+      }
+    ]
+  },
   "policy": {
     "conclusion": "neutral",
     "trust": "unverified",

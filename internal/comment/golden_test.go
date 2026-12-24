@@ -626,6 +626,7 @@ func goldenStates(t *testing.T) map[string]Input {
 	maps.Copy(states, clusterStates(t))
 	maps.Copy(states, useAndClusterStates(t))
 	maps.Copy(states, missingProjectStates(t))
+	maps.Copy(states, leftOutStates(t))
 	// A report carries the record of its release on every surface, so each
 	// state does, and a state with figures ends its fold on the line.
 	for name, input := range states {

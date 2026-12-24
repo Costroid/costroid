@@ -30,8 +30,10 @@ type Earlier struct {
 	Estimated        int64
 	Estimates        []BlockEstimate
 	EstimatesOmitted int
-	// Use is what that check run says the change does to the price of use.
-	Use *focusfile.UsePrices
+	// Use is what that check run says the change does to the price of use, and
+	// LeftOut what it says the estimates leave out.
+	Use     *focusfile.UsePrices
+	LeftOut *BlockLeftOut
 	// Asked is the check run that says first what the change asks of its
 	// clusters, 0 for none.
 	Asked    int64
@@ -120,6 +122,12 @@ func (b Block) Estimated(id int64) (Earlier, bool) {
 		}
 		taken.Use = b.PriceOfUse
 	}
+	if b.LeftOut != nil {
+		if b.LeftOut.check() != nil {
+			return Earlier{}, false
+		}
+		taken.LeftOut = b.LeftOut
+	}
 	if b.Policy != nil {
 		for _, result := range b.Policy.Results {
 			if slices.Contains(infrastructureRules, result.Rule) && limitWellFormed(result) {
@@ -161,7 +169,7 @@ func (e BlockEstimate) wellFormed() bool {
 	}
 	_, err := decimal.Parse(e.ListCost)
 	_, timed := e.period()
-	return err == nil && timed && currencyPattern.MatchString(e.Currency) && (e.Covers == "" || Covered(e.Covers) != "")
+	return err == nil && timed && currencyPattern.MatchString(e.Currency) && (e.Covers == "" || Covered(e.Covers) != "") && e.LeftOut.wellFormed()
 }
 
 // limitWellFormed is wellFormed for the amounts of an infrastructure rule.

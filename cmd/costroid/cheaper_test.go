@@ -116,7 +116,7 @@ func TestAPlansCheaperSettingsReachTheComment(t *testing.T) {
 			if err := json.Unmarshal([]byte(stdout), &result); err != nil {
 				t.Fatal(err)
 			}
-			if result.Cheaper == nil || result.Schema != "costroid.result/0.21" || len(result.Cheaper.Entries) != c.entries || result.Cheaper.NotOffered.TurnedOff != c.off {
+			if result.Cheaper == nil || result.Schema != "costroid.result/0.29" || len(result.Cheaper.Entries) != c.entries || result.Cheaper.NotOffered.TurnedOff != c.off {
 				t.Fatalf("%s holds %+v", result.Schema, result.Cheaper)
 			}
 			body, _, _ := strings.Cut(stub.Comments[0].Body, "<details>\n<summary>Machine")

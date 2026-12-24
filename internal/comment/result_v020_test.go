@@ -146,6 +146,7 @@ func TestAnObjectWithAnInfrastructureIncreaseIsWrittenAsV020(t *testing.T) {
 	beside.Opportunities = opportunityStates(t, beside)["opportunity-offer"].Opportunities
 	states["beside an opportunity"] = beside
 	for name, input := range states {
+		input = whole(input)
 		for copied, object := range copies(t, input) {
 			var block Block
 			if err := json.Unmarshal([]byte(object), &block); err != nil {

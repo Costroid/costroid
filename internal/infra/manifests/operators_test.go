@@ -433,6 +433,10 @@ func TestAResourceThatOneSideCannotCountIsNamed(t *testing.T) {
 		var got []string
 		for _, of := range d.Custom {
 			got = append(got, of.Kind+" "+of.Path())
+			// Only the queue's operator turns the change down.
+			if refuses := of.Note == focusfile.NoteOperatorRefuses; refuses != (name == "fewer nodes of a queue") || !refuses && of.Note != "" {
+				t.Errorf("%s: the note on %s is %q", name, of.Path(), of.Note)
+			}
 		}
 		if !slices.Equal(got, c.want) || len(d.Workloads) != 0 || d.Volumes != (focusfile.CountChange{}) || d.LoadBalancers != (focusfile.CountChange{}) {
 			t.Errorf("%s: it names %q with the workloads %+v, the volumes %+v and the load balancers %+v, want %q alone", name, got, d.Workloads, d.Volumes, d.LoadBalancers, c.want)

@@ -106,6 +106,7 @@ func addedIn025(input Input) bool {
 func TestAStacksWordsAreWrittenAsV025(t *testing.T) {
 	schema := compileSchemaFile(t, resultV025SchemaPath)
 	for name, input := range stackStates(t) {
+		input = whole(input)
 		for copied, object := range copies(t, input) {
 			var block Block
 			if err := json.Unmarshal([]byte(object), &block); err != nil {

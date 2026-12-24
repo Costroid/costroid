@@ -70,7 +70,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 
 ```json
 {
-  "schema": "costroid.result/0.21",
+  "schema": "costroid.result/0.29",
   "conclusion": "neutral",
   "state": "reported",
   "agent_error": null,
@@ -140,7 +140,11 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
       "charge_period_end": "2027-01-01T00:00:00Z",
       "cost_basis": "estimate",
       "list_cost": "164.27",
-      "rows": 1
+      "rows": 1,
+      "left_out": {
+        "resources": 1,
+        "resources_read": 9
+      }
     }
   ],
   "estimates_omitted": 0,

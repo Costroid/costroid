@@ -182,6 +182,21 @@ func (i *Input) cutDeployment() bool {
 	return true
 }
 
+// cutCustom counts the last resource of another kind that a deployment names,
+// so that the report says how many there are and names none.
+func (i *Input) cutCustom() bool {
+	n := slices.IndexFunc(i.clusters(), func(d focusfile.Deployment) bool { return len(d.Custom) > 0 })
+	if n < 0 {
+		return false
+	}
+	note, held := *i.EstimateNote, *i.EstimateNote.Kubernetes
+	held.Deployments = slices.Clone(held.Deployments)
+	d := &held.Deployments[n]
+	d.MoreCustom, d.Custom = d.MoreCustom+len(d.Custom), nil
+	note.Kubernetes, i.EstimateNote = &held, &note
+	return true
+}
+
 // cutCluster takes the last workload off the longest table of a deployment, and
 // counts it, until each names one. Then the resources of other kinds give way the same.
 func (i *Input) cutCluster() bool {

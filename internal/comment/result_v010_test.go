@@ -201,6 +201,7 @@ func TestResultWithoutAnEstimateIsWhatItWas(t *testing.T) {
 	states["a note off the closed list"] = unknown
 	stated := 0
 	for name, input := range states {
+		input = whole(input)
 		if len(input.Ledger.Infrastructure.Figures) > 0 || input.estimateUnavailable() != "" {
 			if !addedIn021(input) && input.AvoidableCharges == nil && !addedIn024(input) && !addedIn025(input) && !addedIn026(input) && !addedIn028(input) {
 				stated++
@@ -226,8 +227,8 @@ func TestResultWithoutAnEstimateIsWhatItWas(t *testing.T) {
 			}
 		}
 	}
-	if stated != 31 {
-		t.Errorf("%d golden states state an estimate, want the 31 infrastructure states", stated)
+	if stated != 34 {
+		t.Errorf("%d golden states state an estimate, want the 34 infrastructure states", stated)
 	}
 }
 
@@ -391,17 +392,19 @@ func keysBeforeV025() []string {
 // keysBeforeV027 are the keys of Block without the two that only result/v0.27
 // holds.
 func keysBeforeV027() []string {
-	return slices.DeleteFunc(everyBlockKey(), func(key string) bool { return key == "price_of_use" || key == "kubernetes" })
+	return slices.DeleteFunc(keysBeforeV029(), func(key string) bool { return key == "price_of_use" || key == "kubernetes" })
 }
 
-// everyBlockKey are Block's JSON keys, sorted.
-func everyBlockKey() []string {
-	var keys []string
-	blockType := reflect.TypeFor[Block]()
-	for index := range blockType.NumField() {
-		name, _, _ := strings.Cut(blockType.Field(index).Tag.Get("json"), ",")
-		keys = append(keys, name)
-	}
+// keysBeforeV029 are the keys of Block without left_out, which only result/v0.29
+// holds.
+func keysBeforeV029() []string {
+	return keysWithoutLeftOut(reflect.TypeFor[Block]())
+}
+
+// keysWithoutLeftOut are the JSON keys of a part of the object, sorted, without
+// the ones that result/v0.29 added to it.
+func keysWithoutLeftOut(of reflect.Type) []string {
+	keys := slices.DeleteFunc(jsonKeys(of), func(key string) bool { return key == "left_out" || key == "web_searches_left_out" })
 	slices.Sort(keys)
 	return keys
 }

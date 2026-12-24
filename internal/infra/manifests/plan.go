@@ -26,7 +26,7 @@ func Billed(c Cluster, before, after *Set) (plan.Manifests, error) {
 	if before == nil {
 		before = &Set{}
 	}
-	before, after = level(before, after)
+	before, after, _ = level(before, after)
 	was := before.makes(c, in, nil)
 	is := after.makes(c, in, before)
 	if max(len(was), len(is)) > MaxBilled {

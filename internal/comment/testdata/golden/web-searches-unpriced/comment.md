@@ -44,7 +44,7 @@ Costroid is the cost check for pull requests. [How the check decides](https://do
 
 ```json
 {
-  "schema": "costroid.result/0.9",
+  "schema": "costroid.result/0.29",
   "check_run_id": 16873409921,
   "conclusion": "neutral",
   "state": "reported",
@@ -68,6 +68,10 @@ Costroid is the cost check for pull requests. [How the check decides](https://do
       "fallback_rows": 0,
       "tokens": {
         "output": "1000000"
+      },
+      "web_searches_left_out": {
+        "count": "1",
+        "unpriced": "1"
       }
     }
   ],

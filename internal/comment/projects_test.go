@@ -77,6 +77,7 @@ func projectStates(t *testing.T) map[string]Input {
 func TestAReportOfProjectsIsWrittenAsV021(t *testing.T) {
 	schema := compileSchemaFile(t, resultV021SchemaPath)
 	for name, input := range projectStates(t) {
+		input = whole(input)
 		for copied, object := range copies(t, input) {
 			var block Block
 			if err := json.Unmarshal([]byte(object), &block); err != nil {

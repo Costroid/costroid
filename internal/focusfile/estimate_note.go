@@ -151,8 +151,8 @@ type NoteParts struct {
 	FromBill []BillQuantities `json:"from_bill,omitempty"`
 }
 
-// check holds the parts to their forms.
-func (p NoteParts) check() error {
+// Check holds the parts to their forms.
+func (p NoteParts) Check() error {
 	if !counted(p.More) || !counted(p.ByUse) || !counted(p.Free) || !counted(p.PartOf) || !counted(p.UnpricedChangesMore) {
 		return errors.New("a count of parts is out of its bounds")
 	}
@@ -441,13 +441,15 @@ func (u EstimateNote) NoCharge() string {
 type MissingPart struct {
 	// Project is the project whose plan holds the resource, when the estimate
 	// names one.
-	Project   string `json:"project,omitempty"`
-	Resource  string `json:"resource"`
-	Part      string `json:"part"`
-	Key       string `json:"usage_key"`
-	Currency  string `json:"currency"`
-	UnitPrice string `json:"unit_price"`
-	Unit      string `json:"unit"`
+	Project  string `json:"project,omitempty"`
+	Resource string `json:"resource"`
+	Part     string `json:"part"`
+	Key      string `json:"usage_key"`
+	// Currency, UnitPrice and Unit are empty in the copy of a report's object that
+	// withholds amounts, and a note states all three.
+	Currency  string `json:"currency,omitempty"`
+	UnitPrice string `json:"unit_price,omitempty"`
+	Unit      string `json:"unit,omitempty"`
 }
 
 // maxCounted bounds a count a note states.
@@ -601,7 +603,7 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 		return EstimateNote{}, fmt.Errorf("focusfile: the note: %w", err)
 	}
 	note := EstimateNote(file.notePlain)
-	if err := note.NoteParts.check(); err != nil {
+	if err := note.NoteParts.Check(); err != nil {
 		return EstimateNote{}, fmt.Errorf("focusfile: the note: %w", err)
 	}
 	if !counted(note.ProjectsMore) || !counted(note.UsageFilesMore) {
@@ -631,7 +633,7 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 			}
 		}
 		if file.Beside != nil {
-			if err := file.Beside.check(); err != nil {
+			if err := file.Beside.Check(); err != nil {
 				return EstimateNote{}, fmt.Errorf("focusfile: the note, beside the estimate that is missing: %w", err)
 			}
 			note.NoteParts = note.partsWith(*file.Beside)

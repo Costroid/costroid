@@ -42,7 +42,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 
 ```json
 {
-  "schema": "costroid.result/0.9",
+  "schema": "costroid.result/0.29",
   "conclusion": "neutral",
   "state": "reported",
   "agent_error": null,
@@ -65,6 +65,10 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
       "fallback_rows": 0,
       "tokens": {
         "output": "1000000"
+      },
+      "web_searches_left_out": {
+        "count": "1",
+        "unpriced": "1"
       }
     }
   ],

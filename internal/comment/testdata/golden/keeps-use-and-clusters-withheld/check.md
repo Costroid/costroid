@@ -75,7 +75,7 @@ Token counts are withheld with the amounts. The rows carry them, and the check r
 
 ```json
 {
-  "schema": "costroid.result/0.27",
+  "schema": "costroid.result/0.29",
   "conclusion": "neutral",
   "state": "reported",
   "agent_error": null,
@@ -145,10 +145,17 @@ Token counts are withheld with the amounts. The rows carry them, and the check r
       "charge_period_end": "2027-01-01T00:00:00Z",
       "cost_basis": "estimate",
       "list_cost": "164.27",
-      "rows": 1
+      "rows": 1,
+      "left_out": {
+        "resources": 1,
+        "resources_read": 9
+      }
     }
   ],
   "estimates_omitted": 0,
+  "left_out": {
+    "resources_by_use": 9
+  },
   "price_of_use": {
     "resources": 9,
     "moves": [
@@ -262,6 +269,10 @@ Token counts are withheld with the amounts. The rows carry them, and the check r
           "cost": "148.80",
           "currency": "USD",
           "month": "2026-12"
+        },
+        "not_priced": {
+          "of": "all",
+          "config_key": "region"
         }
       }
     ]

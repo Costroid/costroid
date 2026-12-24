@@ -113,7 +113,7 @@ func TestParseResultRefusesNewerValuesInAnOlderVersion(t *testing.T) {
 // period's reason. It reads the constants from the source, so a reason added
 // later is held too.
 func TestEveryRunReasonIsInTheSchema(t *testing.T) {
-	data, err := os.ReadFile(resultV028SchemaPath)
+	data, err := os.ReadFile(resultV029SchemaPath)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -90,13 +90,12 @@ type Deployment struct {
 	// Custom names resources of other kinds that the change moves and that hold
 	// containers or requests: an operator makes their pods. MoreCustom counts
 	// those past MaxWorkloads.
-	Custom     []WorkloadName `json:"custom_resources,omitempty"`
-	MoreCustom int            `json:"custom_resources_omitted,omitempty"`
+	Custom     []CustomResource `json:"custom_resources,omitempty"`
+	MoreCustom int              `json:"custom_resources_omitted,omitempty"`
 	// Node is the machine the room is priced on, nil where the team names none.
 	Node *Node `json:"node,omitempty"`
 	// NotPriced says what the estimate does not price of the volumes and the load
-	// balancers that the change moves. The note alone holds it, for the comment:
-	// no report's own object does.
+	// balancers that the change moves.
 	NotPriced NotPriced `json:"not_priced,omitzero"`
 }
 
@@ -108,17 +107,46 @@ type NotPriced struct {
 	// NoDefaultClass says that a claim is left out because it names no storage
 	// class, and nothing says what disk the cluster's default one makes.
 	NoDefaultClass bool `json:"no_default_class,omitempty"`
+	// ConfigKey is the key of the deployment's entry in costroid.yml that cures
+	// it: ConfigRegion, ConfigDefaultClass, or empty where none does. The report's
+	// own object holds it, and a note does not.
+	ConfigKey string `json:"config_key,omitempty"`
 }
 
 // The values of NotPriced.
 const (
 	NotPricedAll  = "all"
 	NotPricedPart = "part"
+
+	ConfigRegion       = "region"
+	ConfigDefaultClass = "storage_classes.default"
 )
 
-// ForReport is the deployment as the report's own object holds it.
+// notHeld is NotPriced where an estimate was made of the deployment, or where
+// the one that was asked for leaves all of it out. It is the zero one otherwise.
+func (d Deployment) notHeld() NotPriced {
+	switch d.Priced {
+	case PricedApart, PricedPods:
+		return d.NotPriced
+	case Unavailable, UnavailablePods:
+		if d.NotPriced.Of == NotPricedAll {
+			return d.NotPriced
+		}
+	}
+	return NotPriced{}
+}
+
+// ForReport is the deployment as the report's own object holds it: with
+// NotPriced where the comment says that something has no price, and the key that
+// the comment names for it.
 func (d Deployment) ForReport() Deployment {
-	d.NotPriced = NotPriced{}
+	d.NotPriced = d.notHeld()
+	if d.NotPriced.NoDefaultClass {
+		d.NotPriced.ConfigKey = ConfigDefaultClass
+	}
+	if moved, _ := d.moved(); moved != "" && d.Priced == "" {
+		d.NotPriced = NotPriced{Of: NotPricedAll, ConfigKey: ConfigRegion}
+	}
 	return d
 }
 
@@ -148,6 +176,18 @@ type WorkloadName struct {
 	Namespace string `json:"namespace,omitempty"`
 	Name      string `json:"name"`
 }
+
+// CustomResource is a resource of another kind that the change moves.
+type CustomResource struct {
+	WorkloadName
+	// Note says why a resource of a kind that is counted elsewhere is not counted
+	// here: empty, or NoteOperatorRefuses.
+	Note string `json:"note,omitempty"`
+}
+
+// NoteOperatorRefuses is of a resource whose operator refuses to run fewer pods,
+// so that they stay as they are.
+const NoteOperatorRefuses = "operator_refuses"
 
 // Workload is one that the change moves. A side it is not on is nil.
 type Workload struct {
@@ -447,7 +487,7 @@ func (d Deployment) AsksCluster() bool { return d.Least.Said()+d.Most.Said() != 
 // Moves says that there is more to say of the deployment than that the change
 // leaves it alone.
 func (d Deployment) Moves() bool {
-	return d.Unread || len(d.Workloads)+d.More+len(d.Custom) > 0 || d.billed(noCode) != ""
+	return d.Unread || len(d.Workloads)+d.More+len(d.Custom)+d.MoreCustom > 0 || d.billed(noCode) != ""
 }
 
 // MovesNodes says that the change moves what the nodes have to hold.
@@ -489,16 +529,7 @@ func (d Deployment) Lines(code func(string) string) []string {
 			lines = append(lines, fmt.Sprintf(workloadNotes[note], code(w.Path())))
 		}
 	}
-	if len(d.Custom) > 0 {
-		var named []string
-		for _, of := range d.Custom {
-			named = append(named, of.Kind+" "+code(of.Path()))
-		}
-		if d.MoreCustom > 0 {
-			named = append(named, fmt.Sprintf("%d more", d.MoreCustom))
-		}
-		lines = append(lines, "The change also moves "+series(named)+". An operator makes the pods of such a resource, so what they ask for is not in this count.")
-	}
+	lines = append(lines, d.customLines(code)...)
 	billed := d.billed(code)
 	if billed != "" {
 		lines = append(lines, billed)
@@ -521,6 +552,29 @@ func (d Deployment) Lines(code func(string) string) []string {
 		lines = append(lines, room)
 	}
 	return lines
+}
+
+// customLines name the resources whose pods an operator makes, those whose
+// operator refuses the change apart from the others.
+func (d Deployment) customLines(code func(string) string) []string {
+	var lines, named []string
+	for _, of := range d.Custom {
+		name := of.Kind + " " + code(of.Path())
+		if of.Note == NoteOperatorRefuses {
+			lines = append(lines, "The operator of "+name+" refuses to run fewer pods, so they stay as they are and are not in this count.")
+			continue
+		}
+		named = append(named, name)
+	}
+	switch {
+	case d.MoreCustom > 0 && len(named) == 0:
+		named = []string{fmt.Sprintf("%d of other kinds", d.MoreCustom)}
+	case d.MoreCustom > 0:
+		named = append(named, fmt.Sprintf("%d more", d.MoreCustom))
+	case len(named) == 0:
+		return lines
+	}
+	return append([]string{"The change also moves " + series(named) + ". An operator makes the pods of such a resource, so what they ask for is not in this count."}, lines...)
 }
 
 // noCode writes a name as it stands.
@@ -585,25 +639,17 @@ func (d Deployment) leftOut(code func(string) string, one bool) string {
 	if one {
 		them = "it"
 	}
-	all := d.NotPriced.Of == NotPricedAll
-	switch d.Priced {
-	case PricedApart, PricedPods:
-	case Unavailable, UnavailablePods:
-		if !all {
-			return ""
-		}
-	default:
-		return ""
-	}
+	left := d.notHeld()
+	all := left.Of == NotPricedAll
 	cure := " State the disk of the cluster's default class as " + code("default") + " under " + code("storage_classes") + " in " + code("costroid.yml") + "."
 	switch {
-	case d.NotPriced.Of == "":
+	case left.Of == "":
 		return ""
-	case all && d.NotPriced.NoDefaultClass:
+	case all && left.NoDefaultClass:
 		return " The estimate leaves " + them + " out, because the volume claims name no storage class." + cure
 	case all:
 		return " The estimate leaves " + them + " out, and the job log says why."
-	case d.NotPriced.NoDefaultClass:
+	case left.NoDefaultClass:
 		return " The estimate leaves out the volume claims that name no storage class." + cure
 	}
 	return " The estimate leaves out a part of " + them + ", and the job log says why."
@@ -757,7 +803,7 @@ func (k Kubernetes) Check() error {
 	}
 	for _, d := range k.Deployments {
 		if d.Name != "" && !IsProjectName(d.Name) || len(d.Workloads) > MaxWorkloads || len(d.Custom) > MaxWorkloads || !counted(d.More) || !counted(d.MoreCustom) || !counted(d.Unchanged) || !slices.Contains(priced, d.Priced) || !d.Node.check() ||
-			!slices.Contains([]string{"", NotPricedAll, NotPricedPart}, d.NotPriced.Of) {
+			!slices.Contains([]string{"", NotPricedAll, NotPricedPart}, d.NotPriced.Of) || !slices.Contains([]string{"", ConfigRegion, ConfigDefaultClass}, d.NotPriced.ConfigKey) {
 			return malformed
 		}
 		for _, change := range []RequestChange{d.Least, d.Most, d.EachNode} {
@@ -770,7 +816,7 @@ func (k Kubernetes) Check() error {
 				return malformed
 			}
 		}
-		if slices.ContainsFunc(d.Custom, func(n WorkloadName) bool { return !n.IsObject() }) {
+		if slices.ContainsFunc(d.Custom, func(n CustomResource) bool { return !n.IsObject() || n.Note != "" && n.Note != NoteOperatorRefuses }) {
 			return malformed
 		}
 		for _, w := range d.Workloads {
