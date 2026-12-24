@@ -38,7 +38,7 @@ The change also asks for 200 GiB more of volumes. For their price, state the clu
 
 `shop` scales on CPU use as a share of the CPU it asks for. When a pod asks for more, the same load runs fewer pods, and when it asks for less, more pods.
 
-Where a cluster has nodes of its own, the bill moves when a node is added or removed, and a change that fits in the free room adds nothing. EKS Fargate and GKE Autopilot bill what each pod asks for. For that price, state billed_by: requests in costroid.yml.
+Where a cluster has nodes of its own, the bill moves when a node is added or removed, and a change that fits in the free room adds nothing. To read what the room is worth, state a node of the cluster under kubernetes in `costroid.yml`. EKS Fargate and GKE Autopilot bill what each pod asks for: for that price, state billed_by: requests there.
 
 </details>
 

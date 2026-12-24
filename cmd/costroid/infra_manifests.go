@@ -2,6 +2,7 @@ package main
 
 import (
 	"cmp"
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -12,12 +13,14 @@ import (
 	"slices"
 	"strings"
 	"text/tabwriter"
+	"time"
 
 	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/config"
 	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/infra/manifests"
 	"github.com/Costroid/costroid/internal/policy"
+	"github.com/Costroid/costroid/internal/prices"
 )
 
 // maxManifests bounds the manifests of one deployment, in bytes.
@@ -25,13 +28,14 @@ const maxManifests = 64 << 20
 
 // infraManifests says what a change to Kubernetes manifests asks of the
 // cluster, from the manifests as they are rendered before it and after it.
-func infraManifests(args []string, stdout, stderr io.Writer) (failed error) {
+func infraManifests(ctx context.Context, args []string, now func() time.Time, stdout, stderr io.Writer) (failed error) {
 	set := flag.NewFlagSet("infra manifests", flag.ContinueOnError)
 	before := set.String("before", "", "")
 	after := set.String("after", "", "")
 	out := set.String("out", "", "")
 	project := set.String("project", "", "")
 	billed := set.String("billed", "", "")
+	pricesDir := set.String("prices", "", "")
 	if err := parseFlags(set, args, infraUsage, stdout, stderr); err != nil {
 		return err
 	}
@@ -47,14 +51,14 @@ func infraManifests(args []string, stdout, stderr io.Writer) (failed error) {
 		return mistaken(err)
 	}
 	// What the change asks for is said whether or not it can be priced.
-	pricing, unpriced := pricingOf(*billed, stderr)
+	pricing, unpriced := pricingOf(*billed, *pricesDir, now, stderr)
 	defer func() { failed = errors.Join(failed, unpriced) }()
 	var deployments []focusfile.Deployment
 	if err != nil {
 		deployments = []focusfile.Deployment{{Name: focusfile.ProjectName(*project), Unread: true}}
 	}
 	for _, path := range paths {
-		d, unread := readDeployment(path, pricing)
+		d, unread := readDeployment(ctx, path, pricing)
 		if unread != nil {
 			err = errors.Join(err, unread)
 		}
@@ -140,7 +144,7 @@ func deploymentFiles(before, after, name string) ([]deploymentPaths, error) {
 // readDeployment reads the manifests on both sides of the change, and writes
 // what the cloud bills of them apart from the nodes. A deployment with none
 // before it is a new one.
-func readDeployment(of deploymentPaths, pricing pricing) (focusfile.Deployment, error) {
+func readDeployment(ctx context.Context, of deploymentPaths, pricing pricing) (focusfile.Deployment, error) {
 	unread := focusfile.Deployment{Name: of.name, Unread: true}
 	after, err := readManifests(of.after)
 	if after == nil && err == nil {
@@ -155,14 +159,18 @@ func readDeployment(of deploymentPaths, pricing pricing) (focusfile.Deployment, 
 	}
 	d := manifests.Compare(of.name, before, after)
 	d.Priced, err = pricing.write(of.name, before, after)
+	if cluster, _ := pricing.clusters.Of(of.name); cluster.Node != nil && d.AsksCluster() {
+		d.Node = pricing.nodes.of(ctx, *cluster.Node)
+	}
 	return d, err
 }
 
-// pricing is where the plans of what is billed apart from the nodes go, and the
-// clusters they are priced for.
+// pricing is the clusters that costroid.yml states, the prices of their nodes,
+// and where the plans of what is billed apart from the nodes go.
 type pricing struct {
 	directory string
 	clusters  config.Clusters
+	nodes     *nodePrices
 }
 
 // unnamedDeployment is the project of the one deployment that has no name.
@@ -170,12 +178,11 @@ const unnamedDeployment = "kubernetes"
 
 // pricingOf reads the clusters that costroid.yml in the working directory
 // states. No directory asks for no plan.
-func pricingOf(directory string, stderr io.Writer) (pricing, error) {
-	if directory == "" {
-		return pricing{}, nil
-	}
-	if held, err := os.ReadDir(directory); err == nil && len(held) > 0 {
-		return pricing{}, fmt.Errorf("--billed names %s, which holds files already: name a new directory, or the estimate prices those too", directory)
+func pricingOf(directory, pricesDir string, now func() time.Time, stderr io.Writer) (pricing, error) {
+	if directory != "" {
+		if held, err := os.ReadDir(directory); err == nil && len(held) > 0 {
+			return pricing{}, fmt.Errorf("--billed names %s, which holds files already: name a new directory, or the estimate prices those too", directory)
+		}
 	}
 	file := policy.ConfigFromFile(configFile)
 	if file.Unread != nil {
@@ -188,20 +195,26 @@ func pricingOf(directory string, stderr io.Writer) (pricing, error) {
 	if problem != nil {
 		return pricing{}, fmt.Errorf("the clusters in costroid.yml could not be read, so nothing is priced: %s", problem)
 	}
-	if len(clusters) == 0 {
+	if len(clusters) == 0 && directory != "" {
 		cli.Say(stderr, "costroid: note: %s states no cluster under kubernetes, so volumes and load balancers are not priced\n", configFile)
 	}
-	return pricing{directory, clusters}, nil
+	on := &nodePrices{at: now(), now: now, stderr: stderr}
+	if pricesDir != "" {
+		if on.bundle, err = prices.Open(pricesDir, nil); err != nil {
+			return pricing{}, fmt.Errorf("prices %s: %w", pricesDir, err)
+		}
+	}
+	return pricing{directory, clusters, on}, nil
 }
 
 // write writes the plan of one deployment, and says what of it the estimate of
 // that plan prices.
 func (p pricing) write(name string, before, after *manifests.Set) (string, error) {
 	cluster, stated := p.clusters.Of(name)
-	if !stated {
+	if !stated || cluster.Region == "" || p.directory == "" {
 		return "", nil
 	}
-	billed, err := manifests.Billed(cluster, before, after)
+	billed, err := manifests.Billed(cluster.Cluster, before, after)
 	if err != nil {
 		return "", err
 	}
@@ -261,7 +274,7 @@ func inDeployment(name string) string {
 // printDeployments prints what each deployment asks for as a person reads it at
 // a terminal.
 func printDeployments(stdout io.Writer, deployments []focusfile.Deployment) error {
-	nodes := false
+	plain := func(name string) string { return name }
 	for n, d := range deployments {
 		if n > 0 {
 			fmt.Fprintln(stdout)
@@ -279,13 +292,12 @@ func printDeployments(stdout io.Writer, deployments []focusfile.Deployment) erro
 				return err
 			}
 		}
-		for _, line := range d.Lines(func(name string) string { return name }) {
+		for _, line := range d.Lines(plain) {
 			fmt.Fprintf(stdout, "\n%s\n", line)
 		}
-		nodes = nodes || d.MovesNodes()
 	}
-	if nodes {
-		fmt.Fprintf(stdout, "\n%s\n", focusfile.NodesLine)
+	if nodes := focusfile.NodesLine(deployments, plain); nodes != "" {
+		fmt.Fprintf(stdout, "\n%s\n", nodes)
 	}
 	return nil
 }

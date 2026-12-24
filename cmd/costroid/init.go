@@ -1086,9 +1086,6 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 		if found := findKubernetes(repo.root); len(found.deployments) > 0 {
 			reads := deployed == "" && flags.host == githubHost && len(flags.terraform.directories) == 0 && !flags.terraform.terragrunt
 			if flags.clusterToo = !reads; reads {
-				if flags.platformURL != "" {
-					return cli.Fail(stderr, errClusterConnect)
-				}
 				// Its workflow signs in nowhere.
 				found.oidc = flags.auth == oidcAuth
 				name, flags.cluster, flags.auth = kubernetesRecipe, found, ""
@@ -1206,7 +1203,7 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 		fmt.Fprintf(said, "costroid: wrote %s from recipes/%s, %s\n", connectWorkflow, connectRecipeName, release)
 		changed = append(changed, connectWorkflow)
 	}
-	switch commits, err := writeSettings(repo, release, flow != nil, said); {
+	switch commits, err := writeSettings(repo, release, flags.cluster.names(), flow != nil, said); {
 	case err != nil:
 		return cli.Fail(stderr, err)
 	case commits:
@@ -1259,8 +1256,8 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 // repository has none, and reports whether the commit that adds the recipe takes
 // it. With committing, init makes that commit itself, and it takes a file an
 // earlier init wrote and nothing committed, with the workflow that reads it.
-func writeSettings(repo repository, release pin, committing bool, said io.Writer) (bool, error) {
-	settings, err := commentedConfig(release)
+func writeSettings(repo repository, release pin, deployments []string, committing bool, said io.Writer) (bool, error) {
+	settings, err := commentedConfig(release, deployments)
 	if err != nil {
 		return false, err
 	}
@@ -2075,7 +2072,7 @@ func (p *schemaProperties) UnmarshalJSON(data []byte) error {
 // of the schema this release reads, each under its description and
 // commented out. Its schema line names the schema at the pinned release, so
 // a later change to the schema on main does not mark the file invalid.
-func commentedConfig(release pin) ([]byte, error) {
+func commentedConfig(release pin, deployments []string) ([]byte, error) {
 	var schema schemaNode
 	if err := json.Unmarshal(costroid.ConfigSchema, &schema); err != nil {
 		return nil, fmt.Errorf("read the embedded schema of costroid.yml: %w", err)
@@ -2089,6 +2086,9 @@ func commentedConfig(release pin) ([]byte, error) {
 		}
 		text.WriteString("\n")
 		writeCommentedKey(&text, property, "", 0)
+		if property.name == clustersKey {
+			writeClusters(&text, deployments)
+		}
 	}
 	return []byte(text.String()), nil
 }

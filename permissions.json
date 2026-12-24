@@ -2833,6 +2833,25 @@
       }
     },
     {
+      "name": "github-kubernetes.yml, job ingest",
+      "file": "recipes/github-kubernetes.yml",
+      "job": "ingest",
+      "token": "GITHUB_TOKEN",
+      "runs": [
+        "action/ingest.sh",
+        "costroid export --platform-url"
+      ],
+      "permissions": {
+        "id-token": {
+          "level": "write",
+          "calls": [
+            "request-oidc-token"
+          ],
+          "steps": []
+        }
+      }
+    },
+    {
       "name": "github-kubernetes.yml, job report",
       "file": "recipes/github-kubernetes.yml",
       "job": "report",

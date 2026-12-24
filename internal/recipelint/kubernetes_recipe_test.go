@@ -149,12 +149,13 @@ func writeUnder(t *testing.T, root, name, text string) {
 	write(t, path, text)
 }
 
-// TestTheKubernetesRecipeHoldsNoSecret holds the recipe to what its header
-// says, and lint to the three ways its two inputs reach no report.
+// TestTheKubernetesRecipeHoldsNoSecret holds the job that runs for a fork to what
+// its comment says, and lint to the three ways its two inputs reach no report.
 func TestTheKubernetesRecipeHoldsNoSecret(t *testing.T) {
 	source := read(t, filepath.Join(recipesDir, kubernetesRecipe))
-	if strings.Contains(source, "secrets.") || strings.Contains(source, "id-token") {
-		t.Error("the recipe reads a secret or asks for a token")
+	job, _, _ := strings.Cut(source, "\n  ingest:\n")
+	if job == source || strings.Contains(job, "secrets.") || strings.Contains(job, "id-token") {
+		t.Error("the job that renders the manifests reads a secret or asks for a token")
 	}
 	const before, after = "          manifests-before: ${{ runner.temp }}/before\n", "          manifests-after: ${{ runner.temp }}/after\n"
 	for _, change := range []edit{
@@ -174,17 +175,19 @@ func TestTheKubernetesRecipeHoldsNoSecret(t *testing.T) {
 
 // TestActionPricesWhatTheManifestsBill gives the action the manifests of two
 // deployments and the cluster of one. That one's volume is priced into the rows
-// as a project of its name, and the comment's note says so of it alone. The
+// as a project of its name, the room on its node into the note, which says so of
+// it alone. The
 // plans in between hold no more than sizes, and stay on the runner.
 func TestActionPricesWhatTheManifestsBill(t *testing.T) {
 	s := newShell(t)
 	costroidOnPath(t, s)
 	const claim = "apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: {name: data}\nspec: {storageClassName: gp3, resources: {requests: {storage: SIZE}}}\n"
+	const pod = "---\napiVersion: v1\nkind: Pod\nmetadata: {name: web}\nspec: {containers: [{resources: {requests: {cpu: VCPU}}}]}\n"
 	for _, name := range []string{"production", "staging"} {
-		writeUnder(t, s.root, "before/"+name+".yaml", strings.Replace(claim, "SIZE", "100Gi", 1))
-		writeUnder(t, s.root, "after/"+name+".yaml", strings.Replace(claim, "SIZE", "300Gi", 1))
+		writeUnder(t, s.root, "before/"+name+".yaml", strings.NewReplacer("SIZE", "100Gi", "VCPU", "1").Replace(claim+pod))
+		writeUnder(t, s.root, "after/"+name+".yaml", strings.NewReplacer("SIZE", "300Gi", "VCPU", "3").Replace(claim+pod))
 	}
-	write(t, filepath.Join(s.root, "costroid.yml"), "kubernetes:\n  - name: production\n    region: eu-central-1\n")
+	write(t, filepath.Join(s.root, "costroid.yml"), "kubernetes:\n  - name: production\n    region: eu-central-1\n    node: m7g.xlarge\n")
 
 	r := newPlanRun(t, s, "", estimatetest.Bundle(t))
 	r.inputs["inputs.manifests-before"], r.inputs["inputs.manifests-after"] = filepath.Join(s.root, "before"), filepath.Join(s.root, "after")
@@ -216,6 +219,9 @@ func TestActionPricesWhatTheManifestsBill(t *testing.T) {
 	priced := map[string]string{}
 	for _, d := range note.Kubernetes.Deployments {
 		priced[d.Name] = d.Priced
+		if on := d.Node != nil && d.Node.Unpriced == "" && d.Node.CPU == 4000; on != (d.Name == "production") {
+			t.Errorf("%s has the node %+v", d.Name, d.Node)
+		}
 	}
 	if want := map[string]string{"production": focusfile.PricedApart, "staging": ""}; !maps.Equal(priced, want) {
 		t.Errorf("the note says %v, want %v", priced, want)

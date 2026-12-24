@@ -1,6 +1,8 @@
 package main
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -136,5 +138,56 @@ func TestInfraManifestsHasTheEstimatePriceWhatIsBilledApart(t *testing.T) {
 	}
 	if _, err := os.Stat("again"); err == nil {
 		t.Error("no cluster, and there is a plan")
+	}
+}
+
+// The room is priced on the node that costroid.yml names for each deployment,
+// and the change says what it asks for where no price can be read.
+func TestInfraManifestsPricesTheRoomOnTheNodeOfACluster(t *testing.T) {
+	bundle := estimatetest.Bundle(t)
+	before := manifestsIn(t, map[string]string{"ankara.yaml": podAsking("1"), "frankfurt.yaml": podAsking("1"), "paris.yaml": podAsking("1")})
+	after := manifestsIn(t, map[string]string{"ankara.yaml": podAsking("3"), "frankfurt.yaml": podAsking("3"), "paris.yaml": podAsking("3")})
+	t.Chdir(manifestsIn(t, map[string]string{"costroid.yml": `kubernetes:
+  - {name: frankfurt, region: eu-central-1, node: m7g.xlarge}
+  - {name: paris, region: eu-west-3, node: m7g.xlarge}
+  - {node: {vcpu: 64, memory_gib: 512, price_per_hour: 85.00, currency: TRY}}
+`}))
+	refusing := httptest.NewServer(http.NotFoundHandler())
+	defer refusing.Close()
+	t.Setenv(priceListVariable, refusing.URL)
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	rows := filepath.Join(t.TempDir(), "rows.jsonl")
+	code, _, stderr := execute(t, "infra", "manifests", "--before", before, "--after", after, "--prices", bundle, "--out", rows)
+	if code != 0 || !strings.Contains(stderr, "costroid: warning: the node m7g.xlarge in eu-west-3 has no price here: the prices the plan needs could not be built: ") {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	if data, err := os.ReadFile(rows); err != nil || len(data) > 0 {
+		t.Errorf("the rows are %q, %v", data, err)
+	}
+	_, comment, _ := execute(t, "report", "--preview", "--rows", rows)
+	for _, want := range []string{
+		"Kubernetes, `ankara`: the change asks the cluster for 2 vCPU more, room worth at most TRY ",
+		"The room is priced on the node that `costroid.yml` describes, at the price `costroid.yml` states: 64 vCPU and 512 GiB for TRY ",
+		"Kubernetes, `frankfurt`: the change asks the cluster for 2 vCPU more, room worth at most USD ",
+		"The room is priced on `m7g.xlarge` in eu-central-1, on demand at list price: 4 vCPU and 16 GiB for USD ",
+		"Kubernetes, `paris`: the change asks the cluster for 2 vCPU more.\n",
+		"The room has no price here: the price of `m7g.xlarge` in eu-west-3 could not be read, as the job log says.",
+	} {
+		if !strings.Contains(comment, want) {
+			t.Errorf("the comment does not say %q:\n%s", want, comment)
+		}
+	}
+}
+
+func TestInfraManifestsSaysWhatItReadsBesideAWrongFile(t *testing.T) {
+	side := filepath.Join(manifestsIn(t, map[string]string{"a.yaml": podAsking("1")}), "a.yaml")
+	t.Chdir(manifestsIn(t, map[string]string{"costroid.yml": "kubernetes: [{region: eu-central-1, node: e2-standard-4}]\n"}))
+	code, stdout, stderr := execute(t, "infra", "manifests", "--before", side, "--after", side)
+	if code != 125 || !strings.Contains(stdout, "the change does not move what the pods ask for.") ||
+		!strings.Contains(stderr, "so nothing is priced: /kubernetes/0/node: e2-standard-4 is a type of Google Cloud, and the cluster's region is one of AWS") {
+		t.Errorf("exit %d: %s%s", code, stdout, stderr)
+	}
+	if code, _, stderr := execute(t, "infra", "manifests", "--before", side, "--after", side, "--prices", t.TempDir()); code != 125 || !strings.Contains(stderr, "costroid.yml") {
+		t.Errorf("exit %d: %s", code, stderr)
 	}
 }

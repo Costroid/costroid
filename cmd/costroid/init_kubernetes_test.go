@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -163,10 +164,16 @@ func TestInitSaysWhereManifestsAreNotRead(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "shop", "Chart.yaml"), aChart)
 	code, stdout, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--agent", noAgent, "--platform-url", "https://costroid.example.com")
-	if want := "costroid: " + errClusterConnect.Error() + "\n"; code != 125 || !strings.HasPrefix(stderr, want) {
+	if code != 0 || !strings.Contains(stdout+stderr, connectWorkflow) {
 		t.Errorf("--platform-url: exit %d: %s%s", code, stdout, stderr)
 	}
-	code, stdout, stderr = runInit(t, root, releaseBuild, costroid.Recipes, "github", "--agent", noAgent, "--auth", "oidc", "--out", "ci/a.yml")
+	// costroid.yml holds a cluster for the deployment, to be taken as it is once
+	// its region and its node are the right ones.
+	settings, err := os.ReadFile(filepath.Join(root, configFile))
+	if want := "\n# kubernetes:\n#   # The region and the node are examples: put those of each cluster.\n#   - name: shop\n#     region: eu-central-1\n#     node: m7g.xlarge\n"; err != nil || !strings.Contains(string(settings), want) {
+		t.Errorf("costroid.yml does not hold %q: %v", want, err)
+	}
+	code, stdout, stderr = runInit(t, root, releaseBuild, costroid.Recipes, "github", "--agent", noAgent, "--auth", "oidc", "--force")
 	if said := strings.Join(strings.Fields(stdout+stderr), " "); code != 0 || !strings.Contains(said, "It signs in to no cloud, so --auth oidc has nothing to change.") {
 		t.Errorf("--auth oidc: exit %d: %s", code, said)
 	}

@@ -18,7 +18,7 @@ Kubernetes, `production`: the change asks the cluster for 7 vCPU and 15.125 GiB 
 
 The change also asks for 300 GiB more of volumes. For their price, state the cluster's region under kubernetes in costroid.yml.
 
-Where a cluster has nodes of its own, the bill moves when a node is added or removed, and a change that fits in the free room adds nothing. EKS Fargate and GKE Autopilot bill what each pod asks for. For that price, state billed_by: requests in costroid.yml.
+Where a cluster has nodes of its own, the bill moves when a node is added or removed, and a change that fits in the free room adds nothing. To read what the room is worth, state a node of the cluster under kubernetes in `costroid.yml`. EKS Fargate and GKE Autopilot bill what each pod asks for: for that price, state billed_by: requests there.
 
 </details>
 

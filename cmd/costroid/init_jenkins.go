@@ -131,7 +131,7 @@ func initJenkins(repo repository, flags initFlags, build buildInfo, recipes fs.F
 	said := cli.NotesFor(stderr)
 	fmt.Fprintf(said, "costroid: wrote %s from recipes/%s, %s\n", shown, jenkinsRecipe, release)
 	changed := []string{shown}
-	wrote, err := writeSettings(repo, release, false, said)
+	wrote, err := writeSettings(repo, release, nil, false, said)
 	if err != nil {
 		return cli.Fail(stderr, err)
 	}

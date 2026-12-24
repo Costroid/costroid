@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	"cmp"
-	"errors"
 	"fmt"
 	"io/fs"
 	"maps"
@@ -472,15 +471,34 @@ func (f foundKubernetes) lines() []recipeLine {
 
 const clusterGuide = cli.Documentation + "/infrastructure#say-what-a-kubernetes-change-asks-for"
 
-// errClusterConnect answers --platform-url where no row would be sent.
-var errClusterConnect = errors.New("--platform-url connects a workflow that sends rows, and the one for Kubernetes manifests makes none: leave it out")
+// clustersKey is the key of costroid.yml that states where deployments run.
+const clustersKey = "kubernetes"
 
-// needs says what the workflow reads, and what is left to compare.
-func (f foundKubernetes) needs() string {
+// names are the deployments the workflow reads.
+func (f foundKubernetes) names() []string {
 	names := make([]string, len(f.deployments))
 	for n, d := range f.deployments {
 		names[n] = d.name
 	}
+	return names
+}
+
+// writeClusters writes a cluster for each deployment, commented out, below the
+// key of the costroid.yml that init writes. The region and the node are ones to
+// replace: nothing in a repository's manifests says where they run.
+func writeClusters(text *strings.Builder, deployments []string) {
+	if len(deployments) == 0 {
+		deployments = []string{"production"}
+	}
+	writeComment(text, "#   # ", "The region and the node are examples: put those of each cluster.")
+	for _, name := range deployments {
+		fmt.Fprintf(text, "#   - name: %s\n#     region: eu-central-1\n#     node: m7g.xlarge\n", name)
+	}
+}
+
+// needs says what the workflow reads, and what is left to compare.
+func (f foundKubernetes) needs() string {
+	names := f.names()
 	said := "This repository holds Kubernetes manifests and no Terraform to plan, so the workflow says how much more or less CPU and memory a pull request asks the cluster for. It reads " + joinNames(names) + ". Compare the commands in DEPLOYMENTS with how you deploy: a values file or a setting that is missing there changes the count. The workflow needs no secret and reaches no cluster."
 	if f.left > 0 {
 		them := "them"
@@ -499,7 +517,7 @@ func (f foundKubernetes) needs() string {
 }
 
 // firstClusterComment is what the first comment of the workflow says.
-const firstClusterComment = "The first comment says what the change asks for. It states no price, so no limit of " + configFile + " reads it."
+const firstClusterComment = "The first comment says what the change asks for. For what that costs, uncomment " + clustersKey + " in " + configFile + " and state the region and a node of each cluster. The workflow reads the pull request's own file, so the next one shows it."
 
 // clustersToo is the note for a repository that holds manifests beside what the
 // workflow prices.
