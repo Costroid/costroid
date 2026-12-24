@@ -1,0 +1,382 @@
+// Package manifests reads what Kubernetes manifests ask a cluster for: how many
+// pods, and the CPU, the memory and the devices that each requests. It reads
+// the manifests as helm template or kustomize build prints them, and no
+// cluster.
+package manifests
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"maps"
+	"slices"
+	"strings"
+
+	"go.yaml.in/yaml/v3"
+
+	"github.com/Costroid/costroid/internal/focusfile"
+)
+
+// Set is what the manifests of one deployment ask for. It holds sizes, counts
+// and names, and nothing else of the manifests: no Secret, no ConfigMap and no
+// environment of a container.
+type Set struct {
+	workloads map[focusfile.WorkloadName]workload
+	// volumes are the bytes of each volume claim, and claimed those that one
+	// pod of a StatefulSet claims.
+	volumes  map[focusfile.WorkloadName]int64
+	balancer map[focusfile.WorkloadName]bool
+	// custom are the objects of other kinds that hold containers or requests,
+	// each with its spec as text, to tell whether the change moves it.
+	custom map[focusfile.WorkloadName]string
+}
+
+// workload is one that makes pods.
+type workload struct {
+	runs  string
+	pods  focusfile.Pods
+	notes []string
+	// claim is the storage that each pod claims, in bytes.
+	claim int64
+}
+
+// object is what every manifest has.
+type object struct {
+	APIVersion string `yaml:"apiVersion"`
+	Kind       string `yaml:"kind"`
+	Metadata   struct {
+		Name         string            `yaml:"name"`
+		GenerateName string            `yaml:"generateName"`
+		Namespace    string            `yaml:"namespace"`
+		Annotations  map[string]string `yaml:"annotations"`
+	} `yaml:"metadata"`
+	Spec  yaml.Node   `yaml:"spec"`
+	Items []yaml.Node `yaml:"items"`
+}
+
+func (o object) named() focusfile.WorkloadName {
+	name := o.Metadata.Name
+	if name == "" {
+		name = strings.TrimRight(o.Metadata.GenerateName, "-.")
+	}
+	return focusfile.WorkloadName{Kind: o.Kind, Namespace: o.Metadata.Namespace, Name: name}
+}
+
+// label names the object in an error, when its names are ones a cluster takes.
+func (o object) label() string {
+	if of := o.named(); of.IsObject() {
+		return of.Kind + " " + of.Name
+	}
+	return "an object whose name no cluster takes"
+}
+
+// group is the API group, empty for the core one.
+func (o object) group() string {
+	group, _, versioned := strings.Cut(o.APIVersion, "/")
+	if !versioned {
+		return ""
+	}
+	return group
+}
+
+// The annotations that make an object part of a deployment's steps, and not of
+// what runs after it.
+const (
+	helmHook = "helm.sh/hook"
+	argoHook = "argocd.argoproj.io/hook"
+)
+
+// scaler is an object that sets how many pods a workload has.
+type scaler struct {
+	target      focusfile.WorkloadName
+	least, most int64
+	notes       []string
+	// stops says that a workload whose manifest asks for no pod is left at
+	// none.
+	stops bool
+}
+
+// reading gathers the objects of a file before those that name each other are
+// joined.
+type reading struct {
+	set      *Set
+	scalers  []scaler
+	vertical []focusfile.WorkloadName
+	stated   map[focusfile.WorkloadName]bool
+	objects  int
+}
+
+// Read reads the manifests of one deployment: documents of YAML or JSON, one
+// after the other.
+func Read(data []byte) (*Set, error) {
+	r := reading{stated: map[focusfile.WorkloadName]bool{}, set: &Set{
+		workloads: map[focusfile.WorkloadName]workload{}, volumes: map[focusfile.WorkloadName]int64{},
+		balancer: map[focusfile.WorkloadName]bool{}, custom: map[focusfile.WorkloadName]string{},
+	}}
+	decoder := yaml.NewDecoder(bytes.NewReader(data))
+	for {
+		var node yaml.Node
+		err := decoder.Decode(&node)
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			// The library's error can repeat a line of the file.
+			return nil, errors.New("it is no YAML, so it holds no manifests")
+		}
+		if err := r.add(&node); err != nil {
+			return nil, err
+		}
+	}
+	if r.objects == 0 && len(bytes.TrimSpace(data)) > 0 {
+		return nil, errors.New("it holds no Kubernetes object: each has an apiVersion and a kind")
+	}
+	r.join()
+	return r.set, nil
+}
+
+func (r *reading) add(node *yaml.Node) error {
+	var o object
+	if err := node.Decode(&o); err != nil {
+		if o.Kind == "" {
+			return errors.New("it holds a document that is no Kubernetes object")
+		}
+		return fmt.Errorf("%s: %w", o.label(), errForm)
+	}
+	if o.Kind == "" || o.APIVersion == "" {
+		if node.Kind == yaml.DocumentNode && len(node.Content) == 1 && node.Content[0].Tag == "!!null" {
+			return nil // an empty document, such as a template that printed only a comment
+		}
+		return errors.New("it holds a document that is no Kubernetes object: each has an apiVersion and a kind")
+	}
+	r.objects++
+	if strings.HasSuffix(o.Kind, "List") && o.Items != nil {
+		for i := range o.Items {
+			if err := r.add(&o.Items[i]); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	if strings.Contains(o.Metadata.Annotations[helmHook], "test") {
+		return nil // it runs only when someone asks for a chart's tests
+	}
+	if err := r.read(o); err != nil {
+		return fmt.Errorf("%s: %w", o.label(), err)
+	}
+	return nil
+}
+
+// read takes what one object asks for.
+func (r *reading) read(o object) error {
+	of := o.named()
+	switch group := o.group(); {
+	case group == "" && o.Kind == "Pod":
+		var spec podSpec
+		if err := o.Spec.Decode(&spec); err != nil {
+			return errForm
+		}
+		return r.workload(o, spec, focusfile.RunsAlways, new(count(1)), 0)
+	case group == "" && o.Kind == "ReplicationController",
+		group == "apps" && slices.Contains([]string{"Deployment", "StatefulSet", "ReplicaSet", "DaemonSet"}, o.Kind),
+		group == "argoproj.io" && o.Kind == "Rollout":
+		var spec struct {
+			Replicas *count          `yaml:"replicas"`
+			Template *podTemplate    `yaml:"template"`
+			Claims   []claimTemplate `yaml:"volumeClaimTemplates"`
+		}
+		if err := o.Spec.Decode(&spec); err != nil {
+			return errForm
+		}
+		if spec.Template == nil {
+			// A Rollout can name the Deployment whose pods it makes.
+			return r.other(o)
+		}
+		var claim int64
+		for _, each := range spec.Claims {
+			storage, err := each.Spec.storage()
+			if err != nil {
+				return err
+			}
+			claim += storage
+		}
+		runs := focusfile.RunsAlways
+		if o.Kind == "DaemonSet" {
+			runs, spec.Replicas = focusfile.RunsEachNode, new(count(1))
+		}
+		return r.workload(o, spec.Template.Spec, runs, spec.Replicas, claim)
+	case group == "batch" && o.Kind == "Job":
+		var spec jobSpec
+		if err := o.Spec.Decode(&spec); err != nil {
+			return errForm
+		}
+		return r.workload(o, spec.Template.Spec, focusfile.RunsAtTimes, spec.pods(), 0)
+	case group == "batch" && o.Kind == "CronJob":
+		var spec struct {
+			Suspend  bool `yaml:"suspend"`
+			Template struct {
+				Spec jobSpec `yaml:"spec"`
+			} `yaml:"jobTemplate"`
+		}
+		if err := o.Spec.Decode(&spec); err != nil {
+			return errForm
+		}
+		job := spec.Template.Spec
+		job.Suspend = job.Suspend || spec.Suspend
+		return r.workload(o, job.Template.Spec, focusfile.RunsAtTimes, job.pods(), 0)
+	case group == "autoscaling" && o.Kind == "HorizontalPodAutoscaler":
+		return r.horizontal(o)
+	case group == "keda.sh" && o.Kind == "ScaledObject":
+		return r.scaledObject(o)
+	case group == "autoscaling.k8s.io" && o.Kind == "VerticalPodAutoscaler":
+		var spec struct {
+			Target reference `yaml:"targetRef"`
+			Policy struct {
+				Mode string `yaml:"updateMode"`
+			} `yaml:"updatePolicy"`
+		}
+		if err := o.Spec.Decode(&spec); err != nil {
+			return errForm
+		}
+		if spec.Policy.Mode != "Off" {
+			r.vertical = append(r.vertical, spec.Target.in(of.Namespace))
+		}
+	case group == "" && o.Kind == "PersistentVolumeClaim":
+		var spec claim
+		if err := o.Spec.Decode(&spec); err != nil {
+			return errForm
+		}
+		storage, err := spec.storage()
+		if err != nil {
+			return err
+		}
+		r.set.volumes[of] = storage
+	case group == "" && o.Kind == "Service":
+		var spec struct {
+			Type string `yaml:"type"`
+		}
+		if err := o.Spec.Decode(&spec); err != nil {
+			return errForm
+		}
+		if spec.Type == "LoadBalancer" {
+			r.set.balancer[of] = true
+		}
+	default:
+		return r.other(o)
+	}
+	return nil
+}
+
+// errForm says that a manifest is not in the form of its kind, and repeats
+// nothing of it.
+var errForm = errors.New("it is not in the form of its kind")
+
+// other keeps an object of another kind when its spec holds containers or
+// requests, for an operator makes pods from it.
+func (r *reading) other(o object) error {
+	if !makesPods(&o.Spec) {
+		return nil
+	}
+	text, err := yaml.Marshal(&o.Spec)
+	if err != nil {
+		return errForm
+	}
+	if of := o.named(); of.IsObject() {
+		r.set.custom[of] = string(text)
+	}
+	return nil
+}
+
+// makesPods says whether a spec states containers, or the requests of some.
+func makesPods(node *yaml.Node) bool {
+	if node.Kind == yaml.MappingNode {
+		for i := 0; i+1 < len(node.Content); i += 2 {
+			key, value := node.Content[i].Value, node.Content[i+1]
+			if key == "containers" && value.Kind == yaml.SequenceNode || key == "resources" && value.Kind == yaml.MappingNode && sizes(value) {
+				return true
+			}
+		}
+	}
+	return slices.ContainsFunc(node.Content, makesPods)
+}
+
+func sizes(resources *yaml.Node) bool {
+	for i := 0; i+1 < len(resources.Content); i += 2 {
+		if key := resources.Content[i].Value; key == "requests" || key == "limits" {
+			return true
+		}
+	}
+	return false
+}
+
+func (r *reading) workload(o object, spec podSpec, runs string, replicas *count, claim int64) error {
+	each, notes, err := spec.asks()
+	if err != nil {
+		return err
+	}
+	if o.Metadata.Annotations[helmHook]+o.Metadata.Annotations[argoHook] != "" {
+		runs = focusfile.RunsAtTimes
+	}
+	of, pods := o.named(), int64(1)
+	if !of.IsObject() {
+		return errForm
+	}
+	if replicas != nil {
+		pods = int64(*replicas)
+		r.stated[of] = true
+	}
+	r.set.workloads[of] = workload{runs: runs, pods: focusfile.Pods{Least: pods, Most: pods, Each: each}, notes: notes, claim: claim}
+	return nil
+}
+
+// join gives each workload the pods its autoscaler lets it have, and the notes
+// of what sets its size.
+func (r *reading) join() {
+	scaled := map[focusfile.WorkloadName]bool{}
+	for _, s := range r.scalers {
+		w, ok := r.set.workloads[s.target]
+		if !ok {
+			continue
+		}
+		scaled[s.target] = true
+		if s.stops && r.stated[s.target] && w.pods.Most == 0 {
+			continue
+		}
+		w.pods.Least, w.pods.Most = s.least, max(s.least, s.most)
+		w.notes = append(w.notes, s.notes...)
+		r.set.workloads[s.target] = w
+	}
+	for _, target := range r.vertical {
+		if w, ok := r.set.workloads[target]; ok {
+			w.notes = append(w.notes, focusfile.NoteVertical)
+			r.set.workloads[target] = w
+		}
+	}
+	for of, w := range r.set.workloads {
+		if !r.stated[of] && !scaled[of] {
+			w.notes = append(w.notes, focusfile.NoteNoCount)
+			r.set.workloads[of] = w
+		}
+	}
+}
+
+// totals are what the workloads of a set ask for together.
+func (s *Set) totals() (least, most, eachNode focusfile.Requests) {
+	for _, of := range sorted(s.workloads) {
+		w := s.workloads[of]
+		switch w.runs {
+		case focusfile.RunsAlways:
+			least, most = least.Plus(w.pods.Each.Times(w.pods.Least)), most.Plus(w.pods.Each.Times(w.pods.Most))
+		case focusfile.RunsEachNode:
+			eachNode = eachNode.Plus(w.pods.Each)
+		}
+	}
+	return least, most, eachNode
+}
+
+func sorted[V any](of map[focusfile.WorkloadName]V) []focusfile.WorkloadName {
+	return slices.SortedFunc(maps.Keys(of), func(a, b focusfile.WorkloadName) int {
+		return slices.Compare([]string{a.Namespace, a.Name, a.Kind}, []string{b.Namespace, b.Name, b.Kind})
+	})
+}

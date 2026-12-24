@@ -13,8 +13,9 @@ import (
 
 // MaxEstimateNoteBytes bounds the note a reader takes. A note that the
 // estimate is not available is under 100 bytes, and one of parts left out
-// at most about 2 KiB. A statement of MaxOutcomes projects can add 17 KiB.
-const MaxEstimateNoteBytes = 32768
+// at most about 2 KiB. A statement of MaxOutcomes projects can add 17 KiB, and
+// what a change asks of MaxDeployments clusters about 25 KiB.
+const MaxEstimateNoteBytes = 65536
 
 // The values the note's estimate field takes: the estimate is not
 // available, or it left parts out for want of their quantities.
@@ -137,6 +138,10 @@ type EstimateNote struct {
 	// Terraform and for plans of several kinds. The comment then says which file
 	// costroid infra usage takes. An earlier release passes over it.
 	Plan string `json:"plan,omitempty"`
+	// Kubernetes is what the change asks of the clusters its manifests are
+	// deployed to. It stands beside an estimate, or alone. An earlier release
+	// passes over it.
+	Kubernetes *Kubernetes `json:"kubernetes,omitempty"`
 }
 
 // The kinds of file an estimate is made from beside a plan of Terraform.
@@ -446,9 +451,13 @@ func (u EstimateNote) With(later EstimateNote) EstimateNote {
 	}
 	both.Statement = u.statementWith(later)
 	both.Directory = u.Directory || later.Directory
-	if u.Plan != later.Plan {
+	switch {
+	case later.manifestsAlone():
+		both.Plan = u.Plan
+	case u.Plan != later.Plan && !u.manifestsAlone():
 		both.Plan = ""
 	}
+	both.Kubernetes = u.kubernetesWith(later)
 	both.Missing, both.More, both.ByUse, both.Use = nil, 0, 0, nil
 	both.UnpricedChanges, both.UnpricedChangesMore = nil, 0
 	both.Free, both.PartOf, both.FromBill = 0, 0, nil
@@ -548,7 +557,7 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 		}
 	case partsLeftOut:
 		if note.Reason != "" || len(note.Projects)+note.ProjectsMore != 0 || len(note.Missing) > MaxMissing || len(note.UnpricedChanges) > MaxUnpriced || len(note.FromBill) > maxBillMonths ||
-			len(note.Missing)+note.ByUse+note.Free+note.PartOf+len(note.UnpricedChanges)+len(note.FromBill)+len(note.UsageFiles)+note.UsageFilesMore == 0 && note.Use == nil && note.Statement == nil && !note.Directory {
+			len(note.Missing)+note.ByUse+note.Free+note.PartOf+len(note.UnpricedChanges)+len(note.FromBill)+len(note.UsageFiles)+note.UsageFilesMore == 0 && note.Use == nil && note.Statement == nil && !note.Directory && note.Kubernetes == nil {
 			return EstimateNote{}, errors.New("focusfile: the note of parts left out is not in its one form")
 		}
 		for _, part := range note.Missing {
@@ -576,6 +585,11 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 	}
 	if note.Statement != nil {
 		if err := note.Statement.check(); err != nil {
+			return EstimateNote{}, fmt.Errorf("focusfile: the note: %w", err)
+		}
+	}
+	if note.Kubernetes != nil {
+		if err := note.Kubernetes.check(); err != nil {
 			return EstimateNote{}, fmt.Errorf("focusfile: the note: %w", err)
 		}
 	}

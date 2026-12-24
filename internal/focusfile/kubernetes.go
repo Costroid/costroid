@@ -1,0 +1,519 @@
+package focusfile
+
+import (
+	"cmp"
+	"errors"
+	"fmt"
+	"maps"
+	"reflect"
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/Costroid/costroid/internal/decimal"
+)
+
+// Kubernetes is what a change asks of the clusters it is deployed to, read from
+// its manifests. It is no estimate: it holds no price, and nothing of it is in
+// a figure.
+type Kubernetes struct {
+	// Deployments names the first MaxDeployments, one for each cluster or
+	// environment the workflow renders, and More counts the rest.
+	Deployments []Deployment `json:"deployments"`
+	More        int          `json:"more,omitempty"`
+}
+
+// MaxDeployments and MaxWorkloads bound what a note names: the deployments, and
+// the workloads of each.
+const (
+	MaxDeployments = 5
+	MaxWorkloads   = 10
+)
+
+// Deployment is what the manifests of one deployment ask for before the change
+// and after it.
+type Deployment struct {
+	// Name is what the workflow calls it, such as production, and empty where
+	// it reads one alone.
+	Name string `json:"name,omitempty"`
+	// Unread says that the manifests of this commit could not be read, and
+	// then nothing else is stated.
+	Unread bool `json:"unread,omitempty"`
+	// New says that there were no manifests before the change to compare with.
+	New bool `json:"new,omitempty"`
+	// Least and Most are the requests of the pods that run all the time, with
+	// every autoscaler at its least and at its most.
+	Least RequestChange `json:"least"`
+	Most  RequestChange `json:"most"`
+	// EachNode is what DaemonSets ask of every node they run on.
+	EachNode RequestChange `json:"each_node"`
+	// Workloads are the first MaxWorkloads that the change moves, More counts
+	// the rest, and Unchanged those it leaves alone.
+	Workloads []Workload `json:"workloads,omitempty"`
+	More      int        `json:"more,omitempty"`
+	Unchanged int        `json:"unchanged,omitempty"`
+	// Volumes is the storage of the volumes the manifests claim, in bytes, and
+	// LoadBalancers counts their Services of that type. Both are billed, and
+	// neither is priced.
+	Volumes       CountChange `json:"volume_bytes"`
+	LoadBalancers CountChange `json:"load_balancers"`
+	// Custom names resources of other kinds that the change moves and that hold
+	// containers or requests: an operator makes their pods.
+	Custom []WorkloadName `json:"custom,omitempty"`
+}
+
+// Requests is what pods ask a cluster for: CPU in thousandths of a vCPU, memory
+// in bytes, and devices such as nvidia.com/gpu by their name.
+type Requests struct {
+	CPU     int64            `json:"cpu_millis,omitempty"`
+	Memory  int64            `json:"memory_bytes,omitempty"`
+	Devices map[string]int64 `json:"devices,omitempty"`
+}
+
+// RequestChange is a request before the change and after it.
+type RequestChange struct {
+	Before Requests `json:"before"`
+	After  Requests `json:"after"`
+}
+
+// CountChange is a count before the change and after it.
+type CountChange struct {
+	Before int64 `json:"before,omitempty"`
+	After  int64 `json:"after,omitempty"`
+}
+
+// WorkloadName names an object of the manifests.
+type WorkloadName struct {
+	Kind      string `json:"kind"`
+	Namespace string `json:"namespace,omitempty"`
+	Name      string `json:"name"`
+}
+
+// Workload is one that the change moves. A side it is not on is nil.
+type Workload struct {
+	WorkloadName
+	// Runs is when its pods run: a value of runs.
+	Runs   string `json:"runs"`
+	Before *Pods  `json:"before,omitempty"`
+	After  *Pods  `json:"after,omitempty"`
+	// Notes are what a reader has to know of it, each a key of workloadNotes.
+	Notes []string `json:"notes,omitempty"`
+}
+
+// Pods is how many pods a workload has, from its autoscaler's least to its
+// most, and what one asks for.
+type Pods struct {
+	Least int64    `json:"least"`
+	Most  int64    `json:"most"`
+	Each  Requests `json:"each"`
+}
+
+// When the pods of a workload run: all the time, on every node, or only while
+// there is work.
+const (
+	RunsAlways   = "always"
+	RunsEachNode = "each_node"
+	RunsAtTimes  = "at_times"
+)
+
+var runs = []string{RunsAlways, RunsEachNode, RunsAtTimes}
+
+// What a note says of a workload.
+const (
+	NoteScalesOnCPU     = "scales_on_cpu"
+	NoteScalesOnMemory  = "scales_on_memory"
+	NoteVertical        = "vertical_autoscaler"
+	NoteNoCount         = "no_count"
+	NoteNoCPURequest    = "no_cpu_request"
+	NoteNoMemoryRequest = "no_memory_request"
+)
+
+// workloadNotes are the sentences of the notes, each for a workload's name. The
+// list is closed, so a note carries no text of its own to the comment.
+var workloadNotes = map[string]string{
+	NoteScalesOnCPU:     "%s scales on CPU use as a share of the CPU it asks for. When a pod asks for more, the same load runs fewer pods, and when it asks for less, more pods.",
+	NoteScalesOnMemory:  "%s scales on memory use as a share of the memory it asks for. When a pod asks for more, the same load runs fewer pods, and when it asks for less, more pods.",
+	NoteVertical:        "A VerticalPodAutoscaler sets what the pods of %s ask for as they run. The manifests hold only where they start.",
+	NoteNoCount:         "%s states no number of pods and is counted as one. Something outside these manifests may scale it.",
+	NoteNoCPURequest:    "%s has a container that asks for no CPU, which counts as none.",
+	NoteNoMemoryRequest: "%s has a container that asks for no memory, which counts as none.",
+}
+
+// maxRequest bounds each number of a request, so that no sum of them runs over.
+const maxRequest = 1 << 60
+
+func clamp(n int64) int64 { return max(-maxRequest, min(n, maxRequest)) }
+
+func times(value, n int64) int64 {
+	if n != 0 && value > maxRequest/n {
+		return maxRequest
+	}
+	return value * n
+}
+
+// Plus adds a request to this one.
+func (r Requests) Plus(more Requests) Requests {
+	sum := Requests{CPU: clamp(r.CPU + more.CPU), Memory: clamp(r.Memory + more.Memory), Devices: maps.Clone(r.Devices)}
+	for name, count := range more.Devices {
+		if sum.Devices == nil {
+			sum.Devices = map[string]int64{}
+		}
+		sum.Devices[name] = clamp(sum.Devices[name] + count)
+	}
+	return sum
+}
+
+// negative is the request with every number below zero, to take it off another.
+func (r Requests) negative() Requests {
+	devices := maps.Clone(r.Devices)
+	for name := range devices {
+		devices[name] = -devices[name]
+	}
+	return Requests{CPU: -r.CPU, Memory: -r.Memory, Devices: devices}
+}
+
+// Times is the request of so many pods.
+func (r Requests) Times(pods int64) Requests {
+	all := Requests{CPU: times(r.CPU, pods), Memory: times(r.Memory, pods)}
+	for name, count := range r.Devices {
+		if all.Devices == nil {
+			all.Devices = map[string]int64{}
+		}
+		all.Devices[name] = times(count, pods)
+	}
+	return all
+}
+
+// Equal says that two requests ask for the same.
+func (r Requests) Equal(other Requests) bool {
+	return slices.Equal(r.amounts(), other.amounts())
+}
+
+// amount is one thing a request asks for.
+type amount struct {
+	unit  string
+	count int64
+}
+
+// The units of an amount that is no device.
+const (
+	unitCPU    = "vCPU"
+	unitMemory = "GiB"
+)
+
+// amounts are what the request asks for that is not zero, in the order a
+// sentence names them.
+func (r Requests) amounts() []amount {
+	all := []amount{{unitCPU, r.CPU}, {unitMemory, r.Memory}}
+	for _, name := range slices.Sorted(maps.Keys(r.Devices)) {
+		all = append(all, amount{name, r.Devices[name]})
+	}
+	return slices.DeleteFunc(all, func(a amount) bool { return a.count == 0 })
+}
+
+func (a amount) String() string {
+	size, below, unit := decimal.FromInt(a.count), "", a.unit
+	switch a.unit {
+	case unitCPU:
+		size = size.DivPow10(3)
+	case unitMemory:
+		bytes := int64(1 << 30)
+		if a.count < bytes {
+			bytes, unit = 1<<20, "MiB"
+		}
+		size = size.Quo(decimal.FromInt(bytes), 3)
+		if size.Sign() == 0 {
+			size, below = decimal.MustParse("0.001"), "under "
+		}
+	}
+	return below + size.String() + " " + unit
+}
+
+// String is the request in words, such as "0.5 vCPU, 1 GiB".
+func (r Requests) String() string {
+	var said []string
+	for _, a := range r.amounts() {
+		said = append(said, a.String())
+	}
+	if len(said) == 0 {
+		return "nothing"
+	}
+	return strings.Join(said, ", ")
+}
+
+// Said is by how much the change moves the request, such as "2 vCPU more and
+// 4 GiB less", and empty when it does not. What goes up and what goes down
+// stand apart, for one does not pay for the other.
+func (c RequestChange) Said() string {
+	moved := c.After.Plus(c.Before.negative())
+	var more, less []string
+	for _, a := range moved.amounts() {
+		if a.count > 0 {
+			more = append(more, a.String())
+			continue
+		}
+		a.count = -a.count
+		less = append(less, a.String())
+	}
+	var said []string
+	if len(more) > 0 {
+		said = append(said, series(more)+" more")
+	}
+	if len(less) > 0 {
+		said = append(said, series(less)+" less")
+	}
+	return strings.Join(said, " and ")
+}
+
+// series is a list in a sentence.
+func series(items []string) string {
+	if last := len(items) - 1; last > 0 {
+		return strings.Join(items[:last], ", ") + " and " + items[last]
+	}
+	return strings.Join(items, "")
+}
+
+// asBefore stands for a request that the change does not move.
+const asBefore = "as much as before"
+
+// Sentence says what the change asks of the cluster, to follow the name of the
+// deployment.
+func (d Deployment) Sentence() string {
+	if d.Unread {
+		return "the manifests of this commit could not be read, as the job log says."
+	}
+	least, most, each := d.Least.Said(), d.Most.Said(), d.EachNode.Said()
+	var said string
+	switch {
+	case least != "" && least == most:
+		said = "the change asks the cluster for " + least + "."
+	case least != "" || most != "":
+		said = "the change asks the cluster for " + cmp.Or(least, asBefore) + ", and for " + cmp.Or(most, asBefore) + " when it is scaled out."
+	case each != "":
+		return "the change asks each node for " + each + "." + d.newSentence()
+	case len(d.Workloads) > 0:
+		return "the change moves only what pods ask for that do not run all the time." + d.newSentence()
+	default:
+		return "the change does not move what the pods ask the cluster for."
+	}
+	if each != "" {
+		said += " It asks each node for " + each + "."
+	}
+	return said + d.newSentence()
+}
+
+func (d Deployment) newSentence() string {
+	if !d.New {
+		return ""
+	}
+	return " There were no manifests before it to compare with, so all of it counts as new."
+}
+
+// nodesLine says when the requests move the bill. It is true of a cluster with
+// nodes of its own and of one that bills each pod.
+const nodesLine = "Where a cluster has nodes of its own, the bill moves when a node is added or removed, and a change that fits in the free room adds nothing. EKS Fargate and GKE Autopilot bill what each pod asks for. Costroid prices neither yet."
+
+// Lines are what a reader has to know beside the table of a deployment. code
+// writes a name as code.
+func (d Deployment) Lines(code func(string) string) []string {
+	if d.Unread {
+		return nil
+	}
+	var lines []string
+	if d.More > 0 {
+		lines = append(lines, fmt.Sprintf("The change moves %d more, which this table leaves out.", d.More))
+	}
+	for _, w := range d.Workloads {
+		for _, note := range w.Notes {
+			lines = append(lines, fmt.Sprintf(workloadNotes[note], code(w.Path())))
+		}
+	}
+	if len(d.Custom) > 0 {
+		var named []string
+		for _, of := range d.Custom {
+			named = append(named, of.Kind+" "+code(of.Path()))
+		}
+		lines = append(lines, "The change also moves "+series(named)+". An operator makes the pods of such a resource, so what they ask for is not in this count.")
+	}
+	if unpriced := d.unpriced(); unpriced != "" {
+		lines = append(lines, unpriced)
+	}
+	if d.Least.Said()+d.Most.Said()+d.EachNode.Said() != "" {
+		lines = append(lines, nodesLine)
+	}
+	return lines
+}
+
+// unpriced says what the change moves that is billed and that no figure holds,
+// empty when there is nothing.
+func (d Deployment) unpriced() string {
+	var said []string
+	if moved := d.Volumes.After - d.Volumes.Before; moved != 0 {
+		said = append(said, RequestChange{Before: Requests{Memory: d.Volumes.Before}, After: Requests{Memory: d.Volumes.After}}.Said()+" of volumes")
+	}
+	if moved := d.LoadBalancers.After - d.LoadBalancers.Before; moved != 0 {
+		word := "more"
+		if moved < 0 {
+			moved, word = -moved, "fewer"
+		}
+		balancers := "load balancers"
+		if moved == 1 {
+			balancers = "load balancer"
+		}
+		said = append(said, fmt.Sprintf("%d %s %s", moved, balancers, word))
+	}
+	if len(said) == 0 {
+		return ""
+	}
+	return "The change also asks for " + series(said) + ". Costroid does not price these yet."
+}
+
+// counted is how many pods a workload has, in words.
+func (p Pods) counted(runs string) string {
+	switch {
+	case runs == RunsEachNode:
+		return "1 on each node"
+	case p.Least == p.Most:
+		return fmt.Sprint(p.Least)
+	}
+	return fmt.Sprintf("%d to %d", p.Least, p.Most)
+}
+
+// all is what the pods of a workload ask for together, in words.
+func (p Pods) all(runs string) string {
+	least, most := p.Each.Times(p.Least), p.Each.Times(p.Most)
+	switch {
+	case runs == RunsEachNode:
+		return p.Each.String() + " on each node"
+	case runs == RunsAtTimes:
+		return most.String() + " while it runs"
+	case least.Equal(most):
+		return least.String()
+	}
+	return least.String() + " to " + most.String()
+}
+
+// Path is the object's name, after its namespace when the manifests state one.
+func (n WorkloadName) Path() string {
+	if n.Namespace == "" {
+		return n.Name
+	}
+	return n.Namespace + "/" + n.Name
+}
+
+// Cells are the workload's cells of a table: how many pods, and what one and
+// what all of them ask for, before the change and after it.
+func (w Workload) Cells() [5]string {
+	cells := [5]string{"", "none", "none", "none", "none"}
+	var counts []string
+	for n, side := range []*Pods{w.Before, w.After} {
+		if side == nil {
+			counts = append(counts, "none")
+			continue
+		}
+		counts = append(counts, side.counted(w.Runs))
+		cells[1+n], cells[3+n] = side.Each.String(), side.all(w.Runs)
+	}
+	cells[0] = counts[0]
+	if counts[0] != counts[1] {
+		cells[0] += ", then " + counts[1]
+	}
+	return cells
+}
+
+// ForDeployments is the note that holds what a change asks of its clusters.
+func ForDeployments(source string, deployments []Deployment) EstimateNote {
+	kept := min(len(deployments), MaxDeployments)
+	return EstimateNote{Estimate: partsLeftOut, Source: source, Kubernetes: &Kubernetes{Deployments: deployments[:kept], More: len(deployments) - kept}}
+}
+
+// manifestsAlone says that the note is of Kubernetes manifests and of no plan.
+func (u EstimateNote) manifestsAlone() bool {
+	of := u.Kubernetes
+	u.Kubernetes = nil
+	return of != nil && reflect.DeepEqual(u, EstimateNote{Estimate: partsLeftOut, Source: u.Source})
+}
+
+// kubernetesWith is what two notes say of clusters together. A deployment that
+// both name is the later one's.
+func (u EstimateNote) kubernetesWith(later EstimateNote) *Kubernetes {
+	switch {
+	case u.Kubernetes == nil:
+		return later.Kubernetes
+	case later.Kubernetes == nil:
+		return u.Kubernetes
+	}
+	earlier := slices.DeleteFunc(slices.Clone(u.Kubernetes.Deployments), func(d Deployment) bool {
+		return slices.ContainsFunc(later.Kubernetes.Deployments, func(o Deployment) bool { return o.Name == d.Name })
+	})
+	both := &Kubernetes{}
+	both.Deployments, both.More = first(MaxDeployments, earlier, later.Kubernetes.Deployments, u.Kubernetes.More+later.Kubernetes.More)
+	return both
+}
+
+var (
+	// objectKind and objectName are the forms the API server takes for a kind
+	// and for the name of an object or a namespace.
+	objectKind = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9]{0,62}$`)
+	objectName = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9._:-]{0,251}[A-Za-z0-9])?$`)
+	// deviceName is a resource name with the domain of who makes it.
+	deviceName = regexp.MustCompile(`^[a-z0-9]([a-z0-9.-]{0,100}[a-z0-9])?/[A-Za-z0-9]([A-Za-z0-9._-]{0,61}[A-Za-z0-9])?$`)
+)
+
+// MaxDevices bounds the devices one request names.
+const MaxDevices = 20
+
+// IsObject says that a kind, a namespace and a name are ones a note can hold.
+func (n WorkloadName) IsObject() bool {
+	return objectKind.MatchString(n.Kind) && objectName.MatchString(n.Name) && (n.Namespace == "" || objectName.MatchString(n.Namespace))
+}
+
+// IsDevice says that a resource's name is one of a device.
+func IsDevice(name string) bool { return deviceName.MatchString(name) }
+
+func (r Requests) check() bool {
+	fits := func(n int64) bool { return n >= 0 && n <= maxRequest }
+	for name, count := range r.Devices {
+		if !IsDevice(name) || !fits(count) {
+			return false
+		}
+	}
+	return fits(r.CPU) && fits(r.Memory) && len(r.Devices) <= MaxDevices
+}
+
+func (p *Pods) check() bool {
+	return p == nil || p.Least >= 0 && p.Least <= p.Most && p.Most <= maxCounted && p.Each.check()
+}
+
+func (k Kubernetes) check() error {
+	malformed := errors.New("what the change asks of a cluster is not in its one form")
+	if len(k.Deployments) == 0 || len(k.Deployments) > MaxDeployments || !counted(k.More) {
+		return malformed
+	}
+	for _, d := range k.Deployments {
+		if d.Name != "" && !IsProjectName(d.Name) || len(d.Workloads) > MaxWorkloads || len(d.Custom) > MaxWorkloads || !counted(d.More) || !counted(d.Unchanged) {
+			return malformed
+		}
+		for _, change := range []RequestChange{d.Least, d.Most, d.EachNode} {
+			if !change.Before.check() || !change.After.check() {
+				return malformed
+			}
+		}
+		for _, change := range []CountChange{d.Volumes, d.LoadBalancers} {
+			if min(change.Before, change.After) < 0 || max(change.Before, change.After) > maxRequest {
+				return malformed
+			}
+		}
+		if slices.ContainsFunc(d.Custom, func(n WorkloadName) bool { return !n.IsObject() }) {
+			return malformed
+		}
+		for _, w := range d.Workloads {
+			switch {
+			case !w.IsObject(), !slices.Contains(runs, w.Runs), w.Before == nil && w.After == nil, !w.Before.check(), !w.After.check(),
+				len(w.Notes) > len(workloadNotes), slices.ContainsFunc(w.Notes, func(note string) bool { return workloadNotes[note] == "" }):
+				return malformed
+			}
+		}
+	}
+	return nil
+}
