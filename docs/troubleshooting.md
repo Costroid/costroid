@@ -394,6 +394,32 @@ The `ingest` stage. Each line here is a warning annotation, and the job still pa
 | `costroid: Costroid Platform takes no bill at <origin>: it does not speak integration/v<version>, or its integration is not open` | It exits 1 | Check `COSTROID_PLATFORM_URL` |
 | `costroid: COSTROID_PLATFORM_URL is not set: it names the Costroid Platform the bill is sent to, or write the files to a folder with --out` | It exits 125 | Set it to `https://app.costroid.com`, or pass `--out` |
 
+## Sending the counts of a day
+
+`costroid units send`, as [`docs/unit-counts.md`](unit-counts.md) shows. `<file>` reads the path that `--counts` names, or `standard input`.
+
+| Line | Meaning | Fix |
+| ---- | ------- | --- |
+| `costroid: <day>: sent, <count> names` | Costroid Platform holds these counts of the day, in the place of any it held before. With `--names` the line says how many of them are 0 because the file left them out | None |
+| `costroid: <day>: nothing new, <count> names` | It held the same counts already | None |
+| `costroid: the first line is read as headings: <headings>` | The last cell of the first line holds letters and no digit, so the line is not sent | None, or take the line out when it is a count |
+| `costroid: --dry-run printed <count> days and sent none` | The counts stand on standard output | Leave `--dry-run` out to send them |
+| `costroid: warning: from <day> to <day> some days have no count of <names>, the first <day>: a month that lacks a day has no unit cost. Pass the names in --names to send 0 for such a day` | A query that groups by the name writes no line for one that had none. The days are sent as they stand | List every name you count in `--names` |
+| `costroid: warning: --names leaves out <names>: add what it leaves out, or a day without a count of it has none and its month no unit cost` | The query counted a name you have not listed, such as a new product. Its counts are sent | Add it to `--names` |
+| `costroid: warning: the token in <variable> ends on <day>. Issue a new one before then, or the counts stop coming` | The integration token has 14 days left or fewer | Issue a token with `unit_counts:write` and put it in the old one's place |
+| `costroid: no count was sent from <file>: <reason>` | The file is no list of counts. The reason names the line that is wrong. It exits 125 | Put the query right, and try it with `--dry-run` |
+| `costroid: no count was sent from <file>: <day> has not ended in UTC, so leave out every day from <day> on` | A day that has not ended has no whole count. It exits 125 | End the query before today in UTC |
+| `costroid: <file> is larger than <count> MiB` | It exits 125 | Send fewer days at once |
+| `costroid: <count> of <count> days were sent, and none from <day> on` | The next line says why the run stopped | Send the same file again once that is put right |
+| `costroid: Costroid Platform refused the token in <variable>, because it does not hold <scope>` | It exits 1 | Issue a token with `unit_counts:write` |
+| `costroid: the token in <variable> does not hold <scope>, so it can send no count` | The token was made for another job. It exits 1 | The same |
+| `costroid: Costroid Platform holds no unit metric <id>: copy the id from the address of the metric's page` | The metric was deleted, belongs to another organization, or the id is wrong. It exits 1 | Pass the right id in `--metric` |
+| `costroid: the unit metric <id> counts the whole organization, so it takes no count of one name: name one that counts by a dimension` | It exits 1 | Make a unit metric that counts by the dimension your names are of |
+| `costroid: Costroid Platform refused <request>, because a unit metric counts at most <count> names and all of an organization's together at most 1,000 (<code>)` | `<request>` reads like `the counts of 2027-01-04`. It exits 1 | Count fewer names |
+| `costroid: Costroid Platform took no more days, because a limit of the organization is reached (<code>): send the same file again tomorrow` | It took all the days it takes on one UTC day. It exits 1 | Send the same file again the next day. What it holds already does not count |
+| `costroid: Costroid Platform takes no counts at <origin>: it does not speak integration/v<version>, or its integration is not open` | Nothing was sent. It exits 1 | Check `COSTROID_PLATFORM_URL`. Where it is right, that Costroid Platform does not take counts yet |
+| `costroid: COSTROID_PLATFORM_URL is not set: it names the Costroid Platform the counts are sent to, or print them with --dry-run` | It exits 125 | Set the origin of the Costroid Platform your organization has, or pass `--dry-run` |
+
 ## Sending merge facts to Costroid Platform
 
 `costroid merged`, in a job on a push to the default branch. On GitLab CI the lines say `merge request` where these say `pull request`, and [`docs/export.md`](export.md#on-gitlab-ci) says how it differs. [`docs/export.md`](export.md#merge-facts) says what a merge fact holds.

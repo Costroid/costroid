@@ -36,9 +36,9 @@ On Azure Pipelines the flag gives the same codes. [`azure-devops.md`](azure-devo
 
 With `--pull-request`, on [any other build system](other-build-systems.md#what-the-comment-says), a report that posted nothing exits 125 where it would exit 3.
 
-## A service that refuses is exit 1 on six commands
+## A service that refuses is exit 1 on seven commands
 
-`costroid export`, `costroid merged`, `costroid connect`, `costroid bill` and `costroid emit-otlp` exit 1 when Costroid Platform or the endpoint took the request and refused it, and the line names the refusal's code. They exit 125 when the service could not be reached.
+`costroid export`, `costroid merged`, `costroid connect`, `costroid bill`, `costroid units` and `costroid emit-otlp` exit 1 when Costroid Platform or the endpoint took the request and refused it, and the line names the refusal's code. They exit 125 when the service could not be reached.
 
 `costroid gateway mint` and `costroid gateway close` exit 1 when a ledger of the team's own or Costroid Platform took the key's attestation or the gateway's count and refused it, and the line names the code, with the contract's sentence for it on the platform's. Before the release of 2026-11-24 a ledger's refusal exited 125. Three answers warn, and the command exits 0: a platform that does not offer the statement, 404 `NOT_FOUND`; a refusal of a run no protected branch holds, `CREDENTIAL_RUN_UNPROTECTED`, from either; and the platform's 409 `INSTALLATION_NOT_BOUND`. A server error from a ledger or the platform, and one that cannot be reached, is sent again for up to 150 s before it is named, and a 4xx never is. A ledger or a platform that cannot be reached is exit 125. When either could not take the gateway's count within that bound, close keeps the key, blocked, prints `kept`, and exits 1 or 125, so the close job run again can state the figure. When the gateway does not block the key, close warns, deletes the key before it sends, as releases before the block did, and exits 0 when the figure was taken, 1 when it was refused or still answered a server error, and 125 when it could not be reached.
 
@@ -70,6 +70,7 @@ With `--pull-request`, on [any other build system](other-build-systems.md#what-t
 | `costroid emit-otlp` | yes | the endpoint refused spans | yes |  |  |  | yes |
 | `costroid prices` | yes | `verify`: a shard or the signature does not match, or the bundle has an older layout; `lookup`: no one price matches, or the bundle has an older layout | yes |  |  |  | yes |
 | `costroid bill` | yes | the provider refused the key, its answer is no exact bill, or Costroid Platform refused | yes |  |  |  | yes |
+| `costroid units` | yes | Costroid Platform refused the token or a day | yes |  |  |  | yes |
 | `costroid reconcile` | yes | a token miss or a price miss | yes |  |  |  | yes |
 | `costroid serve` | yes |  | yes |  |  |  | yes |
 | `costroid keys` | yes |  | yes |  |  |  | yes |

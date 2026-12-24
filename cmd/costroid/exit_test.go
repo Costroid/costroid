@@ -182,6 +182,13 @@ var wrongLines = map[string]map[string]any{
 		leftOut:     []string{"emit-otlp"},
 		oneTooMany:  []string{"emit-otlp", "--rows", "rows.jsonl", "extra"},
 	},
+	"units": {
+		unknownFlag: []string{"units", "send", "--frob"},
+		flagAlone:   []string{"units", "send", "--counts"},
+		wrongForm:   []string{"units", "send", "--metric", "1f0c", "--counts", "orders.csv", "--day", "yesterday"},
+		leftOut:     []string{"units", "send", "--metric", "1f0c"},
+		oneTooMany:  []string{"units", "send", "--metric", "1f0c", "--counts", "orders.csv", "extra"},
+	},
 	"bill": {
 		unknownFlag: []string{"bill", "openai", "--frob"},
 		flagAlone:   []string{"bill", "openai", "--account-id"},

@@ -31,7 +31,7 @@ Every `costroid` command writes to two streams. Standard output holds what the c
 | `costroid mcp` | The protocol |
 | `costroid help`, `--help` | The help page |
 
-Every other command prints nothing on standard output unless `--json` is given: `init`, `report`, `ingest-run`, `follow-up`, `approve`, `review`, `export` to Costroid Platform or to `--out`, `merged`, `connect`, `bill`, `emit-otlp`, `serve`, `keys revoke` and `app create` say what they did on standard error.
+Every other command prints nothing on standard output unless `--json` is given: `init`, `report`, `ingest-run`, `follow-up`, `approve`, `review`, `export` to Costroid Platform or to `--out`, `merged`, `connect`, `bill`, `units`, `emit-otlp`, `serve`, `keys revoke` and `app create` say what they did on standard error.
 
 ## At a terminal and in a pipe
 
@@ -172,7 +172,7 @@ Each finding has its `rule`, its `severity`, which is `high`, `medium` or `note`
 
 ## A step that waits
 
-`costroid export`, `merged`, `connect`, `reconcile`, `bill`, `doctor`, `result`, `app create` and `gateway mint` say `costroid: asking <host>` on standard error before their first request to a host, once per host. Two of them can then wait long, and say so every 10 s while they do: `costroid export` for the platform's verdict on a batch, up to 60 s, and `costroid gateway mint` and `close` for the platform to take a statement it answered with a server error, up to 150 s. The line reads `costroid: still waiting for <what>, <seconds> s of at most <seconds> s`. It is a plain line, the same on a terminal and in a job's log. `costroid doctor` says `costroid: asking GitHub through gh` before it first runs `gh`. `costroid run` says `costroid: running <agent> under a cap of USD <amount>` before it starts the agent. `--quiet` drops all four lines.
+`costroid export`, `merged`, `connect`, `reconcile`, `bill`, `units`, `doctor`, `result`, `app create` and `gateway mint` say `costroid: asking <host>` on standard error before their first request to a host, once per host. Two of them can then wait long, and say so every 10 s while they do: `costroid export` for the platform's verdict on a batch, up to 60 s, and `costroid gateway mint` and `close` for the platform to take a statement it answered with a server error, up to 150 s. The line reads `costroid: still waiting for <what>, <seconds> s of at most <seconds> s`. It is a plain line, the same on a terminal and in a job's log. `costroid doctor` says `costroid: asking GitHub through gh` before it first runs `gh`. `costroid run` says `costroid: running <agent> under a cap of USD <amount>` before it starts the agent. `--quiet` drops all four lines.
 
 ## What `costroid run` leaves
 
