@@ -14,7 +14,9 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/infra/flux"
+	"github.com/Costroid/costroid/internal/infra/manifests"
 )
 
 // ChildVariable names the directory of the run whose helm this process stands in
@@ -27,6 +29,8 @@ type record struct {
 	// Unread are the texts in the values of the release that stand for a value
 	// which the repository does not tell.
 	Unread []string `json:"unread,omitempty"`
+	// Annotation is what manifests.NotRead says of the release.
+	Annotation string `json:"annotation,omitempty"`
 	// Encrypted is a file that the repository holds encrypted, and Repository the
 	// name of a chart repository that could not be read.
 	Encrypted  string `json:"encrypted,omitempty"`
@@ -173,14 +177,50 @@ func storeOf(text string) string {
 	return ""
 }
 
+// placeholder is the value of the nth variable that a helmfile requires and the
+// job does not hold.
+func placeholder(n int) string {
+	if n == 0 {
+		return NotRead
+	}
+	return fmt.Sprintf("%s-%d", NotRead, n+1)
+}
+
+var placeholderForm = regexp.MustCompile(regexp.QuoteMeta(NotRead) + `(?:-[0-9]+)?`)
+
+// placeholders are the variables whose placeholders a text holds.
+func placeholders(text string) []string {
+	of := map[string]string{}
+	for _, each := range os.Environ() {
+		name, value, _ := strings.Cut(each, "=")
+		of[value] = name
+	}
+	var names []string
+	for _, found := range placeholderForm.FindAllString(text, -1) {
+		if name := cmp.Or(of[found], of[NotRead]); name != "" {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
 // template renders a release without the values that the repository does not
 // tell, and keeps which release it was.
 func template(directory string, args []string, stdout, stderr io.Writer, helm func(io.Writer, []string) error) error {
 	var kept record
+	var from []focusfile.ValueSource
 	read := func(text string) string {
+		for _, name := range placeholders(text) {
+			from = append(from, focusfile.ValueSource{Type: focusfile.SourceVariable, Name: name})
+		}
 		return untold.ReplaceAllStringFunc(text, func(found string) string {
 			if !slices.Contains(kept.Unread, found) {
 				kept.Unread = append(kept.Unread, found)
+				if store := storeOf(found); store != "" {
+					from = append(from, focusfile.ValueSource{Type: focusfile.SourceSecretStore, Name: store})
+				} else {
+					from = append(from, focusfile.ValueSource{Type: focusfile.SourceEncryptedFile})
+				}
 			}
 			return NotRead
 		})
@@ -228,6 +268,10 @@ func template(directory string, args []string, stdout, stderr io.Writer, helm fu
 	}
 	kept.Name = args[1]
 	slices.Sort(kept.Unread)
+	slices.SortFunc(from, func(a, b focusfile.ValueSource) int {
+		return cmp.Or(cmp.Compare(a.Type, b.Type), cmp.Compare(a.Name, b.Name))
+	})
+	kept.Annotation = manifests.NotRead(focusfile.WorkloadName{Kind: Kind, Namespace: kept.Namespace, Name: kept.Name}, from)
 	var printed, said bytes.Buffer
 	command := exec.Command("helm", args...)
 	command.Stdout, command.Stderr = &printed, &said
@@ -240,7 +284,7 @@ func template(directory string, args []string, stdout, stderr io.Writer, helm fu
 		stderr.Write(said.Bytes())
 		return errors.Join(err, kept.keep(directory))
 	}
-	text, err := flux.Deployed(printed.Bytes(), kept.Namespace)
+	text, err := flux.Deployed(printed.Bytes(), kept.Namespace, kept.Annotation)
 	if err != nil {
 		kept.Failed = "release " + kept.path() + " could not be read: " + err.Error()
 		return errors.Join(err, kept.keep(directory))

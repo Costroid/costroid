@@ -134,6 +134,9 @@ Amounts are withheld, because `comment.show_cost` or the repository's visibility
 {{range .Beside}}
 {{.}}
 {{end}}
+{{- with .Waiting}}
+{{template "missing" .}}{{.UsageFile}}
+{{end}}
 </details>
 {{- end -}}
 
@@ -195,10 +198,7 @@ Amounts are withheld, because `comment.show_cost` or the repository's visibility
 </details>
 {{- end -}}
 
-{{- define "infrastructure" -}}
-{{range .Lines}}{{.}}
-
-{{end -}}
+{{- define "missing" -}}
 {{if .Missing}}{{.MissingLead}}
 
 {{range .Missing}}- {{.}}
@@ -207,6 +207,13 @@ Amounts are withheld, because `comment.show_cost` or the repository's visibility
 
 {{end -}}
 {{end -}}
+{{- end -}}
+
+{{- define "infrastructure" -}}
+{{range .Lines}}{{.}}
+
+{{end -}}
+{{template "missing" . -}}
 {{if .Use}}{{.UseLead}}
 
 {{range .Use}}- {{.}}

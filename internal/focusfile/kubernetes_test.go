@@ -64,6 +64,24 @@ func TestTheLinesBesideTheTableSayWhatItLeavesOut(t *testing.T) {
 	}
 }
 
+func TestWhatHasNoRoomIsCounted(t *testing.T) {
+	d := Deployment{More: 1, MoreNotRead: 1}
+	want := []string{
+		"The change moves 1 workload, which has no room here.",
+		"1 release was rendered without values that this check did not read. The log of the job that rendered it names them.",
+	}
+	for range 2 {
+		if got := d.Lines(noCode); !slices.Equal(got, want) || !d.Moves() {
+			t.Errorf("the lines are\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+		}
+		d = Deployment{More: 3, MoreNotRead: 2}
+		want = []string{
+			"The change moves 3 workloads, which have no room here.",
+			"2 releases were rendered without values that this check did not read. The log of the job that rendered them names each.",
+		}
+	}
+}
+
 func TestTheNoteOfClustersReadsBackAsItWasWritten(t *testing.T) {
 	name := strings.Repeat("a", 60)
 	var workloads []Workload
@@ -105,6 +123,14 @@ func TestANoteOfClustersOutsideItsFormIsRefused(t *testing.T) {
 		`{"custom_resources": [{"kind": "Data|base", "name": "a"}]}`,
 		workload(`{"kind": "Pod", "name": "a", "runs": "always"}`),
 		workload(`{"kind": "Pod", "name": "a", "runs": "sometimes", "after": {}}`),
+		`{"values_not_read": [{"kind": "HelmRelease", "name": "a"}]}`,
+		`{"values_not_read": [{"kind": "HelmRelease", "name": "a", "values_from": [{"type": "object", "name": "b"}]}]}`,
+		`{"values_not_read": [{"kind": "HelmRelease", "name": "a", "values_from": [{"type": "secret_store", "name": "vault://kv/a"}]}]}`,
+		`{"values_not_read": [{"kind": "HelmRelease", "name": "a", "values_from": [{"type": "variable", "name": "A=b"}]}]}`,
+		`{"values_not_read": [{"kind": "HelmRelease", "name": "a", "values_from": [{"type": "encrypted_file", "name": "b"}]}]}`,
+		`{"values_not_read": [{"kind": "HelmRelease", "name": "a", "values_from": [{"type": "operator"}]}]}`,
+		`{"values_not_read": [{"kind": "HelmRelease", "name": "a", "values_from": [` + strings.Repeat(`{"type": "encrypted_file"},`, MaxNotRead) + `{"type": "encrypted_file"}]}]}`,
+		`{"values_not_read_omitted": -1}`,
 		workload("{\"kind\": \"Pod\", \"name\": \"`a`\", \"runs\": \"always\", \"after\": {}}"),
 		workload(`{"kind": "Pod", "name": "a", "runs": "always", "after": {"least": 2, "most": 1}}`),
 		workload(`{"kind": "Pod", "name": "a", "runs": "always", "after": {}, "notes": ["**look here**"]}`),

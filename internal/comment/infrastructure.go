@@ -644,7 +644,10 @@ func (i Input) unstatedUse() unstatedUse {
 	if use.resources == 0 && i.Ledger.Infrastructure.Figures[0].Cost.Sign() == 0 {
 		resources := map[string]bool{}
 		for _, part := range note.Missing {
-			resources[part.Project+"\n"+part.Resource] = true
+			// A part of a project with no estimate is not what this figure leaves out.
+			if !slices.ContainsFunc(note.Projects, func(missing focusfile.MissingProject) bool { return missing.Project == part.Project }) {
+				resources[part.Project+"\n"+part.Resource] = true
+			}
 		}
 		use.resources = len(resources)
 	}
@@ -758,6 +761,9 @@ func (s StatedNotes) qualityCounts() string {
 // for want of a usage key's value, each with the key and its unit price.
 const missingLead = "Left out until the usage file states their quantities:"
 
+// waitingLead stands over the same list where there is no figure.
+const waitingLead = "Costroid can price these parts once the usage file states their values:"
+
 // useLead stands over what the change does to the price of the use left out.
 const useLead = "At the same use, the change moves what a unit of it costs, and no figure here holds that:"
 
@@ -804,10 +810,26 @@ func (v *infrastructureView) withMissing(note *focusfile.EstimateNote, shown, pr
 	}
 	v.NoCharge, v.Billed = note.NoCharge(), note.Billed()
 	v.UsageRead = usageRead(note)
+	v.listMissing(missingLead, note, shown, projects)
+}
+
+// waiting lists the parts whose usage keys would give the plan an estimate, nil
+// when there is a figure, whose section names them, or nothing waits.
+func (i Input) waiting(shown, projects bool) *infrastructureView {
+	if i.estimateUnavailable() == "" || len(i.EstimateNote.Missing) == 0 || len(i.Ledger.Infrastructure.Figures) > 0 {
+		return nil
+	}
+	v := &infrastructureView{UsageFile: usageAdvice(i.EstimateNote.Plan)}
+	v.listMissing(waitingLead, i.EstimateNote, shown, projects)
+	return v
+}
+
+// listMissing names the note's parts that wait for a value under the lead.
+func (v *infrastructureView) listMissing(lead string, note *focusfile.EstimateNote, shown, projects bool) {
 	if len(note.Missing) == 0 {
 		return
 	}
-	v.MissingLead = missingLead
+	v.MissingLead = lead
 	for _, part := range note.Missing {
 		// The note's reader holds a part's name to lower-case words.
 		line := fmt.Sprintf("%s, %s: %s", capital(inProject(part.Project, projects))+cleanAddress(part.Resource).Code(), part.Part, Clean(part.Key).Code())

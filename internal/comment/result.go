@@ -326,6 +326,8 @@ func (i Input) result() (string, error) {
 func (i Input) block() (string, error) {
 	block := i.withReceipts(i.fields(), i.Amounts == AmountsShown)
 	switch {
+	case addedIn(addedValues("", block), schemaV030):
+		block.Schema = schemaV030
 	case addedIn(addedValues("", block), schemaV029):
 		block.Schema = schemaV029
 	case addedIn(addedValues("", block), schemaV028):
@@ -444,6 +446,8 @@ func (i Input) fields() Block {
 		if shown {
 			block.PriceOfUse = i.priceOfUse()
 		}
+	} else if len(block.Estimates) > 0 {
+		block.LeftOut = i.blockLeftOut(shown).waiting()
 	}
 	if clusters := i.clusters(); len(clusters) > 0 {
 		for n, d := range clusters {
@@ -453,6 +457,8 @@ func (i Input) fields() Block {
 	}
 	block.Earlier = i.earlier.block()
 	switch added := addedValues("", block); {
+	case addedIn(added, schemaV030):
+		block.Schema = schemaV030
 	case addedIn(added, schemaV029):
 		block.Schema = schemaV029
 	case addedIn(added, schemaV028):
@@ -694,6 +700,11 @@ func (b Block) ApprovedConclusion(approval *Approval) string {
 // estimate and of a receipt, a figure's web_searches_left_out, a deployment's
 // not_priced and the note of a custom resource. This release writes it for every
 // object that holds one of them.
+//
+// 0.30 holds the fields of 0.29, with what 0.29 added only where the report
+// states it, the parts of left_out beside no figure, and a deployment's
+// values_not_read. This release writes it for every object that holds one of
+// the two.
 const (
 	schemaV05  = "costroid.result/0.5"
 	schemaV06  = "costroid.result/0.6"
@@ -718,18 +729,19 @@ const (
 	schemaV027 = "costroid.result/0.27"
 	schemaV028 = "costroid.result/0.28"
 	schemaV029 = "costroid.result/0.29"
+	schemaV030 = "costroid.result/0.30"
 )
 
 var (
 	// postedSchemas are the versions this release writes into a check run.
-	postedSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026, schemaV027, schemaV028, schemaV029}
+	postedSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026, schemaV027, schemaV028, schemaV029, schemaV030}
 	// readSchemas are the versions ParseResult reads, oldest first: every
 	// version a check run can carry.
 	readSchemas = append([]string{schemaV05, schemaV06, schemaV07, schemaV08}, postedSchemas...)
 	// writtenSchemas are the versions this release writes, oldest first: the
 	// posted ones and 0.15, the object of a recording, which is printed and
 	// never posted.
-	writtenSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026, schemaV027, schemaV028, schemaV029}
+	writtenSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026, schemaV027, schemaV028, schemaV029, schemaV030}
 	// knownSchemas order every version this release names, oldest first.
 	knownSchemas = append([]string{schemaV05, schemaV06, schemaV07, schemaV08}, writtenSchemas...)
 )
@@ -803,7 +815,7 @@ func (b Block) encode() (string, error) {
 		object = blockV07{Block: b}
 	case schemaV08, schemaV09:
 		object = blockV09{Block: b}
-	case schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026, schemaV027, schemaV028, schemaV029:
+	case schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026, schemaV027, schemaV028, schemaV029, schemaV030:
 		if len(b.Estimates) == 0 {
 			object = blockV09{Block: b}
 		}
@@ -907,10 +919,10 @@ func ParseResult(text string) (Block, error) {
 	if block.Schema == schema && len(block.Estimates) == 0 {
 		return Block{}, fmt.Errorf("comment: the result object states no estimate, and a release writes %s only for an object that states one", schema)
 	}
-	if (block.Schema == schemaV016 || block.Schema == schemaV017 || block.Schema == schemaV018 || block.Schema == schemaV019 || block.Schema == schemaV020 || block.Schema == schemaV021 || block.Schema == schemaV022 || block.Schema == schemaV023 || block.Schema == schemaV024 || block.Schema == schemaV025 || block.Schema == schemaV026 || block.Schema == schemaV027 || block.Schema == schemaV028 || block.Schema == schemaV029) && block.RowsOrigin != "" {
+	if (block.Schema == schemaV016 || block.Schema == schemaV017 || block.Schema == schemaV018 || block.Schema == schemaV019 || block.Schema == schemaV020 || block.Schema == schemaV021 || block.Schema == schemaV022 || block.Schema == schemaV023 || block.Schema == schemaV024 || block.Schema == schemaV025 || block.Schema == schemaV026 || block.Schema == schemaV027 || block.Schema == schemaV028 || block.Schema == schemaV029 || block.Schema == schemaV030) && block.RowsOrigin != "" {
 		return Block{}, fmt.Errorf("comment: the result object states rows_origin %q, and no job posts the object of a recording", string(Clean(block.RowsOrigin)))
 	}
-	for _, version := range []string{schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026, schemaV027, schemaV028, schemaV029} {
+	for _, version := range []string{schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV019, schemaV020, schemaV021, schemaV022, schemaV023, schemaV024, schemaV025, schemaV026, schemaV027, schemaV028, schemaV029, schemaV030} {
 		if block.Schema == version && !addedIn(added, version) {
 			return Block{}, fmt.Errorf("comment: the result object holds nothing only %s defines, and a release writes %s only for an object that does", version, version)
 		}
@@ -1024,6 +1036,9 @@ func addedValues(object string, block Block) []addedValue {
 	}
 	if block.LeftOut != nil && object == "" {
 		found = append(found, addedValue{"the field left_out", schemaV029})
+	}
+	if block.LeftOut != nil && !figured(block.Estimates) {
+		found = append(found, addedValue{"the field left_out beside no figure", schemaV030})
 	}
 	found = append(found, leftOutValues(block)...)
 	if block.Earlier != nil && block.Earlier.FailedHeadSHA != "" {

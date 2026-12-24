@@ -22,6 +22,8 @@ import (
 	"strings"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/Costroid/costroid/internal/infra/manifests"
 )
 
 // Image is helmfile's own image, which holds helm and its plugins too. It runs
@@ -116,8 +118,8 @@ func Print(ctx context.Context, options Options, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	for _, name := range r.variables {
-		r.Note(name + " is not set, and the helmfile requires it: it is read as " + NotRead)
+	for n, name := range r.variables {
+		r.Note(name + " is not set, and the helmfile requires it: it is read as " + placeholder(n))
 	}
 	releases := r.told(records)
 	skipped, err := r.skipped(ctx)
@@ -182,8 +184,8 @@ func (r *reader) helmfile(ctx context.Context, selected []string, args ...string
 func (r *reader) command(ctx context.Context, args []string) (*exec.Cmd, error) {
 	bin := filepath.Join(r.temporary, "bin")
 	stated := []string{"HELMFILE_DISABLE_VALS=true"}
-	for _, name := range r.variables {
-		stated = append(stated, name+"="+NotRead)
+	for n, name := range r.variables {
+		stated = append(stated, name+"="+placeholder(n))
 	}
 	if !r.docker {
 		command := exec.CommandContext(ctx, "helmfile", args...)
@@ -294,8 +296,9 @@ func bounded(said string) string {
 type release struct {
 	Namespace string `json:"namespace"`
 	Name      string `json:"name"`
-	// text is all that the repository holds of the part that was not read.
-	text string
+	// text is all that the repository holds of the part that was not read, and
+	// notRead what manifests.NotRead says of the release.
+	text, notRead string
 }
 
 func (r release) path() string {
@@ -309,7 +312,11 @@ func (r release) path() string {
 // a change moves.
 func (r release) marker() string {
 	sum := sha256.Sum256([]byte(r.text))
-	return fmt.Sprintf("---\napiVersion: %s\nkind: %s\nmetadata:\n  name: %q\n  namespace: %q\nspec:\n  notRead: %x\n", APIVersion, Kind, r.Name, r.Namespace, sum)
+	annotated := ""
+	if r.notRead != "" {
+		annotated = fmt.Sprintf("  annotations: {%s: %q}\n", manifests.NotReadAnnotation, r.notRead)
+	}
+	return fmt.Sprintf("---\napiVersion: %s\nkind: %s\nmetadata:\n  name: %q\n  namespace: %q\n%sspec:\n  notRead: %x\n", APIVersion, Kind, r.Name, r.Namespace, annotated, sum)
 }
 
 // told notes what the stand-in for helm could not read, and gives the releases
@@ -348,7 +355,7 @@ func (r *reader) told(records []record) []release {
 		for _, store := range stores {
 			say("release " + of.path() + " takes a value from " + store + ", which is not read: it is rendered without it")
 		}
-		of.release.text = strings.Join(of.Unread, "\n")
+		of.release.text, of.release.notRead = strings.Join(of.Unread, "\n"), of.Annotation
 		releases = append(releases, of.release)
 	}
 	return releases

@@ -29,6 +29,9 @@ type Set struct {
 	// operated are the operators' resources that are counted.
 	operated map[focusfile.WorkloadName]taken
 	billed   billed
+	// unread are the releases that were rendered without some of their values.
+	// Their objects are in the rest of the set too.
+	unread map[focusfile.WorkloadName]partial
 }
 
 // workload is one that makes pods.
@@ -116,16 +119,7 @@ type reading struct {
 // Read reads the manifests of one deployment: documents of YAML or JSON, one
 // after the other.
 func Read(data []byte) (*Set, error) {
-	r := reading{stated: map[focusfile.WorkloadName]bool{}, set: &Set{
-		workloads: map[focusfile.WorkloadName]workload{}, custom: map[focusfile.WorkloadName]string{}, operated: map[focusfile.WorkloadName]taken{},
-		billed: billed{
-			services: map[focusfile.WorkloadName]service{}, classes: map[string]storageClass{}, pods: map[focusfile.WorkloadName]podSpec{},
-			routes: routes{
-				ingresses: map[focusfile.WorkloadName]ingress{}, gateways: map[focusfile.WorkloadName]gateway{},
-				classes: map[focusfile.WorkloadName]routeClass{}, settings: map[focusfile.WorkloadName]balancerSettings{},
-			},
-		},
-	}}
+	var documents []*yaml.Node
 	decoder := yaml.NewDecoder(bytes.NewReader(data))
 	for {
 		var node yaml.Node
@@ -137,20 +131,43 @@ func Read(data []byte) (*Set, error) {
 			// The library's error can repeat a line of the file.
 			return nil, errors.New("it is no YAML, so it holds no manifests")
 		}
-		if err := r.add(&node); err != nil {
-			return nil, err
-		}
+		documents = append(documents, &node)
 	}
-	if r.objects == 0 && len(bytes.TrimSpace(data)) > 0 {
+	set, objects, err := setOf(documents)
+	if err != nil {
+		return nil, err
+	}
+	if objects == 0 && len(bytes.TrimSpace(data)) > 0 {
 		return nil, errors.New("it holds no Kubernetes object: each has an apiVersion and a kind")
+	}
+	set.unread, err = releases(documents)
+	return set, err
+}
+
+// setOf is what the documents ask for together, and how many objects they hold.
+func setOf(documents []*yaml.Node) (*Set, int, error) {
+	r := reading{stated: map[focusfile.WorkloadName]bool{}, set: &Set{
+		workloads: map[focusfile.WorkloadName]workload{}, custom: map[focusfile.WorkloadName]string{}, operated: map[focusfile.WorkloadName]taken{},
+		billed: billed{
+			services: map[focusfile.WorkloadName]service{}, classes: map[string]storageClass{}, pods: map[focusfile.WorkloadName]podSpec{},
+			routes: routes{
+				ingresses: map[focusfile.WorkloadName]ingress{}, gateways: map[focusfile.WorkloadName]gateway{},
+				classes: map[focusfile.WorkloadName]routeClass{}, settings: map[focusfile.WorkloadName]balancerSettings{},
+			},
+		},
+	}}
+	for _, node := range documents {
+		if err := r.add(node); err != nil {
+			return nil, 0, err
+		}
 	}
 	for _, o := range r.operated {
 		if err := r.operate(o, r.operated); err != nil {
-			return nil, fmt.Errorf("%s: %w", o.label(), err)
+			return nil, 0, fmt.Errorf("%s: %w", o.label(), err)
 		}
 	}
 	r.join()
-	return r.set, nil
+	return r.set, r.objects, nil
 }
 
 func (r *reading) add(node *yaml.Node) error {

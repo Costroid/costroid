@@ -88,6 +88,16 @@ func (i Input) blockLeftOut(shown bool) *BlockLeftOut {
 	return left
 }
 
+// waiting is what an object with no figure states: the parts whose keys would
+// give the plan an estimate, and nothing that is said of a figure. It is nil
+// where none is named.
+func (l *BlockLeftOut) waiting() *BlockLeftOut {
+	if l == nil || len(l.Parts) == 0 {
+		return nil
+	}
+	return &BlockLeftOut{Parts: l.Parts, PartsOmitted: l.PartsOmitted}
+}
+
 // withoutAmounts is the same without a unit price, nil for nil.
 func (l *BlockLeftOut) withoutAmounts() *BlockLeftOut {
 	if l == nil {
@@ -184,8 +194,8 @@ func (l *BlockReceiptLeftOut) withoutAmounts() *BlockReceiptLeftOut {
 	return orNil(withheld)
 }
 
-// leftOutValues are the values of an object that result/0.29 added below its top
-// level.
+// leftOutValues are the values of an object that result/0.29 and 0.30 added below
+// its top level.
 func leftOutValues(block Block) []addedValue {
 	var found []addedValue
 	for _, field := range []struct {
@@ -203,6 +213,9 @@ func leftOutValues(block Block) []addedValue {
 		if field.holds {
 			found = append(found, addedValue{"the field " + field.name, schemaV029})
 		}
+	}
+	if inACluster(block, func(d focusfile.Deployment) bool { return len(d.ValuesNotRead)+d.MoreNotRead > 0 }) {
+		found = append(found, addedValue{"the field kubernetes.deployments.values_not_read", schemaV030})
 	}
 	return found
 }

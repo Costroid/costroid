@@ -636,3 +636,53 @@ func TestTheRepositoryKnowsItself(t *testing.T) {
 		t.Errorf("a path in the repository is %q", got)
 	}
 }
+
+// TestAReleaseSaysWhereItsValuesComeFrom moves a release that takes values which
+// the repository does not tell, and one that takes them all from it. The comment
+// names the first and where the values come from, and says nothing of the second.
+func TestAReleaseSaysWhereItsValuesComeFrom(t *testing.T) {
+	address := registry(t)
+	const more = ", which this check did not read. What they set, such as a number of pods, is not in this count."
+	secret := func(value string) string {
+		return "apiVersion: v1\nkind: Secret\nmetadata: {name: sizes, namespace: apps}\nstringData: {values.yaml: \"" + value + "\"}\n"
+	}
+	of := func(from string) map[string]string { return release(fromCharts + "\n  valuesFrom: [" + from + "]") }
+	bumped := func(files map[string]string) map[string]string {
+		return and(files, "cluster/shop.yaml", strings.Replace(files["cluster/shop.yaml"], "1.0.0", "1.1.0", 1))
+	}
+	hidden, open := of("{kind: Secret, name: sizes}"), and(of("{kind: Secret, name: sizes}"), "cluster/sizes.yaml", secret("cpu: 200m"))
+	several := of("{kind: Secret, name: sizes}, {kind: ConfigMap, name: common}, {kind: Secret, name: sizes, valuesKey: other}")
+	encrypted := and(hidden, "cluster/sizes.yaml", secret("ENC[AES256_GCM,data:kept-out]")+"sops: {mac: x}\n")
+	for name, c := range map[string]struct {
+		before, after map[string]string
+		want          string
+	}{
+		"a Secret in the cluster alone":            {hidden, bumped(hidden), "HelmRelease apps/shop was rendered without the values of Secret apps/sizes" + more},
+		"several objects, one of them twice":       {several, bumped(several), "HelmRelease apps/shop was rendered without the values of Secret apps/sizes and ConfigMap apps/common" + more},
+		"a Secret that is encrypted":               {encrypted, bumped(encrypted), "HelmRelease apps/shop was rendered without the values of Secret apps/sizes" + more},
+		"a Secret that the change starts to take":  {release(fromCharts), hidden, "HelmRelease apps/shop was rendered without the values of Secret apps/sizes" + more},
+		"a change to nothing of the release":       {hidden, hidden, ""},
+		"each value in the repository":             {open, bumped(open), ""},
+		"a Secret that the change puts in reach":   {hidden, open, "HelmRelease apps/shop was rendered without the values of Secret apps/sizes" + more},
+		"no value but those of the release itself": {release(fromCharts), bumped(release(fromCharts)), ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			was, _, err := printed(t, standIn, repository(t, address, c.before), "cluster")
+			if err != nil {
+				t.Fatal(err)
+			}
+			is, _, err := printed(t, standIn, repository(t, address, c.after), "cluster")
+			if err != nil {
+				t.Fatal(err)
+			}
+			d := compared(t, was, is)
+			lines := strings.Join(d.Lines(func(name string) string { return name }), "\n")
+			if lines != c.want || (len(d.ValuesNotRead) > 0) != (c.want != "") {
+				t.Errorf("the comment says %q of %+v, want %q", lines, d.ValuesNotRead, c.want)
+			}
+			if strings.Contains(was+is, "kept-out") {
+				t.Error("an encrypted value is printed")
+			}
+		})
+	}
+}

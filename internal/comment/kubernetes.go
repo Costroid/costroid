@@ -182,23 +182,42 @@ func (i *Input) cutDeployment() bool {
 	return true
 }
 
-// cutCustom counts the last resource of another kind that a deployment names,
-// so that the report says how many there are and names none.
+// cutCustom counts the last resources of other kinds that a deployment names,
+// so that the report says how many there are and names none. The releases whose
+// values nobody read give way after those of every deployment, and its last
+// workload after both.
 func (i *Input) cutCustom() bool {
-	n := slices.IndexFunc(i.clusters(), func(d focusfile.Deployment) bool { return len(d.Custom) > 0 })
+	n := -1
+	for _, named := range []func(focusfile.Deployment) int{
+		func(d focusfile.Deployment) int { return len(d.Custom) },
+		func(d focusfile.Deployment) int { return len(d.ValuesNotRead) },
+		func(d focusfile.Deployment) int { return len(d.Workloads) },
+	} {
+		if n < 0 {
+			n = slices.IndexFunc(i.clusters(), func(d focusfile.Deployment) bool { return named(d) > 0 })
+		}
+	}
 	if n < 0 {
 		return false
 	}
 	note, held := *i.EstimateNote, *i.EstimateNote.Kubernetes
 	held.Deployments = slices.Clone(held.Deployments)
 	d := &held.Deployments[n]
-	d.MoreCustom, d.Custom = d.MoreCustom+len(d.Custom), nil
+	switch {
+	case len(d.Custom) > 0:
+		d.MoreCustom, d.Custom = d.MoreCustom+len(d.Custom), nil
+	case len(d.ValuesNotRead) > 0:
+		d.MoreNotRead, d.ValuesNotRead = d.MoreNotRead+len(d.ValuesNotRead), nil
+	default:
+		d.More, d.Workloads = d.More+len(d.Workloads), nil
+	}
 	note.Kubernetes, i.EstimateNote = &held, &note
 	return true
 }
 
 // cutCluster takes the last workload off the longest table of a deployment, and
-// counts it, until each names one. Then the resources of other kinds give way the same.
+// counts it, until each names one. Then the resources of other kinds give way the
+// same, and then the releases whose values nobody read.
 func (i *Input) cutCluster() bool {
 	longest, rows := -1, 1
 	for n, d := range i.clusters() {
@@ -206,20 +225,16 @@ func (i *Input) cutCluster() bool {
 			longest, rows = n, len(d.Workloads)
 		}
 	}
-	custom := longest < 0
-	if custom {
-		longest = slices.IndexFunc(i.clusters(), func(d focusfile.Deployment) bool { return len(d.Custom) > 1 })
+	if longest < 0 {
+		longest = slices.IndexFunc(i.clusters(), func(d focusfile.Deployment) bool { return len(d.Custom) > 1 || len(d.ValuesNotRead) > 1 })
 	}
 	if longest < 0 {
 		return false
 	}
 	note, held := *i.EstimateNote, *i.EstimateNote.Kubernetes
 	held.Deployments = slices.Clone(held.Deployments)
-	if d := &held.Deployments[longest]; custom {
-		cutLast(&d.Custom, &d.MoreCustom)
-	} else {
-		cutLast(&d.Workloads, &d.More)
-	}
+	d := &held.Deployments[longest]
+	_ = cutLast(&d.Workloads, &d.More) || cutLast(&d.Custom, &d.MoreCustom) || cutLast(&d.ValuesNotRead, &d.MoreNotRead)
 	note.Kubernetes, i.EstimateNote = &held, &note
 	return true
 }

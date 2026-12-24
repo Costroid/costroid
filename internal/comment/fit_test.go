@@ -129,7 +129,11 @@ func widestInput(t *testing.T) Input {
 			of := focusfile.WorkloadName{Kind: strings.Repeat("K", 63), Namespace: strings.Repeat("n", 63), Name: strings.Repeat("w", 251) + fmt.Sprintf("%02d", w)}
 			d.Workloads = append(d.Workloads, focusfile.Workload{WorkloadName: of, Runs: focusfile.RunsAlways, Before: pods})
 			d.Custom = append(d.Custom, focusfile.CustomResource{WorkloadName: of, Note: focusfile.NoteOperatorRefuses})
+			if w < focusfile.MaxNotRead {
+				d.ValuesNotRead = append(d.ValuesNotRead, focusfile.ValuesNotRead{WorkloadName: of, From: slices.Repeat([]focusfile.ValueSource{{Type: focusfile.SourceObject, Kind: of.Kind, Namespace: of.Namespace, Name: of.Name}}, focusfile.MaxNotRead), More: 99999})
+			}
 		}
+		d.MoreNotRead = 99999
 		note.Kubernetes.Deployments = append(note.Kubernetes.Deployments, d)
 	}
 	use := &focusfile.UsePrices{Resources: 999999, More: 99999}
@@ -190,7 +194,7 @@ func blockOf(t *testing.T, text string) Block {
 // What is cut is counted. The verdict and the money are what they would be with
 // room for all of it.
 func TestTheLongestReportFitsOnEveryHost(t *testing.T) {
-	schema := compileSchemaFile(t, resultV029SchemaPath)
+	schema := compileSchemaFile(t, resultV030SchemaPath)
 	widest := widestInput(t)
 	for _, host := range []string{AccountGitHub, AccountGitLab, AccountAzure} {
 		for _, amounts := range []Amounts{AmountsShown, AmountsOff} {
@@ -241,6 +245,7 @@ func TestTheLongestReportFitsOnEveryHost(t *testing.T) {
 			for name, count := range map[string]func(Block) (int, int){
 				"unpriced changes":         func(b Block) (int, int) { return len(b.LeftOut.UnpricedChanges), b.LeftOut.UnpricedChangesOmitted },
 				"resources of other kinds": func(b Block) (int, int) { d := b.Kubernetes.Deployments[0]; return len(d.Custom), d.MoreCustom },
+				"releases without values":  func(b Block) (int, int) { d := b.Kubernetes.Deployments[0]; return len(d.ValuesNotRead), d.MoreNotRead },
 			} {
 				all, omitted := count(before)
 				if kept, left := count(after); kept != 0 || left != all+omitted {
@@ -248,7 +253,7 @@ func TestTheLongestReportFitsOnEveryHost(t *testing.T) {
 				}
 			}
 			if err := resultSchemaErrors(schema, strings.TrimSuffix(strings.TrimPrefix(check.Text, "```json\n"), "\n```")); err != nil {
-				t.Errorf("%s, amounts %v: the object breaks result/v0.29: %v", host, amounts, err)
+				t.Errorf("%s, amounts %v: the object breaks result/v0.30: %v", host, amounts, err)
 			}
 			apart := "has no room in this comment. `costroid report --json` prints it."
 			if host == AccountGitHub {
@@ -265,7 +270,7 @@ func TestTheLongestReportFitsOnEveryHost(t *testing.T) {
 // earlier one said its estimates leave out to the limit, with every list of both
 // at its longest. What the earlier one names gives way to its count.
 func TestAReportThatKeepsAnEarlierOneFits(t *testing.T) {
-	schema := compileSchemaFile(t, resultV029SchemaPath)
+	schema := compileSchemaFile(t, resultV030SchemaPath)
 	note := widestInput(t).EstimateNote
 	for _, amounts := range []Amounts{AmountsShown, AmountsOff} {
 		planned := noAgentStates(t)["no-agent-no-estimate"]
@@ -295,7 +300,7 @@ func TestAReportThatKeepsAnEarlierOneFits(t *testing.T) {
 			t.Errorf("amounts %v: the object reads of the price of use %+v", amounts, use)
 		}
 		if err := resultSchemaErrors(schema, strings.TrimSuffix(strings.TrimPrefix(check.Text, "```json\n"), "\n```")); err != nil {
-			t.Errorf("amounts %v: the object breaks result/v0.29: %v", amounts, err)
+			t.Errorf("amounts %v: the object breaks result/v0.30: %v", amounts, err)
 		}
 		if len(earlier.LeftOut.Parts) != focusfile.MaxMissing || len(earlier.Use.Moves) != focusfile.MaxUseMoves {
 			t.Error("the cut wrote to the input it was given")

@@ -92,6 +92,11 @@ type Deployment struct {
 	// those past MaxWorkloads.
 	Custom     []CustomResource `json:"custom_resources,omitempty"`
 	MoreCustom int              `json:"custom_resources_omitted,omitempty"`
+	// ValuesNotRead names the first MaxNotRead releases that the change moves and
+	// that were rendered without some of their values, and MoreNotRead counts the
+	// rest. What they ask for is in the numbers, as far as it could be read.
+	ValuesNotRead []ValuesNotRead `json:"values_not_read,omitempty"`
+	MoreNotRead   int             `json:"values_not_read_omitted,omitempty"`
 	// Node is the machine the room is priced on, nil where the team names none.
 	Node *Node `json:"node,omitempty"`
 	// NotPriced says what the estimate does not price of the volumes and the load
@@ -188,6 +193,109 @@ type CustomResource struct {
 	// Note says why a resource of a kind that is counted elsewhere is not counted
 	// here: empty, or NoteOperatorRefuses.
 	Note string `json:"note,omitempty"`
+}
+
+// ValuesNotRead is a release and where the values come from that it was rendered
+// without, as a HelmRelease of Flux and a Secret that only the cluster holds. A
+// manifest holds it too, in the annotation manifests.NotReadAnnotation.
+type ValuesNotRead struct {
+	WorkloadName
+	// From names the first MaxNotRead of the sources, and More counts the rest.
+	From []ValueSource `json:"values_from"`
+	More int           `json:"values_from_omitted,omitempty"`
+}
+
+// ValueSource is where a value comes from that nobody read. An object of a
+// cluster has a Kind, a Namespace and a Name, a secret store the Name of its
+// kind, a variable its Name, and an encrypted file none of them.
+type ValueSource struct {
+	Type      string `json:"type"`
+	Kind      string `json:"kind,omitempty"`
+	Namespace string `json:"namespace,omitempty"`
+	Name      string `json:"name,omitempty"`
+}
+
+// The types of a ValueSource: an object of a cluster, a secret store, a variable
+// that the job does not hold, and a file that the repository holds encrypted.
+const (
+	SourceObject        = "object"
+	SourceSecretStore   = "secret_store"
+	SourceVariable      = "variable"
+	SourceEncryptedFile = "encrypted_file"
+)
+
+var (
+	storeName    = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9.-]{0,62}$`)
+	variableName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,127}$`)
+)
+
+func (s ValueSource) check() bool {
+	switch s.Type {
+	case SourceObject:
+		return WorkloadName{s.Kind, s.Namespace, s.Name}.IsObject()
+	case SourceSecretStore:
+		return storeName.MatchString(s.Name) && s.Kind+s.Namespace == ""
+	case SourceVariable:
+		return variableName.MatchString(s.Name) && s.Kind+s.Namespace == ""
+	}
+	return s == ValueSource{Type: SourceEncryptedFile}
+}
+
+func (s ValueSource) said(code func(string) string) string {
+	switch s.Type {
+	case SourceObject:
+		return s.Kind + " " + code(WorkloadName{s.Kind, s.Namespace, s.Name}.Path())
+	case SourceSecretStore:
+		return "the secret store " + code(s.Name)
+	case SourceVariable:
+		return "the variable " + code(s.Name)
+	}
+	return "an encrypted file"
+}
+
+// MaxNotRead bounds the releases that a deployment names for the values nobody
+// read, and the sources of each.
+const MaxNotRead = 5
+
+// Check says whether each name is one that a note can hold. How many sources a
+// note names is the note's to check.
+func (v ValuesNotRead) Check() bool {
+	return v.IsObject() && len(v.From) > 0 && counted(v.More) && !slices.ContainsFunc(v.From, func(s ValueSource) bool { return !s.check() })
+}
+
+// line says of the release what is not in the count.
+func (v ValuesNotRead) line(code func(string) string) string {
+	from := make([]string, len(v.From))
+	for n, source := range v.From {
+		from[n] = source.said(code)
+	}
+	if v.More > 0 {
+		from = append(from, fmt.Sprintf("%d more", v.More))
+	}
+	return v.Kind + " " + code(v.Path()) + " was rendered without the values of " + series(from) + ", which this check did not read. What they set, such as a number of pods, is not in this count."
+}
+
+// notReadLines name the releases that were rendered without some of their
+// values.
+func (d Deployment) notReadLines(code func(string) string) []string {
+	var lines []string
+	for _, of := range d.ValuesNotRead {
+		lines = append(lines, of.line(code))
+	}
+	switch more := "more "; {
+	case d.MoreNotRead == 0:
+	case d.MoreNotRead == 1:
+		if len(lines) == 0 {
+			more = ""
+		}
+		lines = append(lines, "1 "+more+"release was rendered without values that this check did not read. The log of the job that rendered it names them.")
+	default:
+		if len(lines) == 0 {
+			more = ""
+		}
+		lines = append(lines, fmt.Sprintf("%d %sreleases were rendered without values that this check did not read. The log of the job that rendered them names each.", d.MoreNotRead, more))
+	}
+	return lines
 }
 
 // NoteOperatorRefuses is of a resource whose operator refuses to run fewer pods,
@@ -492,7 +600,7 @@ func (d Deployment) AsksCluster() bool { return d.Least.Said()+d.Most.Said() != 
 // Moves says that there is more to say of the deployment than that the change
 // leaves it alone.
 func (d Deployment) Moves() bool {
-	return d.Unread || len(d.Workloads)+d.More+len(d.Custom)+d.MoreCustom > 0 || d.billed(noCode) != ""
+	return d.Unread || len(d.Workloads)+d.More+len(d.Custom)+d.MoreCustom+len(d.ValuesNotRead)+d.MoreNotRead > 0 || d.billed(noCode) != ""
 }
 
 // MovesNodes says that the change moves what the nodes have to hold.
@@ -526,7 +634,12 @@ func (d Deployment) Lines(code func(string) string) []string {
 		return nil
 	}
 	var lines []string
-	if d.More > 0 {
+	switch {
+	case d.More == 1 && len(d.Workloads) == 0:
+		lines = append(lines, "The change moves 1 workload, which has no room here.")
+	case d.More > 0 && len(d.Workloads) == 0:
+		lines = append(lines, fmt.Sprintf("The change moves %d workloads, which have no room here.", d.More))
+	case d.More > 0:
 		lines = append(lines, fmt.Sprintf("The change moves %d more, which this table leaves out.", d.More))
 	}
 	for _, w := range d.Workloads {
@@ -535,6 +648,7 @@ func (d Deployment) Lines(code func(string) string) []string {
 		}
 	}
 	lines = append(lines, d.customLines(code)...)
+	lines = append(lines, d.notReadLines(code)...)
 	billed := d.billed(code)
 	if billed != "" {
 		lines = append(lines, billed)
@@ -847,6 +961,9 @@ func (k Kubernetes) Check() error {
 			if min(change.Before, change.After) < 0 || max(change.Before, change.After) > maxRequest {
 				return malformed
 			}
+		}
+		if len(d.ValuesNotRead) > MaxNotRead || !counted(d.MoreNotRead) || slices.ContainsFunc(d.ValuesNotRead, func(v ValuesNotRead) bool { return !v.Check() || len(v.From) > MaxNotRead }) {
+			return malformed
 		}
 		if slices.ContainsFunc(d.Custom, func(n CustomResource) bool { return !n.IsObject() || n.Note != "" && n.Note != NoteOperatorRefuses }) {
 			return malformed

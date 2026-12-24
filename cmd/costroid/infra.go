@@ -589,8 +589,11 @@ func leaveEstimate(options estimate.Options, result *estimate.Result, of estimat
 	free, partOf := withoutCharge(result)
 	billed := fromBill(result)
 	if len(written) == 0 {
-		note := focusfile.NotAvailableFor(source, focusfile.ReasonNothingPriced).WithoutCharge(free, partOf)
-		note.Statement = planStatement(ci, flags.estimate, focusfile.NoPrice)
+		// The parts that wait for a value are what a person can state to get an
+		// estimate, so the report names them where there is none.
+		parts, _, _ := missingParts(result, flags.estimate.project)
+		note := focusfile.NotAvailableFor(source, focusfile.ReasonNothingPriced).WithoutCharge(free, partOf).WithMissing(parts)
+		note.Statement, note.Plan = planStatement(ci, flags.estimate, focusfile.NoPrice), planKind(options.Plan)
 		return missing(note)
 	}
 	if of.billing == "" {

@@ -462,7 +462,7 @@ func TestEveryVersionAReleasePostsIsRead(t *testing.T) {
 		schemaV012: states["pack-rule-warns"], schemaV013: states["receipt"], schemaV014: states["demoted-run-budget"],
 		schemaV016: states["infrastructure-budget-over"], schemaV017: states["prompt-cache-measured"], schemaV018: keyless,
 		schemaV019: states["opportunity-offer"], schemaV020: states["infrastructure-increase-over"],
-		schemaV021: states["changes-only"], schemaV022: states["web-searches"], schemaV023: states["avoidable-charge"], schemaV024: namingNone(states["projects-past-the-most"]), schemaV025: states["stack-offer-construct"], schemaV026: states["fails-on-an-earlier-commit"], schemaV027: states["keeps-use-and-clusters"], schemaV028: states["keeps-an-estimate-of-some-projects"], schemaV029: states["receipt-part"],
+		schemaV021: states["changes-only"], schemaV022: states["web-searches"], schemaV023: states["avoidable-charge"], schemaV024: namingNone(states["projects-past-the-most"]), schemaV025: states["stack-offer-construct"], schemaV026: states["fails-on-an-earlier-commit"], schemaV027: states["keeps-use-and-clusters"], schemaV028: states["keeps-an-estimate-of-some-projects"], schemaV029: states["receipt-part"], schemaV030: states["values-not-read"],
 	}
 	for _, version := range PostedSchemas() {
 		input, known := examples[version]
@@ -470,7 +470,7 @@ func TestEveryVersionAReleasePostsIsRead(t *testing.T) {
 			t.Errorf("%s: no golden state writes it", version)
 			continue
 		}
-		if version != schemaV029 {
+		if version != schemaV029 && version != schemaV030 {
 			input = whole(input)
 		}
 		object, err := Result(input)

@@ -16,6 +16,9 @@ import (
 	"sync"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/Costroid/costroid/internal/focusfile"
+	"github.com/Costroid/costroid/internal/infra/manifests"
 )
 
 // helmRelease is a HelmRelease of Flux.
@@ -164,7 +167,7 @@ func (r *reader) prepare(h helmRelease) (func(context.Context) ([]object, error)
 	if h.Spec.Suspend {
 		r.say("%s is suspended: Flux deploys no change to it until it is resumed", h.of.key())
 	}
-	values, err := r.valuesOf(h)
+	values, without, err := r.valuesOf(h)
 	if err != nil {
 		return nil, err
 	}
@@ -194,7 +197,15 @@ func (r *reader) prepare(h helmRelease) (func(context.Context) ([]object, error)
 		if err != nil {
 			return nil, err
 		}
-		return r.render(ctx, at, h, found)
+		if found, err = r.render(ctx, at, h, found); err != nil || without == "" {
+			return found, err
+		}
+		for n := range found {
+			if err := found[n].annotate(manifests.NotReadAnnotation, without); err != nil {
+				return nil, err
+			}
+		}
+		return found, nil
 	}, nil
 }
 
@@ -280,9 +291,11 @@ func artifact(spec chartSpec) (chart, string) {
 
 // valuesOf writes the values of a release as files, and gives the arguments of
 // helm that read them in Flux's order: the references, the release's own, and
-// then those with a path of their own.
-func (r *reader) valuesOf(h helmRelease) ([]string, error) {
+// then those with a path of their own. without is the annotation that names the
+// references that could not be read, empty where each could.
+func (r *reader) valuesOf(h helmRelease) (arguments []string, without string, err error) {
 	var files, paths []string
+	var unread []focusfile.ValueSource
 	add := func(data []byte) error {
 		directory, err := r.file("values.yaml", data)
 		files = append(files, "--values="+filepath.Join(directory, "values.yaml"))
@@ -295,46 +308,54 @@ func (r *reader) valuesOf(h helmRelease) ([]string, error) {
 		if !held {
 			r.say("%s takes values from %s, which this repository does not hold: it is rendered without them", h.of.key(), source)
 			hidden += r.sealed(source)
+			unread = append(unread, source.source())
 			continue
 		}
 		data, encrypted, err := of.data()
 		if err != nil {
-			return nil, err
+			return nil, "", err
 		}
 		name := cmp.Or(from.Key, "values.yaml")
 		value, stated := data[name]
 		if text, closed := encrypted[name]; closed {
 			r.say("%s takes values from %s, which is encrypted: it is rendered without them", h.of.key(), source)
 			hidden += text
+			unread = append(unread, source.source())
 			continue
 		}
 		if !stated {
 			if from.Optional {
 				continue
 			}
-			return nil, fmt.Errorf("%s has no key %s", source, name)
+			return nil, "", fmt.Errorf("%s has no key %s", source, name)
 		}
 		if from.Target == "" {
 			if err := add([]byte(value)); err != nil {
-				return nil, err
+				return nil, "", err
 			}
 			continue
 		}
 		paths = append(paths, atPath(from.Target, value, from.Literal))
 	}
+	without = manifests.NotRead(h.of.key().release(), unread)
 	if hidden != "" {
 		r.mark(h.of, hidden)
+		if without != "" {
+			if err := r.printed[len(r.printed)-1].annotate(manifests.NotReadAnnotation, without); err != nil {
+				return nil, "", err
+			}
+		}
 	}
 	if !h.Spec.Values.IsZero() {
 		text, err := yaml.Marshal(&h.Spec.Values)
 		if err != nil {
-			return nil, err
+			return nil, "", err
 		}
 		if err := add(text); err != nil {
-			return nil, err
+			return nil, "", err
 		}
 	}
-	return append(files, paths...), nil
+	return append(files, paths...), without, nil
 }
 
 // literally escapes what helm's --set reads as its own signs.

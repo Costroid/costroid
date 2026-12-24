@@ -17,6 +17,8 @@ import (
 	"strings"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/Costroid/costroid/internal/focusfile"
 )
 
 // Options say what to print.
@@ -55,6 +57,16 @@ const (
 
 // key names an object of the cluster.
 type key struct{ kind, namespace, name string }
+
+// release and source are the object as one that takes values, and as one that
+// holds them.
+func (k key) release() focusfile.WorkloadName {
+	return focusfile.WorkloadName{Kind: k.kind, Namespace: k.namespace, Name: k.name}
+}
+
+func (k key) source() focusfile.ValueSource {
+	return focusfile.ValueSource{Type: focusfile.SourceObject, Kind: k.kind, Namespace: k.namespace, Name: k.name}
+}
 
 func (k key) String() string {
 	if k.namespace == "" {
@@ -136,7 +148,9 @@ type reader struct {
 // Print writes the manifests that Flux deploys from the directory. It leaves out
 // Secrets, definitions of kinds and Flux's own objects. An object of Flux stands
 // in the output where a part of the repository that it deploys could not be
-// read, with a digest of that part, so that a change to it shows.
+// read, with a digest of that part, so that a change to it shows. What a release
+// prints that was rendered without some of its values says so in the annotation
+// manifests.NotReadAnnotation.
 func Print(ctx context.Context, options Options, out io.Writer) error {
 	temporary, err := os.MkdirTemp("", "costroid-flux-")
 	if err != nil {
@@ -280,26 +294,52 @@ var clusterWide = []string{
 
 // move puts an object that names no namespace in one.
 func (o *object) move(namespace string) error {
+	return o.edit(func(of *yaml.Node) {
+		if metadata := fieldOf(of, "metadata"); metadata != nil && metadata.Kind == yaml.MappingNode {
+			state(metadata, "namespace", word(namespace))
+			o.Metadata.Namespace = namespace
+		}
+	})
+}
+
+// annotate gives an object one more annotation.
+func (o *object) annotate(name, value string) error {
+	return o.edit(func(of *yaml.Node) {
+		for _, part := range []string{"metadata", "annotations"} {
+			if held := fieldOf(of, part); held == nil || held.Kind != yaml.MappingNode {
+				state(of, part, &yaml.Node{Kind: yaml.MappingNode})
+			}
+			of = fieldOf(of, part)
+		}
+		state(of, name, word(value))
+	})
+}
+
+// edit changes the text of an object by its fields.
+func (o *object) edit(change func(*yaml.Node)) error {
 	var document yaml.Node
-	if yaml.Unmarshal([]byte(o.text), &document) != nil || len(document.Content) != 1 {
+	if yaml.Unmarshal([]byte(o.text), &document) != nil || len(document.Content) != 1 || document.Content[0].Kind != yaml.MappingNode {
 		return fmt.Errorf("%s is not in the form of its kind", o.key())
 	}
-	metadata := fieldOf(document.Content[0], "metadata")
-	if metadata == nil || metadata.Kind != yaml.MappingNode {
-		return nil
-	}
-	stated := &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: namespace}
-	if held := fieldOf(metadata, "namespace"); held != nil {
-		*held = *stated
-	} else {
-		metadata.Content = append(metadata.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: "namespace"}, stated)
-	}
+	change(document.Content[0])
 	text, err := yaml.Marshal(&document)
-	if err != nil {
-		return err
+	if err == nil {
+		o.text = string(text)
 	}
-	o.text, o.Metadata.Namespace = string(text), namespace
-	return nil
+	return err
+}
+
+func word(text string) *yaml.Node {
+	return &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: text}
+}
+
+// state gives a key of a mapping a value, in the place of the one it has.
+func state(mapping *yaml.Node, name string, value *yaml.Node) {
+	if held := fieldOf(mapping, name); held != nil {
+		*held = *value
+		return
+	}
+	mapping.Content = append(mapping.Content, word(name), value)
 }
 
 // fieldOf is the value of a key of a mapping, nil where it has none.

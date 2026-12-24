@@ -14,6 +14,7 @@ func Compare(name string, before, after *Set) focusfile.Deployment {
 	if before == nil {
 		before = &Set{}
 	}
+	d.ValuesNotRead, d.MoreNotRead = valuesNotRead(before, after)
 	before, after, refused := level(before, after)
 	d.Least.Before, d.Most.Before, d.EachNode.Before = before.totals()
 	d.Least.After, d.Most.After, d.EachNode.After = after.totals()

@@ -198,6 +198,35 @@ agent-error-beside-figures	`policy.run_budget_usd`
 agent-error-beside-figures	`rate_limit`
 agent-error-beside-figures	`reasoning_output`
 agent-error-beside-figures	| client-side estimate, can pass the cap |
+another-estimate-waits	0.0224
+another-estimate-waits	1
+another-estimate-waits	11.70
+another-estimate-waits	118.42
+another-estimate-waits	164.27
+another-estimate-waits	2026-12
+another-estimate-waits	45.85
+another-estimate-waits	9
+another-estimate-waits	Estimate
+another-estimate-waits	Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.
+another-estimate-waits	USD 0.0224
+another-estimate-waits	USD 11.70
+another-estimate-waits	USD 118.42
+another-estimate-waits	USD 164.27
+another-estimate-waits	USD 45.85
+another-estimate-waits	](https://app.costroid.com/?installation=github%3A58120394)
+another-estimate-waits	](https://docs.costroid.com/export)
+another-estimate-waits	](https://docs.costroid.com/policy)
+another-estimate-waits	](https://github.com/example/widgets/actions/runs/19203384756)
+another-estimate-waits	`9f2c6e1`
+another-estimate-waits	`GB-Months`
+another-estimate-waits	`HCP Terraform cost estimation`
+another-estimate-waits	`Months`
+another-estimate-waits	`azurerm_backup_protected_vm.main`
+another-estimate-waits	`backup_gb`
+another-estimate-waits	`ce-W4qN7rTzK2pXv8Lc`
+another-estimate-waits	`costroid infra usage --plan plan.json`
+another-estimate-waits	`edge`
+another-estimate-waits	`protected_gb`
 approved-failure	0.0000008
 approved-failure	0.000136
 approved-failure	0.00015605
@@ -1767,6 +1796,34 @@ estimate-of-some-projects	`ce-W4qN7rTzK2pXv8Lc`
 estimate-of-some-projects	`jobs`
 estimate-of-some-projects	`network`
 estimate-of-some-projects	`shop (eu)`
+estimate-waits	0.0224
+estimate-waits	1
+estimate-waits	11.70
+estimate-waits	No infrastructure estimate: each resource of the plan is free, waits for a quantity that the plan does not hold or is one Costroid does not price yet, as the job log says.
+estimate-waits	USD 0.0224
+estimate-waits	USD 11.70
+estimate-waits	](https://app.costroid.com/?installation=github%3A58120394)
+estimate-waits	](https://docs.costroid.com/export)
+estimate-waits	](https://docs.costroid.com/policy)
+estimate-waits	](https://github.com/example/widgets/actions/runs/19203384756)
+estimate-waits	`9f2c6e1`
+estimate-waits	`GB-Months`
+estimate-waits	`Months`
+estimate-waits	`azurerm_backup_protected_vm.main`
+estimate-waits	`backup_gb`
+estimate-waits	`costroid infra usage --plan plan.json`
+estimate-waits	`protected_gb`
+estimate-waits-withheld	1
+estimate-waits-withheld	No infrastructure estimate: each resource of the plan is free, waits for a quantity that the plan does not hold or is one Costroid does not price yet, as the job log says.
+estimate-waits-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+estimate-waits-withheld	](https://docs.costroid.com/export)
+estimate-waits-withheld	](https://docs.costroid.com/policy)
+estimate-waits-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+estimate-waits-withheld	`9f2c6e1`
+estimate-waits-withheld	`azurerm_backup_protected_vm.main`
+estimate-waits-withheld	`backup_gb`
+estimate-waits-withheld	`costroid infra usage --plan plan.json`
+estimate-waits-withheld	`protected_gb`
 fail-shown	0.0000008
 fail-shown	0.000136
 fail-shown	0.00015605
@@ -10679,6 +10736,26 @@ two-rules-fail	`output`
 two-rules-fail	`policy.max_run_cost_usd`
 two-rules-fail	`reasoning_output`
 two-rules-fail	| client-side estimate, can pass the cap |
+values-not-read	0.25
+values-not-read	0.5
+values-not-read	1
+values-not-read	2
+values-not-read	3
+values-not-read	](https://app.costroid.com/?installation=github%3A58120394)
+values-not-read	](https://docs.costroid.com/export)
+values-not-read	](https://docs.costroid.com/policy)
+values-not-read	](https://github.com/example/widgets/actions/runs/19203384756)
+values-not-read	`9f2c6e1`
+values-not-read	`billed_by: requests`
+values-not-read	`costroid.yml`
+values-not-read	`kubernetes`
+values-not-read	`production`
+values-not-read	`shop/billing-values`
+values-not-read	`shop/billing`
+values-not-read	`shop/cluster-settings`
+values-not-read	`shop/queue-values`
+values-not-read	`shop/queue`
+values-not-read	`staging`
 warn-shown	0.0000008
 warn-shown	0.000136
 warn-shown	0.00015605

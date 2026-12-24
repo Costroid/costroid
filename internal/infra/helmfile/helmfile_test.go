@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/Costroid/costroid/internal/infra/manifests"
 )
 
 // TestMain stands in for helm where a test's helmfile calls it.
@@ -149,14 +151,18 @@ func printed(t *testing.T, root, environment string, skip ...string) (string, []
 }
 
 var (
-	space  = regexp.MustCompile(`\s+`)
-	digest = regexp.MustCompile(`notRead: [0-9a-f]{64}`)
-	source = regexp.MustCompile(`(?m)^# Source: .*\n`)
+	space    = regexp.MustCompile(`\s+`)
+	digest   = regexp.MustCompile(`notRead: [0-9a-f]{64}`)
+	source   = regexp.MustCompile(`(?m)^# Source: .*\n`)
+	replicas = regexp.MustCompile(`spec: \{replicas: ([0-9]+)\}`)
+	// The marker of a release holds this alone among its annotations.
+	notRead = regexp.MustCompile(`(?:, |\n *annotations: \{)costroid\.com/values-not-read: (?:'[^']*'|"(?:[^"\\]|\\.)*"\})`)
 )
 
-// plain leaves out how the text is laid out.
+// plain leaves out how the text is laid out, and where the values come from that
+// were not read.
 func plain(text string) string {
-	return strings.TrimSpace(space.ReplaceAllString(source.ReplaceAllString(text, ""), " "))
+	return strings.TrimSpace(space.ReplaceAllString(notRead.ReplaceAllString(source.ReplaceAllString(text, ""), ""), " "))
 }
 
 const (
@@ -328,4 +334,59 @@ func withoutHelmfile(t *testing.T) string {
 		_, two := os.Stat(filepath.Join(directory, "helm"))
 		return one == nil || two == nil
 	}), ":")
+}
+
+// TestAReleaseSaysWhereItsValuesComeFrom changes how many pods two releases run
+// that rest on values nobody read, and one of whose values each is in the
+// repository.
+func TestAReleaseSaysWhereItsValuesComeFrom(t *testing.T) {
+	for name, path := range tools(t) {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv("PATH", path)
+			said := func(changed map[string]string) string {
+				var sets []*manifests.Set
+				for _, files := range []map[string]string{nil, changed} {
+					text, _, err := printed(t, theRepository(t, files), "live", "billing")
+					if err != nil {
+						t.Fatal(err)
+					}
+					// The chart states no pod, which this comparison is of.
+					text = replicas.ReplaceAllString(text, "spec: {replicas: $1, template: {spec: {containers: [{name: shop}]}}}")
+					set, err := manifests.Read([]byte(text))
+					if err != nil {
+						t.Fatal(err)
+					}
+					sets = append(sets, set)
+				}
+				d := manifests.Compare("", sets[0], sets[1])
+				return strings.Join(d.Lines(func(name string) string { return name }), "\n")
+			}
+			// The first change is of web/shop alone, and the second of more/shop.
+			const more = "What they set, such as a number of pods, is not in this count."
+			if lines := said(map[string]string{"live.yaml": "replicas: 6\n"}); !strings.Contains(lines, "HelmfileRelease web/shop was rendered without the values of an encrypted file and the variable SHOP_REGION, which this check did not read. "+more) || strings.Contains(lines, "more/shop") {
+				t.Errorf("the comment says %q", lines)
+			}
+			if lines := said(map[string]string{"shop/values.yaml": "replicas: 2\n"}); !strings.Contains(lines, "HelmfileRelease more/shop was rendered without the values of the secret store vault, which this check did not read. "+more) && name == "helmfile" {
+				t.Errorf("the comment says %q", lines)
+			}
+			if lines := said(nil); lines != "" {
+				t.Errorf("a change to nothing says %q", lines)
+			}
+		})
+	}
+}
+
+// TestAPlaceholderNamesItsVariable tells the variables apart that a job does not
+// hold.
+func TestAPlaceholderNamesItsVariable(t *testing.T) {
+	t.Setenv("SHOP_REGION", placeholder(0))
+	t.Setenv("SHOP_SIZE", placeholder(1))
+	t.Setenv("SHOP_NOTE", "size="+placeholder(0))
+	for text, want := range map[string][]string{
+		"a: 1": nil, "a: not-read": {"SHOP_REGION"}, "a: not-read-2\nb: x-not-read.example": {"SHOP_SIZE", "SHOP_REGION"}, "a: not-read-7": {"SHOP_REGION"},
+	} {
+		if got := placeholders(text); !slices.Equal(got, want) {
+			t.Errorf("%q holds %q, want %q", text, got, want)
+		}
+	}
 }

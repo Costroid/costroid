@@ -1,6 +1,6 @@
 # Read a result from an agent
 
-Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.29`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.29). An object states its own version in `schema`.
+Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.30`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.30). An object states its own version in `schema`.
 
 ## Where the object is
 
@@ -93,7 +93,10 @@ An object is [`costroid.result/0.29`](https://github.com/Costroid/costroid-schem
 
 `parts` and `unpriced_changes` hold five entries at most, and the count beside each says how many more there are.
 
-An estimate whose `reason` is `nothing_priced` has no figure, and the object then names no part. When its resources wait for values, the job's log names each key.
+An object is [`costroid.result/0.30`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.30), whatever else it holds, when it states one of these:
+
+- **`left_out` beside `estimates` that hold no figure.** The estimate could price none of the plan's resources, and its `reason` is `nothing_priced`. `parts` then names the values that would give it a figure: state each `usage_key` for its `resource` in the [usage file](infrastructure.md#write-the-usage-file), and run the estimate again. `left_out` holds nothing else here. Without it, no resource of the plan waits for a value.
+- **`values_not_read` of an entry of `kubernetes.deployments`**, or `values_not_read_omitted`. Each entry is a release that was rendered without some of its values, a `HelmRelease` of Flux or a `HelmfileRelease`. Its pods are in every number of the entry, and a value that was not read can set another number of them. `values_from` says where the values are, by `type`: an `object` that only the cluster holds or that is encrypted, a `secret_store`, a `variable` that the job does not hold, or an `encrypted_file`. No value is ever stated. `values_not_read_omitted` counts the releases that the list has no room for, and the job's log names them.
 
 ```json
 {
