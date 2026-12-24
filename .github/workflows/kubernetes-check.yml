@@ -22,6 +22,8 @@ name: kubernetes-check
 
 on:
   workflow_dispatch:
+  push:
+    branches: [claude/kubernetes-check-trial-179808599622545]
 
 permissions: {}
 
