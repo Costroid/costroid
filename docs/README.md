@@ -59,6 +59,7 @@ The pages follow `main`. A part marked as on `main` is not in the release the re
 - [`focus-profile.md`](focus-profile.md): write rows another FOCUS reader can merge.
 - [`otlp.md`](otlp.md): send the rows as OpenTelemetry spans.
 - [`connect.md`](connect.md): bind an owner to Costroid Platform.
+- [`bill.md`](bill.md): bring the bill of Anthropic and OpenAI to Costroid Platform every day.
 - [`account.md`](account.md): the account page the comment links to.
 
 ## Run a ledger

@@ -1,0 +1,181 @@
+{
+  "data": [
+    {
+      "starting_at": "2026-11-10T00:00:00Z",
+      "ending_at": "2026-11-11T00:00:00Z",
+      "group": {
+        "product": null,
+        "context_window": null,
+        "inference_geo": null,
+        "workspace_id": "ws-ci",
+        "service_tier": "standard",
+        "speed": null,
+        "model": "example-model-1",
+        "actor": null,
+        "api_key_id": "key-ci"
+      },
+      "usage": {
+        "uncached_input_tokens": 1834567,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_read_input_tokens": 8000001,
+        "output_tokens": 138766,
+        "total_tokens": 9973334,
+        "server_tool_use": {
+          "web_search_requests": 10
+        },
+        "requests": 1
+      }
+    },
+    {
+      "starting_at": "2026-11-10T00:00:00Z",
+      "ending_at": "2026-11-11T00:00:00Z",
+      "group": {
+        "product": null,
+        "context_window": null,
+        "inference_geo": null,
+        "workspace_id": "ws-default",
+        "service_tier": "standard",
+        "speed": null,
+        "model": "example-model-1",
+        "actor": null,
+        "api_key_id": null
+      },
+      "usage": {
+        "uncached_input_tokens": 4572473,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_read_input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 4572473,
+        "server_tool_use": {
+          "web_search_requests": 0
+        },
+        "requests": 1
+      }
+    },
+    {
+      "starting_at": "2026-11-11T00:00:00Z",
+      "ending_at": "2026-11-12T00:00:00Z",
+      "group": {
+        "product": null,
+        "context_window": null,
+        "inference_geo": null,
+        "workspace_id": "ws-ci",
+        "service_tier": "standard",
+        "speed": null,
+        "model": "example-model-1",
+        "actor": null,
+        "api_key_id": "key-ci"
+      },
+      "usage": {
+        "uncached_input_tokens": 2000000,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_read_input_tokens": 0,
+        "output_tokens": 100000,
+        "total_tokens": 2100000,
+        "server_tool_use": {
+          "web_search_requests": 0
+        },
+        "requests": 1
+      }
+    },
+    {
+      "starting_at": "2026-11-12T00:00:00Z",
+      "ending_at": "2026-11-13T00:00:00Z",
+      "group": {
+        "product": null,
+        "context_window": null,
+        "inference_geo": null,
+        "workspace_id": "ws-ci",
+        "service_tier": "standard",
+        "speed": null,
+        "model": "example-model-1",
+        "actor": null,
+        "api_key_id": "key-ci"
+      },
+      "usage": {
+        "uncached_input_tokens": 666667,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_read_input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 666667,
+        "server_tool_use": {
+          "web_search_requests": 0
+        },
+        "requests": 1
+      }
+    },
+    {
+      "starting_at": "2026-11-12T00:00:00Z",
+      "ending_at": "2026-11-13T00:00:00Z",
+      "group": {
+        "product": null,
+        "context_window": null,
+        "inference_geo": null,
+        "workspace_id": "ws-ci",
+        "service_tier": "standard",
+        "speed": null,
+        "model": "example-model-1",
+        "actor": null,
+        "api_key_id": "key-nightly"
+      },
+      "usage": {
+        "uncached_input_tokens": 333333,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_read_input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 333333,
+        "server_tool_use": {
+          "web_search_requests": 0
+        },
+        "requests": 1
+      }
+    },
+    {
+      "starting_at": "2026-11-13T00:00:00Z",
+      "ending_at": "2026-11-14T00:00:00Z",
+      "group": {
+        "product": null,
+        "context_window": null,
+        "inference_geo": null,
+        "workspace_id": "ws-ci",
+        "service_tier": "priority",
+        "speed": null,
+        "model": "example-model-1",
+        "actor": null,
+        "api_key_id": "key-ci"
+      },
+      "usage": {
+        "uncached_input_tokens": 5000,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_read_input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 5000,
+        "server_tool_use": {
+          "web_search_requests": 0
+        },
+        "requests": 1
+      }
+    }
+  ],
+  "has_more": false,
+  "next_page": null,
+  "data_refreshed_at": "2026-12-01T06:00:00Z"
+}

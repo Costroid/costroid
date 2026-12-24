@@ -1,0 +1,24 @@
+{
+  "object": "list",
+  "data": [
+    {
+      "id": "proj_FixtureBeta0000000000000",
+      "object": "organization.project",
+      "name": "Fixture Beta",
+      "created_at": 1767700000,
+      "archived_at": null,
+      "status": "active"
+    },
+    {
+      "id": "proj_FixtureGamma000000000000",
+      "object": "organization.project",
+      "name": "Fixture Gamma",
+      "created_at": 1767800000,
+      "archived_at": 1785000000,
+      "status": "archived"
+    }
+  ],
+  "first_id": "proj_FixtureBeta0000000000000",
+  "last_id": "proj_FixtureGamma000000000000",
+  "has_more": false
+}

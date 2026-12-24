@@ -366,6 +366,34 @@ The `ingest` stage. Each line here is a warning annotation, and the job still pa
 | `costroid: --installation-id names what --export sends beside the rows, so it goes with --export` | Nothing is sent without `--export` | Pass `--export`, or drop `--installation-id` |
 | `costroid: this job has id-token: write, so its run token goes with the rows, and the platform checks it against an installation: pass --installation-id` | On GitHub Actions a job that can mint a run token sends it, and the platform checks the run's owner against `Costroid-Installation-Id` | Pass `--installation-id` with the installation the job runs under, such as `github-owner:<id>` |
 
+## Bringing a provider's bill
+
+`costroid bill`, as [`docs/bill.md`](bill.md) shows. A line about one month starts with that month, such as `2027-01`. `<provider>` reads `Anthropic` or `OpenAI`, and `<variable>` `ANTHROPIC_ADMIN_KEY` or `OPENAI_ADMIN_KEY`. A run that fails says so on Costroid Platform too, unless its token ended.
+
+| Line | Meaning | Fix |
+| ---- | ------- | --- |
+| `costroid: <file>: sent, and it counts` | Costroid Platform read the file, and it takes the place of the one before. `<file>` reads like `2027-01 through 2027-01-12, 151 rows` | None |
+| `costroid: <file>: nothing new since the last run` | Costroid Platform holds the same bytes already | None |
+| `costroid: <file>: sent, and Costroid Platform is still reading it` | It had not read the file within 60 s. It goes on without the run | None. The next run says what became of it |
+| `costroid: <file>: Costroid Platform holds this file and does not count it, because a person answered against it or took it out` | A person decided about these bytes. A file with other figures asks again | None, or bring the file back on the Uploads page |
+| `costroid: warning: <file>: the file waits for an answer on Costroid Platform's Uploads page, because <reason>` | `<reason>` reads `it holds fewer days or a smaller sum than the file that counts`, `it differs from the file a person uploaded for that month` or `a person took an earlier file of that month out`. What counted before counts on. The run exits 0 | Answer on the Uploads page. Where a later file is no smaller, the question goes by itself |
+| `costroid: <month> holds no cost` | The provider billed nothing in it so far, so no file is sent | None |
+| `costroid: Costroid Platform holds no recent bill under <source>, so this run brings up to <count> months` | The first run, or the first in two months | None |
+| `costroid: wrote <file> to <path>` | `--out` wrote the month's file | None |
+| `costroid: warning: the token in <variable> ends on <day>. Issue a new one before then, or the bill stops coming` | The integration token has 14 days left or fewer | Issue a token with `bills:write` and put it in the old one's place |
+| `costroid: <variable> is not set, and <provider> answers its costs to an admin key alone` | The job was given no key. It exits 125 | Set the variable, on GitHub as a secret of the environment that the job names |
+| `costroid: <month>: <provider> refused the key in <variable>: <path>: status <status>` | The key was revoked, or it is a project's or a workspace's key. It exits 1 | Make a new admin key and put it in the old one's place |
+| `costroid: <month>: <provider> did not answer, asked <count> times: <error>` | The provider answered 429 or a server error, or was not reached, to four requests over three minutes. It exits 125 | None. The next run brings the same days |
+| `costroid: <month>: <provider> did not take the request: <path>: status <status>` | The provider changed its API, or does not offer it to this organization. It exits 1 | Update to the newest release. If it says the same, [open an issue](https://github.com/Costroid/costroid/issues) |
+| `costroid: <month>: <reason>`, where the reason names a part of the provider's answer | The answer cannot be turned into a bill exactly, such as a kind of cost this release does not know. The month is left out whole, the others are sent, and the run exits 1 | The same |
+| `costroid: Costroid Platform refused the token in <variable>, because it ended, was revoked or was never issued: issue a new one there and put it in its place` | Asked before the provider is. Costroid Platform cannot know which run this was, so its page only says later that no run came. It exits 1 | Issue a token with `bills:write` |
+| `costroid: the token in <variable> does not hold bills:write, so it can send no bill` | The token was made for another job. It exits 1 | The same |
+| `costroid: Costroid Platform took no more files, because a limit of the organization is reached (<code>): the next run sends them` | The organization's files for the day are spent. It exits 1 | None |
+| `costroid: Costroid Platform refused <request>, because the file is larger than it takes (<code>)` | `<request>` reads like `the bill of 2027-01`. One month's file is past the limit on a file. The other months are sent, and the run exits 1 | None until the limit rises |
+| `costroid: Costroid Platform could not read the bill of <month> (<code>)` | The file broke a rule of Costroid Platform's. The one that counted before counts on. It exits 1 | [Open an issue](https://github.com/Costroid/costroid/issues) with the code |
+| `costroid: Costroid Platform takes no bill at <origin>: it does not speak integration/v<version>, or its integration is not open` | It exits 1 | Check `COSTROID_PLATFORM_URL` |
+| `costroid: COSTROID_PLATFORM_URL is not set: it names the Costroid Platform the bill is sent to, or write the files to a folder with --out` | It exits 125 | Set it to `https://app.costroid.com`, or pass `--out` |
+
 ## Sending merge facts to Costroid Platform
 
 `costroid merged`, in a job on a push to the default branch. On GitLab CI the lines say `merge request` where these say `pull request`, and [`docs/export.md`](export.md#on-gitlab-ci) says how it differs. [`docs/export.md`](export.md#merge-facts) says what a merge fact holds.

@@ -182,6 +182,13 @@ var wrongLines = map[string]map[string]any{
 		leftOut:     []string{"emit-otlp"},
 		oneTooMany:  []string{"emit-otlp", "--rows", "rows.jsonl", "extra"},
 	},
+	"bill": {
+		unknownFlag: []string{"bill", "openai", "--frob"},
+		flagAlone:   []string{"bill", "openai", "--account-id"},
+		wrongForm:   []string{"bill", "openai", "--account-id", "org-example", "--account-name", "Example Inc", "--source", "anthropic"},
+		leftOut:     []string{"bill", "openai", "--account-id", "org-example"},
+		oneTooMany:  []string{"bill", "openai", "--account-id", "org-example", "--account-name", "Example Inc", "extra"},
+	},
 	"reconcile": {
 		unknownFlag: []string{"reconcile", "--frob"},
 		flagAlone:   []string{"reconcile", "--rows"},

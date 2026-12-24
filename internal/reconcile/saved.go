@@ -10,6 +10,8 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+
+	"github.com/Costroid/costroid/internal/adminapi"
 )
 
 // savedReportMode keeps a saved report readable by its owner alone, because an
@@ -64,7 +66,7 @@ func (r *Recorder) Do(request *http.Request) (*http.Response, error) {
 	if response.StatusCode != http.StatusOK {
 		return response, nil
 	}
-	body, err := io.ReadAll(io.LimitReader(response.Body, maxResponse))
+	body, err := io.ReadAll(io.LimitReader(response.Body, adminapi.MaxAnswer))
 	if err = errors.Join(err, response.Body.Close()); err != nil {
 		return nil, fmt.Errorf("%s: read: %w", request.URL.Path, err)
 	}

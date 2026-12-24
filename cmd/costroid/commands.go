@@ -82,7 +82,8 @@ var commands = []command{
 	{name: "connect", where: toAPlatform, does: "bind an owner", help: connectHelp, run: connectCommand},
 	{name: "emit-otlp", where: toAPlatform, does: "send rows as OTLP spans", help: emitOTLPHelp, run: emitOTLPCommand},
 	{name: "prices", where: toAPlatform, does: "build price shards", help: pricesUsage, run: withOutputs(pricesCommand), subcommands: true},
-	{name: "reconcile", where: toAPlatform, does: "compare with a provider", help: reconcileHelp, run: reconcileWithProvider},
+	{name: "bill", where: toAPlatform, does: "bring a provider's bill", help: billHelp, run: billCommand},
+	{name: "reconcile", where: forALedger, does: "compare with a provider", help: reconcileHelp, run: reconcileWithProvider},
 	{name: "serve", where: forALedger, does: "run the ingest service", help: server.ServeUsage, run: withOutputs(server.Main)},
 	{name: "keys", where: forALedger, does: "issue and revoke keys", help: server.KeysUsage, run: withOutputs(server.KeysMain), subcommands: true},
 	{name: "egress", where: forALedger, does: "report outbound calls", help: server.EgressUsage, run: withOutputs(server.EgressMain), subcommands: true},
@@ -111,6 +112,7 @@ var sections = map[string]string{
 	"app":        "registering-the-github-app",
 	"prices":     "building-price-shards",
 	"infra":      "estimating-a-terraform-plan",
+	"bill":       "bringing-a-providers-bill",
 }
 
 // otherCommands is the section for the lines of a command that has none of
@@ -721,6 +723,55 @@ figures. https://docs.costroid.com/agents describes the object.`), resultFileHel
 		{"125", "neither GitHub Actions nor GitLab CI was detected, or --preview could not build the comment; Azure Pipelines counts as one of them; or, with --pull-request, nothing was posted"},
 	},
 	Docs: "policy",
+}.String()
+
+var billHelp = cli.Page{
+	Command: "bill",
+	Summary: `bill asks Anthropic or OpenAI for what an organization spent, writes each
+month as one FOCUS 1.5 file and sends it to Costroid Platform.`,
+	Usage: []string{
+		"costroid bill anthropic --account-id ID --account-name NAME",
+		"                        [--source NAME] [--out DIR]",
+		"costroid bill openai --account-id ID --account-name NAME",
+		"                     [--source NAME] [--out DIR]",
+	},
+	Examples: []string{
+		"costroid bill anthropic --account-id 1f0c --account-name \"Example Inc\"",
+		"costroid bill openai --account-id org-example --account-name \"Example Inc\" \\",
+		"    --out bills",
+	},
+	Flags: []cli.Row{
+		{"--account-id ID", "the billing account's id, which every row names"},
+		{"--account-name NAME", "the billing account's name, which every row names"},
+		{"--source NAME", "the name Costroid Platform keeps the bill under, when it is not the provider's: anthropic-research for a second organization at Anthropic"},
+		{"--out DIR", "write the files to this folder, and send nothing"},
+	},
+	Sections: []cli.Section{
+		{Heading: "Where it runs", Body: []cli.Block{cli.Text(`Run it once a day where the admin key is kept, never in a job that a pull
+request starts. The key goes to the provider alone. It is in no file, in no
+line this command prints and in no request to Costroid Platform.`)}},
+		{Heading: "Which months", Body: []cli.Block{cli.Text(`A run brings this month and the one before, each up to its last whole UTC day.
+Where Costroid Platform holds neither, it brings the last twelve. Anthropic
+answers for months from January 2026 on, and about a year back. A month that
+cost nothing gives no file.`)}},
+		{Heading: "What becomes of a file", Body: []cli.Block{cli.Text(`Each file takes the place of the one before it. One that holds less than what
+counts, or differs from a file a person uploaded, waits for an answer on the
+Uploads page, and a warning says so. The run ends by telling Costroid Platform
+how it went, so that a run that failed is seen there.`)}},
+	},
+	Environment: []cli.Block{cli.Rows{
+		{anthropicKeyVariable, "Anthropic's admin key, for costroid bill anthropic"},
+		{openAIKeyVariable, "OpenAI's admin key, for costroid bill openai"},
+		{platformVariable, "Costroid Platform's origin, such as https://app.costroid.com"},
+		{platformTokenVariable, "an integration token that holds bills:write"},
+	}},
+	Exits: []cli.Row{
+		{"0", "the files were sent or written, or nothing was new"},
+		{"1", "the provider refused the key or gave an answer that is no exact bill, or Costroid Platform refused a file"},
+		cli.UsageExit,
+		{"125", "a key or a token is not set, or the provider or Costroid Platform did not answer"},
+	},
+	Docs: "bill",
 }.String()
 
 var followUpHelp = cli.Page{

@@ -174,6 +174,8 @@ It needs one secret, `OPENAI_API_KEY`, the one `codex-action` already takes. The
 
 [`recipes/github-usage-from-bill.yml`](../recipes/github-usage-from-bill.yml) reads last month's bill on Costroid Platform once a month and opens a pull request with the quantities your infrastructure estimates need. Its token reads the quantities of your whole bill, so it belongs in an environment that admits the default branch alone. [Fill it once a month](infrastructure.md#fill-it-once-a-month) says what to set.
 
+[`recipes/github-bills.yml`](../recipes/github-bills.yml) brings the bills of Anthropic and OpenAI to Costroid Platform once a day. Its job holds the provider's admin key, so it runs from the default branch alone, in an environment that admits no other branch. [`docs/bill.md`](bill.md) says what such a key can do and what to set. `costroid lint-recipes` holds a copy to that by its rule `bill-job`.
+
 ## Vantage and Datadog
 
 [`recipes/github-vantage-upload.yml`](../recipes/github-vantage-upload.yml) and [`recipes/github-datadog-upload.yml`](../recipes/github-datadog-upload.yml) send one UTC day's rows to Vantage or to Datadog's Custom Costs, once a day, with your own token. Each reads the `costroid-rows` artifacts the repository's runs kept that day. Datadog counts a file sent twice twice. [`docs/export.md`](export.md#send-the-days-file) says what each needs and what a second send of a day does.

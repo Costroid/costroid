@@ -17,12 +17,14 @@ import (
 // job that runs costroid merged and holds more than its facts need, or runs
 // where a pull request's code could decide what it sends. RuleUsageJob names a
 // job that reads a bill for infra usage where a pull request's code could take
-// the token.
+// the token, and RuleBillJob one that brings a provider's bill where it could
+// take the admin key.
 const (
 	RuleIngestPlatform = "ingest-platform"
 	RuleConnectJob     = "connect-job"
 	RuleMergedJob      = "merged-job"
 	RuleUsageJob       = "usage-job"
+	RuleBillJob        = "bill-job"
 )
 
 // platformInputs are the inputs an ingest step with platform-url also needs.
@@ -40,6 +42,7 @@ var (
 	connectCommand      = regexp.MustCompile(`\bcostroid\s+connect\b`)
 	mergedCommand       = regexp.MustCompile(`\bcostroid\s+merged\b`)
 	usageCommand        = regexp.MustCompile(`\bcostroid\s+infra\s+usage\b[^\n;&|]*--platform-url\b`)
+	billCommand         = regexp.MustCompile(`\bcostroid\s+bill\b`)
 )
 
 // mergedPermissions are what costroid merged needs: the pull requests each
@@ -88,9 +91,14 @@ func readsBill(step *yaml.Node) bool {
 	return usageCommand.MatchString(strings.ReplaceAll(scalarField(step, "run"), "\\\n", " "))
 }
 
+// bringsBill reports a step that runs costroid bill, which holds a provider's
+// admin key.
+func bringsBill(step *yaml.Node) bool {
+	return billCommand.MatchString(scalarField(step, "run"))
+}
+
 // platform holds a job's ingest step, its connect step, its merged step and
-// the step that reads a bill to
-// what Costroid Platform needs.
+// the steps that read or bring a bill to what Costroid Platform needs.
 func (l *linter) platform(root *yaml.Node, job entry, steps []*yaml.Node, granted map[string]string) {
 	for _, step := range steps {
 		switch {
@@ -101,7 +109,9 @@ func (l *linter) platform(root *yaml.Node, job entry, steps []*yaml.Node, grante
 		case merges(step):
 			l.mergedJob(root, job, step, granted)
 		case readsBill(step):
-			l.usageJob(root, job, step)
+			l.heldAlone(root, job, step, usageHold)
+		case bringsBill(step):
+			l.heldAlone(root, job, step, billHold)
 		}
 	}
 }
@@ -175,26 +185,58 @@ func (l *linter) mergedJob(root *yaml.Node, job entry, step *yaml.Node, granted 
 	}
 }
 
-// usageJob holds a job that reads a bill to the default branch: to a schedule
-// or a start by hand, which run that branch's own workflow file, with no agent
-// beside the token, and the token from a secret through the step's env.
-func (l *linter) usageJob(root *yaml.Node, job entry, step *yaml.Node) {
+// hold is what a job is held for: a secret that one step reads, which a pull
+// request's code must not reach.
+type hold struct {
+	rule string
+	// does is what the job runs, and secret what its step holds.
+	does, secret string
+	// variables are what the step may read the secret from, one of them at
+	// least, and pass is what to set.
+	variables []string
+	pass      string
+	// environment says the job must name one, whose branch rule holds the
+	// secret to the default branch.
+	environment bool
+}
+
+var usageHold = hold{
+	rule: RuleUsageJob, does: "reads a bill with costroid infra usage", secret: "the token reads the quantities of the whole bill",
+	variables: []string{platformTokenVariable}, pass: "${{ secrets.COSTROID_USAGE_TOKEN }}",
+}
+
+var billHold = hold{
+	rule: RuleBillJob, does: "brings a bill with costroid bill", secret: "an admin key can do everything in the provider's organization",
+	variables: []string{"ANTHROPIC_ADMIN_KEY", "OPENAI_ADMIN_KEY"}, pass: "a secret of the job's environment", environment: true,
+}
+
+// heldAlone holds a job to the default branch: to a schedule or a start by
+// hand, which run that branch's own workflow file, with no agent beside the
+// secret, and the secret through the step's env.
+func (l *linter) heldAlone(root *yaml.Node, job entry, step *yaml.Node, held hold) {
 	on := field(root, "on")
 	names := eventNames(on)
 	if len(names) == 0 || slices.ContainsFunc(names, func(name string) bool { return !slices.Contains(mergedSweepEvents, name) }) {
-		l.add(firstOf(on, root), RuleUsageJob, "a workflow that reads a bill with costroid infra usage runs on schedule or workflow_dispatch alone: the token reads the quantities of the whole bill, and a pull request's code could take it")
+		l.add(firstOf(on, root), held.rule, "a workflow that %s runs on schedule or workflow_dispatch alone: %s, and a pull request's code could take it", held.does, held.secret)
 	}
 	if condition := scalarField(job.value, "if"); !heldTo(condition, defaultBranchTest) && !heldTo(condition, scheduleOrDefaultBranchTest) {
-		l.add(job.key, RuleUsageJob, "the job reads a bill with costroid infra usage and its if must hold it to the default branch: join %s to the rest with &&", defaultBranchTest)
+		l.add(job.key, held.rule, "the job %s and its if must hold it to the default branch: join %s to the rest with &&", held.does, defaultBranchTest)
+	}
+	if held.environment && scalarField(job.value, "environment") == "" && scalarField(field(job.value, "environment"), "name") == "" {
+		l.add(job.key, held.rule, "the job %s and names no environment: a secret of the repository is read by a workflow on any branch, and an environment can admit the default branch alone", held.does)
 	}
 	for _, other := range sequence(field(job.value, "steps")) {
 		if stepAgent(other) != "" {
-			l.add(other, RuleUsageJob, "a job that reads a bill with costroid infra usage runs no agent, which could take the token")
+			l.add(other, held.rule, "a job that %s runs no agent, which could take the secret", held.does)
 		}
 	}
-	token := field(field(step, "env"), platformTokenVariable)
-	if token == nil || !secretInput.MatchString(strings.TrimSpace(token.Value)) {
-		l.add(firstOf(token, step), RuleUsageJob, "the step that reads a bill must set %s in its env to one secret: pass ${{ secrets.COSTROID_USAGE_TOKEN }}", platformTokenVariable)
+	env := field(step, "env")
+	var given *yaml.Node
+	for _, name := range held.variables {
+		given = firstOf(given, field(env, name))
+	}
+	if given == nil || !secretInput.MatchString(strings.TrimSpace(given.Value)) {
+		l.add(firstOf(given, step), held.rule, "the step that %s must set %s in its env to one secret: pass %s", held.does, strings.Join(held.variables, " or "), held.pass)
 	}
 }
 

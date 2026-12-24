@@ -12,12 +12,12 @@ On your machine                       In a workflow job
   version   print the release           lint-recipes  check Costroid's recipes
 
 To a platform or a provider           For a ledger of your own
-  export     send or convert rows       serve    run the ingest service
-  merged     send merge facts           keys     issue and revoke keys
-  connect    bind an owner              egress   report outbound calls
-  emit-otlp  send rows as OTLP spans    gateway  give a run its own key
-  prices     build price shards         app      register the GitHub App
-  reconcile  compare with a provider
+  export     send or convert rows       reconcile  compare with a provider
+  merged     send merge facts           serve      run the ingest service
+  connect    bind an owner              keys       issue and revoke keys
+  emit-otlp  send rows as OTLP spans    egress     report outbound calls
+  prices     build price shards         gateway    give a run its own key
+  bill       bring a provider's bill    app        register the GitHub App
 
 Example, with nothing set up:  costroid demo
 Help for one command:          costroid help <command>

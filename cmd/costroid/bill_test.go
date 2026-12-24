@@ -1,0 +1,344 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/Costroid/costroid/internal/cli"
+)
+
+const billRunNow = "2027-01-13T06:23:40Z"
+
+// providerBillPlatform is Costroid Platform's side of integration/v0.20's bill paths:
+// it holds the last file of each month and the last run.
+type providerBillPlatform struct {
+	server *httptest.Server
+	// held is the status each month's file has, and digests its bytes.
+	held    map[string]string
+	digests map[string]string
+	// verdict is the status a new file gets, by month, or "counted".
+	verdict map[string]string
+	token   string
+	// refuse answers a method and path with a status and a code.
+	refuse map[string]turn
+	seen   []seenRequest
+	runs   []map[string]any
+}
+
+func newProviderBillPlatform(t *testing.T) *providerBillPlatform {
+	t.Helper()
+	stub := &providerBillPlatform{
+		held: map[string]string{}, digests: map[string]string{}, verdict: map[string]string{}, refuse: map[string]turn{},
+		token: `{"id":"tok_1","scopes":["bills:write"],"created_at":"2027-01-01T00:00:00Z","expires_at":"2027-04-01T00:00:00Z","last_used_at":null}`,
+	}
+	stub.server = httptest.NewTLSServer(http.HandlerFunc(stub.serve))
+	t.Cleanup(stub.server.Close)
+	return stub
+}
+
+func (s *providerBillPlatform) serve(w http.ResponseWriter, r *http.Request) {
+	body, _ := io.ReadAll(r.Body)
+	path, found := strings.CutPrefix(r.URL.Path, contractV20.path())
+	s.seen = append(s.seen, seenRequest{r.Method, path, r.Header.Clone(), body})
+	refused, isRefused := s.refuse[r.Method+" "+path]
+	month, isBill := strings.CutPrefix(path, "/bills/anthropic/")
+	answer := func(status int) {
+		because := "null"
+		if s.held[month] == "waiting" {
+			because = `"less_than_held"`
+		}
+		w.WriteHeader(status)
+		fmt.Fprintf(w, `{"source":"anthropic","month":%q,"status":%q,"waits_because":%s,"failure":null}`, month, s.held[month], because)
+	}
+	switch {
+	case !found:
+		http.Error(w, "", http.StatusNotFound)
+	case isRefused:
+		w.WriteHeader(refused.status)
+		fmt.Fprintf(w, `{"error":{"code":%q,"message":"What the platform says stays there."}}`, refused.body)
+	case path == "/tokens/current":
+		io.WriteString(w, s.token)
+	case strings.HasPrefix(path, "/bill-runs/"):
+		var run map[string]any
+		json.Unmarshal(body, &run)
+		s.runs = append(s.runs, run)
+		w.Write(body)
+	case isBill && r.Method == http.MethodPut:
+		digest := r.Header.Get("Costroid-Content-SHA256")
+		if s.digests[month] == digest {
+			answer(http.StatusOK)
+			return
+		}
+		s.digests[month], s.held[month] = digest, "accepted"
+		answer(http.StatusAccepted)
+	case isBill && s.held[month] == "":
+		w.WriteHeader(http.StatusNotFound)
+		io.WriteString(w, `{"error":{"code":"BILL_NOT_FOUND","message":"None."}}`)
+	case isBill:
+		answer(http.StatusOK)
+		if s.held[month] == "accepted" {
+			s.held[month] = "counted"
+			if verdict := s.verdict[month]; verdict != "" {
+				s.held[month] = verdict
+			}
+		}
+	}
+}
+
+// sent names the months whose file was sent.
+func (s *providerBillPlatform) sent() []string {
+	var months []string
+	for _, request := range s.seen {
+		if month, isBill := strings.CutPrefix(request.path, "/bills/anthropic/"); isBill && request.method == http.MethodPut {
+			months = append(months, month)
+		}
+	}
+	return months
+}
+
+// billedOrganization is an Anthropic that bills one cost on the first day of
+// every month, with figures whole to an hour before now. Its status, when it
+// is not 0, is what it answers in place of them.
+type billedOrganization struct {
+	status int
+	cents  string
+	asked  int
+}
+
+func (o *billedOrganization) Do(request *http.Request) (*http.Response, error) {
+	o.asked++
+	if request.Header.Get("x-api-key") != sentinelKey {
+		return nil, fmt.Errorf("the key was sent as %q", request.Header.Get("x-api-key"))
+	}
+	if o.status != 0 {
+		return &http.Response{StatusCode: o.status, Body: io.NopCloser(strings.NewReader("the key " + sentinelKey + " was refused"))}, nil
+	}
+	body := `{"data":[],"has_more":false,"next_page":null,"data_refreshed_at":"2027-01-13T05:00:00Z"}`
+	if strings.HasSuffix(request.URL.Path, "/analytics/cost") {
+		from := request.URL.Query().Get("starting_at")
+		first, err := time.Parse(time.RFC3339, from)
+		if err != nil {
+			return nil, err
+		}
+		row := fmt.Sprintf(`{"starting_at":%q,"ending_at":%q,"group":{"workspace_id":null,"api_key_id":"key-1","model":null,"service_tier":null,"speed":null,"cost_type":"code_execution","token_type":null},"cost":{"amount":%q,"list_amount":%q,"currency":"USD"}}`,
+			from, first.AddDate(0, 0, 1).Format(time.RFC3339), o.cents, o.cents)
+		body = strings.Replace(body, `[]`, `[`+row+`]`, 1)
+	}
+	return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body))}, nil
+}
+
+// bring runs the command against the stub, and fails the test when a secret
+// is anywhere but in the one header that carries it.
+func (s *providerBillPlatform) bring(t *testing.T, organization *billedOrganization, extra map[string]string, args ...string) (int, string) {
+	t.Helper()
+	values := map[string]string{anthropicKeyVariable: sentinelKey + "\n", platformVariable: s.server.URL, platformTokenVariable: testIntegrationToken}
+	for name, value := range extra {
+		values[name] = value
+	}
+	now, err := time.Parse(time.RFC3339, billRunNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if organization.cents == "" {
+		organization.cents = "150"
+	}
+	var stdout, stderr bytes.Buffer
+	code := billThrough(t.Context(), append([]string{"anthropic", "--account-id", "org-1", "--account-name", "Example Inc"}, args...), billWorld{
+		getenv: func(name string) string { return values[name] }, client: organization, waits: []time.Duration{0},
+		now: func() time.Time { return now }, platform: s.server.Client(), pace: testPace,
+	}, stdio{stdout: &stdout, stderr: &stderr})
+	for _, secret := range []string{testIntegrationToken, sentinelKey} {
+		if strings.Contains(stdout.String()+stderr.String(), secret) {
+			t.Errorf("the output holds a secret: %s%s", stdout.String(), stderr.String())
+		}
+	}
+	for _, request := range s.seen {
+		if held := fmt.Sprint(request.path, request.header, string(request.body)); strings.Contains(held, sentinelKey) {
+			t.Errorf("a request to the platform holds the admin key: %s", held)
+		}
+	}
+	return code, stderr.String()
+}
+
+func (s *providerBillPlatform) lastRun(t *testing.T) string {
+	t.Helper()
+	if len(s.runs) == 0 {
+		return ""
+	}
+	run := s.runs[len(s.runs)-1]
+	return fmt.Sprint(run["outcome"], " ", run["reason"], " ", run["through"], " ", run["ended_at"])
+}
+
+func TestTheFirstRunBringsTheMonthsAnthropicReachesAndTheNextTwo(t *testing.T) {
+	stub := newProviderBillPlatform(t)
+	code, said := stub.bring(t, &billedOrganization{}, nil)
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, said)
+	}
+	months := stub.sent()
+	if len(months) != 12 || months[0] != "2026-02" || !slices.IsSorted(months) || months[11] != "2027-01" {
+		t.Errorf("sent %v, want the twelve months to 2027-01, oldest first", months)
+	}
+	if got := stub.lastRun(t); got != "sent <nil> 2027-01-12 "+billRunNow {
+		t.Errorf("the run says %q", got)
+	}
+	if !strings.Contains(said, "costroid: 2027-01 through 2027-01-12, 1 row: sent, and it counts\n") {
+		t.Errorf("the log does not name the newest month: %s", said)
+	}
+
+	// The next day's run finds the two newest held, and nothing new in them.
+	stub.seen = nil
+	code, said = stub.bring(t, &billedOrganization{}, nil)
+	if months := stub.sent(); code != 0 || !slices.Equal(months, []string{"2026-12", "2027-01"}) {
+		t.Errorf("exit %d, sent %v, want the last two: %s", code, months, said)
+	}
+	if got := stub.lastRun(t); got != "nothing_new <nil> 2027-01-12 "+billRunNow {
+		t.Errorf("the run says %q", got)
+	}
+}
+
+func TestAFileIsSentAsTheContractAsks(t *testing.T) {
+	stub := newProviderBillPlatform(t)
+	stub.held["2026-12"] = "counted"
+	if code, said := stub.bring(t, &billedOrganization{}, nil); code != 0 {
+		t.Fatalf("exit %d: %s", code, said)
+	}
+	at := slices.IndexFunc(stub.seen, func(request seenRequest) bool { return request.method == http.MethodPut })
+	header := stub.seen[at].header
+	if header.Get("Content-Type") != "text/csv" || header.Get("Costroid-Focus-Version") != "1.5" || header.Get("Authorization") != "Bearer "+testIntegrationToken {
+		t.Errorf("the headers are %v", header)
+	}
+	rows := strings.Split(string(stub.seen[at].body), "\n")
+	if !strings.HasPrefix(rows[1], "1.50,org-1,Example Inc,USD,2027-01-01T00:00:00Z,2026-12-01T00:00:00Z,Usage,,code_execution,") {
+		t.Errorf("the row is %s", rows[1])
+	}
+}
+
+func TestARunThatFailsSaysWhyInItsLogAndOnThePlatform(t *testing.T) {
+	const refusedKey = "costroid: 2026-12: Anthropic refused the key in ANTHROPIC_ADMIN_KEY: /v1/organizations/analytics/usage: status 401\n"
+	for _, test := range []struct {
+		name     string
+		provider billedOrganization
+		env      map[string]string
+		refuse   map[string]turn
+		code     int
+		run      string
+		says     string
+	}{
+		{name: "the provider refuses the key", provider: billedOrganization{status: 401}, code: exitRejected, run: "failed key_refused <nil>", says: refusedKey},
+		{name: "no key", env: map[string]string{anthropicKeyVariable: ""}, code: exitFailure, run: "failed key_missing <nil>", says: "costroid: ANTHROPIC_ADMIN_KEY is not set, and Anthropic answers its costs to an admin key alone\n"},
+		{name: "the provider is down", provider: billedOrganization{status: 503}, code: exitFailure, run: "failed provider_unavailable <nil>", says: "Anthropic did not answer, asked 2 times"},
+		{name: "an answer that is no bill", provider: billedOrganization{cents: "-1"}, code: exitRejected, run: "failed answer_not_read <nil>", says: "states an amount that is no plain decimal of cents"},
+		{name: "a limit of the plan", refuse: map[string]turn{"PUT /bills/anthropic/2026-12": {http.StatusTooManyRequests, "QUOTA_BILLS_PER_DAY"}}, code: exitRejected, run: "failed bill_refused <nil>", says: "costroid: Costroid Platform took no more files, because a limit of the organization is reached (QUOTA_BILLS_PER_DAY): the next run sends them\n"},
+		{name: "a file too large", refuse: map[string]turn{"PUT /bills/anthropic/2026-12": {http.StatusRequestEntityTooLarge, "FILE_TOO_LARGE"}}, code: exitRejected, run: "failed bill_refused <nil>", says: "costroid: Costroid Platform refused the bill of 2026-12, because the file is larger than it takes (FILE_TOO_LARGE)\n"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			stub := newProviderBillPlatform(t)
+			stub.held["2026-12"] = "counted"
+			if test.refuse != nil {
+				stub.refuse = test.refuse
+			}
+			code, said := stub.bring(t, &test.provider, test.env)
+			if code != test.code || !strings.Contains(said, test.says) {
+				t.Errorf("exit %d, want %d and %q: %s", code, test.code, test.says, said)
+			}
+			if got := stub.lastRun(t); got != test.run+" "+billRunNow {
+				t.Errorf("the run says %q, want %q", got, test.run)
+			}
+		})
+	}
+}
+
+func TestATokenThatEndedIsSaidBeforeTheProviderIsAsked(t *testing.T) {
+	for name, test := range map[string]struct {
+		refuse turn
+		token  string
+		says   string
+	}{
+		"ended":        {turn{http.StatusUnauthorized, "AUTH_TOKEN_INVALID"}, "", "costroid: Costroid Platform refused the token in COSTROID_PLATFORM_TOKEN, because it ended, was revoked or was never issued: issue a new one there and put it in its place\n"},
+		"not mounted":  {turn{http.StatusNotFound, "NOT_FOUND"}, "", "it does not speak integration/v0.20, or its integration is not open\n"},
+		"another kind": {turn{}, `{"scopes":["rows:write"],"expires_at":"2027-04-01T00:00:00Z"}`, "costroid: the token in COSTROID_PLATFORM_TOKEN does not hold bills:write, so it can send no bill\n"},
+	} {
+		stub := newProviderBillPlatform(t)
+		if test.refuse.status != 0 {
+			stub.refuse["GET /tokens/current"] = test.refuse
+		} else {
+			stub.token = test.token
+		}
+		organization := &billedOrganization{}
+		code, said := stub.bring(t, organization, nil)
+		if code != exitRejected || !strings.HasSuffix(said, test.says) || organization.asked != 0 || len(stub.sent()) != 0 {
+			t.Errorf("%s: exit %d, the provider was asked %d times: %s", name, code, organization.asked, said)
+		}
+	}
+
+	stub := newProviderBillPlatform(t)
+	stub.token = strings.Replace(stub.token, "2027-04-01", "2027-01-20", 1)
+	if code, said := stub.bring(t, &billedOrganization{}, nil); code != 0 || !strings.HasSuffix(said, "costroid: warning: the token in COSTROID_PLATFORM_TOKEN ends on 2027-01-20. Issue a new one before then, or the bill stops coming\n") {
+		t.Errorf("exit %d, and the log does not say that the token ends: %s", code, said)
+	}
+}
+
+func TestAFileThatWaitsIsAWarningAndOneThatCannotBeReadAFailure(t *testing.T) {
+	stub := newProviderBillPlatform(t)
+	stub.held["2026-12"] = "counted"
+	stub.verdict["2027-01"] = "waiting"
+	code, said := stub.bring(t, &billedOrganization{}, nil)
+	if want := "costroid: warning: 2027-01 through 2027-01-12, 1 row: the file waits for an answer on Costroid Platform's Uploads page, because it holds fewer days or a smaller sum than the file that counts\n"; code != 0 || !strings.Contains(said, want) {
+		t.Errorf("exit %d, want 0 and %q: %s", code, want, said)
+	} else if page := readFile(t, filepath.Join(repositoryRoot, "docs", "bill.md")); !strings.Contains(strings.Replace(page, "151 rows", "1 row", 1), want) {
+		t.Errorf("docs/bill.md does not show what the run says: %s", want)
+	}
+	stub = newProviderBillPlatform(t)
+	stub.held["2026-12"] = "counted"
+	stub.verdict["2027-01"] = "failed"
+	code, said = stub.bring(t, &billedOrganization{}, nil)
+	if got := stub.lastRun(t); code != exitRejected || !strings.HasPrefix(got, "failed bill_refused") {
+		t.Errorf("exit %d and the run says %q, want 1 and bill_refused: %s", code, got, said)
+	}
+}
+
+func TestOutWritesTheFilesAndSendsNothing(t *testing.T) {
+	stub := newProviderBillPlatform(t)
+	folder := filepath.Join(t.TempDir(), "bills")
+	code, said := stub.bring(t, &billedOrganization{}, map[string]string{platformTokenVariable: "", platformVariable: ""}, "--source", "anthropic-research", "--out", folder)
+	if code != 0 || len(stub.seen) != 0 {
+		t.Fatalf("exit %d after %d requests to the platform: %s", code, len(stub.seen), said)
+	}
+	files, err := os.ReadDir(folder)
+	if err != nil || len(files) != 12 || files[11].Name() != "anthropic-research-2027-01-focus-1.5.csv" {
+		t.Errorf("the folder holds %v, error %v", files, err)
+	}
+	for _, file := range files {
+		if strings.Contains(readFile(t, filepath.Join(folder, file.Name())), sentinelKey) {
+			t.Errorf("%s holds the admin key", file.Name())
+		}
+	}
+}
+
+func TestBillRefusesACommandLineThatIsWrong(t *testing.T) {
+	account := []string{"--account-id", "org-1", "--account-name", "Example Inc"}
+	for _, args := range [][]string{
+		account,
+		append([]string{"gemini"}, account...),
+		{"anthropic", "--account-id", "org-1"},
+		append([]string{"anthropic", "--source", "openai"}, account...),
+		append([]string{"anthropic", "--source", "anthropic-Research"}, account...),
+		append([]string{"anthropic", "again"}, account...),
+	} {
+		var stdout, stderr bytes.Buffer
+		if code := billThrough(t.Context(), args, billWorld{}, stdio{stdout: &stdout, stderr: &stderr}); code != cli.ExitUsage {
+			t.Errorf("%v exits %d, want 2: %s", args, code, stderr.String())
+		}
+	}
+}

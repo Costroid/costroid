@@ -4,30 +4,22 @@ import (
 	"context"
 	"fmt"
 	"maps"
-	"net/http"
 	"net/url"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/Costroid/costroid/internal/adminapi"
 	"github.com/Costroid/costroid/internal/catalog"
 	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/focus"
 )
 
-// The Usage and Cost Analytics API. The legacy cost report groups by workspace
-// and description only, so it cannot answer per API key.
-// https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api
-// retrieved 2026-11-01. The cost report's token types:
+// The Usage and Cost Analytics API. The cost report's token types:
 // https://platform.claude.com/docs/en/api/beta/organization/analytics/cost
 // retrieved 2026-11-07.
 const (
-	anthropicUsage   = "https://api.anthropic.com/v1/organizations/analytics/usage"
-	anthropicCost    = "https://api.anthropic.com/v1/organizations/analytics/cost"
-	anthropicVersion = "2023-06-01"
-	anthropicBeta    = "analytics-usage-cost-2026-08-24"
-
 	anthropicPageSize = 1000
 	anthropicMaxSpan  = 31
 	anthropicKeyGrain = "api_key_id"
@@ -57,10 +49,8 @@ func NewAnthropic(client Doer, key string) Provider {
 
 func (a anthropic) Name() string { return SourceAnthropic }
 
-func (a anthropic) authorize(header http.Header) {
-	header.Set("anthropic-version", anthropicVersion)
-	header.Set("anthropic-beta", anthropicBeta)
-	header.Set("x-api-key", a.key)
+func (a anthropic) endpoint(url string) adminapi.Endpoint {
+	return adminapi.Endpoint{Client: a.client, URL: url, Authorize: adminapi.Anthropic(a.key)}
 }
 
 func (a anthropic) Fetch(ctx context.Context, days Range, credentials []string) (Report, error) {
@@ -197,7 +187,7 @@ type anthropicUsageRow struct {
 }
 
 func (a anthropic) usage(ctx context.Context, grain string, span window, report *Report) error {
-	endpoint := fetch{client: a.client, endpoint: anthropicUsage, authorize: a.authorize}
+	endpoint := a.endpoint(adminapi.AnthropicUsage)
 	query := anthropicQuery(span, grain, "model", "service_tier", "inference_geo", "speed")
 	return pages(ctx, endpoint, query, func(current page[anthropicUsageRow]) error {
 		report.stamp(span, current.DataRefreshedAt)
@@ -255,7 +245,7 @@ type anthropicCostRow struct {
 // type and token type, which do not count toward the report's limit of five.
 // Each token line then joins one usage row by model and class.
 func (a anthropic) cost(ctx context.Context, grain string, span window, report *Report) error {
-	endpoint := fetch{client: a.client, endpoint: anthropicCost, authorize: a.authorize}
+	endpoint := a.endpoint(adminapi.AnthropicCost)
 	query := anthropicQuery(span, grain, "model", "service_tier", "inference_geo", "speed", "cost_type", "token_type")
 	return pages(ctx, endpoint, query, func(current page[anthropicCostRow]) error {
 		report.stamp(span, current.DataRefreshedAt)

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Costroid/costroid/internal/adminapi"
 	"github.com/Costroid/costroid/internal/decimal"
 )
 
@@ -61,7 +62,7 @@ func TestRecorderKeepsEachResponseUnderItsSavedName(t *testing.T) {
 
 func TestRecorderRefusesASecondResponseForOneFile(t *testing.T) {
 	recorder := &Recorder{Client: replay(t, map[string]string{"/analytics/usage": "anthropic/usage.json"}), Directory: t.TempDir()}
-	request, err := http.NewRequest(http.MethodGet, anthropicUsage, nil)
+	request, err := http.NewRequest(http.MethodGet, adminapi.AnthropicUsage, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +79,7 @@ func TestRecorderKeepsNothingFromARefusal(t *testing.T) {
 	recorder := &Recorder{Client: doerFunc(func(*http.Request) (*http.Response, error) {
 		return &http.Response{StatusCode: http.StatusUnauthorized, Body: io.NopCloser(strings.NewReader("{}"))}, nil
 	}), Directory: directory}
-	request, err := http.NewRequest(http.MethodGet, anthropicCost, nil)
+	request, err := http.NewRequest(http.MethodGet, adminapi.AnthropicCost, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,7 +124,7 @@ func TestRecorderKeepsOnlyTheNamedCredentials(t *testing.T) {
 		}
 		return replay(t, map[string]string{"/analytics/usage": "anthropic/usage-other-key.json"}).Do(request)
 	}), Directory: directory, Credentials: []string{anthropicID, openAIID}}
-	for _, endpoint := range []string{anthropicUsage, openAIUsage} {
+	for _, endpoint := range []string{adminapi.AnthropicUsage, adminapi.OpenAIUsage} {
 		request, err := http.NewRequest(http.MethodGet, endpoint, nil)
 		if err != nil {
 			t.Fatal(err)

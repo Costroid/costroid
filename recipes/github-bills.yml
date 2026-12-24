@@ -1,0 +1,97 @@
+# Brings the bills of Anthropic and OpenAI to Costroid Platform once a day.
+# Copy to .github/workflows/costroid-bills.yml on the default branch. Take out
+# the job of a provider you do not use, and set the two account lines of the
+# other. Costroid Platform's Uploads page writes this file for you, under
+# "Bring it every day".
+#
+# Read this first: an admin key can do everything in the provider's
+# organization. Keep it as a secret of the environment costroid-bills, which
+# admits the default branch alone, so no pull request's workflow can read it.
+# Never add a pull_request trigger here.
+# https://docs.costroid.com/bill#as-a-workflow-on-github says how to make both.
+name: costroid-bills
+
+on:
+  # GitHub runs a schedule from the default branch only, and in a public
+  # repository it stops one after 60 days with no activity.
+  schedule:
+    - cron: "23 6 * * *"
+  # Run it by hand for the first bill.
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: costroid-bills
+  cancel-in-progress: false
+
+env:
+  COSTROID_PLATFORM_URL: https://app.costroid.com
+
+jobs:
+  anthropic:
+    # The default branch only: the job holds an admin key.
+    if: >-
+      (github.event_name == 'schedule'
+      || github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: costroid-bills
+    permissions: {}
+    steps:
+      # Block mode: the job reaches only these hosts. The last two are the
+      # provider's and Costroid Platform's.
+      - uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        with:
+          egress-policy: block
+          disable-telemetry: true
+          allowed-endpoints: >-
+            github.com:443
+            release-assets.githubusercontent.com:443
+            tuf-repo-cdn.sigstore.dev:443
+            api.anthropic.com:443
+            app.costroid.com:443
+      - uses: Costroid/costroid/action@2ab2799e658d04f8f63e42e5935016fc7f029d6b # v1.0.0-alpha.53
+        with:
+          stage: install
+      - name: Bring the bill
+        env:
+          ANTHROPIC_ADMIN_KEY: ${{ secrets.ANTHROPIC_ADMIN_KEY }}
+          COSTROID_PLATFORM_TOKEN: ${{ secrets.COSTROID_BILLS_TOKEN }}
+          # The id and the name of your organization at Anthropic, as its
+          # Console shows them under Settings.
+          ACCOUNT_ID: ""
+          ACCOUNT_NAME: ""
+        run: costroid bill anthropic --account-id "$ACCOUNT_ID" --account-name "$ACCOUNT_NAME"
+
+  openai:
+    if: >-
+      (github.event_name == 'schedule'
+      || github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: costroid-bills
+    permissions: {}
+    steps:
+      - uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        with:
+          egress-policy: block
+          disable-telemetry: true
+          allowed-endpoints: >-
+            github.com:443
+            release-assets.githubusercontent.com:443
+            tuf-repo-cdn.sigstore.dev:443
+            api.openai.com:443
+            app.costroid.com:443
+      - uses: Costroid/costroid/action@2ab2799e658d04f8f63e42e5935016fc7f029d6b # v1.0.0-alpha.53
+        with:
+          stage: install
+      - name: Bring the bill
+        env:
+          OPENAI_ADMIN_KEY: ${{ secrets.OPENAI_ADMIN_KEY }}
+          COSTROID_PLATFORM_TOKEN: ${{ secrets.COSTROID_BILLS_TOKEN }}
+          # The id and the name of your organization at OpenAI, as its
+          # settings show them. The id starts with org-.
+          ACCOUNT_ID: ""
+          ACCOUNT_NAME: ""
+        run: costroid bill openai --account-id "$ACCOUNT_ID" --account-name "$ACCOUNT_NAME"

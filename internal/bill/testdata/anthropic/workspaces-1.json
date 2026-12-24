@@ -1,0 +1,19 @@
+{
+  "data": [
+    {
+      "id": "ws-default",
+      "type": "workspace",
+      "name": "Default",
+      "archived_at": null
+    },
+    {
+      "id": "ws-ci",
+      "type": "workspace",
+      "name": "CI",
+      "archived_at": null
+    }
+  ],
+  "has_more": false,
+  "first_id": "ws-default",
+  "last_id": "ws-ci"
+}

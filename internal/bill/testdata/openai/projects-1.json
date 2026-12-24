@@ -1,0 +1,16 @@
+{
+  "object": "list",
+  "data": [
+    {
+      "id": "proj_FixtureAlpha000000000000",
+      "object": "organization.project",
+      "name": "Fixture Alpha",
+      "created_at": 1767600000,
+      "archived_at": null,
+      "status": "active"
+    }
+  ],
+  "first_id": "proj_FixtureAlpha000000000000",
+  "last_id": "proj_FixtureAlpha000000000000",
+  "has_more": true
+}

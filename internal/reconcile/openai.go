@@ -5,25 +5,19 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
-	"net/http"
 	"net/url"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/Costroid/costroid/internal/adminapi"
 	"github.com/Costroid/costroid/internal/catalog"
 	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/focus"
 )
 
-// The organization usage and costs endpoints. Both take an Admin API key.
-// https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage
-// retrieved 2026-11-01.
 const (
-	openAIUsage = "https://api.openai.com/v1/organization/usage/completions"
-	openAICosts = "https://api.openai.com/v1/organization/costs"
-
 	openAIBuckets  = 31
 	openAIKeyGrain = "api_key_id"
 	openAIScope    = "project_id"
@@ -68,8 +62,8 @@ func NewOpenAI(client Doer, key string) Provider {
 
 func (o openAI) Name() string { return SourceOpenAI }
 
-func (o openAI) authorize(header http.Header) {
-	header.Set("Authorization", "Bearer "+o.key)
+func (o openAI) endpoint(url string) adminapi.Endpoint {
+	return adminapi.Endpoint{Client: o.client, URL: url, Authorize: adminapi.OpenAI(o.key)}
 }
 
 func (o openAI) Fetch(ctx context.Context, days Range, credentials []string) (Report, error) {
@@ -122,7 +116,7 @@ type openAIUsageResult struct {
 }
 
 func (o openAI) usage(ctx context.Context, grain string, span window, report *Report) error {
-	endpoint := fetch{client: o.client, endpoint: openAIUsage, authorize: o.authorize}
+	endpoint := o.endpoint(adminapi.OpenAIUsage)
 	query := openAIQuery(span, grain, "model", openAIBatch, "service_tier")
 	return pages(ctx, endpoint, query, func(current page[openAIBucket[openAIUsageResult]]) error {
 		for _, bucket := range current.Data {
@@ -224,7 +218,7 @@ type openAICostResult struct {
 }
 
 func (o openAI) costs(ctx context.Context, grain string, span window, report *Report) error {
-	endpoint := fetch{client: o.client, endpoint: openAICosts, authorize: o.authorize}
+	endpoint := o.endpoint(adminapi.OpenAICosts)
 	return pages(ctx, endpoint, openAIQuery(span, openAILineItem, grain), func(current page[openAIBucket[openAICostResult]]) error {
 		for _, bucket := range current.Data {
 			for _, result := range bucket.Results {

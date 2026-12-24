@@ -106,6 +106,7 @@ var documentedBlocks = map[place]held{
 	{"docs/agents.md", "Prompt cache", "json"}:                                      {test: thisTest, in: "internal/comment"},
 	{"docs/prompt-cache.md", "A worked example", "markdown"}:                        {test: thisTest, in: "internal/comment"},
 	{"docs/prompt-cache.md", "The two figures", "text"}:                             {shows: "the formulas of the Tokenomics Foundation's Prompt Cache Explainer"},
+	{"docs/bill.md", "When a file waits for an answer", "text"}:                     {test: "TestAFileThatWaitsIsAWarningAndOneThatCannotBeReadAFailure", in: thisPackage},
 	{"docs/reconcile.md", "Amounts and rounding", "text"}:                           {shows: "the formula FOCUS states"},
 	{"docs/savings.md", "Several states at once", "text"}:                           {test: "TestInfraSavingsSaysOnOneScreenWhatCostsLess", in: thisPackage},
 	{"docs/savings.md", "For an agent or a script", "json"}:                         {test: "TestInfraSavingsJSONMatchesItsSchema", in: thisPackage},
