@@ -90,8 +90,10 @@ type ReceiptLeftOut struct {
 	WebSearches                                                 int64
 }
 
-// said names each kind that was left out, with its count.
-func (l ReceiptLeftOut) said() string {
+// said names each kind that was left out, with its count. Where amounts are
+// withheld the web searches have none: their number times the public price is an
+// amount.
+func (l ReceiptLeftOut) said(shown bool) string {
 	var kinds []string
 	for _, kind := range []struct {
 		count     int64
@@ -102,7 +104,6 @@ func (l ReceiptLeftOut) said() string {
 		{l.RequestsWithoutBranch, "request with no branch recorded", "requests with no branch recorded"},
 		{l.RequestsWithoutTime, "request with no time recorded", "requests with no time recorded"},
 		{l.RequestsUnnamed, "request of a session it could not name", "requests of sessions it could not name"},
-		{l.WebSearches, "web search", "web searches"},
 	} {
 		if kind.count == 1 {
 			kinds = append(kinds, "1 "+kind.one)
@@ -110,13 +111,21 @@ func (l ReceiptLeftOut) said() string {
 			kinds = append(kinds, strconv.FormatInt(kind.count, 10)+" "+kind.many)
 		}
 	}
+	switch {
+	case l.WebSearches > 0 && !shown:
+		kinds = append(kinds, "web searches")
+	case l.WebSearches == 1:
+		kinds = append(kinds, "1 web search")
+	case l.WebSearches > 1:
+		kinds = append(kinds, strconv.FormatInt(l.WebSearches, 10)+" web searches")
+	}
 	return listed(kinds, 0)
 }
 
 // partSentences say what of the work a receipt does not hold.
-func (r Receipt) partSentences(request string) string {
+func (r Receipt) partSentences(request string, shown bool) string {
 	said := " One machine, Claude Code alone."
-	if left := r.LeftOut.said(); left != "" {
+	if left := r.LeftOut.said(shown); left != "" {
 		said += " It leaves out " + left + "."
 	}
 	switch {
@@ -214,7 +223,7 @@ func (i Input) blockReceipts(shown bool) []BlockReceipt {
 			}
 			entry.Figures = append(entry.Figures, line)
 		}
-		entry.LeftOut = r.blockLeftOut()
+		entry.LeftOut = r.blockLeftOut(shown)
 	}
 	return []BlockReceipt{entry}
 }
@@ -262,7 +271,7 @@ func (i Input) receiptLine(shown bool) string {
 	} else {
 		line += sessions + ", priced" + atList([]string{receiptBasis}) + ", " + stated + "."
 	}
-	line += r.partSentences(i.request())
+	line += r.partSentences(i.request(), shown)
 	if r.LeftOut.WebSearches == 0 {
 		line += " It counts tokens alone, never a web search."
 	}
@@ -294,8 +303,8 @@ func (i Input) receiptComment(id int64) string {
 	return "[a comment](https://" + i.Repository + "/pull/" + strconv.Itoa(i.PullRequest) + "#issuecomment-" + strconv.FormatInt(id, 10) + ")"
 }
 
-// withoutReceiptAmounts drops each receipt figure's amount, as a copy that
-// withholds amounts does.
+// withoutReceiptAmounts drops each receipt figure's amount and the count of its
+// web searches, as a copy that withholds amounts does.
 func withoutReceiptAmounts(receipts []BlockReceipt) []BlockReceipt {
 	if receipts == nil {
 		return nil
@@ -306,6 +315,7 @@ func withoutReceiptAmounts(receipts []BlockReceipt) []BlockReceipt {
 		for figure := range entry.Figures {
 			entry.Figures[figure].ListCost = ""
 		}
+		entry.LeftOut = entry.LeftOut.withoutAmounts()
 		copied[index] = entry
 	}
 	return copied

@@ -69,7 +69,7 @@ var reasonSentences = map[string]string{
 	ReasonNoPriceBundle:  "the prices the workflow names hold no price bundle",
 	ReasonPricesNotBuilt: "the prices the plan needs could not be built, as the job log says, and the cache kept none",
 	ReasonPriceKeyNotSet: "the plan's Google Cloud resources need an API key to be priced, and the step had none, as on a fork's pull request that gets no secret",
-	ReasonNothingPriced:  "each resource of the plan is free or is one Costroid does not price yet, as the job log says",
+	ReasonNothingPriced:  "each resource of the plan is free, waits for a quantity that the plan does not hold or is one Costroid does not price yet, as the job log says",
 	ReasonPastMost:       "the change reaches more than ten plans, and one run makes ten",
 	ReasonOtherCommit:    "nothing shows that the plan is of the newest commit, as the job log says",
 	ReasonUnchanged:      "the template changes nothing in the stack, so there is nothing to price",
@@ -149,6 +149,9 @@ type NoteParts struct {
 	// FromBill counts the quantities the usage file has from a bill, an entry
 	// for each month.
 	FromBill []BillQuantities `json:"from_bill,omitempty"`
+	// BillsTogether says the months of FromBill in one sentence, for a report
+	// that has no room for one each. No note states it.
+	BillsTogether bool `json:"-"`
 }
 
 // Check holds the parts to their forms.
@@ -285,7 +288,11 @@ func (q BillQuantities) Sentence() string {
 	if err != nil {
 		return ""
 	}
-	month := at.Format("January 2006")
+	return q.comeFrom("your bill of " + at.Format("January 2006"))
+}
+
+// comeFrom says how many quantities are of the bills named.
+func (q BillQuantities) comeFrom(bills string) string {
 	come := func(n int) string {
 		if n == 1 {
 			return "1 quantity comes from "
@@ -296,11 +303,11 @@ func (q BillQuantities) Sentence() string {
 	case q.Own+q.Similar == 0:
 		return ""
 	case q.Similar == 0:
-		return come(q.Own) + "your bill of " + month + "."
+		return come(q.Own) + bills + "."
 	case q.Own == 0:
-		return come(q.Similar) + "similar resources on your bill of " + month + "."
+		return come(q.Similar) + "similar resources on " + bills + "."
 	}
-	return fmt.Sprintf("%syour bill of %s and %d from similar resources.", come(q.Own), month, q.Similar)
+	return fmt.Sprintf("%s%s and %d from similar resources.", come(q.Own), bills, q.Similar)
 }
 
 // WithBill is the note with the counts of the quantities from a bill.
@@ -325,11 +332,28 @@ func (u EstimateNote) WithBill(counts []BillQuantities) EstimateNote {
 // Billed says how many of the estimate's quantities are of a bill, empty when
 // none is.
 func (u EstimateNote) Billed() string {
+	if u.BillsTogether && len(u.FromBill) > 1 {
+		return billedTogether(u.FromBill)
+	}
 	var said []string
 	for _, quantities := range u.FromBill {
 		said = append(said, quantities.Sentence())
 	}
 	return strings.Join(said, " ")
+}
+
+// billedTogether counts the quantities of several months, which are in order.
+func billedTogether(months []BillQuantities) string {
+	var all BillQuantities
+	for _, quantities := range months {
+		all.Own, all.Similar = all.Own+quantities.Own, all.Similar+quantities.Similar
+	}
+	first, err := time.Parse(billMonth, months[0].Month)
+	last, lastErr := time.Parse(billMonth, months[len(months)-1].Month)
+	if err != nil || lastErr != nil {
+		return ""
+	}
+	return all.comeFrom(fmt.Sprintf("your bills of %d months from %s to %s", len(months), first.Format("January 2006"), last.Format("January 2006")))
 }
 
 // maxUsageFiles is how many usage files a note names. Each project can have one
