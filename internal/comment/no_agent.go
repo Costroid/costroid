@@ -2,6 +2,7 @@ package comment
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 
 	"github.com/Costroid/costroid/internal/focusfile"
@@ -87,6 +88,7 @@ func (b telling) noAgent(said cut) string {
 	if more := len(figures) - 1 + b.EstimatesOmitted; more > 0 {
 		figure += fmt.Sprintf(", and %d more %s", more, plural(more, "figure", "figures"))
 	}
+	figure += b.lacking(said)
 	text := "Infrastructure, estimated" + figure + "."
 	if said.closing && b.moves != "" {
 		text += " " + b.moves
@@ -96,6 +98,44 @@ func (b telling) noAgent(said cut) string {
 	}
 	return text
 }
+
+// lacking names the projects that failed to give an estimate, after the figure
+// that does not hold them. A reader of the title alone would take the figure
+// for the whole.
+func (b Block) lacking(said cut) string {
+	at := slices.IndexFunc(b.Estimates, func(estimate BlockEstimate) bool { return focusfile.EstimateNote{Reason: estimate.Reason}.Failed() })
+	if at < 0 {
+		return ""
+	}
+	missing := b.Estimates[at]
+	all := len(missing.Projects) + missing.ProjectsOmitted
+	if all == 0 {
+		return ", and another estimate is missing"
+	}
+	var named []string
+	for _, project := range missing.Projects {
+		if len(named) < said.figures && inTitle(project.Project) {
+			named = append(named, project.Project)
+		}
+	}
+	projects := fmt.Sprintf("%d %s", all, plural(all, "project", "projects"))
+	if len(named) > 0 {
+		projects = listed(named, all-len(named))
+	}
+	return ", without " + projects + ", which " + plural(all, "has", "have") + " no estimate"
+}
+
+var (
+	titleName = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9 ._/=()+-]*[A-Za-z0-9)])?$`)
+	// titleMark is what a comment would not show as it stands: an underscore
+	// that opens or closes emphasis, and the start of a web address.
+	titleMark = regexp.MustCompile(`(^|[^A-Za-z0-9])_|_([^A-Za-z0-9]|$)|(?i:www\.)`)
+)
+
+// inTitle says that a project's name reads the same in the check's title, which
+// is plain text, and in the comment, which is Markdown. A project with any other
+// name is counted there, and the line under the title names it as code.
+func inTitle(name string) bool { return titleName.MatchString(name) && !titleMark.MatchString(name) }
 
 // titled reports a verdict sentence that states the report's one
 // infrastructure figure and what the change moves, so no line under it says

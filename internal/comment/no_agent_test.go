@@ -209,6 +209,62 @@ func TestAChangeThatMovesNothingSaysThatItLeavesTheUseOut(t *testing.T) {
 	}
 }
 
+// TestTheTitleNamesTheProjectsWithNoEstimate reads the first line of a report
+// whose figure lacks projects that failed. It names three, counts the rest, and
+// leaves out that the change moves nothing, because the change can be to one of
+// those projects. A name that Markdown would show in another way is counted.
+func TestTheTitleNamesTheProjectsWithNoEstimate(t *testing.T) {
+	const figure = "Infrastructure, estimated: USD 164.27 for 2026-12"
+	long := strings.Repeat("a", 64)
+	for name, c := range map[string]struct {
+		projects []string
+		more     int
+		change   string
+		want     string
+	}{
+		"one":                      {[]string{"terraform/live"}, 0, "0", figure + ", without terraform/live, which has no estimate."},
+		"one beside a change":      {[]string{"terraform/live"}, 0, "20", figure + ", without terraform/live, which has no estimate. The change adds USD 20.00 a month."},
+		"two":                      {[]string{"network", "my_app (eu)"}, 0, "0", figure + ", without network and my_app (eu), which have no estimate."},
+		"three":                    {[]string{"network", "shop", "jobs"}, 0, "0", figure + ", without network, shop and jobs, which have no estimate."},
+		"four":                     {[]string{"network", "shop", "jobs", "edge"}, 0, "0", figure + ", without network, shop, jobs and 1 more, which have no estimate."},
+		"more than the note names": {[]string{"network", "shop", "jobs", "edge", "live"}, 4, "0", figure + ", without network, shop, jobs and 6 more, which have no estimate."},
+		"no name":                  {nil, 0, "0", figure + ", and another estimate is missing."},
+		"the root":                 {[]string{"."}, 0, "0", figure + ", without 1 project, which has no estimate."},
+		"names of Markdown":        {[]string{"[a](https://example.com)", "__init__", "www.example.com", "a #1"}, 0, "0", figure + ", without 4 projects, which have no estimate."},
+		"one name of Markdown":     {[]string{"shop", "#1"}, 0, "0", figure + ", without shop and 1 more, which have no estimate."},
+		"long names":               {[]string{long, long, long}, 0, "0", figure + ", without " + long + " and 2 more, which have no estimate."},
+	} {
+		input := noAgentStates(t)["no-agent"]
+		change, err := decimal.ParseNumber(c.change)
+		if err != nil {
+			t.Fatal(err)
+		}
+		input.Ledger.Infrastructure.Figures[0].Stated.Change = &change
+		note := focusfile.NotAvailableFor(estimateSource, focusfile.ReasonPlanFailed)
+		for _, project := range c.projects {
+			note.Projects = append(note.Projects, focusfile.MissingProject{Project: project, Reason: focusfile.ReasonPlanFailed})
+		}
+		note.ProjectsMore = c.more
+		input.EstimateNote = &note
+		if title := VerdictSentence(input); title != c.want {
+			t.Errorf("%s: the title is\n%q, want\n%q", name, title, c.want)
+		}
+		body, err := Comment(input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(body, "Another infrastructure estimate: not available") {
+			t.Errorf("%s: no line says why:\n%s", name, body)
+		}
+	}
+	unchanged := noAgentStates(t)["no-agent"]
+	note := focusfile.NotAvailableFor(estimateSource, focusfile.ReasonUnchanged)
+	unchanged.EstimateNote = &note
+	if title := VerdictSentence(unchanged); strings.Contains(title, "without") || strings.Contains(title, "missing") {
+		t.Errorf("a stack that nothing changes in is no missing estimate: %q", title)
+	}
+}
+
 // TestTheCommentListsWhatTheUseCosts reads the lines of the infrastructure
 // section on the price of use. A comment that withholds amounts leaves them
 // out, as it does what the change adds.

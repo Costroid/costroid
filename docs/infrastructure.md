@@ -3734,7 +3734,7 @@ When one of them is missing, the others are not the whole, and the report says s
 Not decided, because another estimate is missing: an infrastructure estimate takes USD 18.88 a month off for 2026-12, within the USD 200.00 infrastructure increase limit. The plan ended in an error, so it holds nothing to price, as the job log says.
 ```
 
-- With no limit, the title states the sum of the estimates that are there. A line under it says that another one is not available, and why. With a limit, that line is in the folded section.
+- With no limit, the title states the sum of the estimates that are there and names three projects that are missing: `Infrastructure, estimated: USD 19.04 for 2026-12, without terraform/live, which has no estimate.` It counts the rest, and those whose name holds a mark of Markdown. A line under it says why. With a limit, that line is in the folded section.
 - The line names each project that is missing when every failed command had a `--project`. If one had none, it names no project, because the list would be short.
 - The two notes beside the rows hold what each estimate said: the parts it left out, the resources it names, what the change does to the price of use and its [cheaper settings](#cheaper-settings). The comment shows the largest settings of all of them. What it says of the estimates that are there stays when another one is missing.
 - The order does not matter. The note beside the rows stays when a later command adds rows, and that command warns that an earlier estimate is missing.

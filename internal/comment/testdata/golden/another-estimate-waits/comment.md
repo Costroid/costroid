@@ -1,5 +1,5 @@
 <!-- costroid:comment -->
-**Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.**
+**Infrastructure, estimated: USD 164.27 for 2026-12, without edge, which has no estimate. The change adds USD 45.85 a month.**
 
 ### Costroid
 

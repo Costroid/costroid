@@ -1,10 +1,10 @@
 # Title
 
-Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.
+Infrastructure, estimated: USD 164.27 for 2026-12, without network, shop (eu), jobs and 2 more, which have no estimate. The change adds USD 45.85 a month.
 
 # Summary
 
-**Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.**
+**Infrastructure, estimated: USD 164.27 for 2026-12, without network, shop (eu), jobs and 2 more, which have no estimate. The change adds USD 45.85 a month.**
 
 This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 

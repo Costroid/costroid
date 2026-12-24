@@ -207,7 +207,7 @@ another-estimate-waits	2026-12
 another-estimate-waits	45.85
 another-estimate-waits	9
 another-estimate-waits	Estimate
-another-estimate-waits	Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.
+another-estimate-waits	Infrastructure, estimated: USD 164.27 for 2026-12, without edge, which has no estimate. The change adds USD 45.85 a month.
 another-estimate-waits	USD 0.0224
 another-estimate-waits	USD 11.70
 another-estimate-waits	USD 118.42
@@ -1751,7 +1751,7 @@ estimate-beside-missing-projects	4
 estimate-beside-missing-projects	45.85
 estimate-beside-missing-projects	9
 estimate-beside-missing-projects	Estimate
-estimate-beside-missing-projects	Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month, and the use of 1 resource costs up to 100% more.
+estimate-beside-missing-projects	Infrastructure, estimated: USD 164.27 for 2026-12, without network, shop (eu), jobs and 2 more, which have no estimate. The change adds USD 45.85 a month, and the use of 1 resource costs up to 100% more.
 estimate-beside-missing-projects	USD 0.0095
 estimate-beside-missing-projects	USD 118.42
 estimate-beside-missing-projects	USD 164.27
@@ -1782,7 +1782,7 @@ estimate-of-some-projects	2026-12
 estimate-of-some-projects	45.85
 estimate-of-some-projects	9
 estimate-of-some-projects	Estimate
-estimate-of-some-projects	Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.
+estimate-of-some-projects	Infrastructure, estimated: USD 164.27 for 2026-12, without network, shop (eu), jobs and 2 more, which have no estimate. The change adds USD 45.85 a month.
 estimate-of-some-projects	USD 118.42
 estimate-of-some-projects	USD 164.27
 estimate-of-some-projects	USD 45.85

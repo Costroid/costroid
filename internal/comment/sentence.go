@@ -85,7 +85,12 @@ func (i Input) telling() telling {
 		told.approval = i.Approval
 	}
 	if i.titled() {
-		told.moves = i.Ledger.Infrastructure.Figures[0].changeAndUse("", i.unstatedUse())
+		figure, use := i.Ledger.Infrastructure.Figures[0], i.unstatedUse()
+		// Where an estimate failed, a change that moves nothing here can be the
+		// change to that project.
+		if i.EstimateNote == nil || !i.EstimateNote.Failed() || figure.Stated.Change == nil || figure.Stated.Change.Sign() != 0 || use.prices != nil {
+			told.moves = figure.changeAndUse("", use)
+		}
 	}
 	return told
 }

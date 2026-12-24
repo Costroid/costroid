@@ -1,1 +1,1 @@
-**Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month, and the use of 1 resource costs up to 100% more.**
+**Infrastructure, estimated: USD 164.27 for 2026-12, without network, shop (eu), jobs and 2 more, which have no estimate. The change adds USD 45.85 a month, and the use of 1 resource costs up to 100% more.**
