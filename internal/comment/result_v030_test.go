@@ -181,6 +181,7 @@ func TestAnotherReportKeepsThatADeploymentIsGone(t *testing.T) {
 // are of 0.29.
 func TestWhatWaitsIsWrittenAsV030(t *testing.T) {
 	states := waitingStates(t)
+	states["kubernetes-gone"] = clusterStates(t)["kubernetes-gone"]
 	schemas := map[string]string{schemaV029: resultV029SchemaPath, schemaV030: resultV030SchemaPath}
 	for name, input := range states {
 		version := schemaV030

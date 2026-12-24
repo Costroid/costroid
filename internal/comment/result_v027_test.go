@@ -84,6 +84,8 @@ func TestUseAndClustersAreWrittenAsV027(t *testing.T) {
 	schema := compileSchemaFile(t, resultV027SchemaPath)
 	states := useAndClusterStates(t)
 	maps.Copy(states, clusterStates(t))
+	// result/v0.30 added the field of that one.
+	delete(states, "kubernetes-gone")
 	for name, input := range states {
 		input = whole(input)
 		for copied, object := range copies(t, input) {
