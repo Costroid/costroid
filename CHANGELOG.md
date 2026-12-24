@@ -2,6 +2,31 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.60 (2026-12-24)
+
+### Before you move the pin
+
+- A result object is [`costroid.result/0.30`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.30) where a report says one of three things: which values an estimate without a figure waits for, which release was rendered without some of its values, or that a deployment goes. A reader that accepts only the versions it knows needs it.
+
+### What is new
+
+- **`costroid init --agent none` reads a repository that Flux deploys from.** It writes one line for each cluster, and `costroid infra flux clusters/production` prints what Flux deploys from that directory, with each cluster's patches, variables and chart versions. A change to a base counts in every cluster that builds on it. What the repository does not tell, such as an encrypted value, is named. [The guide](docs/infrastructure.md#a-cluster-that-flux-syncs) says how.
+- **`costroid init --agent none` reads a helmfile.** It writes one line for each environment, and `costroid infra helmfile --environment production` prints what helmfile deploys there. It needs no key: an encrypted value is left out and named, and the comment says when a pull request changes one. [The guide](docs/infrastructure.md#a-helmfile) says how.
+- **An Application of Argo CD that a change takes out counts as less.** The job used to fail. The comment says that the command prints nothing after the change, because an Application that only moved to another file looks the same.
+- A workflow that `init` wrote before needs `init` run again for each of the three.
+- **The comment names a release that was rendered without some of its values,** where a pull request moves it, and says where they are: a Secret that only the cluster holds, an encrypted file, a secret store or a variable that the job does not have. A number of pods that such a value sets is not in the count.
+- **An estimate that could price nothing names what it waits for.** The comment and the result object list the keys of the usage file that would give it a figure. Only the job's log had them.
+
+### Fixed
+
+- `init` says when a workflow installs a chart at a version that a variable holds. Its line names no version, so it prints the newest one, and nothing said so.
+- The log says when the manifests of a deployment are empty before the change and after it.
+
+### How we checked it
+
+- The Kubernetes check ran on GitHub's own runners, with what `init` writes for two made repositories: one with Kustomize, charts of a registry and Argo CD, and one with Flux and a helmfile. The comments had the same text and the same amounts as on another machine. [The guide](docs/infrastructure.md#how-it-was-checked) names the runs. GitLab's and Microsoft's runners have not run it.
+- For nine public clusters of Flux, the command gave the same releases and workloads as Flux's own `flux build kustomization`. A stand-in rendered the charts in that comparison. No cluster ran any of it.
+
 ## 1.0.0-alpha.59 (2026-12-24)
 
 ### Before you move the pin

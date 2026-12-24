@@ -56,6 +56,8 @@ The room is priced on `m7g.xlarge` in eu-central-1, on demand at list price: 4 v
 | Deployment `shop/shop` | 2, then 3 | 0.5 vCPU, 1 GiB | 0.5 vCPU, 1 GiB | 1 vCPU, 2 GiB | 1.5 vCPU, 3 GiB |
 | StatefulSet `shop/cache-redis-replicas` | 1, then 2 | 0.1 vCPU, 128 MiB | 0.1 vCPU, 128 MiB | 0.1 vCPU, 128 MiB | 0.2 vCPU, 256 MiB |
 
+HelmfileRelease `shop/cache` was rendered without the values of an encrypted file, which this check did not read. What they set, such as a number of pods, is not in this count.
+
 The change also asks for 8 GiB more of volumes. The estimate prices them.
 
 The room is priced on `m7g.xlarge` in eu-central-1, on demand at list price: 4 vCPU and 16 GiB for USD N in MONTH. The room is worth USD N where nodes run out of CPU first, and USD N where they run out of memory first. It is no charge of its own, so no total and no limit holds it.
