@@ -4,6 +4,10 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 ## 1.0.0-alpha.63 (2026-12-24)
 
+### Before you move the pin
+
+- The month after a change is higher where a server goes and one of its volumes has `delete_on_termination = false`. `policy.infrastructure_budget` counts the volume.
+
 ### What is new
 
 - **`costroid units send` sends what your query counted, such as the orders of each product, to Costroid Platform, which divides the bill by it.** It reads the CSV that a database client writes, from a file or standard input, for yesterday or for every day of a month. `--names` counts 0 for a product without an order that day, and `--dry-run` prints the counts and sends nothing. [The guide](docs/unit-counts.md) says how to run it. This needs a Costroid Platform that takes `integration/v0.21`.
@@ -11,6 +15,15 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - **The bills and the counts come without GitHub.** [`recipes/gitlab-bills.yml`](recipes/gitlab-bills.yml) and [`recipes/azure-bills.yml`](recipes/azure-bills.yml) bring the bill of Anthropic and OpenAI once a day, [`recipes/gitlab-units.yml`](recipes/gitlab-units.yml) and [`recipes/azure-units.yml`](recipes/azure-units.yml) send what your database counted once a night. Each runs for the default branch alone, and its secrets stand where no merge request and no pull request can read them. [The guide to bills](docs/bill.md) and [the guide to counts](docs/unit-counts.md) give the steps for each system.
 - `costroid lint-recipes` refuses a job that runs `costroid units send` where the code of a pull request could take the token. It holds a copy of the recipes for GitLab and Azure to the same.
 - **`costroid` alone opens with the three commands to start with:** `demo`, `init` and `doctor`. `costroid help` lists every command. A script that read the whole list from `costroid` reads it from `costroid help`.
+
+### Fixed
+
+- **A volume that stays when its server goes read as a saving.** AWS goes on billing a volume with `delete_on_termination = false`. The estimate now keeps it in the month after, as `aws_instance.web volume /dev/sdf (kept)`, for Terraform, OpenTofu, CloudFormation and Pulumi.
+- **The month before a server is replaced left out a volume whose block the same change takes out of the file.** The increase read too high by the cost of that volume.
+- An Auto Scaling group on a launch configuration had no price for its compute in the month before the change, where the state holds an empty Spot price.
+- `costroid init github --pr` goes on after a plain `init`: it commits the files as they are. Where its branch exists, or the workflow is committed or changed, it changes nothing and names the commands that go on.
+- `costroid init github --agent` says so when another workflow already runs an agent on each pull request, and prints the commands that read that run's cost instead.
+- The README and the install page let `init` find the workflow that a pull request starts.
 
 ### How we checked it
 
