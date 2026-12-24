@@ -31,6 +31,16 @@ type Pulumi struct {
 	// secrets are the properties the preview states as a secret, by their
 	// paths.
 	secrets []string
+	// after are the properties the program states, and marks of those that
+	// the update tells.
+	after Object
+}
+
+// states says the program states a value for the attribute at path, known or
+// not. The provider fills in what it leaves out.
+func (p *Pulumi) states(path string) bool {
+	values, later := valuesAt(p.after.value, p.after.unknown, strings.Split(p.Property(path), "."))
+	return later || len(values) > 0
 }
 
 // previewDigest is the part of what pulumi preview --json writes that this
@@ -451,6 +461,7 @@ func (r *previews) make(step previewStep, actions []string, before, after *previ
 		}
 		one.after = one.before
 	}
+	one.pulumi.after = one.after
 	switch {
 	case !one.native:
 		one.attributes(made, before == nil, r.settings(one))
@@ -599,7 +610,7 @@ func (one *previewed) attributes(made *Resource, alone bool, settings map[string
 		} else if was == nil {
 			s.unknown["id"] = true
 		}
-		if was == &one.before && made.Type == "aws_launch_template" {
+		if was == &one.before && made.Type == launchTemplate {
 			// Each update makes one more version.
 			delete(s.value, "latest_version")
 			s.unknown["latest_version"] = true
@@ -699,11 +710,39 @@ func (r *previews) ofCloudFormation(one *previewed, made *Resource) error {
 	for _, part := range one.made {
 		part.Pulumi = one.pulumi
 	}
+	one.versions(one.made[0])
 	if one.as == nestedStack {
 		one.made[0].CloudFormation.UntoldAfter = nestedInAnother
 	}
 	r.links = append(r.links, s.links...)
 	return nil
+}
+
+// versions gives a launch template of aws-native the numbers of its versions,
+// which AWS answers and no template has. An update makes one more.
+func (one *previewed) versions(made *Resource) {
+	if made.Type != launchTemplate || made.Creates() {
+		return
+	}
+	for name, property := range map[string]string{"latest_version": "LatestVersionNumber", "default_version": "DefaultVersionNumber"} {
+		number, _ := one.before.property(property)
+		if number.State != Known {
+			continue
+		}
+		made.Before, _ = made.Before.With(name, number.Raw)
+		if name == "latest_version" && slices.Contains(made.Actions, "update") {
+			later, _ := made.After.unknown.(map[string]any)
+			later = maps.Clone(later)
+			if later == nil {
+				later = map[string]any{}
+			}
+			later[name] = true
+			made.After.unknown = later
+		}
+		if !made.Deletes() && (name == "default_version" || slices.Contains(made.Actions, "no-op")) {
+			made.After, _ = made.After.With(name, number.Raw)
+		}
+	}
 }
 
 // settings are the region, the zone and the project of a resource's provider, by
