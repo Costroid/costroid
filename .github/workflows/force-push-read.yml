@@ -1,0 +1,39 @@
+name: force-push-read
+
+# Reads what GitHub answers about a pull request whose branch was force-pushed.
+on:
+  push:
+    branches: [claude/force-push-read-17981223843222]
+
+permissions: {}
+
+jobs:
+  read:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      checks: read
+      contents: read
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Ask for the heads that force pushes replaced
+        run: |
+          for number in 7 9 15; do
+            gh api graphql -F number="$number" -f owner="${GITHUB_REPOSITORY%/*}" -f name="${GITHUB_REPOSITORY#*/}" -f query='
+              query($owner: String!, $name: String!, $number: Int!) {
+                repository(owner: $owner, name: $name) { pullRequest(number: $number) {
+                  timelineItems(itemTypes: [HEAD_REF_FORCE_PUSHED_EVENT], last: 100) {
+                    totalCount
+                    nodes { ... on HeadRefForcePushedEvent { createdAt beforeCommit { oid } afterCommit { oid } } }
+                  }
+                } }
+              }' | tee answer.json
+            echo
+            base=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq .base.sha)
+            for before in $(jq -r '.data.repository.pullRequest.timelineItems.nodes[].beforeCommit.oid' answer.json); do
+              gh api "repos/$GITHUB_REPOSITORY/compare/$base...$before?per_page=100" --jq '{status, total_commits, commits: [.commits[].sha]}'
+              gh api "repos/$GITHUB_REPOSITORY/commits/$before/check-runs?filter=all" --jq '[.check_runs[].name]' | cut -c1-300
+            done
+          done
