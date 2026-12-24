@@ -173,9 +173,6 @@ type pricing struct {
 	nodes     *nodePrices
 }
 
-// unnamedDeployment is the project of the one deployment that has no name.
-const unnamedDeployment = "kubernetes"
-
 // pricingOf reads the clusters that costroid.yml in the working directory
 // states. No directory asks for no plan.
 func pricingOf(directory, pricesDir string, now func() time.Time, stderr io.Writer) (pricing, error) {
@@ -211,8 +208,15 @@ func pricingOf(directory, pricesDir string, now func() time.Time, stderr io.Writ
 // that plan prices.
 func (p pricing) write(name string, before, after *manifests.Set) (string, error) {
 	cluster, stated := p.clusters.Of(name)
-	if !stated || cluster.Region == "" || p.directory == "" {
+	switch {
+	case !stated:
 		return "", nil
+	case cluster.Region == "":
+		return focusfile.PricedByNobody, nil
+	case p.directory == "" && cluster.ByRequests:
+		return focusfile.NotAskedPods, nil
+	case p.directory == "":
+		return focusfile.NotAsked, nil
 	}
 	billed, err := manifests.Billed(cluster.Cluster, before, after)
 	if err != nil {
@@ -229,7 +233,7 @@ func (p pricing) write(name string, before, after *manifests.Set) (string, error
 	if err != nil {
 		return "", err
 	}
-	within := filepath.FromSlash(cmp.Or(name, unnamedDeployment))
+	within := filepath.FromSlash(cmp.Or(name, focusfile.UnnamedDeployment))
 	if !filepath.IsLocal(within) {
 		return "", fmt.Errorf("the deployment %q cannot name a directory of %s: give it another name", name, p.directory)
 	}

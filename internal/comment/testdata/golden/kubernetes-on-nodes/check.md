@@ -59,7 +59,7 @@ Where a cluster has nodes of its own, the bill moves when a node is added or rem
 
 ```json
 {
-  "schema": "costroid.result/0.20",
+  "schema": "costroid.result/0.27",
   "conclusion": "neutral",
   "state": "no_rows",
   "reason": "no_agent",
@@ -88,6 +88,252 @@ Where a cluster has nodes of its own, the bill moves when a node is added or rem
   "lifetime": null,
   "agent_stated": null,
   "recorded": null,
+  "kubernetes": {
+    "deployments": [
+      {
+        "name": "ankara",
+        "least": {
+          "before": {
+            "cpu_millis": 2500,
+            "memory_bytes": 5771362304
+          },
+          "after": {
+            "cpu_millis": 7000,
+            "memory_bytes": 16240345088
+          }
+        },
+        "most": {
+          "before": {
+            "cpu_millis": 4500,
+            "memory_bytes": 10066329600
+          },
+          "after": {
+            "cpu_millis": 11000,
+            "memory_bytes": 24830279680
+          }
+        },
+        "each_node": {
+          "before": {
+            "cpu_millis": 50,
+            "memory_bytes": 104857600
+          },
+          "after": {
+            "cpu_millis": 50,
+            "memory_bytes": 104857600
+          }
+        },
+        "workloads": [
+          {
+            "kind": "StatefulSet",
+            "name": "db",
+            "runs": "always",
+            "before": {
+              "least": 1,
+              "most": 1,
+              "each": {
+                "cpu_millis": 2000,
+                "memory_bytes": 4697620480
+              }
+            },
+            "after": {
+              "least": 3,
+              "most": 3,
+              "each": {
+                "cpu_millis": 2000,
+                "memory_bytes": 4697620480
+              }
+            }
+          },
+          {
+            "kind": "Deployment",
+            "name": "shop",
+            "runs": "always",
+            "before": {
+              "least": 2,
+              "most": 10,
+              "each": {
+                "cpu_millis": 250,
+                "memory_bytes": 536870912
+              }
+            },
+            "after": {
+              "least": 2,
+              "most": 10,
+              "each": {
+                "cpu_millis": 500,
+                "memory_bytes": 1073741824
+              }
+            },
+            "notes": [
+              "scales_on_cpu"
+            ]
+          }
+        ],
+        "workloads_unchanged": 1,
+        "volume_bytes": {
+          "before": 107374182400,
+          "after": 322122547200
+        },
+        "node": {
+          "cpu_millis": 64000,
+          "memory_bytes": 549755813888,
+          "cost": "63240",
+          "currency": "TRY",
+          "month": "2026-12",
+          "price_stated": true
+        }
+      },
+      {
+        "name": "frankfurt",
+        "least": {
+          "before": {
+            "cpu_millis": 7000,
+            "memory_bytes": 16240345088
+          },
+          "after": {
+            "cpu_millis": 2500,
+            "memory_bytes": 5771362304
+          }
+        },
+        "most": {
+          "before": {
+            "cpu_millis": 11000,
+            "memory_bytes": 24830279680
+          },
+          "after": {
+            "cpu_millis": 4500,
+            "memory_bytes": 10066329600
+          }
+        },
+        "each_node": {
+          "before": {
+            "cpu_millis": 50,
+            "memory_bytes": 104857600
+          },
+          "after": {
+            "cpu_millis": 50,
+            "memory_bytes": 104857600
+          }
+        },
+        "workloads": [
+          {
+            "kind": "StatefulSet",
+            "name": "db",
+            "runs": "always",
+            "before": {
+              "least": 3,
+              "most": 3,
+              "each": {
+                "cpu_millis": 2000,
+                "memory_bytes": 4697620480
+              }
+            },
+            "after": {
+              "least": 1,
+              "most": 1,
+              "each": {
+                "cpu_millis": 2000,
+                "memory_bytes": 4697620480
+              }
+            },
+            "notes": [
+              "keeps_volumes"
+            ]
+          },
+          {
+            "kind": "Deployment",
+            "name": "shop",
+            "runs": "always",
+            "before": {
+              "least": 2,
+              "most": 10,
+              "each": {
+                "cpu_millis": 500,
+                "memory_bytes": 1073741824
+              }
+            },
+            "after": {
+              "least": 2,
+              "most": 10,
+              "each": {
+                "cpu_millis": 250,
+                "memory_bytes": 536870912
+              }
+            },
+            "notes": [
+              "scales_on_cpu"
+            ]
+          }
+        ],
+        "workloads_unchanged": 1,
+        "volume_bytes": {
+          "before": 322122547200,
+          "after": 322122547200
+        },
+        "node": {
+          "type": "m7g.xlarge",
+          "region": "eu-central-1",
+          "cpu_millis": 4000,
+          "memory_bytes": 17179869184,
+          "cost": "148.80",
+          "currency": "USD",
+          "month": "2026-12"
+        }
+      },
+      {
+        "name": "batch",
+        "least": {
+          "before": {
+            "cpu_millis": 2000,
+            "memory_bytes": 17179869184
+          },
+          "after": {
+            "cpu_millis": 4000,
+            "memory_bytes": 12884901888
+          }
+        },
+        "most": {
+          "before": {
+            "cpu_millis": 2000,
+            "memory_bytes": 17179869184
+          },
+          "after": {
+            "cpu_millis": 4000,
+            "memory_bytes": 12884901888
+          }
+        },
+        "workloads": [
+          {
+            "kind": "Deployment",
+            "name": "queue",
+            "runs": "always",
+            "before": {
+              "least": 2,
+              "most": 2,
+              "each": {
+                "cpu_millis": 1000,
+                "memory_bytes": 8589934592
+              }
+            },
+            "after": {
+              "least": 2,
+              "most": 2,
+              "each": {
+                "cpu_millis": 2000,
+                "memory_bytes": 6442450944
+              }
+            }
+          }
+        ],
+        "workloads_unchanged": 2,
+        "node": {
+          "type": "Standard_X4",
+          "region": "westeurope",
+          "unpriced": "size_not_known"
+        }
+      }
+    ]
+  },
   "policy": {
     "conclusion": "neutral",
     "trust": "unverified",

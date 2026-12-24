@@ -4452,6 +4452,153 @@ keeps-an-estimate-withheld	`input_uncached`
 keeps-an-estimate-withheld	`output`
 keeps-an-estimate-withheld	`reasoning_output`
 keeps-an-estimate-withheld	| client-side estimate, can pass the cap |
+keeps-use-and-clusters	0.0000008
+keeps-use-and-clusters	0.000136
+keeps-use-and-clusters	0.00015605
+keeps-use-and-clusters	0.000436875
+keeps-use-and-clusters	0.00089
+keeps-use-and-clusters	0.001619725
+keeps-use-and-clusters	0.01
+keeps-use-and-clusters	0.10
+keeps-use-and-clusters	0.125
+keeps-use-and-clusters	0.20
+keeps-use-and-clusters	0.25
+keeps-use-and-clusters	0.5
+keeps-use-and-clusters	0.50
+keeps-use-and-clusters	1
+keeps-use-and-clusters	10
+keeps-use-and-clusters	121
+keeps-use-and-clusters	127.88
+keeps-use-and-clusters	13.125
+keeps-use-and-clusters	13.75
+keeps-use-and-clusters	148.80
+keeps-use-and-clusters	15605
+keeps-use-and-clusters	16
+keeps-use-and-clusters	164.27
+keeps-use-and-clusters	167.40
+keeps-use-and-clusters	19
+keeps-use-and-clusters	2
+keeps-use-and-clusters	2.5
+keeps-use-and-clusters	200
+keeps-use-and-clusters	2026
+keeps-use-and-clusters	2026-12
+keeps-use-and-clusters	2026-12-21
+keeps-use-and-clusters	241.80
+keeps-use-and-clusters	272
+keeps-use-and-clusters	3
+keeps-use-and-clusters	3495
+keeps-use-and-clusters	4
+keeps-use-and-clusters	4.375
+keeps-use-and-clusters	4.5
+keeps-use-and-clusters	4.998380275
+keeps-use-and-clusters	4450
+keeps-use-and-clusters	5
+keeps-use-and-clusters	5.00
+keeps-use-and-clusters	512
+keeps-use-and-clusters	6
+keeps-use-and-clusters	6.5
+keeps-use-and-clusters	8
+keeps-use-and-clusters	9
+keeps-use-and-clusters	9.75
+keeps-use-and-clusters	90.68
+keeps-use-and-clusters	List-equivalent, not billed
+keeps-use-and-clusters	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
+keeps-use-and-clusters	USD 0.0000008
+keeps-use-and-clusters	USD 0.000136
+keeps-use-and-clusters	USD 0.00015605
+keeps-use-and-clusters	USD 0.000436875
+keeps-use-and-clusters	USD 0.00089
+keeps-use-and-clusters	USD 0.001619725
+keeps-use-and-clusters	USD 0.01
+keeps-use-and-clusters	USD 0.10
+keeps-use-and-clusters	USD 0.125
+keeps-use-and-clusters	USD 0.20
+keeps-use-and-clusters	USD 0.50
+keeps-use-and-clusters	USD 127.88
+keeps-use-and-clusters	USD 148.80
+keeps-use-and-clusters	USD 164.27
+keeps-use-and-clusters	USD 167.40
+keeps-use-and-clusters	USD 241.80
+keeps-use-and-clusters	USD 4.998380275
+keeps-use-and-clusters	USD 5.00
+keeps-use-and-clusters	USD 90.68
+keeps-use-and-clusters	Within budget, by the job's own figures: this run cost USD 0.001619725 at list (List-equivalent, not billed) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.
+keeps-use-and-clusters	](https://app.costroid.com/?installation=github%3A58120394)
+keeps-use-and-clusters	](https://docs.costroid.com/accuracy)
+keeps-use-and-clusters	](https://docs.costroid.com/export)
+keeps-use-and-clusters	](https://docs.costroid.com/policy)
+keeps-use-and-clusters	](https://github.com/example/widgets/actions/runs/19203384756)
+keeps-use-and-clusters	](https://github.com/example/widgets/runs/88001)
+keeps-use-and-clusters	`0.4.8`
+keeps-use-and-clusters	`9f2c6e1`
+keeps-use-and-clusters	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+keeps-use-and-clusters	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+keeps-use-and-clusters	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+keeps-use-and-clusters	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+keeps-use-and-clusters	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+keeps-use-and-clusters	`anthropic:informational:cached_input_reported`
+keeps-use-and-clusters	`anthropic:informational:reasoning_output`
+keeps-use-and-clusters	`cache_read`
+keeps-use-and-clusters	`cache_write_1h`
+keeps-use-and-clusters	`cache_write_5m`
+keeps-use-and-clusters	`cached_input_reported`
+keeps-use-and-clusters	`claude-code`
+keeps-use-and-clusters	`claude-haiku-5-5`
+keeps-use-and-clusters	`costroid.yml`
+keeps-use-and-clusters	`db`
+keeps-use-and-clusters	`input_uncached`
+keeps-use-and-clusters	`kubernetes`
+keeps-use-and-clusters	`m7g.xlarge`
+keeps-use-and-clusters	`output`
+keeps-use-and-clusters	`policy.run_budget_usd`
+keeps-use-and-clusters	`reasoning_output`
+keeps-use-and-clusters	`shop`
+keeps-use-and-clusters	| client-side estimate, can pass the cap |
+keeps-use-and-clusters-withheld	0.25
+keeps-use-and-clusters-withheld	0.5
+keeps-use-and-clusters-withheld	1
+keeps-use-and-clusters-withheld	10
+keeps-use-and-clusters-withheld	13.125
+keeps-use-and-clusters-withheld	13.75
+keeps-use-and-clusters-withheld	19
+keeps-use-and-clusters-withheld	2
+keeps-use-and-clusters-withheld	2.5
+keeps-use-and-clusters-withheld	200
+keeps-use-and-clusters-withheld	2026-12
+keeps-use-and-clusters-withheld	2026-12-21
+keeps-use-and-clusters-withheld	3
+keeps-use-and-clusters-withheld	4.375
+keeps-use-and-clusters-withheld	4.5
+keeps-use-and-clusters-withheld	5
+keeps-use-and-clusters-withheld	512
+keeps-use-and-clusters-withheld	6
+keeps-use-and-clusters-withheld	6.5
+keeps-use-and-clusters-withheld	9.75
+keeps-use-and-clusters-withheld	List-equivalent, not billed
+keeps-use-and-clusters-withheld	Within budget, by the job's own figures: this run is within its run budget, priced at list (List-equivalent, not billed). Nothing outside the job checked the figures, so the check is neutral. Amounts are withheld here.
+keeps-use-and-clusters-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+keeps-use-and-clusters-withheld	](https://docs.costroid.com/accuracy)
+keeps-use-and-clusters-withheld	](https://docs.costroid.com/export)
+keeps-use-and-clusters-withheld	](https://docs.costroid.com/policy)
+keeps-use-and-clusters-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+keeps-use-and-clusters-withheld	](https://github.com/example/widgets/runs/88001)
+keeps-use-and-clusters-withheld	`0.4.8`
+keeps-use-and-clusters-withheld	`9f2c6e1`
+keeps-use-and-clusters-withheld	`cache_read`
+keeps-use-and-clusters-withheld	`cache_write_1h`
+keeps-use-and-clusters-withheld	`cache_write_5m`
+keeps-use-and-clusters-withheld	`cached_input_reported`
+keeps-use-and-clusters-withheld	`claude-code`
+keeps-use-and-clusters-withheld	`claude-haiku-5-5`
+keeps-use-and-clusters-withheld	`comment.show_cost: false`
+keeps-use-and-clusters-withheld	`costroid.yml`
+keeps-use-and-clusters-withheld	`db`
+keeps-use-and-clusters-withheld	`input_uncached`
+keeps-use-and-clusters-withheld	`kubernetes`
+keeps-use-and-clusters-withheld	`output`
+keeps-use-and-clusters-withheld	`reasoning_output`
+keeps-use-and-clusters-withheld	`shop`
+keeps-use-and-clusters-withheld	| client-side estimate, can pass the cap |
 kubernetes	0.25
 kubernetes	0.5
 kubernetes	1
@@ -8125,6 +8272,32 @@ preview-recording	`openai:gpt-5.5:global:standard:output`
 preview-recording	`output`
 preview-recording	`policy.run_budget_usd`
 preview-recording	| no cap held the run |
+price-of-use	1
+price-of-use	100%
+price-of-use	118.42
+price-of-use	164.27
+price-of-use	2026-12
+price-of-use	33.3%
+price-of-use	45.85
+price-of-use	8
+price-of-use	9
+price-of-use	Estimate
+price-of-use	Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month, and it changes what the use of 9 resources costs.
+price-of-use	USD 118.42
+price-of-use	USD 164.27
+price-of-use	USD 45.85
+price-of-use	](https://app.costroid.com/?installation=github%3A58120394)
+price-of-use	](https://docs.costroid.com/export)
+price-of-use	](https://docs.costroid.com/policy)
+price-of-use	](https://github.com/example/widgets/actions/runs/19203384756)
+price-of-use	`9f2c6e1`
+price-of-use	`HCP Terraform cost estimation`
+price-of-use	`average_duration_ms`
+price-of-use	`aws_dynamodb_table.orders["eu"]`
+price-of-use	`aws_lambda_function`
+price-of-use	`ce-W4qN7rTzK2pXv8Lc`
+price-of-use	`costroid infra usage --plan plan.json`
+price-of-use	`read_request_units`
 prices-mapped	0.10
 prices-mapped	1
 prices-mapped	1000000

@@ -30,7 +30,7 @@ Costroid is the cost check for pull requests. [How the check decides](https://do
 
 ```json
 {
-  "schema": "costroid.result/0.20",
+  "schema": "costroid.result/0.27",
   "check_run_id": 16873409921,
   "conclusion": "neutral",
   "state": "no_rows",
@@ -60,6 +60,94 @@ Costroid is the cost check for pull requests. [How the check decides](https://do
   "lifetime": null,
   "agent_stated": null,
   "recorded": null,
+  "kubernetes": {
+    "deployments": [
+      {
+        "least": {
+          "before": {
+            "cpu_millis": 2500,
+            "memory_bytes": 5771362304
+          },
+          "after": {
+            "cpu_millis": 7000,
+            "memory_bytes": 16240345088
+          }
+        },
+        "most": {
+          "before": {
+            "cpu_millis": 4500,
+            "memory_bytes": 10066329600
+          },
+          "after": {
+            "cpu_millis": 11000,
+            "memory_bytes": 24830279680
+          }
+        },
+        "each_node": {
+          "before": {
+            "cpu_millis": 50,
+            "memory_bytes": 104857600
+          },
+          "after": {
+            "cpu_millis": 50,
+            "memory_bytes": 104857600
+          }
+        },
+        "workloads": [
+          {
+            "kind": "StatefulSet",
+            "name": "db",
+            "runs": "always",
+            "before": {
+              "least": 1,
+              "most": 1,
+              "each": {
+                "cpu_millis": 2000,
+                "memory_bytes": 4697620480
+              }
+            },
+            "after": {
+              "least": 3,
+              "most": 3,
+              "each": {
+                "cpu_millis": 2000,
+                "memory_bytes": 4697620480
+              }
+            }
+          },
+          {
+            "kind": "Deployment",
+            "name": "shop",
+            "runs": "always",
+            "before": {
+              "least": 2,
+              "most": 10,
+              "each": {
+                "cpu_millis": 250,
+                "memory_bytes": 536870912
+              }
+            },
+            "after": {
+              "least": 2,
+              "most": 10,
+              "each": {
+                "cpu_millis": 500,
+                "memory_bytes": 1073741824
+              }
+            },
+            "notes": [
+              "scales_on_cpu"
+            ]
+          }
+        ],
+        "workloads_unchanged": 1,
+        "volume_bytes": {
+          "before": 107374182400,
+          "after": 322122547200
+        }
+      }
+    ]
+  },
   "policy": {
     "conclusion": "neutral",
     "trust": "unverified",

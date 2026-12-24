@@ -110,6 +110,23 @@ func widestInput(t *testing.T) Input {
 	for n := range focusfile.MaxUnpriced {
 		note.UnpricedChanges = append(note.UnpricedChanges, focusfile.UnpricedPart{Project: project(n), Resource: address(n), Part: strings.Repeat("w", 64)})
 	}
+	pods := &focusfile.Pods{Least: 999998, Most: 999999, Each: focusfile.Requests{CPU: 999999999, Memory: 1<<49 + 1<<20, Devices: map[string]int64{"nvidia.com/" + strings.Repeat("g", 52): 999999}}}
+	asks := focusfile.RequestChange{Before: pods.Each}
+	note.Kubernetes = &focusfile.Kubernetes{More: 99999}
+	for n := range focusfile.MaxDeployments {
+		d := focusfile.Deployment{Name: project(n), New: true, Least: asks, Most: asks, EachNode: asks, More: 99999, MoreCustom: 99999, Unchanged: 999999}
+		for w := range focusfile.MaxWorkloads {
+			of := focusfile.WorkloadName{Kind: strings.Repeat("K", 63), Namespace: strings.Repeat("n", 63), Name: strings.Repeat("w", 251) + fmt.Sprintf("%02d", w)}
+			d.Workloads = append(d.Workloads, focusfile.Workload{WorkloadName: of, Runs: focusfile.RunsAlways, Before: pods})
+			d.Custom = append(d.Custom, of)
+		}
+		note.Kubernetes.Deployments = append(note.Kubernetes.Deployments, d)
+	}
+	use := &focusfile.UsePrices{Resources: 999999, More: 999999}
+	for n := range focusfile.MaxUseMoves {
+		use.Moves = append(use.Moves, focusfile.UseMove{Project: project(n), Resource: address(n), Type: strings.Repeat("t", 64), Count: 1, Key: strings.Repeat("k", 64), Price: focusfile.UsePriceMoves, Percent: "99999", Least: "1"})
+	}
+	note.Use = use
 	input.EstimateNote = note
 	input.Ledger, input.Lifetime = ledger, lifetime
 
@@ -163,7 +180,7 @@ func blockOf(t *testing.T, text string) Block {
 // What is cut is counted. The verdict and the money are what they would be with
 // room for all of it.
 func TestTheLongestReportFitsOnEveryHost(t *testing.T) {
-	schema := compileSchemaFile(t, resultV023SchemaPath)
+	schema := compileSchemaFile(t, resultV027SchemaPath)
 	widest := widestInput(t)
 	for _, host := range []string{AccountGitHub, AccountGitLab, AccountAzure} {
 		for _, amounts := range []Amounts{AmountsShown, AmountsOff} {
@@ -196,6 +213,7 @@ func TestTheLongestReportFitsOnEveryHost(t *testing.T) {
 				t.Errorf("%s, amounts %v: a cut changes the verdict or an amount", host, amounts)
 			}
 			for name, count := range map[string]func(Block) (int, int){
+				"deployments":       func(b Block) (int, int) { return len(b.Kubernetes.Deployments), b.Kubernetes.More },
 				"avoidable charges": func(b Block) (int, int) { return len(b.AvoidableCharges.Entries), b.AvoidableCharges.EntriesOmitted },
 				"cheaper settings":  func(b Block) (int, int) { return len(b.CheaperSettings.Entries), b.CheaperSettings.EntriesOmitted },
 				"opportunities":     func(b Block) (int, int) { return len(b.Opportunities.Entries), *b.Opportunities.EntriesOmitted },
@@ -208,7 +226,7 @@ func TestTheLongestReportFitsOnEveryHost(t *testing.T) {
 				}
 			}
 			if err := resultSchemaErrors(schema, strings.TrimSuffix(strings.TrimPrefix(check.Text, "```json\n"), "\n```")); err != nil {
-				t.Errorf("%s, amounts %v: the object breaks result/v0.23: %v", host, amounts, err)
+				t.Errorf("%s, amounts %v: the object breaks result/v0.27: %v", host, amounts, err)
 			}
 			apart := "has no room in this comment. `costroid report --json` prints it."
 			if host == AccountGitHub {

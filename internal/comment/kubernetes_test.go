@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -99,6 +100,51 @@ func TestAChangeToManifestsOpensTheReport(t *testing.T) {
 		}
 		if strings.Contains(body, "kept-out-of-every-output") {
 			t.Errorf("%s: the comment holds a secret", name)
+		}
+	}
+}
+
+// A comment that withholds amounts names no worth of the room, in its title, in
+// the section or in the check.
+func TestTheWorthOfTheRoomIsWithheldWithTheAmounts(t *testing.T) {
+	const kept = "The worth of the room is withheld with the amounts."
+	for _, name := range []string{"kubernetes-on-a-node", "kubernetes-room-apart", "kubernetes-on-nodes"} {
+		input := withheld(clusterStates(t)[name])
+		body, err := Comment(input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		check, err := Check(input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, text := range []string{check.Title, check.Summary, body} {
+			if strings.Contains(text, "room worth") || strings.Contains(text, "148.80") || strings.Contains(text, "63,240") {
+				t.Errorf("%s: withheld, it reads\n%s", name, text)
+			}
+		}
+		if !strings.Contains(body, kept) || strings.Contains(body, "state a node of the cluster") {
+			t.Errorf("%s: the comment does not say that the worth is withheld:\n%s", name, body)
+		}
+	}
+}
+
+// Beside an estimate that failed, no line says that it prices the volumes.
+func TestNoLineNamesAnEstimateThatIsNotThere(t *testing.T) {
+	const there, gone = "The estimate prices them.", "The estimate that prices them is not there."
+	states := clusterStates(t)
+	for name, want := range map[string]string{"kubernetes-beside-a-failed": gone, "kubernetes-beside-a-plan": there} {
+		input := states[name]
+		note, asked := *input.EstimateNote, *input.EstimateNote.Kubernetes
+		asked.Deployments = slices.Clone(asked.Deployments)
+		asked.Deployments[0].Priced = focusfile.PricedApart
+		note.Kubernetes, input.EstimateNote = &asked, &note
+		if body := commentWithLifetimeOf(t, input); strings.Contains(body, there) != (want == there) || strings.Contains(body, gone) != (want == gone) {
+			t.Errorf("%s: the comment does not say %q:\n%s", name, want, body)
+		}
+		note.Projects = []focusfile.MissingProject{{Project: "production", Reason: focusfile.ReasonPricesNotBuilt}}
+		if body := commentWithLifetimeOf(t, input); !strings.Contains(body, gone) {
+			t.Errorf("%s: the project is missing, and the comment does not say %q", name, gone)
 		}
 	}
 }

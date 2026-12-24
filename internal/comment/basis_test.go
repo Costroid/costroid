@@ -118,7 +118,7 @@ var differenceForms = []*regexp.Regexp{
 // change is based only in such a line.
 var (
 	estimateLine = regexp.MustCompile(`^Infrastructure, estimated: ` + amountForm + ` for [0-9]{4}-[0-9]{2}(?:, for the resources that change|, for part of the resources)?\. `)
-	titleChange  = regexp.MustCompile(`^The change (?:adds ` + amountForm + ` a month|takes ` + amountForm + ` a month off)\.$`)
+	titleChange  = regexp.MustCompile(`^The change (?:adds ` + amountForm + ` a month|takes ` + amountForm + ` a month off)(?:, and it changes what the use of [0-9]+ resources costs)?\.$`)
 )
 
 // pricedRow marks a row of a figure's arithmetic: a price from the catalog,

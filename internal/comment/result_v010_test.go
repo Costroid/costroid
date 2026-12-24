@@ -226,8 +226,8 @@ func TestResultWithoutAnEstimateIsWhatItWas(t *testing.T) {
 			}
 		}
 	}
-	if stated != 30 {
-		t.Errorf("%d golden states state an estimate, want the 30 infrastructure states", stated)
+	if stated != 31 {
+		t.Errorf("%d golden states state an estimate, want the 31 infrastructure states", stated)
 	}
 }
 
@@ -385,7 +385,13 @@ func blockKeysBefore023() []string {
 // keysBeforeV025 are the keys of Block without earlier, which only result/v0.25
 // holds.
 func keysBeforeV025() []string {
-	return slices.DeleteFunc(everyBlockKey(), func(key string) bool { return key == "earlier" })
+	return slices.DeleteFunc(keysBeforeV027(), func(key string) bool { return key == "earlier" })
+}
+
+// keysBeforeV027 are the keys of Block without the two that only result/v0.27
+// holds.
+func keysBeforeV027() []string {
+	return slices.DeleteFunc(everyBlockKey(), func(key string) bool { return key == "price_of_use" || key == "kubernetes" })
 }
 
 // everyBlockKey are Block's JSON keys, sorted.

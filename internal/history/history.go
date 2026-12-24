@@ -185,8 +185,8 @@ func Newest(ctx context.Context, host scm.History, sha string) (Posted, error) {
 }
 
 // Before reads what the reports on the commit before this one said that a run
-// a person's words start keeps: the failure of the newest, and the newest
-// estimate of the infrastructure. A commit with no check gives nothing. A
+// a person's words start keeps: the failure of the newest, the newest estimate of
+// the infrastructure, and the newest word on what the change asks of its clusters. A commit with no check gives nothing. A
 // newest check whose object cannot be read is an error, because nobody can say
 // then whether it failed. An older one is passed over.
 func Before(ctx context.Context, host scm.History, sha string) (comment.Earlier, error) {
@@ -197,7 +197,7 @@ func Before(ctx context.Context, host scm.History, sha string) (comment.Earlier,
 	checks = slices.SortedFunc(slices.Values(checks), func(a, b scm.ListedCheck) int { return cmp.Compare(b.ID, a.ID) })
 	var before comment.Earlier
 	blocks := map[int64]comment.Block{}
-	newest := int64(0)
+	newest, asked := int64(0), comment.Earlier{}
 	for index, check := range checks {
 		block, err := comment.ParseResult(check.Text)
 		if err != nil && index == 0 {
@@ -211,7 +211,11 @@ func Before(ctx context.Context, host scm.History, sha string) (comment.Earlier,
 		if estimate, ok := block.Estimated(check.ID); ok && before.Estimated == 0 {
 			before = estimate
 		}
+		if asked.Asked == 0 {
+			asked.Clusters, asked.Asked = block.Asked(check.ID)
+		}
 	}
+	before.Clusters, before.Asked = asked.Clusters, asked.Asked
 	if before.Estimated != 0 {
 		// The object that states the estimates first holds what they found.
 		before.ActsOn = blocks[before.Estimated].ActsOn()
