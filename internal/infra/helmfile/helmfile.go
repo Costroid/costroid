@@ -309,8 +309,9 @@ func variablesRead(root string) ([]string, error) {
 
 // failure is why helmfile did not print the manifests. Its own report lists the
 // arguments of helm, which can hold a value, so what the stand-in kept of helm's
-// message comes first. What another program printed, such as kustomize, stands
-// under OUTPUT.
+// message comes first. It indents what a hook, an exec or another program printed,
+// which can hold a value too. Of that, the first line of kustomize's error alone
+// is repeated.
 func (r *reader) failure(said string) error {
 	records, err := r.records()
 	if err != nil {
@@ -322,16 +323,24 @@ func (r *reader) failure(said string) error {
 		}
 	}
 	var kept []string
-	output := false
+	patching, printed := false, false
 	for line := range strings.Lines(said) {
-		line = strings.TrimSpace(line)
+		line = strings.TrimRight(line, " \r\n")
 		if strings.Contains(line, "plugin secrets not installed") {
 			return errors.New("the helmfile takes in encrypted files, and helm's plugin secrets, which helmfile asks for, is not installed here")
 		}
-		if section := strings.TrimSuffix(line, ":"); section != line && section == strings.ToUpper(section) {
-			output = section == "OUTPUT"
-		} else if output || strings.HasPrefix(line, "in ./") || strings.HasPrefix(line, "err: ") || r.docker && strings.HasPrefix(line, "docker: ") {
+		switch {
+		case strings.HasPrefix(line, "in ./") || strings.HasPrefix(line, "err: ") || r.docker && strings.HasPrefix(line, "docker: "):
 			kept = append(kept, line)
+		case line == "COMMAND:":
+			patching, printed = false, false
+		case strings.HasPrefix(line, "  kustomize "):
+			patching = true
+		case line == "OUTPUT:":
+			printed = patching
+		case printed && strings.HasPrefix(line, "  Error: "):
+			kept = append(kept, strings.TrimSpace(line))
+			patching, printed = false, false
 		}
 	}
 	if len(kept) == 0 {

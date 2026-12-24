@@ -295,15 +295,16 @@ func TestWhatHelmfileCannotRender(t *testing.T) {
 }
 
 // TestWhatHelmfileRepeats holds what an error and a note repeat of helmfile: the
-// message of a program that it runs, no argument of that program, and no line
-// that a job's host would take for a command.
+// first line of what kustomize or helm says, no argument of theirs, nothing that a
+// hook or an exec printed, and no line that a job's host would take for a command.
 func TestWhatHelmfileRepeats(t *testing.T) {
 	bin := t.TempDir()
 	write(t, filepath.Join(bin, "helm"), "#!/bin/sh\nprintf 'Error: x\\n::warning::from helm\\n' >&2; exit 1\n")
 	t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
 	for want, script := range map[string]string{
-		"helmfile failed: in ./helmfile.yaml: [exit status 1\n  | Error: no resource matches the patch\n  | ::warning::from kustomize]": `printf 'in ./helmfile.yaml: [exit status 1\nCOMMAND:\n  kustomize build --token kept-out\nOUTPUT:\n  Error: no resource matches the patch\n  ::warning::from kustomize]\n' >&2; exit 1`,
-		"release web/a?::warning::b could not be rendered: Error: x\n  | ::warning::from helm":                                          "helm template 'a\n::warning::b' shop --namespace web",
+		"helmfile failed: in ./helmfile.yaml: [exit status 1\n  | Error: no resource matches the patch": `printf 'in ./helmfile.yaml: [exit status 1\nCOMMAND:\n  kustomize build --token kept-out\nOUTPUT:\n  Error: no resource matches the patch\n  patch: kept-out]\n' >&2; exit 1`,
+		"helmfile failed: in ./helmfile.yaml: hook[h]: command \"./h\" exited with non-zero status:":    `printf 'in ./helmfile.yaml: hook[h]: command "./h" exited with non-zero status:\n\nSTDERR:\n  err: kept-out\n\nCOMBINED OUTPUT:\n  COMMAND:\n    kustomize build\n  OUTPUT:\n  Error: kept-out\n  in ./kept-out\n' >&2; exit 1`,
+		"release web/a?::warning::b could not be rendered: Error: x\n  | ::warning::from helm":          "helm template 'a\n::warning::b' shop --namespace web",
 	} {
 		write(t, filepath.Join(bin, "helmfile"), "#!/bin/sh\n"+script+"\n")
 		if _, _, err := printed(t, theRepository(t, nil), ""); err == nil || err.Error() != want {
@@ -315,6 +316,35 @@ func TestWhatHelmfileRepeats(t *testing.T) {
 	_, notes, err := printed(t, theRepository(t, nil), "")
 	if want := "release web/a?::warning::b takes a value from vault, which is not read: it is rendered without it"; err != nil || !slices.Equal(notes, []string{want}) {
 		t.Errorf("it notes %q and %v, want %s", notes, err, want)
+	}
+}
+
+// TestNoErrorHoldsWhatAHookPrinted has a hook and an exec that print a value and
+// then fail. The error names the program alone.
+func TestNoErrorHoldsWhatAHookPrinted(t *testing.T) {
+	const line = `in ./helmfile.yaml.gotmpl: `
+	for name, path := range tools(t) {
+		for text, script := range map[string]string{
+			"hooks: [{name: h, events: [prepare], command: ./says}]\nreleases: [{name: a, chart: ./shop}]\n":        line + `hook[h]: command "./says" exited with non-zero status:`,
+			"releases: [{name: a, chart: ./shop, hooks: [{events: [prepare], showlogs: true, command: ./says}]}]\n": line + `[hook[./says]: command "./says" exited with non-zero status:`,
+			"releases: [{name: a, chart: ./shop, values: [{b: '{{ exec \"./says\" (list \"a\") }}'}]}]\n":           line + `error calling exec: command "./says" exited with non-zero status:`,
+		} {
+			t.Run(name+"/"+text, func(t *testing.T) {
+				t.Setenv("PATH", path)
+				root := t.TempDir()
+				write(t, filepath.Join(root, "shop", "Chart.yaml"), "apiVersion: v2\nname: shop\nversion: 1.0.0\n")
+				write(t, filepath.Join(root, "helmfile.yaml.gotmpl"), text)
+				write(t, filepath.Join(root, "says"), "#!/bin/sh\nfor each in err: OUTPUT: '  kustomize build' 'Error:' 'in ./'; do echo \"$each kept-out\"; echo \"$each kept-out\" >&2; done; exit 1\n")
+				if name != "helmfile" {
+					bin := t.TempDir()
+					write(t, filepath.Join(bin, "helmfile"), "#!/bin/sh\necho '"+script+"' >&2; { echo; echo 'COMBINED OUTPUT:'; ./says 2>&1 | sed 's/^/  /'; } >&2; exit 1\n")
+					t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
+				}
+				if _, _, err := printed(t, root, ""); err == nil || !strings.Contains(err.Error(), "./says") || strings.Contains(err.Error(), "kept-out") {
+					t.Errorf("it says %v", err)
+				}
+			})
+		}
 	}
 }
 
