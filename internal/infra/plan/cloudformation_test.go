@@ -467,6 +467,72 @@ types:
 	}
 }
 
+// TestAPropertyTheChangeTakesOutIsSaid reads which attributes lose the value
+// they had. A default that stands in the place of one does not hide it.
+func TestAPropertyTheChangeTakesOutIsSaid(t *testing.T) {
+	const file = `schema: costroid.cloudformation/v1
+types:
+  AWS::Shop::Thing:
+    as: aws_thing
+    settings:
+      level: {from: Level}
+      count: {from: Count, default: 1}
+      size: {from: Size, later: true}
+      goes_to: {which: {bucket: Bucket, queue: Queue}, default: nowhere}
+      disks: {from: Disks, items: {size: Size, kind: {from: Kind, default: slow}}}
+`
+	types, err := readTypes([]byte(file), "types.yaml", cloudFormationSchema, cloudFormationType, "aws_")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const all = `{"Level":"x","Count":3,"Size":4,"Bucket":"b","Disks":[{"Size":5,"Kind":"fast"}]}`
+	paths := []string{"level", "count", "size", "goes_to", "disks", "disks[0].size", "disks[0].kind"}
+	for name, c := range map[string]struct {
+		before, after string
+		actions       []string
+		want          []string
+	}{
+		"nothing":            {all, all, []string{"update"}, nil},
+		"every property":     {all, `{}`, []string{"update"}, paths},
+		"a replacement":      {all, `{}`, []string{"delete", "create"}, nil},
+		"one that changes":   {all, `{"Level":"y","Count":2,"Size":5,"Queue":"q","Disks":[{"Size":6,"Kind":"slow"}]}`, []string{"update"}, []string{"goes_to"}},
+		"a part of a block":  {all, `{"Level":"x","Count":3,"Size":4,"Bucket":"b","Disks":[{"Size":5}]}`, []string{"update"}, []string{"disks[0].kind"}},
+		"one of two blocks":  {`{"Disks":[{"Size":5,"Kind":"fast"},{"Size":6}]}`, `{"Disks":[{"Size":6}]}`, []string{"update"}, nil},
+		"one that waits":     {`{"Level":"x"}`, `{"Level":"{{changeSet:KNOWN_AFTER_APPLY}}"}`, []string{"update"}, nil},
+		"one never stated":   {`{}`, `{}`, []string{"update"}, nil},
+		"one that is stated": {`{}`, all, []string{"update"}, nil},
+	} {
+		sides := [2]Object{}
+		for n, properties := range []string{c.before, c.after} {
+			side, err := contextOf(contextJSON(properties))
+			if err != nil {
+				t.Fatal(err)
+			}
+			sides[n] = side.properties
+		}
+		r := &Resource{Actions: c.actions, CloudFormation: &CloudFormation{Body: Body{at: map[string]string{}}}}
+		(&stacks{}).translate(r, types["aws::shop::thing"], &changeSet{}, stackChange{}, sides[0], sides[1], propertiesOf)
+		var got []string
+		for _, path := range paths {
+			if v, err := r.After.Get(path); err != nil {
+				t.Fatal(err)
+			} else if v.TakenOut {
+				got = append(got, path)
+			}
+		}
+		if !slices.Equal(got, c.want) {
+			t.Errorf("%s: the change takes out %v, want %v", name, got, c.want)
+		}
+		offered, err := r.After.With("count", int64(7))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if v, _ := offered.Get("count"); v.TakenOut {
+			t.Errorf("%s: a count that is offered is taken out", name)
+		}
+	}
+}
+
 // TestAnAttributeIsNamedByItsProperty names the property that states an
 // attribute, and the one that would where the template has none.
 func TestAnAttributeIsNamedByItsProperty(t *testing.T) {
@@ -604,5 +670,35 @@ func TestAChangeSetWithNoChangeIsToldFromOneThatFailed(t *testing.T) {
 	}
 	if p := parsed(t, written, changeSetOf(t, "shop", nil, added("Server", "AWS::EC2::Instance", anInstance))); len(p.Resources) != 1 {
 		t.Errorf("beside one that changes a server: %d resources", len(p.Resources))
+	}
+}
+
+// TestAResourceNamesItsConstruct reads the path that the CDK writes into a
+// template beside each resource, and none where a template states no text there
+// or there is no template.
+func TestAResourceNamesItsConstruct(t *testing.T) {
+	const template = `{"Resources":{
+		"OrdersA9B65338":{"Type":"AWS::RDS::DBInstance","Properties":{"DBSubnetGroupName":{"Ref":"Group"}},"Metadata":{"aws:cdk:path":"Shop/Orders/Resource"}},
+		"Group":{"Type":"AWS::RDS::DBSubnetGroup","Properties":{},"Metadata":{"aws:cdk:path":"Shop/Orders/SubnetGroup/Default"}},
+		"Web":{"Type":"AWS::EC2::Instance","Properties":{},"Metadata":{"aws:cdk:path":["Shop/Web"]}},
+		"Data":{"Type":"AWS::EC2::Volume","Properties":{},"Metadata":"Shop/Data"}}}`
+	of := func(p *Plan) map[string]string {
+		constructs := map[string]string{}
+		for _, r := range p.Resources {
+			if r.CloudFormation.Construct != "" {
+				constructs[r.Address] = r.CloudFormation.Construct
+			}
+		}
+		return constructs
+	}
+	set := changeSetOf(t, "shop", nil,
+		aChange{"Action": "Modify", "LogicalResourceId": "OrdersA9B65338", "ResourceType": "AWS::RDS::DBInstance", "Replacement": "False", "PhysicalResourceId": "orders",
+			"BeforeContext": contextJSON(`{"AllocatedStorage":"100"}`), "AfterContext": contextJSON(`{"AllocatedStorage":"200"}`)},
+		added("Web", "AWS::EC2::Instance", anInstance), added("Data", "AWS::EC2::Volume", `{"Size":8}`))
+	if got, want := of(parsed(t, set, templateJSON(t, template))), map[string]string{"shop/OrdersA9B65338": "Shop/Orders/Resource"}; !maps.Equal(got, want) {
+		t.Errorf("the constructs are %v, want %v", got, want)
+	}
+	if got := of(parsed(t, set)); len(got) != 0 {
+		t.Errorf("with no template the constructs are %v", got)
 	}
 }

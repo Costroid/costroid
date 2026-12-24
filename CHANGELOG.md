@@ -2,12 +2,45 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
-## 1.0.0-alpha.55 (2026-12-23)
+## 1.0.0-alpha.56 (2026-12-24)
+
+### Before you move the pin
+
+- A workflow that reports already goes on reporting pushes alone. To have the runs of comments and issues too, change the `if` of its report job, as [`docs/existing-workflow.md`](docs/existing-workflow.md#which-events-report) shows.
+- A result object is [`costroid.result/0.25`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.25) where a report keeps something of an earlier one, names a CDK construct or a template's own setting, or states an opportunity's figure that rests on a default. A reader that accepts only the versions it knows needs it.
+
+### What is new
+
+- **A run that an `@claude` comment or a review starts gets its check and its comment.** `report` posted for `pull_request` alone. It now asks GitHub for the pull request's newest commit, reads `costroid.yml` from the default branch, and counts the run only where the person who started it may write to the repository.
+- **A comment does not clear a failed check.** A run that a comment or a review starts keeps the failure of an earlier report on the same commit, names it and links to it. An approval or a new commit clears it.
+- **A comment's run keeps the estimate of its commit.** Such a run makes no plan, so its comment repeats the infrastructure estimate that an earlier report stated, with a link to it. It names the savings opportunities the change acts on too, so `costroid merged` still has the saving measured.
+- **A run that an issue starts gets its check.** The action takes `agent-branch`, and `report` puts the check on the branch the agent made. The pull request opened from it has the check already, and its total counts the run. `costroid init github --existing` writes both lines.
+- **An agent's run and a plan can be two jobs of one workflow.** The check and the comment state both, and the agent's job needs no credential of your cloud. `plan-result` had the report read the plans alone.
+- **`costroid init github --agent none` adds the plan to the workflow you have.** Where a workflow reports an agent's runs already, it prints a patch. It refused.
+- A pull request that changes a CloudFormation, SAM or CDK stack now says which savings opportunities on Costroid Platform name its resources, and whether the change ends their cost. It names the setting as the template does, and the CDK construct that makes the resource.
+- **The report knows seven more fees for a version past its standard support.** They are the fees of EKS, ElastiCache, OpenSearch and DocumentDB, of Aurora and Multi-AZ clusters, and of Azure's PostgreSQL and MySQL servers. Where Costroid Platform has an opportunity for one, the pull request that upgrades is told that it ends the fee, and one that keeps the fee gets the setting that ends it. A CloudFormation template, or a Pulumi program with `aws-native`, that only leaves the version out is not told so, because AWS does not say that the version moves.
+- An estimate of a CloudFormation change set, or of a Pulumi preview with `aws-native`, says when a price rests on the default of a property that the change takes out. AWS does not say whether the old value stays.
+- **`init --receipts` has the check read what developers state about their own machines.** One person turns it on for the repository. Each developer still posts their own receipt.
+- **You can now edit your receipt in place.** The check reads it when you were the last to edit the comment. It refuses a receipt that someone else edited.
+- **The line on developers' machines moved up and says more.** It stands right under the verdict and says what the figure leaves out: sessions it could not read, commits made since, and other people's work. No budget reads it, as before. The commit is in a receipt of version 0.2, and `costroid receipt` still prints 0.1.
+
+### Fixed
+
+- A Dataproc Metastore service that scales is priced at its smallest size after an update, no longer at nothing.
+- In a Pulumi stack with `aws-native`, the upgrade of an Aurora cluster ends the fee for the old version of its instances in the estimate. The fee stayed in the month after.
+
+### How we checked it
+
+- The runs of comments, reviews and issues were tested against a stand-in for GitHub. None has run on GitHub itself yet.
+- GitHub named the last editor of an edited comment to a workflow that can only read pull requests, on a public repository. A private one was not asked.
+- A template that CDK 2.1152.0 wrote gave the ARNs and the constructs. No change set of a real account was read, and no real bill with one of the seven fees.
+
+## 1.0.0-alpha.55 (2026-12-24)
 
 ### Before you move the pin
 
 - **The monthly total of a change can move, up or down.** Where a setting has left your Terraform but still stands in the cloud, both months now take its price. `policy.infrastructure_budget` and `policy.infrastructure_increase` hold the new figures, so a check can start to fail or to pass.
-- On Azure Pipelines, take the whole template with the new pin, or run the same `init` command again with `--force`. The template you have keeps working. That replaces the file, so compare the two before you commit, and put your own edits back.
+- On Azure Pipelines the template you have keeps working. To take the new one, run the same `init` command again with `--force`. It replaces the file, so compare the two before you commit, and put your own edits back.
 
 ### What is new
 
@@ -21,6 +54,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - **A setting that the change takes out of the configuration is priced by the value it keeps.** A provider leaves many settings as they are when the configuration no longer states them, as the architectures of a Lambda function. Both months took the default, so the total was wrong and the difference right. An Elastic IP address attached by another resource is in use, and a health check of a load balancer costs nothing in a change set that takes it away.
 - A database instance follows a setting its cluster changes, a scaling group follows a new minimum or maximum, and a node pool follows its cluster's zones.
 - **An ECS Express service in a CloudFormation change set has a price for its tasks when it states a scaling target.** It had none, and the report said so.
+- **A Pulumi preview that changes a resource, such as a launch template, no longer loses the price of what uses it.** Before, an Auto Scaling group whose launch template changed had no price after the change, and the estimate showed too little.
 - An AlloyDB instance that names no machine type is priced as the default machine. It had no price where the state held an empty name.
 - `init github --agent none` told a team whose workflow already reports an agent to pass `--force`, which would replace that workflow. It now says where in it the plan goes.
 - On GitLab, `init` no longer asks for the address of the state where `.gitlab-ci.yml` sets `TF_HTTP_ADDRESS`.
@@ -29,15 +63,17 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 - A test takes each setting that can stay behind out of every Terraform test plan that states it, one at a time, and holds both months to the plan that states it. The providers of Azure and Google planned their 11 kinds of resource from a state we wrote. Nothing was applied in a cloud.
 - The Azure step that `init` writes ran with Terraform 1.17.3 on our own machine. No pipeline ran in an Azure DevOps organization or on GitLab.com.
-- In a Pulumi preview, a setting that leaves the program is still priced at its default after the change. The preview does not write the value the provider keeps.
+- In a Pulumi preview, the `aws`, `azure` and `gcp` providers keep the value of a setting that leaves the program, and both months have it. With `aws-native` and `azure-native` the month after the change has the default.
 
-## 1.0.0-alpha.54 (2026-12-23)
+## 1.0.0-alpha.54 (2026-12-24)
 
 ### Before you move the pin
 
-- **`policy.infrastructure_increase` holds the right difference, so a check can start to fail.** The wrong figure that 1.0.0-alpha.53 names is cured. The limit is the same, and the month before the change is now right. A change that adds more than its limit and passed before does not pass now.
+- **`policy.infrastructure_increase` holds the right difference, so a check can start to fail.** The wrong figure that 1.0.0-alpha.53 names is cured. The limit is the same, and both months of the difference are now right: the one before the change and the one after it. A change that adds more than its limit and passed before does not pass now.
+- **The month after the change can be another one where a group stays on an old version of its launch template.** Earlier releases read that month from the new template. The same goes for an ECS service that stays on an old revision of its task definition. A `policy.infrastructure_budget` can pass or fail because of it.
 - The month after the change is higher where a `removed` block forgets a resource with `destroy = false`. That resource goes on running, and `policy.infrastructure_budget` now counts it too.
 - Costroid's comment on GitHub can end with one more hidden line, which names the opportunities of Costroid Platform that the change acts on. It holds their ids and the commit, and no amount. If you do not use Costroid Platform, nothing changes here.
+- The month after the change is higher where a `dynamic` block of Terraform or OpenTofu makes something that costs. No release before this one priced it or named it, so `policy.infrastructure_budget` and `policy.infrastructure_increase` can both fail a change that passed.
 
 ### What is new
 
@@ -46,19 +82,31 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 ### Fixed
 
-- **The month before a change is priced from what stood then.** It was priced as if the change were made already, for a resource that takes its price from another one. Doubling the launch template of a group of 4 `m7i.large` instances read as no change. At the prices of our tests it adds USD 348.19 a month. This was wrong for:
+- **The month before a change is priced from what stood then.** It was priced as if the change were made already, for a resource that takes its price from another one. Doubling the launch template of a group of 4 `m7i.large` instances that runs its newest version read as no change. At the prices of our tests it adds USD 348.19 a month. This was wrong for:
   - A change to a launch template, a task definition, a cluster or any other resource that another one takes its price from.
   - A resource whose block the change removes. An ECS service had no cost before the change, and an Infrequent Access log group had the price of a standard one.
   - A setting that turns a charge on. The provisioned pollers of a Lambda event source had a cost on the side that has none.
 
   This holds for plans of Terraform and OpenTofu, change sets of CloudFormation, previews of Pulumi and the what-if of Azure.
 - The same holds for a setting that the change takes out of the configuration. An ECS service that left `launch_type = "FARGATE"` for a Spot capacity provider had no cost before the change. A group of 2 that left a mixed instances policy of `m7i.xlarge` for its `m7i.large` template read as no change. At our test prices it takes USD 174.10 a month off.
+- **The month after a change is priced from the version that is used then.** Earlier releases read a launch template and a task definition as the change leaves them, also where a resource goes on using the old one:
+  - A group that names version `1`, or that names no version while the default version stays, keeps its instances when the template changes. At our test prices, a group of 4 `m7i.large` instances costs USD 297.60 a month on both sides when its template moves to `m7i.xlarge`. Earlier releases read USD 645.79 after the change.
+  - A service that ignores changes to its `task_definition` stays on the old revision.
+
+  The estimate now reads the version from the state. This holds for Auto Scaling groups and their mixed policies, EKS node groups, EC2 and Spot fleets, new instances, ECS services and task sets, launch configurations, and Google's instance groups. It holds for change sets and for previews of Pulumi too.
+- **A version that the plan does not state has no figure.** A plan holds the newest version of a launch template, and the one before when it changes. A group on version 1 of five is named with that reason, on both sides. A change set states no version numbers, so a group is priced there when its template takes the number from the launch template with `LatestVersionNumber`.
+- An instance whose launch template the plan does not state is priced On-Demand, and the estimate now says so. A group or a node group whose launch template it does not state now names the volumes it leaves out.
 - An ECS service or task set that stands with a launch type and names none in its configuration is priced by the one it has, on both sides. It had no cost.
 - **A resource that the plan forgets stays in the month after.** It read as deleted. Where the same change makes it again, the old one is listed beside the new one, as `aws_instance.web (kept)`.
 - Where the state does not tell which resource another one used before the change, the part has no price before it. The comment names it, and no figure is guessed.
+- **What a `dynamic` block makes has its price.** Every release before this one left it out and said nothing. An `m7i.large` with a volume of 1,000 GB from `dynamic "ebs_block_device"` read USD 75.04 a month at our test prices, and is USD 155.04. A table's index and the rules of a web ACL were left out in the same way, and the estimate still called their figures complete. The estimate now reads these blocks where the plan states them, in modules and inside other blocks too. When `for_each` waits for the apply, some of these blocks can still not be told from none. [`docs/infrastructure.md`](docs/infrastructure.md#a-plan-made-of-modules) says which.
+- A volume, a table's index or a web ACL's rule that a resource of its own makes counts once. When a server with an attached volume was deleted, the volume counted twice in the month before.
+- An Auto Scaling group that moves from a launch template to a mixed instances policy, or back, is priced from the template it moves to. The plan goes on stating the one it leaves, and that one was read.
+- A resource that a change removes says so where the plan does not tell what it cost, such as a group whose launch template the plan does not hold. It had no line and no word, and the change read as one that saves nothing.
 
 ### How we checked it
 
+- Two plans of `dynamic` blocks that Terraform 1.17.3 and the AWS provider 6.75.0 wrote are priced against figures worked out by hand, one of new resources and one of resources that run. Both use invented data and no account.
 - Each of our 580 test plans of Terraform is held against its own reverse: the month before one is the month after the other. Where a plan does not state enough for that, the part has no price and is named, and never another figure. The same plans are held again as change sets and as previews. No plan of a company was read.
 - The built command ran against a Costroid Platform on the same machine, with invented data. The report named the settings of a list, and `costroid merged` sent their ids. A merge in a real GitHub workflow has not been tried.
 

@@ -111,6 +111,14 @@ tables:
       "1.35": "2028-03-27T00:00:00Z"
       "1.36": "2028-08-02T00:00:00Z"
       "1.37": "2028-12-01T00:00:00Z"
+# EKS gives a version 14 months of standard support, so the oldest with 6
+# months of it left ends the cost with the shortest upgrade that lasts.
+remedies:
+  eks_extended_support:
+    pattern: AWS EKS Extended Support
+    parts: [extended support]
+    setting: version
+    value: first_lasting("standard_support_ends", "", 6)
 # No sample shows what the bill charges a node under.
 bill_id:
   value: attr("arn")

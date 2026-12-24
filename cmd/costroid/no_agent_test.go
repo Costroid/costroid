@@ -273,7 +273,7 @@ func TestInitWithNoAgentRefusesWhatNeedsOne(t *testing.T) {
 	}
 	writeFile(t, filepath.Join(root, ".github", "workflows", "review.yml"), string(recipe))
 	code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--agent", noAgent)
-	if want := ".github/workflows/review.yml posts the costroid check already, and a second workflow would write over it: set infrastructure-plan on its run or read step instead"; code == 0 || !strings.Contains(stderr, want) {
+	if want := "costroid: printed a patch for .github/workflows/review.yml, and wrote nothing"; code != 0 || !strings.Contains(stderr, want) {
 		t.Errorf("beside an agent's workflow: exit %d, %s", code, stderr)
 	}
 	if left, err := os.ReadDir(filepath.Join(root, ".github", "workflows")); err != nil || len(left) != 1 {
@@ -284,7 +284,7 @@ func TestInitWithNoAgentRefusesWhatNeedsOne(t *testing.T) {
 	agents := filepath.Join(root, filepath.FromSlash(initOut[githubHost]))
 	writeFile(t, agents, string(recipe))
 	code, _, stderr = runInit(t, root, releaseBuild, costroid.Recipes, "github", "--agent", noAgent)
-	if want := initOut[githubHost] + " reports what an agent's run cost, and --force would replace it: set infrastructure-plan on its run or read step instead"; code == 0 || !strings.Contains(stderr, want) || readFile(t, agents) != string(recipe) {
+	if want := "costroid: printed a patch for " + initOut[githubHost] + ", and wrote nothing"; code != 0 || !strings.Contains(stderr, want) || readFile(t, agents) != string(recipe) {
 		t.Errorf("over an agent's workflow: exit %d, %s", code, stderr)
 	}
 }

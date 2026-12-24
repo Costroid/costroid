@@ -288,6 +288,7 @@ No figure (agent_error): the agent ended in an error before it reported usage, s
 | `Over budget`, `Over limit`, then ", demoted to a warning" | A ledger demoted the rule by its override rate, so its failure warns until the date the sentence names | `neutral`, or `failure` when another rule fails |
 | Any of the three, then ", approved by" and a login     | A reviewer approved that failure on this commit                                              | `neutral`  |
 | Any of the three, then ", on a fork's own rows"        | A fork's own run wrote the rows, so the follow-up holds the check, in the warn-only period and after it | `neutral`  |
+| `Failed by an earlier report on this commit`           | A person's comment or review started the run. The run broke no rule, and a check on the same commit failed before it | `failure`, or `neutral` with ", approved by" and a login |
 | `No budget set`                                        | `costroid.yml` sets nothing a rule reads                                                     | `neutral`  |
 | `Not decided`                                          | `costroid.yml` could not be used, the rule named could not be checked, or the policy pack is not valid or could not be read | `neutral`  |
 | `Pack rule failed` and the pack's rule in brackets     | A rule of the repository's own pack failed, and no rule of Costroid's failed                 | `failure`  |
@@ -349,7 +350,7 @@ A demotion shows in one place: the verdict `serve` answers at `POST /v1/pulls/{p
 
 ## Settings come from the base branch
 
-The report reads `costroid.yml` at the head of the pull request's base branch when the report runs, never at the pull request's head. A pull request that raises its own budget, or removes `policy.enforce`, does not change its own verdict. The comment says so on every pull request: a change to `costroid.yml` applies after the merge. On GitHub the report posts on the `pull_request` event alone. On any other event it posts nothing, and one line says why.
+The report reads `costroid.yml` at the head of the pull request's base branch when the report runs, never at the pull request's head. A pull request that raises its own budget, or removes `policy.enforce`, does not change its own verdict. The comment says so on every pull request: a change to `costroid.yml` applies after the merge. On GitHub the report posts on the `pull_request` event, and on a comment or a review on a pull request. A run that a comment or a review starts is held to the `costroid.yml` of the default branch. On any other event the report posts nothing, and one line says why.
 
 The event's base commit is not that head. GitHub sets `pull_request.base.sha` to the merge-base, and GitLab's `CI_MERGE_REQUEST_DIFF_BASE_SHA` is the merge-base too, so either moves only when the pull request updates. The report asks the host for the head of the branch the event names, `pull_request.base.ref` on GitHub and `CI_MERGE_REQUEST_TARGET_BRANCH_NAME` on GitLab, so a budget changed on the base branch reaches every open pull request at its next report. The verdict records the commit it read as `config_ref`.
 

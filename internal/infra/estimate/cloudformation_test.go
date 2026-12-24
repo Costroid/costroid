@@ -580,6 +580,9 @@ func (c composer) settings(settings map[string]azapiSetting, under string, value
 		}
 		at := strings.TrimPrefix(under+"."+setting.From, ".")
 		refs := c.names.template(c.made, given[attribute])
+		if of := member(refs, "Ref"); attribute == "version" && of != nil {
+			refs = map[string]any{"Fn::GetAtt": []any{of, "LatestVersionNumber"}}
+		}
 		switch {
 		case unknown[attribute] == true:
 			if given[attribute] != nil {
@@ -1049,6 +1052,60 @@ func TestAStackStatesWhatIsInsideABlock(t *testing.T) {
 		r := one("AWS::AppSync::Api", properties)
 		if got := slices.ContainsFunc(r.LeftOut, func(l LeftOut) bool { return l.Component == "logs" }); got != logs {
 			t.Errorf("an event API of %s names its logs: %v", properties, got)
+		}
+	}
+}
+
+// TestEveryIDTheBillNamesByAnARNHasAFormOrAReason holds the table of ARNs to the
+// mappings: a type is in it when, and only when, the id on its bill is made of
+// its ARN. The guide names each type that has none.
+func TestEveryIDTheBillNamesByAnARNHasAFormOrAReason(t *testing.T) {
+	text, err := fs.ReadFile(mappings.Files, plan.CloudFormationARNs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var file struct {
+		Types map[string]any    `yaml:"types"`
+		None  map[string]string `yaml:"none"`
+	}
+	if err := yaml.Unmarshal(text, &file); err != nil {
+		t.Fatal(err)
+	}
+	set, err := shipped()
+	if err != nil {
+		t.Fatal(err)
+	}
+	guide, err := os.ReadFile("../../../docs/infrastructure.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name := range file.None {
+		if !strings.Contains(string(guide), "`"+name+"`") {
+			t.Errorf("the guide does not say that %s has no ARN to tell", name)
+		}
+	}
+	readsARN := func(as string) bool {
+		m, ok := set.Lookup("hashicorp/aws", as)
+		if !ok || m.BillID == nil {
+			return false
+		}
+		texts := []string{m.BillID.Value}
+		for _, part := range m.BillID.Parts {
+			texts = append(texts, part.Value, part.Values)
+		}
+		return slices.ContainsFunc(texts, func(text string) bool { return strings.Contains(text, "arn") })
+	}
+	of := stackTypes(t)
+	for name, one := range of {
+		_, form := file.Types[name]
+		_, none := file.None[name]
+		if needs := slices.ContainsFunc(one.makes(), readsARN); needs != (form || none) {
+			t.Errorf("the id on the bill of %s reads its ARN: %v, and the table has a form %v or a reason %v", name, needs, form, none)
+		}
+	}
+	for _, name := range slices.Concat(slices.Collect(maps.Keys(file.Types)), slices.Collect(maps.Keys(file.None))) {
+		if _, ok := of[name]; !ok {
+			t.Errorf("%s has an ARN and is no type that is read", name)
 		}
 	}
 }

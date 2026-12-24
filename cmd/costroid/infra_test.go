@@ -412,7 +412,7 @@ func TestTheTableExplainsTheQualitiesItHolds(t *testing.T) {
 		sayQualities(&out, &estimate.Result{Resources: []estimate.Resource{resource}})
 		return out.String()
 	}
-	const complete, assumed, defaulted = "complete: the plan states every value", "assumed_usage: a quantity comes from the usage file or from a stated assumption", "defaulted_attribute: the plan does not know a value until apply, so a stated default stands in"
+	const complete, assumed, defaulted = "complete: the plan states every value", "assumed_usage: a quantity comes from the usage file or from a stated assumption", "defaulted_attribute: the plan does not know a value until apply, or the change takes it out, so a stated default stands in"
 	for name, c := range map[string]struct{ got, want string }{
 		"nothing priced": {table(), ""},
 		"all complete":   {table(mapping.Complete, mapping.Complete), ""},

@@ -41,7 +41,9 @@
 // virtual machines of the kind a reservation holds: one whose path is not
 // known until apply is left out, at defaulted_attribute.
 // month_days() is the days of the month priced, for a
-// price stated a day, as month_hours() is its hours. rank_in_region() is the
+// price stated a day, as month_hours() is its hours. own_arn() is the ARN that a
+// change set tells of a resource whose type in the provider states none, and
+// empty otherwise. rank_in_region() is the
 // resource's place among the plan's resources of its type in its region,
 // counted from 1, those that stand before the change first and then in address
 // order, for a price the first few share, or with a
@@ -96,7 +98,8 @@
 // remedies names, for a kind of waste, the one setting that ends it: the
 // waste's pattern, the components that are its cost, the attribute to
 // change and, as a CEL text, the value to give it. An empty text says no
-// value ends the cost. first_lasting(table, prefix, months) reads a table
+// value ends the cost. A remedy with neither says that another resource's
+// setting ends it, as the version of an Aurora instance is its cluster's. first_lasting(table, prefix, months) reads a table
 // of moments: of the keys that start with the prefix it answers the rest of
 // the one whose moment comes first among those at least the months after the
 // day of at(), as the oldest major version with a year of standard support
@@ -246,10 +249,11 @@ type Remedy struct {
 	// Parts are the components the waste's cost is: a resource with none of
 	// them has nothing to remedy.
 	Parts []string `yaml:"parts"`
-	// Setting is the top-level text attribute to change.
+	// Setting is the top-level text attribute to change, empty when another
+	// resource holds the setting that ends the cost.
 	Setting string `yaml:"setting"`
-	// Value, a CEL text, is the value to give it, empty when none ends the
-	// cost.
+	// Value, a CEL text, is the value to give it, and answers an empty text
+	// when none ends the cost.
 	Value string `yaml:"value"`
 
 	value cel.Program
@@ -1077,13 +1081,18 @@ func parse(files fs.FS, file string, schema schemaFile, common map[string]Table,
 		switch {
 		case !usageName.MatchString(name) || !patternText.MatchString(remedy.Pattern) || len(remedy.Parts) == 0:
 			return nil, fail("remedy %q needs a name in lower-case words joined by _, the pattern it remedies and the parts that are its cost", name)
-		case resource.Paths[remedy.Setting] != "string" || strings.ContainsAny(remedy.Setting, ".["):
+		case (remedy.Setting == "") != (remedy.Value == ""):
+			return nil, fail("remedy %s names a setting and its value together, or neither", name)
+		case remedy.Setting != "" && (resource.Paths[remedy.Setting] != "string" || strings.ContainsAny(remedy.Setting, ".[")):
 			return nil, fail("remedy %s changes %q, which is no top-level text attribute of %s", name, remedy.Setting, m.Type)
 		}
 		for _, part := range remedy.Parts {
 			if !names[part] {
 				return nil, fail("remedy %s ends the part %q, and no component has that name", name, part)
 			}
+		}
+		if remedy.Setting == "" {
+			continue
 		}
 		if remedy.value, err = programs.compile(remedy.Value, cel.StringType); err != nil {
 			return nil, fail("remedy %s, value: %v", name, err)
@@ -1156,6 +1165,9 @@ const (
 	locationFunction   = "location"
 	regionFunction     = "region"
 	monthHoursFunction = "month_hours"
+	// own_arn() is the ARN of a resource whose type in the provider states
+	// none, where a change set tells it, and empty otherwise.
+	ownARNFunction = "own_arn"
 	// month_days() is the days of the month priced, for a price stated by
 	// the day.
 	monthDaysFunction = "month_days"
@@ -1474,6 +1486,8 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.Overload("location_of_zone_zone", []*cel.Type{cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
 		cel.Function(regionFunction,
 			cel.Overload("region", nil, cel.StringType, cel.LateFunctionBinding())),
+		cel.Function(ownARNFunction,
+			cel.Overload("own_arn", nil, cel.StringType, cel.LateFunctionBinding())),
 		cel.Function(monthHoursFunction,
 			cel.Overload("month_hours", nil, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(monthDaysFunction,
@@ -2514,6 +2528,10 @@ type Input struct {
 	// when the plan does not say which is meant, and it was read as the only
 	// one of its type in the resource's own module; empty when it was not.
 	ReadByModule func(path, resourceType string) string
+	// NotStated says why Referenced answers none where the resource uses a
+	// version of the one it refers to that the plan does not state; empty where
+	// that is not why.
+	NotStated func(path, resourceType string) string
 	// NamesMore says the attributes at the paths may name more resources
 	// than the plan tells, through each.value.
 	NamesMore func(paths ...string) bool
@@ -2639,6 +2657,13 @@ type Part struct {
 	// Withheld, when set, says why the part is left out of the total though
 	// its price is known.
 	Withheld string
+	// TakenOut names the attributes the change takes out that the part reads,
+	// where the cloud does not say whether their values stay. Reasons have a
+	// clause for each.
+	TakenOut []string
+	// Gone says the resource does not have the part with the defaults of
+	// TakenOut in place of the values.
+	Gone bool
 }
 
 // evaluation is the state of one component's programs for one resource.
@@ -2669,6 +2694,9 @@ type evaluation struct {
 	// whatever the value turns out to be.
 	toCome []string
 	strict bool
+	// takenOut names the attributes a program read a default for because the
+	// change takes them out, where the cloud does not say what they become.
+	takenOut []string
 	// optional says the programs are of a part not priced, whose condition
 	// asks known() for the sake of the answer false.
 	optional bool
@@ -2679,11 +2707,31 @@ func (e *evaluation) at(path ref.Val) string {
 	return strings.ReplaceAll(string(path.(types.String)), eachPlace, "["+strconv.Itoa(e.block)+"]")
 }
 
+// out notes that the attribute at path is one the change takes out, when it
+// is. It counts for the quality of a priced part alone, in finish.
+func (e *evaluation) out(path string, value plan.Value) {
+	if value.TakenOut && !slices.Contains(e.takenOut, path) {
+		e.takenOut = append(e.takenOut, path)
+	}
+}
+
 func (e *evaluation) degrade(q Quality, reason string) {
 	e.quality = max(e.quality, q)
 	if !slices.Contains(e.reasons, reason) {
 		e.reasons = append(e.reasons, reason)
 	}
+}
+
+// has answers whether the resource has a value of its own at the attribute
+// name, and notes one the change takes out.
+func (e *evaluation) has(name string, asked func(name string) bool) ref.Val {
+	if asked(name) {
+		return types.True
+	}
+	if value, err := e.in.After.Get(name); err == nil {
+		e.out(name, value)
+	}
+	return types.False
 }
 
 // waits notes a value that only the apply tells, which a program reads a
@@ -2784,6 +2832,7 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			if err == nil && value.State == plan.Unknown && !e.optional && e.refers(attributeOf(path)) && e.waits(path) {
 				return errStop
 			}
+			e.out(path, value)
 			return types.Bool(err == nil && value.State == plan.Known && value.Raw != nil)
 		},
 		laterPath: func(_ string, args ...ref.Val) ref.Val {
@@ -2804,6 +2853,15 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 				return types.String(e.in.Region + "-" + match[2])
 			}
 			return types.String(e.in.Region)
+		},
+		ownARNFunction: func(string, ...ref.Val) ref.Val {
+			value, err := e.in.After.Get("arn")
+			text, told := value.Raw.(string)
+			if err != nil || !told || value.State != plan.Known {
+				return types.String("")
+			}
+			e.sensitive = e.sensitive || value.Sensitive
+			return types.String(text)
 		},
 		monthHoursFunction: func(string, ...ref.Val) ref.Val {
 			return types.Int(e.in.MonthHours)
@@ -2896,7 +2954,9 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			return types.Int(e.in.RefCount(string(args[0].(types.String)), string(args[1].(types.String))))
 		},
 		configuredSet: func(_ string, args ...ref.Val) ref.Val {
-			return types.Bool(e.in.Configured != nil && e.in.Configured(string(args[0].(types.String))))
+			return e.has(string(args[0].(types.String)), func(name string) bool {
+				return e.in.Configured != nil && e.in.Configured(name)
+			})
 		},
 		standsKept: func(_ string, args ...ref.Val) ref.Val {
 			names, err := args[0].ConvertToNative(reflect.TypeFor[[]string]())
@@ -2904,7 +2964,9 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 				return types.WrapErr(err)
 			}
 			asked := names.([]string)
-			return types.Bool(e.in.Stands != nil && e.in.Stands(asked[0], asked[1:]...))
+			return e.has(asked[0], func(name string) bool {
+				return e.in.Stands != nil && e.in.Stands(name, asked[1:]...)
+			})
 		},
 		unlinkedFrom: func(_ string, args ...ref.Val) ref.Val {
 			return types.Bool(e.in.Unlinked != nil && e.in.Unlinked(string(args[0].(types.String)), string(args[1].(types.String))))
@@ -2957,6 +3019,8 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 				return types.String("unknown")
 			case err == nil && value.State == plan.Unknown && e.in.RefConfigured != nil && e.in.RefConfigured(path, other, attribute):
 				return types.String("unknown")
+			case err == nil:
+				e.out(fmt.Sprintf("%s of the %s that %s refers to", attribute, other, path), value)
 			}
 			return types.String("unset")
 		},
@@ -3161,6 +3225,7 @@ func (e *evaluation) attrAs(as func(any) ref.Val, args []ref.Val) ref.Val {
 		return errStop
 	}
 	e.sensitive = e.sensitive || value.Sensitive
+	e.out(path, value)
 	switch {
 	case value.State == plan.Known && strings.HasSuffix(path, `"]`):
 		return types.String(fmt.Sprint(value.Raw))
@@ -3183,9 +3248,12 @@ func (e *evaluation) attrAs(as func(any) ref.Val, args []ref.Val) ref.Val {
 }
 
 // refersTo answers which of the paths of a reference to read: the first the
-// plan resolves to a resource of the type, else the first the configuration
+// plan resolves to a resource of the type, one in an attribute the
+// configuration sets before any other, else the first the configuration
 // gives a reference, else the first in an attribute it sets, else the first
-// of them, so that a reason names the attribute that is in the way.
+// of them, so that a reason names the attribute that is in the way. A group
+// that moves from a launch template to a mixed policy states the template it
+// leaves too.
 func (e *evaluation) refersTo(paths, other string) string {
 	choices := strings.Split(paths, alternative)
 	if len(choices) == 1 {
@@ -3196,13 +3264,15 @@ func (e *evaluation) refersTo(paths, other string) string {
 			return false
 		}
 		_, ok := e.in.Referenced(path, other)
-		return ok
+		// One of a version that the plan does not state is resolved too.
+		return ok || e.in.NotStated != nil && e.in.NotStated(path, other) != ""
 	}
 	set := func(path string) bool {
 		name, _, _ := strings.Cut(path, "[")
 		return e.in.Configured != nil && e.in.Configured(name)
 	}
-	for _, chosen := range []func(string) bool{resolved, e.refers, set} {
+	both := func(path string) bool { return set(path) && resolved(path) }
+	for _, chosen := range []func(string) bool{both, resolved, e.refers, set} {
 		if n := slices.IndexFunc(choices, chosen); n >= 0 {
 			return choices[n]
 		}
@@ -3267,8 +3337,12 @@ func (e *evaluation) refAttr(function string, args ...ref.Val) ref.Val {
 	var why string
 	if object, ok := e.referenced(path, other); !ok {
 		why = fmt.Sprintf("the plan does not tell the %s that %s refers to", other, path)
+		if e.in.NotStated != nil {
+			why = cmp.Or(e.in.NotStated(path, other), why)
+		}
 	} else {
 		value, err := object.Get(attribute)
+		e.out(fmt.Sprintf("%s of the %s that %s refers to", attribute, other, path), value)
 		switch {
 		case err != nil:
 			e.failed = err.Error()
@@ -3343,6 +3417,7 @@ func (e *evaluation) referrerAttr(_ string, args ...ref.Val) ref.Val {
 		why = fmt.Sprintf("%d resources of %s refer to it through %s", len(found), other, path)
 	} else {
 		value, err := found[0].Get(attribute)
+		e.out(fmt.Sprintf("%s of the %s that refers to it", attribute, other), value)
 		switch {
 		case err != nil:
 			e.failed = err.Error()
@@ -3392,6 +3467,7 @@ func (e *evaluation) anyReferrer(_ string, args ...ref.Val) ref.Val {
 			e.sensitive = e.sensitive || value.Sensitive
 			return types.True
 		}
+		e.out(fmt.Sprintf("%s of one %s that refers to it", attribute, other), value)
 		later = later || value.State == plan.Unknown
 	}
 	if later {
@@ -3766,16 +3842,25 @@ func written(v ref.Val) string {
 // Evaluate prices the mapping's components for one resource: each part the
 // resource has, with its attributes, quantity and quality. A part whose
 // value is not known, or whose quantity no one gave, says so and is not
-// priced.
+// priced. The parts that are gone come last.
 func (m *Mapping) Evaluate(in Input) ([]Part, error) {
-	var parts []Part
+	var parts, gone []Part
+	add := func(priced []Part) {
+		for _, part := range priced {
+			if part.Gone {
+				gone = append(gone, part)
+			} else {
+				parts = append(parts, part)
+			}
+		}
+	}
 	for _, c := range m.Components {
 		if c.Each == nil {
 			priced, err := m.price(c, &evaluation{in: in, m: m, done: parts})
 			if err != nil {
 				return nil, err
 			}
-			parts = append(parts, priced...)
+			add(priced)
 			continue
 		}
 		counted := &evaluation{in: in, m: m}
@@ -3802,7 +3887,7 @@ func (m *Mapping) Evaluate(in Input) ([]Part, error) {
 		for block := range int(blocks.(types.Int)) {
 			// What lowered the quality of the count lowers each part's.
 			priced, err := m.price(c, &evaluation{in: in, m: m, done: parts, block: block,
-				quality: counted.quality, reasons: slices.Clone(counted.reasons), sensitive: counted.sensitive})
+				quality: counted.quality, reasons: slices.Clone(counted.reasons), sensitive: counted.sensitive, takenOut: slices.Clone(counted.takenOut)})
 			if err != nil {
 				return nil, err
 			}
@@ -3811,10 +3896,22 @@ func (m *Mapping) Evaluate(in Input) ([]Part, error) {
 					priced[n].Component = c.Each.numbered(block, priced[n].Component)
 				}
 			}
-			parts = append(parts, priced...)
+			add(priced)
+		}
+		if blocks == types.IntZero && len(counted.takenOut) > 0 {
+			add([]Part{counted.gone(c)})
 		}
 	}
-	return parts, nil
+	return append(parts, gone...), nil
+}
+
+// gone is a part the resource does not have with the defaults of what the
+// change takes out.
+func (e *evaluation) gone(c Component) Part {
+	part := c.part()
+	e.finish(&part)
+	part.Gone = true
+	return part
 }
 
 // run evaluates a program. It is false when the program stopped, and the
@@ -3834,10 +3931,23 @@ func (e *evaluation) run(program cel.Program, vars cel.FunctionActivation) (ref.
 	return out, true
 }
 
+// IsTakenOut is the reason of a part that reads the default of an attribute the
+// change takes out.
+func IsTakenOut(path string) string {
+	return fmt.Sprintf("the change takes out %s, so a default stands in for it", path)
+}
+
 // finish states the evaluation's quality in the part, and why it has no
 // price when it stopped.
 func (e *evaluation) finish(part *Part) {
-	part.Quality, part.Reasons, part.Sensitive = e.quality, e.reasons, e.sensitive
+	for _, path := range e.takenOut {
+		// One clause for each attribute is enough.
+		e.reasons = slices.DeleteFunc(e.reasons, func(reason string) bool {
+			return strings.HasPrefix(reason, path+" defaulted to ") || strings.HasPrefix(reason, path+" is not ")
+		})
+		e.degrade(DefaultedAttribute, IsTakenOut(path))
+	}
+	part.Quality, part.Reasons, part.Sensitive, part.TakenOut = e.quality, e.reasons, e.sensitive, e.takenOut
 	switch {
 	case e.failed != "":
 		part.Quality, part.Unsupported = Unsupported, e.failed
@@ -3877,7 +3987,10 @@ func (m *Mapping) price(c Component, e *evaluation) ([]Part, error) {
 		}
 		if out != types.True {
 			why, err := e.undecided(c.when)
-			if err != nil || why == "" {
+			switch {
+			case err == nil && why == "" && len(e.takenOut) > 0:
+				return []Part{e.gone(c)}, nil
+			case err != nil || why == "":
 				return nil, err
 			}
 			part.Quality, part.Unsupported, part.Undecided = Unsupported, why, true
@@ -4207,8 +4320,11 @@ type Answer struct {
 // sensitive, which the answer would tell, or no value that ends the cost.
 func (m *Mapping) RemedyValue(name string, in Input) (answer Answer, why string, err error) {
 	remedy, ok := m.Remedies[name]
-	if !ok {
+	switch {
+	case !ok:
 		return Answer{}, "", fmt.Errorf("%s names no remedy %s", m.file, name)
+	case remedy.Setting == "":
+		return Answer{}, "no setting of the resource itself ends the cost", nil
 	}
 	return m.text(remedy.value, in, "no value of "+remedy.Setting+" ends the cost")
 }

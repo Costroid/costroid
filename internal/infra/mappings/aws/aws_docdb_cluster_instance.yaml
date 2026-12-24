@@ -46,6 +46,11 @@ let:
   third: 'month_hours_from(timestamp("2028-03-31T00:00:00Z"))'
   ends: 'month_hours_from(timestamp("2029-03-31T00:00:00Z"))'
 location: region()
+# The version is the cluster's, so no setting of the instance ends the cost.
+remedies:
+  documentdb_extended_support:
+    pattern: AWS DocumentDB Extended Support
+    parts: [extended support, extended support year 3]
 # No sample shows what the bill charges serverless capacity under.
 bill_id:
   value: attr("arn")

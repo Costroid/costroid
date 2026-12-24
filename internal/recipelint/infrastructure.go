@@ -104,13 +104,18 @@ func estimateGaps(step *yaml.Node) []estimateGap {
 
 // projectGaps lists what parts the plans of a job from the report: jobs of a
 // matrix that keep their rows under one name, of which GitHub takes the first
-// alone, and a job that reads the rows and is not told that each project has
-// its own.
+// alone, a job that does so beside the agent's, and a job that reads the rows and
+// is not told that each project has its own.
 func projectGaps(root, job *yaml.Node) []estimateGap {
-	estimates, projects := 0, 0
+	estimates, projects, agents := 0, 0, 0
 	for _, other := range entries(field(root, "jobs")) {
 		for _, step := range sequence(field(other.value, "steps")) {
-			if costroidStage(step) != estimateStage {
+			switch costroidStage(step) {
+			case "run", "read":
+				agents++
+				continue
+			case estimateStage:
+			default:
 				continue
 			}
 			estimates++
@@ -137,7 +142,13 @@ func projectGaps(root, job *yaml.Node) []estimateGap {
 		case "report", "ingest":
 			reads(step, with)
 		case estimateStage:
-			if field(field(job, "strategy"), "matrix") != nil && set(field(with, infrastructureProjectInput)) == nil {
+			if set(field(with, infrastructureProjectInput)) != nil {
+				continue
+			}
+			if agents > 0 {
+				gaps = append(gaps, estimateGap{step, "the agent's job keeps its rows under the same name, and GitHub takes the first alone: set infrastructure-project to what the job plans, such as its directory, and plan-result on the report"})
+			}
+			if field(field(job, "strategy"), "matrix") != nil {
 				gaps = append(gaps, estimateGap{step, "each job of the matrix keeps its rows under one name, and GitHub takes the first alone: set infrastructure-project to what tells the jobs apart, such as ${{ matrix.directory }}"})
 			}
 		}

@@ -124,12 +124,12 @@ func bounded(text string, limit int) bool {
 func (n Note) read(list List) (entries []Entry, disagrees int) {
 	for _, resource := range n.Changed {
 		for _, match := range list.Matches {
-			if match.ofList() || !slices.ContainsFunc(match.ResourceIDs, func(id string) bool { return fold(id) == fold(resource.BillID) }) {
+			if match.ofList() || !slices.ContainsFunc(match.ResourceIDs, resource.billedAs) {
 				continue
 			}
 			entry := Entry{
 				Project: n.Project,
-				Address: clean(resource.Address, outsideAddress, maxAddress), OpportunityID: match.OpportunityID,
+				Address: CleanAddress(resource.Address), Construct: CleanAddress(resource.Construct), OpportunityID: match.OpportunityID,
 				Name: clean(match.Name, outsideName, maxName), Pattern: clean(match.Pattern, outsideName, maxPattern),
 				State: Named,
 			}
@@ -175,7 +175,7 @@ func (n Notes) made(match Match) (entries []Entry) {
 					}
 					reached = true
 					entry := Entry{
-						Project: note.Project, Address: clean(resource.Address, outsideAddress, maxAddress),
+						Project: note.Project, Address: CleanAddress(resource.Address), Construct: CleanAddress(resource.Construct),
 						OpportunityID: match.OpportunityID, Name: clean(match.Name, outsideName, maxName),
 						Pattern: change.Rule, State: Acts, NamedOn: match.NamedOn,
 					}

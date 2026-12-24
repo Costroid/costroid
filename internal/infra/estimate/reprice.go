@@ -19,8 +19,8 @@ type Repriced struct {
 	// Remedy is the remedy's name in the resource type's mapping, and
 	// Pattern the waste it ends.
 	Remedy, Pattern string
-	// Setting and Value are the attribute to change and the value to give
-	// it. Both are empty when Refused is NoValue.
+	// Setting is the setting to change, by its name in the form the resource is
+	// written in, and Value the value to give it. Both are empty when Refused is NoValue.
 	Setting, Value string
 	// Until, when set, is the moment from which Value ends the cost no
 	// longer: the moment after its last day of standard support, from the
@@ -48,9 +48,6 @@ const (
 	// RefusedUnsupported is a part with no price, as planned or with the
 	// setting changed.
 	RefusedUnsupported Refusal = "unsupported"
-	// RefusedDefaulted is a part priced on a default, because the plan does
-	// not state a value.
-	RefusedDefaulted Refusal = "defaulted_attribute"
 	// RefusedNotLower is a resource that costs no less with the setting
 	// changed.
 	RefusedNotLower Refusal = "not_lower"
@@ -114,12 +111,18 @@ func Reprice(o Options, address string) ([]Repriced, error) {
 		if err != nil {
 			return nil, err
 		}
+		written := o.words(resource)(resource.Setting(remedy.Setting))
+		if written == "" {
+			answer.Refused, answer.Reason = NoValue, "the form the resource is written in has no "+remedy.Setting
+			out = append(out, answer)
+			continue
+		}
 		if holds(repriced, remedy.Parts) {
 			answer.Refused, answer.Reason = NoValue, fmt.Sprintf("%s %s does not end the cost", remedy.Setting, to.Value)
 			out = append(out, answer)
 			continue
 		}
-		answer.Setting, answer.Value, answer.Until = remedy.Setting, to.Value, to.Until
+		answer.Setting, answer.Value, answer.Until = written, to.Value, to.Until
 		answer.compare(m, planned, repriced)
 		out = append(out, answer)
 	}
@@ -132,6 +135,9 @@ func Reprice(o Options, address string) ([]Repriced, error) {
 // ours to tell.
 func settingValue(m *mapping.Mapping, name string, resource plan.Resource, in mapping.Input) (to mapping.Answer, why string, err error) {
 	setting := m.Remedies[name].Setting
+	if setting == "" {
+		return m.RemedyValue(name, in)
+	}
 	stated, err := resource.After.Get(setting)
 	switch {
 	case err != nil:
@@ -157,24 +163,12 @@ func (a *Repriced) compare(m *mapping.Mapping, planned, changed Resource) {
 	with := fmt.Sprintf("with %s %s", a.Setting, a.Value)
 	d := difference(with, slices.Equal, compared{m, planned, changed})
 	a.Refused, a.Reason, a.Quality = d.refused, d.reason, mapping.Complete
-	if d.refused == RefusedUnsupported {
+	if d.refused != "" {
 		return
 	}
-	quality := mapping.Complete
-	for _, side := range []struct {
-		name  string
-		parts []Priced
-	}{{"as planned", planned.After}, {with, changed.After}} {
-		for _, part := range side.parts {
-			if part.Quality >= mapping.DefaultedAttribute {
-				a.Refused, a.Reason = RefusedDefaulted, fmt.Sprintf("%s is priced on a default %s: %s", part.Component, side.name, strings.Join(part.Reasons, "; "))
-				return
-			}
-			quality = max(quality, part.Quality)
-		}
-	}
-	if d.refused == "" {
-		a.Less, a.Quality = &d.less, quality
+	a.Less = &d.less
+	for _, part := range slices.Concat(planned.After, changed.After) {
+		a.Quality = max(a.Quality, part.Quality)
 	}
 }
 

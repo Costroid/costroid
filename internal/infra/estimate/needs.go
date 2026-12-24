@@ -78,7 +78,7 @@ func Needs(p *plan.Plan, mappings *mapping.Set, u *usage.File, at time.Time) ([]
 				return nil, nil, err
 			}
 			for _, part := range parts {
-				if part.Unsupported != "" {
+				if part.Unsupported != "" || part.Gone {
 					continue
 				}
 				need := Need{Provider: provider, Service: part.Service, Location: part.Location, Class: part.Class}

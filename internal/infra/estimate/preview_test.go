@@ -282,6 +282,13 @@ func TestAPreviewOfAWSNativeCostsWhatTheSamePlanDoes(t *testing.T) {
 					return pulumi.NativeName(path)
 				},
 			}
+			if was := made.r.Before; made.r.Type == "aws_launch_template" && own.before != nil {
+				for attribute, property := range map[string]string{"latest_version": "latestVersionNumber", "default_version": "defaultVersionNumber"} {
+					if number, _ := was.Get(attribute); number.State == plan.Known {
+						own.before[property] = fmt.Sprint(number.Raw)
+					}
+				}
+			}
 			if made.also != "" {
 				owner, part, isPart := strings.Cut(placed[made.r.Address], ".")
 				if !isPart {
@@ -476,9 +483,6 @@ func (w previewWriter) write(t *testing.T, p *plan.Plan, data []byte) (text []by
 			state["inputs"] = of.inputs(after, object(c["after_unknown"]), given, "", configs[keyless(address)] == nil)
 			if isNative {
 				state["inputs"] = own.after
-			}
-			if op != "replace" {
-				state["id"] = object(c["before"])["id"]
 			}
 			step["newState"] = state
 		}
@@ -775,7 +779,7 @@ var goldenPreviews = []string{"pulumi-aws-native", "pulumi-first", "pulumi-shop"
 func TestNoValueOfAPreviewIsPrinted(t *testing.T) {
 	f := newFixture(t)
 	const password = "Hunter2-Tr0ub4dor"
-	for _, name := range goldenPreviews {
+	for _, name := range append([]string{"pulumi-written"}, goldenPreviews...) {
 		sets, count := changeSets(t, name), 0
 		// plant puts the password beside what an object states, and in place of
 		// each text a price cannot read as a type, a size or a name.
@@ -799,7 +803,12 @@ func TestNoValueOfAPreviewIsPrinted(t *testing.T) {
 			}
 		}
 		for _, set := range sets {
-			set["config"].(map[string]any)["shop:password"] = password
+			config := object(set["config"])
+			if config == nil {
+				config = map[string]any{}
+			}
+			config["shop:password"] = password
+			set["config"] = config
 			set["diagnostics"] = []any{map[string]any{"message": password, "prefix": password, "urn": password, "severity": "error"}}
 			set["policyViolations"] = []any{map[string]any{"message": password}}
 			for _, step := range list(set["steps"]) {

@@ -126,7 +126,7 @@ func TestTouchedSaysWhatTheChangeDoesAboutAWaste(t *testing.T) {
 			continue
 		}
 		got := touches.Resources[0]
-		if got.Address != "aws_db_instance."+c.name || got.BillID != arnOf(c.name) || len(got.Wastes) != 1 ||
+		if got.Address != "aws_db_instance."+c.name || !slices.Equal(got.BillIDs, []string{arnOf(c.name)}) || len(got.Wastes) != 1 ||
 			got.Wastes[0].Pattern != extendedSupport || got.Wastes[0].Change != c.want {
 			t.Errorf("%s: %+v, want change %d", c.name, got, c.want)
 			continue
@@ -329,4 +329,52 @@ func TestTouchedChangesNoFigureOfThePlan(t *testing.T) {
 			t.Errorf("%s: a figure changed", dir)
 		}
 	})
+}
+
+// TestAPropertyTakenOutEndsNoCost: AWS does not say whether a property that
+// leaves a template keeps its value, so a version that leaves it is not said to
+// end the fee of the old one.
+func TestAPropertyTakenOutEndsNoCost(t *testing.T) {
+	f := newFixture(t)
+	context := func(properties string) string {
+		text, err := json.Marshal(`{"Properties":{` + properties + `}}`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(text)
+	}
+	set := func(kind, before, after string) string {
+		return fmt.Sprintf(`{"ChangeSetId": "arn:aws:cloudformation:eu-central-1:123456789012:changeSet/x/1", "ChangeSetName": "x", "StackId": "arn:aws:cloudformation:eu-central-1:123456789012:stack/web/1",
+			"StackName": "web", "Status": "CREATE_COMPLETE", "CreationTime": "2026-12-01T00:00:00+00:00", "Changes": [{"Type": "Resource", "ResourceChange": {"Action": "Modify", "LogicalResourceId": "Data", "PhysicalResourceId": "old",
+			"ResourceType": "%[1]s", "Replacement": "False", "BeforeContext": %[2]s, "AfterContext": %[3]s}}]}
+			{"TemplateBody": {"Resources": {"Data": {"Type": "%[1]s", "Properties": {%[4]s}}}}}`, kind, context(before), context(after), after)
+	}
+	const (
+		database = `"Engine":"postgres","DBInstanceClass":"db.m7g.large","AllocatedStorage":"100","StorageType":"gp3"`
+		domain   = `"DomainName":"old","ClusterConfig":{"InstanceType":"m6g.large.search","InstanceCount":2},"EBSOptions":{"EBSEnabled":true,"VolumeSize":100,"VolumeType":"gp3"}`
+	)
+	for name, c := range map[string]struct {
+		text string
+		want WasteChange
+	}{
+		"a database's version": {set("AWS::RDS::DBInstance", database+`,"EngineVersion":"11.22"`, database), WasteKept},
+		"its engine":           {set("AWS::RDS::DBInstance", database+`,"EngineVersion":"11.22"`, `"EngineVersion":"11.22"`+strings.TrimPrefix(database, `"Engine":"postgres"`)), WasteKept},
+		"a cluster's version":  {set("AWS::EKS::Cluster", `"Version":"1.32"`, ``), WasteKept},
+		"a fee with no price":  {set("AWS::OpenSearchService::Domain", domain+`,"EngineVersion":"Elasticsearch_7.4"`, domain), WasteKept},
+		"a version that moves": {set("AWS::RDS::DBInstance", database+`,"EngineVersion":"11.22"`, database+`,"EngineVersion":"16.6"`), WasteEnded},
+	} {
+		t.Run(name, func(t *testing.T) {
+			p, err := plan.Parse([]byte(c.text))
+			if err != nil {
+				t.Fatal(err)
+			}
+			touches := touchedOf(t, f, p, 200)
+			if len(touches.Resources) != 1 || len(touches.Resources[0].Wastes) != 1 || touches.Resources[0].Wastes[0].Change != c.want {
+				t.Fatalf("%+v, want change %d", touches, c.want)
+			}
+			if again := touches.Resources[0].Wastes[0].Repriced; again.Setting != "" || (again.Reason != "") != (c.want == WasteKept) {
+				t.Errorf("a remedy is offered, or nothing says why none is: %+v", again)
+			}
+		})
+	}
 }

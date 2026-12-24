@@ -432,6 +432,31 @@
       }
     },
     {
+      "id": "compare-commits",
+      "host": "github",
+      "base": "api",
+      "method": "GET",
+      "path": "/repos/{owner}/{repo}/compare/{basehead}",
+      "access": "read",
+      "permissions": {
+        "contents": "read"
+      },
+      "what": "how far one commit is ahead of another",
+      "why": "Refuses a check on the branch an issue's run made when the default branch holds its head.",
+      "by": [
+        "scm.GitHub.Holds"
+      ],
+      "commands": [
+        "costroid report"
+      ],
+      "source": {
+        "kind": "page",
+        "url": "https://docs.github.com/en/rest/commits/commits#compare-two-commits",
+        "read": "2026-12-23",
+        "says": "The fine-grained token must have the following permission set: \"Contents\" repository permissions (read) This endpoint can be used without authentication or the aforementioned permissions if only public resources are requested."
+      }
+    },
+    {
       "id": "list-branches-at",
       "host": "github",
       "base": "api",
@@ -447,6 +472,7 @@
         "scm.GitHub.BranchesAt"
       ],
       "commands": [
+        "costroid report",
         "costroid follow-up"
       ],
       "source": {
@@ -523,8 +549,8 @@
       "permissions": {
         "metadata": "read"
       },
-      "what": "an approver's role",
-      "why": "Reads whether the person who approved holds a write role, the only role whose approval counts.",
+      "what": "a person's role",
+      "why": "Reads whether the person who approved, or whose comment started a run, holds a write role, the only role that counts.",
       "by": [
         "scm.GitHub.CanWrite"
       ],
@@ -1738,6 +1764,8 @@
           "calls": [
             "list-commits",
             "get-branch-head",
+            "compare-commits",
+            "list-branches-at",
             "read-file"
           ],
           "steps": []
@@ -1819,6 +1847,8 @@
           "calls": [
             "list-commits",
             "get-branch-head",
+            "compare-commits",
+            "list-branches-at",
             "read-file"
           ],
           "steps": []
@@ -1901,6 +1931,8 @@
           "calls": [
             "list-commits",
             "get-branch-head",
+            "compare-commits",
+            "list-branches-at",
             "read-file"
           ],
           "steps": []
@@ -1982,6 +2014,8 @@
           "calls": [
             "list-commits",
             "get-branch-head",
+            "compare-commits",
+            "list-branches-at",
             "read-file"
           ],
           "steps": []
@@ -2063,6 +2097,8 @@
           "calls": [
             "list-commits",
             "get-branch-head",
+            "compare-commits",
+            "list-branches-at",
             "read-file"
           ],
           "steps": []
@@ -2144,6 +2180,8 @@
           "calls": [
             "list-commits",
             "get-branch-head",
+            "compare-commits",
+            "list-branches-at",
             "read-file"
           ],
           "steps": []
@@ -2226,6 +2264,8 @@
           "calls": [
             "list-commits",
             "get-branch-head",
+            "compare-commits",
+            "list-branches-at",
             "read-file"
           ],
           "steps": []
@@ -2307,6 +2347,8 @@
           "calls": [
             "list-commits",
             "get-branch-head",
+            "compare-commits",
+            "list-branches-at",
             "read-file"
           ],
           "steps": []
@@ -2388,6 +2430,8 @@
           "calls": [
             "list-commits",
             "get-branch-head",
+            "compare-commits",
+            "list-branches-at",
             "read-file"
           ],
           "steps": []
@@ -2469,6 +2513,8 @@
           "calls": [
             "list-commits",
             "get-branch-head",
+            "compare-commits",
+            "list-branches-at",
             "read-file"
           ],
           "steps": []
@@ -2778,6 +2824,8 @@
           "calls": [
             "list-commits",
             "get-branch-head",
+            "compare-commits",
+            "list-branches-at",
             "read-file"
           ],
           "steps": []
@@ -2860,6 +2908,8 @@
           "calls": [
             "list-commits",
             "get-branch-head",
+            "compare-commits",
+            "list-branches-at",
             "read-file"
           ],
           "steps": []
@@ -2942,6 +2992,8 @@
           "calls": [
             "list-commits",
             "get-branch-head",
+            "compare-commits",
+            "list-branches-at",
             "read-file"
           ],
           "steps": []
@@ -3053,6 +3105,8 @@
           "calls": [
             "list-commits",
             "get-branch-head",
+            "compare-commits",
+            "list-branches-at",
             "read-file"
           ],
           "steps": []

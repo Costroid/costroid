@@ -97,7 +97,16 @@ own workflow. Merge the patch, and the next pull request shows one.
 -- stdout --
 --- a/.github/workflows/review.yml
 +++ b/.github/workflows/review.yml
-@@ -23,3 +23,32 @@
+@@ -15,6 +15,8 @@
+       contents: read
+       pull-requests: read
+       issues: read
++    outputs:
++      agent-branch: ${{ steps.claude.outputs.branch_name }}
+     steps:
+       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+         with:
+@@ -23,3 +25,33 @@
          with:
            claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
            github_token: ${{ github.token }}
@@ -116,7 +125,7 @@ own workflow. Merge the patch, and the next pull request shows one.
 +
 +  report:
 +    needs: claude
-+    if: always() && github.event_name == 'pull_request'
++    if: always() && (github.event_name == 'pull_request' || needs.claude.result != 'skipped' && (github.event.issue.pull_request || needs.claude.outputs.agent-branch || startsWith(github.event_name, 'pull_request_review')))
 +    runs-on: ubuntu-24.04
 +    timeout-minutes: 5
 +    permissions:
@@ -130,18 +139,25 @@ own workflow. Merge the patch, and the next pull request shows one.
 +          post-review: "true"
 +          budget-usd: "5"
 +          agent-result: ${{ needs.claude.result }}
++          agent-branch: ${{ needs.claude.outputs.agent-branch }}
 -- stderr --
 costroid: printed a patch for .github/workflows/review.yml, and wrote nothing
 Apply it from the repository's root with git apply. Your job keeps the
 permissions it has, and the read step asks for nothing more. The report job
-holds checks: write and pull-requests: write, runs on pull requests alone, and
-runs nothing the pull request wrote. https://docs.costroid.com/existing-workflow
-says more. The patch adds --max-budget-usd 5 to the claude_args of the
-claude-code-action step, so Claude Code stops a run once its own estimate passes
-USD 5.00, and gives the read step and the report job that cap. To change the
-cap, change it in claude_args, in claude-args and in both budget-usd inputs.
+holds checks: write and pull-requests: write, runs on pull requests and on the
+branch Claude makes for an issue, and runs nothing the pull request wrote.
+https://docs.costroid.com/existing-workflow says more. The patch adds
+--max-budget-usd 5 to the claude_args of the claude-code-action step, so Claude
+Code stops a run once its own estimate passes USD 5.00, and gives the read step
+and the report job that cap. To change the cap, change it in claude_args, in
+claude-args and in both budget-usd inputs.
 Figures will read List-equivalent, not billed: a subscription sends no bill for
 its tokens.
+
+A run that an issue starts, or a comment on one, has no pull request yet. The
+report job puts its check on the branch Claude makes, so the pull request you
+open from that branch has it already. An issue starts the workflow as the
+default branch has it, so merge the patch first.
 == the platform: exit 0
 -- stdout --
 --- a/.github/workflows/review.yml

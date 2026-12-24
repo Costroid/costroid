@@ -54,6 +54,9 @@ const customResource = "AWS::CloudFormation::CustomResource"
 type CloudFormation struct {
 	// Type is the CloudFormation type, as AWS::EC2::EIP.
 	Type string
+	// Construct is the path of the construct that makes the resource, which
+	// the CDK writes into the template, empty when no template states one.
+	Construct string
 	Body
 }
 
@@ -185,6 +188,13 @@ type stackChange struct {
 	ChangeSetID  string `json:"ChangeSetId"`
 	Before       string `json:"BeforeContext"`
 	After        string `json:"AfterContext"`
+	Details      []struct {
+		Target struct {
+			Name string `json:"Name"`
+			Path string `json:"Path"`
+		} `json:"Target"`
+		Source string `json:"ChangeSource"`
+	} `json:"Details"`
 }
 
 // ofCloudFormation says a file is what the AWS CLI writes of a change set, or
@@ -281,11 +291,15 @@ func parseChangeSets(data []byte) (*Plan, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := stacks{plan: newPlan(), types: types, sets: sets}
+	arns, err := arnForms()
+	if err != nil {
+		return nil, err
+	}
+	s := stacks{plan: newPlan(), types: types, arns: arns, sets: sets}
 	if err := s.read(); err != nil {
 		return nil, err
 	}
-	stood := stacks{plan: s.plan.earlier(), types: types, sets: sets, before: true, change: map[*Resource][2]Object{}, unproven: map[*Resource]map[string]bool{}}
+	stood := stacks{plan: s.plan.earlier(), types: types, arns: arns, sets: sets, before: true, change: map[*Resource][2]Object{}, unproven: map[*Resource]map[string]bool{}}
 	for _, set := range sets {
 		set.stays = nil
 		for name := range set.listed {
@@ -380,6 +394,7 @@ func (c *changeSet) home() string {
 // stacks reads change sets into a plan.
 type stacks struct {
 	plan  *Plan
+	arns  map[string]arnForm
 	types map[string]azapiType
 	sets  []*changeSet
 	// physical are the resources by their physical ids, which name one that
@@ -702,9 +717,14 @@ func nestedUntold(of stackChange, byID map[string]*changeSet) string {
 	return ""
 }
 
+// constructPath is the key of a resource's Metadata under which the CDK writes
+// the path of the construct that makes it.
+const constructPath = "aws:cdk:path"
+
 // make makes the resource of a change, and those Terraform makes of its parts.
 func (s *stacks) make(set *changeSet, of stackChange, address string, actions []string, before, after context, notes []Part) []*Resource {
-	stated := &CloudFormation{Type: of.Type, Body: Body{at: map[string]string{}, Notes: notes}}
+	construct, _ := member(member(member(set.template["Resources"], of.LogicalID), "Metadata"), constructPath).(string)
+	stated := &CloudFormation{Type: of.Type, Construct: construct, Body: Body{at: map[string]string{}, Notes: notes}}
 	r := &Resource{Address: address, Type: of.Type, Provider: AWSCloudFormation, Actions: actions, CloudFormation: stated}
 	if strings.HasPrefix(of.Type, "Custom::") {
 		r.Type = customResource
@@ -763,6 +783,10 @@ func (s *stacks) translate(r *Resource, t azapiType, set *changeSet, of stackCha
 		made := newSides()
 		if of.PhysicalID != "" && path == propertiesOf {
 			made.put("id", Value{State: Known, Raw: of.PhysicalID})
+			// A resource that replaces this one gets an ARN of its own.
+			if arn := s.arns[strings.ToLower(of.Type)].of(of.PhysicalID, set.home()); arn != "" && !(last && slices.Contains(r.Actions, "create")) {
+				made.put("arn", Value{State: Known, Raw: arn})
+			}
 		}
 		note := func(name, at string, v Value) {
 			stated.at[name] = at
@@ -802,7 +826,55 @@ func (s *stacks) translate(r *Resource, t azapiType, set *changeSet, of stackCha
 		if !r.Creates() && was != r.Type && stated.UntoldAfter == "" && stated.UntoldBefore == "" {
 			stated.UntoldBefore = otherKind
 		}
+		if out := takenOut(before.value, after.value, after.unknown); out != nil && !after.made {
+			before.value, before.unknown = out, nil
+			made := newSides()
+			made.alone = true
+			made.fill(before, path, t.Settings, func(string, string, Value) {})
+			r.After.out = made.value
+		}
 	}
+}
+
+// takenOut is the part of was that a change leaves out, nil for none. now and
+// unknown are what stands in its place. The items of a list whose length
+// changes are not told from each other, so none of them counts.
+func takenOut(was, now, unknown any) any {
+	switch {
+	case unknown == true || was == nil:
+		return nil
+	case now == nil && unknown == nil:
+		return was
+	}
+	switch was := was.(type) {
+	case map[string]any:
+		if _, isMap := now.(map[string]any); !isMap {
+			return nil
+		}
+		out := map[string]any{}
+		for name, value := range was {
+			if left := takenOut(value, member(now, name), member(unknown, name)); left != nil {
+				out[name] = left
+			}
+		}
+		if len(out) > 0 {
+			return out
+		}
+	case []any:
+		list, _ := now.([]any)
+		if len(list) != len(was) {
+			return nil
+		}
+		out, some := make([]any, len(was)), false
+		for n, value := range was {
+			out[n] = takenOut(value, list[n], descend(unknown, step{index: n}))
+			some = some || out[n] != nil
+		}
+		if some {
+			return out
+		}
+	}
+	return nil
 }
 
 // inProperties names the place of a property in a reason by the path of the
@@ -864,7 +936,7 @@ func (s *stacks) parts(owner *Resource, t azapiType, property string, set *chang
 		case !isThere:
 			r.Actions = []string{"delete"}
 		}
-		r.CloudFormation = &CloudFormation{Type: of.Type, Body: Body{at: map[string]string{}}}
+		r.CloudFormation = &CloudFormation{Type: of.Type, Construct: owner.CloudFormation.Construct, Body: Body{at: map[string]string{}}}
 		s.translate(r, t, set, of, sides[0], sides[1], propertiesOf+"."+path)
 		if !r.Deletes() && sides[1].unknown == true {
 			r.CloudFormation.UntoldAfter = path + " is not known until the apply, and the price depends on it"
@@ -912,6 +984,9 @@ func (s *stacks) refer() {
 	// A resource that stays as it is may refer to another, so the links grow.
 	for n := 0; n < len(s.links); n++ {
 		l := s.links[n]
+		if version := s.movingVersion(l); version != "" {
+			l.of.After, _ = l.of.After.With(l.name, version)
+		}
 		at := l.of.configAddress
 		if p.set[at] == nil {
 			p.set[at], p.references[at], p.blocks[at] = map[string]bool{}, map[string][]string{}, map[string][][]string{}
@@ -928,6 +1003,47 @@ func (s *stacks) refer() {
 			p.blocks[at][key] = append(p.blocks[at][key], refs)
 		}
 	}
+}
+
+// movingVersion answers $Latest or $Default for the version of a launch template
+// that the template of the stack takes from the launch template itself. A change
+// set states its number alone, and of a launch template no number. It is empty
+// for any other attribute, and for the version from before a change that edits
+// it in the template.
+func (s *stacks) movingVersion(l link) string {
+	if !strings.HasSuffix(l.name, "].version") || !strings.Contains(l.name, "launch_template") || l.set.template == nil {
+		return ""
+	}
+	if s.before && l.set.edits(l.logical, l.path) {
+		return ""
+	}
+	of, _ := member(l.set.template["Resources"], l.logical).(map[string]any)
+	found := finder{stacks: s, seen: map[string]bool{}}
+	found.at(l.set, of, strings.Split(l.path, "."))
+	if len(found.attributes) != 1 {
+		return ""
+	}
+	return map[string]string{"LatestVersionNumber": latestVersion, "DefaultVersionNumber": defaultVersion}[found.attributes[0]]
+}
+
+// edits says the change writes another value or function for the property at path
+// of a resource into the template, as it does not where only what a function
+// gives is new.
+func (c *changeSet) edits(logical, path string) bool {
+	at := "/" + strings.NewReplacer(".", "/", "[", "/", "]", "").Replace(path)
+	top, _, _ := strings.Cut(strings.TrimPrefix(at, "/"+propertiesOf+"/"), "/")
+	for _, change := range c.Changes {
+		if change.Change == nil || change.Change.LogicalID != logical {
+			continue
+		}
+		for _, detail := range change.Change.Details {
+			of := detail.Target
+			if detail.Source == "DirectModification" && (of.Path == "" && of.Name == top || of.Path != "" && strings.HasPrefix(at+"/", of.Path+"/")) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // byPhysical answers the resources whose physical id an attribute has.
@@ -1224,6 +1340,8 @@ type finder struct {
 	// chosen says the part being read is one that a condition chooses.
 	maybe  []*Resource
 	chosen bool
+	// attributes are those the part takes of the resources, one for each time.
+	attributes []string
 	// seen are the parameters, outputs and resources followed already.
 	seen map[string]bool
 }
@@ -1325,6 +1443,9 @@ func (f *finder) name(c *changeSet, name, attribute string, depth int) {
 			f.collect(child, member(member(child.template["Outputs"], output), "Value"), depth+1)
 		}
 		return
+	}
+	if member(c.template["Resources"], name) != nil {
+		f.attributes = append(f.attributes, attribute)
 	}
 	if r := c.listed[name]; r != nil {
 		f.resources = append(f.resources, r)

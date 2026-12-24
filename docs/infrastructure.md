@@ -89,7 +89,7 @@ aws_nat_gateway.main  other data transfer                                       
 
 USD 135.102 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 0b1de62dcc2918d0.
 6 parts are left out, and no figure here holds their cost: stderr names each.
-QUALITY complete: the plan states every value; defaulted_attribute: the plan does not know a value until apply, so a stated default stands in.
+QUALITY complete: the plan states every value; defaulted_attribute: the plan does not know a value until apply, or the change takes it out, so a stated default stands in.
 4 parts wait for a value the plan does not hold: costroid infra usage --plan plan.json writes a usage file with a line for each.
 ```
 
@@ -241,6 +241,14 @@ Then start it once by hand from the Actions tab, for the first file.
 Plan against the state of what already runs, and the plan holds both sides. The line under the table then states the month before the change and after it, and the pull request's comment states the difference. [`policy.infrastructure_increase`](#hold-what-a-change-adds) holds that difference to an amount.
 
 The month before the change is the month of what stood then. An Auto Scaling group takes its price from its launch template, and an ECS service from its task definition. Before the change, each is priced from the one it used then, as it was then, also when the change edits or deletes it.
+
+The month after the change is the month of what is used then, which can be the old version:
+
+- A group that names version `1` of its launch template stays on it when the template changes. So does one that names no version, or `$Default`, until `update_default_version` or `default_version` moves the default. The group costs the same before and after.
+- A group on `$Latest`, or on the template's `latest_version`, follows the change.
+- A service that ignores changes to its `task_definition` stays on the old revision, which its ARN in the state names.
+
+A plan states the newest version, and the one before it where the change makes a new one. A resource on any other version is named and has no figure.
 
 The configuration in a plan is the one after the change. What a resource used before is read from the ids, the ARNs and the names in the state. Where they do not tell, the part has no price before the change. The comment then names it among [those the increase leaves out](#hold-what-a-change-adds).
 
@@ -399,7 +407,9 @@ A resource is called by its stack and its logical ID, as `shop/Web`, one of a ne
 
 - **A change set lists the resources that change.** The month's cost is theirs. The estimate leaves out what stays as it is, and says so on standard error, in its total and in the comment. A budget for the month can fail on such an estimate and [never pass on it](#the-policy). A new stack changes in every resource, so its estimate is whole.
 - **A resource that changes can take its price from one that stays.** An ECS service costs what its task definition asks for, an Auto Scaling group what its launch template does, and an Aurora instance has another price in an I/O-Optimized cluster. Costroid reads the one that stays from the template after the change set, with the stack's parameters, and adds it to no figure. Without the template, or where a condition or another function sets the value, the part it decides is named or takes a stated default.
+- **A change set states no version numbers of a launch template.** A group follows the change when its template takes the version with `!GetAtt Template.LatestVersionNumber`. With a number, or with the default version, the change set does not tell what that version holds, so the group is named and has no figure.
 - **A value only the deployment knows**, such as an instance type from the Parameter Store, is named. It never counts as zero.
+- **A property you take out of the template.** AWS does not say whether the resource keeps the value it had. The month after the change has the default, and its quality is `defaulted_attribute`, with the property in the reason: `the change takes out Properties.Iops, so a default stands in for it`. To be sure of the figure, state the value you want.
 - **A nested stack** has a change set of its own. Describe it too and write it to the same file. One that is not in the file is named.
 - **Several stacks** go in one file, one after the other. One that has no change beside others that do is left out.
 - **A change set that holds no change** has nothing to price. The command says so and exits 0.
@@ -503,6 +513,7 @@ A resource is called by its type and its name, as `aws:ec2:Instance::web`. The c
 
 - **A value only the update knows** is named. It never counts as zero.
 - **The region** comes from the resource, then from its provider, then from the configuration of the stack, as `aws:region`.
+- **A property you take out of the program** can stay in the cloud. The `aws`, `azure` and `gcp` providers keep a value that the cloud also fills in, such as the IOPS of a gp3 volume, and the preview does not mention it. Costroid reads it from the state, so both months have it. With `aws-native` and `azure-native` the change takes the property away, and the month after it has the default. Azure [resets such a property to its default](https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/deployment-modes). AWS does not say what it does, so with `aws-native` the quality is `defaulted_attribute`, and the reason names the property.
 - **A component** has no cost of its own. The resources in it do.
 - **A resource with `protect`** is priced as any other.
 - **Several stacks** go in one file, one preview after the other.
@@ -586,10 +597,11 @@ A plan can hold only resources that have no charge of their own, such as roles, 
 
 ### A plan made of modules
 
-A module is priced as if its resources stood in your own files. Three things need a word.
+A module is priced as if its resources stood in your own files. Four things need a word.
 
 - **An argument you leave out.** A module hands it to the provider as null, and the plan then says that the value is not known until apply, the same as for a value that a resource makes. The estimate follows the argument through each module call. When everything it is made of is stated in the plan and part of it is null, the argument was left out, and its documented default counts, as an x86 function and a Standard log group do. A local value, a data source, a resource or a function that waits for the apply on the way keeps it not known, and the part is named and not priced. The plan names no functions, so an expression that joins a variable left at null with `timestamp()` or `uuid()` reads as left out.
 - **What another module gives.** `module.vpc.private_subnets` is followed to the subnets that module makes, through modules in modules too, so an interface endpoint counts their zones. Of `module.vpc.private_subnets[0]` it counts the one. When `each.value` may name more subnets than the plan tells, the endpoint is priced for those it tells, at `defaulted_attribute`, and the row says so.
+- **A block that `dynamic` makes.** A plan file leaves it out of the configuration and states what comes of it with the resource. The estimate reads it there: the volumes of a server, the indexes of a table or the rules of a web ACL. A volume, an index, a rule, a replica or a node pool that another resource of the plan makes is priced on that resource alone. When `for_each` waits for the apply, the plan does not say how many blocks there will be. The part is then named and not priced, where the plan tells that there is one. It does not for a block that the provider also fills in by itself, such as the volumes of a new server or the indexes of a new table: that plan reads the same as one with no such block, and the estimate names nothing.
 - **A launch template named inside a module.** A plan file holds no local values and no dynamic blocks, and the common Auto Scaling and EKS modules name their launch template through one or both. When the group's own module makes exactly one template, the group is priced from it at `defaulted_attribute`, and the row names the template. With two or more in the module, or none, the group is named and not priced. Once the template exists, the plan states its id, and the group is priced from the template with that id.
 
 ### What it prices
@@ -969,7 +981,7 @@ A NAT gateway and a load balancer name subnets, not a zone. `location_of_subnets
 
 A gateway load balancer is billed its hourly price once for each Availability Zone it is in, as AWS's pricing page counts it. `zones_of_subnets("subnets", "subnet_mapping[].subnet_id")` counts the zones of the subnets the plan places, two subnets in one zone counting once, and is 0 when the plan cannot place one. The mapping then reads `availability_zones` from the usage file, and leaves the hours out with their unit price when no one gives it.
 
-An Auto Scaling group states how many instances run, and its launch template what each one is. The mapping reads the template with `ref_attr("launch_template[].id", "aws_launch_template", "instance_type")`. A group may also name its template by its name, or inside a mixed instances policy, so the mapping lists each of those paths with ` or ` between them, and the estimate follows the one the plan resolves. A template picked with `aws_launch_template.web[each.key].id` or `[count.index]` is read as the one with the group's own key. The plan says that the expression reads the key, and not what it makes of it, so the parts read this way are at `defaulted_attribute`, with a reason such as `launch_template[].id is read as aws_launch_template.web["api"], which has the same key`. One picked any other way, as with `each.value`, is read as [a module's only template](#a-plan-made-of-modules) or not at all. A group whose template is not in the plan is not priced: its instance type is not known, and none is assumed. The group's `vpc_zone_identifier` places it, so a group on subnets in Istanbul is priced there.
+An Auto Scaling group states how many instances run, and its launch template what each one is. The mapping reads the template with `ref_attr("launch_template[].id", "aws_launch_template", "instance_type")`. A group may also name its template by its name, or inside a mixed instances policy, so the mapping lists each of those paths with ` or ` between them, and the estimate follows the one the plan resolves. A template picked with `aws_launch_template.web[each.key].id` or `[count.index]` is read as the one with the group's own key. The plan says that the expression reads the key, and not what it makes of it, so the parts read this way are at `defaulted_attribute`, with a reason such as `launch_template[].id is read as aws_launch_template.web["api"], which has the same key`. One picked any other way, as with `each.value`, is read as [a module's only template](#a-plan-made-of-modules) or not at all. A group whose template is not in the plan is not priced: its instance type is not known, and none is assumed. The same holds for one on a [version that the plan does not state](#what-a-change-adds). The group's `vpc_zone_identifier` places it, so a group on subnets in Istanbul is priced there.
 
 An EKS cluster's extended support depends on the month as well as the plan. The mapping holds a table of the day each Kubernetes version's standard and extended support ends, copied from AWS's Kubernetes versions page with the day it was read. AWS bills extended support for each cluster hour from the start of the day standard support ends, in UTC, so `month_hours_from()` counts the hours of the month priced from that moment: a cluster on 1.34, whose standard support ends on 2 December 2026, pays 720 hours of extended support in December, and all 744 in January. In the month extended support ends, the hours after it are named and not priced, as AWS then upgrades the cluster. `at()` is the moment `--at` names. A weekly job of the repository fails when the newest version of the table leaves standard support within 10 months, as a newer one is then out.
 
@@ -1263,8 +1275,8 @@ A new `aws_instance` takes from its launch template what it does not state itsel
 Some of it a plan does not hold:
 
 - **The root volume of the AMI.** A template that maps neither `/dev/sda1` nor `/dev/xvda` leaves the root volume to the AMI, and the plan states neither its type nor its size. It is named as left out, for an Auto Scaling group and a node group too.
-- **An older version of the template.** A plan states the newest version. An instance that names another, or runs the default version where that is not the newest, has its type and volumes left out. State `version = aws_launch_template.web.latest_version` to run the newest one.
-- **A template outside the plan.** The instance's type and volumes are left out. State them on the instance to price them.
+- **An older version of the template.** A plan states the newest version, and the one before it when the change makes a new one. An instance that names any other, or runs a default version that is neither, has its type and volumes left out. State `version = aws_launch_template.web.latest_version` to run the newest one.
+- **A template outside the plan.** The instance's type and volumes are left out. State them on the instance to price them. Whether the template asks for the Spot market or for detailed monitoring is not known either, so the instance is priced On-Demand, and the estimate says so.
 
 An instance that already runs is priced by what the plan holds of it, because a new version of its template does not change it.
 
@@ -1559,6 +1571,17 @@ No comment on a pull request shows the id.
 | `azurerm_app_configuration`, `azurerm_application_gateway`, `azurerm_container_group`, `azurerm_container_registry`, `azurerm_dns_zone`, `azurerm_express_route_circuit`, `azurerm_fabric_capacity`, `azurerm_key_vault`, `azurerm_kubernetes_cluster`, `azurerm_lb`, `azurerm_linux_virtual_machine`, `azurerm_linux_virtual_machine_scale_set`, `azurerm_log_analytics_workspace`, `azurerm_logic_app_workflow`, `azurerm_managed_disk`, `azurerm_monitor_action_group`, `azurerm_mssql_database`, `azurerm_mssql_elasticpool`, `azurerm_mysql_flexible_server`, `azurerm_orchestrated_virtual_machine_scale_set`, `azurerm_private_dns_zone`, `azurerm_private_endpoint`, `azurerm_public_ip`, `azurerm_service_plan`, `azurerm_servicebus_namespace`, `azurerm_storage_account`, `azurerm_storage_sync`, `azurerm_synapse_spark_pool`, `azurerm_synapse_workspace`, `azurerm_virtual_machine`, `azurerm_virtual_machine_scale_set`, `azurerm_virtual_network_gateway`, `azurerm_windows_virtual_machine`, `azurerm_windows_virtual_machine_scale_set` | The resource's id in Azure Resource Manager. A virtual machine's disk has its own |
 
 A part that the bill charges under a resource no plan states, such as a public address under its network interface, has no id. The forms are those of [FOCUS's public sample data](https://github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS-Sample-Data), whose names are masked, and the bucket's is from an AWS bill. The queries of [AWS's dashboard for Extended Support](https://github.com/aws-solutions-library-samples/cloud-intelligence-dashboards-framework/blob/f64aeb77b61ac26c3a06975a84ab41a0baaad583/dashboards/extended-support-cost-projection/extended-support-cost-projection.yaml) read a search domain, a cache group's nodes and a Multi-AZ cluster's instances from the Cost and Usage Report. Microsoft states [the id of every Azure resource](https://learn.microsoft.com/en-us/azure/cost-management-billing/automate/understand-usage-details-fields). A bill can spell an id in other letter case, so compare without regard to it.
+
+A [CloudFormation change set](#estimate-a-cloudformation-sam-or-cdk-stack) states no ARN. It states the id that the stack knows a resource by, such as a database's name, and the ARN of the stack, which holds the Region and the account. Costroid makes the resource's ARN of the three, in the form that AWS's own pages give for the type. A change set does not tell the id on the bill for these types, so nothing is asked about them:
+
+| CloudFormation type | Why |
+| ------------------- | --- |
+| `AWS::RDS::DBCluster`, `AWS::DocDB::DBCluster` | The bill names a cluster by an id that AWS makes |
+| `AWS::ElastiCache::ReplicationGroup` | The bill names each node |
+| `AWS::EC2::EIP` | The ARN holds the id of the allocation, and a stack names an address by the address |
+| `AWS::RedshiftServerless::Namespace` | The ARN holds an id that AWS makes |
+| `AWS::EC2::Snapshot`, `AWS::RDS::ClusterSnapshot` | AWS does not say what a stack names one by |
+| `AWS::WAFv2::WebACL` for CloudFront | AWS's pages show the ARN of a web ACL of a Region alone |
 
 [Costroid Platform](export.md#costroid-platform) takes the column from `integration/v0.13` on.
 
@@ -2739,7 +2762,7 @@ Then three lines tell the plans apart:
 
 The project is then `${{ matrix.directory }} ${{ matrix.environment }}`. Where one backend holds the states of all, each entry has a `workspace` too, which the job reads as `TF_WORKSPACE`. `init` takes the environment's name for it, and the step fails where the state has no workspace of that name.
 
-In a report step of your own, `costroid report --rows <directory> --agent-result none --plan-result <result>` does what `plan-result` does.
+In a report step of your own, `costroid report --rows <directory> --agent-result <result> --plan-result <result>` does what `plan-result` does. With no agent, its result is `none`.
 
 - **A plan that fails.** The others keep their figures. The comment names the directory that has none and why, and no limit counts as kept.
 - **One credential for all.** Each job signs in with the same secrets. Where each environment has a cloud account of its own, let that credential assume a role in each, in the directory's provider block.
@@ -2962,7 +2985,29 @@ On another build system, [`docs/other-build-systems.md`](other-build-systems.md)
 
 ### Beside an agent's workflow
 
-Costroid writes one check and one comment on a pull request. Where a workflow of the repository runs an agent under Costroid already, set `infrastructure-plan` in that one, as [Price a plan in the action](#price-a-plan-in-the-action) shows, and leave this recipe out. `costroid init` refuses to write a second.
+Costroid writes one check and one comment on a pull request. So where a workflow of your repository reports an agent's runs already, the plan goes into that one. The same command does it:
+
+```sh
+costroid init github --agent none > costroid.patch
+git apply costroid.patch
+```
+
+`init` finds the workflow, and prints a patch in place of a second workflow. The patch adds the `plan` job of this recipe, with your directories and what your plan needs. The agent's job stays as it is and gets no credential of your cloud. Two lines have the report wait for both jobs and read both:
+
+```yaml
+  report:
+    needs: [review, plan]
+    with:
+      agent-result: ${{ needs.review.result }}
+      plan-result: ${{ needs.plan.result }}
+```
+
+- **`infrastructure-project`** on the plan's step names the plan in the comment, and keeps its rows apart from the agent's.
+- **One of the two fails.** The other keeps its figure, and the comment says why the first has none.
+- **The pins of Costroid** in the workflow move to the release you ran `init` with. An earlier release cannot read two jobs.
+- **A run that [a comment starts](existing-workflow.md#which-events-report)** makes no plan. Its comment states the estimate that an earlier report gave the same commit, and says so. On a commit that no plan was priced for, it says that there is no estimate.
+
+Where the agent's job makes the plan itself, set `infrastructure-plan` on its run or read step, as [Price a plan in the action](#price-a-plan-in-the-action) shows. Terragrunt needs that way too, because it makes its plans in one job.
 
 In a workflow of your own, two settings make the difference. `stage: estimate` prices `infrastructure-plan`, or reads `infrastructure-file`, and keeps the rows with no agent. `agent-result: none` tells the report that the workflow runs none.
 
@@ -3393,11 +3438,26 @@ An address without an index, such as `aws_ebs_volume.data`, stands for every ins
 
 Costroid Platform finds costs in your bill that a setting can end, such as RDS Extended Support, and keeps each kind as an opportunity. When a pull request's plan changes a resource that an open opportunity names, the report can say so, on the pull request where the setting is one line away.
 
-The report has to name a resource by the id the bill writes for it. [The id on the bill](#the-id-on-the-bill) lists the types whose id Costroid knows, once an export has shown its form. That release knows no type's id, so its report asks nothing and its result says `no_resource`.
+The report has to name a resource by the id the bill writes for it. [The id on the bill](#the-id-on-the-bill) lists the types whose id Costroid knows, once an export has shown its form. Nothing is asked about a resource of another type.
+
+These are the costs Costroid knows a remedy for. Each is what a provider charges for a version past its standard support:
+
+| Opportunity | Resource types | Setting, as Terraform names it |
+| ----------- | -------------- | ------- |
+| `AWS DocumentDB Extended Support` | `aws_docdb_cluster_instance` | None of its own: the version is the cluster's |
+| `AWS EKS Extended Support` | `aws_eks_cluster` | `version` |
+| `AWS ElastiCache Extended Support` | `aws_elasticache_cluster`, `aws_elasticache_replication_group` | `engine_version` |
+| `AWS OpenSearch Extended Support` | `aws_opensearch_domain`, `aws_elasticsearch_domain` | `engine_version`, `elasticsearch_version` |
+| `AWS RDS Extended Support` | `aws_db_instance`, `aws_rds_cluster` that is a Multi-AZ cluster | `engine_version` |
+| `AWS RDS Extended Support` of Aurora | `aws_rds_cluster_instance` | None of its own: the version is the cluster's |
+| `Azure MySQL Extended Support` | `azurerm_mysql_flexible_server` | `version` |
+| `Azure PostgreSQL Extended Support` | `azurerm_postgresql_flexible_server` | `version` |
+
+An instance of Aurora or DocumentDB pays for its cluster's version. A pull request that upgrades the cluster ends the cost of its instances, and the comment names them, also where the plan leaves them as they are. The fees of Cloud SQL and GKE are [in the estimate](#what-it-prices), and no opportunity is matched to them yet, because Costroid does not know the ids Google's bill writes for them.
 
 It takes three steps:
 
-1. The step that runs `costroid infra estimate --out` leaves a second note beside the rows, `costroid-rows.opportunities.json` beside `costroid-rows.jsonl`. It names each resource the plan changes, its id on the bill, and whether the change keeps, ends or never had the cost. Of a resource that has a [cheaper setting](#cheaper-settings) it also holds the value that setting has after the change. It names at most 200, and counts the rest, and the report asks about at most 200 of all the plans together. A resource the plan creates has no id on the bill yet, and one the plan leaves as it is is not named: both are counted.
+1. The step that runs `costroid infra estimate --out` leaves a second note beside the rows, `costroid-rows.opportunities.json` beside `costroid-rows.jsonl`. It names each resource the plan changes, its id on the bill, and whether the change keeps, ends or never had the cost. Of a resource that has a [cheaper setting](#cheaper-settings) it also holds the value that setting has after the change. The bill can charge a resource under several ids, as a cache group under its nodes. The note holds at most 200 ids and counts the resources past them, and the report asks about at most 200 ids of all the plans together. A resource the plan creates has no id on the bill yet, and one the plan leaves as it is, with the same cost, is not named: both are counted.
 2. The report job sends those ids, and nothing else, to `POST /opportunity-matches` of `integration/v0.18`, or of [`integration/v0.11`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.11) where the platform speaks no later one. The platform answers with the opportunities that name them, and with no amount. The agent's job never holds the token.
 3. The comment says what the change does.
 
@@ -3407,7 +3467,15 @@ When the change keeps the cost, the comment names the setting that ends it and w
 `module.db.aws_db_instance.orders` is named by the opportunity `AWS RDS Extended Support (USD)` on Costroid Platform, and this change leaves it in Extended Support. Setting `engine_version` to `15` would cost USD 297.60 a month less at list price (estimated for 2026-12, prices of 2026-12-15). Standard support for `15` ends on 2028-02-29.
 ```
 
-The figure is Costroid's own estimate. It prices the planned resource twice from the same bundle, with that one setting changed, and states the difference. It is a list price, never a verified saving, and it is in no total. Where a part has no price, or rests on a value the plan does not state, the comment names the setting and gives no figure. Costroid checks the price of a setting, not whether your database or your application can take it: a new major version of an engine is a migration to plan and test.
+The figure is Costroid's own estimate. It prices the planned resource twice from the same bundle, with that one setting changed, and states the difference. It is a list price, never a verified saving, and it is in no total. Where a part is priced on a default, because the plan does not state a value, the comment says so beside the figure. Where a part has no price, it names the setting and gives no figure. Costroid checks the price of a setting, not whether your database or your application can take it: a new major version of an engine is a migration to plan and test.
+
+The setting has the name that the file you write gives it: `engine_version` in Terraform, `Properties.EngineVersion` in a CloudFormation template and `engineVersion` in a Pulumi program. The CDK writes into its template which construct makes each resource, and the comment names it beside the resource, so you know where in the program the setting is:
+
+```markdown
+`shop/OrdersA9B65338` (construct `Shop/Orders/Resource`) is named by the opportunity `AWS RDS Extended Support (USD)` on Costroid Platform, and this change leaves it in Extended Support. Setting `Properties.EngineVersion` to `15` would cost USD 297.60 a month less at list price (estimated for 2026-12, prices of 2026-12-15). Standard support for `15` ends on 2028-02-29.
+```
+
+The [cheaper settings](#cheaper-settings) name the construct too. The estimate reads it from the template that `aws cloudformation get-template` gives, so write that beside the change set, as [the commands above](#estimate-a-cloudformation-sam-or-cdk-stack) do.
 
 When the change ends the cost, the comment says so. After the merge, [`costroid merged`](export.md#the-opportunities-a-pull-request-names) reads the comment and sends the opportunity's id with the merge fact, and the platform measures the saving from there. Nobody writes anything. On GitLab the comment gives a line to add to the merge request's description before the merge, because a job's own token there cannot read notes.
 

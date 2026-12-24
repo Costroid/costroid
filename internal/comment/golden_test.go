@@ -529,6 +529,8 @@ func goldenStates(t *testing.T) map[string]Input {
 	maps.Copy(states, cheaperStates(t))
 	maps.Copy(states, avoidableStates(t))
 	maps.Copy(states, pastMostStates(t))
+	maps.Copy(states, earlierStates(t))
+	maps.Copy(states, stackStates(t))
 	maps.Copy(states, projectStates(t))
 
 	for name, input := range opportunityStates(t, neutral) {
@@ -677,7 +679,8 @@ func (r rendered) files() map[string]string {
 // plain text inside the status limit and opens the comment and the job
 // summary, the comment says once, in the open, what Costroid is and links the
 // page on how the check decides, a check that fails names the next step in
-// one sentence with the one link that stands above the heading, each text
+// one sentence with the one link that stands above the heading beside the one to
+// an earlier report whose failure it keeps, each text
 // GitHub takes stays inside its limit, no output holds a line break, and a
 // withheld comment or summary holds no amount after a currency code.
 func goldenProblems(input Input, r rendered) []string {
@@ -701,7 +704,7 @@ func goldenProblems(input Input, r rendered) []string {
 		problems = append(problems, "the comment does not say once, in the open, what Costroid is and where the check's rule is explained")
 	}
 	if input.Conclusion() == policy.Failure {
-		if step, links := nextStepOf(r.comment); !oneSentence(step) || links != 1 || strings.Count(step, "](") != 1 {
+		if step, links := nextStepOf(r.comment); !oneSentence(step) || links != 1+strings.Count(input.earlierFailure(), "](") || strings.Count(step, "](") != 1 {
 			problems = append(problems, fmt.Sprintf("the check fails, and the comment's next step is not one sentence with the one link above the heading: %q, %d links", step, links))
 		}
 	}

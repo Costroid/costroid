@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -30,6 +31,16 @@ type Pulumi struct {
 	// secrets are the properties the preview states as a secret, by their
 	// paths.
 	secrets []string
+	// after are the properties the program states, and marks of those that
+	// the update tells.
+	after Object
+}
+
+// states says the program states a value for the attribute at path, known or
+// not. The provider fills in what it leaves out.
+func (p *Pulumi) states(path string) bool {
+	values, later := valuesAt(p.after.value, p.after.unknown, strings.Split(p.Property(path), "."))
+	return later || len(values) > 0
 }
 
 // previewDigest is the part of what pulumi preview --json writes that this
@@ -56,6 +67,7 @@ type previewStep struct {
 type previewState struct {
 	Type           string              `json:"type"`
 	ID             string              `json:"id"`
+	ImportID       string              `json:"importID"`
 	Custom         bool                `json:"custom"`
 	Delete         bool                `json:"delete"`
 	RetainOnDelete bool                `json:"retainOnDelete"`
@@ -389,6 +401,13 @@ func (r *previews) stood(step previewStep) error {
 func (r *previews) make(step previewStep, actions []string, before, after *previewState, notes ...Part) error {
 	name, _ := readURN(step.URN)
 	state := *cmp.Or(after, before, &previewState{})
+	if before != nil && slices.Contains(actions, "update") {
+		// Pulumi gives the state after an update its id with the update.
+		state.ID = cmp.Or(state.ID, before.ID)
+	}
+	if step.Op == previewImport {
+		state.ID = cmp.Or(state.ID, state.ImportID)
+	}
 	one := &previewed{name: name, state: state, existing: step.Op == previewRead, step: r.step}
 	one.pulumi = &Pulumi{Type: pulumi.Short(name.kind()), Body: Body{at: map[string]string{}, Notes: notes}}
 	made := &Resource{Actions: actions, Type: one.pulumi.Type, Pulumi: one.pulumi}
@@ -442,6 +461,7 @@ func (r *previews) make(step previewStep, actions []string, before, after *previ
 		}
 		one.after = one.before
 	}
+	one.pulumi.after = one.after
 	switch {
 	case !one.native:
 		one.attributes(made, before == nil, r.settings(one))
@@ -479,7 +499,9 @@ func whole(state *previewState) map[string]any {
 }
 
 // keeping is what the program gives a resource, with what its provider filled
-// in before where no program says anything of it.
+// in before where no program says anything of it. The provider sends each
+// property that changes whole, so one that does not keeps what was filled in
+// inside it too.
 func keeping(inputs map[string]any, before *previewState) map[string]any {
 	all := maps.Clone(inputs)
 	if all == nil {
@@ -487,7 +509,8 @@ func keeping(inputs map[string]any, before *previewState) map[string]any {
 	}
 	for name, value := range before.Outputs {
 		_, now := all[name]
-		if _, was := before.Inputs[name]; !now && !was {
+		was, stated := before.Inputs[name]
+		if !now && !stated || now && stated && reflect.DeepEqual(all[name], was) {
 			all[name] = value
 		}
 	}
@@ -587,7 +610,7 @@ func (one *previewed) attributes(made *Resource, alone bool, settings map[string
 		} else if was == nil {
 			s.unknown["id"] = true
 		}
-		if was == &one.before && made.Type == "aws_launch_template" {
+		if was == &one.before && made.Type == launchTemplate {
 			// Each update makes one more version.
 			delete(s.value, "latest_version")
 			s.unknown["latest_version"] = true
@@ -675,7 +698,11 @@ func (r *previews) ofCloudFormation(one *previewed, made *Resource) error {
 	if err != nil {
 		return err
 	}
-	s := stacks{plan: r.plan, types: types}
+	arns, err := arnForms()
+	if err != nil {
+		return err
+	}
+	s := stacks{plan: r.plan, types: types, arns: arns}
 	one.before.ofStack, one.after.ofStack = true, true
 	of := stackChange{Type: one.as, LogicalID: one.name.text, PhysicalID: one.state.ID}
 	set := &changeSet{region: r.region(one)}
@@ -683,11 +710,39 @@ func (r *previews) ofCloudFormation(one *previewed, made *Resource) error {
 	for _, part := range one.made {
 		part.Pulumi = one.pulumi
 	}
+	one.versions(one.made[0])
 	if one.as == nestedStack {
 		one.made[0].CloudFormation.UntoldAfter = nestedInAnother
 	}
 	r.links = append(r.links, s.links...)
 	return nil
+}
+
+// versions gives a launch template of aws-native the numbers of its versions,
+// which AWS answers and no template has. An update makes one more.
+func (one *previewed) versions(made *Resource) {
+	if made.Type != launchTemplate || made.Creates() {
+		return
+	}
+	for name, property := range map[string]string{"latest_version": "LatestVersionNumber", "default_version": "DefaultVersionNumber"} {
+		number, _ := one.before.property(property)
+		if number.State != Known {
+			continue
+		}
+		made.Before, _ = made.Before.With(name, number.Raw)
+		if name == "latest_version" && slices.Contains(made.Actions, "update") {
+			later, _ := made.After.unknown.(map[string]any)
+			later = maps.Clone(later)
+			if later == nil {
+				later = map[string]any{}
+			}
+			later[name] = true
+			made.After.unknown = later
+		}
+		if !made.Deletes() && (name == "default_version" || slices.Contains(made.Actions, "no-op")) {
+			made.After, _ = made.After.With(name, number.Raw)
+		}
+	}
 }
 
 // settings are the region, the zone and the project of a resource's provider, by
@@ -976,14 +1031,18 @@ func (r *previews) linkNative(l link) error {
 		p.set[at], p.references[at], p.blocks[at] = map[string]bool{}, map[string][]string{}, map[string][][]string{}
 	}
 	top, _, _ := strings.Cut(l.name, "[")
-	p.set[at][top] = true
 	refs := []string{}
 	if l.path == "" {
 		// The resource its own body is a part of.
+		p.set[at][top] = true
 		refs = append(refs, one.made[0].configAddress+".id")
 	} else {
 		steps := strings.SplitN(l.path, ".", 3)
 		property := indexes.ReplaceAllString(steps[1], "")
+		// The provider answers every property, those of no program too.
+		if _, stated := one.state.Inputs[nativePath(property)]; stated {
+			p.set[at][top] = true
+		}
 		refs = r.named(one, nativePath(property), l.value, l.to, property != steps[1])
 	}
 	if len(refs) == 0 {

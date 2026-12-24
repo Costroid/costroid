@@ -1,0 +1,36 @@
+name: shop
+runtime: yaml
+description: Pulumi 3.283.0 wrote the preview beside this file, over a state written by hand, with no account and nothing applied. It ran the aws provider 6.75.0 of Terraform through Pulumi's bridge, and the types are renamed to those of Pulumi's own aws package. The program stated iops 6000 and throughput 500 on both volumes before, 100 GB on index and m7g.large in web.
+resources:
+  frankfurt:
+    type: pulumi:providers:aws
+    properties:
+      region: eu-central-1
+  web:
+    type: aws:ec2:LaunchTemplate
+    options: { provider: "${frankfurt}" }
+    properties:
+      name: web
+      imageId: ami-0123456789abcdef0
+      instanceType: m7g.xlarge
+      blockDeviceMappings:
+        - deviceName: /dev/xvda
+          ebs: { volumeSize: 30, volumeType: gp3 }
+  web-group:
+    type: aws:autoscaling:Group
+    options: { provider: "${frankfurt}" }
+    properties:
+      name: web
+      minSize: 2
+      maxSize: 4
+      desiredCapacity: 2
+      vpcZoneIdentifiers: [subnet-0123456789abcdef0]
+      launchTemplate: { id: "${web.id}", version: $Latest }
+  archive:
+    type: aws:ebs:Volume
+    options: { provider: "${frankfurt}" }
+    properties: { availabilityZone: eu-central-1a, size: 100, type: gp3 }
+  index:
+    type: aws:ebs:Volume
+    options: { provider: "${frankfurt}" }
+    properties: { availabilityZone: eu-central-1a, size: 200, type: gp3 }

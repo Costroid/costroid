@@ -156,12 +156,12 @@ func (s statedPull) planMissing(ctx context.Context, host scm.StatusReader, none
 	return status == scm.StatusFailed, nil
 }
 
-// withPlanMissing says beside the job's own notes that a plan ended in an error,
-// which no estimate said, because none ran for it. Where a note names a project
+// withPlanMissing says beside the job's own notes that a plan is missing, and the
+// reason, which no estimate said, because none ran for it. Where a note names a project
 // that is missing for one of the reasons a failed plan leaves, the status is
 // explained, and the name stays.
-func withPlanMissing(input comment.Input, explained ...string) comment.Input {
-	note := focusfile.NotAvailableFor(focusfile.DefaultSource, focusfile.ReasonPlanFailed)
+func withPlanMissing(input comment.Input, reason string, explained ...string) comment.Input {
+	note := focusfile.NotAvailableFor(focusfile.DefaultSource, reason)
 	if input.EstimateNote != nil {
 		if slices.ContainsFunc(input.EstimateNote.Projects, func(p focusfile.MissingProject) bool { return slices.Contains(explained, p.Reason) }) {
 			return input

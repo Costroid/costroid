@@ -55,14 +55,26 @@ type Note struct {
 
 // Changed is one resource the pull request changes.
 type Changed struct {
-	Address string  `json:"address"`
-	BillID  string  `json:"bill_id"`
-	Wastes  []Waste `json:"wastes,omitempty"`
+	Address string `json:"address"`
+	// Construct is the path of the CDK construct that makes the resource.
+	Construct string `json:"construct,omitempty"`
+	BillID    string `json:"bill_id"`
+	// MoreBillIDs are the other ids the bill charges the resource under, as
+	// those of a cache group's nodes after the first.
+	MoreBillIDs []string `json:"more_bill_ids,omitempty"`
+	Wastes      []Waste  `json:"wastes,omitempty"`
 	// Set are settings that a list of cheaper ones can name, as they stand after
 	// a change that makes one of them or more, and Billed the ids the bill
 	// charges for them. Both are there or neither.
 	Set    []Set    `json:"set,omitempty"`
 	Billed []string `json:"billed,omitempty"`
+}
+
+func (c Changed) billIDs() []string { return append([]string{c.BillID}, c.MoreBillIDs...) }
+
+// billedAs says the id is one of the resource's, in any letter case.
+func (c Changed) billedAs(id string) bool {
+	return slices.ContainsFunc(c.billIDs(), func(own string) bool { return fold(own) == fold(id) })
 }
 
 // Set is one setting after the change, its value the JSON of a text, a whole
@@ -99,6 +111,9 @@ type Waste struct {
 const (
 	Complete     = "complete"
 	AssumedUsage = "assumed_usage"
+	// Defaulted is of a figure with a part priced on a default, because the
+	// plan does not state a value.
+	Defaulted = "defaulted_attribute"
 )
 
 var (
@@ -106,10 +121,12 @@ var (
 	bundlePattern   = regexp.MustCompile(`^[0-9a-f]{16}@sha256:[0-9a-f]{64}$`)
 	currencyPattern = regexp.MustCompile(`^[A-Z]{3}$`)
 	instantPattern  = regexp.MustCompile(`^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$`)
-	settingPattern  = regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`)
 	lessPattern     = regexp.MustCompile(`^[0-9]{1,26}(\.[0-9]{1,12})?$`)
-	qualities       = []string{Complete, AssumedUsage}
-	reasons         = []string{"unsupported", "defaulted_attribute", "not_lower"}
+	// qualities stand the best first.
+	qualities = []string{Complete, AssumedUsage, Defaulted}
+	// reasons hold defaulted_attribute for a note of an earlier release, which
+	// stated no figure that rests on a default.
+	reasons = []string{"unsupported", Defaulted, "not_lower"}
 )
 
 // maxBillID is the longest id a query names, in characters.
@@ -154,9 +171,17 @@ func (n Note) check() error {
 	if r.Asked > MaxAsked || n.Withheld && len(n.Changed) > 0 || !n.Withheld && len(n.Changed) != r.Asked {
 		return errors.New("it does not name the resources it counts")
 	}
+	asked := 0
 	for _, resource := range n.Changed {
-		if !bounded(resource.Address, maxAddress) || !bounded(resource.BillID, maxBillID) {
+		ids := resource.billIDs()
+		if !bounded(resource.Address, maxAddress) || slices.ContainsFunc(ids, func(id string) bool { return !bounded(id, maxBillID) }) {
 			return errors.New("a resource has no address or no id")
+		}
+		if resource.Construct != "" && !bounded(resource.Construct, maxAddress) {
+			return errors.New("a resource's construct is longer than an address")
+		}
+		if asked += len(ids); asked > MaxAsked {
+			return fmt.Errorf("its resources have over %d ids", MaxAsked)
 		}
 		for _, waste := range resource.Wastes {
 			if err := waste.check(); err != nil {
@@ -215,7 +240,7 @@ func (w Waste) check() error {
 		}
 		return nil
 	}
-	if w.Change != Kept || !settingPattern.MatchString(w.Setting) || len(w.Value) > focus.MaxDataLength || !focus.DataPattern.MatchString(w.Value) {
+	if w.Change != Kept || !pathPattern.MatchString(w.Setting) || len(w.Value) > focus.MaxDataLength || !focus.DataPattern.MatchString(w.Value) {
 		return errors.New("a setting is not one a remedy gives")
 	}
 	if w.ValueUntil != "" && !instantPattern.MatchString(w.ValueUntil) {

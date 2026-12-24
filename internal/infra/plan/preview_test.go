@@ -289,6 +289,30 @@ func TestATypeOfTheCloudsOwnProviders(t *testing.T) {
 	}
 }
 
+// TestWhatACloudsOwnProviderFilledInStays reads an update that leaves a
+// property as it is. What the provider filled in inside it stays, and is not
+// taken out. A property that changes goes to the cloud whole.
+func TestWhatACloudsOwnProviderFilledInStays(t *testing.T) {
+	filled := map[string]any{"id": "fn", "outputs": map[string]any{"memorySize": 128, "ephemeralStorage": map[string]any{"size": 2048}, "architectures": []any{"arm64"}}}
+	for name, c := range map[string]struct {
+		before, after string
+		size          string
+		sizeOut, out  bool
+	}{
+		"left as it is": {`{"memorySize": 128, "ephemeralStorage": {}}`, `{"memorySize": 256, "ephemeralStorage": {}}`, "2048", false, false},
+		"changed":       {`{"memorySize": 128, "ephemeralStorage": {}}`, `{"memorySize": 256, "ephemeralStorage": {"other": 1}}`, "<nil>", true, false},
+		"taken out":     {`{"memorySize": 128, "ephemeralStorage": {}, "architectures": ["arm64"]}`, `{"memorySize": 256}`, "<nil>", true, true},
+	} {
+		_, by := readPreviews(t, previewOf(t, nil, aStepOf("update", "aws-native:lambda:Function", "f", stateOf(t, c.before, filled), stateOf(t, c.after))))
+		after := by["aws-native:lambda:Function::f"].After
+		size, _ := after.Get("ephemeral_storage[0].size")
+		architectures, _ := after.Get("architectures")
+		if fmt.Sprint(size.Raw) != c.size || size.TakenOut != c.sizeOut || architectures.TakenOut != c.out {
+			t.Errorf("%s: the size is %+v and the architectures %+v", name, size, architectures)
+		}
+	}
+}
+
 // TestTheAddressOfAPulumiResource gives two resources one name under two
 // components, two stacks one name, and a name no address can hold.
 func TestTheAddressOfAPulumiResource(t *testing.T) {
@@ -357,6 +381,31 @@ func TestAPropertyNamesTheResourceItsValueComesFrom(t *testing.T) {
 		made(t, "aws:ec2/eip:Eip", "written", `{"instance": "i-99"}`),
 	))
 	for name, want := range map[string]string{"new": "m7i.xlarge", "byID": "m7i.large", "either": "", "elsewhere": "", "written": ""} {
+		found, ok := p.Referenced(by["aws:ec2:Eip::"+name], "instance", "aws_instance")
+		got := ""
+		if ok {
+			v, _ := found.Get("instance_type")
+			got = fmt.Sprint(v.Raw)
+		}
+		if got != want {
+			t.Errorf("%s names an instance of type %q, want %q", name, got, want)
+		}
+	}
+}
+
+// TestAChangedResourceKeepsItsID reads the states Pulumi writes with
+// no id: the one after an update, and an import's, which has it under another
+// name. What refers to the resource by its id still finds it.
+func TestAChangedResourceKeepsItsID(t *testing.T) {
+	changed := aStepOf("update", server, "changed",
+		stateOf(t, `{"instanceType": "m7i.large"}`, map[string]any{"id": "i-01"}), stateOf(t, `{"instanceType": "m7i.xlarge"}`))
+	imported := aStepOf("import", server, "imported", nil,
+		stateOf(t, `{"instanceType": "m7i.2xlarge"}`, map[string]any{"importID": "i-03"}))
+	p, by := readPreviews(t, previewOf(t, nil, changed, imported,
+		made(t, "aws:ec2/eip:Eip", "toChanged", `{"instance": "i-01"}`, needs("instance", urnOf(server, "changed"))),
+		made(t, "aws:ec2/eip:Eip", "toImported", `{"instance": "i-03"}`, needs("instance", urnOf(server, "imported"))),
+	))
+	for name, want := range map[string]string{"toChanged": "m7i.xlarge", "toImported": "m7i.2xlarge"} {
 		found, ok := p.Referenced(by["aws:ec2:Eip::"+name], "instance", "aws_instance")
 		got := ""
 		if ok {

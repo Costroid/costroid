@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -467,6 +468,69 @@ func TestInfraEstimateLeavesTheNoteBesideItsRows(t *testing.T) {
 				}
 			} else if len(note.Changed) != 1 || note.Changed[0].Address != "aws_db_instance.main" || note.Changed[0].BillID != ledgerARN {
 				t.Errorf("the note names %+v", note.Changed)
+			}
+		})
+	}
+}
+
+// ofCDK is a file of a CDK stack's change set and its template, whose database
+// the change moves from the version to another and gives more storage. The
+// construct that makes it is in the template alone. stated are the properties
+// it has beside those every database here has.
+func ofCDK(t *testing.T, from, to, stated string) string {
+	t.Helper()
+	database := func(version string, size int) string {
+		return fmt.Sprintf(`{"DBInstanceIdentifier":"ledger","DBInstanceClass":"db.m7g.large","Engine":"postgres","EngineVersion":%q,"LicenseModel":"postgresql-license","AllocatedStorage":"%d","StorageType":"gp3","MultiAZ":false%s}`, version, size, stated)
+	}
+	return writeTemp(t, "change-set.json", fmt.Sprintf(`{"ChangeSetId":"arn:aws:cloudformation:eu-central-1:123456789012:changeSet/pr/1","ChangeSetName":"pr","StackName":"shop",
+"StackId":"arn:aws:cloudformation:eu-central-1:123456789012:stack/shop/1","Status":"CREATE_COMPLETE","CreationTime":"2026-12-15T12:00:00+00:00",
+"Changes":[{"Type":"Resource","ResourceChange":{"Action":"Modify","Replacement":"False","LogicalResourceId":"LedgerA9B65338","PhysicalResourceId":"ledger","ResourceType":"AWS::RDS::DBInstance",
+"BeforeContext":%q,"AfterContext":%q}}]}
+{"TemplateBody":{"Resources":{"LedgerA9B65338":{"Type":"AWS::RDS::DBInstance","Properties":%s,"Metadata":{"aws:cdk:path":"Shop/Ledger/Resource"}}}}}`,
+		`{"Properties":`+database(from, 100)+`}`, `{"Properties":`+database(to, 200)+`}`, database(to, 200)))
+}
+
+// TestAChangeSetIsAskedAboutAsAPlanIs runs a change set from the estimate to
+// the comment. The report asks about the ARN made of the id, the Region and the
+// account, and names the setting and the construct as the CDK program does.
+func TestAChangeSetIsAskedAboutAsAPlanIs(t *testing.T) {
+	bundle := estimatetest.Bundle(t)
+	const named = "`shop/LedgerA9B65338` (construct `Shop/Ledger/Resource`)"
+	const zone = `,"AvailabilityZone":"eu-central-1a","EngineLifecycleSupport":"open-source-rds-extended-support"`
+	for _, c := range []struct{ name, from, to, stated, state, says string }{
+		{"stays in Extended Support", "11.22", "11.22", zone, opportunity.Offer, named + " is named by the opportunity `RDS Extended Support` on Costroid Platform, and this change leaves it in Extended Support. Setting `Properties.EngineVersion` to `15` would cost USD 297.60 a month less at list price"},
+		{"states no more than it must", "11.22", "11.22", "", opportunity.Offer, "would cost USD 297.60 a month less at list price (estimated for 2026-12, prices of 2026-12-15). The figure takes a default for a value the plan does not state."},
+		{"is upgraded", "11.22", "16.6", zone, opportunity.Acts, "This change ends Extended Support on " + named + ", which the opportunity `RDS Extended Support` names."},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			stub := reportEnvironment(t, describedEvent(t, nil, 1))
+			stub.SetPrivate(true)
+			m := newMatcher(t, http.StatusOK, ledgerMatches)
+			withPlatform(t, m)
+			changes, rows := ofCDK(t, c.from, c.to, c.stated), agentRows(t)
+			t.Chdir(t.TempDir())
+			if err := os.WriteFile(configFile, []byte("comment:\n  opportunities: true\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if code, _, stderr := execute(t, "infra", "estimate", "--plan", changes, "--prices", bundle, "--at", "2026-12-15T12:00:00Z", "--out", rows); code != 0 {
+				t.Fatalf("exit %d: %s", code, stderr)
+			}
+			note, err := opportunity.ParseNote([]byte(readFile(t, opportunityNotePath(rows))))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(note.Changed) != 1 || note.Changed[0].BillID != ledgerARN {
+				t.Fatalf("the note names %+v", note)
+			}
+			found, body, stderr := reportFound(t, stub, rows)
+			if found == nil || len(found.Entries) != 1 || found.Entries[0].State != c.state || found.Entries[0].Construct != "Shop/Ledger/Resource" {
+				t.Fatalf("found %+v: %s", found, stderr)
+			}
+			if !strings.Contains(body, c.says) || !strings.Contains(body, `"schema": "costroid.result/0.25"`) {
+				t.Errorf("no %q in\n%s", c.says, body)
+			}
+			if want := `{"resource_ids":["` + ledgerARN + `"]}`; m.bodies[0] != want {
+				t.Errorf("sent %s, want %s", m.bodies[0], want)
 			}
 		})
 	}

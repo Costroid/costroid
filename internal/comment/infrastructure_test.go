@@ -126,7 +126,7 @@ func TestEveryProjectInTheFileIsCounted(t *testing.T) {
 func TestCommentWithoutInfrastructureRowsIsUnchanged(t *testing.T) {
 	compared := 0
 	for name, input := range goldenStates(t) {
-		if len(input.Ledger.Infrastructure.Figures) > 0 || input.EstimateNote != nil {
+		if len(input.Ledger.Infrastructure.Figures) > 0 || input.EstimateNote != nil || input.earlier.Estimated != 0 {
 			continue
 		}
 		body, err := CommentWithLifetime(input, input.Lifetime)

@@ -136,6 +136,20 @@ func (f Free) Waits(object plan.Object, refers func(path string) bool) string {
 	return ""
 }
 
+// TakenOut says which attribute that turns a charge on the change takes out,
+// where the cloud does not say whether its value stays. It answers "" when
+// none is.
+func (f Free) TakenOut(object plan.Object) string {
+	for _, name := range f.unless {
+		path, _, _ := strings.Cut(name, "=")
+		path, _, _ = strings.Cut(path, "~")
+		if value, err := object.Get(path); err == nil && value.TakenOut {
+			return path
+		}
+	}
+	return ""
+}
+
 var typeName = regexp.MustCompile(`^[a-z][a-z0-9]*(_[a-z0-9]+)+$`)
 
 // Free answers why a resource type has no charge of its own, and whether it

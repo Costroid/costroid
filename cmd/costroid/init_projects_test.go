@@ -106,12 +106,11 @@ func TestTheReportReadsEveryProjectOfAMatrix(t *testing.T) {
 }
 
 // TestAPlansResultIsRefusedWhereItSaysNothing gives --plan-result a word no job
-// ends with, an agent's rows, and a pull request the job states.
+// ends with, and a pull request the job states.
 func TestAPlansResultIsRefusedWhereItSaysNothing(t *testing.T) {
 	rows := writeTemp(t, "rows.jsonl", "")
 	for want, args := range map[string][]string{
 		"--plan-result is success, failure, cancelled or skipped": {"--agent-result", noAgentRuns, "--plan-result", "broken"},
-		"it needs --agent-result none":                            {"--agent-result", "success", "--plan-result", "success"},
 		"name the status of the plans with --plan-status":         {"--plan-result", "success", "--pull-request", "https://github.com/example/shop/pull/7", "--commit", strings.Repeat("a", 40)},
 	} {
 		code, _, stderr := execute(t, append([]string{"report", "--rows", rows}, args...)...)

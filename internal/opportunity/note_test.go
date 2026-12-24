@@ -93,7 +93,7 @@ func TestANoteOffItsFormIsRefused(t *testing.T) {
 		"a figure below zero":      waste(func(w *Waste) { w.Less = "-1" }),
 		"a figure in e notation":   waste(func(w *Waste) { w.Less = "1e9" }),
 		"a figure too long":        waste(func(w *Waste) { w.Less = strings.Repeat("9", 27) }),
-		"a defaulted figure":       waste(func(w *Waste) { w.Quality = "defaulted_attribute" }),
+		"an unpriced figure":       waste(func(w *Waste) { w.Quality = "unsupported" }),
 	} {
 		note := noted()
 		edit(&note)

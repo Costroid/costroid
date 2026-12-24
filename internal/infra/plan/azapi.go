@@ -887,10 +887,12 @@ func (a *Azure) translate(object Object, of azapiType) (Object, string) {
 // Object holds them.
 type sides struct {
 	value, unknown, sensitive map[string]any
+	// alone says to set what the body states alone, and no default.
+	alone bool
 }
 
 func newSides() sides {
-	return sides{map[string]any{}, map[string]any{}, map[string]any{}}
+	return sides{value: map[string]any{}, unknown: map[string]any{}, sensitive: map[string]any{}}
 }
 
 func (s sides) object() Object {
@@ -933,11 +935,14 @@ func (s sides) fill(from Object, path string, settings map[string]azapiSetting, 
 			continue
 		}
 		if setting.From == "" {
-			raw := setting.Default
+			raw, stated := setting.Default, false
 			for _, text := range slices.Sorted(maps.Keys(setting.Which)) {
 				if slices.ContainsFunc(setting.Which[text], func(property string) bool { v, _ := from.property(property); return v.stated() }) {
-					raw = text
+					raw, stated = text, true
 				}
+			}
+			if s.alone && !stated {
+				continue
 			}
 			s.put(name, Value{State: Known, Raw: raw})
 			continue
@@ -976,6 +981,9 @@ func (s sides) fill(from Object, path string, settings map[string]azapiSetting, 
 		there := setting.Unset != "" && strings.Contains(name, "[0].")
 		if v.State == Unknown && (setting.Needs || there) {
 			tell("%s is not known until the apply, and the price depends on it", under("body."+property))
+		}
+		if v.State == Null && s.alone {
+			continue
 		}
 		if v.State == Null {
 			if setting.Needs {
@@ -1058,10 +1066,14 @@ func (s sides) block(name string, from Object, path string, setting azapiSetting
 			continue
 		}
 		instance, number := newSides(), len(instances[0])
+		instance.alone = s.alone
 		untold = cmp.Or(untold, instance.fill(of, at, setting.Items, func(inner, path string, v Value) {
 			note(fmt.Sprintf("%s[%d].%s", name, number, inner), path, v)
 		}))
 		add(instance.value, instance.unknown, instance.sensitive)
+	}
+	if len(instances[0]) == 0 && s.alone {
+		return untold
 	}
 	if len(instances[0]) == 0 && setting.Later {
 		s.put(name, Value{State: Unknown})

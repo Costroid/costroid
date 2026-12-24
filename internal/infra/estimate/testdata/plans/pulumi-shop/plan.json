@@ -29,7 +29,6 @@
       "newState": {
         "urn": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0",
         "custom": true,
-        "id": "9d1a",
         "type": "pulumi:providers:aws",
         "inputs": {
           "region": "eu-central-1",
@@ -53,7 +52,6 @@
       "newState": {
         "urn": "urn:pulumi:prod::shop::pulumi:providers:aws::ireland",
         "custom": true,
-        "id": "9d1a",
         "type": "pulumi:providers:aws",
         "inputs": {
           "region": "eu-west-1",
@@ -131,8 +129,7 @@
           },
           "userData": "[secret]"
         },
-        "propertyDependencies": {},
-        "id": "i-0a1b2c3d"
+        "propertyDependencies": {}
       },
       "diffReasons": [
         "instanceType"
@@ -583,7 +580,7 @@
           "type": "gp3"
         },
         "propertyDependencies": {},
-        "id": "vol-0f03"
+        "importID": "vol-0f03"
       }
     },
     {
@@ -649,7 +646,6 @@
         "type": "aws:ec2/natGateway:NatGateway",
         "parent": "urn:pulumi:prod::shop::pulumi:pulumi:Stack::shop-prod",
         "provider": "urn:pulumi:prod::shop::pulumi:providers:aws::default_7_58_0::9d1a",
-        "id": "nat-01",
         "inputs": {
           "__defaults": [],
           "allocationId": "eipalloc-01",

@@ -44,6 +44,7 @@ const (
 	gitLabTokenVariable  = "COSTROID_GITLAB_TOKEN"
 	agentResultVariable  = "COSTROID_AGENT_RESULT"
 	planResultVariable   = "COSTROID_PLAN_RESULT"
+	agentBranchVariable  = "COSTROID_AGENT_BRANCH"
 	// refusedVariable and refusedCountVariable carry what the action's
 	// install found in a costroid-rows artifact it refused.
 	refusedVariable      = "COSTROID_ARTIFACT_REFUSED"
@@ -62,23 +63,23 @@ var rowIDPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
 // errNoCISystem is why a report outside a supported CI system refuses to run.
 var errNoCISystem = cli.Stopped("report refused: none of GitHub Actions, GitLab CI and Azure Pipelines was detected", "report posts from a job of one of them.", "On another build system, state the pull request with --pull-request and --commit.", "Run costroid report --preview --rows FILE to print the comment here.")
 
-// reportEvent is the one GitHub event report posts on. On any other event the
-// event file names no head, and GITHUB_SHA can be the default branch's last
-// commit, so a check would land on a commit the run did not review.
+// reportEvent is the GitHub event of a push to a pull request. Report posts on
+// it and on the events of a person who writes on one or on an issue, which
+// isPersonEvent names. On any other event the event file names no pull request, and
+// GITHUB_SHA can be the default branch's last commit, so a check would land on
+// a commit the run did not review.
 const reportEvent = "pull_request"
 
-// eventRefusal says why report posts nothing on a GitHub event, empty on the
+// eventRefusal says why report posts nothing on a GitHub event, empty on an
 // event it posts on.
 func eventRefusal(eventName string) string {
-	switch eventName {
-	case reportEvent:
+	switch {
+	case eventName == reportEvent, isPersonEvent(eventName):
 		return ""
-	case followUpTrigger:
-		return "not posted: report posts on the pull_request event, and a workflow_run job posts through costroid follow-up"
-	case approveEvent:
-		return "not posted: report posts on the pull_request event, and a review's job posts through costroid approve"
+	case eventName == followUpTrigger:
+		return "not posted: report posts on a pull request's own events, and a workflow_run job posts through costroid follow-up"
 	}
-	return fmt.Sprintf("not posted: report posts on the pull_request event, and this run's event is %q. "+
+	return fmt.Sprintf("not posted: report posts on the pull_request event, on a comment or a review on a pull request, and for a run that an issue starts, and this run's event is %q. "+
 		"https://docs.costroid.com/existing-workflow says how to report from the workflow you have", eventName)
 }
 
@@ -378,17 +379,45 @@ func reportCommand(ctx context.Context, args []string, std stdio) int {
 			return 0
 		}
 	}
+	event := os.Getenv("GITHUB_EVENT_NAME")
+	written := writtenPull{}
+	onWritten := system == cicontext.GitHubActions && isPersonEvent(event)
+	if onWritten {
+		if written, err = readWrittenPull(event, os.Getenv("GITHUB_EVENT_PATH")); err != nil {
+			fmt.Fprintf(stderr, "costroid: not posted: %s\n", cli.Plain(err))
+			return 0
+		}
+	}
 	input := rowsInput(flags, stderr)
+	if onWritten && leftNothing(input) {
+		why := errCommentNoRows
+		if written.onIssue {
+			why = errIssueNoRows
+		}
+		fmt.Fprintf(stderr, "costroid: not posted: %s\n", cli.Plain(why))
+		return 0
+	}
 	var target reportTarget
 	switch {
 	case flags.stated == nil:
 		input.RunURL = runURL(system)
 		input.CIRun = ciRunFromEnvironment(os.Getenv)
 		input.ReceiptsAsked = receiptsAsked(system, stderr)
+		unplanned := input.EstimateNote == nil && len(input.Ledger.Infrastructure.Figures) == 0 && (flags.planResult == "" || flags.planResult == agentSkipped)
 		if flags.planMissing() {
-			input = withPlanMissing(input, focusfile.ReasonPlanFailed, focusfile.ReasonNoFile)
+			input = withPlanMissing(input, flags.planEnd(), focusfile.ReasonPlanFailed, focusfile.ReasonNoFile)
 		}
 		target, err = targetFromEnvironment(ctx, system, flags, stderr)
+		switch {
+		case err != nil || !onWritten:
+		case written.onIssue:
+			target.pull, err = bindAgentBranch(ctx, target.host, written)
+		default:
+			target.pull, err = bindWrittenPull(ctx, target.host, event, written, os.Getenv("GITHUB_REPOSITORY"))
+			if err == nil {
+				target.earlier, err = readEarlier(ctx, target.host, target.pull.head, unplanned)
+			}
+		}
 	case input.State == comment.Reported:
 		err = errStatedAgent
 	default:
@@ -396,7 +425,7 @@ func reportCommand(ctx context.Context, args []string, std stdio) int {
 		target, err = statedTarget(ctx, *flags.stated, flags)
 		switch {
 		case target.planMissing:
-			input = withPlanMissing(input, focusfile.ReasonPlanFailed)
+			input = withPlanMissing(input, focusfile.ReasonPlanFailed, focusfile.ReasonPlanFailed)
 		case err == nil && flags.rows.directory != nil && flags.rows.directory.empty:
 			note := focusfile.NotAvailableFor(focusfile.DefaultSource, focusfile.ReasonNoProject)
 			input.EstimateNote = &note
@@ -796,10 +825,10 @@ type statedAgentError struct {
 // A run that wrote no object, as an older release does, gives no reason, and
 // neither do rows on standard input, which no object stands beside.
 func readRunReason(rows rowsFile, stderr io.Writer) statedReason {
-	if rows.alone() {
+	if rows.onStandardInput() {
 		return statedReason{}
 	}
-	path := runResultPath(rows.path)
+	path := rows.runResult()
 	info, err := os.Lstat(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return statedReason{}
@@ -876,8 +905,17 @@ func (f reportFlags) planMissing() bool {
 	return f.planResult != "" && f.planResult != agentSucceeded
 }
 
-// checkPlanResult refuses a plan's result where the report has another word for
-// it, or an agent's rows to read as well.
+// planEnd is why the estimate of a job that did not succeed is missing: it did
+// not run, as on a comment beside an agent that does, or it ended in an error.
+func (f reportFlags) planEnd() string {
+	if f.planResult == agentSkipped {
+		return focusfile.ReasonNoFile
+	}
+	return focusfile.ReasonPlanFailed
+}
+
+// checkPlanResult refuses a plan's result that is none a job has, and one where
+// the report has another word for it.
 func checkPlanResult(flags reportFlags) error {
 	switch flags.planResult {
 	case "":
@@ -886,11 +924,8 @@ func checkPlanResult(flags reportFlags) error {
 	default:
 		return fmt.Errorf("--plan-result is success, failure, cancelled or skipped, as the job's result reads, not %q", flags.planResult)
 	}
-	switch {
-	case flags.stated != nil:
+	if flags.stated != nil {
 		return errors.New("--plan-result is a job's of GitHub Actions: with --pull-request, name the status of the plans with --plan-status")
-	case flags.agentResult != noAgentRuns:
-		return fmt.Errorf("--plan-result is for a workflow that prices plans and runs no agent, so it needs --agent-result %s", noAgentRuns)
 	}
 	return nil
 }
@@ -968,7 +1003,7 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 		input.CheaperSettings = readCheaperSettings(notes, settings, stderr)
 		input.AvoidableCharges = readAvoidableCharges(notes, settings, stderr)
 	}
-	commits := policy.Commits{Base: pull.settingsRef(), Head: pull.head, PullRequest: pull.pullRequest > 0}
+	commits := policy.Commits{Base: pull.settingsRef(), Head: pull.head, PullRequest: pull.pullRequest > 0 || pull.branch}
 	base := readBaseConfig(ctx, host, commits)
 	prices := sync.OnceValues(catalog.Load)
 	names := statedNames(base, prices, stderr)
@@ -997,6 +1032,7 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 			baseline: runs.baseline,
 			measured: measuredReports(runs.lifetime),
 		}, stderr)
+		input = input.WithEarlier(target.earlier)
 		input.Approval = reportApproval(ctx, host, pull, input.Verdict, stderr)
 	}
 	input = input.WithNothingPlanned(target.plansEnded)

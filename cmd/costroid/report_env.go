@@ -35,6 +35,9 @@ type pullContext struct {
 	fork bool
 	// description is the pull request's body when the run started.
 	description string
+	// branch says that head is the head of a branch with no pull request yet,
+	// which the agent made for an issue. Its limits are the default branch's.
+	branch bool
 }
 
 // readPullContext prefers the event file. On a pull request GITHUB_SHA names
@@ -87,9 +90,10 @@ func readPullEvent(path string) (baseBranch, description string, fork bool) {
 
 // settingsRef is the commit costroid.yml is read from. On a pull request that
 // is the base branch's head, or the event's base when the head was not
-// resolved, so a pull request cannot change its own setting.
+// resolved, so a pull request cannot change its own setting. Nor can a branch an agent
+// made for an issue, whose settings are the default branch's.
 func (p pullContext) settingsRef() string {
-	if p.pullRequest > 0 {
+	if p.pullRequest > 0 || p.branch {
 		return cmp.Or(p.baseHead, p.base)
 	}
 	return p.head
@@ -162,6 +166,9 @@ type reportTarget struct {
 	planMissing bool
 	// plansEnded says that the same status was read and has not failed.
 	plansEnded bool
+	// earlier is what earlier reports said of the commit and this one keeps,
+	// empty but on a run that a person's words started.
+	earlier comment.Earlier
 }
 
 // targetFromEnvironment selects the adapter. A job on a known CI system gets an

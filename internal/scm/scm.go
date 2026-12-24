@@ -47,6 +47,9 @@ type PullRequest struct {
 	// BaseBranch is the branch the pull request merges into, as the host
 	// states it.
 	BaseBranch string
+	// HeadRepository is owner/name on GitHub, empty when the host no longer has
+	// it or does not say.
+	HeadRepository string
 }
 
 // OpenPull is one open pull request as the host lists it.
@@ -64,6 +67,12 @@ type ForkHeads interface {
 	OpenPullsFrom(ctx context.Context, owner, branch string) ([]OpenPull, error)
 	// BranchesAt lists this repository's branches whose head is the commit.
 	BranchesAt(ctx context.Context, sha string) ([]string, error)
+}
+
+// Ancestry reads how two commits of one repository stand to each other.
+type Ancestry interface {
+	// Holds reports whether the history of the commit head holds commit.
+	Holds(ctx context.Context, head, commit string) (bool, error)
 }
 
 // ListedCheck is one completed check run as a commit's list gives it.

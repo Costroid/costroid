@@ -184,6 +184,53 @@ func Newest(ctx context.Context, host scm.History, sha string) (Posted, error) {
 	return Posted{CheckRun: newest.ID, Block: block, Object: object}, nil
 }
 
+// Before reads what the reports on the commit before this one said that a run
+// a person's words start keeps: the failure of the newest, and the newest
+// estimate of the infrastructure. A commit with no check gives nothing. A
+// newest check whose object cannot be read is an error, because nobody can say
+// then whether it failed. An older one is passed over.
+func Before(ctx context.Context, host scm.History, sha string) (comment.Earlier, error) {
+	checks, err := host.CheckRuns(ctx, sha, comment.CheckName)
+	if err != nil {
+		return comment.Earlier{}, fmt.Errorf("history: read the check runs on %s: %w", sha, err)
+	}
+	checks = slices.SortedFunc(slices.Values(checks), func(a, b scm.ListedCheck) int { return cmp.Compare(b.ID, a.ID) })
+	var before comment.Earlier
+	blocks := map[int64]comment.Block{}
+	newest := int64(0)
+	for index, check := range checks {
+		block, err := comment.ParseResult(check.Text)
+		if err != nil && index == 0 {
+			return comment.Earlier{}, fmt.Errorf("history: check run %d, the newest: %w", check.ID, err)
+		}
+		if err != nil || block.HeadSHA != sha || block.Recorded != nil {
+			continue
+		}
+		blocks[check.ID] = block
+		newest = max(newest, check.ID)
+		if estimate, ok := block.Estimated(check.ID); ok && before.Estimated == 0 {
+			before = estimate
+		}
+	}
+	if before.Estimated != 0 {
+		// The object that states the estimates first holds what they found.
+		before.ActsOn = blocks[before.Estimated].ActsOn()
+	}
+	failed, rules := blocks[newest].Failure(newest)
+	if taken := blocks[newest].Earlier; taken != nil && failed == newest {
+		// A limit that the estimates broke failed the check they are of first.
+		if first, same := blocks[taken.EstimatesCheckRunID].Failure(taken.EstimatesCheckRunID); first != 0 && slices.Equal(same, rules) {
+			failed = first
+		}
+	}
+	if held, ok := blocks[failed]; ok && failed != newest {
+		// The newest keeps the failure of one before it, which says of what.
+		_, rules = held.Failure(failed)
+	}
+	before.Failed, before.FailedRules = failed, rules
+	return before, nil
+}
+
 // Read adds up the reports on every commit of the pull request and own, this
 // run's report, whose check run is not posted yet. The head is read even when
 // the host's list of commits leaves it out.

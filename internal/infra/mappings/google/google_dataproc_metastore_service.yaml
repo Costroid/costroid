@@ -55,7 +55,7 @@ let:
   sized: '(known("scaling_config[0].instance_size") || known_later("scaling_config[0].instance_size"))'
   size: 'attr("scaling_config[0].instance_size", "")'
   # In thousandths of a scaling factor of 1.
-  factor: 'scaled ? (known("scaling_config[0].autoscaling_config[0].limit_config") || known_later("scaling_config[0].autoscaling_config[0].limit_config") ? quantities("scaling_config[0].autoscaling_config[0].limit_config[].min_scaling_factor", "100m", "m") : 100) : sized ? int(table("sizes")[size]) : quantities("scaling_config[].scaling_factor", "0", "m")'
+  factor: 'scaled ? (known("scaling_config[0].autoscaling_config[0].limit_config") && attr("scaling_config[0].autoscaling_config[0].limit_config", []).size() > 0 || known_later("scaling_config[0].autoscaling_config[0].limit_config") ? quantities("scaling_config[0].autoscaling_config[0].limit_config[].min_scaling_factor", "100m", "m") : 100) : sized ? int(table("sizes")[size]) : quantities("scaling_config[].scaling_factor", "0", "m")'
 not_priced:
   - name: capacity
     when: '!scaling && !stands("tier", "scaling_config")'

@@ -212,12 +212,8 @@ func confirmForkPull(ctx context.Context, host scm.Reporter, run finishedRun, re
 	if len(matched) != 1 {
 		return 0, fmt.Errorf("%d open pull requests from %s have the head commit as their head, and the check needs exactly 1", len(matched), fork)
 	}
-	branches, err := heads.BranchesAt(ctx, run.HeadSHA)
-	if err != nil {
-		return 0, fmt.Errorf("the branches at the head commit could not be read: %w", err)
-	}
-	if len(branches) > 0 {
-		return 0, errors.New("the head commit is the head of a branch of this repository")
+	if err := notABranchHead(ctx, heads, run.HeadSHA); err != nil {
+		return 0, err
 	}
 	return matched[0], nil
 }

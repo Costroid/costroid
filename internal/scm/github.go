@@ -859,6 +859,25 @@ func (g *GitHub) BranchesAt(ctx context.Context, sha string) ([]string, error) {
 	return branches, nil
 }
 
+// Holds compares the two commits. commit is in head's history when it is no
+// commit ahead of it. The second page of the answer states the same counts as
+// the first and leaves out the files.
+func (g *GitHub) Holds(ctx context.Context, head, commit string) (bool, error) {
+	if !vcs.IsCommit(head) || !vcs.IsCommit(commit) {
+		return false, errors.New("scm: a commit to compare is not a full SHA")
+	}
+	var answer struct {
+		AheadBy *int `json:"ahead_by"`
+	}
+	if err := g.do(ctx, http.MethodGet, g.repo("/compare/"+head+"..."+commit+"?per_page=1&page=2"), nil, &answer); err != nil {
+		return false, err
+	}
+	if answer.AheadBy == nil || *answer.AheadBy < 0 {
+		return false, errors.New("scm: the comparison does not say how far ahead the commit is")
+	}
+	return *answer.AheadBy == 0, nil
+}
+
 // ReadFile reads one file through the contents API. The path is escaped
 // segment by segment, so a file in a directory is asked for as the API names
 // it, with each / kept.
@@ -913,12 +932,15 @@ func (g *GitHub) Visibility(ctx context.Context) (Visibility, error) {
 	return Public, nil
 }
 
-// PullRequest reads the head, the author and the branch the pull request
-// merges into.
+// PullRequest reads the head, the repository that holds it, the author and the
+// branch the pull request merges into.
 func (g *GitHub) PullRequest(ctx context.Context, number int) (PullRequest, error) {
 	var answer struct {
 		Head struct {
-			SHA string `json:"sha"`
+			SHA  string `json:"sha"`
+			Repo *struct {
+				FullName string `json:"full_name"`
+			} `json:"repo"`
 		} `json:"head"`
 		Base struct {
 			Ref string `json:"ref"`
@@ -930,7 +952,11 @@ func (g *GitHub) PullRequest(ctx context.Context, number int) (PullRequest, erro
 	if err := g.do(ctx, http.MethodGet, g.repo(fmt.Sprintf("/pulls/%d", number)), nil, &answer); err != nil {
 		return PullRequest{}, err
 	}
-	return PullRequest{Number: number, HeadSHA: answer.Head.SHA, Author: answer.User.Login, BaseBranch: answer.Base.Ref}, nil
+	pull := PullRequest{Number: number, HeadSHA: answer.Head.SHA, Author: answer.User.Login, BaseBranch: answer.Base.Ref}
+	if answer.Head.Repo != nil {
+		pull.HeadRepository = answer.Head.Repo.FullName
+	}
+	return pull, nil
 }
 
 // CanWrite reads the collaborator's permission field.

@@ -74,14 +74,16 @@ STAGES
 # refused_count tell the report what it held.
 #
 # With a plan's result, each project's job kept an artifact of its own, and the
-# entries are their rows and notes, each named by a digest of the project. Stage
-# ingest sends the ledger one file, so the rows of all are in one there, and the
-# notes beside it stay as they are.
+# entries are their rows and notes, each named by a digest of the project, beside
+# the agent's where the workflow runs one. Stage ingest sends the ledger one file,
+# so the rows of all are in one there, the agent's first, because costroid export
+# reads the attempt that wrote them from the run object and their digest. The
+# notes beside the file stay as they are.
 check_rows() {
   local LC_ALL=C dir=$RUNNER_TEMP/costroid-rows-in entry kind count=0 names="" answer=false
   local kept='^costroid-rows\.(jsonl|(run|infrastructure|opportunities)\.json)$'
   if [[ -n ${COSTROID_PLAN_RESULT:-} ]]; then
-    kept='^costroid-rows-[0-9a-f]{16}\.(jsonl|(infrastructure|opportunities)\.json)$'
+    kept='^costroid-rows(\.run\.json|(-[0-9a-f]{16})?\.(jsonl|(infrastructure|opportunities)\.json))$'
   fi
   mkdir -p "$dir"
   while IFS= read -r -d '' entry && IFS= read -r -d '' kind; do
@@ -102,7 +104,8 @@ check_rows() {
   fi
   if ((count == 0)); then
     if [[ -n ${COSTROID_PLAN_RESULT:-} && $COSTROID_STAGE == ingest ]]; then
-      find "$dir" -name '*.jsonl' -print0 | sort -z | xargs -0 -r cat -- >"$RUNNER_TEMP/costroid-rows-joined"
+      [[ ! -f $dir/costroid-rows.jsonl ]] || cat -- "$dir/costroid-rows.jsonl" >"$RUNNER_TEMP/costroid-rows-joined"
+      find "$dir" -name 'costroid-rows-*.jsonl' -print0 | sort -z | xargs -0 -r cat -- >>"$RUNNER_TEMP/costroid-rows-joined"
       find "$dir" -name '*.jsonl' -delete
       mv -- "$RUNNER_TEMP/costroid-rows-joined" "$dir/costroid-rows.jsonl"
     fi

@@ -13,12 +13,23 @@ import (
 // machine block states up to 20 entries.
 const maxOpportunities = 5
 
+const standardSupport = "Standard support for %s ends on %s."
+
 // wasteWords are the words the comment has for a waste a remedy ends: what
 // the cost is called, and what keeps a value free of it until its last day.
 // The list is closed, so the comment never carries the words of a note.
 var wasteWords = map[string]struct{ cost, until string }{
-	"AWS RDS Extended Support": {"Extended Support", "Standard support for %s ends on %s."},
+	"AWS DocumentDB Extended Support":   {"Extended Support", standardSupport},
+	"AWS EKS Extended Support":          {"extended support", standardSupport},
+	"AWS ElastiCache Extended Support":  {"Extended Support", standardSupport},
+	"AWS OpenSearch Extended Support":   {"Extended Support", standardSupport},
+	"AWS RDS Extended Support":          {"Extended Support", standardSupport},
+	"Azure MySQL Extended Support":      {"extended support", standardSupport},
+	"Azure PostgreSQL Extended Support": {"extended support", standardSupport},
 }
+
+// onADefault says beside a figure that a part of it is priced on a default.
+const onADefault = " The figure takes a default for a value the plan does not state."
 
 // changeReasons say why an offer has no figure.
 var changeReasons = map[string]string{
@@ -54,7 +65,7 @@ func (i Input) opportunityParagraphs(shown bool) []string {
 			told[entry.OpportunityID] = true
 			paragraphs = append(paragraphs, i.actedOn(entry, several))
 		default:
-			paragraphs = append(paragraphs, fmt.Sprintf("%s is named by the opportunity %s on Costroid Platform.", capital(inProject(entry.Project, several))+span(entry.Address), span(entry.Name)))
+			paragraphs = append(paragraphs, fmt.Sprintf("%s is named by the opportunity %s on Costroid Platform.", capital(inProject(entry.Project, several))+ofConstruct(entry.Address, entry.Construct), span(entry.Name)))
 		}
 	}
 	if past += *orZero(i.Opportunities.EntriesOmitted); past > 0 {
@@ -74,9 +85,18 @@ func orZero(count *int) *int {
 // holds no backtick.
 func span(text string) string { return "`" + text + "`" }
 
+// ofConstruct writes the address of a resource as a code span, and after it the
+// CDK construct that makes it, which is what its author knows it by.
+func ofConstruct(address, construct string) string {
+	if construct == "" {
+		return span(address)
+	}
+	return span(address) + " (construct " + span(construct) + ")"
+}
+
 func offered(entry opportunity.Entry, shown bool) string {
 	words, known := wasteWords[entry.Pattern]
-	text := fmt.Sprintf("%s is named by the opportunity %s on Costroid Platform", span(entry.Address), span(entry.Name))
+	text := fmt.Sprintf("%s is named by the opportunity %s on Costroid Platform", ofConstruct(entry.Address, entry.Construct), span(entry.Name))
 	if known {
 		text += ", and this change leaves it in " + words.cost + "."
 	} else {
@@ -90,6 +110,9 @@ func offered(entry opportunity.Entry, shown bool) string {
 		text += setting + " end that cost."
 	default:
 		text += fmt.Sprintf("%s cost %s a month less at list price (%s).", setting, Money(change.Currency, change.ListCostDecrease), basisOf(entry))
+	}
+	if shown && entry.OnADefault() {
+		text += onADefault
 	}
 	if until, err := time.Parse(focus.InstantLayout, entry.ValueUntil); err == nil && known {
 		text += " " + fmt.Sprintf(words.until, span(entry.Value), until.Add(-time.Second).Format(time.DateOnly))
@@ -116,16 +139,24 @@ func basisOf(entry opportunity.Entry) string {
 // GitLab's job token reads no notes, so there the description names the
 // opportunities.
 func (i Input) acted() string {
-	if i.Opportunities == nil || !i.onGitHub() {
+	if !i.onGitHub() {
 		return ""
 	}
+	if i.Opportunities == nil {
+		return opportunity.Report(i.HeadSHA, i.earlier.ActsOn)
+	}
+	return opportunity.Report(i.HeadSHA, actsOn(i.Opportunities.Entries))
+}
+
+// actsOn are the ids of the opportunities the change acts on, each once.
+func actsOn(entries []opportunity.Entry) []string {
 	var ids []string
-	for _, entry := range i.Opportunities.Entries {
-		if entry.State == opportunity.Acts {
+	for _, entry := range entries {
+		if entry.State == opportunity.Acts && !slices.Contains(ids, entry.OpportunityID) {
 			ids = append(ids, entry.OpportunityID)
 		}
 	}
-	return opportunity.Report(i.HeadSHA, ids)
+	return ids
 }
 
 // actedOn says that the change ends the cost an opportunity is about, on
@@ -137,7 +168,7 @@ func (i Input) actedOn(first opportunity.Entry, several bool) string {
 		if entry.State != opportunity.Acts || entry.OpportunityID != first.OpportunityID {
 			continue
 		}
-		address := span(entry.Address)
+		address := ofConstruct(entry.Address, entry.Construct)
 		if several && entry.Project != "" {
 			address += " in " + span(entry.Project)
 		}

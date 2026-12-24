@@ -327,6 +327,9 @@ type Input struct {
 	// again. The details and a paragraph under the table say so, and the
 	// result object keeps the figures as they were priced again.
 	Prices Prices
+	// earlier is what earlier reports said of this commit and this one keeps,
+	// as WithEarlier sets it.
+	earlier Earlier
 	// forkRows says a fork's own workflow run wrote the rows, as OnForkRows
 	// sets it.
 	forkRows bool
@@ -719,6 +722,11 @@ func (i Input) view() view {
 	}
 	projects := i.severalProjects()
 	result.InfrastructureLines = i.Ledger.Infrastructure.openLines(shown, i.titled())
+	if earlier := i.earlierEstimates(shown); shown {
+		result.InfrastructureLines = append(result.InfrastructureLines, earlier...)
+	} else {
+		result.setBeside("infrastructure estimate", earlier...)
+	}
 	result.Infrastructure = i.Ledger.Infrastructure.view(shown, result.CheckRuns, i.Reason != NoAgent, projects)
 	result.Infrastructure.withMissing(i.EstimateNote, shown, projects)
 	// An estimate that was not there is named in the label only when no
@@ -1034,7 +1042,7 @@ func runLine(head, link string) string {
 // sentence, the reason for no figures opens the paragraph in full.
 func (i Input) why() string {
 	var said []string
-	if decided, ruled := deciding(i.Verdict); ruled && broken(decided) && !i.refused() {
+	if decided, ruled := deciding(i.Verdict); (ruled && broken(decided) || i.keepsFailure()) && !i.refused() {
 		if none := i.telling().noFigure(false); none != "" {
 			said = append(said, none)
 		}

@@ -42,7 +42,7 @@ var shownParts = []struct {
 	{docstest.Place{Page: "docs/gitlab-infrastructure.md", Heading: "What the note says", Language: "markdown"}, []string{"no-agent-plan-failed"}, nil},
 	{docstest.Place{Page: "docs/infrastructure.md", Heading: "What gets no estimate", Language: "markdown"}, []string{"no-agent-plan-failed"}, nil},
 	{docstest.Place{Page: "docs/infrastructure.md", Heading: "Price a CloudFormation stack on each pull request", Language: "markdown"}, []string{"changes-only"}, nil},
-	{docstest.Place{Page: "docs/infrastructure.md", Heading: "Savings opportunities", Language: "markdown"}, []string{"opportunity-offer", "opportunity-acts-listed"}, nil},
+	{docstest.Place{Page: "docs/infrastructure.md", Heading: "Savings opportunities", Language: "markdown"}, []string{"opportunity-offer", "stack-offer-construct", "opportunity-acts-listed"}, nil},
 	{docstest.Place{Page: "docs/agents.md", Heading: "Savings opportunities", Language: "json"}, []string{"opportunity-offer"}, field("opportunities")},
 	{docstest.Place{Page: "docs/agents.md", Heading: "Prompt cache", Language: "json"}, []string{"prompt-cache-measured"}, first("cache")},
 	{docstest.Place{Page: "docs/prompt-cache.md", Heading: "A worked example", Language: "markdown"}, []string{"prompt-cache-measured"}, nil},

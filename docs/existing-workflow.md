@@ -1,6 +1,6 @@
 # Report from the workflow you have
 
-A team that already runs `claude-code-action` on its pull requests can add Costroid to that workflow without replacing it. Two blocks do it: a `read` step after your Claude step, and a `report` job that waits for your job. Your step keeps its prompt, its arguments and its review, and no new secret is needed. A workflow that runs `openai/codex-action` takes the same two blocks, with the changes [below](#on-openaicodex-action).
+A team that already runs `claude-code-action` on its pull requests, on each push or when someone writes `@claude`, can add Costroid to that workflow without replacing it. Two blocks do it: a `read` step after your Claude step, and a `report` job that waits for your job. Your step keeps its prompt, its arguments and its review, and no new secret is needed. A workflow that runs `openai/codex-action` takes the same two blocks, with the changes [below](#on-openaicodex-action).
 
 ## The two blocks
 
@@ -162,9 +162,64 @@ The optional `OTEL_RESOURCE_ATTRIBUTES` line goes on your Codex step in the same
 
 ## Which events report
 
-`costroid report` posts on the `pull_request` event. On any other event it posts nothing and prints one line that says why. A workflow that a `@claude` mention starts runs on `issue_comment` or another comment event, so its runs are not reported yet. `costroid lint` still judges that workflow. When no `pull_request` event starts the workflow at all, `costroid init --existing` prints the patch and says that its report job never runs as the workflow stands.
+`costroid report` posts for a run that one of these events starts:
+
+| Event | What it is |
+| ----- | ---------- |
+| `pull_request` | A push to a pull request |
+| `issue_comment` | A comment under a pull request, such as `@claude add a test` |
+| `pull_request_review_comment` | A comment on a line of its change |
+| `pull_request_review` | A review |
+| `issues`, and `issue_comment` on an issue | An issue that a person opens, assigns or labels, or a comment on one. [A run that an issue starts](#a-run-that-an-issue-starts) has more |
+
+The second, third and fourth come from a person who writes on the pull request, so the report treats them in its own way:
+
+- **Who counts.** Anyone can comment on a public repository. The report asks GitHub whether the person who started the run may write to the repository. If not, or if GitHub does not answer, it posts nothing and says why in the job's log.
+- **Which commit.** The event names no commit, or an older one, and the agent may have pushed since. The report asks GitHub for the pull request's head when it posts, and puts the check there. It never checks that commit out.
+- **Which limits.** It reads `costroid.yml` from the default branch, whichever branch the pull request merges into.
+- **A comment that starts no agent.** The run leaves no rows, and the report posts nothing. The check and the comment of the last run stay.
+
+Each run posts its own check, and GitHub shows the last one. So a run that a comment or a review starts keeps two things that an earlier report said of the same commit:
+
+- **A failed check stays failed.** One cheap comment does not clear it. The comment on the pull request links the check that failed and names the rules it broke. A push makes a new commit, which is judged by itself, and [an approval](approval.md) clears the check as it does any other.
+- **The infrastructure estimate stays.** Such a run makes no plan, so the comment states the estimate of the report that has one, with a link to it. The limits on the infrastructure read as they did there.
+
+When GitHub does not say what the earlier check concluded, nothing is posted, so the failed check stays in its place.
+
+A comment starts your workflow as the default branch has it. So merge the patch first, and the next comment shows a figure. `costroid init --existing` says so.
+
+A run on any other event is not reported: `report` posts nothing there, and one line says why. `costroid lint` judges those workflows too.
+
+Where a comment or a review can start your workflow, the patch's report job runs on those events too, and only when your agent's job ran. So a comment that starts no agent starts no report job either.
+
+A workflow that got its patch from an earlier release reports pushes alone, and `init` does not change it again. Move its pins, and give its report job this `if`, with your agent's job in place of `review`: `always() && (github.event_name == 'pull_request' || needs.review.result != 'skipped' && (github.event.issue.pull_request || needs.review.outputs.agent-branch || startsWith(github.event_name, 'pull_request_review')))`. Where an issue can start it, add [the two lines](#a-run-that-an-issue-starts) too.
 
 A fork's pull request receives no secrets on `pull_request`, so your Claude step has no key there, and the fork's token cannot post the check. [`recipes/github-follow-up.yml`](../recipes/github-follow-up.yml) posts it from your repository. It watches the workflow named `costroid`, so put your workflow's `name` in its `workflows:` list. [`docs/recipes.md`](recipes.md#a-forks-pull-request) says more.
+
+## A run that an issue starts
+
+Somebody writes `@claude` on an issue. The action makes a branch, pushes to it and answers with a link that opens a pull request. No pull request exists while the run goes on, so there is none to comment on.
+
+The report puts the check on the branch's newest commit. GitHub keeps a check with its commit, so the pull request has the check when somebody opens it. The first report on the pull request writes the comment, and its total counts the issue's run.
+
+Two lines hand the branch on, and `costroid init github --existing` writes both where an issue can start your workflow:
+
+- In your agent's job: `agent-branch: ${{ steps.claude.outputs.branch_name }}` under `outputs`.
+- In the `report` job: `agent-branch: ${{ needs.review.outputs.agent-branch }}` beside `agent-result`.
+
+The rules of a comment on a pull request hold here too: the person who started the run must be able to write to the repository, and `costroid.yml` comes from the default branch. The run's own budget is judged on the branch. The pull request's budget is judged by the first report on the pull request, which judges its own run and not the issue's: a failed check on the branch's commit gives way to it.
+
+Nothing is posted, and one line in the log says why, when:
+
+- the run made no branch, or a branch with no commit of its own;
+- the branch is the default branch, or is not in this repository;
+- the commit has a `costroid` check already, so no run lays its check over another's.
+
+A run that only answers on the issue belongs to no pull request. Its cost is in the job's summary and in the `costroid-rows` artifact. `openai/codex-action` makes no branch, so the patch hands none on there.
+
+## Add a Terraform plan
+
+`costroid init github --agent none` finds this workflow and prints a second patch. It adds a job that plans and prices your Terraform, and the one comment then states both costs. [Beside an agent's workflow](infrastructure.md#beside-an-agents-workflow) shows it.
 
 ## On a Claude subscription
 

@@ -68,13 +68,17 @@ type Resources struct {
 type Entry struct {
 	// Project is the project whose plan holds the resource, when the estimate
 	// names one.
-	Project       string `json:"project,omitempty"`
-	Address       string `json:"address"`
+	Project string `json:"project,omitempty"`
+	Address string `json:"address"`
+	// Construct is the path of the CDK construct that makes the resource, empty
+	// when no template states one.
+	Construct     string `json:"construct,omitempty"`
 	OpportunityID string `json:"opportunity_id"`
 	Name          string `json:"name"`
 	Pattern       string `json:"pattern"`
 	State         string `json:"state"`
-	// Setting to Change are an offer's: the attribute, the value that ends
+	// Setting to Change are an offer's: the setting, by its name in the form
+	// the resource is written in, the value that ends
 	// the waste and until when it does, and what the resource would cost
 	// less, or ChangeReason, why no figure stands there.
 	Setting      string  `json:"setting,omitempty"`
@@ -101,6 +105,18 @@ type Change struct {
 	Quality          string `json:"quality"`
 	PriceBundle      string `json:"price_bundle"`
 }
+
+// attribute is the form of an attribute of Terraform, the only one a setting
+// had before result/v0.25.
+var attribute = regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`)
+
+// SetsNoAttribute says that the entry names a setting in another form, as a
+// template or a program does.
+func (e Entry) SetsNoAttribute() bool { return e.Setting != "" && !attribute.MatchString(e.Setting) }
+
+// OnADefault says that the entry's figure has a part priced on a default,
+// which only result/v0.25 and later can state.
+func (e Entry) OnADefault() bool { return e.Change != nil && e.Change.Quality == Defaulted }
 
 // NotReadFor is the object of a report that read no opportunity.
 func NotReadFor(reason string, resources Resources) *Found {

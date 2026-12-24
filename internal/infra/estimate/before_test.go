@@ -14,6 +14,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/Costroid/costroid/internal/infra/mapping"
 	"github.com/Costroid/costroid/internal/infra/plan"
 	"github.com/Costroid/costroid/internal/infra/usage"
 )
@@ -90,6 +91,15 @@ func (d document) applied() (changes []map[string]any, whole bool) {
 			for _, name := range []string{"id", "arn", "self_link"} {
 				if member(inner["after_unknown"], name) == true {
 					after[name] = a.nameOf(change, name)
+				}
+			}
+			if change["type"] == "aws_launch_template" {
+				// A change makes the next version.
+				last, _ := strconv.Atoi(fmt.Sprint(member(inner["before"], "latest_version")))
+				for _, name := range []string{"latest_version", "default_version"} {
+					if member(inner["after_unknown"], name) == true {
+						after[name] = json.Number(strconv.Itoa(last + 1))
+					}
 				}
 			}
 		}
@@ -237,7 +247,12 @@ func (a *applying) values(expression map[string]any, all bool, module, own strin
 			if after[name] == nil {
 				after[name] = a.nameOf(target, name)
 			}
-			found = append(found, after[name])
+			value := after[name]
+			if number, isNumber := value.(json.Number); isNumber {
+				// What refers to a version takes its number as a text.
+				value = number.String()
+			}
+			found = append(found, value)
 		}
 	}
 	return found
@@ -640,25 +655,7 @@ func TestTheMonthBeforeAChangeIsOfWhatStoodThen(t *testing.T) {
 // that stays, one at a time. The provider keeps its value, so no price moves.
 func TestASettingThatLeavesTheConfigurationIsPricedAsItStands(t *testing.T) {
 	f := newFixture(t)
-	reads := map[string][]string{}
-	files, err := filepath.Glob("../mappings/*/*.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	asked := regexp.MustCompile(`\bstands\("(\w+)"`)
-	for _, name := range files {
-		data, err := os.ReadFile(name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, found := range asked.FindAllSubmatch(data, -1) {
-			kind := strings.TrimSuffix(filepath.Base(name), ".yaml")
-			reads[kind] = append(reads[kind], string(found[1]))
-		}
-	}
-	// Azure fills in the type of what an alert watches, so one that stands says
-	// less than one the configuration states.
-	delete(reads, "azurerm_monitor_metric_alert")
+	reads := settingsThatStand(t)
 	var tried atomic.Int64
 	eachGolden(t, func(t *testing.T, dir string) {
 		doc := readDocument(t, dir)
@@ -698,6 +695,239 @@ func TestASettingThatLeavesTheConfigurationIsPricedAsItStands(t *testing.T) {
 	if raceSlowdown == 1 && tried.Load() < 40 {
 		t.Errorf("%d settings were taken out, want 40 or more", tried.Load())
 	}
+}
+
+// settingsThatStand are the settings the mappings read with stands(), by the types of
+// Terraform.
+func settingsThatStand(t *testing.T) map[string][]string {
+	t.Helper()
+	reads := map[string][]string{}
+	files, err := filepath.Glob("../mappings/*/*.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	asked := regexp.MustCompile(`\bstands\("(\w+)"`)
+	for _, name := range files {
+		data, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, found := range asked.FindAllSubmatch(data, -1) {
+			kind := strings.TrimSuffix(filepath.Base(name), ".yaml")
+			reads[kind] = append(reads[kind], string(found[1]))
+		}
+	}
+	// Azure fills in the type of what an alert watches, so one that stands says
+	// less than one the configuration states.
+	delete(reads, "azurerm_monitor_metric_alert")
+	return reads
+}
+
+// TestASettingThatLeavesAProgramIsPricedAsItStands does the same with the
+// program of a Pulumi stack. The preview states the inputs after the update
+// without the setting, and says nowhere that its provider keeps it.
+func TestASettingThatLeavesAProgramIsPricedAsItStands(t *testing.T) {
+	f := newFixture(t)
+	reads, w := settingsThatStand(t), previewWriter{types: pulumiTypes(t)}
+	var tried atomic.Int64
+	eachGolden(t, func(t *testing.T, dir string) {
+		doc := readDocument(t, dir)
+		if doc["format_version"] == nil {
+			t.Skip()
+		}
+		applied, _ := doc.applied()
+		state := doc.with(remade(applied, func(inner map[string]any) map[string]any {
+			if inner["after"] == nil {
+				return nil
+			}
+			return map[string]any{"actions": []any{"update"}, "before": inner["after"], "after": inner["after"], "after_unknown": map[string]any{}}
+		}))
+		p, err := plan.Parse(state)
+		if err != nil {
+			t.Fatal(err)
+		}
+		text, renamed := w.write(t, p, state)
+		if len(renamed) == 0 {
+			t.Skip()
+		}
+		usageText, err := os.ReadFile(filepath.Join(dir, "usage.yaml"))
+		if err != nil {
+			usageText = []byte("version: 1\n")
+		}
+		file, err := usage.Parse(usageInStacks(t, p, usageText, renamed))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var stated map[string]string
+		for n, step := range list(decoded(t, text)["steps"]) {
+			kind := ""
+			for as, of := range w.types {
+				if of.token == object(step["newState"])["type"] && reads[as] != nil {
+					kind = as
+				}
+			}
+			for _, setting := range slices.Compact(slices.Sorted(slices.Values(reads[kind]))) {
+				name := w.types[kind].name(setting)
+				if step["oldState"] == nil || object(object(step["oldState"])["inputs"])[name] == nil {
+					continue
+				}
+				if stated == nil {
+					stated = sideText(estimateOf(t, f, text, file), true)
+				}
+				without := decoded(t, text)
+				made := object(list(without["steps"])[n]["newState"])
+				delete(object(made["inputs"]), name)
+				delete(object(made["propertyDependencies"]), name)
+				result := estimateOf(t, f, fileOf([]map[string]any{without}), file)
+				for _, after := range []bool{false, true} {
+					if got := sideText(result, after); !maps.Equal(got, stated) {
+						t.Errorf("%s without %s, after the update %t:\n%v\nwith it:\n%v", step["urn"], name, after, got, stated)
+					}
+				}
+				tried.Add(1)
+			}
+		}
+	})
+	if raceSlowdown == 1 && tried.Load() < 40 {
+		t.Errorf("%d settings were taken out, want 40 or more", tried.Load())
+	}
+}
+
+// TestAPropertyTakenOutOfATemplateIsSaid takes each property out of the change
+// sets of the goldens, one at a time. AWS does not say whether the value then
+// stays, so a part that costs another amount without it says that a default
+// stands in, and so does the resource when a part of it goes.
+func TestAPropertyTakenOutOfATemplateIsSaid(t *testing.T) {
+	f := newFixture(t)
+	w := stackWriter{types: stackTypes(t), properties: stackProperties(t)}
+	var tried, moved, lost atomic.Int64
+	eachGolden(t, func(t *testing.T, dir string) {
+		doc := readDocument(t, dir)
+		if doc["format_version"] == nil {
+			t.Skip()
+		}
+		applied, _ := doc.applied()
+		state := doc.with(remade(applied, func(inner map[string]any) map[string]any {
+			if inner["after"] == nil {
+				return nil
+			}
+			return map[string]any{"actions": []any{"update"}, "before": inner["after"], "after": inner["after"], "after_unknown": map[string]any{}}
+		}))
+		p, err := plan.Parse(state)
+		if err != nil {
+			t.Fatal(err)
+		}
+		text, renamed, _ := w.write(t, p, state)
+		if len(renamed) == 0 {
+			t.Skip()
+		}
+		stated := estimateOf(t, f, text, &usage.File{})
+		was, had := map[string]bool{}, map[string][]Priced{}
+		for _, r := range stated.Resources {
+			had[r.Address] = r.After
+			for _, part := range r.After {
+				was[partText(r.Address, part)] = true
+			}
+		}
+		seen := map[any]bool{}
+		for n, value := range valuesOf(t, text) {
+			for m, change := range changesIn(value) {
+				// One resource of each type is enough for a golden.
+				var context map[string]any
+				if seen[change["ResourceType"]] {
+					continue
+				}
+				seen[change["ResourceType"]] = true
+				if text, _ := change["AfterContext"].(string); json.Unmarshal([]byte(text), &context) != nil {
+					continue
+				}
+				for name := range object(context["Properties"]) {
+					values := valuesOf(t, text)
+					without := changesIn(values[n])[m]
+					left := maps.Clone(object(context["Properties"]))
+					delete(left, name)
+					after, err := json.Marshal(map[string]any{"Properties": left})
+					if err != nil {
+						t.Fatal(err)
+					}
+					without["AfterContext"] = string(after)
+					template := object(object(values[n+1]["TemplateBody"])["Resources"])
+					delete(object(object(template[change["LogicalResourceId"].(string)])["Properties"]), name)
+					tried.Add(1)
+					for _, r := range estimateOf(t, f, fileOf(values), &usage.File{}).Resources {
+						for _, part := range r.After {
+							if was[partText(r.Address, part)] || !strings.HasSuffix(r.Address, "/"+change["LogicalResourceId"].(string)) {
+								continue
+							}
+							moved.Add(1)
+							if part.Quality != mapping.DefaultedAttribute {
+								t.Errorf("without %s of %s, %s is %s: %v", name, change["ResourceType"], partText(r.Address, part), part.Quality, part.Reasons)
+							}
+						}
+						if !strings.HasSuffix(r.Address, "/"+change["LogicalResourceId"].(string)) || r.Unsupported != "" || name == "TaskDefinition" {
+							// No task runs without its definition.
+							continue
+						}
+						for _, part := range had[r.Address] {
+							same := func(other Priced) bool { return other.Component == part.Component }
+							left := func(left LeftOut) bool {
+								return left.Component == part.Component || slices.Contains(left.Parts, part.Component)
+							}
+							if slices.ContainsFunc(r.After, same) || slices.ContainsFunc(r.LeftOut, left) {
+								continue
+							}
+							lost.Add(1)
+							if len(r.After) == 0 || r.After[0].Quality != mapping.DefaultedAttribute {
+								t.Errorf("without %s of %s, %s is gone, and nothing says so: %+v", name, change["ResourceType"], partText(r.Address, part), r.After)
+							}
+						}
+					}
+				}
+			}
+		}
+	})
+	if raceSlowdown == 1 && (tried.Load() < 1000 || moved.Load() < 100 || lost.Load() < 70) {
+		t.Errorf("%d properties were taken out, %d parts moved and %d were lost", tried.Load(), moved.Load(), lost.Load())
+	}
+}
+
+// TestWhatTheChangeTakesOutIsNamed prices a volume that loses its IOPS in each
+// form, and says in the form's own words that the month after rests on a
+// default. Azure states what it does, and Terraform's providers keep the value.
+func TestWhatTheChangeTakesOutIsNamed(t *testing.T) {
+	f := newFixture(t)
+	const set = `{"ChangeSetId": "arn:aws:cloudformation:eu-central-1:111122223333:changeSet/x/1", "ChangeSetName": "x", "StackId": "arn:aws:cloudformation:eu-central-1:111122223333:stack/web/1",
+		"StackName": "web", "Status": "CREATE_COMPLETE", "CreationTime": "2026-12-01T00:00:00+00:00", "Changes": [{"Type": "Resource", "ResourceChange": {"Action": "Modify", "LogicalResourceId": "Data", "PhysicalResourceId": "vol-1", "ResourceType": "AWS::EC2::Volume", "Replacement": "False",
+		"BeforeContext": "{\"Properties\":{\"VolumeType\":\"gp3\",\"Size\":100,\"Iops\":6000}}", "AfterContext": "{\"Properties\":{\"VolumeType\":\"gp3\",\"Size\":100}}"}}]}
+		{"TemplateBody": {"Resources": {"Data": {"Type": "AWS::EC2::Volume", "Properties": {"VolumeType": "gp3", "Size": 100}}}}}`
+	preview := func(token, before, after string) string {
+		return fmt.Sprintf(`{"config": {"aws:region": "eu-central-1", "aws-native:region": "eu-central-1", "azure-native:location": "germanywestcentral"}, "steps": [{"op": "update", "urn": "urn:pulumi:dev::shop::%s::data",
+			"oldState": {"custom": true, "type": "%[1]s", "id": "vol-1", "inputs": %[2]s, "outputs": %[2]s}, "newState": {"custom": true, "type": "%[1]s", "inputs": %[3]s}}], "changeSummary": {"update": 1}}`, token, before, after)
+	}
+	for name, c := range map[string]struct {
+		text, after string
+		quality     mapping.Quality
+		reasons     []string
+	}{
+		"a change set": {set, "8", mapping.DefaultedAttribute, []string{"the change takes out Properties.Iops, so a default stands in for it"}},
+		"aws-native": {preview("aws-native:ec2:Volume", `{"volumeType": "gp3", "size": 100, "iops": 6000}`, `{"volumeType": "gp3", "size": 100}`),
+			"8", mapping.DefaultedAttribute, []string{"the change takes out iops, so a default stands in for it"}},
+		"aws": {preview("aws:ebs/volume:Volume", `{"type": "gp3", "size": 100, "iops": 6000}`, `{"type": "gp3", "size": 100}`),
+			"23", mapping.Complete, nil},
+	} {
+		result := estimateOf(t, f, []byte(c.text), &usage.File{})
+		if before, after := result.Totals(); before.String() != "23" || after.String() != c.after {
+			t.Errorf("%s: %s a month before and %s after, want 23 and %s", name, before, after, c.after)
+		}
+		if part := result.Resources[0].After[0]; part.Quality != c.quality || !slices.Equal(part.Reasons, c.reasons) {
+			t.Errorf("%s: %s, %q, want %s, %q", name, part.Quality, part.Reasons, c.quality, c.reasons)
+		}
+	}
+}
+
+// partText is a priced part of the resource at address, as text.
+func partText(address string, part Priced) string {
+	return fmt.Sprintf("%s %s: %s x %s = %s of %s", address, part.Component, part.Quantity, part.UnitPrice, part.Cost, part.SkuPriceID)
 }
 
 // TestAHealthCheckIsReadByTheNameAWSGives prices a health check that a change
@@ -898,7 +1128,9 @@ func deploying(values []map[string]any) {
 }
 
 // stayFilled leaves in the state after an update what the provider filled in
-// before it and no program says anything of, which a preview does not write.
+// before it and the program does not state, which a preview does not write. A
+// property that leaves the program stays too, but for the clouds' own
+// providers, which ask the cloud to remove it.
 func stayFilled(change map[string]any) {
 	old, _ := change["oldState"].(map[string]any)
 	made, _ := change["newState"].(map[string]any)
@@ -906,9 +1138,11 @@ func stayFilled(change map[string]any) {
 	if filled == nil || made == nil || change["op"] == "replace" {
 		return
 	}
+	token, _ := made["type"].(string)
+	native := strings.HasPrefix(token, "aws-native:") || strings.HasPrefix(token, "azure-native:")
 	outputs := map[string]any{}
 	for name, value := range filled {
-		if member(old["inputs"], name) == nil && member(made["inputs"], name) == nil {
+		if member(made["inputs"], name) == nil && !(native && member(old["inputs"], name) != nil) {
 			outputs[name] = value
 		}
 	}
@@ -944,6 +1178,14 @@ func fileOf(values []map[string]any) []byte {
 	return out
 }
 
+// untoldInStack are the resources that a change set which removes them does not
+// tell, each with the reason.
+var untoldInStack = map[string]string{
+	"spot-typical: golden-eu-central-1/instanceXfromtemplate":  "its template asks for the Spot market, and which version was the default is not stated",
+	"monitoring-typical: golden-eu-central-1/instanceXcounted": "a group whose template asks for monitoring counts in the same tier, and which version was the default is not stated",
+	"monitoring-typical: golden-eu-central-1/instanceXwatched": "a group whose template asks for monitoring counts in the same tier, and which version was the default is not stated",
+}
+
 // TestAChangeOfAnyFormAndItsReverseSwapTheirSides does the same with the change
 // sets, the previews and the what-if results.
 func TestAChangeOfAnyFormAndItsReverseSwapTheirSides(t *testing.T) {
@@ -968,6 +1210,14 @@ func TestAChangeOfAnyFormAndItsReverseSwapTheirSides(t *testing.T) {
 							delete(state, "retainOnDelete")
 						}
 					}
+					if state, _ := change["newState"].(map[string]any); state != nil && state["type"] == "aws:ec2/launchTemplate:LaunchTemplate" {
+						// The provider numbers the version it makes.
+						last, _ := strconv.Atoi(fmt.Sprint(member(member(change["oldState"], "outputs"), "latestVersion")))
+						outputs := map[string]any{}
+						maps.Copy(outputs, state["inputs"].(map[string]any))
+						outputs["latestVersion"], outputs["defaultVersion"] = last+1, 1
+						state["outputs"] = outputs
+					}
 				}
 			}
 			there := estimateOf(t, f, fileOf(values), file)
@@ -984,6 +1234,11 @@ func TestAChangeOfAnyFormAndItsReverseSwapTheirSides(t *testing.T) {
 				}
 			}
 			back := estimateOf(t, f, fileOf(values), file)
+			for _, side := range []*Result{there, back} {
+				side.Resources = slices.DeleteFunc(side.Resources, func(r Resource) bool {
+					return untoldInStack[filepath.Base(dir)+": "+r.Address] != ""
+				})
+			}
 			alike(t, form+", before", there, back, false, true, false)
 			alike(t, form+", after", there, back, true, false, false)
 		}

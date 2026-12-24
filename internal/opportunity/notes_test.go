@@ -88,6 +88,30 @@ func TestSeveralPlansAskOneQuery(t *testing.T) {
 	}
 }
 
+// TestAQueryTakesAllTheIDsOfAResourceOrNone: a resource of several ids that
+// does not fit the query is past the bound with the ones after it.
+func TestAQueryTakesAllTheIDsOfAResourceOrNone(t *testing.T) {
+	first, second := ofPlan(1), ofPlan(2)
+	first.Changed, first.Resources = nil, Resources{Asked: MaxAsked - 1}
+	for i := range MaxAsked - 1 {
+		first.Changed = append(first.Changed, Changed{Address: fmt.Sprintf("a%d", i), BillID: fmt.Sprintf("arn:%d", i)})
+	}
+	second.Changed = []Changed{{Address: "group", BillID: "node-1", MoreBillIDs: []string{"node-2"}}, {Address: "last", BillID: "last"}}
+	second.Resources = Resources{Asked: 2}
+	asked := Notes{first, second}.Asked()
+	if got, want := asked.Resources(), (Resources{Asked: MaxAsked - 1, PastBound: 2}); got != want {
+		t.Errorf("counted %+v, want %+v", got, want)
+	}
+	if ids := asked.Query().ResourceIDs; len(ids) != MaxAsked-1 {
+		t.Errorf("asks about %d ids", len(ids))
+	}
+	first.Changed = append(first.Changed, second.Changed[0])
+	first.Resources.Asked++
+	if _, err := first.Encode(); err == nil {
+		t.Error("a note of more ids than one query takes was written")
+	}
+}
+
 // TestSeveralPlansKeepTheirOwnPrices joins what two plans offer. Each figure
 // names the bundle it was made from.
 func TestSeveralPlansKeepTheirOwnPrices(t *testing.T) {
