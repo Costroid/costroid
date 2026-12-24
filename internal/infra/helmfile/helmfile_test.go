@@ -3,6 +3,7 @@ package helmfile
 import (
 	"bytes"
 	"context"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -17,7 +18,31 @@ func TestMain(m *testing.M) {
 	if code, child := Child(); child {
 		os.Exit(code)
 	}
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		panic(err)
+	}
+	closedHost = listener.Addr().String()
+	go hangUp(listener)
 	os.Exit(m.Run())
+}
+
+// closedHost answers no request: it hangs up. A port with no listener would do on
+// most machines, and on some a call to one waits instead. write puts it where a
+// file says CLOSED_HOST.
+var closedHost string
+
+func hangUp(listener net.Listener) {
+	for {
+		connection, err := listener.Accept()
+		if err != nil {
+			return
+		}
+		go func() {
+			defer connection.Close()
+			_, _ = connection.Read(make([]byte, 4096))
+		}()
+	}
 }
 
 // theShop is a helmfile with a chart of the repository in two namespaces and one
@@ -28,7 +53,7 @@ var theShop = map[string]string{
   live: {values: [live.yaml], secrets: [secrets.yaml]}
 ---
 repositories:
-  - {name: closed, url: "http://127.0.0.1:1/charts", username: a, password: b}
+  - {name: closed, url: "http://CLOSED_HOST/charts", username: a, password: b}
 releases:
   - name: shop
     namespace: web
@@ -69,7 +94,7 @@ case "$*" in
 *" list "*) echo '[{"name":"billing","namespace":"web","enabled":true,"installed":true,"chart":"closed/billing","version":"'$version'"}]'; exit ;;
 *" write-values "*) exit ;;
 esac
-helm repo add closed http://127.0.0.1:1/charts >&2 || exit 1
+helm repo add closed http://CLOSED_HOST/charts >&2 || exit 1
 values=$(mktemp -d)
 password=$(helm secrets decrypt "$PWD/secrets.yaml" | sed -n 's/^password: //p')
 echo "replicas: $(sed 's/replicas: //' live.yaml)" >"$values/web"
@@ -108,6 +133,7 @@ func write(t *testing.T, file, text string) {
 	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	text = strings.ReplaceAll(text, "CLOSED_HOST", closedHost)
 	if err := os.WriteFile(file, []byte(text), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -265,14 +291,14 @@ func TestWhatHelmfileCannotRender(t *testing.T) {
 // TestAChartThatCannotBeFetched names the chart and what helm says, which
 // helmfile's own message leaves out.
 func TestAChartThatCannotBeFetched(t *testing.T) {
-	const refused = "connect: connection refused"
+	const hungUp = "EOF"
 	bin := t.TempDir()
 	for name, script := range map[string]string{
 		"helmfile": `case "$*" in *" list "*|*" write-values "*) exit ;; esac
-if [ -e shop ]; then helm dependency build shop; else helm pull oci://127.0.0.1:1/charts/redis --version 1.0.0; fi && exit
+if [ -e shop ]; then helm dependency build shop; else helm pull oci://CLOSED_HOST/charts/redis --version 1.0.0; fi && exit
 echo 'in ./helmfile.yaml: [release "a": command "helm" exited with non-zero status:' >&2; exit 1
 `,
-		"helm": "echo 'Error: dial tcp 127.0.0.1:1: " + refused + "' >&2; exit 1\n",
+		"helm": "echo 'Error: " + hungUp + "' >&2; exit 1\n",
 	} {
 		write(t, filepath.Join(bin, name), "#!/bin/sh\n"+script)
 	}
@@ -280,12 +306,12 @@ echo 'in ./helmfile.yaml: [release "a": command "helm" exited with non-zero stat
 	all["stand-ins"] = bin + ":" + os.Getenv("PATH")
 	for name, path := range all {
 		for want, files := range map[string]map[string]string{
-			"chart oci://127.0.0.1:1/charts/redis could not be fetched: ": {
-				"helmfile.yaml": "repositories: [{name: closed, url: \"127.0.0.1:1/charts\", oci: true}]\nreleases: [{name: a, chart: closed/redis, version: 1.0.0}]\n",
+			"chart oci://" + closedHost + "/charts/redis could not be fetched: ": {
+				"helmfile.yaml": "repositories: [{name: closed, url: \"CLOSED_HOST/charts\", oci: true}]\nreleases: [{name: a, chart: closed/redis, version: 1.0.0}]\n",
 			},
 			"a dependency of chart shop could not be fetched: ": {
 				"helmfile.yaml":         "releases: [{name: a, chart: ./shop}]\n",
-				"shop/Chart.yaml":       "apiVersion: v2\nname: shop\nversion: 1.0.0\ndependencies: [{name: redis, version: 1.0.0, repository: \"oci://127.0.0.1:1/charts\"}]\n",
+				"shop/Chart.yaml":       "apiVersion: v2\nname: shop\nversion: 1.0.0\ndependencies: [{name: redis, version: 1.0.0, repository: \"oci://CLOSED_HOST/charts\"}]\n",
 				"shop/templates/a.yaml": "",
 			},
 		} {
@@ -295,7 +321,7 @@ echo 'in ./helmfile.yaml: [release "a": command "helm" exited with non-zero stat
 				for file, text := range files {
 					write(t, filepath.Join(root, file), text)
 				}
-				if text, _, err := printed(t, root, ""); err == nil || !strings.HasPrefix(err.Error(), want) || !strings.Contains(err.Error(), refused) || text != "" {
+				if text, _, err := printed(t, root, ""); err == nil || !strings.HasPrefix(err.Error(), want) || !strings.Contains(err.Error(), hungUp) || text != "" {
 					t.Errorf("%q and %v, want %s", text, err, want)
 				}
 			})
