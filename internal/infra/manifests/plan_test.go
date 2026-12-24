@@ -399,6 +399,9 @@ func TestNotPricedIsOfWhatTheChangeMoves(t *testing.T) {
 		"a larger one beside one with a price":   {claim("a", none, "1Gi") + claim("b", gp3, "1Gi"), claim("a", none, "2Gi") + claim("b", gp3, "2Gi"), part},
 		"a class that the manifests do not hold": {claim("a", "storageClassName: fast, ", "1Gi"), claim("a", "storageClassName: fast, ", "2Gi"), focusfile.NotPriced{Of: focusfile.NotPricedAll}},
 		"beside a Gateway with no price either":  {claim("a", none, "1Gi"), claim("a", none, "2Gi") + gateway, all},
+		"one that states its class since":        {claim("a", none, "1Gi"), claim("a", gp3, "2Gi"), all},
+		"claims left out for two reasons":        {"", claim("a", none, "1Gi") + claim("b", "storageClassName: fast, ", "1Gi"), focusfile.NotPriced{Of: focusfile.NotPricedAll}},
+		"the same two, the other way round":      {"", claim("a", "storageClassName: fast, ", "1Gi") + claim("b", none, "1Gi"), focusfile.NotPriced{Of: focusfile.NotPricedAll}},
 		"one with a price":                       {claim("a", gp3, "1Gi"), claim("a", gp3, "2Gi"), focusfile.NotPriced{}},
 	} {
 		billed, err := Billed(Cluster{Region: inFrankfurt}, read(t, c.before), read(t, c.after))

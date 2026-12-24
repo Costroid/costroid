@@ -138,7 +138,7 @@ func TestASecondReportKeepsUseAndClusters(t *testing.T) {
 	)
 	for name, says := range map[string][]string{
 		"keeps-use-and-clusters":          {clusters + room, from, "| Deployment `shop` |"},
-		"keeps-a-cluster-with-no-price":   {"200 GiB more of volumes. The estimate prices them.", "200 GiB more of volumes. There is no price for them this time.", "what they ask for. There is no price for them this time."},
+		"keeps-a-cluster-with-no-price":   {"200 GiB more of volumes.\n", "200 GiB more of volumes. There is no price for them this time.", "what they ask for. There is no price for them this time."},
 		"keeps-use-and-clusters-withheld": {clusters, from, "| Deployment `shop` |", "The worth of the room is withheld with the amounts."},
 	} {
 		body, err := Comment(states[name])

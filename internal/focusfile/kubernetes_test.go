@@ -194,7 +194,7 @@ func TestThePriceOfADeploymentIsNamedWhereItIs(t *testing.T) {
 		{PricedApart, "The estimate leaves them out, because the volume claims name no storage class." + cure, NotPriced{Of: NotPricedAll, NoDefaultClass: true}, true},
 		{PricedPods, "The estimate leaves out the volume claims that name no storage class." + cure, NotPriced{Of: NotPricedPart, NoDefaultClass: true}, true},
 		{PricedApart, "The estimate leaves them out, and the job log says why.", NotPriced{Of: NotPricedAll}, true},
-		{PricedApart, "The estimate leaves out a part of them, and the job log says why.", NotPriced{Of: NotPricedPart}, true},
+		{PricedApart, "The estimate leaves out volumes that the change moves, and the job log says why.", NotPriced{Of: NotPricedPart}, true},
 		{Unavailable, "The estimate leaves them out, because the volume claims name no storage class." + cure, NotPriced{Of: NotPricedAll, NoDefaultClass: true}, false},
 		{UnavailablePods, "There is no price for them this time.", NotPriced{Of: NotPricedPart, NoDefaultClass: true}, false},
 	} {
@@ -208,6 +208,11 @@ func TestThePriceOfADeploymentIsNamedWhereItIs(t *testing.T) {
 		if err := (Kubernetes{Deployments: []Deployment{d}}).Check(); err != nil {
 			t.Error(err)
 		}
+	}
+	// What an earlier report asked does not say what its estimate left out.
+	d.Priced, d.NotPriced.Of = PricedApart, NotPricedUntold
+	if got := d.Lines(noCode)[0]; got != "The change also asks for 10 GiB more of volumes and 1 load balancer more." || strings.Contains(d.Sentence(), "leaves out") {
+		t.Errorf("of an earlier report: %q, %q", got, d.Sentence())
 	}
 	if d.NotPriced.Of = "most"; (Kubernetes{Deployments: []Deployment{d}}).Check() == nil {
 		t.Error("a note may say anything of what is left out")
