@@ -179,7 +179,7 @@ The second, third and fourth come from a person who writes on the pull request, 
 - **Which limits.** It reads `costroid.yml` from the default branch, whichever branch the pull request merges into.
 - **A comment that starts no agent.** The run leaves no rows, and the report posts nothing. The check and the comment of the last run stay.
 
-Each run posts its own check, and GitHub shows the last one. So a run that a comment or a review starts keeps what an earlier report said of the same commit:
+Each run posts its own check, and GitHub shows the last one. So a run keeps a failure that [another run](required-check.md#a-failed-check-stays-failed) posted on the same commit, and one that a comment or a review starts keeps what an earlier report said of the same commit:
 
 - **A failed check stays failed.** One cheap comment does not clear it. The comment on the pull request links the check that failed and names the rules it broke. A push of yours makes a new commit, which is judged by itself, and [an approval](approval.md) clears the check as it does any other.
 - **The infrastructure estimate stays.** Such a run makes no plan, so the comment states the estimate of the report that has one, with a link to it. The limits on the infrastructure read as they did there. Where the plan [moves the price of use](infrastructure.md#what-a-change-does-to-the-price-of-use), the comment still says so.

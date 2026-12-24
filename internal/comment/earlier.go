@@ -26,6 +26,9 @@ type Earlier struct {
 	// infrastructure limit failed there and this commit has no estimate. It is
 	// empty for a check run on the report's own commit.
 	FailedCommit string
+	// Unasked says that no person's words started the run that keeps the
+	// failure.
+	Unasked bool
 	// Estimated is the check run whose rows the estimates are, 0 for none.
 	Estimated        int64
 	Estimates        []BlockEstimate
@@ -233,6 +236,60 @@ func (i Input) WithEarlier(earlier Earlier) Input {
 	return i
 }
 
+// Failed is a check run that failed on the report's own commit and the rules it
+// failed, none when a customer pack or a refused artifact failed it. Repeated
+// says that this report is of a later attempt of the CI run that posted it.
+type Failed struct {
+	Check    int64
+	Rules    []string
+	Repeated bool
+}
+
+// WithStanding keeps the newest failure of standing that this run does not
+// clear, so that its check does not hide it. An attempt that judges the rules
+// that failed clears an earlier attempt's failure. No other run does, because
+// what failed there was that run's own.
+func (i Input) WithStanding(standing []Failed) Input {
+	for _, failed := range standing {
+		if !failed.Repeated || !Judges(i.Verdict, failed.Rules) {
+			return i.WithEarlier(Earlier{Failed: failed.Check, FailedRules: failed.Rules, Unasked: true})
+		}
+	}
+	return i
+}
+
+// unjudged are the reasons of a rule that had no figure to hold to its limit.
+var unjudged = []string{
+	policy.ReasonNoRows, policy.ReasonNoRunRows, policy.ReasonNoEstimate, policy.ReasonNoBaseline, policy.ReasonNoLifetime,
+	policy.ReasonNoLedger, policy.ReasonOtherPeriod, policy.ReasonOtherCurrency, policy.ReasonNoPriorCost,
+}
+
+// Judges reports a verdict that held a figure to each of the rules, or whose
+// settings no longer set it. A failure that names no rule needs a run that was
+// held to one, or to a pack.
+func Judges(verdict *policy.Verdict, rules []string) bool {
+	if verdict == nil || verdict.Config == policy.ConfigUnread || verdict.Config == policy.ConfigInvalid {
+		return false
+	}
+	judged := func(result policy.Result) bool { return !slices.Contains(unjudged, result.Reason) }
+	if len(rules) == 0 {
+		return slices.ContainsFunc(verdict.Results, judged) || verdict.Pack != nil && len(verdict.Pack.Results) > 0
+	}
+	return !slices.ContainsFunc(verdict.Results, func(result policy.Result) bool {
+		return slices.Contains(rules, result.Rule) && !judged(result)
+	})
+}
+
+// Repeats reports a later attempt of the run before. Two reports of one attempt
+// are two reports. A build system that names no run, as every one but GitHub
+// Actions, builds a commit again to try again, so there a later report is one.
+func (r *BlockCIRun) Repeats(before *BlockCIRun) bool {
+	if r == nil && before == nil {
+		return true
+	}
+	return r != nil && before != nil && r.ID == before.ID && r.Attempt > before.Attempt
+}
+
 // WithLastEstimate names the last estimate of an earlier commit where this one
 // has none. In a run that a person's comment or review started, as started
 // says, a limit that failed there still fails the check: the agent's own push
@@ -296,13 +353,24 @@ func (i Input) keepsFailure() bool {
 // notCleared says what a run that a person's words start leaves as it is.
 const notCleared = "A run that a comment or a review starts does not clear it."
 
+// notHidden says what any other run leaves as it is.
+const notHidden = "Another run does not clear it, and an approval of this commit does."
+
+// stands says why the failure is still there.
+func (e Earlier) stands() string {
+	if e.Unasked {
+		return notHidden
+	}
+	return notCleared
+}
+
 // noEstimate says that nobody priced the infrastructure at the commit.
 const noEstimate = "this commit has no infrastructure estimate"
 
 // keptFailure is the sentence for a run that broke no rule on a commit an earlier
 // report failed.
 func (b telling) keptFailure(said cut) claim {
-	kept := claim{state: "Failed by an earlier report on this commit", figure: "this run has no figures", closing: notCleared}
+	kept := claim{state: "Failed by an earlier report on this commit", figure: "this run has no figures", closing: Earlier{Unasked: b.unasked}.stands()}
 	if b.State == Reported {
 		kept.figure = b.runCost(said)
 	}
@@ -343,7 +411,7 @@ func (i Input) earlierFailure() string {
 	if repeated {
 		return ""
 	}
-	on, clears := "", " "+notCleared
+	on, clears := "", " "+i.earlier.stands()
 	if i.keepsFailure() && !i.approved() {
 		// The verdict sentence says it.
 		clears = ""

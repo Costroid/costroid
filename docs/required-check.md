@@ -49,6 +49,18 @@ The steps follow [Creating rulesets for a repository](https://docs.github.com/en
 
 The check that a job's name creates, such as `report`, is a different check. Require `costroid`, the check the job posts.
 
+## A failed check stays failed
+
+GitHub shows the newest check of a name on a commit, and a required check reads that one alone. So a report whose own run broke no rule still concludes `failure` where an earlier report on the same commit failed. Its title opens "Failed by an earlier report on this commit", and the comment links the check that failed and names the rules it broke. Two workflows that both report, a pull request opened again, and two pull requests with one head commit all put two runs on one commit.
+
+Three things end the failure:
+
+- **The run that failed, tried again.** Re-run all its jobs. The new attempt clears the failure once it holds a figure to each rule that failed, and is within it, or once `costroid.yml` on the base branch no longer sets the rule. An attempt with no figure, because the agent or the plan did not run, clears nothing.
+- **An approval of the commit**, which turns the check `neutral` as [`docs/approval.md`](approval.md) says.
+- **A new push.** Its commit is judged by itself.
+
+A run that a comment or a review starts [never clears a failure](existing-workflow.md#which-events-report), whichever attempt it is. When GitHub does not answer for the earlier checks, a run that a push started says so in its log and posts what it found itself.
+
 ## What a required check holds against
 
 The report job posts the `costroid` check with the workflow's `GITHUB_TOKEN`, so GitHub records it as posted by the GitHub Actions app. On a pull request from a branch of your repository, GitHub runs the workflow file as that branch holds it. Anyone who can push a branch can edit the workflow there, ask for `checks: write` as the report job does, and post a check named `costroid` with any conclusion, `success` included. GitHub shows that check as it shows the report job's: the same name, from the same app.

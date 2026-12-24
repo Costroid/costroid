@@ -47,6 +47,9 @@ type telling struct {
 	forkRows bool
 	// besideEstimates says the report shows figures that are not an agent's.
 	besideEstimates bool
+	// unasked says that no person's words started a run that keeps an earlier
+	// failure.
+	unasked bool
 	// request is what the host calls the change the run was for.
 	request string
 	// moves says what the change moves in the report's one infrastructure
@@ -81,6 +84,7 @@ func (i Input) telling() telling {
 	told := telling{
 		Block:           i.fields(),
 		forkRows:        i.forkRows,
+		unasked:         i.earlier.Unasked,
 		besideEstimates: len(i.Ledger.Infrastructure.Figures) > 0 || i.earlier.Estimated != 0,
 		request:         i.request(),
 		partial:         i.Ledger.partial(),

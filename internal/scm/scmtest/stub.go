@@ -56,6 +56,12 @@ type Pull struct {
 	// Commits are the pull request's commits, oldest first, as GitHub lists
 	// them.
 	Commits []string
+	// Replaced are the commits of each head that a force push replaced, oldest
+	// first and the head last, in the order of the pushes. ReplacedMore says
+	// that there were more force pushes than are asked for, and ReplacedGone
+	// that GitHub no longer holds the head of one.
+	Replaced                   [][]string
+	ReplacedMore, ReplacedGone bool
 	// Authors maps a commit to the login GitHub ties its author to. A commit
 	// it leaves out is listed with no author.
 	Authors map[string]string
@@ -180,12 +186,13 @@ func (s *Stub) Between(change func()) {
 	change()
 }
 
-// Writes returns the requests that were not GETs.
+// Writes returns the requests that were neither a GET nor a question to the
+// GraphQL API, which the client only reads with.
 func (s *Stub) Writes() []string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return slices.DeleteFunc(slices.Clone(s.Requests), func(line string) bool {
-		return strings.HasPrefix(line, http.MethodGet)
+		return strings.HasPrefix(line, http.MethodGet) || strings.HasSuffix(line, "/graphql")
 	})
 }
 
@@ -247,6 +254,10 @@ func (s *Stub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.listBranchesAt(w, path)
 	case r.Method == http.MethodGet && strings.Contains(path, "/compare/"):
 		base, head, _ := strings.Cut(path[strings.LastIndex(path, "/")+1:], "...")
+		if listed := s.replacedBy(head); listed != nil {
+			s.answer(w, map[string]any{"total_commits": len(listed), "commits": listed[:min(len(listed), 100)]})
+			return
+		}
 		ahead := 1
 		if head == base || slices.Contains(s.Held[base], head) {
 			ahead = 0
@@ -676,11 +687,16 @@ func (s *Stub) answerQuery(w http.ResponseWriter, body []byte) {
 	var request struct {
 		Query     string `json:"query"`
 		Variables struct {
-			ID string `json:"id"`
+			ID     string `json:"id"`
+			Number int    `json:"number"`
 		} `json:"variables"`
 	}
 	if err := json.Unmarshal(body, &request); err != nil || !strings.HasPrefix(request.Query, "query") {
 		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	if strings.Contains(request.Query, "HEAD_REF_FORCE_PUSHED_EVENT") {
+		s.answerForcePushes(w, request.Variables.Number)
 		return
 	}
 	at := slices.IndexFunc(s.Comments, func(comment Comment) bool { return comment.node() == request.Variables.ID })
@@ -698,6 +714,44 @@ func (s *Stub) answerQuery(w http.ResponseWriter, body []byte) {
 		}
 	}
 	s.answer(w, map[string]any{"data": map[string]any{"node": node}})
+}
+
+// answerForcePushes answers the heads that force pushes replaced, null for one
+// that GitHub no longer holds.
+func (s *Stub) answerForcePushes(w http.ResponseWriter, number int) {
+	nodes := []map[string]any{}
+	more := false
+	if at := slices.IndexFunc(s.Pulls, func(pull Pull) bool { return pull.Number == number }); at >= 0 {
+		more = s.Pulls[at].ReplacedMore
+		if s.Pulls[at].ReplacedGone {
+			nodes = append(nodes, map[string]any{"beforeCommit": nil})
+		}
+		for _, commits := range s.Pulls[at].Replaced {
+			nodes = append(nodes, map[string]any{"beforeCommit": map[string]string{"oid": commits[len(commits)-1]}})
+		}
+	}
+	s.answer(w, map[string]any{"data": map[string]any{"repository": map[string]any{"pullRequest": map[string]any{
+		"baseRefOid":    strings.Repeat("b", 40),
+		"timelineItems": map[string]any{"pageInfo": map[string]bool{"hasPreviousPage": more}, "nodes": nodes},
+	}}}})
+}
+
+// replacedBy is what a comparison lists for a head that a force push replaced,
+// nil for any other commit.
+func (s *Stub) replacedBy(head string) []map[string]string {
+	for _, pull := range s.Pulls {
+		for _, commits := range pull.Replaced {
+			if commits[len(commits)-1] != head {
+				continue
+			}
+			var listed []map[string]string
+			for _, sha := range commits {
+				listed = append(listed, map[string]string{"sha": sha})
+			}
+			return listed
+		}
+	}
+	return nil
 }
 
 // stamp is a time as GitHub writes it, empty for none.

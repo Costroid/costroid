@@ -1031,7 +1031,7 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 	// so they join no total and no baseline.
 	var runs earlierRuns
 	if input.Recorded == nil {
-		runs = readLifetime(ctx, host, pull, input, stderr)
+		runs = readLifetime(ctx, host, pull, input, target.started, stderr)
 	}
 	input.Lifetime = runs.lifetime
 	if input.Refused == nil {
@@ -1049,7 +1049,7 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 			fmt.Fprintf(stderr, "costroid: not posted: whether an infrastructure limit failed on an earlier commit could not be read: %s\n", cli.Plain(runs.unread))
 			return input, false
 		}
-		input = input.WithEarlier(target.earlier).WithLastEstimate(runs.estimate, target.started)
+		input = input.WithEarlier(target.earlier).WithStanding(runs.standing).WithLastEstimate(runs.estimate, target.started)
 		input.Approval = reportApproval(ctx, host, pull, input.Verdict, stderr)
 	}
 	input = input.WithNothingPlanned(target.plansEnded)
