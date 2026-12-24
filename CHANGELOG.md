@@ -6,7 +6,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 ### Before you move the pin
 
-- The month after a change is higher where a server goes and one of its volumes has `delete_on_termination = false`. `policy.infrastructure_budget` counts the volume.
+- The month after a change is higher where a resource goes and something of it stays: a volume with `delete_on_termination = false`, a disk that Azure or Google keeps, or the instances of a fleet. Taking away an `aws_ec2_fleet` or an `aws_spot_fleet_request` shows no saving unless it is told to terminate its instances. `policy.infrastructure_budget` counts what stays.
 
 ### What is new
 
@@ -19,6 +19,10 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 ### Fixed
 
 - **A volume that stays when its server goes read as a saving.** AWS goes on billing a volume with `delete_on_termination = false`. The estimate now keeps it in the month after, as `aws_instance.web volume /dev/sdf (kept)`, for Terraform, OpenTofu, CloudFormation and Pulumi.
+- **So did a disk that stays when its Azure or Google VM goes.** `azurerm_virtual_machine` keeps its disks unless it is told to delete them. The newer types and `google_compute_instance` keep one where their settings say so.
+- **And what a destroy leaves in the cloud:** a resource of Google whose `deletion_policy` is `ABANDON`, one of AWS with `skip_destroy`, the instances of a fleet that does not terminate them, and a Shield Advanced subscription to the end of its year. Each costs the same after the change.
+- A final snapshot, a retained backup, the objects of a bucket and other charges that outlast a resource are named, with no figure. So are the volumes of a group's instances, where its template keeps them.
+- **The boot disk of a Google VM that already ran had no price.**
 - **The month before a server is replaced left out a volume whose block the same change takes out of the file.** The increase read too high by the cost of that volume.
 - An Auto Scaling group on a launch configuration had no price for its compute in the month before the change, where the state holds an empty Spot price.
 - `costroid init github --pr` goes on after a plain `init`: it commits the files as they are. Where its branch exists, or the workflow is committed or changed, it changes nothing and names the commands that go on.
