@@ -37,3 +37,22 @@ jobs:
               gh api "repos/$GITHUB_REPOSITORY/commits/$before/check-runs?filter=all" --jq '[.check_runs[].name]' | cut -c1-300
             done
           done
+      - name: Ask which of many commits hold a check of one name
+        run: |
+          for check in dco costroid; do
+            gh api graphql -f owner="${GITHUB_REPOSITORY%/*}" -f name="${GITHUB_REPOSITORY#*/}" -f check="$check" -f query='
+              query($owner: String!, $name: String!, $check: String!) {
+                repository(owner: $owner, name: $name) {
+                  c0: object(oid: "1660e67a8a06636b13ffe2afd679b875900f2563") { ...held }
+                  c1: object(oid: "9defdd44d6dc00e568dd274c874cfd0aa95c4e53") { ...held }
+                  c2: object(oid: "72101978ed723f27926e4c80652cb683df780f98") { ...held }
+                  c3: object(oid: "0000000000000000000000000000000000000001") { ...held }
+                }
+                rateLimit { cost remaining }
+              }
+              fragment held on Commit { oid checkSuites(first: 1, filterBy: {checkName: $check}) { totalCount nodes { checkRuns(first: 1, filterBy: {checkName: $check}) { totalCount } } } }'
+            echo
+          done
+          gh api graphql -f owner="${GITHUB_REPOSITORY%/*}" -f name="${GITHUB_REPOSITORY#*/}" -f query='
+            query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequest(number: 7) { baseRefOid
+              timelineItems(itemTypes: [HEAD_REF_FORCE_PUSHED_EVENT], last: 1) { pageInfo { hasPreviousPage } nodes { ... on HeadRefForcePushedEvent { beforeCommit { oid } } } } } } }'
