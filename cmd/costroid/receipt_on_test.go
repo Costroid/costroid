@@ -224,7 +224,7 @@ func TestReceiptOnShowsWhatItPostsAndWaitsForYes(t *testing.T) {
 			filepath.Join(c.root, ".claude", "settings.local.json"),
 			filepath.Join(c.root, ".git", "info", "exclude"),
 			"No workflow in this working tree asks for receipts",
-			"costroid receipt off undoes this",
+			"Comments already posted\nstay until you delete them",
 		} {
 			if !strings.Contains(said, want) {
 				t.Errorf("%s: receipt on does not say %q:\n%s", visibility, want, said)

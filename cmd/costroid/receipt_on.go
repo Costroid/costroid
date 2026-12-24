@@ -534,7 +534,7 @@ func ask(state gitHubState, scope receipts.Scope, stated countedSessions, counti
 	if !asked {
 		text.WriteString("\nNo workflow in this working tree asks for receipts, so no report reads the\ncomment yet. costroid init github --receipts adds that:\nhttps://docs.costroid.com/receipt#turn-it-on\n")
 	}
-	text.WriteString("\ncostroid receipt off undoes this, and git push --no-verify skips one push.\nThe yes ends when the account, the repository or the fields change, or when more\npeople can read it.\n\nType yes to agree, or anything else to leave everything as it is: ")
+	text.WriteString("\ncostroid receipt off stops this and removes what it wrote. Comments already posted\nstay until you delete them. git push --no-verify skips one push.\nThe yes ends when the account, the repository or the fields change, or when more\npeople can read it.\n\nType yes to agree, or anything else to leave everything as it is: ")
 	return text.String()
 }
 
