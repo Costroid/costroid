@@ -223,7 +223,7 @@ type NoteParts struct {
 
 // Check holds the parts to their forms.
 func (p NoteParts) Check() error {
-	if !counted(p.More) || !counted(p.ByUse) || !counted(p.Free) || !counted(p.PartOf) || !counted(p.UnpricedChangesMore) || !counted(p.NoPriceMore) || !counted(p.HadPrice) || !counted(p.NoPriceWhole) {
+	if !counted(p.More) || !counted(p.ByUse) || !counted(p.Free) || !counted(p.PartOf) || !counted(p.UnpricedChangesMore) || !counted(p.NoPriceMore) || !counted(len(p.NoPrice)+p.NoPriceMore) || !counted(p.HadPrice) || !counted(p.NoPriceWhole) {
 		return errors.New("a count of parts is out of its bounds")
 	}
 	if len(p.Missing) > MaxMissing || len(p.UnpricedChanges) > MaxUnpriced || len(p.NoPrice) > MaxUnpriced || len(p.FromBill) > maxBillMonths {
@@ -247,10 +247,20 @@ func (p NoteParts) Check() error {
 	if most := len(p.NoPrice) + p.NoPriceMore; p.HadPrice > most || p.NoPriceWhole > most {
 		return errors.New("more parts had a price before the change, or are whole resources, than have no price")
 	}
+	had, whole := 0, 0
 	for _, part := range p.NoPrice {
 		if err := part.check(); err != nil {
 			return fmt.Errorf("the parts of the plan with no price: %w", err)
 		}
+		if part.HadPrice {
+			had++
+		}
+		if part.Part == "" {
+			whole++
+		}
+	}
+	if had > p.HadPrice || whole > p.NoPriceWhole {
+		return errors.New("more parts of the plan with no price are named than counted")
 	}
 	for _, quantities := range p.FromBill {
 		if err := quantities.check(); err != nil {

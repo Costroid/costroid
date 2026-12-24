@@ -141,6 +141,7 @@ var trims = []func(*Input) bool{
 	func(i *Input) bool {
 		return i.cutEarlier(func(left *BlockLeftOut) bool { return cutLast(&left.UnpricedChanges, &left.UnpricedChangesOmitted) })
 	},
+	func(i *Input) bool { return i.cutEarlierNoPrice(2) },
 	func(i *Input) bool {
 		if i.EstimateNote == nil || i.EstimateNote.Use == nil || len(i.EstimateNote.Use.Moves) < 2 {
 			return false
@@ -203,6 +204,7 @@ var trims = []func(*Input) bool{
 			return named > 0
 		})
 	},
+	func(i *Input) bool { return i.cutEarlierNoPrice(1) },
 	// The estimate's log says each of these, so a count of them stands alone.
 	func(i *Input) bool {
 		if i.EstimateNote == nil || len(i.EstimateNote.UsageFiles) == 0 {
@@ -238,6 +240,22 @@ var trims = []func(*Input) bool{
 		i.blockApart = true
 		return first
 	},
+}
+
+// cutEarlierNoPrice takes the name of the last part with no price off an earlier
+// report's list, and reports false when it names fewer than least. The count is
+// of all of them, so it stays.
+func (i *Input) cutEarlierNoPrice(least int) bool {
+	return i.cutEarlier(func(left *BlockLeftOut) bool {
+		if left.NoPrice == nil || len(left.NoPrice.Named) < least {
+			return false
+		}
+		i.keepProjects()
+		copied := *left.NoPrice
+		copied.Named = copied.Named[:len(copied.Named)-1]
+		left.NoPrice = &copied
+		return true
+	})
 }
 
 // cutEarlier cuts a list of what the estimates of an earlier report leave out.

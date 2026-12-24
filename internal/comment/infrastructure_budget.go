@@ -221,15 +221,20 @@ type lacking struct {
 	noPrice
 }
 
-// lackingOf reads what the estimates of an object lack. The object counts the
-// resources and not the parts, and does not say which had a price before. An
-// estimate of HCP Terraform is told by the name of its source.
-func lackingOf(estimates []BlockEstimate) []lacking {
+// lackingOf reads what the estimates of an object lack. What no price matched is
+// of the plans Costroid priced, and an estimate of HCP Terraform is told by the
+// name of its source. An object older than result/v0.32 counts the resources and
+// not the parts, and does not say which had a price before.
+func lackingOf(estimates []BlockEstimate, left *BlockLeftOut) []lacking {
 	var all []lacking
 	for _, estimate := range estimates {
 		if estimate.LeftOut != nil {
 			of := lacking{estimate.Currency, noPrice{parts: estimate.LeftOut.Resources, resources: true}}
-			if estimate.Source != hcpterraform.DefaultSource {
+			switch {
+			case estimate.Source == hcpterraform.DefaultSource:
+			case left != nil && left.NoPrice != nil:
+				of.noPrice = noPrice{parts: left.NoPrice.Parts, had: left.NoPrice.HadPrice, whole: left.NoPrice.Resources}
+			default:
 				of.whole = of.parts
 			}
 			all = append(all, of)
@@ -267,7 +272,7 @@ func budgetLacks(verdict *policy.Verdict, estimates []lacking) noPrice {
 // plans Costroid priced. An estimator that is not Costroid leaves none, and its
 // rows count the resources that no price matched.
 func (i Input) budgetNoPrice() noPrice {
-	estimates := lackingOf(i.earlier.Estimates)
+	estimates := lackingOf(i.earlier.Estimates, i.earlier.LeftOut)
 	for _, figure := range i.Ledger.Infrastructure.Figures {
 		of := lacking{figure.Currency, noPrice{parts: figure.Stated.Unmatched, resources: true}}
 		switch {
@@ -283,6 +288,18 @@ func (i Input) budgetNoPrice() noPrice {
 	return budgetLacks(i.Verdict, estimates)
 }
 
+// noPriceNamed are the parts with no price that this run's note names, or the
+// earlier report whose estimates it repeats.
+func (i Input) noPriceNamed() []focusfile.NoPricePart {
+	switch {
+	case i.EstimateNote != nil && len(i.EstimateNote.NoPrice) > 0:
+		return i.EstimateNote.NoPrice
+	case i.earlier.LeftOut != nil && i.earlier.LeftOut.NoPrice != nil:
+		return i.earlier.LeftOut.NoPrice.Named
+	}
+	return nil
+}
+
 // budgetWithout names the parts of the plan the infrastructure budget is judged
 // without, so that no verdict of the rule hides them, those that had a price
 // before the change first. It is empty when the budget was held to every part.
@@ -292,14 +309,12 @@ func (i Input) budgetWithout() string {
 		return ""
 	}
 	var had, never []string
-	if i.EstimateNote != nil {
-		several := i.severalProjects()
-		for _, part := range i.EstimateNote.NoPrice {
-			if part.HadPrice {
-				had = append(had, partName(part.UnpricedPart, several))
-			} else {
-				never = append(never, partName(part.UnpricedPart, several))
-			}
+	several := i.severalProjects()
+	for _, part := range i.noPriceNamed() {
+		if part.HadPrice {
+			had = append(had, partName(part.UnpricedPart, several))
+		} else {
+			never = append(never, partName(part.UnpricedPart, several))
 		}
 	}
 	budget := fmt.Sprintf("The infrastructure budget is judged without %d %s of the plan that ", lacks.parts, lacks.noun())

@@ -32,7 +32,7 @@ The estimate states no currency, so USD is the currency the workflow stated. Bef
 
 ```json
 {
-  "schema": "costroid.result/0.20",
+  "schema": "costroid.result/0.32",
   "conclusion": "neutral",
   "state": "no_rows",
   "reason": "no_agent",
@@ -73,6 +73,34 @@ The estimate states no currency, so USD is the currency the workflow stated. Bef
     }
   ],
   "estimates_omitted": 0,
+  "left_out": {
+    "no_price": {
+      "parts": 7,
+      "resources": 3,
+      "had_price": 2,
+      "named": [
+        {
+          "resource": "aws_db_instance.orders",
+          "had_price": true
+        },
+        {
+          "resource": "aws_msk_cluster.events",
+          "had_price": true
+        },
+        {
+          "resource": "azurerm_frontdoor.edge"
+        },
+        {
+          "resource": "aws_lb.api",
+          "part": "capacity units"
+        },
+        {
+          "resource": "aws_instance.a",
+          "part": "root volume"
+        }
+      ]
+    }
+  },
   "policy": {
     "conclusion": "neutral",
     "trust": "unverified",
