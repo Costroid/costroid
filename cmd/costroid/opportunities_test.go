@@ -526,7 +526,7 @@ func TestAChangeSetIsAskedAboutAsAPlanIs(t *testing.T) {
 			if found == nil || len(found.Entries) != 1 || found.Entries[0].State != c.state || found.Entries[0].Construct != "Shop/Ledger/Resource" {
 				t.Fatalf("found %+v: %s", found, stderr)
 			}
-			if !strings.Contains(body, c.says) || !strings.Contains(body, `"schema": "costroid.result/0.25"`) {
+			if !strings.Contains(body, c.says) || !strings.Contains(body, `"schema": "costroid.result/0.29"`) {
 				t.Errorf("no %q in\n%s", c.says, body)
 			}
 			if want := `{"resource_ids":["` + ledgerARN + `"]}`; m.bodies[0] != want {

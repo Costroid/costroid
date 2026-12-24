@@ -115,8 +115,10 @@ func TestTheCommentNamesTheOnlyPlanOfADirectory(t *testing.T) {
 		t.Errorf("the comment does not name the unit:\n%s", comment)
 	}
 	done(t, append(args, filepath.Join(directory, "@HEAD/live/dev/app/tfplan.json"), "--project", "live/dev/app")...)
-	if comment, _ := previewed(t, rows); strings.Contains(comment, "live/dev/app") {
-		t.Errorf("the comment names the project of a plan that stands alone:\n%s", comment)
+	comment, _ := previewed(t, rows)
+	// The result object states the project all the same.
+	if text, _, _ := strings.Cut(comment, "<summary>Machine"); strings.Contains(text, "live/dev/app") {
+		t.Errorf("the comment names the project of a plan that stands alone:\n%s", text)
 	}
 }
 
