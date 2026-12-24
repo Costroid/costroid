@@ -83,14 +83,16 @@ An object is [`costroid.result/0.28`](https://github.com/Costroid/costroid-schem
 
 An object is [`costroid.result/0.29`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.29), whatever else it holds, when the comment names something that a figure leaves out:
 
-- **`left_out`** names the parts of the infrastructure estimates that no figure holds. Each entry of `parts` waits for a quantity: state its `usage_key` for its `resource` in the [usage file](infrastructure.md#write-the-usage-file), and the next estimate holds it. `unit_price` is the list price of one `unit`. A part that waits for no quantity is counted by its figure and not named here: the job's log names it. `resources_by_use` counts the resources that have no fixed monthly charge and whose use nobody stated. `unpriced_changes` are parts that the change adds or changes and that have no price, or a price on one side of the change alone, so no increase holds them.
-- **`left_out` of an entry of `estimates`** counts what that one figure leaves out: `resources` with no matching price of `resources_read`, and `parts` of the priced ones. `one_sided_change` is the part of the month's difference that is not in the change, because its price is on one side alone.
+- **`left_out`** names the parts of the infrastructure estimates that no figure holds. Each entry of `parts` waits for a value: state its `usage_key` for its `resource` in the [usage file](infrastructure.md#write-the-usage-file), and the next estimate holds it. Most keys take a quantity, and a few take a word, such as `instance_type`: `costroid infra usage` writes what each one takes. `unit_price` is the list price of one `unit`. A part that waits for no quantity is counted by its figure and not named here: the job's log names it. `resources_by_use` counts the resources that have no fixed monthly charge and whose use nobody stated. `unpriced_changes` are parts that the change adds or changes and that have no price, or a price on one side of the change alone, so no increase holds them. An entry with no `part` is a resource of which no increase holds anything. One that `parts` names too waits for the values there.
+- **`left_out` of an entry of `estimates`** counts what that one figure leaves out: `resources`, of `resources_read`, of which it holds nothing, and `parts` of the others. A resource whose every part waits for a value is one of `resources`, so the `left_out` of the whole object can name more parts than `parts` counts here. `one_sided_change` is the part of the month's difference that is not in the change, because its price is on one side alone.
 - **`web_searches_left_out` of an entry of `figures`** counts the web searches that no row prices. `list_cost` is what they cost at list, and `unpriced` counts those that the catalog states no price for.
-- **`left_out` of an entry of `receipts`** counts what a developer's receipt does not hold, such as `requests_without_branch` and `commits_since`.
+- **`left_out` of an entry of `receipts`** counts what a developer's receipt does not hold, such as `requests_without_branch` and `commits_since`. The copy that withholds amounts leaves out `web_searches`, because their number times the public price is an amount.
 - **`not_priced` of an entry of `kubernetes.deployments`** says in `of` whether the estimate leaves out `all` or `part` of the volumes and load balancers that the change moves. `priced` stands beside it and does not say so. `config_key` is the key that cures it, in the deployment's entry under `kubernetes` in `costroid.yml`: `region`, or `storage_classes.default` where a volume claim names no storage class. Without a `config_key` the job's log says why.
 - **`note` of an entry of `custom_resources`** is `operator_refuses` where the change asks an operator for fewer pods than it runs and the operator does not take pods away, as RabbitMQ's does. The pods stay, and so does their cost.
 
 `parts` and `unpriced_changes` hold five entries at most, and the count beside each says how many more there are.
+
+An estimate whose `reason` is `nothing_priced` has no figure, and the object then names no part. When its resources wait for values, the job's log names each key.
 
 ```json
 {
@@ -360,8 +362,10 @@ GitHub takes [65,535 characters](https://docs.github.com/en/rest/checks/runs) in
 A report over that size loses entries from the end of its long lists, and each list counts what it lost:
 
 1. `avoidable_charges`, then `cheaper_settings`, then `opportunities`, down to one entry each.
-2. The lines of the infrastructure table, the arithmetic of each figure, and `cache`.
-3. The names of models and prices, and those of the projects that have no estimate.
+2. The lines of the infrastructure table, the workloads of `kubernetes`, the arithmetic of each figure, and `cache`.
+3. The entries of `left_out` and of `price_of_use`.
+4. The names of models and prices, and the deployments of `kubernetes`.
+5. The names of the usage files, the months of a bill and the last line of the infrastructure table, which give way to a count.
 
 The verdict, the total, `figures` and `estimates` are always whole. If a comment still has no room, it leaves out its copy of this object and says where to read it: in the check run on GitHub, and from `costroid report --json` on GitLab and Azure Repos.
 

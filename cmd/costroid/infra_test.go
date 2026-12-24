@@ -549,8 +549,8 @@ func TestInfraEstimateWithOptionalAndNoPlanAddsNoRowsAndLeavesTheNote(t *testing
 // lb-gateway golden, whose one gateway in subnets the plan does not make
 // has no availability_zones, and finds its hours in the note with their
 // unit price. A plan whose every resource is one no mapping prices leaves
-// the note that none is priced, and --unavailable leaves the reason it
-// names and reads no plan.
+// the note that none is priced, and so does one whose every part waits.
+// --unavailable leaves the reason it names and reads no plan.
 func TestInfraEstimateNotesThePartsLeftOutForWantOfUsage(t *testing.T) {
 	bundle := estimatetest.Bundle(t)
 	dir := t.TempDir()
@@ -571,6 +571,14 @@ func TestInfraEstimateNotesThePartsLeftOutForWantOfUsage(t *testing.T) {
 	code, _, stderr = execute(t, "infra", "estimate", "--plan", unmapped, "--prices", bundle, "--out", out)
 	if note, err := focusfile.ParseEstimateNote([]byte(readFile(t, estimateNotePath(out)))); code != 0 || err != nil || note.Reason != focusfile.ReasonNothingPriced {
 		t.Errorf("a plan with nothing priced: exit %d, note %+v, %v: %s", code, note, err, stderr)
+	}
+
+	// Every resource of this one waits for a quantity, and the log names its key.
+	out = filepath.Join(t.TempDir(), "rows.jsonl")
+	code, _, stderr = execute(t, "infra", "estimate", "--plan", goldenPlan(t, "az-backup-minimal"), "--prices", bundle, "--out", out)
+	if note, err := focusfile.ParseEstimateNote([]byte(readFile(t, estimateNotePath(out)))); code != 0 || err != nil || note.Reason != focusfile.ReasonNothingPriced ||
+		!strings.Contains(note.Sentence(), "waits for a quantity that the plan does not hold") || !strings.Contains(stderr, "protected_gb is not set in the usage file") {
+		t.Errorf("a plan that waits for a quantity: exit %d, note %+v, %v: %s", code, note, err, stderr)
 	}
 
 	out = filepath.Join(t.TempDir(), "rows.jsonl")
