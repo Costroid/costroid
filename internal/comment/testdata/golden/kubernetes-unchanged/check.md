@@ -12,7 +12,7 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 
 ```json
 {
-  "schema": "costroid.result/0.20",
+  "schema": "costroid.result/0.27",
   "conclusion": "neutral",
   "state": "no_rows",
   "reason": "no_agent",
@@ -41,6 +41,47 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
   "lifetime": null,
   "agent_stated": null,
   "recorded": null,
+  "kubernetes": {
+    "deployments": [
+      {
+        "least": {
+          "before": {
+            "cpu_millis": 7000,
+            "memory_bytes": 16240345088
+          },
+          "after": {
+            "cpu_millis": 7000,
+            "memory_bytes": 16240345088
+          }
+        },
+        "most": {
+          "before": {
+            "cpu_millis": 11000,
+            "memory_bytes": 24830279680
+          },
+          "after": {
+            "cpu_millis": 11000,
+            "memory_bytes": 24830279680
+          }
+        },
+        "each_node": {
+          "before": {
+            "cpu_millis": 50,
+            "memory_bytes": 104857600
+          },
+          "after": {
+            "cpu_millis": 50,
+            "memory_bytes": 104857600
+          }
+        },
+        "workloads_unchanged": 3,
+        "volume_bytes": {
+          "before": 322122547200,
+          "after": 322122547200
+        }
+      }
+    ]
+  },
   "policy": {
     "conclusion": "neutral",
     "trust": "unverified",

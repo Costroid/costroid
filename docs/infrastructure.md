@@ -3032,7 +3032,7 @@ git apply costroid.patch
 - **`infrastructure-project`** on the plan's step names the plan in the comment, and keeps its rows apart from the agent's. Of [several stacks](#several-stacks), each is named by itself.
 - **One of the two fails.** The other keeps its figure, and the comment says why the first has none.
 - **The pins of Costroid** in the workflow move to the release you ran `init` with. An earlier release cannot read two jobs.
-- **A run that [a comment starts](existing-workflow.md#which-events-report)** makes no plan. Its comment states the estimate that an earlier report gave the same commit, and says so. On a commit that no plan was priced for, it says that there is no estimate and links the last one. A limit that the last one broke [still fails the check](existing-workflow.md#a-push-by-the-agent-itself).
+- **A run that [a comment starts](existing-workflow.md#which-events-report)** makes no plan. Its comment states the estimate that an earlier report gave the same commit, and says so. What a change to manifests asks of a cluster stays the same way. On a commit that no plan was priced for, it says that there is no estimate and links the last one. A limit that the last one broke [still fails the check](existing-workflow.md#a-push-by-the-agent-itself).
 
 Where the agent's job makes the plan itself, set `infrastructure-plan` on its run or read step, as [Price a plan in the action](#price-a-plan-in-the-action) shows. Terragrunt needs that way too, because it makes its plans in one job.
 

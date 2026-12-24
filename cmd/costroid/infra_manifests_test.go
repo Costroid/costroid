@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -169,6 +170,12 @@ func TestInfraManifestsHasTheEstimatePriceWhatIsBilledApart(t *testing.T) {
 		if !strings.Contains(comment, want) {
 			t.Errorf("the comment does not say %q:\n%s", want, comment)
 		}
+	}
+
+	done(t, append(slices.Clone(sides[:len(sides)-1]), "unpriced", "--out", "no-prices.jsonl")...)
+	done(t, "infra", "estimate", "--unavailable", "prices_not_built", "--out", "no-prices.jsonl")
+	if comment, _ := previewed(t, "no-prices.jsonl"); !strings.Contains(comment, "200 GiB more of volumes. The estimate that prices them is not there.") {
+		t.Errorf("with no price, the comment names an estimate:\n%s", comment)
 	}
 
 	if code, _, stderr := execute(t, sides...); code != 125 || !strings.Contains(stderr, "--billed names billed, which holds files already") {

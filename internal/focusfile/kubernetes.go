@@ -14,13 +14,14 @@ import (
 )
 
 // Kubernetes is what a change asks of the clusters it is deployed to, read from
-// its manifests. It is no estimate: it holds no price, and nothing of it is in
-// a figure.
+// its manifests. It is no estimate, and nothing of it is in a figure. A note
+// carries it to the report, and the result object to the next report on the
+// commit.
 type Kubernetes struct {
 	// Deployments names the first MaxDeployments, one for each cluster or
 	// environment the workflow renders, and More counts the rest.
 	Deployments []Deployment `json:"deployments"`
-	More        int          `json:"more,omitempty"`
+	More        int          `json:"deployments_omitted,omitempty"`
 }
 
 // What the estimate prices of a deployment: its volumes and load balancers, or
@@ -48,6 +49,9 @@ const (
 	MaxWorkloads   = 10
 )
 
+// UnnamedDeployment is the project of the one deployment that has no name.
+const UnnamedDeployment = "kubernetes"
+
 // Deployment is what the manifests of one deployment ask for before the change
 // and after it.
 type Deployment struct {
@@ -61,27 +65,33 @@ type Deployment struct {
 	New bool `json:"new,omitempty"`
 	// Least and Most are the requests of the pods that run all the time, with
 	// every autoscaler at its least and at its most.
-	Least RequestChange `json:"least"`
-	Most  RequestChange `json:"most"`
+	Least RequestChange `json:"least,omitzero"`
+	Most  RequestChange `json:"most,omitzero"`
 	// EachNode is what DaemonSets ask of every node they run on.
-	EachNode RequestChange `json:"each_node"`
+	EachNode RequestChange `json:"each_node,omitzero"`
 	// Workloads are the first MaxWorkloads that the change moves, More counts
 	// the rest, and Unchanged those it leaves alone.
 	Workloads []Workload `json:"workloads,omitempty"`
-	More      int        `json:"more,omitempty"`
-	Unchanged int        `json:"unchanged,omitempty"`
+	More      int        `json:"workloads_omitted,omitempty"`
+	Unchanged int        `json:"workloads_unchanged,omitempty"`
 	// Priced says what of it the estimate beside it prices: a value of priced,
 	// empty where costroid.yml states no cluster for it.
 	Priced string `json:"priced,omitempty"`
 	// Volumes is the storage of the volumes the manifests claim, in bytes, and
-	// LoadBalancers counts their Services of that type.
-	Volumes       CountChange `json:"volume_bytes"`
-	LoadBalancers CountChange `json:"load_balancers"`
+	// LoadBalancers counts what a cloud makes for their Services, Ingresses and
+	// Gateways.
+	Volumes       CountChange `json:"volume_bytes,omitzero"`
+	LoadBalancers CountChange `json:"load_balancers,omitzero"`
 	// Custom names resources of other kinds that the change moves and that hold
-	// containers or requests: an operator makes their pods.
-	Custom []WorkloadName `json:"custom,omitempty"`
+	// containers or requests: an operator makes their pods. MoreCustom counts
+	// those past MaxWorkloads.
+	Custom     []WorkloadName `json:"custom_resources,omitempty"`
+	MoreCustom int            `json:"custom_resources_omitted,omitempty"`
 	// Node is the machine the room is priced on, nil where the team names none.
 	Node *Node `json:"node,omitempty"`
+	// notEstimated says that the estimate Priced speaks of is not there, which a
+	// report knows and no note.
+	notEstimated bool
 }
 
 // Requests is what pods ask a cluster for: CPU in thousandths of a vCPU, memory
@@ -94,8 +104,8 @@ type Requests struct {
 
 // RequestChange is a request before the change and after it.
 type RequestChange struct {
-	Before Requests `json:"before"`
-	After  Requests `json:"after"`
+	Before Requests `json:"before,omitzero"`
+	After  Requests `json:"after,omitzero"`
 }
 
 // CountChange is a count before the change and after it.
@@ -127,7 +137,7 @@ type Workload struct {
 type Pods struct {
 	Least int64    `json:"least"`
 	Most  int64    `json:"most"`
-	Each  Requests `json:"each"`
+	Each  Requests `json:"each,omitzero"`
 }
 
 // When the pods of a workload run: all the time, on every node, or only while
@@ -265,6 +275,12 @@ func (r Requests) String() string {
 	return strings.Join(said, ", ")
 }
 
+// IsZero says that nothing is asked for, so that a note leaves it out.
+func (r Requests) IsZero() bool { return len(r.amounts()) == 0 }
+
+// IsZero says that nothing is asked for on either side.
+func (c RequestChange) IsZero() bool { return c.Before.IsZero() && c.After.IsZero() }
+
 // Said is by how much the change moves the request, such as "2 vCPU more and
 // 4 GiB less", and empty when it does not. What goes up and what goes down
 // stand apart, for one does not pay for the other.
@@ -334,18 +350,36 @@ func (d Deployment) claimOn(node *Node, least, most string) string {
 	return said
 }
 
+// NotEstimated is the deployment for a report whose estimate of what the cloud
+// bills apart from the nodes is not there.
+func (d Deployment) NotEstimated() Deployment {
+	d.notEstimated = true
+	return d
+}
+
 // Unpriced is the deployment without the price of the room it asks for.
 func (d Deployment) Unpriced() Deployment {
 	d.Node = nil
 	return d
 }
 
-// WithoutAmounts is the deployment for a comment that withholds amounts.
-func (d Deployment) WithoutAmounts() Deployment {
+func (d Deployment) withoutAmounts() Deployment {
 	if node := d.Node.priced(); node != nil {
 		d.Node = &Node{Type: node.Type, Region: node.Region, Unpriced: nodeWithheld}
 	}
 	return d
+}
+
+// WithoutAmounts is the same for a comment that withholds amounts, nil for nil.
+func (k *Kubernetes) WithoutAmounts() *Kubernetes {
+	if k == nil {
+		return nil
+	}
+	withheld := Kubernetes{Deployments: slices.Clone(k.Deployments), More: k.More}
+	for n, d := range withheld.Deployments {
+		withheld.Deployments[n] = d.withoutAmounts()
+	}
+	return &withheld
 }
 
 // Sentence is the claim, with what it leaves out.
@@ -414,6 +448,9 @@ func (d Deployment) Lines(code func(string) string) []string {
 		for _, of := range d.Custom {
 			named = append(named, of.Kind+" "+code(of.Path()))
 		}
+		if d.MoreCustom > 0 {
+			named = append(named, fmt.Sprintf("%d more", d.MoreCustom))
+		}
 		lines = append(lines, "The change also moves "+series(named)+". An operator makes the pods of such a resource, so what they ask for is not in this count.")
 	}
 	billed := d.billed(code)
@@ -423,6 +460,10 @@ func (d Deployment) Lines(code func(string) string) []string {
 	if d.paysPods() && d.AsksCluster() {
 		line := "The cloud bills these pods by what they ask for"
 		switch {
+		case d.Priced == PricedPods && d.notEstimated && billed != "":
+			line += ", so that estimate is theirs too."
+		case d.Priced == PricedPods && d.notEstimated:
+			line += "." + d.wherePriced(code)
 		case d.Priced == PricedPods:
 			line += ", so the estimate holds them."
 		case billed != "":
@@ -474,6 +515,9 @@ func (d Deployment) wherePriced(code func(string) string) string {
 		return " For their price, write their plan with " + code("--billed") + " and run " + code("costroid infra estimate") + " on it."
 	case PricedByNobody:
 		return ""
+	}
+	if d.notEstimated {
+		return " The estimate that prices them is not there."
 	}
 	return " The estimate prices them."
 }
@@ -536,6 +580,20 @@ func ForDeployments(source string, deployments []Deployment) EstimateNote {
 	kept := min(len(deployments), MaxDeployments)
 	return EstimateNote{Estimate: partsLeftOut, Source: source, Kubernetes: &Kubernetes{Deployments: deployments[:kept], More: len(deployments) - kept}}
 }
+
+// AskedOf is the note with what the change asks of these clusters, and one of
+// nothing else where there is none.
+func (u *EstimateNote) AskedOf(clusters Kubernetes) *EstimateNote {
+	note := EstimateNote{Estimate: partsLeftOut, Source: DefaultSource}
+	if u != nil {
+		note = *u
+	}
+	note.Kubernetes = &clusters
+	return &note
+}
+
+// OfPlan says that the note tells of a plan, and not of manifests alone.
+func (u *EstimateNote) OfPlan() bool { return u != nil && !u.manifestsAlone() }
 
 // manifestsAlone says that the note is of Kubernetes manifests and of no plan.
 func (u EstimateNote) manifestsAlone() bool {
@@ -604,13 +662,14 @@ func (p *Pods) check() bool {
 	return p == nil || p.Least >= 0 && p.Least <= p.Most && p.Most <= maxCounted && p.Each.check()
 }
 
-func (k Kubernetes) check() error {
+// Check says what is wrong with it, nil when a note can hold it.
+func (k Kubernetes) Check() error {
 	malformed := errors.New("what the change asks of a cluster is not in its one form")
 	if len(k.Deployments) == 0 || len(k.Deployments) > MaxDeployments || !counted(k.More) {
 		return malformed
 	}
 	for _, d := range k.Deployments {
-		if d.Name != "" && !IsProjectName(d.Name) || len(d.Workloads) > MaxWorkloads || len(d.Custom) > MaxWorkloads || !counted(d.More) || !counted(d.Unchanged) || !slices.Contains(priced, d.Priced) || !d.Node.check() {
+		if d.Name != "" && !IsProjectName(d.Name) || len(d.Workloads) > MaxWorkloads || len(d.Custom) > MaxWorkloads || !counted(d.More) || !counted(d.MoreCustom) || !counted(d.Unchanged) || !slices.Contains(priced, d.Priced) || !d.Node.check() {
 			return malformed
 		}
 		for _, change := range []RequestChange{d.Least, d.Most, d.EachNode} {

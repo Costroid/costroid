@@ -200,7 +200,7 @@ func readEarlier(ctx context.Context, reporter scm.Reporter, commit string, unpl
 		return comment.Earlier{}, fmt.Errorf("what an earlier report said of this commit could not be read: %w", err)
 	}
 	if !unplanned {
-		before = comment.Earlier{Failed: before.Failed, FailedRules: before.FailedRules}
+		before = comment.Earlier{Failed: before.Failed, FailedRules: before.FailedRules, Asked: before.Asked, Clusters: before.Clusters}
 	}
 	return before, nil
 }

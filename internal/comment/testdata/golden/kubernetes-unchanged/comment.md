@@ -14,7 +14,7 @@ Costroid is the cost check for pull requests. [How the check decides](https://do
 
 ```json
 {
-  "schema": "costroid.result/0.20",
+  "schema": "costroid.result/0.27",
   "check_run_id": 16873409921,
   "conclusion": "neutral",
   "state": "no_rows",
@@ -44,6 +44,47 @@ Costroid is the cost check for pull requests. [How the check decides](https://do
   "lifetime": null,
   "agent_stated": null,
   "recorded": null,
+  "kubernetes": {
+    "deployments": [
+      {
+        "least": {
+          "before": {
+            "cpu_millis": 7000,
+            "memory_bytes": 16240345088
+          },
+          "after": {
+            "cpu_millis": 7000,
+            "memory_bytes": 16240345088
+          }
+        },
+        "most": {
+          "before": {
+            "cpu_millis": 11000,
+            "memory_bytes": 24830279680
+          },
+          "after": {
+            "cpu_millis": 11000,
+            "memory_bytes": 24830279680
+          }
+        },
+        "each_node": {
+          "before": {
+            "cpu_millis": 50,
+            "memory_bytes": 104857600
+          },
+          "after": {
+            "cpu_millis": 50,
+            "memory_bytes": 104857600
+          }
+        },
+        "workloads_unchanged": 3,
+        "volume_bytes": {
+          "before": 322122547200,
+          "after": 322122547200
+        }
+      }
+    ]
+  },
   "policy": {
     "conclusion": "neutral",
     "trust": "unverified",

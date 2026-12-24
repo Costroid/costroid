@@ -93,7 +93,7 @@ func TestANoteOfClustersOutsideItsFormIsRefused(t *testing.T) {
 		`{"least": {"after": {"memory_bytes": 9223372036854775807}}}`,
 		`{"least": {"after": {"devices": {"[x](https://a.example)": 1}}}}`,
 		`{"volume_bytes": {"after": -1}}`,
-		`{"custom": [{"kind": "Data|base", "name": "a"}]}`,
+		`{"custom_resources": [{"kind": "Data|base", "name": "a"}]}`,
 		workload(`{"kind": "Pod", "name": "a", "runs": "always"}`),
 		workload(`{"kind": "Pod", "name": "a", "runs": "sometimes", "after": {}}`),
 		workload("{\"kind\": \"Pod\", \"name\": \"`a`\", \"runs\": \"always\", \"after\": {}}"),
@@ -161,16 +161,20 @@ func TestThePriceOfADeploymentIsNamedWhereItIs(t *testing.T) {
 		if got := strings.Join(d.Lines(func(name string) string { return name }), "\n"); got != want || d.MovesNodes() == strings.HasSuffix(priced, "pods_too") {
 			t.Errorf("priced %q: %q, and moves nodes %t", priced, got, d.MovesNodes())
 		}
-		if err := (Kubernetes{Deployments: []Deployment{d}}).check(); err != nil {
+		if err := (Kubernetes{Deployments: []Deployment{d}}).Check(); err != nil {
 			t.Error(err)
 		}
+	}
+	d.Priced = PricedPods
+	if got, want := strings.Join(d.NotEstimated().Lines(noCode), "\n"), "The change also asks for 10 GiB more of volumes. The estimate that prices them is not there.\nThe cloud bills these pods by what they ask for, so that estimate is theirs too."; got != want {
+		t.Errorf("with no estimate: %q", got)
 	}
 	d.Priced, d.Volumes = NotAskedPods, CountChange{}
 	if got := d.Lines(noCode); len(got) != 1 || got[0] != "The cloud bills these pods by what they ask for. For their price, write their plan with --billed and run costroid infra estimate on it." {
 		t.Errorf("pods alone, not priced: %q", got)
 	}
 	d.Priced = "all of it"
-	if (Kubernetes{Deployments: []Deployment{d}}).check() == nil {
+	if (Kubernetes{Deployments: []Deployment{d}}).Check() == nil {
 		t.Error("a note may say anything of what is priced")
 	}
 }

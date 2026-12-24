@@ -14,7 +14,8 @@ import (
 
 // Earlier is what the reports before this one said of the same commit, which a
 // run that a person's comment or review starts does not replace: the failure
-// of the newest, and the newest infrastructure estimate.
+// of the newest, the newest infrastructure estimate, and what the change asks of
+// the clusters it is deployed to.
 type Earlier struct {
 	// Failed is the check run that failed, 0 for none, and FailedRules the
 	// rules it failed, none when a customer pack or a refused artifact failed
@@ -29,6 +30,12 @@ type Earlier struct {
 	Estimated        int64
 	Estimates        []BlockEstimate
 	EstimatesOmitted int
+	// Use is what that check run says the change does to the price of use.
+	Use *focusfile.UsePrices
+	// Asked is the check run that says first what the change asks of its
+	// clusters, 0 for none.
+	Asked    int64
+	Clusters *focusfile.Kubernetes
 	// Limits are the results of the infrastructure rules on the estimates.
 	Limits []policy.Result
 	// Held says that a limit failed on them and the check did not, as on a
@@ -44,21 +51,23 @@ type Earlier struct {
 	ActsOn []string
 }
 
-// BlockEarlier names the check runs that a report took a failure or the
-// estimates from: on this commit, or on FailedHeadSHA where it names one. No
-// object before result/0.25 holds it, and none before 0.26 FailedHeadSHA.
+// BlockEarlier names the check runs that a report took a failure, the estimates
+// or the clusters from: on this commit, or on FailedHeadSHA where it names one.
+// No object before result/0.25 holds it, none before 0.26 FailedHeadSHA, and none
+// before 0.27 KubernetesCheckRunID.
 type BlockEarlier struct {
-	FailedCheckRunID    int64  `json:"failed_check_run_id,omitempty"`
-	FailedHeadSHA       string `json:"failed_head_sha,omitempty"`
-	EstimatesCheckRunID int64  `json:"estimates_check_run_id,omitempty"`
+	FailedCheckRunID     int64  `json:"failed_check_run_id,omitempty"`
+	FailedHeadSHA        string `json:"failed_head_sha,omitempty"`
+	EstimatesCheckRunID  int64  `json:"estimates_check_run_id,omitempty"`
+	KubernetesCheckRunID int64  `json:"kubernetes_check_run_id,omitempty"`
 }
 
 // block is what the object states of it, nil when the report took nothing.
 func (e Earlier) block() *BlockEarlier {
-	if e.Failed == 0 && e.Estimated == 0 {
+	if e.Failed == 0 && e.Estimated == 0 && e.Asked == 0 {
 		return nil
 	}
-	return &BlockEarlier{FailedCheckRunID: e.Failed, FailedHeadSHA: e.FailedCommit, EstimatesCheckRunID: e.Estimated}
+	return &BlockEarlier{FailedCheckRunID: e.Failed, FailedHeadSHA: e.FailedCommit, EstimatesCheckRunID: e.Estimated, KubernetesCheckRunID: e.Asked}
 }
 
 // Failure is the check run that failed, by the object check run id carries,
@@ -105,6 +114,12 @@ func (b Block) Estimated(id int64) (Earlier, bool) {
 	if !figures {
 		return Earlier{}, false
 	}
+	if b.PriceOfUse != nil {
+		if b.PriceOfUse.Check() != nil {
+			return Earlier{}, false
+		}
+		taken.Use = b.PriceOfUse
+	}
 	if b.Policy != nil {
 		for _, result := range b.Policy.Results {
 			if slices.Contains(infrastructureRules, result.Rule) && limitWellFormed(result) {
@@ -114,6 +129,19 @@ func (b Block) Estimated(id int64) (Earlier, bool) {
 		}
 	}
 	return taken, true
+}
+
+// Asked is what the object check run id carries says the change asks of its
+// clusters, and the check run that says so first. It is nil when the object says
+// nothing of them that a reader can take.
+func (b Block) Asked(id int64) (*focusfile.Kubernetes, int64) {
+	if b.Kubernetes == nil || b.Kubernetes.Check() != nil {
+		return nil, 0
+	}
+	if b.Earlier != nil && b.Earlier.KubernetesCheckRunID != 0 {
+		id = b.Earlier.KubernetesCheckRunID
+	}
+	return b.Kubernetes, id
 }
 
 // ActsOn are the ids of the opportunities the object says the change acts on,
@@ -150,8 +178,12 @@ func limitWellFormed(result policy.Result) bool {
 // commit lets the check conclude neutral. Earlier estimates stand in place of
 // the word that this run has none, and the infrastructure rules say of them
 // what they said there. A run that priced a plan of its own, or that failed to,
-// passes none.
+// passes none. What the change asks of its clusters stands where this run read no
+// manifests.
 func (i Input) WithEarlier(earlier Earlier) Input {
+	if earlier.Clusters == nil || len(i.clusters()) > 0 {
+		earlier.Asked, earlier.Clusters = 0, nil
+	}
 	if i.refused() || i.recorded() != nil || i.Verdict == nil || earlier.block() == nil {
 		return i
 	}
@@ -174,6 +206,9 @@ func (i Input) WithEarlier(earlier Earlier) Input {
 			}
 		}
 	}
+	if earlier.Clusters != nil {
+		i.EstimateNote = i.EstimateNote.AskedOf(*earlier.Clusters)
+	}
 	if earlier.Failed != 0 {
 		verdict.Conclusion = policy.Failure
 	}
@@ -193,7 +228,7 @@ func (i Input) WithLastEstimate(last *LastEstimate, started bool) Input {
 		return i
 	case i.refused() || i.recorded() != nil || i.Verdict == nil || i.Verdict.WarnOnly.Active:
 		return i
-	case i.earlier.block() != nil || len(i.Ledger.Infrastructure.Figures) > 0:
+	case i.earlier.Failed != 0 || i.earlier.Estimated != 0 || len(i.Ledger.Infrastructure.Figures) > 0:
 		return i
 	}
 	rules := last.failedLimits(i.Verdict)
@@ -344,6 +379,9 @@ func (i Input) earlierEstimates(shown bool) []string {
 	}
 	if missing != "" {
 		lines = append(lines, missing)
+	}
+	if i.earlier.Use != nil && shown {
+		lines = append(lines, "That report says of the change that "+i.earlier.Use.Said()+".")
 	}
 	if acts := len(i.earlier.ActsOn); acts > 0 && len(lines) > 0 {
 		lines = append(lines, "The change acts on "+strconv.Itoa(acts)+" "+plural(acts, "opportunity", "opportunities")+" of Costroid Platform, which that report names.")

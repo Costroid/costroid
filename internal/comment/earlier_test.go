@@ -28,6 +28,7 @@ func saidBefore(t *testing.T, report Input) Earlier {
 		t.Fatal(err)
 	}
 	said, _ := block.Estimated(earlierCheck)
+	said.Clusters, said.Asked = block.Asked(earlierCheck)
 	said.Failed, said.FailedRules = block.Failure(earlierCheck)
 	return said
 }

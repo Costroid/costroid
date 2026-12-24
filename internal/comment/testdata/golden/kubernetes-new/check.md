@@ -29,7 +29,7 @@ Where a cluster has nodes of its own, the bill moves when a node is added or rem
 
 ```json
 {
-  "schema": "costroid.result/0.20",
+  "schema": "costroid.result/0.27",
   "conclusion": "neutral",
   "state": "no_rows",
   "reason": "no_agent",
@@ -58,6 +58,76 @@ Where a cluster has nodes of its own, the bill moves when a node is added or rem
   "lifetime": null,
   "agent_stated": null,
   "recorded": null,
+  "kubernetes": {
+    "deployments": [
+      {
+        "name": "production",
+        "new": true,
+        "least": {
+          "after": {
+            "cpu_millis": 7000,
+            "memory_bytes": 16240345088
+          }
+        },
+        "most": {
+          "after": {
+            "cpu_millis": 11000,
+            "memory_bytes": 24830279680
+          }
+        },
+        "each_node": {
+          "after": {
+            "cpu_millis": 50,
+            "memory_bytes": 104857600
+          }
+        },
+        "workloads": [
+          {
+            "kind": "StatefulSet",
+            "name": "db",
+            "runs": "always",
+            "after": {
+              "least": 3,
+              "most": 3,
+              "each": {
+                "cpu_millis": 2000,
+                "memory_bytes": 4697620480
+              }
+            }
+          },
+          {
+            "kind": "Deployment",
+            "name": "shop",
+            "runs": "always",
+            "after": {
+              "least": 2,
+              "most": 10,
+              "each": {
+                "cpu_millis": 500,
+                "memory_bytes": 1073741824
+              }
+            }
+          },
+          {
+            "kind": "DaemonSet",
+            "name": "logs",
+            "runs": "each_node",
+            "after": {
+              "least": 1,
+              "most": 1,
+              "each": {
+                "cpu_millis": 50,
+                "memory_bytes": 104857600
+              }
+            }
+          }
+        ],
+        "volume_bytes": {
+          "after": 322122547200
+        }
+      }
+    ]
+  },
   "policy": {
     "conclusion": "neutral",
     "trust": "unverified",

@@ -566,7 +566,7 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 			}
 		}
 		if note.Use != nil {
-			if err := note.Use.check(); err != nil {
+			if err := note.Use.Check(); err != nil {
 				return EstimateNote{}, fmt.Errorf("focusfile: the note of parts left out: %w", err)
 			}
 		}
@@ -589,7 +589,7 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 		}
 	}
 	if note.Kubernetes != nil {
-		if err := note.Kubernetes.check(); err != nil {
+		if err := note.Kubernetes.Check(); err != nil {
 			return EstimateNote{}, fmt.Errorf("focusfile: the note: %w", err)
 		}
 	}

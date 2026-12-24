@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"github.com/Costroid/costroid/internal/comment"
+	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
 	"github.com/Costroid/costroid/internal/opportunity"
 	"github.com/Costroid/costroid/internal/policy"
 	"github.com/Costroid/costroid/internal/scm/scmtest"
@@ -177,6 +179,44 @@ func TestACommentKeepsWhatTheMergeReads(t *testing.T) {
 	}
 	if commentRun(t, repository, "--plan-result", "failure"); named() != nil {
 		t.Errorf("beside a plan that failed, the comment names %q", named())
+	}
+}
+
+// TestACommentKeepsThePriceOfUseAndTheCluster reports a plan that moves the
+// price of use beside manifests that ask for more, and then two runs that a
+// comment starts. Neither has a plan or manifests, and both say what the first
+// report said.
+func TestACommentKeepsThePriceOfUseAndTheCluster(t *testing.T) {
+	inPullRequest(t)
+	setEvent(t, "pull_request", pullEvent(pushedCommit))
+	directory := t.TempDir()
+	writeFile(t, filepath.Join(directory, defaultRowsFile), readFile(t, realRows))
+	chart, rows := filepath.Join("..", "..", "internal", "infra", "manifests", "testdata"), filepath.Join(directory, planFile)
+	done(t, "infra", "manifests", "--before", filepath.Join(chart, "before.yaml"), "--after", filepath.Join(chart, "after.yaml"), "--out", rows)
+	done(t, "infra", "estimate", "--plan", goldenPlan(t, "ecs-tasks"), "--prices", estimatetest.Bundle(t), "--at", "2026-12-15T12:00:00Z", "--out", rows)
+	stub := writtenEnvironment(t, "issue_comment", "dana")
+	stub.SetPrivate(true)
+	stub.Pulls = []scmtest.Pull{{Number: 7, State: "open", HeadSHA: pushedCommit, Commits: []string{pushedCommit}}}
+	stub.FilesAt[defaultCommit] = map[string]string{"costroid.yml": planLimit}
+	if code, _, stderr := execute(t, "report", "--rows", directory, "--agent-result", "success", "--plan-result", "success"); code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	first := stub.Checks[0]
+	repository := &reviewedRepository{Stub: stub}
+	for range 2 {
+		_, block, body := commentRun(t, repository, "--plan-result", "skipped")
+		if block.Earlier == nil || block.Earlier.EstimatesCheckRunID != first.ID || block.Earlier.KubernetesCheckRunID != first.ID || block.PriceOfUse == nil || block.Kubernetes == nil {
+			t.Errorf("the object names %+v and holds %+v and %+v, and the first check is %d", block.Earlier, block.PriceOfUse, block.Kubernetes, first.ID)
+		}
+		for _, want := range []string{
+			"That report says of the change that the use of 1 resource costs up to 100% more.",
+			"Kubernetes: the change asks the cluster for 4.5 vCPU and 9.75 GiB more, and for 6.5 vCPU and 13.75 GiB more when it is scaled out.",
+			fmt.Sprintf("That is what [an earlier report](https://github.com/example/widgets/runs/%d) on the same commit says of Kubernetes.", first.ID),
+		} {
+			if !strings.Contains(body, want) {
+				t.Errorf("the comment does not say %q:\n%s", want, body)
+			}
+		}
 	}
 }
 

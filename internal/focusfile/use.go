@@ -17,9 +17,10 @@ import (
 type UsePrices struct {
 	// Resources counts the resources whose use costs another amount.
 	Resources int `json:"resources"`
-	// Moves names the first MaxUseMoves moves, and More counts the rest.
+	// Moves names the first MaxUseMoves moves, and More counts the rest. The
+	// result object holds the same, for the next report on the commit.
 	Moves []UseMove `json:"moves"`
-	More  int       `json:"more,omitempty"`
+	More  int       `json:"moves_omitted,omitempty"`
 }
 
 // MaxUseMoves bounds the moves a note names.
@@ -123,7 +124,8 @@ func (u EstimateNote) useWith(later EstimateNote) *UsePrices {
 	return usePrices(slices.Concat(u.Use.Moves, later.Use.Moves), u.Use.Resources+later.Use.Resources, u.Use.More+later.Use.More)
 }
 
-func (p UsePrices) check() error {
+// Check says what is wrong with the price of use, nil when a note can hold it.
+func (p UsePrices) Check() error {
 	if p.Resources < 1 || !counted(p.Resources) || !counted(p.More) || len(p.Moves) == 0 || len(p.Moves) > MaxUseMoves {
 		return errors.New("the price of use is not in its one form")
 	}
