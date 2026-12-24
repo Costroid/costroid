@@ -10,7 +10,7 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 
 1 resource is left out of the estimate.
 
-Another infrastructure estimate: not available for `edge` (each resource of the plan is free, waits for a quantity that the plan does not hold or is one Costroid does not price yet, as the job log says).
+Another infrastructure estimate: not available for `edge` (each resource of the plan is free, waits for a quantity that the plan does not hold or has no price yet, as the job log says).
 
 <details>
 <summary>Infrastructure figures</summary>

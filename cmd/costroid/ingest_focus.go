@@ -80,6 +80,11 @@ func ingestEstimate(flags ingestRunFlags, stderr io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("%s %s: %w", kind, path, err)
 	}
+	if estimate.missing != nil {
+		cli.Say(stderr, "costroid: the infrastructure estimate is not available: %s. No rows were added to %s\n", estimate.missing.Sentence(), flags.out)
+		writeEstimateNote(flags, *estimate.missing, stderr)
+		return nil
+	}
 	var rows bytes.Buffer
 	writer := focus.NewWriter(focus.Shaped(&rows, flags.shape))
 	for _, row := range estimate.rows {
@@ -104,6 +109,8 @@ type readEstimate struct {
 	from string
 	// taggedRows counts the rows whose Tags the reader dropped.
 	taggedRows int
+	// missing is why the file gives no row, nil where it gives some.
+	missing *focusfile.EstimateNote
 }
 
 func readFocusEstimate(file io.Reader, flags ingestRunFlags, stderr io.Writer) (readEstimate, error) {
@@ -120,7 +127,8 @@ func readFocusEstimate(file io.Reader, flags ingestRunFlags, stderr io.Writer) (
 
 // readHCPTerraformEstimate reads a saved answer of GET /cost-estimates/:id,
 // and prints the estimate's prior cost, change and unmatched resources, which
-// its row keeps as notes.
+// its row keeps as notes. An estimate that found no price for any resource
+// states zero, and gives no row.
 func readHCPTerraformEstimate(file io.Reader, flags ingestRunFlags, stderr io.Writer) (readEstimate, error) {
 	estimate, row, err := hcpterraform.Read(file, hcpterraform.Options{
 		Currency:       flags.estimate.currency,
@@ -135,6 +143,10 @@ func readHCPTerraformEstimate(file io.Reader, flags ingestRunFlags, stderr io.Wr
 	cli.Say(stderr, "costroid: HCP Terraform estimate %s: %s a month before the change and %s after it, a change of %s, in the currency --currency states. %s\n",
 		estimate.ID, comment.Money(currency, estimate.Prior.String()), comment.Money(currency, estimate.Proposed.String()),
 		comment.Money(currency, estimate.Change.String()), unmatchedSentence(estimate.Unmatched, estimate.Resources))
+	if estimate.MatchesNothing() {
+		note := focusfile.NotAvailableFor(flags.estimate.source, focusfile.ReasonNothingPriced)
+		return readEstimate{missing: &note}, nil
+	}
 	return readEstimate{rows: []focus.Row{row}, from: "proposed-monthly-cost"}, nil
 }
 

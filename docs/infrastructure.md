@@ -2468,6 +2468,8 @@ The change, `delta-monthly-cost`, is negative when the run lowers the estimate. 
 
 The command reads the estimate's totals and its two resource counts. It does not read the `resources` attribute, which the API reference documents as low-level detail whose keys and structure may change. So the comment counts the unmatched resources and does not name them. The run's cost estimate in HCP Terraform lists them, and no figure holds their cost.
 
+Where every resource is unmatched and both monthly costs are 0, HCP Terraform priced nothing. The command then adds no row and leaves the note that there is no estimate, so no limit reads the zero as kept. HCP Terraform does not say whether an unmatched resource is free or one it does not know, so a run that changes only free resources reads the same way.
+
 ### What the comment adds
 
 The figure stands under the agent's, with what the change moves:
@@ -2497,6 +2499,7 @@ The command names the field, the start of its value and what to do instead, and 
 | An amount is absent, not a string, or not a plain decimal      | Save the answer as the API gave it                                                        |
 | `prior-monthly-cost` or `proposed-monthly-cost` is negative    | Save the answer as the API gave it. Only the change can be negative                       |
 | An amount has more than 12 digits after the point              | The row contract holds 12                                                                 |
+| `delta-monthly-cost` is not `proposed-monthly-cost` less `prior-monthly-cost`, by more than one unit of the last digit any of them states | Save the answer as the API gave it. A limit on the increase reads the change, and the three amounts contradict each other |
 | A resource count is absent or negative, or more resources are unmatched than counted | Save the answer as the API gave it                                  |
 | No `status-timestamps.finished-at` in RFC 3339                 | Save the answer of a finished estimate                                                    |
 | The file is over 4,194,304 bytes                               | Save one estimate per file                                                                |
@@ -3707,7 +3710,7 @@ When a provider's price list does not answer, the bundle the cache kept on an ea
 | A bundle path that holds no bundle | the prices the workflow names hold no price bundle |
 | Prices that cannot be built, with no bundle in the cache | the prices the plan needs could not be built, as the job log says, and the cache kept none |
 
-Naming both `infrastructure-file` and `infrastructure-plan` always fails the step, since each is an estimate of the same change. A plan with no resource a mapping prices builds no prices, with or without `infrastructure-optional`, and the job log names each resource. When one of them is of a type Costroid does not price yet, it adds no rows, and the comment says the estimate is not available because each resource of the plan is free, waits for a quantity that the plan does not hold or is one Costroid does not price yet. When all of them are free, [the estimate is zero](#a-plan-that-costs-nothing). [`docs/troubleshooting.md`](troubleshooting.md#running-the-agent) lists each line.
+Naming both `infrastructure-file` and `infrastructure-plan` always fails the step, since each is an estimate of the same change. A plan with no resource a mapping prices builds no prices, with or without `infrastructure-optional`, and the job log names each resource. When one of them is of a type Costroid does not price yet, it adds no rows, and the comment says the estimate is not available because each resource of the plan is free, waits for a quantity that the plan does not hold or has no price yet. When all of them are free, [the estimate is zero](#a-plan-that-costs-nothing). [`docs/troubleshooting.md`](troubleshooting.md#running-the-agent) lists each line.
 
 A part left out because the usage file does not state its quantity is listed in the comment under the infrastructure figures, at most five of them, each with the usage key that would price it and its unit price:
 

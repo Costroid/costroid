@@ -152,6 +152,32 @@ func TestANegativeChangeIsANoteAndNeverTheFigure(t *testing.T) {
 	}
 }
 
+// TestTheChangeIsTheDifferenceOfTheTwoCosts: the three amounts may each be
+// rounded, and a change further off than that contradicts them.
+func TestTheChangeIsTheDifferenceOfTheTwoCosts(t *testing.T) {
+	for _, tc := range []struct {
+		prior, proposed, change string
+		ok                      bool
+	}{
+		{"118.42", "164.27", "45.85", true},
+		{"118.42", "164.27", "45.86", true},
+		{"118.42", "164.27", "45.84", true},
+		{"118.42", "164.27", "45.87", false},
+		{"118.42", "164.27", "4.58", false},
+		{"118.42", "164.27", "-45.85", false},
+		{"118.42", "164.27", "0.0", false},
+		{"0.0", "25.488", "25.488", true},
+		{"0.0", "25.488", "25.5", false},
+		{"118", "164", "47", true},
+		{"118", "164", "48", false},
+	} {
+		data := editedIn(t, editedIn(t, edited(t, "prior-monthly-cost", tc.prior), "proposed-monthly-cost", tc.proposed), "delta-monthly-cost", tc.change)
+		if _, _, err := read(data, "USD"); (err == nil) != tc.ok || err != nil && !errors.Is(err, ErrChange) {
+			t.Errorf("%s to %s, a change of %s: %v", tc.prior, tc.proposed, tc.change, err)
+		}
+	}
+}
+
 // editedIn is edited on a document already edited.
 func editedIn(t *testing.T, data []byte, attribute string, value any) []byte {
 	t.Helper()

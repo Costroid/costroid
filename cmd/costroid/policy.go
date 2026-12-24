@@ -346,8 +346,8 @@ func printVerdict(stdout io.Writer, verdict policy.Verdict, lifetime *comment.Li
 		EstimateNote: noteBeside(flags.rows, ledger, flags.warnings)}
 	if ledger.Rows == 0 {
 		report.State, report.Reason = comment.NoRows, comment.EmptyRowsFile
-		if !readRunReason(flags.rows, flags.warnings).read && onlyEstimates(report) {
-			// The rows are of a priced plan alone: no agent ran.
+		if failed := report.EstimateNote != nil && report.EstimateNote.Failed(); !readRunReason(flags.rows, flags.warnings).read && (failed || onlyEstimates(report)) {
+			// The rows are of a plan alone: no agent ran.
 			report = withAgentResult(report, noAgentRuns, flags.warnings)
 		}
 	}

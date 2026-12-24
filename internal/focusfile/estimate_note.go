@@ -70,7 +70,7 @@ var reasonSentences = map[string]string{
 	ReasonNoPriceBundle:  "the prices the workflow names hold no price bundle",
 	ReasonPricesNotBuilt: "the prices the plan needs could not be built, as the job log says, and the cache kept none",
 	ReasonPriceKeyNotSet: "the plan's Google Cloud resources need an API key to be priced, and the step had none, as on a fork's pull request that gets no secret",
-	ReasonNothingPriced:  "each resource of the plan is free, waits for a quantity that the plan does not hold or is one Costroid does not price yet, as the job log says",
+	ReasonNothingPriced:  "each resource of the plan is free, waits for a quantity that the plan does not hold or has no price yet, as the job log says",
 	ReasonPastMost:       "the change reaches more than ten plans, and one run makes ten",
 	ReasonOtherCommit:    "nothing shows that the plan is of the newest commit, as the job log says",
 	ReasonUnchanged:      "the template changes nothing in the stack, so there is nothing to price",
