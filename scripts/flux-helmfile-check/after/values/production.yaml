@@ -1,0 +1,2 @@
+cache_replicas: 2
+shop_replicas: 3

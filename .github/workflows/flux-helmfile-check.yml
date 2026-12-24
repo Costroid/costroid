@@ -1,0 +1,206 @@
+# What Flux and helmfile deploy, read on GitHub's own runners, from the start of
+# the check's job to the text of its first comment. It is started by hand, holds
+# no secret, can write nothing and posts nothing.
+#
+# scripts/flux-helmfile-check holds a made repository: a cluster of Flux with a
+# chart of Docker Hub and a Secret that sops encrypted, and a helmfile with an
+# encrypted values file, a chart of Docker Hub and one of its own. The runner has
+# no helmfile, so Costroid starts the image that it names by its digest. The plan
+# job is the one that costroid init writes for it, and a test holds its
+# DEPLOYMENTS, its allowed-endpoints and its Render step to what init writes, so
+# a host that init leaves out fails the job here. The jobs read the action and
+# costroid of the commit they run at, in place of a release's.
+#
+# build: builds costroid, which the other two jobs take in place of the release
+# that they install as a recipe does.
+#
+# plan: renders both sides, compares them and prices what the cloud bills. Its
+# artifact holds names, sizes and amounts, and no manifest.
+#
+# report: prints the comment, and fails when it is not the one in
+# scripts/flux-helmfile-check/comment.md, amounts and months aside.
+name: flux-helmfile-check
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  GO_VERSION: 1.27.5
+  # A line for each deployment: the name the comment gives it, then the command
+  # that prints its manifests, run from the repository's root. A line that starts
+  # with # is left out.
+  DEPLOYMENTS: |
+    production costroid infra helmfile --environment production
+    europe costroid infra flux clusters/europe
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      release: ${{ steps.release.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: Build costroid
+        run: CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/costroid" ./cmd/costroid
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: costroid-built
+          path: ${{ runner.temp }}/costroid
+          if-no-files-found: error
+          retention-days: 1
+      # The release that the recipe pins, whose install the other jobs time.
+      - name: Read the recipe's pin
+        id: release
+        run: |
+          commit=$(grep -oE 'Costroid/costroid/action@[0-9a-f]{40}' recipes/github-kubernetes.yml | sort -u | cut -d@ -f2)
+          [[ $commit =~ ^[0-9a-f]{40}$ ]]
+          echo "commit=$commit" >>"$GITHUB_OUTPUT"
+
+  plan:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      # Block mode: the job reaches only these hosts. The last three hold the
+      # price lists of AWS, Azure and Google Cloud, which it reads for a cluster
+      # that costroid.yml places there.
+      - uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        with:
+          egress-policy: block
+          disable-telemetry: true
+          allowed-endpoints: >-
+            github.com:443
+            results-receiver.actions.githubusercontent.com:443
+            productionresultssa*.blob.core.windows.net:443
+            release-assets.githubusercontent.com:443
+            tuf-repo-cdn.sigstore.dev:443
+            ghcr.io:443
+            pkg-containers.githubusercontent.com:443
+            registry-1.docker.io:443
+            auth.docker.io:443
+            production.cloudflare.docker.com:443
+            production.cloudfront.docker.com:443
+            docker-images-prod.6aa30f8b08e16409b46e0173d6de2f56.r2.cloudflarestorage.com:443
+            pricing.us-east-1.amazonaws.com:443
+            prices.azure.com:443
+            cloudbilling.googleapis.com:443
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      # The action installs the release, checked by its signature, and then takes
+      # the costroid of this commit in its place.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: costroid-built
+          path: ${{ runner.temp }}/built
+      - name: Make the repository
+        run: |
+          scripts/kubernetes-check.sh build action/install.sh
+          scripts/kubernetes-check.sh repository "$RUNNER_TEMP/made" flux-helmfile-check
+          cp "$RUNNER_TEMP/made/costroid.yml" .
+      # A recipe installs costroid before it renders, because the lines run it.
+      - if: contains(env.DEPLOYMENTS, 'costroid infra ')
+        uses: ./action
+        with:
+          stage: install
+          release-commit: ${{ needs.build.outputs.release }}
+      # Runs each command on the base commit and on the change. The runner has
+      # helm and kubectl. The manifests can hold Secrets, so they stay on the
+      # runner and out of the log.
+      - name: Render
+        working-directory: ${{ runner.temp }}/made
+        run: |
+          base=$RUNNER_TEMP/base rendered=$RUNNER_TEMP/rendered.yaml failed=0
+          umask 077
+          mkdir -p "$RUNNER_TEMP/before" "$RUNNER_TEMP/after"
+          # A name is that of a file, so two lines with one name would be one deployment.
+          wrong=$(awk '$1 !~ /^(#|$)/ && ($1 ~ "/" || seen[$1]++) {print $1; exit}' <<<"$DEPLOYMENTS")
+          if [[ -n $wrong ]]; then
+            echo "::error::DEPLOYMENTS names $wrong twice, or with a slash: give each line a name of its own."
+            exit 1
+          fi
+          # A runner of your own may hold the name of an earlier job's copy.
+          git worktree prune
+          git worktree add --quiet --detach "$base" HEAD^1
+          while read -r name command; do
+            case $name in "" | "#"*) continue ;; esac
+            # What the base commit cannot render is a new deployment.
+            if (cd "$base" && bash -eo pipefail -c "$command") </dev/null >"$rendered"; then
+              mv "$rendered" "$RUNNER_TEMP/before/$name.yaml"
+            else
+              echo "::warning::$name could not be rendered on the base branch, so all of it counts as new."
+            fi
+            if bash -eo pipefail -c "$command" </dev/null >"$rendered"; then
+              mv "$rendered" "$RUNNER_TEMP/after/$name.yaml"
+            else
+              echo "::error::$name could not be rendered, as the lines above say."
+              # The comment names it too, also where the base commit has none.
+              touch "$RUNNER_TEMP/before/$name.yaml"
+              failed=1
+            fi
+          done <<<"$DEPLOYMENTS"
+          exit "$failed"
+      - name: Say what the runner holds
+        if: always()
+        run: |
+          helm version --short
+          kubectl version --client
+          command -v helmfile || echo "no helmfile"
+          image=$(docker images --digests --format '{{.Repository}}@{{.Digest}}' ghcr.io/helmfile/helmfile)
+          echo "$image"
+          docker run --rm --pull never --network none "$image" sh -c 'helmfile --version; helm version --short; sops --version --disable-version-check'
+      - name: Read the manifests
+        if: always()
+        uses: ./action
+        with:
+          stage: estimate
+          release-commit: ${{ needs.build.outputs.release }}
+          manifests-before: ${{ runner.temp }}/before
+          manifests-after: ${{ runner.temp }}/after
+          billing-account: ${{ github.repository_owner }}
+
+  report:
+    needs: [build, plan]
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: costroid-built
+          path: ${{ runner.temp }}/built
+      - name: Take the costroid of this commit
+        run: scripts/kubernetes-check.sh build action/install.sh
+      # A recipe's report job installs costroid the same way, then posts.
+      - uses: ./action
+        with:
+          stage: install
+          release-commit: ${{ needs.build.outputs.release }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: costroid-rows
+          path: ${{ runner.temp }}/rows
+      - name: Print the comment
+        run: |
+          costroid report --preview --rows "$RUNNER_TEMP/rows/costroid-rows.jsonl" --agent-result none >"$RUNNER_TEMP/comment.md"
+          cat "$RUNNER_TEMP/comment.md"
+      - name: Hold it to the one this repository keeps
+        run: scripts/kubernetes-check.sh compare "$RUNNER_TEMP/comment.md" flux-helmfile-check

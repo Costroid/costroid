@@ -133,21 +133,23 @@ func TestTheDocsCallTheFirewallTheStrongerControl(t *testing.T) {
 	}
 }
 
-// TestWorkflowsPassTheRecipeLinter puts the ten workflows under the pin rules.
+// TestWorkflowsPassTheRecipeLinter puts the eleven workflows under the pin rules.
 // A release signs with its OIDC identity, and the build it calls and the dry
 // run attest with theirs, so id-token-scope, a rule about agents, does not
 // apply to them. No agent runs in any of them. build.yml, called by its path,
 // runs from the caller's own commit, and so does the action that
-// kubernetes-check.yml checks out, so the pin rule applies to neither.
+// kubernetes-check.yml and flux-helmfile-check.yml check out, so the pin rule
+// applies to neither.
 func TestWorkflowsPassTheRecipeLinter(t *testing.T) {
 	report, err := recipelint.Lint([]string{workflows})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if report.Files != 10 {
+	if report.Files != 11 {
 		t.Fatalf("linted %d files", report.Files)
 	}
 	signing := []string{"release.yml", buildWorkflow, "release-dry-run.yml"}
+	hosted := []string{"kubernetes-check.yml", "flux-helmfile-check.yml"}
 	called := "./.github/workflows/" + buildWorkflow + " is not pinned"
 	for _, finding := range report.Findings {
 		if finding.Rule == "id-token-scope" && slices.Contains(signing, filepath.Base(finding.Path)) {
@@ -156,7 +158,7 @@ func TestWorkflowsPassTheRecipeLinter(t *testing.T) {
 		if finding.Rule == "unpinned-action" && strings.HasPrefix(finding.Message, called) {
 			continue
 		}
-		if finding.Rule == "unpinned-action" && filepath.Base(finding.Path) == "kubernetes-check.yml" && strings.HasPrefix(finding.Message, "./action is not pinned") {
+		if finding.Rule == "unpinned-action" && slices.Contains(hosted, filepath.Base(finding.Path)) && strings.HasPrefix(finding.Message, "./action is not pinned") {
 			continue
 		}
 		t.Errorf("%s", finding)
@@ -171,7 +173,7 @@ func TestEveryActionIsPinnedBySHAWithItsRelease(t *testing.T) {
 	uses := regexp.MustCompile(`uses:\s*(\S+)(.*)`)
 	full := regexp.MustCompile(`@[0-9a-f]{40}$`)
 	release := regexp.MustCompile(`^\s*# v[0-9]`)
-	for _, name := range []string{"ci.yml", "release.yml", buildWorkflow, "release-dry-run.yml", "sigstore-root.yml", "infra-goldens.yml", "pins.yml", "kubernetes-check.yml"} {
+	for _, name := range []string{"ci.yml", "release.yml", buildWorkflow, "release-dry-run.yml", "sigstore-root.yml", "infra-goldens.yml", "pins.yml", "kubernetes-check.yml", "flux-helmfile-check.yml"} {
 		found := 0
 		for _, match := range uses.FindAllSubmatch(read(t, filepath.Join(workflows, name)), -1) {
 			found++
