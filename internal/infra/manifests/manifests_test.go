@@ -317,6 +317,10 @@ func FuzzRead(f *testing.F) {
 	}
 	f.Add([]byte(deployment("", "1e18")))
 	f.Add([]byte("apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: {name: a}\nspec: {resources: {requests: {storage: 1Gi}}}\n---\napiVersion: v1\nkind: Service\nmetadata: {name: a}\nspec: {type: LoadBalancer, ipFamilyPolicy: RequireDualStack}\n"))
+	f.Add([]byte(routeOf("Ingress", "a", "tls: [{}]", ofALB+"group.name: b, "+ingressClass+": alb") + routeOf("IngressClass", "alb", "controller: ingress.k8s.aws/alb, parameters: {kind: IngressClassParams, name: a}", "") +
+		routeOf("IngressClassParams", "a", "scheme: internal, minimumLoadBalancerCapacity: {capacityUnits: 9}", "")))
+	f.Add([]byte(routeOf("Gateway", "a", "gatewayClassName: gke-l7-rilb, listeners: [{port: 80, protocol: HTTP}, {port: 443, protocol: TLS}], addresses: [{}, {}]", "") +
+		routeOf("GatewayClass", "a", "controllerName: gateway.k8s.aws/nlb, parametersRef: {kind: LoadBalancerConfiguration, name: a, namespace: b}", "")))
 	f.Fuzz(func(t *testing.T, data []byte) {
 		set, err := Read(data)
 		if err != nil {

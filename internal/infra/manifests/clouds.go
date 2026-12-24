@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"maps"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -47,10 +46,9 @@ type cloud struct {
 	// the parameters of its class.
 	attributes func(kind string, size int64, parameters map[string]string) (diskMade, string)
 	balancer   func(service) balancerMade
-	// routes are the classes of the Ingresses and the Gateways that get a load
-	// balancer of the cloud's. A class that ends in * stands for each that
-	// starts so, and the empty one for an Ingress that names none.
-	routes []string
+	// routes are the load balancers that its controllers make of the Ingresses
+	// and the Gateways.
+	routes func(*routes) []routed
 	// pods are the ones it bills by their requests, by the type of the mapping
 	// that prices them, and size is what it bills for one.
 	pods string
@@ -138,7 +136,7 @@ var aws = cloud{
 		return made, whole(made.values, parameters, map[string]string{"iops": "iops", "throughput": "throughput"})
 	},
 	balancer: ofAWS,
-	routes:   []string{"alb"},
+	routes:   (*routes).ofAWS,
 	pods:     "kubernetes_fargate_pod",
 	size:     onFargate,
 }
@@ -166,7 +164,7 @@ var google = cloud{
 		})
 	},
 	balancer: ofGoogle,
-	routes:   []string{"", "gce", "gce-internal", "gke-*"},
+	routes:   (*routes).ofGoogle,
 	pods:     "kubernetes_autopilot_pod",
 	size:     onAutopilot,
 }
@@ -190,7 +188,7 @@ var azure = cloud{
 		})
 	},
 	balancer: ofAzure,
-	routes:   []string{"azure-application-gateway", "azure/application-gateway", "azure-alb-external"},
+	routes:   (*routes).ofAzure,
 }
 
 // typeOf are the parameters that name the type of a disk, by the clouds'
@@ -212,15 +210,6 @@ func whole(values map[string]any, parameters, as map[string]string) string {
 		values[to] = number
 	}
 	return ""
-}
-
-// balances says whether an Ingress or a Gateway of the class gets a load
-// balancer of the cloud's.
-func (in cloud) balances(class string) bool {
-	return slices.ContainsFunc(in.routes, func(route string) bool {
-		start, each := strings.CutSuffix(route, "*")
-		return class == route || each && strings.HasPrefix(class, start)
-	})
 }
 
 // diskOf answers the type of the disk that a claim gets and the parameters of

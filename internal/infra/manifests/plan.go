@@ -74,10 +74,8 @@ func (s *Set) makes(c Cluster, in cloud, before *Set) []plan.Made {
 			add(of, rest, plan.Made{Type: made.kind, Values: made.values, Untold: made.untold, Assumed: made.assumed, Unread: made.unread, Notes: made.noting})
 		}
 	}
-	for _, of := range sorted(s.billed.routes) {
-		if in.balances(s.billed.routes[of]) {
-			add(of, "", plan.Made{Untold: "it gets a load balancer of " + in.name + "'s, of its own or shared, which is not priced yet"})
-		}
+	for _, one := range in.routes(&s.billed.routes) {
+		add(one.of, one.rest, one.Made)
 	}
 	if c.ByRequests {
 		for _, of := range sorted(s.billed.pods) {

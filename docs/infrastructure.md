@@ -3333,9 +3333,15 @@ What each thing is priced as:
 | --- | --- | --- | --- |
 | A volume claim, and each pod's claim of a StatefulSet | `aws_ebs_volume` | `google_compute_disk`, or `google_compute_region_disk` for a class with `replication-type: regional-pd` | `azurerm_managed_disk` |
 | A Service of type `LoadBalancer` | `aws_elb`, or `aws_lb` where an annotation or its class asks for a Network Load Balancer | `google_compute_forwarding_rule` | `azurerm_public_ip` |
+| An Ingress of the cloud's own class | `aws_lb`, one for each group of Ingresses | `google_compute_global_forwarding_rule`, or `google_compute_forwarding_rule` for `gce-internal`, one for HTTP and one for HTTPS | |
+| A Gateway of the cloud's own class | `aws_lb` | `google_compute_global_forwarding_rule`, or `google_compute_forwarding_rule` for a class of one region, one for each port | |
 | A pod, with `billed_by: requests` | the vCPU and memory of the size that Fargate rounds it up to | the vCPU, memory and ephemeral storage that Autopilot bills it for | |
 
 - **The disk's type** comes from the StorageClass in the manifests. Without it, `gp3` or `io2` as a class's name is read as that type on AWS, and `standard-rwo`, `premium-rwo`, `managed-csi` and the other classes that GKE and AKS make are known. EKS makes none that is the default, so a claim there that names no class is left out until `default` is stated.
+- **An Ingress on AWS** gets an Application Load Balancer from the AWS Load Balancer Controller or from EKS Auto Mode when its class is `alb`, or one that an IngressClass in the manifests gives to either. The Ingresses of a group share one, which the comment shows as `IngressGroup` with the group's name. The group, the scheme and the capacity come from the Ingress's annotations and from the IngressClassParams of its class. Without the class in the manifests, an Ingress that names no group counts alone, and the comment says so. [The controller's guide](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/guide/ingress/annotations/) has the annotations, read 2026-12-24.
+- **An Ingress on GKE** gets a load balancer when it names no class, or when the annotation `kubernetes.io/ingress.class` is `gce` or `gce-internal`. GKE leaves one with an `ingressClassName` to other controllers, as [Google's page](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/ingress) says, read 2026-12-24.
+- **A Gateway** is priced for the classes `gke-l7-global-external-managed`, `gke-l7-gxlb`, `gke-l7-regional-external-managed` and `gke-l7-rilb` on GKE. On AWS it is priced when the manifests hold its GatewayClass, whose controller is `gateway.k8s.aws/alb` or `gateway.k8s.aws/nlb`.
+- **Google's price for the first five forwarding rules** is one price, so a second Ingress may add nothing. An internal Ingress or Gateway for HTTP is billed for three proxies for each rule instead.
 - **A pod on Fargate** is billed for a size of AWS's table: what it asks for with 256 MB more, rounded up. [AWS's page](https://docs.aws.amazon.com/eks/latest/userguide/fargate-pod-configuration.html) has the sizes, read 2026-12-24.
 - **A pod on Autopilot** that asks for less than the least, or for too little memory or CPU for the other, is billed for what GKE raises it to. [Google's page](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/autopilot-resource-requests) has the limits, read 2026-12-24. They are those of a cluster that allows bursting.
 - **An autoscaled workload** counts its least number of pods, and the comment says so. `pods` in the usage file states the average.
@@ -3355,7 +3361,7 @@ resources:
     pods: 4
 ```
 
-Left out, and named in the comment where the manifests hold one: a volume of another driver, such as a shared file system, a Service whose controller is not the cloud's, the load balancer of an Ingress or a Gateway of the cloud's own class, the rules of an AKS cluster's shared load balancer, and pods on Spot, on a compute class or with a GPU. The manifests say nothing of snapshots and of the data that volumes and load balancers carry.
+Left out, and named in the comment where the manifests hold one: a volume of another driver, such as a shared file system, a Service whose controller is not the cloud's, a Gateway whose class the manifests do not tell, such as one of Istio or one for several clusters, an Ingress or a Gateway of Azure's Application Gateway, the rules of an AKS cluster's shared load balancer, and pods on Spot, on a compute class or with a GPU. The manifests say nothing of snapshots and of the data that volumes and load balancers carry.
 
 ### Beside a plan or an agent
 
