@@ -378,9 +378,9 @@ Resources:
 set -- --stack-name shop --change-set-name costroid
 aws cloudformation create-change-set "$@" --change-set-type CREATE --template-body file://template.yaml
 aws cloudformation wait change-set-create-complete "$@"
-aws cloudformation describe-change-set "$@" --include-property-values --output json > changes.json
-aws cloudformation get-template "$@" --template-stage Processed --output json >> changes.json
-costroid infra estimate --plan changes.json
+aws cloudformation describe-change-set "$@" --include-property-values --output json > change-set.json
+aws cloudformation get-template "$@" --template-stage Processed --output json >> change-set.json
+costroid infra estimate --plan change-set.json
 ```
 
 `--include-property-values` has the change set state the properties of each resource. Without them there is nothing to price, and the command says so. The template after the change set tells which resource another one names, such as the server of an address. Both can hold values of your resources, so do not commit the file. The estimate prints:
@@ -425,11 +425,11 @@ A resource is called by its stack and its logical ID, as `shop/Web`, one of a ne
 | `Import`, `SyncWithActual` | The month's cost. The change adds nothing |
 | A replacement that keeps the old resource | Both: the new one, and the old one as `shop/Data (kept)` |
 
-- **A change set lists the resources that change.** The month's cost is theirs. The estimate leaves out what stays as it is, and says so on standard error, in its total and in the comment. A budget for the month can fail on such an estimate and [never pass on it](#the-policy). A new stack changes in every resource, so its estimate is whole.
-- **A resource that changes can take its price from one that stays.** An ECS service costs what its task definition asks for, an Auto Scaling group what its launch template does, and an Aurora instance has another price in an I/O-Optimized cluster. Costroid reads the one that stays from the template after the change set, with the stack's parameters, and adds it to no figure. Without the template, or where a condition or another function sets the value, the part it decides is named or takes a stated default.
+- **A change set lists the resources that change.** The month's cost is theirs. The estimate leaves out what stays as it is, and says so on standard error, in its total and in the comment. A budget for the month can fail on such an estimate and [never pass on it](#the-policy). A new stack changes in every resource, so its estimate is whole. One that a condition of the template leaves out does not change that, unless the condition reads a value AWS hides, such as a parameter with `NoEcho`.
+- **A resource that changes can take its price from one that stays.** An ECS service costs what its task definition asks for, an Auto Scaling group what its launch template does, and an Aurora instance has another price in an I/O-Optimized cluster. Costroid reads the one that stays from the template after the change set, with the stack's parameters, mappings and conditions, and adds it to no figure. Without the template, or where another function sets the value, the part it decides is named or takes a stated default.
 - **A value only the deployment knows**, such as an instance type from the Parameter Store, is named. It never counts as zero.
 - **A property you take out of the template.** AWS does not say whether the resource keeps the value it had. The month after the change has the default, and its quality is `defaulted_attribute`, with the property in the reason: `the change takes out Properties.Iops, so a default stands in for it`. To be sure of the figure, state the value you want.
-- **A nested stack** has a change set of its own. Describe it too and write it to the same file. One that is not in the file is named.
+- **A nested stack** has a change set of its own, which `--include-nested-stacks` makes. The one of the stack around it names it as `ChangeSetId`. Describe it too, by that ARN, and write it to the same file. One that is not in the file is named.
 - **Several stacks** go in one file, one after the other. One that has no change beside others that do is left out.
 - **A change set that holds no change** has nothing to price. The command says so and exits 0.
 - **A change set that failed** is refused, and the command exits 125. AWS's reason can quote your parameters, so Costroid does not repeat it.
@@ -3105,7 +3105,7 @@ For a new stack that is every resource, and the comment does not say it. Set [`p
 - **The stack runs.** It keeps the parameters it has. To price other values, add `--parameter-overrides Size=large` to the `aws cloudformation deploy` command.
 - **The stack is new.** Give each parameter with no default a value in the same way. AWS keeps an empty stack of that name, in the status `REVIEW_IN_PROGRESS`, which costs nothing. The same `aws cloudformation deploy` creates it for real once you merge.
 - **The template is over 51,200 bytes.** [Name a bucket](#large-templates-and-sam) in `TEMPLATE_BUCKET`.
-- **A nested stack that changes** is named and not priced, because this change set does not hold its resources.
+- **A nested stack that changes** is priced with the stack around it. The step makes a second change set then, of all of them, and deletes both. Its resources are named as `shop/Jobs/Worker`. Where AWS refuses the second one, the nested stack is named and has no price, and the job's log has AWS's reason. [The key](#make-a-key-that-cannot-deploy) needs the nested stacks in its policy.
 - **[Several stacks](#several-stacks)** go in one list, in `STACK_NAME`.
 
 ### Several stacks
@@ -3160,7 +3160,7 @@ A change set changes nothing until someone executes it, which takes a right of i
 }
 ```
 
-The second statement is for a template with a transform, such as SAM's, and the third for one that reads a parameter from the Parameter Store, as the CDK's do. Leave out what your template does not need. When AWS wants to read something else to work out the change, the step fails and its log names the right to add.
+The second statement is for a template with a transform, such as SAM's, and the third for one that reads a parameter from the Parameter Store, as the CDK's do. Leave out what your template does not need. A nested stack is a stack of its own, named after the one around it. For a stack that has some, add `arn:aws:cloudformation:us-east-1:111122223333:stack/my-stack-*/*` to the first statement's `Resource`. When AWS wants to read something else to work out the change, the step fails and its log names the right to add.
 
 To sign in with a role in place of a key, run `init` with `--auth oidc` and [make the role](#sign-in-with-no-stored-key) with this policy.
 
@@ -3203,9 +3203,15 @@ The CDK writes a template for each stack, so `init` adds a step that has it do s
         run: |
           npm ci
           xargs npx cdk synth --quiet --no-notices <<<"$STACK_NAME"
+          # Names the template of each nested stack by its file, for the next step to
+          # upload.
+          for template in cdk.out/*.template.json; do
+            jq '(.Resources[]? | select(.Metadata["aws:asset:property"]? == "TemplateURL")) |= (.Properties.TemplateURL = .Metadata["aws:asset:path"])' "$template" >"$RUNNER_TEMP/template.json"
+            cp "$RUNNER_TEMP/template.json" "$template"
+          done
 ```
 
-The lines before the last one follow your lock file: `npm`, `yarn`, `pnpm`, or `pip` for an app in Python. The hosts they install from are in `allowed-endpoints`. For another language, write its own install there.
+The lines before `cdk synth` follow your lock file: `npm`, `yarn`, `pnpm`, or `pip` for an app in Python. The hosts they install from are in `allowed-endpoints`. For another language, write its own install there.
 
 `STACK_NAME` lists the stacks, each by the name `npx cdk list` prints first. `init` lists those your code names, ten at most, so take out the ones you do not deploy. In place of a template in the repository, the `Change set` step reads the one the CDK wrote for each. What AWS calls the stack, and its account and Region where your code states them, come from the CDK too:
 
@@ -3220,7 +3226,7 @@ A stack your code gives no Region goes to `AWS_REGION`. One of another account t
 Most of the CDK's templates are too large to go without a bucket, so the step uploads them to the one that `cdk bootstrap` made. Give the key the statement of [the part above](#large-templates-and-sam) for that bucket in each Region, such as `arn:aws:s3:::cdk-hnb659fds-assets-111122223333-us-east-1/costroid/*`.
 
 - **The app looks something up in AWS.** The step cannot ask, so commit `cdk.context.json`, and give the stack its account and Region in the code.
-- **The app needs more than its packages**, such as a web page it uploads or another package of the repository. Build it in the same step, before the last line.
+- **The app needs more than its packages**, such as a web page it uploads or another package of the repository. Build it in the same step, before `cdk synth`.
 - **The branch's code runs in the job that later holds the key.** Whoever can push a branch can change what that job runs. So give the key the policy above and no more.
 
 ## Price a Pulumi stack on each pull request
@@ -3342,6 +3348,8 @@ When the change moves [the price of that use](#what-a-change-does-to-the-price-o
 ```markdown
 `costroid infra usage --plan plan.json` writes a usage file with a line for each value the plan does not hold.
 ```
+
+For a change set, a what-if or a Pulumi preview, the line names that file and links to how you make it on your machine.
 
 Resources with no charge of their own are counted on one line too, so that you can tell them from the unmatched ones. The table that `costroid infra estimate` prints ends with the same line.
 
