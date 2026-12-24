@@ -54,7 +54,7 @@ func readManifests(t *testing.T, s *shell, project string) (int, string, focusfi
 	var env []string
 	for _, item := range entries(field(step.node, "env")) {
 		value := strings.NewReplacer("${{ inputs.manifests-before }}", filepath.Join(s.root, "before"), "${{ inputs.manifests-after }}", filepath.Join(s.root, "after"),
-			"${{ inputs.infrastructure-project }}", project).Replace(onRunner(item.value.Value, s.root))
+			"${{ inputs.infrastructure-project }}", project, "${{ inputs.infrastructure-prices }}", "").Replace(onRunner(item.value.Value, s.root))
 		env = append(env, item.key.Value+"="+value)
 	}
 	code, output := s.runScript(scalarField(step.node, "run"), env...)
