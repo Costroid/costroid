@@ -128,6 +128,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Costroid/costroid/internal/focusfile"
@@ -2629,6 +2630,8 @@ type Input struct {
 	// ReferrerAddresses answers the addresses of those resources, which
 	// referrer() reads.
 	ReferrerAddresses func(resourceType, path string) ([]string, bool)
+	// readDone, when set, is called where a component reads a part before it.
+	readDone func()
 	// RefCount counts the plan's resources of a type that the references of
 	// the attribute at path name, which ref_count() answers: 0 when the plan
 	// does not resolve them.
@@ -2807,10 +2810,7 @@ func (e *evaluation) undecided(when cel.Program) (string, error) {
 		return "", nil
 	}
 	again := &evaluation{in: e.in, m: e.m, done: e.done, block: e.block, strict: true, optional: e.optional}
-	vars, err := again.variables()
-	if err != nil {
-		return "", err
-	}
+	vars := again.variables()
 	if _, _, err := when.Eval(vars); err == nil {
 		return "", nil
 	}
@@ -2825,43 +2825,78 @@ func (e *evaluation) undecided(when cel.Program) (string, error) {
 // that names none, and evaluations at the same time share this one.
 var errStop = types.NewErrWithNodeID(-1, "stop")
 
-// variables answers what the programs of one part read: the helpers, and the
-// file's let names, each read when a program first reaches it and kept for
-// the part's other programs.
-func (e *evaluation) variables() (cel.FunctionActivation, error) {
-	names := make(map[string]any, len(e.m.let))
-	vars, err := cel.FunctionVars(names, e.functions())
-	if err != nil {
-		return nil, err
-	}
-	for name, program := range e.m.let {
-		names[name] = func() ref.Val {
-			value, _, err := program.Eval(vars)
-			if err != nil {
-				return types.WrapErr(err)
-			}
-			return value
-		}
-	}
-	return vars, nil
+// helper is a function of the programs, for the part they are evaluated for.
+type helper func(e *evaluation, overload string, args ...ref.Val) ref.Val
+
+// variables is what the programs of one part read: the helpers, and the file's
+// let names, each read when a program first reaches it and kept for the part's
+// other programs.
+type variables struct {
+	e    *evaluation
+	read map[string]ref.Val
 }
 
-func (e *evaluation) functions() map[string]cel.LateBoundFunction {
-	functions := map[string]cel.LateBoundFunction{
-		usageNumber:   e.usage,
-		usageText:     e.usage,
-		valuesList:    e.values,
-		quantitiesSum: e.quantities,
-		thousandthsNumber: func(_ string, args ...ref.Val) ref.Val {
+func (e *evaluation) variables() *variables { return &variables{e: e} }
+
+// Parent implements cel.Activation.
+func (v *variables) Parent() cel.Activation { return nil }
+
+// ResolveName implements cel.Activation with the let names.
+func (v *variables) ResolveName(name string) (any, bool) {
+	if value, ok := v.read[name]; ok {
+		return value, true
+	}
+	program, ok := v.e.m.let[name]
+	if !ok {
+		return nil, false
+	}
+	value, _, err := program.Eval(v)
+	if err != nil {
+		value = types.WrapErr(err)
+	}
+	if v.read == nil {
+		v.read = map[string]ref.Val{}
+	}
+	v.read[name] = value
+	return value, true
+}
+
+// ResolveFunction implements cel.FunctionActivation with the helpers. Where the
+// plan left out what one reads, the program stops.
+func (v *variables) ResolveFunction(name string) (cel.LateBoundFunction, bool) {
+	call, ok := helpers()[name]
+	if !ok {
+		return nil, false
+	}
+	e := v.e
+	if e.in.Missed == nil {
+		return func(overload string, args ...ref.Val) ref.Val { return call(e, overload, args...) }, true
+	}
+	return func(overload string, args ...ref.Val) (out ref.Val) {
+		if missed := e.in.Missed(func() { out = call(e, overload, args...) }); missed != "" {
+			e.failed = missed
+			return errStop
+		}
+		return out
+	}, true
+}
+
+var helpers = sync.OnceValue(func() map[string]helper {
+	helpers := map[string]helper{
+		usageNumber:   (*evaluation).usage,
+		usageText:     (*evaluation).usage,
+		valuesList:    (*evaluation).values,
+		quantitiesSum: (*evaluation).quantities,
+		thousandthsNumber: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
 			return e.attrAs(thousandths, args)
 		},
-		usageStated: func(_ string, args ...ref.Val) ref.Val {
+		usageStated: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
 			key := string(args[0].(types.String))
 			e.ask(Ask{Key: key, Stated: true})
 			_, stated := e.in.Usage(key)
 			return types.Bool(stated)
 		},
-		regionFunction: func(string, ...ref.Val) ref.Val {
+		regionFunction: func(e *evaluation, _ string, _ ...ref.Val) ref.Val {
 			if e.in.NoRegion != "" {
 				e.failed = e.in.NoRegion
 				return errStop
@@ -2871,7 +2906,7 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			}
 			return types.String(e.in.Region)
 		},
-		zoneKnown: func(_ string, args ...ref.Val) ref.Val {
+		zoneKnown: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
 			path := e.at(args[0])
 			value, err := e.get(path)
 			if err == nil && value.State == plan.Unknown && !e.optional && e.refers(attributeOf(path)) && e.waits(path) {
@@ -2880,15 +2915,15 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			e.out(path, value)
 			return types.Bool(err == nil && value.State == plan.Known && value.Raw != nil)
 		},
-		laterPath: func(_ string, args ...ref.Val) ref.Val {
+		laterPath: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
 			path := e.at(args[0])
 			value, err := e.get(path)
 			return types.Bool(err == nil && value.State == plan.Unknown && e.refers(attributeOf(path)))
 		},
-		localZones: func(string, ...ref.Val) ref.Val {
+		localZones: func(e *evaluation, _ string, _ ...ref.Val) ref.Val {
 			return types.Bool(e.in.HasLocalZone != nil && e.in.HasLocalZone(e.in.Region))
 		},
-		zoneLocation: func(_ string, args ...ref.Val) ref.Val {
+		zoneLocation: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
 			if e.in.NoRegion != "" {
 				e.failed = e.in.NoRegion
 				return errStop
@@ -2899,7 +2934,7 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			}
 			return types.String(e.in.Region)
 		},
-		ownARNFunction: func(string, ...ref.Val) ref.Val {
+		ownARNFunction: func(e *evaluation, _ string, _ ...ref.Val) ref.Val {
 			value, err := e.in.After.Get("arn")
 			text, told := value.Raw.(string)
 			if err != nil || !told || value.State != plan.Known {
@@ -2908,41 +2943,41 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			e.sensitive = e.sensitive || value.Sensitive
 			return types.String(text)
 		},
-		monthHoursFunction: func(string, ...ref.Val) ref.Val {
+		monthHoursFunction: func(e *evaluation, _ string, _ ...ref.Val) ref.Val {
 			return types.Int(e.in.MonthHours)
 		},
-		monthDaysFunction: func(string, ...ref.Val) ref.Val {
+		monthDaysFunction: func(e *evaluation, _ string, _ ...ref.Val) ref.Val {
 			return types.Int(e.in.MonthHours / 24)
 		},
-		rankFunction: func(string, ...ref.Val) ref.Val {
+		rankFunction: func(e *evaluation, _ string, _ ...ref.Val) ref.Val {
 			if e.in.RankMissed != "" {
 				e.failed = e.in.RankMissed
 				return errStop
 			}
 			return types.Int(max(e.in.Rank, 1))
 		},
-		firstFunction: func(string, ...ref.Val) ref.Val {
+		firstFunction: func(e *evaluation, _ string, _ ...ref.Val) ref.Val {
 			if e.in.RankMissed != "" {
 				e.failed = e.in.RankMissed
 				return errStop
 			}
 			return types.String(e.in.First)
 		},
-		rankAmong: func(_ string, args ...ref.Val) ref.Val {
+		rankAmong: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
 			if e.in.RankAmong == nil {
 				return types.Int(1)
 			}
 			rank, _ := e.in.RankAmong(string(args[0].(types.String)))
 			return types.Int(max(rank, 1))
 		},
-		firstAmong: func(_ string, args ...ref.Val) ref.Val {
+		firstAmong: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
 			if e.in.RankAmong == nil {
 				return types.String("")
 			}
 			_, first := e.in.RankAmong(string(args[0].(types.String)))
 			return types.String(first)
 		},
-		referrerAddress: func(_ string, args ...ref.Val) ref.Val {
+		referrerAddress: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
 			if e.in.ReferrerAddresses == nil {
 				return types.String("")
 			}
@@ -2956,26 +2991,26 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			}
 			return types.String(slices.Min(found))
 		},
-		referrerText:      e.referrerAttr,
-		referrerNumber:    e.referrerAttr,
-		anyReferrerTrue:   e.anyReferrer,
-		refReferrersTexts: e.refReferrers,
-		planValuesList:    e.planValues,
-		atFunction: func(string, ...ref.Val) ref.Val {
+		referrerText:      (*evaluation).referrerAttr,
+		referrerNumber:    (*evaluation).referrerAttr,
+		anyReferrerTrue:   (*evaluation).anyReferrer,
+		refReferrersTexts: (*evaluation).refReferrers,
+		planValuesList:    (*evaluation).planValues,
+		atFunction: func(e *evaluation, _ string, _ ...ref.Val) ref.Val {
 			return types.Timestamp{Time: e.in.At}
 		},
-		monthHoursFrom: func(_ string, args ...ref.Val) ref.Val {
+		monthHoursFrom: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
 			return types.Int(MonthHoursFrom(e.in.At, args[0].(types.Timestamp).Time))
 		},
-		tableOf: func(_ string, args ...ref.Val) ref.Val {
+		tableOf: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
 			return e.m.tables[string(args[0].(types.String))]
 		},
-		firstLastingOf: func(_ string, args ...ref.Val) ref.Val {
+		firstLastingOf: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
 			key, until := firstLasting(e.m.Tables[string(args[0].(types.String))], string(args[1].(types.String)), int(args[2].(types.Int)), e.in.At)
 			e.until = until
 			return types.String(key)
 		},
-		zonesCount: func(_ string, args ...ref.Val) ref.Val {
+		zonesCount: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
 			if e.in.Subnets == nil {
 				return types.Int(0)
 			}
@@ -2988,22 +3023,22 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			}
 			return types.Int(len(slices.Compact(slices.Sorted(slices.Values(zones)))))
 		},
-		refText:   e.refAttr,
-		refNumber: e.refAttr,
-		refBool:   e.refAttr,
-		refList:   e.refAttr,
-		refCountNumber: func(_ string, args ...ref.Val) ref.Val {
+		refText:   (*evaluation).refAttr,
+		refNumber: (*evaluation).refAttr,
+		refBool:   (*evaluation).refAttr,
+		refList:   (*evaluation).refAttr,
+		refCountNumber: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
 			if e.in.RefCount == nil {
 				return types.Int(0)
 			}
 			return types.Int(e.in.RefCount(string(args[0].(types.String)), string(args[1].(types.String))))
 		},
-		configuredSet: func(_ string, args ...ref.Val) ref.Val {
+		configuredSet: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
 			return e.has(string(args[0].(types.String)), func(name string) bool {
 				return e.in.Configured != nil && e.in.Configured(name)
 			})
 		},
-		standsKept: func(_ string, args ...ref.Val) ref.Val {
+		standsKept: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
 			names, err := args[0].ConvertToNative(reflect.TypeFor[[]string]())
 			if err != nil {
 				return types.WrapErr(err)
@@ -3013,16 +3048,16 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 				return e.in.Stands != nil && e.in.Stands(name, asked[1:]...)
 			})
 		},
-		unlinkedFrom: func(_ string, args ...ref.Val) ref.Val {
+		unlinkedFrom: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
 			return types.Bool(e.in.Unlinked != nil && e.in.Unlinked(string(args[0].(types.String)), string(args[1].(types.String))))
 		},
-		refMovesTo: func(_ string, args ...ref.Val) ref.Val {
+		refMovesTo: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
 			return types.Bool(e.in.ReferencedMoves != nil && e.in.ReferencedMoves(string(args[0].(types.String)), string(args[1].(types.String)), string(args[2].(types.String))))
 		},
-		namedInOne: func(_ string, args ...ref.Val) ref.Val {
+		namedInOne: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
 			return types.Bool(e.in.NamedIn != nil && e.in.NamedIn(string(args[0].(types.String)), string(args[1].(types.String))))
 		},
-		referredByCount: func(_ string, args ...ref.Val) ref.Val {
+		referredByCount: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
 			other, path := string(args[0].(types.String)), string(args[1].(types.String))
 			var why string
 			count, known := 0, false
@@ -3045,7 +3080,7 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			e.failed = why
 			return errStop
 		},
-		refStateText: func(_ string, args ...ref.Val) ref.Val {
+		refStateText: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
 			other, attribute := string(args[1].(types.String)), e.at(args[2])
 			path := e.refersTo(e.at(args[0]), other)
 			object, ok := e.referenced(path, other)
@@ -3069,14 +3104,14 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			}
 			return types.String("unset")
 		},
-		skuNumber: func(_ string, args ...ref.Val) ref.Val {
+		skuNumber: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
 			return e.skuAttr(string(args[0].(types.String)), string(args[1].(types.String)))
 		},
-		subnetsKnown: func(_ string, args ...ref.Val) ref.Val {
+		subnetsKnown: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
 			_, ok := e.subnetZone(args[0])
 			return types.Bool(ok)
 		},
-		subnetsZone: func(_ string, args ...ref.Val) ref.Val {
+		subnetsZone: func(e *evaluation, _ string, args ...ref.Val) ref.Val {
 			if zone, ok := e.subnetZone(args[0]); ok {
 				return types.String(zone)
 			}
@@ -3089,21 +3124,10 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 		},
 	}
 	for _, f := range attrKinds {
-		functions[f.function] = e.attr
+		helpers[f.function] = (*evaluation).attr
 	}
-	if e.in.Missed != nil {
-		for name, function := range functions {
-			functions[name] = func(overload string, args ...ref.Val) (out ref.Val) {
-				if missed := e.in.Missed(func() { out = function(overload, args...) }); missed != "" {
-					e.failed = missed
-					return errStop
-				}
-				return out
-			}
-		}
-	}
-	return functions
-}
+	return helpers
+})
 
 // get reads an attribute of the resource. One not known until apply that
 // the mapping inherits is read from the resource the reference names, when
@@ -3622,6 +3646,9 @@ next:
 // priced, or a column that states no whole number, leaves this part
 // unpriced, and the reason names it.
 func (e *evaluation) skuAttr(component, column string) ref.Val {
+	if e.in.readDone != nil {
+		e.in.readDone()
+	}
 	i := slices.IndexFunc(e.done, func(p Part) bool { return p.Component == component })
 	switch {
 	case i < 0:
@@ -3882,8 +3909,12 @@ func written(v ref.Val) string {
 // priced. The parts that are gone come last.
 func (m *Mapping) Evaluate(in Input) ([]Part, error) {
 	var parts, gone []Part
-	add := func(priced []Part) {
-		for _, part := range priced {
+	for _, c := range m.Components {
+		of, err := m.component(c, in, parts)
+		if err != nil {
+			return nil, err
+		}
+		for _, part := range of {
 			if part.Gone {
 				gone = append(gone, part)
 			} else {
@@ -3891,55 +3922,52 @@ func (m *Mapping) Evaluate(in Input) ([]Part, error) {
 			}
 		}
 	}
-	for _, c := range m.Components {
-		if c.Each == nil {
-			priced, err := m.price(c, &evaluation{in: in, m: m, done: parts})
-			if err != nil {
-				return nil, err
-			}
-			add(priced)
-			continue
-		}
-		counted := &evaluation{in: in, m: m}
-		vars, err := counted.variables()
+	return append(parts, gone...), nil
+}
+
+// component prices one component for a resource, whose parts before it are
+// done.
+func (m *Mapping) component(c Component, in Input, done []Part) ([]Part, error) {
+	if c.Each == nil {
+		return m.price(c, &evaluation{in: in, m: m, done: done})
+	}
+	counted := &evaluation{in: in, m: m}
+	blocks, ok := counted.run(c.Each.blocks, counted.variables())
+	if !ok {
+		// How many there are is not known, so the part is named once.
+		part := c.part()
+		counted.unpicked(&part)
+		return []Part{part}, nil
+	}
+	if why, err := counted.undecided(c.Each.blocks); err != nil {
+		return nil, err
+	} else if why != "" {
+		part := c.part()
+		part.Quality, part.Unsupported, part.Undecided = Unsupported, why, true
+		return []Part{part}, nil
+	}
+	var parts []Part
+	for block := range int(blocks.(types.Int)) {
+		// What lowered the quality of the count lowers each part's.
+		priced, err := m.price(c, &evaluation{in: in, m: m, done: done, block: block,
+			quality: counted.quality, reasons: slices.Clone(counted.reasons), sensitive: counted.sensitive, takenOut: slices.Clone(counted.takenOut)})
 		if err != nil {
 			return nil, err
 		}
-		blocks, ok := counted.run(c.Each.blocks, vars)
-		if !ok {
-			// How many there are is not known, so the part is named once.
-			part := c.part()
-			counted.unpicked(&part)
-			parts = append(parts, part)
-			continue
-		}
-		if why, err := counted.undecided(c.Each.blocks); err != nil {
-			return nil, err
-		} else if why != "" {
-			part := c.part()
-			part.Quality, part.Unsupported, part.Undecided = Unsupported, why, true
-			parts = append(parts, part)
-			continue
-		}
-		for block := range int(blocks.(types.Int)) {
-			// What lowered the quality of the count lowers each part's.
-			priced, err := m.price(c, &evaluation{in: in, m: m, done: parts, block: block,
-				quality: counted.quality, reasons: slices.Clone(counted.reasons), sensitive: counted.sensitive, takenOut: slices.Clone(counted.takenOut)})
-			if err != nil {
-				return nil, err
+		for _, part := range priced {
+			if block > 0 {
+				part.Component = c.Each.numbered(block, part.Component)
 			}
-			for n := range priced {
-				if block > 0 {
-					priced[n].Component = c.Each.numbered(block, priced[n].Component)
-				}
+			parts = append(parts, part)
+			if !part.Gone {
+				done = append(slices.Clip(done), part)
 			}
-			add(priced)
-		}
-		if blocks == types.IntZero && len(counted.takenOut) > 0 {
-			add([]Part{counted.gone(c)})
 		}
 	}
-	return append(parts, gone...), nil
+	if blocks == types.IntZero && len(counted.takenOut) > 0 {
+		parts = append(parts, counted.gone(c))
+	}
+	return parts, nil
 }
 
 // gone is a part the resource does not have with the defaults of what the
@@ -3953,7 +3981,7 @@ func (e *evaluation) gone(c Component) Part {
 
 // run evaluates a program. It is false when the program stopped, and the
 // evaluation then holds why.
-func (e *evaluation) run(program cel.Program, vars cel.FunctionActivation) (ref.Val, bool) {
+func (e *evaluation) run(program cel.Program, vars *variables) (ref.Val, bool) {
 	out, _, err := program.Eval(vars)
 	switch {
 	case e.failed != "" || e.notSet != "":
@@ -4011,10 +4039,7 @@ func (c Component) part() Part {
 // price prices one component of a resource, for the block at the
 // evaluation's place when it is priced once for each.
 func (m *Mapping) price(c Component, e *evaluation) ([]Part, error) {
-	vars, err := e.variables()
-	if err != nil {
-		return nil, err
-	}
+	vars := e.variables()
 	part := c.part()
 	if c.when != nil {
 		out, ok := e.run(c.when, vars)
@@ -4078,10 +4103,7 @@ func (m *Mapping) price(c Component, e *evaluation) ([]Part, error) {
 		// changes no quality, and one that cannot be read is left out.
 		// It reads the let names for itself: one it read first would
 		// not count for the quantity.
-		own, err := e.variables()
-		if err != nil {
-			return nil, err
-		}
+		own := e.variables()
 		saved := *e
 		out, ok := e.run(c.unsold, own)
 		*e = saved
@@ -4093,6 +4115,7 @@ func (m *Mapping) price(c Component, e *evaluation) ([]Part, error) {
 	// only when it multiplies by that number.
 	e.factors = c.factors
 	if out, ok := e.run(c.quantity, vars); ok {
+		var err error
 		if part.Quantity, err = quantity(out); err != nil {
 			e.failed = err.Error()
 		}
@@ -4108,6 +4131,7 @@ func (m *Mapping) price(c Component, e *evaluation) ([]Part, error) {
 	}
 	e.finish(&part)
 	if e.failed == "" && e.notSet == "" {
+		var err error
 		if part.BillIDs, err = m.partBillIDs(c.Name, e); err != nil {
 			return nil, err
 		}
@@ -4146,10 +4170,7 @@ func (m *Mapping) partBillIDs(component string, e *evaluation) ([]string, error)
 		return nil, nil
 	}
 	own := &evaluation{in: e.in, m: m, block: e.block}
-	vars, err := own.variables()
-	if err != nil {
-		return nil, err
-	}
+	vars := own.variables()
 	out, ok := own.run(program, vars)
 	if !ok || own.sensitive || own.quality != Complete {
 		return nil, nil
@@ -4274,10 +4295,7 @@ func (m *Mapping) Unpriced(in Input) ([]Unpriced, error) {
 		reason, undecided := entry.Reason, false
 		if entry.when != nil {
 			e := &evaluation{in: in, m: m, optional: true}
-			vars, err := e.variables()
-			if err != nil {
-				return nil, err
-			}
+			vars := e.variables()
 			if holds, _, err := entry.when.Eval(vars); err == nil && e.failed == "" && e.notSet == "" && holds != types.True {
 				why, err := e.undecided(entry.when)
 				if err != nil {
@@ -4294,10 +4312,7 @@ func (m *Mapping) Unpriced(in Input) ([]Unpriced, error) {
 		u := Unpriced{Name: entry.Name, Reason: reason, Undecided: undecided, ByUse: entry.byUse, Elsewhere: entry.Elsewhere, Note: entry.Note}
 		if entry.pricedOn != nil {
 			e := &evaluation{in: in, m: m}
-			vars, err := e.variables()
-			if err != nil {
-				return nil, err
-			}
+			vars := e.variables()
 			if on, _, err := entry.pricedOn.Eval(vars); err == nil && e.failed == "" && e.notSet == "" {
 				u.On, _ = on.Value().(string)
 			}
@@ -4316,10 +4331,7 @@ func (m *Mapping) OnlyByUse(in Input) (bool, error) {
 		return false, nil
 	}
 	e := &evaluation{in: in, m: m}
-	vars, err := e.variables()
-	if err != nil {
-		return false, err
-	}
+	vars := e.variables()
 	holds, _, err := m.byUse.Eval(vars)
 	return err == nil && e.failed == "" && e.notSet == "" && e.quality < DefaultedAttribute && holds == types.True, nil
 }
@@ -4332,10 +4344,7 @@ func (m *Mapping) RankGroup(in Input) string {
 		return ""
 	}
 	e := &evaluation{in: in, m: m}
-	vars, err := e.variables()
-	if err != nil {
-		return ""
-	}
+	vars := e.variables()
 	group, _, err := m.rankBy.Eval(vars)
 	text, ok := group.(types.String)
 	if err != nil || !ok || e.failed != "" || e.notSet != "" {
@@ -4405,10 +4414,7 @@ func (m *Mapping) BillIDOf(in Input) (id, why string, err error) {
 // marks one sensitive, and empty when the text is.
 func (m *Mapping) text(program cel.Program, in Input, empty string) (answer Answer, why string, err error) {
 	e := &evaluation{in: in, m: m}
-	vars, err := e.variables()
-	if err != nil {
-		return Answer{}, "", err
-	}
+	vars := e.variables()
 	out, _, err := program.Eval(vars)
 	switch {
 	case e.sensitive:

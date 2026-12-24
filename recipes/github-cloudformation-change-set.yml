@@ -70,6 +70,7 @@ jobs:
         run: |
           umask 077
           plans=$RUNNER_TEMP/change-set failed=0 refused=
+          twice=$(xargs -n 1 <<<"$STACK_NAME" | sed 's/=.*//' | sort | uniq -d)
           for stack in ${STACK_NAME:?names no stack}; do
             template=$TEMPLATE_FILE
             case $stack in *=*) template=${stack#*=} stack=${stack%%=*} ;; esac
@@ -81,6 +82,13 @@ jobs:
                 mkdir -p "$plans/$stack"
                 ;;
             esac
+            if grep -qxF -e "$stack" <<<"$twice"; then
+              case $refused in *"\"$stack\""*) continue ;; esac
+              echo "::error::STACK_NAME lists $stack more than once, so it has no price. List it once."
+              failed=1
+              refused="$refused${refused:+,}{\"Name\":\"$stack\",\"Result\":\"failed\"}"
+              continue
+            fi
             set +e
             (
               set -e

@@ -366,6 +366,29 @@ esac
 	}
 }
 
+// TestTheChangeSetStepRefusesAStackListedTwice lists one stack three times, with
+// another template once. Which of them is meant is not told, so AWS is not asked
+// about it, and the step fails once in its name. The other stack is read.
+func TestTheChangeSetStepRefusesAStackListedTwice(t *testing.T) {
+	bin, temp := t.TempDir(), t.TempDir()
+	const aws = "#!/bin/sh\nprintf '%s\\n' \"$*\" >>\"$RUNNER_TEMP/asked\"\necho 'No changes to deploy. Stack is up to date'\n"
+	if err := os.WriteFile(filepath.Join(bin, "aws"), []byte(aws), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	command := exec.Command("bash", "-e", "-c", planScript(t, stackRecipe, "Change set"))
+	command.Env = []string{"PATH=" + bin + ":" + os.Getenv("PATH"), "RUNNER_TEMP=" + temp, "STACK_NAME=shop my.jobs shop=infra/shop.yaml\n shop", "TEMPLATE_FILE=template.yaml", "TEMPLATE_BUCKET="}
+	printed, err := command.CombinedOutput()
+	if says := strings.Count(string(printed), "::error::STACK_NAME lists shop more than once, so it has no price. List it once.\n"); err == nil || says != 1 {
+		t.Errorf("the step ends with %v:\n%s", err, printed)
+	}
+	if asked := read(t, filepath.Join(temp, "asked")); strings.Contains(asked, "--stack-name shop ") || !strings.Contains(asked, "--stack-name my.jobs ") {
+		t.Errorf("aws was asked\n%s", asked)
+	}
+	if refused := read(t, filepath.Join(temp, "change-set", "stacks.json")); refused != `[{"Name":"shop","Result":"failed"}]`+"\n" {
+		t.Errorf("the list beside the plans is %s", refused)
+	}
+}
+
 // TestThePreviewStepKeepsAPreviewOnlyOnceItSucceeded runs the step of the
 // Pulumi recipe against a stand-in for pulumi. A preview goes to the file the
 // estimate reads. One that fails, which writes its file all the same, fails the

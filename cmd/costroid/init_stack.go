@@ -67,12 +67,6 @@ var (
 	samSetting    = regexp.MustCompile(`^\s*(stack_name|region|s3_bucket)\s*=\s*"([A-Za-z0-9][A-Za-z0-9.-]*)"\s*(?:#.*)?$`)
 	samSettingOf  = map[string]string{"stack_name": stackName, "region": stackRegion, "s3_bucket": stackBucket}
 	stackSettings = []string{stackName, stackRegion, stackBucket}
-	// cdkStack is a stack that the code of an app makes, by the name the CDK
-	// lists it under.
-	cdkStack = regexp.MustCompile("\\b\\w*Stack\\w*\\(\\s*(?:app|self\\.app|this\\.app)\\s*,\\s*[\"'`]([A-Za-z][A-Za-z0-9-]*)[\"'`]")
-	// commentLine is a line of the code that is a comment, in the languages init
-	// reads an app in.
-	commentLine = regexp.MustCompile(`(?m)^[ \t]*(?://|#|\*).*$`)
 	// cdkQualifier is a word the CDK takes for the name of its bucket.
 	cdkQualifier = regexp.MustCompile(`^[a-z0-9]{1,10}$`)
 
@@ -207,26 +201,10 @@ func findApp(root, app string) foundStack {
 			found.qualifier = stated
 		}
 	}
-	for _, directory := range []string{".", "bin", "src"} {
-		sources, _ := os.ReadDir(at(directory))
-		for _, source := range sources {
-			if !slices.Contains([]string{".ts", ".js", ".mjs", ".py"}, filepath.Ext(source.Name())) {
-				continue
-			}
-			text, _ := readStart(at(directory, source.Name()))
-			for _, match := range cdkStack.FindAllSubmatch(codeOf(text), -1) {
-				if name := string(match[1]); !slices.Contains(found.stacks, name) {
-					found.stacks = append(found.stacks, name)
-				}
-			}
-		}
-	}
+	found.stacks = readCDK(at()).stacks()
 	found.install(root, strings.Contains(settings.App, "python"))
 	return found
 }
-
-// codeOf is a source with no line that is a comment alone.
-func codeOf(source []byte) []byte { return commentLine.ReplaceAll(source, nil) }
 
 // install says how the packages of the CDK app are installed, by the lock file
 // nearest to it, and which hosts that reaches. An app in Python can have a
@@ -317,7 +295,10 @@ func (f foundStack) lines(host string) []recipeLine {
 	var lines []recipeLine
 	if host != githubHost {
 		if len(f.stacks) > 0 {
-			lines = append(lines, recipeLine{stackSetting(stackName), f.stacks[0]})
+			// The recipes of the others ask AWS, which knows the stack Shop of the
+			// stage Prod as Prod-Shop.
+			first := f.stacks[max(0, slices.IndexFunc(f.stacks, func(name string) bool { return !strings.Contains(name, "/") }))]
+			lines = append(lines, recipeLine{stackSetting(stackName), strings.ReplaceAll(first, "/", "-")})
 		}
 		return lines
 	}

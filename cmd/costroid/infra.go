@@ -645,8 +645,16 @@ func sayStacks(stderr io.Writer, p *plan.Plan) {
 	if p.Stacks == nil {
 		return
 	}
-	if !p.Stacks.Whole {
+	if p.Stacks.Rest {
 		cli.Say(stderr, "costroid: note: a change set lists the resources that change, so the estimate leaves out the rest of the stack\n")
+	}
+	for _, secret := range p.Stacks.Secret {
+		values := "value"
+		if len(secret.Parameters) > 1 {
+			values = "values"
+		}
+		cli.Say(stderr, "costroid: note: which resources stack %s has depends on %s, whose %s AWS does not show. The estimate leaves out %s, which the stack may have too\n",
+			secret.Stack, andList(secret.Parameters), values, andList(secret.Resources))
 	}
 	for _, stack := range p.Stacks.Untold {
 		cli.Say(stderr, "costroid: note: the file has no template for stack %s, so what its new resources name is not known. Write the output of aws cloudformation get-template for the same change set after it\n", stack)
