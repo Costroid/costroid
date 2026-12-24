@@ -2,6 +2,21 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.63 (2026-12-24)
+
+### What is new
+
+- **`costroid units send` sends what your query counted, such as the orders of each product, to Costroid Platform, which divides the bill by it.** It reads the CSV that a database client writes, from a file or standard input, for yesterday or for every day of a month. `--names` counts 0 for a product without an order that day, and `--dry-run` prints the counts and sends nothing. [The guide](docs/unit-counts.md) says how to run it. This needs a Costroid Platform that takes `integration/v0.21`.
+- [`recipes/github-units.yml`](recipes/github-units.yml) asks PostgreSQL once a night and sends the last seven days, so a night that was left out is filled by the next.
+- **The bills and the counts come without GitHub.** [`recipes/gitlab-bills.yml`](recipes/gitlab-bills.yml) and [`recipes/azure-bills.yml`](recipes/azure-bills.yml) bring the bill of Anthropic and OpenAI once a day, [`recipes/gitlab-units.yml`](recipes/gitlab-units.yml) and [`recipes/azure-units.yml`](recipes/azure-units.yml) send what your database counted once a night. Each runs for the default branch alone, and its secrets stand where no merge request and no pull request can read them. [The guide to bills](docs/bill.md) and [the guide to counts](docs/unit-counts.md) give the steps for each system.
+- `costroid lint-recipes` refuses a job that runs `costroid units send` where the code of a pull request could take the token. It holds a copy of the recipes for GitLab and Azure to the same.
+- **`costroid` alone opens with the three commands to start with:** `demo`, `init` and `doctor`. `costroid help` lists every command. A script that read the whole list from `costroid` reads it from `costroid help`.
+
+### How we checked it
+
+- The query of the recipe for GitHub ran against PostgreSQL with a made shop's orders, and the command sent 53 days to a real Costroid Platform server. The cost of one order of each product was the one we had worked out by hand. No GitHub runner has run the workflow.
+- The commands of the recipes for GitLab and Azure ran in the images they name, against a Costroid Platform server on one machine, a PostgreSQL database and stand-ins of both providers. No GitLab runner and no Azure agent has run them.
+
 ## 1.0.0-alpha.62 (2026-12-24)
 
 ### What is new
