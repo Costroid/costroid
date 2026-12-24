@@ -52,10 +52,11 @@ type object struct {
 	} `yaml:"metadata"`
 	Spec  yaml.Node   `yaml:"spec"`
 	Items []yaml.Node `yaml:"items"`
-	// Provisioner, Parameters and Reclaim are those of a StorageClass.
+	// Provisioner, Parameters, Reclaim and Expansion are those of a StorageClass.
 	Provisioner yaml.Node `yaml:"provisioner"`
 	Parameters  yaml.Node `yaml:"parameters"`
 	Reclaim     yaml.Node `yaml:"reclaimPolicy"`
+	Expansion   yaml.Node `yaml:"allowVolumeExpansion"`
 }
 
 func (o object) named() focusfile.WorkloadName {

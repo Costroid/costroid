@@ -11,7 +11,9 @@ const rabbitVolume = "persistence"
 
 // rabbit reads a RabbitmqCluster: a StatefulSet and a Service, both of which
 // the resource can override in part. The operator deletes the claims with the
-// cluster and keeps that of a node that goes.
+// cluster, and keeps them where all nodes go. It refuses to take some of the
+// nodes away. The size that it gives a claim that is there is that of
+// persistence, whatever an override says.
 func rabbit(o object, _ []object) (operated, error) {
 	spec, err := decoded[struct {
 		Replicas    *count       `yaml:"replicas"`
@@ -73,7 +75,10 @@ func rabbit(o object, _ []object) (operated, error) {
 		for _, each := range templates {
 			claim := keeps.claim(each.Metadata.Name, name+"-server", each.Spec)
 			if each.Metadata.Name == rabbitVolume {
-				claim.part = rabbitVolume
+				claim.part, claim.fixed = rabbitVolume, true
+			}
+			if of, err := each.Spec.Resources.Requests["storage"].whole(1); err != nil || each.Metadata.Name != rabbitVolume || of != bytes {
+				claim.resizes = neverResized
 			}
 			pods.claims = append(pods.claims, claim)
 		}
@@ -82,5 +87,5 @@ func rabbit(o object, _ []object) (operated, error) {
 	front.Metadata.Annotations = overlaid(spec.Service.Annotations, front.Metadata.Annotations)
 	front.Spec.Type = cmp.Or(front.Spec.Type, spec.Service.Type)
 	front.Spec.Families = cmp.Or(front.Spec.Families, spec.Service.Families)
-	return operated{pods: []podsMade{pods}, services: balancers(map[string]serviceTemplate{name: front})}, nil
+	return operated{neverFewer: true, pods: []podsMade{pods}, services: balancers(map[string]serviceTemplate{name: front})}, nil
 }
