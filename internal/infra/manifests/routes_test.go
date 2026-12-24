@@ -29,6 +29,7 @@ func TestIngressesOfAGroupShareOneLoadBalancer(t *testing.T) {
 		lbc, auto = "ingress.k8s.aws/alb", "eks.amazonaws.com/alb"
 		inside    = ": aws_lb load_balancer_type=application internal=true"
 		open      = ": aws_lb load_balancer_type=application internal=false"
+		another   = "its class has the name of another controller's, and the manifests do not hold it to tell whether the AWS Load Balancer Controller, whose annotations it has, makes it a load balancer"
 	)
 	shop := ofALB + "group.name: shop"
 	for name, c := range map[string]struct{ text, want string }{
@@ -48,11 +49,13 @@ func TestIngressesOfAGroupShareOneLoadBalancer(t *testing.T) {
 		"one inside the cluster":                  {routeOf("Ingress", "web", "ingressClassName: nginx", ""), ""},
 		"with the controller's annotations alone": {routeOf("Ingress", "web", "ingressClassName: public", ofALB+"scheme: internet-facing"), "Ingress web" + open},
 		"two such of a group":                     {routeOf("Ingress", "web", "ingressClassName: public", shop) + routeOf("Ingress", "api", "", shop), "IngressGroup shop" + inside},
+		"nginx, with an annotation left over":     {routeOf("Ingress", "web", "ingressClassName: nginx", shop), "Ingress web: " + another},
+		"nginx by a longer name, among a group":   {routeOf("Ingress", "web", "", shop+", "+ingressClass+": nginx-internal") + alone("api", shop), "Ingress web: " + another + "\nIngressGroup shop" + inside},
 		"a class of another's with them":          {routeOf("IngressClass", "own", "controller: example.com/own", "") + routeOf("Ingress", "web", "ingressClassName: own", shop), ""},
 		"the older annotation, and a class with a group": {class(lbc, "group: {name: all}, scheme: internet-facing") + routeOf("Ingress", "web", "", ingressClass+": alb") + routeOf("Ingress", "api", "", ingressClass+": alb"),
 			"Ingress api" + inside + "\nIngress web" + inside},
 		"the older annotation, in EKS's own mode": {class(auto, "") + routeOf("Ingress", "web", "", ingressClass+": alb"), "Ingress web: it names its class in an annotation, which EKS Auto Mode does not read"},
-		"a group of no name that it takes":        {alone("web", ofALB+"group.name: Shop"), "Ingress web: its group has a name that the AWS Load Balancer Controller refuses, and it makes no load balancer for it"},
+		"a group of no name that it takes":        {alone("web", ofALB+"group.name: Shop"), "Ingress web: its group has a name that the AWS Load Balancer Controller refuses, so it makes no load balancer"},
 		"no reserved capacity, by the class":      {class(lbc, "minimumLoadBalancerCapacity: {capacityUnits: 0}") + alone("web", ofALB+"minimum-load-balancer-capacity: CapacityUnits=500"), "Ingress web" + inside},
 		"a network one in front, by another word": {alone("web", ofALB+"enable-frontend-nlb: \"True\", "+ofALB+"frontend-nlb-scheme: internet-facing"),
 			"Ingress web" + inside + "\nIngress web nlb: aws_lb load_balancer_type=network internal=false"},

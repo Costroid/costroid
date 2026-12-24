@@ -335,6 +335,15 @@ type albs struct {
 // 63 characters at the most.
 var groupName = regexp.MustCompile(`^([a-z0-9][-a-z0-9.]{0,61})?[a-z0-9]$`)
 
+// anothers says whether a class has the name that a controller inside the cluster
+// gives its own, alone or as a part, as in nginx-internal. An annotation of
+// AWS's controller is then more likely left over than read.
+func anothers(class string) bool {
+	return slices.ContainsFunc(strings.Split(class, "-"), func(part string) bool {
+		return slices.Contains([]string{"nginx", "traefik", "haproxy", "kong", "istio", "contour", "cilium"}, part)
+	})
+}
+
 // ofAWS are the load balancers of the AWS Load Balancer Controller, and of the
 // one in EKS Auto Mode.
 func (r *routes) ofAWS() []routed {
@@ -364,6 +373,10 @@ func (r *routes) ofAWS() []routed {
 			if !annotated(i.annotations, annotation) {
 				continue
 			}
+			if anothers(name) {
+				made = append(made, routed{of: of, Made: plan.Made{Untold: "its class has the name of another controller's, and the manifests do not hold it to tell whether the AWS Load Balancer Controller, whose annotations it has, makes it a load balancer"}})
+				continue
+			}
 			told = false
 		}
 		params, held := r.held(class.settings)
@@ -378,7 +391,7 @@ func (r *routes) ofAWS() []routed {
 		by := of
 		switch {
 		case settings.Group.Name != "" && !groupName.MatchString(settings.Group.Name):
-			made = append(made, routed{of: of, Made: plan.Made{Untold: "its group has a name that the AWS Load Balancer Controller refuses, and it makes no load balancer for it"}})
+			made = append(made, routed{of: of, Made: plan.Made{Untold: "its group has a name that the AWS Load Balancer Controller refuses, so it makes no load balancer"}})
 			continue
 		case settings.Group.Name != "":
 			by = focusfile.WorkloadName{Kind: "IngressGroup", Name: settings.Group.Name}
