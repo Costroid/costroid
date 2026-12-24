@@ -209,7 +209,7 @@ inputs:
     default: ""
   infrastructure-project:
     description: >-
-      For stage estimate with infrastructure-plan, the name of the plan's project, such as its
+      For stage estimate with infrastructure-plan or manifests-after, the name of the plan's project, such as its
       directory, in a workflow whose jobs plan several, or plan beside an agent's job. The
       comment names it beside each resource. The job's rows are kept as an artifact of its own, so
       jobs that run at the same moment keep theirs apart, and the report and ingest jobs then need
@@ -234,6 +234,20 @@ inputs:
       pull request reads the prices its own earlier runs or its base branch kept, and builds the rest.
       docs/infrastructure.md says when a build runs.
     default: build
+  manifests-before:
+    description: >-
+      With manifests-after, the Kubernetes manifests of the base commit, in the same form. A
+      deployment that has none here is a new one.
+    default: ""
+  manifests-after:
+    description: >-
+      For stages run, read, estimate and all, the Kubernetes manifests of the change, as an earlier
+      step printed them with helm template or kustomize build: a file, or a directory with one
+      file for each deployment, such as production.yaml, whose name the comment gives it. The
+      comment says how much more or less CPU and memory the pods ask for, with no price. The
+      manifests stay on the runner, and only sizes, counts and names are kept. It stands alone or
+      beside infrastructure-plan. Empty reads none. docs/infrastructure.md describes it.
+    default: ""
 
 outputs:
   cost:
@@ -373,10 +387,10 @@ runs:
         fi
         costroid review --keep "${from[@]}" --out "$RUNNER_TEMP/costroid-review.md"
 
-    # Stage estimate has no agent's rows to keep, so with neither input it would
+    # Stage estimate has no agent's rows to keep, so with no input it would
     # keep none and the report would have nothing to say.
     - name: Hold the estimate to its input
-      if: inputs.stage == 'estimate' && inputs.infrastructure-file == '' && inputs.infrastructure-plan == ''
+      if: inputs.stage == 'estimate' && inputs.infrastructure-file == '' && inputs.infrastructure-plan == '' && inputs.manifests-after == ''
       shell: bash
       env:
         COSTROID_INFRASTRUCTURE_STEP: neither
@@ -471,6 +485,25 @@ runs:
       with:
         path: ${{ runner.temp }}/costroid-prices
         key: ${{ steps.infrastructure-plan.outputs.cache-key }}
+
+    # What the change asks of a Kubernetes cluster goes into the note beside the
+    # rows, after the estimate, whose own note it joins.
+    - name: Read the Kubernetes manifests
+      if: always() && inputs.manifests-after != '' && steps.install.outcome == 'success' && (inputs.stage == 'run' || inputs.stage == 'read' || inputs.stage == 'estimate' || inputs.stage == 'all')
+      shell: bash
+      env:
+        COSTROID_MANIFESTS_BEFORE: ${{ inputs.manifests-before }}
+        COSTROID_MANIFESTS_AFTER: ${{ inputs.manifests-after }}
+        COSTROID_INFRASTRUCTURE_PROJECT: ${{ inputs.infrastructure-project }}
+        COSTROID_ROWS: ${{ runner.temp }}/costroid-rows${{ steps.project.outputs.suffix }}.jsonl
+      run: |
+        # In a directory each file names its deployment. A file alone takes the
+        # job's own name, which tells it from those of other jobs.
+        named=()
+        if [[ -n $COSTROID_INFRASTRUCTURE_PROJECT && ! -d $COSTROID_MANIFESTS_AFTER ]]; then
+          named=(--project "$COSTROID_INFRASTRUCTURE_PROJECT")
+        fi
+        costroid infra manifests --before "$COSTROID_MANIFESTS_BEFORE" --after "$COSTROID_MANIFESTS_AFTER" "${named[@]}" --out "$COSTROID_ROWS"
 
     - name: Keep the rows
       if: always() && (inputs.stage == 'run' || inputs.stage == 'read' || inputs.stage == 'estimate')

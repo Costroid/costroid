@@ -11,6 +11,7 @@
 - [Price infrastructure on Azure DevOps](azure-devops.md) does it on each pull request in Azure Repos.
 - [Price infrastructure from any build system](other-build-systems.md) does it from Jenkins, Atlantis or another one, for a repository on any of the three hosts.
 - [Price a plan in the action](#price-a-plan-in-the-action) puts it beside the cost of the agent your workflow runs.
+- [Say what a Kubernetes change asks for](#say-what-a-kubernetes-change-asks-for) puts the CPU and the memory that a change to a Helm chart, an overlay or a manifest asks for in the comment, with no price.
 - [Cheaper settings](#cheaper-settings) names a setting that costs less on the resources a pull request changes.
 - [Find the savings in what already runs](savings.md) names the cheaper settings of every resource you have, from its Terraform state.
 - [What it prices](#what-it-prices) lists each resource type and what is left out of it.
@@ -3249,6 +3250,81 @@ The check, the comment and [the policy](#the-policy) then work as they do [for a
 **The cloud key.** A preview compares the program with the stack's state, so it asks your cloud for little: who the key belongs to, and what the program looks up, such as the newest image or the default network. Start from a user or a role with no rights, run the preview, and add the reads it names. On Azure, the `Reader` role does. On Google Cloud, `roles/viewer` does.
 
 To sign in with a role in place of a key, run `init` with `--auth oidc` and [make the role](#sign-in-with-no-stored-key) with those rights. It writes AWS's sign-in. The job may then ask GitHub for a token, and the branch's program can do so too, so let the role trust this repository and nothing more, and keep it to reading.
+
+## Say what a Kubernetes change asks for
+
+A pull request that raises `resources.requests` in a chart, adds a replica or lifts an autoscaler's limit costs money, and no Terraform plan shows it. `costroid infra manifests` compares the rendered manifests of the base branch with those of the change, and says how much more or less CPU and memory the pods ask for. It states no price, reaches no cluster and needs no key.
+
+```sh
+helm template shop charts/shop --values charts/shop/values-production.yaml > after.yaml
+git worktree add ../base origin/main
+(cd ../base && helm template shop charts/shop --values charts/shop/values-production.yaml) > before.yaml
+costroid infra manifests --before before.yaml --after after.yaml
+```
+
+Any renderer will do: `kubectl kustomize`, `kustomize build`, `helmfile template`, or the plain files themselves. With several environments, give two directories with one file for each, such as `before/production.yaml` and `after/production.yaml`. The file's name is what the comment calls it. Rendered manifests can hold Secrets, so do not commit them or upload them. Costroid keeps the names, the counts and the sizes of the pods, and nothing else of the files.
+
+On a pull request, the comment opens with the sentence:
+
+```markdown
+**Kubernetes: the change asks the cluster for 4.5 vCPU and 9.75 GiB more, and for 6.5 vCPU and 13.75 GiB more when it is scaled out.**
+```
+
+A table under **What the pods ask for** has the workloads that changed:
+
+```markdown
+| Workload | Pods | One pod, before | One pod, after | All, before | All, after |
+| --- | --- | --- | --- | --- | --- |
+| StatefulSet `db` | 1, then 3 | 2 vCPU, 4.375 GiB | 2 vCPU, 4.375 GiB | 2 vCPU, 4.375 GiB | 6 vCPU, 13.125 GiB |
+| Deployment `shop` | 2 to 10 | 0.25 vCPU, 512 MiB | 0.5 vCPU, 1 GiB | 0.5 vCPU, 1 GiB to 2.5 vCPU, 5 GiB | 1 vCPU, 2 GiB to 5 vCPU, 10 GiB |
+```
+
+The bill does not move with each request. Where a cluster has nodes of its own, it moves when a node is added or removed, so a change that fits in the free room adds nothing. The sentence says how much of that room the change takes or gives back.
+
+### Put it on each pull request
+
+[`recipes/github-kubernetes.yml`](../recipes/github-kubernetes.yml) is a whole workflow for GitHub. It holds no secret and runs no coding agent.
+
+1. Run `costroid init github --agent none`. In a repository that holds Kubernetes manifests and no Terraform, Pulumi, Bicep or CloudFormation, it writes this recipe. Or copy it to `.github/workflows/costroid.yml`.
+2. Read the lines of `DEPLOYMENTS`: a name, then the command that prints its manifests. `init` takes them from the `helm` commands of your workflows and from Argo CD's Applications. Where neither deploys a chart, it writes a line for each values file beside the chart. It adds the Kustomize overlays that no other one builds on. Correct what you deploy in another way.
+3. Open a pull request.
+
+One comment names five deployments at most, so put production first.
+
+- **The chart has dependencies.** Where the repository does not keep them under `charts/`, `init` writes `helm dependency update charts/shop >&2 &&` in front of the command, and adds the registry to `allowed-endpoints`. A registry that sends the download to another host needs that host there too: the log of the blocked step names it. This takes the newest version that `Chart.yaml` allows. To take the ones of `Chart.lock`, run `helm repo add` for each repository and then `helm dependency build`.
+- **A deployment cannot be rendered.** The job fails, and its log has the message of Helm or Kustomize. The comment says that the manifests of that deployment could not be read, and states the others.
+- **A deployment is new.** The base branch renders nothing for it, so all of it counts as new, and the comment says so. The job's log has a warning, because a command that fails on the base branch for another reason looks the same.
+- **A pull request from a fork** gets no comment, because its token cannot post one.
+
+The check passes, whatever the change asks for. No key of `costroid.yml` limits it, and no row of it goes to a ledger.
+
+### Beside a plan or an agent
+
+A pull request has one comment, so the manifests go into the workflow that posts it. Take the steps of the recipe's `plan` job into a job of that workflow, and name the two directories on the step:
+
+```yaml
+      - uses: Costroid/costroid/action@<commit>
+        with:
+          stage: estimate
+          infrastructure-project: cluster
+          manifests-before: ${{ runner.temp }}/before
+          manifests-after: ${{ runner.temp }}/after
+```
+
+Then add that job to `needs` of the `report` job, and give the report `plan-result: ${{ needs.<job>.result }}`. Where a job prices a Terraform plan already, the two inputs can stand beside `infrastructure-plan` on its step instead, and nothing else changes. A second workflow would not do: its report would write over the first one's comment.
+
+On another build system, render both sides and run the command above in the job that keeps the rows, with `--out` and the path of its rows file. The report reads what it writes beside that file, `costroid-rows.infrastructure.json`, so keep both in one artifact.
+
+### What it counts
+
+- **The pods that run all the time**: those of a Deployment, a StatefulSet, a DaemonSet, a ReplicaSet, a ReplicationController, an Argo Rollout and a Pod. A DaemonSet runs a pod on each node, so the comment states what one node is asked for, apart from the sum.
+- **A pod's request**, as the scheduler reads it: its containers and its sidecars together, or its largest init container where that is more, with the overhead of its runtime class. A container with a limit and no request asks for its limit. A pod with neither asks for nothing, and the comment names it.
+- **The replicas.** A HorizontalPodAutoscaler or a KEDA ScaledObject gives a least and a most, and the sentence states both.
+- **An autoscaler on CPU use** counts in percent of the request. A pod that asks for twice the CPU at the same load is scaled out half as far, so the most is a limit and no forecast.
+
+The sum leaves out a Job and a CronJob, whose cost is in how long they run. The table still shows them, with the pods that one run starts. Where an operator makes the pods of a custom resource, such as a database's, the comment names the resource and counts nothing for it. What an admission webhook or a LimitRange adds in the cluster is in no file, so nothing says it. A Vertical Pod Autoscaler changes the requests of running pods, so the comment names what it manages.
+
+Costroid does not price these yet, and the comment names them where the change moves them: volumes, load balancers, and pods on EKS Fargate and on GKE Autopilot, which bill what each pod asks for.
 
 ## Price a plan in the action
 

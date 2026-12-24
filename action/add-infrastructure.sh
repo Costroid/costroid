@@ -10,7 +10,7 @@
 #             cache key of the prices it needs.
 #   estimate  builds those prices, unless the cache kept today's or the
 #             workflow names a bundle, and prices the plan into the rows.
-#   neither   fails stage estimate, which has neither input to read.
+#   neither   fails stage estimate, which has no input to read.
 #
 # With infrastructure-optional true, a file or plan that is not there, a plan
 # that cannot be read, or prices that cannot be built add no rows and leave a
@@ -222,7 +222,7 @@ case ${COSTROID_INFRASTRUCTURE_STEP:-file} in
     estimate
     exit
     ;;
-  neither) fail "the estimate stage reads infrastructure-plan or infrastructure-file, and both are empty: name the plan an earlier step saved" ;;
+  neither) fail "the estimate stage reads infrastructure-plan, infrastructure-file or manifests-after, and all are empty: name what an earlier step saved" ;;
   file) ;;
   *) fail "COSTROID_INFRASTRUCTURE_STEP must be file, plan, estimate or neither, got '$COSTROID_INFRASTRUCTURE_STEP'" ;;
 esac

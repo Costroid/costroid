@@ -14,8 +14,9 @@ import (
 // that keeps no rows, a source name the command refuses, an optional setting
 // that is neither true nor false, a format the action does not read, a
 // currency where the format states its own or none where it states none, a
-// format or currency beside a plan, prices without one, or projects whose rows
-// the report cannot tell apart or does not read.
+// format or currency beside a plan, prices without one, one side of the
+// Kubernetes manifests alone, or projects whose rows the report cannot tell
+// apart or does not read.
 const RuleInfrastructureFile = "infrastructure-file"
 
 const (
@@ -27,6 +28,8 @@ const (
 	infrastructurePlanInput     = "infrastructure-plan"
 	infrastructurePricesInput   = "infrastructure-prices"
 	infrastructureProjectInput  = "infrastructure-project"
+	manifestsBeforeInput        = "manifests-before"
+	manifestsAfterInput         = "manifests-after"
 	planResultInput             = "plan-result"
 )
 
@@ -61,11 +64,13 @@ func estimateGaps(step *yaml.Node) []estimateGap {
 	}
 	with := field(step, "with")
 	file, plan := set(field(with, infrastructureFileInput)), set(field(with, infrastructurePlanInput))
-	var gaps []estimateGap
+	gaps := manifestGaps(with, stage)
 	switch {
+	case file == nil && plan == nil && set(field(with, manifestsAfterInput)) != nil:
+		return gaps
 	case file == nil && plan == nil:
 		if stage == estimateStage {
-			return append(gaps, estimateGap{step, "stage estimate reads infrastructure-plan or infrastructure-file, and neither is set, so the step fails: set infrastructure-plan to the plan your plan step saves"})
+			return append(gaps, estimateGap{step, "stage estimate reads infrastructure-plan, infrastructure-file or manifests-after, and none is set, so the step fails: set infrastructure-plan to the plan your plan step saves"})
 		}
 		for _, name := range []string{infrastructureFormatInput, infrastructureCurrencyInput, infrastructureSourceInput, infrastructureOptionalInput, infrastructurePricesInput, infrastructureProjectInput} {
 			if input := field(with, name); input != nil {
@@ -100,6 +105,20 @@ func estimateGaps(step *yaml.Node) []estimateGap {
 	}
 	gaps = append(gaps, sourceGaps(with)...)
 	return append(gaps, formatGaps(with, file)...)
+}
+
+// manifestGaps lists what is wrong with a step's Kubernetes manifests.
+func manifestGaps(with *yaml.Node, stage string) []estimateGap {
+	before, after := set(field(with, manifestsBeforeInput)), set(field(with, manifestsAfterInput))
+	switch {
+	case after == nil && before != nil:
+		return []estimateGap{{before, "manifests-before is set and manifests-after is not, so no manifests are read: set manifests-after to the manifests of the change"}}
+	case after != nil && before == nil:
+		return []estimateGap{{after, "manifests-after is set and manifests-before is not, so the step fails: set it to the manifests of the base commit"}}
+	case after != nil && !rowStages[stage]:
+		return []estimateGap{{after, "manifests-after is set on stage " + stage + ", which keeps no rows, so nothing of it reaches the report: set it on the step whose stage is run, read or estimate"}}
+	}
+	return nil
 }
 
 // projectGaps lists what parts the plans of a job from the report: jobs of a

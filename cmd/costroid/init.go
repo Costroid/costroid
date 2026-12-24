@@ -105,6 +105,10 @@ deployment of its Bicep files, or the stack of its CloudFormation template, SAM
 or CDK app. On GitHub, it refuses a repository where another workflow posts the
 costroid check already: name the plan there.
 
+In a repository on GitHub that holds Kubernetes manifests and none of these, the
+workflow says how much CPU and memory a pull request asks the cluster for. init
+finds the Helm charts, their values files and the Kustomize overlays.
+
 --auth subscription writes the claude-code-action recipe with a Claude
 subscription's token, CLAUDE_CODE_OAUTH_TOKEN, in place of an API key.
 
@@ -215,6 +219,9 @@ const (
 	bicepRecipe  = "github-bicep-what-if.yml"
 	stackRecipe  = "github-cloudformation-change-set.yml"
 	pulumiRecipe = "github-pulumi-preview.yml"
+	// kubernetesRecipe takes its place in a repository that holds Kubernetes
+	// manifests and none of the others.
+	kubernetesRecipe = "github-kubernetes.yml"
 
 	// pullRequestOnly is the report job's condition in a patch of a workflow
 	// that no person's words start, so no other event starts a runner for it.
@@ -532,6 +539,10 @@ type initFlags struct {
 	later []string
 	// stack is what init found of the CloudFormation a repository deploys.
 	stack foundStack
+	// cluster is what init found of the Kubernetes manifests, and clusterToo
+	// says that the file it writes prices something else.
+	cluster    foundKubernetes
+	clusterToo bool
 }
 
 func parseInit(args []string, stdout, stderr io.Writer) (initFlags, error) {
@@ -1071,6 +1082,19 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 		}
 		if deployed == "" {
 			flags.terraform = findTerraform(repo.root)
+		}
+		if found := findKubernetes(repo.root); len(found.deployments) > 0 {
+			reads := deployed == "" && flags.host == githubHost && len(flags.terraform.directories) == 0 && !flags.terraform.terragrunt
+			if flags.clusterToo = !reads; reads {
+				if flags.platformURL != "" {
+					return cli.Fail(stderr, errClusterConnect)
+				}
+				// Its workflow signs in nowhere.
+				found.oidc = flags.auth == oidcAuth
+				name, flags.cluster, flags.auth = kubernetesRecipe, found, ""
+			}
+		}
+		if deployed == "" && len(flags.cluster.deployments) == 0 {
 			flags.terraform.host = flags.host
 			flags.directory = flags.terraform.directory()
 			flags.settings = readPlan(repo.root, flags.terraform)
@@ -1131,6 +1155,9 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 		}
 		if other == "" && !flags.force && reportsAgent(repo.file(out)) {
 			other = shown
+		}
+		if other != "" && len(flags.cluster.deployments) > 0 {
+			return cli.Fail(stderr, fmt.Errorf("%s posts the costroid check already, and a second workflow would write over it: add the job that reads your manifests to that one, as https://docs.costroid.com/infrastructure#say-what-a-kubernetes-change-asks-for shows", other))
 		}
 		if other != "" && reportsAgent(repo.file(filepath.FromSlash(other))) {
 			return printPlanPatch(repo, flags, release, other, recipe, stdout, stderr)
@@ -1457,6 +1484,7 @@ func pinRecipe(name string, source []byte, release pin, flags initFlags) ([]byte
 		settings = append(settings, plan.workspaceLines(githubHost)...)
 		// After the sign-in, which the lines of a CDK app need.
 		settings = append(settings, flags.stack.lines(githubHost)...)
+		settings = append(settings, flags.cluster.lines()...)
 		if flags.directory != "" {
 			settings = append(settings, recipeLine{planDirectory, flags.directory})
 		}
@@ -1757,6 +1785,10 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 
 // printPlanNeeds says what the plan of a recipe for GitHub needs before it runs.
 func printPlanNeeds(said io.Writer, flags initFlags, recipe []byte) {
+	if len(flags.cluster.deployments) > 0 {
+		fmt.Fprint(said, "\n"+wrap(flags.cluster.needs(), usageWidth))
+		return
+	}
 	needs, of := flags.settings.planNeeds(), ""
 	switch {
 	case bytes.Contains(recipe, []byte("\n  BICEP_FILE: ")):
@@ -1849,10 +1881,14 @@ func printProgram(said io.Writer, flags initFlags, recipe []byte) {
 	}
 }
 
-// printAfterSteps says what each developer does for the report to read a
-// receipt, what the platform needs beyond its variable, when the
-// agent's label is needed, and why the first comment names no budget.
+// printAfterSteps says that the workflow leaves out the manifests, what each
+// developer does for the report to read a receipt, what the platform needs
+// beyond its variable, when the agent's label is needed, and why the first
+// comment names no budget.
 func printAfterSteps(said io.Writer, flags initFlags, changed []string, recipe []byte) {
+	if flags.clusterToo {
+		fmt.Fprint(said, "\n"+wrap(clustersToo, usageWidth))
+	}
 	if flags.receipts {
 		fmt.Fprint(said, "\n"+wrap(receiptSteps, usageWidth))
 	}
@@ -1865,7 +1901,10 @@ func printAfterSteps(said io.Writer, flags initFlags, changed []string, recipe [
 	}
 	if slices.Contains(changed, configFile) {
 		first := firstComment
-		if flags.agent == noAgent {
+		switch {
+		case len(flags.cluster.deployments) > 0:
+			first = firstClusterComment
+		case flags.agent == noAgent:
 			first = firstPlanComment
 		}
 		fmt.Fprint(said, "\n"+wrap(first, usageWidth))

@@ -77,6 +77,13 @@ func TestRecipesSendToThePlatform(t *testing.T) {
 			withoutRows = append(withoutRows, name)
 			continue
 		}
+		if name == "github-kubernetes.yml" {
+			// What it keeps is a note, which holds no row.
+			if _, found := file.Jobs["ingest"]; found {
+				t.Errorf("%s has an ingest job, and no row to send", name)
+			}
+			continue
+		}
 		t.Run(name, func(t *testing.T) {
 			ingest, found := file.Jobs["ingest"]
 			if !found || len(ingest.Steps) != 1 {

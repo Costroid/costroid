@@ -190,6 +190,16 @@ Every workflow token reads the repository's metadata without asking, so a recipe
 | `report` | `metadata: read`, held unasked | whether the repository is public; a person's role                                                                                                                                             | nothing                  |
 | `report` | `pull-requests: write`         | the pull request's comments; a pull request's head, base and author; the repository's pull requests; a pull request's commits; who last edited the author's receipt; a pull request's reviews | Costroid's comment       |
 
+### `github-kubernetes.yml`
+
+| Job      | Permission                     | Can read                                                                                                                                                                                      | Can change               |
+| -------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| `plan`   | `contents: read`               | the repository's code                                                                                                                                                                         | nothing                  |
+| `report` | `checks: write`                | a commit's `costroid` check runs                                                                                                                                                              | the `costroid` check run |
+| `report` | `contents: read`               | the commits that touched a workflow file; the base branch's head commit; how far one commit is ahead of another; the branches a commit heads; `costroid.yml` and the policy it names          | nothing                  |
+| `report` | `metadata: read`, held unasked | whether the repository is public; a person's role                                                                                                                                             | nothing                  |
+| `report` | `pull-requests: write`         | the pull request's comments; a pull request's head, base and author; the repository's pull requests; a pull request's commits; who last edited the author's receipt; a pull request's reviews | Costroid's comment       |
+
 ### `github-pulumi-preview.yml`
 
 | Job      | Permission                     | Can read                                                                                                                                                                                      | Can change               |

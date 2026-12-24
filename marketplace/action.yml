@@ -214,7 +214,7 @@ inputs:
     default: ""
   infrastructure-project:
     description: >-
-      For stage estimate with infrastructure-plan, the name of the plan's project, such as its
+      For stage estimate with infrastructure-plan or manifests-after, the name of the plan's project, such as its
       directory, in a workflow whose jobs plan several, or plan beside an agent's job. The
       comment names it beside each resource. The job's rows are kept as an artifact of its own, so
       jobs that run at the same moment keep theirs apart, and the report and ingest jobs then need
@@ -239,6 +239,20 @@ inputs:
       pull request reads the prices its own earlier runs or its base branch kept, and builds the rest.
       docs/infrastructure.md says when a build runs.
     default: build
+  manifests-before:
+    description: >-
+      With manifests-after, the Kubernetes manifests of the base commit, in the same form. A
+      deployment that has none here is a new one.
+    default: ""
+  manifests-after:
+    description: >-
+      For stages run, read, estimate and all, the Kubernetes manifests of the change, as an earlier
+      step printed them with helm template or kustomize build: a file, or a directory with one
+      file for each deployment, such as production.yaml, whose name the comment gives it. The
+      comment says how much more or less CPU and memory the pods ask for, with no price. The
+      manifests stay on the runner, and only sizes, counts and names are kept. It stands alone or
+      beside infrastructure-plan. Empty reads none. docs/infrastructure.md describes it.
+    default: ""
 
 outputs:
   cost:
@@ -329,3 +343,5 @@ runs:
         infrastructure-project: ${{ inputs.infrastructure-project }}
         plan-result: ${{ inputs.plan-result }}
         infrastructure-prices: ${{ inputs.infrastructure-prices }}
+        manifests-before: ${{ inputs.manifests-before }}
+        manifests-after: ${{ inputs.manifests-after }}

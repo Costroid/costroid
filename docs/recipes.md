@@ -132,6 +132,10 @@ Its `report` job is one call to Costroid's report workflow, [`.github/workflows/
 
 [`recipes/github-pulumi-preview.yml`](../recipes/github-pulumi-preview.yml) does the same for a stack written in Pulumi. It runs `pulumi preview` on a pull request's program, prices the answer and posts the check and the comment. A preview runs the program of the branch with the credentials beside it, which a what-if and a change set do not. The preview step alone gets them, and they should be ones that can only read. In a repository that holds a `Pulumi.yaml` and no Terraform, `costroid init github --agent none` writes it. [Price a Pulumi stack on each pull request](infrastructure.md#price-a-pulumi-stack-on-each-pull-request) says what to set.
 
+## Kubernetes manifests with no agent
+
+[`recipes/github-kubernetes.yml`](../recipes/github-kubernetes.yml) says what a pull request asks of a Kubernetes cluster: how much more or less CPU and memory the pods request. It renders the Helm charts, the Kustomize overlays or the plain manifests of the repository on the base branch and on the change, and compares the two. It needs no secret and reaches no cluster. In a repository that holds manifests and no Terraform, Pulumi, Bicep or CloudFormation, `costroid init github --agent none` writes it with the charts and overlays it finds. [Say what a Kubernetes change asks for](infrastructure.md#say-what-a-kubernetes-change-asks-for) shows the comment.
+
 ## codex-action
 
 `openai/codex-action` runs Codex itself, so `costroid run` cannot wrap it. [`recipes/github-codex-action.yml`](../recipes/github-codex-action.yml) runs its own `codex-action` step and adds Costroid around it: the step writes its rollout files to `codex-home`, a directory the job makes under `runner.temp`, and the action's `read` stage reads that directory in the same job. A separate job posts the comment. Put your own prompt in the step that writes it.
@@ -243,7 +247,7 @@ The free tier covers public repositories on GitHub-hosted runners. The same page
 
 Add `host:443` to the job's `allowed-endpoints`, on a line of its own inside the folded block (`>-`). harden-runner's agent splits the list on spaces alone (`config.go` at v0.18.0), so a literal block (`|`) allows neither host on either side of a line break. Another port is `host:port`, and `*.example.com:443` allows every subdomain.
 
-`costroid lint-recipes` prints an `egress-audit` note for the step in audit mode, in block mode with no `allowed-endpoints`, and with a line break in the list, each with its fix. It prints an `egress-endpoint` note for a host outside the table above and for telemetry left on, so a recipe that needs another host says here why. In a job that sets `infrastructure-plan` it also accepts the hosts [Terraform and the price lists](infrastructure.md#price-a-plan-in-the-action) need, and any host where that job runs no agent. It prints a `plan-hosts` note when such a job allows no price list, or not the registry its `init` needs. A note rejects nothing.
+`costroid lint-recipes` prints an `egress-audit` note for the step in audit mode, in block mode with no `allowed-endpoints`, and with a line break in the list, each with its fix. It prints an `egress-endpoint` note for a host outside the table above and for telemetry left on, so a recipe that needs another host says here why. In a job that sets `infrastructure-plan` it also accepts the hosts [Terraform and the price lists](infrastructure.md#price-a-plan-in-the-action) need, and any host where that job runs no agent, which holds for a job that sets `manifests-after` too. It prints a `plan-hosts` note when such a job allows no price list, or not the registry its `init` needs. A note rejects nothing.
 
 To drop the step, delete it. Costroid does not depend on it, and the job then reaches any host. GitLab's recipe has no equal, so limit a GitLab runner's egress at its network.
 

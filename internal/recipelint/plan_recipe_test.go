@@ -150,7 +150,7 @@ func TestTheEstimateStageFailsWithNothingToRead(t *testing.T) {
 	expectRule(t, read(t, filepath.Join(recipesDir, planRecipe)), edit{"an estimate with nothing to read", "          infrastructure-plan: ${{ env.TF_DIRECTORY }}/plan.tfplan\n", "", RuleInfrastructureFile})
 	s := newShell(t)
 	code, output, _ := newPlanRun(t, s, "", "build").step("Hold the estimate to its input", nil)
-	if want := "costroid: the estimate stage reads infrastructure-plan or infrastructure-file, and both are empty: name the plan an earlier step saved\n"; code != 125 || output != want {
+	if want := "costroid: the estimate stage reads infrastructure-plan, infrastructure-file or manifests-after, and all are empty: name what an earlier step saved\n"; code != 125 || output != want {
 		t.Errorf("exit %d: %s", code, output)
 	}
 }

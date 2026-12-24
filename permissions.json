@@ -2815,6 +2815,71 @@
       }
     },
     {
+      "name": "github-kubernetes.yml, job plan",
+      "file": "recipes/github-kubernetes.yml",
+      "job": "plan",
+      "token": "GITHUB_TOKEN",
+      "runs": [
+        "actions/checkout"
+      ],
+      "permissions": {
+        "contents": {
+          "level": "read",
+          "calls": [],
+          "steps": [
+            "actions/checkout"
+          ]
+        }
+      }
+    },
+    {
+      "name": "github-kubernetes.yml, job report",
+      "file": "recipes/github-kubernetes.yml",
+      "job": "report",
+      "token": "GITHUB_TOKEN",
+      "runs": [
+        "actions/checkout of another repository",
+        "costroid report",
+        "costroid review --post"
+      ],
+      "permissions": {
+        "checks": {
+          "level": "write",
+          "calls": [
+            "create-check-run",
+            "update-check-run",
+            "list-check-runs"
+          ],
+          "steps": []
+        },
+        "contents": {
+          "level": "read",
+          "calls": [
+            "list-commits",
+            "get-branch-head",
+            "compare-commits",
+            "list-branches-at",
+            "read-file"
+          ],
+          "steps": []
+        },
+        "pull-requests": {
+          "level": "write",
+          "calls": [
+            "list-comments",
+            "create-comment",
+            "update-comment",
+            "get-pull-request",
+            "list-pull-requests",
+            "list-pull-commits",
+            "read-comment-editor",
+            "list-reviews"
+          ],
+          "steps": []
+        }
+      }
+    },
+    {
       "name": "github-pulumi-preview.yml, job plan",
       "file": "recipes/github-pulumi-preview.yml",
       "job": "plan",
