@@ -4050,6 +4050,96 @@ joinable-rows-no-budget	`output`
 joinable-rows-no-budget	`policy.run_budget_usd`
 joinable-rows-no-budget	`reasoning_output`
 joinable-rows-no-budget	| client-side estimate, can pass the cap |
+keeps-a-cluster-with-no-price	0.0000008
+keeps-a-cluster-with-no-price	0.000136
+keeps-a-cluster-with-no-price	0.00015605
+keeps-a-cluster-with-no-price	0.000436875
+keeps-a-cluster-with-no-price	0.00089
+keeps-a-cluster-with-no-price	0.001619725
+keeps-a-cluster-with-no-price	0.01
+keeps-a-cluster-with-no-price	0.10
+keeps-a-cluster-with-no-price	0.125
+keeps-a-cluster-with-no-price	0.20
+keeps-a-cluster-with-no-price	0.25
+keeps-a-cluster-with-no-price	0.5
+keeps-a-cluster-with-no-price	0.50
+keeps-a-cluster-with-no-price	1
+keeps-a-cluster-with-no-price	10
+keeps-a-cluster-with-no-price	121
+keeps-a-cluster-with-no-price	13.125
+keeps-a-cluster-with-no-price	13.75
+keeps-a-cluster-with-no-price	15605
+keeps-a-cluster-with-no-price	164.27
+keeps-a-cluster-with-no-price	19
+keeps-a-cluster-with-no-price	2
+keeps-a-cluster-with-no-price	2.5
+keeps-a-cluster-with-no-price	200
+keeps-a-cluster-with-no-price	2026-12
+keeps-a-cluster-with-no-price	2026-12-21
+keeps-a-cluster-with-no-price	272
+keeps-a-cluster-with-no-price	3
+keeps-a-cluster-with-no-price	3495
+keeps-a-cluster-with-no-price	4.375
+keeps-a-cluster-with-no-price	4.5
+keeps-a-cluster-with-no-price	4.998380275
+keeps-a-cluster-with-no-price	4450
+keeps-a-cluster-with-no-price	5
+keeps-a-cluster-with-no-price	5.00
+keeps-a-cluster-with-no-price	512
+keeps-a-cluster-with-no-price	6
+keeps-a-cluster-with-no-price	6.5
+keeps-a-cluster-with-no-price	8
+keeps-a-cluster-with-no-price	9.75
+keeps-a-cluster-with-no-price	List-equivalent, not billed
+keeps-a-cluster-with-no-price	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
+keeps-a-cluster-with-no-price	USD 0.0000008
+keeps-a-cluster-with-no-price	USD 0.000136
+keeps-a-cluster-with-no-price	USD 0.00015605
+keeps-a-cluster-with-no-price	USD 0.000436875
+keeps-a-cluster-with-no-price	USD 0.00089
+keeps-a-cluster-with-no-price	USD 0.001619725
+keeps-a-cluster-with-no-price	USD 0.01
+keeps-a-cluster-with-no-price	USD 0.10
+keeps-a-cluster-with-no-price	USD 0.125
+keeps-a-cluster-with-no-price	USD 0.20
+keeps-a-cluster-with-no-price	USD 0.50
+keeps-a-cluster-with-no-price	USD 164.27
+keeps-a-cluster-with-no-price	USD 4.998380275
+keeps-a-cluster-with-no-price	USD 5.00
+keeps-a-cluster-with-no-price	Within budget, by the job's own figures: this run cost USD 0.001619725 at list (List-equivalent, not billed) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.
+keeps-a-cluster-with-no-price	](https://app.costroid.com/?installation=github%3A58120394)
+keeps-a-cluster-with-no-price	](https://docs.costroid.com/accuracy)
+keeps-a-cluster-with-no-price	](https://docs.costroid.com/export)
+keeps-a-cluster-with-no-price	](https://docs.costroid.com/policy)
+keeps-a-cluster-with-no-price	](https://github.com/example/widgets/actions/runs/19203384756)
+keeps-a-cluster-with-no-price	](https://github.com/example/widgets/runs/88001)
+keeps-a-cluster-with-no-price	`0.4.8`
+keeps-a-cluster-with-no-price	`9f2c6e1`
+keeps-a-cluster-with-no-price	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+keeps-a-cluster-with-no-price	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+keeps-a-cluster-with-no-price	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+keeps-a-cluster-with-no-price	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+keeps-a-cluster-with-no-price	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+keeps-a-cluster-with-no-price	`anthropic:informational:cached_input_reported`
+keeps-a-cluster-with-no-price	`anthropic:informational:reasoning_output`
+keeps-a-cluster-with-no-price	`billed_by: requests`
+keeps-a-cluster-with-no-price	`cache_read`
+keeps-a-cluster-with-no-price	`cache_write_1h`
+keeps-a-cluster-with-no-price	`cache_write_5m`
+keeps-a-cluster-with-no-price	`cached_input_reported`
+keeps-a-cluster-with-no-price	`claude-code`
+keeps-a-cluster-with-no-price	`claude-haiku-5-5`
+keeps-a-cluster-with-no-price	`costroid.yml`
+keeps-a-cluster-with-no-price	`db`
+keeps-a-cluster-with-no-price	`input_uncached`
+keeps-a-cluster-with-no-price	`kubernetes`
+keeps-a-cluster-with-no-price	`output`
+keeps-a-cluster-with-no-price	`policy.run_budget_usd`
+keeps-a-cluster-with-no-price	`production`
+keeps-a-cluster-with-no-price	`reasoning_output`
+keeps-a-cluster-with-no-price	`shop`
+keeps-a-cluster-with-no-price	`staging`
+keeps-a-cluster-with-no-price	| client-side estimate, can pass the cap |
 keeps-a-failure	0.0000008
 keeps-a-failure	0.000136
 keeps-a-failure	0.00015605

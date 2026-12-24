@@ -22,7 +22,7 @@ var resultV027SchemaPath = filepath.Join("testdata", "result-v0.27.schema.json")
 // Costroid/costroid-schemas:
 //
 //	git show main:result/v0.27/result.schema.json | sha256sum
-const resultV027SchemaSHA256 = "b6978a1cafe828f4f7f3fd9f2d3f8e5ee284681852f3eb3bfa1ad1c126439d2a"
+const resultV027SchemaSHA256 = "ac7612ecf5bc49201718ac5aa38d5a163b3b107c499d663de4d76cfcc6060afd"
 
 // TestResultV027SchemaCopyMatchesItsDigest holds the copied result/v0.27
 // schema to the published file byte for byte, and the keys of the object to the
@@ -66,6 +66,14 @@ func useAndClusterStates(t *testing.T) map[string]Input {
 	run := withVerdict(t, goldenVerdict(t, underBudget, policy.Unverified, afterPeriod))
 	states := map[string]Input{"price-of-use": planned, "keeps-use-and-clusters": run.WithEarlier(saidBefore(t, pushed))}
 	states["keeps-use-and-clusters-withheld"] = withheld(states["keeps-use-and-clusters"])
+
+	// Of two clusters, the estimate of one is there.
+	priced, not := chart(t, "production", "before.yaml", "after.yaml"), chart(t, "staging", "before.yaml", "after.yaml")
+	priced.Priced, not.Priced = focusfile.PricedApart, focusfile.PricedPods
+	several := focusfile.ForDeployments(focusfile.DefaultSource, []focusfile.Deployment{priced, not})
+	several.Projects = []focusfile.MissingProject{{Project: "staging", Reason: focusfile.ReasonPriceKeyNotSet}}
+	pushed.EstimateNote = &several
+	states["keeps-a-cluster-with-no-price"] = run.WithEarlier(saidBefore(t, pushed))
 	return states
 }
 
@@ -130,6 +138,7 @@ func TestASecondReportKeepsUseAndClusters(t *testing.T) {
 	)
 	for name, says := range map[string][]string{
 		"keeps-use-and-clusters":          {clusters + room, from, "| Deployment `shop` |"},
+		"keeps-a-cluster-with-no-price":   {"200 GiB more of volumes. The estimate prices them.", "200 GiB more of volumes. There is no price for them this time.", "what they ask for. There is no price for them this time."},
 		"keeps-use-and-clusters-withheld": {clusters, from, "| Deployment `shop` |", "The worth of the room is withheld with the amounts."},
 	} {
 		body, err := Comment(states[name])

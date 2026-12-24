@@ -150,12 +150,14 @@ func TestTwoNotesOfClustersKeepEachDeploymentOnce(t *testing.T) {
 func TestThePriceOfADeploymentIsNamedWhereItIs(t *testing.T) {
 	d := Deployment{Volumes: CountChange{After: 10 << 30}, Least: RequestChange{After: Requests{CPU: 500}}}
 	for priced, want := range map[string]string{
-		"":             "The change also asks for 10 GiB more of volumes. For their price, state the cluster's region under kubernetes in costroid.yml.",
-		PricedApart:    "The change also asks for 10 GiB more of volumes. The estimate prices them.",
-		PricedPods:     "The change also asks for 10 GiB more of volumes. The estimate prices them.\nThe cloud bills these pods by what they ask for, so the estimate holds them.",
-		NotAsked:       "The change also asks for 10 GiB more of volumes. For their price, write their plan with --billed and run costroid infra estimate on it.",
-		NotAskedPods:   "The change also asks for 10 GiB more of volumes. For their price, write their plan with --billed and run costroid infra estimate on it.\nThe cloud bills these pods by what they ask for, so that plan holds them too.",
-		PricedByNobody: "The change also asks for 10 GiB more of volumes.",
+		"":              "The change also asks for 10 GiB more of volumes. For their price, state the cluster's region under kubernetes in costroid.yml.",
+		PricedApart:     "The change also asks for 10 GiB more of volumes. The estimate prices them.",
+		PricedPods:      "The change also asks for 10 GiB more of volumes. The estimate prices them.\nThe cloud bills these pods by what they ask for, so the estimate holds them.",
+		NotAsked:        "The change also asks for 10 GiB more of volumes. For their price, write their plan with --billed and run costroid infra estimate on it.",
+		NotAskedPods:    "The change also asks for 10 GiB more of volumes. For their price, write their plan with --billed and run costroid infra estimate on it.\nThe cloud bills these pods by what they ask for, so that plan holds them too.",
+		Unavailable:     "The change also asks for 10 GiB more of volumes. There is no price for them this time.",
+		UnavailablePods: "The change also asks for 10 GiB more of volumes. There is no price for them this time.\nThe cloud bills these pods by what they ask for. There is no price for them this time.",
+		PricedByNobody:  "The change also asks for 10 GiB more of volumes.",
 	} {
 		d.Priced = priced
 		if got := strings.Join(d.Lines(func(name string) string { return name }), "\n"); got != want || d.MovesNodes() == strings.HasSuffix(priced, "pods_too") {
@@ -165,9 +167,10 @@ func TestThePriceOfADeploymentIsNamedWhereItIs(t *testing.T) {
 			t.Error(err)
 		}
 	}
-	d.Priced = PricedPods
-	if got, want := strings.Join(d.NotEstimated().Lines(noCode), "\n"), "The change also asks for 10 GiB more of volumes. There is no price for them this time.\nThe cloud bills these pods by what they ask for. There is no price for them this time."; got != want {
-		t.Errorf("with no estimate: %q", got)
+	for before, want := range map[string]string{PricedApart: Unavailable, PricedPods: UnavailablePods, NotAsked: NotAsked, PricedByNobody: PricedByNobody, "": ""} {
+		if got := (Deployment{Priced: before}).NotEstimated().Priced; got != want {
+			t.Errorf("priced %q, with no estimate: %q, want %q", before, got, want)
+		}
 	}
 	d.Priced, d.Volumes = NotAskedPods, CountChange{}
 	if got := d.Lines(noCode); len(got) != 1 || got[0] != "The cloud bills these pods by what they ask for. For their price, write their plan with --billed and run costroid infra estimate on it." {

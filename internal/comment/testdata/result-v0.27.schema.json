@@ -4383,12 +4383,14 @@
           "maximum": 1000000
         },
         "priced": {
-          "description": "What of the deployment is priced in estimates. volumes_and_load_balancers: what a cloud bills apart from the nodes. pods_too: the pods as well, because the cloud bills them by what they request, as EKS Fargate and GKE Autopilot do. not_asked and not_asked_pods_too: the same two, and no estimate was asked for. no_region: nothing, because the cluster is in a data centre of the team's own. Absent when costroid.yml states no cluster for the deployment.",
+          "description": "What of the deployment is priced in estimates. volumes_and_load_balancers: what a cloud bills apart from the nodes. pods_too: the pods as well, because the cloud bills them by what they request, as EKS Fargate and GKE Autopilot do. not_asked and not_asked_pods_too: the same two, and no estimate was asked for. not_available and not_available_pods_too: the same two, and an estimate was asked for that the report does not hold, so estimates holds neither. no_region: nothing, because the cluster is in a data centre of the team's own. Absent when costroid.yml states no cluster for the deployment.",
           "enum": [
             "volumes_and_load_balancers",
             "pods_too",
             "not_asked",
             "not_asked_pods_too",
+            "not_available",
+            "not_available_pods_too",
             "no_region"
           ]
         },
