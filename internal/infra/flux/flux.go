@@ -74,7 +74,7 @@ func (k key) String() string {
 	if k.namespace != "" {
 		name = k.namespace + "/" + name
 	}
-	return onOneLine(k.kind + " " + name)
+	return OnOneLine(k.kind + " " + name)
 }
 
 // object is one manifest, as text and as the parts that every manifest has.
@@ -372,10 +372,10 @@ func (r *reader) skipped(of object) bool {
 	return slices.Contains(r.Skip, of.Metadata.Name) || slices.Contains(r.Skip, of.Metadata.Namespace+"/"+of.Metadata.Name)
 }
 
-// onOneLine takes what ends a line or steers a terminal out of a text of the
+// OnOneLine takes what ends a line or steers a terminal out of a text of the
 // repository. A line of its own could hold a command to the host that runs the
 // job.
-func onOneLine(text string) string {
+func OnOneLine(text string) string {
 	return strings.Map(func(char rune) rune {
 		if unicode.IsControl(char) || char == '\u2028' || char == '\u2029' {
 			return '?'
@@ -386,7 +386,7 @@ func onOneLine(text string) string {
 
 // say notes a line once.
 func (r *reader) say(format string, args ...any) {
-	line := onOneLine(fmt.Sprintf(format, args...))
+	line := OnOneLine(fmt.Sprintf(format, args...))
 	if !r.noted[line] {
 		r.noted[line] = true
 		r.Note(line)

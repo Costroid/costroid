@@ -23,6 +23,40 @@ import (
 // for.
 const ChildVariable = "COSTROID_AS_HELM"
 
+// nameVariable names the program that this process stands in for: one of
+// helmNames, which are those that a helmfile states in helmBinary.
+const nameVariable = "COSTROID_AS_HELM_NAME"
+
+var helmNames = []string{"helm", "helm3", "helm4"}
+
+// asked is what Print asks of the stand-in, in a file of the run's directory.
+type asked struct {
+	// Skip names the releases that are not printed. A helmfile that another one
+	// takes in with selectors of its own does not hold to those of the command.
+	Skip []string `json:"skip,omitempty"`
+	// Several are the releases that go to more than one cluster.
+	Several []string `json:"several,omitempty"`
+	again   bool
+}
+
+const askedName = "asked.json"
+
+func (a asked) write(directory string) error {
+	text, err := json.Marshal(a)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(directory, askedName), text, 0o600)
+}
+
+func readAsked(directory string) (a asked, err error) {
+	text, err := os.ReadFile(filepath.Join(directory, askedName))
+	if err != nil {
+		return a, err
+	}
+	return a, json.Unmarshal(text, &a)
+}
+
 // record is what the stand-in for helm keeps of one call.
 type record struct {
 	release
@@ -35,6 +69,8 @@ type record struct {
 	// name of a chart repository that could not be read.
 	Encrypted  string `json:"encrypted,omitempty"`
 	Repository string `json:"repository,omitempty"`
+	// Cluster is the context of kubectl that the release states.
+	Cluster string `json:"cluster,omitempty"`
 	// Failed is why a release could not be rendered, or its chart fetched.
 	Failed string `json:"failed,omitempty"`
 }
@@ -124,9 +160,14 @@ func standIn(directory string, args []string, stdout, stderr io.Writer) error {
 		}
 	}
 	os.Setenv("PATH", strings.Join(paths, string(os.PathListSeparator)))
+	name := os.Getenv(nameVariable)
+	if _, err := exec.LookPath(name); err != nil {
+		name = "helm"
+	}
 	os.Unsetenv(ChildVariable)
+	os.Unsetenv(nameVariable)
 	helm := func(out io.Writer, args []string) error {
-		command := exec.Command("helm", args...)
+		command := exec.Command(name, args...)
 		command.Stdin, command.Stdout, command.Stderr = os.Stdin, out, stderr
 		return command.Run()
 	}
@@ -141,19 +182,19 @@ func standIn(directory string, args []string, stdout, stderr io.Writer) error {
 		}
 		return nil
 	case len(args) > 1 && (args[0] == "pull" || args[0] == "fetch"):
-		return fetch(directory, "chart "+args[1], args, stdout, stderr)
+		return fetch(directory, name, "chart "+args[1], args, stdout, stderr)
 	case len(args) > 2 && args[0] == "dependency":
-		return fetch(directory, "a dependency of chart "+args[2], args, stdout, stderr)
+		return fetch(directory, name, "a dependency of chart "+args[2], args, stdout, stderr)
 	case len(args) > 0 && args[0] == "template":
-		return template(directory, args, stdout, stderr, helm)
+		return template(directory, name, args, stdout, stderr, helm)
 	}
 	return helm(stdout, args)
 }
 
 // fetch has helm get what a release needs, and keeps why it could not.
-func fetch(directory, what string, args []string, stdout, stderr io.Writer) error {
+func fetch(directory, helm, what string, args []string, stdout, stderr io.Writer) error {
 	var said bytes.Buffer
-	command := exec.Command("helm", args...)
+	command := exec.Command(helm, args...)
 	command.Stdout, command.Stderr = stdout, io.MultiWriter(stderr, &said)
 	err := command.Run()
 	if err == nil {
@@ -228,9 +269,15 @@ func placeholders(text string) []string {
 	return names
 }
 
+// notOfAName is what the name of a context can hold and that of a namespace not,
+// and maxCluster bounds what is left of it.
+var notOfAName = regexp.MustCompile(`[^A-Za-z0-9._-]+`)
+
+const maxCluster = 100
+
 // template renders a release without the values that the repository does not
 // tell, and keeps which release it was.
-func template(directory string, args []string, stdout, stderr io.Writer, helm func(io.Writer, []string) error) error {
+func template(directory, name string, args []string, stdout, stderr io.Writer, helm func(io.Writer, []string) error) error {
 	var kept record
 	var from []focusfile.ValueSource
 	read := func(text string) string {
@@ -249,6 +296,20 @@ func template(directory string, args []string, stdout, stderr io.Writer, helm fu
 			return NotRead
 		})
 	}
+	// copied is a file of values without those that the repository does not tell.
+	copied := func(name string) (string, error) {
+		text, err := os.ReadFile(name)
+		if err != nil {
+			// helm says why.
+			return name, nil
+		}
+		file, err := os.CreateTemp(filepath.Join(directory, "values"), "")
+		if err != nil {
+			return "", err
+		}
+		_, err = file.WriteString(read(string(text)))
+		return file.Name(), errors.Join(err, file.Close())
+	}
 	args = slices.Clone(args)
 	// chartify renders a chart that a release patches into files first.
 	between := false
@@ -262,26 +323,24 @@ func template(directory string, args []string, stdout, stderr io.Writer, helm fu
 			between = true
 		case "--namespace", "-n":
 			kept.Namespace = value
-		case "--values", "-f":
-			text, err := os.ReadFile(value)
+		case "--kube-context":
+			kept.Cluster = value
+		case "--values", "-f", "--set-file":
+			key, file := "", value
+			if flag == "--set-file" {
+				if name, stated, found := strings.Cut(value, "="); found {
+					key, file = name+"=", stated
+				}
+			}
+			file, err := copied(file)
 			if err != nil {
-				continue
-			}
-			file, err := os.CreateTemp(filepath.Join(directory, "values"), "")
-			if err != nil {
-				return err
-			}
-			if _, err := file.WriteString(read(string(text))); err != nil {
-				return err
-			}
-			if err := file.Close(); err != nil {
 				return err
 			}
 			if joined {
-				args[n] = flag + "=" + file.Name()
-			} else {
+				args[n] = flag + "=" + key + file
+			} else if n+1 < len(args) {
 				n++
-				args[n] = file.Name()
+				args[n] = key + file
 			}
 		default:
 			args[n] = read(args[n])
@@ -291,20 +350,35 @@ func template(directory string, args []string, stdout, stderr io.Writer, helm fu
 		return helm(stdout, args)
 	}
 	kept.Name = args[1]
+	run, err := readAsked(directory)
+	if err != nil {
+		return err
+	}
+	if slices.Contains(run.Skip, kept.Name) {
+		return nil
+	}
+	cluster := ""
+	if slices.Contains(run.Several, kept.path()) {
+		cluster = notOfAName.ReplaceAllString(kept.Cluster, "-")
+		cluster = strings.Trim(cluster[max(0, len(cluster)-maxCluster):], "-._")
+		cluster = cmp.Or(cluster, "default")
+	}
+	within := kept.Namespace
+	kept.Namespace = flux.InCluster(cluster, kept.Namespace)
 	slices.Sort(kept.Unread)
 	slices.SortFunc(from, func(a, b focusfile.ValueSource) int {
 		return cmp.Or(cmp.Compare(a.Type, b.Type), cmp.Compare(a.Name, b.Name))
 	})
 	kept.Annotation = manifests.NotRead(focusfile.WorkloadName{Kind: Kind, Namespace: kept.Namespace, Name: kept.Name}, from)
 	var printed, said bytes.Buffer
-	command := exec.Command("helm", args...)
+	command := exec.Command(name, args...)
 	command.Stdout, command.Stderr = &printed, &said
 	if err := command.Run(); err != nil {
 		kept.Failed = "release " + kept.path() + " could not be rendered: " + because(err, said.String())
 		stderr.Write(said.Bytes())
 		return errors.Join(err, kept.keep(directory))
 	}
-	text, err := flux.Deployed(printed.Bytes(), kept.Namespace, kept.Annotation)
+	text, err := flux.Deployed(printed.Bytes(), cluster, within, kept.Annotation)
 	if err != nil {
 		kept.Failed = "release " + kept.path() + " could not be read: " + err.Error()
 		return errors.Join(err, kept.keep(directory))
