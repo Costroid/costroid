@@ -1,0 +1,253 @@
+package helmfile
+
+import (
+	"bytes"
+	"cmp"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/Costroid/costroid/internal/infra/flux"
+)
+
+// ChildVariable names the directory of the run whose helm this process stands in
+// for.
+const ChildVariable = "COSTROID_AS_HELM"
+
+// record is what the stand-in for helm keeps of one call.
+type record struct {
+	release
+	// Unread are the texts in the values of the release that stand for a value
+	// which the repository does not tell.
+	Unread []string `json:"unread,omitempty"`
+	// Encrypted is a file that the repository holds encrypted, and Repository the
+	// name of a chart repository that could not be read.
+	Encrypted  string `json:"encrypted,omitempty"`
+	Repository string `json:"repository,omitempty"`
+	// Failed is why a release could not be rendered.
+	Failed string `json:"failed,omitempty"`
+}
+
+func (r record) rank() int {
+	switch {
+	case r.Encrypted != "":
+		return 2
+	case r.Repository != "":
+		return 1
+	}
+	return 0
+}
+
+const recordName = "record-"
+
+// keep writes the record to a file of its own: helmfile runs several helms at
+// once.
+func (r record) keep(directory string) error {
+	file, err := os.CreateTemp(directory, recordName)
+	if err != nil {
+		return err
+	}
+	return errors.Join(json.NewEncoder(file).Encode(r), file.Close())
+}
+
+// records are those of the last run of helmfile, in an order that does not depend
+// on which helm was faster.
+func (r *reader) records() ([]record, error) {
+	files, err := filepath.Glob(filepath.Join(r.temporary, recordName+"*"))
+	if err != nil {
+		return nil, err
+	}
+	var all []record
+	for _, file := range files {
+		text, err := os.ReadFile(file)
+		if err != nil {
+			return nil, err
+		}
+		var of record
+		if err := json.Unmarshal(text, &of); err != nil {
+			return nil, err
+		}
+		all = append(all, of)
+	}
+	// The files come first, then the repositories, then the releases.
+	slices.SortFunc(all, func(a, b record) int {
+		return cmp.Or(cmp.Compare(b.rank(), a.rank()), cmp.Compare(a.Encrypted, b.Encrypted), cmp.Compare(a.Repository, b.Repository), cmp.Compare(a.path(), b.path()), cmp.Compare(a.Failed, b.Failed))
+	})
+	return all, nil
+}
+
+// forget deletes the records of an earlier run.
+func (r *reader) forget() error {
+	files, err := filepath.Glob(filepath.Join(r.temporary, recordName+"*"))
+	for _, file := range files {
+		err = errors.Join(err, os.Remove(file))
+	}
+	return err
+}
+
+// Child stands in for helm where helmfile, started by Print, calls it, and
+// reports whether it did. Every executable that calls Print calls it first.
+func Child() (code int, child bool) {
+	directory := os.Getenv(ChildVariable)
+	if directory == "" {
+		return 0, false
+	}
+	if err := standIn(directory, os.Args[1:], os.Stdout, os.Stderr); err != nil {
+		var exit *exec.ExitError
+		if errors.As(err, &exit) && exit.ExitCode() > 0 {
+			return exit.ExitCode(), true
+		}
+		fmt.Fprintln(os.Stderr, err)
+		return 1, true
+	}
+	return 0, true
+}
+
+// standIn answers one call of helm.
+func standIn(directory string, args []string, stdout, stderr io.Writer) error {
+	// The helm that this process stands in for comes after it on PATH.
+	var paths []string
+	for _, each := range filepath.SplitList(os.Getenv("PATH")) {
+		if each != filepath.Join(directory, "bin") {
+			paths = append(paths, each)
+		}
+	}
+	os.Setenv("PATH", strings.Join(paths, string(os.PathListSeparator)))
+	os.Unsetenv(ChildVariable)
+	helm := func(out io.Writer, args []string) error {
+		command := exec.Command("helm", args...)
+		command.Stdin, command.Stdout, command.Stderr = os.Stdin, out, stderr
+		return command.Run()
+	}
+	call := strings.Join(args[:min(len(args), 2)], " ")
+	switch {
+	case len(args) > 2 && (call == "secrets decrypt" || call == "secrets view"):
+		return decrypt(directory, args[2], stdout)
+	case len(args) > 2 && (call == "repo add" || call == "registry login"):
+		// The releases with charts of another one render all the same.
+		if helm(stdout, args) != nil {
+			return record{Repository: args[2]}.keep(directory)
+		}
+		return nil
+	case len(args) > 0 && args[0] == "template":
+		return template(directory, args, stdout, stderr, helm)
+	}
+	return helm(stdout, args)
+}
+
+// decrypt prints a file that helm-secrets would decrypt as the repository holds
+// it.
+func decrypt(directory, file string, stdout io.Writer) error {
+	text, err := os.ReadFile(file)
+	if err != nil {
+		return err
+	}
+	if bytes.Contains(text, []byte("ENC[AES256_GCM,")) {
+		if err := (record{Encrypted: file}).keep(directory); err != nil {
+			return err
+		}
+		text = withoutSOPS(text)
+	}
+	_, err = stdout.Write(text)
+	return err
+}
+
+// untold is a text that stands for a value: one that SOPS encrypted, or a
+// reference to a secret store in the form of vals.
+var untold = regexp.MustCompile(`ENC\[AES256_GCM,[^\]]*\]|\b(?:secret)?ref\+[A-Za-z][A-Za-z0-9.-]*://[^\s"'+]*\+?`)
+
+// storeOf is the kind of the store that a reference names, and empty for an
+// encrypted value.
+func storeOf(text string) string {
+	if _, reference, found := strings.Cut(text, "ref+"); found && !strings.HasPrefix(text, "ENC[") {
+		store, _, _ := strings.Cut(reference, "://")
+		return store
+	}
+	return ""
+}
+
+// template renders a release without the values that the repository does not
+// tell, and keeps which release it was.
+func template(directory string, args []string, stdout, stderr io.Writer, helm func(io.Writer, []string) error) error {
+	var kept record
+	read := func(text string) string {
+		return untold.ReplaceAllStringFunc(text, func(found string) string {
+			if !slices.Contains(kept.Unread, found) {
+				kept.Unread = append(kept.Unread, found)
+			}
+			return NotRead
+		})
+	}
+	args = slices.Clone(args)
+	// chartify renders a chart that a release patches into files first.
+	between := false
+	for n := 1; n < len(args); n++ {
+		flag, value, joined := strings.Cut(args[n], "=")
+		if !joined && n+1 < len(args) {
+			value = args[n+1]
+		}
+		switch flag {
+		case "--output-dir":
+			between = true
+		case "--namespace", "-n":
+			kept.Namespace = value
+		case "--values", "-f":
+			text, err := os.ReadFile(value)
+			if err != nil {
+				continue
+			}
+			file, err := os.CreateTemp(filepath.Join(directory, "values"), "")
+			if err != nil {
+				return err
+			}
+			if _, err := file.WriteString(read(string(text))); err != nil {
+				return err
+			}
+			if err := file.Close(); err != nil {
+				return err
+			}
+			if joined {
+				args[n] = flag + "=" + file.Name()
+			} else {
+				n++
+				args[n] = file.Name()
+			}
+		default:
+			args[n] = read(args[n])
+		}
+	}
+	if between || len(args) < 3 || strings.HasPrefix(args[1], "-") {
+		return helm(stdout, args)
+	}
+	kept.Name = args[1]
+	slices.Sort(kept.Unread)
+	var printed, said bytes.Buffer
+	command := exec.Command("helm", args...)
+	command.Stdout, command.Stderr = &printed, &said
+	if err := command.Run(); err != nil {
+		reason := bounded(said.String())
+		if errors.Is(err, exec.ErrNotFound) {
+			reason = "helm is not installed here"
+		}
+		kept.Failed = "release " + kept.path() + " could not be rendered: " + reason
+		stderr.Write(said.Bytes())
+		return errors.Join(err, kept.keep(directory))
+	}
+	text, err := flux.Deployed(printed.Bytes(), kept.Namespace)
+	if err != nil {
+		kept.Failed = "release " + kept.path() + " could not be read: " + err.Error()
+		return errors.Join(err, kept.keep(directory))
+	}
+	if err := kept.keep(directory); err != nil {
+		return err
+	}
+	_, err = io.WriteString(stdout, text)
+	return err
+}

@@ -559,12 +559,13 @@ func (d Deployment) Lines(code func(string) string) []string {
 	return lines
 }
 
-// fluxKinds are the objects of Flux. One stands among the custom resources for a
-// part of what it deploys that was not read: the rest is counted.
-var fluxKinds = []string{"HelmRelease", "Kustomization", "ResourceSet"}
+// partKinds are the objects of Flux and the releases of helmfile. One stands
+// among the custom resources for a part of what it deploys that was not read: the
+// rest is counted.
+var partKinds = []string{"HelmRelease", "HelmfileRelease", "Kustomization", "ResourceSet"}
 
 // customLines name the resources whose pods an operator makes, those whose
-// operator refuses the change and those of Flux apart from the others.
+// operator refuses the change and those of Flux and helmfile apart from the others.
 func (d Deployment) customLines(code func(string) string) []string {
 	var lines, named, unread []string
 	for _, of := range d.Custom {
@@ -573,7 +574,7 @@ func (d Deployment) customLines(code func(string) string) []string {
 			lines = append(lines, "The operator of "+name+" refuses to run fewer pods, so they stay as they are and are not in this count.")
 			continue
 		}
-		if slices.Contains(fluxKinds, of.Kind) {
+		if slices.Contains(partKinds, of.Kind) {
 			unread = append(unread, name)
 			continue
 		}

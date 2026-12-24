@@ -1,0 +1,331 @@
+package helmfile
+
+import (
+	"bytes"
+	"context"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// TestMain stands in for helm where a test's helmfile calls it.
+func TestMain(m *testing.M) {
+	if code, child := Child(); child {
+		os.Exit(code)
+	}
+	os.Exit(m.Run())
+}
+
+// theShop is a helmfile with a chart of the repository in two namespaces and one
+// of a repository that takes a sign-in. The password is encrypted, and a second
+// one is in a vault.
+var theShop = map[string]string{
+	"helmfile.yaml.gotmpl": `environments:
+  live: {values: [live.yaml], secrets: [secrets.yaml]}
+---
+repositories:
+  - {name: closed, url: "http://127.0.0.1:1/charts", username: a, password: b}
+releases:
+  - name: shop
+    namespace: web
+    chart: ./shop
+    values: [{replicas: {{ .Values.replicas }}, password: "{{ .Values.password }}@{{ requiredEnv "SHOP_REGION" }}"}]
+  - name: shop
+    namespace: more
+    chart: ./shop
+    values: [{password: none}]
+    set: [{name: password, value: "ref+vault://kv/shop#/password"}]
+  - name: gone
+    installed: false
+    chart: ./shop
+  - {name: billing, namespace: web, chart: closed/billing, version: 1.2.0, values: [{replicas: 3}]}
+`,
+	"live.yaml":       "replicas: 4\n",
+	"secrets.yaml":    "password: ENC[AES256_GCM,data:one,iv:a,tag:b,type:str]\nsops: {mac: \"ENC[AES256_GCM,data:mac,iv:a,tag:b,type:str]\"}\n",
+	"shop/Chart.yaml": "apiVersion: v2\nname: shop\nversion: 1.0.0\n", "shop/values.yaml": "replicas: 1\n",
+	"shop/templates/all.yaml": `apiVersion: apps/v1
+kind: Deployment
+metadata: {name: "{{ .Release.Name }}", annotations: {password: "{{ .Values.password }}"}}
+spec: {replicas: {{ .Values.replicas }}}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: "{{ .Release.Name }}"}
+stringData: {password: "{{ .Values.password }}"}
+`,
+}
+
+// standIns are a helmfile and a helm that do with theShop what the real ones do.
+var standIns = map[string]string{
+	"helmfile": `[ "$HELMFILE_DISABLE_VALS" = true ] || exit 9
+case "$*" in *"--environment live"*) ;; *) echo 'err: no releases found that matches specified selector() and environment(qa), in any helmfile' >&2; exit 3 ;; esac
+[ -n "$SHOP_REGION" ] || { echo 'in ./helmfile.yaml.gotmpl: error calling requiredEnv: required env var ` + "`SHOP_REGION`" + ` is not set' >&2; exit 1; }
+version=$(sed -n 's/.*version: \([0-9.]*\), values.*/\1/p' helmfile.yaml.gotmpl)
+case "$*" in
+*" list "*) echo '[{"name":"billing","namespace":"web","enabled":true,"installed":true,"chart":"closed/billing","version":"'$version'"}]'; exit ;;
+*" write-values "*) exit ;;
+esac
+helm repo add closed http://127.0.0.1:1/charts >&2 || exit 1
+values=$(mktemp -d)
+password=$(helm secrets decrypt "$PWD/secrets.yaml" | sed -n 's/^password: //p')
+echo "replicas: $(sed 's/replicas: //' live.yaml)" >"$values/web"
+echo "password: '$password@$SHOP_REGION'" >>"$values/web"
+echo "password: none" >"$values/more"
+helm template shop ./shop --namespace web --values "$values/web" || exit 1
+helm template shop ./shop --namespace more --values "$values/more" --set 'password=ref+vault://kv/shop#/password' || exit 1
+case "$*" in *"name!=billing"*) ;; *) helm template billing closed/billing --version 1.2.0 --namespace web || exit 1 ;; esac
+`,
+	"helm": `case "$1 $2" in "repo add") echo "Error: looks like that is no chart repository" >&2; exit 1 ;; "template billing") echo "Error: repo closed not found" >&2; exit 1 ;; esac
+values=$(sed -n '/^password/{s/password: //;s/'"'"'//g;p;}' "$7") replicas=$(sed -n 's/^replicas: //p' "$7")
+[ -z "$9" ] || values=${9#password=}
+printf 'apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: "%s", annotations: {password: "%s"}}\nspec: {replicas: %s}\n---\napiVersion: v1\nkind: Secret\nmetadata: {name: "%s"}\nstringData: {password: "%s"}\n' "$2" "$values" "${replicas:-1}" "$2" "$values"
+`,
+}
+
+// tools are what a test runs the repository with: the stand-ins, and helmfile and
+// helm themselves where both are on PATH.
+func tools(t *testing.T) map[string]string {
+	t.Helper()
+	bin := t.TempDir()
+	for name, script := range standIns {
+		write(t, filepath.Join(bin, name), "#!/bin/sh\n"+script)
+	}
+	all := map[string]string{"stand-ins": bin + ":" + os.Getenv("PATH")}
+	if _, err := exec.LookPath("helmfile"); err == nil {
+		if _, err := exec.LookPath("helm"); err == nil {
+			all["helmfile"] = os.Getenv("PATH")
+		}
+	}
+	return all
+}
+
+func write(t *testing.T, file, text string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, []byte(text), 0o755); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// theRepository writes theShop, with some of its files changed.
+func theRepository(t *testing.T, changed map[string]string) string {
+	t.Helper()
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, text := range theShop {
+		if other, is := changed[name]; is {
+			text = other
+		}
+		write(t, filepath.Join(root, name), text)
+	}
+	return root
+}
+
+// printed runs Print on the repository.
+func printed(t *testing.T, root, environment string, skip ...string) (string, []string, error) {
+	t.Helper()
+	// helmfile reads the version of helm-secrets, and this program answers for it.
+	plugins := t.TempDir()
+	write(t, filepath.Join(plugins, "secrets", "plugin.yaml"), "name: secrets\nversion: 4.7.10\n")
+	for name, value := range map[string]string{"HELM_PLUGINS": plugins, "HELM_CONFIG_HOME": t.TempDir(), "HELM_CACHE_HOME": t.TempDir(), "XDG_CACHE_HOME": t.TempDir()} {
+		t.Setenv(name, value)
+	}
+	program, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	var notes []string
+	err = Print(context.Background(), Options{Root: root, Directory: root, Environment: environment, Skip: skip, Program: program, Note: func(line string) { notes = append(notes, line) }}, &out)
+	return out.String(), notes, err
+}
+
+var (
+	space  = regexp.MustCompile(`\s+`)
+	digest = regexp.MustCompile(`notRead: [0-9a-f]{64}`)
+	source = regexp.MustCompile(`(?m)^# Source: .*\n`)
+)
+
+// plain leaves out how the text is laid out.
+func plain(text string) string {
+	return strings.TrimSpace(space.ReplaceAllString(source.ReplaceAllString(text, ""), " "))
+}
+
+const (
+	webShop     = `--- apiVersion: apps/v1 kind: Deployment metadata: {name: "shop", annotations: {password: "not-read@not-read"}, namespace: web} spec: {replicas: 4}`
+	moreShop    = `--- apiVersion: apps/v1 kind: Deployment metadata: {name: "shop", annotations: {password: "not-read"}, namespace: more} spec: {replicas: 1}`
+	markerStart = `--- apiVersion: helmfile.costroid.com/v1 kind: HelmfileRelease metadata: name: `
+)
+
+// TestTheReleasesOfAnEnvironment prints each release in its namespace, without
+// its Secret, and names what it did not read. No encrypted text is among it.
+func TestTheReleasesOfAnEnvironment(t *testing.T) {
+	want := []string{
+		webShop, moreShop, markerStart + `"shop" namespace: "more" spec: notRead`, markerStart + `"shop" namespace: "web" spec: notRead`, markerStart + `"billing" namespace: "web" spec: notRead`,
+	}
+	says := []string{
+		"SHOP_REGION is not set, and the helmfile requires it: it is read as not-read",
+		"secrets.yaml is encrypted: no value in it is read",
+		"chart repository closed could not be read: a release with a chart of it fails, unless --skip leaves it out",
+		"release more/shop takes a value from vault, which is not read: it is rendered without it",
+		"release web/shop takes an encrypted value: it is rendered without it",
+		"release web/billing is left out: --skip names it",
+	}
+	for name, path := range tools(t) {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv("PATH", path)
+			text, notes, err := printed(t, theRepository(t, nil), "live", "billing")
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := digest.ReplaceAllString(plain(text), "notRead")
+			for _, part := range want {
+				before, after, found := strings.Cut(got, part)
+				if !found {
+					t.Errorf("no %s in\n%s", part, text)
+				}
+				got = before + after
+			}
+			if left := strings.TrimSpace(got); left != "" {
+				t.Errorf("it prints more: %s", left)
+			}
+			if !slices.Equal(notes, says) {
+				t.Errorf("notes:\n%s\nwant:\n%s", strings.Join(notes, "\n"), strings.Join(says, "\n"))
+			}
+		})
+	}
+}
+
+// TestAChangeToAPartThatIsNotReadShows changes one part at a time. Only the
+// object of its release moves.
+func TestAChangeToAPartThatIsNotReadShows(t *testing.T) {
+	for name, path := range tools(t) {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv("PATH", path)
+			base, _, err := printed(t, theRepository(t, nil), "live", "billing")
+			if err != nil {
+				t.Fatal(err)
+			}
+			for what, c := range map[string]struct{ file, from, to, moves string }{
+				"an encrypted value":                    {"secrets.yaml", "data:one", "data:two", `name: "shop" namespace: "web"`},
+				"what SOPS adds":                        {"secrets.yaml", "data:mac", "data:new", ""},
+				"the version of a release that is left": {"helmfile.yaml.gotmpl", "1.2.0", "1.3.0", `name: "billing" namespace: "web"`},
+			} {
+				after, _, err := printed(t, theRepository(t, map[string]string{c.file: strings.Replace(theShop[c.file], c.from, c.to, 1)}), "live", "billing")
+				if err != nil {
+					t.Fatal(err)
+				}
+				var moved []string
+				for _, of := range strings.Split(after, "---\n") {
+					if !strings.Contains(base, of) {
+						moved = append(moved, plain(of))
+					}
+				}
+				if c.moves == "" && len(moved) == 0 {
+					continue
+				}
+				if len(moved) != 1 || !strings.Contains(moved[0], "kind: HelmfileRelease metadata: "+c.moves) || c.moves == "" {
+					t.Errorf("%s moves %q", what, moved)
+				}
+			}
+		})
+	}
+}
+
+// TestWhatHelmfileCannotRender repeats what helm or helmfile says, and prints
+// nothing.
+func TestWhatHelmfileCannotRender(t *testing.T) {
+	for name, path := range tools(t) {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv("PATH", path)
+			for environment, want := range map[string]string{
+				"live": "release web/billing could not be rendered: Error: repo closed not found",
+				"qa":   "helmfile failed: err: no releases found that matches specified selector() and environment(qa), in any helmfile",
+			} {
+				if text, _, err := printed(t, theRepository(t, nil), environment); err == nil || err.Error() != want || text != "" {
+					t.Errorf("%s: %q and %v, want %s", environment, text, err, want)
+				}
+			}
+		})
+	}
+	t.Setenv("PATH", t.TempDir())
+	if _, _, err := printed(t, theRepository(t, nil), "live"); err == nil || err.Error() != "helmfile is not installed here, and neither is docker to run its image" {
+		t.Errorf("with neither: %v", err)
+	}
+}
+
+// TestTheImageStandsInForHelmfile gives the command a docker that runs the
+// stand-ins with the variables that a container would have, and no others.
+func TestTheImageStandsInForHelmfile(t *testing.T) {
+	inside, outside := t.TempDir(), t.TempDir()
+	for name, script := range standIns {
+		write(t, filepath.Join(inside, name), "#!/bin/sh\n"+script)
+	}
+	write(t, filepath.Join(outside, "docker"), `#!/bin/sh
+echo "$@" >>`+outside+`/calls
+[ "$1 $2 $3" = "run --rm --user" ] || exit 9
+shift 4
+set -f
+stated="PATH=" mounted=""
+while :; do
+  case $1 in
+  --workdir) cd "$2" || exit 9; shift 2 ;;
+  --volume) mounted="$mounted $2"; shift 2 ;;
+  --env) case $2 in *=*) stated="$stated
+$2" ;; *) eval "stated=\"\$stated
+$2=\$$2\"" ;; esac; shift 2 ;;
+  *) break ;;
+  esac
+done
+[ "$1" = '`+Image+`' ] || exit 9
+shift
+IFS='
+'
+exec env -i $stated "$@"
+`)
+	// The image's own PATH ends in the machine's, for sed and mktemp.
+	script, err := os.ReadFile(filepath.Join(outside, "docker"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(outside, "docker"), strings.Replace(string(script), "exec env -i $stated", `stated=$(echo "$stated" | sed 's#:`+imagePath+`#:`+inside+`:`+os.Getenv("PATH")+`#')`+"\nexec env -i $stated", 1))
+	t.Setenv("PATH", outside+":"+withoutHelmfile(t))
+	t.Setenv("SHOP_REGION", "eu central")
+	t.Setenv("ANOTHER_SECRET", "kept")
+	root := theRepository(t, nil)
+	text, notes, err := printed(t, root, "live", "billing")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := strings.Replace(webShop, "@not-read", "@eu central", 1); !strings.Contains(plain(text), want) {
+		t.Errorf("no %s in\n%s", want, text)
+	}
+	if len(notes) != 5 {
+		t.Errorf("notes: %q", notes)
+	}
+	calls, err := os.ReadFile(filepath.Join(outside, "calls"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(calls), "--volume "+root+":"+root+" ") || strings.Contains(string(calls), "ANOTHER_SECRET") || strings.Contains(string(calls), "eu central") {
+		t.Errorf("docker is called with\n%s", calls)
+	}
+}
+
+// withoutHelmfile is PATH without the directories that hold helmfile or helm.
+func withoutHelmfile(t *testing.T) string {
+	t.Helper()
+	return strings.Join(slices.DeleteFunc(filepath.SplitList(os.Getenv("PATH")), func(directory string) bool {
+		_, one := os.Stat(filepath.Join(directory, "helmfile"))
+		_, two := os.Stat(filepath.Join(directory, "helm"))
+		return one == nil || two == nil
+	}), ":")
+}

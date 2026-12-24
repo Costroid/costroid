@@ -530,8 +530,8 @@ func TestActionPricesWhatTheManifestsBill(t *testing.T) {
 	}
 }
 
-// TestTheRecipeInstallsCostroidForACommandThatCallsIt holds that a line for a
-// cluster that Flux syncs finds costroid before both sides are rendered, and that
+// TestTheRecipeInstallsCostroidForACommandThatCallsIt holds that a line for
+// Flux or helmfile finds costroid before both sides are rendered, and that
 // the other lines wait for no install.
 func TestTheRecipeInstallsCostroidForACommandThatCallsIt(t *testing.T) {
 	documents, err := parse([]byte(read(t, filepath.Join(recipesDir, kubernetesRecipe))))
@@ -543,7 +543,7 @@ func TestTheRecipeInstallsCostroidForACommandThatCallsIt(t *testing.T) {
 		switch {
 		case scalarField(field(step, "with"), "stage") == "install":
 			installs = n
-			if got, want := scalarField(step, "if"), "contains(env.DEPLOYMENTS, 'costroid infra flux')"; got != want {
+			if got, want := scalarField(step, "if"), "contains(env.DEPLOYMENTS, 'costroid infra ')"; got != want {
 				t.Errorf("costroid is installed if %q, want %q", got, want)
 			}
 		case scalarField(step, "name") == "Render":

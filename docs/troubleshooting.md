@@ -1132,6 +1132,20 @@ The answer travels as `costroid-review.md` in the `costroid-rows` artifact. A re
 | `costroid: note: <object> is left out: <reason>` | `--skip` names the object, or it comes from another repository, from a source that this repository does not hold, or in a form that this command does not read. The comment names it where the change moves it. | None, or render it with a command of your own |
 | `costroid: note: <object> is suspended: Flux deploys no change to it until it is resumed` | It counts like the others. | None |
 
+`costroid infra helmfile` prints the manifests that helmfile deploys, as [`docs/infrastructure.md`](infrastructure.md#a-helmfile) describes. No line below repeats an encrypted value.
+
+| Line | Meaning | Fix |
+| ---- | ------- | --- |
+| `costroid: helmfile is not installed here, and neither is docker to run its image` | Neither is on the machine's `PATH`. The command prints no manifest and exits 125, as it does for each line below that is no note. | Install one of them |
+| `costroid: helmfile failed: <reason>` | The reason repeats what helmfile says, such as that the helmfile names no such environment. | Correct the helmfile, or the flags of the line |
+| `costroid: release <name> could not be rendered: <reason>` | `helm` could not fetch the chart or render it, and the reason repeats what it says. | Correct the release. Where the chart takes a sign-in, leave it out with `--skip <name>` |
+| `costroid: note: <file> is encrypted: no value in it is read` | The command holds no key, and asks for none. | None |
+| `costroid: note: release <name> takes an encrypted value: it is rendered without it` | The value reads `not-read` in the manifests. The rest of the release counts. | None. Where it sets a number of pods or a size, state that in the repository |
+| `costroid: note: release <name> takes a value from <store>, which is not read: it is rendered without it` | The value is a reference to a secret store, such as `vault`. It reads `not-read` in the manifests. | The same |
+| `costroid: note: <variable> is not set, and the helmfile requires it: it is read as not-read` | A template takes it with `requiredEnv`. | None, or set it in front of the command |
+| `costroid: note: chart repository <name> could not be read: a release with a chart of it fails, unless --skip leaves it out` | It takes a sign-in, or the job may not reach its host. | Allow the host, or leave its releases out with `--skip` |
+| `costroid: note: release <name> is left out: --skip names it` | The comment names it where the change moves its chart, its version or its values. | None |
+
 ### Savings from a state
 
 `costroid infra savings` reads a Terraform or OpenTofu state, as [`docs/savings.md`](savings.md) describes. No line below repeats a value of the state.

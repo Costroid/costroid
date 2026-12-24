@@ -18,6 +18,7 @@ import (
 
 	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/focusfile"
+	"github.com/Costroid/costroid/internal/infra/helmfile"
 )
 
 // foundKubernetes is what a repository's files say of the manifests it
@@ -28,8 +29,10 @@ type foundKubernetes struct {
 	left int
 	// hosts are the ones that the charts and their dependencies come from.
 	hosts []string
-	// skipped are the releases of Flux whose chart takes a sign-in.
+	// skipped are the releases of Flux and helmfile whose chart takes a sign-in.
 	skipped []string
+	// helmfile says that a command runs helmfile, which comes in an image.
+	helmfile bool
 	// oidc says that init was asked for a sign-in, and rendering has none.
 	oidc bool
 }
@@ -44,6 +47,8 @@ var (
 	// GitLab, and clusterHost the last host that the job on GitHub reaches.
 	clusterLines = regexp.MustCompile(`(?m)^( +DEPLOYMENTS: \|\n)(?:    .*\n)+`)
 	clusterHost  = regexp.MustCompile(`(?m)^( +)tuf-repo-cdn\.sigstore\.dev:443$`)
+	// clusterImage is the image of the job on GitLab that renders.
+	clusterImage = regexp.MustCompile(`alpine/k8s:\S+`)
 
 	// helmCommand is a line of a workflow that installs a chart or prints it.
 	helmCommand = regexp.MustCompile(`\bhelm\s+(?:upgrade|install|template)\s+([^\n;&|]*)`)
@@ -85,6 +90,7 @@ type chartFile struct {
 func findKubernetes(root string) foundKubernetes {
 	charts, values, overlays, plain := map[string]chartFile{}, map[string][]string{}, map[string][]byte{}, map[string]bool{}
 	applications, fluxed := map[string][]byte{}, map[string][]byte{}
+	var helmfiles []string
 	walkOwn(root, func(file, name string, _ fs.DirEntry) {
 		if text, err := readStart(file); path.Base(name) == "Chart.yaml" && err == nil {
 			var chart chartFile
@@ -105,6 +111,10 @@ func findKubernetes(root string) foundKubernetes {
 	}
 	walkOwn(root, func(file, name string, _ fs.DirEntry) {
 		base := path.Base(name)
+		if (helmfileName.MatchString(base) || path.Base(path.Dir(name)) == "helmfile.d") && wordable(name) && !inChart(name) {
+			helmfiles = append(helmfiles, name)
+			return
+		}
 		if ending := path.Ext(base); ending != ".yaml" && ending != ".yml" || !wordable(name) {
 			return
 		}
@@ -170,6 +180,21 @@ func findKubernetes(root string) foundKubernetes {
 		maps.Copy(stated, flux.charts)
 		found.skipped = flux.skip
 		for _, host := range flux.hosts {
+			found.reach(host)
+		}
+	}
+	run := readHelmfiles(root, helmfiles)
+	for _, d := range run.deployments {
+		found.add(d.name, d.command, "")
+	}
+	if len(run.deployments) > 0 {
+		found.helmfile = true
+		for directory := range charts {
+			stated[directory] = stated[directory] || run.renders(directory)
+		}
+		maps.DeleteFunc(overlays, func(directory string, _ []byte) bool { return run.renders(directory) })
+		found.skipped = append(found.skipped, run.skip...)
+		for _, host := range run.hosts {
 			found.reach(host)
 		}
 	}
@@ -745,7 +770,12 @@ var (
 // registry sends the download to.
 func (f foundKubernetes) reached() []string {
 	var all []string
-	for _, host := range f.hosts {
+	hosts := f.hosts
+	if f.helmfile {
+		from, _, _ := strings.Cut(helmfile.Image, "/")
+		hosts = append([]string{from + ":443"}, hosts...)
+	}
+	for _, host := range hosts {
 		for _, each := range append([]string{host}, sentTo[host]...) {
 			if !slices.Contains(all, each) {
 				all = append(all, each)
@@ -768,7 +798,10 @@ func (f foundKubernetes) lines(host string) []recipeLine {
 		text += indent + d.name + " " + d.command + "\n"
 	}
 	lines := []recipeLine{{clusterLines, strings.ReplaceAll(text, "$", "$$")}}
-	if host == githubHost && len(f.hosts) > 0 {
+	if host == gitlabHost && f.helmfile {
+		lines = append(lines, recipeLine{clusterImage, helmfile.Image})
+	}
+	if host == githubHost && len(f.reached()) > 0 {
 		lines = append(lines, recipeLine{clusterHost, "tuf-repo-cdn.sigstore.dev:443\n            " + strings.Join(f.reached(), "\n            ")})
 	}
 	return lines

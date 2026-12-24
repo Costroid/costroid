@@ -289,8 +289,8 @@ func TestWhatAnOperatorRefusesIsSaid(t *testing.T) {
 		"one beside another":      {Deployment{Custom: []CustomResource{orders, queue}}, []string{"The change also moves Database `shop/orders`." + makes, refuses}},
 		"one beside counted ones": {Deployment{Custom: []CustomResource{queue}, MoreCustom: 2}, []string{"The change also moves 2 of other kinds." + makes, refuses}},
 		"named and counted ones":  {Deployment{Custom: []CustomResource{orders}, MoreCustom: 2}, []string{"The change also moves Database `shop/orders` and 2 more." + makes}},
-		"a part of Flux": {Deployment{Custom: []CustomResource{of("HelmRelease", "billing", ""), of("Kustomization", "apps", "")}}, []string{
-			"The change also moves a part of HelmRelease `shop/billing` and Kustomization `shop/apps` that this check did not read, so what it asks for is not in this count.",
+		"a part of Flux and of helmfile": {Deployment{Custom: []CustomResource{of("HelmRelease", "billing", ""), of("Kustomization", "apps", ""), of("HelmfileRelease", "web", "")}}, []string{
+			"The change also moves a part of HelmRelease `shop/billing`, Kustomization `shop/apps` and HelmfileRelease `shop/web` that this check did not read, so what it asks for is not in this count.",
 		}},
 		"a part of Flux beside another": {Deployment{Custom: []CustomResource{of("ResourceSet", "apps", ""), orders}}, []string{
 			"The change also moves Database `shop/orders`." + makes, "The change also moves a part of ResourceSet `shop/apps` that this check did not read, so what it asks for is not in this count.",

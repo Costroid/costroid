@@ -46,6 +46,7 @@ var infraGroup = cli.Group{
 		{"savings", "name the cheaper settings for what a Terraform state already runs"},
 		{"manifests", "say what a change to Kubernetes manifests asks of the cluster"},
 		{"flux", "print the manifests that Flux deploys from a directory"},
+		{"helmfile", "print the manifests that helmfile deploys"},
 	},
 	Example: []string{"costroid infra estimate --plan plan.json"},
 }
@@ -70,6 +71,7 @@ var infraUsage = cli.Page{
 		"costroid infra manifests --before PATH --after PATH [--project NAME]",
 		"                         [--billed DIR] [--prices DIR] [--out rows.jsonl]",
 		"costroid infra flux [--skip NAME]... DIR",
+		"costroid infra helmfile [--file FILE] [--environment NAME] [--skip NAME]...",
 	},
 	Examples: []string{
 		"costroid infra estimate --plan plan.json",
@@ -81,6 +83,7 @@ var infraUsage = cli.Page{
 		"    costroid infra changed --plans plans.yml --files -",
 		"costroid infra manifests --before before.yaml --after after.yaml",
 		"costroid infra flux clusters/production > production.yaml",
+		"costroid infra helmfile --environment production > production.yaml",
 	},
 	Flags: slices.Concat([]cli.Row{
 		{"--plan FILE", "the plan as terraform show -json or tofu show -json writes it, or the JSON of az deployment group what-if --no-pretty-print for a Bicep file or an ARM template, or of aws cloudformation describe-change-set --include-property-values for a stack, or of pulumi preview --json --show-sames for one of Pulumi's; or a directory of plans, each a project named after its path, as terragrunt run --all --json-out-dir writes it"},
@@ -104,7 +107,9 @@ var infraUsage = cli.Page{
 		{"--before PATH", "with manifests, those of the base commit: a file, or a directory with one file for each deployment, such as production.yaml"},
 		{"--after PATH", "with manifests, those of the change, in the same form"},
 		{"--billed DIR", "with manifests, write what the cloud bills apart from the nodes as a plan for each deployment, which estimate --plan DIR prices"},
-		{"--skip NAME", "with flux, leave out the HelmRelease or the Kustomization of that name, or of namespace/name, such as one whose chart takes a sign-in; may be repeated"},
+		{"--skip NAME", "with flux, leave out the HelmRelease or the Kustomization of that name, or of namespace/name, such as one whose chart takes a sign-in; with helmfile, the release of that name; may be repeated"},
+		{"--file FILE", "with helmfile, the helmfile or the directory of them; the one that helmfile finds in the working directory unless given"},
+		{"--environment NAME", "with helmfile, the environment of the helmfile to print"},
 	}, rowFlagRows),
 	Sections: []cli.Section{
 		{Heading: "estimate", Body: []cli.Block{
@@ -228,6 +233,18 @@ changes a part that was not read, the comment names the object of Flux it
 belongs to. A chart that cannot be fetched fails the command: --skip leaves its
 release out. The output holds no Secret.`),
 		}},
+		{Heading: "helmfile", Body: []cli.Block{
+			cli.Text(`helmfile prints what helmfile deploys to one environment, for manifests to read.
+It runs helmfile template, and helmfile's own image with docker where helmfile
+is not installed. It reaches no cluster and no secret store.
+
+A value that the repository holds encrypted, or as a reference such as
+ref+vault://, is not read. The release renders with not-read in its place, and a
+line on stderr names it. Where a pull request changes such a value, the comment
+names the release. A variable that the helmfile requires and the environment
+does not hold is read as not-read too. A chart that cannot be fetched fails the
+command: --skip leaves its release out. The output holds no Secret.`),
+		}},
 		{Heading: "The usage file", Body: []cli.Block{
 			cli.Text(`The usage file states what a plan cannot: the data a gateway processes, an
 instance's operating system, a volume's I/O requests. Each key under resources
@@ -281,6 +298,8 @@ func infraCommand(ctx context.Context, args []string, std stdio) int {
 		err = infraManifests(ctx, args[1:], time.Now, stdout, stderr)
 	case "flux":
 		err = infraFlux(ctx, args[1:], stdout, stderr)
+	case "helmfile":
+		err = infraHelmfile(ctx, args[1:], stdout, stderr)
 	case "changed":
 		err = infraChanged(args[1:], std.stdin, stdout, stderr)
 	case "savings":

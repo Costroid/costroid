@@ -12,6 +12,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	costroid "github.com/Costroid/costroid"
+	"github.com/Costroid/costroid/internal/infra/helmfile"
 )
 
 const (
@@ -243,6 +244,26 @@ spec:
 			map[string]string{"deploy/shop/release.yaml": "apiVersion: helm.toolkit.fluxcd.io/v2\nkind: HelmRelease\nmetadata: {name: shop}\n", "deploy/db.yaml": "apiVersion: helm.toolkit.fluxcd.io/v2\nkind: HelmRelease\nmetadata: {name: db}\n"},
 			[]string{"deploy costroid infra flux deploy"}, nil,
 		},
+		"the environments of a helmfile": {
+			map[string]string{
+				"helmfile.yaml.gotmpl": "bases: [deploy/environments.yaml]\n---\nrepositories:\n  - {name: charts, url: \"https://charts.example.com\"}\n  - {name: ours, url: \"registry.example.com:5000/charts\", oci: true}\n" +
+					"  - name: closed\n    url: https://closed.example.com\n    password: {{ requiredEnv \"CLOSED\" | quote }}\n" +
+					"releases:\n{{ if eq .Environment.Name \"production\" }}\n  - {name: cache, chart: ours/redis}\n{{- end }}\n  - {name: billing, chart: closed/billing}\n  - {name: shop, chart: ./shop}\n  - name: {{ .Values.x }}\n    chart: ./parts/{{ .Values.x }}\n  - {name: web, chart: ./web}\nhelmfiles: [teams/*/helmfile.yaml]\n",
+				"deploy/environments.yaml": "environments:\n  default: {}\n  staging: {values: [staging.yaml]}\n  production: {values: [production.yaml]}\n",
+				"teams/a/helmfile.yaml":    "releases: [{name: a, chart: charts/a}]\n",
+				"shop/Chart.yaml":          aChart, "parts/db/Chart.yaml": aChart, "web/kustomization.yaml": "resources: [web.yaml]\n", "web/web.yaml": aDeployment,
+			},
+			[]string{"production costroid infra helmfile --skip billing --environment production", "staging costroid infra helmfile --skip billing --environment staging"},
+			[]string{"Charts come from charts.example.com:443 and registry.example.com:5000.", "The charts of billing take a sign-in, which the job does not have, so --skip leaves them out."},
+		},
+		"a helmfile.d beside a chart that it does not deploy": {
+			map[string]string{"helmfile.d/10-web.yaml": "releases: [{name: web, chart: ../web}]\n", "helmfile.d/20-db.yaml.gotmpl": "releases: [{name: db, chart: ../db}]\n", "web/Chart.yaml": aChart, "db/Chart.yaml": aChart, "other/Chart.yaml": aChart},
+			[]string{"app costroid infra helmfile", "other helm template other other"}, nil,
+		},
+		"helmfiles of two teams": {
+			map[string]string{"a/helmfile.yaml": "environments: {live: {}}\nreleases: [{name: web, chart: charts/web}]\n", "b/helmfile-db.yaml": "releases: [{name: db, chart: charts/db}]\n"},
+			[]string{"a-live costroid infra helmfile --file a/helmfile.yaml --environment live", "b costroid infra helmfile --file b/helmfile-db.yaml"}, nil,
+		},
 		"plain manifests beside a chart of a registry": {
 			map[string]string{"deploy/web.yaml": aDeployment, ".github/workflows/deploy.yml": "run: |\n  helm install db oci://registry.example.com:5000/pg\n  helm install cache redis --repo https://charts.example.com\n"},
 			[]string{`deploy find deploy -name '*.y*ml' -not -path '*/.*' -exec awk 'FNR == 1 {print "---"} 1' {} +`, "db helm template db oci://registry.example.com:5000/pg", "cache helm template cache redis --repo https://charts.example.com"},
@@ -271,12 +292,15 @@ spec:
 				}
 				hosts := regexp.MustCompile(`(?m)^            (\S+\.example\.com:\d+)$`).FindAllString(written, -1)
 				if want := host == githubHost && slices.ContainsFunc(c.want, func(line string) bool {
-					return strings.Contains(line, "--skip closed") || strings.Contains(line, ".example.com") || strings.Contains(line, "dependency update")
+					return strings.Contains(line, "--skip closed") || strings.Contains(line, "--skip billing") || strings.Contains(line, ".example.com") || strings.Contains(line, "dependency update")
 				}); want != (len(hosts) == 2) {
 					t.Errorf("the job reaches %q", hosts)
 				}
 				if plan := map[string]*regexp.Regexp{gitlabHost: gitlabPlan, azureHost: azurePlanDefault}[host]; plan != nil && !strings.HasSuffix(plan.FindString(written), ": "+kubernetesPlan) {
 					t.Errorf("the template plans %q", plan.FindString(written))
+				}
+				if runs := strings.Contains(strings.Join(c.want, " "), "infra helmfile"); host != azureHost && runs != strings.Contains(written, map[string]string{githubHost: " ghcr.io:443\n            pkg-containers.githubusercontent.com:443\n", gitlabHost: "COSTROID_PLAN_IMAGE: " + helmfile.Image + "\n"}[host]) {
+					t.Errorf("a command runs helmfile: %t, and the job is\n%s", runs, written)
 				}
 				var document yaml.Node
 				if err := yaml.Unmarshal([]byte(written), &document); err != nil {
@@ -302,6 +326,23 @@ func TestDoctorReadsTheClustersOfFlux(t *testing.T) {
 	}
 	if _, stdout, _ := runDoctor(t, root, ghHost("", "")); lineWith(stdout, "warn: "+initOut[githubHost]+" renders live from clusters/live, which this repository does not hold") == "" {
 		t.Errorf("doctor does not name the cluster that is gone:\n%s", stdout)
+	}
+}
+
+// TestDoctorReadsTheHelmfile names a helmfile that is gone.
+func TestDoctorReadsTheHelmfile(t *testing.T) {
+	root := doctorRepository(t, map[string]string{"deploy/helmfile.yaml": "releases: [{name: web, chart: charts/web}]\n"})
+	if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, githubHost, "--agent", noAgent); code != 0 {
+		t.Fatalf("init exited %d: %s", code, stderr)
+	}
+	if _, stdout, _ := runDoctor(t, root, ghHost("", "")); strings.Contains(stdout, "renders") {
+		t.Errorf("doctor misses a helmfile that is there:\n%s", stdout)
+	}
+	if err := os.RemoveAll(filepath.Join(root, "deploy")); err != nil {
+		t.Fatal(err)
+	}
+	if _, stdout, _ := runDoctor(t, root, ghHost("", "")); lineWith(stdout, "warn: "+initOut[githubHost]+" renders app from deploy/helmfile.yaml, which this repository does not hold") == "" {
+		t.Errorf("doctor does not name the helmfile that is gone:\n%s", stdout)
 	}
 }
 
