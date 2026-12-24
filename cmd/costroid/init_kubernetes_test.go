@@ -273,7 +273,7 @@ func fromApplication(name, file, at, template, values string) string {
 // TestInitAllowsTheHostsARegistrySendsADownloadTo has a chart of each registry
 // that is known to sign a download in on one host or to send it from another.
 func TestInitAllowsTheHostsARegistrySendsADownloadTo(t *testing.T) {
-	const hub = "auth.docker.io:443 production.cloudflare.docker.com:443 production.cloudfront.docker.com:443 docker-images-prod.6aa30f8b08e16409b46e0173d6de2f56.r2.cloudflarestorage.com:443"
+	const hub = "auth.docker.io:443 production.cloudflare.docker.com:443 production.cloudfront.docker.com:443 docker-images-prod.6aa30f8b08e16409b46e0173d6de2f56.r2.cloudflarestorage.com:443 docker-images-prod.s3.dualstack.us-east-1.amazonaws.com:443"
 	for from, want := range map[string]string{
 		"oci://registry-1.docker.io/bitnamicharts": "registry-1.docker.io:443 " + hub,
 		"https://charts.bitnami.com/bitnami":       "charts.bitnami.com:443 registry-1.docker.io:443 " + hub,

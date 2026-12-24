@@ -700,10 +700,13 @@ var (
 	// dockerHub are the hosts that Docker Hub signs a download in at and sends
 	// it to. Docker's list of them is at
 	// https://docs.docker.com/desktop/setup/allow-list/, read 2026-12-24. The one
-	// of CloudFront is where a chart of 2026-12-24 came from.
+	// of CloudFront is where a chart of 2026-12-24 came from. The one of S3 is not
+	// on the list: recorded GitHub Actions run 51516569018 was sent there on the
+	// same day.
 	dockerHub = []string{
 		"auth.docker.io:443", "production.cloudflare.docker.com:443", "production.cloudfront.docker.com:443",
 		"docker-images-prod.6aa30f8b08e16409b46e0173d6de2f56.r2.cloudflarestorage.com:443",
+		"docker-images-prod.s3.dualstack.us-east-1.amazonaws.com:443",
 	}
 	// sentTo are the other hosts that a download from a registry takes.
 	sentTo = map[string][]string{
