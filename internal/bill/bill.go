@@ -84,6 +84,14 @@ func (m Month) Before(count int) Month { return Month{m.start.AddDate(0, -count,
 
 func (m Month) end() time.Time { return m.start.AddDate(0, 1, 0) }
 
+// until is the end of the month, or of its last whole UTC day so far.
+func (m Month) until(now time.Time) time.Time {
+	if today := now.UTC().Truncate(24 * time.Hour); today.Before(m.end()) {
+		return today
+	}
+	return m.end()
+}
+
 // Bill is what a provider answered for one month.
 type Bill struct {
 	Month Month
@@ -155,10 +163,7 @@ type Reader struct {
 
 // Read answers the bill of a month up to its last whole UTC day.
 func (r *Reader) Read(ctx context.Context, month Month, now time.Time) (Bill, error) {
-	until := month.end()
-	if today := now.UTC().Truncate(24 * time.Hour); today.Before(until) {
-		until = today
-	}
+	until := month.until(now)
 	bill := Bill{Month: month}
 	if !until.After(month.start) {
 		return bill, nil

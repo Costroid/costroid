@@ -9,6 +9,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"maps"
 	"net/http"
 	"os"
@@ -38,6 +39,8 @@ const (
 	// maxTeamsFile holds a line for each of some hundred thousand people.
 	maxTeamsFile   = 8 << 20
 	billFolderMode = 0o755
+	// peopleFileMode keeps the list of people to whoever wrote it.
+	peopleFileMode = 0o600
 )
 
 // billWaits are how long a run waits before it asks a provider again.
@@ -56,6 +59,9 @@ type billFlags struct {
 	// teams is the file of who is in which team, or a dash for standard
 	// input, and teamTag the tag that carries the team.
 	teams, teamTag string
+	// people is the file of teams to add whoever it does not name to. Such a
+	// run brings no bill.
+	people string
 }
 
 // billWorld is what a run reads and reaches: the environment, the provider's
@@ -92,11 +98,15 @@ func parseBill(args []string, stdout, stderr io.Writer) (billFlags, error) {
 	set.StringVar(&flags.out, "out", "", "a folder to write the files to, in place of sending them")
 	set.StringVar(&flags.teams, "teams", "", "the file of who is in which team, or - for standard input")
 	set.StringVar(&flags.teamTag, "team-tag", bill.DefaultTeamTag, "the tag that carries the team")
+	set.StringVar(&flags.people, "list-people", "", "the file to add everyone to who has no line in it, in place of bringing a bill")
 	if err := parseFlags(set, args, billHelp, stdout, stderr); err != nil {
 		return billFlags{}, err
 	}
 	if flags.provider == nil || set.NArg() != 0 {
 		return billFlags{}, fmt.Errorf("bill needs a provider before its flags: %s", strings.Join(names, " or "))
+	}
+	if listing, err := flags.checkPeople(set); listing || err != nil {
+		return flags, err
 	}
 	if err := flags.account.Check(); err != nil {
 		return billFlags{}, err
@@ -111,6 +121,32 @@ func parseBill(args []string, stdout, stderr io.Writer) (billFlags, error) {
 		return billFlags{}, fmt.Errorf("--source must be %s, or %s-<name> for a second organization, in lower case", flags.provider.Name, flags.provider.Name)
 	}
 	return flags, nil
+}
+
+// checkPeople reports whether the run lists people, and refuses the flags of a
+// run that brings a bill beside it.
+func (f billFlags) checkPeople(set *flag.FlagSet) (listing bool, err error) {
+	other := ""
+	set.Visit(func(one *flag.Flag) {
+		switch one.Name {
+		case "list-people":
+			listing = true
+		case "q", "quiet":
+		default:
+			other = one.Name
+		}
+	})
+	switch {
+	case !listing:
+		return false, nil
+	case !f.provider.NamesPeople:
+		return true, fmt.Errorf("--list-people is for costroid bill anthropic: %s's costs name no person", f.provider.Title)
+	case f.people == "" || f.people == standardInput:
+		return true, errors.New("--list-people names the file that the list is kept in, such as teams.csv")
+	case other != "":
+		return true, fmt.Errorf("--list-people brings no bill, so it takes no --%s", other)
+	}
+	return true, nil
 }
 
 // checkTeams refuses teams where no answer names a person, and a tag that
@@ -145,7 +181,10 @@ func billThrough(ctx context.Context, args []string, world billWorld, std stdio)
 		// A secret pasted with its line end is the same key.
 		Key: strings.TrimSpace(world.getenv(flags.provider.Variable)),
 	}
-	if flags.out != "" {
+	switch {
+	case flags.people != "":
+		return run.list(ctx)
+	case flags.out != "":
 		return run.write(ctx)
 	}
 	return run.send(ctx)
@@ -205,6 +244,51 @@ func (r *billRun) readTeams() error {
 		cli.Say(r.stderr, "costroid: %d %s in %s %s one person: whoever sees such a team's cost sees what one person cost\n", ones, plural("team", ones), name, has(ones))
 	}
 	return nil
+}
+
+// list adds everyone whom the provider's costs name to a file of teams, and
+// says how many they are and not who. A line that stands is never written
+// again, so every team in the file stays as somebody typed it.
+func (r *billRun) list(ctx context.Context) int {
+	path := r.flags.people
+	if r.reader.Key == "" {
+		r.failed(r.keyMissing())
+		return r.exit()
+	}
+	list := bill.NewList()
+	data, err := os.ReadFile(path)
+	isNew := errors.Is(err, fs.ErrNotExist)
+	if len(data) > 0 {
+		list, err = bill.ReadList(data)
+	}
+	if err != nil && !isNew {
+		r.failed(&bill.Failure{Reason: bill.Refused, Say: fmt.Sprintf("the list in %s could not be read, so nobody was added to it: %v", path, err)})
+		return r.exit()
+	}
+	people := bill.People{}
+	for _, month := range r.months(billMonths) {
+		if err := r.reader.AddPeople(ctx, people, month, r.world.now()); err != nil {
+			r.failed(err)
+			return r.exit()
+		}
+	}
+	lines, added, err := list.Missing(people)
+	if err != nil {
+		r.failed(err)
+		return r.exit()
+	}
+	all, without := list.Count()
+	if all == 0 {
+		cli.Say(r.stderr, "costroid: %s names nobody who cost something, so %s is not written\n", r.flags.provider.Title, path)
+		return 0
+	}
+	if added > 0 {
+		if err := appendTo(path, "the list of people", string(lines), peopleFileMode); err != nil {
+			return cli.Fail(r.stderr, err)
+		}
+	}
+	cli.Say(r.stderr, "costroid: %s: %d added, %d in all, %d with no team\n", path, added, all, without)
+	return 0
 }
 
 // months are the count months up to the running one that the provider still

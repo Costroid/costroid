@@ -236,3 +236,87 @@ func TestAFileOfTeamsIsReadWholeOrRefusedWithoutACellOfIt(t *testing.T) {
 		}
 	}
 }
+
+func TestWhoeverTheListLacksIsAddedAndNoLineOfItChanges(t *testing.T) {
+	people := People{
+		"u1": {"u1", "Ada", "Ada@example.com"}, "u2": {"u2", "Bo", "bo@example.com"},
+		// One person under two ids has one address, and one has none.
+		"u3": {"u3", "Bo", "BO@example.com"}, "u4": {"u4", "Cem", ""},
+	}
+	for name, test := range map[string]struct {
+		held, want   string
+		all, without int
+	}{
+		"a new file":           {"", "address,team\nAda@example.com,\nbo@example.com,\nu4,\n", 3, 3},
+		"headings alone":       {"address,team\n", "Ada@example.com,\nbo@example.com,\nu4,\n", 3, 3},
+		"a team stands":        {"address,team\nada@example.com, Web\nleft@example.com,Data\n", "bo@example.com,\nu4,\n", 4, 2},
+		"a spreadsheet's file": {"\ufeffteam;address\r\nWeb;ada@example.com\r\n;bo@example.com", "\r\n;u4\r\n", 3, 2},
+		"everyone stands":      {"address,team\nada@example.com,Web\nbo@example.com,Web\nU4,", "", 3, 1},
+	} {
+		list, err := NewList(), error(nil)
+		if test.held != "" {
+			list, err = ReadList([]byte(test.held))
+		}
+		if err != nil {
+			t.Errorf("%s: %v", name, err)
+			continue
+		}
+		before, _ := list.Count()
+		lines, added, err := list.Missing(people)
+		// Two ids can stand for one line, which either of them may write.
+		if err != nil || !strings.EqualFold(string(lines), test.want) {
+			t.Errorf("%s: error %v and the lines %q, want %q", name, err, lines, test.want)
+		}
+		if all, without := list.Count(); all != test.all || without != test.without || added != all-before {
+			t.Errorf("%s: %d added, %d in all, %d with no team, want %d in all and %d", name, added, all, without, test.all, test.without)
+		}
+		again, err := ReadList([]byte(test.held + string(lines)))
+		if err != nil {
+			t.Errorf("%s: the longer file cannot be read: %v", name, err)
+			continue
+		}
+		if lines, added, err := again.Missing(people); err != nil || added != 0 || len(lines) != 0 {
+			t.Errorf("%s: a second run adds %d and %q, error %v", name, added, lines, err)
+		}
+	}
+	if _, _, err := NewList().Missing(People{"a\nb": {id: "a\nb"}}); reasonOf(err) != AnswerNotRead {
+		t.Errorf("a name of two lines is taken: %v", err)
+	}
+}
+
+func TestPeopleAreAskedForByTheMonthAndReadToTheLastPage(t *testing.T) {
+	row := func(actor string) string {
+		return `{"starting_at":"2027-01-01T00:00:00Z","ending_at":"2027-01-13T00:00:00Z","group":{"actor":` + actor + `},"cost":{"amount":"1","list_amount":"1","currency":"USD"}}`
+	}
+	const stamp = "2027-01-13T04:00:00Z"
+	first := strings.Replace(analyticsBody(stamp, row(actor("u1", "Ada", "ada@example.com")), row("null")), `"has_more":false,"next_page":null`, `"has_more":true,"next_page":"p2"`, 1)
+	client := &answers{bodies: map[string][]string{anthropicCostPath: {
+		first,
+		analyticsBody(stamp, row(`{"type":"service_account_actor","service_account_id":"svac_1","name":"Robot"}`), row(actor("", "", "bo@example.com"))),
+	}}}
+	people := People{}
+	now := at(t, "2027-01-13T06:00:00Z")
+	if err := reader(anthropic, client).AddPeople(t.Context(), people, MonthOf(now), now); err != nil {
+		t.Fatal(err)
+	}
+	if len(people) != 2 || people["u1"].address != "ada@example.com" || people["bo@example.com"].id == "" {
+		t.Errorf("the people are %v", people)
+	}
+	if len(client.asked) != 2 {
+		t.Fatalf("%d questions, want 2", len(client.asked))
+	}
+	asked := client.asked[0].URL.Query()
+	if got := asked["group_by[]"]; !slices.Equal(got, []string{"actor"}) || asked.Has("time_bucket_width") || asked.Get("ending_at") != "2027-01-13T00:00:00Z" {
+		t.Errorf("the question is %v", asked)
+	}
+
+	client = &answers{bodies: map[string][]string{anthropicCostPath: {analyticsBody(stamp, `{"group":{}}`)}}}
+	if err := reader(anthropic, client).AddPeople(t.Context(), people, MonthOf(now), now); reasonOf(err) != AnswerNotRead {
+		t.Errorf("an answer that names no actor is taken: %v", err)
+	}
+	client = &answers{}
+	first1 := at(t, "2027-01-01T06:00:00Z")
+	if err := reader(anthropic, client).AddPeople(t.Context(), people, MonthOf(first1), first1); err != nil || len(client.asked) != 0 {
+		t.Errorf("a month with no whole day is asked for %d times: %v", len(client.asked), err)
+	}
+}

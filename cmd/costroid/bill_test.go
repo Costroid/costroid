@@ -117,6 +117,8 @@ type billedOrganization struct {
 	teams string
 	// wanted counts the questions that asked for people.
 	wanted int
+	// people are who cost something, one person where it is nil.
+	people []string
 }
 
 func (o *billedOrganization) Do(request *http.Request) (*http.Response, error) {
@@ -134,10 +136,24 @@ func (o *billedOrganization) Do(request *http.Request) (*http.Response, error) {
 		if err != nil {
 			return nil, err
 		}
+		groups := request.URL.Query()["group_by[]"]
+		if slices.Equal(groups, []string{"actor"}) {
+			o.wanted++
+			actors := o.people
+			if actors == nil {
+				actors = []string{"ada.byron@example.com"}
+			}
+			var rows []string
+			for _, address := range actors {
+				rows = append(rows, fmt.Sprintf(`{"group":{"actor":{"type":"user_actor","user_id":"id-%[1]s","name":"Ada","email_address":%[1]q}},"cost":{}}`, address))
+			}
+			body = strings.Replace(body, `[]`, `[`+strings.Join(rows, ",")+`]`, 1)
+			return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body))}, nil
+		}
 		// Its second answer names the product and, where people are asked for,
 		// the one person who ran everything.
 		by := `"service_tier":null,"speed":null`
-		if groups := request.URL.Query()["group_by[]"]; slices.Contains(groups, "product") {
+		if slices.Contains(groups, "product") {
 			by = `"product":"claude_code","actor":null`
 			if slices.Contains(groups, "actor") {
 				o.wanted++
@@ -329,6 +345,74 @@ func TestABillIsNotBroughtWithoutTheTeamsItWasAskedFor(t *testing.T) {
 	}
 }
 
+func TestTheListKeepsTheTeamsItHasAndAddsWhoIsNew(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "teams.csv")
+	stub := newProviderBillPlatform(t)
+	organization := &billedOrganization{}
+	list := func(want int, says string, quiet ...string) {
+		t.Helper()
+		var stdout, stderr bytes.Buffer
+		now, _ := time.Parse(time.RFC3339, billRunNow)
+		code := billThrough(t.Context(), append([]string{"anthropic", "--list-people", path}, quiet...), billWorld{
+			getenv: func(name string) string {
+				return map[string]string{anthropicKeyVariable: sentinelKey, platformVariable: stub.server.URL, platformTokenVariable: testIntegrationToken}[name]
+			},
+			client: organization, waits: []time.Duration{0}, now: func() time.Time { return now }, platform: stub.server.Client(), pace: testPace,
+		}, stdio{stdin: strings.NewReader(""), stdout: &stdout, stderr: &stderr})
+		said := stdout.String() + stderr.String()
+		if code != want || !strings.Contains(said, says) || strings.Contains(said, "example.com") {
+			t.Errorf("exit %d, want %d and %q with nobody named: %s", code, want, says, said)
+		}
+	}
+	holds := func(want string) {
+		t.Helper()
+		if data, _ := os.ReadFile(path); string(data) != want {
+			t.Errorf("the file holds %q, want %q", data, want)
+		}
+	}
+
+	organization.people = []string{}
+	list(0, "Anthropic names nobody who cost something, so "+path+" is not written")
+	if _, err := os.Stat(path); err == nil {
+		t.Error("a list of nobody was written")
+	}
+	organization.people = nil
+	list(0, path+": 1 added, 1 in all, 1 with no team")
+	holds("address,team\nada.byron@example.com,\n")
+	list(0, "", "-q")
+	if info, err := os.Stat(path); err != nil || info.Mode().Perm()&0o077 != 0 {
+		t.Errorf("others may read the list: %v %v", info.Mode(), err)
+	}
+
+	const typed = "address,team\nada.byron@example.com,\"Web, and more\"\nleft@example.com,Data"
+	if err := os.WriteFile(path, []byte(typed), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	organization.people = []string{"new@example.com", "ADA.Byron@example.com"}
+	list(0, path+": 1 added, 3 in all, 1 with no team")
+	const kept = typed + "\nnew@example.com,\n"
+	holds(kept)
+	list(0, path+": 0 added, 3 in all, 1 with no team")
+	holds(kept)
+
+	organization.status = http.StatusUnauthorized
+	list(1, "Anthropic refused the key")
+	holds(kept)
+	const broken = "address,team\n,Web\n"
+	if err := os.WriteFile(path, []byte(broken), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	asked := organization.asked
+	list(1, "the list in "+path+" could not be read, so nobody was added to it: line 2 has a team and no address")
+	holds(broken)
+	if organization.asked != asked {
+		t.Error("Anthropic was asked for a list that cannot be written")
+	}
+	if len(stub.seen) != 0 {
+		t.Errorf("Costroid Platform was asked %d times by a run that lists people", len(stub.seen))
+	}
+}
+
 func TestATokenThatEndedIsSaidBeforeTheProviderIsAsked(t *testing.T) {
 	for name, test := range map[string]struct {
 		refuse turn
@@ -406,6 +490,10 @@ func TestBillRefusesACommandLineThatIsWrong(t *testing.T) {
 		append([]string{"anthropic", "--source", "anthropic-Research"}, account...),
 		append([]string{"anthropic", "again"}, account...),
 		append([]string{"openai", "--teams", "teams.csv"}, account...),
+		{"openai", "--list-people", "teams.csv"},
+		{"anthropic", "--list-people", ""},
+		{"anthropic", "--list-people", "-"},
+		append([]string{"anthropic", "--list-people", "teams.csv"}, account...),
 		append([]string{"anthropic", "--teams", ""}, account...),
 		append([]string{"anthropic", "--team-tag", "squad"}, account...),
 		append([]string{"anthropic", "--teams", "teams.csv", "--team-tag", "anthropic/product"}, account...),

@@ -59,43 +59,22 @@ type share struct {
 // shares are the second answer: its rows by group, and the people it names.
 type shares struct {
 	rows   map[sharedKey][]share
-	people map[string]person
+	people People
 }
 
 type analyticsShare struct {
 	StartingAt time.Time `json:"starting_at"`
 	EndingAt   time.Time `json:"ending_at"`
 	Group      struct {
-		Workspace stated[string] `json:"workspace_id"`
-		APIKey    stated[string] `json:"api_key_id"`
-		Model     stated[string] `json:"model"`
-		Product   stated[string] `json:"product"`
-		CostType  stated[string] `json:"cost_type"`
-		TokenType stated[string] `json:"token_type"`
-		Actor     stated[struct {
-			Type    stated[string] `json:"type"`
-			ID      stated[string] `json:"user_id"`
-			Name    stated[string] `json:"name"`
-			Address stated[string] `json:"email_address"`
-		}] `json:"actor"`
+		Workspace stated[string]         `json:"workspace_id"`
+		APIKey    stated[string]         `json:"api_key_id"`
+		Model     stated[string]         `json:"model"`
+		Product   stated[string]         `json:"product"`
+		CostType  stated[string]         `json:"cost_type"`
+		TokenType stated[string]         `json:"token_type"`
+		Actor     stated[analyticsActor] `json:"actor"`
 	} `json:"group"`
 	Cost analyticsAmount `json:"cost"`
-}
-
-// person is who ran up a share, or nobody.
-func (s analyticsShare) person() person {
-	actor := s.Group.Actor.value
-	if actor == nil || actor.Type.or("") != personActor {
-		return person{}
-	}
-	who := person{trimmed(actor.ID.or("")), trimmed(actor.Name.or("")), trimmed(actor.Address.or(""))}
-	if who.id == "" {
-		who.id = who.address
-	}
-	if who.id == "" {
-		who.id = who.name
-	}
-	return who
 }
 
 // shares asks the second question. Its stamp is not held against the first
@@ -105,7 +84,7 @@ func (r *Reader) shares(ctx context.Context, span analyticsSpan) (shares, error)
 	if r.Teams != nil {
 		dimensions = append(slices.Clip(dimensions), personDimension)
 	}
-	of := shares{map[sharedKey][]share{}, map[string]person{}}
+	of := shares{map[sharedKey][]share{}, People{}}
 	_, err := analytics(ctx, r, adminapi.AnthropicCost, span.query(dimensions, "cost_type", "token_type"), func(row analyticsShare) error {
 		group := row.Group
 		billed, list, stated := row.Cost.units()
@@ -113,7 +92,7 @@ func (r *Reader) shares(ctx context.Context, span analyticsSpan) (shares, error)
 			return notRead("Anthropic's cost answer by product holds a row this release does not read")
 		}
 		key := sharedKey{row.StartingAt.UTC(), group.Workspace.or(""), group.APIKey.or(""), group.Model.or(""), group.CostType.or(""), group.TokenType.or(""), row.Cost.Currency.or("")}
-		who := row.person()
+		who := group.Actor.value.person()
 		if who.id != "" {
 			of.people[who.id] = who
 		}
@@ -191,7 +170,7 @@ type part struct {
 }
 
 // divided gives each charge of a group the parts of the shares.
-func (r *Reader) divided(group []keyedCharge, of []share, people map[string]person) []charge {
+func (r *Reader) divided(group []keyedCharge, of []share, people People) []charge {
 	places := placesOf(group, of)
 	parts := r.parts(of, people, places)
 	billed, list := make([]*big.Int, len(parts)), make([]*big.Int, len(parts))
@@ -235,7 +214,7 @@ func (r *Reader) divided(group []keyedCharge, of []share, people map[string]pers
 }
 
 // parts are the shares of one team and one product added up, in one order.
-func (r *Reader) parts(of []share, people map[string]person, places int) []part {
+func (r *Reader) parts(of []share, people People, places int) []part {
 	held := map[string]*part{}
 	for _, share := range of {
 		team := ""

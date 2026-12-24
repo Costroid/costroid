@@ -767,6 +767,7 @@ month as one FOCUS 1.5 file and sends it to Costroid Platform.`,
 		"costroid bill anthropic --account-id ID --account-name NAME",
 		"                        [--teams FILE [--team-tag TAG]]",
 		"                        [--source NAME] [--out DIR]",
+		"costroid bill anthropic --list-people FILE",
 		"costroid bill openai --account-id ID --account-name NAME",
 		"                     [--source NAME] [--out DIR]",
 	},
@@ -774,6 +775,7 @@ month as one FOCUS 1.5 file and sends it to Costroid Platform.`,
 		"costroid bill anthropic --account-id 1f0c --account-name \"Example Inc\"",
 		"costroid bill anthropic --account-id 1f0c --account-name \"Example Inc\" \\",
 		"    --teams teams.csv",
+		"costroid bill anthropic --list-people teams.csv",
 		"costroid bill openai --account-id org-example --account-name \"Example Inc\" \\",
 		"    --out bills",
 	},
@@ -784,6 +786,7 @@ month as one FOCUS 1.5 file and sends it to Costroid Platform.`,
 		{"--teams FILE", "the file of who is in which team, or - for standard input: Anthropic's rows then carry the team"},
 		{"--team-tag TAG", "the tag that carries the team, as your cloud bills name it: team unless given"},
 		{"--out DIR", "write the files to this folder, and send nothing"},
+		{"--list-people FILE", "add everyone who cost something to this file of teams, keep the lines it has, and bring no bill"},
 	},
 	Sections: []cli.Section{
 		{Heading: "Teams", Body: []cli.Block{cli.Text(`Anthropic's rows carry the product, such as claude_code, in the tag
@@ -792,7 +795,12 @@ and each row carries the team of whoever ran it. The file is a CSV file with
 the columns address and team. No name and no address is written, sent or
 printed: they are read to find the team. A file that cannot be read ends the
 run, because a bill without the teams would take the place of the one with
-them.`)}},
+them.
+
+--list-people writes that file for you. It asks who cost something in the last
+twelve months and adds a line for each person the file does not name, with no
+team. No line that stands is changed, so run it again when somebody joins. It
+needs the admin key alone, and the file stays on the machine you run it on.`)}},
 		{Heading: "Where it runs", Body: []cli.Block{cli.Text(`Run it once a day where the admin key is kept, never in a job that a pull
 request starts. The key goes to the provider alone. It is in no file, in no
 line this command prints and in no request to Costroid Platform.`)}},

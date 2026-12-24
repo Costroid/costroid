@@ -1102,7 +1102,7 @@ func writeOutputs(path string, input comment.Input) error {
 	for _, output := range outputs {
 		lines.WriteString(output.Name + "=" + output.Value + "\n")
 	}
-	return appendTo(path, "step outputs", lines.String())
+	return appendTo(path, "step outputs", lines.String(), 0o644)
 }
 
 func writeSummary(path string, input comment.Input) error {
@@ -1110,11 +1110,12 @@ func writeSummary(path string, input comment.Input) error {
 	if err != nil {
 		return fmt.Errorf("job summary: %w", err)
 	}
-	return appendTo(path, "job summary", summary)
+	return appendTo(path, "job summary", summary, 0o644)
 }
 
-func appendTo(path, what, text string) error {
-	file, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY|os.O_CREATE, 0o644)
+// appendTo writes text after what a file holds. A file it makes has the mode.
+func appendTo(path, what, text string, mode os.FileMode) error {
+	file, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY|os.O_CREATE, mode)
 	if err != nil {
 		return fmt.Errorf("%s: %w", what, err)
 	}

@@ -86,7 +86,13 @@ The image runs as a CronJob on Kubernetes in the same way, with the file's three
 
 ## Split Anthropic's bill by team
 
-Every row of Anthropic's bill carries the product it is of in the tag `anthropic/product`: `claude_code`, `messages_api` and Anthropic's other words. The team is yours to say. Write a CSV file with a line for each person:
+Every row of Anthropic's bill carries the product it is of in the tag `anthropic/product`: `claude_code`, `messages_api` and Anthropic's other words. The team is yours to say, in a CSV file with a line for each person. The command writes everyone's address for you. Run it on your own machine, with the admin key in `ANTHROPIC_ADMIN_KEY`:
+
+```sh
+costroid bill anthropic --list-people teams.csv
+```
+
+It asks who cost something in the last twelve months and sends nothing. Then write each person's team after the comma:
 
 ```csv
 address,team
@@ -94,7 +100,7 @@ ada@example.com,Payments
 bo@example.com,Search
 ```
 
-Then name it in the command:
+Name the file in the command that brings the bill:
 
 ```sh
 costroid bill anthropic --account-id ORGANIZATION_ID --account-name "Example Inc" --teams teams.csv
@@ -109,15 +115,17 @@ The command now also asks Anthropic what each person cost, and each row carries 
 - **Some rows can have no tag at all.** Anthropic answers the two questions one after the other. Where its figures changed in between, the row stays whole and the next run asks again.
 - Where your company pays for Claude Enterprise by seat, Anthropic's report holds only the use beyond the seats. The price of the seats is not in it.
 
-An address is matched whatever its case. Whoever Anthropic states without an address stands in the file by the id. A semicolon between the columns is read too, as a spreadsheet writes it in much of Europe. **Save this list** on Costroid Platform's Uploads page writes the file with everyone who cost something.
+An address is matched whatever its case. Whoever Anthropic states without an address stands in the file by the id. A semicolon between the columns is read too, as a spreadsheet writes it in much of Europe. **Save this list** on Costroid Platform's Uploads page writes the same file.
 
 A file that cannot be read ends the run, and the bill that Costroid Platform holds stays. A bill without the teams would take its place.
+
+**When somebody joins,** the log of the next run says how many people have no team, and does not say who. Run `--list-people` on the same file again. It adds the new people after the last line and changes no line that stands. Write their teams, and give the job the new file. Do not run it in a workflow: whoever can read the job's files would read the addresses.
 
 Each run writes the teams of the file on this month and the one before. Someone who changes teams takes the cost of both months along.
 
 Where the file goes:
 
-- **GitHub.** Add its text as the secret `COSTROID_BILLS_TEAMS` to the environment `costroid-bills`. The recipe hands it to the command. A secret holds up to 48 KB ([Secrets reference](https://docs.github.com/en/actions/reference/security/secrets), read 2026-12-24), which is about a thousand people.
+- **GitHub.** Add its text as the secret `COSTROID_BILLS_TEAMS` to the environment `costroid-bills`, on the page or with `gh secret set COSTROID_BILLS_TEAMS --env costroid-bills < teams.csv`. The recipe hands it to the command. A secret holds up to 48 KB ([Secrets reference](https://docs.github.com/en/actions/reference/security/secrets), read 2026-12-24), which is about a thousand people.
 - **GitLab.** Add the variable `COSTROID_BILLS_TEAMS` with the type **File**. Tick **Protect variable** and enter `costroid-bills` under **Environments**. GitLab masks no value of several lines, and the job prints none of it. A value typed on the page holds up to 10,000 characters ([CI/CD variables](https://docs.gitlab.com/ci/variables/), read 2026-12-24).
 - **Azure DevOps.** Upload it under **Pipelines**, **Library**, **Secure files** as `teams.csv`. Under **Approvals and checks** add the same **Branch control** as on the variable group. Then put this step before **Bring the bill**, and add `--teams "$(teams.secureFilePath)"` to the command ([Secure files](https://learn.microsoft.com/en-us/azure/devops/pipelines/library/secure-files?view=azure-devops), read 2026-12-24):
 
