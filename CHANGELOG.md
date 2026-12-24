@@ -2,6 +2,19 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.62 (2026-12-24)
+
+### What is new
+
+- **`costroid bill` brings the bill of Anthropic or OpenAI to Costroid Platform every day.** It asks the provider for what the organization spent, writes each month as one FOCUS 1.5 file and sends it. The first run brings up to 12 months, and later runs this month and the one before. `--out` writes the files to a folder and sends nothing. [The guide](docs/bill.md) says how to run it. This needs a Costroid Platform that takes `integration/v0.20`.
+- [`recipes/github-bills.yml`](recipes/github-bills.yml) runs it on GitHub once a day, and the container image runs it from any scheduler. The provider answers an admin key alone, which can do more than read costs. So the job stands in an environment that only the default branch can use, and the key is sent to the provider's own host and nowhere else.
+- `costroid lint-recipes` refuses a job that runs `costroid bill` where the code of a pull request could take the admin key.
+- The list that `costroid` prints without a command has `bill` under `To a platform or a provider`, and `reconcile` under `For a ledger of your own`.
+
+### How we checked it
+
+- The command ran for seven days of a moved clock against stand-ins of both providers and a real Costroid Platform server. The ledger held each bill to the cent. A refused key and a day with no run showed there the same day. No real provider has been asked.
+
 ## 1.0.0-alpha.61 (2026-12-24)
 
 ### Before you move the pin
