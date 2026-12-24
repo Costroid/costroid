@@ -104,9 +104,9 @@ An object is [`costroid.result/0.31`](https://github.com/Costroid/costroid-schem
 
 An object is [`costroid.result/0.32`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.32), whatever else it holds, when it states **`no_price` of `left_out`**: the parts of the plan that no price matched, whether the pull request changes them or not. No figure holds them, and [a budget on the month](infrastructure.md#a-budget-where-something-has-no-price) was held without them.
 
-- `parts` counts them, and `resources` those that are a whole resource. Do not ask for a usage value for one of these: only an entry of `left_out.parts` waits for one.
+- `parts` counts them, and `resources` those that are a whole resource. Most have no price whatever the usage file says. Where `left_out.parts` names the same resource, state the values it waits for there.
 - `had_price` counts those that had a price before the change. The month is then lower by a cost that has not ended, so do not read the difference as a saving.
-- `named` holds the first five, those with `had_price` first. The job's log names every one, and says why it has no price.
+- `named` holds the first five, those with `had_price` first. An entry with a `usage_key` has a price that depends on that key, such as `instance_type`: state it in the usage file, and the next estimate can price the part. The job's log names every one, and says why it has no price.
 - `parts` of `0` says that each resource the figure leaves out is charged for a use that nobody stated, so none lacks a price.
 
 ```json

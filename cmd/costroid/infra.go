@@ -856,7 +856,7 @@ func partsWithNoPrice(r *estimate.Result, project string) []focusfile.NoPricePar
 	for _, resource := range r.Sorted() {
 		for _, of := range resource.NoPrice {
 			parts = append(parts, focusfile.NoPricePart{
-				UnpricedPart: focusfile.UnpricedPart{Project: project, Resource: estimate.RowAddress(resource.Address), Part: of.Part}, HadPrice: of.HadPrice,
+				UnpricedPart: focusfile.UnpricedPart{Project: project, Resource: estimate.RowAddress(resource.Address), Part: of.Part}, HadPrice: of.HadPrice, Key: of.Key,
 			})
 		}
 	}

@@ -22,7 +22,7 @@ var resultV032SchemaPath = filepath.Join("testdata", "result-v0.32.schema.json")
 // Costroid/costroid-schemas:
 //
 //	git show main:result/v0.32/result.schema.json | sha256sum
-const resultV032SchemaSHA256 = "81cb07fd860ea6eaaba7a01e47365f64e8ad6eaf3ae43d25ff92e7c96140165b"
+const resultV032SchemaSHA256 = "e2ee549d66f29dbf725d0a9eb2b9aa25bcc4268fb7df37136ff43c8cd74f07a8"
 
 // TestResultV032SchemaCopyMatchesItsDigest holds the copied result/v0.32 schema
 // to the published file byte for byte, and the keys of what the estimates leave
@@ -46,7 +46,7 @@ func TestResultV032SchemaCopyMatchesItsDigest(t *testing.T) {
 	if !strings.HasSuffix(document.ID, "/result/v0.32/result.schema.json") || !strings.Contains(string(document.Properties["schema"]), `"`+schemaV032+`"`) {
 		t.Errorf("the copied schema is %s, naming %s; Block emits %q", document.ID, document.Properties["schema"], schemaV032)
 	}
-	named := append(jsonKeys(reflect.TypeFor[focusfile.UnpricedPart]()), "had_price")
+	named := append(jsonKeys(reflect.TypeFor[focusfile.UnpricedPart]()), "had_price", "usage_key")
 	slices.Sort(named)
 	for name, c := range map[string]struct {
 		code   []string
@@ -93,10 +93,11 @@ func TestWhatHasNoPriceIsWrittenAsV032(t *testing.T) {
 		input Input
 		want  string
 	}{
-		"some had one": {withoutPrices(t, lost.NoPrice...), `"no_price":{"parts":5,"resources":3,"had_price":2,"named":[{"resource":"aws_db_instance.orders","had_price":true},{"resource":"aws_msk_cluster.events","had_price":true},{"resource":"azurerm_frontdoor.edge"},{"resource":"aws_lb.api","part":"capacity units"},{"resource":"aws_instance.a","part":"root volume"}]}`},
-		"a part alone": {withoutPrices(t, lost.NoPrice[3]), `"no_price":{"parts":1,"named":[{"resource":"aws_lb.api","part":"capacity units"}]}`},
-		"no room":      {noRoom, `"left_out":{"no_price":{"parts":7,"resources":3,"had_price":2}}`},
-		"all wait":     {withoutPrices(t), `"left_out":{"no_price":{"parts":0}}`},
+		"some had one":  {withoutPrices(t, lost.NoPrice...), `"no_price":{"parts":5,"resources":3,"had_price":2,"named":[{"resource":"aws_db_instance.orders","had_price":true},{"resource":"aws_msk_cluster.events","had_price":true},{"resource":"azurerm_frontdoor.edge"},{"resource":"aws_lb.api","part":"capacity units"},{"resource":"aws_instance.a","part":"root volume"}]}`},
+		"a part alone":  {withoutPrices(t, lost.NoPrice[3]), `"no_price":{"parts":1,"named":[{"resource":"aws_lb.api","part":"capacity units"}]}`},
+		"a key decides": {withoutPrices(t, focusfile.NoPricePart{UnpricedPart: focusfile.UnpricedPart{Resource: "aws_autoscaling_group.workers"}, Key: "instance_type"}), `"no_price":{"parts":1,"resources":1,"named":[{"resource":"aws_autoscaling_group.workers","usage_key":"instance_type"}]}`},
+		"no room":       {noRoom, `"left_out":{"no_price":{"parts":7,"resources":3,"had_price":2}}`},
+		"all wait":      {withoutPrices(t), `"left_out":{"no_price":{"parts":0}}`},
 	} {
 		for copied, object := range copies(t, c.input) {
 			if err := resultSchemaErrors(compileSchemaFile(t, resultV032SchemaPath), object); err != nil {
@@ -182,6 +183,7 @@ func TestAReportTakesNoPartWithNoPriceThatACountDenies(t *testing.T) {
 		"more names than parts":     {Parts: 2, Resources: 2, HadPrice: 2, Named: named},
 		"more names had one":        {Parts: 3, Resources: 3, HadPrice: 1, Named: named},
 		"more resources named":      {Parts: 3, Resources: 2, HadPrice: 2, Named: named},
+		"a key with a line end":     {Parts: 1, Resources: 1, Named: []focusfile.NoPricePart{{UnpricedPart: focusfile.UnpricedPart{Resource: "aws_lb.api"}, Key: "instance\ntype"}}},
 	} {
 		if (&BlockLeftOut{NoPrice: &left}).check() == nil {
 			t.Errorf("%s: a report takes it from a check run", name)

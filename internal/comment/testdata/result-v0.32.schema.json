@@ -5654,6 +5654,11 @@
         "had_price": {
           "description": "Whether it had a price before the change. Absent where it had none, or was not there.",
           "const": true
+        },
+        "usage_key": {
+          "description": "The key of the usage file that nobody stated and that decides its price, as instance_type. Stating it can give the part a price. Of a whole resource it is the first such key. Absent where the price depends on no key.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._/-]{0,63}$"
         }
       },
       "required": [

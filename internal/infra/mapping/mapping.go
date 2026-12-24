@@ -2695,6 +2695,9 @@ type Part struct {
 	// NotSet, when set, is the usage key whose value no one gave: the part
 	// has no quantity and is left out of the total.
 	NotSet string
+	// PickedBy is, of an unsupported part, the usage key that no one gave and
+	// that decides its price.
+	PickedBy string
 	// Unsupported, when set, says why the part cannot be priced.
 	Unsupported string
 	// Undecided says the reason is a value that only the apply tells, which
@@ -4039,6 +4042,7 @@ func (e *evaluation) finish(part *Part) {
 func (e *evaluation) unpicked(part *Part) {
 	if e.failed == "" && e.notSet != "" {
 		e.failed = e.notSet + " is not set in the usage file, and the price depends on it"
+		part.PickedBy = e.notSet
 	}
 	e.finish(part)
 }

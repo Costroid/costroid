@@ -171,6 +171,9 @@ type NoPrice struct {
 	Part string
 	// HadPrice says that the part had a price before the change.
 	HadPrice bool
+	// Key is the usage key that no one gave and that decides its price, the first
+	// one of a whole resource. It is empty where no key does.
+	Key string
 }
 
 // lackPrices finds the parts that a month after the change has and that no
@@ -182,7 +185,11 @@ func (r *Resource) lackPrices() {
 	}
 	if r.Unsupported != "" {
 		if had := len(r.Before) > 0; had || !r.waits() {
-			r.NoPrice = []NoPrice{{HadPrice: had}}
+			whole := NoPrice{HadPrice: had}
+			for _, left := range r.LeftOut {
+				whole.Key = cmp.Or(whole.Key, left.PickedBy)
+			}
+			r.NoPrice = []NoPrice{whole}
 		}
 		return
 	}
@@ -192,7 +199,7 @@ func (r *Resource) lackPrices() {
 		}
 		names := left.names()
 		had := slices.ContainsFunc(r.Before, func(part Priced) bool { return slices.Contains(names, part.Component) })
-		of := NoPrice{Part: partsInWords(names), HadPrice: had}
+		of := NoPrice{Part: partsInWords(names), HadPrice: had, Key: left.PickedBy}
 		if (had || !left.ByUse) && !slices.Contains(r.NoPrice, of) {
 			r.NoPrice = append(r.NoPrice, of)
 		}
@@ -404,6 +411,9 @@ type LeftOut struct {
 	// Missing, for a part whose quantity no one gave, is the usage key that
 	// would give it and the part's unit price.
 	Missing *Missing
+	// PickedBy is the usage key that no one gave and that decides the part's
+	// price, empty where no key does.
+	PickedBy string
 	// ByUse says the part is charged for its use, which the plan does not
 	// state, so a resource the change adds has it as a matter of course.
 	ByUse bool
@@ -1320,7 +1330,7 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 		return Priced{}, &LeftOut{Component: part.Component, Reason: reason}
 	}
 	if part.Unsupported != "" {
-		return leave(part.Unsupported)
+		return Priced{}, &LeftOut{Component: part.Component, Reason: part.Unsupported, PickedBy: part.PickedBy}
 	}
 	query, why := queryOf(o, provider, location, part)
 	if why != "" {

@@ -288,17 +288,17 @@ func TestTheMonthNamesWhatHasNoPrice(t *testing.T) {
 		want map[string][]NoPrice
 	}{
 		"every part has a price":                      {string(changedPlan(t)), nil},
-		"a price before the change and none after it": {lost, map[string][]NoPrice{"aws_instance.app": {{"compute", true}}}},
+		"a price before the change and none after it": {lost, map[string][]NoPrice{"aws_instance.app": {{Part: "compute", HadPrice: true}}}},
 		"a price after the change alone": {
 			string(changedPlan(t, `"instance_type":"m7i.large"`, `"instance_type":"m7zz.large"`)), nil,
 		},
 		"no price before the change and none after it": {
 			string(changedPlan(t, `"instance_type":"m7i.large"`, `"instance_type":"m7zz.large"`, `"instance_type":"c7i.large"`, `"instance_type":"c7zz.large"`)),
-			map[string][]NoPrice{"aws_instance.app": {{"compute", false}}},
+			map[string][]NoPrice{"aws_instance.app": {{Part: "compute"}}},
 		},
 		"beside types with no price": {
 			strings.Replace(lost, `"resource_changes":[`, `"resource_changes":[`+added, 1),
-			map[string][]NoPrice{"aws_instance.app": {{"compute", true}}, "aws_no_such_type.new": {{}}, "aws_no_such_type.kept": {{}}},
+			map[string][]NoPrice{"aws_instance.app": {{Part: "compute", HadPrice: true}}, "aws_no_such_type.new": {{}}, "aws_no_such_type.kept": {{}}},
 		},
 	} {
 		result := estimateOf(t, f, []byte(tc.plan), usageOf(t, filepath.Join("testdata", "plans", "update")))
@@ -456,5 +456,39 @@ func TestAnEstimateWithNoResourceNamesNone(t *testing.T) {
 	}
 	if rows[0].Tags[focus.TagProject] != "network" {
 		t.Errorf("the row's tags are %v", rows[0].Tags)
+	}
+}
+
+// TestAPartWhosePriceTakesAKeyNamesIt estimates a group whose policy leaves the
+// type of its servers open. The key that decides the price is named with the
+// resource, and the group has a price once the usage file states it.
+func TestAPartWhosePriceTakesAKeyNamesIt(t *testing.T) {
+	f := newFixture(t)
+	data, err := os.ReadFile(filepath.Join("testdata", "plans", "asg-mixed", "plan.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const group = "aws_autoscaling_group.attributes"
+	noPrice := func(text string) []NoPrice {
+		t.Helper()
+		file, err := usage.Parse([]byte(text))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, r := range estimateOf(t, f, data, file).Resources {
+			if r.Address == group {
+				return r.NoPrice
+			}
+		}
+		t.Fatal("the plan has no " + group)
+		return nil
+	}
+	if got, want := noPrice("version: 1\n"), []NoPrice{{Key: "instance_type"}}; !slices.Equal(got, want) {
+		t.Errorf("with no type stated it lacks %+v, want %+v", got, want)
+	}
+	for _, left := range noPrice("version: 1\nresources:\n  " + group + ":\n    instance_type: c7i.large\n") {
+		if left.Part == "" || left.Key != "" {
+			t.Errorf("with a type stated it lacks %+v", left)
+		}
 	}
 }
