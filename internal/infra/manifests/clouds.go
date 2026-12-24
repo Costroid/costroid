@@ -74,6 +74,9 @@ type balancerMade struct {
 	untold         string
 	assumed        []string
 	unread, noting []plan.Part
+	// reserved are the capacity units that the Service asks for, nil where it
+	// states none.
+	reserved *count
 }
 
 type podMade struct {
@@ -286,7 +289,7 @@ func ofAWS(s service, byRequests bool) balancerMade {
 		if stated || private == "" {
 			inside = scheme != "internet-facing"
 		}
-		made := balancerMade{kind: "aws_lb", count: 1, values: map[string]any{"load_balancer_type": "network", "internal": inside}}
+		made := balancerMade{kind: "aws_lb", count: 1, values: map[string]any{"load_balancer_type": "network", "internal": inside}, reserved: capacityUnits(s.annotations[annotation+"minimum-load-balancer-capacity"])}
 		if forced && s.class == "" {
 			made.assumed = []string{"a Service that names no controller gets a Network Load Balancer from the AWS Load Balancer Controller, as a Classic one reaches no pod on Fargate"}
 		}

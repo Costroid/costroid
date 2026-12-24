@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
+	"maps"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -27,8 +29,10 @@ type routes struct {
 }
 
 type ingress struct {
-	class       string
-	tls         bool
+	class string
+	tls   bool
+	// kept says that nothing takes it away once its manifest is gone.
+	kept        bool
 	annotations map[string]string
 }
 
@@ -39,6 +43,7 @@ type gateway struct {
 	// settings is the object that the Gateway takes them from, the zero one
 	// where it names none.
 	settings    focusfile.WorkloadName
+	kept        bool
 	annotations map[string]string
 }
 
@@ -63,7 +68,9 @@ type balancerSettings struct {
 		Name string `yaml:"name"`
 	} `yaml:"group"`
 	Capacity struct {
-		Units count `yaml:"capacityUnits"`
+		// Units is nil where nothing states them. A class that states none of
+		// them, as 0, takes away those of an annotation.
+		Units *count `yaml:"capacityUnits"`
 	} `yaml:"minimumLoadBalancerCapacity"`
 }
 
@@ -102,7 +109,7 @@ func (r *routes) takes(o object) error {
 		if o.Spec.Decode(&spec) != nil {
 			return errForm
 		}
-		r.ingresses[of] = ingress{class: spec.Class, tls: len(spec.TLS) > 0, annotations: o.Metadata.Annotations}
+		r.ingresses[of] = ingress{class: spec.Class, tls: len(spec.TLS) > 0, kept: o.kept() || guarded(o.Metadata.Annotations["alb.ingress.kubernetes.io/load-balancer-attributes"]), annotations: o.Metadata.Annotations}
 	case group == "gateway.networking.k8s.io" && o.Kind == "Gateway":
 		var spec struct {
 			Class          string     `yaml:"gatewayClassName"`
@@ -115,7 +122,7 @@ func (r *routes) takes(o object) error {
 		if o.Spec.Decode(&spec) != nil {
 			return errForm
 		}
-		made := gateway{class: spec.Class, listeners: spec.Listeners, addresses: len(spec.Addresses), annotations: o.Metadata.Annotations}
+		made := gateway{class: spec.Class, listeners: spec.Listeners, addresses: len(spec.Addresses), kept: o.kept(), annotations: o.Metadata.Annotations}
 		if spec.Infrastructure.Settings.Name != "" {
 			made.settings = spec.Infrastructure.Settings.in(of.Namespace)
 		}
@@ -153,6 +160,89 @@ func (r *routes) takes(o object) error {
 	return nil
 }
 
+// fronts are the Services and the routes that get a load balancer after the
+// change from before, nil where there is none: those of the set, and those that
+// stay in the cluster though their manifests are gone. A class whose manifest
+// goes is still the one of what names it, and the cluster has written the
+// default class into each Ingress that it was the default for.
+func (s *Set) fronts(before *Set) (map[focusfile.WorkloadName]service, routes) {
+	if before == nil {
+		return s.billed.services, s.billed.routes
+	}
+	is, was := s.billed.routes, before.billed.routes
+	return staying(s.billed.services, before.billed.services, func(s service) bool { return s.kept }), routes{
+		ingresses: staying(is.ingresses, was.ingresses, func(i ingress) bool { return i.kept }),
+		gateways:  staying(is.gateways, was.gateways, func(g gateway) bool { return g.kept }),
+		classes:   staying(is.classes, was.classes, func(routeClass) bool { return true }),
+		settings:  staying(is.settings, was.settings, func(balancerSettings) bool { return true }),
+		usual:     cmp.Or(is.usual, was.usual),
+	}
+}
+
+// staying are the objects of one side of a change, and those of the side before
+// that it leaves out and that stay.
+func staying[V any](is, was map[focusfile.WorkloadName]V, stays func(V) bool) map[focusfile.WorkloadName]V {
+	all := map[focusfile.WorkloadName]V{}
+	for of, one := range was {
+		if stays(one) {
+			all[of] = one
+		}
+	}
+	maps.Copy(all, is)
+	return all
+}
+
+// guarded says whether the attributes of a load balancer, as in a=b,c=d, protect
+// it from deletion. AWS's controller then deletes neither it nor the object that
+// asks for it.
+func guarded(attributes string) bool {
+	return slices.ContainsFunc(strings.Split(attributes, ","), func(attribute string) bool {
+		name, value, _ := strings.Cut(attribute, "=")
+		return strings.TrimSpace(name) == "deletion_protection.enabled" && truth(strings.TrimSpace(value), false)
+	})
+}
+
+// fronted are the load balancers after the change from before. AWS keeps the
+// capacity that one has reserved until something states another, or none as 0.
+func (s *Set) fronted(c Cluster, in cloud, before *Set) []routed {
+	services, routes := s.fronts(before)
+	var all []routed
+	for _, of := range sorted(services) {
+		made := in.balancer(services[of], c.ByRequests)
+		for n := range made.count {
+			one := routed{of: of, reserved: made.reserved, Made: plan.Made{Type: made.kind, Values: made.values, Untold: made.untold, Assumed: made.assumed, Unread: made.unread, Notes: made.noting}}
+			if made.count > 1 {
+				one.rest = [...]string{" ipv4", " ipv6"}[n]
+			}
+			all = append(all, one)
+		}
+	}
+	all = append(all, in.routes(&routes)...)
+	if before != nil {
+		stood := map[string]*count{}
+		for _, one := range before.fronted(c, in, nil) {
+			stood[one.same()] = one.reserved
+		}
+		for n, one := range all {
+			if units := stood[one.same()]; one.reserved == nil && units != nil && *units > 0 {
+				all[n].reserved = units
+				all[n].Assumed = append(slices.Clone(one.Assumed), "it keeps the capacity that it had reserved, because the change takes the setting out and does not state it as 0")
+			}
+		}
+	}
+	for _, one := range all {
+		if one.reserved != nil && *one.reserved > 0 {
+			one.Values["minimum_load_balancer_capacity"] = []any{map[string]any{"capacity_units": json.Number(fmt.Sprint(*one.reserved))}}
+		}
+	}
+	return all
+}
+
+// same tells a load balancer from another that replaces it.
+func (r routed) same() string {
+	return fmt.Sprint(r.of, r.rest, r.Values["load_balancer_type"], r.Values["internal"])
+}
+
 // annotated says whether an annotation starts so.
 func annotated(annotations map[string]string, starts ...string) bool {
 	for name := range annotations {
@@ -161,6 +251,15 @@ func annotated(annotations map[string]string, starts ...string) bool {
 		}
 	}
 	return false
+}
+
+// truth reads an annotation that is true or false as the controllers do.
+func truth(text string, otherwise bool) bool {
+	value, err := strconv.ParseBool(text)
+	if err != nil {
+		return otherwise
+	}
+	return value
 }
 
 // classOf is the class of an Ingress. Kubernetes gives one that names none the
@@ -187,18 +286,29 @@ type routed struct {
 	plan.Made
 	// unnamed says that no class in the manifests asks for it.
 	unnamed bool
+	// reserved are the capacity units it is asked to have, nil where nothing
+	// states them.
+	reserved *count
 }
 
-// balancers is how many load balancers the set asks for by a Service of that
-// type, or by a class that one of the clouds makes them for.
-func (s *Set) balancers() int64 {
-	named := map[focusfile.WorkloadName]bool{}
-	for _, one := range slices.Concat(s.billed.routes.ofAWS(), s.billed.routes.ofGoogle()) {
-		if !one.unnamed && one.Type != "" {
-			named[one.of] = true
+// balancers is how many load balancers stand after the change from before, nil
+// where there is none, by a Service of that type or by a class that one of the
+// clouds makes them for.
+func (s *Set) balancers(before *Set) int64 {
+	services, routes := s.fronts(before)
+	named := map[string]bool{}
+	for _, one := range routes.ofAWS() {
+		if one.Type != "" {
+			named[one.of.Kind+" "+one.of.Path()+one.rest] = true
 		}
 	}
-	return int64(len(s.balancer) + len(named))
+	// The rules of one Ingress or Gateway on Google Cloud are one load balancer.
+	for _, one := range routes.ofGoogle() {
+		if !one.unnamed && one.Type != "" {
+			named[one.of.Kind+" "+one.of.Path()] = true
+		}
+	}
+	return int64(len(services) + len(named))
 }
 
 // undetermined is a Gateway whose class the manifests do not hold, or give to a
@@ -221,6 +331,10 @@ type albs struct {
 	told bool
 }
 
+// groupName is one that the AWS Load Balancer Controller takes for a group, of
+// 63 characters at the most.
+var groupName = regexp.MustCompile(`^([a-z0-9][-a-z0-9.]{0,61})?[a-z0-9]$`)
+
 // ofAWS are the load balancers of the AWS Load Balancer Controller, and of the
 // one in EKS Auto Mode.
 func (r *routes) ofAWS() []routed {
@@ -228,14 +342,29 @@ func (r *routes) ofAWS() []routed {
 		annotation = "alb.ingress.kubernetes.io/"
 		auto       = "eks.amazonaws.com/alb"
 	)
+	var made []routed
 	shared := map[focusfile.WorkloadName]albs{}
 	for _, of := range sorted(r.ingresses) {
 		i := r.ingresses[of]
 		name := r.classOf(i)
+		older := i.annotations[ingressClass]
 		class, here := r.classes[focusfile.WorkloadName{Kind: "IngressClass", Name: name}]
-		if here && class.controller != "ingress.k8s.aws/alb" && class.controller != auto ||
-			!here && name != "alb" && !annotated(i.annotations, annotation) {
+		told := true
+		switch {
+		case here && class.controller == auto && older != "":
+			made = append(made, routed{of: of, Made: plan.Made{Untold: "it names its class in an annotation, which EKS Auto Mode does not read"}})
 			continue
+		case older == "alb", here && class.controller == "ingress.k8s.aws/alb" && older != "":
+			// The controller finds the annotation's class by its name, and takes
+			// no settings from an IngressClass.
+			class, here = routeClass{}, true
+		case here && class.controller != "ingress.k8s.aws/alb" && class.controller != auto:
+			continue
+		case !here && name != "alb":
+			if !annotated(i.annotations, annotation) {
+				continue
+			}
+			told = false
 		}
 		params, held := r.held(class.settings)
 		settings := balancerSettings{Scheme: i.annotations[annotation+"scheme"], Addresses: i.annotations[annotation+"ip-address-type"]}
@@ -248,6 +377,9 @@ func (r *routes) ofAWS() []routed {
 		settings = params.or(settings)
 		by := of
 		switch {
+		case settings.Group.Name != "" && !groupName.MatchString(settings.Group.Name):
+			made = append(made, routed{of: of, Made: plan.Made{Untold: "its group has a name that the AWS Load Balancer Controller refuses, and it makes no load balancer for it"}})
+			continue
 		case settings.Group.Name != "":
 			by = focusfile.WorkloadName{Kind: "IngressGroup", Name: settings.Group.Name}
 		case settings.Name != "":
@@ -256,8 +388,8 @@ func (r *routes) ofAWS() []routed {
 		// The controller refuses a group whose Ingresses state two values.
 		all := shared[by]
 		all.settings = all.settings.or(settings)
-		all.told = all.told || here || name == "alb"
-		if i.annotations[annotation+"enable-frontend-nlb"] == "true" {
+		all.told = all.told || told
+		if truth(i.annotations[annotation+"enable-frontend-nlb"], false) {
 			all.front = cmp.Or(all.front, i.annotations[annotation+"frontend-nlb-scheme"], "internal")
 		}
 		if settings.Group.Name == "" && (!here || class.settings.Name != "" && !held) {
@@ -265,13 +397,12 @@ func (r *routes) ofAWS() []routed {
 		}
 		shared[by] = all
 	}
-	var made []routed
 	for _, by := range sorted(shared) {
 		all := shared[by]
 		if !by.IsObject() {
-			continue // the controller takes no group of such a name
+			continue // no cluster holds a class of such a name
 		}
-		one := routed{of: by, Made: balancerOfAWS("application", all.settings)}
+		one := routed{of: by, reserved: all.settings.Capacity.Units, Made: balancerOfAWS("application", all.settings)}
 		if !all.told {
 			one.Assumed = append(one.Assumed, "its class is read as one of the AWS Load Balancer Controller, because it has that controller's annotations and the manifests do not hold the class")
 		}
@@ -300,7 +431,8 @@ func (r *routes) ofAWS() []routed {
 		if first.Merging == "prefer-gateway" {
 			own, first = first, own
 		}
-		one := routed{of: of, Made: balancerOfAWS(kind, first.or(own))}
+		settings := first.or(own)
+		one := routed{of: of, reserved: settings.Capacity.Units, Made: balancerOfAWS(kind, settings)}
 		if !ownHeld && g.settings.Name != "" || !firstHeld && class.settings.Name != "" {
 			one.Assumed = []string{"it is read with the settings that its controller takes where none are stated, because the manifests do not hold its LoadBalancerConfiguration"}
 		}
@@ -316,20 +448,18 @@ func balancerOfAWS(kind string, settings balancerSettings) plan.Made {
 	if slices.Contains([]string{"ipv4", "dualstack", "dualstack-without-public-ipv4"}, settings.Addresses) {
 		values["ip_address_type"] = settings.Addresses
 	}
-	if units := settings.Capacity.Units; units > 0 {
-		values["minimum_load_balancer_capacity"] = []any{map[string]any{"capacity_units": json.Number(fmt.Sprint(units))}}
-	}
 	return plan.Made{Type: "aws_lb", Values: values}
 }
 
 // capacityUnits reads CapacityUnits=1000. The controller refuses another form.
-func capacityUnits(text string) count {
+func capacityUnits(text string) *count {
 	units, _ := strings.CutPrefix(text, "CapacityUnits=")
 	n, err := strconv.ParseInt(units, 10, 64)
 	if err != nil || n < 0 || n > maxPods {
-		return 0
+		return nil
 	}
-	return count(n)
+	stated := count(n)
+	return &stated
 }
 
 // balancerOfGoogle is a load balancer by the scheme of its forwarding rules,
@@ -383,7 +513,7 @@ func (r *routes) ofGoogle() []routed {
 		default:
 			continue
 		}
-		open := i.annotations["kubernetes.io/ingress.allow-http"] != "false"
+		open := truth(i.annotations["kubernetes.io/ingress.allow-http"], true)
 		secure := i.tls || slices.ContainsFunc([]string{"ingress.gcp.kubernetes.io/pre-shared-cert", "networking.gke.io/managed-certificates", "networking.gke.io/certmap"},
 			func(name string) bool { return i.annotations[name] != "" })
 		one := routed{of: of, unnamed: class == ""}
@@ -409,6 +539,10 @@ func (r *routes) ofGoogle() []routed {
 		balancer, ours := gatewaysOfGoogle[g.class]
 		if !ours {
 			made = append(made, undetermined(of, g.class))
+			continue
+		}
+		if len(g.listeners) == 0 {
+			made = append(made, routed{of: of, Made: plan.Made{Untold: "its manifest states no listener, and GKE makes a rule for each port of one"}})
 			continue
 		}
 		var ports []count

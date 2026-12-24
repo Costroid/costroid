@@ -16,7 +16,7 @@ func Compare(name string, before, after *Set) focusfile.Deployment {
 	}
 	d.Least.Before, d.Most.Before, d.EachNode.Before = before.totals()
 	d.Least.After, d.Most.After, d.EachNode.After = after.totals()
-	d.Volumes, d.LoadBalancers = volumes(before, after), focusfile.CountChange{Before: before.balancers(), After: after.balancers()}
+	d.Volumes, d.LoadBalancers = volumes(before, after), focusfile.CountChange{Before: before.balancers(nil), After: after.balancers(before)}
 	var moved []focusfile.Workload
 	for _, of := range names(before.workloads, after.workloads) {
 		w := focusfile.Workload{WorkloadName: of}

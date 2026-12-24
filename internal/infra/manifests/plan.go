@@ -63,25 +63,7 @@ func (s *Set) makes(c Cluster, in cloud, before *Set) []plan.Made {
 			s.claimed(c, in, claim, before, add)
 		}
 	}
-	services := maps.Clone(s.billed.services)
-	if before != nil {
-		for of, was := range before.billed.services {
-			if _, stands := services[of]; !stands && was.kept {
-				services[of] = was
-			}
-		}
-	}
-	for _, of := range sorted(services) {
-		made := in.balancer(services[of], c.ByRequests)
-		for n := range made.count {
-			rest := ""
-			if made.count > 1 {
-				rest = [...]string{" ipv4", " ipv6"}[n]
-			}
-			add(of, rest, plan.Made{Type: made.kind, Values: made.values, Untold: made.untold, Assumed: made.assumed, Unread: made.unread, Notes: made.noting})
-		}
-	}
-	for _, one := range in.routes(&s.billed.routes) {
+	for _, one := range s.fronted(c, in, before) {
 		add(one.of, one.rest, one.Made)
 	}
 	if c.ByRequests {

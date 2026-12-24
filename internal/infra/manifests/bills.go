@@ -151,7 +151,7 @@ func (b *billed) bills(o object) error {
 			return errForm
 		}
 		if spec.Type == "LoadBalancer" {
-			b.services[of] = service{class: spec.Class, families: spec.Families, address: spec.Address, kept: o.kept(), annotations: o.Metadata.Annotations}
+			b.services[of] = service{class: spec.Class, families: spec.Families, address: spec.Address, kept: o.kept() || guarded(o.Metadata.Annotations["service.beta.kubernetes.io/aws-load-balancer-attributes"]), annotations: o.Metadata.Annotations}
 		}
 	default:
 		return b.routes.takes(o)

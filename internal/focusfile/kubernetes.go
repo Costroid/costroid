@@ -74,7 +74,7 @@ type Deployment struct {
 	// empty where costroid.yml states no cluster for it.
 	Priced string `json:"priced,omitempty"`
 	// Volumes is the storage of the volumes the manifests claim, in bytes, and
-	// LoadBalancers counts their Services of that type.
+	// LoadBalancers counts those of their Services, Ingresses and Gateways.
 	Volumes       CountChange `json:"volume_bytes"`
 	LoadBalancers CountChange `json:"load_balancers"`
 	// Custom names resources of other kinds that the change moves and that hold

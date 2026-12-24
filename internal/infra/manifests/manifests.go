@@ -23,7 +23,6 @@ import (
 // environment of a container.
 type Set struct {
 	workloads map[focusfile.WorkloadName]workload
-	balancer  map[focusfile.WorkloadName]bool
 	// custom are the objects of other kinds that hold containers or requests,
 	// each with its spec as text, to tell whether the change moves it.
 	custom map[focusfile.WorkloadName]string
@@ -115,7 +114,7 @@ type reading struct {
 // after the other.
 func Read(data []byte) (*Set, error) {
 	r := reading{stated: map[focusfile.WorkloadName]bool{}, set: &Set{
-		workloads: map[focusfile.WorkloadName]workload{}, balancer: map[focusfile.WorkloadName]bool{}, custom: map[focusfile.WorkloadName]string{},
+		workloads: map[focusfile.WorkloadName]workload{}, custom: map[focusfile.WorkloadName]string{},
 		billed: billed{
 			services: map[focusfile.WorkloadName]service{}, classes: map[string]storageClass{}, pods: map[focusfile.WorkloadName]podSpec{},
 			routes: routes{
@@ -257,18 +256,8 @@ func (r *reading) read(o object) error {
 		if spec.Policy.Mode != "Off" {
 			r.vertical = append(r.vertical, spec.Target.in(of.Namespace))
 		}
-	case group == "" && o.Kind == "PersistentVolumeClaim":
-		// It is read with the other claims, among what is billed.
-	case group == "" && o.Kind == "Service":
-		var spec struct {
-			Type string `yaml:"type"`
-		}
-		if err := o.Spec.Decode(&spec); err != nil {
-			return errForm
-		}
-		if spec.Type == "LoadBalancer" {
-			r.set.balancer[of] = true
-		}
+	case group == "" && (o.Kind == "PersistentVolumeClaim" || o.Kind == "Service"):
+		// They are read among what is billed.
 	default:
 		return r.other(o)
 	}
