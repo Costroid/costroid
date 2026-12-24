@@ -248,6 +248,24 @@ func TestWhatTheCommentLeavesOutHasItsField(t *testing.T) {
 			}
 		}
 	}
+	// The number of a receipt's web searches times their public price is an amount.
+	receipt := withheld(states["receipt-part"])
+	body, err := Comment(receipt)
+	if want := "It leaves out 2 sessions it could not read, 14 requests with no branch recorded and web searches."; err != nil || !strings.Contains(body, want) {
+		t.Errorf("a receipt with no amounts does not say %q (%v):\n%s", want, err, body)
+	}
+	shown, err := states["receipt-part"].block()
+	if err != nil {
+		t.Fatal(err)
+	}
+	const counts = `"left_out":{"sessions_unread":2,"requests_without_branch":14,"commits_since":2,"other_accounts":1}`
+	if object, err := receipt.block(); err != nil || !strings.Contains(compact(t, object), counts) || !strings.Contains(shown, `"web_searches": 1`) {
+		t.Errorf("a receipt with no amounts reads (%v)\n%s", err, object)
+	}
+	alone := BlockReceiptLeftOut{WebSearches: 4}
+	if left := alone.withoutAmounts(); left != nil {
+		t.Errorf("web searches alone leave %+v", left)
+	}
 	searched := earlierSearchedInput(t)
 	if object, err := withheld(searched).block(); err != nil || !strings.Contains(compact(t, object), `"web_searches_left_out":{}`) {
 		t.Errorf("a copy that withholds amounts reads (%v)\n%s", err, object)

@@ -116,6 +116,17 @@ func TestTheNoteCountsTheQuantitiesOfABill(t *testing.T) {
 			t.Errorf("%v reads %q, %v, want %q", counts, read.Billed(), err, want)
 		}
 	}
+	for want, counts := range map[string][]BillQuantities{
+		"1 quantity comes from your bill of November 2026 and 2 from similar resources.":                                   {{"2026-11", 1, 2}},
+		"13 quantities come from your bills of 3 months from December 2025 to November 2026 and 1 from similar resources.": {{"2026-11", 9, 1}, {"2025-12", 1, 0}, {"2026-10", 3, 0}},
+		"1 quantity comes from your bills of 2 months from October 2026 to November 2026 and 1 from similar resources.":    {{"2026-11", 1, 0}, {"2026-10", 0, 1}},
+		"2 quantities come from similar resources on your bills of 2 months from October 2026 to November 2026.":           {{"2026-11", 0, 1}, {"2026-10", 0, 1}},
+	} {
+		note := LeftOut("infrastructure", nil, 0).WithBill(counts)
+		if note.BillsTogether = true; note.Billed() != want {
+			t.Errorf("%v together read %q, want %q", counts, note.Billed(), want)
+		}
+	}
 	a, b := LeftOut("edge", nil, 0).WithBill([]BillQuantities{{"2026-11", 9, 0}}), LeftOut("network", nil, 0).WithBill([]BillQuantities{{"2026-11", 1, 2}})
 	if both := a.With(b); both.Billed() != "10 quantities come from your bill of November 2026 and 2 from similar resources." || a.FromBill[0].Own != 9 {
 		t.Errorf("two estimates have %q", both.Billed())

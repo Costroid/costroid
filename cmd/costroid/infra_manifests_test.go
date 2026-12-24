@@ -314,6 +314,43 @@ spec:
 	}
 }
 
+// A Service can ask a controller of the team's own for its load balancer. The
+// comment and the object then do not say that the estimate prices it, whether or
+// not a volume beside it has a price.
+func TestALoadBalancerOfAnotherClassIsNotSaidToBePriced(t *testing.T) {
+	const service = "---\napiVersion: v1\nkind: Service\nmetadata: {name: web}\nspec: {type: LoadBalancer, loadBalancerClass: example.com/own}\n"
+	const claim = "---\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: {name: files}\nspec: {storageClassName: gp3, resources: {requests: {storage: 10Gi}}}\n"
+	bundle := estimatetest.Bundle(t)
+	for name, c := range map[string]struct {
+		more string
+		says []string
+	}{
+		"alone":           {service, []string{"The change also asks for 1 load balancer more. The estimate leaves it out, and the job log says why.", "\"not_priced\": {\n          \"of\": \"all\"\n"}},
+		"beside a volume": {service + claim, []string{"The estimate leaves out volumes or load balancers that the change moves, and the job log says why.", "\"not_priced\": {\n          \"of\": \"part\"\n"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			before := manifestsIn(t, map[string]string{"a.yaml": podAsking("1")})
+			after := manifestsIn(t, map[string]string{"a.yaml": podAsking("1") + c.more})
+			t.Chdir(manifestsIn(t, map[string]string{"costroid.yml": "kubernetes: [{region: eu-central-1}]\n"}))
+			if code, _, stderr := execute(t, "infra", "manifests", "--before", filepath.Join(before, "a.yaml"), "--after", filepath.Join(after, "a.yaml"), "--billed", "billed", "--out", "rows.jsonl"); code != 0 {
+				t.Fatalf("exit %d: %s", code, stderr)
+			}
+			if code, _, stderr := execute(t, "infra", "estimate", "--plan", "billed", "--prices", bundle, "--out", "rows.jsonl"); code != 0 || !strings.Contains(stderr, "Service web is not priced: its load balancer class is not one of AWS's") {
+				t.Fatalf("exit %d: %s", code, stderr)
+			}
+			_, comment, stderr := execute(t, "report", "--preview", "--rows", "rows.jsonl")
+			for _, want := range c.says {
+				if !strings.Contains(comment, want) {
+					t.Errorf("the comment does not say %q:\n%s\n%s", want, comment, stderr)
+				}
+			}
+			if strings.Contains(comment, "The estimate prices") {
+				t.Errorf("the comment says that the estimate prices it:\n%s", comment)
+			}
+		})
+	}
+}
+
 // Beside a cluster that costroid.yml states, no line asks for what it says: at a
 // terminal the price is one flag away, and a data centre of the team's own has
 // none.

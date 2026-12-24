@@ -239,7 +239,9 @@ Amounts are withheld, because `comment.show_cost` or the repository's visibility
 <details>
 <summary>Infrastructure rows</summary>
 
-{{if .ShowChanges -}}
+{{if and .RowsOmitted (not .Rows) -}}
+{{.RowsOmitted}} {{if eq .RowsOmitted 1}}row is{{else}}rows are{{end}} left out for want of room.
+{{else if .ShowChanges -}}
 | {{if .ShowProjects}}Project | {{end}}Resource | Service | Period | Amount | Monthly change | Basis |
 | {{if .ShowProjects}}--- | {{end}}--- | --- | --- | --- | --- | --- |
 {{range .Rows -}}
@@ -258,7 +260,7 @@ Amounts are withheld, because `comment.show_cost` or the repository's visibility
 | {{with .Project}}{{.}} | {{end}}{{.Resource}} | {{.Service}} | {{.Period}} |
 {{end}}
 {{- end}}
-{{- if .RowsOmitted}}
+{{- if and .Rows .RowsOmitted}}
 {{.RowsOmitted}} more rows are left out of this table.
 {{end}}
 </details>
