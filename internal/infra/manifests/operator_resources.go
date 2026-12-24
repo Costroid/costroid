@@ -14,8 +14,10 @@ import (
 
 // operators read the resources that are counted, by apiVersion and kind. The
 // fields and what stands where one is left out are those of the schemas that
-// CloudNativePG 1.31, Strimzi 0.45 and 1.4, and Elastic Cloud on Kubernetes 3.6
-// publish.
+// CloudNativePG 1.31, Strimzi 0.45 and 1.4, Elastic Cloud on Kubernetes 3.6, the
+// Prometheus operator 0.96, the RabbitMQ cluster operator 2.23 and Percona's
+// operators publish, which are 1.20 for XtraDB, 1.3 for MySQL, 1.24 for MongoDB
+// and 2.9 and 3.1 for PostgreSQL.
 var operators = map[string]func(object, []object) (operated, error){
 	"postgresql.cnpg.io/v1 Cluster": postgres,
 	"postgresql.cnpg.io/v1 Pooler":  pooler,
@@ -30,6 +32,18 @@ var operators = map[string]func(object, []object) (operated, error){
 	"kafka.strimzi.io/v1beta2 KafkaConnect":      kafkaClient,
 	"kafka.strimzi.io/v1beta2 KafkaMirrorMaker2": kafkaClient,
 	"kafka.strimzi.io/v1beta2 KafkaBridge":       kafkaClient,
+
+	"monitoring.coreos.com/v1 Prometheus":            monitoring{container: "prometheus", set: "prometheus-", volume: "-db"}.reads,
+	"monitoring.coreos.com/v1 Alertmanager":          monitoring{container: "alertmanager", set: "alertmanager-", volume: "-db", memory: alertingMemory}.reads,
+	"monitoring.coreos.com/v1 ThanosRuler":           monitoring{container: "thanos-ruler", set: "thanos-ruler-", volume: "-data", memory: alertingMemory}.reads,
+	"monitoring.coreos.com/v1alpha1 PrometheusAgent": monitoring{container: "prometheus", set: "prom-agent-", volume: "-db"}.reads,
+
+	"rabbitmq.com/v1beta1 RabbitmqCluster": rabbit,
+
+	"pxc.percona.com/v1 PerconaXtraDBCluster":   perconaXtraDB,
+	"ps.percona.com/v1 PerconaServerMySQL":      perconaMySQL,
+	"psmdb.percona.com/v1 PerconaServerMongoDB": perconaMongoDB,
+	"pgv2.percona.com/v2 PerconaPGCluster":      perconaPostgres,
 
 	"elasticsearch.k8s.elastic.co/v1 Elasticsearch":               elasticsearch,
 	"kibana.k8s.elastic.co/v1 Kibana":                             kibana,
@@ -117,17 +131,12 @@ func postgres(o object, _ []object) (operated, error) {
 	for _, each := range spec.Tablespaces {
 		claim("-tbs-"+tablespaceName(each.Name), each.Storage.claim(), false)
 	}
-	if hibernates {
-		for n := range instances {
-			for _, c := range pods.claims {
-				c.names.first += n
-				made.claims = append(made.claims, c)
-			}
-		}
-		pods.count, pods.claims = 0, nil
-	} else if spec.Scratch.Claim != nil {
+	if spec.Scratch.Claim != nil {
 		// Its volume goes with the pod.
 		claim("-scratch-data", spec.Scratch.Claim.Spec, true)
+	}
+	if hibernates {
+		pods = made.rests(pods)
 	}
 	templates := map[string]serviceTemplate{}
 	for _, each := range spec.Managed.Services.Additional {
@@ -438,16 +447,6 @@ func (s elasticSize) over(own resources) resources {
 	return resources{Requests: overlaid(own.Requests, s.Requests), Limits: overlaid(own.Limits, s.Limits)}
 }
 
-func overlaid(own, over map[string]quantity) map[string]quantity {
-	both := map[string]quantity{}
-	for _, side := range []map[string]quantity{own, over} {
-		for kind, amount := range side {
-			both[kind] = amount
-		}
-	}
-	return both
-}
-
 const (
 	elasticVolume      = "elasticsearch-data"
 	elasticVolumeSize  = "1Gi"
@@ -459,12 +458,6 @@ const (
 // each node set. An autoscaler of its own sets the counts and the sizes, so such
 // a one is not counted.
 func elasticsearch(o object, all []object) (operated, error) {
-	type claimTemplate struct {
-		Metadata struct {
-			Name string `yaml:"name"`
-		} `yaml:"metadata"`
-		Spec claimSpec `yaml:"spec"`
-	}
 	type nodeSet struct {
 		Name      string          `yaml:"name"`
 		Count     *count          `yaml:"count"`

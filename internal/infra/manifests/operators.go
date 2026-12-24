@@ -39,17 +39,37 @@ type claimMade struct {
 	spec  claimSpec
 	// These are as in volumeClaim.
 	dropped, shrunk, podOwn bool
+	resizes                 resizing
 }
 
 // claimNames are how an operator names the claims of its pods: a number stands
-// between the two texts, and the first pod has first.
+// between the two texts, and the first pod has first. A whole name has no
+// number.
 type claimNames struct {
 	before, after string
 	first         int64
+	whole         bool
 }
 
 func (n claimNames) of(pod int64) string {
+	if n.whole {
+		return n.before
+	}
 	return fmt.Sprintf("%s%d%s", n.before, n.first+pod, n.after)
+}
+
+// rests has the claims of pods that do not run stand by themselves.
+func (m *operated) rests(pods podsMade) podsMade {
+	for n := range pods.count {
+		for _, c := range pods.claims {
+			if !c.podOwn {
+				c.names.first += n
+				m.claims = append(m.claims, c)
+			}
+		}
+	}
+	pods.count, pods.claims = 0, nil
+	return pods
 }
 
 // errNotCounted says that the fields of a resource do not tell what its pods
@@ -110,7 +130,7 @@ func (r *reading) operate(o object, all []object) error {
 		return of
 	}
 	claim := func(c claimMade, as volumeClaim) error {
-		as.by, as.kept, as.dropped, as.shrunk, as.podOwn = o.named(), o.kept(), c.dropped, c.shrunk, c.podOwn
+		as.by, as.kept, as.dropped, as.shrunk, as.podOwn, as.resizes = o.named(), o.kept(), c.dropped, c.shrunk, c.podOwn, c.resizes
 		return r.set.billed.claim(as, c.spec)
 	}
 	for _, pods := range made.pods {
@@ -127,7 +147,7 @@ func (r *reading) operate(o object, all []object) error {
 		}
 	}
 	for _, c := range made.claims {
-		if err := claim(c, volumeClaim{of: names("PersistentVolumeClaim", c.names.of(0))}); err != nil {
+		if err := claim(c, volumeClaim{of: names("PersistentVolumeClaim", c.names.of(0)), names: c.names}); err != nil {
 			return err
 		}
 	}
@@ -223,4 +243,37 @@ func (p podSpec) alike(name string, own func(resources) resources) podSpec {
 // joined joins the parts of a name that are not empty.
 func joined(parts ...string) string {
 	return strings.Join(slices.DeleteFunc(parts, func(part string) bool { return part == "" }), "-")
+}
+
+// overlaid is own with what over states put over it.
+func overlaid[V any](own, over map[string]V) map[string]V {
+	both := map[string]V{}
+	maps.Copy(both, own)
+	maps.Copy(both, over)
+	return both
+}
+
+// under puts what a pod template states over the resource's own size.
+func (r resources) under(over resources) resources {
+	return resources{Requests: overlaid(r.Requests, over.Requests), Limits: overlaid(r.Limits, over.Limits)}
+}
+
+// claimTemplate is a claim that a resource states for each of its pods.
+type claimTemplate struct {
+	Metadata struct {
+		Name string `yaml:"name"`
+	} `yaml:"metadata"`
+	Spec claimSpec `yaml:"spec"`
+}
+
+// setClaims is what a StatefulSet does with the claims of its pods. Kubernetes
+// keeps them unless it says otherwise.
+type setClaims struct {
+	Deleted string `yaml:"whenDeleted"`
+	Scaled  string `yaml:"whenScaled"`
+}
+
+// claim is the one that each pod of the set makes from a template of the name.
+func (s setClaims) claim(template, set string, spec claimSpec) claimMade {
+	return claimMade{names: claimNames{before: joined(template, set) + "-"}, spec: spec, dropped: s.Deleted == "Delete", shrunk: s.Scaled == "Delete"}
 }

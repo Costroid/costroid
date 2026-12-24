@@ -31,8 +31,9 @@ type volumeClaim struct {
 	template string
 	// by is the resource whose operator makes the claims, and names are those
 	// that it gives them. Both are zero for a claim that Kubernetes makes.
-	by    focusfile.WorkloadName
-	names claimNames
+	by      focusfile.WorkloadName
+	names   claimNames
+	resizes resizing
 	// dropped says that the claims of the pods go with what they are of, and
 	// shrunk that each goes with a pod that is taken away. Kubernetes keeps
 	// both unless the manifest says otherwise.
@@ -52,6 +53,19 @@ type volumeClaim struct {
 	class  string
 	stated bool
 }
+
+// resizing is what an operator does with the claims that are there when its
+// resource states another size.
+type resizing int
+
+const (
+	// onlyGrows makes them larger and refuses to make them smaller.
+	onlyGrows resizing = iota
+	// neverResized leaves them as they are.
+	neverResized
+	// anySize makes them again where they are to be smaller.
+	anySize
+)
 
 // storageClass is how the cluster makes the volumes of a claim that names it.
 type storageClass struct {
@@ -139,10 +153,7 @@ func (b *billed) bills(o object) error {
 				} `yaml:"metadata"`
 				Spec claimSpec `yaml:"spec"`
 			} `yaml:"volumeClaimTemplates"`
-			Keeps struct {
-				Deleted string `yaml:"whenDeleted"`
-				Scaled  string `yaml:"whenScaled"`
-			} `yaml:"persistentVolumeClaimRetentionPolicy"`
+			Keeps setClaims `yaml:"persistentVolumeClaimRetentionPolicy"`
 		}
 		if o.Spec.Decode(&spec) != nil {
 			return errForm

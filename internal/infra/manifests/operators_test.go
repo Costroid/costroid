@@ -87,17 +87,24 @@ func TestADatabaseReadsAsThePodsAndClaimsItMakes(t *testing.T) {
 		if changed.instances == 0 {
 			text = class
 		}
-		got, want := Compare("shop", read(t, stated(start)), read(t, text)), Compare("shop", read(t, written(start)), read(t, written(changed)))
-		if got.Sentence() != want.Sentence() || got.Volumes != want.Volumes || !reflect.DeepEqual(got.Least, want.Least) || !reflect.DeepEqual(got.Most, want.Most) {
-			t.Errorf("%s: %q with %+v, want %q with %+v", name, got.Sentence(), got.Volumes, want.Sentence(), want.Volumes)
-		}
-		in := Cluster{Region: inFrankfurt}
-		gotDisks, wantDisks := strings.Split(said(billedOf(t, in, stated(start), text)), "\n"), strings.Split(said(billedOf(t, in, written(start), written(changed))), "\n")
-		slices.Sort(gotDisks)
-		slices.Sort(wantDisks)
-		if !slices.Equal(gotDisks, wantDisks) {
-			t.Errorf("%s: the volumes are\n%s\nwant\n%s", name, strings.Join(gotDisks, "\n"), strings.Join(wantDisks, "\n"))
-		}
+		alike(t, name, stated(start), text, written(start), written(changed))
+	}
+}
+
+// alike holds the change of a resource to that of the pods, the claims and the
+// Services that its operator makes of it, each written out.
+func alike(t *testing.T, name, before, after, writtenBefore, writtenAfter string) {
+	t.Helper()
+	got, want := Compare("shop", read(t, before), read(t, after)), Compare("shop", read(t, writtenBefore), read(t, writtenAfter))
+	if got.Sentence() != want.Sentence() || got.Volumes != want.Volumes || got.LoadBalancers != want.LoadBalancers || !reflect.DeepEqual(got.Least, want.Least) || !reflect.DeepEqual(got.Most, want.Most) {
+		t.Errorf("%s: %q with %+v, want %q with %+v", name, got.Sentence(), got.Volumes, want.Sentence(), want.Volumes)
+	}
+	in := Cluster{Region: inFrankfurt}
+	gotDisks, wantDisks := strings.Split(said(billedOf(t, in, before, after)), "\n"), strings.Split(said(billedOf(t, in, writtenBefore, writtenAfter)), "\n")
+	slices.Sort(gotDisks)
+	slices.Sort(wantDisks)
+	if !slices.Equal(gotDisks, wantDisks) {
+		t.Errorf("%s: the volumes are\n%s\nwant\n%s", name, strings.Join(gotDisks, "\n"), strings.Join(wantDisks, "\n"))
 	}
 }
 
@@ -160,9 +167,15 @@ func TestWhatAnOperatorMakesOfItsResource(t *testing.T) {
 		"a size in a form of its own":       {resource(ofPostgres, "db", "", "instances: some, "+sized), "named: Cluster db"},
 		"a size that is no amount":          {resource(ofPostgres, "db", "", "storage: {size: large}, "+sized), "named: Cluster db"},
 	} {
-		if got := made(read(t, c.text)); got != c.want {
-			t.Errorf("%s:\n%s\nwant\n%s", name, got, c.want)
-		}
+		makes(t, name, c.text, c.want)
+	}
+}
+
+// makes holds what an operator makes of the resources to what is wanted.
+func makes(t *testing.T, name, text, want string) {
+	t.Helper()
+	if got := made(read(t, text)); got != want {
+		t.Errorf("%s:\n%s\nwant\n%s", name, got, want)
 	}
 }
 
@@ -178,7 +191,6 @@ func TestAnOperatorKeepsTheVolumesItSaysItKeeps(t *testing.T) {
 	const (
 		hot, cold       = "{name: hot, count: 3}", "{name: cold, count: 2}"
 		always, onScale = "DeleteOnScaledownAndClusterDeletion", "DeleteOnScaledownOnly"
-		other           = "---\napiVersion: v1\nkind: ConfigMap\nmetadata: {name: other}\n"
 	)
 	old := resource(ofOldKafka, "queue", "", "kafka: {replicas: 3, storage: {type: persistent-claim, size: 100Gi}}, zookeeper: {replicas: 1, storage: {type: ephemeral}}")
 	for name, c := range map[string]struct {
@@ -199,19 +211,26 @@ func TestAnOperatorKeepsTheVolumesItSaysItKeeps(t *testing.T) {
 		"one that Helm leaves in its place":   {resource(ofPostgres, "db", ", annotations: {helm.sh/resource-policy: keep}", "instances: 2, storage: {size: 5Gi}"), other, 10},
 		"a volume that the database gives up": {resource(ofPostgres, "db", "", "storage: {size: 5Gi}, walStorage: {size: 3Gi}"), resource(ofPostgres, "db", "", "storage: {size: 5Gi}"), 5},
 	} {
-		if got := Compare("", read(t, c.before), read(t, c.after)).Volumes.After >> 30; got != c.gib {
-			t.Errorf("%s: %d GiB stay, want %d", name, got, c.gib)
+		leaves(t, name, c.before, c.after, c.gib)
+	}
+}
+
+// leaves holds the volumes after a change to so many GiB, both in the count and
+// in the plan.
+func leaves(t *testing.T, name, before, after string, gib int64) {
+	t.Helper()
+	if got := Compare("", read(t, before), read(t, after)).Volumes.After >> 30; got != gib {
+		t.Errorf("%s: %d GiB stay, want %d", name, got, gib)
+	}
+	var billed int64
+	for _, one := range billedOf(t, Cluster{Region: inGoogles}, before, after) {
+		if one.Kind == "PersistentVolumeClaim" {
+			size, _ := one.Values["size"].(int64)
+			billed += size
 		}
-		var billed int64
-		for _, one := range billedOf(t, Cluster{Region: inGoogles}, c.before, c.after) {
-			if one.Kind == "PersistentVolumeClaim" {
-				size, _ := one.Values["size"].(int64)
-				billed += size
-			}
-		}
-		if billed != c.gib {
-			t.Errorf("%s: %d GiB are priced, want %d", name, billed, c.gib)
-		}
+	}
+	if billed != gib {
+		t.Errorf("%s: %d GiB are priced, want %d", name, billed, gib)
 	}
 }
 
