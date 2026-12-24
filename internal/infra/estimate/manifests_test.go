@@ -201,6 +201,59 @@ func TestPodsCostWhatTheyAskFor(t *testing.T) {
 	}
 }
 
+// TestWhatStaysAndWhatIsRaisedHasItsPrice works the figures out by hand from the
+// fixtures' prices: USD 0.08 for a GB-month of gp3, 0.12 of io1 and 0.065 for
+// each of its IOPS, 0.031 for an hour of a Network Load Balancer and 0.03 for one
+// of an Application Load Balancer.
+func TestWhatStaysAndWhatIsRaisedHasItsPrice(t *testing.T) {
+	f := newFixture(t)
+	aws := manifests.Cluster{Region: "eu-central-1"}
+	const other = "apiVersion: v1\nkind: ConfigMap\nmetadata: {name: a}\n"
+	set := func(name, size, replicas string) string {
+		return workloadOf("StatefulSet", "db", "replicas: "+replicas+", template: {spec: {containers: [{}]}}, volumeClaimTemplates: [{metadata: {name: "+name+"}, spec: {storageClassName: gp3, resources: {requests: {storage: "+size+"}}}}]")
+	}
+	const fast = "---\napiVersion: storage.k8s.io/v1\nkind: StorageClass\nmetadata: {name: fast}\nprovisioner: ebs.csi.aws.com\nparameters: {type: io1, iopsPerGB: \"50\"}\n"
+	scratch := "replicas: 3, template: {spec: {containers: [{}], volumes: [{name: scratch, ephemeral: {volumeClaimTemplate: {spec: {storageClassName: gp3, resources: {requests: {storage: 100Gi}}}}}}]}}"
+	apart := "replicas: 6, " + strings.Replace(podsOf("100m", "128Mi"), "containers:", "tolerations: [{key: group, value: a}], nodeSelector: {group: a}, containers:", 1)
+	ingress := func(spec, annotations string) string {
+		return "---\napiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata: {name: web, annotations: {" + annotations + "}}\nspec: {" + spec + "}\n"
+	}
+	const class = "---\napiVersion: networking.k8s.io/v1\nkind: IngressClass\nmetadata: {name: own}\nspec: {controller: ingress.k8s.aws/alb, parameters: {kind: IngressClassParams, name: own}}\n" +
+		"---\napiVersion: elbv2.k8s.aws/v1beta1\nkind: IngressClassParams\nmetadata: {name: own}\nspec: {group: {name: all}, minimumLoadBalancerCapacity: {capacityUnits: 0}}\n"
+	older := ingress("", "kubernetes.io/ingress.class: own")
+	for name, c := range map[string]struct {
+		cluster       manifests.Cluster
+		before, after string
+		want          string
+	}{
+		"a claim that Helm keeps":           {aws, strings.Replace(claimed("500Gi", "gp3"), "{name: data}", "{name: data, annotations: {helm.sh/resource-policy: keep}}", 1), other, "40"},
+		"claims under another name":         {aws, set("data", "100Gi", "3"), set("store", "100Gi", "3"), "48"},
+		"larger claims, and fewer of them":  {aws, set("data", "100Gi", "3"), set("data", "120Gi", "1"), "25.6"},
+		"volumes that go with their pods":   {aws, "", workloadOf("Deployment", "web", scratch), "24"},
+		"no more IOPS than the type allows": {aws, "", claimed("4000Gi", "fast") + fast, "4640"},
+		"a Service in front of Fargate":     {manifests.Cluster{Region: "eu-central-1", ByRequests: true}, "", "apiVersion: v1\nkind: Service\nmetadata: {name: web}\nspec: {type: LoadBalancer}\n", "23.064"},
+
+		"an Ingress that Helm keeps":                      {aws, ingress("ingressClassName: alb", "helm.sh/resource-policy: keep"), other, "22.32"},
+		"an Ingress whose load balancer is protected":     {aws, ingress("ingressClassName: alb", "alb.ingress.kubernetes.io/load-balancer-attributes: deletion_protection.enabled=true"), other, "22.32"},
+		"an Ingress whose class moves elsewhere":          {aws, ingress("ingressClassName: own", "") + class, ingress("ingressClassName: own", ""), "22.32"},
+		"an Ingress that only its annotations explain":    {aws, "", ingress("ingressClassName: public", "alb.ingress.kubernetes.io/scheme: internal"), "22.32"},
+		"two that name in the older way a class's group":  {aws, "", class + older + strings.Replace(older, "name: web", "name: api", 1), "44.64"},
+		"one with a Network Load Balancer in front of it": {aws, "", ingress("ingressClassName: alb", `alb.ingress.kubernetes.io/enable-frontend-nlb: "True"`), "45.384"},
+		"a class that takes the reserved capacity away":   {aws, "", class + ingress("ingressClassName: own", "alb.ingress.kubernetes.io/minimum-load-balancer-capacity: CapacityUnits=500"), "22.32"},
+		// 744 hours of 0.031 and of 3,000 units at 0.0056, and of 0.03 and of 500
+		// at 0.0078.
+		"a Service with a reserved capacity": {aws, "", "apiVersion: v1\nkind: Service\nmetadata: {name: web, annotations: {service.beta.kubernetes.io/aws-load-balancer-minimum-load-balancer-capacity: CapacityUnits=3000}}\nspec: {type: LoadBalancer, loadBalancerClass: service.k8s.aws/nlb}\n", "12522.264"},
+		"a reserved capacity that stays":     {aws, ingress("ingressClassName: alb", "alb.ingress.kubernetes.io/minimum-load-balancer-capacity: CapacityUnits=500"), ingress("ingressClassName: alb", ""), "2923.92"},
+		// Six pods of half a vCPU, half a GiB and a GiB of storage.
+		"pods with nodes of their own": {manifests.Cluster{Region: "europe-west3", ByRequests: true}, "", workloadOf("Deployment", "web", apart),
+			costOf([2]string{autopilotVCPU, hours("3")}, [2]string{autopilotGiB, hours("3")}, [2]string{autopilotDisk, hours("6")})},
+	} {
+		if _, after := clustered(t, f, c.cluster, c.before, c.after, nil).Totals(); after.String() != c.want {
+			t.Errorf("%s: USD %s, want %s", name, after, c.want)
+		}
+	}
+}
+
 func hours(each string) string {
 	return decimal.MustParse(each).Mul(decimal.FromInt(monthHours)).String()
 }

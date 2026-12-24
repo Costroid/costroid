@@ -68,10 +68,37 @@ type podSpec struct {
 	Overhead       map[string]quantity `yaml:"overhead"`
 	NodeSelector   map[string]string   `yaml:"nodeSelector"`
 	Affinity       yaml.Node           `yaml:"affinity"`
+	Tolerations    []toleration        `yaml:"tolerations"`
+	Volumes        []struct {
+		Name      string `yaml:"name"`
+		Ephemeral *struct {
+			Template struct {
+				Spec claimSpec `yaml:"spec"`
+			} `yaml:"volumeClaimTemplate"`
+		} `yaml:"ephemeral"`
+	} `yaml:"volumes"`
+	// stays says that the pod asks the cluster not to move it.
+	stays bool
+}
+
+type toleration struct {
+	Key string `yaml:"key"`
 }
 
 type podTemplate struct {
+	Metadata struct {
+		Annotations map[string]string `yaml:"annotations"`
+	} `yaml:"metadata"`
 	Spec podSpec `yaml:"spec"`
+}
+
+// notMoved is the annotation of a pod that an autoscaler of nodes leaves where
+// it is.
+const notMoved = "cluster-autoscaler.kubernetes.io/safe-to-evict"
+
+func (t podTemplate) pod() podSpec {
+	t.Spec.stays = t.Metadata.Annotations[notMoved] == "false"
+	return t.Spec
 }
 
 type jobSpec struct {
@@ -92,16 +119,6 @@ func (j jobSpec) pods() *count {
 	}
 	return &pods
 }
-
-type claim struct {
-	Resources resources `yaml:"resources"`
-}
-
-type claimTemplate struct {
-	Spec claim `yaml:"spec"`
-}
-
-func (c claim) storage() (int64, error) { return c.Resources.Requests["storage"].whole(1) }
 
 const (
 	cpu    = "cpu"

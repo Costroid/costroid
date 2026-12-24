@@ -542,7 +542,9 @@ func (c *changeSet) leaves() (secret Secret, rest bool) {
 			behind, _ := stated["Condition"].(string)
 			reads := map[string]bool{}
 			c.maskedIn(member(c.template["Conditions"], behind), reads, map[string]bool{behind: true})
-			if len(reads) == 0 || !logicalID.MatchString(name) {
+			// What a condition that holds puts in the stack is there and stays,
+			// whatever else the condition reads.
+			if len(reads) == 0 || c.condition(behind) == holds || !logicalID.MatchString(name) {
 				return Secret{}, true
 			}
 			maps.Copy(masked, reads)

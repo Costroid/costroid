@@ -23,10 +23,6 @@ import (
 // environment of a container.
 type Set struct {
 	workloads map[focusfile.WorkloadName]workload
-	// volumes are the bytes of each volume claim, and claimed those that one
-	// pod of a StatefulSet claims.
-	volumes  map[focusfile.WorkloadName]int64
-	balancer map[focusfile.WorkloadName]bool
 	// custom are the objects of other kinds that hold containers or requests,
 	// each with its spec as text, to tell whether the change moves it.
 	custom map[focusfile.WorkloadName]string
@@ -38,8 +34,6 @@ type workload struct {
 	runs  string
 	pods  focusfile.Pods
 	notes []string
-	// claim is the storage that each pod claims, in bytes.
-	claim int64
 	// dropped says that the volumes of a StatefulSet go when it is deleted, and
 	// shrunk that they go with the pods it loses. Kubernetes keeps both unless
 	// the manifest says otherwise.
@@ -58,9 +52,10 @@ type object struct {
 	} `yaml:"metadata"`
 	Spec  yaml.Node   `yaml:"spec"`
 	Items []yaml.Node `yaml:"items"`
-	// Provisioner and Parameters are those of a StorageClass.
+	// Provisioner, Parameters and Reclaim are those of a StorageClass.
 	Provisioner yaml.Node `yaml:"provisioner"`
 	Parameters  yaml.Node `yaml:"parameters"`
+	Reclaim     yaml.Node `yaml:"reclaimPolicy"`
 }
 
 func (o object) named() focusfile.WorkloadName {
@@ -119,8 +114,7 @@ type reading struct {
 // after the other.
 func Read(data []byte) (*Set, error) {
 	r := reading{stated: map[focusfile.WorkloadName]bool{}, set: &Set{
-		workloads: map[focusfile.WorkloadName]workload{}, volumes: map[focusfile.WorkloadName]int64{},
-		balancer: map[focusfile.WorkloadName]bool{}, custom: map[focusfile.WorkloadName]string{},
+		workloads: map[focusfile.WorkloadName]workload{}, custom: map[focusfile.WorkloadName]string{},
 		billed: billed{
 			services: map[focusfile.WorkloadName]service{}, classes: map[string]storageClass{}, pods: map[focusfile.WorkloadName]podSpec{},
 			routes: routes{
@@ -196,14 +190,14 @@ func (r *reading) read(o object) error {
 		if err := o.Spec.Decode(&spec); err != nil {
 			return errForm
 		}
-		return r.workload(o, spec, focusfile.RunsAlways, new(count(1)), 0)
+		spec.stays = o.Metadata.Annotations[notMoved] == "false"
+		return r.workload(o, spec, focusfile.RunsAlways, new(count(1)))
 	case group == "" && o.Kind == "ReplicationController",
 		group == "apps" && slices.Contains([]string{"Deployment", "StatefulSet", "ReplicaSet", "DaemonSet"}, o.Kind),
 		group == "argoproj.io" && o.Kind == "Rollout":
 		var spec struct {
-			Replicas *count          `yaml:"replicas"`
-			Template *podTemplate    `yaml:"template"`
-			Claims   []claimTemplate `yaml:"volumeClaimTemplates"`
+			Replicas *count       `yaml:"replicas"`
+			Template *podTemplate `yaml:"template"`
 			Keeps    struct {
 				Deleted string `yaml:"whenDeleted"`
 				Scaled  string `yaml:"whenScaled"`
@@ -216,19 +210,11 @@ func (r *reading) read(o object) error {
 			// A Rollout can name the Deployment whose pods it makes.
 			return r.other(o)
 		}
-		var claim int64
-		for _, each := range spec.Claims {
-			storage, err := each.Spec.storage()
-			if err != nil {
-				return err
-			}
-			claim += storage
-		}
 		runs := focusfile.RunsAlways
 		if o.Kind == "DaemonSet" {
 			runs, spec.Replicas = focusfile.RunsEachNode, new(count(1))
 		}
-		if err := r.workload(o, spec.Template.Spec, runs, spec.Replicas, claim); err != nil {
+		if err := r.workload(o, spec.Template.pod(), runs, spec.Replicas); err != nil {
 			return err
 		}
 		made := r.set.workloads[o.named()]
@@ -239,7 +225,7 @@ func (r *reading) read(o object) error {
 		if err := o.Spec.Decode(&spec); err != nil {
 			return errForm
 		}
-		return r.workload(o, spec.Template.Spec, focusfile.RunsAtTimes, spec.pods(), 0)
+		return r.workload(o, spec.Template.pod(), focusfile.RunsAtTimes, spec.pods())
 	case group == "batch" && o.Kind == "CronJob":
 		var spec struct {
 			Suspend  bool `yaml:"suspend"`
@@ -252,7 +238,7 @@ func (r *reading) read(o object) error {
 		}
 		job := spec.Template.Spec
 		job.Suspend = job.Suspend || spec.Suspend
-		return r.workload(o, job.Template.Spec, focusfile.RunsAtTimes, job.pods(), 0)
+		return r.workload(o, job.Template.pod(), focusfile.RunsAtTimes, job.pods())
 	case group == "autoscaling" && o.Kind == "HorizontalPodAutoscaler":
 		return r.horizontal(o)
 	case group == "keda.sh" && o.Kind == "ScaledObject":
@@ -270,26 +256,8 @@ func (r *reading) read(o object) error {
 		if spec.Policy.Mode != "Off" {
 			r.vertical = append(r.vertical, spec.Target.in(of.Namespace))
 		}
-	case group == "" && o.Kind == "PersistentVolumeClaim":
-		var spec claim
-		if err := o.Spec.Decode(&spec); err != nil {
-			return errForm
-		}
-		storage, err := spec.storage()
-		if err != nil {
-			return err
-		}
-		r.set.volumes[of] = storage
-	case group == "" && o.Kind == "Service":
-		var spec struct {
-			Type string `yaml:"type"`
-		}
-		if err := o.Spec.Decode(&spec); err != nil {
-			return errForm
-		}
-		if spec.Type == "LoadBalancer" {
-			r.set.balancer[of] = true
-		}
+	case group == "" && (o.Kind == "PersistentVolumeClaim" || o.Kind == "Service"):
+		// They are read among what is billed.
 	default:
 		return r.other(o)
 	}
@@ -338,7 +306,7 @@ func sizes(resources *yaml.Node) bool {
 	return false
 }
 
-func (r *reading) workload(o object, spec podSpec, runs string, replicas *count, claim int64) error {
+func (r *reading) workload(o object, spec podSpec, runs string, replicas *count) error {
 	each, notes, err := spec.asks()
 	if err != nil {
 		return err
@@ -354,9 +322,9 @@ func (r *reading) workload(o object, spec podSpec, runs string, replicas *count,
 		pods = int64(*replicas)
 		r.stated[of] = true
 	}
-	r.set.workloads[of] = workload{runs: runs, pods: focusfile.Pods{Least: pods, Most: pods, Each: each}, notes: notes, claim: claim}
+	r.set.workloads[of] = workload{runs: runs, pods: focusfile.Pods{Least: pods, Most: pods, Each: each}, notes: notes}
 	r.set.billed.pods[of] = spec
-	return nil
+	return r.set.billed.ephemeral(of, spec)
 }
 
 // join gives each workload the pods its autoscaler lets it have, and the notes

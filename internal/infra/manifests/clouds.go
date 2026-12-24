@@ -45,7 +45,12 @@ type cloud struct {
 	// attributes are those of a disk of the kind and the size in GiB, with
 	// the parameters of its class.
 	attributes func(kind string, size int64, parameters map[string]string) (diskMade, string)
-	balancer   func(service) balancerMade
+	// shared says why a claim of several nodes that names no class has no
+	// price, empty where it gets the disk of usual.
+	shared string
+	// balancer is what a Service gets, and whether the cloud bills the pods by
+	// their requests.
+	balancer func(s service, byRequests bool) balancerMade
 	// routes are the load balancers that its controllers make of the Ingresses
 	// and the Gateways.
 	routes func(*routes) []routed
@@ -69,6 +74,9 @@ type balancerMade struct {
 	untold         string
 	assumed        []string
 	unread, noting []plan.Part
+	// reserved are the capacity units that the Service asks for, nil where it
+	// states none.
+	reserved *count
 }
 
 type podMade struct {
@@ -130,17 +138,19 @@ var aws = cloud{
 		}
 		if per := parameters["iopspergb"]; per != "" {
 			each, err := strconv.ParseInt(per, 10, 32)
-			if err != nil {
+			if err != nil || each < 0 {
 				return made, "its storage class states iopsPerGB in a form this release does not read"
 			}
-			iops := each * size
-			if kind == "gp3" {
-				iops = max(iops, 3000)
-			}
-			made.values["iops"] = iops
-			made.assumed = append(made.assumed, "its IOPS are the class's iopsPerGB for each GiB, and AWS gives no more than the type allows")
+			made.values["iops"] = each * size
+			made.assumed = append(made.assumed, "its IOPS are the class's iopsPerGB for each GiB, within what AWS gives the type")
 		}
-		return made, whole(made.values, parameters, map[string]string{"iops": "iops", "throughput": "throughput"})
+		untold := whole(made.values, parameters, map[string]string{"iops": "iops", "throughput": "throughput"})
+		if limit, limited := ebsIOPS[strings.ToLower(kind)]; limited {
+			if iops, stated := made.values["iops"].(int64); stated {
+				made.values["iops"] = max(limit.least, min(iops, limit.each*size, limit.most))
+			}
+		}
+		return made, untold
 	},
 	balancer: ofAWS,
 	routes:   (*routes).ofAWS,
@@ -148,18 +158,26 @@ var aws = cloud{
 	size:     onFargate,
 }
 
+// ebsIOPS are the least and the most IOPS of a volume by its type, and the most
+// for each GiB of it, as AWS's pages on its volume types state them. The driver
+// asks for no more, whatever the class states.
+var ebsIOPS = map[string]struct{ least, each, most int64 }{
+	"gp3": {3000, 500, 80_000}, "io1": {100, 50, 64_000}, "io2": {100, 1000, 256_000},
+}
+
 var google = cloud{
 	name: "Google Cloud", provider: "hashicorp/google", disk: "google_compute_disk",
 	drivers: map[string]string{"pd.csi.storage.gke.io": "pd-standard", "kubernetes.io/gce-pd": "pd-standard"},
 	known:   map[string]string{"standard": "pd-standard", "standard-rwo": "pd-balanced", "premium-rwo": "pd-ssd"},
 	usual:   "standard-rwo",
+	shared:  "several nodes write to it and it names no storage class, and GKE gives such a claim shared files, which are not priced yet",
 	assumed: "the storage class %s is read as the one that GKE makes",
 	attributes: func(kind string, size int64, parameters map[string]string) (diskMade, string) {
 		made := diskMade{values: map[string]any{"type": strings.ToLower(kind), "size": size}}
 		switch {
 		case parameters["storage-pools"] != "":
 			return made, "its storage class takes the disk out of a storage pool, which is billed instead"
-		case parameters["replication-type"] == "regional-pd":
+		case parameters["replication-type"] == "regional-pd", strings.EqualFold(kind, "hyperdisk-balanced-high-availability"):
 			made.kind = "google_compute_region_disk"
 		}
 		if text, stated := parameters["provisioned-throughput-on-create"]; stated {
@@ -222,10 +240,7 @@ func whole(values map[string]any, parameters, as map[string]string) string {
 // diskOf answers the type of the disk that a claim gets and the parameters of
 // its class, with what is taken for granted, or why it is not told.
 func (s *Set) diskOf(c Cluster, in cloud, claim volumeClaim) (kind string, parameters map[string]string, assumed, untold string) {
-	name := claim.class
-	if !claim.stated {
-		name = s.billed.usual
-	}
+	name := s.billed.classOf(claim)
 	if class, here := s.billed.classes[name]; here && name != "" {
 		usual, disks := in.drivers[class.provisioner]
 		if !disks {
@@ -239,6 +254,9 @@ func (s *Set) diskOf(c Cluster, in cloud, claim volumeClaim) (kind string, param
 	if !claim.stated {
 		if kind := c.Classes["default"]; kind != "" {
 			return kind, nil, "", ""
+		}
+		if claim.shared && in.shared != "" {
+			return "", nil, "", in.shared
 		}
 		name = in.usual
 		if name == "" {
@@ -256,19 +274,26 @@ func (s *Set) diskOf(c Cluster, in cloud, claim volumeClaim) (kind string, param
 	return "", nil, "", "the manifests do not hold the storage class " + name + ", which says what disk it is"
 }
 
-func ofAWS(s service) balancerMade {
+func ofAWS(s service, byRequests bool) balancerMade {
 	const annotation = "service.beta.kubernetes.io/aws-load-balancer-"
 	private := s.annotations[annotation+"internal"]
 	inside := private != "" && private != "false"
-	switch kind := s.annotations[annotation+"type"]; {
-	case s.class == "service.k8s.aws/nlb", s.class == "eks.amazonaws.com/nlb", s.class == "" && (kind == "external" || kind == "nlb-ip"):
+	kind := s.annotations[annotation+"type"]
+	// No other load balancer reaches a pod on Fargate.
+	forced := byRequests && kind == ""
+	switch {
+	case s.class == "service.k8s.aws/nlb", s.class == "eks.amazonaws.com/nlb", s.class == "" && (kind == "external" || kind == "nlb-ip" || forced):
 		// AWS's own controller makes one inside the network, unless it is told
 		// otherwise.
 		scheme, stated := s.annotations[annotation+"scheme"]
 		if stated || private == "" {
 			inside = scheme != "internet-facing"
 		}
-		return balancerMade{kind: "aws_lb", count: 1, values: map[string]any{"load_balancer_type": "network", "internal": inside}}
+		made := balancerMade{kind: "aws_lb", count: 1, values: map[string]any{"load_balancer_type": "network", "internal": inside}, reserved: capacityUnits(s.annotations[annotation+"minimum-load-balancer-capacity"])}
+		if forced && s.class == "" {
+			made.assumed = []string{"a Service that names no controller gets a Network Load Balancer from the AWS Load Balancer Controller, as a Classic one reaches no pod on Fargate"}
+		}
+		return made
 	case s.class != "":
 		return balancerMade{count: 1, untold: "its load balancer class is not one of AWS's"}
 	case kind == "nlb":
@@ -279,7 +304,7 @@ func ofAWS(s service) balancerMade {
 	}}
 }
 
-func ofGoogle(s service) balancerMade {
+func ofGoogle(s service, _ bool) balancerMade {
 	const class = "networking.gke.io/l4-regional-"
 	made := balancerMade{kind: "google_compute_forwarding_rule", count: 1, values: map[string]any{"load_balancing_scheme": "EXTERNAL"}}
 	inside := strings.EqualFold(cmp.Or(s.annotations["networking.gke.io/load-balancer-type"], s.annotations["cloud.google.com/load-balancer-type"]), "internal")
@@ -301,7 +326,7 @@ func ofGoogle(s service) balancerMade {
 	return made
 }
 
-func ofAzure(s service) balancerMade {
+func ofAzure(s service, _ bool) balancerMade {
 	const annotation = "service.beta.kubernetes.io/azure-"
 	made := balancerMade{kind: "azurerm_public_ip", count: 1, values: map[string]any{"sku": "Standard", "allocation_method": "Static", "ddos_protection_mode": "VirtualNetworkInherited"}, unread: []plan.Part{{
 		Name: "load balancer rules", Reason: "The Services of a cluster share its load balancer. Azure bills that by its rules and its data, and the manifests do not tell how many rules it has.",
@@ -311,7 +336,7 @@ func ofAzure(s service) balancerMade {
 		return balancerMade{count: 1, untold: "its load balancer class is not one of Azure's"}
 	case s.annotations[annotation+"load-balancer-internal"] == "true":
 		return balancerMade{count: 1, untold: "it adds rules to the cluster's internal load balancer, and the manifests do not tell how many rules that has"}
-	case s.annotations[annotation+"pip-name"] != "", s.annotations[annotation+"load-balancer-ipv4"] != "":
+	case s.annotations[annotation+"pip-name"] != "", s.annotations[annotation+"load-balancer-ipv4"] != "", s.annotations[annotation+"load-balancer-ipv6"] != "", s.address != "":
 		return balancerMade{count: 1, untold: "its public address is made elsewhere, and the manifests do not tell how many rules the cluster's load balancer has"}
 	}
 	return made
