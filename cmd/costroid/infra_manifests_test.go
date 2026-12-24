@@ -194,7 +194,7 @@ func TestInfraManifestsHasTheEstimatePriceWhatIsBilledApart(t *testing.T) {
 
 	done(t, append(slices.Clone(sides[:len(sides)-1]), "unpriced", "--out", "no-prices.jsonl")...)
 	done(t, "infra", "estimate", "--unavailable", "prices_not_built", "--out", "no-prices.jsonl")
-	if comment, _ := previewed(t, "no-prices.jsonl"); !strings.Contains(comment, "200 GiB more of volumes. The estimate that prices them is not there.") {
+	if comment, _ := previewed(t, "no-prices.jsonl"); !strings.Contains(comment, "200 GiB more of volumes. There is no price for them this time.") {
 		t.Errorf("with no price, the comment names an estimate:\n%s", comment)
 	}
 

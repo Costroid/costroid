@@ -273,7 +273,7 @@ func TestADeploymentNeedsANameOfItsOwn(t *testing.T) {
 			s.stub("helm", `cat "$3/rendered.yaml"`)
 			s.stub("kubectl", `cat "$2/rendered.yaml"`)
 			shown := map[string]string{"chart/rendered.yaml": shownChart, "k8s/rendered.yaml": shownChart}
-			run := runs(t, s, mergedRepository(t, s.root, shown, map[string]string{"chart/rendered.yaml": shownChart + "---\n", "k8s/rendered.yaml": shownChart}), deployments)
+			run := runs(t, s, mergedRepository(t, s.root, shown, map[string]string{"chart/rendered.yaml": shownChart + "---\n", "k8s/rendered.yaml": shownChart}), deployments, "")
 			if !run.failed || !strings.Contains(run.log, "DEPLOYMENTS names "+wrong+" twice, or with a slash: give each line a name of its own") {
 				t.Errorf("%s, %s: failed %t:\n%s", host, wrong, run.failed, run.log)
 			}
@@ -370,26 +370,34 @@ func TestTheSampleClaimsCostTheSameOnEachHost(t *testing.T) {
 	}
 }
 
-// TestPricesThatCannotBeReadLeaveWhatThePodsAskFor has no price list answer. On GitLab and Azure Pipelines the job passes, as it does for a plan, and
-// the note says why there is no estimate beside what the change asks for.
+// TestPricesThatCannotBeReadLeaveWhatThePodsAskFor has no price list answer. The
+// comment then says why there is no estimate, and beside it names the volumes
+// that have no price. On GitLab and Azure Pipelines the job passes, as it does
+// for a plan.
 func TestPricesThatCannotBeReadLeaveWhatThePodsAskFor(t *testing.T) {
-	const claim = "---\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: {name: data}\nspec: {storageClassName: gp3, resources: {requests: {storage: 10Gi}}}\n"
-	for _, host := range []string{"GitLab", "Azure Pipelines"} {
+	const claim = "---\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: {name: data}\nspec: {storageClassName: gp3, resources: {requests: {storage: SIZE}}}\n"
+	for host, runs := range clusterRuns {
 		t.Run(host, func(t *testing.T) {
 			s := newShell(t)
 			costroidOnPath(t, s)
 			s.stub("helm", `cat "$3/rendered.yaml"`)
-			side := func(cpu string) map[string]string {
-				return map[string]string{"chart/rendered.yaml": strings.Replace(shownChart, "CPU", cpu, 1) + claim, "costroid.yml": "kubernetes:\n  - region: eu-central-1\n"}
+			side := func(cpu, size string) map[string]string {
+				return map[string]string{"chart/rendered.yaml": strings.NewReplacer("CPU", cpu, "SIZE", size).Replace(shownChart + claim), "costroid.yml": "kubernetes:\n  - region: eu-central-1\n"}
 			}
-			repository := mergedRepository(t, s.root, side("250m"), side("500m"))
-			run := clusterRuns[host](t, s, repository, "production helm template shop chart\n", "")
+			repository := mergedRepository(t, s.root, side("250m", "10Gi"), side("500m", "30Gi"))
+			run := runs(t, s, repository, "production helm template shop chart\n", "")
 			note, err := focusfile.ParseEstimateNote([]byte(read(t, run.note)))
 			if err != nil {
 				t.Fatal(err)
 			}
-			if run.failed || note.Reason != "prices_not_built" || len(note.Kubernetes.Deployments) != 1 || note.Kubernetes.Deployments[0].Unread {
+			if run.failed && host != "GitHub" || note.Reason != "prices_not_built" || len(note.Kubernetes.Deployments) != 1 || note.Kubernetes.Deployments[0].Unread {
 				t.Errorf("failed %t, the note is %+v:\n%s", run.failed, note, run.log)
+			}
+			rows := filepath.Join(filepath.Dir(run.note), "costroid-rows.jsonl")
+			comment, err := inDirectory(t, s.root, filepath.Join(s.bin, "costroid")+" report --preview --rows "+rows+" 2>/dev/null")
+			if err != nil || !strings.Contains(comment, "**No infrastructure estimate: the prices the plan needs could not be built") ||
+				!strings.Contains(comment, "The change also asks for 20 GiB more of volumes. There is no price for them this time.") || strings.Contains(comment, "The estimate prices them.") {
+				t.Errorf("%v: the comment reads\n%s", err, comment)
 			}
 		})
 	}

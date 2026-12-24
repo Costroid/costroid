@@ -460,8 +460,6 @@ func (d Deployment) Lines(code func(string) string) []string {
 	if d.paysPods() && d.AsksCluster() {
 		line := "The cloud bills these pods by what they ask for"
 		switch {
-		case d.Priced == PricedPods && d.notEstimated && billed != "":
-			line += ", so that estimate is theirs too."
 		case d.Priced == PricedPods && d.notEstimated:
 			line += "." + d.wherePriced(code)
 		case d.Priced == PricedPods:
@@ -517,7 +515,7 @@ func (d Deployment) wherePriced(code func(string) string) string {
 		return ""
 	}
 	if d.notEstimated {
-		return " The estimate that prices them is not there."
+		return " There is no price for them this time."
 	}
 	return " The estimate prices them."
 }

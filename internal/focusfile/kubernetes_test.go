@@ -166,7 +166,7 @@ func TestThePriceOfADeploymentIsNamedWhereItIs(t *testing.T) {
 		}
 	}
 	d.Priced = PricedPods
-	if got, want := strings.Join(d.NotEstimated().Lines(noCode), "\n"), "The change also asks for 10 GiB more of volumes. The estimate that prices them is not there.\nThe cloud bills these pods by what they ask for, so that estimate is theirs too."; got != want {
+	if got, want := strings.Join(d.NotEstimated().Lines(noCode), "\n"), "The change also asks for 10 GiB more of volumes. There is no price for them this time.\nThe cloud bills these pods by what they ask for. There is no price for them this time."; got != want {
 		t.Errorf("with no estimate: %q", got)
 	}
 	d.Priced, d.Volumes = NotAskedPods, CountChange{}

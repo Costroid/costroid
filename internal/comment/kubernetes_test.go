@@ -131,7 +131,7 @@ func TestTheWorthOfTheRoomIsWithheldWithTheAmounts(t *testing.T) {
 
 // Beside an estimate that failed, no line says that it prices the volumes.
 func TestNoLineNamesAnEstimateThatIsNotThere(t *testing.T) {
-	const there, gone = "The estimate prices them.", "The estimate that prices them is not there."
+	const there, gone = "The estimate prices them.", "There is no price for them this time."
 	states := clusterStates(t)
 	for name, want := range map[string]string{"kubernetes-beside-a-failed": gone, "kubernetes-beside-a-plan": there} {
 		input := states[name]
@@ -141,6 +141,16 @@ func TestNoLineNamesAnEstimateThatIsNotThere(t *testing.T) {
 		note.Kubernetes, input.EstimateNote = &asked, &note
 		if body := commentWithLifetimeOf(t, input); strings.Contains(body, there) != (want == there) || strings.Contains(body, gone) != (want == gone) {
 			t.Errorf("%s: the comment does not say %q:\n%s", name, want, body)
+		}
+		note.Estimate, note.Reason = focusfile.NotAvailable("").Estimate, focusfile.ReasonPricesNotBuilt
+		if body := commentWithLifetimeOf(t, input); !strings.Contains(body, gone) {
+			t.Errorf("%s: an estimate failed that names no project, and the comment does not say %q", name, gone)
+		}
+		if name == "kubernetes-beside-a-plan" {
+			input.Ledger.Infrastructure.Projects = []string{"network", "production"}
+			if body := commentWithLifetimeOf(t, input); !strings.Contains(body, there) {
+				t.Errorf("%s: the deployment has a row, and the comment does not say %q", name, there)
+			}
 		}
 		note.Projects = []focusfile.MissingProject{{Project: "production", Reason: focusfile.ReasonPricesNotBuilt}}
 		if body := commentWithLifetimeOf(t, input); !strings.Contains(body, gone) {

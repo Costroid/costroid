@@ -147,13 +147,18 @@ func (i Input) clusterViews() ([]clusterView, string) {
 }
 
 // notEstimated says that no figure of the report is of what the cloud bills of
-// the deployment: it has none, or the note says that this one is missing.
+// the deployment: it has none, the note says that this one is missing, or an
+// estimate failed and no row is of the deployment.
 func (i Input) notEstimated(deployment string) bool {
-	if len(i.Ledger.Infrastructure.Figures) == 0 && i.earlier.Estimated == 0 {
-		return true
+	infrastructure := i.Ledger.Infrastructure
+	if len(infrastructure.Figures) == 0 {
+		return i.earlier.Estimated == 0
 	}
 	deployment = cmp.Or(deployment, focusfile.UnnamedDeployment)
-	return slices.ContainsFunc(i.EstimateNote.Projects, func(missing focusfile.MissingProject) bool { return missing.Project == deployment })
+	if slices.ContainsFunc(i.EstimateNote.Projects, func(missing focusfile.MissingProject) bool { return missing.Project == deployment }) {
+		return true
+	}
+	return i.EstimateNote.Failed() && len(infrastructure.Projects) < maxProjects && !slices.Contains(infrastructure.Projects, deployment)
 }
 
 // cutDeployment takes the last deployment off, and counts it, until one is left.
