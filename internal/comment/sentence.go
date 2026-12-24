@@ -88,8 +88,8 @@ func (i Input) telling() telling {
 		cluster:         i.clusterTitle(),
 		unreadAlone:     i.lacksUnreadAlone(),
 	}
-	if i.EstimateNote != nil && i.EstimateNote.Unchanged != nil {
-		told.leavesOut = i.EstimateNote.Unchanged.Claim()
+	if unchanged := i.unchanged(); unchanged != nil {
+		told.leavesOut = unchanged.Claim()
 	}
 	if i.approved() {
 		told.approval = i.Approval

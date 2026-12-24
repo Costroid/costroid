@@ -19,6 +19,8 @@ type BlockLeftOut struct {
 	PartsOmitted           int                      `json:"parts_omitted,omitempty"`
 	UnpricedChanges        []focusfile.UnpricedPart `json:"unpriced_changes,omitempty"`
 	UnpricedChangesOmitted int                      `json:"unpriced_changes_omitted,omitempty"`
+	// Unchanged is what the month leaves out because the change does not reach it.
+	Unchanged *focusfile.Unchanged `json:"unchanged,omitempty"`
 }
 
 // BlockEstimateLeftOut counts what one estimate leaves out, as its rows state
@@ -73,8 +75,8 @@ func orNil[T comparable](left T) *T {
 // nothing.
 func (i Input) blockLeftOut(shown bool) *BlockLeftOut {
 	left := i.earlier.LeftOut
-	if note := i.EstimateNote; note != nil && note.ByUse+len(note.Missing)+len(note.UnpricedChanges)+note.UnpricedChangesMore > 0 {
-		left = &BlockLeftOut{ByUse: note.ByUse, Parts: slices.Clone(note.Missing), PartsOmitted: note.More, UnpricedChanges: slices.Clone(note.UnpricedChanges), UnpricedChangesOmitted: note.UnpricedChangesMore}
+	if note := i.EstimateNote; note != nil && (note.Unchanged != nil || note.ByUse+len(note.Missing)+len(note.UnpricedChanges)+note.UnpricedChangesMore > 0) {
+		left = &BlockLeftOut{ByUse: note.ByUse, Parts: slices.Clone(note.Missing), PartsOmitted: note.More, UnpricedChanges: slices.Clone(note.UnpricedChanges), UnpricedChangesOmitted: note.UnpricedChangesMore, Unchanged: note.Unchanged}
 		for n := range left.Parts {
 			left.Parts[n].Resource = string(cleanAddress(left.Parts[n].Resource))
 		}
@@ -114,7 +116,14 @@ func (l *BlockLeftOut) withoutAmounts() *BlockLeftOut {
 
 // check holds what an earlier object says to the forms of a note.
 func (l *BlockLeftOut) check() error {
-	if l.ByUse+len(l.Parts)+len(l.UnpricedChanges)+l.UnpricedChangesOmitted == 0 || len(l.Parts) == 0 && l.PartsOmitted != 0 {
+	if l.Unchanged != nil {
+		if err := l.Unchanged.Check(); err != nil {
+			return err
+		}
+	} else if l.ByUse+len(l.Parts)+len(l.UnpricedChanges)+l.UnpricedChangesOmitted == 0 {
+		return errors.New("comment: what the estimates leave out names nothing")
+	}
+	if len(l.Parts) == 0 && l.PartsOmitted != 0 {
 		return errors.New("comment: what the estimates leave out is not in its one form")
 	}
 	return focusfile.NoteParts{Missing: l.Parts, More: l.PartsOmitted, ByUse: l.ByUse, UnpricedChanges: l.UnpricedChanges, UnpricedChangesMore: l.UnpricedChangesOmitted}.Check()
@@ -194,8 +203,8 @@ func (l *BlockReceiptLeftOut) withoutAmounts() *BlockReceiptLeftOut {
 	return orNil(withheld)
 }
 
-// leftOutValues are the values of an object that result/0.29 and 0.30 added below
-// its top level.
+// leftOutValues are the values of an object that result/0.29, 0.30 and 0.31 added
+// below its top level.
 func leftOutValues(block Block) []addedValue {
 	var found []addedValue
 	for _, field := range []struct {
@@ -222,6 +231,9 @@ func leftOutValues(block Block) []addedValue {
 	}
 	if inACluster(block, func(d focusfile.Deployment) bool { return d.Gone }) {
 		found = append(found, addedValue{"the field kubernetes.deployments.gone", schemaV030})
+	}
+	if block.LeftOut != nil && block.LeftOut.Unchanged != nil {
+		found = append(found, addedValue{"the field left_out.unchanged", schemaV031})
 	}
 	return found
 }

@@ -213,11 +213,24 @@ func (i Input) WithNothingPlanned(plansEnded bool) Input {
 	return i
 }
 
+// unchanged is what the month of the estimates leaves out because the change does
+// not reach it, by this run's note or by the report they are from. It is nil for
+// nothing.
+func (i Input) unchanged() *focusfile.Unchanged {
+	switch {
+	case i.EstimateNote != nil && i.EstimateNote.Unchanged != nil:
+		return i.EstimateNote.Unchanged
+	case i.earlier.LeftOut != nil:
+		return i.earlier.LeftOut.Unchanged
+	}
+	return nil
+}
+
 // PartWithin reports, of a report that PlanWithin is true of, that a budget for
 // the month was held to less than the month, because the change does not reach
 // the rest.
 func (i Input) PartWithin() bool {
-	return i.EstimateNote != nil && i.EstimateNote.Unchanged != nil && slices.ContainsFunc(i.Verdict.Results, func(result policy.Result) bool {
+	return i.unchanged() != nil && slices.ContainsFunc(i.Verdict.Results, func(result policy.Result) bool {
 		return result.Rule == policy.RuleInfrastructureBudget
 	})
 }

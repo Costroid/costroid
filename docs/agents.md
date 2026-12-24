@@ -1,6 +1,6 @@
 # Read a result from an agent
 
-Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.30`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.30). An object states its own version in `schema`.
+Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.31`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.31). An object states its own version in `schema`.
 
 ## Where the object is
 
@@ -99,6 +99,8 @@ An object is [`costroid.result/0.30`](https://github.com/Costroid/costroid-schem
 - **`values_not_read` of an entry of `kubernetes.deployments`**, or `values_not_read_omitted`. Each entry is a release that was rendered without some of its values, a `HelmRelease` of Flux or a `HelmfileRelease`, or the manifests of a `Kustomization` of Flux. Its pods are in every number of the entry, and a value that was not read can set another number of them. `values_from` says where the values are, by `type`: an `object` that only the cluster holds or that is encrypted, a `secret_store`, a `variable` that the job does not hold, or an `encrypted_file`. No value is ever stated. `values_not_read_omitted` counts the releases that the list has no room for, and the job's log names them.
 - **`sources_not_read` of such an entry**, or `sources_not_read_omitted`. These are sources in the same form whose values no release shows, as a variable that a helmfile turns into a number. Any number of pods in the entry can rest on one, so do not state such a number as certain.
 - **`gone` of an entry of `kubernetes.deployments`** is `true` where the deployment had manifests before the change and its command prints none after it. All that it asked for counts as less. Where the deployment only moved to another file, correct its line in `DEPLOYMENTS`, and the figure goes away.
+
+An object is [`costroid.result/0.31`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.31), whatever else it holds, when it states **`unchanged` of `left_out`**: what the month leaves out because the pull request does not change it. `plans` counts the Terraform plans that the workflow did not make, and `kubernetes` is `true` where it left out the manifests of its clusters. The estimates are then no total of the repository, and a budget on the month was held to them alone. An increase is not affected, because nothing of what is left out changes.
 
 ```json
 {

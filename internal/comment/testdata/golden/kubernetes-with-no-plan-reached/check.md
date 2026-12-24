@@ -50,7 +50,7 @@ Where a cluster has nodes of its own, the bill moves when a node is added or rem
 
 ```json
 {
-  "schema": "costroid.result/0.29",
+  "schema": "costroid.result/0.31",
   "conclusion": "neutral",
   "state": "no_rows",
   "reason": "no_agent",
@@ -95,6 +95,11 @@ Where a cluster has nodes of its own, the bill moves when a node is added or rem
     }
   ],
   "estimates_omitted": 0,
+  "left_out": {
+    "unchanged": {
+      "plans": 13
+    }
+  },
   "kubernetes": {
     "deployments": [
       {

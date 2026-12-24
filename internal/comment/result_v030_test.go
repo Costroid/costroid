@@ -59,6 +59,8 @@ func TestResultV030SchemaCopyMatchesItsDigest(t *testing.T) {
 		"a release without its values": {release, document.Defs["valuesNotRead"]},
 		"where its values come from":   {jsonKeys(reflect.TypeFor[focusfile.ValueSource]()), document.Defs["valueSource"]},
 	} {
+		// result/v0.31 added unchanged.
+		c.code = slices.DeleteFunc(c.code, func(key string) bool { return key == "unchanged" })
 		if fromSchema := c.schema.keys(); !slices.Equal(c.code, fromSchema) {
 			t.Errorf("%s: the code writes %v, result/v0.30 states %v", name, c.code, fromSchema)
 		}

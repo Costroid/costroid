@@ -195,7 +195,7 @@ func TestAReaderOfTheObjectAloneWordsTheRecordedRun(t *testing.T) {
 // refused too, for the field. No job posts a recording's object, so each
 // version this release writes is one it posts, but result/0.15.
 func TestNoReaderOfACheckRunTakesAV015Object(t *testing.T) {
-	const refusal = `comment: the result object's schema is "costroid.result/0.15", and this release reads costroid.result/0.5, costroid.result/0.6, costroid.result/0.7, costroid.result/0.8, costroid.result/0.9, costroid.result/0.10, costroid.result/0.11, costroid.result/0.12, costroid.result/0.13, costroid.result/0.14, costroid.result/0.16, costroid.result/0.17, costroid.result/0.18, costroid.result/0.19, costroid.result/0.20, costroid.result/0.21, costroid.result/0.22, costroid.result/0.23, costroid.result/0.24, costroid.result/0.25, costroid.result/0.26, costroid.result/0.27, costroid.result/0.28, costroid.result/0.29 and costroid.result/0.30`
+	const refusal = `comment: the result object's schema is "costroid.result/0.15", and this release reads costroid.result/0.5, costroid.result/0.6, costroid.result/0.7, costroid.result/0.8, costroid.result/0.9, costroid.result/0.10, costroid.result/0.11, costroid.result/0.12, costroid.result/0.13, costroid.result/0.14, costroid.result/0.16, costroid.result/0.17, costroid.result/0.18, costroid.result/0.19, costroid.result/0.20, costroid.result/0.21, costroid.result/0.22, costroid.result/0.23, costroid.result/0.24, costroid.result/0.25, costroid.result/0.26, costroid.result/0.27, costroid.result/0.28, costroid.result/0.29, costroid.result/0.30 and costroid.result/0.31`
 	for name, input := range recordingStates(t) {
 		object, err := Result(input)
 		if err != nil {
@@ -223,7 +223,7 @@ func TestNoReaderOfACheckRunTakesAV015Object(t *testing.T) {
 // that holds a value of a later version, and an object of a version no longer
 // posted that this release would not write byte for byte.
 func TestARefusedObjectIsToldTheVersionsThisReleaseReads(t *testing.T) {
-	const read = "and this release reads costroid.result/0.5, costroid.result/0.6, costroid.result/0.7, costroid.result/0.8, costroid.result/0.9, costroid.result/0.10, costroid.result/0.11, costroid.result/0.12, costroid.result/0.13, costroid.result/0.14, costroid.result/0.16, costroid.result/0.17, costroid.result/0.18, costroid.result/0.19, costroid.result/0.20, costroid.result/0.21, costroid.result/0.22, costroid.result/0.23, costroid.result/0.24, costroid.result/0.25, costroid.result/0.26, costroid.result/0.27, costroid.result/0.28, costroid.result/0.29 and costroid.result/0.30"
+	const read = "and this release reads costroid.result/0.5, costroid.result/0.6, costroid.result/0.7, costroid.result/0.8, costroid.result/0.9, costroid.result/0.10, costroid.result/0.11, costroid.result/0.12, costroid.result/0.13, costroid.result/0.14, costroid.result/0.16, costroid.result/0.17, costroid.result/0.18, costroid.result/0.19, costroid.result/0.20, costroid.result/0.21, costroid.result/0.22, costroid.result/0.23, costroid.result/0.24, costroid.result/0.25, costroid.result/0.26, costroid.result/0.27, costroid.result/0.28, costroid.result/0.29, costroid.result/0.30 and costroid.result/0.31"
 	recording, err := Result(goldenStates(t)["preview-recording"])
 	if err != nil {
 		t.Fatal(err)

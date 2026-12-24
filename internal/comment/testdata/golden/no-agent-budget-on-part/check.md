@@ -32,7 +32,7 @@ This month leaves out the 2 Terraform plans and the Kubernetes deployments that 
 
 ```json
 {
-  "schema": "costroid.result/0.29",
+  "schema": "costroid.result/0.31",
   "conclusion": "neutral",
   "state": "no_rows",
   "reason": "no_agent",
@@ -77,6 +77,12 @@ This month leaves out the 2 Terraform plans and the Kubernetes deployments that 
     }
   ],
   "estimates_omitted": 0,
+  "left_out": {
+    "unchanged": {
+      "plans": 2,
+      "kubernetes": true
+    }
+  },
   "policy": {
     "conclusion": "neutral",
     "trust": "unverified",

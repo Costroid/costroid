@@ -133,8 +133,8 @@ type Unchanged struct {
 	Kubernetes bool `json:"kubernetes,omitempty"`
 }
 
-// check holds what is left out to its form. One that names nothing is none.
-func (u Unchanged) check() error {
+// Check holds what is left out to its form. One that names nothing is none.
+func (u Unchanged) Check() error {
 	if !counted(u.Plans) || u == (Unchanged{}) {
 		return errors.New("what the change does not reach is not in its one form")
 	}
@@ -745,7 +745,7 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 		}
 	}
 	if note.Unchanged != nil {
-		if err := note.Unchanged.check(); err != nil {
+		if err := note.Unchanged.Check(); err != nil {
 			return EstimateNote{}, fmt.Errorf("focusfile: the note: %w", err)
 		}
 	}

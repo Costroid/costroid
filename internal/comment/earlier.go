@@ -394,6 +394,9 @@ func (i Input) earlierEstimates(shown bool) []string {
 	if more := i.earlier.EstimatesOmitted; more > 0 {
 		lines = append(lines, strconv.Itoa(more)+" more infrastructure "+plural(more, "figure is", "figures are")+" in that report.")
 	}
+	if left := i.earlier.LeftOut; left != nil && left.Unchanged != nil {
+		lines = append(lines, left.Unchanged.Sentence(i.request()))
+	}
 	if missing != "" {
 		lines = append(lines, missing)
 	}
