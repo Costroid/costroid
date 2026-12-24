@@ -1,6 +1,6 @@
 # Price infrastructure on each merge request
 
-With `COSTROID_AGENT` set to `none`, the GitLab template [`recipes/gitlab-ci.yml`](../recipes/gitlab-ci.yml) prices the infrastructure a merge request changes and posts one note: what the month will cost, and what the change adds. It reads a Terraform or OpenTofu plan, a Pulumi preview, a CloudFormation change set or a Bicep what-if. For [Kubernetes manifests](#kubernetes-manifests), the note says how much more CPU and memory the change asks the cluster for. It runs no coding agent, reads no model key and deploys nothing.
+With `COSTROID_AGENT` set to `none`, the GitLab template [`recipes/gitlab-ci.yml`](../recipes/gitlab-ci.yml) prices the infrastructure a merge request changes and posts one note: what the month will cost, and what the change adds. It reads a Terraform or OpenTofu plan, a Pulumi preview, a CloudFormation change set or a Bicep what-if. For [Kubernetes manifests](#kubernetes-manifests), the note says how much more CPU and memory the change asks the cluster for, and what that costs once `costroid.yml` says where the cluster is. It runs no coding agent, reads no model key and deploys nothing.
 
 - [A first figure](#a-first-figure) starts from an empty project and needs no cloud account.
 - [Price your own repository](#price-your-own-repository) sets the job that plans it.
@@ -87,7 +87,7 @@ A `costroid-usage.yaml` in the repository's root is read as [the usage file](inf
 
 ### Kubernetes manifests
 
-With `COSTROID_PLAN` set to `kubernetes`, nothing is priced and nothing signs in to a cloud. The job `costroid:kubernetes` runs each command of `DEPLOYMENTS` twice, on the commit the merge request starts from and on the change, and compares what they print. The note then has the sentence and the table that [the guide on Kubernetes](infrastructure.md#say-what-a-kubernetes-change-asks-for) shows.
+With `COSTROID_PLAN` set to `kubernetes`, nothing signs in to a cloud. The job `costroid:kubernetes` runs each command of `DEPLOYMENTS` twice, on the commit the merge request starts from and on the change, and compares what they print. The note then has the sentence and the table that [the guide on Kubernetes](infrastructure.md#say-what-a-kubernetes-change-asks-for) shows.
 
 ```yaml
 costroid:kubernetes:
@@ -100,7 +100,9 @@ costroid:kubernetes:
 The first word is the name in the note, and the rest is the command. `init` finds the Helm charts, their values files and the Kustomize overlays, and reads the `helm` commands of your `.gitlab-ci.yml`. Compare the lines with how you deploy.
 
 - **The image.** The job runs in [`alpine/k8s`](https://hub.docker.com/r/alpine/k8s), a community image that holds Helm, kubectl and Kustomize, pinned by its digest. For one of your own, set `COSTROID_PLAN_IMAGE` on the job. It must hold `bash`, `git`, what your commands call, and [what every job needs](mirror.md#name-the-mirror).
-- **The manifests stay in the job.** They can hold Secrets. The job writes them to a directory that only its own user can read and deletes it at the end. The artifacts hold the names, the counts and the sizes of the pods. What Helm and Kustomize print as errors goes to the log.
+- **The price.** State the region of each cluster under `kubernetes` in `costroid.yml`, and the job prices [the volumes, the load balancers and the pods that are billed apart from nodes](infrastructure.md#price-what-is-billed-apart-from-the-nodes), from the same price lists as a Terraform plan. They count in the month, in what the change adds, for your limits, and in the rows that `costroid:ingest` and `costroid:export` send. With a `node` too, the note says [what the room is worth](infrastructure.md#say-what-the-room-is-worth). The job reads the file on the branch of the merge request. Without them, the note states no price.
+- **Google's price list** needs `COSTROID_GCP_API_KEY`, as [the guide](infrastructure.md#make-a-google-api-key) shows. This job is in no environment, so set the variable with the scope `*`. It opens nothing in your project.
+- **The manifests stay in the job.** They can hold Secrets. The job writes them to a directory that only its own user can read and deletes it at the end. The artifacts hold the names, the counts and the sizes of the pods, volumes and load balancers. What Helm and Kustomize print as errors goes to the log.
 - **No credential.** The job reaches no cluster. It is in no environment, so a variable scoped to `costroid-plan` or `costroid-report` does not reach it.
 
 ### Several directories
@@ -327,7 +329,7 @@ The jobs download more than Costroid. Each host has a setting that names your ow
 | `app.costroid.com` | `costroid:export`, `costroid:merged` and `costroid:connect`, only when you set `COSTROID_PLATFORM_URL` | Leave the variable unset |
 | `pricing.us-east-1.amazonaws.com` for AWS, `prices.azure.com` for Azure, `cloudbilling.googleapis.com` for Google Cloud | Costroid, for the public prices | `COSTROID_PRICE_LIST`, or a bundle in `COSTROID_PRICES` |
 
-A price list is asked for services and regions, never with your plan. The job calls only the lists of the clouds the plan names, and once a day for the same prices. Where a runner goes out through a proxy, set `HTTPS_PROXY` and allow those hosts.
+A price list is asked for services and regions, never with your plan. The job calls only the lists of the clouds the plan names, or the regions of your clusters, and once a day for the same prices. Where a runner goes out through a proxy, set `HTTPS_PROXY` and allow those hosts.
 
 `COSTROID_PRICE_LIST` names an address that passes the lists on, such as a remote repository of your artifact manager: `aws=https://prices.example.com/aws,azure=https://prices.example.com/azure`.
 
@@ -358,6 +360,6 @@ The same day the script of `costroid:terraform` ran by itself with Terraform 1.1
 
 The commands of `costroid:pulumi` ran in its image on a small program with no cloud, and Costroid read the preview Pulumi 3.282.0 wrote.
 
-On 2026-12-24 the script of `costroid:kubernetes` ran by itself on the files of its image, with a chart and an overlay. Its note held the table that the workflow for GitHub and the pipeline for Azure DevOps gave for the same change.
+On 2026-12-24 the script of `costroid:kubernetes` ran by itself on the files of its image, with a chart and an overlay. Its note held the table that the workflow for GitHub and the pipeline for Azure DevOps gave for the same change. The same day all three priced 200 GiB more of volumes from AWS's live price list, and each stated USD 19.04 a month.
 
 Nobody has yet run it on gitlab.com, signed in to a cloud from it, or run its Pulumi, CloudFormation and Bicep jobs against a cloud.

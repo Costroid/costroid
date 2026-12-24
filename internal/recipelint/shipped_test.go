@@ -97,7 +97,7 @@ func TestEveryRuleBitesAShippedRecipe(t *testing.T) {
 		{"no environment", reportEnvironment, "", RuleReportJob},
 		{"a provider key in the report", "    GIT_STRATEGY: empty\n", "    GIT_STRATEGY: empty\n    ANTHROPIC_API_KEY: $KEY\n", RuleReportJob},
 		{"a cache in the report", reportEnvironment, reportEnvironment + "  cache:\n    paths:\n      - .cache\n", RuleReportJob},
-		{"the rows without needs", "    GIT_STRATEGY: empty\n  needs:\n    - job: costroid:claude\n      optional: true\n    - job: costroid:codex\n      optional: true\n    - job: costroid:changed\n      optional: true\n" + planNeeds + manifestNeeds, "    GIT_STRATEGY: empty\n", RuleReportJob},
+		{"the rows without needs", "    GIT_STRATEGY: empty\n  needs:\n    - job: costroid:claude\n      optional: true\n    - job: costroid:codex\n      optional: true\n    - job: costroid:changed\n      optional: true\n" + planNeeds, "    GIT_STRATEGY: empty\n", RuleReportJob},
 		{"the agent in the report", "    - touch costroid-rows.jsonl\n", "    - touch costroid-rows.jsonl\n    - claude -p hello\n", RuleReportJob},
 	} {
 		t.Run("gitlab/"+change.name, func(t *testing.T) {
@@ -494,31 +494,27 @@ func gitLabJob(t *testing.T, job string) *yaml.Node {
 	return node
 }
 
-// The report keeps ingest's trigger and order, waits for the job that reads
-// manifests too, which leaves no row to send, and adds the fork guard. Its last
+// The report keeps ingest's trigger and order, and adds the fork guard. Its last
 // two rules name its own variable, because a comment needs no ledger, the first
 // of them with the gate and the second without it.
 func TestGitLabReportRunsWhenIngestRuns(t *testing.T) {
 	ingest, report := gitLabJob(t, "costroid:ingest"), gitLabJob(t, "costroid:report")
 	ingestRules, reportRules := sequence(field(ingest, "rules")), sequence(field(report, "rules"))
-	if len(ingestRules) != 3 || len(reportRules) != 4 {
+	if len(ingestRules) != 2 || len(reportRules) != 4 {
 		t.Fatalf("%d and %d rules", len(ingestRules), len(reportRules))
 	}
 	if ingestFirst, reportFirst := scalarField(ingestRules[0], "if"), scalarField(reportRules[0], "if"); ingestFirst != reportFirst {
 		t.Errorf("the first rule differs: %q, %q", ingestFirst, reportFirst)
 	}
-	if got := scalarField(ingestRules[1], "if"); got != `$COSTROID_AGENT == "none" && $COSTROID_PLAN == "kubernetes"` || scalarField(ingestRules[1], "when") != "never" {
-		t.Errorf("ingest's second rule reads %q", text(ingestRules[1]))
-	}
 	if got := scalarField(reportRules[1], "if"); !strings.Contains(got, gitLabForkGuard) || scalarField(reportRules[1], "when") != "never" {
 		t.Errorf("the fork rule reads %q", got)
 	}
 	for _, rule := range reportRules[2:] {
-		if got := scalarField(rule, "when"); got != scalarField(ingestRules[2], "when") {
+		if got := scalarField(rule, "when"); got != scalarField(ingestRules[1], "when") {
 			t.Errorf("the rule %q reads when %q", scalarField(rule, "if"), got)
 		}
 	}
-	if text(field(report, "needs")) != text(field(ingest, "needs"))+"\njob\n"+manifestsJob+"\noptional\ntrue" || scalarField(report, "stage") != scalarField(ingest, "stage") {
+	if text(field(report, "needs")) != text(field(ingest, "needs")) || scalarField(report, "stage") != scalarField(ingest, "stage") {
 		t.Error("the report does not follow the agent as ingest does")
 	}
 }

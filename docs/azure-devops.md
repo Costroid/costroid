@@ -1,6 +1,6 @@
 # Price infrastructure on Azure DevOps
 
-The pipeline [`recipes/azure-pipelines.yml`](../recipes/azure-pipelines.yml) prices the infrastructure a pull request in Azure Repos changes, and writes one comment on it: what the month will cost, and what the change adds. It reads a Terraform or OpenTofu plan, a Pulumi preview, a CloudFormation change set or a Bicep what-if. For [Kubernetes manifests](#kubernetes-manifests), the comment says how much more CPU and memory the change asks the cluster for. It runs no coding agent, reads no model key and deploys nothing.
+The pipeline [`recipes/azure-pipelines.yml`](../recipes/azure-pipelines.yml) prices the infrastructure a pull request in Azure Repos changes, and writes one comment on it: what the month will cost, and what the change adds. It reads a Terraform or OpenTofu plan, a Pulumi preview, a CloudFormation change set or a Bicep what-if. For [Kubernetes manifests](#kubernetes-manifests), the comment says how much more CPU and memory the change asks the cluster for, and what that costs once `costroid.yml` says where the cluster is. It runs no coding agent, reads no model key and deploys nothing.
 
 Nobody has run it on a real organization yet. [What was tested](#tested-so-far) says what stood in for one.
 
@@ -87,7 +87,7 @@ A `costroid-usage.yaml` in the repository's root is read as [the usage file](inf
 
 ### Kubernetes manifests
 
-With `plan` set to `kubernetes`, nothing is priced and nothing signs in to a cloud, so leave the three parameters for a credential empty. The job runs each command of `DEPLOYMENTS` twice, on the target branch and on the change, and compares what they print. The comment then has the sentence and the table that [the guide on Kubernetes](infrastructure.md#say-what-a-kubernetes-change-asks-for) shows.
+With `plan` set to `kubernetes`, nothing signs in to a cloud, so leave the three parameters for a credential empty. The job runs each command of `DEPLOYMENTS` twice, on the target branch and on the change, and compares what they print. The comment then has the sentence and the table that [the guide on Kubernetes](infrastructure.md#say-what-a-kubernetes-change-asks-for) shows.
 
 ```yaml
   DEPLOYMENTS: |
@@ -98,7 +98,9 @@ With `plan` set to `kubernetes`, nothing is priced and nothing signs in to a clo
 The first word is the name in the comment, and the rest is the command. `init` finds the Helm charts, their values files and the Kustomize overlays, and reads the `helm` commands of your pipelines. Compare the lines with how you deploy.
 
 - **The agent** must hold what the commands call. Microsoft's `ubuntu-24.04` has `helm` and `kubectl`. Install them on an agent of your own.
-- **The manifests stay in the job.** They can hold Secrets. The job writes them to a directory that only its own user can read and deletes it before the artifact is kept. The artifact holds the names, the counts and the sizes of the pods. What Helm and Kustomize print as errors goes to the log.
+- **The price.** State the region of each cluster under `kubernetes` in `costroid.yml`, and the job prices [the volumes, the load balancers and the pods that are billed apart from nodes](infrastructure.md#price-what-is-billed-apart-from-the-nodes), from the same price lists as a Terraform plan. They count in the month, in what the change adds and for your limits. With a `node` too, the comment says [what the room is worth](infrastructure.md#say-what-the-room-is-worth). The job reads the file on the pull request's merge commit. Without them, the comment states no price.
+- **Google's price list** needs `COSTROID_GCP_API_KEY`, as [the guide](infrastructure.md#make-a-google-api-key) shows. Put it in a variable group, leave it unmarked, and name the group in the parameter `secrets`. It opens nothing in your project.
+- **The manifests stay in the job.** They can hold Secrets. The job writes them to a directory that only its own user can read and deletes it before the artifact is kept. The artifact holds the names, the counts and the sizes of the pods, volumes and load balancers. What Helm and Kustomize print as errors goes to the log.
 
 ### Several directories
 
@@ -254,11 +256,11 @@ Tests in the repository stand in for the service, and run with every change to C
 
 - A recorded server of Azure DevOps's calls, written from Microsoft's documentation, holds the journey of a pull request: a first comment, an edit on the second push, a plan that failed, a change over its limit, and a fork.
 - Each script of the pipeline runs on its own, with stand-ins for Terraform, Pulumi, Helm, kubectl and the two clouds' commands.
-- One chart gives the same table on Azure DevOps, on GitLab and on GitHub.
+- One chart gives the same table on Azure DevOps, on GitLab and on GitHub, and its volumes the same price.
 - No job but the plan's names a credential, no job but the report's names the token, and no artifact holds the plan.
 
 On 2026-12-22 the file was also held to the schema Microsoft publishes for Azure Pipelines, with each plan and each way to sign in. `AWSShellScript@1`, the task of AWS's extension, is not in that schema and was left out of it.
 
-On 2026-12-24 the scripts for Kubernetes ran on a chart and an overlay with Helm 4.3.3 and kubectl 1.38.0, on a machine that was no agent.
+On 2026-12-24 the scripts for Kubernetes ran on a chart and an overlay with Helm 4.3.3 and kubectl 1.38.0, on a machine that was no agent. With the cluster's region stated, the pipeline, the GitLab job and the GitHub action each priced 200 GiB more of volumes from AWS's live price list, at USD 19.04 a month.
 
 Nobody has yet run it on a real organization or a server. Until someone does, these are open: that a required build stops a pull request on a change over its limit, how a closed thread looks on the page, that the sign-in with a federated connection works from the first step to the plan, and what Azure DevOps answers when the pipelines' account changes.

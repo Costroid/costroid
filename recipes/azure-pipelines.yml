@@ -64,7 +64,8 @@ variables:
   AZURE_RESOURCE_GROUP: my-group
   # Kubernetes: a line for each deployment, with the name the comment gives it
   # and then the command that prints its manifests, run from the repository's
-  # root.
+  # root. Under kubernetes in costroid.yml, state the region and a node of each
+  # cluster, and the comment says what the change costs too.
   DEPLOYMENTS: |
     production helm template shop charts/shop --values charts/shop/values-production.yaml
     staging kubectl kustomize k8s/overlays/staging
@@ -494,17 +495,20 @@ jobs:
           rows="$AGENT_TEMPDIRECTORY/costroid-rows"
           mkdir -p "$rows"
           touch "$rows/costroid-rows.jsonl"
-          # Manifests have no price. What the pods ask for goes into the note.
-          if [ "$COSTROID_PLAN" = kubernetes ]; then
-            costroid infra manifests --before "$private/before" --after "$private/after" --out "$rows/costroid-rows.jsonl"
-            exit
-          fi
           export XDG_CACHE_HOME="$PIPELINE_WORKSPACE/.costroid-prices"
           mkdir -p "$XDG_CACHE_HOME"
           reason=plan_failed
           if [ -f "$private/reason" ]; then reason=$(cat "$private/reason"); fi
           plan="$private/plan.json"
           [ ! -s "$private/plans/units.json" ] || plan="$private/plans"
+          status=0
+          # What the pods ask for goes into the note. The volumes, the load
+          # balancers and the pods that a cloud bills apart from nodes become a
+          # plan for each deployment, where costroid.yml states its region.
+          if [ "$COSTROID_PLAN" = kubernetes ]; then
+            reason='' project='' plan="$private/billed"
+            costroid infra manifests --before "$private/before" --after "$private/after" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} --billed "$plan" --out "$rows/costroid-rows.jsonl" || status=$?
+          fi
           if [ -e "$plan" ]; then
             reason=
             if ! costroid infra estimate --plan "$plan" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} ${project:+--project "$project"} ${usage:+--usage "$usage"} --out "$rows/costroid-rows.jsonl"; then
@@ -513,6 +517,7 @@ jobs:
             fi
           fi
           [ -z "$reason" ] || costroid infra estimate --unavailable "$reason" ${project:+--project "$project"} --out "$rows/costroid-rows.jsonl"
+          exit "$status"
         displayName: Price it
         condition: succeededOrFailed()
         env:

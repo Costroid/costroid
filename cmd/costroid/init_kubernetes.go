@@ -533,7 +533,7 @@ func (f foundKubernetes) needs(host string) string {
 }
 
 // firstClusterComment is what the first comment of the workflow says.
-const firstClusterComment = "The first comment says what the change asks for. For what that costs, uncomment " + clustersKey + " in " + configFile + " and state the region and a node of each cluster. The workflow reads the pull request's own file, so the next one shows it."
+const firstClusterComment = "The first comment says what the change asks for. For what that costs, uncomment " + clustersKey + " in " + configFile + " and state the region and a node of each cluster. The job reads the branch's own file, so the next one shows it."
 
 // clustersToo is the note for a repository that holds manifests beside what the
 // file init wrote prices.
