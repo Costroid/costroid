@@ -70,12 +70,23 @@ func pastMostStates(t *testing.T) map[string]Input {
 	}
 }
 
+// namingNone is the report with a note that names no project, as one of two
+// estimates that are missing, where only one is of a project.
+func namingNone(input Input) Input {
+	note := *input.EstimateNote
+	note.Projects, note.ProjectsMore = nil, 0
+	input.EstimateNote = &note
+	return input
+}
+
 // TestPlansPastTheMostAreWrittenAsV024 holds each object to the copied schema,
 // reads it and writes it again byte for byte. An object that says it is older is
-// refused, and so is a 0.24 object that left no plan out.
+// refused, and so is a 0.24 object that left no plan out. One that names the plans
+// is result/v0.28.
 func TestPlansPastTheMostAreWrittenAsV024(t *testing.T) {
 	schema := compileSchemaFile(t, resultV024SchemaPath)
 	for name, input := range pastMostStates(t) {
+		input = namingNone(input)
 		for copied, object := range copies(t, input) {
 			var block Block
 			if err := json.Unmarshal([]byte(object), &block); err != nil {

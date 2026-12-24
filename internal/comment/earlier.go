@@ -156,7 +156,8 @@ func (b Block) ActsOn() []string {
 // wellFormed holds an estimate of a check run's object to what a report writes.
 func (e BlockEstimate) wellFormed() bool {
 	if e.Reason != "" {
-		return focusfile.EstimateNote{Reason: e.Reason}.Sentence() != ""
+		return focusfile.EstimateNote{Reason: e.Reason}.Sentence() != "" && len(e.Projects) <= focusfile.MaxMissing && e.ProjectsOmitted >= 0 &&
+			!slices.ContainsFunc(e.Projects, func(project focusfile.MissingProject) bool { return project.Check() != nil })
 	}
 	_, err := decimal.Parse(e.ListCost)
 	_, timed := e.period()
@@ -360,7 +361,7 @@ func (i Input) earlierEstimates(shown bool) []string {
 	missing := ""
 	for _, estimate := range i.earlier.Estimates {
 		if estimate.Reason != "" {
-			missing = "Another infrastructure estimate was not available there (" + focusfile.EstimateNote{Reason: estimate.Reason}.Sentence() + ")."
+			missing = "Another infrastructure estimate was not available there" + missingProjects(&focusfile.EstimateNote{Reason: estimate.Reason, Projects: estimate.Projects, ProjectsMore: estimate.ProjectsOmitted}) + "."
 			continue
 		}
 		period, _ := estimate.period()

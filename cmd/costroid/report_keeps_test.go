@@ -7,12 +7,14 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/Costroid/costroid/internal/comment"
+	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
 	"github.com/Costroid/costroid/internal/opportunity"
 	"github.com/Costroid/costroid/internal/policy"
@@ -179,6 +181,37 @@ func TestACommentKeepsWhatTheMergeReads(t *testing.T) {
 	}
 	if commentRun(t, repository, "--plan-result", "failure"); named() != nil {
 		t.Errorf("beside a plan that failed, the comment names %q", named())
+	}
+}
+
+// TestACommentNamesTheProjectWithNoEstimate reports the plan of one project
+// beside that of another, which failed, and then two runs that a comment starts.
+// Each names the project, and so does the object.
+func TestACommentNamesTheProjectWithNoEstimate(t *testing.T) {
+	inPullRequest(t)
+	setEvent(t, "pull_request", pullEvent(pushedCommit))
+	directory := t.TempDir()
+	writeFile(t, filepath.Join(directory, defaultRowsFile), readFile(t, realRows))
+	rows := filepath.Join(directory, planFile)
+	done(t, "infra", "estimate", "--plan", goldenPlan(t, "ecs-tasks"), "--project", "shop", "--prices", estimatetest.Bundle(t), "--at", "2026-12-15T12:00:00Z", "--out", rows)
+	done(t, "infra", "estimate", "--unavailable", "plan_failed", "--project", "network", "--out", rows)
+	stub := writtenEnvironment(t, "issue_comment", "dana")
+	stub.SetPrivate(true)
+	stub.Pulls = []scmtest.Pull{{Number: 7, State: "open", HeadSHA: pushedCommit, Commits: []string{pushedCommit}}}
+	stub.FilesAt[defaultCommit] = map[string]string{"costroid.yml": planLimit}
+	if code, _, stderr := execute(t, "report", "--rows", directory, "--agent-result", "success", "--plan-result", "success"); code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	repository := &reviewedRepository{Stub: stub}
+	for range 2 {
+		_, block, body := commentRun(t, repository, "--plan-result", "skipped")
+		want := comment.BlockEstimate{Source: focusfile.DefaultSource, Reason: focusfile.ReasonPlanFailed, Projects: []focusfile.MissingProject{{Project: "network", Reason: focusfile.ReasonPlanFailed}}}
+		if len(block.Estimates) != 2 || !reflect.DeepEqual(block.Estimates[1], want) {
+			t.Errorf("the object holds the estimates %+v", block.Estimates)
+		}
+		if want := "Another infrastructure estimate was not available there for `network` (the plan ended in an error, so it holds nothing to price, as the job log says)."; !strings.Contains(body, want) {
+			t.Errorf("the comment does not say %q:\n%s", want, body)
+		}
 	}
 }
 

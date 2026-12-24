@@ -35,7 +35,7 @@ Another infrastructure estimate: not available for `app dev`, `data dev`, `dns d
 
 ```json
 {
-  "schema": "costroid.result/0.24",
+  "schema": "costroid.result/0.28",
   "conclusion": "neutral",
   "state": "no_rows",
   "reason": "no_agent",
@@ -76,7 +76,30 @@ Another infrastructure estimate: not available for `app dev`, `data dev`, `dns d
     },
     {
       "source": "infrastructure",
-      "reason": "past_most"
+      "reason": "past_most",
+      "projects": [
+        {
+          "project": "app dev",
+          "reason": "past_most"
+        },
+        {
+          "project": "data dev",
+          "reason": "past_most"
+        },
+        {
+          "project": "dns dev",
+          "reason": "past_most"
+        },
+        {
+          "project": "edge dev",
+          "reason": "past_most"
+        },
+        {
+          "project": "jobs dev",
+          "reason": "past_most"
+        }
+      ],
+      "projects_omitted": 2
     }
   ],
   "estimates_omitted": 0,
