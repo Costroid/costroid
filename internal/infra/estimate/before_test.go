@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -88,6 +89,15 @@ func (d document) applied() (changes []map[string]any, whole bool) {
 			for _, name := range []string{"id", "arn", "self_link"} {
 				if member(inner["after_unknown"], name) == true {
 					after[name] = a.nameOf(change, name)
+				}
+			}
+			if change["type"] == "aws_launch_template" {
+				// A change makes the next version.
+				last, _ := strconv.Atoi(fmt.Sprint(member(inner["before"], "latest_version")))
+				for _, name := range []string{"latest_version", "default_version"} {
+					if member(inner["after_unknown"], name) == true {
+						after[name] = json.Number(strconv.Itoa(last + 1))
+					}
 				}
 			}
 		}
@@ -235,7 +245,12 @@ func (a *applying) values(expression map[string]any, all bool, module, own strin
 			if after[name] == nil {
 				after[name] = a.nameOf(target, name)
 			}
-			found = append(found, after[name])
+			value := after[name]
+			if number, isNumber := value.(json.Number); isNumber {
+				// What refers to a version takes its number as a text.
+				value = number.String()
+			}
+			found = append(found, value)
 		}
 	}
 	return found
@@ -736,6 +751,14 @@ func fileOf(values []map[string]any) []byte {
 	return out
 }
 
+// untoldInStack are the resources that a change set which removes them does not
+// tell, each with the reason.
+var untoldInStack = map[string]string{
+	"spot-typical: golden-eu-central-1/instanceXfromtemplate":  "its template asks for the Spot market, and which version was the default is not stated",
+	"monitoring-typical: golden-eu-central-1/instanceXcounted": "a group whose template asks for monitoring counts in the same tier, and which version was the default is not stated",
+	"monitoring-typical: golden-eu-central-1/instanceXwatched": "a group whose template asks for monitoring counts in the same tier, and which version was the default is not stated",
+}
+
 // TestAChangeOfAnyFormAndItsReverseSwapTheirSides does the same with the change
 // sets, the previews and the what-if results.
 func TestAChangeOfAnyFormAndItsReverseSwapTheirSides(t *testing.T) {
@@ -759,6 +782,14 @@ func TestAChangeOfAnyFormAndItsReverseSwapTheirSides(t *testing.T) {
 							delete(state, "retainOnDelete")
 						}
 					}
+					if state, _ := change["newState"].(map[string]any); state != nil && state["type"] == "aws:ec2/launchTemplate:LaunchTemplate" {
+						// The provider numbers the version it makes.
+						last, _ := strconv.Atoi(fmt.Sprint(member(member(change["oldState"], "outputs"), "latestVersion")))
+						outputs := map[string]any{}
+						maps.Copy(outputs, state["inputs"].(map[string]any))
+						outputs["latestVersion"], outputs["defaultVersion"] = last+1, 1
+						state["outputs"] = outputs
+					}
 				}
 			}
 			there := estimateOf(t, f, fileOf(values), file)
@@ -775,6 +806,11 @@ func TestAChangeOfAnyFormAndItsReverseSwapTheirSides(t *testing.T) {
 				}
 			}
 			back := estimateOf(t, f, fileOf(values), file)
+			for _, side := range []*Result{there, back} {
+				side.Resources = slices.DeleteFunc(side.Resources, func(r Resource) bool {
+					return untoldInStack[filepath.Base(dir)+": "+r.Address] != ""
+				})
+			}
 			alike(t, form+", before", there, back, false, true, false)
 			alike(t, form+", after", there, back, true, false, false)
 		}

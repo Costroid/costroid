@@ -242,6 +242,14 @@ Plan against the state of what already runs, and the plan holds both sides. The 
 
 The month before the change is the month of what stood then. An Auto Scaling group takes its price from its launch template, and an ECS service from its task definition. Before the change, each is priced from the one it used then, as it was then, also when the change edits or deletes it.
 
+The month after the change is the month of what is used then, which can be the old version:
+
+- A group that names version `1` of its launch template stays on it when the template changes. So does one that names no version, or `$Default`, until `update_default_version` or `default_version` moves the default. The group costs the same before and after.
+- A group on `$Latest`, or on the template's `latest_version`, follows the change.
+- A service that ignores changes to its `task_definition` stays on the old revision, which its ARN in the state names.
+
+A plan states the newest version, and the one before it where the change makes a new one. A resource on any other version is named and has no figure.
+
 The configuration in a plan is the one after the change. What a resource used before is read from the ids, the ARNs and the names in the state. Where they do not tell, the part has no price before the change. The comment then names it among [those the increase leaves out](#hold-what-a-change-adds).
 
 A resource that a `removed` block forgets with `destroy = false` goes on running, so it stays in the month after the change. When the same change makes it again, the old one is `aws_instance.web (kept)`.
@@ -399,6 +407,7 @@ A resource is called by its stack and its logical ID, as `shop/Web`, one of a ne
 
 - **A change set lists the resources that change.** The month's cost is theirs. The estimate leaves out what stays as it is, and says so on standard error, in its total and in the comment. A budget for the month can fail on such an estimate and [never pass on it](#the-policy). A new stack changes in every resource, so its estimate is whole.
 - **A resource that changes can take its price from one that stays.** An ECS service costs what its task definition asks for, an Auto Scaling group what its launch template does, and an Aurora instance has another price in an I/O-Optimized cluster. Costroid reads the one that stays from the template after the change set, with the stack's parameters, and adds it to no figure. Without the template, or where a condition or another function sets the value, the part it decides is named or takes a stated default.
+- **A change set states no version numbers of a launch template.** A group follows the change when its template takes the version with `!GetAtt Template.LatestVersionNumber`. With a number, or with the default version, the change set does not tell what that version holds, so the group is named and has no figure.
 - **A value only the deployment knows**, such as an instance type from the Parameter Store, is named. It never counts as zero.
 - **A nested stack** has a change set of its own. Describe it too and write it to the same file. One that is not in the file is named.
 - **Several stacks** go in one file, one after the other. One that has no change beside others that do is left out.
@@ -970,7 +979,7 @@ A NAT gateway and a load balancer name subnets, not a zone. `location_of_subnets
 
 A gateway load balancer is billed its hourly price once for each Availability Zone it is in, as AWS's pricing page counts it. `zones_of_subnets("subnets", "subnet_mapping[].subnet_id")` counts the zones of the subnets the plan places, two subnets in one zone counting once, and is 0 when the plan cannot place one. The mapping then reads `availability_zones` from the usage file, and leaves the hours out with their unit price when no one gives it.
 
-An Auto Scaling group states how many instances run, and its launch template what each one is. The mapping reads the template with `ref_attr("launch_template[].id", "aws_launch_template", "instance_type")`. A group may also name its template by its name, or inside a mixed instances policy, so the mapping lists each of those paths with ` or ` between them, and the estimate follows the one the plan resolves. A template picked with `aws_launch_template.web[each.key].id` or `[count.index]` is read as the one with the group's own key. The plan says that the expression reads the key, and not what it makes of it, so the parts read this way are at `defaulted_attribute`, with a reason such as `launch_template[].id is read as aws_launch_template.web["api"], which has the same key`. One picked any other way, as with `each.value`, is read as [a module's only template](#a-plan-made-of-modules) or not at all. A group whose template is not in the plan is not priced: its instance type is not known, and none is assumed. The group's `vpc_zone_identifier` places it, so a group on subnets in Istanbul is priced there.
+An Auto Scaling group states how many instances run, and its launch template what each one is. The mapping reads the template with `ref_attr("launch_template[].id", "aws_launch_template", "instance_type")`. A group may also name its template by its name, or inside a mixed instances policy, so the mapping lists each of those paths with ` or ` between them, and the estimate follows the one the plan resolves. A template picked with `aws_launch_template.web[each.key].id` or `[count.index]` is read as the one with the group's own key. The plan says that the expression reads the key, and not what it makes of it, so the parts read this way are at `defaulted_attribute`, with a reason such as `launch_template[].id is read as aws_launch_template.web["api"], which has the same key`. One picked any other way, as with `each.value`, is read as [a module's only template](#a-plan-made-of-modules) or not at all. A group whose template is not in the plan is not priced: its instance type is not known, and none is assumed. The same holds for one on a [version that the plan does not state](#what-a-change-adds). The group's `vpc_zone_identifier` places it, so a group on subnets in Istanbul is priced there.
 
 An EKS cluster's extended support depends on the month as well as the plan. The mapping holds a table of the day each Kubernetes version's standard and extended support ends, copied from AWS's Kubernetes versions page with the day it was read. AWS bills extended support for each cluster hour from the start of the day standard support ends, in UTC, so `month_hours_from()` counts the hours of the month priced from that moment: a cluster on 1.34, whose standard support ends on 2 December 2026, pays 720 hours of extended support in December, and all 744 in January. In the month extended support ends, the hours after it are named and not priced, as AWS then upgrades the cluster. `at()` is the moment `--at` names. A weekly job of the repository fails when the newest version of the table leaves standard support within 10 months, as a newer one is then out.
 
@@ -1258,8 +1267,8 @@ A new `aws_instance` takes from its launch template what it does not state itsel
 Some of it a plan does not hold:
 
 - **The root volume of the AMI.** A template that maps neither `/dev/sda1` nor `/dev/xvda` leaves the root volume to the AMI, and the plan states neither its type nor its size. It is named as left out, for an Auto Scaling group and a node group too.
-- **An older version of the template.** A plan states the newest version. An instance that names another, or runs the default version where that is not the newest, has its type and volumes left out. State `version = aws_launch_template.web.latest_version` to run the newest one.
-- **A template outside the plan.** The instance's type and volumes are left out. State them on the instance to price them.
+- **An older version of the template.** A plan states the newest version, and the one before it when the change makes a new one. An instance that names any other, or runs a default version that is neither, has its type and volumes left out. State `version = aws_launch_template.web.latest_version` to run the newest one.
+- **A template outside the plan.** The instance's type and volumes are left out. State them on the instance to price them. Whether the template asks for the Spot market or for detailed monitoring is not known either, so the instance is priced On-Demand, and the estimate says so.
 
 An instance that already runs is priced by what the plan holds of it, because a new version of its template does not change it.
 

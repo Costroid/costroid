@@ -282,6 +282,13 @@ func TestAPreviewOfAWSNativeCostsWhatTheSamePlanDoes(t *testing.T) {
 					return pulumi.NativeName(path)
 				},
 			}
+			if was := made.r.Before; made.r.Type == "aws_launch_template" && own.before != nil {
+				for attribute, property := range map[string]string{"latest_version": "latestVersionNumber", "default_version": "defaultVersionNumber"} {
+					if number, _ := was.Get(attribute); number.State == plan.Known {
+						own.before[property] = fmt.Sprint(number.Raw)
+					}
+				}
+			}
 			if made.also != "" {
 				owner, part, isPart := strings.Cut(placed[made.r.Address], ".")
 				if !isPart {

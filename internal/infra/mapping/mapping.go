@@ -2466,6 +2466,10 @@ type Input struct {
 	// when the plan does not say which is meant, and it was read as the only
 	// one of its type in the resource's own module; empty when it was not.
 	ReadByModule func(path, resourceType string) string
+	// NotStated says why Referenced answers none where the resource uses a
+	// version of the one it refers to that the plan does not state; empty where
+	// that is not why.
+	NotStated func(path, resourceType string) string
 	// NamesMore says the attributes at the paths may name more resources
 	// than the plan tells, through each.value.
 	NamesMore func(paths ...string) bool
@@ -3122,7 +3126,8 @@ func (e *evaluation) refersTo(paths, other string) string {
 			return false
 		}
 		_, ok := e.in.Referenced(path, other)
-		return ok
+		// One of a version that the plan does not state is resolved too.
+		return ok || e.in.NotStated != nil && e.in.NotStated(path, other) != ""
 	}
 	set := func(path string) bool {
 		name, _, _ := strings.Cut(path, "[")
@@ -3194,6 +3199,9 @@ func (e *evaluation) refAttr(function string, args ...ref.Val) ref.Val {
 	var why string
 	if object, ok := e.referenced(path, other); !ok {
 		why = fmt.Sprintf("the plan does not tell the %s that %s refers to", other, path)
+		if e.in.NotStated != nil {
+			why = cmp.Or(e.in.NotStated(path, other), why)
+		}
 	} else {
 		value, err := object.Get(attribute)
 		switch {

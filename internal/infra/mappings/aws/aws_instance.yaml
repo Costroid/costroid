@@ -146,7 +146,7 @@ usage:
     description: The metrics each instance sends to CloudWatch with detailed monitoring on. Their number depends on the instance type.
 let:
   # An instance is of the Spot market when it says so, or its template does.
-  market: 'configured("instance_market_options") ? attr("instance_market_options[0].market_type", "spot") : !(ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "instance_market_options[0].market_type") in ["known", "unknown"]) ? "" : ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "instance_market_options[0].market_type")'
+  market: 'configured("instance_market_options") ? attr("instance_market_options[0].market_type", "spot") : !(ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "instance_market_options[0].market_type") in ["known", "unknown"]) ? (known("id") ? attr("instance_market_options[0].market_type", "") : "") : ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "instance_market_options[0].market_type")'
   # A new instance takes from its template what it does not state itself. One
   # that runs has taken it, and the plan holds what it has.
   from_template: 'configured("launch_template") && !known("id")'
@@ -211,6 +211,9 @@ not_priced:
   - name: capacity block
     when: 'market == "capacity-block"'
     reason: An instance in a Capacity Block for ML is paid for up front with the block, whose price is not in the price list.
+  - name: launch template settings
+    when: 'configured("launch_template") && !configured("instance_market_options") && !(known("id") && known("instance_lifecycle")) && ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "id") == "unresolved"'
+    reason: The plan does not hold the launch template, or not the version of it that the instance uses. Whether it asks for the Spot market or for detailed monitoring is not known, and the estimate takes it for an On-Demand instance without it.
   - name: template volume
     when: 'other_version || from_template && ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "id") == "unresolved"'
     reason: The instance is made from a launch template that the plan does not hold, or from an older version of one, so the volumes that template maps are not known.

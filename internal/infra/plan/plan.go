@@ -942,12 +942,15 @@ func (p *Plan) SubnetZones(r Resource, object Object, paths ...string) (zones []
 // output or a list of several is not resolved, so the caller never guesses
 // which one is meant.
 //
+// Where r stays with what the resource was before the change, as a group does
+// that names an old version of its launch template, the attributes are those.
+//
 // A reference that picks one instance of several with each.key or
 // count.index is read as the instance with r's own key. The plan states that
 // the expression reads the key and not what it makes of it, so this is a
 // reading: ReadByKey answers whether one was made.
 func (p *Plan) Referenced(r Resource, path, resourceType string) (Object, bool) {
-	other, _, ok := p.referenced(r, path, resourceType, true)
+	_, other, _, ok := p.referenced(r, path, resourceType, true)
 	if !ok {
 		return Object{}, false
 	}
@@ -955,13 +958,25 @@ func (p *Plan) Referenced(r Resource, path, resourceType string) (Object, bool) 
 }
 
 // ReferencedAddress is the address of the resource Referenced answers, empty
-// for none.
+// for none and for one that r uses as it was before the change.
 func (p *Plan) ReferencedAddress(r Resource, path, resourceType string) string {
-	other, _, ok := p.referenced(r, path, resourceType, true)
-	if !ok {
+	in, other, _, ok := p.referenced(r, path, resourceType, true)
+	if !ok || in != p {
 		return ""
 	}
 	return other.Address
+}
+
+// NotStated says why Referenced answers none for a resource of the plan that r
+// refers to: r uses a version of it that the plan does not state. It is empty
+// otherwise.
+func (p *Plan) NotStated(r Resource, path, resourceType string) string {
+	found, _, ok := p.meant(r, path, resourceType, true)
+	if !ok {
+		return ""
+	}
+	_, _, of := p.used(r, path, found)
+	return of.not
 }
 
 // ReferrerResources is Referrers with the resources themselves, those the
@@ -982,7 +997,7 @@ func (p *Plan) ReferrerResources(r Resource, resourceType, path string) ([]Resou
 // ReadByKey answers the address of the resource Referenced answers when it
 // was picked by r's own key among several, and is empty otherwise.
 func (p *Plan) ReadByKey(r Resource, path, resourceType string) string {
-	other, byKey, ok := p.referenced(r, path, resourceType, true)
+	_, other, byKey, ok := p.referenced(r, path, resourceType, true)
 	if !ok || !byKey {
 		return ""
 	}
@@ -999,11 +1014,11 @@ func (p *Plan) SubnetZonesVia(r Resource, hops []Hop, paths ...string) (zones []
 		return nil, false
 	}
 	for _, hop := range hops {
-		next, _, ok := p.referenced(r, hop.Path, hop.Type, false)
+		in, next, _, ok := p.referenced(r, hop.Path, hop.Type, false)
 		if !ok {
 			return nil, false
 		}
-		r = next
+		p, r = in, next
 	}
 	return p.SubnetZones(r, r.After, paths...)
 }
@@ -1038,11 +1053,11 @@ func (p *Plan) Referrers(r Resource, resourceType, path string) ([]Object, bool)
 // attribute at path of r refers to, as the instances of the cluster a proxy
 // serves. It is false when that reference is not resolved too.
 func (p *Plan) ReferencedReferrers(r Resource, path, resourceType, other, otherPath string) ([]Object, bool) {
-	found, _, ok := p.referenced(r, path, resourceType, true)
+	in, found, _, ok := p.referenced(r, path, resourceType, true)
 	if !ok {
 		return nil, false
 	}
-	return p.Referrers(found, other, otherPath)
+	return in.Referrers(found, other, otherPath)
 }
 
 // ReferrerAddresses answers the addresses of the resources Referrers
@@ -1076,11 +1091,11 @@ func (p *Plan) ReferrerByKey(r Resource, resourceType, path string) (from, to st
 // ReferencedReferrerByKey is ReferrerByKey for what ReferencedReferrers
 // answers.
 func (p *Plan) ReferencedReferrerByKey(r Resource, path, resourceType, other, otherPath string) (from, to string) {
-	found, _, ok := p.referenced(r, path, resourceType, true)
+	in, found, _, ok := p.referenced(r, path, resourceType, true)
 	if !ok {
 		return "", ""
 	}
-	return p.ReferrerByKey(found, other, otherPath)
+	return in.ReferrerByKey(found, other, otherPath)
 }
 
 // referrers answers the resources of resourceType whose attribute at path
@@ -1212,15 +1227,16 @@ func (p *Plan) refer(asked question) *answer {
 			}
 			for _, value := range stated {
 				text, _ := value.(string)
-				if r, there := names[plainID(text)]; there {
-					found.add(other, r, false)
+				if r, there := names[plainID(text)]; there && !p.adds(found, other, asked.path, r, false) {
+					return nil
 				}
 			}
 			for _, refs := range p.blocksOf(other, key) {
 				target, byKey, ok := p.resolve(other, refs, asked.to, true)
 				switch {
+				case ok && !p.adds(found, other, asked.path, target, byKey):
+					return nil
 				case ok:
-					found.add(other, target, byKey)
 				case !p.resolves(other, refs, asked.to):
 					// The instance names a resource or a value the plan
 					// passes in that it does not resolve to one resource.
@@ -1229,15 +1245,27 @@ func (p *Plan) refer(asked question) *answer {
 			}
 			continue
 		}
-		target, byKey, ok := p.referenced(other, asked.path, asked.to, true)
+		target, byKey, ok := p.meant(other, asked.path, asked.to, true)
 		switch {
+		case ok && !p.adds(found, other, asked.path, target, byKey):
+			return nil
 		case ok:
-			found.add(other, target, byKey)
 		case p.names(other, asked.path) && !p.resolves(other, p.refs(other, key), asked.to):
 			return nil
 		}
 	}
 	return found
+}
+
+// adds records that from refers to the resource to by the attribute at path,
+// unless from uses another version of it. It is false when the plan does not
+// tell.
+func (p *Plan) adds(found *answer, from Resource, path string, to Resource, byKey bool) bool {
+	in, _, of := p.used(from, path, to)
+	if of.not == "" && in == p {
+		found.add(from, to, byKey)
+	}
+	return !of.may
 }
 
 // blocksOf answers what the attribute at path of each instance of a block of r
@@ -1412,8 +1440,8 @@ func (p *Plan) waits(prefix string, refs []string, depth int) bool {
 // resourceType that the attribute at path of r refers to. It is false when
 // the reference is not resolved.
 func (p *Plan) ReferencedRefers(r Resource, path, resourceType, inner string) bool {
-	other, _, ok := p.referenced(r, path, resourceType, true)
-	return ok && p.Refers(other, inner)
+	in, other, _, ok := p.referenced(r, path, resourceType, true)
+	return ok && in.Refers(other, inner)
 }
 
 // indexes are the indexes of a path, which a configuration's paths leave out.
@@ -1458,17 +1486,29 @@ func (p *Plan) Configured(r Resource, name string) bool {
 // resourceType that the attribute at path of r refers to sets the attribute
 // name. It is false when the reference is not resolved.
 func (p *Plan) ReferencedConfigured(r Resource, path, resourceType, name string) bool {
-	other, _, ok := p.referenced(r, path, resourceType, true)
-	return ok && p.Configured(other, name)
+	in, other, _, ok := p.referenced(r, path, resourceType, true)
+	return ok && in.Configured(other, name)
 }
 
 // referenced answers the one resource of resourceType the attribute at path
-// of r refers to. A reference to the same attribute of another resource is
+// of r refers to, as r uses it, and the plan it is in: p, or that of what stood
+// before the change.
+func (p *Plan) referenced(r Resource, path, resourceType string, ownKey bool) (in *Plan, found Resource, byKey, ok bool) {
+	found, byKey, ok = p.meant(r, path, resourceType, ownKey)
+	if !ok {
+		return p, Resource{}, false, false
+	}
+	in, found, of := p.used(r, path, found)
+	return in, found, byKey, of.not == ""
+}
+
+// meant answers the one resource of resourceType the attribute at path of r
+// refers to, as it stands in p. A reference to the same attribute of another resource is
 // that resource's own: a function_name of aws_lambda_alias.live.function_name
 // is the name of the function the alias is for. With ownKey, an instance
 // each.key or count.index picks is read as resolve says, and byKey tells of
 // it.
-func (p *Plan) referenced(r Resource, path, resourceType string, ownKey bool) (found Resource, byKey, ok bool) {
+func (p *Plan) meant(r Resource, path, resourceType string, ownKey bool) (found Resource, byKey, ok bool) {
 	of := r
 	name := strings.ReplaceAll(path, "[].", ".")
 	for range maxInputDepth {
