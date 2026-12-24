@@ -17,17 +17,19 @@ const exportJob = "costroid:export"
 func TestGitLabExportRunsWhenIngestRuns(t *testing.T) {
 	ingest, export := gitLabJob(t, "costroid:ingest"), gitLabJob(t, exportJob)
 	rules := sequence(field(export, "rules"))
-	if len(rules) != 3 {
+	if len(rules) != 4 {
 		t.Fatalf("%d rules", len(rules))
 	}
-	if first := sequence(field(ingest, "rules"))[0]; text(rules[0]) != text(first) {
-		t.Errorf("the first rule reads %q, and ingest's %q", text(rules[0]), text(first))
+	for n, first := range sequence(field(ingest, "rules"))[:2] {
+		if text(rules[n]) != text(first) {
+			t.Errorf("rule %d reads %q, and ingest's %q", n+1, text(rules[n]), text(first))
+		}
 	}
-	if !strings.Contains(scalarField(rules[1], "if"), gitLabForkGuard) || scalarField(rules[1], "when") != "never" {
-		t.Errorf("the fork rule reads %q", text(rules[1]))
+	if !strings.Contains(scalarField(rules[2], "if"), gitLabForkGuard) || scalarField(rules[2], "when") != "never" {
+		t.Errorf("the fork rule reads %q", text(rules[2]))
 	}
-	if scalarField(rules[2], "if") != "$COSTROID_PLATFORM_URL" || scalarField(rules[2], "when") != "always" {
-		t.Errorf("the last rule reads %q", text(rules[2]))
+	if scalarField(rules[3], "if") != "$COSTROID_PLATFORM_URL" || scalarField(rules[3], "when") != "always" {
+		t.Errorf("the last rule reads %q", text(rules[3]))
 	}
 	if text(field(export, "needs")) != text(field(ingest, "needs")) {
 		t.Error("the export does not follow the jobs ingest follows")

@@ -99,7 +99,7 @@ func TestEveryPlanningPinOfTheTemplateIsWatched(t *testing.T) {
 	}
 	images := len(regexp.MustCompile(`(?m)^ +COSTROID_PLAN_IMAGE:`).FindAll(text, -1))
 	sums := len(regexp.MustCompile(`(?m)^ +(TERRAFORM|OPENTOFU|TERRAGRUNT|BICEP)_SHA256:`).FindAll(text, -1))
-	if images != 3 || sums != 4 || len(pins) != images+sums {
+	if images != 4 || sums != 4 || len(pins) != images+sums {
 		t.Errorf("the template pins %d images and %d tools, and %d are watched", images, sums, len(pins))
 	}
 	for _, p := range pins {

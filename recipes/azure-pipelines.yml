@@ -20,7 +20,7 @@ parameters:
   - name: plan
     type: string
     default: terraform
-    values: [terraform, terragrunt, pulumi, cloudformation, bicep]
+    values: [terraform, terragrunt, pulumi, cloudformation, bicep, kubernetes]
   # The Azure Resource Manager service connection to sign in to Azure with.
   - name: azureConnection
     type: string
@@ -62,6 +62,12 @@ variables:
   BICEP_FILE: main.bicep
   BICEP_PARAMETERS: main.bicepparam
   AZURE_RESOURCE_GROUP: my-group
+  # Kubernetes: a line for each deployment, with the name the comment gives it
+  # and then the command that prints its manifests, run from the repository's
+  # root.
+  DEPLOYMENTS: |
+    production helm template shop charts/shop --values charts/shop/values-production.yaml
+    staging kubectl kustomize k8s/overlays/staging
   # A bundle costroid prices build wrote, by its path in the repository. Empty,
   # the job builds the prices from the clouds' public price lists.
   COSTROID_PRICES: ""
@@ -100,8 +106,8 @@ variables:
 
 # For an agent of your own, put name: and your pool's name in place of vmImage.
 # It must run Linux on x86-64 and hold bash, curl, CA certificates, sha256sum and
-# unzip, with the Azure CLI for Bicep, the AWS CLI for CloudFormation, or
-# Pulumi and what your program is written in.
+# unzip, with the Azure CLI for Bicep, the AWS CLI for CloudFormation, helm and
+# kubectl for Kubernetes, or Pulumi and what your program is written in.
 pool:
   vmImage: ubuntu-24.04
 
@@ -140,7 +146,7 @@ jobs:
           scratch=$(mktemp -d "$AGENT_TEMPDIRECTORY/install.XXXXXX")
           fetch cosign-linux-amd64 "$cosign_release" ||
             fail "could not download cosign ${COSIGN_VERSION}$from"
-          echo "${COSIGN_SHA256}  $scratch/cosign-linux-amd64" | sha256sum --check --status ||
+          echo "${COSIGN_SHA256}  $scratch/cosign-linux-amd64" | sha256sum -c >/dev/null 2>&1 ||
             fail "cosign ${COSIGN_VERSION} does not match its pinned SHA-256"
           chmod 0755 "$scratch/cosign-linux-amd64"
           fetch SHA256SUMS "$release" || fail "v${COSTROID_VERSION} has no SHA256SUMS$from"
@@ -148,7 +154,7 @@ jobs:
           set --
           if [ -n "${COSTROID_MIRROR}" ]; then
             fetch trusted_root.json "$release" || fail "v${COSTROID_VERSION} has no trusted_root.json$from"
-            echo "${SIGSTORE_TRUSTED_ROOT_SHA256}  $scratch/trusted_root.json" | sha256sum --check --status ||
+            echo "${SIGSTORE_TRUSTED_ROOT_SHA256}  $scratch/trusted_root.json" | sha256sum -c >/dev/null 2>&1 ||
               fail "trusted_root.json$from does not match its pinned SHA-256"
             set -- --trusted-root "$scratch/trusted_root.json"
           fi
@@ -158,7 +164,7 @@ jobs:
             --certificate-github-workflow-sha "${COSTROID_COMMIT}" "$scratch/SHA256SUMS" >&2 ||
             fail "the signature on SHA256SUMS of v${COSTROID_VERSION} does not verify, so nothing was installed"
           fetch costroid-linux-amd64 "$release" || fail "v${COSTROID_VERSION} has no costroid-linux-amd64$from"
-          grep ' costroid-linux-amd64$' "$scratch/SHA256SUMS" | (cd "$scratch" && sha256sum --check --status) ||
+          grep ' costroid-linux-amd64$' "$scratch/SHA256SUMS" | (cd "$scratch" && sha256sum -c >/dev/null 2>&1) ||
             fail "the binary for ${COSTROID_VERSION} does not match its line in the signed SHA256SUMS"
           mkdir -p "$AGENT_TEMPDIRECTORY/bin"
           install -m 0755 "$scratch/costroid-linux-amd64" "$AGENT_TEMPDIRECTORY/bin/costroid"
@@ -214,6 +220,13 @@ jobs:
           private="$AGENT_TEMPDIRECTORY/costroid"
           mkdir -p "$private"
           echo plan_failed >"$private/reason"
+          # The build checks out the merge of the pull request. Of the two commits
+          # it joins, the one that is not the branch's is the target's.
+          target() {
+            base=$(git rev-parse --verify --quiet HEAD^1) && other=$(git rev-parse --verify --quiet HEAD^2) ||
+              fail "the checkout is not the merge of the pull request, so nothing tells $1"
+            [ "$base" != "$SYSTEM_PULLREQUEST_SOURCECOMMITID" ] || base=$other
+          }
           # A name the variable group does not hold arrives as $(NAME).
           for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN ARM_CLIENT_SECRET \
             GOOGLE_CREDENTIALS PULUMI_ACCESS_TOKEN PULUMI_CONFIG_PASSPHRASE; do
@@ -239,7 +252,7 @@ jobs:
               terraform=$(command -v "$tool" || command -v tofu || true)
               if [ -z "$terraform" ]; then
                 curl --fail --silent --show-error --location --proto '=https' --output "$private/$tool.zip" "$from"
-                echo "$sum  $private/$tool.zip" | sha256sum --check --status ||
+                echo "$sum  $private/$tool.zip" | sha256sum -c >/dev/null 2>&1 ||
                   fail "$tool $release does not match its pinned SHA-256"
                 unzip -q "$private/$tool.zip" "$tool" -d "$private/bin"
                 terraform="$private/bin/$tool"
@@ -250,15 +263,11 @@ jobs:
                   terragrunt="$private/terragrunt"
                   curl --fail --silent --show-error --location --proto '=https' --output "$terragrunt" \
                     "https://github.com/gruntwork-io/terragrunt/releases/download/v${TERRAGRUNT_VERSION}/terragrunt_linux_amd64"
-                  echo "$TERRAGRUNT_SHA256  $terragrunt" | sha256sum --check --status ||
+                  echo "$TERRAGRUNT_SHA256  $terragrunt" | sha256sum -c >/dev/null 2>&1 ||
                     fail "terragrunt $TERRAGRUNT_VERSION does not match its pinned SHA-256"
                   chmod 0755 "$terragrunt"
                 fi
-                # The build checks out the merge of the pull request. Of the two
-                # commits it joins, the one that is not the branch's is the target's.
-                base=$(git rev-parse --verify --quiet HEAD^1) && other=$(git rev-parse --verify --quiet HEAD^2) ||
-                  fail "the checkout is not the merge of the pull request, so nothing tells which units it changes"
-                [ "$base" != "$SYSTEM_PULLREQUEST_SOURCECOMMITID" ] || base=$other
+                target "which units it changes"
                 # Plans every unit the pull request changes and no other. A unit it
                 # removes is planned as removed. No unit is applied.
                 failed=0
@@ -379,7 +388,7 @@ jobs:
               if [ -z "$bicep" ]; then
                 curl --fail --silent --show-error --proto '=https' --output "$private/bicep.zip" \
                   "https://api.nuget.org/v3-flatcontainer/azure.bicep.commandline.linux-x64/${BICEP_VERSION}/azure.bicep.commandline.linux-x64.${BICEP_VERSION}.nupkg"
-                echo "${BICEP_SHA256}  $private/bicep.zip" | sha256sum --check --status ||
+                echo "${BICEP_SHA256}  $private/bicep.zip" | sha256sum -c >/dev/null 2>&1 ||
                   fail "bicep ${BICEP_VERSION} does not match its pinned SHA-256"
                 unzip -q "$private/bicep.zip" tools/bicep -d "$private"
                 bicep="$private/tools/bicep"
@@ -404,7 +413,36 @@ jobs:
                 --validation-level ProviderNoRbac \
                 --no-pretty-print >"$private/answer.json"
               ;;
-            *) fail "the plan is terraform, terragrunt, pulumi, cloudformation or bicep, not $COSTROID_PLAN" ;;
+            # Prints the manifests of each deployment on the target branch and on
+            # the change. They can hold Secrets, so they stay in this job and out
+            # of the log. No cluster is asked.
+            kubernetes)
+              mkdir -p "$private/before" "$private/after"
+              target "what it changes"
+              # An agent of your own may hold the name of an earlier build's copy.
+              git worktree prune
+              git worktree add --quiet --detach "$private/base" "$base"
+              failed=0
+              while read -r name command; do
+                [ -n "$name" ] || continue
+                # What the target branch cannot render is a new deployment.
+                if (cd "$private/base" && bash -eo pipefail -c "$command") </dev/null >"$private/rendered"; then
+                  mv "$private/rendered" "$private/before/$name.yaml"
+                else
+                  echo "costroid: $name could not be rendered on the target branch, so all of it counts as new" >&2
+                fi
+                if bash -eo pipefail -c "$command" </dev/null >"$private/rendered"; then
+                  mv "$private/rendered" "$private/after/$name.yaml"
+                else
+                  echo "costroid: $name could not be rendered, as the lines above say" >&2
+                  # The comment names it too, also where the target branch has none.
+                  touch "$private/before/$name.yaml"
+                  failed=1
+                fi
+              done <<<"$DEPLOYMENTS"
+              exit "$failed"
+              ;;
+            *) fail "the plan is terraform, terragrunt, pulumi, cloudformation, bicep or kubernetes, not $COSTROID_PLAN" ;;
           esac
           mv "$private/answer.json" "$private/plan.json"
         displayName: Plan
@@ -446,7 +484,7 @@ jobs:
             pulumi) directory=$PULUMI_DIRECTORY ;;
             cloudformation) directory=$(dirname "$TEMPLATE_FILE") ;;
             bicep) directory=$(dirname "$BICEP_FILE") ;;
-            terragrunt) directory=. ;;
+            terragrunt | kubernetes) directory=. ;;
             *) directory=$TF_DIRECTORY ;;
           esac
           usage=
@@ -456,6 +494,11 @@ jobs:
           rows="$AGENT_TEMPDIRECTORY/costroid-rows"
           mkdir -p "$rows"
           touch "$rows/costroid-rows.jsonl"
+          # Manifests have no price. What the pods ask for goes into the note.
+          if [ "$COSTROID_PLAN" = kubernetes ]; then
+            costroid infra manifests --before "$private/before" --after "$private/after" --out "$rows/costroid-rows.jsonl"
+            exit
+          fi
           export XDG_CACHE_HOME="$PIPELINE_WORKSPACE/.costroid-prices"
           mkdir -p "$XDG_CACHE_HOME"
           reason=plan_failed
@@ -512,7 +555,7 @@ jobs:
           scratch=$(mktemp -d "$AGENT_TEMPDIRECTORY/install.XXXXXX")
           fetch cosign-linux-amd64 "$cosign_release" ||
             fail "could not download cosign ${COSIGN_VERSION}$from"
-          echo "${COSIGN_SHA256}  $scratch/cosign-linux-amd64" | sha256sum --check --status ||
+          echo "${COSIGN_SHA256}  $scratch/cosign-linux-amd64" | sha256sum -c >/dev/null 2>&1 ||
             fail "cosign ${COSIGN_VERSION} does not match its pinned SHA-256"
           chmod 0755 "$scratch/cosign-linux-amd64"
           fetch SHA256SUMS "$release" || fail "v${COSTROID_VERSION} has no SHA256SUMS$from"
@@ -520,7 +563,7 @@ jobs:
           set --
           if [ -n "${COSTROID_MIRROR}" ]; then
             fetch trusted_root.json "$release" || fail "v${COSTROID_VERSION} has no trusted_root.json$from"
-            echo "${SIGSTORE_TRUSTED_ROOT_SHA256}  $scratch/trusted_root.json" | sha256sum --check --status ||
+            echo "${SIGSTORE_TRUSTED_ROOT_SHA256}  $scratch/trusted_root.json" | sha256sum -c >/dev/null 2>&1 ||
               fail "trusted_root.json$from does not match its pinned SHA-256"
             set -- --trusted-root "$scratch/trusted_root.json"
           fi
@@ -530,7 +573,7 @@ jobs:
             --certificate-github-workflow-sha "${COSTROID_COMMIT}" "$scratch/SHA256SUMS" >&2 ||
             fail "the signature on SHA256SUMS of v${COSTROID_VERSION} does not verify, so nothing was installed"
           fetch costroid-linux-amd64 "$release" || fail "v${COSTROID_VERSION} has no costroid-linux-amd64$from"
-          grep ' costroid-linux-amd64$' "$scratch/SHA256SUMS" | (cd "$scratch" && sha256sum --check --status) ||
+          grep ' costroid-linux-amd64$' "$scratch/SHA256SUMS" | (cd "$scratch" && sha256sum -c >/dev/null 2>&1) ||
             fail "the binary for ${COSTROID_VERSION} does not match its line in the signed SHA256SUMS"
           mkdir -p "$AGENT_TEMPDIRECTORY/bin"
           install -m 0755 "$scratch/costroid-linux-amd64" "$AGENT_TEMPDIRECTORY/bin/costroid"

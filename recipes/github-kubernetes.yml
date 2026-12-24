@@ -63,6 +63,8 @@ jobs:
           base=$RUNNER_TEMP/base rendered=$RUNNER_TEMP/rendered.yaml failed=0
           umask 077
           mkdir -p "$RUNNER_TEMP/before" "$RUNNER_TEMP/after"
+          # A runner of your own may hold the name of an earlier job's copy.
+          git worktree prune
           git worktree add --quiet --detach "$base" HEAD^1
           while read -r name command; do
             [ -n "$name" ] || continue

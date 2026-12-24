@@ -229,7 +229,11 @@ func gitlabVariableLines(root string, templates []installTemplate) []finding {
 	}
 	lines := gitlabStageLines(root, templates[0])
 	if templates[0].agent == noAgent {
-		return append(append(lines, gitlabSettingLines(root, templates[0])...), ok("on GitLab doctor reads no CI/CD variables; the template needs your cloud's credential scoped to the environment costroid-plan and %s to costroid-report, as https://docs.costroid.com/gitlab-infrastructure says", gitLabTokenVariable))
+		lines = append(lines, gitlabSettingLines(root, templates[0])...)
+		if gitlabPlanOf(root, templates[0]) == kubernetesPlan {
+			return append(lines, ok("on GitLab doctor reads no CI/CD variables; the template needs %s scoped to the environment costroid-report, as https://docs.costroid.com/recipes#give-the-report-a-token says", gitLabTokenVariable))
+		}
+		return append(lines, ok("on GitLab doctor reads no CI/CD variables; the template needs your cloud's credential scoped to the environment costroid-plan and %s to costroid-report, as https://docs.costroid.com/gitlab-infrastructure says", gitLabTokenVariable))
 	}
 	key := gitlabKeys[templates[0].agent]
 	if key == "" {

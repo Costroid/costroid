@@ -70,6 +70,57 @@ func TestInfraManifestsLeavesTheNoteTheCommentReads(t *testing.T) {
 	}
 }
 
+// TestTheReportPostsOneTableOfManifestsOnEachHost gives report the note of one
+// chart in a job of each host. Each comment holds the headline and the table
+// that the others hold.
+func TestTheReportPostsOneTableOfManifestsOnEachHost(t *testing.T) {
+	chart := filepath.Join("..", "..", "internal", "infra", "manifests", "testdata")
+	rows := filepath.Join(t.TempDir(), "costroid-rows.jsonl")
+	if code, _, stderr := execute(t, "infra", "manifests", "--project", "production", "--before", filepath.Join(chart, "before.yaml"), "--after", filepath.Join(chart, "after.yaml"), "--out", rows); code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	tables := map[string]string{}
+	for host, posted := range map[string]func(t *testing.T) func() string{
+		"GitHub": func(t *testing.T) func() string {
+			stub := reportEnvironment(t, pullRequestEvent())
+			return func() string { return stub.Comments[0].Body }
+		},
+		"GitLab": func(t *testing.T) func() string {
+			stub := gitLabEnvironment(t)
+			return func() string { return stub.Notes[0].Body }
+		},
+		"Azure Pipelines": func(t *testing.T) func() string {
+			stub := azureEnvironment(t)
+			return func() string { return stub.Threads[0].Body }
+		},
+	} {
+		t.Run(host, func(t *testing.T) {
+			body := posted(t)
+			// With no limit to keep, the verdict is neutral.
+			want := 3
+			if host == "GitHub" {
+				want = 0
+			}
+			if code, _, stderr := execute(t, "report", "--rows", rows, "--agent-result", "none", "--exit-on-verdict"); code != want {
+				t.Fatalf("exit %d, want %d: %s", code, want, stderr)
+			}
+			_, sentence, said := strings.Cut(body(), "**Kubernetes")
+			sentence, _, _ = strings.Cut(sentence, "\n")
+			_, table, listed := strings.Cut(body(), "<summary>What the pods ask for</summary>")
+			table, _, _ = strings.Cut(table, "</details>")
+			if !said || !listed || !strings.Contains(table, "| Deployment `shop` |") {
+				t.Fatalf("the comment holds no table:\n%s", body())
+			}
+			tables[host] = sentence + table
+		})
+	}
+	for host, table := range tables {
+		if table != tables["GitHub"] {
+			t.Errorf("%s states\n%s\nand GitHub\n%s", host, table, tables["GitHub"])
+		}
+	}
+}
+
 func TestInfraManifestsRefusesWhatItCannotRead(t *testing.T) {
 	good := filepath.Join(manifestsIn(t, map[string]string{"a.yaml": podAsking("1")}), "a.yaml")
 	for name, test := range map[string]struct {

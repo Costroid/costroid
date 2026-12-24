@@ -105,9 +105,10 @@ deployment of its Bicep files, or the stack of its CloudFormation template, SAM
 or CDK app. On GitHub, it refuses a repository where another workflow posts the
 costroid check already: name the plan there.
 
-In a repository on GitHub that holds Kubernetes manifests and none of these, the
-workflow says how much CPU and memory a pull request asks the cluster for. init
-finds the Helm charts, their values files and the Kustomize overlays.
+In a repository that holds Kubernetes manifests and none of these, it says how
+much CPU and memory the change asks the cluster for. init finds the Helm charts,
+their values files and the Kustomize overlays, and writes the command that
+renders each.
 
 --auth subscription writes the claude-code-action recipe with a Claude
 subscription's token, CLAUDE_CODE_OAUTH_TOKEN, in place of an API key.
@@ -261,10 +262,12 @@ var templatePlans = map[string]string{
 }
 
 // The plans those two price in any other repository: Terraform's own, and that
-// of Terragrunt where it runs Terraform.
+// of Terragrunt where it runs Terraform. kubernetesPlan is what they read where
+// there is nothing to price and there are manifests.
 const (
 	terraformPlan  = "terraform"
 	terragruntPlan = "terragrunt"
+	kubernetesPlan = "kubernetes"
 )
 
 // sdkProgram is the program an SDK recipe runs, and sdkLockFile the lock file
@@ -1084,11 +1087,16 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 			flags.terraform = findTerraform(repo.root)
 		}
 		if found := findKubernetes(repo.root); len(found.deployments) > 0 {
-			reads := deployed == "" && flags.host == githubHost && len(flags.terraform.directories) == 0 && !flags.terraform.terragrunt
+			reads := deployed == "" && len(flags.terraform.directories) == 0 && !flags.terraform.terragrunt
 			if flags.clusterToo = !reads; reads {
-				// Its workflow signs in nowhere.
+				// Nothing signs in to a cloud.
 				found.oidc = flags.auth == oidcAuth
-				name, flags.cluster, flags.auth = kubernetesRecipe, found, ""
+				flags.cluster, flags.auth = found, ""
+				if flags.host == githubHost {
+					name = kubernetesRecipe
+				} else {
+					flags.plan = kubernetesPlan
+				}
 			}
 		}
 		if deployed == "" && len(flags.cluster.deployments) == 0 {
@@ -1481,7 +1489,7 @@ func pinRecipe(name string, source []byte, release pin, flags initFlags) ([]byte
 		settings = append(settings, plan.workspaceLines(githubHost)...)
 		// After the sign-in, which the lines of a CDK app need.
 		settings = append(settings, flags.stack.lines(githubHost)...)
-		settings = append(settings, flags.cluster.lines()...)
+		settings = append(settings, flags.cluster.lines(githubHost)...)
 		if flags.directory != "" {
 			settings = append(settings, recipeLine{planDirectory, flags.directory})
 		}
@@ -1518,7 +1526,8 @@ func pinRecipe(name string, source []byte, release pin, flags initFlags) ([]byte
 		settings = append(settings, environmentLines(flags.settings.alone.variables(), "    ")...)
 		settings = append(settings, flags.settings.workspaceLines(gitlabHost)...)
 	}
-	return setLines(name, source, append(settings, flags.stack.lines(flags.host)...))
+	settings = append(settings, flags.stack.lines(flags.host)...)
+	return setLines(name, source, append(settings, flags.cluster.lines(flags.host)...))
 }
 
 // recipeLine is a line of a recipe that init sets, and what it sets there.
@@ -1747,7 +1756,9 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 		printPlanNeeds(said, flags, recipe)
 	}
 	commands := repo.climb()
-	if flags.host == gitlabHost && flags.agent == noAgent {
+	if flags.host != githubHost && len(flags.cluster.deployments) > 0 {
+		fmt.Fprint(said, "\n"+wrap(flags.cluster.needs(flags.host), usageWidth))
+	} else if flags.host == gitlabHost && flags.agent == noAgent {
 		needs := cmp.Or(flags.settings.gitlabNeeds(), gitlabPlanNeeds[flags.plan], gitlabPlanNeeds[terraformPlan])
 		if flags.auth == oidcAuth {
 			needs = oidcNeeds(needs, gitlabHost, plannedWith(flags.plan), flags.settings.cloud, flags.settings.clouds)
@@ -1783,7 +1794,7 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 // printPlanNeeds says what the plan of a recipe for GitHub needs before it runs.
 func printPlanNeeds(said io.Writer, flags initFlags, recipe []byte) {
 	if len(flags.cluster.deployments) > 0 {
-		fmt.Fprint(said, "\n"+wrap(flags.cluster.needs(), usageWidth))
+		fmt.Fprint(said, "\n"+wrap(flags.cluster.needs(githubHost), usageWidth))
 		return
 	}
 	needs, of := flags.settings.planNeeds(), ""

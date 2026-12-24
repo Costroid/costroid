@@ -3284,20 +3284,20 @@ The bill does not move with each request. Where a cluster has nodes of its own, 
 
 ### Put it on each pull request
 
-[`recipes/github-kubernetes.yml`](../recipes/github-kubernetes.yml) is a whole workflow for GitHub. It runs no coding agent and needs no secret.
+[`recipes/github-kubernetes.yml`](../recipes/github-kubernetes.yml) is a whole workflow for GitHub. It runs no coding agent and needs no secret. The [GitLab template](gitlab-infrastructure.md#kubernetes-manifests) and the [pipeline for Azure DevOps](azure-devops.md#kubernetes-manifests) render both sides in the same way and state the same table.
 
-1. Run `costroid init github --agent none`. In a repository that holds Kubernetes manifests and no Terraform, Pulumi, Bicep or CloudFormation, it writes this recipe. Or copy it to `.github/workflows/costroid.yml`.
-2. Read the lines of `DEPLOYMENTS`: a name, then the command that prints its manifests. `init` takes them from the `helm` commands of your workflows and from Argo CD's Applications. Where neither deploys a chart, it writes a line for each values file beside the chart. It adds the Kustomize overlays that no other one builds on. Correct what you deploy in another way.
+1. Run `costroid init --agent none`, which takes the host from your remote. In a repository that holds Kubernetes manifests and no Terraform, Pulumi, Bicep or CloudFormation, it writes the file for your host. Or copy the recipe to `.github/workflows/costroid.yml`.
+2. Read the lines of `DEPLOYMENTS`: a name, then the command that prints its manifests. `init` takes them from the `helm` commands of your workflows and pipelines and from Argo CD's Applications. Where neither deploys a chart, it writes a line for each values file beside the chart. It adds the Kustomize overlays that no other one builds on. Correct what you deploy in another way.
 3. Open a pull request.
 
 One comment names five deployments at most, so put production first.
 
-- **The chart has dependencies.** Where the repository does not keep them under `charts/`, `init` writes `helm dependency update charts/shop >&2 &&` in front of the command, and adds the registry to `allowed-endpoints`. A registry that sends the download to another host needs that host there too: the log of the blocked step names it. This takes the newest version that `Chart.yaml` allows. To take the ones of `Chart.lock`, run `helm repo add` for each repository and then `helm dependency build`.
+- **The chart has dependencies.** Where the repository does not keep them under `charts/`, `init` writes `helm dependency update charts/shop >&2 &&` in front of the command. On GitHub it adds the registry to `allowed-endpoints`. A registry that sends the download to another host needs that host there too: the log of the blocked step names it. This takes the newest version that `Chart.yaml` allows. To take the ones of `Chart.lock`, run `helm repo add` for each repository and then `helm dependency build`.
 - **A deployment cannot be rendered.** The job fails, and its log has the message of Helm or Kustomize. The comment says that the manifests of that deployment could not be read, and states the others.
 - **A deployment is new.** The base branch renders nothing for it, so all of it counts as new, and the comment says so. The job's log has a warning, because a command that fails on the base branch for another reason looks the same.
-- **A pull request from a fork** renders too, since the job holds no secret. Its token cannot post, so [`recipes/github-follow-up.yml`](../recipes/github-follow-up.yml) posts the `costroid` check for it, with the same sentence and table, once the workflow ends. Copy that recipe to `.github/workflows/costroid-follow-up.yml` on the default branch. It posts no comment, and it says that the fork's own run read the manifests. It reads the rows and the note of a job with no `infrastructure-project`, as the recipe's is.
+- **A pull request from a fork** renders too on GitHub, since the job holds no secret. Its token cannot post, so [`recipes/github-follow-up.yml`](../recipes/github-follow-up.yml) posts the `costroid` check for it, with the same sentence and table, once the workflow ends. Copy that recipe to `.github/workflows/costroid-follow-up.yml` on the default branch. It posts no comment, and it says that the fork's own run read the manifests. It reads the rows and the note of a job with no `infrastructure-project`, as the recipe's is. On GitLab and on Azure DevOps, nothing runs for a fork.
 
-The check passes, whatever the pods ask for. No key of `costroid.yml` limits the CPU and the memory or what their room is worth, and no row of them goes to a ledger. What is priced apart from the nodes is an estimate like any other, so [the policy](#the-policy) holds it.
+The check passes, whatever the pods ask for. No key of `costroid.yml` limits the CPU and the memory or what their room is worth, and no row of them goes to a ledger. What is priced apart from the nodes is an estimate like any other, so [the policy](#the-policy) holds it. On Azure DevOps, and on GitLab with `COSTROID_GATE` set, the report's job shows a warning where nothing limits the change, as it does for any change with no limit.
 
 ### Price what is billed apart from the nodes
 
@@ -3420,7 +3420,7 @@ A pull request has one comment, so the manifests go into the workflow that posts
 
 Then add that job to `needs` of the `report` job, and give the report `plan-result: ${{ needs.<job>.result }}`. Where a job prices a Terraform plan already, the two inputs can stand beside `infrastructure-plan` on its step instead, and nothing else changes. A second workflow would not do: its report would write over the first one's comment.
 
-On another build system, render both sides and run the command above in the job that keeps the rows, with `--out` and the path of its rows file. The report reads what it writes beside that file, `costroid-rows.infrastructure.json`, so keep both in one artifact. To price the volumes and the load balancers too, add `--billed billed`, then run `costroid infra estimate --plan billed` with the same `--out` where that directory was written.
+The files for GitLab and Azure DevOps read either a plan or the manifests. For both in one comment there, and on another build system, render both sides and run the command above in the job that keeps the rows, with `--out` and the path of its rows file. The report reads what it writes beside that file, `costroid-rows.infrastructure.json`, so keep both in one artifact. To price the volumes and the load balancers too, add `--billed billed`, then run `costroid infra estimate --plan billed` with the same `--out` where that directory was written.
 
 ### What it counts
 

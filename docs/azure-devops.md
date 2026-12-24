@@ -1,6 +1,6 @@
 # Price infrastructure on Azure DevOps
 
-The pipeline [`recipes/azure-pipelines.yml`](../recipes/azure-pipelines.yml) prices the infrastructure a pull request in Azure Repos changes, and writes one comment on it: what the month will cost, and what the change adds. It reads a Terraform or OpenTofu plan, a Pulumi preview, a CloudFormation change set or a Bicep what-if. It runs no coding agent, reads no model key and deploys nothing.
+The pipeline [`recipes/azure-pipelines.yml`](../recipes/azure-pipelines.yml) prices the infrastructure a pull request in Azure Repos changes, and writes one comment on it: what the month will cost, and what the change adds. It reads a Terraform or OpenTofu plan, a Pulumi preview, a CloudFormation change set or a Bicep what-if. For [Kubernetes manifests](#kubernetes-manifests), the comment says how much more CPU and memory the change asks the cluster for. It runs no coding agent, reads no model key and deploys nothing.
 
 Nobody has run it on a real organization yet. [What was tested](#tested-so-far) says what stood in for one.
 
@@ -59,11 +59,11 @@ Nothing is stored for the third: the build comments with its own token, `System.
 
 A policy starts no build for a draft pull request. The build starts once the draft is published.
 
-`costroid doctor` reads the pipeline in your clone and names the settings that are still the example's, and a pipeline with no credential. It reads nothing in the project, so it cannot tell whether these three are done.
+`costroid doctor` reads the pipeline in your clone and names the settings that are still the example's, and a pipeline that needs a credential and names none. It reads nothing in the project, so it cannot tell whether these three are done.
 
 ## Price your own repository
 
-The parameter `plan`, at the top of the file, names what the repository deploys with. `costroid init` sets it from the files it finds: `terragrunt` where there is a `terragrunt.hcl`, `terraform` where there are any `.tf` files, then `pulumi`, `bicep` and `cloudformation`. The variables under it say where:
+The parameter `plan`, at the top of the file, names what the repository deploys with. `costroid init` sets it from the files it finds: `terragrunt` where there is a `terragrunt.hcl`, `terraform` where there are any `.tf` files, then `pulumi`, `bicep` and `cloudformation`, and `kubernetes` where there is none of these. The variables under it say where:
 
 | `plan` | Set |
 | ------ | --- |
@@ -72,6 +72,7 @@ The parameter `plan`, at the top of the file, names what the repository deploys 
 | `pulumi` | `PULUMI_DIRECTORY`, and `PULUMI_STACK` as `organization/project/stack` |
 | `cloudformation` | `TEMPLATE_FILE`, `STACK_NAME` and `AWS_REGION`, and `TEMPLATE_BUCKET` for a SAM app or a large template |
 | `bicep` | `BICEP_FILE`, `BICEP_PARAMETERS` and `AZURE_RESOURCE_GROUP` |
+| `kubernetes` | `DEPLOYMENTS`, a line for each deployment. `init` sets it from [the charts and overlays it finds](#kubernetes-manifests) |
 
 Set them in the file. A pull request's build takes each parameter's default, so change the default. For two stacks, [give the job a matrix](#several-directories). A second pipeline would write to the same comment, and the later build's figures would stand.
 
@@ -83,6 +84,21 @@ Set them in the file. A pull request's build takes each parameter's default, so 
 - **Bicep.** With no parameters file, take out the line that builds it and the `--parameters` line. For ARM templates, take out both `build` lines and name your own files.
 
 A `costroid-usage.yaml` in the repository's root is read as [the usage file](infrastructure.md#the-usage-file), which states what a plan cannot, such as the gigabytes a gateway carries. Where the root holds none, the one beside the plan is read, and the comment names the file.
+
+### Kubernetes manifests
+
+With `plan` set to `kubernetes`, nothing is priced and nothing signs in to a cloud, so leave the three parameters for a credential empty. The job runs each command of `DEPLOYMENTS` twice, on the target branch and on the change, and compares what they print. The comment then has the sentence and the table that [the guide on Kubernetes](infrastructure.md#say-what-a-kubernetes-change-asks-for) shows.
+
+```yaml
+  DEPLOYMENTS: |
+    production helm template shop charts/shop --values charts/shop/values-production.yaml
+    staging kubectl kustomize k8s/overlays/staging
+```
+
+The first word is the name in the comment, and the rest is the command. `init` finds the Helm charts, their values files and the Kustomize overlays, and reads the `helm` commands of your pipelines. Compare the lines with how you deploy.
+
+- **The agent** must hold what the commands call. Microsoft's `ubuntu-24.04` has `helm` and `kubectl`. Install them on an agent of your own.
+- **The manifests stay in the job.** They can hold Secrets. The job writes them to a directory that only its own user can read and deletes it before the artifact is kept. The artifact holds the names, the counts and the sizes of the pods. What Helm and Kustomize print as errors goes to the log.
 
 ### Several directories
 
@@ -237,9 +253,12 @@ A price list is asked for services and regions, never with your plan. [No price 
 Tests in the repository stand in for the service, and run with every change to Costroid:
 
 - A recorded server of Azure DevOps's calls, written from Microsoft's documentation, holds the journey of a pull request: a first comment, an edit on the second push, a plan that failed, a change over its limit, and a fork.
-- Each script of the pipeline runs on its own, with stand-ins for Terraform, Pulumi and the two clouds' commands.
+- Each script of the pipeline runs on its own, with stand-ins for Terraform, Pulumi, Helm, kubectl and the two clouds' commands.
+- One chart gives the same table on Azure DevOps, on GitLab and on GitHub.
 - No job but the plan's names a credential, no job but the report's names the token, and no artifact holds the plan.
 
 On 2026-12-22 the file was also held to the schema Microsoft publishes for Azure Pipelines, with each plan and each way to sign in. `AWSShellScript@1`, the task of AWS's extension, is not in that schema and was left out of it.
+
+On 2026-12-24 the scripts for Kubernetes ran on a chart and an overlay with Helm 4.3.3 and kubectl 1.38.0, on a machine that was no agent.
 
 Nobody has yet run it on a real organization or a server. Until someone does, these are open: that a required build stops a pull request on a change over its limit, how a closed thread looks on the page, that the sign-in with a federated connection works from the first step to the plan, and what Azure DevOps answers when the pipelines' account changes.

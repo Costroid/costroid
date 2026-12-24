@@ -109,7 +109,7 @@ func azureSettingLines(root string, templates []installTemplate) []finding {
 			}
 		}
 		lines = append(lines, eachDirectoryLines(root, template, settings)...)
-		if settings["azureConnection"]+settings["awsConnection"]+settings["secrets"] == "" {
+		if settings["plan"] != kubernetesPlan && settings["azureConnection"]+settings["awsConnection"]+settings["secrets"] == "" {
 			lines = append(lines, warn(template.path+" names no credential, so the plan reaches no cloud", "set azureConnection, awsConnection or secrets at its top, as "+azurePage+"#sign-in-to-your-cloud says"))
 		}
 	}
@@ -252,6 +252,7 @@ func workflowSettingLines(root string, flows []workflow) []finding {
 				lines = append(lines, planSettingLines(root, flow.path, settings)...)
 			}
 		}
+		lines = append(lines, deploymentLines(root, flow.path, flow.source)...)
 		for _, directory := range matrixDirectories(flow.source) {
 			if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(directory))); err != nil {
 				lines = append(lines, warn(flow.path+" plans the directory "+directory+", which this repository does not hold", "take it out of the workflow, or write its path from the repository's root"))
@@ -266,11 +267,11 @@ func workflowSettingLines(root string, flows []workflow) []finding {
 // that it names is left to the pipeline.
 func gitlabSettingLines(root string, template installTemplate) []finding {
 	settings := statedSettings(template.source)
-	if plan := gitlabPlan.FindSubmatchIndex(template.source); plan != nil {
-		line, _, _ := strings.Cut(string(template.source[plan[3]:]), "\n")
-		settings["plan"] = strings.Trim(strings.TrimSpace(line), `"'`)
-	}
+	settings["plan"] = gitlabPlanOf(root, template)
 	if pipeline, err := os.ReadFile(filepath.Join(root, gitlabCI)); err == nil {
+		if settings["plan"] == kubernetesPlan && clusterLines.Match(pipeline) {
+			return deploymentLines(root, gitlabCI, pipeline)
+		}
 		for _, match := range planVariable.FindAllSubmatch(pipeline, -1) {
 			delete(settings, string(match[1]))
 		}
@@ -279,6 +280,39 @@ func gitlabSettingLines(root string, template installTemplate) []finding {
 		}
 	}
 	return eachDirectoryLines(root, template, settings)
+}
+
+// gitlabPlanOf is the plan a GitLab template makes: the one .gitlab-ci.yml
+// names, or else the template's own.
+func gitlabPlanOf(root string, template installTemplate) string {
+	pipeline, _ := os.ReadFile(filepath.Join(root, gitlabCI))
+	for _, source := range [][]byte{pipeline, template.source} {
+		if plan := gitlabPlan.FindSubmatchIndex(source); plan != nil {
+			line, _, _ := strings.Cut(string(source[plan[3]:]), "\n")
+			return strings.Trim(strings.TrimSpace(line), `"'`)
+		}
+	}
+	return ""
+}
+
+// renderedFrom finds, in a command that prints manifests, the values files and
+// the overlay it reads. A chart is left out: its name may be one of a repository
+// that helm knows.
+var renderedFrom = regexp.MustCompile(`(?:\s(?:--values|-f)[ =]|\b(?:kubectl kustomize|kustomize build) )["']?([A-Za-z0-9._/@+-]+)(?:[\s"',]|$)`)
+
+// deploymentLines hold the commands that DEPLOYMENTS names to the repository.
+func deploymentLines(root, file string, source []byte) []finding {
+	_, deployments, _ := strings.Cut(string(clusterLines.Find(source)), "\n")
+	var lines []finding
+	for line := range strings.Lines(deployments) {
+		name, command, _ := strings.Cut(strings.TrimSpace(line), " ")
+		for _, match := range renderedFrom.FindAllStringSubmatch(command, -1) {
+			if why := notHeld(root, match[1]); why != "" {
+				lines = append(lines, warn(file+" renders "+name+" from "+match[1]+why, "write the command that prints your own manifests, from the repository's root"))
+			}
+		}
+	}
+	return lines
 }
 
 // gitlabStageLines fail a template whose jobs are in a stage the pipeline does
@@ -294,6 +328,9 @@ func gitlabStageLines(root string, template installTemplate) []finding {
 // eachDirectoryLines hold a template's settings to the repository, and each
 // directory of a matrix where it plans several.
 func eachDirectoryLines(root string, template installTemplate, settings map[string]string) []finding {
+	if settings["plan"] == kubernetesPlan {
+		return deploymentLines(root, template.path, template.source)
+	}
 	directories := statedDirectories(template.source)
 	if settings["plan"] != terraformPlan || len(directories) < 2 {
 		return planSettingLines(root, template.path, settings)

@@ -5,6 +5,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -15,6 +16,7 @@ import (
 
 const (
 	kubernetesRecipe = "github-kubernetes.yml"
+	manifestsJob     = "costroid:kubernetes"
 
 	// shownChart stands for a chart: the manifests that its stand-in helm
 	// prints, with the CPU a pod asks for.
@@ -63,65 +65,242 @@ func readManifests(t *testing.T, s *shell, project string) (int, string, focusfi
 	return code, output, note
 }
 
-// TestTheKubernetesRecipeRendersBothSides runs the recipe's step in a checkout
-// of a merge commit, with stand-ins for helm and kubectl, then the action's step
-// on what it rendered. A deployment that only the change renders is new. One
-// that the change cannot render fails the job, and the report still names it
-// and states the others. The log holds nothing of what was rendered.
-func TestTheKubernetesRecipeRendersBothSides(t *testing.T) {
-	s := newShell(t)
-	costroidOnPath(t, s)
-	s.stub("helm", `echo "reading $3" >&2; cat "$3/rendered.yaml"`)
-	s.stub("kubectl", `cat "$2/rendered.yaml"`)
-	repository := filepath.Join(s.root, "repository")
-	for name, text := range map[string]string{
-		"chart/rendered.yaml":  strings.Replace(shownChart, "CPU", "250m", 1) + "---\napiVersion: v1\nkind: Secret\nmetadata: {name: db}\nstringData: {password: " + shownSecret + "}\n",
-		"broken/rendered.yaml": shownChart,
-	} {
-		writeUnder(t, repository, name, text)
-	}
-	const commit = " && git -c user.name=a -c user.email=a@example.com commit -q "
-	if output, err := inDirectory(t, repository, "git init -q . && git add -A"+commit+"-m base"); err != nil {
-		t.Fatalf("%v: %s", err, output)
-	}
-	writeUnder(t, repository, "chart/rendered.yaml", strings.Replace(shownChart, "CPU", "500m", 1))
-	writeUnder(t, repository, "k8s/rendered.yaml", strings.Replace(shownChart, "CPU", "1", 1))
-	if output, err := inDirectory(t, repository, "git rm -q broken/rendered.yaml && git add -A"+commit+"-m change"); err != nil {
-		t.Fatalf("%v: %s", err, output)
-	}
+// clusterRun is what a host's job left: how it ended, its log, the note for the
+// report, and every file that an artifact takes.
+type clusterRun struct {
+	failed bool
+	log    string
+	note   string
+	kept   []string
+}
 
-	output, err := inDirectory(t, repository, renderStep(t), "RUNNER_TEMP="+s.root, "PATH="+s.bin+":"+os.Getenv("PATH"),
-		"DEPLOYMENTS=production helm template shop chart\nstaging kubectl kustomize k8s\n\nbroken helm template shop broken\n")
-	if err == nil {
-		t.Error("the step passes where the change cannot be rendered")
+// clusterRuns run each host's own lines in repository, a checkout of the merge
+// of a change, with costroid itself on PATH.
+var clusterRuns = map[string]func(t *testing.T, s *shell, repository, deployments string) clusterRun{
+	"GitHub": func(t *testing.T, s *shell, repository, deployments string) clusterRun {
+		output, err := inDirectory(t, repository, renderStep(t), "RUNNER_TEMP="+s.root, "PATH="+s.bin+":"+os.Getenv("PATH"), "DEPLOYMENTS="+deployments)
+		for _, side := range []string{"before", "after"} {
+			keptPrivate(t, filepath.Join(s.root, side))
+		}
+		code, said, _ := readManifests(t, s, "ignored")
+		return clusterRun{failed: err != nil || code != 0, log: output + said, note: filepath.Join(s.root, "costroid-rows.infrastructure.json")}
+	},
+	"GitLab": func(t *testing.T, s *shell, repository, deployments string) clusterRun {
+		_, root := gitLabTemplate(t)
+		job := field(root, manifestsJob)
+		install := sequence(field(field(root, ".costroid-install"), "before_script"))
+		fail, _, _ := strings.Cut(install[0].Value, "\n")
+		lines := []string{fail}
+		for _, line := range sequence(field(job, "script")) {
+			lines = append(lines, line.Value)
+		}
+		base, err := inDirectory(t, repository, "git rev-parse HEAD^1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		temporary := filepath.Join(s.root, "tmp")
+		if err := os.Mkdir(temporary, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		code, output := s.runLines(repository, lines, "PATH="+s.bin+":"+os.Getenv("PATH"), "TMPDIR="+temporary, "CI_PROJECT_DIR="+repository,
+			"CI_MERGE_REQUEST_DIFF_BASE_SHA="+strings.TrimSpace(base), "DEPLOYMENTS="+deployments)
+		if left, err := os.ReadDir(temporary); err != nil || len(left) > 0 {
+			t.Errorf("the job left %v in its temporary directory, %v", left, err)
+		}
+		run := clusterRun{failed: code != 0, log: output, note: filepath.Join(repository, "costroid-rows.infrastructure.json")}
+		for _, path := range sequence(field(field(job, "artifacts"), "paths")) {
+			run.kept = append(run.kept, filepath.Join(repository, path.Value))
+		}
+		return run
+	},
+	"Azure Pipelines": func(t *testing.T, s *shell, repository, deployments string) clusterRun {
+		_, root := azureTemplate(t)
+		temporary := filepath.Join(s.root, "tmp")
+		head, err := inDirectory(t, repository, "git rev-parse HEAD^2")
+		if err != nil {
+			t.Fatal(err)
+		}
+		env := []string{"PATH=" + s.bin + ":" + os.Getenv("PATH"), "AGENT_TEMPDIRECTORY=" + temporary, "SYSTEM_JOBATTEMPT=1", "COSTROID_PLAN=kubernetes",
+			"SYSTEM_PULLREQUEST_SOURCECOMMITID=" + strings.TrimSpace(head), "DEPLOYMENTS=" + deployments}
+		rendered, output := s.runLines(repository, []string{azureScriptOf(azureStep(t, root, "plan", planStep)).Value}, env...)
+		for _, side := range []string{"before", "after"} {
+			keptPrivate(t, filepath.Join(temporary, "costroid", side))
+		}
+		read, said := s.runLines(repository, []string{azureScriptOf(azureStep(t, root, "plan", priceStep)).Value}, env...)
+		rows := filepath.Join(temporary, "costroid-rows")
+		if left, err := os.ReadDir(temporary); err != nil || len(left) != 1 || left[0].Name() != "costroid-rows" {
+			t.Errorf("the job left %v in its temporary directory, %v", left, err)
+		}
+		files, err := filepath.Glob(filepath.Join(rows, "*"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return clusterRun{failed: rendered != 0 || read != 0, log: output + said, note: filepath.Join(rows, "costroid-rows.infrastructure.json"), kept: files}
+	},
+}
+
+// keptPrivate holds the rendered files of one side to be the job's user's alone.
+func keptPrivate(t *testing.T, directory string) {
+	t.Helper()
+	files, err := os.ReadDir(directory)
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, want := range []string{"reading chart\n", "::warning::staging could not be rendered on the base branch, so all of it counts as new.\n", "::error::broken could not be rendered, as the lines above say.\n"} {
-		if !strings.Contains(output, want) {
-			t.Errorf("the log lacks %q:\n%s", want, output)
+	for _, file := range files {
+		if info, err := file.Info(); err != nil || info.Mode().Perm() != 0o600 {
+			t.Errorf("the rendered file %s: %v, %v", file.Name(), info.Mode(), err)
 		}
 	}
-	if strings.Contains(output, "::error::production") || strings.Contains(output, shownSecret) || strings.Contains(output, "kind:") {
-		t.Errorf("the log says:\n%s", output)
-	}
-	if info, err := os.Stat(filepath.Join(s.root, "after", "production.yaml")); err != nil || info.Mode().Perm() != 0o600 {
-		t.Errorf("the rendered file: %v, %v", info, err)
-	}
+}
 
-	code, output, note := readManifests(t, s, "ignored")
-	if code == 0 {
-		t.Errorf("the action's step passes: %s", output)
-	}
-	said := map[string]string{}
-	for _, deployment := range note.Kubernetes.Deployments {
-		said[deployment.Name] = fmt.Sprintf("new %t, unread %t", deployment.New, deployment.Unread)
-	}
-	if want := map[string]string{"production": "new false, unread false", "staging": "new true, unread false", "broken": "new false, unread true"}; !maps.Equal(said, want) {
-		t.Errorf("the note names %v", said)
-	}
-	for _, want := range []string{"Kubernetes, production: the change asks the cluster for 0.5 vCPU more", "Kubernetes, staging: "} {
-		if !strings.Contains(output, want) {
-			t.Errorf("the action's step does not say %q:\n%s", want, output)
+// mergedRepository is a checkout of the merge of a change, with the files of
+// the base and those of the change. A file that the change lacks is removed.
+func mergedRepository(t *testing.T, root string, base, change map[string]string) string {
+	t.Helper()
+	repository := filepath.Join(root, "repository")
+	const commit = "git add -A && git -c user.name=a -c user.email=a@example.com commit -q -m "
+	write := func(files map[string]string) {
+		for name, text := range files {
+			writeUnder(t, repository, name, text)
 		}
+	}
+	run := func(script string) {
+		if output, err := inDirectory(t, repository, script); err != nil {
+			t.Fatalf("%v: %s", err, output)
+		}
+	}
+	write(base)
+	run("git init -q -b main . && " + commit + "base && git switch -q -c change")
+	run("git rm -q -r .")
+	write(change)
+	run(commit + "change && git switch -q main && git -c user.name=a -c user.email=a@example.com merge -q --no-ff -m merge change")
+	return repository
+}
+
+// TestEachHostRendersBothSides runs the lines of each host's recipe in a
+// checkout of a merge commit, with stand-ins for helm and kubectl, and then those
+// that read what they rendered. A deployment that only the change renders is new.
+// One that the change cannot render fails the job, and the report still names it
+// and states the others. Neither the log nor an artifact holds anything of what
+// was rendered, and a second run in the same checkout answers the same.
+func TestEachHostRendersBothSides(t *testing.T) {
+	for host, runs := range clusterRuns {
+		t.Run(host, func(t *testing.T) {
+			s := newShell(t)
+			costroidOnPath(t, s)
+			s.stub("helm", `echo "reading $3" >&2; cat "$3/rendered.yaml"`)
+			s.stub("kubectl", `cat "$2/rendered.yaml"`)
+			chart := func(cpu string) string {
+				return strings.Replace(shownChart, "CPU", cpu, 1) + "---\napiVersion: v1\nkind: Secret\nmetadata: {name: db}\nstringData: {password: " + shownSecret + "}\n"
+			}
+			repository := mergedRepository(t, s.root,
+				map[string]string{"chart/rendered.yaml": chart("250m"), "broken/rendered.yaml": chart("1")},
+				map[string]string{"chart/rendered.yaml": chart("500m"), "k8s/rendered.yaml": chart("1")})
+			const deployments = "production helm template shop chart\nstaging kubectl kustomize k8s\n\nbroken helm template shop broken\n"
+			for range 2 {
+				run := runs(t, s, repository, deployments)
+				if !run.failed {
+					t.Error("the job passes where the change cannot be rendered")
+				}
+				if !strings.Contains(run.log, "reading chart\n") || !strings.Contains(run.log, "broken could not be rendered, as the lines above say") || strings.Contains(run.log, "production could not") ||
+					!regexp.MustCompile(`staging could not be rendered (on the base branch|on the target branch|where the merge request starts), so all of it counts as new`).MatchString(run.log) {
+					t.Errorf("the log says:\n%s", run.log)
+				}
+				for _, file := range append(run.kept, run.note) {
+					if text := read(t, file); strings.Contains(text, shownSecret) || strings.Contains(text, "apiVersion") {
+						t.Errorf("%s holds the manifests: %s", file, text)
+					}
+				}
+				if strings.Contains(run.log, shownSecret) || strings.Contains(run.log, "kind:") {
+					t.Errorf("the log holds the manifests:\n%s", run.log)
+				}
+				if output, err := inDirectory(t, repository, "git status --porcelain"); err != nil || strings.Contains(strings.ReplaceAll(output, "?? costroid-rows.", ""), "??") || strings.Contains(output, " M ") {
+					t.Errorf("the checkout holds %s, %v", output, err)
+				}
+
+				note, err := focusfile.ParseEstimateNote([]byte(read(t, run.note)))
+				if err != nil {
+					t.Fatal(err)
+				}
+				said := map[string]string{}
+				for _, deployment := range note.Kubernetes.Deployments {
+					said[deployment.Name] = fmt.Sprintf("new %t, unread %t", deployment.New, deployment.Unread)
+				}
+				if want := map[string]string{"production": "new false, unread false", "staging": "new true, unread false", "broken": "new false, unread true"}; !maps.Equal(said, want) {
+					t.Errorf("the note names %v", said)
+				}
+				for _, want := range []string{"Kubernetes, production: the change asks the cluster for 0.5 vCPU more", "Kubernetes, staging: "} {
+					if !strings.Contains(run.log, want) {
+						t.Errorf("the job does not say %q:\n%s", want, run.log)
+					}
+				}
+				for _, directory := range []string{"tmp", "base", "before", "after"} {
+					if err := os.RemoveAll(filepath.Join(s.root, directory)); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+		})
+	}
+}
+
+// TestTheSampleChartGivesOneTableOnEachHost gives each host's lines the two
+// sides of one chart. The three notes are one, so the three comments hold the
+// same table, which costroid report prints here from each.
+func TestTheSampleChartGivesOneTableOnEachHost(t *testing.T) {
+	const rendered = "../infra/manifests/testdata/"
+	tables := map[string]string{}
+	for host, runs := range clusterRuns {
+		s := newShell(t)
+		costroidOnPath(t, s)
+		s.stub("helm", `cat "$3/rendered.yaml"`)
+		repository := mergedRepository(t, s.root, map[string]string{"charts/shop/rendered.yaml": read(t, rendered+"before.yaml")}, map[string]string{"charts/shop/rendered.yaml": read(t, rendered+"after.yaml")})
+		run := runs(t, s, repository, "production helm template shop charts/shop\n")
+		if run.failed || strings.Contains(run.log, "kept-out-of-every-output") {
+			t.Fatalf("%s: %s", host, run.log)
+		}
+		rows := filepath.Join(filepath.Dir(run.note), "costroid-rows.jsonl")
+		output, err := inDirectory(t, s.root, filepath.Join(s.bin, "costroid")+" report --preview --rows "+rows+" 2>/dev/null")
+		if err != nil {
+			t.Fatalf("%s: %v: %s", host, err, output)
+		}
+		_, table, found := strings.Cut(output, "**Kubernetes")
+		table, _, ended := strings.Cut(table, "Costroid is the cost check for pull requests.")
+		if !found || !ended || !strings.Contains(table, "asks the cluster for 4.5 vCPU and 9.75 GiB more") || !strings.Contains(table, "| Deployment `shop` |") {
+			t.Fatalf("%s: the comment holds no table:\n%s", host, output)
+		}
+		tables[host] = read(t, run.note) + table
+	}
+	for host, table := range tables {
+		if table != tables["GitHub"] {
+			t.Errorf("%s states\n%s\nand GitHub\n%s", host, table, tables["GitHub"])
+		}
+	}
+}
+
+// TestGitLabReadsManifestsWithNoCredential holds the job to what its comment
+// says: no environment, so no credential scoped to one, no fork, no other
+// pipeline than a merge request's, and the target branch where GitLab tests the
+// merged result.
+func TestGitLabReadsManifestsWithNoCredential(t *testing.T) {
+	_, root := gitLabTemplate(t)
+	job := field(root, manifestsJob)
+	if name := environmentName(chain(root, job)); name != "" {
+		t.Errorf("the job runs in the environment %q", name)
+	}
+	var conditions []string
+	for _, rule := range sequence(field(job, "rules")) {
+		conditions = append(conditions, scalarField(rule, "if")+" "+scalarField(rule, "when"))
+	}
+	if want := []string{
+		`$CI_PIPELINE_SOURCE != "merge_request_event" never`,
+		`$CI_MERGE_REQUEST_SOURCE_PROJECT_ID != $CI_MERGE_REQUEST_PROJECT_ID never`,
+		`$COSTROID_AGENT == "none" && $COSTROID_PLAN == "kubernetes" `,
+	}; !slices.Equal(conditions, want) {
+		t.Errorf("the job runs on %q", conditions)
+	}
+	if script := text(field(job, "script")); !strings.Contains(script, "merged_result | merge_train) base=$(git rev-parse HEAD^1)") {
+		t.Error("the job reads another base where GitLab tests the merged result")
 	}
 }
 
