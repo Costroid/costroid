@@ -296,6 +296,17 @@ func TestAStackCostsTheVersionItUses(t *testing.T) {
 				"BeforeContext": ` + quoted(group("2", `"lt-1"`, held)) + `, "AfterContext": ` + quoted(group("4", `"lt-1"`, after)) + `}}]}
 			{"TemplateBody": {"Resources": {"Template": {"Type": "AWS::EC2::LaunchTemplate", "Properties": ` + data("m7i.xlarge") + `}, "Group": {"Type": "AWS::AutoScaling::AutoScalingGroup", "Properties": ` + group("4", `{"Ref": "Template"}`, stated) + `}}}}`)
 	}
+	// renamed is a template that a new name replaces.
+	renamed := func(after string) []byte {
+		text := string(stack(`"1"`, `"1"`, `"1"`, ""))
+		first, second, _ := strings.Cut(text, `"AfterContext"`)
+		second = strings.Replace(second, "web", "shop", 1)
+		at := strings.LastIndex(second, `{"LaunchTemplateName": "web"`)
+		second = second[:at] + strings.Replace(second[at:], "web", "shop", 1)
+		text = strings.Replace(first, `"Replacement": "False"`, `"Replacement": "True"`, 1) + `"AfterContext"` + second
+		at = strings.LastIndex(text, `"AfterContext"`)
+		return []byte(text[:at] + strings.Replace(text[at:], "lt-1", after, 1))
+	}
 	const newest = `{"Fn::GetAtt": ["Template", "LatestVersionNumber"]}`
 	edits := `{"Target": {"Attribute": "Properties", "Name": "LaunchTemplate", "Path": "/Properties/LaunchTemplate/Version", "RequiresRecreation": "Never"}, "Evaluation": "Static", "ChangeSource": "DirectModification"}`
 	f := newFixture(t)
@@ -307,6 +318,7 @@ func TestAStackCostsTheVersionItUses(t *testing.T) {
 		{"a group that follows", stack(`"3"`, `"{{changeSet:KNOWN_AFTER_APPLY}}"`, newest, ""), "150.08", "648.35"},
 		{"a group that follows from now on", stack(`"3"`, `"{{changeSet:KNOWN_AFTER_APPLY}}"`, newest, edits), "0", "648.35"},
 		{"a group on version 3", stack(`"3"`, `"3"`, `"3"`, ""), "0", "0"},
+		{"a group that refers to a template which takes a new name", renamed("{{changeSet:KNOWN_AFTER_APPLY}}"), "0", "648.35"},
 		{"a group on the default version", stack(`"1"`, `"1"`, `{"Fn::GetAtt": ["Template", "DefaultVersionNumber"]}`, ""), "0", "0"},
 	} {
 		result := estimateOf(t, f, c.plan, &usage.File{})
@@ -346,6 +358,16 @@ func TestAProgramCostsTheVersionItUses(t *testing.T) {
 			{"op": "` + op + `", "urn": "urn:pulumi:prod::web::` + asg + `::web", "oldState": ` + state(asg, "web", "web", group(before), "") + `, "newState": ` + state(asg, "web", "web", group(after), "") + `}],
 			"changeSummary": {"update": 2}}`)
 	}
+	// renamed is a template that a new name replaces, and a group that names it by
+	// one of the two. The state of the group has both.
+	renamed := func(after string) []byte {
+		const old = `"launchTemplate": {"id": "lt-1"}`
+		text := strings.Replace(string(preview("update", "", "")), `"op": "update"`, `"op": "replace"`, 1)
+		at := strings.Index(text, `"newState": {"urn": "urn:pulumi:prod::web::aws:ec2`)
+		first, second := text[:at], strings.NewReplacer(`"name": "web"`, `"name": "shop"`, `"id": "lt-1", "provider"`, `"id": "`+unknown+`", "provider"`).Replace(text[at:])
+		at = strings.LastIndex(second, `"newState"`)
+		return []byte(first + strings.ReplaceAll(second[:at], old, `"launchTemplate": {"id": "lt-1", "name": "web", "version": "1"}`) + strings.ReplaceAll(second[at:], old, `"launchTemplate": {`+after+`, "version": "1"}`))
+	}
 	f := newFixture(t)
 	for _, c := range []struct {
 		name          string
@@ -355,6 +377,8 @@ func TestAProgramCostsTheVersionItUses(t *testing.T) {
 		{"a group on version 1", preview("same", `, "version": "1"`, `, "version": "1"`), "300.16", "300.16"},
 		{"a group on $Default", preview("same", `, "version": "$Default"`, `, "version": "$Default"`), "300.16", "300.16"},
 		{"a group on $Latest", preview("same", `, "version": "$Latest"`, `, "version": "$Latest"`), "300.16", "648.35"},
+		{"a group named by id whose template takes a new name", renamed(`"id": "` + unknown + `"`), "300.16", "648.35"},
+		{"a group named by name whose template takes a new name", renamed(`"name": "shop"`), "300.16", "648.35"},
 		{"a group that follows latestVersion", preview("update", `, "version": "1"`, `, "version": "`+unknown+`"`), "300.16", "648.35"},
 	} {
 		result := estimateOf(t, f, c.plan, &usage.File{})
