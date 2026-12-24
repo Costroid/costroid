@@ -9,6 +9,7 @@ import (
 	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/focusfile"
+	"github.com/Costroid/costroid/internal/hcpterraform"
 	"github.com/Costroid/costroid/internal/policy"
 )
 
@@ -180,13 +181,20 @@ func listedParts(names []string, count int) string {
 }
 
 // noPrice counts the parts of a plan that a budget is judged without, because
-// no price answers them, and those of them that had a price before the change.
+// no price answers them, those of them that had a price before the change, and
+// those that are a whole resource of an estimate Costroid made.
 type noPrice struct {
-	parts, had int
-	// resources says that the count is of whole resources, which the estimate
-	// does not name.
+	parts, had, whole int
+	// resources says that the count is of resources, which the estimate does
+	// not name.
 	resources bool
 }
+
+// titled says that the check's title speaks of the parts, and that a plan
+// within its budget is not said to be whole: a resource has no price at all, or
+// the change took one away. The line under the title counts the smaller parts,
+// and the resources another estimator found no price for.
+func (n noPrice) titled() bool { return n.whole > 0 || n.had > 0 }
 
 // noun is the word for what is counted.
 func (n noPrice) noun() string {
@@ -214,12 +222,17 @@ type lacking struct {
 }
 
 // lackingOf reads what the estimates of an object lack. The object counts the
-// resources and not the parts, and does not say which had a price before.
+// resources and not the parts, and does not say which had a price before. An
+// estimate of HCP Terraform is told by the name of its source.
 func lackingOf(estimates []BlockEstimate) []lacking {
 	var all []lacking
 	for _, estimate := range estimates {
 		if estimate.LeftOut != nil {
-			all = append(all, lacking{estimate.Currency, noPrice{parts: estimate.LeftOut.Resources, resources: true}})
+			of := lacking{estimate.Currency, noPrice{parts: estimate.LeftOut.Resources, resources: true}}
+			if estimate.Source != hcpterraform.DefaultSource {
+				of.whole = of.parts
+			}
+			all = append(all, of)
 		}
 	}
 	return all
@@ -227,8 +240,8 @@ func lackingOf(estimates []BlockEstimate) []lacking {
 
 // budgetLacks is what the infrastructure budget of a verdict is judged without:
 // nothing where the rule held no estimate to its amount. Two estimates can be of
-// the same plan, so the parts of the one that lacks most are counted, and never
-// those of both.
+// the same plan, so the parts of one are counted, and never those of both: of one
+// the title speaks of before another, and then of the one that lacks most.
 func budgetLacks(verdict *policy.Verdict, estimates []lacking) noPrice {
 	var most noPrice
 	if verdict == nil {
@@ -239,7 +252,10 @@ func budgetLacks(verdict *policy.Verdict, estimates []lacking) noPrice {
 		return most
 	}
 	for _, of := range estimates {
-		if of.currency == verdict.Results[index].LimitCurrency && (of.parts > most.parts || of.parts == most.parts && of.had > most.had) {
+		if of.currency != verdict.Results[index].LimitCurrency || most.titled() && !of.titled() {
+			continue
+		}
+		if of.titled() && !most.titled() || of.parts > most.parts || of.parts == most.parts && of.had > most.had {
 			most = of.noPrice
 		}
 	}
@@ -254,9 +270,13 @@ func (i Input) budgetNoPrice() noPrice {
 	estimates := lackingOf(i.earlier.Estimates)
 	for _, figure := range i.Ledger.Infrastructure.Figures {
 		of := lacking{figure.Currency, noPrice{parts: figure.Stated.Unmatched, resources: true}}
-		if i.EstimateNote != nil && figure.Stated.Qualities != nil {
+		switch {
+		case figure.Stated.Qualities == nil:
+		case i.EstimateNote == nil:
+			of.whole = of.parts
+		default:
 			note := i.EstimateNote.NoteParts
-			of.noPrice = noPrice{parts: len(note.NoPrice) + note.NoPriceMore, had: note.HadPrice}
+			of.noPrice = noPrice{parts: len(note.NoPrice) + note.NoPriceMore, had: note.HadPrice, whole: note.NoPriceWhole}
 		}
 		estimates = append(estimates, of)
 	}
@@ -303,7 +323,7 @@ func (i Input) budgetWithout() string {
 // infrastructureSentence is the own line of the infrastructure budget and of
 // the infrastructure increase, after its label. It names the amount the
 // setting states and never an estimate's: the comment states each one. lacks
-// says that a part of the plan has no price, which budgetWithout names.
+// says that the title speaks of what has no price, which budgetWithout names.
 func infrastructureSentence(result policy.Result, shown, lacks bool) string {
 	held, over, within := "budget", "an estimate for a month is over", "every estimate is within"
 	if result.Rule == policy.RuleInfrastructureIncrease {

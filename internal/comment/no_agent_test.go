@@ -35,10 +35,22 @@ func noAgentInput(t *testing.T, lines, config string, at time.Time) Input {
 // which counts no resource that has no price.
 func costroidEstimateLines(t *testing.T) string {
 	t.Helper()
+	whole := costroidUnmatchedLines(t)
+	line := strings.Replace(whole, "; unmatched resources 1 of 9", "", 1)
+	if line == whole {
+		t.Fatalf("the sample's row is not in the form this test replaces: %s", whole)
+	}
+	return line
+}
+
+// costroidUnmatchedLines is the same row with the sample's count of resources
+// that have no price.
+func costroidUnmatchedLines(t *testing.T) string {
+	t.Helper()
 	const source = `"costroid/cost_source":"hcp-terraform"`
-	line := strings.Replace(hcpEstimateLines(t, "USD"), "; unmatched resources 1 of 9", "", 1)
+	line := hcpEstimateLines(t, "USD")
 	tagged := strings.Replace(line, source, `"costroid/cost_source":"infrastructure","costroid/estimate_quality":"complete"`, 1)
-	if tagged == line || strings.Contains(tagged, "unmatched") {
+	if tagged == line {
 		t.Fatalf("the sample's row is not in the form this test replaces: %s", line)
 	}
 	return tagged
@@ -96,7 +108,8 @@ func noAgentStates(t *testing.T) map[string]Input {
 	unpriced.EstimateNote = &lost
 	states["no-agent-budget-without-prices"] = unpriced
 	priced := noAgentInput(t, costroidEstimateLines(t), budget, insidePeriod)
-	priced.EstimateNote = &some
+	whole := some.WithNoPrice(lost.NoPrice[2:3])
+	priced.EstimateNote = &whole
 	states["no-agent-budget-on-priced-part"] = priced
 	states["no-agent-withheld"] = withheld(plain)
 	states["no-agent-over-withheld"] = withheld(states["no-agent-over"])
@@ -113,8 +126,8 @@ func TestAReportWithNoAgentOpensWithTheEstimate(t *testing.T) {
 		"no-agent-run-rules":             "Infrastructure, estimated: ",
 		"no-agent-over":                  "Over limit: an infrastructure estimate adds ",
 		"no-agent-within":                "Within limit, by the job's own figures: an infrastructure estimate adds ",
-		"no-agent-budget-on-part":        "Not over budget in the priced part of this pull request, by the job's own figures: an infrastructure estimate is ",
-		"no-agent-budget-on-priced-part": "Not over budget in what this pull request changes, by the job's own figures: an infrastructure estimate is ",
+		"no-agent-budget-on-priced-part": "Not over budget in the priced part of this pull request, by the job's own figures: an infrastructure estimate is ",
+		"no-agent-budget-on-part":        "Not over budget in what this pull request changes, by the job's own figures: an infrastructure estimate is ",
 		"no-agent-budget-without-prices": "Not over budget in what has a price, by the job's own figures: an infrastructure estimate is ",
 		"no-agent-no-estimate":           "No infrastructure estimate: the job that prices the plan left no estimate, and its log says why.",
 		"no-agent-not-available":         "No infrastructure estimate: the step before it failed or did not run",
@@ -355,15 +368,17 @@ func TestABudgetIsNotKeptByAMonthThatLeavesPlansOut(t *testing.T) {
 }
 
 // TestABudgetIsJudgedWithoutWhatHasNoPrice reads the title and the line under it
-// of a budget for the month over plans with parts that have no price: those that
-// had one before the change come first, an estimate of another tool counts its
-// resources and names none, and a budget the rest is over stays broken. Where
-// every part has a price, neither says a word of it.
+// of a budget for the month over plans with parts that have no price. The title
+// speaks of a whole resource and of a lost price, and leaves smaller parts and
+// the count of another estimator to the line. A plan with a title that speaks of
+// neither is within its limit, and no other is. A budget the rest is over
+// stays broken, and where every part has a price, neither says a word of it.
 func TestABudgetIsJudgedWithoutWhatHasNoPrice(t *testing.T) {
 	const (
 		config = "policy:\n  infrastructure_budget:\n    amount: \"%s\"\n    currency: USD\n"
 		figure = "an infrastructure estimate is USD 164.27 for 2026-12, "
 		held   = "Not over budget in what has a price, by the job's own figures: " + figure + "against the USD 200.00 infrastructure budget."
+		kept   = "Within budget, by the job's own figures: " + figure + "within the USD 200.00 infrastructure budget. " + uncheckedClosing
 		start  = "The infrastructure budget is judged without "
 	)
 	of := func(parts ...focusfile.NoPricePart) *focusfile.EstimateNote {
@@ -375,6 +390,10 @@ func TestABudgetIsJudgedWithoutWhatHasNoPrice(t *testing.T) {
 	unnamed.NoPrice, unnamed.NoPriceMore = nil, 1
 	had.NoPrice, had.NoPriceMore, had.HadPrice = nil, 3, 2
 	onPart.Unchanged = &focusfile.Unchanged{Plans: 2}
+	smallOnPart := *of(seven.NoPrice[3])
+	smallOnPart.Unchanged = onPart.Unchanged
+	lostPart := seven.NoPrice[4]
+	lostPart.HadPrice = true
 	own, other := costroidEstimateLines(t), hcpEstimateLines(t, "USD")
 	for name, c := range map[string]struct {
 		lines, amount string
@@ -387,14 +406,23 @@ func TestABudgetIsJudgedWithoutWhatHasNoPrice(t *testing.T) {
 			start + "1 part of the plan that had a price before the change and has none after it: `aws_db_instance.orders`."},
 		"none had one": {own, "200", of(seven.NoPrice[2], seven.NoPrice[3]), held + " 2 parts of the plan have no price.",
 			start + "2 parts of the plan that have no price: `azurerm_frontdoor.edge`; and `aws_lb.api`, capacity units."},
+		"parts of priced resources": {own, "200", of(seven.NoPrice[3], seven.NoPrice[4]), kept,
+			start + "2 parts of the plan that have no price: `aws_lb.api`, capacity units; and `aws_instance.a`, root volume."},
+		"a part that lost its price": {own, "200", of(lostPart, seven.NoPrice[3]), held + " 2 parts of the plan have no price, and 1 of them had one before the change.",
+			start + "2 parts of the plan that have no price. 1 of them had one before the change: `aws_instance.a`, root volume. The rest had none: `aws_lb.api`, capacity units."},
 		"none is named":           {own, "200", &unnamed, held + " 1 part of the plan has no price.", start + "1 part of the plan that has no price. The estimate's log names it."},
 		"none that lost is named": {own, "200", &had, held + " 3 parts of the plan have no price, and 2 of them had one before the change.", start + "3 parts of the plan that have no price, and 2 of them had one before the change. The estimate's log names each."},
-		"another tool's estimate": {other, "200", nil, held + " 1 resource of the plan has no price.", start + "1 resource of the plan that has no price."},
+		"another tool's estimate": {other, "200", nil, kept, start + "1 resource of the plan that has no price."},
+		"another tool's beside one of Costroid's": {other + own, "200", of(seven.NoPrice[2]), held + " 1 part of the plan has no price.",
+			start + "1 part of the plan that has no price: `azurerm_frontdoor.edge`."},
+		"Costroid's with no note": {costroidUnmatchedLines(t), "200", nil, held + " 1 resource of the plan has no price.", start + "1 resource of the plan that has no price."},
 		"over by what has a price": {own, "150", of(seven.NoPrice[0]), "Over budget: " + figure + "over the USD 150.00 infrastructure budget.",
 			start + "1 part of the plan that had a price before the change and has none after it: `aws_db_instance.orders`."},
 		"on part of the repository": {own, "200", &onPart, "Not over budget in the priced part of this pull request, by the job's own figures: " + figure + "against the USD 200.00 infrastructure budget. This month leaves out 2 Terraform plans.",
 			start + "7 parts of the plan"},
-		"every part has a price": {own, "200", nil, "Within budget, by the job's own figures: " + figure + "within the USD 200.00 infrastructure budget. " + uncheckedClosing, ""},
+		"smaller parts on part of the repository": {own, "200", &smallOnPart, "Not over budget in what this pull request changes, by the job's own figures: " + figure + "against the USD 200.00 infrastructure budget. This month leaves out 2 Terraform plans.",
+			start + "1 part of the plan that has no price: `aws_lb.api`, capacity units."},
+		"every part has a price": {own, "200", nil, kept, ""},
 	} {
 		input := noAgentInput(t, c.lines, fmt.Sprintf(config, c.amount), afterPeriod)
 		input.EstimateNote = c.note
@@ -412,11 +440,11 @@ func TestABudgetIsJudgedWithoutWhatHasNoPrice(t *testing.T) {
 		if lines := VerdictLines(input, "costroid.yml"); slices.ContainsFunc(lines, func(line string) bool { return strings.HasPrefix(line, start) }) != (c.under != "") {
 			t.Errorf("%s: a terminal reads %q", name, lines)
 		}
-		if within := input.PlanWithin(); within != (c.under == "") {
+		if within := input.PlanWithin(); within != (c.title == kept || c.note == &smallOnPart) {
 			t.Errorf("%s: the whole plan is within its limit: %t", name, within)
 		}
 		hidden := withheld(input)
-		if title := VerdictSentence(hidden); strings.Contains(title, "164.27") || strings.HasPrefix(title, "Within budget") != (c.under == "") {
+		if title := VerdictSentence(hidden); strings.Contains(title, "164.27") || strings.HasPrefix(title, "Within budget") != (c.title == kept) {
 			t.Errorf("%s, withheld: the title is %q", name, title)
 		}
 	}

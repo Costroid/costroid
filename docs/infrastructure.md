@@ -2394,7 +2394,7 @@ Over a USD 150 budget, the HCP Terraform estimate below gives the check the titl
 
 ### A budget where something has no price
 
-Costroid cannot add up a part it has no price for, so the budget is judged without it. The title says so, and the comment names the parts straight under it, those that had a price before the change first:
+Costroid cannot add up a part it has no price for, so the budget is judged without it. The title says so when a whole resource has no price, or when a part lost its price in the change. The comment names every such part straight under it, those that had a price before the change first:
 
 ```markdown
 **Not over budget in what has a price, by the job's own figures: an infrastructure estimate is USD 164.27 for 2026-12, against the USD 200.00 infrastructure budget. 7 parts of the plan have no price, and 2 of them had one before the change.**
@@ -2403,6 +2403,8 @@ The infrastructure budget is judged without 7 parts of the plan that have no pri
 ```
 
 A part that lost its price in the change is a reason to look before the merge: the month is lower by what the part cost, and the part still costs something. The estimate's log says why each part has no price. [The infrastructure budget](policy.md#the-infrastructure-budget) in `docs/policy.md` says what counts.
+
+Where only smaller parts have no price, such as the capacity units of a load balancer, the title reads `Within budget` and the line names them. The number of resources an HCP Terraform estimate has no price for stands in the line too, and not in the title.
 
 ### Hold what a change adds
 

@@ -3225,7 +3225,6 @@ infrastructure-budget-within	8
 infrastructure-budget-within	9
 infrastructure-budget-within	Estimate
 infrastructure-budget-within	List-equivalent, not billed
-infrastructure-budget-within	Not over budget in what has a price, by the job's own figures: an infrastructure estimate is USD 164.27 for 2026-12, against the USD 500.00 infrastructure budget. 1 resource of the plan has no price.
 infrastructure-budget-within	USD 0.0000008
 infrastructure-budget-within	USD 0.000136
 infrastructure-budget-within	USD 0.00015605
@@ -3243,6 +3242,7 @@ infrastructure-budget-within	USD 4.998380275
 infrastructure-budget-within	USD 45.85
 infrastructure-budget-within	USD 5.00
 infrastructure-budget-within	USD 500.00
+infrastructure-budget-within	Within budget, by the job's own figures: an infrastructure estimate is USD 164.27 for 2026-12, within the USD 500.00 infrastructure budget. Nothing outside the job checked the figures, so the check is neutral.
 infrastructure-budget-within	](https://app.costroid.com/?installation=github%3A58120394)
 infrastructure-budget-within	](https://docs.costroid.com/accuracy)
 infrastructure-budget-within	](https://docs.costroid.com/export)
@@ -3277,7 +3277,7 @@ infrastructure-budget-within-withheld	2026-12
 infrastructure-budget-within-withheld	2026-12-23
 infrastructure-budget-within-withheld	9
 infrastructure-budget-within-withheld	List-equivalent, not billed
-infrastructure-budget-within-withheld	Not over budget in what has a price, by the job's own figures: an infrastructure estimate is not over the infrastructure budget. 1 resource of the plan has no price. Amounts are withheld here.
+infrastructure-budget-within-withheld	Within budget, by the job's own figures: an infrastructure estimate is within the infrastructure budget. Nothing outside the job checked the figures, so the check is neutral. Amounts are withheld here.
 infrastructure-budget-within-withheld	](https://app.costroid.com/?installation=github%3A58120394)
 infrastructure-budget-within-withheld	](https://docs.costroid.com/accuracy)
 infrastructure-budget-within-withheld	](https://docs.costroid.com/export)
@@ -5952,7 +5952,7 @@ no-agent-budget-on-part	2026-12
 no-agent-budget-on-part	45.85
 no-agent-budget-on-part	9
 no-agent-budget-on-part	Estimate
-no-agent-budget-on-part	Not over budget in the priced part of this pull request, by the job's own figures: an infrastructure estimate is USD 164.27 for 2026-12, against the USD 200.00 infrastructure budget. This month leaves out 2 Terraform plans and the Kubernetes deployments.
+no-agent-budget-on-part	Not over budget in what this pull request changes, by the job's own figures: an infrastructure estimate is USD 164.27 for 2026-12, against the USD 200.00 infrastructure budget. This month leaves out 2 Terraform plans and the Kubernetes deployments.
 no-agent-budget-on-part	USD 118.42
 no-agent-budget-on-part	USD 164.27
 no-agent-budget-on-part	USD 200.00
@@ -5973,7 +5973,7 @@ no-agent-budget-on-priced-part	200.00
 no-agent-budget-on-priced-part	2026-12
 no-agent-budget-on-priced-part	45.85
 no-agent-budget-on-priced-part	Estimate
-no-agent-budget-on-priced-part	Not over budget in what this pull request changes, by the job's own figures: an infrastructure estimate is USD 164.27 for 2026-12, against the USD 200.00 infrastructure budget. This month leaves out 2 Terraform plans and the Kubernetes deployments.
+no-agent-budget-on-priced-part	Not over budget in the priced part of this pull request, by the job's own figures: an infrastructure estimate is USD 164.27 for 2026-12, against the USD 200.00 infrastructure budget. This month leaves out 2 Terraform plans and the Kubernetes deployments.
 no-agent-budget-on-priced-part	USD 118.42
 no-agent-budget-on-priced-part	USD 164.27
 no-agent-budget-on-priced-part	USD 200.00
@@ -5984,6 +5984,7 @@ no-agent-budget-on-priced-part	](https://docs.costroid.com/policy)
 no-agent-budget-on-priced-part	](https://github.com/example/widgets/actions/runs/19203384756)
 no-agent-budget-on-priced-part	`9f2c6e1`
 no-agent-budget-on-priced-part	`HCP Terraform cost estimation`
+no-agent-budget-on-priced-part	`azurerm_frontdoor.edge`
 no-agent-budget-on-priced-part	`ce-W4qN7rTzK2pXv8Lc`
 no-agent-budget-on-priced-part	`infrastructure`
 no-agent-budget-without-prices	1

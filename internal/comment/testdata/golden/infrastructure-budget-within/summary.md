@@ -1,8 +1,6 @@
-**Not over budget in what has a price, by the job's own figures: an infrastructure estimate is USD 164.27 for 2026-12, against the USD 500.00 infrastructure budget. 1 resource of the plan has no price.**
+**Within budget, by the job's own figures: an infrastructure estimate is USD 164.27 for 2026-12, within the USD 500.00 infrastructure budget. Nothing outside the job checked the figures, so the check is neutral.**
 
 The infrastructure budget is judged without 1 resource of the plan that has no price.
-
-Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
 ### Costroid
 

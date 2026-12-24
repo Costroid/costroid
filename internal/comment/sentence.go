@@ -518,11 +518,11 @@ func (b telling) keptClaim(result policy.Result, said cut) claim {
 // that leaves out. Both are empty where the budget was held to all of it.
 func (b telling) heldPart() (held, closing string) {
 	switch {
-	case b.leavesOut != "" && b.noPrice.parts > 0:
+	case b.leavesOut != "" && b.noPrice.titled():
 		return "the priced part of this " + b.request, b.leavesOut
 	case b.leavesOut != "":
 		return "what this " + b.request + " changes", b.leavesOut
-	case b.noPrice.parts > 0:
+	case b.noPrice.titled():
 		return "what has a price", b.noPrice.sentence()
 	}
 	return "", ""

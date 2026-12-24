@@ -307,12 +307,12 @@ A plan within its limit is still neutral, and the note says that nothing outside
 - no resource could be priced
 - a change set holds no change, or only resources with no charge of their own, and a budget for the month is set: such a change set does not say what the month costs
 - the change adds or changes a part that has no price
-- under `infrastructure_budget`, any resource of the plan has no price. Under `infrastructure_increase` alone, a resource the change leaves as it is adds nothing, with a price or without
+- under `infrastructure_budget`, a resource of the plan has no price, or a part of it lost its price in the change: the note's first line then opens with [`Not over budget in what has a price`](infrastructure.md#a-budget-where-something-has-no-price). Under `infrastructure_increase` alone, a resource the change leaves as it is adds nothing, with a price or without
 - the prices are [stale](infrastructure.md#old-prices): more than 90 days older than the plan
 - another rule is set and could not be checked, such as `run_budget_usd` in a project whose pipeline runs no agent
 - a policy pack of your own warns
 
-A part charged by its use, for which `costroid-usage.yaml` states no quantity, does not keep it at 3. The note lists such parts.
+A part charged by its use, for which `costroid-usage.yaml` states no quantity, does not keep it at 3. Neither does a smaller part with no price that the change leaves as it is, or the number of resources an HCP Terraform estimate has no price for. The note lists such parts, and gives that number.
 
 Three things work otherwise than on GitHub:
 

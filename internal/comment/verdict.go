@@ -189,7 +189,7 @@ func (i Input) otherRules(shown, attribution bool) []string {
 			unread = true
 		case result.Rule == policy.RuleAttribution && !attribution && result.Rule != decided.Rule:
 		default:
-			line := resultSentence(result, i.Verdict.JoinableRows, shown, i.addedBases(), i.request(), i.budgetNoPrice().parts > 0)
+			line := resultSentence(result, i.Verdict.JoinableRows, shown, i.addedBases(), i.request(), i.budgetNoPrice().titled())
 			if i.searches().tookOver(result.Rule) {
 				line += " " + tookOver(i.fields().subject())
 			}
