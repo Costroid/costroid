@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/infra/plan"
 )
 
@@ -73,7 +74,7 @@ func TestAClaimGetsTheDiskOfItsClass(t *testing.T) {
 		"a class by its older annotation":  {inGoogles, older("premium-rwo"), nil, "google_compute_disk type=pd-ssd size=10"},
 		"files that nodes share, on GKE":   {inGoogles, claim("accessModes: [ReadWriteMany], "), nil, "several nodes write to it and it names no storage class, and GKE gives such a claim shared files, which are not priced yet"},
 		"a Hyperdisk in two zones":         {inGoogles, claim("storageClassName: own, ") + class("pd.csi.storage.gke.io", "type: hyperdisk-balanced-high-availability", ""), nil, "google_compute_region_disk type=hyperdisk-balanced-high-availability size=10"},
-		"no default class":                 {inFrankfurt, claim(""), nil, "it names no storage class, and the manifests do not tell which one is the cluster's default"},
+		"no default class":                 {inFrankfurt, claim(""), nil, "it names no storage class, and the manifests do not tell which one is the cluster's default: state its disk as default under storage_classes in costroid.yml"},
 		"a default the team states":        {inFrankfurt, claim(""), map[string]string{"default": "gp3"}, "aws_ebs_volume type=gp3 size=10"},
 		"a class the team states":          {inFrankfurt, claim("storageClassName: fast, "), map[string]string{"fast": "io2"}, "aws_ebs_volume type=io2 size=10"},
 		"a class nobody states":            {inFrankfurt, claim("storageClassName: fast, "), nil, "the manifests do not hold the storage class fast, which says what disk it is"},
@@ -374,5 +375,36 @@ func TestAClusterIsToldByItsRegion(t *testing.T) {
 	}
 	if err := (Cluster{Region: inAzures, ByRequests: true}).Check(); err == nil {
 		t.Error("Azure bills pods by their requests")
+	}
+}
+
+// TestNotPricedIsOfWhatTheChangeMoves says how much of the volumes and the load
+// balancers that a change moves has no price, and not what it leaves alone.
+func TestNotPricedIsOfWhatTheChangeMoves(t *testing.T) {
+	claim := func(name, class, size string) string {
+		return "---\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: {name: " + name + "}\nspec: {" + class + "resources: {requests: {storage: " + size + "}}}\n"
+	}
+	const gp3, none, balancer = "storageClassName: gp3, ", "", "---\napiVersion: v1\nkind: Service\nmetadata: {name: web}\nspec: {type: LoadBalancer}\n"
+	all, part := focusfile.NotPriced{Of: focusfile.NotPricedAll, NoDefaultClass: true}, focusfile.NotPriced{Of: focusfile.NotPricedPart, NoDefaultClass: true}
+	for name, c := range map[string]struct {
+		before, after string
+		want          focusfile.NotPriced
+	}{
+		"a larger claim of no class":             {claim("a", none, "1Gi"), claim("a", none, "2Gi"), all},
+		"a new one":                              {"", claim("a", none, "1Gi"), all},
+		"one that goes":                          {claim("a", none, "1Gi"), "", all},
+		"one that stays beside a new balancer":   {claim("a", none, "1Gi"), claim("a", none, "1Gi") + balancer, focusfile.NotPriced{}},
+		"a larger one beside a new balancer":     {claim("a", none, "1Gi"), claim("a", none, "2Gi") + balancer, part},
+		"a larger one beside one with a price":   {claim("a", none, "1Gi") + claim("b", gp3, "1Gi"), claim("a", none, "2Gi") + claim("b", gp3, "2Gi"), part},
+		"a class that the manifests do not hold": {claim("a", "storageClassName: fast, ", "1Gi"), claim("a", "storageClassName: fast, ", "2Gi"), focusfile.NotPriced{Of: focusfile.NotPricedAll}},
+		"one with a price":                       {claim("a", gp3, "1Gi"), claim("a", gp3, "2Gi"), focusfile.NotPriced{}},
+	} {
+		billed, err := Billed(Cluster{Region: inFrankfurt}, read(t, c.before), read(t, c.after))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := NotPriced(billed); got != c.want {
+			t.Errorf("%s: %+v, want %+v", name, got, c.want)
+		}
 	}
 }

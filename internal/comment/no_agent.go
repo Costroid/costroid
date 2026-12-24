@@ -67,7 +67,9 @@ func (b telling) noAgent(said cut) string {
 			missing = focusfile.EstimateNote{Reason: estimate.Reason}.Sentence()
 		}
 	}
-	if len(b.Estimates) == 0 && b.cluster != "" {
+	// An estimate that found nothing to price says less than what the change
+	// asks for. The section on the estimate states it.
+	if b.cluster != "" && !slices.ContainsFunc(b.Estimates, func(estimate BlockEstimate) bool { return estimate.Reason != focusfile.ReasonNothingPriced }) {
 		return b.cluster
 	}
 	if len(figures) == 0 {

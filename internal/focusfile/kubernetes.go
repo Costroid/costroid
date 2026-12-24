@@ -94,6 +94,32 @@ type Deployment struct {
 	MoreCustom int            `json:"custom_resources_omitted,omitempty"`
 	// Node is the machine the room is priced on, nil where the team names none.
 	Node *Node `json:"node,omitempty"`
+	// NotPriced says what the estimate does not price of the volumes and the load
+	// balancers that the change moves. The note alone holds it, for the comment:
+	// no report's own object does.
+	NotPriced NotPriced `json:"not_priced,omitzero"`
+}
+
+// NotPriced is what an estimate leaves out of the volumes and the load balancers
+// that a change moves.
+type NotPriced struct {
+	// Of is NotPricedAll or NotPricedPart, and empty where nothing is left out.
+	Of string `json:"of"`
+	// NoDefaultClass says that a claim is left out because it names no storage
+	// class, and nothing says what disk the cluster's default one makes.
+	NoDefaultClass bool `json:"no_default_class,omitempty"`
+}
+
+// The values of NotPriced.
+const (
+	NotPricedAll  = "all"
+	NotPricedPart = "part"
+)
+
+// ForReport is the deployment as the report's own object holds it.
+func (d Deployment) ForReport() Deployment {
+	d.NotPriced = NotPriced{}
+	return d
 }
 
 // Requests is what pods ask a cluster for: CPU in thousandths of a vCPU, memory
@@ -335,8 +361,18 @@ func (d Deployment) Claim() string {
 		return "the change asks the cluster for " + cmp.Or(least, asBefore) + ", and for " + cmp.Or(most, asBefore) + " when it is scaled out."
 	case each != "":
 		return "the change asks each node for " + each + "."
-	case len(d.Workloads) > 0:
+	}
+	billed, _ := d.moved()
+	switch {
+	case len(d.Workloads) > 0 && d.More == 0 && !slices.ContainsFunc(d.Workloads, func(w Workload) bool { return w.Runs != RunsAtTimes }):
+		if billed != "" {
+			return "the change moves only pods that do not run all the time, and asks for " + billed + "."
+		}
 		return "the change moves only pods that do not run all the time."
+	case billed != "":
+		return "the change asks for " + billed + ", and for as much CPU and memory as before."
+	case len(d.Workloads) > 0:
+		return "the change asks the cluster for " + asBefore + ", and moves the pods listed below."
 	case d.Moves():
 		return "the change does not move what the pods ask for, and moves what is listed below."
 	}
@@ -397,6 +433,9 @@ func (d Deployment) Sentence() string {
 	}
 	if d.New && d.Moves() {
 		said += " There were no manifests before it to compare with, so all of it counts as new."
+	}
+	if d.NotPriced.Of != "" && (d.Priced == PricedApart || d.Priced == PricedPods) {
+		said += " The estimate leaves out volumes that the change moves."
 	}
 	return said
 }
@@ -468,13 +507,13 @@ func (d Deployment) Lines(code func(string) string) []string {
 		line := "The cloud bills these pods by what they ask for"
 		switch {
 		case d.Priced == UnavailablePods:
-			line += "." + d.wherePriced(code)
+			line += "." + d.wherePriced(code, false)
 		case d.Priced == PricedPods:
 			line += ", so the estimate holds them."
 		case billed != "":
 			line += ", so that plan holds them too."
 		default:
-			line += "." + d.wherePriced(code)
+			line += "." + d.wherePriced(code, false)
 		}
 		lines = append(lines, line)
 	}
@@ -490,9 +529,19 @@ func noCode(name string) string { return name }
 // billed says what the change moves that is billed apart from the nodes, and
 // where its price is. It is empty when there is nothing.
 func (d Deployment) billed(code func(string) string) string {
-	var said []string
+	said, one := d.moved()
+	if said == "" {
+		return ""
+	}
+	return "The change also asks for " + said + "." + cmp.Or(d.leftOut(code, one), d.wherePriced(code, one))
+}
+
+// moved is by how much the change moves the volumes and the load balancers, and
+// whether that is one thing. It is empty when it moves neither.
+func (d Deployment) moved() (said string, one bool) {
+	var all []string
 	if moved := d.Volumes.After - d.Volumes.Before; moved != 0 {
-		said = append(said, RequestChange{Before: Requests{Memory: d.Volumes.Before}, After: Requests{Memory: d.Volumes.After}}.Said()+" of volumes")
+		all = append(all, RequestChange{Before: Requests{Memory: d.Volumes.Before}, After: Requests{Memory: d.Volumes.After}}.Said()+" of volumes")
 	}
 	if moved := d.LoadBalancers.After - d.LoadBalancers.Before; moved != 0 {
 		word := "more"
@@ -501,29 +550,63 @@ func (d Deployment) billed(code func(string) string) string {
 		}
 		balancers := "load balancers"
 		if moved == 1 {
-			balancers = "load balancer"
+			balancers, one = "load balancer", len(all) == 0
 		}
-		said = append(said, fmt.Sprintf("%d %s %s", moved, balancers, word))
+		all = append(all, fmt.Sprintf("%d %s %s", moved, balancers, word))
 	}
-	if len(said) == 0 {
-		return ""
-	}
-	return "The change also asks for " + series(said) + "." + d.wherePriced(code)
+	return series(all), one
 }
 
-// wherePriced says where the price is of what is billed apart from the nodes.
-func (d Deployment) wherePriced(code func(string) string) string {
+// wherePriced says where the price is of what is billed apart from the nodes,
+// which may be one thing.
+func (d Deployment) wherePriced(code func(string) string, one bool) string {
+	their, them := "their", "them"
+	if one {
+		their, them = "its", "it"
+	}
 	switch d.Priced {
 	case "":
-		return " For their price, state the cluster's region under " + code("kubernetes") + " in " + code("costroid.yml") + "."
+		return " For " + their + " price, state the cluster's region under " + code("kubernetes") + " in " + code("costroid.yml") + "."
 	case NotAsked, NotAskedPods:
-		return " For their price, write their plan with " + code("--billed") + " and run " + code("costroid infra estimate") + " on it."
+		return " For " + their + " price, write " + their + " plan with " + code("--billed") + " and run " + code("costroid infra estimate") + " on it."
 	case Unavailable, UnavailablePods:
-		return " There is no price for them this time."
+		return " There is no price for " + them + " this time."
 	case PricedByNobody:
 		return ""
 	}
-	return " The estimate prices them."
+	return " The estimate prices " + them + "."
+}
+
+// leftOut says what the estimate leaves out of what the change moves and, where
+// the team can state it, what is missing. It is empty where the estimate holds
+// all of it, or is not there for another reason.
+func (d Deployment) leftOut(code func(string) string, one bool) string {
+	them := "them"
+	if one {
+		them = "it"
+	}
+	all := d.NotPriced.Of == NotPricedAll
+	switch d.Priced {
+	case PricedApart, PricedPods:
+	case Unavailable, UnavailablePods:
+		if !all {
+			return ""
+		}
+	default:
+		return ""
+	}
+	cure := " State the disk of the cluster's default class as " + code("default") + " under " + code("storage_classes") + " in " + code("costroid.yml") + "."
+	switch {
+	case d.NotPriced.Of == "":
+		return ""
+	case all && d.NotPriced.NoDefaultClass:
+		return " The estimate leaves " + them + " out, because the volume claims name no storage class." + cure
+	case all:
+		return " The estimate leaves " + them + " out, and the job log says why."
+	case d.NotPriced.NoDefaultClass:
+		return " The estimate leaves out the volume claims that name no storage class." + cure
+	}
+	return " The estimate leaves out a part of " + them + ", and the job log says why."
 }
 
 // counted is how many pods a workload has, in words.
@@ -673,7 +756,8 @@ func (k Kubernetes) Check() error {
 		return malformed
 	}
 	for _, d := range k.Deployments {
-		if d.Name != "" && !IsProjectName(d.Name) || len(d.Workloads) > MaxWorkloads || len(d.Custom) > MaxWorkloads || !counted(d.More) || !counted(d.MoreCustom) || !counted(d.Unchanged) || !slices.Contains(priced, d.Priced) || !d.Node.check() {
+		if d.Name != "" && !IsProjectName(d.Name) || len(d.Workloads) > MaxWorkloads || len(d.Custom) > MaxWorkloads || !counted(d.More) || !counted(d.MoreCustom) || !counted(d.Unchanged) || !slices.Contains(priced, d.Priced) || !d.Node.check() ||
+			!slices.Contains([]string{"", NotPricedAll, NotPricedPart}, d.NotPriced.Of) {
 			return malformed
 		}
 		for _, change := range []RequestChange{d.Least, d.Most, d.EachNode} {

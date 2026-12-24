@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"maps"
 	"net/url"
+	"os"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -25,15 +26,16 @@ type foundKubernetes struct {
 	deployments []rendered
 	// left counts those past what one comment names.
 	left int
-	// hosts are the ones that the charts take their dependencies from.
+	// hosts are the ones that the charts and their dependencies come from.
 	hosts []string
 	// oidc says that init was asked for a sign-in, and rendering has none.
 	oidc bool
 }
 
 // rendered is a deployment by the name the comment gives it, and the command
-// that prints its manifests.
-type rendered struct{ name, command string }
+// that prints its manifests. chart is the directory of the chart it prints, where
+// this repository holds one.
+type rendered struct{ name, command, chart string }
 
 var (
 	// clusterLines are a recipe's deployments, the last of a job's variables on
@@ -43,8 +45,14 @@ var (
 
 	// helmCommand is a line of a workflow that installs a chart or prints it.
 	helmCommand = regexp.MustCompile(`\bhelm\s+(?:upgrade|install|template)\s+([^\n;&|]*)`)
+	// helmRepository is a line of a workflow that names a chart repository, and
+	// helmLogin one that signs in to a registry.
+	helmRepository = regexp.MustCompile(`\bhelm\s+repo\s+add\s+([^\n;&|]*)`)
+	helmLogin      = regexp.MustCompile(`\bhelm\s+registry\s+login\s+([^\n;&|]*)`)
 	// plainWord is an argument that reads the same in any shell.
 	plainWord = regexp.MustCompile(`^[A-Za-z0-9._=,:/@%+-]+$`)
+	// chartVersion is a version of a chart, or a range of them in one word.
+	chartVersion = regexp.MustCompile(`^[~^<>=]*[A-Za-z0-9.*+-]+$`)
 	// clusterValues is the name of a file that holds the values of one environment.
 	clusterValues = regexp.MustCompile(`^(?:values[-._]([A-Za-z0-9][A-Za-z0-9._-]*)|([A-Za-z0-9][A-Za-z0-9._-]*?)[-._]values)\.ya?ml$`)
 	// makesPodsKind is a line of a plain manifest of a workload.
@@ -74,7 +82,7 @@ type chartFile struct {
 // before the values files that stand beside it.
 func findKubernetes(root string) foundKubernetes {
 	charts, values, overlays, plain := map[string]chartFile{}, map[string][]string{}, map[string][]byte{}, map[string]bool{}
-	var applications [][]byte
+	applications := map[string][]byte{}
 	walkOwn(root, func(file, name string, _ fs.DirEntry) {
 		if text, err := readStart(file); path.Base(name) == "Chart.yaml" && err == nil {
 			var chart chartFile
@@ -109,7 +117,7 @@ func findKubernetes(root string) foundKubernetes {
 		case base == "kustomization.yaml" || base == "kustomization.yml":
 			overlays[path.Dir(name)] = text
 		case bytes.Contains(text, []byte("argoproj.io/")) && bytes.Contains(text, []byte("kind: Application")):
-			applications = append(applications, text)
+			applications[name] = text
 		case makesPodsKind.Match(text):
 			plain[path.Dir(name)] = true
 		}
@@ -124,15 +132,23 @@ func findKubernetes(root string) foundKubernetes {
 
 	var found foundKubernetes
 	stated := map[string]bool{}
-	add := func(chart, name, command string) {
-		stated[chart] = true
-		found.add(name, command)
+	// A chart of a registry comes after the repository's own.
+	var fetched []release
+	add := func(of release) {
+		if of.host != "" {
+			fetched = append(fetched, of)
+			return
+		}
+		stated[of.chart] = true
+		found.add(of.name, of.command, of.chart)
 	}
-	for _, text := range workflowsOf(root) {
-		readHelm(string(text), charts, add)
+	workflows := workflowsOf(root)
+	repositories := chartRepositories(workflows)
+	for _, text := range workflows {
+		readHelm(string(text), charts, repositories, add)
 	}
-	for _, text := range applications {
-		readApplications(text, charts, add)
+	for _, file := range slices.Sorted(maps.Keys(applications)) {
+		readApplications(root, file, applications[file], charts, add)
 	}
 	for _, directory := range slices.Sorted(maps.Keys(charts)) {
 		if stated[directory] {
@@ -149,10 +165,10 @@ func findKubernetes(root string) foundKubernetes {
 			if len(charts) > 1 {
 				environment = release + "-" + environment
 			}
-			found.add(environment, command+" --values "+file)
+			found.add(environment, command+" --values "+file, directory)
 		}
 		if len(values[directory]) == 0 {
-			found.add(release, command)
+			found.add(release, command, directory)
 		}
 	}
 	tops := topOverlays(overlays)
@@ -164,7 +180,7 @@ func findKubernetes(root string) foundKubernetes {
 		if len(charts) > 0 || slices.ContainsFunc(tops, func(other string) bool { return other != directory && path.Base(other) == path.Base(directory) }) {
 			name = overlayOwner(directory) + name
 		}
-		found.add(name, "kubectl kustomize "+directory)
+		found.add(name, "kubectl kustomize "+directory, "")
 	}
 	if len(found.deployments) == 0 && len(plain) > 0 {
 		directory := sharedDirectory(slices.Sorted(maps.Keys(plain)))
@@ -172,15 +188,19 @@ func findKubernetes(root string) foundKubernetes {
 		if directory == "." {
 			name = "app"
 		}
-		found.add(name, `find `+directory+` -name '*.y*ml' -not -path '*/.*' -exec awk 'FNR == 1 {print "---"} 1' {} +`)
+		found.add(name, `find `+directory+` -name '*.y*ml' -not -path '*/.*' -exec awk 'FNR == 1 {print "---"} 1' {} +`, "")
 	}
 	found.withDependencies(root, charts)
+	for _, of := range fetched {
+		found.add(of.name, of.command, "")
+		found.reach(of.host)
+	}
 	found.order()
 	return found
 }
 
 // add names a deployment, once for each command, and by a name of its own.
-func (f *foundKubernetes) add(name, command string) {
+func (f *foundKubernetes) add(name, command, chart string) {
 	taken := func(name string) bool {
 		return slices.ContainsFunc(f.deployments, func(d rendered) bool { return d.name == name })
 	}
@@ -191,7 +211,7 @@ func (f *foundKubernetes) add(name, command string) {
 	for n := 2; taken(unique); n++ {
 		unique = fmt.Sprintf("%s-%d", name, n)
 	}
-	f.deployments = append(f.deployments, rendered{unique, command})
+	f.deployments = append(f.deployments, rendered{unique, command, chart})
 }
 
 // order puts production first, and keeps as many as one comment names.
@@ -247,27 +267,124 @@ var (
 	workflowsValue = regexp.MustCompile(`\$\{\{.*?\}\}`)
 )
 
-// readHelm finds the charts of the repository that a workflow installs, with
-// the values files and the settings it states. A chart or a values file named
-// by a variable of the workflow is no deployment init can name.
-func readHelm(text string, charts map[string]chartFile, add func(chart, name, command string)) {
-	for _, match := range helmCommand.FindAllStringSubmatch(workflowsValue.ReplaceAllString(continuedLine.ReplaceAllString(text, " "), "$$"), -1) {
-		var named, options, files []string
-		known := true
-		words := strings.Fields(match[1])
-		for n := 0; n < len(words); n++ {
-			word := strings.Trim(words[n], `"'`)
-			if !strings.HasPrefix(word, "-") {
-				named = append(named, word)
-				continue
+// release is a deployment of a chart, as a workflow or an Application states it.
+type release struct {
+	// chart is its directory in the repository, and host where another chart is
+	// fetched from: one of the two.
+	chart, host   string
+	name, command string
+}
+
+// words are the arguments of a command that take no flag, and the values of its
+// flags in their order.
+func words(line string) (named []string, flags [][2]string) {
+	all := strings.Fields(line)
+	for n := 0; n < len(all); n++ {
+		word := strings.Trim(all[n], `"'`)
+		if !strings.HasPrefix(word, "-") {
+			named = append(named, word)
+			continue
+		}
+		flag, value, joined := strings.Cut(word, "=")
+		if !joined && slices.Contains(helmValued, flag) && n+1 < len(all) {
+			n++
+			value = strings.Trim(all[n], `"'`)
+		}
+		flags = append(flags, [2]string{flag, value})
+	}
+	return named, flags
+}
+
+// helmLines are the arguments of the commands of a workflow that the pattern
+// finds, with a mark that is no plain word for each value of the workflow.
+func helmLines(text string, of *regexp.Regexp) []string {
+	var lines []string
+	for _, match := range of.FindAllStringSubmatch(workflowsValue.ReplaceAllString(continuedLine.ReplaceAllString(text, " "), "$$"), -1) {
+		lines = append(lines, match[1])
+	}
+	return lines
+}
+
+// chartRepositories are the addresses that the workflows give the names of
+// chart repositories. One that takes a password is left out, and so is a
+// registry that a workflow signs in to: the job that renders holds no secret.
+func chartRepositories(workflows [][]byte) map[string]string {
+	repositories := map[string]string{}
+	for _, text := range workflows {
+		for _, line := range helmLines(string(text), helmRepository) {
+			if named, flags := words(line); len(named) == 2 && !signsIn(flags) {
+				repositories[named[0]] = named[1]
 			}
-			flag, value, joined := strings.Cut(word, "=")
-			if !joined && slices.Contains(helmValued, flag) && n+1 < len(words) {
-				n++
-				value = strings.Trim(words[n], `"'`)
+		}
+	}
+	for _, text := range workflows {
+		for _, line := range helmLines(string(text), helmLogin) {
+			if named, _ := words(line); len(named) > 0 {
+				repositories[signedIn+strings.TrimPrefix(named[0], "oci://")] = ""
 			}
+		}
+	}
+	return repositories
+}
+
+// signedIn starts the key of a registry that a workflow signs in to, which no
+// name of a chart repository does.
+const signedIn = "login "
+
+func signsIn(flags [][2]string) bool {
+	return slices.ContainsFunc(flags, func(flag [2]string) bool {
+		return slices.Contains([]string{"--username", "--password", "--password-stdin", "--cert-file"}, flag[0])
+	})
+}
+
+// fromRegistry gives the arguments of helm that name a chart of a registry or
+// of a chart repository, and the host it is fetched from. It gives none for a
+// chart that takes a sign-in, or that a variable names.
+func fromRegistry(chart, repository string, repositories map[string]string) (arguments, host string) {
+	address := chart
+	switch alias, name, joined := strings.Cut(chart, "/"); {
+	case strings.HasPrefix(chart, "oci://"):
+	case repository != "" && !joined:
+		address = repository
+	case repository == "" && joined && !strings.Contains(name, "/") && repositories[alias] != "":
+		chart, address = name, repositories[alias]
+	default:
+		return "", ""
+	}
+	from, err := url.Parse(address)
+	if err != nil || !slices.Contains([]string{"https", "http", "oci"}, from.Scheme) || from.User != nil || from.Host == "" || !plainWord.MatchString(address) || !plainWord.MatchString(chart) {
+		return "", ""
+	}
+	if _, signed := repositories[signedIn+from.Host]; signed {
+		return "", ""
+	}
+	if address != chart {
+		chart += " --repo " + address
+	}
+	return chart, withPort(from)
+}
+
+// withPort is the host of an address with the port it is reached at.
+func withPort(address *url.URL) string {
+	if address.Port() == "" {
+		return address.Host + ":443"
+	}
+	return address.Host
+}
+
+// readHelm finds the charts that a workflow installs, of the repository and of
+// a registry, with the values files and the settings it states. A chart or a
+// values file named by a variable of the workflow is no deployment init can
+// name.
+func readHelm(text string, charts map[string]chartFile, repositories map[string]string, add func(release)) {
+	for _, line := range helmLines(text, helmCommand) {
+		named, flags := words(line)
+		var options, files []string
+		known, version, repository := true, "", ""
+		for _, flag := range flags {
+			value := flag[1]
 			plain := plainWord.MatchString(value)
-			switch flag {
+			switch flag[0] {
 			case "-f", "--values":
 				known = known && plain
 				for file := range strings.SplitSeq(value, ",") {
@@ -275,27 +392,40 @@ func readHelm(text string, charts map[string]chartFile, add func(chart, name, co
 				}
 			case "-n", "--namespace", "--set", "--set-string":
 				if plain {
-					options = append(options, flag+" "+value)
+					options = append(options, flag[0]+" "+value)
 				}
+			case "--version":
+				if plain {
+					version = " --version " + value
+				} else if chartVersion.MatchString(value) {
+					version = " --version '" + value + "'"
+				}
+			case "--repo":
+				repository = value
 			}
 		}
 		if len(named) == 0 || !known {
 			continue
 		}
-		chart, release := path.Clean(named[len(named)-1]), ""
+		stated, name := named[len(named)-1], ""
 		if len(named) > 1 && plainWord.MatchString(named[0]) {
-			release = named[0]
+			name = named[0]
 		}
-		if _, holds := charts[chart]; !holds {
-			continue
+		if chart := path.Clean(stated); repository == "" {
+			if _, holds := charts[chart]; holds {
+				add(release{chart: chart, name: deploymentName(name, chart, files), command: helmTemplate(name, chart, chart, files, options)})
+				continue
+			}
 		}
-		add(chart, deploymentName(release, chart, files), helmTemplate(release, chart, files, options))
+		if arguments, host := fromRegistry(stated, repository, repositories); host != "" && !signsIn(flags) {
+			add(release{host: host, name: deploymentName(name, stated, files), command: helmTemplate(name, stated, arguments+version, files, options)})
+		}
 	}
 }
 
-// helmTemplate is the command that prints a chart.
-func helmTemplate(release, chart string, files, options []string) string {
-	command := "helm template " + cmp.Or(release, defaultRelease(chart)) + " " + chart
+// helmTemplate is the command that prints a chart, which the arguments name.
+func helmTemplate(release, chart, arguments string, files, options []string) string {
+	command := "helm template " + cmp.Or(release, defaultRelease(chart)) + " " + arguments
 	for _, file := range files {
 		command += " --values " + file
 	}
@@ -328,53 +458,148 @@ func deploymentName(release, chart string, files []string) string {
 	return release
 }
 
-// readApplications finds the charts of the repository that Applications of Argo
-// CD deploy.
-func readApplications(text []byte, charts map[string]chartFile, add func(chart, name, command string)) {
+// application is an Application of Argo CD.
+type application struct {
+	Kind     string `yaml:"kind"`
+	Metadata struct {
+		Name string `yaml:"name"`
+	} `yaml:"metadata"`
+	Spec struct {
+		Source      *applicationSource  `yaml:"source"`
+		Sources     []applicationSource `yaml:"sources"`
+		Destination struct {
+			Namespace string `yaml:"namespace"`
+		} `yaml:"destination"`
+	} `yaml:"spec"`
+}
+
+type applicationSource struct {
+	Path       string `yaml:"path"`
+	Chart      string `yaml:"chart"`
+	Repository string `yaml:"repoURL"`
+	// Ref names the source, for the values files of another to start with.
+	Ref  string `yaml:"ref"`
+	Helm struct {
+		Release    string    `yaml:"releaseName"`
+		Files      []string  `yaml:"valueFiles"`
+		Values     string    `yaml:"values"`
+		Object     yaml.Node `yaml:"valuesObject"`
+		Parameters []struct {
+			Name  string `yaml:"name"`
+			Value string `yaml:"value"`
+		} `yaml:"parameters"`
+	} `yaml:"helm"`
+}
+
+// readApplications finds the charts that Applications of Argo CD deploy, of the
+// repository and of a registry. What an Application states itself, the version
+// of a chart and the values, the command reads from the file, so that a change
+// to it counts.
+func readApplications(root, file string, text []byte, charts map[string]chartFile, add func(release)) {
 	decoder := yaml.NewDecoder(bytes.NewReader(text))
+	var all []application
 	for {
-		var application struct {
-			Kind     string `yaml:"kind"`
-			Metadata struct {
-				Name string `yaml:"name"`
-			} `yaml:"metadata"`
-			Spec struct {
-				Source struct {
-					Path string `yaml:"path"`
-					Helm struct {
-						Release string   `yaml:"releaseName"`
-						Files   []string `yaml:"valueFiles"`
-					} `yaml:"helm"`
-				} `yaml:"source"`
-				Destination struct {
-					Namespace string `yaml:"namespace"`
-				} `yaml:"destination"`
-			} `yaml:"spec"`
+		var of application
+		if decoder.Decode(&of) != nil {
+			break
 		}
-		if decoder.Decode(&application) != nil {
-			return
-		}
-		source := application.Spec.Source
-		chart := path.Clean(cmp.Or(source.Path, "/"))
-		if _, holds := charts[chart]; application.Kind != "Application" || !holds || !plainWord.MatchString(application.Metadata.Name) {
+		all = append(all, of)
+	}
+	for _, of := range all {
+		if of.Kind != "Application" || !plainWord.MatchString(of.Metadata.Name) {
 			continue
 		}
-		var files, options []string
-		for _, file := range source.Helm.Files {
-			// Argo CD reads a values file from the chart's directory.
-			files = append(files, path.Join(chart, file))
+		reads := func(what string) string {
+			if len(all) > 1 {
+				what = `select(.metadata.name == "` + of.Metadata.Name + `") | ` + what
+			}
+			return "yq '" + what + "' " + file
 		}
-		if slices.ContainsFunc(files, func(file string) bool { return !plainWord.MatchString(file) || strings.HasPrefix(file, "../") }) {
-			continue
+		if of.Spec.Source != nil && len(of.Spec.Sources) == 0 {
+			of.from(*of.Spec.Source, ".spec.source", root, reads, charts, add)
 		}
-		if plainWord.MatchString(application.Spec.Destination.Namespace) {
-			options = append(options, "--namespace "+application.Spec.Destination.Namespace)
-		}
-		release := cmp.Or(source.Helm.Release, application.Metadata.Name)
-		if plainWord.MatchString(release) {
-			add(chart, application.Metadata.Name, helmTemplate(release, chart, files, options))
+		for n, source := range of.Spec.Sources {
+			of.from(source, fmt.Sprintf(".spec.sources[%d]", n), root, reads, charts, add)
 		}
 	}
+}
+
+// from adds the deployment that one source of an Application makes.
+func (a application) from(source applicationSource, at, root string, reads func(string) string, charts map[string]chartFile, add func(release)) {
+	made := release{chart: path.Clean(cmp.Or(source.Path, "/"))}
+	arguments := made.chart
+	if source.Chart != "" {
+		address := source.Repository
+		if !strings.Contains(address, "://") {
+			// Argo CD names a registry without the scheme.
+			address = "oci://" + address
+		}
+		if strings.HasPrefix(address, "oci://") {
+			arguments, made.host = fromRegistry(address+"/"+source.Chart, "", nil)
+		} else {
+			arguments, made.host = fromRegistry(source.Chart, address, nil)
+		}
+		if made.host == "" {
+			return
+		}
+		arguments += ` --version "$(` + reads(at+`.targetRevision // ""`) + `)"`
+	} else if _, holds := charts[made.chart]; !holds {
+		return
+	}
+	var files, options []string
+	for _, file := range source.Helm.Files {
+		if file = a.valuesFile(source, file, root); file == "" {
+			return
+		}
+		files = append(files, file)
+	}
+	input := ""
+	if source.Chart != "" || source.Helm.Values != "" || !source.Helm.Object.IsZero() {
+		input = reads(at+`.helm | .valuesObject // .values // ""`) + " | "
+		files = append(files, "-")
+	}
+	if len(source.Helm.Parameters) > 0 {
+		for _, each := range source.Helm.Parameters {
+			if !plainWord.MatchString(each.Name) || strings.Contains(each.Value, ",") {
+				return
+			}
+		}
+		options = append(options, `--set "$(`+reads(`[`+at+`.helm.parameters[] | .name + "=" + .value] | join(",")`)+`)"`)
+	}
+	if plainWord.MatchString(a.Spec.Destination.Namespace) {
+		options = append(options, "--namespace "+a.Spec.Destination.Namespace)
+	}
+	name := cmp.Or(source.Helm.Release, a.Metadata.Name)
+	if !plainWord.MatchString(name) {
+		return
+	}
+	made.name, made.command = a.Metadata.Name, input+helmTemplate(name, "", arguments, files, options)
+	if made.host != "" {
+		made.chart = ""
+	}
+	add(made)
+}
+
+// valuesFile is the path of a values file from the repository's root, and empty
+// for one that this repository does not hold. Argo CD reads it from the chart's
+// directory, or from the source that its first part names.
+func (a application) valuesFile(source applicationSource, file, root string) string {
+	of, within, _ := strings.Cut(file, "/")
+	switch ref, named := strings.CutPrefix(of, "$"); {
+	case named && slices.ContainsFunc(a.Spec.Sources, func(other applicationSource) bool { return other.Ref == ref }):
+		file = path.Clean(within)
+		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(file))); err != nil {
+			return ""
+		}
+	case source.Chart != "":
+		return ""
+	default:
+		file = path.Join(path.Clean(source.Path), file)
+	}
+	if !plainWord.MatchString(file) || strings.HasPrefix(file, "../") {
+		return ""
+	}
+	return file
 }
 
 // topOverlays are the directories of Kustomize that no other one builds on.
@@ -434,20 +659,57 @@ func (f *foundKubernetes) withDependencies(root string, charts map[string]chartF
 				continue
 			}
 			fetches = true
-			host := from.Host
-			if from.Port() == "" {
-				host += ":443"
-			}
-			if !slices.Contains(f.hosts, host) {
-				f.hosts = append(f.hosts, host)
-			}
+			f.reach(withPort(from))
 		}
 		for n, d := range f.deployments {
-			if fetches && strings.HasPrefix(d.command, "helm template ") && strings.Fields(d.command)[3] == directory {
+			if fetches && d.chart == directory {
 				f.deployments[n].command = "helm dependency update " + directory + " >&2 && " + d.command
 			}
 		}
 	}
+}
+
+// reach adds a host that the job fetches a chart from.
+func (f *foundKubernetes) reach(host string) {
+	if !slices.Contains(f.hosts, host) {
+		f.hosts = append(f.hosts, host)
+	}
+}
+
+var (
+	// dockerHub are the hosts that Docker Hub signs a download in at and sends
+	// it to. Docker's list of them is at
+	// https://docs.docker.com/desktop/setup/allow-list/, read 2026-12-24. The one
+	// of CloudFront is where a chart of 2026-12-24 came from.
+	dockerHub = []string{
+		"auth.docker.io:443", "production.cloudflare.docker.com:443", "production.cloudfront.docker.com:443",
+		"docker-images-prod.6aa30f8b08e16409b46e0173d6de2f56.r2.cloudflarestorage.com:443",
+	}
+	// sentTo are the other hosts that a download from a registry takes.
+	sentTo = map[string][]string{
+		"registry-1.docker.io:443": dockerHub,
+		// Its index names charts of Docker Hub:
+		// https://blog.bitnami.com/2024/10/bitnami-helm-charts-moving-to-oci.html.
+		"charts.bitnami.com:443": append([]string{"registry-1.docker.io:443"}, dockerHub...),
+		// https://docs.github.com/en/actions/reference/runners/github-hosted-runners
+		"ghcr.io:443": {"pkg-containers.githubusercontent.com:443"},
+		// https://access.redhat.com/articles/7084334, read 2026-12-24.
+		"quay.io:443": {"cdn.quay.io:443", "cdn01.quay.io:443", "cdn02.quay.io:443", "cdn03.quay.io:443", "cdn04.quay.io:443", "cdn05.quay.io:443", "cdn06.quay.io:443"},
+	}
+)
+
+// reached are the hosts that the charts come from, with those that a known
+// registry sends the download to.
+func (f foundKubernetes) reached() []string {
+	var all []string
+	for _, host := range f.hosts {
+		for _, each := range append([]string{host}, sentTo[host]...) {
+			if !slices.Contains(all, each) {
+				all = append(all, each)
+			}
+		}
+	}
+	return all
 }
 
 // lines are those the recipe of a host takes from what init found.
@@ -464,7 +726,7 @@ func (f foundKubernetes) lines(host string) []recipeLine {
 	}
 	lines := []recipeLine{{clusterLines, strings.ReplaceAll(text, "$", "$$")}}
 	if host == githubHost && len(f.hosts) > 0 {
-		lines = append(lines, recipeLine{clusterHost, "tuf-repo-cdn.sigstore.dev:443\n            " + strings.Join(f.hosts, "\n            ")})
+		lines = append(lines, recipeLine{clusterHost, "tuf-repo-cdn.sigstore.dev:443\n            " + strings.Join(f.reached(), "\n            ")})
 	}
 	return lines
 }
@@ -521,8 +783,8 @@ func (f foundKubernetes) needs(host string) string {
 		said += fmt.Sprintf(" init found %d more and left %s out, since a comment names %d.", f.left, them, focusfile.MaxDeployments)
 	}
 	if len(f.hosts) > 0 {
-		said += " Charts fetch their dependencies from " + joinNames(f.hosts) + "."
-		if host == githubHost {
+		said += " Charts come from " + joinNames(f.hosts) + "."
+		if host == githubHost && slices.ContainsFunc(f.hosts, func(host string) bool { return sentTo[host] == nil }) {
 			said += " A host that sends the download elsewhere needs that one in allowed-endpoints too."
 		}
 	}

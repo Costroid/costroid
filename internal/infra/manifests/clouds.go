@@ -237,6 +237,10 @@ func whole(values map[string]any, parameters, as map[string]string) string {
 	return ""
 }
 
+// noDefaultClass says why a claim that names no class has no price on a cloud
+// that makes no class the default.
+const noDefaultClass = "it names no storage class, and the manifests do not tell which one is the cluster's default: state its disk as default under storage_classes in costroid.yml"
+
 // diskOf answers the type of the disk that a claim gets and the parameters of
 // its class, with what is taken for granted, or why it is not told.
 func (s *Set) diskOf(c Cluster, in cloud, claim volumeClaim) (kind string, parameters map[string]string, assumed, untold string) {
@@ -260,7 +264,7 @@ func (s *Set) diskOf(c Cluster, in cloud, claim volumeClaim) (kind string, param
 		}
 		name = in.usual
 		if name == "" {
-			return "", nil, "", "it names no storage class, and the manifests do not tell which one is the cluster's default"
+			return "", nil, "", noDefaultClass
 		}
 	} else if kind := c.Classes[name]; kind != "" {
 		return kind, nil, "", ""

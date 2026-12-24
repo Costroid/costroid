@@ -138,7 +138,76 @@ spec: {source: {path: other}}
 		"a chart with dependencies": {
 			map[string]string{"shop/Chart.yaml": aChart + "dependencies:\n  - {name: redis, version: 1.0.0, repository: \"https://charts.example.com/stable\"}\n  - {name: pg, version: 1.0.0, repository: \"oci://registry.example.com:5000/charts\"}\n  - {name: own, version: 1.0.0, repository: \"file://../own\"}\n"},
 			[]string{"shop helm dependency update shop >&2 && helm template shop shop"},
-			[]string{"Charts fetch their dependencies from charts.example.com:443 and registry.example.com:5000."},
+			[]string{"Charts come from charts.example.com:443 and registry.example.com:5000."},
+		},
+		"charts of a registry, as a workflow installs them": {
+			map[string]string{"shop/Chart.yaml": aChart, "deploy/db.yaml": "", ".github/workflows/deploy.yml": `jobs:
+  deploy:
+    steps:
+      - run: |
+          helm repo add stable https://charts.example.com/stable --force-update
+          helm repo add ours https://private.example.com --username bot --password ${{ secrets.CHARTS }}
+          helm registry login login.example.com -u bot
+          helm upgrade --install db oci://registry.example.com:5000/charts/postgresql --version 18.1.0 -n shop -f deploy/db.yaml
+          helm upgrade --install cache stable/redis --version ^28.3 --set replica.replicaCount=2
+          helm install queue rabbitmq --repo https://charts.example.com/stable
+          helm upgrade --install shop ./shop
+      - run: |
+          helm upgrade --install secret ours/secret
+          helm upgrade --install signed oci://login.example.com/charts/signed
+          helm upgrade --install unknown nowhere/unknown
+          helm upgrade --install variable oci://$REGISTRY/charts/variable
+`},
+			[]string{
+				"shop helm template shop shop",
+				"db helm template db oci://registry.example.com:5000/charts/postgresql --version 18.1.0 --values deploy/db.yaml -n shop",
+				"cache helm template cache redis --repo https://charts.example.com/stable --version '^28.3' --set replica.replicaCount=2",
+				"queue helm template queue rabbitmq --repo https://charts.example.com/stable",
+			},
+			[]string{"Charts come from registry.example.com:5000 and charts.example.com:443."},
+		},
+		"charts of a registry, as Argo CD's Applications state them": {
+			map[string]string{"values/db.yaml": "", "argo/cache.yml": `apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: {name: cache}
+spec:
+  source:
+    repoURL: registry.example.com:5000/charts
+    chart: redis
+    targetRevision: 28.3.20
+    helm: {releaseName: redis, valuesObject: {replica: {replicaCount: 2}}, parameters: [{name: master.count, value: "1"}]}
+  destination: {namespace: shop}
+`, "argo/more.yaml": `apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: {name: db}
+spec:
+  sources:
+    - {repoURL: "https://example.com/shop.git", targetRevision: main, ref: own}
+    - {repoURL: "https://charts.example.com", chart: postgresql, targetRevision: 18.*, helm: {valueFiles: [$own/values/db.yaml]}}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: {name: gone}
+spec:
+  sources:
+    - {repoURL: "https://charts.example.com", chart: gone, helm: {valueFiles: [$other/values.yaml]}}
+`},
+			[]string{
+				`cache yq '.spec.source.helm | .valuesObject // .values // ""' argo/cache.yml | helm template redis oci://registry.example.com:5000/charts/redis --version "$(yq '.spec.source.targetRevision // ""' argo/cache.yml)" --values - --set "$(yq '[.spec.source.helm.parameters[] | .name + "=" + .value] | join(",")' argo/cache.yml)" --namespace shop`,
+				`db yq 'select(.metadata.name == "db") | .spec.sources[1].helm | .valuesObject // .values // ""' argo/more.yaml | helm template db postgresql --repo https://charts.example.com --version "$(yq 'select(.metadata.name == "db") | .spec.sources[1].targetRevision // ""' argo/more.yaml)" --values values/db.yaml --values -`,
+			},
+			[]string{"Charts come from registry.example.com:5000 and charts.example.com:443."},
+		},
+		"values that an Application states for a chart of the repository": {
+			map[string]string{"shop/Chart.yaml": aChart + "dependencies: [{name: redis, version: 1.0.0, repository: \"https://charts.example.com\"}, {name: pg, version: 1.0.0, repository: \"oci://registry.example.com:5000/charts\"}]\n",
+				"argo/shop.yaml": "apiVersion: argoproj.io/v1alpha1\nkind: Application\nmetadata: {name: shop}\nspec:\n  source:\n    path: shop\n    helm:\n      values: |\n        replicas: 3\n"},
+			[]string{`shop helm dependency update shop >&2 && yq '.spec.source.helm | .valuesObject // .values // ""' argo/shop.yaml | helm template shop shop --values -`},
+			nil,
+		},
+		"plain manifests beside a chart of a registry": {
+			map[string]string{"deploy/web.yaml": aDeployment, ".github/workflows/deploy.yml": "run: |\n  helm install db oci://registry.example.com:5000/pg\n  helm install cache redis --repo https://charts.example.com\n"},
+			[]string{`deploy find deploy -name '*.y*ml' -not -path '*/.*' -exec awk 'FNR == 1 {print "---"} 1' {} +`, "db helm template db oci://registry.example.com:5000/pg", "cache helm template cache redis --repo https://charts.example.com"},
+			nil,
 		},
 		"a chart that keeps its dependencies": {
 			map[string]string{"shop/Chart.yaml": aChart + "dependencies: [{name: redis, version: 1.0.0, repository: \"https://charts.example.com\"}]\n", "shop/charts/redis-1.0.0.tgz": ""},
@@ -162,7 +231,9 @@ spec: {source: {path: other}}
 					}
 				}
 				hosts := regexp.MustCompile(`(?m)^            (\S+\.example\.com:\d+)$`).FindAllString(written, -1)
-				if want := host == githubHost && strings.Contains(name, "with dependencies"); want != (len(hosts) == 2) {
+				if want := host == githubHost && slices.ContainsFunc(c.want, func(line string) bool {
+					return strings.Contains(line, ".example.com") || strings.Contains(line, "dependency update")
+				}); want != (len(hosts) == 2) {
 					t.Errorf("the job reaches %q", hosts)
 				}
 				if plan := map[string]*regexp.Regexp{gitlabHost: gitlabPlan, azureHost: azurePlanDefault}[host]; plan != nil && !strings.HasSuffix(plan.FindString(written), ": "+kubernetesPlan) {
@@ -174,6 +245,31 @@ spec: {source: {path: other}}
 				}
 			})
 		}
+	}
+}
+
+// TestInitAllowsTheHostsARegistrySendsADownloadTo has a chart of each registry
+// that is known to sign a download in on one host or to send it from another.
+func TestInitAllowsTheHostsARegistrySendsADownloadTo(t *testing.T) {
+	const hub = "auth.docker.io:443 production.cloudflare.docker.com:443 production.cloudfront.docker.com:443 docker-images-prod.6aa30f8b08e16409b46e0173d6de2f56.r2.cloudflarestorage.com:443"
+	for from, want := range map[string]string{
+		"oci://registry-1.docker.io/bitnamicharts": "registry-1.docker.io:443 " + hub,
+		"https://charts.bitnami.com/bitnami":       "charts.bitnami.com:443 registry-1.docker.io:443 " + hub,
+		"oci://ghcr.io/example/charts":             "ghcr.io:443 pkg-containers.githubusercontent.com:443",
+		"oci://quay.io/example/charts":             "quay.io:443 cdn.quay.io:443 cdn01.quay.io:443 cdn02.quay.io:443 cdn03.quay.io:443 cdn04.quay.io:443 cdn05.quay.io:443 cdn06.quay.io:443",
+	} {
+		written, said := initStack(t, githubHost, map[string]string{"shop/Chart.yaml": aChart + "dependencies: [{name: db, version: 1.0.0, repository: \"" + from + "\"}]\n"})
+		_, after, _ := strings.Cut(written, "tuf-repo-cdn.sigstore.dev:443\n")
+		hosts, _, _ := strings.Cut(after, "pricing.us-east-1")
+		if got := strings.Join(strings.Fields(hosts), " "); got != want {
+			t.Errorf("%s: the job reaches %q, want %q", from, got, want)
+		}
+		if strings.Contains(said, "A host that sends the download elsewhere") {
+			t.Errorf("%s: init leaves a host to find that it wrote: %s", from, said)
+		}
+	}
+	if _, said := initStack(t, githubHost, map[string]string{"shop/Chart.yaml": aChart + "dependencies: [{name: db, version: 1.0.0, repository: \"https://charts.example.com\"}]\n"}); !strings.Contains(said, "A host that sends the download elsewhere needs that one in allowed-endpoints too.") {
+		t.Errorf("init does not say that another host may be missing: %s", said)
 	}
 }
 
@@ -226,7 +322,8 @@ func TestInitSaysWhereManifestsAreNotRead(t *testing.T) {
 func TestDoctorReadsTheDeployments(t *testing.T) {
 	for host := range clusterHosts {
 		t.Run(host, func(t *testing.T) {
-			root := doctorRepository(t, map[string]string{"shop/Chart.yaml": aChart, "shop/values-live.yaml": "", "k8s/overlays/dev/kustomization.yaml": "resources: []\n"})
+			root := doctorRepository(t, map[string]string{"shop/Chart.yaml": aChart, "shop/values-live.yaml": "", "k8s/overlays/dev/kustomization.yaml": "resources: []\n",
+				"argo/db.yaml": "apiVersion: argoproj.io/v1alpha1\nkind: Application\nmetadata: {name: db}\nspec: {source: {repoURL: registry.example.com, chart: postgresql, targetRevision: 18.1.0}}\n"})
 			if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, host, "--agent", noAgent); code != 0 {
 				t.Fatalf("init exited %d: %s", code, stderr)
 			}

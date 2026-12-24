@@ -310,6 +310,9 @@ func deploymentLines(root, file string, source []byte) []finding {
 			continue
 		}
 		for _, match := range renderedFrom.FindAllStringSubmatch(command, -1) {
+			if match[1] == "-" {
+				continue // what the command before it prints
+			}
 			if why := notHeld(root, match[1]); why != "" {
 				lines = append(lines, warn(file+" renders "+name+" from "+match[1]+why, "write the command that prints your own manifests, from the repository's root"))
 			}

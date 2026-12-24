@@ -257,6 +257,62 @@ func TestInfraManifestsPricesTheRoomOnTheNodeOfACluster(t *testing.T) {
 	}
 }
 
+// A chart that people run names no storage class for its volumes, and EKS makes
+// none the default. The comment then says of the volumes that the estimate
+// leaves them out and what to state, whether or not a load balancer beside them
+// has a price, and states the price once it is told.
+func TestAClaimWithNoClassIsNotSaidToBePriced(t *testing.T) {
+	const set = `apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: db}
+spec:
+  replicas: 1
+  template: {spec: {containers: [{resources: {requests: {cpu: 1}}}]}}
+  volumeClaimTemplates: [{metadata: {name: data}, spec: {resources: {requests: {storage: SIZE}}}}]
+`
+	const balancer = "---\napiVersion: v1\nkind: Service\nmetadata: {name: web}\nspec: {type: LoadBalancer}\n"
+	const cure = " State the disk of the cluster's default class as `default` under `storage_classes` in `costroid.yml`."
+	bundle := estimatetest.Bundle(t)
+	for name, c := range map[string]struct {
+		beside, cluster string
+		says            []string
+		never           []string
+	}{
+		"volumes alone": {"", "{region: eu-central-1}",
+			[]string{"**Kubernetes: the change asks for 80 GiB more of volumes, and for as much CPU and memory as before.**", "The change also asks for 80 GiB more of volumes. The estimate leaves them out, because the volume claims name no storage class." + cure},
+			[]string{"**No infrastructure estimate", "The estimate prices them"}},
+		"beside a load balancer": {balancer, "{region: eu-central-1}",
+			[]string{"**Infrastructure, estimated: USD ", "Kubernetes: the change asks for 80 GiB more of volumes, and for as much CPU and memory as before. The estimate leaves out volumes that the change moves.\n", "The estimate leaves them out, because the volume claims name no storage class." + cure},
+			[]string{"The estimate prices them", "not_priced"}},
+		"with the default stated": {balancer, "{region: eu-central-1, storage_classes: {default: gp3}}",
+			[]string{"The change adds USD ", "The change also asks for 80 GiB more of volumes. The estimate prices them."},
+			[]string{"leaves out volumes", "storage_classes"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			before := manifestsIn(t, map[string]string{"a.yaml": strings.Replace(set, "SIZE", "20Gi", 1) + c.beside})
+			after := manifestsIn(t, map[string]string{"a.yaml": strings.Replace(set, "SIZE", "100Gi", 1) + c.beside})
+			t.Chdir(manifestsIn(t, map[string]string{"costroid.yml": "kubernetes: [" + c.cluster + "]\n"}))
+			if code, _, stderr := execute(t, "infra", "manifests", "--before", filepath.Join(before, "a.yaml"), "--after", filepath.Join(after, "a.yaml"), "--billed", "billed", "--out", "rows.jsonl"); code != 0 {
+				t.Fatalf("exit %d: %s", code, stderr)
+			}
+			if code, _, stderr := execute(t, "infra", "estimate", "--plan", "billed", "--prices", bundle, "--out", "rows.jsonl"); code != 0 {
+				t.Fatalf("exit %d: %s", code, stderr)
+			}
+			_, comment, _ := execute(t, "report", "--preview", "--rows", "rows.jsonl")
+			for _, want := range c.says {
+				if !strings.Contains(comment, want) {
+					t.Errorf("the comment does not say %q:\n%s", want, comment)
+				}
+			}
+			for _, never := range c.never {
+				if strings.Contains(comment, never) {
+					t.Errorf("the comment says %q:\n%s", never, comment)
+				}
+			}
+		})
+	}
+}
+
 // Beside a cluster that costroid.yml states, no line asks for what it says: at a
 // terminal the price is one flag away, and a data centre of the team's own has
 // none.

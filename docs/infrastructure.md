@@ -3288,17 +3288,31 @@ The bill does not move with each request. Where a cluster has nodes of its own, 
 [`recipes/github-kubernetes.yml`](../recipes/github-kubernetes.yml) is a whole workflow for GitHub. It runs no coding agent and needs no secret. The [GitLab template](gitlab-infrastructure.md#kubernetes-manifests) and the [pipeline for Azure DevOps](azure-devops.md#kubernetes-manifests) render both sides in the same way and state the same table.
 
 1. Run `costroid init --agent none`, which takes the host from your remote. In a repository that holds Kubernetes manifests and no Terraform, Pulumi, Bicep or CloudFormation, it writes the file for your host. Or copy the recipe to `.github/workflows/costroid.yml`.
-2. Read the lines of `DEPLOYMENTS`: a name, then the command that prints its manifests. `init` takes them from the `helm` commands of your workflows and pipelines and from Argo CD's Applications. Where neither deploys a chart, it writes a line for each values file beside the chart. It adds the Kustomize overlays that no other one builds on. Correct what you deploy in another way. Each line has a name of its own, and one that starts with `#` is left out.
+2. Read the lines of `DEPLOYMENTS`: a name, then the command that prints its manifests. `init` takes them from the `helm` commands of your workflows and pipelines and from Argo CD's Applications, for a chart of the repository and for [one of a registry](#a-chart-of-a-registry). Where neither deploys a chart of the repository, it writes a line for each values file beside the chart. It adds the Kustomize overlays that no other one builds on. Correct what you deploy in another way. Each line has a name of its own, and one that starts with `#` is left out.
 3. Open a pull request.
 
 One comment names five deployments at most, so put production first.
 
-- **The chart has dependencies.** Where the repository does not keep them under `charts/`, `init` writes `helm dependency update charts/shop >&2 &&` in front of the command. On GitHub it adds the registry to `allowed-endpoints`. A registry that sends the download to another host needs that host there too: the log of the blocked step names it. This takes the newest version that `Chart.yaml` allows. To take the ones of `Chart.lock`, run `helm repo add` for each repository and then `helm dependency build`.
+- **The chart has dependencies.** Where the repository does not keep them under `charts/`, `init` writes `helm dependency update charts/shop >&2 &&` in front of the command. On GitHub it adds the registry to `allowed-endpoints`, and for Docker Hub, `charts.bitnami.com`, `ghcr.io` and `quay.io` the hosts that they send a download to. Another registry that sends it elsewhere needs that host there too: the log of the blocked step names it. This takes the newest version that `Chart.yaml` allows. To take the ones of `Chart.lock`, run `helm repo add` for each repository and then `helm dependency build`.
 - **A deployment cannot be rendered.** The job fails, and its log has the message of Helm or Kustomize. The comment says that the manifests of that deployment could not be read, and states the others.
 - **A deployment is new.** The base branch renders nothing for it, so all of it counts as new, and the comment says so. The job's log has a warning, because a command that fails on the base branch for another reason looks the same.
 - **A pull request from a fork** renders too on GitHub, since the job holds no secret. Its token cannot post, so [`recipes/github-follow-up.yml`](../recipes/github-follow-up.yml) posts the `costroid` check for it, with the same sentence and table, once the workflow ends. Copy that recipe to `.github/workflows/costroid-follow-up.yml` on the default branch. It posts no comment, and it says that the fork's own run read the manifests. It reads the rows and the note of a job with no `infrastructure-project`, as the recipe's is. On GitLab and on Azure DevOps, nothing runs for a fork.
 
 The check passes, whatever the pods ask for. No key of `costroid.yml` limits the CPU and the memory or what their room is worth, and no row of them goes to a ledger. What is priced apart from the nodes is an estimate like any other, so [the policy](#the-policy) holds it. On Azure DevOps, and on GitLab with `COSTROID_GATE` set, the report's job shows a warning where nothing limits the change, as it does for any change with no limit.
+
+### A chart of a registry
+
+A chart that someone else publishes needs no copy in the repository. Name it in `DEPLOYMENTS` as you install it, with its version and your values file:
+
+```yaml
+  DEPLOYMENTS: |
+    db helm template db oci://registry-1.docker.io/bitnamicharts/postgresql --version 18.12.34 --values deploy/db.yaml
+    ingress helm template ingress ingress-nginx --repo https://kubernetes.github.io/ingress-nginx --values deploy/ingress.yaml
+```
+
+- **A new version of the chart, or another `--set`,** counts only where each side reads its own. The base branch and the change run the same line of `DEPLOYMENTS`, so a version that stands in that line is the same on both. Keep the version in a file of the repository: as a dependency in a `Chart.yaml` of your own, or in an Application of Argo CD.
+- **An Application of Argo CD** that names a chart states its version and its values itself. `init` writes a command that reads both from the Application with `yq`, which GitHub's and Microsoft's runners and the image of the GitLab template hold. A change to either then counts.
+- **A registry that asks for a sign-in** is left out by `init`, because the job holds no secret.
 
 ### Price what is billed apart from the nodes
 
@@ -3337,7 +3351,7 @@ What each thing is priced as:
 | A Gateway of the cloud's own class | `aws_lb` | `google_compute_global_forwarding_rule`, or `google_compute_forwarding_rule` for a class of one region, one for each port | |
 | A pod, with `billed_by: requests` | the vCPU and memory of the size that Fargate rounds it up to | the vCPU, memory and ephemeral storage that Autopilot bills it for | |
 
-- **The disk's type** comes from the StorageClass in the manifests. Without it, `gp3` or `io2` as a class's name is read as that type on AWS, and `standard-rwo`, `premium-rwo`, `managed-csi` and the other classes that GKE and AKS make are known. EKS makes none that is the default, so a claim there that names no class is left out until `default` is stated.
+- **The disk's type** comes from the StorageClass in the manifests. Without it, `gp3` or `io2` as a class's name is read as that type on AWS, and `standard-rwo`, `premium-rwo`, `managed-csi` and the other classes that GKE and AKS make are known. EKS makes none that is the default, and most public charts name none. So a claim there that names no class is left out, and the comment says so, until `storage_classes: {default: gp3}` states the disk of yours.
 - **IOPS** of `iopsPerGB` or `iops` in a class are counted up to what [AWS gives the type](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html), since [the driver](https://github.com/kubernetes-sigs/aws-ebs-csi-driver/blob/master/docs/parameters.md) asks for no more.
 - **A volume whose claim the change takes out** is counted on where nothing deletes it: its class has `reclaimPolicy: Retain`, or the claim has `helm.sh/resource-policy: keep` or Argo CD's `Prune=false`. The estimate says so on the volume.
 - **A claim that is there** cannot ask for less or take another kind of disk. Where the change does that, the estimate prices what the manifest states and says that the claim has to be made again.
@@ -3441,11 +3455,11 @@ The files for GitLab and Azure DevOps read either a plan or the manifests. For b
 - **The pods that run all the time**: those of a Deployment, a StatefulSet, a DaemonSet, a ReplicaSet, a ReplicationController, an Argo Rollout and a Pod. A DaemonSet runs a pod on each node, so the comment states what one node is asked for, apart from the sum.
 - **A pod's request**, as the scheduler reads it: its containers and its sidecars together, or its largest init container where that is more, with the overhead of its runtime class. A container with a limit and no request asks for its limit. A pod with neither asks for nothing, and the comment names it.
 - **The replicas.** A HorizontalPodAutoscaler or a KEDA ScaledObject gives a least and a most, and the sentence states both.
-- **The volumes of a StatefulSet** stay when it loses pods or is taken out, and they are billed until someone deletes their claims. So the comment says no less storage for it, unless the manifest sets `persistentVolumeClaimRetentionPolicy` to delete them. Claims under another name or of another size are new ones beside the old, because the StatefulSet has to be made again for them.
+- **The volumes of a StatefulSet** stay when it loses pods or is taken out, and they are billed until someone deletes their claims. So the comment says no less storage for it, unless the manifest sets `persistentVolumeClaimRetentionPolicy` to delete them. Claims under another name are new ones beside the old. Claims of another size count at that size. Kubernetes does not let a change to a StatefulSet resize them, so that holds once each is resized or made again.
 - **The databases, queues and search clusters** that three operators run, [read from their resources](#what-it-reads-of-an-operators-resources).
 - **An autoscaler on CPU use** counts in percent of the request. A pod that asks for twice the CPU at the same load is scaled out half as far, so the most is a limit and no forecast.
 
-The sum leaves out a Job and a CronJob, whose cost is in how long they run. The table still shows them, with the pods that one run starts. Of a custom resource that another operator makes pods from, the comment names the resource and counts nothing for it. What an admission webhook or a LimitRange adds in the cluster is in no file, so nothing says it. A Vertical Pod Autoscaler changes the requests of running pods, so the comment names what it manages.
+The sum leaves out a Job and a CronJob, whose cost is in how long they run. The table still shows them, with the pods that one run starts. A hook of Helm that runs only for a chart's tests, when the release is taken out or on a rollback is left out of both. Of a custom resource that another operator makes pods from, the comment names the resource and counts nothing for it. What an admission webhook or a LimitRange adds in the cluster is in no file, so nothing says it. A Vertical Pod Autoscaler changes the requests of running pods, so the comment names what it manages.
 
 Where the change moves volumes or load balancers and `costroid.yml` does not state the region, the comment names them with no price.
 

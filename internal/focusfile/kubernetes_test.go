@@ -15,21 +15,29 @@ func change(before, after Requests) RequestChange { return RequestChange{Before:
 func TestADeploymentSaysWhatItsChangeAsksFor(t *testing.T) {
 	up := change(asks(1000, 1024), asks(2500, 4096))
 	moved := []Workload{{WorkloadName: WorkloadName{Kind: "CronJob", Name: "nightly"}, Runs: RunsAtTimes, After: &Pods{Least: 1, Most: 1, Each: asks(1000, 0)}}}
+	// A second pod that states no request, as in a chart that leaves them out.
+	silent := []Workload{{WorkloadName: WorkloadName{Kind: "Deployment", Name: "agent"}, Runs: RunsAlways, Before: &Pods{Least: 1, Most: 1}, After: &Pods{Least: 2, Most: 2}}}
+	disk := CountChange{Before: 20 << 30, After: 100 << 30}
 	for want, d := range map[string]Deployment{
-		"the change asks the cluster for 1.5 vCPU and 3 GiB more.":                                                                                {Least: up, Most: up},
-		"the change asks the cluster for 1.5 vCPU and 3 GiB less.":                                                                                {Least: change(up.After, up.Before), Most: change(up.After, up.Before)},
-		"the change asks the cluster for 1.5 vCPU more and 1 GiB less.":                                                                           {Least: change(asks(0, 1024), asks(1500, 0)), Most: change(asks(0, 1024), asks(1500, 0))},
-		"the change asks the cluster for as much as before, and for 1.5 vCPU and 3 GiB more when it is scaled out.":                               {Most: up},
-		"the change asks the cluster for 1.5 vCPU and 3 GiB more, and for as much as before when it is scaled out.":                               {Least: up},
-		"the change asks the cluster for 1 nvidia.com/gpu more.":                                                                                  {Least: change(Requests{}, Requests{Devices: map[string]int64{"nvidia.com/gpu": 1}}), Most: change(Requests{}, Requests{Devices: map[string]int64{"nvidia.com/gpu": 1}})},
-		"the change asks each node for 0.05 vCPU and 100 MiB more.":                                                                               {EachNode: change(Requests{}, asks(50, 100))},
-		"the change asks the cluster for 1.5 vCPU and 3 GiB more. It asks each node for 0.05 vCPU less.":                                          {Least: up, Most: up, EachNode: change(asks(50, 0), Requests{})},
-		"the change moves only pods that do not run all the time.":                                                                                {Workloads: moved},
-		"the change does not move what the pods ask for.":                                                                                         {},
-		"the manifests of this commit could not be read, as the job log says.":                                                                    {Unread: true},
-		"the change does not move what the pods ask for, and moves what is listed below.":                                                         {LoadBalancers: CountChange{After: 1}},
-		"the change asks the cluster for under 0.001 MiB more.":                                                                                   {Least: change(Requests{}, Requests{Memory: 1}), Most: change(Requests{}, Requests{Memory: 1})},
-		"the change asks the cluster for 1.5 vCPU and 3 GiB more. There were no manifests before it to compare with, so all of it counts as new.": {New: true, Least: up, Most: up, More: 1},
+		"the change asks the cluster for 1.5 vCPU and 3 GiB more.":                                                                                                           {Least: up, Most: up},
+		"the change asks the cluster for 1.5 vCPU and 3 GiB less.":                                                                                                           {Least: change(up.After, up.Before), Most: change(up.After, up.Before)},
+		"the change asks the cluster for 1.5 vCPU more and 1 GiB less.":                                                                                                      {Least: change(asks(0, 1024), asks(1500, 0)), Most: change(asks(0, 1024), asks(1500, 0))},
+		"the change asks the cluster for as much as before, and for 1.5 vCPU and 3 GiB more when it is scaled out.":                                                          {Most: up},
+		"the change asks the cluster for 1.5 vCPU and 3 GiB more, and for as much as before when it is scaled out.":                                                          {Least: up},
+		"the change asks the cluster for 1 nvidia.com/gpu more.":                                                                                                             {Least: change(Requests{}, Requests{Devices: map[string]int64{"nvidia.com/gpu": 1}}), Most: change(Requests{}, Requests{Devices: map[string]int64{"nvidia.com/gpu": 1}})},
+		"the change asks each node for 0.05 vCPU and 100 MiB more.":                                                                                                          {EachNode: change(Requests{}, asks(50, 100))},
+		"the change asks the cluster for 1.5 vCPU and 3 GiB more. It asks each node for 0.05 vCPU less.":                                                                     {Least: up, Most: up, EachNode: change(asks(50, 0), Requests{})},
+		"the change moves only pods that do not run all the time.":                                                                                                           {Workloads: moved},
+		"the change does not move what the pods ask for.":                                                                                                                    {},
+		"the manifests of this commit could not be read, as the job log says.":                                                                                               {Unread: true},
+		"the change does not move what the pods ask for, and moves what is listed below.":                                                                                    {Custom: []WorkloadName{{Kind: "Database", Name: "orders"}}},
+		"the change asks for 1 load balancer more, and for as much CPU and memory as before.":                                                                                {LoadBalancers: CountChange{After: 1}},
+		"the change asks for 80 GiB more of volumes, and for as much CPU and memory as before.":                                                                              {Volumes: disk, Workloads: silent},
+		"the change moves only pods that do not run all the time, and asks for 80 GiB more of volumes.":                                                                      {Volumes: disk, Workloads: moved},
+		"the change asks the cluster for as much as before, and moves the pods listed below.":                                                                                {Workloads: append(silent, moved...)},
+		"the change asks the cluster for as much as before, and moves the pods listed below. There were no manifests before it to compare with, so all of it counts as new.": {New: true, Workloads: moved, More: 1},
+		"the change asks the cluster for under 0.001 MiB more.":                                                                                                              {Least: change(Requests{}, Requests{Memory: 1}), Most: change(Requests{}, Requests{Memory: 1})},
+		"the change asks the cluster for 1.5 vCPU and 3 GiB more. There were no manifests before it to compare with, so all of it counts as new.":                            {New: true, Least: up, Most: up, More: 1},
 	} {
 		if got := d.Sentence(); got != want {
 			t.Errorf("the deployment says %q, want %q", got, want)
@@ -175,6 +183,46 @@ func TestThePriceOfADeploymentIsNamedWhereItIs(t *testing.T) {
 	d.Priced, d.Volumes = NotAskedPods, CountChange{}
 	if got := d.Lines(noCode); len(got) != 1 || got[0] != "The cloud bills these pods by what they ask for. For their price, write their plan with --billed and run costroid infra estimate on it." {
 		t.Errorf("pods alone, not priced: %q", got)
+	}
+	d = Deployment{Volumes: CountChange{After: 10 << 30}, LoadBalancers: CountChange{After: 1}}
+	const cure = " State the disk of the cluster's default class as default under storage_classes in costroid.yml."
+	for _, c := range []struct {
+		priced, says string
+		left         NotPriced
+		open         bool
+	}{
+		{PricedApart, "The estimate leaves them out, because the volume claims name no storage class." + cure, NotPriced{Of: NotPricedAll, NoDefaultClass: true}, true},
+		{PricedPods, "The estimate leaves out the volume claims that name no storage class." + cure, NotPriced{Of: NotPricedPart, NoDefaultClass: true}, true},
+		{PricedApart, "The estimate leaves them out, and the job log says why.", NotPriced{Of: NotPricedAll}, true},
+		{PricedApart, "The estimate leaves out a part of them, and the job log says why.", NotPriced{Of: NotPricedPart}, true},
+		{Unavailable, "The estimate leaves them out, because the volume claims name no storage class." + cure, NotPriced{Of: NotPricedAll, NoDefaultClass: true}, false},
+		{UnavailablePods, "There is no price for them this time.", NotPriced{Of: NotPricedPart, NoDefaultClass: true}, false},
+	} {
+		d.Priced, d.NotPriced = c.priced, c.left
+		if got, want := d.Lines(noCode)[0], "The change also asks for 10 GiB more of volumes and 1 load balancer more. "+c.says; got != want {
+			t.Errorf("%s, %+v: %q, want %q", c.priced, c.left, got, want)
+		}
+		if got := strings.HasSuffix(d.Sentence(), " The estimate leaves out volumes that the change moves."); got != c.open {
+			t.Errorf("%s, %+v: %q", c.priced, c.left, d.Sentence())
+		}
+		if err := (Kubernetes{Deployments: []Deployment{d}}).Check(); err != nil {
+			t.Error(err)
+		}
+	}
+	if d.NotPriced.Of = "most"; (Kubernetes{Deployments: []Deployment{d}}).Check() == nil {
+		t.Error("a note may say anything of what is left out")
+	}
+	d = Deployment{LoadBalancers: CountChange{Before: 2, After: 1}}
+	for priced, want := range map[string]string{
+		"":          " For its price, state the cluster's region under kubernetes in costroid.yml.",
+		PricedApart: " The estimate prices it.",
+		NotAsked:    " For its price, write its plan with --billed and run costroid infra estimate on it.",
+		Unavailable: " There is no price for it this time.",
+	} {
+		d.Priced = priced
+		if got := d.Lines(noCode); len(got) != 1 || got[0] != "The change also asks for 1 load balancer fewer."+want {
+			t.Errorf("one load balancer, priced %q: %q", priced, got)
+		}
 	}
 	d.Priced = "all of it"
 	if (Kubernetes{Deployments: []Deployment{d}}).Check() == nil {
