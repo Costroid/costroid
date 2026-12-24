@@ -126,6 +126,16 @@ var trims = []func(*Input) bool{
 		return true
 	},
 	func(i *Input) bool {
+		if i.EstimateNote == nil || len(i.EstimateNote.NoPrice) < 2 {
+			return false
+		}
+		copied := *i.EstimateNote
+		cutLast(&copied.NoPrice, &copied.NoPriceMore)
+		i.keepProjects()
+		i.EstimateNote = &copied
+		return true
+	},
+	func(i *Input) bool {
 		return i.cutEarlier(func(left *BlockLeftOut) bool { return cutLast(&left.Parts, &left.PartsOmitted) })
 	},
 	func(i *Input) bool {
@@ -171,6 +181,17 @@ var trims = []func(*Input) bool{
 		copied := *i.EstimateNote
 		copied.UnpricedChangesMore += len(copied.UnpricedChanges)
 		copied.UnpricedChanges = nil
+		i.keepProjects()
+		i.EstimateNote = &copied
+		return true
+	},
+	func(i *Input) bool {
+		if i.EstimateNote == nil || len(i.EstimateNote.NoPrice) == 0 {
+			return false
+		}
+		copied := *i.EstimateNote
+		copied.NoPriceMore += len(copied.NoPrice)
+		copied.NoPrice = nil
 		i.keepProjects()
 		i.EstimateNote = &copied
 		return true

@@ -96,6 +96,7 @@ func (i Input) reading(sentence string, shown bool) []string {
 		}
 	}
 	add(i.earlierFailure())
+	add(i.budgetWithout())
 	add(i.unpricedChanges())
 	add(i.recordedLine())
 	add(i.recordingLine())
@@ -188,7 +189,7 @@ func (i Input) otherRules(shown, attribution bool) []string {
 			unread = true
 		case result.Rule == policy.RuleAttribution && !attribution && result.Rule != decided.Rule:
 		default:
-			line := resultSentence(result, i.Verdict.JoinableRows, shown, i.addedBases(), i.request())
+			line := resultSentence(result, i.Verdict.JoinableRows, shown, i.addedBases(), i.request(), i.budgetNoPrice().parts > 0)
 			if i.searches().tookOver(result.Rule) {
 				line += " " + tookOver(i.fields().subject())
 			}
@@ -207,7 +208,7 @@ func (i Input) attributionNote() string {
 	decided, _ := deciding(i.Verdict)
 	for _, result := range i.Verdict.Results {
 		if result.Rule == policy.RuleAttribution && result.Rule != decided.Rule {
-			return resultSentence(result, i.Verdict.JoinableRows, false, addedBases{}, i.request())
+			return resultSentence(result, i.Verdict.JoinableRows, false, addedBases{}, i.request(), false)
 		}
 	}
 	return ""
@@ -345,8 +346,9 @@ func LocalConfig(path string) string {
 // sentence does not name, and the warn-only period when it holds a rule. config
 // names the costroid.yml the verdict read, as LocalConfig does. The verdict is
 // an offline one, and the period's line is the one for it. The lines carry no
-// link. They are built from the verdict's closed fields and its amounts, so
-// no text from the pull request reaches them.
+// link. They are built from the verdict's closed fields and its amounts. The
+// one text from the pull request that reaches them is the address of a part
+// with no price, held to the allowlist the comment holds it to.
 func VerdictLines(input Input, config string) []string {
 	if input.Verdict == nil {
 		return nil
@@ -364,8 +366,10 @@ func VerdictLines(input Input, config string) []string {
 		lines = append(lines, change)
 	}
 	lines = append(lines, input.otherRules(input.Amounts == AmountsShown, true)...)
-	if unpriced := input.unpricedChanges(); unpriced != "" {
-		lines = append(lines, unpriced)
+	for _, left := range []string{input.budgetWithout(), input.unpricedChanges()} {
+		if left != "" {
+			lines = append(lines, left)
+		}
 	}
 	if heldByWarnOnly(&verdict) {
 		lines = append(lines, warnOnlySentence(verdict.WarnOnly, true))
@@ -445,8 +449,9 @@ func (i Input) runBases() []string {
 }
 
 // resultSentence is a rule's own line. request is the host's word for a
-// change, and bases are the bases each amount it names adds.
-func resultSentence(result policy.Result, joinable int, shown bool, bases addedBases, request string) string {
+// change, bases are the bases each amount it names adds, and lacks says that the
+// infrastructure budget is judged without a part that has no price.
+func resultSentence(result policy.Result, joinable int, shown bool, bases addedBases, request string, lacks bool) string {
 	label, noun := ruleLabel(result.Rule, request), limitNouns[result.Rule]
 	switch {
 	case result.Rule == policy.RuleCustomerPack:
@@ -454,7 +459,7 @@ func resultSentence(result policy.Result, joinable int, shown bool, bases addedB
 	case result.Rule == policy.RuleModelAllowlist:
 		return label + ": " + allowlistSentence(result)
 	case result.Rule == policy.RuleInfrastructureBudget || result.Rule == policy.RuleInfrastructureIncrease:
-		return label + ": " + infrastructureSentence(result, shown)
+		return label + ": " + infrastructureSentence(result, shown, lacks)
 	case result.Rule == policy.RuleRunIncrease || result.Rule == policy.RuleRunIncreasePercent:
 		if sentence := increaseSentence(result, shown, bases.run); sentence != "" {
 			return label + ": " + sentence

@@ -1,10 +1,14 @@
 # Title
 
-Within budget, by the job's own figures: an infrastructure estimate is within the infrastructure budget. Nothing outside the job checked the figures, so the check is neutral. Amounts are withheld here.
+Not over budget in what has a price, by the job's own figures: an infrastructure estimate is not over the infrastructure budget. 1 resource of the plan has no price. Amounts are withheld here.
 
 # Summary
 
-**Within budget, by the job's own figures: an infrastructure estimate is within the infrastructure budget. Nothing outside the job checked the figures, so the check is neutral. Amounts are withheld here.**
+**Not over budget in what has a price, by the job's own figures: an infrastructure estimate is not over the infrastructure budget. 1 resource of the plan has no price. Amounts are withheld here.**
+
+The infrastructure budget is judged without 1 resource of the plan that has no price.
+
+Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
 This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 

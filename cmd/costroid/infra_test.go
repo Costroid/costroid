@@ -319,6 +319,41 @@ func TestTheInfrastructureIncreaseHoldsWhatAPlanAdds(t *testing.T) {
 	}
 }
 
+// TestTheInfrastructureBudgetSaysWhatHasNoPrice reports the rows of a plan that
+// moves an instance to a type the prices do not hold, under a budget the rest is
+// within. The title no longer says that the budget is kept, the line under it
+// names the part, and costroid policy prints both.
+func TestTheInfrastructureBudgetSaysWhatHasNoPrice(t *testing.T) {
+	inPullRequest(t)
+	bundle := estimatetest.Bundle(t)
+	usage := writeTemp(t, "costroid-usage.yaml", "version: 1\nresources:\n  aws_nat_gateway.main:\n    data_processed_gb: 100\n")
+	data, err := os.ReadFile(goldenPlan(t, "update"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan := writeTemp(t, "plan.json", strings.ReplaceAll(string(data), "c7i.large", "m7zz.large"))
+	rows := agentRows(t)
+	t.Chdir(t.TempDir())
+	if code, _, stderr := execute(t, "infra", "estimate", "--plan", plan, "--prices", bundle, "--usage", usage, "--at", "2026-12-15T12:00:00Z", "--out", rows); code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	if err := os.WriteFile("costroid.yml", []byte("policy:\n  infrastructure_budget:\n    amount: 100\n    currency: USD\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	const (
+		line  = "The infrastructure budget is judged without 1 part of the plan that had a price before the change and has none after it: "
+		title = "Not over budget in what has a price, by the job's own figures: an infrastructure estimate is USD 36.16 for 2026-12, against the USD 100.00 infrastructure budget. 1 part of the plan had a price before the change and has none after it."
+	)
+	code, stdout, stderr := execute(t, "policy", "--rows", rows)
+	if want := line + "aws_instance.app, compute.\n"; code != 0 || !strings.Contains(stdout, want) || !strings.HasSuffix(stdout, title+"\n") {
+		t.Errorf("policy: exit %d, no %q or no %q in\n%s%s", code, want, title, stdout, stderr)
+	}
+	code, stdout, stderr = execute(t, "report", "--rows", rows, "--preview")
+	if want := "**" + title + "**\n\n" + line + "`aws_instance.app`, compute.\n"; code != 0 || !strings.Contains(stdout, want) {
+		t.Errorf("report: exit %d, no %q in\n%s%s", code, want, stdout, stderr)
+	}
+}
+
 // TestAPlanThatEndedInAnErrorIsRefused gives estimate and build the JSON
 // Terraform writes for a plan that failed before it read a resource.
 func TestAPlanThatEndedInAnErrorIsRefused(t *testing.T) {

@@ -553,11 +553,7 @@ func inputFrom(flags reportFlags, read func(rowsFile) (rowsReading, error), stde
 	if err != nil {
 		fmt.Fprintf(stderr, "costroid: warning: %v\n", err)
 	}
-	stated, note := readRunReason(flags.rows, stderr), readEstimateNote(flags.rows, stderr)
-	if note != nil && note.Reason == focusfile.ReasonNoProject && len(rows.ledger.Infrastructure.Figures) > 0 {
-		// A project was priced, so the word that there is none is of no use.
-		note = note.OfOthers()
-	}
+	stated, note := readRunReason(flags.rows, stderr), estimateNoteBeside(rows.ledger, flags.rows, stderr)
 	input := comment.Input{
 		Ledger:         rows.ledger,
 		State:          rows.state,
@@ -576,6 +572,17 @@ func inputFrom(flags reportFlags, read func(rowsFile) (rowsReading, error), stde
 		Accuracy:       &accuracy.Built,
 	}
 	return withAgentResult(input, flags.agentResult, stderr)
+}
+
+// estimateNoteBeside is the note left beside the rows of ledger, nil when there
+// is none.
+func estimateNoteBeside(ledger comment.Ledger, rows rowsFile, stderr io.Writer) *focusfile.EstimateNote {
+	note := readEstimateNote(rows, stderr)
+	if note != nil && note.Reason == focusfile.ReasonNoProject && len(ledger.Infrastructure.Figures) > 0 {
+		// A project was priced, so the word that there is none is of no use.
+		return note.OfOthers()
+	}
+	return note
 }
 
 // readEstimateNote reads the note left beside the rows: that an estimate

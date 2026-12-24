@@ -276,11 +276,11 @@ func TestTheInfrastructureIncreasesLines(t *testing.T) {
 		policy.ReasonPartOnly:       {"an estimate holds only part of the resources, so whether the change adds no more than the USD 200.00 limit could not be judged.", "an estimate holds only part of the resources, so whether the change adds no more than the limit could not be judged."},
 	} {
 		result := policy.Result{Rule: policy.RuleInfrastructureIncrease, Reason: reason, LimitAmount: "200", LimitCurrency: "USD"}
-		if got := resultSentence(result, 0, true, addedBases{}, RequestNoun(AccountGitHub)); got != "Infrastructure increase: "+want.shown {
+		if got := resultSentence(result, 0, true, addedBases{}, RequestNoun(AccountGitHub), false); got != "Infrastructure increase: "+want.shown {
 			t.Errorf("%s, shown: %q, want %q", reason, got, want.shown)
 		}
 		result.LimitAmount = ""
-		if got := resultSentence(result, 0, false, addedBases{}, RequestNoun(AccountGitHub)); got != "Infrastructure increase: "+want.withheld {
+		if got := resultSentence(result, 0, false, addedBases{}, RequestNoun(AccountGitHub), false); got != "Infrastructure increase: "+want.withheld {
 			t.Errorf("%s, withheld: %q, want %q", reason, got, want.withheld)
 		}
 	}

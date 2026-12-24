@@ -61,6 +61,8 @@ type telling struct {
 	// leavesOut says what the month does not hold because the change does not
 	// reach it, empty where it holds everything.
 	leavesOut string
+	// noPrice is what the infrastructure budget is judged without.
+	noPrice noPrice
 	// partial are the currencies and bases whose figures leave web searches
 	// out.
 	partial map[spendKey]string
@@ -87,6 +89,7 @@ func (i Input) telling() telling {
 		searches:        i.searches(),
 		cluster:         i.clusterTitle(),
 		unreadAlone:     i.lacksUnreadAlone(),
+		noPrice:         i.budgetNoPrice(),
 	}
 	if unchanged := i.unchanged(); unchanged != nil {
 		told.leavesOut = unchanged.Claim()
@@ -501,14 +504,28 @@ func (b telling) keptClaim(result policy.Result, said cut) claim {
 	if why := b.estimateMissing(result.Rule); why != "" {
 		// What is there stands within the limit, and nobody knows the whole.
 		kept.state, kept.closing = missingEstimate, capital(why)+"."
-	} else if b.leavesOut != "" && result.Rule == policy.RuleInfrastructureBudget {
+	} else if held, closing := b.heldPart(); held != "" && result.Rule == policy.RuleInfrastructureBudget {
 		// The budget is for the whole month, and nobody added that up.
-		kept.state = strings.Replace(kept.state, "Within budget", "Not over budget in what this "+b.request+" changes", 1)
+		kept.state = strings.Replace(kept.state, "Within budget", "Not over budget in "+held, 1)
 		kept.figure = strings.Replace(kept.figure, "is within", "is not over", 1)
 		kept.limit = strings.Replace(kept.limit, "within", "against", 1)
-		kept.closing = b.leavesOut
+		kept.closing = closing
 	}
 	return kept
+}
+
+// heldPart names the part of the month a budget was held to, and says what
+// that leaves out. Both are empty where the budget was held to all of it.
+func (b telling) heldPart() (held, closing string) {
+	switch {
+	case b.leavesOut != "" && b.noPrice.parts > 0:
+		return "the priced part of this " + b.request, b.leavesOut
+	case b.leavesOut != "":
+		return "what this " + b.request + " changes", b.leavesOut
+	case b.noPrice.parts > 0:
+		return "what has a price", b.noPrice.sentence()
+	}
+	return "", ""
 }
 
 // undecided is the sentence for a check no rule decided, for the reason

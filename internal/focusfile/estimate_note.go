@@ -202,6 +202,13 @@ type NoteParts struct {
 	// UnpricedChangesMore counts the rest.
 	UnpricedChanges     []UnpricedPart `json:"unpriced_changes,omitempty"`
 	UnpricedChangesMore int            `json:"unpriced_changes_more,omitempty"`
+	// NoPrice names the first MaxUnpriced parts of the plan after the change
+	// that have no price, whether the change reaches them or not, those that
+	// had one before it first. NoPriceMore counts the rest, and HadPrice how
+	// many of them all had one. An earlier release passes over the three.
+	NoPrice     []NoPricePart `json:"no_price,omitempty"`
+	NoPriceMore int           `json:"no_price_more,omitempty"`
+	HadPrice    int           `json:"had_price,omitempty"`
 	// FromBill counts the quantities the usage file has from a bill, an entry
 	// for each month.
 	FromBill []BillQuantities `json:"from_bill,omitempty"`
@@ -212,10 +219,10 @@ type NoteParts struct {
 
 // Check holds the parts to their forms.
 func (p NoteParts) Check() error {
-	if !counted(p.More) || !counted(p.ByUse) || !counted(p.Free) || !counted(p.PartOf) || !counted(p.UnpricedChangesMore) {
+	if !counted(p.More) || !counted(p.ByUse) || !counted(p.Free) || !counted(p.PartOf) || !counted(p.UnpricedChangesMore) || !counted(p.NoPriceMore) || !counted(p.HadPrice) {
 		return errors.New("a count of parts is out of its bounds")
 	}
-	if len(p.Missing) > MaxMissing || len(p.UnpricedChanges) > MaxUnpriced || len(p.FromBill) > maxBillMonths {
+	if len(p.Missing) > MaxMissing || len(p.UnpricedChanges) > MaxUnpriced || len(p.NoPrice) > MaxUnpriced || len(p.FromBill) > maxBillMonths {
 		return errors.New("the parts left out are not in their one form")
 	}
 	for _, part := range p.Missing {
@@ -231,6 +238,14 @@ func (p NoteParts) Check() error {
 	for _, part := range p.UnpricedChanges {
 		if err := part.check(); err != nil {
 			return fmt.Errorf("the parts with no price: %w", err)
+		}
+	}
+	if p.HadPrice > len(p.NoPrice)+p.NoPriceMore {
+		return errors.New("more parts had a price before the change than have none after it")
+	}
+	for _, part := range p.NoPrice {
+		if err := part.check(); err != nil {
+			return fmt.Errorf("the parts of the plan with no price: %w", err)
 		}
 	}
 	for _, quantities := range p.FromBill {
@@ -456,6 +471,13 @@ type UnpricedPart struct {
 	Part     string `json:"part,omitempty"`
 }
 
+// NoPricePart is a part of the plan after the change that has no price.
+type NoPricePart struct {
+	UnpricedPart
+	// HadPrice says that it had one before the change.
+	HadPrice bool `json:"had_price,omitempty"`
+}
+
 // check holds the part's fields to their forms.
 func (p UnpricedPart) check() error {
 	switch {
@@ -480,6 +502,34 @@ func (u EstimateNote) WithUnpriced(parts []UnpricedPart) EstimateNote {
 	kept := min(len(parts), MaxUnpriced)
 	u.UnpricedChanges, u.UnpricedChangesMore = parts[:kept], len(parts)-kept
 	return u
+}
+
+// WithNoPrice is the note with the parts of the plan that have no price.
+func (u EstimateNote) WithNoPrice(parts []NoPricePart) EstimateNote {
+	u.NoPrice, u.NoPriceMore = noPrice(parts, nil, 0)
+	u.HadPrice = 0
+	for _, part := range parts {
+		if part.HadPrice {
+			u.HadPrice++
+		}
+	}
+	return u
+}
+
+// noPrice is first for parts with no price: those that had one before the
+// change are the first to be named.
+func noPrice(a, b []NoPricePart, more int) ([]NoPricePart, int) {
+	all := slices.Concat(a, b)
+	slices.SortStableFunc(all, func(a, b NoPricePart) int {
+		switch {
+		case a.HadPrice == b.HadPrice:
+			return 0
+		case a.HadPrice:
+			return -1
+		}
+		return 1
+	})
+	return first(MaxUnpriced, all, nil, more)
 }
 
 // WithoutCharge is the note with the counts of the resources that have no
@@ -634,6 +684,8 @@ func (u EstimateNote) partsWith(later NoteParts) NoteParts {
 	both.FromBill = u.WithBill(slices.Concat(u.FromBill, later.FromBill)).FromBill
 	both.Missing, both.More = first(MaxMissing, u.Missing, later.Missing, u.More+later.More)
 	both.UnpricedChanges, both.UnpricedChangesMore = first(MaxUnpriced, u.UnpricedChanges, later.UnpricedChanges, u.UnpricedChangesMore+later.UnpricedChangesMore)
+	both.NoPrice, both.NoPriceMore = noPrice(u.NoPrice, later.NoPrice, u.NoPriceMore+later.NoPriceMore)
+	both.HadPrice = min(u.HadPrice+later.HadPrice, len(both.NoPrice)+both.NoPriceMore)
 	return both
 }
 

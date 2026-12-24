@@ -338,7 +338,8 @@ func printVerdict(stdout io.Writer, verdict policy.Verdict, lifetime *comment.Li
 	if err != nil {
 		return err
 	}
-	report := comment.Input{Ledger: ledger, State: comment.Reported, Verdict: &verdict, Lifetime: lifetime, Amounts: comment.AmountsShown}
+	report := comment.Input{Ledger: ledger, State: comment.Reported, Verdict: &verdict, Lifetime: lifetime, Amounts: comment.AmountsShown,
+		EstimateNote: estimateNoteBeside(ledger, flags.rows, flags.warnings)}
 	if ledger.Rows == 0 {
 		report.State, report.Reason = comment.NoRows, comment.EmptyRowsFile
 	}

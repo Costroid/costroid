@@ -1,6 +1,8 @@
 <!-- costroid:comment -->
 **Over budget: an infrastructure estimate is over the infrastructure budget. Amounts are withheld here.**
 
+The infrastructure budget is judged without 1 resource of the plan that has no price.
+
 Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
 
 [The approval page](https://docs.costroid.com/approval) says how a reviewer approves a failed check.

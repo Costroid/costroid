@@ -196,7 +196,8 @@ func TestAV016ObjectIsReadAsItsReleaseWroteIt(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		shown := states[name]
+		// An object of that release does not count what the estimate leaves out.
+		shown := whole(states[name])
 		shown.Amounts = AmountsShown
 		if repeated.Title != VerdictSentence(shown) {
 			t.Errorf("%s: the object alone words %q, the report %q", name, repeated.Title, VerdictSentence(shown))
@@ -241,7 +242,7 @@ func TestTheInfrastructureBudgetsLinesNameItsBudgetAndNoEstimatesAmount(t *testi
 	}
 	for reason, want := range cases {
 		result := policy.Result{Rule: policy.RuleInfrastructureBudget, Outcome: want.outcome, Reason: reason, LimitAmount: "500", LimitCurrency: "USD"}
-		if got := resultSentence(result, 0, true, addedBases{}, RequestNoun(AccountGitHub)); got != want.shown {
+		if got := resultSentence(result, 0, true, addedBases{}, RequestNoun(AccountGitHub), false); got != want.shown {
 			t.Errorf("%s, shown: %q, want %q", reason, got, want.shown)
 		}
 		withheldWant := want.withheld
@@ -249,7 +250,7 @@ func TestTheInfrastructureBudgetsLinesNameItsBudgetAndNoEstimatesAmount(t *testi
 			withheldWant = want.shown
 		}
 		result.LimitAmount = ""
-		if got := resultSentence(result, 0, false, addedBases{}, RequestNoun(AccountGitHub)); got != withheldWant || amountInWords.MatchString(got) {
+		if got := resultSentence(result, 0, false, addedBases{}, RequestNoun(AccountGitHub), false); got != withheldWant || amountInWords.MatchString(got) {
 			t.Errorf("%s, withheld: %q, want %q", reason, got, withheldWant)
 		}
 	}

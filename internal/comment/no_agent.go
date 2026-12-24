@@ -262,9 +262,9 @@ func (i Input) PlanWithin() bool {
 	}
 	return !slices.ContainsFunc(figures.Figures, func(figure InfrastructureFigure) bool {
 		stated := figure.Stated
-		// A resource the change leaves alone adds nothing, so without a price
+		// What the change leaves alone adds nothing, so without a price
 		// it is short of a budget for the month and not of a limit on the
 		// increase.
-		return stated.Unpriced > 0 || budget && stated.Unmatched > 0 || stated.PricesAge > focusfile.Stale
+		return stated.Unpriced > 0 || budget && (stated.Unmatched > 0 || i.budgetNoPrice().parts > 0) || stated.PricesAge > focusfile.Stale
 	})
 }

@@ -226,7 +226,7 @@ func TestEveryAmountStandsBesideItsBasis(t *testing.T) {
 		} {
 			result.Outcome, result.Reason = outcome.outcome, outcome.reason
 			for _, bases := range []addedBases{{}, {run: []string{"measured"}, total: []string{"measured"}}, {run: []string{"measured", "list_equivalent"}, total: []string{"measured", "list_equivalent", "billed"}}} {
-				line := resultSentence(result, 0, true, bases, RequestNoun(AccountGitHub))
+				line := resultSentence(result, 0, true, bases, RequestNoun(AccountGitHub), false)
 				lines[line] = true
 				for _, unbased := range unbasedAmounts(line) {
 					t.Errorf("the line of %s, %s, states an amount and no basis: %q", result.Rule, outcome.reason, unbased)

@@ -270,6 +270,53 @@ func TestANoteNamesTheProjectsWithNoEstimate(t *testing.T) {
 	}
 }
 
+// TestANoteNamesFirstWhatHadAPrice writes the parts of a plan that have no
+// price. Those that had one before the change are named first, in one note and
+// in two joined, and all of them are counted past the ones it names. A note
+// that counts more of them than parts is refused.
+func TestANoteNamesFirstWhatHadAPrice(t *testing.T) {
+	part := func(resource string, had bool) NoPricePart {
+		return NoPricePart{UnpricedPart: UnpricedPart{Resource: resource, Part: "compute"}, HadPrice: had}
+	}
+	never := LeftOut("infrastructure", nil, 0).WithNoPrice([]NoPricePart{part("a.one", false), part("a.two", false), part("a.three", false), part("a.four", true)})
+	lost := LeftOut("infrastructure", nil, 0).WithNoPrice([]NoPricePart{part("b.one", true), part("b.two", false), part("b.three", true)})
+	named := func(note EstimateNote) string {
+		var names []string
+		for _, of := range note.NoPrice {
+			names = append(names, of.Resource)
+		}
+		return fmt.Sprintf("%s, %d more, %d had a price", strings.Join(names, " "), note.NoPriceMore, note.HadPrice)
+	}
+	for name, c := range map[string]struct {
+		note EstimateNote
+		want string
+	}{
+		"one note":                {never, "a.four a.one a.two a.three, 0 more, 1 had a price"},
+		"two notes":               {never.With(lost), "a.four b.one b.three a.one a.two, 2 more, 3 had a price"},
+		"beside a missing one":    {never.With(NotAvailableFor("network", ReasonPlanFailed)), "a.four a.one a.two a.three, 0 more, 1 had a price"},
+		"more had one than named": {lost.With(lost).With(lost), "b.one b.three b.one b.three b.one, 4 more, 6 had a price"},
+		"none is without a price": {LeftOut("infrastructure", nil, 1).WithNoPrice(nil), ", 0 more, 0 had a price"},
+	} {
+		read, err := ParseEstimateNote(must(json.Marshal(c.note)))
+		if got := named(read); err != nil || got != c.want {
+			t.Errorf("%s: read %s, %v, want %s", name, got, err, c.want)
+		}
+	}
+	long := NoPricePart{UnpricedPart{Resource: strings.Repeat("ş", maxMissingResource), Part: strings.Repeat("a", maxMissingName)}, true}
+	if data := must(json.Marshal(LeftOut("infrastructure", nil, 0).WithUnpriced(slices.Repeat([]UnpricedPart{long.UnpricedPart}, 9)).WithNoPrice(slices.Repeat([]NoPricePart{long}, 9)))); len(data) > MaxEstimateNoteBytes {
+		t.Errorf("a note of the longest names has %d bytes, past the bound of %d", len(data), MaxEstimateNoteBytes)
+	}
+	for name, text := range map[string]string{
+		"no resource":                 `"no_price":[{"part":"compute"}]`,
+		"more had one than there are": `"no_price":[{"resource":"a.b"}],"had_price":2`,
+		"a count below zero":          `"no_price":[{"resource":"a.b"}],"no_price_more":-1`,
+	} {
+		if _, err := ParseEstimateNote([]byte(`{"estimate":"left_out","source":"infrastructure",` + text + `}`)); err == nil {
+			t.Errorf("%s: the note is read", name)
+		}
+	}
+}
+
 // TestTheNoteOfTwoEstimatesForgetsNeither joins the notes of two estimates in
 // one rows file in both orders. A missing estimate stays missing, whatever
 // the other says, and each joined note reads back in its one form.
