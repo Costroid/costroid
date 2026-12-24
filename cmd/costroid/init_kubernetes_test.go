@@ -211,7 +211,7 @@ spec:
 		"values that an Application states for a chart of the repository": {
 			map[string]string{"shop/Chart.yaml": aChart + "dependencies: [{name: redis, version: 1.0.0, repository: \"https://charts.example.com\"}, {name: pg, version: 1.0.0, repository: \"oci://registry.example.com:5000/charts\"}]\n",
 				"argo/shop.yaml": "apiVersion: argoproj.io/v1alpha1\nkind: Application\nmetadata: {name: shop}\nspec:\n  source:\n    path: shop\n    helm:\n      values: |\n        replicas: 3\n"},
-			[]string{"shop " + fromApplication("shop", "argo/shop.yaml", ".source", `select(.path == "shop")`, "{ helm dependency update shop >&2 && VALUES | helm template shop shop --values - SET; }")},
+			[]string{"shop " + fromApplication("shop", "argo/shop.yaml", ".source", `select(.path == "shop")`, "helm dependency update shop >&2 && VALUES | helm template shop shop --values - SET")},
 			nil,
 		},
 		"charts at the version of a variable": {
@@ -245,6 +245,13 @@ run: |
 				written, said := initStack(t, host, c.files)
 				if got := writtenDeployments(t, written); strings.Join(got, "\n") != strings.Join(c.want, "\n") {
 					t.Errorf("init wrote:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(c.want, "\n"))
+				}
+				// GitLab puts a value in place of a name after a dollar sign, and so
+				// does its runner, for $1 too.
+				for _, line := range c.want {
+					if got := os.Expand(line, func(string) string { return "" }); got != line {
+						t.Errorf("GitLab makes %q of %q", got, line)
+					}
 				}
 				for _, want := range slices.Concat(c.says, says, []string{"This repository holds Kubernetes manifests and no Terraform to plan", firstClusterComment, clusterGuide}) {
 					if !strings.Contains(said, want) {
@@ -283,10 +290,14 @@ func fromApplication(name, file, at, selects, template string) string {
 	if strings.HasSuffix(at, "[]") {
 		at = found
 	}
-	reads := func(what string) string { return `"$(yq '` + at + what + `' <<<"$1")"` }
-	return `[ ! -e ` + file + ` ] || yq 'select(.kind == "Application" and .metadata.name == "` + name + `") | .spec' ` + file + ` | (set -- "$(cat)"; [ -z "$1" ] || ` +
-		strings.NewReplacer("VALUES", "yq -e '"+found+`.helm | .valuesObject // .values // ""' <<<"$1"`, "VERSION", "--version "+reads(`.targetRevision // ""`),
-			"SET", "--set "+reads(`.helm.parameters // [] | map(.name + "=" + .value) | join(",")`)).Replace(template) + ")"
+	from := func(what string) string {
+		return `yq 'select(.kind == "Application" and .metadata.name == "` + name + `") | ` + what + "' " + file
+	}
+	held := from(".spec")
+	reads := func(what string) string { return `"$(` + held + ` | yq '` + at + what + `')"` }
+	return "[ ! -e " + file + " ] || " + from(".kind") + " | while read -r _; do " +
+		strings.NewReplacer("VALUES", held+" | yq -e '"+found+`.helm | .valuesObject // .values // ""'`, "VERSION", "--version "+reads(`.targetRevision // ""`),
+			"SET", "--set "+reads(`.helm.parameters // [] | map(.name + "=" + .value) | join(",")`)).Replace(template) + "; done"
 }
 
 // TestInitAllowsTheHostsARegistrySendsADownloadTo has a chart of each registry

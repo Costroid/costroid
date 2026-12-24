@@ -37,8 +37,8 @@ type foundKubernetes struct {
 // this repository holds one.
 type rendered struct {
 	name, command, chart string
-	// application is what an Application of Argo CD goes through before the
-	// command, which then reads it as "$1" and prints nothing where there is none.
+	// application prints a line where the repository holds the Application of
+	// Argo CD that the command reads. There is nothing to print where it does not.
 	application string
 	// newest says that the command names no version of a chart that a workflow
 	// takes at the version a variable holds.
@@ -50,7 +50,9 @@ func (d rendered) line() string {
 	if d.application == "" {
 		return d.command
 	}
-	return d.application + ` | (set -- "$(cat)"; [ -z "$1" ] || ` + d.command + `)`
+	// No name follows a dollar sign: GitLab and its runner put their own values,
+	// or nothing, in place of $name and of $1 in a job's variables.
+	return d.application + " | while read -r _; do " + d.command + "; done"
 }
 
 var (
@@ -527,16 +529,19 @@ func readApplications(root, file string, text []byte, charts map[string]chartFil
 		}
 		// The file may hold more documents, now or on the other side of a change,
 		// and one side may hold neither this one nor the file.
-		held := "[ ! -e " + file + ` ] || yq 'select(.kind == "Application" and .metadata.name == "` + of.Metadata.Name + `") | .spec' ` + file
+		reads := func(what string) string {
+			return `yq 'select(.kind == "Application" and .metadata.name == "` + of.Metadata.Name + `") | ` + what + "' " + file
+		}
+		there, held := "[ ! -e "+file+" ] || "+reads(".kind"), reads(".spec")
 		if of.Spec.Source != nil && len(of.Spec.Sources) == 0 {
-			of.from(*of.Spec.Source, held, ".source", root, charts, add)
+			of.from(*of.Spec.Source, there, held, ".source", root, charts, add)
 		}
 		for n, source := range of.Spec.Sources {
 			at := ".sources[]"
 			if of.sharesChart(n) {
 				at = fmt.Sprintf(".sources[%d]", n)
 			}
-			of.from(source, held, at, root, charts, add)
+			of.from(source, there, held, at, root, charts, add)
 		}
 	}
 }
@@ -560,10 +565,11 @@ func (a application) sharesChart(n int) bool {
 	})
 }
 
-// from adds the deployment that one source of an Application makes. held prints
-// the Application's spec, and at is where that holds the source.
-func (a application) from(source applicationSource, held, at, root string, charts map[string]chartFile, add func(release)) {
-	made := release{rendered: rendered{chart: path.Clean(cmp.Or(source.Path, "/")), application: held}}
+// from adds the deployment that one source of an Application makes. there prints
+// a line where the file holds the Application, held prints its spec, and at is
+// where that holds the source.
+func (a application) from(source applicationSource, there, held, at, root string, charts map[string]chartFile, add func(release)) {
+	made := release{rendered: rendered{chart: path.Clean(cmp.Or(source.Path, "/")), application: there}}
 	// The chart that the command names is the one that the Application has, or yq
 	// finds nothing and fails.
 	found := at
@@ -573,7 +579,7 @@ func (a application) from(source applicationSource, held, at, root string, chart
 	if strings.HasSuffix(at, "[]") {
 		at = found
 	}
-	reads := func(what string) string { return `"$(yq '` + at + what + `' <<<"$1")"` }
+	argument := func(what string) string { return `"$(` + held + " | yq '" + at + what + `')"` }
 	arguments := made.chart
 	if source.Chart != "" {
 		address := source.Repository
@@ -589,7 +595,7 @@ func (a application) from(source applicationSource, held, at, root string, chart
 		if made.host == "" {
 			return
 		}
-		arguments += " --version " + reads(`.targetRevision // ""`)
+		arguments += " --version " + argument(`.targetRevision // ""`)
 	} else if _, holds := charts[made.chart]; !holds {
 		return
 	}
@@ -608,7 +614,7 @@ func (a application) from(source applicationSource, held, at, root string, chart
 	// The values come through a pipe, whose failure is the command's. One of a yq
 	// inside an argument of helm is not.
 	files = append(files, "-")
-	options = append(options, "--set "+reads(`.helm.parameters // [] | map(.name + "=" + .value) | join(",")`))
+	options = append(options, "--set "+argument(`.helm.parameters // [] | map(.name + "=" + .value) | join(",")`))
 	if plainWord.MatchString(a.Spec.Destination.Namespace) {
 		options = append(options, "--namespace "+a.Spec.Destination.Namespace)
 	}
@@ -616,7 +622,7 @@ func (a application) from(source applicationSource, held, at, root string, chart
 	if !plainWord.MatchString(name) {
 		return
 	}
-	made.name, made.command = a.Metadata.Name, "yq -e '"+found+`.helm | .valuesObject // .values // ""' <<<"$1" | `+helmTemplate(name, "", arguments, files, options)
+	made.name, made.command = a.Metadata.Name, held+" | yq -e '"+found+`.helm | .valuesObject // .values // ""' | `+helmTemplate(name, "", arguments, files, options)
 	if made.host != "" {
 		made.chart = ""
 	}
@@ -707,9 +713,6 @@ func (f *foundKubernetes) withDependencies(root string, charts map[string]chartF
 		for n, d := range f.deployments {
 			if fetches && d.chart == directory {
 				d.command = "helm dependency update " + directory + " >&2 && " + d.command
-				if d.application != "" {
-					d.command = "{ " + d.command + "; }"
-				}
 				f.deployments[n] = d
 			}
 		}
