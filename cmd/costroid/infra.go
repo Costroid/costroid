@@ -738,6 +738,9 @@ func useMoves(moves []estimate.UseMove, project string) []focusfile.UseMove {
 		of := focusfile.UseMove{Project: project, Resource: estimate.RowAddress(move.Address), Type: move.Type, Count: 1, Key: move.Key, Price: move.Price}
 		if move.Price == focusfile.UsePriceMoves {
 			of.Percent = move.Percent.String()
+			if !focusfile.SameShare(move.Least, move.Percent) {
+				of.Least = move.Least.String()
+			}
 		}
 		out = append(out, of)
 	}

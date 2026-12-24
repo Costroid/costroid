@@ -41,6 +41,22 @@ func TestTheNoteSaysWhatAChangeDoesToThePriceOfUse(t *testing.T) {
 			[]UseMove{usePrice("a", duration, UsePriceMoves, "0.04")}, 1,
 			"the use of 1 resource costs under 0.1% more", "average_duration_ms of a costs under 0.1% more",
 		},
+		"more, by the use": {
+			[]UseMove{{Resource: "a", Type: "t", Count: 1, Key: requests, Price: UsePriceMoves, Percent: "47.12", Least: "35.9"}}, 1,
+			"the use of 1 resource costs up to 47.1% more", "requests of a costs 35.9% to 47.1% more, depending on how much is used",
+		},
+		"less, by the use": {
+			[]UseMove{{Resource: "a", Type: "t", Count: 1, Key: requests, Price: UsePriceMoves, Percent: "-13.7", Least: "-62.31"}, usePrice("b", duration, UsePriceMoves, "-20")}, 2,
+			"the use of 2 resources costs up to 62.3% less", "requests of a costs 13.7% to 62.3% less, depending on how much is used\naverage_duration_ms of b costs 20% less",
+		},
+		"more or less, by the use": {
+			[]UseMove{{Resource: "a", Type: "t", Count: 1, Key: requests, Price: UsePriceMoves, Percent: "85", Least: "-30.42"}}, 1,
+			"the use of 1 resource costs from 30.4% less to 85% more", "requests of a costs from 30.4% less to 85% more, depending on how much is used",
+		},
+		"from hardly more, by the use": {
+			[]UseMove{{Resource: "a", Type: "t", Count: 1, Key: requests, Price: UsePriceMoves, Percent: "3.2", Least: "0.01"}}, 1,
+			"the use of 1 resource costs up to 3.2% more", "requests of a costs up to 3.2% more, depending on how much is used",
+		},
 		"new": {
 			[]UseMove{usePrice("a", requests, UsePriceStarts, "")}, 1,
 			"1 resource has a new cost for its use", "requests of a cost nothing before, and has a price now",
@@ -116,7 +132,8 @@ func TestANoteOfThePriceOfUseReadsInItsOneForm(t *testing.T) {
 		{`"count":1`, `"count":0`}, {`"count":1`, `"count":2`}, {`"count":1`, `"count":2000000`},
 		{`"resource":"a"`, "\"resource\":\"a`\""}, {`"resource":"a",`, ``}, {`"type":"t"`, `"type":""`},
 		{`"requests"`, "\"re`quests\""}, {`"price":"moves"`, `"price":"grows"`}, {`"price":"moves"`, `"price":"starts"`},
-		{`"5"`, `"5%"`}, {`"5"`, `"1e9"`}, {`"5"`, `""`}, {good, ``}, {good, strings.Repeat(good+",", MaxUseMoves) + good},
+		{`"5"`, `"5%"`}, {`"5"`, `"1e9"`}, {`"5"`, `""`}, {`"5"`, `"5","least_percent":"6"`}, {`"5"`, `"5","least_percent":"some"`}, {`"price":"moves","percent":"5"`, `"price":"starts","least_percent":"5"`},
+		{good, ``}, {good, strings.Repeat(good+",", MaxUseMoves) + good},
 	} {
 		if _, err := ParseEstimateNote(fmt.Appendf(nil, note, strings.Replace(good, change[0], change[1], 1))); err == nil {
 			t.Errorf("%s in place of %s is read", change[1], change[0])
