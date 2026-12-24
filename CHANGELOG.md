@@ -2,6 +2,32 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.59 (2026-12-24)
+
+### Before you move the pin
+
+- A result object is [`costroid.result/0.29`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.29) where a report leaves something out, as most infrastructure estimates do. It is [`costroid.result/0.28`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.28) where a report leaves nothing else out and names the projects that have no estimate. A reader that accepts only the versions it knows needs both.
+
+### What is new
+
+- **The cost check for Kubernetes counts what an operator makes of its resource:** the pods, the volumes and the load balancers of a database, a queue, a search cluster or a Prometheus. It reads the resources of CloudNativePG, Strimzi, RabbitMQ, the Prometheus operator, and Elastic's and Percona's operators. It named them and counted nothing before. [The guide](docs/infrastructure.md#say-what-a-kubernetes-change-asks-for) lists the versions, and says what each operator does with a volume that is no longer needed.
+- **`costroid init` reads charts of a registry, and the comment says which volumes the estimate leaves out.** It takes the chart that a workflow or an Application of Argo CD installs, unless the registry asks for a sign-in. Most public charts name no storage class. State the disk of your cluster's default class as `default` under `storage_classes` in `costroid.yml`, and their volumes have a price.
+- **Costroid prices with catalog 0.4.9, read on 23 December 2026.** Claude Opus 5.6 and Claude Sonnet 5.6 have their own prices on GitHub Copilot. Costroid used to take the price of the version before and say so, and the figure is the same. Muse Ember 1.1 on Cursor costs zero, because Cursor's page prints it as free. It used to take the sheet's highest price.
+- **An agent reads what a report leaves out.** The result object names the parts that wait for a quantity with the usage key that states each, and says when a cluster's volumes have no price and which key of `costroid.yml` cures it. [The guide for agents](docs/agents.md) says how to act on each field.
+- A report whose infrastructure estimate is missing for some projects names them, in the result object and in the report of a comment's run on the same commit.
+
+### Fixed
+
+- Where one project of several has no estimate, the comment keeps what it says of the others: the parts with no price, those that wait for a quantity in the usage file, and what the change does to the price of use. The comment could say that a change does not move the cost although it raised the price of use.
+- A change of volumes or load balancers alone says so in the first line. Hooks that Helm runs only for a chart's tests, a deletion or a rollback are not counted.
+- The comment says when an operator refuses to run fewer pods, as RabbitMQ's does. It said that the change moves the resource.
+- `costroid doctor` no longer warns on `--values -`.
+
+### How we checked it
+
+- Thirty public Helm charts, each with one common change, gave the same 2,282 counts as a second program that shares no code with Costroid.
+- The rules for the operators follow the source of each. No cluster ran any of them, and no bill of a real cluster was read.
+
 ## 1.0.0-alpha.58 (2026-12-24)
 
 ### Before you move the pin
