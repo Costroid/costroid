@@ -1,0 +1,191 @@
+package estimate
+
+import (
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/Costroid/costroid/internal/decimal"
+	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
+	"github.com/Costroid/costroid/internal/infra/manifests"
+	"github.com/Costroid/costroid/internal/infra/plan"
+	"github.com/Costroid/costroid/internal/infra/usage"
+)
+
+// clustered is the estimate of a change to manifests, read back from the plan
+// that the command writes. "" stands for no manifests.
+func clustered(t *testing.T, f fixture, c manifests.Cluster, before, after string, file *usage.File) *Result {
+	t.Helper()
+	var sides []*manifests.Set
+	for _, text := range []string{before, after} {
+		set, err := manifests.Read([]byte(text))
+		if err != nil {
+			t.Fatal(err)
+		}
+		sides = append(sides, set)
+	}
+	billed, err := manifests.Billed(c, sides[0], sides[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := billed.Marshal()
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := plan.Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if file == nil {
+		file = &usage.File{}
+	}
+	r, err := Run(Options{Plan: p, Mappings: f.mappings, Usage: file, Bundle: f.bundle, At: estimatetest.At})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return r
+}
+
+func claimed(size, class string) string {
+	return "apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: {name: data}\nspec: {storageClassName: " + class + ", resources: {requests: {storage: " + size + "}}}\n"
+}
+
+// TestAClaimCostsWhatItsDiskDoesInTerraform prices 200 GiB that a claim asks
+// for and the same disk of a Terraform state.
+func TestAClaimCostsWhatItsDiskDoesInTerraform(t *testing.T) {
+	f := newFixture(t)
+	const google = `{"address":"google_compute_disk.a","mode":"managed","type":"google_compute_disk","provider_name":"registry.terraform.io/hashicorp/google","values":{"name":"a","zone":"europe-west3-a","type":"pd-ssd","size":200}}`
+	for name, c := range map[string]struct{ region, class, disk string }{
+		"AWS":          {"eu-central-1", "gp3", inState("aws_ebs_volume.a", `{"id":"vol-1","region":"eu-central-1","availability_zone":"eu-central-1a","type":"gp3","size":200}`)},
+		"Google Cloud": {"europe-west3", "premium-rwo", google},
+		"Azure":        {"westeurope", "managed-csi-premium", inState("azurerm_managed_disk.a", `{"id":"/subscriptions/1/disks/a","location":"westeurope","storage_account_type":"Premium_LRS","disk_size_gb":200}`)},
+	} {
+		terraform, err := Run(statesOf(t, f, []string{c.disk}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, want := terraform.Totals()
+		before, after := clustered(t, f, manifests.Cluster{Region: c.region}, "", claimed("200Gi", c.class), nil).Totals()
+		if want.Sign() <= 0 || after.Cmp(want) != 0 || before.Sign() != 0 {
+			t.Errorf("%s: the claim costs USD %s and cost %s before it, and the disk costs %s", name, after, before, want)
+		}
+		// A gigabyte has fewer bytes than a disk's, and its claim gets a disk
+		// of whole ones.
+		if _, less := clustered(t, f, manifests.Cluster{Region: c.region}, "", claimed("214G", c.class), nil).Totals(); less.Cmp(want) != 0 {
+			t.Errorf("%s: 214 GB cost USD %s, and 200 GiB cost %s", name, less, want)
+		}
+	}
+}
+
+// monthHours are the hours of the month that the fixtures price, and the rest
+// are their prices of an hour. Google states a thousandth of a vCPU's.
+const (
+	monthHours    = 744
+	fargateVCPU   = "0.051"
+	fargateGB     = "0.0061"
+	autopilotVCPU = "0.0788"
+	autopilotGiB  = "0.00827"
+	autopilotDisk = "0.0000102"
+)
+
+// costOf is the sum of the prices, each times its quantity.
+func costOf(parts ...[2]string) string {
+	sum := decimal.FromInt(0)
+	for _, part := range parts {
+		sum = sum.Add(decimal.MustParse(part[0]).Mul(decimal.MustParse(part[1])))
+	}
+	return sum.String()
+}
+
+func workloadOf(kind, name, spec string) string {
+	group := "apps/v1"
+	if kind == "CronJob" {
+		group = "batch/v1"
+	}
+	return "---\napiVersion: " + group + "\nkind: " + kind + "\nmetadata: {name: " + name + "}\nspec: {" + spec + "}\n"
+}
+
+func podsOf(cpu, memory string) string {
+	return "template: {spec: {containers: [{resources: {requests: {cpu: " + cpu + ", memory: " + memory + "}}}]}}"
+}
+
+// TestPodsCostWhatTheyAskFor prices pods where the cloud bills them by their
+// requests, from the invented prices of the fixtures.
+func TestPodsCostWhatTheyAskFor(t *testing.T) {
+	f := newFixture(t)
+	fargate, autopilot := manifests.Cluster{Region: "eu-central-1", ByRequests: true}, manifests.Cluster{Region: "europe-west3", ByRequests: true}
+	scaled := workloadOf("Deployment", "web", podsOf("500m", "1Gi")) +
+		"---\napiVersion: autoscaling/v2\nkind: HorizontalPodAutoscaler\nmetadata: {name: web}\nspec: {scaleTargetRef: {kind: Deployment, name: web}, minReplicas: 2, maxReplicas: 9}\n"
+	nightly := workloadOf("CronJob", "nightly", "jobTemplate: {spec: {"+podsOf("1", "2Gi")+"}}")
+	logs := workloadOf("DaemonSet", "logs", podsOf("50m", "100Mi"))
+	for name, c := range map[string]struct {
+		cluster manifests.Cluster
+		text    string
+		usage   string
+		want    string
+	}{
+		// 1 GiB with Fargate's 256 MB is a pod of 2 GiB.
+		"Fargate":              {fargate, workloadOf("Deployment", "web", "replicas: 3, "+podsOf("500m", "1Gi")), "", costOf([2]string{fargateVCPU, hours("1.5")}, [2]string{fargateGB, hours("6")})},
+		"Fargate, scaled":      {fargate, scaled, "", costOf([2]string{fargateVCPU, hours("1")}, [2]string{fargateGB, hours("4")})},
+		"Fargate, on average":  {fargate, scaled, "Deployment web: {pods: 4}", costOf([2]string{fargateVCPU, hours("2")}, [2]string{fargateGB, hours("8")})},
+		"Fargate, by the hour": {fargate, nightly, "CronJob: {pod_hours: 7.75}", costOf([2]string{fargateVCPU, "7.75"}, [2]string{fargateGB, "23.25"})},
+		"Autopilot":            {autopilot, workloadOf("Deployment", "web", "replicas: 2, "+podsOf("500m", "1Gi")), "", costOf([2]string{autopilotVCPU, hours("1")}, [2]string{autopilotGiB, hours("2")}, [2]string{autopilotDisk, hours("2")})},
+		"Autopilot, each node": {autopilot, logs, "DaemonSet logs: {nodes: 3}", costOf([2]string{autopilotVCPU, hours("0.15")}, [2]string{autopilotGiB, hours("0.29296875")}, [2]string{autopilotDisk, hours("0.29296875")})},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var file *usage.File
+			if c.usage != "" {
+				var err error
+				if file, err = usage.Parse([]byte("version: 1\nresources:\n  " + c.usage + "\n")); err != nil {
+					t.Fatal(err)
+				}
+			}
+			r := clustered(t, f, c.cluster, "", c.text, file)
+			if _, after := r.Totals(); after.String() != c.want {
+				t.Errorf("the pods cost USD %s, want %s", after, c.want)
+			}
+		})
+	}
+	for text, key := range map[string]string{nightly: "pod_hours", logs: "nodes"} {
+		r := clustered(t, f, autopilot, "", text, nil)
+		if _, after := r.Totals(); after.Sign() != 0 || len(r.Resources) != 1 || !slices.ContainsFunc(r.Resources[0].LeftOut, func(l LeftOut) bool { return strings.Contains(l.Reason, key) }) {
+			t.Errorf("without %s the pods cost USD %s and leave out %+v", key, after, r.Resources)
+		}
+	}
+}
+
+func hours(each string) string {
+	return decimal.MustParse(each).Mul(decimal.FromInt(monthHours)).String()
+}
+
+// TestAChangeToManifestsAndItsReverseSwapTheirSides prices the chart of the
+// manifests' own tests in each cloud. A volume stays when its pod goes, unless
+// the StatefulSet says otherwise, as this one does.
+func TestAChangeToManifestsAndItsReverseSwapTheirSides(t *testing.T) {
+	f := newFixture(t)
+	chart := func(name string) string {
+		data, err := os.ReadFile(filepath.Join("..", "manifests", "testdata", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.Replace(string(data), "volumeClaimTemplates:", "persistentVolumeClaimRetentionPolicy: {whenScaled: Delete, whenDeleted: Delete}\n  volumeClaimTemplates:", 1)
+	}
+	for _, c := range []manifests.Cluster{
+		{Region: "eu-central-1", ByRequests: true},
+		{Region: "europe-west3", ByRequests: true, Classes: map[string]string{"gp3": "pd-balanced"}},
+		{Region: "westeurope", Classes: map[string]string{"gp3": "Premium_LRS"}},
+	} {
+		before, after := clustered(t, f, c, chart("before.yaml"), chart("after.yaml"), nil).Totals()
+		less, more := clustered(t, f, c, chart("after.yaml"), chart("before.yaml"), nil).Totals()
+		if before.Cmp(more) != 0 || after.Cmp(less) != 0 || after.Cmp(before) <= 0 {
+			t.Errorf("%s: the change goes from USD %s to %s, and its reverse from %s to %s", c.Region, before, after, less, more)
+		}
+	}
+	// The same manifests again change nothing.
+	r := clustered(t, f, manifests.Cluster{Region: "eu-central-1", ByRequests: true}, chart("after.yaml"), chart("after.yaml"), nil)
+	if before, after := r.Totals(); before.Cmp(after) != 0 || after.Sign() <= 0 {
+		t.Errorf("no change goes from USD %s to %s", before, after)
+	}
+}

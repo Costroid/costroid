@@ -30,6 +30,7 @@ type Set struct {
 	// custom are the objects of other kinds that hold containers or requests,
 	// each with its spec as text, to tell whether the change moves it.
 	custom map[focusfile.WorkloadName]string
+	billed billed
 }
 
 // workload is one that makes pods.
@@ -57,6 +58,9 @@ type object struct {
 	} `yaml:"metadata"`
 	Spec  yaml.Node   `yaml:"spec"`
 	Items []yaml.Node `yaml:"items"`
+	// Provisioner and Parameters are those of a StorageClass.
+	Provisioner yaml.Node `yaml:"provisioner"`
+	Parameters  yaml.Node `yaml:"parameters"`
 }
 
 func (o object) named() focusfile.WorkloadName {
@@ -117,6 +121,7 @@ func Read(data []byte) (*Set, error) {
 	r := reading{stated: map[focusfile.WorkloadName]bool{}, set: &Set{
 		workloads: map[focusfile.WorkloadName]workload{}, volumes: map[focusfile.WorkloadName]int64{},
 		balancer: map[focusfile.WorkloadName]bool{}, custom: map[focusfile.WorkloadName]string{},
+		billed: billed{services: map[focusfile.WorkloadName]service{}, classes: map[string]storageClass{}, pods: map[focusfile.WorkloadName]podSpec{}},
 	}}
 	decoder := yaml.NewDecoder(bytes.NewReader(data))
 	for {
@@ -166,7 +171,11 @@ func (r *reading) add(node *yaml.Node) error {
 	if strings.Contains(o.Metadata.Annotations[helmHook], "test") {
 		return nil // it runs only when someone asks for a chart's tests
 	}
-	if err := r.read(o); err != nil {
+	err := r.read(o)
+	if err == nil {
+		err = r.set.billed.bills(o)
+	}
+	if err != nil {
 		return fmt.Errorf("%s: %w", o.label(), err)
 	}
 	return nil
@@ -340,6 +349,7 @@ func (r *reading) workload(o object, spec podSpec, runs string, replicas *count,
 		r.stated[of] = true
 	}
 	r.set.workloads[of] = workload{runs: runs, pods: focusfile.Pods{Least: pods, Most: pods, Each: each}, notes: notes, claim: claim}
+	r.set.billed.pods[of] = spec
 	return nil
 }
 

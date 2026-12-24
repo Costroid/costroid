@@ -1,0 +1,16 @@
+{
+  "provider": "registry.terraform.io/hashicorp/aws",
+  "version": "1.0.0",
+  "types": {
+    "kubernetes_fargate_pod": {
+      "schema_version": 0,
+      "paths": {
+        "memory_mib": "number",
+        "pods": "number",
+        "runs": "string",
+        "scales": "bool",
+        "vcpu_millis": "number"
+      }
+    }
+  }
+}

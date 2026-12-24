@@ -578,6 +578,19 @@ func (r *Resource) note(notes []plan.Part) {
 	}
 }
 
+// assume says of the parts priced after the change what their attributes take
+// for granted.
+func (r *Resource) assume(clauses []string) {
+	for n := range r.After {
+		if len(clauses) == 0 {
+			return
+		}
+		part := &r.After[n]
+		part.Quality = max(part.Quality, mapping.DefaultedAttribute)
+		part.Reasons = slices.Concat(part.Reasons, clauses)
+	}
+}
+
 func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 	out, err := r.sides(o, resource)
 	if err == nil && !slices.Contains(local, resource.Provider) {
@@ -600,7 +613,7 @@ func (o Options) words(resource plan.Resource) func(string) string {
 		switch {
 		case o.Plan.Preview != nil:
 			sentence = updated.Replace(sentence)
-		case o.Plan.WhatIf != nil || resource.CloudFormation != nil:
+		case o.Plan.WhatIf != nil || resource.CloudFormation != nil || resource.Kubernetes != nil:
 			sentence = deployed.Replace(sentence)
 		}
 		return sentence
@@ -851,6 +864,9 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 		out.readBody(of)
 	}
 	out.note(resource.Notes)
+	if of := resource.Kubernetes; of != nil {
+		out.assume(of.Assumed)
+	}
 	// A resource whose cost another resource prices, as a node template
 	// whose nodes its node group prices, is not unsupported though it has
 	// no row of its own.
@@ -1272,6 +1288,13 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 	unitPrice, err := decimal.Parse(row.UnitPrice)
 	if err != nil {
 		return leave(fmt.Sprintf("price %s: %v", row.SkuPriceId, err))
+	}
+	if part.ThousandthBelow != nil && unitPrice.Cmp(*part.ThousandthBelow) < 0 {
+		thousand := decimal.FromInt(1000)
+		if part.NotSet != "" {
+			unitPrice = unitPrice.Mul(thousand)
+		}
+		part.Quantity = part.Quantity.Mul(thousand)
 	}
 	if part.Withheld != "" {
 		_, left := leave(fmt.Sprintf("%s; the price is %s %s per unit %s", part.Withheld, currency, unitPrice, row.PricingUnit))

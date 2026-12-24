@@ -294,6 +294,7 @@ func FuzzParsePlan(f *testing.F) {
 	for _, name := range []string{"istanbul", "instances", "minimal", "typical", "unknowns", "update", "volumes", "pulumi-shop", "pulumi-stacks", "pulumi-aws-native", "pulumi-written"} {
 		f.Add(golden(f, name))
 	}
+	f.Add([]byte(`{"costroid_manifests": 1, "before": [{"address": "Pod a", "kind": "Pod", "untold": "it runs on Spot"}], "after": [{"address": "Service web", "kind": "Service", "type": "aws_elb", "provider": "hashicorp/aws", "region": "eu-central-1", "values": {"internal": false}}]}`))
 	f.Fuzz(func(t *testing.T, data []byte) {
 		p, err := Parse(data)
 		if err != nil {

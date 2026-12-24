@@ -1,0 +1,76 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: kubernetes_fargate_pod
+provider_version: 1.0.0
+schema_version: 0
+# No provider of Terraform has this type. The attributes are those that package
+# manifests gives the pods of a workload: the size that Fargate rounds one up
+# to, and how many run.
+sources:
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEKS/20261215231041/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the usage types of the vCPU and memory hours of pods on Fargate, which EKS runs on Linux and x86 alone
+    sha256: b6281952b74242b2afac2228c1eb12093e60662aacde7ff338f1273a895d8203
+  - url: https://docs.aws.amazon.com/eks/latest/userguide/fargate-pod-configuration.html
+    retrieved: 2026-12-24
+    for: the memory that Fargate adds to each pod, and the sizes it rounds a pod up to
+    quote: "Fargate rounds up to the following compute configuration that most closely matches the sum of vCPU and memory requests"
+  - url: https://docs.aws.amazon.com/eks/latest/userguide/fargate.html
+    retrieved: 2026-12-21
+    for: a pod on Fargate is always in the region's own zones, so its price is the region's
+    quote: "You can't deploy Fargate Pods to AWS Outposts, AWS Wavelength, or AWS Local Zones."
+usage:
+  pods:
+    kind: number
+    unit: pods
+    description: The pods an autoscaled workload runs on average in a month, a whole number. Without it the estimate counts the least that the autoscaler keeps.
+  pod_hours:
+    kind: number
+    unit: hours
+    description: The hours the pods of a Job or a CronJob run in a month, those of all its pods added up. A CronJob whose one pod runs 15 minutes a day uses 7.75 in a month of 31 days.
+let:
+  runs: 'attr("runs")'
+  pods: 'attr("scales") ? usage("pods", attr("pods"), "the least that the autoscaler keeps") : attr("pods")'
+location: region()
+by_use: 'runs == "at_times"'
+components:
+  - name: pod vcpu
+    service: AmazonEKS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'runs != "at_times"'
+    where_ends:
+      usageType: '"Fargate-vCPU-Hours:perCPU"'
+    quantity: 'attr("vcpu_millis") * pods * month_hours()'
+    times: "0.001"
+  - name: job vcpu
+    service: AmazonEKS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'runs == "at_times"'
+    where_ends:
+      usageType: '"Fargate-vCPU-Hours:perCPU"'
+    quantity: 'attr("vcpu_millis") * usage("pod_hours")'
+    times: "0.001"
+  - name: pod memory
+    service: AmazonEKS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'runs != "at_times"'
+    where_ends:
+      usageType: '"Fargate-GB-Hours"'
+    quantity: 'attr("memory_mib") * pods * month_hours()'
+    per: "1024"
+  - name: job memory
+    service: AmazonEKS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'runs == "at_times"'
+    where_ends:
+      usageType: '"Fargate-GB-Hours"'
+    quantity: 'attr("memory_mib") * usage("pod_hours")'
+    per: "1024"

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/Costroid/costroid/internal/focusfile"
+	"github.com/Costroid/costroid/internal/infra/plan"
 )
 
 func read(t *testing.T, text string) *Set {
@@ -257,7 +258,7 @@ func TestAListAndTheDocumentsBetweenAreRead(t *testing.T) {
 	{"apiVersion": "v1", "kind": "Service", "metadata": {"name": "s"}, "spec": {"type": "LoadBalancer"}}]}` + "\n---\n"
 	d := Compare("", read(t, ""), read(t, text))
 	lines := d.Lines(func(name string) string { return name })
-	if want := []string{"The change also asks for 10 GiB more of volumes and 1 load balancer more. Costroid does not price these yet."}; !slices.Equal(lines, want) {
+	if want := []string{"The change also asks for 10 GiB more of volumes and 1 load balancer more. For their price, state the cluster's region under kubernetes in costroid.yml."}; !slices.Equal(lines, want) {
 		t.Errorf("the lines are %q, want %q", lines, want)
 	}
 	for _, text := range []string{"a: 1", "- 1", "kind: Pod", "apiVersion: v1\nkind: Pod\nmetadata: {name: a}\nspec: {containers: 3}"} {
@@ -315,10 +316,24 @@ func FuzzRead(f *testing.F) {
 		f.Add(data)
 	}
 	f.Add([]byte(deployment("", "1e18")))
+	f.Add([]byte("apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: {name: a}\nspec: {resources: {requests: {storage: 1Gi}}}\n---\napiVersion: v1\nkind: Service\nmetadata: {name: a}\nspec: {type: LoadBalancer, ipFamilyPolicy: RequireDualStack}\n"))
 	f.Fuzz(func(t *testing.T, data []byte) {
 		set, err := Read(data)
 		if err != nil {
 			return
+		}
+		for _, c := range []Cluster{{Region: inFrankfurt, ByRequests: true}, {Region: inGoogles, ByRequests: true}, {Region: inAzures}} {
+			billed, err := Billed(c, set, &Set{})
+			if err != nil {
+				continue // more than one deployment has
+			}
+			text, err := billed.Marshal()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := plan.Parse(text); err != nil {
+				t.Errorf("%s: the plan of what was read is refused: %v\n%s", c.Region, err, text)
+			}
 		}
 		for _, d := range []focusfile.Deployment{Compare("", nil, set), Compare("", set, &Set{})} {
 			note, err := json.Marshal(focusfile.ForDeployments(focusfile.DefaultSource, []focusfile.Deployment{d}))

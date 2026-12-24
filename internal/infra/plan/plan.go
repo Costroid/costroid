@@ -150,6 +150,8 @@ type Resource struct {
 	// Pulumi is set for a resource of a preview. One whose provider calls the
 	// cloud itself has Azure or CloudFormation set too.
 	Pulumi *Pulumi
+	// Kubernetes is set for a resource that a cluster makes from a manifest.
+	Kubernetes *Kubernetes
 
 	// Notes are facts about the change that no attribute states.
 	Notes []Part
@@ -183,6 +185,8 @@ func (r Resource) Body() *Body {
 		return &r.Azure.Body
 	case r.Pulumi != nil:
 		return &r.Pulumi.Body
+	case r.Kubernetes != nil:
+		return &r.Kubernetes.Body
 	}
 	return nil
 }
@@ -198,6 +202,8 @@ func (r Resource) WrittenAs() string {
 		return r.CloudFormation.Type
 	case r.Azure != nil:
 		return r.Azure.Type
+	case r.Kubernetes != nil:
+		return r.Kubernetes.Kind
 	}
 	return ""
 }
@@ -347,6 +353,9 @@ func Parse(data []byte) (*Plan, error) { return ParseBeside(data, "") }
 func ParseBeside(data []byte, directory string) (*Plan, error) {
 	if len(data) > MaxBytes {
 		return nil, fmt.Errorf("the plan is over %d bytes", MaxBytes)
+	}
+	if ofManifests(data) {
+		return parseManifests(data)
 	}
 	if ofCloudFormation(data) {
 		return parseChangeSets(data)

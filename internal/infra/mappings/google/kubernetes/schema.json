@@ -1,0 +1,17 @@
+{
+  "provider": "registry.terraform.io/hashicorp/google",
+  "version": "1.0.0",
+  "types": {
+    "kubernetes_autopilot_pod": {
+      "schema_version": 0,
+      "paths": {
+        "memory_mib": "number",
+        "pods": "number",
+        "runs": "string",
+        "scales": "bool",
+        "storage_mib": "number",
+        "vcpu_millis": "number"
+      }
+    }
+  }
+}

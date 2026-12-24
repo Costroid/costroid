@@ -208,6 +208,9 @@ func TestTheGuideCountsNoMoreTypesThanThereAre(t *testing.T) {
 	}
 	priced, others := 0, 0
 	for key, m := range set.byType {
+		if strings.Contains(m.file, "/"+KubernetesTypes+"/") {
+			continue // no type of the provider's
+		}
 		set.usage(m)
 		if strings.HasPrefix(key, "hashicorp/aws ") && len(m.Components) > 0 {
 			priced++

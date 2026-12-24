@@ -1,0 +1,114 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: kubernetes_autopilot_pod
+provider_version: 1.0.0
+schema_version: 0
+# No provider of Terraform has this type. The attributes are those that package
+# manifests gives the pods of a workload: what GKE bills for one once it has
+# filled in and raised its requests, and how many run.
+sources:
+  - url: https://cloud.google.com/kubernetes-engine/pricing
+    retrieved: 2026-12-24
+    for: a general-purpose pod of Autopilot is billed for what it requests, and a request below the least or out of the ratio is raised
+    quote: "Autopilot increases values that don't meet the required minimums or CPU-to-memory ratios."
+  - url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/autopilot-resource-requests
+    retrieved: 2026-12-24
+    for: the least and the most a general-purpose pod requests, the ratio of its memory to its vCPUs, and what a container that states nothing is given
+    quote: "Autopilot doesn't enforce default requests for GPU Pods and Pods that use the `Performance` ComputeClass."
+  - url: https://cloud.google.com/kubernetes-engine/pricing
+    retrieved: 2026-12-24
+    for: a pod is billed for its CPU, its memory and its ephemeral storage
+    quote: "you are charged in one-second increments for the CPU, memory, and ephemeral storage resources that your running Pods request"
+  - url: https://cloud.google.com/skus/sku-groups/gke-autopilot-pods
+    retrieved: 2026-12-24
+    for: the SKUs of the memory and CPU of Autopilot pods
+    quote: 'Kubernetes Engine "Autopilot Pod Memory Requests (europe-west3)", "Autopilot Pod mCPU Requests (europe-west3)"'
+usage:
+  pods:
+    kind: number
+    unit: pods
+    description: The pods an autoscaled workload runs on average in a month, a whole number. Without it the estimate counts the least that the autoscaler keeps.
+  nodes:
+    kind: number
+    unit: nodes
+    description: The nodes a DaemonSet runs a pod on, on average in a month, a whole number.
+  pod_hours:
+    kind: number
+    unit: hours
+    description: The hours the pods of a Job or a CronJob run in a month, those of all its pods added up. A CronJob whose one pod runs 15 minutes a day uses 7.75 in a month of 31 days.
+let:
+  runs: 'attr("runs")'
+  pods: 'runs == "each_node" ? usage("nodes") : attr("scales") ? usage("pods", attr("pods"), "the least that the autoscaler keeps") : attr("pods")'
+location: region()
+by_use: 'runs != "always"'
+components:
+  # The SKU's name says the thousandth of a vCPU and the price page a vCPU. A
+  # vCPU costs some cents an hour, so the price itself tells which it is for.
+  - name: pod vcpu
+    service: Kubernetes Engine
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'runs != "at_times"'
+    where_starts:
+      description: '"Autopilot Pod mCPU Requests ("'
+    unsold: '"Autopilot pods at this price"'
+    quantity: 'attr("vcpu_millis") * pods * month_hours()'
+    times: "0.001"
+    thousandth_below: "0.005"
+  - name: job vcpu
+    service: Kubernetes Engine
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'runs == "at_times"'
+    where_starts:
+      description: '"Autopilot Pod mCPU Requests ("'
+    unsold: '"Autopilot pods at this price"'
+    quantity: 'attr("vcpu_millis") * usage("pod_hours")'
+    times: "0.001"
+    thousandth_below: "0.005"
+  - name: pod memory
+    service: Kubernetes Engine
+    class: ondemand
+    category: Compute
+    unit: GiB-Hours
+    when: 'runs != "at_times"'
+    where_starts:
+      description: '"Autopilot Pod Memory Requests ("'
+    unsold: '"Autopilot pods at this price"'
+    quantity: 'attr("memory_mib") * pods * month_hours()'
+    per: "1024"
+  - name: job memory
+    service: Kubernetes Engine
+    class: ondemand
+    category: Compute
+    unit: GiB-Hours
+    when: 'runs == "at_times"'
+    where_starts:
+      description: '"Autopilot Pod Memory Requests ("'
+    unsold: '"Autopilot pods at this price"'
+    quantity: 'attr("memory_mib") * usage("pod_hours")'
+    per: "1024"
+  - name: pod storage
+    service: Kubernetes Engine
+    class: ondemand
+    category: Storage
+    unit: GiB-Hours
+    when: 'runs != "at_times"'
+    where_starts:
+      description: '"Autopilot Pod Ephemeral Storage Requests ("'
+    unsold: '"ephemeral storage of Autopilot pods at this price"'
+    quantity: 'attr("storage_mib") * pods * month_hours()'
+    per: "1024"
+  - name: job storage
+    service: Kubernetes Engine
+    class: ondemand
+    category: Storage
+    unit: GiB-Hours
+    when: 'runs == "at_times"'
+    where_starts:
+      description: '"Autopilot Pod Ephemeral Storage Requests ("'
+    unsold: '"ephemeral storage of Autopilot pods at this price"'
+    quantity: 'attr("storage_mib") * usage("pod_hours")'
+    per: "1024"

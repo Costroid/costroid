@@ -66,6 +66,8 @@ type podSpec struct {
 	InitContainers []container         `yaml:"initContainers"`
 	Resources      resources           `yaml:"resources"`
 	Overhead       map[string]quantity `yaml:"overhead"`
+	NodeSelector   map[string]string   `yaml:"nodeSelector"`
+	Affinity       yaml.Node           `yaml:"affinity"`
 }
 
 type podTemplate struct {

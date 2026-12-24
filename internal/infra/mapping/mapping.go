@@ -456,6 +456,12 @@ type Component struct {
 	// provider bills by the second into the hours a price states. The
 	// quantity keeps its fraction: a CEL division drops it.
 	Per string `yaml:"per"`
+	// ThousandthBelow, a decimal, tells a price for a thousandth of the unit
+	// from one for the unit: Google's price list names the price of an
+	// Autopilot pod's CPU by the thousandth of a vCPU, and its price page
+	// states it by the vCPU. The two are a thousand times apart, so a price
+	// under this one is for the thousandth.
+	ThousandthBelow string `yaml:"thousandth_below"`
 	// TierMinimum, a decimal, picks the price whose quantity tier starts
 	// there, when the price list states the part in tiers: Azure states a
 	// Premium SSD v2 disk's IOPS free from 0 and priced from 3,000, and the
@@ -496,8 +502,8 @@ type Component struct {
 	whereEnding, whereNotEnding      map[string]cel.Program
 	vmSystem                         cel.Program
 	// factors are the usage keys the quantity only multiplies by.
-	factors    map[string]bool
-	times, per *decimal.Decimal
+	factors                map[string]bool
+	times, per, thousandth *decimal.Decimal
 	// starts is TierMinimum, where the component's own tier starts.
 	starts decimal.Decimal
 }
@@ -532,6 +538,10 @@ func (s *Set) Lookup(provider, resourceType string) (*Mapping, bool) {
 
 // betaProvider is Google's beta provider.
 const betaProvider = "hashicorp/google-beta"
+
+// KubernetesTypes is the directory, in a provider's, of what it bills for the
+// pods of a cluster by themselves. No provider of Terraform has a type for them.
+const KubernetesTypes = "kubernetes"
 
 // SharedTables is the file of a provider's directory whose tables every
 // mapping of the provider reads, as Google's machine types, which a VM, a
@@ -659,6 +669,9 @@ func Load(files fs.FS, types []string) (*Set, error) {
 			if err := set.checkAvoidable(rule, provider, schema); err != nil {
 				return nil, fmt.Errorf("%s: rule %s %w", AvoidableRules, rule.Name, err)
 			}
+		}
+		if _, err := set.readMappings(files, directory{path: path.Join(dir.Name(), KubernetesTypes), names: "*.yaml", provider: provider}, types); err != nil {
+			return nil, err
 		}
 		// Azure's own types read the tables of azurerm's, and a plan's
 		// resource of one is read as a resource of azurerm.
@@ -1012,6 +1025,13 @@ func parse(files fs.FS, file string, schema schemaFile, common map[string]Table,
 				return nil, fail("%s: %q is not a decimal above 0", what("per"), c.Per)
 			}
 			c.per = &per
+		}
+		if c.ThousandthBelow != "" {
+			below, err := decimal.Parse(c.ThousandthBelow)
+			if err != nil || below.Sign() <= 0 {
+				return nil, fail("%s: %q is not a decimal above 0", what("thousandth_below"), c.ThousandthBelow)
+			}
+			c.thousandth = &below
 		}
 		if c.TierMinimum != "" {
 			if _, err := decimal.Parse(c.TierMinimum); err != nil {
@@ -2647,6 +2667,9 @@ type Part struct {
 	// Divided says the quantity is a quotient, rounded, which may be rounded
 	// further so that its cost holds no more digits than a row does.
 	Divided bool
+	// ThousandthBelow is the component's: a price under it is for a thousandth
+	// of the unit. Nil asks nothing.
+	ThousandthBelow *decimal.Decimal
 	// TierMinimum, when set, is where the quantity tier of the part's price
 	// starts.
 	TierMinimum string
@@ -3982,7 +4005,7 @@ func (e *evaluation) unpicked(part *Part) {
 
 // part is the component's part before its programs ran.
 func (c Component) part() Part {
-	return Part{Component: c.Name, Service: c.Service, Class: c.Class, Category: c.Category, Unit: c.Unit, TierMinimum: c.TierMinimum, Where: map[string]string{}, WhereEnds: map[string]string{}, WhereStarts: map[string]string{}, WhereEnding: map[string]string{}, WhereNotEnding: map[string]string{}, Withheld: c.LeftOut}
+	return Part{Component: c.Name, Service: c.Service, Class: c.Class, Category: c.Category, Unit: c.Unit, TierMinimum: c.TierMinimum, Where: map[string]string{}, WhereEnds: map[string]string{}, WhereStarts: map[string]string{}, WhereEnding: map[string]string{}, WhereNotEnding: map[string]string{}, Withheld: c.LeftOut, ThousandthBelow: c.thousandth}
 }
 
 // price prices one component of a resource, for the block at the

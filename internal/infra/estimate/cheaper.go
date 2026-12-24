@@ -264,7 +264,8 @@ func without(components []string, planned, changed Resource) (Resource, Resource
 // asks says that an offer or a charge is looked for on the resource: on one the
 // plan changes, and on each of a plan read from states, which changes none.
 func (o Options) asks(resource plan.Resource) bool {
-	return o.Plan.Standing != nil || changes(resource)
+	// The settings of a rule are Terraform's, and a manifest has others.
+	return resource.Kubernetes == nil && (o.Plan.Standing != nil || changes(resource))
 }
 
 // running says the resource runs before the change, which does not replace it.

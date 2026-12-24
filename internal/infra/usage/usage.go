@@ -74,7 +74,8 @@ type Of struct {
 	// Written is the type of a resource whose Type is Terraform's and that
 	// something else writes: Azure's own tools or the azapi provider, as
 	// Microsoft.Web/serverfarms, CloudFormation, as AWS::EC2::NatGateway, or
-	// Pulumi, as aws:ec2:NatGateway. Empty for any other.
+	// Pulumi, as aws:ec2:NatGateway. For what a cluster makes it is the kind of
+	// the object, as Deployment. Empty for any other.
 	Written string
 }
 
@@ -110,6 +111,9 @@ func (e entry) names(of Of) int {
 var (
 	typeName = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 	valueKey = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
+	// clusterObject is a kind of Kubernetes', or an object by its kind and its
+	// name, as CronJob or Deployment shop.
+	clusterObject = regexp.MustCompile(`^[A-Z][A-Za-z0-9]*( [^ ]+)*$`)
 )
 
 type document struct {
@@ -155,7 +159,7 @@ func Parse(data []byte) (*File, error) {
 				parts[n] = regexp.QuoteMeta(parts[n])
 			}
 			e.pattern = regexp.MustCompile("^" + strings.Join(parts, ".*") + "$")
-		case !typeName.MatchString(key) && !strings.ContainsAny(key, "./:"):
+		case !typeName.MatchString(key) && !clusterObject.MatchString(key) && !strings.ContainsAny(key, "./:"):
 			return nil, fmt.Errorf("the usage file's key %q is not a resource address, an address with *, or a resource type", key)
 		}
 		for name, node := range values {
