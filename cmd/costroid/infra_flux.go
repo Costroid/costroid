@@ -10,7 +10,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strings"
 
 	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/infra/flux"
@@ -67,9 +66,6 @@ func repositoryOf(directory string) string {
 	return directory
 }
 
-// maxSaid bounds what an error repeats of a program that renders.
-const maxSaid = 1000
-
 // runRenderer runs helm or kubectl. What it prints are manifests, which can hold
 // Secrets, so an error repeats only what it says on stderr.
 func runRenderer(ctx context.Context, directory, program string, args ...string) ([]byte, error) {
@@ -81,11 +77,7 @@ func runRenderer(ctx context.Context, directory, program string, args ...string)
 		return nil, fmt.Errorf("%s is not installed here", program)
 	}
 	if err != nil {
-		reason := strings.TrimSpace(strings.ToValidUTF8(said.String(), ""))
-		if len(reason) > maxSaid {
-			reason = strings.ToValidUTF8(reason[:maxSaid], "") + "..."
-		}
-		return nil, fmt.Errorf("%s %s failed: %s", program, args[0], strings.ReplaceAll(reason, "\n", "\n  "))
+		return nil, fmt.Errorf("%s %s failed: %s", program, args[0], cli.Reason(said.String()))
 	}
 	return printed.Bytes(), nil
 }

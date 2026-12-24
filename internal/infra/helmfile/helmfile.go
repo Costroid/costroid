@@ -23,6 +23,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/infra/manifests"
 )
 
@@ -256,12 +257,10 @@ func variablesRead(root string) ([]string, error) {
 	return names, err
 }
 
-// maxSaid bounds what an error repeats of a program.
-const maxSaid = 1000
-
 // failure is why helmfile did not print the manifests. Its own report lists the
 // arguments of helm, which can hold a value, so what the stand-in kept of helm's
-// message comes first.
+// message comes first. What another program printed, such as kustomize, stands
+// under OUTPUT.
 func (r *reader) failure(said string) error {
 	records, err := r.records()
 	if err != nil {
@@ -273,23 +272,19 @@ func (r *reader) failure(said string) error {
 		}
 	}
 	var kept []string
+	output := false
 	for line := range strings.Lines(said) {
-		if line = strings.TrimSpace(line); strings.HasPrefix(line, "in ./") || strings.HasPrefix(line, "err: ") || r.docker && strings.HasPrefix(line, "docker: ") {
+		line = strings.TrimSpace(line)
+		if section := strings.TrimSuffix(line, ":"); section != line && section == strings.ToUpper(section) {
+			output = section == "OUTPUT"
+		} else if output || strings.HasPrefix(line, "in ./") || strings.HasPrefix(line, "err: ") || r.docker && strings.HasPrefix(line, "docker: ") {
 			kept = append(kept, line)
 		}
 	}
 	if len(kept) == 0 {
-		return errors.New("helmfile failed: " + bounded(said))
+		return errors.New("helmfile failed: " + cli.Reason(said))
 	}
-	return errors.New("helmfile failed: " + bounded(strings.Join(kept, "\n")))
-}
-
-func bounded(said string) string {
-	said = strings.TrimSpace(strings.ToValidUTF8(said, ""))
-	if len(said) > maxSaid {
-		said = strings.ToValidUTF8(said[:maxSaid], "") + "..."
-	}
-	return strings.ReplaceAll(said, "\n", "\n  ")
+	return errors.New("helmfile failed: " + cli.Reason(strings.Join(kept, "\n")))
 }
 
 // release is one of the helmfile.
@@ -303,9 +298,9 @@ type release struct {
 
 func (r release) path() string {
 	if r.Namespace == "" {
-		return r.Name
+		return cli.OneLine(r.Name)
 	}
-	return r.Namespace + "/" + r.Name
+	return cli.OneLine(r.Namespace + "/" + r.Name)
 }
 
 // marker is the object that stands for the release. The comparison names one that
@@ -327,7 +322,7 @@ func (r *reader) told(records []record) []release {
 	say := func(line string) {
 		if !noted[line] {
 			noted[line] = true
-			r.Note(line)
+			r.Note(cli.OneLine(line))
 		}
 	}
 	for _, of := range records {

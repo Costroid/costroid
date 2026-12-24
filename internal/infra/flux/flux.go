@@ -15,11 +15,12 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"unicode"
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/focusfile"
+	"github.com/Costroid/costroid/internal/infra/manifests"
 )
 
 // Options say what to print.
@@ -74,7 +75,7 @@ func (k key) String() string {
 	if k.namespace != "" {
 		name = k.namespace + "/" + name
 	}
-	return onOneLine(k.kind + " " + name)
+	return cli.OneLine(k.kind + " " + name)
 }
 
 // object is one manifest, as text and as the parts that every manifest has.
@@ -114,7 +115,9 @@ func (o object) into(fields any) error {
 // separator is the line between two documents.
 var separator = regexp.MustCompile(`(?m)^---[ \t]*(?:#.*)?\r?$`)
 
-// objects reads the documents that kubectl or helm printed.
+// objects reads the documents that kubectl or helm printed. The annotation
+// manifests.NotReadAnnotation is Costroid's own word, so one that the repository
+// wrote is emptied.
 func objects(printed []byte) ([]object, error) {
 	var all []object
 	for _, text := range separator.Split(string(printed), -1) {
@@ -124,6 +127,11 @@ func objects(printed []byte) ([]object, error) {
 		}
 		if of.Kind != "" {
 			of.text = strings.Trim(text, "\r\n") + "\n"
+			if of.Metadata.Annotations[manifests.NotReadAnnotation] != "" {
+				if err := of.annotate(manifests.NotReadAnnotation, ""); err != nil {
+					return nil, err
+				}
+			}
 			all = append(all, of)
 		}
 	}
@@ -152,7 +160,7 @@ type reader struct {
 }
 
 // maxBuilt ends the reading of Kustomizations that make one another without end,
-// each with another name.
+// each with another name. The error states the number.
 const maxBuilt = 2000
 
 // Print writes the manifests that Flux deploys from the directory. It leaves out
@@ -182,7 +190,7 @@ func Print(ctx context.Context, options Options, out io.Writer) error {
 	}
 	for built := 0; len(r.kustomizations)+len(r.releases) > 0; built++ {
 		if built == maxBuilt {
-			return fmt.Errorf("%s holds more than %d Kustomizations", r.Cluster, maxBuilt)
+			return errors.New(r.Cluster + " holds more than 2000 Kustomizations")
 		}
 		if len(r.kustomizations) > 0 {
 			err = r.kustomize(ctx, r.next())
@@ -319,8 +327,13 @@ func (o *object) move(namespace string) error {
 func (o *object) annotate(name, value string) error {
 	return o.edit(func(of *yaml.Node) {
 		for _, part := range []string{"metadata", "annotations"} {
-			if held := fieldOf(of, part); held == nil || held.Kind != yaml.MappingNode {
+			held := fieldOf(of, part)
+			switch {
+			case held == nil || held.Kind == yaml.ScalarNode:
 				state(of, part, &yaml.Node{Kind: yaml.MappingNode})
+			case held.Kind == yaml.AliasNode:
+				// The fields it stands for stay, and its anchor keeps its own.
+				state(of, part, &yaml.Node{Kind: yaml.MappingNode, Content: slices.Clone(held.Alias.Content)})
 			}
 			of = fieldOf(of, part)
 		}
@@ -372,21 +385,9 @@ func (r *reader) skipped(of object) bool {
 	return slices.Contains(r.Skip, of.Metadata.Name) || slices.Contains(r.Skip, of.Metadata.Namespace+"/"+of.Metadata.Name)
 }
 
-// onOneLine takes what ends a line or steers a terminal out of a text of the
-// repository. A line of its own could hold a command to the host that runs the
-// job.
-func onOneLine(text string) string {
-	return strings.Map(func(char rune) rune {
-		if unicode.IsControl(char) || char == '\u2028' || char == '\u2029' {
-			return '?'
-		}
-		return char
-	}, text)
-}
-
 // say notes a line once.
 func (r *reader) say(format string, args ...any) {
-	line := onOneLine(fmt.Sprintf(format, args...))
+	line := cli.OneLine(fmt.Sprintf(format, args...))
 	if !r.noted[line] {
 		r.noted[line] = true
 		r.Note(line)

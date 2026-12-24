@@ -294,6 +294,30 @@ func TestWhatHelmfileCannotRender(t *testing.T) {
 	}
 }
 
+// TestWhatHelmfileRepeats holds what an error and a note repeat of helmfile: the
+// message of a program that it runs, no argument of that program, and no line
+// that a job's host would take for a command.
+func TestWhatHelmfileRepeats(t *testing.T) {
+	bin := t.TempDir()
+	write(t, filepath.Join(bin, "helm"), "#!/bin/sh\nprintf 'Error: x\\n::warning::from helm\\n' >&2; exit 1\n")
+	t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
+	for want, script := range map[string]string{
+		"helmfile failed: in ./helmfile.yaml: [exit status 1\n  | Error: no resource matches the patch\n  | ::warning::from kustomize]": `printf 'in ./helmfile.yaml: [exit status 1\nCOMMAND:\n  kustomize build --token kept-out\nOUTPUT:\n  Error: no resource matches the patch\n  ::warning::from kustomize]\n' >&2; exit 1`,
+		"release web/a?::warning::b could not be rendered: Error: x\n  | ::warning::from helm":                                          "helm template 'a\n::warning::b' shop --namespace web",
+	} {
+		write(t, filepath.Join(bin, "helmfile"), "#!/bin/sh\n"+script+"\n")
+		if _, _, err := printed(t, theRepository(t, nil), ""); err == nil || err.Error() != want {
+			t.Errorf("it says\n%v\nwant\n%s", err, want)
+		}
+	}
+	write(t, filepath.Join(bin, "helm"), "#!/bin/sh\n")
+	write(t, filepath.Join(bin, "helmfile"), "#!/bin/sh\nhelm template 'a\n::warning::b' shop --namespace web --set a=ref+vault://a#/b\n")
+	_, notes, err := printed(t, theRepository(t, nil), "")
+	if want := "release web/a?::warning::b takes a value from vault, which is not read: it is rendered without it"; err != nil || !slices.Equal(notes, []string{want}) {
+		t.Errorf("it notes %q and %v, want %s", notes, err, want)
+	}
+}
+
 // TestAChartThatCannotBeFetched names the chart and what helm says, which
 // helmfile's own message leaves out.
 func TestAChartThatCannotBeFetched(t *testing.T) {

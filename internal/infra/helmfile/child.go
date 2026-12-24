@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/infra/flux"
 	"github.com/Costroid/costroid/internal/infra/manifests"
@@ -159,7 +160,7 @@ func fetch(directory, what string, args []string, stdout, stderr io.Writer) erro
 	if err == nil {
 		return nil
 	}
-	return errors.Join(err, record{Failed: what + " could not be fetched: " + because(err, said.String())}.keep(directory))
+	return errors.Join(err, record{Failed: cli.OneLine(what) + " could not be fetched: " + because(err, said.String())}.keep(directory))
 }
 
 // because is what helm said when it failed.
@@ -167,7 +168,7 @@ func because(err error, said string) string {
 	if errors.Is(err, exec.ErrNotFound) {
 		return "helm is not installed here"
 	}
-	return bounded(said)
+	return cli.Reason(said)
 }
 
 // decrypt prints a file that helm-secrets would decrypt as the repository holds
