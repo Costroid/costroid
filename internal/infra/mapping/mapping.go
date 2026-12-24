@@ -2514,6 +2514,10 @@ type Input struct {
 	// when the plan does not say which is meant, and it was read as the only
 	// one of its type in the resource's own module; empty when it was not.
 	ReadByModule func(path, resourceType string) string
+	// NotStated says why Referenced answers none where the resource uses a
+	// version of the one it refers to that the plan does not state; empty where
+	// that is not why.
+	NotStated func(path, resourceType string) string
 	// NamesMore says the attributes at the paths may name more resources
 	// than the plan tells, through each.value.
 	NamesMore func(paths ...string) bool
@@ -3183,9 +3187,12 @@ func (e *evaluation) attrAs(as func(any) ref.Val, args []ref.Val) ref.Val {
 }
 
 // refersTo answers which of the paths of a reference to read: the first the
-// plan resolves to a resource of the type, else the first the configuration
+// plan resolves to a resource of the type, one in an attribute the
+// configuration sets before any other, else the first the configuration
 // gives a reference, else the first in an attribute it sets, else the first
-// of them, so that a reason names the attribute that is in the way.
+// of them, so that a reason names the attribute that is in the way. A group
+// that moves from a launch template to a mixed policy states the template it
+// leaves too.
 func (e *evaluation) refersTo(paths, other string) string {
 	choices := strings.Split(paths, alternative)
 	if len(choices) == 1 {
@@ -3196,13 +3203,15 @@ func (e *evaluation) refersTo(paths, other string) string {
 			return false
 		}
 		_, ok := e.in.Referenced(path, other)
-		return ok
+		// One of a version that the plan does not state is resolved too.
+		return ok || e.in.NotStated != nil && e.in.NotStated(path, other) != ""
 	}
 	set := func(path string) bool {
 		name, _, _ := strings.Cut(path, "[")
 		return e.in.Configured != nil && e.in.Configured(name)
 	}
-	for _, chosen := range []func(string) bool{resolved, e.refers, set} {
+	both := func(path string) bool { return set(path) && resolved(path) }
+	for _, chosen := range []func(string) bool{both, resolved, e.refers, set} {
 		if n := slices.IndexFunc(choices, chosen); n >= 0 {
 			return choices[n]
 		}
@@ -3267,6 +3276,9 @@ func (e *evaluation) refAttr(function string, args ...ref.Val) ref.Val {
 	var why string
 	if object, ok := e.referenced(path, other); !ok {
 		why = fmt.Sprintf("the plan does not tell the %s that %s refers to", other, path)
+		if e.in.NotStated != nil {
+			why = cmp.Or(e.in.NotStated(path, other), why)
+		}
 	} else {
 		value, err := object.Get(attribute)
 		switch {

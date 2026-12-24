@@ -580,6 +580,9 @@ func (c composer) settings(settings map[string]azapiSetting, under string, value
 		}
 		at := strings.TrimPrefix(under+"."+setting.From, ".")
 		refs := c.names.template(c.made, given[attribute])
+		if of := member(refs, "Ref"); attribute == "version" && of != nil {
+			refs = map[string]any{"Fn::GetAtt": []any{of, "LatestVersionNumber"}}
+		}
 		switch {
 		case unknown[attribute] == true:
 			if given[attribute] != nil {
