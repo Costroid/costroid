@@ -614,12 +614,47 @@ func expression(e hclsyntax.Expression) map[string]any {
 		references = append(references, referencesOf(traversal)...)
 	}
 	if len(references) > 0 {
-		return map[string]any{"references": references}
+		written := map[string]any{"references": references}
+		if texts := literals(e); len(texts) > 0 {
+			written[Literals] = texts
+		}
+		return written
 	}
 	if value, ok := constant(e); ok {
 		return map[string]any{"constant_value": value}
 	}
 	return map[string]any{}
+}
+
+// Literals is the one key of an expression that Terraform's JSON output has no
+// part of: the texts that a list holds beside what it refers to.
+const Literals = "costroid_literals"
+
+// literals answers the texts that a list writes out, through the brackets and
+// the functions that join lists or change their kind. Terraform's JSON output
+// leaves them out where the list also refers to something.
+func literals(e hclsyntax.Expression) (texts []string) {
+	switch e := e.(type) {
+	case *hclsyntax.ParenthesesExpr:
+		return literals(e.Expression)
+	case *hclsyntax.FunctionCallExpr:
+		if slices.Contains([]string{"compact", "concat", "distinct", "flatten", "setunion", "sort", "tolist", "toset"}, e.Name) {
+			for _, argument := range e.Args {
+				texts = append(texts, literals(argument)...)
+			}
+		}
+	case *hclsyntax.TupleConsExpr:
+		for _, item := range e.Exprs {
+			value, ok := constant(item)
+			var text string
+			if ok && json.Unmarshal(value, &text) == nil && text != "" {
+				texts = append(texts, text)
+			} else if !ok {
+				texts = append(texts, literals(item)...)
+			}
+		}
+	}
+	return texts
 }
 
 // constant works out an expression that refers to nothing. One with a for

@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/Costroid/costroid/internal/infra/tffiles"
 )
 
 // stated is what the configuration gives an argument, an input of a module
@@ -16,6 +18,9 @@ type stated struct {
 	refs     []string
 	value    any
 	constant bool
+	// literals are the texts of a list beside what it refers to, which only the
+	// .tf files tell.
+	literals []string
 }
 
 // statedOf reads one expression of the configuration. ok is false for a
@@ -30,6 +35,9 @@ func statedOf(raw json.RawMessage) (s stated, ok bool) {
 		return stated{value: decoded(constant), constant: true}, true
 	}
 	if refs, is := e["references"]; is && json.Unmarshal(refs, &s.refs) != nil {
+		return stated{}, false
+	}
+	if texts, is := e[tffiles.Literals]; is && json.Unmarshal(texts, &s.literals) != nil {
 		return stated{}, false
 	}
 	return s, true

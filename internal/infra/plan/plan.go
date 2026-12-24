@@ -102,6 +102,10 @@ type Plan struct {
 	// expressions holds what the configuration states of each resource, by its
 	// address there.
 	expressions map[string]map[string]json.RawMessage
+	// directory is where the .tf files of the plan are, empty where that is not
+	// told, and written the configuration in them, read once it is asked.
+	directory string
+	written   *Plan
 	// listed counts the blocks its configuration lists by their path, and
 	// unlisted holds, by a resource's number, the blocks that stand though its
 	// configuration does not list them.
@@ -398,6 +402,7 @@ func ParseBeside(data []byte, directory string) (*Plan, error) {
 		return nil, errors.New("the plan holds more than one JSON value: give the output of one terraform show -json")
 	}
 	p := newPlan()
+	p.directory = directory
 	if doc.FormatVersion == "" && doc.RedactedVersion != "" {
 		doc.FormatVersion = doc.RedactedVersion
 		p.gaps = &gaps{redacted: true, answers: map[question]string{}}
@@ -986,6 +991,17 @@ func (p *Plan) SubnetZones(r Resource, object Object, paths ...string) (zones []
 				return nil, false
 			}
 			held = append(held, zone...)
+		}
+		// Of a list that waits for the apply the plan tells the references, and
+		// not the ids written out beside them.
+		if value, err := object.Get(path); err == nil && value.State == Unknown {
+			for _, id := range p.literals(r, path) {
+				zone, ok := p.subnetByID(id)
+				if !ok {
+					return nil, false
+				}
+				held = append(held, zone)
+			}
 		}
 		// The references name the subnets the plan holds, and the list can hold
 		// more, as one stated by its id, or one of a stack that the change set
