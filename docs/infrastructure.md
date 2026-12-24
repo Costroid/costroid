@@ -3495,6 +3495,16 @@ Of a Percona resource, the comment also counts the sidecars for backups, logs an
 - **A database that rests** has no pods and keeps its volumes: a CloudNativePG cluster with the annotation `cnpg.io/hibernation: "on"`, and a Percona cluster with `pause: true`.
 - **Not counted, and named instead**: an Elasticsearch that an `ElasticsearchAutoscaler` sizes, a Kibana with pods of its own for background tasks, a Kafka storage with a class for each broker, a pool that takes its size from a `Kafka` outside the manifests, a `Kafka` whose pools are outside them, a Beat, an Elastic Agent and what else these operators run, a Prometheus agent on each node, a `PerconaServerMongoDB` with search or with `vpa` turned on, a resource that its operator is told to leave alone, as with `strimzi.io/pause-reconciliation`, and a resource of another version of the API. One that only one side of the change can be counted for is named too, because its pods would seem to come or to go.
 
+### How it was checked
+
+On 2026-12-24, recorded GitHub Actions run 51509216949 did all of this on GitHub's `ubuntu-24.04` runner, which held Helm 3.22.1, kubectl 1.37.3 and `yq` 4.54.3. [`scripts/kubernetes-check`](../scripts/kubernetes-check) holds the repository it made, with five deployments: an overlay of Kustomize, a chart of Docker Hub and one of `kubernetes-sigs.github.io` that a workflow installs, and two Applications of Argo CD. The change takes one Application out. The job ran the `DEPLOYMENTS`, the `allowed-endpoints` and the step that `init` writes for that repository.
+
+- The comment had the same text and the same amounts as the same lines gave on another machine, for a node, volumes and a load balancer in Frankfurt.
+- The text was there 72 seconds after the first of the recipe's two jobs was queued, with no price kept from an earlier run. The first job took 48 seconds. Rendering both sides took 3 of them, and installing Costroid, building the prices and estimating 21.
+- In run 51508590699, `allowed-endpoints` lacked `kubernetes-sigs.github.io`. The job failed, its log named the host, and the comment said which deployment could not be read and stated the other four.
+
+The workflow is [`.github/workflows/kubernetes-check.yml`](../.github/workflows/kubernetes-check.yml). It is started by hand, can write nothing and posts nothing, so the time that GitHub takes to post is not in those 72 seconds. It installs the release that the recipe pins, and then runs the `costroid` of its own commit. GitLab's and Microsoft's runners have not run this, and neither has a node on Azure or on Google Cloud.
+
 ## Price a plan in the action
 
 On GitHub Actions, name the plan your job saved, and the action prices it:
