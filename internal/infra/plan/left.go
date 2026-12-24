@@ -33,7 +33,7 @@ const (
 var skipsDestroy = []string{"aws_cloudwatch_log_group", "aws_dx_connection", "aws_lambda_function", "aws_lambda_provisioned_concurrency_config"}
 
 // notDeletes are the versions of App Engine, which stay where noop_on_destroy
-// says so.
+// says so. One that is stopped costs nothing before or after.
 var notDeletes = []string{"google_app_engine_flexible_app_version", "google_app_engine_standard_app_version"}
 
 // leftBehind says why the destroy of a resource leaves it in the cloud, and is
@@ -59,7 +59,7 @@ func leftBehind(kind string, state func(attribute string) any) string {
 		return shieldRuns
 	case slices.Contains(skipsDestroy, kind) && is("skip_destroy"):
 		return skipped
-	case slices.Contains(notDeletes, kind) && is("noop_on_destroy"):
+	case slices.Contains(notDeletes, kind) && is("noop_on_destroy") && state("serving_status") != "STOPPED":
 		return notDeleted
 	case strings.HasPrefix(kind, "google_") && state("deletion_policy") == "ABANDON":
 		return abandoned

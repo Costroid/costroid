@@ -224,7 +224,13 @@ func TestWhatIsLeftIsNamed(t *testing.T) {
 		// A VM that is made again under its name keeps both.
 		{"google_compute_instance_group_manager", "update", group(3, stateful), strings.Replace(group(3, stateful), "instanceTemplates/t", "instanceTemplates/u", 1), ""},
 		{"google_bigtable_instance", "delete", `{"force_destroy": false}`, "", "backups it holds"},
+		{"google_spanner_instance", "delete", `{"force_destroy": false, "instance_type": "PROVISIONED"}`, "", "backups it holds"},
 		{"google_spanner_instance", "delete", `{"force_destroy": true}`, "", ""},
+		{"google_spanner_instance", "delete", `{"instance_type": "FREE_INSTANCE"}`, "", ""},
+		{"aws_fsx_ontap_volume", "delete", `{"ontap_volume_type": "RW"}`, "", "final backup"},
+		{"aws_fsx_ontap_volume", "delete", `{"ontap_volume_type": "DP"}`, "", ""},
+		{"google_compute_instance_group_manager", "delete", group(0, stateful), "", ""},
+		{"google_compute_instance_group_manager", "delete", group(0, stateful+`, "target_stopped_size": 2`), "", "stateful disks, addresses that stay"},
 		{"google_backup_dr_backup_vault", "delete", `{}`, "", "what it holds"},
 		{"google_compute_resource_policy", "delete", `{"name": "daily", "snapshot_schedule_policy": [{"schedule": []}]}`, "", "snapshots of the schedule"},
 		{"google_compute_resource_policy", "delete", `{"name": "near", "snapshot_schedule_policy": [], "group_placement_policy": [{}]}`, "", ""},
@@ -366,8 +372,16 @@ google_compute_instance_from_template.removed disk removed (kept): what stays
 google_compute_instance_group_manager.db: addresses that stay
 google_compute_instance_group_manager.db: volumes that stay`},
 		{"azure-backups", string(outlasting(t, "azure-backups")), "", "azurerm_backup_protected_vm.web: backups of the vm"},
-		{"backups that go", strings.Replace(string(outlasting(t, "azure-backups")), `"vm_backup_stop_protection_and_retain_data_on_destroy":{"constant_value":true}`, `"vm_backup_stop_protection_and_retain_data_on_destroy":{"constant_value":false}`, 1), "", ""},
-		{"backups that a variable decides on", strings.Replace(string(outlasting(t, "azure-backups")), `"vm_backup_stop_protection_and_retain_data_on_destroy":{"constant_value":true}`, `"vm_backup_suspend_protection_and_retain_data_on_destroy":{"references":["var.keeps"]}`, 1), "", "azurerm_backup_protected_vm.web: backups of the vm"},
+		{"a version that is stopped", strings.ReplaceAll(string(outlasting(t, "google-more")), `"serving_status":"SERVING"`, `"serving_status":"STOPPED"`), `google_bigtable_instance.events: 900.24, 0
+google_compute_disk.data: 60, 0
+google_compute_instance_from_template.goes: 156.42048, 0
+google_compute_instance_from_template.removed: 126.42048, 0
+google_compute_instance_from_template.removed disk removed (kept): 30, 30
+google_compute_instance_group_manager.db: 312.84096, 0`, `google_bigtable_instance.events: backups it holds
+google_compute_disk.data: scheduled snapshots
+google_compute_instance_from_template.removed disk removed (kept): what stays
+google_compute_instance_group_manager.db: addresses that stay
+google_compute_instance_group_manager.db: volumes that stay`},
 		{"aws-more", string(outlasting(t, "aws-more")), "", `aws_fsx_ontap_volume.silent: final backup
 aws_fsx_ontap_volume.takes: final backup
 aws_sagemaker_domain.keeps: home file system
@@ -384,42 +398,96 @@ aws_sagemaker_domain.silent: home file system`},
 }
 
 // TestAScheduleKeepsTheSnapshotsOfADisk removes disks that a schedule takes
-// snapshots of, or does not.
+// snapshots of, or may, or does not.
 func TestAScheduleKeepsTheSnapshotsOfADisk(t *testing.T) {
 	f := newFixture(t)
 	const (
 		data     = `{"id": "d", "name": "data", "zone": "europe-west3-b", "project": "x", "type": "pd-ssd", "size": 100}`
 		attached = `{"id": "a", "name": "daily", "disk": "data", "zone": %q, "project": "x"}`
 		vm       = `{"id": "v", "name": "web", "zone": "europe-west3-b", "project": "x", "machine_type": "n2-standard-2", "boot_disk": [{"auto_delete": %s, "source": "https://www.googleapis.com/compute/v1/projects/x/zones/europe-west3-b/disks/data", "initialize_params": [{"image": "debian-12", "size": 100, "type": "pd-ssd", "resource_policies": %s}]}]}`
-		daily    = `{"id": "p", "name": "daily", "region": "europe-west3", "snapshot_schedule_policy": [%s]}`
+		linked   = `["https://www.googleapis.com/compute/v1/projects/x/regions/europe-west3/resourcePolicies/daily"]`
+
+		schedule = `"snapshot_schedule_policy": [{"schedule": [], "retention_policy": [%s]}]`
+		together = `"snapshot_schedule_policy": [], "disk_consistency_group_policy": [{"enabled": true}]`
+
+		stays   = "A schedule takes snapshots of the disk, and by default they stay when the disk goes. They are billed by their size until they are deleted."
+		expires = "A schedule takes snapshots of the disk, and deletes each by its age, also once the disk is gone. They are billed by their size until then, which is 3 days after they were made."
+		untold  = "The plan does not hold the resource policy of the disk. Where that is a schedule of snapshots, they stay by default when the disk goes, and are billed by their size until they are deleted."
 	)
-	policy := func(schedule string) planning {
-		text := fmt.Sprintf(daily, schedule)
-		return planning{"google_compute_resource_policy.daily", "no-op", text, text, "", ""}
+	keeps, byAge := fmt.Sprintf(schedule, ""), fmt.Sprintf(schedule, `{"max_retention_days": 3, "on_source_disk_delete": "APPLY_RETENTION_POLICY"}`)
+	policy := func(actions, region, does string) planning {
+		text := fmt.Sprintf(`{"id": "p", "name": "daily", "region": %q, "project": "x", %s}`, region, does)
+		after := text
+		if actions == "delete" {
+			after = ""
+		}
+		return planning{"google_compute_resource_policy.daily", actions, text, after, "", ""}
 	}
 	attachment := func(zone string) planning {
 		return planning{"google_compute_disk_resource_policy_attachment.data", "delete", fmt.Sprintf(attached, zone), "", "", ""}
 	}
-	linked := `["https://www.googleapis.com/compute/v1/projects/x/regions/europe-west3/resourcePolicies/daily"]`
 	disk, vmOf := planning{"google_compute_disk.data", "delete", data, "", "", ""}, func(goes, policies string) planning {
 		return planning{"google_compute_instance.web", "delete", fmt.Sprintf(vm, goes, policies), "", "", ""}
+	}
+	const region = "europe-west3"
+	boot := func(reason string) string {
+		return strings.Replace(strings.Replace(reason, "snapshots of the disk", "snapshots of its boot disk", 1), "policy of the disk", "policy of its boot disk", 1)
 	}
 	for name, c := range map[string]struct {
 		plan []planning
 		want string
 	}{
-		"a disk":                             {[]planning{disk, attachment("europe-west3-b")}, "google_compute_disk.data: scheduled snapshots"},
-		"a disk with none":                   {[]planning{disk}, ""},
-		"another disk of its name":           {[]planning{disk, attachment("europe-west3-a")}, ""},
-		"a disk that is made anew":           {[]planning{{disk.address, "delete create", data, data, "", ""}, attachment("europe-west3-b")}, "google_compute_disk.data: scheduled snapshots"},
-		"a boot disk":                        {[]planning{vmOf("true", "[]"), attachment("europe-west3-b")}, "google_compute_instance.web: scheduled snapshots"},
-		"a boot disk that stays":             {[]planning{vmOf("false", "[]"), attachment("europe-west3-b")}, ""},
-		"a policy of the VM":                 {[]planning{vmOf("true", linked), policy(`{"schedule": []}`)}, "google_compute_instance.web: scheduled snapshots"},
-		"a policy that takes none":           {[]planning{vmOf("true", linked), policy("")}, ""},
-		"a policy that the plan has none of": {[]planning{vmOf("true", linked)}, ""},
+		"a disk":                             {[]planning{disk, attachment(region + "-b"), policy("no-op", region, keeps)}, stays},
+		"a disk with none":                   {[]planning{disk, policy("no-op", region, keeps)}, ""},
+		"another disk of its name":           {[]planning{disk, attachment(region + "-a"), policy("no-op", region, keeps)}, ""},
+		"a disk that is made anew":           {[]planning{{disk.address, "delete create", data, data, "", ""}, attachment(region + "-b"), policy("no-op", region, keeps)}, stays},
+		"a consistency group":                {[]planning{disk, attachment(region + "-b"), policy("no-op", region, together)}, ""},
+		"a policy of another region":         {[]planning{disk, attachment(region + "-b"), policy("no-op", "us-east1", together)}, untold},
+		"a policy that is not in the plan":   {[]planning{disk, attachment(region + "-b")}, untold},
+		"snapshots that expire":              {[]planning{disk, attachment(region + "-b"), policy("no-op", region, byAge)}, expires},
+		"snapshots that would have expired":  {[]planning{disk, attachment(region + "-b"), policy("delete", region, byAge)}, stays},
+		"a boot disk":                        {[]planning{vmOf("true", "[]"), attachment(region + "-b"), policy("no-op", region, keeps)}, boot(stays)},
+		"a boot disk that stays":             {[]planning{vmOf("false", "[]"), attachment(region + "-b"), policy("no-op", region, keeps)}, ""},
+		"a policy of the VM":                 {[]planning{vmOf("true", linked), policy("no-op", region, keeps)}, boot(stays)},
+		"a policy that takes none":           {[]planning{vmOf("true", linked), policy("no-op", region, together)}, ""},
+		"a policy that the plan has none of": {[]planning{vmOf("true", linked)}, boot(untold)},
 	} {
-		if got := notesOf(estimateOf(t, f, planText(c.plan...), &usage.File{}), whatOutlasts...); got != c.want {
-			t.Errorf("%s names %q, want %q", name, got, c.want)
+		if got := reasonOf(estimateOf(t, f, planText(c.plan...), &usage.File{}), "scheduled snapshots"); got != c.want {
+			t.Errorf("%s says %q, want %q", name, got, c.want)
+		}
+	}
+}
+
+// reasonOf is what the notes of a name say, one a line.
+func reasonOf(result *Result, name string) string {
+	var said []string
+	for _, r := range result.Resources {
+		for _, left := range r.LeftOut {
+			if left.Component == name {
+				said = append(said, left.Reason)
+			}
+		}
+	}
+	return strings.Join(said, "\n")
+}
+
+// TestAzureKeepsTheBackupsOfAVM reads what the features of the provider do with
+// the backups of a VM that is no longer protected.
+func TestAzureKeepsTheBackupsOfAVM(t *testing.T) {
+	f := newFixture(t)
+	text := string(outlasting(t, "azure-backups"))
+	const stop, suspend = "vm_backup_stop_protection_and_retain_data_on_destroy", "vm_backup_suspend_protection_and_retain_data_on_destroy"
+	for features, want := range map[string]string{
+		`"` + stop + `":{"constant_value":true}`:                                "The provider's features keep the backups when",
+		`"` + suspend + `":{"constant_value":true}`:                             "The provider's features suspend the backups when",
+		`"` + stop + `":{"references":["var.keeps"]}`:                           "The plan does not tell whether the provider deletes the backups",
+		`"` + stop + `":{"constant_value":false}`:                               "",
+		`"purge_protected_items_from_vault_on_destroy":{"constant_value":true}`: "",
+	} {
+		written := strings.Replace(text, `"`+stop+`":{"constant_value":true}`, features, 1)
+		got := reasonOf(estimateOf(t, f, []byte(written), &usage.File{}), "backups of the vm")
+		if !strings.HasPrefix(got, want) || (got == "") != (want == "") {
+			t.Errorf("%s says %q, want %q", features, got, want)
 		}
 	}
 }

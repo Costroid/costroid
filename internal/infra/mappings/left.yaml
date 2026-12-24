@@ -53,7 +53,8 @@ rules:
       - {type: aws_fsx_windows_file_system, unless: {skip_final_backup: "true"}}
       - {type: aws_fsx_openzfs_file_system, unless: {skip_final_backup: "true"}}
       - {type: aws_fsx_lustre_file_system, when: {skip_final_backup: "false"}}
-      - {type: aws_fsx_ontap_volume, unless: {skip_final_backup: "true"}}
+      # AWS backs up no volume of type DP, which holds a copy.
+      - {type: aws_fsx_ontap_volume, unless: {skip_final_backup: "true", ontap_volume_type: DP}}
       - {type: google_sql_database_instance, when: {settings.0.final_backup_config.0.enabled: "true"}}
     sources:
       - url: https://docs.aws.amazon.com/fsx/latest/APIReference/API_DeleteFileSystem.html
@@ -72,6 +73,10 @@ rules:
         retrieved: 2026-12-24
         for: the provider asks for the final backup of an ONTAP volume unless skip_final_backup is true, as a destroy against a stand-in for AWS shows
         quote: 'DeleteVolume {"OntapConfiguration":{"SkipFinalBackup":false}}'
+      - url: https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/using-backups.html
+        retrieved: 2026-12-24
+        for: a volume that holds a copy has no backups
+        quote: "Amazon FSx doesn't support backing up data protection (DP) volumes, load sharing mirror (LSM) volumes, or destination volumes for FlexCache and SnapMirror."
   - name: backups that stay
     reason: Its backups are kept after it is deleted, and are billed by their size until their retention ends or somebody deletes them.
     types:
@@ -128,11 +133,19 @@ rules:
         for: force_delete of a backup vault goes past two other refusals, and not past the one of a vault with backups
         quote: 'If set, the following restrictions against deletion of the backup vault instance can be overridden: * deletion of a backup vault instance containing no backups, but still containing empty datasources. * deletion of a backup vault instance that is being referenced by an active backup plan.'
   - name: backups it holds
-    reason: Its destroy deletes the backups it holds only where force_destroy is true. Those that stay go on being billed until somebody deletes them.
+    reason: Google does not delete an instance that holds a backup. Unless force_destroy is true, its destroy then fails, and the instance and its backups go on being billed.
     types:
       - {type: google_bigtable_instance, unless: {force_destroy: "true"}}
-      - {type: google_spanner_instance, unless: {force_destroy: "true"}}
+      - {type: google_spanner_instance, unless: {force_destroy: "true", instance_type: FREE_INSTANCE}}
     sources:
+      - url: https://docs.cloud.google.com/bigtable/docs/backups
+        retrieved: 2026-12-24
+        for: Google refuses to delete an instance of Bigtable with a backup
+        quote: "To protect your backups, you can't delete the following: [...] An instance that has one or more backups in any cluster."
+      - url: https://docs.cloud.google.com/spanner/docs/backup
+        retrieved: 2026-12-24
+        for: the same of an instance of Spanner
+        quote: "To prevent accidental deletion of backups, you can't delete a Spanner instance if it has backups."
       - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
         retrieved: 2026-12-24
         for: force_destroy of an instance of Bigtable

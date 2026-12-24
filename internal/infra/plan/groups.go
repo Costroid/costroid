@@ -52,7 +52,7 @@ const (
 func (p *Plan) groupLeaves(now, was Resource) []Part {
 	g, isGroup := groups[was.Type]
 	updates := slices.Contains(now.Actions, "update")
-	if gone := slices.Contains(now.Actions, "delete"); !isGroup || !gone && !updates {
+	if gone := slices.Contains(now.Actions, "delete"); !isGroup || !gone && !updates || isEmpty(was.After) {
 		return nil
 	}
 	var notes []Part
@@ -79,6 +79,18 @@ func (p *Plan) groupLeaves(now, was Resource) []Part {
 		}
 	}
 	return notes
+}
+
+// isEmpty says a group of Google has no server, on standby or running.
+func isEmpty(was Object) bool {
+	size, _ := descend(was.value, step{key: "target_size"}).(json.Number)
+	if size != "0" {
+		return false
+	}
+	return !slices.ContainsFunc([]string{"target_stopped_size", "target_suspended_size"}, func(standby string) bool {
+		size, _ := descend(was.value, step{key: standby}).(json.Number)
+		return size != "" && size != "0"
+	})
 }
 
 // shrinks says there are to be fewer servers.
