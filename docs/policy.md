@@ -91,6 +91,7 @@ policy:
 - Otherwise, an estimate in another currency keeps the rule from passing: it concludes `unproven` with reason `other_currency`. The estimate is never converted and its amount is never compared, whether it is higher or lower than the budget. An estimate for any period but a whole calendar month concludes `unproven` with reason `other_period`, and rows that hold no estimate conclude `unproven` with reason `no_estimate`.
 - An estimate of a CloudFormation change set holds only the resources that change, unless the stack is new. When those alone are over the amount, the rule fails. Otherwise it concludes `unproven` with reason `changes_only`, because the estimate does not say what the rest of the stack costs.
 - An estimate of a plan that [leaves resources out](infrastructure.md#a-plan-that-leaves-resources-out), as one made with `-target` does, is held in the same way, with reason `part_only`. So is one of an Azure what-if that gave warnings.
+- The budget is held against what the run planned. Where the pull request [does not reach every plan](infrastructure.md#more-than-ten-plans) of the repository or its Kubernetes deployments, the month leaves the rest out, so the title opens with `Not over budget in what this pull request changes` and never says that the budget is kept. A limit on the increase is exact for any change, because what the change does not reach adds nothing.
 - An estimate is a row a workflow step wrote, as the agent's rows are, so it can show a change over the budget and never within it. On rows the job wrote the rule concludes `unproven` with reason `unverified_rows` at best, and the check `neutral`. A ledger reads no estimate row, so on that path the rule concludes `no_estimate`.
 - No override record demotes the rule, since no ledger records its failures.
 
@@ -283,6 +284,7 @@ No figure (agent_error): the agent ended in an error before it reported usage, s
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------------- | ---------- |
 | `Within budget`, `Within limit`                        | The cost is within the budget or the limit, on rows a ledger checked                         | `success`  |
 | Either, then ", by the job's own figures"              | The cost is within it, and only the agent's own job wrote the rows                           | `neutral`  |
+| `Not over budget in what this pull request changes`    | The infrastructure that the change reaches is not over the budget for the month. The month leaves out what the change does not reach | `neutral`  |
 | `Over budget`, `Over limit`, `Model not on the list`   | The cost is over it, or a row names a model off the list                                     | `failure`  |
 | Any of the three, then ", warn-only"                   | The warn-only period holds that failure back                                                 | `neutral`  |
 | `Over budget`, `Over limit`, then ", demoted to a warning" | A ledger demoted the rule by its override rate, so its failure warns until the date the sentence names | `neutral`, or `failure` when another rule fails |

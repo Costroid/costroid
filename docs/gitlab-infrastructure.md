@@ -276,6 +276,7 @@ A member can also start that pipeline in your project, and then it runs with the
 | The plan was priced, and no limit is set | The month and the change | Passes | Neutral |
 | It is over a limit | `Over budget` or `Over limit`, with both amounts | Passes | Failure, or neutral in the warn-only period |
 | It is within the limits | `Within budget` or `Within limit`, by the job's own figures | Passes | Neutral |
+| It is within a budget for the month, and the change does not reach every plan | `Not over budget in what this merge request changes`, and what the month leaves out | Passes | Neutral |
 | The plan leaves resources out | The month is that of a part, and is never called within a budget | Passes | Neutral, or failure when that part alone is over |
 | Nothing changes | That there is nothing to price, or that the change adds nothing | Passes | Neutral |
 | No resource could be priced | Which types have no price | Passes | Neutral |

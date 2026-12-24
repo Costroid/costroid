@@ -106,7 +106,7 @@ func TestAnObjectWithAnInfrastructureBudgetIsWrittenAsV016(t *testing.T) {
 	held := 0
 	for name, input := range infrastructureBudgetStates(t) {
 		input = whole(input)
-		if holdsInfrastructureIncrease(input) || addedIn021(input) {
+		if holdsInfrastructureIncrease(input) || addedIn021(input) || input.Reason == NoAgent {
 			// It is result/v0.20 or result/v0.21, which its own test holds.
 			continue
 		}

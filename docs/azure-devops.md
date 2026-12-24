@@ -202,6 +202,7 @@ These conditions are in the file, and a fork can change its own copy. A check on
 | The plan was priced, and no limit is set | The month and the change | Passes, with a warning |
 | It is over a limit | `Over budget` or `Over limit`, with both amounts | Fails, or passes with a warning in the warn-only period |
 | It is within the limits | `Within budget` or `Within limit`, by the job's own figures | Passes |
+| It is within a budget for the month, and the change does not reach every plan | `Not over budget in what this pull request changes`, and what the month leaves out | Passes |
 | The plan leaves resources out | The month is that of a part, and is never called within a budget | Passes with a warning, or fails when that part alone is over |
 | Nothing changes | That there is nothing to price, or that the change adds nothing | Passes, with a warning unless a limit on what a change adds is all that is set |
 | No resource could be priced | Which types have no price | Passes, with a warning |

@@ -144,17 +144,26 @@ func (u Unchanged) check() error {
 // Sentence says what the month leaves out, in the words of the host for the
 // change, such as pull request.
 func (u Unchanged) Sentence(change string) string {
+	return u.leftOut("the ") + " that the " + change + " does not change."
+}
+
+// Claim is Sentence for a title that has said of the change what the month is
+// of, and has no room to say it twice.
+func (u Unchanged) Claim() string { return u.leftOut("") + "." }
+
+// leftOut names what is left out. article stands before a number of plans.
+func (u Unchanged) leftOut(article string) string {
 	var left []string
 	switch {
 	case u.Plans == 1:
 		left = append(left, "1 Terraform plan")
 	case u.Plans > 1:
-		left = append(left, fmt.Sprintf("the %d Terraform plans", u.Plans))
+		left = append(left, fmt.Sprintf("%s%d Terraform plans", article, u.Plans))
 	}
 	if u.Kubernetes {
 		left = append(left, "the Kubernetes deployments")
 	}
-	return "This month leaves out " + strings.Join(left, " and ") + " that the " + change + " does not change."
+	return "This month leaves out " + strings.Join(left, " and ")
 }
 
 // OfOthers is what the note says beside a reason that the figures of other

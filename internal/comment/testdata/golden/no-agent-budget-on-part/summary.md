@@ -1,0 +1,1 @@
+**Not over budget in what this pull request changes, by the job's own figures: an infrastructure estimate is USD 164.27 for 2026-12, against the USD 200.00 infrastructure budget. This month leaves out 2 Terraform plans and the Kubernetes deployments.**

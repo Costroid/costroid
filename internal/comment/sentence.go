@@ -58,6 +58,9 @@ type telling struct {
 	// unreadAlone says that what has no estimate are deployments whose manifests
 	// could not be read, and nothing else.
 	unreadAlone bool
+	// leavesOut says what the month does not hold because the change does not
+	// reach it, empty where it holds everything.
+	leavesOut string
 	// partial are the currencies and bases whose figures leave web searches
 	// out.
 	partial map[spendKey]string
@@ -84,6 +87,9 @@ func (i Input) telling() telling {
 		searches:        i.searches(),
 		cluster:         i.clusterTitle(),
 		unreadAlone:     i.lacksUnreadAlone(),
+	}
+	if i.EstimateNote != nil && i.EstimateNote.Unchanged != nil {
+		told.leavesOut = i.EstimateNote.Unchanged.Claim()
 	}
 	if i.approved() {
 		told.approval = i.Approval
@@ -495,6 +501,12 @@ func (b telling) keptClaim(result policy.Result, said cut) claim {
 	if why := b.estimateMissing(result.Rule); why != "" {
 		// What is there stands within the limit, and nobody knows the whole.
 		kept.state, kept.closing = missingEstimate, capital(why)+"."
+	} else if b.leavesOut != "" && result.Rule == policy.RuleInfrastructureBudget {
+		// The budget is for the whole month, and nobody added that up.
+		kept.state = strings.Replace(kept.state, "Within budget", "Not over budget in what this "+b.request+" changes", 1)
+		kept.figure = strings.Replace(kept.figure, "is within", "is not over", 1)
+		kept.limit = strings.Replace(kept.limit, "within", "against", 1)
+		kept.closing = b.leavesOut
 	}
 	return kept
 }

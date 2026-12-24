@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/Costroid/costroid"
+	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
 )
 
@@ -247,6 +248,29 @@ func TestAPlanWithinItsLimitExitsThreeWhenItsNoteIsNotPosted(t *testing.T) {
 	code, _, stderr := execute(t, "report", "--rows", rows, "--exit-on-verdict")
 	if code != exitVerdictNeutral || !strings.Contains(stderr, "comment not posted") {
 		t.Errorf("exit %d: %s", code, stderr)
+	}
+}
+
+// TestABudgetPassesTheJobOnAMonthThatLeavesPlansOut holds a budget for the month
+// to one plan of three. The job ends well and its log says what was held to
+// the budget, since a warning on each merge request is one nobody reads.
+func TestABudgetPassesTheJobOnAMonthThatLeavesPlansOut(t *testing.T) {
+	stub := gitLabEnvironment(t)
+	stub.Files[baseCommit] = map[string]string{configFile: "policy:\n  infrastructure_budget:\n    amount: 200\n    currency: USD\n"}
+	t.Setenv(agentResultVariable, noAgentRuns)
+	rows := filepath.Join(t.TempDir(), "costroid-rows.jsonl")
+	note := focusfile.LeftOut(focusfile.DefaultSource, nil, 0)
+	note.Unchanged = &focusfile.Unchanged{Plans: 2}
+	if err := putEstimateNote(rows, note); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, stderr := execute(t, "infra", "estimate", "--out", rows, "--plan", goldenPlan(t, "update"), "--prices", estimatetest.Bundle(t), "--at", "2026-12-15T12:00:00Z"); code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	code, _, stderr := execute(t, "report", "--rows", rows, "--exit-on-verdict")
+	if code != 0 || !strings.Contains(stderr, "what the change reaches is not over the budget by the job's own figures") || len(stub.Notes) != 1 ||
+		!strings.Contains(stub.Notes[0].Body, "**Not over budget in what this merge request changes, by the job's own figures: an infrastructure estimate is USD 91.68 for 2026-12, against the USD 200.00 infrastructure budget. This month leaves out 2 Terraform plans.**") {
+		t.Errorf("exit %d: %s\n%v", code, stderr, stub.Notes)
 	}
 }
 

@@ -2,6 +2,7 @@ package comment
 
 import (
 	"encoding/json"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -39,6 +40,7 @@ func noAgentStates(t *testing.T) map[string]Input {
 		none     = "version: 1\n"
 		over     = "policy:\n  infrastructure_increase:\n    amount: \"40\"\n    currency: USD\n"
 		within   = "policy:\n  infrastructure_increase:\n    amount: \"200\"\n    currency: USD\n"
+		budget   = "policy:\n  infrastructure_budget:\n    amount: \"200\"\n    currency: USD\n"
 		runRules = "policy:\n  run_budget_usd: \"5\"\n"
 	)
 	lines := hcpEstimateLines(t, "USD")
@@ -59,6 +61,11 @@ func noAgentStates(t *testing.T) map[string]Input {
 		"no-agent-not-available": unavailable,
 		"no-agent-plan-failed":   failed,
 	}
+	part := noAgentInput(t, lines, budget, insidePeriod)
+	some := focusfile.LeftOut(estimateSource, nil, 0)
+	some.Unchanged = &focusfile.Unchanged{Plans: 2, Kubernetes: true}
+	part.EstimateNote = &some
+	states["no-agent-budget-on-part"] = part
 	states["no-agent-withheld"] = withheld(plain)
 	states["no-agent-over-withheld"] = withheld(states["no-agent-over"])
 	return states
@@ -70,15 +77,16 @@ func noAgentStates(t *testing.T) map[string]Input {
 // to read one.
 func TestAReportWithNoAgentOpensWithTheEstimate(t *testing.T) {
 	titles := map[string]string{
-		"no-agent":               "Infrastructure, estimated: ",
-		"no-agent-run-rules":     "Infrastructure, estimated: ",
-		"no-agent-over":          "Over limit: an infrastructure estimate adds ",
-		"no-agent-within":        "Within limit, by the job's own figures: an infrastructure estimate adds ",
-		"no-agent-no-estimate":   "No infrastructure estimate: the job that prices the plan left no estimate, and its log says why.",
-		"no-agent-not-available": "No infrastructure estimate: the step before it failed or did not run",
-		"no-agent-plan-failed":   "No infrastructure estimate: the plan ended in an error, so it holds nothing to price, as the job log says.",
-		"no-agent-withheld":      "Infrastructure, estimated in USD",
-		"no-agent-over-withheld": "Over limit: an infrastructure estimate adds more than ",
+		"no-agent":                "Infrastructure, estimated: ",
+		"no-agent-run-rules":      "Infrastructure, estimated: ",
+		"no-agent-over":           "Over limit: an infrastructure estimate adds ",
+		"no-agent-within":         "Within limit, by the job's own figures: an infrastructure estimate adds ",
+		"no-agent-budget-on-part": "Not over budget in what this pull request changes, by the job's own figures: an infrastructure estimate is ",
+		"no-agent-no-estimate":    "No infrastructure estimate: the job that prices the plan left no estimate, and its log says why.",
+		"no-agent-not-available":  "No infrastructure estimate: the step before it failed or did not run",
+		"no-agent-plan-failed":    "No infrastructure estimate: the plan ended in an error, so it holds nothing to price, as the job log says.",
+		"no-agent-withheld":       "Infrastructure, estimated in USD",
+		"no-agent-over-withheld":  "Over limit: an infrastructure estimate adds more than ",
 	}
 	for name, input := range noAgentStates(t) {
 		title := VerdictSentence(input)
@@ -262,6 +270,53 @@ func TestTheTitleNamesTheProjectsWithNoEstimate(t *testing.T) {
 	unchanged.EstimateNote = &note
 	if title := VerdictSentence(unchanged); strings.Contains(title, "without") || strings.Contains(title, "missing") {
 		t.Errorf("a stack that nothing changes in is no missing estimate: %q", title)
+	}
+}
+
+// TestABudgetIsNotKeptByAMonthThatLeavesPlansOut holds a budget for the month
+// to a change that does not reach everything. The title says that it is not
+// over, and not that the budget is kept. A limit on the increase is kept, for
+// what the change does not reach adds nothing, and a month over the budget is
+// over it whatever is left out.
+func TestABudgetIsNotKeptByAMonthThatLeavesPlansOut(t *testing.T) {
+	const (
+		figure  = "an infrastructure estimate is USD 164.27 for 2026-12, "
+		started = "Not over budget in what this pull request changes, by the job's own figures: " + figure + "against the USD 200.00 infrastructure budget."
+		budget  = "policy:\n  infrastructure_budget:\n    amount: \"%s\"\n    currency: USD\n"
+		limit   = "  infrastructure_increase:\n    amount: \"200\"\n    currency: USD\n"
+	)
+	lines, some := hcpEstimateLines(t, "USD"), &focusfile.Unchanged{Plans: 2}
+	for name, c := range map[string]struct {
+		config    string
+		unchanged *focusfile.Unchanged
+		failed    bool
+		want      string
+	}{
+		"plans":              {fmt.Sprintf(budget, "200"), some, false, started + " This month leaves out 2 Terraform plans."},
+		"a cluster":          {fmt.Sprintf(budget, "200"), &focusfile.Unchanged{Kubernetes: true}, false, started + " This month leaves out the Kubernetes deployments."},
+		"both sides":         {fmt.Sprintf(budget, "200"), &focusfile.Unchanged{Plans: 12, Kubernetes: true}, false, started + " This month leaves out 12 Terraform plans and the Kubernetes deployments."},
+		"both limits":        {fmt.Sprintf(budget, "200") + limit, some, false, started + " This month leaves out 2 Terraform plans."},
+		"the increase alone": {"policy:\n" + limit, some, false, "Within limit, by the job's own figures: an infrastructure estimate adds USD 45.85 a month for 2026-12, within the USD 200.00 infrastructure increase limit. " + uncheckedClosing},
+		"everything":         {fmt.Sprintf(budget, "200"), nil, false, "Within budget, by the job's own figures: " + figure + "within the USD 200.00 infrastructure budget. " + uncheckedClosing},
+		"over":               {fmt.Sprintf(budget, "150"), some, false, "Over budget: " + figure + "over the USD 150.00 infrastructure budget."},
+		"one failed too":     {fmt.Sprintf(budget, "200"), some, true, missingEstimate + ": " + figure + "within the USD 200.00 infrastructure budget. The plan ended in an error, so it holds nothing to price, as the job log says."},
+	} {
+		input := noAgentInput(t, lines, c.config, afterPeriod)
+		note := focusfile.LeftOut(estimateSource, nil, 0)
+		if c.failed {
+			note = focusfile.NotAvailableFor(estimateSource, focusfile.ReasonPlanFailed)
+		}
+		note.Unchanged = c.unchanged
+		input.EstimateNote = &note
+		if title := VerdictSentence(input); title != c.want {
+			t.Errorf("%s: the title is\n%q, want\n%q", name, title, c.want)
+		}
+	}
+	input := withheld(noAgentInput(t, lines, fmt.Sprintf(budget, "200"), afterPeriod))
+	note := focusfile.LeftOut(estimateSource, nil, 0)
+	note.Unchanged, input.EstimateNote = some, &note
+	if title, want := VerdictSentence(input), "Not over budget in what this pull request changes, by the job's own figures: an infrastructure estimate is not over the infrastructure budget. This month leaves out 2 Terraform plans. Amounts are withheld here."; title != want {
+		t.Errorf("withheld: the title is\n%q, want\n%q", title, want)
 	}
 }
 

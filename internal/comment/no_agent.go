@@ -213,6 +213,15 @@ func (i Input) WithNothingPlanned(plansEnded bool) Input {
 	return i
 }
 
+// PartWithin reports, of a report that PlanWithin is true of, that a budget for
+// the month was held to less than the month, because the change does not reach
+// the rest.
+func (i Input) PartWithin() bool {
+	return i.EstimateNote != nil && i.EstimateNote.Unchanged != nil && slices.ContainsFunc(i.Verdict.Results, func(result policy.Result) bool {
+		return result.Rule == policy.RuleInfrastructureBudget
+	})
+}
+
 // PlanWithin reports a workflow with no agent whose plan stands within every
 // limit set on it, by the job's own figures, with nothing else in the report
 // left to prove. The check stays neutral, as nothing outside the job checked

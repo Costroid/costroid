@@ -458,6 +458,9 @@ func reportCommand(ctx context.Context, args []string, std stdio) int {
 	case posted && conclusion != policy.Failure && input.NothingPlanned():
 		cli.Say(stderr, "costroid: no project was planned at this commit, which no limit holds back, so the report exits 0\n")
 		return 0
+	case neutral && input.PlanWithin() && input.PartWithin():
+		cli.Say(stderr, "costroid: what the change reaches is not over the budget by the job's own figures, so the verdict is neutral and the report exits 0\n")
+		return 0
 	case neutral && input.PlanWithin():
 		cli.Say(stderr, "costroid: the whole plan is within its limit by the job's own figures, so the verdict is neutral and the report exits 0\n")
 		return 0
