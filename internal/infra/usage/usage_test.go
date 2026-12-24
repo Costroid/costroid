@@ -69,13 +69,13 @@ resources:
 		of              Of
 		key, want, from string
 	}{
-		{Of{azure + "/shop/stock", "azurerm_mssql_database", azure}, "backup_storage_gb", "5", azure + "/shop/stock"},
-		{Of{azure + ".stock", "azurerm_mssql_database", azure}, "backup_storage_gb", "4", azure + ".*"},
-		{Of{azure + "/shop/orders", "azurerm_mssql_database", azure}, "backup_storage_gb", "3", "microsoft.sql/Servers/databases"},
-		{Of{"azapi_resource.stock", "azurerm_mssql_database", azure}, "backup_storage_gb", "3", "microsoft.sql/Servers/databases"},
-		{Of{"azapi_resource.stock", "azurerm_mssql_database", azure}, "long_term_backup_gb", "2", "azurerm_mssql_database"},
+		{Of{Address: azure + "/shop/stock", Type: "azurerm_mssql_database", Written: azure}, "backup_storage_gb", "5", azure + "/shop/stock"},
+		{Of{Address: azure + ".stock", Type: "azurerm_mssql_database", Written: azure}, "backup_storage_gb", "4", azure + ".*"},
+		{Of{Address: azure + "/shop/orders", Type: "azurerm_mssql_database", Written: azure}, "backup_storage_gb", "3", "microsoft.sql/Servers/databases"},
+		{Of{Address: "azapi_resource.stock", Type: "azurerm_mssql_database", Written: azure}, "backup_storage_gb", "3", "microsoft.sql/Servers/databases"},
+		{Of{Address: "azapi_resource.stock", Type: "azurerm_mssql_database", Written: azure}, "long_term_backup_gb", "2", "azurerm_mssql_database"},
 		// The plan of an azurerm resource states no Azure type.
-		{Of{"azurerm_mssql_database.stock", "azurerm_mssql_database", ""}, "backup_storage_gb", "1", "azurerm_mssql_database"},
+		{Of{Address: "azurerm_mssql_database.stock", Type: "azurerm_mssql_database", Written: ""}, "backup_storage_gb", "1", "azurerm_mssql_database"},
 	} {
 		value, ok := f.Lookup(tc.of, tc.key)
 		if !ok || stated(value) != tc.want || value.From != tc.from {
@@ -189,4 +189,81 @@ func FuzzUsage(f *testing.F) {
 			}
 		}
 	})
+}
+
+// TestWhatStaysGoesOnWithTheUseOfItsAddress reads the use of a resource that
+// stays beside the one that takes its place: its own entry first, and until one
+// states it, that of the address it had.
+func TestWhatStaysGoesOnWithTheUseOfItsAddress(t *testing.T) {
+	f, err := Parse([]byte(`version: 2
+resources:
+  aws_cloudwatch_log_group.app:
+    ingested_gb: 100
+    stored_gb: 500
+  aws_cloudwatch_log_group.app (kept):
+    ingested_gb: 0
+  aws_cloudwatch_log_group.*:
+    stored_gb: 7
+billed:
+  month: 2026-11
+  resources:
+    aws_cloudwatch_log_group.app:
+      queried_gb: 3
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	stays := Of{Address: "aws_cloudwatch_log_group.app (kept)", Type: "aws_cloudwatch_log_group", Replaced: "aws_cloudwatch_log_group.app"}
+	for _, tc := range []struct {
+		of        Of
+		key, want string
+	}{
+		{stays, "ingested_gb", "0"},
+		{stays, "stored_gb", "500"},
+		{stays, "queried_gb", "3"},
+		{Of{Address: stays.Replaced, Type: stays.Type}, "ingested_gb", "100"},
+		{Of{Address: "aws_cloudwatch_log_group.other (kept)", Type: stays.Type, Replaced: "aws_cloudwatch_log_group.other"}, "stored_gb", "7"},
+	} {
+		if value, ok := f.Lookup(tc.of, tc.key); !ok || stated(value) != tc.want {
+			t.Errorf("%s of %s is %+v, want %s", tc.key, tc.of.Address, value, tc.want)
+		}
+	}
+	if _, ok := f.Lookup(Of{Address: "aws_lb.web (kept)", Type: "aws_lb", Replaced: "aws_lb.web"}, "stored_gb"); ok {
+		t.Error("a resource has the use of another")
+	}
+}
+
+// TestAstrayNamesTheAddressesOfNoResource passes over types and what a cluster
+// runs, which other plans or a manifest can hold.
+func TestAstrayNamesTheAddressesOfNoResource(t *testing.T) {
+	f, err := Parse([]byte(`version: 1
+resources:
+  aws_nat_gateway.egress:
+    data_processed_gb: 1
+  aws_nat_gateway.egres:
+    data_processed_gb: 1
+  aws_nat_gateway.empty:
+    data_processed_gb:
+  module.old.*:
+    data_processed_gb: 1
+  aws_nat_*:
+    data_processed_gb: 1
+  aws_lb:
+    capacity_unit_hours: 1
+  aws:ec2:NatGateway:
+    data_processed_gb: 1
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	written := func(key string) (string, []string) {
+		if key == "aws:ec2:NatGateway" {
+			return key, nil
+		}
+		return "", nil
+	}
+	got := strings.Join(f.Astray([]Of{{Address: "aws_nat_gateway.egress", Type: "aws_nat_gateway"}}, written), " ")
+	if want := "aws_nat_gateway.egres module.old.*"; got != want {
+		t.Errorf("%q, want %q", got, want)
+	}
 }

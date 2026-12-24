@@ -34,7 +34,7 @@ func (f *File) Names(of Of, key string) bool {
 	if f == nil {
 		return false
 	}
-	if _, billed := f.Bill.lookup(of.Address, key); billed {
+	if _, billed := f.Bill.of(of, key); billed {
 		return true
 	}
 	return slices.ContainsFunc(f.entries, func(e entry) bool {

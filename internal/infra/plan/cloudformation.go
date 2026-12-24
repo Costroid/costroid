@@ -661,6 +661,16 @@ func waiting(value any) (known, unknown any) {
 // replaces it.
 const keptSuffix = " (kept)"
 
+// Replaced is the address that the resource had and that another now has, where
+// it goes on beside that one, and empty for any other.
+func (r Resource) Replaced() string {
+	address, kept := strings.CutSuffix(r.Address, keptSuffix)
+	if !kept {
+		return ""
+	}
+	return address
+}
+
 // The notes of a change that leaves something behind.
 const (
 	keptNote     = "Its DeletionPolicy or UpdateReplacePolicy keeps it when the stack lets go of it, so it goes on costing the same."

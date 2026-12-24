@@ -253,7 +253,19 @@ A plan states the newest version, and the one before it where the change makes a
 
 The configuration in a plan is the one after the change. What a resource used before is read from the ids, the ARNs and the names in the state. Where they do not tell, the part has no price before the change. The comment then names it among [those the increase leaves out](#hold-what-a-change-adds).
 
-A resource that a `removed` block forgets with `destroy = false` goes on running, so it stays in the month after the change. When the same change makes it again, the old one is `aws_instance.web (kept)`.
+A resource that a `removed` block forgets with `destroy = false` goes on running, so it stays in the month after the change. When the same change makes it again, the old one is `aws_instance.web (kept)`. So is one that a replacement leaves in the cloud, such as a log group with `skip_destroy`.
+
+The use stated for `aws_cloudwatch_log_group.app` is of the group that stands there today. When the change replaces the group and leaves the old one, `aws_cloudwatch_log_group.app (kept)` goes on with that use, and the new group takes it too. A plan does not tell how much of the use moves. Where the old one takes no more data, say so under an address of its own in [the usage file](#the-usage-file):
+
+```yaml
+version: 1
+resources:
+  aws_cloudwatch_log_group.app:
+    ingested_gb: 100
+    stored_gb: 500
+  aws_cloudwatch_log_group.app (kept):
+    ingested_gb: 0
+```
 
 A volume or a disk can stay when its server goes, and its cloud goes on billing it. When the change removes or replaces the server, the volume stays in the month after the change as a line of its own, such as `aws_instance.web volume /dev/sdf (kept)`. A new server whose block says the same gets a volume beside it. Each provider has its own default:
 
@@ -1659,7 +1671,7 @@ resources:
     operating_system: Windows
 ```
 
-A key is a resource address, an address with `*`, or a resource type. For each value, the most exact key that states it wins: an address, then the pattern with the fewest `*`, then the type. A key no mapping reads is refused, so a typing mistake does not pass unseen. [Write the usage file](#write-the-usage-file) shows the command that writes the file for a plan.
+A key is a resource address, an address with `*`, or a resource type. For each value, the most exact key that states it wins: an address, then the pattern with the fewest `*`, then the type. A key no mapping reads is refused, so a typing mistake does not pass unseen. An address or a pattern that no resource of the plan has is named on standard error, as an address without its `[0]` is. The run goes on, because one file can serve several plans. For a directory of plans that share one file, the log names none of them, and it never names a resource type that the plan lacks. [Write the usage file](#write-the-usage-file) shows the command that writes the file for a plan.
 
 #### Azure's own types
 
