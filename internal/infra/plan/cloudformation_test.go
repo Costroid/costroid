@@ -293,12 +293,19 @@ func TestAResourceThatStaysTellsThoseThatReferToIt(t *testing.T) {
 		"a parameter kept in a store":     {"{Cpu: !Ref Stored}", "Task: %s", "2048"},
 		"a parameter that is not shown":   {"{Cpu: !Ref Hidden}", "Task: %s", "unknown"},
 		"a parameter of no value":         {"{Cpu: !Ref Missing}", "Task: %s", "unknown"},
-		"a value that takes working out":  {"{Cpu: !If [Busy, 512, 256]}", "Task: %s", "unknown"},
+		"a value that takes working out":  {"{Cpu: !Select [0, [512, 256]]}", "Task: %s", "unknown"},
+		"the choice of a condition":       {"{Cpu: !If [Large, 1024, 256]}", "Task: %s", "1024"},
+		"a choice of nothing":             {"{Cpu: !If [Large, !Ref 'AWS::NoValue', 256]}", "Task: %s", "none"},
+		"a condition nobody tells":        {"{Cpu: !If [Secret, 512, 256]}", "Task: %s", "unknown"},
+		"a condition of no such name":     {"{Cpu: !If [Busy, 512, 256]}", "Task: %s", "unknown"},
+		"a mapping":                       {"{Cpu: !FindInMap [Sizes, !Ref 'AWS::Region', Cpu]}", "Task: %s", "4096"},
+		"a mapping by a hidden name":      {"{Cpu: !FindInMap [Sizes, !Ref Hidden, Cpu]}", "Task: %s", "unknown"},
 		"a type that is not read":         {"{Cpu: 256}", "Task: {Type: 'Custom::Task', Properties: {Cpu: 256}}\n  Spare: %s", "none"},
 		"a resource the template has not": {"{Cpu: 256}", "Spare: %s", "none"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			template := "Resources:\n  Web: {Type: 'AWS::ECS::Service', Properties: {TaskDefinition: !Ref Task}}\n  " +
+			template := "Conditions: {Large: !Equals [!Ref Cpu, 512], Secret: !Equals [!Ref Hidden, yes]}\nMappings: {Sizes: {eu-central-1: {Cpu: 4096}}}\n" +
+				"Resources:\n  Web: {Type: 'AWS::ECS::Service', Properties: {TaskDefinition: !Ref Task}}\n  " +
 				fmt.Sprintf(c.resources, "{Type: 'AWS::ECS::TaskDefinition', Properties: "+c.task+"}") + "\n"
 			p := parsed(t, changeSetOf(t, "shop", parameters, web), templateJSON(t, template))
 			if len(p.Resources) != 1 || p.Stacks.Whole {
@@ -644,6 +651,75 @@ func TestAChangeSetIsWholeOnlyWhenItListsEveryResourceOfItsTemplate(t *testing.T
 	} {
 		if p := parsed(t, c.parts...); p.Stacks == nil || p.Stacks.Whole != c.whole {
 			t.Errorf("%s: %+v, want whole %t", name, p.Stacks, c.whole)
+		}
+	}
+}
+
+// TestAResourceThatAConditionLeavesOutIsNotMissed has a new stack whose
+// template holds a server and, behind a condition, a bucket that the change set
+// does not list. The change set is whole where its values show the condition to
+// fail, and only there.
+func TestAResourceThatAConditionLeavesOutIsNotMissed(t *testing.T) {
+	parameters := map[string]any{"Parameters": []any{
+		map[string]any{"ParameterKey": "Stage", "ParameterValue": "test"},
+		map[string]any{"ParameterKey": "Certificate", "ParameterValue": ""},
+		map[string]any{"ParameterKey": "Stored", "ParameterValue": "/shop/stage", "ResolvedValue": "live"},
+		map[string]any{"ParameterKey": "Unread", "ParameterValue": "/shop/stage"},
+		map[string]any{"ParameterKey": "Secret", "ParameterValue": "****"},
+		map[string]any{"ParameterKey": "Unstated"},
+		map[string]any{"ParameterKey": "Names", "ParameterValue": "live,test"},
+	}}
+	set := changeSetOf(t, "shop", parameters, added("Server", "AWS::EC2::Instance", anInstance))
+	const live = "!Equals [!Ref Stage, live]"
+	for condition, fails := range map[string]bool{
+		live:                                                            true,
+		"!Equals [!Ref Stage, test]":                                    false,
+		"!Not [!Equals [!Ref Stage, test]]":                             true,
+		"!Not [!Equals [!Ref Certificate, '']]":                         true,
+		"!Equals [!Ref Stored, live]":                                   false,
+		"!Equals [!Ref Stored, test]":                                   true,
+		"!Equals [!Ref Unread, live]":                                   false,
+		"!Equals [!Ref Secret, live]":                                   false,
+		"!Equals [!Ref Unstated, live]":                                 false,
+		"!Equals [!Ref Missing, live]":                                  false,
+		"!Equals [!Ref Names, live]":                                    false,
+		"!Equals [!Sub '${Stage}', live]":                               false,
+		"!Equals [!Ref 'AWS::Region', us-east-1]":                       true,
+		"!Equals [!Ref 'AWS::AccountId', '999999999999']":               true,
+		"!Equals [!Ref 'AWS::Partition', aws-cn]":                       true,
+		"!Equals [!Ref 'AWS::StackName', shop]":                         false,
+		"!Equals [!FindInMap [Kept, !Ref Stage, Data], 'yes']":          true,
+		"!And [" + live + ", !Equals [!Ref Secret, live]]":              true,
+		"!And [!Equals [!Ref Secret, live], !Equals [test, test]]":      false,
+		"!Or [" + live + ", !Equals [!Ref Stage, next]]":                true,
+		"!Or [" + live + ", !Equals [!Ref Secret, live]]":               false,
+		"!Or [!Condition Live, !Equals [!Ref Stage, next]]":             true,
+		"!Not [!Condition Data]":                                        false,
+		"{'Fn::Equals': [!Ref Stage]}":                                  false,
+		"{'Fn::Equals': [!Ref Stage, live], 'Fn::Not': [" + live + "]}": false,
+		"live": false,
+	} {
+		template := "Conditions:\n  Live: " + live + "\n  Data: " + condition + "\nMappings: {Kept: {test: {Data: 'no'}}}\n" +
+			"Parameters: {Unread: {Type: 'AWS::SSM::Parameter::Value<String>'}, Names: {Type: CommaDelimitedList}}\n" +
+			"Resources:\n  Server: {Type: AWS::EC2::Instance}\n  Files: {Type: AWS::S3::Bucket, Condition: Data}"
+		if p := parsed(t, set, templateJSON(t, template)); p.Stacks.Whole != fails {
+			t.Errorf("behind %s the change set is whole %t, want %t", condition, p.Stacks.Whole, fails)
+		}
+	}
+}
+
+// TestAConditionThatHoldsNamesTheResourceItChooses is a service that chooses
+// between two tasks which both stay as they are, by a value the change set
+// states.
+func TestAConditionThatHoldsNamesTheResourceItChooses(t *testing.T) {
+	const task = "{Type: 'AWS::ECS::TaskDefinition', Properties: {Cpu: 256}"
+	template := templateJSON(t, "Conditions: {Busy: !Equals [!Ref Stage, live], Calm: !Not [!Condition Busy]}\nResources:\n"+
+		"  Web: {Type: 'AWS::ECS::Service', Properties: {TaskDefinition: !If [Busy, !Ref New, !Ref Old]}}\n  New: "+task+", Condition: Busy}\n  Old: "+task+", Condition: Calm}\n")
+	web := added("Web", "AWS::ECS::Service", `{"TaskDefinition":"{{changeSet:KNOWN_AFTER_APPLY}}"}`)
+	for stage, want := range map[string]string{"live": "shop/New", "test": "shop/Old", "****": ""} {
+		p := parsed(t, changeSetOf(t, "shop", map[string]any{"Parameters": []any{map[string]any{"ParameterKey": "Stage", "ParameterValue": stage}}}, web), template)
+		if got := p.ReferencedAddress(at(t, p, "shop/Web"), "task_definition", "aws_ecs_task_definition"); got != want {
+			t.Errorf("at the stage %s the service names %q, want %q", stage, got, want)
 		}
 	}
 }

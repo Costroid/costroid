@@ -171,15 +171,17 @@ type changeSet struct {
 	// stays holds the resources of the template that the change set does not
 	// name and one it names refers to, by their logical ids.
 	stays map[string]*Resource
+	// conditions are those of the template that are worked out, by their names.
+	conditions map[string]truth
 }
 
 // stackParameter is a parameter of the stack. CloudFormation masks the value
 // of one that is declared NoEcho, and Resolved is that of one kept in the
-// Parameter Store.
+// Parameter Store. Either is nil where the change set does not state it.
 type stackParameter struct {
-	Key      string `json:"ParameterKey"`
-	Value    string `json:"ParameterValue"`
-	Resolved string `json:"ResolvedValue"`
+	Key      string  `json:"ParameterKey"`
+	Value    *string `json:"ParameterValue"`
+	Resolved *string `json:"ResolvedValue"`
 }
 
 // stackChange is one resource of a change set.
@@ -499,9 +501,10 @@ func (s *stacks) read() error {
 	return nil
 }
 
-// whole says the change set lists every resource its template states. One that
-// a condition leaves out of the stack is not told from one that stays as it is,
-// and neither is what a transform or a module makes, so those say no.
+// whole says the change set lists every resource its template states, but for
+// those a condition leaves out of the stack. One whose condition the change set
+// does not tell may be there and stay as it is, and so may what a transform or
+// a module makes, so those say no.
 func (c *changeSet) whole() bool {
 	resources, _ := c.template["Resources"].(map[string]any)
 	if len(resources) == 0 || c.template["Transform"] != nil {
@@ -510,7 +513,11 @@ func (c *changeSet) whole() bool {
 	for name, resource := range resources {
 		stated, _ := resource.(map[string]any)
 		kind, _ := stated["Type"].(string)
-		if _, listed := c.listed[name]; !listed || kind == "" || strings.HasSuffix(kind, "::MODULE") || kind == nestedStack && c.nested[name] == nil {
+		_, listed := c.listed[name]
+		if !listed && c.leavesOut(resource) {
+			continue
+		}
+		if !listed || kind == "" || strings.HasSuffix(kind, "::MODULE") || kind == nestedStack && c.nested[name] == nil {
 			return false
 		}
 	}
@@ -1239,18 +1246,23 @@ func (s *stacks) staying(c *changeSet, name string) *Resource {
 }
 
 // settled is a part of a template with what the functions in it give, as far
-// as the change set tells: the value of a parameter and the stack's Region. A
-// value that takes more to work out is written as one that waits.
+// as the change set tells: the value of a parameter, what is known of the stack,
+// the value of a mapping and the choice of a condition. A value that takes more
+// to work out is written as one that waits.
 func (c *changeSet) settled(node any, depth int) any {
 	const waits = "{{changeSet:KNOWN_AFTER_APPLY}}"
 	if depth > maxDepth {
 		return waits
 	}
+	node = c.chosen(node)
 	switch v := node.(type) {
 	case []any:
-		list := make([]any, len(v))
-		for n, item := range v {
-			list[n] = c.settled(item, depth+1)
+		list := make([]any, 0, len(v))
+		for _, item := range v {
+			// An item that is AWS::NoValue is not there.
+			if value := c.settled(item, depth+1); value != nil {
+				list = append(list, value)
+			}
 		}
 		return list
 	case map[string]any:
@@ -1261,9 +1273,21 @@ func (c *changeSet) settled(node any, depth int) any {
 			}
 			return object
 		}
+		if at, isMapped := v["Fn::FindInMap"]; isMapped {
+			if value := c.mapped(at, depth); value != nil {
+				return value
+			}
+			return waits
+		}
 		switch name, _ := v["Ref"].(string); name {
 		case "AWS::Region":
 			return c.region
+		case "AWS::AccountId":
+			return c.account()
+		case "AWS::Partition":
+			return c.partition()
+		case "AWS::StackName":
+			return c.StackName
 		case "AWS::NoValue":
 			return nil
 		default:
@@ -1271,8 +1295,12 @@ func (c *changeSet) settled(node any, depth int) any {
 			if n < 0 || name == "" {
 				return waits
 			}
-			value := cmp.Or(c.Parameters[n].Resolved, c.Parameters[n].Value)
 			kind, _ := member(member(c.template["Parameters"], name), "Type").(string)
+			stated := cmp.Or(c.Parameters[n].Resolved, c.Parameters[n].Value)
+			if stated == nil || c.Parameters[n].Resolved == nil && strings.HasPrefix(kind, "AWS::SSM::Parameter::Value<") {
+				return waits
+			}
+			value := *stated
 			if !strings.Contains(kind, "List<") && kind != "CommaDelimitedList" {
 				return value
 			}
@@ -1302,7 +1330,7 @@ type finder struct {
 // A function on the way may give any of its parts, so all of it is read.
 func (f *finder) at(c *changeSet, node any, steps []string) {
 	for _, name := range steps {
-		if isFunction(node) {
+		if node = c.chosen(node); isFunction(node) {
 			break
 		}
 		name, index, isItem := strings.Cut(strings.TrimSuffix(name, "]"), "[")
@@ -1313,7 +1341,7 @@ func (f *finder) at(c *changeSet, node any, steps []string) {
 		}
 		var n int
 		_, _ = fmt.Sscan(index, &n)
-		if n >= len(list) || slices.ContainsFunc(list, func(item any) bool { return member(item, "Fn::If") != nil }) {
+		if n >= len(list) || slices.ContainsFunc(list, func(item any) bool { return member(item, ifFunction) != nil }) {
 			// An item with a condition may not be there.
 			break
 		}
@@ -1342,6 +1370,7 @@ func (f *finder) collect(c *changeSet, node any, depth int) {
 	if depth > maxDepth {
 		return
 	}
+	node = c.chosen(node)
 	switch v := node.(type) {
 	case []any:
 		for _, item := range v {
@@ -1370,7 +1399,7 @@ func (f *finder) collect(c *changeSet, node any, depth int) {
 					logical, attribute, _ := strings.Cut(match[1], ".")
 					f.name(c, logical, attribute, depth)
 				}
-			case "Fn::If":
+			case ifFunction:
 				before := f.chosen
 				f.chosen = true
 				f.collect(c, inner, depth+1)
@@ -1401,6 +1430,9 @@ func (f *finder) name(c *changeSet, name, attribute string, depth int) {
 		return
 	}
 	if _, listed := c.listed[name]; !listed && member(c.template["Resources"], name) != nil {
+		if c.leavesOut(member(c.template["Resources"], name)) {
+			return
+		}
 		switch r := f.stacks.staying(c, name); {
 		case r == nil:
 		case f.chosen:
