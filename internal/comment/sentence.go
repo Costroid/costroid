@@ -55,6 +55,9 @@ type telling struct {
 	// cluster says what the change asks of a Kubernetes cluster, empty where
 	// no manifests were read.
 	cluster string
+	// unreadAlone says that what has no estimate are deployments whose manifests
+	// could not be read, and nothing else.
+	unreadAlone bool
 	// partial are the currencies and bases whose figures leave web searches
 	// out.
 	partial map[spendKey]string
@@ -80,6 +83,7 @@ func (i Input) telling() telling {
 		partial:         i.Ledger.partial(),
 		searches:        i.searches(),
 		cluster:         i.clusterTitle(),
+		unreadAlone:     i.lacksUnreadAlone(),
 	}
 	if i.approved() {
 		told.approval = i.Approval

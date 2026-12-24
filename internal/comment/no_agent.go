@@ -69,8 +69,11 @@ func (b telling) noAgent(said cut) string {
 		}
 	}
 	// An estimate that found nothing to price says less than what the change
-	// asks for. The section on the estimate states it.
-	if b.cluster != "" && !slices.ContainsFunc(b.Estimates, func(estimate BlockEstimate) bool { return estimate.Reason != focusfile.ReasonNothingPriced }) {
+	// asks for, and so does one that lacks only deployments nobody could read,
+	// which the lines on Kubernetes name. The section on the estimate states it.
+	if b.cluster != "" && !slices.ContainsFunc(b.Estimates, func(estimate BlockEstimate) bool {
+		return estimate.Reason != focusfile.ReasonNothingPriced && (estimate.Reason == "" || !b.unreadAlone)
+	}) {
 		return b.cluster
 	}
 	if len(figures) == 0 {

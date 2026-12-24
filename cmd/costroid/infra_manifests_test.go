@@ -338,6 +338,47 @@ spec:
 	}
 }
 
+// The month of a cluster leaves out a deployment whose manifests nobody read.
+// The first line names it, and a budget is not said to be kept. Where the
+// cluster has no region, the estimate would hold nothing of it either way.
+func TestAMonthWithoutADeploymentKeepsNoBudget(t *testing.T) {
+	const service = "apiVersion: v1\nkind: Service\nmetadata: {name: web}\nspec: {type: LoadBalancer}\n"
+	const budget = "policy: {infrastructure_budget: {amount: 500, currency: USD}}\n"
+	const failed = "Another infrastructure estimate: not available for `shop` (the step before it failed or did not run"
+	before := manifestsIn(t, map[string]string{"shop.yaml": service, "web.yaml": podAsking("1")})
+	bundle := estimatetest.Bundle(t)
+	for name, c := range map[string]struct {
+		after          map[string]string
+		config, says   string
+		missing, never string
+	}{
+		"beside another": {map[string]string{"web.yaml": podAsking("1") + "---\n" + service}, "kubernetes: [{region: eu-central-1}]\n",
+			", without shop, which has no estimate. The change adds USD ", failed, "Within budget"},
+		"beside another, with a budget": {map[string]string{"web.yaml": podAsking("1") + "---\n" + service}, budget + "kubernetes: [{region: eu-central-1}]\n",
+			"**Not decided, because another estimate is missing: an infrastructure estimate is USD ", failed, "Within budget"},
+		"alone": {map[string]string{"web.yaml": podAsking("2")}, "kubernetes: [{region: eu-central-1}]\n",
+			"**Kubernetes: the change moves what the pods of 1 deployment ask for. The manifests of 1 more could not be read.**", strings.Replace(failed, "Another i", "I", 1), "**No infrastructure"},
+		"no region": {map[string]string{"web.yaml": podAsking("2")}, "kubernetes: [{node: {vcpu: 4, memory_gib: 16, monthly_cost: 100, currency: USD}}]\n",
+			"the change asks the cluster for 1 vCPU more", "", "nfrastructure estimate: not available"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			after := manifestsIn(t, c.after)
+			t.Chdir(manifestsIn(t, map[string]string{"costroid.yml": c.config}))
+			if code, _, stderr := execute(t, "infra", "manifests", "--before", before, "--after", after, "--billed", "billed", "--out", "rows.jsonl"); code != 125 {
+				t.Fatalf("exit %d: %s", code, stderr)
+			}
+			// The action prices what the reading wrote, and nothing where it wrote none.
+			if _, err := os.Stat("billed"); err == nil {
+				execute(t, "infra", "estimate", "--plan", "billed", "--prices", bundle, "--out", "rows.jsonl")
+			}
+			_, comment, _ := execute(t, "report", "--preview", "--rows", "rows.jsonl")
+			if !strings.Contains(comment, c.says) || !strings.Contains(comment, c.missing) || strings.Contains(comment, c.never) {
+				t.Errorf("the comment lacks %q or %q, or says %q:\n%s", c.says, c.missing, c.never, comment)
+			}
+		})
+	}
+}
+
 // A Service can ask a controller of the team's own for its load balancer. The
 // comment and the object then do not say that the estimate prices it, whether or
 // not a volume beside it has a price.

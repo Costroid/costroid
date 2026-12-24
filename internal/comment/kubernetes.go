@@ -92,6 +92,19 @@ func (i Input) clusterTitle() string {
 	return "Kubernetes: the change moves what the pods ask for."
 }
 
+// lacksUnreadAlone says that every project the note calls missing is a
+// deployment whose manifests could not be read.
+func (i Input) lacksUnreadAlone() bool {
+	if i.EstimateNote == nil || len(i.EstimateNote.Projects) == 0 || i.EstimateNote.ProjectsMore > 0 {
+		return false
+	}
+	return !slices.ContainsFunc(i.EstimateNote.Projects, func(missing focusfile.MissingProject) bool {
+		return !slices.ContainsFunc(i.clusters(), func(d focusfile.Deployment) bool {
+			return d.Unread && cmp.Or(d.Name, focusfile.UnnamedDeployment) == missing.Project
+		})
+	})
+}
+
 // clusterLines are what a reviewer reads of each deployment without opening the
 // section, less what the title says already.
 func (i Input) clusterLines(title string) []string {

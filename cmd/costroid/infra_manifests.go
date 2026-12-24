@@ -75,6 +75,13 @@ func infraManifests(ctx context.Context, args []string, now func() time.Time, st
 		cli.Say(stderr, "costroid: Kubernetes%s: %s\n", inDeployment(d.Name), d.Sentence())
 	}
 	note := focusfile.ForDeployments(focusfile.DefaultSource, deployments)
+	for _, d := range deployments {
+		// The month leaves out what a cluster of costroid.yml bills of a
+		// deployment that nobody read, so no budget may be said to hold it.
+		if d.Unread && pricing.asked(d.Name) {
+			note = note.With(focusfile.NotAvailable(focusfile.DefaultSource).OfProject(cmp.Or(d.Name, focusfile.UnnamedDeployment)))
+		}
+	}
 	if earlier := readEstimateNote(rowsFile{path: *out}, stderr); earlier != nil {
 		note = earlier.With(note)
 	}
@@ -215,6 +222,12 @@ func pricingOf(directory, pricesDir string, now func() time.Time, stderr io.Writ
 		}
 	}
 	return pricing{directory, clusters, on}, nil
+}
+
+// asked says that the estimate prices what the cloud bills of a deployment.
+func (p pricing) asked(name string) bool {
+	cluster, stated := p.clusters.Of(name)
+	return stated && cluster.Region != "" && p.directory != ""
 }
 
 // write writes the plan of one deployment, and says what of it the estimate of
