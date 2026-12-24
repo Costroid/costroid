@@ -81,7 +81,7 @@ func (m monitoring) reads(o object, _ []object) (operated, error) {
 			pods.claims = []claimMade{{names: claimNames{before: of + "-", after: "-" + volume}, spec: disk.Ephemeral.Template.Spec, podOwn: true}}
 		case disk.Template != nil:
 			claim := spec.Keeps.claim(cmp.Or(disk.Template.Metadata.Name, volume), of, disk.Template.Spec)
-			claim.resizes = neverResized
+			claim.resizes = bySet
 			pods.claims = []claimMade{claim}
 		}
 		made.pods = append(made.pods, pods)

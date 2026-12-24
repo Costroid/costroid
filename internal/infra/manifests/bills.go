@@ -38,6 +38,9 @@ type volumeClaim struct {
 	// shrunk that each goes with a pod that is taken away. Kubernetes keeps
 	// both unless the manifest says otherwise.
 	dropped, shrunk bool
+	// part is what of a resource the claim holds, where its operator refuses a
+	// change that takes the part away.
+	part string
 	// podOwn says that the claim goes with its pod, as that of an ephemeral
 	// volume does, and none other's.
 	podOwn bool
@@ -61,8 +64,14 @@ type resizing int
 const (
 	// onlyGrows makes them larger and refuses to make them smaller.
 	onlyGrows resizing = iota
+	// notInUse leaves them at their size, and holds them otherwise as onlyGrows
+	// does.
+	notInUse
 	// neverResized leaves them as they are.
 	neverResized
+	// bySet makes the StatefulSet again, which then keeps the claims as they are
+	// or deletes them, by its own policy.
+	bySet
 	// anySize makes them again where they are to be smaller.
 	anySize
 )

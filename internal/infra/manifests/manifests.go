@@ -259,6 +259,8 @@ func (r *reading) read(o object) error {
 	case operators[o.APIVersion+" "+o.Kind] != nil:
 		// An operator reads some of them beside others, so they wait for the end.
 		r.operated = append(r.operated, o)
+	case podMakers[group+" "+o.Kind]:
+		return r.name(o)
 	default:
 		return r.other(o)
 	}

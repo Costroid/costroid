@@ -22,6 +22,7 @@ const (
 	ofKafka    = "kafka.strimzi.io/v1 Kafka"
 	ofPool     = "kafka.strimzi.io/v1 KafkaNodePool"
 	ofOldKafka = "kafka.strimzi.io/v1beta2 Kafka"
+	ofOldPool  = "kafka.strimzi.io/v1beta2 KafkaNodePool"
 	ofElastic  = "elasticsearch.k8s.elastic.co/v1 Elasticsearch"
 	ofKibana   = "kibana.k8s.elastic.co/v1 Kibana"
 	ofQueue    = ", labels: {strimzi.io/cluster: queue}"
@@ -136,9 +137,10 @@ func TestWhatAnOperatorMakesOfItsResource(t *testing.T) {
 		"a pool of brokers": {pool("own", "", "replicas: 2, roles: [broker], "+sized+", "+disk), "KafkaNodePool own: 2 of 500m 1024Mi\ndata-queue-own-0: 100Gi quick\ndata-queue-own-1: 100Gi quick"},
 		"one of several disks": {pool("own", "", "replicas: 1, roles: [broker], "+sized+", storage: {type: jbod, volumes: [{id: 0, type: persistent-claim, size: 100Gi}, {id: 3, type: persistent-claim, size: 50Gi}, {id: 4, type: ephemeral}]}"),
 			"KafkaNodePool own: 1 of 500m 1024Mi\ndata-0-queue-own-0: 100Gi\ndata-3-queue-own-0: 50Gi"},
-		"one that takes the size of its Kafka": {resource(ofKafka, "queue", "", "kafka: {"+sized+"}") + pool("own", "", "replicas: 1, roles: [broker], storage: {type: ephemeral}"), "KafkaNodePool own: 1 of 500m 1024Mi"},
-		"one whose Kafka is elsewhere":         {pool("own", "", "replicas: 2, roles: [broker], "+disk), "named: KafkaNodePool own"},
-		"a Kafka whose pools are elsewhere":    {resource(ofKafka, "queue", "", "kafka: {"+sized+"}, entityOperator: {topicOperator: {"+sized+"}}"), "named: Kafka queue"},
+		"one that takes the size of its Kafka": {resource(ofOldKafka, "queue", "", "kafka: {"+sized+"}") + pool("own", "", "replicas: 1, roles: [broker], storage: {type: ephemeral}"), "KafkaNodePool own: 1 of 500m 1024Mi"},
+		"one whose Kafka is elsewhere":         {resource(ofOldPool, "own", ofQueue, "replicas: 2, roles: [broker], "+disk), "named: KafkaNodePool own"},
+		"one whose Kafka has no size to give":  {pool("own", "", "replicas: 1, roles: [broker], "+disk), "KafkaNodePool own: 1 of 0m 0Mi\ndata-queue-own-0: 100Gi quick"},
+		"a Kafka whose pools are elsewhere":    {resource(ofOldKafka, "queue", "", "kafka: {"+sized+"}, entityOperator: {topicOperator: {"+sized+"}}"), "named: Kafka queue"},
 		"a class for each broker":              {pool("own", "", "replicas: 2, roles: [broker], storage: {type: persistent-claim, size: 100Gi, overrides: [{broker: 0, class: a}]}"), "named: KafkaNodePool own"},
 		"a load balancer for each broker":      {listener("") + brokers + controllers, theirs + "\nService queue-kafka-out-bootstrap\nService queue-own-out-0\nService queue-own-out-1"},
 		"none for all of them":                 {listener(", configuration: {createBootstrapService: false}") + brokers + controllers, theirs + "\nService queue-own-out-0\nService queue-own-out-1"},
@@ -148,6 +150,10 @@ func TestWhatAnOperatorMakesOfItsResource(t *testing.T) {
 			"Kafka queue-kafka: 1 of 500m 1024Mi\nKafka queue-zookeeper: 1 of 500m 1024Mi\ndata-queue-kafka-0: 100Gi quick\ndata-queue-zookeeper-0: 5Gi"},
 		"one whose nodes are in pools already": {resource(ofOldKafka, "queue", ", annotations: {strimzi.io/node-pools: enabled, strimzi.io/kraft: enabled}", "kafka: {replicas: 3, "+sized+", "+disk+"}, zookeeper: {replicas: 3, storage: {type: ephemeral}}") + brokers,
 			"KafkaNodePool own: 2 of 500m 1024Mi"},
+		"one whose nodes are in pools with no word of it": {resource(ofOldKafka, "queue", "", "kafka: {replicas: 3, "+sized+", "+disk+"}, zookeeper: {replicas: 3, "+sized+", storage: {type: ephemeral}}") + brokers,
+			"KafkaNodePool own: 2 of 500m 1024Mi"},
+		"one that has ZooKeeper beside its pools": {resource(ofOldKafka, "queue", ", annotations: {strimzi.io/node-pools: enabled}", "kafka: {}, zookeeper: {replicas: 3, "+sized+", storage: {type: ephemeral}}") + brokers,
+			"KafkaNodePool own: 2 of 500m 1024Mi\nKafka queue-zookeeper: 3 of 500m 1024Mi"},
 		"Kafka's connectors":                 {resource("kafka.strimzi.io/v1 KafkaConnect", "sync", "", "replicas: 2, "+sized), "KafkaConnect sync: 2 of 500m 1024Mi"},
 		"connectors of no stated number":     {resource("kafka.strimzi.io/v1beta2 KafkaConnect", "sync", "", sized), "KafkaConnect sync: 3 of 500m 1024Mi"},
 		"a bridge of no stated number":       {resource("kafka.strimzi.io/v1beta2 KafkaBridge", "sync", "", sized), "KafkaBridge sync: 1 of 500m 1024Mi"},
@@ -163,7 +169,9 @@ func TestWhatAnOperatorMakesOfItsResource(t *testing.T) {
 		"a Kibana":                          {resource(ofKibana, "view", "", "count: 2, http: {"+balancer+"}"), "Kibana view: 2 of 0m 2048Mi\nService view-kb-http"},
 		"a Kibana with pods for tasks":      {resource(ofKibana, "view", "", "count: 2, backgroundTasks: {count: 1}"), "named: Kibana view"},
 		"another operator's":                {resource("example.com/v1 Cache", "fast", "", "replicas: 3, "+sized), "named: Cache fast"},
-		"a version that nothing here knows": {resource("postgresql.cnpg.io/v2 Cluster", "db", "", instances), "named: Cluster db"},
+		"a version that nothing here knows": {resource("postgresql.cnpg.io/v2 Cluster", "db", "", "storage: {size: 10Gi}"), "named: Cluster db"},
+		"a Logstash of the usual size":      {resource("logstash.k8s.elastic.co/v1alpha1 Logstash", "in", "", "count: 3"), "named: Logstash in"},
+		"what makes no pod":                 {resource("postgresql.cnpg.io/v1 Database", "app", "", "name: app"), ""},
 		"a size in a form of its own":       {resource(ofPostgres, "db", "", "instances: some, "+sized), "named: Cluster db"},
 		"a size that is no amount":          {resource(ofPostgres, "db", "", "storage: {size: large}, "+sized), "named: Cluster db"},
 	} {
@@ -197,19 +205,28 @@ func TestAnOperatorKeepsTheVolumesItSaysItKeeps(t *testing.T) {
 		before, after string
 		gib           int64
 	}{
-		"fewer brokers":                       {pool(3, false, "100Gi"), pool(1, false, "100Gi"), 300},
-		"fewer, and larger":                   {pool(3, false, "100Gi"), pool(1, false, "200Gi"), 400},
-		"fewer brokers, with their claims":    {pool(3, true, "100Gi"), pool(1, true, "100Gi"), 100},
-		"no brokers":                          {pool(3, false, "100Gi"), other, 300},
-		"no brokers, with their claims":       {pool(3, true, "100Gi"), other, 0},
-		"brokers that move into a pool":       {old, resource(ofOldKafka, "queue", ", annotations: {strimzi.io/node-pools: enabled}", "kafka: {}") + resource("kafka.strimzi.io/v1beta2 KafkaNodePool", "kafka", ofQueue, "replicas: 3, roles: [broker], storage: {type: persistent-claim, size: 100Gi}"), 300},
-		"fewer nodes of a search cluster":     {search(onScale, hot), search(onScale, "{name: hot, count: 1}"), 1},
-		"no node set, though it keeps some":   {search(onScale, hot+", "+cold), search(onScale, hot), 3},
-		"no search cluster, and it keeps":     {search(onScale, hot), other, 3},
-		"no search cluster, and all of it":    {search(always, hot), other, 0},
-		"a database that goes to sleep":       {resource(ofPostgres, "db", "", "instances: 2, storage: {size: 5Gi}"), resource(ofPostgres, "db", `, annotations: {cnpg.io/hibernation: "on"}`, "instances: 2, storage: {size: 5Gi}"), 10},
-		"one that Helm leaves in its place":   {resource(ofPostgres, "db", ", annotations: {helm.sh/resource-policy: keep}", "instances: 2, storage: {size: 5Gi}"), other, 10},
-		"a volume that the database gives up": {resource(ofPostgres, "db", "", "storage: {size: 5Gi}, walStorage: {size: 3Gi}"), resource(ofPostgres, "db", "", "storage: {size: 5Gi}"), 5},
+		"fewer brokers":                     {pool(3, false, "100Gi"), pool(1, false, "100Gi"), 300},
+		"fewer, and larger":                 {pool(3, false, "100Gi"), pool(1, false, "200Gi"), 400},
+		"fewer brokers, with their claims":  {pool(3, true, "100Gi"), pool(1, true, "100Gi"), 100},
+		"no brokers":                        {pool(3, false, "100Gi"), other, 300},
+		"no brokers, with their claims":     {pool(3, true, "100Gi"), other, 0},
+		"brokers that move into a pool":     {old, resource(ofOldKafka, "queue", ", annotations: {strimzi.io/node-pools: enabled}", "kafka: {}") + resource(ofOldPool, "kafka", ofQueue, "replicas: 3, roles: [broker], storage: {type: persistent-claim, size: 100Gi}"), 300},
+		"fewer nodes of a search cluster":   {search(onScale, hot), search(onScale, "{name: hot, count: 1}"), 1},
+		"no node set, though it keeps some": {search(onScale, hot+", "+cold), search(onScale, hot), 3},
+		"no search cluster, and it keeps":   {search(onScale, hot), other, 3},
+		"no search cluster, and all of it":  {search(always, hot), other, 0},
+		"a database that goes to sleep":     {resource(ofPostgres, "db", "", "instances: 2, storage: {size: 5Gi}"), resource(ofPostgres, "db", `, annotations: {cnpg.io/hibernation: "on"}`, "instances: 2, storage: {size: 5Gi}"), 10},
+		"one that Helm leaves in its place": {resource(ofPostgres, "db", ", annotations: {helm.sh/resource-policy: keep}", "instances: 2, storage: {size: 5Gi}"), other, 10},
+		// The operator refuses to take a volume from a database that runs.
+		"a log with no volume any more":         {resource(ofPostgres, "db", "", "storage: {size: 5Gi}, walStorage: {size: 3Gi}"), resource(ofPostgres, "db", "", "storage: {size: 5Gi}"), 8},
+		"a tablespace less, on fewer instances": {resource(ofPostgres, "db", "", "instances: 3, storage: {size: 5Gi}, tablespaces: [{name: a, storage: {size: 3Gi}}, {name: b, storage: {size: 2Gi}}]"), resource(ofPostgres, "db", "", "instances: 2, storage: {size: 5Gi}, tablespaces: [{name: b, storage: {size: 2Gi}}]"), 20},
+		"a log less on a database that sleeps":  {resource(ofPostgres, "db", `, annotations: {cnpg.io/hibernation: "on"}`, "storage: {size: 5Gi}, walStorage: {size: 3Gi}"), resource(ofPostgres, "db", `, annotations: {cnpg.io/hibernation: "on"}`, "storage: {size: 5Gi}"), 8},
+		"a database and its log, taken out":     {resource(ofPostgres, "db", "", "storage: {size: 5Gi}, walStorage: {size: 3Gi}"), other, 0},
+		// The claims of the brokers that go say what they said before.
+		"fewer brokers, and claims that go from now on":   {pool(3, false, "100Gi"), pool(1, true, "100Gi"), 300},
+		"fewer brokers, and claims that stay from now on": {pool(3, true, "100Gi"), pool(1, false, "100Gi"), 100},
+		// Strimzi ignores a change of the type of a storage.
+		"brokers that would keep nothing": {pool(3, true, "100Gi"), resource(ofPool, "own", ofQueue, "replicas: 3, roles: [broker], storage: {type: ephemeral}"), 300},
 	} {
 		leaves(t, name, c.before, c.after, c.gib)
 	}
@@ -240,15 +257,74 @@ func TestAnOperatorTakesNoSmallerVolume(t *testing.T) {
 	database := func(size, class string) string {
 		return resource(ofPostgres, "db", "", "storage: {size: "+size+", storageClass: "+class+"}")
 	}
+	fixed := strings.Replace(database("20Gi", "premium-rwo"), "storage: {", "storage: {resizeInUseVolumes: false, ", 1)
 	for name, c := range map[string]struct {
 		after string
 		notes int
 	}{
-		"larger": {database("20Gi", "premium-rwo"), 0}, "smaller": {database("5Gi", "premium-rwo"), 1}, "of another class": {database("10Gi", "standard-rwo"), 1},
+		"larger": {database("20Gi", "premium-rwo"), 0}, "larger, where it resizes none": {fixed, 1}, "smaller": {database("5Gi", "premium-rwo"), 1}, "of another class": {database("10Gi", "standard-rwo"), 1},
 	} {
 		all := billedOf(t, Cluster{Region: inGoogles}, database("10Gi", "premium-rwo"), c.after)
 		if len(all) != 1 || len(all[0].Notes) != c.notes {
 			t.Errorf("a volume that is %s: %+v, want %d notes", name, all, c.notes)
+		}
+	}
+}
+
+// TestAVolumeThatAnOperatorKeepsSaysSo changes the type of a storage of Kafka,
+// which Strimzi ignores.
+func TestAVolumeThatAnOperatorKeepsSaysSo(t *testing.T) {
+	pool := func(storage string) string {
+		return resource(ofPool, "own", ofQueue, "replicas: 1, roles: [broker], storage: {"+storage+"}")
+	}
+	const disk = "type: persistent-claim, size: 100Gi, class: premium-rwo"
+	got := map[string]string{}
+	for _, one := range billedOf(t, Cluster{Region: inGoogles}, pool(disk), pool("type: jbod, volumes: [{id: 0, "+disk+"}]")) {
+		for _, note := range one.Notes {
+			got[one.Address] += note.Reason
+		}
+	}
+	want := map[string]string{
+		"PersistentVolumeClaim data-queue-own-0":   "The operator refuses a change that takes this volume away, so the volume stays and is billed.",
+		"PersistentVolumeClaim data-0-queue-own-0": "The same change takes a volume away, which the operator refuses, so this volume does not come either. The figure counts it.",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("the notes are %q, want %q", got, want)
+	}
+}
+
+// TestAPoolTakesWhatItLeavesOutFromTheTemplateOfItsKafka has Autopilot raise a
+// pod that keeps to nodes of its own, and a listener whose load balancers are of
+// the type that the template names.
+func TestAPoolTakesWhatItLeavesOutFromTheTemplateOfItsKafka(t *testing.T) {
+	const (
+		kind  = "service.beta.kubernetes.io/aws-load-balancer-type: "
+		apart = "pod: {tolerations: [{key: group, value: a}], affinity: {nodeAffinity: {requiredDuringSchedulingIgnoredDuringExecution: {nodeSelectorTerms: [{matchExpressions: [{key: group, operator: In, values: [a]}]}]}}}}"
+	)
+	kafka := resource(ofKafka, "queue", "", "kafka: {listeners: [{name: out, type: loadbalancer}], template: {"+apart+", externalBootstrapService: {metadata: {annotations: {"+kind+"nlb}}}, perPodService: {metadata: {annotations: {"+kind+"nlb}}}}}")
+	pool := func(template string) string {
+		return resource(ofPool, "own", ofQueue, "replicas: 1, roles: [broker], resources: {requests: {cpu: 100m, memory: 128Mi}}, storage: {type: ephemeral}"+template)
+	}
+	for template, c := range map[string]struct {
+		cpu      int64
+		balancer string
+	}{
+		"": {500, "aws_lb load_balancer_type=network internal=false"},
+		", template: {perPodService: {metadata: {annotations: {" + kind + "external}}}}": {500, "aws_lb load_balancer_type=network internal=true"},
+		", template: {pod: {}, perPodService: {metadata: {annotations: {}}}}":            {100, "aws_elb internal=false"},
+	} {
+		var cpu any
+		for _, one := range billedOf(t, Cluster{Region: inGoogles, ByRequests: true}, "", kafka+pool(template)) {
+			if one.Kind == "KafkaNodePool" {
+				cpu = one.Values["vcpu_millis"]
+			}
+		}
+		if cpu != c.cpu {
+			t.Errorf("%s: the pod is billed for %v, want %d", template, cpu, c.cpu)
+		}
+		want := "Service queue-kafka-out-bootstrap: aws_lb load_balancer_type=network internal=false\nService queue-own-out-0: " + c.balancer
+		if got := said(billedOf(t, Cluster{Region: inFrankfurt}, "", kafka+pool(template))); got != want {
+			t.Errorf("%s: the load balancers are\n%s\nwant\n%s", template, got, want)
 		}
 	}
 }
@@ -261,7 +337,7 @@ func TestAResourceThatOneSideCannotCountIsNamed(t *testing.T) {
 	search := resource(ofElastic, "logs", "", "nodeSets: [{name: hot, count: 3}], http: {service: {spec: {type: LoadBalancer}}}")
 	scaled := search + resource(autoscaler, "logs", "", "elasticsearchRef: {name: logs}")
 	kafka := func(size string) string {
-		return resource(ofKafka, "queue", "", "kafka: {resources: {requests: {cpu: "+size+"}}}") + resource(ofPool, "own", ofQueue, "replicas: 3, storage: {type: ephemeral}")
+		return resource(ofOldKafka, "queue", "", "kafka: {resources: {requests: {cpu: "+size+"}}}") + resource(ofPool, "own", ofQueue, "replicas: 3, storage: {type: ephemeral}")
 	}
 	for name, c := range map[string]struct {
 		before, after string

@@ -6,8 +6,12 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// rabbitPaused is the label of a cluster that the operator does nothing for.
-const rabbitPaused = "rabbitmq.com/pauseReconciliation"
+const (
+	// rabbitPaused is the label of a cluster that the operator does nothing for.
+	rabbitPaused = "rabbitmq.com/pauseReconciliation"
+	// rabbitVolume is the claim that the operator refuses to take away.
+	rabbitVolume = "persistence"
+)
 
 // rabbit reads a RabbitmqCluster: a StatefulSet and a Service, both of which
 // the resource can override in part. The operator deletes the claims with the
@@ -65,7 +69,7 @@ func rabbit(o object, _ []object) (operated, error) {
 	}
 	if bytes > 0 {
 		one := claimTemplate{Spec: claimSpec{Class: spec.Persistence.Class, Resources: resources{Requests: map[string]quantity{"storage": size}}}}
-		one.Metadata.Name = "persistence"
+		one.Metadata.Name = rabbitVolume
 		templates, keeps := []claimTemplate{one}, setClaims{Deleted: "Delete"}
 		if len(over.Claims) > 0 {
 			templates = over.Claims
@@ -74,7 +78,11 @@ func rabbit(o object, _ []object) (operated, error) {
 			keeps = *over.Keeps
 		}
 		for _, each := range templates {
-			pods.claims = append(pods.claims, keeps.claim(each.Metadata.Name, name+"-server", each.Spec))
+			claim := keeps.claim(each.Metadata.Name, name+"-server", each.Spec)
+			if each.Metadata.Name == rabbitVolume {
+				claim.part = rabbitVolume
+			}
+			pods.claims = append(pods.claims, claim)
 		}
 	}
 	front := spec.Override.Service
