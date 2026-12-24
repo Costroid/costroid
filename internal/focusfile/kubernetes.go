@@ -27,20 +27,25 @@ type Kubernetes struct {
 // What the estimate prices of a deployment: its volumes and load balancers, or
 // its pods too, where the cloud bills them by what they request. NotAsked and
 // NotAskedPods are the same two where nobody asked for the plan it would price,
-// and PricedByNobody is a data centre of the team's own.
+// Unavailable and UnavailablePods where the report holds no estimate of it, and
+// PricedByNobody is a data centre of the team's own.
 const (
-	PricedApart    = "volumes_and_load_balancers"
-	PricedPods     = "pods_too"
-	NotAsked       = "not_asked"
-	NotAskedPods   = "not_asked_pods_too"
-	PricedByNobody = "no_region"
+	PricedApart     = "volumes_and_load_balancers"
+	PricedPods      = "pods_too"
+	NotAsked        = "not_asked"
+	NotAskedPods    = "not_asked_pods_too"
+	Unavailable     = "not_available"
+	UnavailablePods = "not_available_pods_too"
+	PricedByNobody  = "no_region"
 )
 
-var priced = []string{"", PricedApart, PricedPods, NotAsked, NotAskedPods, PricedByNobody}
+var priced = []string{"", PricedApart, PricedPods, NotAsked, NotAskedPods, Unavailable, UnavailablePods, PricedByNobody}
 
 // paysPods says that the cloud bills the pods by what they request, so no node
 // holds them.
-func (d Deployment) paysPods() bool { return d.Priced == PricedPods || d.Priced == NotAskedPods }
+func (d Deployment) paysPods() bool {
+	return d.Priced == PricedPods || d.Priced == NotAskedPods || d.Priced == UnavailablePods
+}
 
 // MaxDeployments and MaxWorkloads bound what a note names: the deployments, and
 // the workloads of each.
@@ -89,9 +94,6 @@ type Deployment struct {
 	MoreCustom int            `json:"custom_resources_omitted,omitempty"`
 	// Node is the machine the room is priced on, nil where the team names none.
 	Node *Node `json:"node,omitempty"`
-	// notEstimated says that the estimate Priced speaks of is not there, which a
-	// report knows and no note.
-	notEstimated bool
 }
 
 // Requests is what pods ask a cluster for: CPU in thousandths of a vCPU, memory
@@ -353,7 +355,12 @@ func (d Deployment) claimOn(node *Node, least, most string) string {
 // NotEstimated is the deployment for a report whose estimate of what the cloud
 // bills apart from the nodes is not there.
 func (d Deployment) NotEstimated() Deployment {
-	d.notEstimated = true
+	switch d.Priced {
+	case PricedApart:
+		d.Priced = Unavailable
+	case PricedPods:
+		d.Priced = UnavailablePods
+	}
 	return d
 }
 
@@ -460,7 +467,7 @@ func (d Deployment) Lines(code func(string) string) []string {
 	if d.paysPods() && d.AsksCluster() {
 		line := "The cloud bills these pods by what they ask for"
 		switch {
-		case d.Priced == PricedPods && d.notEstimated:
+		case d.Priced == UnavailablePods:
 			line += "." + d.wherePriced(code)
 		case d.Priced == PricedPods:
 			line += ", so the estimate holds them."
@@ -511,11 +518,10 @@ func (d Deployment) wherePriced(code func(string) string) string {
 		return " For their price, state the cluster's region under " + code("kubernetes") + " in " + code("costroid.yml") + "."
 	case NotAsked, NotAskedPods:
 		return " For their price, write their plan with " + code("--billed") + " and run " + code("costroid infra estimate") + " on it."
+	case Unavailable, UnavailablePods:
+		return " There is no price for them this time."
 	case PricedByNobody:
 		return ""
-	}
-	if d.notEstimated {
-		return " There is no price for them this time."
 	}
 	return " The estimate prices them."
 }
