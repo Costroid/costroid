@@ -3288,7 +3288,7 @@ The bill does not move with each request. Where a cluster has nodes of its own, 
 [`recipes/github-kubernetes.yml`](../recipes/github-kubernetes.yml) is a whole workflow for GitHub. It runs no coding agent and needs no secret. The [GitLab template](gitlab-infrastructure.md#kubernetes-manifests) and the [pipeline for Azure DevOps](azure-devops.md#kubernetes-manifests) render both sides in the same way and state the same table.
 
 1. Run `costroid init --agent none`, which takes the host from your remote. In a repository that holds Kubernetes manifests and no Terraform, Pulumi, Bicep or CloudFormation, it writes the file for your host. Or copy the recipe to `.github/workflows/costroid.yml`.
-2. Read the lines of `DEPLOYMENTS`: a name, then the command that prints its manifests. `init` takes them from the `helm` commands of your workflows and pipelines and from Argo CD's Applications. Where neither deploys a chart, it writes a line for each values file beside the chart. It adds the Kustomize overlays that no other one builds on. Correct what you deploy in another way.
+2. Read the lines of `DEPLOYMENTS`: a name, then the command that prints its manifests. `init` takes them from the `helm` commands of your workflows and pipelines and from Argo CD's Applications. Where neither deploys a chart, it writes a line for each values file beside the chart. It adds the Kustomize overlays that no other one builds on. Correct what you deploy in another way. Each line has a name of its own, and one that starts with `#` is left out.
 3. Open a pull request.
 
 One comment names five deployments at most, so put production first.

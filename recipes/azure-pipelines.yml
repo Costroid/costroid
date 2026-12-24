@@ -64,7 +64,7 @@ variables:
   AZURE_RESOURCE_GROUP: my-group
   # Kubernetes: a line for each deployment, with the name the comment gives it
   # and then the command that prints its manifests, run from the repository's
-  # root.
+  # root. A line that starts with # is left out.
   DEPLOYMENTS: |
     production helm template shop charts/shop --values charts/shop/values-production.yaml
     staging kubectl kustomize k8s/overlays/staging
@@ -418,13 +418,17 @@ jobs:
             # of the log. No cluster is asked.
             kubernetes)
               mkdir -p "$private/before" "$private/after"
+              # A name is that of a file, so two lines with one name would be one deployment.
+              wrong=$(awk '$1 !~ /^(#|$)/ && ($1 ~ "/" || seen[$1]++) {print $1; exit}' <<<"$DEPLOYMENTS")
+              [ -z "$wrong" ] ||
+                fail "DEPLOYMENTS names $wrong twice, or with a slash: give each line a name of its own"
               target "what it changes"
               # An agent of your own may hold the name of an earlier build's copy.
               git worktree prune
               git worktree add --quiet --detach "$private/base" "$base"
               failed=0
               while read -r name command; do
-                [ -n "$name" ] || continue
+                case $name in "" | "#"*) continue ;; esac
                 # What the target branch cannot render is a new deployment.
                 if (cd "$private/base" && bash -eo pipefail -c "$command") </dev/null >"$private/rendered"; then
                   mv "$private/rendered" "$private/before/$name.yaml"

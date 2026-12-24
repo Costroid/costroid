@@ -17,7 +17,8 @@ permissions: {}
 
 env:
   # A line for each deployment: the name the comment gives it, then the command
-  # that prints its manifests, run from the repository's root.
+  # that prints its manifests, run from the repository's root. A line that starts
+  # with # is left out.
   DEPLOYMENTS: |
     production helm template shop charts/shop --values charts/shop/values-production.yaml
     staging kubectl kustomize k8s/overlays/staging
@@ -63,11 +64,17 @@ jobs:
           base=$RUNNER_TEMP/base rendered=$RUNNER_TEMP/rendered.yaml failed=0
           umask 077
           mkdir -p "$RUNNER_TEMP/before" "$RUNNER_TEMP/after"
+          # A name is that of a file, so two lines with one name would be one deployment.
+          wrong=$(awk '$1 !~ /^(#|$)/ && ($1 ~ "/" || seen[$1]++) {print $1; exit}' <<<"$DEPLOYMENTS")
+          if [[ -n $wrong ]]; then
+            echo "::error::DEPLOYMENTS names $wrong twice, or with a slash: give each line a name of its own."
+            exit 1
+          fi
           # A runner of your own may hold the name of an earlier job's copy.
           git worktree prune
           git worktree add --quiet --detach "$base" HEAD^1
           while read -r name command; do
-            [ -n "$name" ] || continue
+            case $name in "" | "#"*) continue ;; esac
             # What the base commit cannot render is a new deployment.
             if (cd "$base" && bash -eo pipefail -c "$command") </dev/null >"$rendered"; then
               mv "$rendered" "$RUNNER_TEMP/before/$name.yaml"

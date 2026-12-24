@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -250,6 +251,19 @@ func TestDoctorReadsTheDeployments(t *testing.T) {
 				if lineWith(stdout, "warn: "+initOut[host]+" "+want) == "" {
 					t.Errorf("no line warns that it %q:\n%s", want, stdout)
 				}
+			}
+
+			// A line that is commented out renders nothing.
+			file := filepath.Join(root, filepath.FromSlash(initOut[host]))
+			written, err := os.ReadFile(file)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(file, bytes.Replace(written, []byte("k8s-dev kubectl"), []byte("# k8s-dev kubectl"), 1), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if _, stdout, _ = runDoctor(t, root, ghHost("", "")); strings.Contains(stdout, "k8s/overlays/dev") || !strings.Contains(stdout, "renders live from") {
+				t.Errorf("doctor reads a line that is commented out:\n%s", stdout)
 			}
 		})
 	}
