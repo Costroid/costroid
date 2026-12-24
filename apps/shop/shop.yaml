@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata: {name: shop, namespace: shop}
 spec:
-  replicas: 3
+  replicas: 4
   serviceName: shop
   selector: {matchLabels: {app: shop}}
   template:
