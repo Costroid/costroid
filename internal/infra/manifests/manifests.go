@@ -29,7 +29,12 @@ type Set struct {
 	// operated are the operators' resources that are counted.
 	operated map[focusfile.WorkloadName]taken
 	billed   billed
+	// objects counts every one, a ConfigMap too.
+	objects int
 }
+
+// Blank says that nothing was rendered.
+func (s *Set) Blank() bool { return s == nil || s.objects == 0 }
 
 // workload is one that makes pods.
 type workload struct {
@@ -150,6 +155,7 @@ func Read(data []byte) (*Set, error) {
 		}
 	}
 	r.join()
+	r.set.objects = r.objects
 	return r.set, nil
 }
 

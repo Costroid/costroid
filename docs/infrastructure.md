@@ -3311,7 +3311,7 @@ A chart that someone else publishes needs no copy in the repository. Name it in 
 ```
 
 - **A new version of the chart, or another `--set`,** counts only where each side reads its own. The base branch and the change run the same line of `DEPLOYMENTS`, so a version that stands in that line is the same on both. Keep the version in a file of the repository: as a dependency in a `Chart.yaml` of your own, or in an Application of Argo CD.
-- **An Application of Argo CD** that names a chart states its version, its values and its parameters itself. `init` writes a command that reads them from the Application with `yq`, which GitHub's and Microsoft's runners and the image of the GitLab template hold. A runner of your own needs `yq` 4.47 or later of `mikefarah/yq`. A change to any of the three then counts, and an Application that the change adds counts as new. When one names another chart, another registry or another values file, correct its line.
+- **An Application of Argo CD** that names a chart states its version, its values and its parameters itself. `init` writes a command that reads them from the Application with `yq`, which GitHub's and Microsoft's runners and the image of the GitLab template hold. A runner of your own needs `yq` of `mikefarah/yq`, 4.47 or later. A change to any of the three then counts. An Application that the change adds counts as new, and all that one asked for counts as less when the change takes it out. The comment then says that the command prints nothing after the change, because an Application that only moved to another file looks the same. When one names another chart, another registry or another values file, correct its line. Take the line out once the Application is gone.
 - **A registry that asks for a sign-in** is left out by `init`, because the job holds no secret.
 
 ### A cluster that Flux syncs
@@ -3547,6 +3547,16 @@ Of a Percona resource, the comment also counts the sidecars for backups, logs an
 - **A database that rests** has no pods and keeps its volumes: a CloudNativePG cluster with the annotation `cnpg.io/hibernation: "on"`, and a Percona cluster with `pause: true`.
 - **What the operator checks in the cluster** is in no file. Strimzi keeps a broker that still holds replicas of a partition, and Percona's operators refuse a number of nodes that is unsafe, such as two for an XtraDB Cluster, unless `unsafeFlags` allows it. The comment counts the number that the resource states.
 - **Not counted, and named instead**: a RabbitMQ cluster that is to run fewer nodes, which its operator refuses, an Elasticsearch that an `ElasticsearchAutoscaler` sizes, a Kibana with pods of its own for background tasks, a Kafka storage with a class for each broker, a pool that takes its size from a `Kafka` outside the manifests, a `Kafka` whose pools are outside them, a Beat, an Elastic Agent and what else these operators run, a Prometheus agent on each node, a `PerconaServerMongoDB` with search or with `vpa` turned on, a resource that its operator is told to leave alone, as with `strimzi.io/pause-reconciliation`, and a resource of another version of the API. One that only one side of the change can be counted for is named too, because its pods would seem to come or to go.
+
+### How it was checked
+
+On 2026-12-24, recorded GitHub Actions run 51511201596 did all of this on GitHub's `ubuntu-24.04` runner, which held Helm 3.22.1, kubectl 1.37.3 and `yq` 4.54.3. [`scripts/kubernetes-check`](../scripts/kubernetes-check) holds the repository it made, with five deployments: an overlay of Kustomize, a chart of Docker Hub and one of `kubernetes-sigs.github.io` that a workflow installs, and two Applications of Argo CD. The change takes one Application out. The job ran the `DEPLOYMENTS`, the `allowed-endpoints` and the step that `init` writes for that repository.
+
+- The comment had the same text and the same amounts as the same lines gave on another machine, for a node, volumes and a load balancer in Frankfurt.
+- The text was there 80 seconds after the first of the recipe's two jobs was queued, with no price kept from an earlier run. The first job took 63 seconds. Rendering both sides took 3 of them, and installing Costroid, building the prices and estimating 21.
+- In run 51508590699, `allowed-endpoints` lacked `kubernetes-sigs.github.io`. The job failed, its log named the host, and the comment said which deployment could not be read and stated the other four.
+
+The workflow is [`.github/workflows/kubernetes-check.yml`](../.github/workflows/kubernetes-check.yml). It is started by hand, can write nothing and posts nothing, so the time that GitHub takes to post is not in those 80 seconds. It installs the release that the recipe pins, and then runs the `costroid` of its own commit. GitLab's and Microsoft's runners have not run this, and neither has a node on Azure or on Google Cloud.
 
 ## Price a plan in the action
 

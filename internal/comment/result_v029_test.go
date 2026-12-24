@@ -95,6 +95,10 @@ func TestResultV029SchemaCopyMatchesItsDigest(t *testing.T) {
 			fromCode = append(jsonKeys(reflect.TypeFor[focusfile.WorkloadName]()), "note")
 			slices.Sort(fromCode)
 		}
+		if name == "a deployment" {
+			// The note alone holds it: ForReport takes it out.
+			fromCode = slices.DeleteFunc(fromCode, func(key string) bool { return key == "gone" })
+		}
 		if fromSchema := of.schema.keys(); !slices.Equal(fromCode, fromSchema) {
 			t.Errorf("%s: the code writes %v, result/v0.29 states %v", name, fromCode, fromSchema)
 		}

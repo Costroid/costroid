@@ -37,12 +37,16 @@ func TestADeploymentSaysWhatItsChangeAsksFor(t *testing.T) {
 		"the change moves only pods that do not run all the time, and asks for 80 GiB more of volumes.":                                                                      {Volumes: disk, Workloads: moved},
 		"the change asks the cluster for as much as before, and moves the pods listed below.":                                                                                {Workloads: append(silent, moved...)},
 		"the change asks the cluster for as much as before, and moves the pods listed below. There were no manifests before it to compare with, so all of it counts as new.": {New: true, Workloads: moved, More: 1},
-		"the change asks the cluster for under 0.001 MiB more.":                                                                                                              {Least: change(Requests{}, Requests{Memory: 1}), Most: change(Requests{}, Requests{Memory: 1})},
-		"the change asks the cluster for 1.5 vCPU and 3 GiB more. There were no manifests before it to compare with, so all of it counts as new.":                            {New: true, Least: up, Most: up, More: 1},
+		"the change asks the cluster for 1.5 vCPU and 3 GiB less. Its command prints nothing after the change. If it only moved to another file, correct its line in DEPLOYMENTS and this figure goes away.": {Gone: true, Least: change(up.After, up.Before), Most: change(up.After, up.Before), More: 1},
+		"the change asks the cluster for under 0.001 MiB more.":                                                                                   {Least: change(Requests{}, Requests{Memory: 1}), Most: change(Requests{}, Requests{Memory: 1})},
+		"the change asks the cluster for 1.5 vCPU and 3 GiB more. There were no manifests before it to compare with, so all of it counts as new.": {New: true, Least: up, Most: up, More: 1},
 	} {
 		if got := d.Sentence(); got != want {
 			t.Errorf("the deployment says %q, want %q", got, want)
 		}
+	}
+	if got, want := (Deployment{Gone: true}).Sentence(), (Deployment{}).Sentence(); got != want {
+		t.Errorf("one that asked for nothing and goes says %q, want %q", got, want)
 	}
 }
 
