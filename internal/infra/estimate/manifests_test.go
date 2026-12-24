@@ -201,6 +201,40 @@ func TestPodsCostWhatTheyAskFor(t *testing.T) {
 	}
 }
 
+// TestWhatStaysAndWhatIsRaisedHasItsPrice works the figures out by hand from the
+// fixtures' prices: USD 0.08 for a GB-month of gp3, 0.12 of io1 and 0.065 for
+// each of its IOPS, and 0.031 for an hour of a Network Load Balancer.
+func TestWhatStaysAndWhatIsRaisedHasItsPrice(t *testing.T) {
+	f := newFixture(t)
+	aws := manifests.Cluster{Region: "eu-central-1"}
+	const other = "apiVersion: v1\nkind: ConfigMap\nmetadata: {name: a}\n"
+	set := func(name, size, replicas string) string {
+		return workloadOf("StatefulSet", "db", "replicas: "+replicas+", template: {spec: {containers: [{}]}}, volumeClaimTemplates: [{metadata: {name: "+name+"}, spec: {storageClassName: gp3, resources: {requests: {storage: "+size+"}}}}]")
+	}
+	const fast = "---\napiVersion: storage.k8s.io/v1\nkind: StorageClass\nmetadata: {name: fast}\nprovisioner: ebs.csi.aws.com\nparameters: {type: io1, iopsPerGB: \"50\"}\n"
+	scratch := "replicas: 3, template: {spec: {containers: [{}], volumes: [{name: scratch, ephemeral: {volumeClaimTemplate: {spec: {storageClassName: gp3, resources: {requests: {storage: 100Gi}}}}}}]}}"
+	apart := "replicas: 6, " + strings.Replace(podsOf("100m", "128Mi"), "containers:", "tolerations: [{key: group, value: a}], nodeSelector: {group: a}, containers:", 1)
+	for name, c := range map[string]struct {
+		cluster       manifests.Cluster
+		before, after string
+		want          string
+	}{
+		"a claim that Helm keeps":           {aws, strings.Replace(claimed("500Gi", "gp3"), "{name: data}", "{name: data, annotations: {helm.sh/resource-policy: keep}}", 1), other, "40"},
+		"claims under another name":         {aws, set("data", "100Gi", "3"), set("store", "100Gi", "3"), "48"},
+		"larger claims, and fewer of them":  {aws, set("data", "100Gi", "3"), set("data", "120Gi", "1"), "25.6"},
+		"volumes that go with their pods":   {aws, "", workloadOf("Deployment", "web", scratch), "24"},
+		"no more IOPS than the type allows": {aws, "", claimed("4000Gi", "fast") + fast, "4640"},
+		"a Service in front of Fargate":     {manifests.Cluster{Region: "eu-central-1", ByRequests: true}, "", "apiVersion: v1\nkind: Service\nmetadata: {name: web}\nspec: {type: LoadBalancer}\n", "23.064"},
+		// Six pods of half a vCPU, half a GiB and a GiB of storage.
+		"pods with nodes of their own": {manifests.Cluster{Region: "europe-west3", ByRequests: true}, "", workloadOf("Deployment", "web", apart),
+			costOf([2]string{autopilotVCPU, hours("3")}, [2]string{autopilotGiB, hours("3")}, [2]string{autopilotDisk, hours("6")})},
+	} {
+		if _, after := clustered(t, f, c.cluster, c.before, c.after, nil).Totals(); after.String() != c.want {
+			t.Errorf("%s: USD %s, want %s", name, after, c.want)
+		}
+	}
+}
+
 func hours(each string) string {
 	return decimal.MustParse(each).Mul(decimal.FromInt(monthHours)).String()
 }

@@ -33,7 +33,10 @@ func Compare(name string, before, after *Set) focusfile.Deployment {
 			continue
 		}
 		w.Notes = notes(was, is, stood && stands)
-		if was.leaves(is) {
+		if is.pods.Least < was.pods.Least && slices.ContainsFunc(before.billed.claims, func(claim volumeClaim) bool {
+			from, to := before.left(claim, after)
+			return claim.of == of && !claim.podOwn && from < to
+		}) {
 			w.Notes = append(w.Notes, focusfile.NoteKeepsVolumes)
 		}
 		moved = append(moved, w)
@@ -79,38 +82,20 @@ func notes(was, is workload, both bool) []string {
 	return slices.DeleteFunc(kept, func(note string) bool { return moot[note] })
 }
 
-// leaves says that pods the change takes from a StatefulSet leave their volumes
-// behind.
-func (was workload) leaves(is workload) bool {
-	switch {
-	case was.claim == 0 || is.pods.Least >= was.pods.Least:
-		return false
-	case is.runs == "":
-		return !was.dropped
-	}
-	return is.claim == was.claim && !is.shrunk
-}
-
-// volumes are the bytes that the manifests claim, with those that a StatefulSet
+// volumes are the bytes that the manifests claim, with those that the change
 // leaves behind.
 func volumes(before, after *Set) focusfile.CountChange {
 	var change focusfile.CountChange
-	add := func(to *int64, bytes int64) { *to = min(*to+bytes, 1<<60) }
-	for _, bytes := range before.volumes {
-		add(&change.Before, bytes)
+	add := func(to *int64, bytes, times int64) {
+		*to = min(*to+focusfile.Requests{Memory: bytes}.Times(times).Memory, 1<<60)
 	}
-	for _, bytes := range after.volumes {
-		add(&change.After, bytes)
+	for _, claim := range before.billed.claims {
+		from, to := before.left(claim, after)
+		add(&change.Before, claim.bytes, before.volumes(claim))
+		add(&change.After, claim.bytes, to-from)
 	}
-	for _, of := range names(before.workloads, after.workloads) {
-		was, is := before.workloads[of], after.workloads[of]
-		held := focusfile.Requests{Memory: was.claim}.Times(was.pods.Least).Memory
-		add(&change.Before, held)
-		if was.leaves(is) {
-			add(&change.After, held)
-		} else {
-			add(&change.After, focusfile.Requests{Memory: is.claim}.Times(is.pods.Least).Memory)
-		}
+	for _, claim := range after.billed.claims {
+		add(&change.After, claim.bytes, after.volumes(claim))
 	}
 	return change
 }

@@ -2,6 +2,8 @@ package manifests
 
 import (
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/infra/plan"
@@ -59,8 +61,10 @@ func onFargate(_ focusfile.WorkloadName, spec podSpec, w workload) (podMade, str
 // What Google's page on the requests of Autopilot states for its
 // general-purpose pods.
 const (
-	autopilotMillis, autopilotMiB         = 50, 52
-	autopilotMostMillis, autopilotMostMiB = 30_000, 110 << 10
+	autopilotMillis, autopilotMiB = 50, 52
+	// The least of a pod that has nodes to itself, or that is not to be moved.
+	autopilotApartMillis, autopilotApartMiB = 500, 512
+	autopilotMostMillis, autopilotMostMiB   = 30_000, 110 << 10
 	// The memory is from 1 to 6.5 GiB for each vCPU.
 	autopilotMostMiBPerVCPU = 6656
 	// What a container is given that states nothing, and one of a DaemonSet.
@@ -97,7 +101,11 @@ func onAutopilot(of focusfile.WorkloadName, spec podSpec, w workload) (podMade, 
 		return podMade{}, "its requests do not read" // a workload is read before it is billed, so this does not happen
 	}
 	millis, memory := asks.CPU, up(asks.Memory, mib)
-	if !daemon {
+	switch {
+	case daemon:
+	case spec.apart() || spec.stays:
+		millis, memory = max(millis, autopilotApartMillis), max(memory, autopilotApartMiB)
+	default:
 		millis, memory = max(millis, autopilotMillis), max(memory, autopilotMiB)
 	}
 	memory = max(memory, up(millis*1024, 1000))
@@ -109,6 +117,15 @@ func onAutopilot(of focusfile.WorkloadName, spec podSpec, w workload) (podMade, 
 		assumed = append(assumed, "GKE raises the requests of a pod to its least size and to 1 to 6.5 GiB for each vCPU")
 	}
 	return podMade{millis: millis, mib: memory, disk: spec.storage(daemon), assumed: assumed}, ""
+}
+
+// apart says that the pod has nodes to itself: it tolerates a taint and selects
+// the label of the same key, and GKE makes nodes that have both. The keys of
+// Google and of Kubernetes itself stand for something else.
+func (p podSpec) apart() bool {
+	return slices.ContainsFunc(p.Tolerations, func(t toleration) bool {
+		return t.Key != "" && p.selects(t.Key) && !strings.HasPrefix(t.Key, "cloud.google.com/") && !strings.Contains(t.Key, "kubernetes.io/")
+	})
 }
 
 // storage is the MiB of ephemeral storage that Autopilot bills for a pod.

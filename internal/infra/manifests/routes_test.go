@@ -41,11 +41,14 @@ func TestIngressesOfAGroupShareOneLoadBalancer(t *testing.T) {
 		"EKS's own mode":              {class(auto, "scheme: internet-facing") + alone("web", shop) + alone("api", shop), "Ingress api" + open + "\nIngress web" + open},
 		"a reserved capacity": {alone("web", ofALB+"minimum-load-balancer-capacity: CapacityUnits=500, "+ofALB+"ip-address-type: dualstack-without-public-ipv4"),
 			"Ingress web" + inside + " ip_address_type=dualstack-without-public-ipv4 minimum_load_balancer_capacity=[map[capacity_units:500]]"},
-		"a network one in front": {alone("web", ofALB+`enable-frontend-nlb: "true"`), "Ingress web" + inside + "\nIngress web nlb: aws_lb load_balancer_type=network internal=true"},
-		"the cluster's default":  {routeOf("IngressClass", "own", "controller: "+lbc, defaultRoutes+`: "true"`) + routeOf("Ingress", "web", "", ""), "Ingress web" + inside},
-		"no class":               {routeOf("Ingress", "web", "", ""), ""},
-		"one inside the cluster": {routeOf("Ingress", "web", "ingressClassName: nginx", ""), ""},
-		"alb of another's":       {routeOf("IngressClass", "alb", "controller: example.com/own", "") + alone("web", ""), ""},
+		"a network one in front":                  {alone("web", ofALB+`enable-frontend-nlb: "true"`), "Ingress web" + inside + "\nIngress web nlb: aws_lb load_balancer_type=network internal=true"},
+		"the cluster's default":                   {routeOf("IngressClass", "own", "controller: "+lbc, defaultRoutes+`: "true"`) + routeOf("Ingress", "web", "", ""), "Ingress web" + inside},
+		"no class":                                {routeOf("Ingress", "web", "", ""), ""},
+		"one inside the cluster":                  {routeOf("Ingress", "web", "ingressClassName: nginx", ""), ""},
+		"with the controller's annotations alone": {routeOf("Ingress", "web", "ingressClassName: public", ofALB+"scheme: internet-facing"), "Ingress web" + open},
+		"two such of a group":                     {routeOf("Ingress", "web", "ingressClassName: public", shop) + routeOf("Ingress", "api", "", shop), "IngressGroup shop" + inside},
+		"a class of another's with them":          {routeOf("IngressClass", "own", "controller: example.com/own", "") + routeOf("Ingress", "web", "ingressClassName: own", shop), ""},
+		"alb of another's":                        {routeOf("IngressClass", "alb", "controller: example.com/own", "") + alone("web", ""), ""},
 	} {
 		if got := said(billedOf(t, Cluster{Region: inFrankfurt}, "", c.text)); got != c.want {
 			t.Errorf("%s:\n%s\nwant\n%s", name, got, c.want)
@@ -82,6 +85,7 @@ func TestAGatewayGetsTheLoadBalancerOfItsClass(t *testing.T) {
 		global   = "google_compute_global_forwarding_rule load_balancing_scheme="
 		untold   = "the manifests do not tell what load balancer a Gateway of the class "
 		alb      = "aws_lb load_balancer_type=application internal="
+		azures   = ": it gets a load balancer of Azure's, of its own or shared, which is not priced yet"
 	)
 	open, closed := config("open", "scheme: internet-facing"), config("closed", "scheme: internal")
 	for name, c := range map[string]struct{ region, text, want string }{
@@ -92,7 +96,10 @@ func TestAGatewayGetsTheLoadBalancerOfItsClass(t *testing.T) {
 			": " + internal + "targetHttpProxies/gke\nGateway web rule-2: " + internal + "targetHttpProxies/gke"},
 		"GKE, for several clusters":   {inGoogles, gateway("gke-l7-gxlb-mc", http, ""), ": " + untold + "gke-l7-gxlb-mc gets"},
 		"another's":                   {inGoogles, gateway("istio", http, ""), ": " + untold + "istio gets"},
-		"Azure":                       {inAzures, gateway("azure-alb-external", http, ""), ": " + untold + "azure-alb-external gets"},
+		"Azure":                       {inAzures, gateway("azure-alb-external", http, ""), azures},
+		"Azure, by the controller":    {inAzures, gateway("own", http, "") + class("alb.networking.azure.io/alb-controller", ""), azures},
+		"Azure, by an annotation":     {inAzures, strings.Replace(gateway("own", http, ""), "annotations: {", "annotations: {alb.networking.azure.io/alb-id: a", 1), azures},
+		"Azure, of another's":         {inAzures, gateway("istio", http, ""), ": " + untold + "istio gets"},
 		"AWS, with no class":          {inFrankfurt, gateway("own", http, ""), ": " + untold + "own gets"},
 		"AWS, of another's":           {inFrankfurt, gateway("own", http, "") + class("example.com/own", ""), ": " + untold + "own gets"},
 		"AWS":                         {inFrankfurt, gateway("own", http, "") + class("gateway.k8s.aws/alb", ""), ": " + alb + "true"},
@@ -138,7 +145,15 @@ func TestGKEMakesARuleForEachPortOfAnIngress(t *testing.T) {
 			t.Errorf("%s:\n%s\nwant\n%s", name, got, c.want)
 		}
 	}
-	if got := said(billedOf(t, Cluster{Region: inAzures}, "", routeOf("Ingress", "web", "ingressClassName: azure-application-gateway", ""))); !strings.Contains(got, "not priced yet") {
-		t.Errorf("an Ingress of Azure's own class is %q", got)
+	for text, named := range map[string]bool{
+		routeOf("Ingress", "web", "ingressClassName: azure-application-gateway", ""):                                                                     true,
+		routeOf("Ingress", "web", "ingressClassName: own", "") + routeOf("IngressClass", "own", "controller: azure/application-gateway", ""):             true,
+		routeOf("Ingress", "web", "ingressClassName: own", `appgw.ingress.kubernetes.io/ssl-redirect: "true"`):                                           true,
+		routeOf("Ingress", "web", "ingressClassName: own", ofALB+"scheme: internal"):                                                                     false,
+		routeOf("Ingress", "web", "ingressClassName: azure-alb-external", "") + routeOf("IngressClass", "azure-alb-external", "controller: a.com/b", ""): false,
+	} {
+		if got := said(billedOf(t, Cluster{Region: inAzures}, "", text)); strings.Contains(got, "not priced yet") != named {
+			t.Errorf("on Azure\n%s\nis %q, want it named %t", text, got, named)
+		}
 	}
 }

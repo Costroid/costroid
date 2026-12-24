@@ -38,7 +38,8 @@ type gateway struct {
 	addresses int
 	// settings is the object that the Gateway takes them from, the zero one
 	// where it names none.
-	settings focusfile.WorkloadName
+	settings    focusfile.WorkloadName
+	annotations map[string]string
 }
 
 type listener struct {
@@ -114,7 +115,7 @@ func (r *routes) takes(o object) error {
 		if o.Spec.Decode(&spec) != nil {
 			return errForm
 		}
-		made := gateway{class: spec.Class, listeners: spec.Listeners, addresses: len(spec.Addresses)}
+		made := gateway{class: spec.Class, listeners: spec.Listeners, addresses: len(spec.Addresses), annotations: o.Metadata.Annotations}
 		if spec.Infrastructure.Settings.Name != "" {
 			made.settings = spec.Infrastructure.Settings.in(of.Namespace)
 		}
@@ -150,6 +151,16 @@ func (r *routes) takes(o object) error {
 		r.settings[of] = settings
 	}
 	return nil
+}
+
+// annotated says whether an annotation starts so.
+func annotated(annotations map[string]string, starts ...string) bool {
+	for name := range annotations {
+		if slices.ContainsFunc(starts, func(start string) bool { return strings.HasPrefix(name, start) }) {
+			return true
+		}
+	}
+	return false
 }
 
 // classOf is the class of an Ingress. Kubernetes gives one that names none the
@@ -206,6 +217,8 @@ type albs struct {
 	// where there is none.
 	front   string
 	assumed string
+	// told says that the class of one of them is the controller's for sure.
+	told bool
 }
 
 // ofAWS are the load balancers of the AWS Load Balancer Controller, and of the
@@ -220,7 +233,8 @@ func (r *routes) ofAWS() []routed {
 		i := r.ingresses[of]
 		name := r.classOf(i)
 		class, here := r.classes[focusfile.WorkloadName{Kind: "IngressClass", Name: name}]
-		if here && class.controller != "ingress.k8s.aws/alb" && class.controller != auto || !here && name != "alb" {
+		if here && class.controller != "ingress.k8s.aws/alb" && class.controller != auto ||
+			!here && name != "alb" && !annotated(i.annotations, annotation) {
 			continue
 		}
 		params, held := r.held(class.settings)
@@ -242,6 +256,7 @@ func (r *routes) ofAWS() []routed {
 		// The controller refuses a group whose Ingresses state two values.
 		all := shared[by]
 		all.settings = all.settings.or(settings)
+		all.told = all.told || here || name == "alb"
 		if i.annotations[annotation+"enable-frontend-nlb"] == "true" {
 			all.front = cmp.Or(all.front, i.annotations[annotation+"frontend-nlb-scheme"], "internal")
 		}
@@ -257,6 +272,9 @@ func (r *routes) ofAWS() []routed {
 			continue // the controller takes no group of such a name
 		}
 		one := routed{of: by, Made: balancerOfAWS("application", all.settings)}
+		if !all.told {
+			one.Assumed = append(one.Assumed, "its class is read as one of the AWS Load Balancer Controller, because it has that controller's annotations and the manifests do not hold the class")
+		}
 		if all.assumed != "" {
 			one.Assumed = append(one.Assumed, all.assumed)
 		}
@@ -417,14 +435,29 @@ func (r *routes) ofGoogle() []routed {
 
 // ofAzure are named and not priced.
 func (r *routes) ofAzure() []routed {
+	// azures says whether a class is of Azure's Application Gateway, or of its
+	// Application Gateway for Containers, by the class's controller, its usual
+	// name, or the annotations that only they read.
+	azures := func(kind, name string, annotations map[string]string) bool {
+		if class, here := r.classes[focusfile.WorkloadName{Kind: kind, Name: name}]; here {
+			return class.controller == "azure/application-gateway" || class.controller == "alb.networking.azure.io/alb-controller"
+		}
+		return slices.Contains([]string{"azure-application-gateway", "azure/application-gateway", "azure-alb-external"}, name) ||
+			annotated(annotations, "appgw.ingress.kubernetes.io/", "alb.networking.azure.io/")
+	}
+	unpriced := plan.Made{Untold: "it gets a load balancer of Azure's, of its own or shared, which is not priced yet"}
 	var made []routed
 	for _, of := range sorted(r.ingresses) {
-		if slices.Contains([]string{"azure-application-gateway", "azure/application-gateway", "azure-alb-external"}, r.classOf(r.ingresses[of])) {
-			made = append(made, routed{of: of, Made: plan.Made{Untold: "it gets a load balancer of Azure's, of its own or shared, which is not priced yet"}})
+		if i := r.ingresses[of]; azures("IngressClass", r.classOf(i), i.annotations) {
+			made = append(made, routed{of: of, Made: unpriced})
 		}
 	}
 	for _, of := range sorted(r.gateways) {
-		made = append(made, undetermined(of, r.gateways[of].class))
+		one := undetermined(of, r.gateways[of].class)
+		if g := r.gateways[of]; azures("GatewayClass", g.class, g.annotations) {
+			one.Made = unpriced
+		}
+		made = append(made, one)
 	}
 	return made
 }
