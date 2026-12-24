@@ -179,6 +179,32 @@ func TestInfraManifestsPricesTheRoomOnTheNodeOfACluster(t *testing.T) {
 	}
 }
 
+// Beside a cluster that costroid.yml states, no line asks for what it says: at a
+// terminal the price is one flag away, and a data centre of the team's own has
+// none.
+func TestInfraManifestsAsksForNothingThatIsStated(t *testing.T) {
+	chart, err := filepath.Abs(filepath.Join("..", "..", "internal", "infra", "manifests", "testdata"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(t.TempDir())
+	const asked, plan = "The change also asks for 200 GiB more of volumes.", " For their price, write their plan with --billed and run costroid infra estimate on it."
+	for cluster, want := range map[string]string{
+		"{region: eu-central-1}":                                                 asked + plan + "\n",
+		"{region: eu-central-1, billed_by: requests}":                            asked + plan + "\n\nThe cloud bills these pods by what they ask for, so that plan holds them too.\n",
+		"{node: {vcpu: 64, memory_gib: 512, price_per_hour: 85, currency: TRY}}": asked + "\n",
+	} {
+		writeFile(t, "costroid.yml", "kubernetes: ["+cluster+"]\n")
+		code, stdout, stderr := execute(t, "infra", "manifests", "--before", filepath.Join(chart, "before.yaml"), "--after", filepath.Join(chart, "after.yaml"))
+		if code != 0 || !strings.Contains(stdout, want) || strings.Contains(stdout, "state the cluster's region") {
+			t.Errorf("%s: exit %d: %s%s", cluster, code, stdout, stderr)
+		}
+		if of := strings.Contains(cluster, "billed_by"); of == strings.Contains(stdout, "Where a cluster has nodes of its own") {
+			t.Errorf("%s: the line on nodes is wrong:\n%s", cluster, stdout)
+		}
+	}
+}
+
 func TestInfraManifestsSaysWhatItReadsBesideAWrongFile(t *testing.T) {
 	side := filepath.Join(manifestsIn(t, map[string]string{"a.yaml": podAsking("1")}), "a.yaml")
 	t.Chdir(manifestsIn(t, map[string]string{"costroid.yml": "kubernetes: [{region: eu-central-1, node: e2-standard-4}]\n"}))
