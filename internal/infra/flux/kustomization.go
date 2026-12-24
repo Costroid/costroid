@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"io/fs"
 	"maps"
@@ -28,6 +29,7 @@ type kustomization struct {
 		Path      string    `yaml:"path"`
 		Source    reference `yaml:"sourceRef"`
 		Suspend   bool      `yaml:"suspend"`
+		Elsewhere yaml.Node `yaml:"kubeConfig"`
 		Namespace string    `yaml:"targetNamespace"`
 		Prefix    string    `yaml:"namePrefix"`
 		Suffix    string    `yaml:"nameSuffix"`
@@ -68,17 +70,29 @@ func (k kustomization) key() key {
 	return key{kindKustomization, k.Metadata.Namespace, k.Metadata.Name}
 }
 
-// next takes the Kustomization to build now: the first whose variables' sources
-// have all been read. Where none has, a source is not in the repository.
+// next takes the Kustomization to build now: the first whose source and whose
+// variables' sources have all been read, or else the first whose variables' have.
+// Where there is none, a source is not in the repository.
 func (r *reader) next() kustomization {
-	n := max(0, slices.IndexFunc(r.kustomizations, func(k kustomization) bool {
+	variables := func(k kustomization) bool {
 		for _, from := range k.Spec.PostBuild.From {
 			if _, held := r.known[key{from.Kind, k.Metadata.Namespace, from.Name}]; !held {
 				return false
 			}
 		}
 		return true
-	}))
+	}
+	n := slices.IndexFunc(r.kustomizations, func(k kustomization) bool {
+		_, held := r.known[k.source()]
+		if k.source().kind == kindArtifact {
+			by, err := r.generated(k.source())
+			held = by != nil || err != nil
+		}
+		return held && variables(k)
+	})
+	if n < 0 {
+		n = max(0, slices.IndexFunc(r.kustomizations, variables))
+	}
 	k := r.kustomizations[n]
 	r.kustomizations = slices.Delete(r.kustomizations, n, n+1)
 	return k
@@ -86,25 +100,36 @@ func (r *reader) next() kustomization {
 
 // kustomize builds what a Kustomization deploys.
 func (r *reader) kustomize(ctx context.Context, k kustomization) error {
+	source, held := r.known[k.source()]
+	root, why, text, err := r.rootOf(k.source())
+	if err != nil {
+		return fmt.Errorf("%s could not be built: %w", k.key(), err)
+	}
 	directory := within(k.Spec.Path)
-	info, err := os.Stat(filepath.Join(r.Root, filepath.FromSlash(directory)))
-	_, held := r.known[k.source()]
-	there := directory != "" && err == nil && info.IsDir()
-	if !r.ours(k.source()) || !held && !there {
-		text := k.of.text
-		if held {
-			text += r.known[k.source()].text
+	info, err := os.Stat(filepath.Join(root, filepath.FromSlash(directory)))
+	there := why == "" && directory != "" && err == nil && info.IsDir()
+	if !there && why == "" && k.source().kind == kindGit {
+		var git gitRepository
+		if !held {
+			why = "which is not this repository"
+		} else if r.synced == nil && source.into(&git) == nil && git.Spec.Revision != (revision{}) {
+			why = "which is another branch or tag of this repository"
 		}
-		r.leave(k.of, "it deploys "+k.source().String()+", which is not this repository", text)
+	}
+	if why != "" {
+		r.leave(k.of, "it deploys "+k.source().String()+", "+why, k.of.text+source.text+text)
 		return nil
 	}
 	if !there {
 		return fmt.Errorf("%s deploys %s, which is no directory of the repository", k.key(), k.Spec.Path)
 	}
+	if !k.Spec.Elsewhere.IsZero() {
+		r.say(toAnother, k.key())
+	}
 	if k.Spec.Suspend {
 		r.say("%s is suspended: Flux deploys no change to it until it is resumed", k.key())
 	}
-	found, err := r.build(ctx, k)
+	found, err := r.build(ctx, k, root)
 	if err != nil {
 		return err
 	}
@@ -112,6 +137,36 @@ func (r *reader) kustomize(ctx context.Context, k kustomization) error {
 		return err
 	}
 	return r.take(found, "")
+}
+
+// toAnother is what the log says of an object that Flux deploys from this
+// cluster to another one.
+const toAnother = "%s deploys to another cluster, the one of its kubeConfig: it counts here"
+
+// rootOf is the directory that a source stands for: the repository, or a copy of
+// the parts of it that an ArtifactGenerator puts together. why says what keeps it
+// from being read, and text is what the repository holds of it.
+func (r *reader) rootOf(source key) (root, why, text string, err error) {
+	if source.kind != kindArtifact {
+		_, why := r.ours(source)
+		return r.Root, why, "", nil
+	}
+	by, err := r.generated(source)
+	if err != nil {
+		return "", "", "", err
+	}
+	if by == nil {
+		return "", "which nothing in this repository makes", "", nil
+	}
+	if root, held := r.artifacts[source]; held {
+		return root, "", "", nil
+	}
+	root, err = r.assemble(by)
+	if errors.Is(err, errNotRead) {
+		return "", "whose " + by.by.key().String() + " this command does not read", by.by.text + r.contents(by), nil
+	}
+	r.artifacts[source] = root
+	return root, "", "", err
 }
 
 // kustomizeFiles are the names that Kustomize gives its file.
@@ -127,8 +182,8 @@ func isOverlay(directory string) bool {
 // build has kubectl build the directory of a Kustomization. What the
 // Kustomization adds goes into an overlay of its own on the directory, so
 // nothing is written into the repository.
-func (r *reader) build(ctx context.Context, k kustomization) ([]object, error) {
-	directory := filepath.Join(r.Root, filepath.FromSlash(within(k.Spec.Path)))
+func (r *reader) build(ctx context.Context, k kustomization, root string) ([]object, error) {
+	directory := filepath.Join(root, filepath.FromSlash(within(k.Spec.Path)))
 	resources, err := resourcesOf(directory)
 	if err != nil || len(resources) == 0 {
 		return nil, err
@@ -217,7 +272,7 @@ func resourcesOf(directory string) ([]string, error) {
 		case entry.IsDir() && isOverlay(file):
 			resources = append(resources, file)
 			return filepath.SkipDir
-		case !entry.IsDir() && !hidden && (filepath.Ext(file) == ".yaml" || filepath.Ext(file) == ".yml"):
+		case entry.Type().IsRegular() && !hidden && (filepath.Ext(file) == ".yaml" || filepath.Ext(file) == ".yml"):
 			resources = append(resources, file)
 		}
 		return nil

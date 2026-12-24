@@ -236,6 +236,26 @@ spec:
 			map[string]string{"clusters/eu/apps/shop.yaml": fluxSync("shop", "apps/shop"), "clusters/eu/infra/db.yaml": fluxSync("db", "infra"), "clusters/us/shop.yaml": fluxSync("shop", "apps/shop"), "apps/shop/more.yaml": fluxSync("more", "apps/more")},
 			[]string{"eu costroid infra flux clusters/eu", "us costroid infra flux clusters/us"}, nil,
 		},
+		"the directory that the chart of a FluxInstance syncs": {
+			map[string]string{
+				"deploy/apps/flux/release.yaml": "apiVersion: helm.toolkit.fluxcd.io/v2\nkind: HelmRelease\nmetadata: {name: flux-instance}\nspec: {values: {instance: {sync: {kind: GitRepository, path: ./deploy/apps}}}}\n",
+				"deploy/apps/shop/sync.yaml":    fluxSync("shop", "./deploy/apps/shop/app"),
+				// The path of another chart's own instance is no directory here.
+				"deploy/apps/db/release.yaml": "apiVersion: helm.toolkit.fluxcd.io/v2\nkind: HelmRelease\nmetadata: {name: db}\nspec: {values: {instance: {sync: {path: /data}}}}\n",
+			},
+			[]string{"apps costroid infra flux deploy/apps"}, nil,
+		},
+		"a base with Kustomizations of its own, under an overlay that Flux syncs": {
+			map[string]string{
+				"clusters/live/tenants.yaml": fluxSync("tenants", "./tenants/live"), "tenants/live/kustomization.yaml": "resources: [../base/team]\n",
+				"tenants/base/team/kustomization.yaml": "resources: [sync.yaml]\n", "tenants/base/team/sync.yaml": fluxSync("team", "./deploy"),
+			},
+			[]string{"live costroid infra flux clusters/live"}, nil,
+		},
+		"a Kustomization after an object of another form": {
+			map[string]string{"clusters/live/all.yaml": "apiVersion: example.com/v1\nkind: Site\nmetadata: {name: a}\nspec: {values: some text, path: [a]}\n---\n" + fluxSync("shop", "apps/shop")},
+			[]string{"live costroid infra flux clusters/live"}, nil,
+		},
 		"releases of Flux in overlays alone": {
 			map[string]string{"base/kustomization.yaml": "resources: [shop.yaml]\n", "base/shop.yaml": "apiVersion: helm.toolkit.fluxcd.io/v2\nkind: HelmRelease\nmetadata: {name: shop}\n", "live/kustomization.yaml": "resources: [../base]\n"},
 			[]string{"live costroid infra flux live"}, nil,

@@ -164,7 +164,7 @@ func findKubernetes(root string) foundKubernetes {
 	for _, file := range slices.Sorted(maps.Keys(applications)) {
 		readApplications(root, file, applications[file], charts, add)
 	}
-	flux := readFlux(fluxed, overlays)
+	flux := readFlux(root, fluxed, overlays)
 	for _, cluster := range flux.clusters {
 		name := path.Base(cluster)
 		if cluster == "." {
@@ -674,20 +674,40 @@ func (a application) valuesFile(source applicationSource, file, root string) str
 func topOverlays(overlays map[string][]byte) []string {
 	built := map[string]bool{}
 	for directory, text := range overlays {
-		var kustomization struct {
-			Kind       string   `yaml:"kind"`
-			Resources  []string `yaml:"resources"`
-			Bases      []string `yaml:"bases"`
-			Components []string `yaml:"components"`
-		}
-		if yaml.Unmarshal(text, &kustomization) != nil || kustomization.Kind == "Component" {
+		of := readOverlay(text)
+		if of.unread || of.Kind == "Component" {
 			built[directory] = true
 		}
-		for _, from := range slices.Concat(kustomization.Resources, kustomization.Bases, kustomization.Components) {
-			built[path.Join(directory, from)] = true
+		for _, on := range of.directories(directory) {
+			built[on] = true
 		}
 	}
 	return slices.DeleteFunc(slices.Sorted(maps.Keys(overlays)), func(directory string) bool { return built[directory] || !wordable(directory) })
+}
+
+// overlayFile is the part of a file of Kustomize that says what it builds on.
+type overlayFile struct {
+	Kind       string   `yaml:"kind"`
+	Resources  []string `yaml:"resources"`
+	Bases      []string `yaml:"bases"`
+	Components []string `yaml:"components"`
+
+	unread bool
+}
+
+func readOverlay(text []byte) overlayFile {
+	var of overlayFile
+	of.unread = yaml.Unmarshal(text, &of) != nil
+	return of
+}
+
+// directories are what an overlay in a directory names.
+func (o overlayFile) directories(directory string) []string {
+	var all []string
+	for _, from := range slices.Concat(o.Resources, o.Bases, o.Components) {
+		all = append(all, path.Join(directory, from))
+	}
+	return all
 }
 
 // overlayOwner is the directory that an overlay belongs to, as the start of a

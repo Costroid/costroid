@@ -3322,9 +3322,9 @@ With Flux, the version and the values of a chart often stand in two places: a ba
 costroid infra flux clusters/production > production.yaml
 ```
 
-It follows each Kustomization of Flux to its directory, with its patches, its target namespace and its variables, and builds that with `kubectl kustomize`. It renders each HelmRelease with `helm template`, from the chart, the version and the values that the repository states. A change to a base that two clusters share then counts in both, and so does a release that the change adds. It needs `kubectl` and `helm` on the machine, reaches no cluster, and writes nothing into the repository.
+It follows each Kustomization of Flux to its directory, with its patches, its target namespace and its variables, and builds that with `kubectl kustomize`. It renders each HelmRelease with `helm template`, from the chart, the version and the values that the repository states. Where an ArtifactGenerator puts the source of a Kustomization together from parts of the repository, it copies those parts as Flux does. A change to a base that two clusters share then counts in both, and so does a release that the change adds. It needs `kubectl` and `helm` on the machine, reaches no cluster, and writes nothing into the repository.
 
-`init` writes the line for each cluster that `flux bootstrap` or a FluxInstance syncs from the repository, and otherwise for each directory of Kustomizations that no other one syncs:
+`init` writes the line for each cluster that `flux bootstrap`, a FluxInstance or the chart of one syncs from the repository, and otherwise for each directory of Kustomizations that no other one syncs:
 
 ```yaml
   DEPLOYMENTS: |
@@ -3336,9 +3336,13 @@ In the recipe for GitHub, a step installs Costroid first where a line calls it. 
 
 - **A chart that takes a sign-in** cannot be fetched, since the job holds no secret, and the job fails with the name of its HelmRelease. `--skip billing` leaves that release out on both sides, or `--skip apps/billing` with its namespace. `init` writes it for a chart whose source names a Secret.
 - **A value that the repository does not tell** is one of a Secret that SOPS encrypted, of a SealedSecret or an ExternalSecret, or of an object that only the cluster holds. A release is then rendered without those values, and a variable of a Kustomization reads `not-read`. The job's log names each. Where the change moves such a release, the comment names it too, and says which Secret or other object its values come from. Where such a value is a number of pods or a size, state it in the repository or leave its release out.
-- **A part that is not read** and that the pull request changes is named in the comment: a new encrypted value, or another version of a release that is left out. So is a Kustomization or a chart that comes from another Git repository.
+- **A part that is not read** and that the pull request changes is named in the comment: a new encrypted value, or another version of a release that is left out. So is a Kustomization or a chart that comes from another Git repository, or from another branch or tag of this one.
 - **A version that floats,** such as `1.x` or a tag, is what the registry holds when the job runs, on both sides. Flux finds a new one with no pull request, and nothing here sees that.
 - **A suspended** HelmRelease or Kustomization counts like the others. The log says that Flux deploys no change to it until it is resumed.
+- **A cluster that deploys to others** names them with `kubeConfig` on a Kustomization or a HelmRelease. What goes to them counts in the line of this cluster, and the log names each such object.
+- **A directory that Flux cannot build** fails the job with its name, also where only one app of a cluster is wrong. `--skip` leaves its Kustomization out until it is corrected.
+- **Files that `.sourceignore` keeps out of Flux** are read all the same.
+- **What the repository deploys beside Flux** gets no line from `init`. Add one for it.
 
 ### A helmfile
 

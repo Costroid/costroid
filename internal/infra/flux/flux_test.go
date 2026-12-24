@@ -15,6 +15,7 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -404,6 +405,20 @@ func and(files map[string]string, name, text string) map[string]string {
 
 func encoded(text string) string { return base64.StdEncoding.EncodeToString([]byte(text)) }
 
+func gitSource(name, url, branch string) string {
+	return fluxSource + "GitRepository\nmetadata: {name: " + name + ", namespace: flux-system}\nspec: {url: \"" + url + "\", ref: {branch: " + branch + "}}\n"
+}
+
+// fromArtifact is a Kustomization on what an ArtifactGenerator makes, and madeOf
+// is such a generator.
+func fromArtifact(name, directory string) string {
+	return fluxKustomization + "metadata: {name: " + name + ", namespace: flux-system}\nspec: {path: " + directory + ", sourceRef: {kind: ExternalArtifact, name: " + name + "}}\n"
+}
+
+func madeOf(artifact string) string {
+	return "apiVersion: source.extensions.fluxcd.io/v1beta1\nkind: ArtifactGenerator\nmetadata: {name: parts, namespace: flux-system}\nspec:\n  sources: [{alias: fleet, kind: GitRepository, name: flux-system}]\n  artifacts: [" + artifact + "]\n"
+}
+
 const deployment = "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: api, namespace: apps}\nspec:\n  replicas: 2\n  template:\n    spec:\n      containers:\n        - name: api\n          resources:\n            requests:\n              cpu: 100m\n"
 
 // TestWhatFluxDeploys holds the output to what Flux's pages say of each field.
@@ -509,6 +524,62 @@ func TestWhatFluxDeploys(t *testing.T) {
 			want:  []string{"Kustomization flux-system/apps"},
 			notes: []string{"Kustomization flux-system/apps is left out: it deploys GitRepository flux-system/other, which is not this repository"},
 		},
+		"another branch of this repository": {
+			files: map[string]string{
+				"cluster/sync.yaml": strings.Replace(strings.Replace(variables(""), "path: apps", "path: cluster", 1), "name: apps", "name: flux-system", 1) + "---\n" +
+					gitSource("flux-system", "https://github.com/example/fleet", "main") + "---\n" + gitSource("team", "ssh://git@github.com/example/fleet", "team"),
+				"cluster/apps.yaml": strings.Replace(variables(""), "name: flux-system}\n", "name: team}\n", 1),
+				"apps/api.yaml":     deployment,
+			},
+			want:  []string{"Kustomization flux-system/apps"},
+			notes: []string{"Kustomization flux-system/apps is left out: it deploys GitRepository flux-system/team, which is another branch or tag of this repository"},
+		},
+		"another cluster, which a kubeConfig names": {
+			files: map[string]string{
+				"cluster/apps.yaml": variables("kubeConfig: {secretRef: {name: east}}"), "apps/api.yaml": deployment, "cluster/charts.yaml": chartRepository,
+				"cluster/shop.yaml": fluxRelease + "metadata: {name: shop, namespace: apps}\nspec: {kubeConfig: {secretRef: {name: west}}, " + fromCharts + "}\n",
+			},
+			want: []string{"Deployment apps/api: 2 of 100m", "Deployment apps/shop: 1 of 100m"},
+			notes: []string{
+				"Kustomization flux-system/apps deploys to another cluster, the one of its kubeConfig: it counts here",
+				"HelmRelease apps/shop deploys to another cluster, the one of its kubeConfig: it counts here",
+			},
+		},
+		"a name with a line of its own": {
+			files: map[string]string{"cluster/apps.yaml": strings.Replace(variables(""), "name: apps", `name: "a\n::error::b\r"`, 1)}, skip: []string{"a\n::error::b\r"},
+			want: []string{"Kustomization flux-system/a?::error::b?"}, notes: []string{"Kustomization flux-system/a?::error::b? is left out: --skip names it"},
+		},
+		"an artifact of parts of the repository": {
+			files: map[string]string{"cluster/apps.yaml": fromArtifact("apps", "./apps/live"), "cluster/made.yaml": madeOf(`{name: apps, copy: [{from: "@fleet/apps/**", to: "@artifact/apps/"}]}`), "apps/base/api.yaml": deployment, "apps/live/kustomization.yaml": "resources: [../base/api.yaml]\n"},
+			want:  []string{"Deployment apps/api: 2 of 100m"},
+		},
+		"an artifact for each directory of a pattern": {
+			files: map[string]string{
+				"cluster/apps.yaml":        fromArtifact("apps-shop", ".") + "---\n" + fromArtifact("apps-db", "."),
+				"cluster/made.yaml":        strings.Replace(madeOf(`{name: "{ns}-{app}", copy: [{from: "@fleet/teams/{ns}/{app}/**", to: "@artifact/"}]}`), "spec:", "spec:\n  pathPattern: \"@fleet/teams/{ns}/{app}\"", 1),
+				"teams/apps/Shop/api.yaml": deployment, "teams/apps/db/db.yaml": strings.Replace(deployment, "name: api,", "name: db,", 1),
+			},
+			want: []string{"Deployment apps/api: 2 of 100m", "Deployment apps/db: 2 of 100m"},
+		},
+		"an artifact whose later copies win, merge and leave out": {
+			files: map[string]string{
+				"cluster/apps.yaml": fromArtifact("apps", "."),
+				"cluster/made.yaml": madeOf(`{name: apps, copy: [{from: "@fleet/base/api.yaml", to: "@artifact/api.yaml"}, {from: "@fleet/live/", to: "@artifact/live", exclude: ["*.txt", "old/**"]}, {from: "@fleet/more/api.yaml", to: "@artifact/api.yaml", strategy: Merge}, {from: "@fleet/none/**", to: "@artifact/", optional: true}]}`),
+				"base/api.yaml":     deployment, "more/api.yaml": "spec: {replicas: 9}\n",
+				"live/db.yaml": strings.Replace(deployment, "name: api,", "name: db,", 1), "live/old/x.yaml": deployment, "live/notes.txt": "",
+			},
+			want: []string{"Deployment apps/api: 9 of 100m", "Deployment apps/db: 2 of 100m"},
+		},
+		"an artifact in a form that is not read": {
+			files: map[string]string{"cluster/apps.yaml": fromArtifact("apps", "."), "cluster/made.yaml": madeOf(`{name: apps, copy: [{from: "@fleet/apps/**", to: "@artifact/", strategy: Extract}]}`)},
+			want:  []string{"Kustomization flux-system/apps"},
+			notes: []string{"Kustomization flux-system/apps is left out: it deploys ExternalArtifact flux-system/apps, whose ArtifactGenerator flux-system/parts this command does not read"},
+		},
+		"an artifact that nothing here makes": {
+			files: map[string]string{"cluster/apps.yaml": fromArtifact("apps", ".")},
+			want:  []string{"Kustomization flux-system/apps"},
+			notes: []string{"Kustomization flux-system/apps is left out: it deploys ExternalArtifact flux-system/apps, which nothing in this repository makes"},
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			for tool, run := range tools(t) {
@@ -546,6 +617,10 @@ func TestWhatKeepsItFromRendering(t *testing.T) {
 				fluxKustomization + "metadata: {name: self}\nspec: {path: cluster, " + ownSource + "}\n---\n" + fluxKustomization + "metadata: {name: apps}\nspec: {path: ./apps, " + ownSource + "}\n"},
 			"Kustomization apps deploys ./apps, which is no directory of the repository",
 		},
+		"an artifact of a directory that is not there": {
+			map[string]string{"cluster/apps.yaml": fromArtifact("apps", "."), "cluster/made.yaml": madeOf(`{name: apps, copy: [{from: "@fleet/gone/**", to: "@artifact/"}]}`)},
+			"Kustomization flux-system/apps could not be built: @fleet/gone/** of ArtifactGenerator flux-system/parts names nothing in the repository",
+		},
 		"an empty directory": {map[string]string{"cluster/README.md": ""}, "cluster holds no manifests"},
 		"a name that helm would read as a flag": {
 			release(fromCharts + "\n  releaseName: --post-renderer=x"), `"--post-renderer=x" is no name`,
@@ -576,14 +651,19 @@ func TestAChangeToWhatIsNotReadIsNamed(t *testing.T) {
 	sealed := "apiVersion: bitnami.com/v1alpha1\nkind: SealedSecret\nmetadata: {name: sizes, namespace: apps}\nspec: {encryptedData: {values.yaml: "
 	takes := release(fromCharts + "\n  valuesFrom: [{kind: Secret, name: sizes}]")
 	left := release(strings.Replace(fromCharts, "name: charts", "name: others", 1))
+	extracted := map[string]string{
+		"cluster/apps.yaml": fromArtifact("shop", "."),
+		"cluster/made.yaml": madeOf(`{name: shop, copy: [{from: "@fleet/apps/**", to: "@artifact/", strategy: Extract}]}`),
+	}
 	for name, c := range map[string]struct {
 		before, after map[string]string
 		moves         bool
 	}{
-		"the encrypted values":           {and(takes, "cluster/sizes.yaml", secret("a", "b")), and(takes, "cluster/sizes.yaml", secret("c", "b")), true},
-		"another key of the same Secret": {and(takes, "cluster/sizes.yaml", secret("a", "b")), and(takes, "cluster/sizes.yaml", secret("a", "c")), false},
-		"a sealed Secret":                {and(takes, "cluster/sizes.yaml", sealed+"AgA}}\n"), and(takes, "cluster/sizes.yaml", sealed+"AgB}}\n"), true},
-		"a release that is left out":     {left, and(left, "cluster/shop.yaml", strings.Replace(left["cluster/shop.yaml"], "1.0.0", "1.1.0", 1)), true},
+		"the encrypted values":                   {and(takes, "cluster/sizes.yaml", secret("a", "b")), and(takes, "cluster/sizes.yaml", secret("c", "b")), true},
+		"another key of the same Secret":         {and(takes, "cluster/sizes.yaml", secret("a", "b")), and(takes, "cluster/sizes.yaml", secret("a", "c")), false},
+		"a sealed Secret":                        {and(takes, "cluster/sizes.yaml", sealed+"AgA}}\n"), and(takes, "cluster/sizes.yaml", sealed+"AgB}}\n"), true},
+		"a file of an artifact that is not read": {and(extracted, "apps/shop.yaml", "a: 1\n"), and(extracted, "apps/shop.yaml", "a: 2\n"), true},
+		"a release that is left out":             {left, and(left, "cluster/shop.yaml", strings.Replace(left["cluster/shop.yaml"], "1.0.0", "1.1.0", 1)), true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			was, _, err := printed(t, standIn, repository(t, address, c.before), "cluster")
@@ -595,10 +675,55 @@ func TestAChangeToWhatIsNotReadIsNamed(t *testing.T) {
 				t.Fatal(err)
 			}
 			lines := strings.Join(compared(t, was, is).Lines(func(name string) string { return name }), "\n")
-			if named := strings.Contains(lines, "The change also moves a part of HelmRelease apps/shop "); named != c.moves {
+			if named := regexp.MustCompile(`The change also moves a part of (HelmRelease apps|Kustomization flux-system)/shop `).MatchString(lines); named != c.moves {
 				t.Errorf("the comment says %q", lines)
 			}
 		})
+	}
+}
+
+// TestKustomizationsWithoutEnd holds that the reading ends where each
+// Kustomization makes one of another name.
+func TestKustomizationsWithoutEnd(t *testing.T) {
+	root := repository(t, "", map[string]string{
+		"cluster/apps.yaml": fluxKustomization + "metadata: {name: more}\nspec: {path: apps, " + ownSource + ", postBuild: {substitute: {N: \"1\"}}}\n",
+		"apps/more.yaml":    fluxKustomization + "metadata: {name: \"more-${N}\"}\nspec: {path: apps, " + ownSource + ", postBuild: {substitute: {N: \"${N}1\"}}}\n",
+	})
+	if _, _, err := printed(t, standIn, root, "cluster"); err == nil || err.Error() != "cluster holds more than 2000 Kustomizations" {
+		t.Errorf("it said %v", err)
+	}
+}
+
+// TestNoLinkLeadsOutOfTheRepository holds that a link in a chart is not followed
+// when the chart's values are written, and that no link goes into an artifact.
+func TestNoLinkLeadsOutOfTheRepository(t *testing.T) {
+	outside := filepath.Join(t.TempDir(), "outside.yaml")
+	if err := os.WriteFile(outside, []byte("replicas: 1\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	files := map[string]string{
+		"cluster/shop.yaml": fluxRelease + "metadata: {name: shop, namespace: apps}\nspec: {chart: {spec: {chart: ./web, valuesFiles: [web/values-large.yaml], " + ownSource + "}}}\n",
+		"cluster/apps.yaml": fromArtifact("apps", "."), "cluster/made.yaml": madeOf(`{name: apps, copy: [{from: "@fleet/apps/**", to: "@artifact/"}]}`), "apps/api.yaml": deployment,
+	}
+	for name, text := range webChart("0.1.0", "3") {
+		files["web/"+name] = text
+	}
+	delete(files, "web/values.yaml")
+	root := repository(t, "", files)
+	for _, link := range []string{"web/values.yaml", "apps/outside.yaml"} {
+		if err := os.Symlink(outside, filepath.Join(root, link)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	output, _, err := printed(t, standIn, root, "cluster")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := asked(t, output), []string{"Deployment apps/api: 2 of 100m", "Deployment apps/shop: 8 of 1"}; !slices.Equal(got, want) {
+		t.Errorf("Flux deploys %q, want %q", got, want)
+	}
+	if text, err := os.ReadFile(outside); err != nil || string(text) != "replicas: 1\n" {
+		t.Errorf("the file outside the repository is %q, %v", text, err)
 	}
 }
 

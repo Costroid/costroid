@@ -15,6 +15,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 
 	"go.yaml.in/yaml/v3"
 
@@ -69,10 +70,11 @@ func (k key) source() focusfile.ValueSource {
 }
 
 func (k key) String() string {
-	if k.namespace == "" {
-		return k.kind + " " + k.name
+	name := k.name
+	if k.namespace != "" {
+		name = k.namespace + "/" + name
 	}
-	return k.kind + " " + k.namespace + "/" + k.name
+	return onOneLine(k.kind + " " + name)
 }
 
 // object is one manifest, as text and as the parts that every manifest has.
@@ -135,15 +137,23 @@ type reader struct {
 	temporary string
 	made      int
 	known     map[key]object
-	// own are the addresses of the repository itself, as Flux and git name it.
-	own  []string
-	seen map[key]bool
+	// own are the addresses of the repository itself, as Flux and git name it, and
+	// synced is what the cluster syncs of it, nil where nothing says.
+	own    []string
+	synced *revision
+	// artifacts are the directories of what an ArtifactGenerator makes.
+	artifacts map[key]string
+	seen      map[key]bool
 
 	kustomizations []kustomization
 	releases       []helmRelease
 	printed        []object
 	noted          map[string]bool
 }
+
+// maxBuilt ends the reading of Kustomizations that make one another without end,
+// each with another name.
+const maxBuilt = 2000
 
 // Print writes the manifests that Flux deploys from the directory. It leaves out
 // Secrets, definitions of kinds and Flux's own objects. An object of Flux stands
@@ -163,14 +173,17 @@ func Print(ctx context.Context, options Options, out io.Writer) error {
 	if options.Root, err = filepath.EvalSymlinks(options.Root); err != nil {
 		return err
 	}
-	r := &reader{Options: options, temporary: temporary, known: map[key]object{}, seen: map[key]bool{}, noted: map[string]bool{}}
+	r := &reader{Options: options, temporary: temporary, known: map[key]object{}, seen: map[key]bool{}, artifacts: map[key]string{}, noted: map[string]bool{}}
 	if remote := originOf(options.Root); remote != "" {
 		r.own = append(r.own, remote)
 	}
 	if err := r.start(ctx); err != nil {
 		return err
 	}
-	for len(r.kustomizations)+len(r.releases) > 0 {
+	for built := 0; len(r.kustomizations)+len(r.releases) > 0; built++ {
+		if built == maxBuilt {
+			return fmt.Errorf("%s holds more than %d Kustomizations", r.Cluster, maxBuilt)
+		}
 		if len(r.kustomizations) > 0 {
 			err = r.kustomize(ctx, r.next())
 		} else {
@@ -195,7 +208,7 @@ func (r *reader) start(ctx context.Context) error {
 	first := kustomization{}
 	first.Spec.Path = r.Cluster
 	first.Metadata.Name = r.Cluster
-	found, err := r.build(ctx, first)
+	found, err := r.build(ctx, first, r.Root)
 	if err != nil {
 		return err
 	}
@@ -220,7 +233,7 @@ func (r *reader) start(ctx context.Context) error {
 				if err := source.into(&git); err != nil {
 					return err
 				}
-				r.own = append(r.own, address(git.Spec.URL))
+				r.own, r.synced = append(r.own, address(git.Spec.URL)), &git.Spec.Revision
 			}
 		}
 		// Its variables can stand in the directory that it syncs.
@@ -278,7 +291,7 @@ func (r *reader) take(found []object, namespace string) error {
 			r.kustomizations = append(r.kustomizations, next)
 		case group == "fluxcd.controlplane.io" && of.Kind == "ResourceSet":
 			r.leave(of, "it is a template of Flux Operator", of.text)
-		case strings.HasSuffix(group, fluxDomain), of.Kind == kindSecret && of.APIVersion == "v1", of.Kind == "CustomResourceDefinition":
+		case strings.HasSuffix(group, fluxDomain), group == extensionGroup, of.Kind == kindSecret && of.APIVersion == "v1", of.Kind == "CustomResourceDefinition":
 		default:
 			r.printed = append(r.printed, of)
 		}
@@ -359,9 +372,21 @@ func (r *reader) skipped(of object) bool {
 	return slices.Contains(r.Skip, of.Metadata.Name) || slices.Contains(r.Skip, of.Metadata.Namespace+"/"+of.Metadata.Name)
 }
 
+// onOneLine takes what ends a line or steers a terminal out of a text of the
+// repository. A line of its own could hold a command to the host that runs the
+// job.
+func onOneLine(text string) string {
+	return strings.Map(func(char rune) rune {
+		if unicode.IsControl(char) || char == '\u2028' || char == '\u2029' {
+			return '?'
+		}
+		return char
+	}, text)
+}
+
 // say notes a line once.
 func (r *reader) say(format string, args ...any) {
-	line := fmt.Sprintf(format, args...)
+	line := onOneLine(fmt.Sprintf(format, args...))
 	if !r.noted[line] {
 		r.noted[line] = true
 		r.Note(line)
@@ -397,8 +422,18 @@ func within(name string) string {
 // gitRepository is the part of a source that names a repository.
 type gitRepository struct {
 	Spec struct {
-		URL string `yaml:"url"`
+		URL      string   `yaml:"url"`
+		Revision revision `yaml:"ref"`
 	} `yaml:"spec"`
+}
+
+// revision is what a source takes of a repository.
+type revision struct {
+	Branch string `yaml:"branch"`
+	Tag    string `yaml:"tag"`
+	Semver string `yaml:"semver"`
+	Name   string `yaml:"name"`
+	Commit string `yaml:"commit"`
 }
 
 // address is the path of a repository on its host: a cluster and a job reach
@@ -446,14 +481,24 @@ func originOf(root string) string {
 	return ""
 }
 
-// ours says whether a source is this repository. One that the repository does
-// not hold is taken for it: flux bootstrap and Flux Operator make that one.
-func (r *reader) ours(source key) bool {
+// ours says whether a source is this repository, and if not, what it is. One that
+// the repository does not hold is taken for it: flux bootstrap and Flux Operator
+// make that one.
+func (r *reader) ours(source key) (bool, string) {
+	const another = "which is not this repository"
 	of, held := r.known[source]
-	if !held {
-		return source.kind == kindGit || source.kind == kindOCI && source.name == "flux-system"
+	if source.kind == kindOCI && source.name == "flux-system" || !held && source.kind == kindGit {
+		return true, ""
 	}
 	var git gitRepository
-	return source.kind == kindGit && of.into(&git) == nil && slices.Contains(r.own, address(git.Spec.URL)) ||
-		source.kind == kindOCI && source.name == "flux-system"
+	if source.kind != kindGit || of.into(&git) != nil || !slices.Contains(r.own, address(git.Spec.URL)) {
+		return false, another
+	}
+	// A tag, or a branch beside the one that the cluster syncs, does not move with
+	// the change that is read here.
+	takes := git.Spec.Revision
+	if r.synced != nil && takes != *r.synced || r.synced == nil && takes != (revision{Branch: takes.Branch}) {
+		return false, "which is another branch or tag of this repository"
+	}
+	return true, ""
 }

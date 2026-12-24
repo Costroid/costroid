@@ -3,9 +3,12 @@ package main
 import (
 	"bytes"
 	"cmp"
+	"errors"
 	"maps"
 	"net/url"
+	"os"
 	"path"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -31,11 +34,19 @@ type fluxObject struct {
 		ChartRef fluxReference `yaml:"chartRef"`
 
 		fluxSource `yaml:",inline"`
-		// Sync is what a FluxInstance of Flux Operator syncs.
-		Sync struct {
-			Path string `yaml:"path"`
-		} `yaml:"sync"`
+		// Sync is what a FluxInstance of Flux Operator syncs. The operator's own
+		// chart takes one among its values.
+		Sync   syncedPath `yaml:"sync"`
+		Values struct {
+			Instance struct {
+				Sync syncedPath `yaml:"sync"`
+			} `yaml:"instance"`
+		} `yaml:"values"`
 	} `yaml:"spec"`
+}
+
+type syncedPath struct {
+	Path string `yaml:"path"`
 }
 
 type fluxReference struct {
@@ -83,8 +94,8 @@ type foundFlux struct {
 }
 
 // readFlux reads the files that hold objects of Flux. overlays are the files of
-// Kustomize, by their directory.
-func readFlux(files map[string][]byte, overlays map[string][]byte) foundFlux {
+// Kustomize, by their directory, and root is the directory of the repository.
+func readFlux(root string, files map[string][]byte, overlays map[string][]byte) foundFlux {
 	found := foundFlux{charts: map[string]bool{}}
 	var releases []fluxObject
 	sources, syncs, holds := map[fluxReference]fluxSource{}, map[string]string{}, map[string]bool{}
@@ -93,7 +104,8 @@ func readFlux(files map[string][]byte, overlays map[string][]byte) foundFlux {
 		decoder := yaml.NewDecoder(bytes.NewReader(files[file]))
 		for {
 			var of fluxObject
-			if decoder.Decode(&of) != nil {
+			// A field of another kind's object can hold what this type does not.
+			if err := decoder.Decode(&of); err != nil && !isTypeError(err) {
 				break
 			}
 			switch group, _, _ := strings.Cut(of.APIVersion, "/"); group + " " + of.Kind {
@@ -106,10 +118,13 @@ func readFlux(files map[string][]byte, overlays map[string][]byte) foundFlux {
 					syncs[to] = file
 				}
 			case "fluxcd.controlplane.io FluxInstance":
-				if of.Spec.Sync.Path != "" {
-					instances = append(instances, path.Clean("./"+of.Spec.Sync.Path))
+				if to := of.Spec.Sync.directory(root); to != "" {
+					instances = append(instances, to)
 				}
 			case "helm.toolkit.fluxcd.io HelmRelease":
+				if to := of.Spec.Values.Instance.Sync.directory(root); to != "" {
+					instances = append(instances, to)
+				}
 				releases = append(releases, of)
 				inReleases = append(inReleases, path.Dir(file))
 			case "source.toolkit.fluxcd.io HelmRepository", "source.toolkit.fluxcd.io OCIRepository":
@@ -120,8 +135,9 @@ func readFlux(files map[string][]byte, overlays map[string][]byte) foundFlux {
 	found.clusters = instances
 	if len(found.clusters) == 0 {
 		// What another Kustomization syncs is no cluster of its own.
+		built := buildsOn(slices.Collect(maps.Keys(syncs)), overlays)
 		for directory := range holds {
-			if !slices.ContainsFunc(slices.Collect(maps.Keys(syncs)), func(to string) bool { return directory == to || strings.HasPrefix(directory+"/", to+"/") }) {
+			if !slices.ContainsFunc(built, func(to string) bool { return directory == to || strings.HasPrefix(directory+"/", to+"/") }) {
 				found.clusters = append(found.clusters, clusterOf(directory))
 			}
 		}
@@ -163,6 +179,40 @@ func readFlux(files map[string][]byte, overlays map[string][]byte) foundFlux {
 	found.hosts = slices.Sorted(maps.Keys(reached))
 	slices.Sort(found.skip)
 	return found
+}
+
+// directory is the one that is synced, and empty where the repository has none of
+// that name.
+func (s syncedPath) directory(root string) string {
+	to := path.Clean("./" + s.Path)
+	if info, err := os.Stat(filepath.Join(root, filepath.FromSlash(to))); s.Path == "" || !filepath.IsLocal(to) || err != nil || !info.IsDir() {
+		return ""
+	}
+	return to
+}
+
+func isTypeError(err error) bool {
+	_, is := errors.AsType[*yaml.TypeError](err)
+	return is
+}
+
+// buildsOn are the directories and those that they build on, one through the
+// other.
+func buildsOn(directories []string, overlays map[string][]byte) []string {
+	all := slices.Clone(directories)
+	for n := 0; n < len(all); n++ {
+		for directory, text := range overlays {
+			if directory != all[n] && !strings.HasPrefix(directory, all[n]+"/") {
+				continue
+			}
+			for _, on := range readOverlay(text).directories(directory) {
+				if !slices.Contains(all, on) {
+					all = append(all, on)
+				}
+			}
+		}
+	}
+	return all
 }
 
 // clusterOf is the directory of a cluster that holds this one, by the name that
