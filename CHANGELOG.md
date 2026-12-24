@@ -17,6 +17,8 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 - **An infrastructure budget says what it is judged without.** The comment, the check and `costroid policy` name the parts of the plan that have no price, those that had one before the change first. "Every estimate is within the budget" stood beside a month whose two dearest resources had just lost their price.
 - `costroid bill` names OpenAI's model and kind of token in `SkuPriceDetails`, so the cache rate of an OpenAI bill can be read from the daily file too.
+- The GitLab templates take `COSTROID_CA_FILE`, a File variable with the certificate of your company's own authority. Every job then trusts it beside the public ones. [`docs/connect.md`](docs/connect.md#a-certificate-of-your-own) says what to do in any other job. Copy the template again to get it.
+- The comment's link to Costroid Platform says `(not open yet)` only where it leads to `app.costroid.com`.
 
 ### Fixed
 

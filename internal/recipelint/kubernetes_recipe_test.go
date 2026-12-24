@@ -100,8 +100,7 @@ var clusterRuns = map[string]func(t *testing.T, s *shell, repository, deployment
 	"GitLab": func(t *testing.T, s *shell, repository, deployments, prices string) clusterRun {
 		_, root := gitLabTemplate(t)
 		job := field(root, manifestsJob)
-		install := sequence(field(field(root, ".costroid-install"), "before_script"))
-		fail, _, _ := strings.Cut(install[0].Value, "\n")
+		fail, _, _ := strings.Cut(gitLabInstall(t, root), "\n")
 		lines := []string{fail}
 		for _, line := range sequence(field(job, "script")) {
 			lines = append(lines, line.Value)

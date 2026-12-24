@@ -477,12 +477,11 @@ case "$1" in infra) for last; do :; done; echo "$6" > "$last" ;; esac`)
 func TestAzureInstallsWhatTheGitLabTemplateDoes(t *testing.T) {
 	_, gitlab := gitLabTemplate(t)
 	_, root := azureTemplate(t)
-	want := text(field(field(gitlab, ".costroid-install"), "before_script"))
-	want = "set -euo pipefail\n" + strings.NewReplacer(
+	want := "set -euo pipefail\n" + strings.NewReplacer(
 		`$(mktemp -d)`, `$(mktemp -d "$AGENT_TEMPDIRECTORY/install.XXXXXX")`,
 		`install -m 0755 "$scratch/costroid-linux-amd64" /usr/local/bin/costroid`,
 		`mkdir -p "$AGENT_TEMPDIRECTORY/bin"`+"\n"+`install -m 0755 "$scratch/costroid-linux-amd64" "$AGENT_TEMPDIRECTORY/bin/costroid"`+"\n"+`echo "##vso[task.prependpath]$AGENT_TEMPDIRECTORY/bin"`,
-	).Replace(want)
+	).Replace(gitLabInstall(t, gitlab))
 	for _, job := range []string{"plan", "report"} {
 		if got := azureScriptOf(azureStep(t, root, job, installStep)).Value; got != want {
 			t.Errorf("the job %s installs by\n%s\nwant\n%s", job, got, want)

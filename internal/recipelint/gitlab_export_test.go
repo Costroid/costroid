@@ -80,11 +80,8 @@ exit ${STUB_EXPORT_EXIT:-0}`)
 // fail the script calls. It returns the arguments costroid ran with.
 func (s *shell) exportJobRun(env ...string) (int, string, []string) {
 	s.t.Helper()
-	install := sequence(field(gitLabJob(s.t, ".costroid-install"), "before_script"))
-	line, _, _ := strings.Cut(install[0].Value, "\n")
-	if !strings.HasPrefix(line, "fail() {") {
-		s.t.Fatalf("the install does not start with fail: %s", line)
-	}
+	_, root := gitLabTemplate(s.t)
+	line, _, _ := strings.Cut(gitLabInstall(s.t, root), "\n")
 	lines := []string{line}
 	for _, script := range sequence(field(gitLabJob(s.t, exportJob), "script")) {
 		lines = append(lines, script.Value)

@@ -84,6 +84,8 @@ The GitLab template installs the release its `COSTROID_VERSION` names, the relea
 | `v<version> has no costroid-linux-amd64` | The release has no `amd64` Linux binary, or github.com did not answer | Run the job again. If it repeats, set `COSTROID_VERSION` to another release |
 | `the binary for <version> does not match its line in the signed SHA256SUMS` | The downloaded binary is not the one the signed checksum names | Do not install this binary. Report it as [`SECURITY.md`](../SECURITY.md) says |
 | `installed <version> from <mirror>/v<version>, checked by its signature` | With `COSTROID_MIRROR` set, every file came from the mirror, and cosign checked the signature against the mirror's copy of Sigstore's trusted root, with no network | None |
+| `COSTROID_CA_FILE names no file with a certificate in PEM: give the CI/CD variable the type File` | The variable holds the certificate's text, or a file with something else | Set the variable's type to **File**, with your authority's certificate in PEM as its value, as [`docs/connect.md`](connect.md#a-certificate-of-your-own) shows |
+| `the job's image holds no CA certificates to add COSTROID_CA_FILE to` | The image has no public authorities, and Costroid is downloaded from a public host | Install `ca-certificates` in your image |
 | `COSTROID_MIRROR must be an https URL` | The template reads a mirror over https alone | Serve the mirror over https, as [`docs/mirror.md`](mirror.md) shows |
 | `terraform <version> does not match its pinned SHA-256`, or the same of `tofu` | The downloaded tool is not the one the template pins, or its version and its SHA-256 were not changed together | Change `TERRAFORM_VERSION` and `TERRAFORM_SHA256` together, or OpenTofu's two |
 | `TERRAFORM_DISTRIBUTION is terraform or opentofu, not <value>` | The variable names another tool | Set it to one of the two |
@@ -527,6 +529,7 @@ After the merge facts, `costroid merged` sends the merge fact of each merged pul
 
 | Line | Meaning | Fix |
 | ---- | ------- | --- |
+| A line that ends in `x509: certificate signed by unknown authority` | Your company's own authority signed the server's certificate, and the job does not know that authority. Nothing was sent | Name the authority to the job, as [`docs/connect.md`](connect.md#a-certificate-of-your-own) shows |
 | `costroid: <installation> is bound to tenant <tenant>, proven at <time>` | The platform took the job's proof, and the binding is current for 7 days after that time | None |
 | `costroid: <installation> is bound to tenant <tenant>, proven at <time>, so no proof was sent` | The binding was proven less than 20 hours ago, so the command sent nothing | None |
 | `costroid: Costroid Platform refused the proof for <installation>: <status> <code>. <sentence>` | The platform refused the proof and bound nothing. The command exits 1 | Do what the sentence says. [`docs/connect.md`](connect.md#what-connect-prints) lists each code's sentence |

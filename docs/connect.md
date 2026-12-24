@@ -92,6 +92,25 @@ When the platform holds no signing key of your server for a token, `costroid mer
 
 The platform must state [`integration/v0.15`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.15#a-gitlab-the-tenant-runs). To one that does not, the commands send nothing and say why.
 
+## On a server of your own
+
+Where your company runs Costroid Platform on a server of its own, this page, [`docs/export.md`](export.md) and the recipes hold with that server's address in place of `https://app.costroid.com`: in `--platform-url`, in the action's `platform-url` and in `COSTROID_PLATFORM_URL`. One address stays. The audience of a proof is `https://app.costroid.com/tenants/<tenant id>` on every server.
+
+The address is an https origin, and the runner must reach it. The runners that GitHub and GitLab.com lend call from the internet, so a server inside your network needs a runner there too.
+
+### A certificate of your own
+
+Where your company's own authority signed the server's certificate, a job that does not know the authority sends nothing and says `x509: certificate signed by unknown authority`. Three ways cure it, by where the job runs:
+
+- **In the GitLab template.** Add a CI/CD variable `COSTROID_CA_FILE` of the type **File**, with the authority's certificate in PEM as its value. Every job of the template then trusts it beside the public authorities of its image. The jobs need it too where GitLab itself or [your mirror](mirror.md) holds such a certificate. A certificate is no secret, so leave the variable visible and unprotected, or the pipelines of merge requests do not get it.
+- **On a machine of your own, outside a container.** Add the authority to the machine's. On Debian and Ubuntu, copy the certificate to `/usr/local/share/ca-certificates/` with a name that ends in `.crt`, and run `update-ca-certificates`. On Red Hat's systems, copy it to `/etc/pki/ca-trust/source/anchors/` and run `update-ca-trust`.
+- **In any other job.** Write one file with the public authorities and yours, and name it in `SSL_CERT_FILE`. That file takes the place of the image's own, so with your certificate alone in it the job reaches no public host. As a step of a GitHub workflow, before Costroid's:
+
+```sh
+cat /etc/ssl/certs/ca-certificates.crt company-ca.pem >"$RUNNER_TEMP/trusted.pem"
+echo "SSL_CERT_FILE=$RUNNER_TEMP/trusted.pem" >>"$GITHUB_ENV"
+```
+
 ## When it sends nothing
 
 A binding by a job's proof is current for 7 days after its last proof. When `GET /identity` lists the installation active and proven less than 20 hours ago, `connect` prints that it is bound and sends no proof. The daily run renews the binding, and a push on the same day costs one request.
