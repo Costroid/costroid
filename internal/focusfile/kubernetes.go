@@ -641,9 +641,9 @@ func (d Deployment) Lines(code func(string) string) []string {
 	var lines []string
 	switch {
 	case d.More == 1 && len(d.Workloads) == 0:
-		lines = append(lines, "The change moves 1 workload, which has no room here.")
+		lines = append(lines, "The change moves 1 workload, more than this comment has room to name.")
 	case d.More > 0 && len(d.Workloads) == 0:
-		lines = append(lines, fmt.Sprintf("The change moves %d workloads, which have no room here.", d.More))
+		lines = append(lines, fmt.Sprintf("The change moves %d workloads, more than this comment has room to name.", d.More))
 	case d.More > 0:
 		lines = append(lines, fmt.Sprintf("The change moves %d more, which this table leaves out.", d.More))
 	}
