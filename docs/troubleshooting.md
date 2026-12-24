@@ -1137,8 +1137,9 @@ The answer travels as `costroid-review.md` in the `costroid-rows` artifact. A re
 | Line | Meaning | Fix |
 | ---- | ------- | --- |
 | `costroid: helmfile is not installed here, and neither is docker to run its image` | Neither is on the machine's `PATH`. The command prints no manifest and exits 125, as it does for each line below that is no note. | Install one of them |
-| `costroid: helmfile failed: <reason>` | The reason repeats what helmfile says, such as that the helmfile names no such environment. | Correct the helmfile, or the flags of the line |
+| `costroid: helmfile failed: <reason>` | The reason repeats what helmfile says, such as that the helmfile names no such environment. | Correct the helmfile, or the flags of the line. Where it says `failed loading environment secrets`, the helmfile on the machine misses the plugin helm-secrets, which helmfile asks for before it reads an encrypted file: install it |
 | `costroid: release <name> could not be rendered: <reason>` | `helm` could not fetch the chart or render it, and the reason repeats what it says. | Correct the release. Where the chart takes a sign-in, leave it out with `--skip <name>` |
+| `costroid: chart <name> could not be fetched: <reason>`, or `costroid: a dependency of chart <name> could not be fetched: <reason>` | `helm` could not reach the registry or the chart repository, or found no such version there, and the reason repeats what it says. | Allow the host, or correct the version. Where the chart takes a sign-in, leave its release out with `--skip <name>` |
 | `costroid: note: <file> is encrypted: no value in it is read` | The command holds no key, and asks for none. | None |
 | `costroid: note: release <name> takes an encrypted value: it is rendered without it` | The value reads `not-read` in the manifests. The rest of the release counts. | None. Where it sets a number of pods or a size, state that in the repository |
 | `costroid: note: release <name> takes a value from <store>, which is not read: it is rendered without it` | The value is a reference to a secret store, such as `vault`. It reads `not-read` in the manifests. | The same |
