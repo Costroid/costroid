@@ -194,8 +194,9 @@ removed, so what the pods ask for is room and no charge. Name a node of the
 cluster under kubernetes in costroid.yml, and manifests says what that room is
 worth: the node's price by the share of its CPU, and by the share of its
 memory. It reads the price as estimate does, from --prices or from the
-provider's price list. A resource whose pods an operator makes is named and not
-counted.
+provider's price list. The resources of CloudNativePG, Strimzi and Elastic's
+operator count as the pods and the volumes that they make. One of another
+operator is named and not counted.
 
 With --billed, it writes the volumes and the load balancers of each deployment
 as a plan, DIR/production/plan.json, and estimate --plan DIR prices them. The

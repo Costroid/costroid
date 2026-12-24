@@ -26,7 +26,9 @@ type Set struct {
 	// custom are the objects of other kinds that hold containers or requests,
 	// each with its spec as text, to tell whether the change moves it.
 	custom map[focusfile.WorkloadName]string
-	billed billed
+	// operated are the operators' resources that are counted.
+	operated map[focusfile.WorkloadName]taken
+	billed   billed
 }
 
 // workload is one that makes pods.
@@ -34,10 +36,6 @@ type workload struct {
 	runs  string
 	pods  focusfile.Pods
 	notes []string
-	// dropped says that the volumes of a StatefulSet go when it is deleted, and
-	// shrunk that they go with the pods it loses. Kubernetes keeps both unless
-	// the manifest says otherwise.
-	dropped, shrunk bool
 }
 
 // object is what every manifest has.
@@ -49,6 +47,7 @@ type object struct {
 		GenerateName string            `yaml:"generateName"`
 		Namespace    string            `yaml:"namespace"`
 		Annotations  map[string]string `yaml:"annotations"`
+		Labels       map[string]string `yaml:"labels"`
 	} `yaml:"metadata"`
 	Spec  yaml.Node   `yaml:"spec"`
 	Items []yaml.Node `yaml:"items"`
@@ -108,13 +107,15 @@ type reading struct {
 	vertical []focusfile.WorkloadName
 	stated   map[focusfile.WorkloadName]bool
 	objects  int
+	// operated are the resources that the fields of operators are read from.
+	operated []object
 }
 
 // Read reads the manifests of one deployment: documents of YAML or JSON, one
 // after the other.
 func Read(data []byte) (*Set, error) {
 	r := reading{stated: map[focusfile.WorkloadName]bool{}, set: &Set{
-		workloads: map[focusfile.WorkloadName]workload{}, custom: map[focusfile.WorkloadName]string{},
+		workloads: map[focusfile.WorkloadName]workload{}, custom: map[focusfile.WorkloadName]string{}, operated: map[focusfile.WorkloadName]taken{},
 		billed: billed{
 			services: map[focusfile.WorkloadName]service{}, classes: map[string]storageClass{}, pods: map[focusfile.WorkloadName]podSpec{},
 			routes: routes{
@@ -140,6 +141,11 @@ func Read(data []byte) (*Set, error) {
 	}
 	if r.objects == 0 && len(bytes.TrimSpace(data)) > 0 {
 		return nil, errors.New("it holds no Kubernetes object: each has an apiVersion and a kind")
+	}
+	for _, o := range r.operated {
+		if err := r.operate(o, r.operated); err != nil {
+			return nil, fmt.Errorf("%s: %w", o.label(), err)
+		}
 	}
 	r.join()
 	return r.set, nil
@@ -198,10 +204,6 @@ func (r *reading) read(o object) error {
 		var spec struct {
 			Replicas *count       `yaml:"replicas"`
 			Template *podTemplate `yaml:"template"`
-			Keeps    struct {
-				Deleted string `yaml:"whenDeleted"`
-				Scaled  string `yaml:"whenScaled"`
-			} `yaml:"persistentVolumeClaimRetentionPolicy"`
 		}
 		if err := o.Spec.Decode(&spec); err != nil {
 			return errForm
@@ -214,12 +216,7 @@ func (r *reading) read(o object) error {
 		if o.Kind == "DaemonSet" {
 			runs, spec.Replicas = focusfile.RunsEachNode, new(count(1))
 		}
-		if err := r.workload(o, spec.Template.pod(), runs, spec.Replicas); err != nil {
-			return err
-		}
-		made := r.set.workloads[o.named()]
-		made.dropped, made.shrunk = spec.Keeps.Deleted == "Delete", spec.Keeps.Scaled == "Delete"
-		r.set.workloads[o.named()] = made
+		return r.workload(o, spec.Template.pod(), runs, spec.Replicas)
 	case group == "batch" && o.Kind == "Job":
 		var spec jobSpec
 		if err := o.Spec.Decode(&spec); err != nil {
@@ -258,6 +255,9 @@ func (r *reading) read(o object) error {
 		}
 	case group == "" && (o.Kind == "PersistentVolumeClaim" || o.Kind == "Service"):
 		// They are read among what is billed.
+	case operators[o.APIVersion+" "+o.Kind] != nil:
+		// An operator reads some of them beside others, so they wait for the end.
+		r.operated = append(r.operated, o)
 	default:
 		return r.other(o)
 	}
@@ -268,12 +268,17 @@ func (r *reading) read(o object) error {
 // nothing of it.
 var errForm = errors.New("it is not in the form of its kind")
 
-// other keeps an object of another kind when its spec holds containers or
+// other names an object of another kind when its spec holds containers or
 // requests, for an operator makes pods from it.
 func (r *reading) other(o object) error {
 	if !makesPods(&o.Spec) {
 		return nil
 	}
+	return r.name(o)
+}
+
+// name keeps the resource of an operator for the comment to name.
+func (r *reading) name(o object) error {
 	text, err := yaml.Marshal(&o.Spec)
 	if err != nil {
 		return errForm

@@ -1,0 +1,545 @@
+package manifests
+
+import (
+	"cmp"
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+
+	"go.yaml.in/yaml/v3"
+
+	"github.com/Costroid/costroid/internal/focusfile"
+)
+
+// operators read the resources that are counted, by apiVersion and kind. The
+// fields and what stands where one is left out are those of the schemas that
+// CloudNativePG 1.31, Strimzi 0.45 and 1.4, and Elastic Cloud on Kubernetes 3.6
+// publish.
+var operators = map[string]func(object, []object) (operated, error){
+	"postgresql.cnpg.io/v1 Cluster": postgres,
+	"postgresql.cnpg.io/v1 Pooler":  pooler,
+
+	"kafka.strimzi.io/v1 Kafka":                  kafka,
+	"kafka.strimzi.io/v1 KafkaNodePool":          kafkaNodePool,
+	"kafka.strimzi.io/v1 KafkaConnect":           kafkaClient,
+	"kafka.strimzi.io/v1 KafkaMirrorMaker2":      kafkaClient,
+	"kafka.strimzi.io/v1 KafkaBridge":            kafkaClient,
+	"kafka.strimzi.io/v1beta2 Kafka":             kafka,
+	"kafka.strimzi.io/v1beta2 KafkaNodePool":     kafkaNodePool,
+	"kafka.strimzi.io/v1beta2 KafkaConnect":      kafkaClient,
+	"kafka.strimzi.io/v1beta2 KafkaMirrorMaker2": kafkaClient,
+	"kafka.strimzi.io/v1beta2 KafkaBridge":       kafkaClient,
+
+	"elasticsearch.k8s.elastic.co/v1 Elasticsearch":               elasticsearch,
+	"kibana.k8s.elastic.co/v1 Kibana":                             kibana,
+	"autoscaling.k8s.elastic.co/v1alpha1 ElasticsearchAutoscaler": func(object, []object) (operated, error) { return operated{}, errNotCounted },
+}
+
+// postgresStorage is one volume of an instance.
+type postgresStorage struct {
+	Size     quantity  `yaml:"size"`
+	Class    *string   `yaml:"storageClass"`
+	Template claimSpec `yaml:"pvcTemplate"`
+}
+
+func (s postgresStorage) claim() claimSpec {
+	spec := s.Template
+	if s.Class != nil {
+		spec.Class = s.Class
+	}
+	if s.Size != "" {
+		spec.Resources = resources{Requests: map[string]quantity{"storage": s.Size}}
+	}
+	return spec
+}
+
+// tablespaceName is how the claims of a tablespace are named after it.
+func tablespaceName(name string) string {
+	if rest, starts := strings.CutPrefix(name, "_"); starts {
+		name = "1" + rest
+	}
+	return strings.ToLower(strings.NewReplacer("$", "-", "_", "-").Replace(name))
+}
+
+// postgres reads a Cluster of CloudNativePG: an instance is a pod with the
+// cluster's resources and with a volume for each storage. The operator deletes
+// the claims of an instance with it. A cluster that hibernates has no pod and
+// keeps its claims.
+func postgres(o object, _ []object) (operated, error) {
+	type tablespace struct {
+		Name    string          `yaml:"name"`
+		Storage postgresStorage `yaml:"storage"`
+	}
+	spec, err := decoded[struct {
+		Instances   *count           `yaml:"instances"`
+		Resources   resources        `yaml:"resources"`
+		Storage     postgresStorage  `yaml:"storage"`
+		WAL         *postgresStorage `yaml:"walStorage"`
+		Tablespaces []tablespace     `yaml:"tablespaces"`
+		Scratch     struct {
+			Claim *struct {
+				Spec claimSpec `yaml:"spec"`
+			} `yaml:"volumeClaimTemplate"`
+		} `yaml:"ephemeralVolumeSource"`
+		Affinity struct {
+			NodeSelector map[string]string `yaml:"nodeSelector"`
+			Nodes        yaml.Node         `yaml:"nodeAffinity"`
+			Tolerations  []toleration      `yaml:"tolerations"`
+		} `yaml:"affinity"`
+		Managed struct {
+			Services struct {
+				Additional []struct {
+					Template serviceTemplate `yaml:"serviceTemplate"`
+				} `yaml:"additional"`
+			} `yaml:"services"`
+		} `yaml:"managed"`
+	}](o)
+	if err != nil {
+		return operated{}, err
+	}
+	instances, name := spec.Instances.or(1), o.Metadata.Name
+	hibernates := o.Metadata.Annotations["cnpg.io/hibernation"] == "on"
+	if hibernates && instances > MaxBilled {
+		return operated{}, errNotCounted
+	}
+	var made operated
+	pods := podsMade{name: name, count: instances, spec: podSpec{
+		Containers: []container{{Resources: spec.Resources}}, NodeSelector: spec.Affinity.NodeSelector, Affinity: spec.Affinity.Nodes, Tolerations: spec.Affinity.Tolerations,
+	}}
+	claim := func(suffix string, spec claimSpec, podOwn bool) {
+		pods.claims = append(pods.claims, claimMade{names: claimNames{before: name + "-", after: suffix, first: 1}, spec: spec, dropped: true, shrunk: true, podOwn: podOwn})
+	}
+	claim("", spec.Storage.claim(), false)
+	if spec.WAL != nil {
+		claim("-wal", spec.WAL.claim(), false)
+	}
+	for _, each := range spec.Tablespaces {
+		claim("-tbs-"+tablespaceName(each.Name), each.Storage.claim(), false)
+	}
+	if hibernates {
+		for n := range instances {
+			for _, c := range pods.claims {
+				c.names.first += n
+				made.claims = append(made.claims, c)
+			}
+		}
+		pods.count, pods.claims = 0, nil
+	} else if spec.Scratch.Claim != nil {
+		// Its volume goes with the pod.
+		claim("-scratch-data", spec.Scratch.Claim.Spec, true)
+	}
+	templates := map[string]serviceTemplate{}
+	for _, each := range spec.Managed.Services.Additional {
+		templates[each.Template.Metadata.Name] = each.Template
+	}
+	made.pods, made.services = []podsMade{pods}, balancers(templates)
+	return made, nil
+}
+
+// pooler reads a Pooler of CloudNativePG, whose pods run PgBouncer.
+func pooler(o object, _ []object) (operated, error) {
+	spec, err := decoded[struct {
+		Instances *count          `yaml:"instances"`
+		Template  podTemplate     `yaml:"template"`
+		Service   serviceTemplate `yaml:"serviceTemplate"`
+	}](o)
+	if err != nil {
+		return operated{}, err
+	}
+	name := o.Metadata.Name
+	return operated{
+		pods:     []podsMade{{name: name, count: spec.Instances.or(1), spec: spec.Template.pod().alike("pgbouncer", func(own resources) resources { return own })}},
+		services: balancers(map[string]serviceTemplate{name: spec.Service}),
+	}, nil
+}
+
+// kafkaStorage is a volume of a Kafka node, or a list of them.
+type kafkaStorage struct {
+	Type      string         `yaml:"type"`
+	ID        *count         `yaml:"id"`
+	Size      quantity       `yaml:"size"`
+	Class     *string        `yaml:"class"`
+	Deleted   bool           `yaml:"deleteClaim"`
+	Overrides []yaml.Node    `yaml:"overrides"`
+	Volumes   []kafkaStorage `yaml:"volumes"`
+}
+
+// claims are those of the nodes whose names begin with nodes. Strimzi keeps a
+// claim when its node goes, unless the storage says otherwise.
+func (s kafkaStorage) claims(nodes string) ([]claimMade, error) {
+	volumes := []kafkaStorage{s}
+	if s.Type == "jbod" {
+		volumes = s.Volumes
+	}
+	var made []claimMade
+	for _, v := range volumes {
+		id := ""
+		if s.Type == "jbod" {
+			id = strconv.FormatInt(v.ID.or(0), 10)
+		}
+		switch {
+		case v.Type == "ephemeral":
+		case v.Type != "persistent-claim", len(v.Overrides) > 0:
+			return nil, errNotCounted
+		default:
+			made = append(made, claimMade{
+				names: claimNames{before: joined("data", id, nodes) + "-"}, dropped: v.Deleted, shrunk: v.Deleted,
+				spec: claimSpec{Class: v.Class, Resources: resources{Requests: map[string]quantity{"storage": v.Size}}},
+			})
+		}
+	}
+	return made, nil
+}
+
+// kafkaTemplate is what a resource of Strimzi says of its pods beside their
+// size.
+type kafkaTemplate struct {
+	Pod struct {
+		Affinity    yaml.Node    `yaml:"affinity"`
+		Tolerations []toleration `yaml:"tolerations"`
+	} `yaml:"pod"`
+}
+
+// pod is a pod of the containers.
+func (t kafkaTemplate) pod(containers ...container) podSpec {
+	return podSpec{Containers: containers, Affinity: t.Pod.Affinity, Tolerations: t.Pod.Tolerations}
+}
+
+// kafkaNodes are the nodes that a pool, or a Kafka with no pool, states.
+type kafkaNodes struct {
+	Replicas  *count        `yaml:"replicas"`
+	Resources resources     `yaml:"resources"`
+	Storage   kafkaStorage  `yaml:"storage"`
+	Template  kafkaTemplate `yaml:"template"`
+	Roles     []string      `yaml:"roles"`
+}
+
+// made are the pods of the nodes. set is the name before the number of each.
+func (n kafkaNodes) made(name, set string) (podsMade, error) {
+	if n.Replicas == nil {
+		return podsMade{}, errNotCounted
+	}
+	claims, err := n.Storage.claims(set)
+	return podsMade{name: name, count: int64(*n.Replicas), spec: n.Template.pod(container{Resources: n.Resources}), claims: claims}, err
+}
+
+const (
+	kafkaCluster = "strimzi.io/cluster"
+	kafkaPools   = "strimzi.io/node-pools"
+	kafkaKRaft   = "strimzi.io/kraft"
+)
+
+// kafkaSpec is a Kafka of Strimzi. Its brokers are in its pools, unless it is of
+// a release that could do without.
+type kafkaSpec struct {
+	Kafka struct {
+		kafkaNodes `yaml:",inline"`
+		Listeners  []kafkaListener `yaml:"listeners"`
+	} `yaml:"kafka"`
+	ZooKeeper      *kafkaNodes `yaml:"zookeeper"`
+	EntityOperator *struct {
+		Topics   *kafkaPart    `yaml:"topicOperator"`
+		Users    *kafkaPart    `yaml:"userOperator"`
+		Template kafkaTemplate `yaml:"template"`
+	} `yaml:"entityOperator"`
+	CruiseControl *kafkaPart `yaml:"cruiseControl"`
+	Exporter      *kafkaPart `yaml:"kafkaExporter"`
+	Metrics       *kafkaPart `yaml:"extraMetrics"`
+}
+
+// kafkaPart is a program that Strimzi runs beside the brokers.
+type kafkaPart struct {
+	Resources resources     `yaml:"resources"`
+	Template  kafkaTemplate `yaml:"template"`
+}
+
+// kafkaListener is a way to the brokers. One of type loadbalancer is a load
+// balancer for all of them and one for each.
+type kafkaListener struct {
+	Name string `yaml:"name"`
+	Type string `yaml:"type"`
+	With struct {
+		Class       string            `yaml:"class"`
+		Families    string            `yaml:"ipFamilyPolicy"`
+		Bootstraps  *bool             `yaml:"createBootstrapService"`
+		Annotations map[string]string `yaml:"perBrokerAnnotationsTemplate"`
+		Bootstrap   struct {
+			Annotations map[string]string `yaml:"annotations"`
+			Address     string            `yaml:"loadBalancerIP"`
+		} `yaml:"bootstrap"`
+		Brokers []struct {
+			Broker      *count            `yaml:"broker"`
+			Annotations map[string]string `yaml:"annotations"`
+			Address     string            `yaml:"loadBalancerIP"`
+		} `yaml:"brokers"`
+	} `yaml:"configuration"`
+}
+
+func (l kafkaListener) service(annotations map[string]string, address string) service {
+	return serviceSpec{Class: l.With.Class, Families: l.With.Families, Address: address}.made(annotations, false)
+}
+
+// ofBroker is the load balancer of one broker.
+func (l kafkaListener) ofBroker(n int64) service {
+	annotations, address := l.With.Annotations, ""
+	for _, broker := range l.With.Brokers {
+		if broker.Broker != nil && int64(*broker.Broker) == n {
+			address = broker.Address
+			if len(broker.Annotations) > 0 {
+				annotations = broker.Annotations
+			}
+		}
+	}
+	return l.service(annotations, address)
+}
+
+// kafka reads what a Kafka of Strimzi makes beside the pods of its pools.
+func kafka(o object, all []object) (operated, error) {
+	spec, err := decoded[kafkaSpec](o)
+	if err != nil {
+		return operated{}, err
+	}
+	// Its pools take this size, so a change of it has to read.
+	if _, _, err := (podSpec{Containers: []container{{Resources: spec.Kafka.Resources}}}).asks(); err != nil {
+		return operated{}, err
+	}
+	name, made := o.Metadata.Name, operated{services: map[string]service{}}
+	// brokers are how many each set of nodes has, by the name of the set.
+	brokers, pooled := map[string]int64{}, false
+	poolless := spec.Kafka.Replicas != nil && o.Metadata.Annotations[kafkaPools] != "enabled"
+	if poolless {
+		pods, err := spec.Kafka.made(name+"-kafka", name+"-kafka")
+		if err != nil {
+			return operated{}, err
+		}
+		made.pods, brokers[pods.name] = append(made.pods, pods), pods.count
+	}
+	if spec.ZooKeeper != nil && o.Metadata.Annotations[kafkaKRaft] != "enabled" {
+		pods, err := spec.ZooKeeper.made(name+"-zookeeper", name+"-zookeeper")
+		if err != nil {
+			return operated{}, err
+		}
+		made.pods = append(made.pods, pods)
+	}
+	for _, other := range all {
+		if poolless || other.Kind != "KafkaNodePool" || other.Metadata.Namespace != o.Metadata.Namespace || other.Metadata.Labels[kafkaCluster] != name {
+			continue
+		}
+		pooled = true
+		if pool, err := decoded[kafkaNodes](other); err == nil && slices.Contains(pool.Roles, "broker") {
+			brokers[joined(name, other.Metadata.Name)] = pool.Replicas.or(0)
+		}
+	}
+	outside := func(l kafkaListener) bool { return l.Type == "loadbalancer" }
+	if !poolless && !pooled && (spec.Kafka.Resources.stated() || slices.ContainsFunc(spec.Kafka.Listeners, outside)) {
+		return operated{}, errNotCounted // its nodes are in pools that the manifests leave out
+	}
+	part := func(suffix string, template kafkaTemplate, each ...*kafkaPart) {
+		var runs []container
+		for _, part := range each {
+			if part != nil {
+				runs = append(runs, container{Resources: part.Resources})
+			}
+		}
+		if len(runs) > 0 {
+			made.pods = append(made.pods, podsMade{name: name + suffix, count: 1, spec: template.pod(runs...)})
+		}
+	}
+	if operator := spec.EntityOperator; operator != nil {
+		part("-entity-operator", operator.Template, operator.Topics, operator.Users)
+	}
+	for suffix, each := range map[string]*kafkaPart{"-cruise-control": spec.CruiseControl, "-kafka-exporter": cmp.Or(spec.Exporter, spec.Metrics)} {
+		if each != nil {
+			part(suffix, each.Template, each)
+		}
+	}
+	for _, listener := range spec.Kafka.Listeners {
+		if !outside(listener) {
+			continue
+		}
+		if listener.With.Bootstraps == nil || *listener.With.Bootstraps {
+			made.services[joined(name, "kafka", listener.Name, "bootstrap")] = listener.service(listener.With.Bootstrap.Annotations, listener.With.Bootstrap.Address)
+		}
+		for set, replicas := range brokers {
+			if replicas > MaxBilled {
+				return operated{}, errNotCounted
+			}
+			for n := range replicas {
+				made.services[fmt.Sprintf("%s-%s-%d", set, listener.Name, n)] = listener.ofBroker(n)
+			}
+		}
+	}
+	return made, nil
+}
+
+// kafkaNodePool reads a pool of Kafka nodes. One that states no size takes that
+// of its Kafka, and is not counted where the manifests leave the Kafka out.
+func kafkaNodePool(o object, all []object) (operated, error) {
+	nodes, err := decoded[kafkaNodes](o)
+	if err != nil {
+		return operated{}, err
+	}
+	cluster := o.Metadata.Labels[kafkaCluster]
+	made := operated{under: focusfile.WorkloadName{Kind: "Kafka", Namespace: o.Metadata.Namespace, Name: cluster}}
+	if !nodes.Resources.stated() {
+		n := slices.IndexFunc(all, func(other object) bool { return other.named() == made.under })
+		if n < 0 {
+			return operated{}, errNotCounted
+		}
+		of, err := decoded[kafkaSpec](all[n])
+		if err != nil {
+			return operated{}, err
+		}
+		nodes.Resources = of.Kafka.Resources
+	}
+	pods, err := nodes.made(o.Metadata.Name, joined(cluster, o.Metadata.Name))
+	made.pods = []podsMade{pods}
+	return made, err
+}
+
+// kafkaClient reads a KafkaConnect, a KafkaMirrorMaker2 or a KafkaBridge.
+func kafkaClient(o object, _ []object) (operated, error) {
+	nodes, err := decoded[kafkaNodes](o)
+	if err != nil {
+		return operated{}, err
+	}
+	if nodes.Replicas == nil {
+		if o.APIVersion != "kafka.strimzi.io/v1beta2" {
+			return operated{}, errNotCounted
+		}
+		nodes.Replicas = new(count(3))
+		if o.Kind == "KafkaBridge" {
+			nodes.Replicas = new(count(1))
+		}
+	}
+	nodes.Storage = kafkaStorage{Type: "ephemeral"}
+	pods, err := nodes.made(o.Metadata.Name, o.Metadata.Name)
+	return operated{pods: []podsMade{pods}}, err
+}
+
+// elasticSize is the short way to state the size of the operator's own
+// container.
+type elasticSize struct {
+	Requests map[string]quantity `yaml:"requests"`
+	Limits   map[string]quantity `yaml:"limits"`
+	Storage  quantity            `yaml:"storage"`
+}
+
+// elasticMemory is what Elasticsearch and Kibana are given where nothing states
+// a size.
+const elasticMemory = "2Gi"
+
+// over puts the size over what the pod template states.
+func (s elasticSize) over(own resources) resources {
+	if own.Requests == nil && own.Limits == nil && len(s.Requests)+len(s.Limits) == 0 {
+		return resources{Requests: map[string]quantity{memory: elasticMemory}}
+	}
+	return resources{Requests: overlaid(own.Requests, s.Requests), Limits: overlaid(own.Limits, s.Limits)}
+}
+
+func overlaid(own, over map[string]quantity) map[string]quantity {
+	both := map[string]quantity{}
+	for _, side := range []map[string]quantity{own, over} {
+		for kind, amount := range side {
+			both[kind] = amount
+		}
+	}
+	return both
+}
+
+const (
+	elasticVolume      = "elasticsearch-data"
+	elasticVolumeSize  = "1Gi"
+	elasticKeepsClaims = "DeleteOnScaledownOnly"
+	elasticAutoscaling = "elasticsearch.alpha.elastic.co/autoscaling-spec"
+)
+
+// elasticsearch reads an Elasticsearch of Elastic's operator: a StatefulSet for
+// each node set. An autoscaler of its own sets the counts and the sizes, so such
+// a one is not counted.
+func elasticsearch(o object, all []object) (operated, error) {
+	type claimTemplate struct {
+		Metadata struct {
+			Name string `yaml:"name"`
+		} `yaml:"metadata"`
+		Spec claimSpec `yaml:"spec"`
+	}
+	type nodeSet struct {
+		Name      string          `yaml:"name"`
+		Count     *count          `yaml:"count"`
+		Resources elasticSize     `yaml:"resources"`
+		Template  podTemplate     `yaml:"podTemplate"`
+		Claims    []claimTemplate `yaml:"volumeClaimTemplates"`
+	}
+	type server struct {
+		Service serviceTemplate `yaml:"service"`
+	}
+	spec, err := decoded[struct {
+		NodeSets  []nodeSet `yaml:"nodeSets"`
+		HTTP      server    `yaml:"http"`
+		Transport server    `yaml:"transport"`
+		Remote    server    `yaml:"remoteClusterServer"`
+		Deletes   string    `yaml:"volumeClaimDeletePolicy"`
+	}](o)
+	if err != nil {
+		return operated{}, err
+	}
+	name := o.Metadata.Name
+	_, scaled := o.Metadata.Annotations[elasticAutoscaling]
+	for _, other := range all {
+		if other.Kind == "ElasticsearchAutoscaler" && other.Metadata.Namespace == o.Metadata.Namespace {
+			of, err := decoded[struct {
+				Target reference `yaml:"elasticsearchRef"`
+			}](other)
+			scaled = scaled || err != nil || of.Target.Name == name
+		}
+	}
+	if scaled {
+		return operated{}, errNotCounted
+	}
+	made := operated{services: balancers(map[string]serviceTemplate{
+		name + "-es-http": spec.HTTP.Service, name + "-es-transport": spec.Transport.Service, name + "-es-remote-cluster": spec.Remote.Service,
+	})}
+	for _, set := range spec.NodeSets {
+		pods := podsMade{name: joined(name, "es", set.Name), count: set.Count.or(0), spec: set.Template.pod().alike("elasticsearch", set.Resources.over)}
+		if len(set.Claims) == 0 && !slices.ContainsFunc(set.Template.Spec.Volumes, func(v podVolume) bool { return v.Name == elasticVolume }) {
+			set.Claims = make([]claimTemplate, 1)
+			set.Claims[0].Metadata.Name = elasticVolume
+			set.Claims[0].Spec.Resources.Requests = map[string]quantity{"storage": elasticVolumeSize}
+		}
+		for _, c := range set.Claims {
+			if set.Resources.Storage != "" && (c.Metadata.Name == elasticVolume || len(set.Claims) == 1) {
+				c.Spec.Resources = resources{Requests: map[string]quantity{"storage": set.Resources.Storage}}
+			}
+			pods.claims = append(pods.claims, claimMade{names: claimNames{before: joined(c.Metadata.Name, pods.name) + "-"}, spec: c.Spec, dropped: spec.Deletes != elasticKeepsClaims, shrunk: true})
+		}
+		made.pods = append(made.pods, pods)
+	}
+	return made, nil
+}
+
+// kibana reads a Kibana of Elastic's operator. One whose background tasks have
+// pods of their own is not counted.
+func kibana(o object, _ []object) (operated, error) {
+	spec, err := decoded[struct {
+		Count     *count      `yaml:"count"`
+		Resources elasticSize `yaml:"resources"`
+		Template  podTemplate `yaml:"podTemplate"`
+		HTTP      struct {
+			Service serviceTemplate `yaml:"service"`
+		} `yaml:"http"`
+		Background *yaml.Node `yaml:"backgroundTasks"`
+	}](o)
+	if err != nil {
+		return operated{}, err
+	}
+	if spec.Background != nil {
+		return operated{}, errNotCounted
+	}
+	name := o.Metadata.Name
+	return operated{
+		pods:     []podsMade{{name: name, count: spec.Count.or(0), spec: spec.Template.pod().alike("kibana", spec.Resources.over)}},
+		services: balancers(map[string]serviceTemplate{name + "-kb-http": spec.HTTP.Service}),
+	}, nil
+}
