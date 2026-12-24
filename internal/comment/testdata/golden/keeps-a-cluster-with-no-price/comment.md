@@ -29,7 +29,7 @@ That is what [an earlier report](https://github.com/example/widgets/runs/88001) 
 
 `shop` scales on CPU use as a share of the CPU it asks for. When a pod asks for more, the same load runs fewer pods, and when it asks for less, more pods.
 
-The change also asks for 200 GiB more of volumes. The estimate prices them.
+The change also asks for 200 GiB more of volumes.
 
 **`staging`**
 

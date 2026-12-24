@@ -430,6 +430,9 @@ func (i Input) fields() Block {
 		block.PriceOfUse = i.priceOfUse()
 	}
 	if clusters := i.clusters(); len(clusters) > 0 {
+		for n, d := range clusters {
+			clusters[n] = d.ForReport()
+		}
 		block.Kubernetes = &focusfile.Kubernetes{Deployments: clusters, More: i.EstimateNote.Kubernetes.More}
 	}
 	block.Earlier = i.earlier.block()

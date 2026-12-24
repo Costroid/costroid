@@ -176,8 +176,8 @@ func (r *reading) add(node *yaml.Node) error {
 		}
 		return nil
 	}
-	if strings.Contains(o.Metadata.Annotations[helmHook], "test") {
-		return nil // it runs only when someone asks for a chart's tests
+	if onRequest(o.Metadata.Annotations[helmHook]) {
+		return nil
 	}
 	err := r.read(o)
 	if err == nil {
@@ -187,6 +187,16 @@ func (r *reading) add(node *yaml.Node) error {
 		return fmt.Errorf("%s: %w", o.label(), err)
 	}
 	return nil
+}
+
+// onRequest says that a hook of Helm runs only when someone asks for a chart's
+// tests, takes the release out or takes it back to an earlier revision, and not
+// when the chart is deployed.
+func onRequest(hooks string) bool {
+	return hooks != "" && !slices.ContainsFunc(strings.Split(hooks, ","), func(hook string) bool {
+		hook = strings.TrimSpace(hook)
+		return !strings.HasPrefix(hook, "test") && !slices.Contains([]string{"pre-delete", "post-delete", "pre-rollback", "post-rollback"}, hook)
+	})
 }
 
 // read takes what one object asks for.

@@ -56,6 +56,8 @@ type Made struct {
 	// Assumed and Notes are as those of a resource.
 	Assumed []string `json:"assumed,omitempty"`
 	Notes   []Part   `json:"notes,omitempty"`
+	// Size is that of a volume in bytes, told or not. It is no part of the JSON.
+	Size int64 `json:"-"`
 }
 
 // Marshal is the JSON that the parser of a plan reads back.

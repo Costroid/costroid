@@ -37,6 +37,10 @@ func (i Input) clusters() []focusfile.Deployment {
 	}
 	all := slices.Clone(held.Deployments)
 	for n, d := range all {
+		if i.earlier.Asked != 0 {
+			d.NotPriced.Of = focusfile.NotPricedUntold
+			all[n] = d
+		}
 		if i.notEstimated(d.Name) {
 			all[n] = d.NotEstimated()
 		}

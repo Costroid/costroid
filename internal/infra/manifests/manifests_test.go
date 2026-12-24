@@ -253,6 +253,37 @@ spec: {template: {spec: {containers: [{resources: {requests: {cpu: 50m}}}]}}}
 	}
 }
 
+// TestAHookCountsWhenTheChartIsDeployed leaves out what Helm runs only when
+// someone asks for it.
+func TestAHookCountsWhenTheChartIsDeployed(t *testing.T) {
+	for hooks, counts := range map[string]bool{
+		"pre-install,pre-upgrade": true, "post-upgrade": true, "pre-upgrade, pre-rollback": true, "post-install,test": true,
+		"test": false, "test-success": false, "pre-delete": false, "post-delete,pre-rollback": false, "post-rollback": false,
+	} {
+		d := Compare("", read(t, ""), read(t, "apiVersion: batch/v1\nkind: Job\nmetadata: {name: a, annotations: {helm.sh/hook: \""+hooks+"\"}}\nspec: {template: {spec: {containers: [{resources: {requests: {cpu: 1}}}]}}}"))
+		if got := len(d.Workloads) == 1; got != counts {
+			t.Errorf("a hook of %s counts: %t, want %t", hooks, got, counts)
+		}
+	}
+}
+
+// TestWhatMovesWithoutARequestIsSaid holds two changes that leave the sum where
+// it was and move pods that run all the time: a chart that states no requests
+// and gets a second pod, and one that gives its StatefulSet another name.
+func TestWhatMovesWithoutARequestIsSaid(t *testing.T) {
+	set := func(kind, name, replicas, requests string) string {
+		return "apiVersion: apps/v1\nkind: " + kind + "\nmetadata: {name: " + name + "}\nspec: {replicas: " + replicas + ", template: {spec: {containers: [{resources: {requests: {" + requests + "}}}]}}}\n"
+	}
+	for name, sides := range map[string][2]string{
+		"a second pod with no requests": {set("Deployment", "agent", "1", ""), set("Deployment", "agent", "2", "")},
+		"another name":                  {set("StatefulSet", "db", "1", "cpu: 1"), set("StatefulSet", "db-primary", "1", "cpu: 1")},
+	} {
+		if got, want := Compare("", read(t, sides[0]), read(t, sides[1])).Sentence(), "the change asks the cluster for as much as before, and moves the pods listed below."; got != want {
+			t.Errorf("%s reads %q, want %q", name, got, want)
+		}
+	}
+}
+
 func TestAListAndTheDocumentsBetweenAreRead(t *testing.T) {
 	text := "# only a comment\n---\n" + `{"apiVersion": "v1", "kind": "List", "items": [
 	{"apiVersion": "v1", "kind": "PersistentVolumeClaim", "metadata": {"name": "p"}, "spec": {"resources": {"requests": {"storage": "10Gi"}}}},

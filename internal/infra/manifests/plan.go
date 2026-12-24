@@ -1,6 +1,7 @@
 package manifests
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"slices"
@@ -33,6 +34,44 @@ func Billed(c Cluster, before, after *Set) (plan.Manifests, error) {
 		return plan.Manifests{}, fmt.Errorf("the manifests make more than %d volumes, load balancers and workloads that are billed by themselves", MaxBilled)
 	}
 	return plan.Manifests{Before: was, After: is}, nil
+}
+
+// NotPriced says how much has no price of the volumes and the load balancers that
+// the change moves, and whether all of that is for want of the cluster's default
+// storage class. The estimate prices a volume that stands on both sides only
+// where it is told on both.
+func NotPriced(billed plan.Manifests) focusfile.NotPriced {
+	had := map[string]plan.Made{}
+	for _, one := range billed.Before {
+		had[one.Address] = one
+	}
+	var moved []plan.Made
+	for _, is := range billed.After {
+		if was, stood := had[is.Address]; !stood || was.Size != is.Size {
+			is.Untold = cmp.Or(is.Untold, was.Untold)
+			moved = append(moved, is)
+		}
+		delete(had, is.Address)
+	}
+	for _, was := range had {
+		moved = append(moved, was)
+	}
+	var left focusfile.NotPriced
+	priced := false
+	for _, one := range moved {
+		switch volume := one.Kind == "PersistentVolumeClaim"; {
+		case volume && one.Untold != "":
+			left.NoDefaultClass = one.Untold == noDefaultClass && (left.NoDefaultClass || left.Of == "")
+			left.Of = focusfile.NotPricedAll
+		case one.Untold != "":
+		case volume, slices.Contains([]string{"Service", "Ingress", "IngressGroup", "Gateway"}, one.Kind):
+			priced = true
+		}
+	}
+	if priced && left.Of != "" {
+		left.Of = focusfile.NotPricedPart
+	}
+	return left
 }
 
 // makes are the things a set makes. before is the set that the change starts
@@ -245,7 +284,7 @@ func (s *Set) states(of focusfile.WorkloadName) bool {
 func (s *Set) claimed(c Cluster, in cloud, claim volumeClaim, before *Set, add adding) {
 	made, w := s.volume(c, in, claim), s.workloads[claim.of]
 	if untold := claim.uncounted(w); untold != "" {
-		add(claim.named(0), "", plan.Made{Untold: untold})
+		add(claim.named(0), "", plan.Made{Untold: untold, Size: claim.bytes})
 		return
 	}
 	if made.Type != "" && c.ByRequests && in.name == aws.name {
@@ -354,13 +393,13 @@ func (s *Set) volume(c Cluster, in cloud, claim volumeClaim) plan.Made {
 		untold = "it states no size"
 	}
 	if untold != "" {
-		return plan.Made{Untold: untold}
+		return plan.Made{Untold: untold, Size: claim.bytes}
 	}
 	disk, untold := in.attributes(kind, up(claim.bytes, gib), parameters)
 	if untold != "" {
-		return plan.Made{Untold: untold}
+		return plan.Made{Untold: untold, Size: claim.bytes}
 	}
-	made := plan.Made{Type: in.disk, Values: disk.values, Assumed: disk.assumed}
+	made := plan.Made{Type: in.disk, Values: disk.values, Assumed: disk.assumed, Size: claim.bytes}
 	if disk.kind != "" {
 		made.Type = disk.kind
 	}

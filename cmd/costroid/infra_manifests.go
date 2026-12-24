@@ -159,7 +159,7 @@ func readDeployment(ctx context.Context, of deploymentPaths, pricing pricing) (f
 		return unread, err
 	}
 	d := manifests.Compare(of.name, before, after)
-	d.Priced, err = pricing.write(of.name, before, after)
+	d.Priced, d.NotPriced, err = pricing.write(of.name, before, after)
 	cluster, stated := pricing.clusters.Of(of.name)
 	if !stated && len(pricing.clusters) > 0 {
 		cli.Say(pricing.nodes.stderr, "costroid: note: costroid.yml states a cluster for %s and none for %s, so nothing of it is priced\n",
@@ -211,43 +211,45 @@ func pricingOf(directory, pricesDir string, now func() time.Time, stderr io.Writ
 }
 
 // write writes the plan of one deployment, and says what of it the estimate of
-// that plan prices.
-func (p pricing) write(name string, before, after *manifests.Set) (string, error) {
+// that plan prices, and what it leaves out.
+func (p pricing) write(name string, before, after *manifests.Set) (string, focusfile.NotPriced, error) {
+	var left focusfile.NotPriced
 	cluster, stated := p.clusters.Of(name)
 	switch {
 	case !stated:
-		return "", nil
+		return "", left, nil
 	case cluster.Region == "":
-		return focusfile.PricedByNobody, nil
+		return focusfile.PricedByNobody, left, nil
 	case p.directory == "" && cluster.ByRequests:
-		return focusfile.NotAskedPods, nil
+		return focusfile.NotAskedPods, left, nil
 	case p.directory == "":
-		return focusfile.NotAsked, nil
+		return focusfile.NotAsked, left, nil
 	}
 	billed, err := manifests.Billed(cluster.Cluster, before, after)
 	if err != nil {
-		return "", err
+		return "", left, err
 	}
+	left = manifests.NotPriced(billed)
 	says := focusfile.PricedApart
 	if cluster.ByRequests {
 		says = focusfile.PricedPods
 	}
 	if len(billed.Before)+len(billed.After) == 0 {
-		return says, nil
+		return says, left, nil
 	}
 	data, err := billed.Marshal()
 	if err != nil {
-		return "", err
+		return "", left, err
 	}
 	within := filepath.FromSlash(cmp.Or(name, focusfile.UnnamedDeployment))
 	if !filepath.IsLocal(within) {
-		return "", fmt.Errorf("the deployment %q cannot name a directory of %s: give it another name", name, p.directory)
+		return "", left, fmt.Errorf("the deployment %q cannot name a directory of %s: give it another name", name, p.directory)
 	}
 	directory := filepath.Join(p.directory, within)
 	if err := os.MkdirAll(directory, 0o700); err != nil {
-		return "", err
+		return "", left, err
 	}
-	return says, os.WriteFile(filepath.Join(directory, "plan.json"), data, 0o600)
+	return says, left, os.WriteFile(filepath.Join(directory, "plan.json"), data, 0o600)
 }
 
 // readManifests reads one file, and gives nothing where there is none.
