@@ -71,7 +71,7 @@ func TestTheLinesBesideTheTableSayWhatItLeavesOut(t *testing.T) {
 func TestWhatHasNoRoomIsCounted(t *testing.T) {
 	d := Deployment{More: 1, MoreNotRead: 1}
 	want := []string{
-		"The change moves 1 workload, which has no room here.",
+		"The change moves 1 workload, more than this comment has room to name.",
 		"1 release was rendered without values that this check did not read. The log of the job that rendered it names them.",
 	}
 	for range 2 {
@@ -80,7 +80,7 @@ func TestWhatHasNoRoomIsCounted(t *testing.T) {
 		}
 		d = Deployment{More: 3, MoreNotRead: 2}
 		want = []string{
-			"The change moves 3 workloads, which have no room here.",
+			"The change moves 3 workloads, more than this comment has room to name.",
 			"2 releases were rendered without values that this check did not read. The log of the job that rendered them names each.",
 		}
 	}
