@@ -114,7 +114,7 @@ kind: Application
 metadata: {name: elsewhere}
 spec: {source: {path: other}}
 `},
-			[]string{"shop-eu helm template shop shop --values shop/values.yaml --values shop/values-eu.yaml --namespace web"}, nil,
+			[]string{"shop-eu " + fromApplication("shop-eu", "argo/apps.yaml", ".source", `select(.path == "shop")`, "VALUES | helm template shop shop --values shop/values.yaml --values shop/values-eu.yaml --values - SET --namespace web")}, nil,
 		},
 		"overlays": {
 			map[string]string{"k8s/base/kustomization.yaml": "resources: [web.yaml]\n", "k8s/base/web.yaml": aDeployment, "k8s/parts/kustomization.yaml": "kind: Component\n",
@@ -201,19 +201,34 @@ spec:
     - {repoURL: "https://charts.example.com", chart: same, helm: {releaseName: two}}
 `},
 			[]string{
-				"cache " + fromApplication("cache", "argo/cache.yml", ".spec.source", "helm template redis oci://registry.example.com:5000/charts/redis", " --values -") + " --namespace shop",
-				"db " + fromApplication("db", "argo/more.yaml", `.spec.sources[] | select(.chart == "postgresql") | `, "helm template db postgresql --repo https://charts.example.com", " --values values/db.yaml --values -"),
-				"twice " + fromApplication("twice", "argo/more.yaml", ".spec.sources[0]", "helm template one same --repo https://charts.example.com", " --values -"),
-				"twice-2 " + fromApplication("twice", "argo/more.yaml", ".spec.sources[1]", "helm template two same --repo https://charts.example.com", " --values -"),
+				"cache " + fromApplication("cache", "argo/cache.yml", ".source", `select(.chart == "redis")`, "VALUES | helm template redis oci://registry.example.com:5000/charts/redis VERSION --values - SET --namespace shop"),
+				"db " + fromApplication("db", "argo/more.yaml", ".sources[]", `select(.chart == "postgresql")`, "VALUES | helm template db postgresql --repo https://charts.example.com VERSION --values values/db.yaml --values - SET"),
+				"twice " + fromApplication("twice", "argo/more.yaml", ".sources[0]", `select(.chart == "same")`, "VALUES | helm template one same --repo https://charts.example.com VERSION --values - SET"),
+				"twice-2 " + fromApplication("twice", "argo/more.yaml", ".sources[1]", `select(.chart == "same")`, "VALUES | helm template two same --repo https://charts.example.com VERSION --values - SET"),
 			},
 			[]string{"Charts come from registry.example.com:5000 and charts.example.com:443."},
 		},
 		"values that an Application states for a chart of the repository": {
 			map[string]string{"shop/Chart.yaml": aChart + "dependencies: [{name: redis, version: 1.0.0, repository: \"https://charts.example.com\"}, {name: pg, version: 1.0.0, repository: \"oci://registry.example.com:5000/charts\"}]\n",
 				"argo/shop.yaml": "apiVersion: argoproj.io/v1alpha1\nkind: Application\nmetadata: {name: shop}\nspec:\n  source:\n    path: shop\n    helm:\n      values: |\n        replicas: 3\n"},
-			[]string{"shop helm dependency update shop >&2 && " + strings.Replace(fromApplication("shop", "argo/shop.yaml", ".spec.source", "helm template shop shop", " --values -"),
-				` --version "$(yq -e 'select(.kind == "Application" and .metadata.name == "shop") | .spec.source.targetRevision // ""' argo/shop.yaml)"`, "", 1)},
+			[]string{"shop " + fromApplication("shop", "argo/shop.yaml", ".source", `select(.path == "shop")`, "{ helm dependency update shop >&2 && VALUES | helm template shop shop --values - SET; }")},
 			nil,
+		},
+		"charts at the version of a variable": {
+			map[string]string{"shop/Chart.yaml": aChart, ".github/workflows/deploy.yml": `env: {}
+run: |
+  helm upgrade --install shop ./shop --version ${{ github.sha }}
+  helm upgrade --install db oci://registry.example.com:5000/pg --version ${{ env.DB }}
+  helm upgrade --install cache redis --repo https://charts.example.com --version "$REDIS"
+`},
+			[]string{"shop helm template shop shop", "db helm template db oci://registry.example.com:5000/pg", "cache helm template cache redis --repo https://charts.example.com"},
+			[]string{"You deploy the charts of db and cache at versions that variables hold. Their lines name none, so they print the newest ones: write the versions there."},
+		},
+		"one chart at the version of a variable": {
+			map[string]string{"shop/Chart.yaml": aChart + "dependencies: [{name: redis, version: 1.0.0, repository: \"https://charts.example.com\"}]\n",
+				".github/workflows/deploy.yml": "run: helm install db oci://registry.example.com:5000/pg --version=$DB\n"},
+			[]string{"shop helm dependency update shop >&2 && helm template shop shop", "db helm template db oci://registry.example.com:5000/pg"},
+			[]string{"You deploy the chart of db at a version that a variable holds. Its line names none, so it prints the newest one: write the version there."},
 		},
 		"plain manifests beside a chart of a registry": {
 			map[string]string{"deploy/web.yaml": aDeployment, ".github/workflows/deploy.yml": "run: |\n  helm install db oci://registry.example.com:5000/pg\n  helm install cache redis --repo https://charts.example.com\n"},
@@ -259,15 +274,19 @@ spec:
 	}
 }
 
-// fromApplication is the command that reads a chart's version, its values and
-// its parameters from an Application of Argo CD, whichever documents the file
-// holds beside it.
-func fromApplication(name, file, at, template, values string) string {
-	reads := func(what string) string {
-		return `yq -e 'select(.kind == "Application" and .metadata.name == "` + name + `") | ` + at + what + "' " + file
+// fromApplication is the command that reads what an Application of Argo CD states
+// of a chart: nothing where the file does not hold the Application, and a failure
+// where its source at the place is not the one that selects names. The template
+// holds VALUES, VERSION and SET where the command reads those.
+func fromApplication(name, file, at, selects, template string) string {
+	found := at + " | " + selects + " | "
+	if strings.HasSuffix(at, "[]") {
+		at = found
 	}
-	return reads(`.helm | .valuesObject // .values // ""`) + " | " + template + ` --version "$(` + reads(`.targetRevision // ""`) + `)"` + values +
-		` --set "$(` + reads(`.helm.parameters // [] | map(.name + "=" + .value) | join(",")`) + `)"`
+	reads := func(what string) string { return `"$(yq '` + at + what + `' <<<"$1")"` }
+	return `[ ! -e ` + file + ` ] || yq 'select(.kind == "Application" and .metadata.name == "` + name + `") | .spec' ` + file + ` | (set -- "$(cat)"; [ -z "$1" ] || ` +
+		strings.NewReplacer("VALUES", "yq -e '"+found+`.helm | .valuesObject // .values // ""' <<<"$1"`, "VERSION", "--version "+reads(`.targetRevision // ""`),
+			"SET", "--set "+reads(`.helm.parameters // [] | map(.name + "=" + .value) | join(",")`)).Replace(template) + ")"
 }
 
 // TestInitAllowsTheHostsARegistrySendsADownloadTo has a chart of each registry
@@ -362,14 +381,16 @@ func TestDoctorReadsTheDeployments(t *testing.T) {
 				t.Errorf("doctor does not say what the report needs:\n%s", stdout)
 			}
 
-			if err := os.RemoveAll(filepath.Join(root, "k8s")); err != nil {
-				t.Fatal(err)
+			for _, gone := range []string{"k8s", "argo"} {
+				if err := os.RemoveAll(filepath.Join(root, gone)); err != nil {
+					t.Fatal(err)
+				}
 			}
 			if err := os.Remove(filepath.Join(root, "shop", "values-live.yaml")); err != nil {
 				t.Fatal(err)
 			}
 			_, stdout, _ = runDoctor(t, root, ghHost("", ""))
-			for _, want := range []string{"renders live from shop/values-live.yaml, which this repository does not hold: write the command that prints your own manifests", "renders k8s-dev from k8s/overlays/dev, which"} {
+			for _, want := range []string{"renders live from shop/values-live.yaml, which this repository does not hold: write the command that prints your own manifests", "renders k8s-dev from k8s/overlays/dev, which", "renders db from argo/db.yaml, which"} {
 				if lineWith(stdout, "warn: "+initOut[host]+" "+want) == "" {
 					t.Errorf("no line warns that it %q:\n%s", want, stdout)
 				}

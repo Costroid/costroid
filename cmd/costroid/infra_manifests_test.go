@@ -142,6 +142,30 @@ func TestInfraManifestsNamesTheClusterThatIsNotStated(t *testing.T) {
 	}
 }
 
+// A command can print nothing where its deployment is not there: before the change
+// that adds it, or after the one that takes it out. Nothing on both sides is
+// said, since the line that names it may read a file that moved.
+func TestInfraManifestsReadsASideThatIsEmpty(t *testing.T) {
+	sides := manifestsIn(t, map[string]string{"none.yaml": "", "one.yaml": podAsking("1")})
+	none, one := filepath.Join(sides, "none.yaml"), filepath.Join(sides, "one.yaml")
+	const asks, isNew = "the change asks the cluster for 1 vCPU ", "all of it counts as new"
+	for _, c := range []struct {
+		before, after, says string
+		isNew               bool
+		stderr              string
+	}{
+		{none, one, asks + "more", true, ""},
+		{one, none, asks + "less", false, ""},
+		{none, none, "the change does not move what the pods ask for.", false, "costroid: note: the manifests of db are empty before the change and after it\n"},
+		{one + ".not", none, "the change does not move what the pods ask for.", false, "costroid: note: the manifests of db are empty before the change and after it\n"},
+	} {
+		code, stdout, stderr := execute(t, "infra", "manifests", "--before", c.before, "--after", c.after, "--project", "db")
+		if code != 0 || !strings.Contains(stdout, c.says) || strings.Contains(stdout, isNew) != c.isNew || stderr != c.stderr {
+			t.Errorf("%s to %s: exit %d: %s%s", filepath.Base(c.before), filepath.Base(c.after), code, stdout, stderr)
+		}
+	}
+}
+
 func TestInfraManifestsRefusesWhatItCannotRead(t *testing.T) {
 	good := filepath.Join(manifestsIn(t, map[string]string{"a.yaml": podAsking("1")}), "a.yaml")
 	for name, test := range map[string]struct {

@@ -295,10 +295,10 @@ func gitlabPlanOf(root string, template installTemplate) string {
 	return ""
 }
 
-// renderedFrom finds, in a command that prints manifests, the values files and
-// the overlay it reads. A chart is left out: its name may be one of a repository
+// renderedFrom finds, in a command that prints manifests, the values files, the
+// overlay and the Application of Argo CD that it reads. A chart is left out: its name may be one of a repository
 // that helm knows.
-var renderedFrom = regexp.MustCompile(`(?:\s(?:--values|-f)[ =]|\b(?:kubectl kustomize|kustomize build) )["']?([A-Za-z0-9._/@+-]+)(?:[\s"',]|$)`)
+var renderedFrom = regexp.MustCompile(`(?:\s(?:--values|-f)[ =]|\b(?:kubectl kustomize|kustomize build) |\[ ! -e )["']?([A-Za-z0-9._/@+-]+)(?:[\s"',]|$)`)
 
 // deploymentLines hold the commands that DEPLOYMENTS names to the repository.
 func deploymentLines(root, file string, source []byte) []finding {

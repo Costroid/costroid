@@ -3311,7 +3311,7 @@ A chart that someone else publishes needs no copy in the repository. Name it in 
 ```
 
 - **A new version of the chart, or another `--set`,** counts only where each side reads its own. The base branch and the change run the same line of `DEPLOYMENTS`, so a version that stands in that line is the same on both. Keep the version in a file of the repository: as a dependency in a `Chart.yaml` of your own, or in an Application of Argo CD.
-- **An Application of Argo CD** that names a chart states its version, its values and its parameters itself. `init` writes a command that reads them from the Application with `yq`, which GitHub's and Microsoft's runners and the image of the GitLab template hold. A runner of your own needs `yq` 4.47 or later of `mikefarah/yq`. A change to any of the three then counts, and an Application that the change adds counts as new. When one names another chart, another registry or another values file, correct its line.
+- **An Application of Argo CD** that names a chart states its version, its values and its parameters itself. `init` writes a command that reads them from the Application with `yq`, which GitHub's and Microsoft's runners and the image of the GitLab template hold. A runner of your own needs `yq` of `mikefarah/yq`. A change to any of the three then counts. An Application that the change adds counts as new, and all that one asked for counts as less when the change takes it out. When one names another chart, another registry or another values file, correct its line. Take the line out once the Application is gone.
 - **A registry that asks for a sign-in** is left out by `init`, because the job holds no secret.
 
 ### Price what is billed apart from the nodes
