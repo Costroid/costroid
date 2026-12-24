@@ -8,7 +8,6 @@ import (
 	"io/fs"
 	"maps"
 	"net/url"
-	"os"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -29,8 +28,7 @@ type foundKubernetes struct {
 	left int
 	// hosts are the ones that the charts take their dependencies from.
 	hosts []string
-	// oidc says that init was asked for a sign-in, which the workflow has none
-	// of.
+	// oidc says that init was asked for a sign-in, and rendering has none.
 	oidc bool
 }
 
@@ -39,9 +37,9 @@ type foundKubernetes struct {
 type rendered struct{ name, command string }
 
 var (
-	// clusterLines are the recipe's deployments, and clusterHost the last host
-	// that its job reaches.
-	clusterLines = regexp.MustCompile(`(?m)^(  DEPLOYMENTS: \|\n)(?:    .*\n)+`)
+	// clusterLines are a recipe's deployments, the last of a job's variables on
+	// GitLab, and clusterHost the last host that the job on GitHub reaches.
+	clusterLines = regexp.MustCompile(`(?m)^( +DEPLOYMENTS: \|\n)(?:    .*\n)+`)
 	clusterHost  = regexp.MustCompile(`(?m)^( +)tuf-repo-cdn\.sigstore\.dev:443$`)
 
 	// helmCommand is a line of a workflow that installs a chart or prints it.
@@ -231,16 +229,15 @@ func environmentOf(within string) string {
 	return environment
 }
 
-// workflowsOf are the texts of the workflows of a repository on GitHub.
+// workflowsOf are the texts of the workflows and pipelines of a repository, on
+// each host. A file that names deployments for Costroid is left out: those may
+// be the example's, and init names the ones it wrote again the same way.
 func workflowsOf(root string) [][]byte {
-	directory := filepath.Join(root, ".github", "workflows")
-	entries, _ := os.ReadDir(directory)
+	files := globbed(root, ".github/workflows/*.yml", ".github/workflows/*.yaml", gitlabCI, ".gitlab/*.yml", ".gitlab/*/*.yml")
 	var texts [][]byte
-	for _, entry := range entries {
-		if ending := filepath.Ext(entry.Name()); ending == ".yml" || ending == ".yaml" {
-			if text, err := readStart(filepath.Join(directory, entry.Name())); err == nil {
-				texts = append(texts, text)
-			}
+	for _, file := range append(files, azurePipelinePaths(root)...) {
+		if text, err := readStart(filepath.Join(root, filepath.FromSlash(file))); err == nil && !gitlabVersion.Match(text) && !clusterLines.Match(text) {
+			texts = append(texts, text)
 		}
 	}
 	return texts
@@ -454,17 +451,20 @@ func (f *foundKubernetes) withDependencies(root string, charts map[string]chartF
 	}
 }
 
-// lines are those the workflow takes from what init found.
-func (f foundKubernetes) lines() []recipeLine {
+// lines are those the recipe of a host takes from what init found.
+func (f foundKubernetes) lines(host string) []recipeLine {
 	if len(f.deployments) == 0 {
 		return nil
 	}
-	text := ""
+	text, indent := "", "    "
+	if host == gitlabHost {
+		indent = "      "
+	}
 	for _, d := range f.deployments {
-		text += "    " + d.name + " " + d.command + "\n"
+		text += indent + d.name + " " + d.command + "\n"
 	}
 	lines := []recipeLine{{clusterLines, strings.ReplaceAll(text, "$", "$$")}}
-	if len(f.hosts) > 0 {
+	if host == githubHost && len(f.hosts) > 0 {
 		lines = append(lines, recipeLine{clusterHost, "tuf-repo-cdn.sigstore.dev:443\n            " + strings.Join(f.hosts, "\n            ")})
 	}
 	return lines
@@ -475,13 +475,26 @@ const clusterGuide = cli.Documentation + "/infrastructure#say-what-a-kubernetes-
 // errClusterConnect answers --platform-url where no row would be sent.
 var errClusterConnect = errors.New("--platform-url connects a workflow that sends rows, and the one for Kubernetes manifests makes none: leave it out")
 
-// needs says what the workflow reads, and what is left to compare.
-func (f foundKubernetes) needs() string {
+// What is left on GitLab and on Azure Pipelines beside the deployments.
+const (
+	gitlabClusterNeeds = " Set COSTROID_GITLAB_TOKEN as a CI/CD variable with the environment scope costroid-report, and leave it unprotected. " + cli.Documentation + "/recipes#give-the-report-a-token says which token. The job reads no other credential and reaches no cluster. Merge requests need no label."
+	azureClusterNeeds  = " It needs no service connection and no secret, and reaches no cluster. Microsoft's agents hold helm and kubectl, and an agent of your own has to."
+)
+
+// needs says what the recipe of a host reads, and what is left to compare.
+func (f foundKubernetes) needs(host string) string {
 	names := make([]string, len(f.deployments))
 	for n, d := range f.deployments {
 		names[n] = d.name
 	}
-	said := "This repository holds Kubernetes manifests and no Terraform to plan, so the workflow says how much more or less CPU and memory a pull request asks the cluster for. It reads " + joinNames(names) + ". Compare the commands in DEPLOYMENTS with how you deploy: a values file or a setting that is missing there changes the count. The workflow needs no secret and reaches no cluster."
+	job, change, left := "workflow", "pull request", " The workflow needs no secret and reaches no cluster."
+	switch host {
+	case gitlabHost:
+		job, change, left = "job costroid:kubernetes", "merge request", gitlabClusterNeeds
+	case azureHost:
+		job, left = "pipeline", azureClusterNeeds
+	}
+	said := "This repository holds Kubernetes manifests and no Terraform to plan, so the " + job + " says how much more or less CPU and memory a " + change + " asks the cluster for. It reads " + joinNames(names) + ". Compare the commands in DEPLOYMENTS with how you deploy: a values file or a setting that is missing there changes the count." + left
 	if f.left > 0 {
 		them := "them"
 		if f.left == 1 {
@@ -490,7 +503,10 @@ func (f foundKubernetes) needs() string {
 		said += fmt.Sprintf(" init found %d more and left %s out, since a comment names %d.", f.left, them, focusfile.MaxDeployments)
 	}
 	if len(f.hosts) > 0 {
-		said += " Charts fetch their dependencies from " + joinNames(f.hosts) + ". A host that sends the download elsewhere needs that one in allowed-endpoints too."
+		said += " Charts fetch their dependencies from " + joinNames(f.hosts) + "."
+		if host == githubHost {
+			said += " A host that sends the download elsewhere needs that one in allowed-endpoints too."
+		}
 	}
 	if f.oidc {
 		said += " It signs in to no cloud, so --auth oidc has nothing to change."
@@ -502,5 +518,5 @@ func (f foundKubernetes) needs() string {
 const firstClusterComment = "The first comment says what the change asks for. It states no price, so no limit of " + configFile + " reads it."
 
 // clustersToo is the note for a repository that holds manifests beside what the
-// workflow prices.
-const clustersToo = "This repository holds Kubernetes manifests too, and the workflow does not read them. To have the same comment say what a change asks of the cluster, add a job as " + clusterGuide + " shows."
+// file init wrote prices.
+const clustersToo = "This repository holds Kubernetes manifests too, and what init wrote does not read them. To have the same comment say what a change asks of the cluster, add a job as " + clusterGuide + " shows."

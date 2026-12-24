@@ -1,10 +1,14 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
+
+	"go.yaml.in/yaml/v3"
 
 	costroid "github.com/Costroid/costroid"
 )
@@ -13,6 +17,14 @@ const (
 	aChart      = "apiVersion: v2\nname: shop\nversion: 0.1.0\n"
 	aDeployment = "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: web}\n"
 )
+
+// clusterHosts are the hosts init writes a check of manifests for, and what it
+// says on each.
+var clusterHosts = map[string][]string{
+	githubHost: {"so the workflow says how much more or less CPU and memory a pull request asks the cluster for", "The workflow needs no secret and reaches no cluster."},
+	gitlabHost: {"so the job costroid:kubernetes says how much more or less CPU and memory a merge request asks the cluster for", "Set COSTROID_GITLAB_TOKEN as a CI/CD variable with the environment scope costroid-report", "The job reads no other credential and reaches no cluster."},
+	azureHost:  {"so the pipeline says how much more or less CPU and memory a pull request asks the cluster for", "It needs no service connection and no secret, and reaches no cluster.", "Three steps are then left in Azure DevOps."},
+}
 
 // writtenDeployments are the lines of DEPLOYMENTS in the workflow init wrote.
 func writtenDeployments(t *testing.T, workflow string) []string {
@@ -41,7 +53,7 @@ func TestInitNamesTheManifestsARepositoryDeploys(t *testing.T) {
 		"a chart alone": {
 			map[string]string{"deploy/shop/Chart.yaml": aChart, "deploy/shop/values.yaml": "", "deploy/shop/templates/web.yaml": aDeployment},
 			[]string{"shop helm template shop deploy/shop"},
-			[]string{"It reads shop. Compare the commands in DEPLOYMENTS with how you deploy", "The workflow needs no secret and reaches no cluster."},
+			[]string{"It reads shop. Compare the commands in DEPLOYMENTS with how you deploy"},
 		},
 		"a chart at the root": {
 			map[string]string{"Chart.yaml": aChart, "values-staging.yaml": "", "templates/web.yaml": aDeployment},
@@ -71,6 +83,22 @@ func TestInitNamesTheManifestsARepositoryDeploys(t *testing.T) {
       - run: helm upgrade --install ingress ingress-nginx/ingress-nginx
 `},
 			[]string{"shop-production helm template shop shop --values ops/production/values.yaml --namespace shop --set replicas=3"}, nil,
+		},
+		"how a pipeline of GitLab deploys it": {
+			map[string]string{"shop/Chart.yaml": aChart, "shop/values-dev.yaml": "", "ops/live-values.yaml": "", ".gitlab-ci.yml": "deploy:\n  script:\n    - helm upgrade --install shop shop --values ops/live-values.yaml --set image.tag=$CI_COMMIT_SHA --set replicas=3\n"},
+			[]string{"shop-live helm template shop shop --values ops/live-values.yaml --set replicas=3"}, nil,
+		},
+		"how a pipeline of Azure deploys it": {
+			map[string]string{"shop/Chart.yaml": aChart, "azure-pipelines.yml": "steps:\n  - script: helm upgrade --install web ./shop --namespace web --set image.tag=$(Build.SourceVersion)\n"},
+			[]string{"web helm template web shop --namespace web"}, nil,
+		},
+		"the example of a template of ours": {
+			map[string]string{"charts/shop/Chart.yaml": aChart, ".gitlab/costroid.yml": "variables:\n  COSTROID_VERSION: 0.1.0\n  DEPLOYMENTS: |\n    production helm template shop charts/shop --values charts/shop/values-production.yaml\n"},
+			[]string{"shop helm template shop charts/shop"}, nil,
+		},
+		"a workflow init wrote before": {
+			map[string]string{"shop/Chart.yaml": aChart, "shop/values-live.yaml": "", ".github/workflows/costroid.yml": "env:\n  DEPLOYMENTS: |\n    live helm template shop shop --values shop/values-live.yaml\n\njobs: {}\n"},
+			[]string{"live helm template shop shop --values shop/values-live.yaml"}, nil,
 		},
 		"Argo CD's Applications": {
 			map[string]string{"shop/Chart.yaml": aChart, "shop/values-eu.yaml": "", "argo/apps.yaml": `apiVersion: argoproj.io/v1alpha1
@@ -116,41 +144,45 @@ spec: {source: {path: other}}
 			[]string{"shop helm template shop shop"}, nil,
 		},
 	} {
-		t.Run(name, func(t *testing.T) {
-			written, said := initStack(t, githubHost, c.files)
-			if got := writtenDeployments(t, written); strings.Join(got, "\n") != strings.Join(c.want, "\n") {
-				t.Errorf("init wrote:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(c.want, "\n"))
-			}
-			for _, want := range append(c.says, "This repository holds Kubernetes manifests and no Terraform to plan", firstClusterComment, clusterGuide) {
-				if !strings.Contains(said, want) {
-					t.Errorf("init does not say %q: %s", want, said)
+		for host, says := range clusterHosts {
+			t.Run(name+"/"+host, func(t *testing.T) {
+				written, said := initStack(t, host, c.files)
+				if got := writtenDeployments(t, written); strings.Join(got, "\n") != strings.Join(c.want, "\n") {
+					t.Errorf("init wrote:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(c.want, "\n"))
 				}
-			}
-			for _, never := range []string{"gh secret set", firstPlanComment, "TF_DIRECTORY", clustersToo} {
-				if strings.Contains(said, never) {
-					t.Errorf("init says %q: %s", never, said)
+				for _, want := range slices.Concat(c.says, says, []string{"This repository holds Kubernetes manifests and no Terraform to plan", firstClusterComment, clusterGuide}) {
+					if !strings.Contains(said, want) {
+						t.Errorf("init does not say %q: %s", want, said)
+					}
 				}
-			}
-			hosts := regexp.MustCompile(`(?m)^            (\S+\.example\.com:\d+)$`).FindAllString(written, -1)
-			if want := strings.Contains(name, "with dependencies"); want != (len(hosts) == 2) {
-				t.Errorf("the job reaches %q", hosts)
-			}
-		})
+				for _, never := range []string{"gh secret set", firstPlanComment, "TF_DIRECTORY", "costroid-plan", "azureConnection", clustersToo} {
+					if strings.Contains(said, never) {
+						t.Errorf("init says %q: %s", never, said)
+					}
+				}
+				hosts := regexp.MustCompile(`(?m)^            (\S+\.example\.com:\d+)$`).FindAllString(written, -1)
+				if want := host == githubHost && strings.Contains(name, "with dependencies"); want != (len(hosts) == 2) {
+					t.Errorf("the job reaches %q", hosts)
+				}
+				if plan := map[string]*regexp.Regexp{gitlabHost: gitlabPlan, azureHost: azurePlanDefault}[host]; plan != nil && !strings.HasSuffix(plan.FindString(written), ": "+kubernetesPlan) {
+					t.Errorf("the template plans %q", plan.FindString(written))
+				}
+				var document yaml.Node
+				if err := yaml.Unmarshal([]byte(written), &document); err != nil {
+					t.Error(err)
+				}
+			})
+		}
 	}
 }
 
 // TestInitSaysWhereManifestsAreNotRead holds the notes and the refusals of a
 // repository whose manifests stand beside something else.
 func TestInitSaysWhereManifestsAreNotRead(t *testing.T) {
-	chart := map[string]string{"shop/Chart.yaml": aChart}
-	beside := map[string]string{"shop/Chart.yaml": aChart, "infra/main.tf": ""}
-	for _, c := range []struct {
-		host  string
-		files map[string]string
-	}{{githubHost, beside}, {gitlabHost, chart}, {azureHost, chart}} {
-		written, said := initStack(t, c.host, c.files)
-		if strings.Contains(written, "DEPLOYMENTS") || !strings.Contains(said, clustersToo) {
-			t.Errorf("%s: init says: %s", c.host, said)
+	for host := range clusterHosts {
+		written, said := initStack(t, host, map[string]string{"shop/Chart.yaml": aChart, "infra/main.tf": ""})
+		if strings.Contains(written, "helm template shop shop") || !strings.Contains(said, clustersToo) {
+			t.Errorf("%s: init says: %s", host, said)
 		}
 	}
 	// A manifest of no workload, or in a hidden directory, is none to read.
@@ -178,5 +210,41 @@ func TestInitSaysWhereManifestsAreNotRead(t *testing.T) {
 	code, stdout, stderr = runInit(t, root, releaseBuild, costroid.Recipes, "github", "--agent", noAgent)
 	if want := "costroid: .github/workflows/agent.yml posts the costroid check already, and a second workflow would write over it: add the job that reads your manifests to that one, as " + clusterGuide + " shows\n"; code != 125 || !strings.HasPrefix(stderr, want) {
 		t.Errorf("beside an agent's workflow: exit %d: %s%s", code, stdout, stderr)
+	}
+}
+
+// TestDoctorReadsTheDeployments runs doctor after init on each host in a
+// repository that holds a chart, and again once a values file and an overlay
+// that DEPLOYMENTS names are gone. No host's file wants a cloud's credential.
+func TestDoctorReadsTheDeployments(t *testing.T) {
+	for host := range clusterHosts {
+		t.Run(host, func(t *testing.T) {
+			root := doctorRepository(t, map[string]string{"shop/Chart.yaml": aChart, "shop/values-live.yaml": "", "k8s/overlays/dev/kustomization.yaml": "resources: []\n"})
+			if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, host, "--agent", noAgent); code != 0 {
+				t.Fatalf("init exited %d: %s", code, stderr)
+			}
+			_, stdout, _ := runDoctor(t, root, ghHost("", ""))
+			for _, never := range []string{"credential", "renders", "costroid-plan"} {
+				if strings.Contains(stdout, never) {
+					t.Errorf("doctor says %q:\n%s", never, stdout)
+				}
+			}
+			if host == gitlabHost && !strings.Contains(stdout, "the template needs "+gitLabTokenVariable+" scoped to the environment costroid-report") {
+				t.Errorf("doctor does not say what the report needs:\n%s", stdout)
+			}
+
+			if err := os.RemoveAll(filepath.Join(root, "k8s")); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Remove(filepath.Join(root, "shop", "values-live.yaml")); err != nil {
+				t.Fatal(err)
+			}
+			_, stdout, _ = runDoctor(t, root, ghHost("", ""))
+			for _, want := range []string{"renders live from shop/values-live.yaml, which this repository does not hold: write the command that prints your own manifests", "renders k8s-dev from k8s/overlays/dev, which"} {
+				if lineWith(stdout, "warn: "+initOut[host]+" "+want) == "" {
+					t.Errorf("no line warns that it %q:\n%s", want, stdout)
+				}
+			}
+		})
 	}
 }
