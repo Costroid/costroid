@@ -47,6 +47,7 @@ to.`,
 		"costroid init github --agent none [--platform-url URL] [--receipts]",
 		"costroid init azure --agent none [--out PATH] [--force]",
 		"costroid init --ci jenkins [--out PATH] [--force]",
+		"costroid init github [--action-ref SHA] [--post-review] [--receipts]",
 		"costroid init github --existing PATH [--action-ref SHA] [--post-review]",
 		"              [--platform-url URL] [--budget-usd AMOUNT] [--agent AGENT]",
 		"              [--report-workflow] [--receipts]",
@@ -59,7 +60,7 @@ to.`,
 		"costroid init gitlab --agent none",
 		"costroid init azure --agent none",
 		"costroid init --ci jenkins",
-		"costroid init github --existing .github/workflows/claude.yml > costroid.patch",
+		"costroid init github --existing .github/workflows/review.yml > costroid.patch",
 	},
 	Flags: []cli.Row{
 		{"--agent AGENT", "the agent the recipe runs or reads: claude, codex, claude-code-action, codex-action, claude-agent-sdk or codex-sdk on GitHub, and claude or codex on GitLab, or none on either, or on azure, to price a Terraform plan, a Pulumi stack, a Bicep deployment or a CloudFormation stack"},
@@ -176,7 +177,8 @@ the secrets first, and where none is the key it refuses before it writes a
 file, so a script passes --key-env. A repository secret takes
 precedence over an organization secret of the same name, so --keep-org-secret
 sets none and the run reads the organization's. It stops at the first command
-that fails and lists the ones left.`)}},
+that fails and lists the ones left. A workflow that init wrote before, and
+that nothing changed or committed, goes into the commit as it is.`)}},
 		{Heading: "The release it pins", Body: []cli.Block{cli.Text(`A development build belongs to no release, so it pins nothing and refuses.
 go install at a release's tag records the release's version and no commit,
 so init reads the commit that tag names on github.com with git ls-remote.
@@ -1188,15 +1190,27 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 			return cli.Fail(stderr, fmt.Errorf("%s posts the costroid check already, and a second workflow would write over it: add your plan to that one, as https://docs.costroid.com/infrastructure#beside-an-agents-workflow shows", other))
 		}
 	}
+	kept := false
+	if flags.pr {
+		if kept, err = keptForPR(repo, shown, recipe, flags.force); err != nil {
+			return cli.Fail(stderr, err)
+		}
+	}
 	var connect []byte
 	if flags.platformURL != "" {
 		if !bytes.Contains(recipe, []byte("platform-url: ${{ vars."+platformVariable+" }}")) {
 			return cli.Fail(stderr, fmt.Errorf("recipes/%s has no ingest step that reads %s, which is a defect in costroid", name, platformVariable))
 		}
-		if connect, err = connectRecipe(repo, recipes, release, shown, flags.force, stderr); err != nil {
+		if connect, err = connectRecipe(repo, recipes, release, shown, flags, stderr); err != nil {
 			if errors.Is(err, errRecipeRule) {
 				return exitRejected
 			}
+			return cli.Fail(stderr, err)
+		}
+	}
+	var beside []workflow
+	if flags.agent != noAgent && flags.host == githubHost {
+		if beside, err = agentsBeside(repo, shown); err != nil {
 			return cli.Fail(stderr, err)
 		}
 	}
@@ -1213,16 +1227,20 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 			return cli.Fail(stderr, err)
 		}
 	}
-	switch err := createFile(repo.file(out), recipe, flags.force); {
-	case errors.Is(err, fs.ErrExist):
-		return cli.Fail(stderr, fmt.Errorf("%s exists: pass --force to replace it", shown))
-	case err != nil:
-		return cli.Fail(stderr, err)
+	if kept {
+		fmt.Fprintf(said, "costroid: %s exists as init writes it, so init commits it as it is\n", shown)
+	} else {
+		switch err := createFile(repo.file(out), recipe, flags.force); {
+		case errors.Is(err, fs.ErrExist):
+			return cli.Fail(stderr, fmt.Errorf("%s exists: pass --force to replace it", shown))
+		case err != nil:
+			return cli.Fail(stderr, err)
+		}
+		fmt.Fprintf(said, "costroid: wrote %s from recipes/%s, %s\n", shown, name, release)
 	}
-	fmt.Fprintf(said, "costroid: wrote %s from recipes/%s, %s\n", shown, name, release)
 	changed := []string{shown}
 	if connect != nil {
-		if err := createFile(repo.file(filepath.FromSlash(connectWorkflow)), connect, flags.force); err != nil {
+		if err := createFile(repo.file(filepath.FromSlash(connectWorkflow)), connect, flags.force || flags.pr); err != nil {
 			return cli.Fail(stderr, err)
 		}
 		fmt.Fprintf(said, "costroid: wrote %s from recipes/%s, %s\n", connectWorkflow, connectRecipeName, release)
@@ -1253,6 +1271,9 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 			fmt.Fprintln(said, staged)
 		}
 	}
+	if len(beside) > 0 {
+		printBeside(said, beside, shown, flags.pr)
+	}
 	if flow == nil {
 		printNextSteps(said, repo, flags, changed, recipe)
 	} else {
@@ -1275,6 +1296,44 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 		fmt.Fprintf(said, "\n%s\n", next)
 	}
 	return 0
+}
+
+// agentsBeside are the workflows other than out that start an agent on a pull
+// request, so that each pull request pays for them beside the one init writes.
+func agentsBeside(repo repository, out string) ([]workflow, error) {
+	flows, err := readWorkflows(repo.root)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(flows, func(flow workflow) bool {
+		return flow.path == out || !flow.agent || !onPullRequest(flow.root)
+	}), nil
+}
+
+// printBeside says what the workflows beside out cost, and how to read the cost
+// of one that runs an agent's action in place of paying for another run. opens
+// says that init opens the pull request itself.
+func printBeside(said io.Writer, beside []workflow, out string, opens bool) {
+	names := make([]string, len(beside))
+	for n, flow := range beside {
+		names[n] = flow.path
+	}
+	runs := "runs"
+	if len(names) > 1 {
+		runs = "each run"
+	}
+	sentence := fmt.Sprintf("%s %s an agent on each pull request already, so with %s each pull request pays for %d runs.", joinNames(names), runs, out, len(names)+1)
+	at := slices.IndexFunc(beside, func(flow workflow) bool { return len(flow.costroid) == 0 && flow.action != "" })
+	if at < 0 {
+		fmt.Fprint(said, "\n"+wrap(sentence+" Keep one of them.", usageWidth))
+		return
+	}
+	instead := "delete " + out + " and run:"
+	if opens {
+		instead = "leave the pull request unmerged and run this on another branch:"
+	}
+	fmt.Fprint(said, "\n"+wrap(sentence+" To have the cost of the run you had instead, "+instead, usageWidth))
+	fmt.Fprintf(said, "  costroid init github --existing %s > costroid.patch\n  git apply costroid.patch\n", beside[at].path)
 }
 
 // writeSettings writes costroid.yml, with every key commented out, where the
@@ -1349,8 +1408,9 @@ var errRecipeRule = errors.New("a shipped recipe breaks a rule of lint-recipes")
 
 // connectRecipe is the connect workflow as init writes it, pinned as the
 // agent's recipe is. It refuses, before anything is written, a connect
-// workflow that exists unless force is set, and an --out that names its path.
-func connectRecipe(repo repository, recipes fs.FS, release pin, out string, force bool, stderr io.Writer) ([]byte, error) {
+// workflow that exists unless --force is set or --pr takes it as it is, and an
+// --out that names its path.
+func connectRecipe(repo repository, recipes fs.FS, release pin, out string, flags initFlags, stderr io.Writer) ([]byte, error) {
 	if out == connectWorkflow {
 		return nil, fmt.Errorf("--out %s names the workflow --platform-url writes to bind the owner: name another file", out)
 	}
@@ -1361,7 +1421,7 @@ func connectRecipe(repo repository, recipes fs.FS, release pin, out string, forc
 	switch exists, err := connectExists(repo); {
 	case err != nil:
 		return nil, err
-	case exists && !force:
+	case exists && !flags.force && !(flags.pr && notCommitted(repo, connectWorkflow, recipe)):
 		return nil, fmt.Errorf("%s exists: pass --force to replace it", connectWorkflow)
 	}
 	return recipe, nil

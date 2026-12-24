@@ -83,7 +83,7 @@ From the root of your repository:
 costroid init github --agent claude
 ```
 
-`init` reads the host from the repository's remote. `github` or `gitlab` after `init`, or `--host`, names it instead. It writes `.github/workflows/costroid.yml` from the recipe this release ships, with Costroid's action pinned to the commit of the release the binary belongs to. `--agent` takes `claude`, `codex`, `claude-code-action` or `codex-action`. [`docs/recipes.md`](recipes.md) describes each recipe.
+`init` reads the host from the repository's remote. `github` or `gitlab` after `init`, or `--host`, names it instead. It writes `.github/workflows/costroid.yml` from the recipe this release ships, with Costroid's action pinned to the commit of the release the binary belongs to. `--agent` takes `claude`, `codex`, `claude-code-action` or `codex-action`. Where another workflow runs an agent on each pull request already, `init` names it, because each pull request then pays for both. [`docs/recipes.md`](recipes.md) describes each recipe.
 
 `--agent none` writes a workflow that runs no agent and reads no model key: it [prices the Terraform plan of a pull request](infrastructure.md#price-a-plan-with-no-agent), or, in a repository with no Terraform, its [Pulumi stack](infrastructure.md#price-a-pulumi-stack-on-each-pull-request), [Bicep deployment](infrastructure.md#price-a-bicep-deployment-on-each-pull-request) or [CloudFormation stack](infrastructure.md#price-a-cloudformation-stack-on-each-pull-request). In a repository that holds only Kubernetes manifests, it [says what a change asks of the cluster](infrastructure.md#say-what-a-kubernetes-change-asks-for).
 
@@ -103,15 +103,17 @@ costroid init gitlab --agent codex
 
 It holds the recipe to the rules of `costroid lint-recipes` before it writes it, and it refuses to replace a file unless you pass `--force`. Then it prints what each push to a pull request can spend, and the commands that are left: the secret, a branch, a commit and a pull request, then the label a first-time contributor's pull request needs. It runs none of them.
 
-On GitHub, `--pr` runs them up to the pull request, and prints each command before it runs it. It sets the key as a repository secret, read from the environment variable `--key-env` names or from a prompt that does not echo it, and never prints it. Where standard input is not a terminal, it does not ask: it lists the secrets first, and where none is the key it refuses before it writes a file, so a script passes `--key-env`. Then it commits on the branch `try-costroid`, pushes, opens the pull request, watches its run and prints the URL of Costroid's comment. It stops at the first command that fails.
+On GitHub, `--pr` runs them up to the pull request, and prints each command before it runs it. It sets the key as a repository secret, read from the environment variable `--key-env` names or from a prompt that does not echo it, and never prints it. Where standard input is not a terminal, it does not ask: it lists the secrets first, and where none is the key it refuses before it writes a file, so a script passes `--key-env`. Then it commits on the branch `try-costroid`, pushes, opens the pull request, watches its run and prints the URL of Costroid's comment. It stops at the first command that fails. After a plain `init`, `--pr` takes the files as they are and goes on from there. Where the branch `try-costroid` exists already, or the workflow is not as `init` writes it, `--pr` changes nothing and names the commands that go on.
 
 A binary built from a checkout with `make build` belongs to no release, so `init` refuses rather than pin a commit that was never released. On GitHub, `--action-ref` names the commit to pin instead.
 
 ### A workflow that already runs claude-code-action
 
 ```sh
-costroid init github --agent claude-code-action --existing .github/workflows/claude.yml > costroid.patch
+costroid init github > costroid.patch
 git apply costroid.patch
 ```
 
-`--existing` writes nothing. It prints a patch that gives your Claude step an `id` if it has none, adds a `read` step after that step and adds a `report` job. [`docs/existing-workflow.md`](existing-workflow.md) shows the result and what each block holds.
+With no `--agent`, `init` finds the workflow that runs `claude-code-action` or `codex-action` on a pull request, and says which. The one that `/install-github-app` of Claude Code writes for reviews is `.github/workflows/claude-code-review.yml`. `--existing PATH` names another.
+
+`init` writes nothing here. It prints a patch that gives your Claude step an `id` if it has none, adds a `read` step after that step and adds a `report` job. [`docs/existing-workflow.md`](existing-workflow.md) shows the result and what each block holds.

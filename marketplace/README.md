@@ -171,7 +171,7 @@ jobs:
 
 ## Already on claude-code-action
 
-Add two blocks to the workflow you have. `costroid init github --agent claude-code-action --existing .github/workflows/claude.yml` prints them as a patch, in your file's indentation. By hand: give your `claude-code-action` step `id: claude`, then add this step after it, in the same job:
+Add two blocks to the workflow you have. `costroid init github --agent claude-code-action --existing .github/workflows/claude-code-review.yml` prints them as a patch, in your file's indentation. By hand: give your `claude-code-action` step `id: claude`, then add this step after it, in the same job:
 
 ```yaml
 - name: Read what the run cost

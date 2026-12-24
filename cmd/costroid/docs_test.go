@@ -372,24 +372,24 @@ func TestReadmeFirstCommandsRunWithNoKey(t *testing.T) {
 
 // TestReadmeExistingWorkflowBlockRunsOnAClaudeCodeActionWorkflow runs the
 // block the README gives a team that already runs claude-code-action, in a
-// repository that holds such a workflow under the name the block uses: lint
-// judges it, init prints a patch, and git applies the patch.
+// repository that holds such a workflow: lint judges it, init finds it and
+// prints a patch, and git applies the patch.
 func TestReadmeExistingWorkflowBlockRunsOnAClaudeCodeActionWorkflow(t *testing.T) {
 	commands := readmeCommands(t, "Add it to the workflow you have")
-	if want := []string{"costroid lint", "costroid init github --existing .github/workflows/claude.yml > costroid.patch", "git apply costroid.patch"}; !slices.Equal(commands, want) {
+	if want := []string{"costroid lint", "costroid init github > costroid.patch", "git apply costroid.patch"}; !slices.Equal(commands, want) {
 		t.Fatalf("the block runs %q, and this test runs %q", commands, want)
 	}
 	noKeyNoSettings(t)
 	root := t.TempDir()
 	runGit(t, root, "init", "--quiet")
-	workflow := filepath.Join(root, ".github", "workflows", "claude.yml")
+	workflow := filepath.Join(root, ".github", "workflows", "claude-code-review.yml")
 	writeFile(t, workflow, existingReview)
 	t.Chdir(root)
 	if code, _, stderr := execute(t, "lint"); code != 0 {
 		t.Fatalf("costroid lint exited %d: %s", code, stderr)
 	}
 	var patch, stderr bytes.Buffer
-	if code := initRepository(locateRepository, releaseBuild, costroid.Recipes, testPR, []string{"github", "--existing", ".github/workflows/claude.yml"}, &patch, &stderr); code != 0 {
+	if code := initRepository(locateRepository, releaseBuild, costroid.Recipes, testPR, []string{"github"}, &patch, &stderr); code != 0 {
 		t.Fatalf("%s exited %d: %s", commands[1], code, stderr.String())
 	}
 	writeFile(t, filepath.Join(root, "costroid.patch"), patch.String())
