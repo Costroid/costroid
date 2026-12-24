@@ -8,7 +8,7 @@ aws_instance.web
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_launch_template.web
-  priced on aws_instance.web, instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the resource that names it, such as an aws_autoscaling_group, an aws_ec2_fleet or an aws_instance.
+  priced elsewhere instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the resource that names it, such as an aws_autoscaling_group, an aws_ec2_fleet or an aws_instance.
 aws_rds_cluster.ledger
   unsupported: aurora storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.11 per unit GB-Months; aurora io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit Requests; aurora backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB-Months; clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb; data out of the region: Data to the internet and to another Region depends on traffic the plan does not state
   left out aurora storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.11 per unit GB-Months

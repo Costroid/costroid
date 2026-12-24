@@ -178,6 +178,9 @@ not_priced:
   - name: node volume
     when: '!configured("launch_template") && usage("node_volume_type", "") == ""'
     reason: Each node has a volume of the group's disk_size, whose type AWS's pages do not state. The usage file's node_volume_type prices it.
+  - name: template volumes
+    when: 'configured("launch_template") && !template_known'
+    reason: The group's nodes are made from a launch template that the plan does not hold, or from a version of one that it does not state, so the volumes that it maps are not known.
   - name: root volume
     when: 'template_known && !devices.exists(d, !has(d.device_name) || d.device_name in ["/dev/sda1", "/dev/xvda"])'
     reason: The launch template maps no root volume, so each node's root volume is the AMI's, whose type and size the plan does not state.

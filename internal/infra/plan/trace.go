@@ -301,7 +301,7 @@ func (p *Plan) NamesMore(r Resource, paths ...string) bool {
 // read as the one of its type in r's own module when there is exactly one:
 // byModule then says that this is a reading.
 func (p *Plan) onlyOne(r Resource, path, resourceType string) (found Resource, byModule, ok bool) {
-	if resourceType != "aws_launch_template" || p.Preview != nil || r.CloudFormation != nil || p.links[r.n].told(strings.ReplaceAll(path, "[].", ".")) {
+	if resourceType != launchTemplate || p.Preview != nil || r.CloudFormation != nil || p.links[r.n].told(strings.ReplaceAll(path, "[].", ".")) {
 		return Resource{}, false, false
 	}
 	value, set := oneAt(r.After, path)
@@ -389,7 +389,7 @@ func oneAt(o Object, path string) (Value, bool) {
 // it was read as the only one of its type in r's own module, and is empty
 // otherwise.
 func (p *Plan) ReadByModule(r Resource, path, resourceType string) string {
-	if _, _, ok := p.referenced(r, path, resourceType, true); !ok {
+	if _, _, _, ok := p.referenced(r, path, resourceType, true); !ok {
 		return ""
 	}
 	name := strings.ReplaceAll(path, "[].", ".")

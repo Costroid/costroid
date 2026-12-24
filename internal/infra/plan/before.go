@@ -58,7 +58,7 @@ func (p *Plan) earlier() *Plan {
 // standing answers a plan of the same configuration that holds no resource yet.
 func (p *Plan) standing() *Plan {
 	q := p.earlier()
-	q.providers, q.variables, q.configured, q.blocks, q.set = p.providers, p.variables, p.configured, p.blocks, p.set
+	q.providers, q.variables, q.configured, q.blocks, q.set, q.listed = p.providers, p.variables, p.configured, p.blocks, p.set, p.listed
 	q.inputs, q.arguments, q.outputs, q.defaults, q.forEach, q.read = p.inputs, p.arguments, p.outputs, p.defaults, p.forEach, p.read
 	for address, own := range p.references {
 		if strings.HasPrefix(configName(address), "azapi_") {
@@ -203,17 +203,17 @@ func (l *linker) values(r Resource) *linked {
 // its blocks what another resource of the plan makes, and gives it the Region
 // its own attributes tell, as no block names its provider.
 func (l *linker) alone(r Resource) Resource {
-	beside, listed := listedBeside[r.Type]
 	one := l.of[r.n]
 	if region := one.ownRegion(); region != "" && one.Provider == "hashicorp/aws" {
 		r.region = region
 	}
-	if items, _ := one.values[beside.block].([]any); !listed || len(items) == 0 {
-		return r
-	}
 	// The change itself has the same values.
 	one.values = maps.Clone(one.values)
-	one.values[beside.block] = slices.Clone(one.values[beside.block].([]any))
+	for _, b := range listedBeside[r.Type] {
+		if items, _ := one.values[b.block].([]any); len(items) > 0 {
+			one.values[b.block] = slices.Clone(items)
+		}
+	}
 	one.leaveOut(l.ofType)
 	r.Before.value, r.After.value = one.values, one.values
 	return r
@@ -260,8 +260,10 @@ func (l *linker) before(r, now Resource) {
 			continue
 		}
 		// The provider fills in the blocks that the configuration leaves out and
-		// only the apply tells, as the volumes of an instance.
-		out.set[name] = found.set[name] && !(isLater && !p.set[r.configAddress][name] && ofBlocks(was))
+		// only the apply tells, as the volumes of an instance. Of a block that a
+		// dynamic one makes the plan tells a part.
+		filled := descend(now.After.unknown, step{key: name}) == true && !p.set[r.configAddress][name]
+		out.set[name] = found.set[name] && !(filled && ofBlocks(was))
 	}
 	if len(out.references)+len(out.set) > 0 {
 		p.links[r.n] = out
@@ -446,6 +448,7 @@ func (c resourceChange) keep() (made, stays *resourceChange) {
 // take reads the changes of a plan of Terraform into p, and what stood before
 // them into the plan it is from.
 func (p *Plan) take(changes []resourceChange) error {
+	p.apart(changes)
 	stood := p.standing()
 	p.was = map[int]int{}
 	var kept, forgets []int
@@ -512,6 +515,7 @@ func (p *Plan) take(changes []resourceChange) error {
 		}
 	}
 	p.linkStood(kept, forgets)
+	p.findUnlisted()
 	return nil
 }
 
