@@ -6,7 +6,7 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 
 ### Before you move the pin
 
-- A result object is [`costroid.result/0.30`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.30) where a report says one of four things: which values an estimate without a figure waits for, which release was rendered without some of its values, which value nobody read and no release shows, or that a deployment goes. A reader that accepts only the versions it knows needs it.
+- A result object is [`costroid.result/0.30`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.30) where a report says one of four things: which values an estimate without a figure waits for, which release was rendered without some of its values, which unread value no release shows, or that a deployment goes. A reader that accepts only the versions it knows needs it.
 
 ### What is new
 

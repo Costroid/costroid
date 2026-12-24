@@ -3561,11 +3561,12 @@ On 2026-12-24, recorded GitHub Actions run 51511201596 did all of this on GitHub
 
 - The comment had the same text and the same amounts as the same lines gave on another machine, for a node, volumes and a load balancer in Frankfurt.
 - The text was there 80 seconds after the first of the recipe's two jobs was queued, with no price kept from an earlier run. The first job took 63 seconds. Rendering both sides took 3 of them, and installing Costroid, building the prices and estimating 21.
+- Run 51527688190, with the code that also reads Flux and helmfile, gave the same amounts. Its comment also says of the Application that goes that its command prints nothing after the change.
 - In run 51508590699, `allowed-endpoints` lacked `kubernetes-sigs.github.io`. The job failed, its log named the host, and the comment said which deployment could not be read and stated the other four.
 
 The workflow is [`.github/workflows/kubernetes-check.yml`](../.github/workflows/kubernetes-check.yml). It is started by hand, can write nothing and posts nothing, so the time that GitHub takes to post is not in those 80 seconds. It installs the release that the recipe pins, and then runs the `costroid` of its own commit. GitLab's and Microsoft's runners have not run this, and neither has a node on Azure or on Google Cloud.
 
-Flux and helmfile were checked in the same way, on 2026-12-24 in recorded GitHub Actions run 51518928008. [`scripts/flux-helmfile-check`](../scripts/flux-helmfile-check) holds that repository. Its cluster of Flux has a chart of Docker Hub and a Secret that SOPS encrypted. Its helmfile has an encrypted values file, a chart of Docker Hub and one of its own.
+Flux and helmfile were checked in the same way, on 2026-12-24 in recorded GitHub Actions run 51527688331. [`scripts/flux-helmfile-check`](../scripts/flux-helmfile-check) holds that repository. Its cluster of Flux has a chart of Docker Hub and a Secret that SOPS encrypted. Its helmfile has an encrypted values file, a chart of Docker Hub and one of its own.
 
 - The runner had no helmfile, so Costroid started the image of helmfile 1.9.0, which held Helm 4.3.3. The two hosts that `init` allows for the image were enough.
 - The comment had the same text and the same amounts as on another machine, which ran helmfile 1.9.0 with Helm 3.22 and no container.
