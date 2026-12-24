@@ -38,13 +38,15 @@ jobs:
           printf 'comment:\n  show_cost: false\n' > costroid.yml
           go run ./cmd/costroid validate costroid.yml
 
-  # The tests of the infrastructure estimate take as long under the race
-  # detector as all the others together, so they have a runner of their own.
+  # The tests of the infrastructure estimate and those of the command each take
+  # as long under the race detector as all the others together, so each has a
+  # runner of its own. Beside the others, the command's came within two minutes
+  # of the time a package has, and passed it on a slow runner.
   race-part:
     strategy:
       fail-fast: false
       matrix:
-        part: [estimate, rest]
+        part: [estimate, command, rest]
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     permissions:
@@ -63,12 +65,16 @@ jobs:
           PART: ${{ matrix.part }}
         run: |
           estimate=github.com/Costroid/costroid/internal/infra/estimate
-          packages=$estimate
-          if [ "$PART" = rest ]; then
-            all=$(go list ./...)
-            packages=$(grep -vxF "$estimate" <<<"$all")
-            [ "$(wc -l <<<"$packages")" -eq "$(($(wc -l <<<"$all") - 1))" ]
-          fi
+          command=github.com/Costroid/costroid/cmd/costroid
+          case $PART in
+            estimate) packages=$estimate ;;
+            command) packages=$command ;;
+            rest)
+              all=$(go list ./...)
+              packages=$(grep -vxF -e "$estimate" -e "$command" <<<"$all")
+              [ "$(wc -l <<<"$packages")" -eq "$(($(wc -l <<<"$all") - 2))" ]
+              ;;
+          esac
           # shellcheck disable=SC2086 # one argument for each package
           go test -short -race -count=1 -timeout 25m $packages
 
