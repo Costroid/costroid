@@ -56,7 +56,7 @@ func (s scope) withoutUnset(values, before map[string]any, block map[string]json
 		raw, named := block[name]
 		switch v := value.(type) {
 		case string:
-			if v == "" && !s.gives(raw) && (inBlock || block != nil && !named) {
+			if v == "" && !s.givesEmpty(raw) && (inBlock || block != nil && (!named || s.gives(raw))) {
 				out[name] = nil
 			}
 		case bool, json.Number:
@@ -131,6 +131,18 @@ func (s scope) gives(raw json.RawMessage) bool {
 	}
 	t := s.plan.trace(entry, s.prefix, s.address, 0)
 	return t.told && !t.null && t.untold == ""
+}
+
+// givesEmpty says an entry of the configuration states a value that can be the
+// empty text a side of the change holds. One known to be another text is what
+// the change sets, so the empty text before it was nobody's.
+func (s scope) givesEmpty(raw json.RawMessage) bool {
+	if !s.gives(raw) {
+		return false
+	}
+	entry, _ := statedOf(raw)
+	t := s.plan.trace(entry, s.prefix, s.address, 0)
+	return !t.exact || t.value == ""
 }
 
 // constantOf answers the constant an entry of the configuration is, and nil

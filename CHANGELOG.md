@@ -2,6 +2,23 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.64 (2026-12-25)
+
+### Before you move the pin
+
+- The month of a resource that already runs can read higher than before. Its price was missing where the plan of an update stated an empty text or a 0 for a setting nobody made. `policy.infrastructure_budget` counts it now.
+
+### Fixed
+
+- **A change to a resource that already runs could take its price away.** For an update, the providers of Google and AWS state an empty text, a 0 or a false where nobody made a setting, and the plan of a new resource states null. Costroid read them as chosen. A new display name on a Spanner instance that scales by its nodes, or a new image on a Cloud Run worker pool, read as USD 0.00 a month after the change, and an alarm on several metrics as three times its price. Both sides of the change now leave out what nobody set, for every resource type.
+- What your configuration gives stays, a 0 included, also through a variable or the input of a module. A 0 that comes from a local value or from another resource reads as not set where the state held nothing before, because a plan does not hold what a local value comes to.
+- An estimate says that it assumed the zone of a database instance, or its storage type, where the state of a running one holds an empty text for it.
+
+### How we checked it
+
+- Three plans that Terraform made for 29 resources that run hold the prices. 26 of the resources are compared with figures worked out by hand from the list prices. The providers planned with invented keys and a state written by hand, so no real cloud account was changed.
+- Every other plan of the tests is read again as an update, with an empty text, a 0 and a false in the place of what nobody set, and its prices stay the same.
+
 ## 1.0.0-alpha.63 (2026-12-24)
 
 ### Before you move the pin
