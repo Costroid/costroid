@@ -13,20 +13,27 @@ import (
 // nestedStub stands in for aws with a stack that holds one that holds another.
 // The change set that aws cloudformation deploy makes names the nested stack
 // and nothing of what changes in it, and the second one names the change set
-// of each. FAILS is the call that AWS refuses.
+// of each. FAILS is the call that AWS refuses. With NEEDS a secret parameter has
+// no default, so AWS refuses a set that leaves it out. RESOURCES are those of
+// the second set, where the first has Jobs alone.
 const nestedStub = `echo "$*" >>"$STUB_ROOT/calls"
 [ "$2" != "$FAILS" ] || { echo "An error occurred (AccessDenied)" >&2; exit 254; }
-id='' last=''
+id='' last='' parameters=/dev/null
 for argument; do
   [ "$last" != --change-set-name ] || id=${argument##*/}
+  [ "$last" != --parameters ] || parameters=${argument#file://}
   last=$argument
 done
 set=arn:aws:cloudformation:us-east-1:111122223333:changeSet/a
 case "$2 $*" in
   "deploy "*) echo "aws cloudformation describe-change-set --change-set-name $set/first" ;;
-  "create-change-set "*) echo "$set/whole" ;;
+  "create-change-set "*)
+    [ -z "$NEEDS" ] || grep -q secret "$parameters" || { echo "Parameters: [Key] must have values" >&2; exit 254; }
+    echo "$set/whole" ;;
   "describe-stacks "*) echo "$STATUS" ;;
-  "describe-change-set "*Parameters*) echo '[]' ;;
+  "describe-change-set "*"== '****'"*) echo '["stated", "secret"]' ;;
+  "describe-change-set "*Parameters*) echo '["stated"]' ;;
+  "describe-change-set "*LogicalResourceId*) [ "$id" = first ] && echo '["Jobs"]' || echo "${RESOURCES:-[\"Jobs\"]}" ;;
   "describe-change-set "*--query*) case $id in whole) echo "None	$set/child" ;; child) echo "$set/grandchild" ;; *) echo None ;; esac ;;
   "describe-change-set "*) printf '{\n    "Id": "%s",\n    "ResourceType": "AWS::CloudFormation::Stack"\n}\n' "$id" ;;
   "get-template "*) [ "$id" != grandchild ] || exit 254; echo '{"TemplateBody": {}}' ;;
@@ -48,7 +55,8 @@ func nestedAnswer(ids ...string) string {
 // three recipes against nestedStub. The estimate reads the change sets of the
 // whole hierarchy, a nested one with no template among them, and both of the
 // stack's own are deleted. Where AWS refuses the second one, the job passes
-// with the first and says so.
+// with the first and says so. A new stack takes the default of a secret
+// parameter, whose value AWS does not show, and the mask where it has none.
 func TestTheRecipesPriceWhatChangesInANestedStack(t *testing.T) {
 	const set = "--change-set-name arn:aws:cloudformation:us-east-1:111122223333:changeSet/a/"
 	hosts := map[string]func(t *testing.T, env []string) (code int, output, calls, kept string){
@@ -85,9 +93,12 @@ func TestTheRecipesPriceWhatChangesInANestedStack(t *testing.T) {
 		sets []string
 	}{
 		"a stack that runs": {[]string{"STATUS=UPDATE_COMPLETE", "TEMPLATE_BUCKET="},
-			[]string{"--change-set-type UPDATE --include-nested-stacks ", " --template-body file://template.yaml ", "UsePreviousValue: `true`"}, whole, []string{"first", "whole"}},
+			[]string{" --include-nested-stacks ", " --change-set-type UPDATE ", " --template-body file://template.yaml ", "UsePreviousValue: `true`"}, whole, []string{"first", "whole"}},
 		"a new stack": {[]string{"STATUS=REVIEW_IN_PROGRESS", "TEMPLATE_BUCKET="},
-			[]string{"--change-set-type CREATE --include-nested-stacks ", "'****'].{ParameterKey: ParameterKey, ParameterValue: ParameterValue}][]"}, whole, []string{"first", "whole"}},
+			[]string{" --change-set-type CREATE ", "'****'].{ParameterKey: ParameterKey, ParameterValue: ParameterValue}][]"}, whole, []string{"first", "whole"}},
+		"a new stack with a secret of no default": {[]string{"STATUS=REVIEW_IN_PROGRESS", "NEEDS=1", "TEMPLATE_BUCKET="},
+			[]string{" --change-set-type CREATE ", "== '****'].{ParameterKey: ParameterKey, ParameterValue: ParameterValue}][]"}, whole, []string{"first", "whole"}},
+		"a new stack that a secret changes": {[]string{"STATUS=REVIEW_IN_PROGRESS", `RESOURCES=["Jobs", "Queue"]`, "TEMPLATE_BUCKET="}, nil, first, []string{"first", "whole"}},
 		"with a bucket": {[]string{"STATUS=UPDATE_COMPLETE", "TEMPLATE_BUCKET=shop-builds"},
 			[]string{" s3://shop-builds/costroid/first.template\n", " --template-url https://s3.us-east-1.amazonaws.com/shop-builds/costroid/first.template "}, whole, []string{"first", "whole"}},
 		"a key that cannot read the stack": {[]string{"STATUS=", "FAILS=describe-stacks"}, nil, first, []string{"first"}},
@@ -102,6 +113,9 @@ func TestTheRecipesPriceWhatChangesInANestedStack(t *testing.T) {
 				}
 				if says := strings.Contains(output, "What changes in the nested stacks of my-stack has no price, as the lines above say."); says != (c.kept == first) {
 					t.Errorf("the log says\n%s", output)
+				}
+				if asked := strings.Contains(calls, "== '****'].{ParameterKey: ParameterKey, ParameterValue"); asked != slices.Contains(c.env, "NEEDS=1") {
+					t.Errorf("the mask stands in for a secret parameter %t:\n%s", asked, calls)
 				}
 				for _, want := range c.asks {
 					if !strings.Contains(calls, want) {

@@ -1,7 +1,9 @@
 package plan
 
 import (
-	"fmt"
+	"encoding/json"
+	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -96,12 +98,37 @@ func (c *changeSet) each(items []any, decides truth) truth {
 // scalar is a value that a condition compares, as the text CloudFormation
 // compares it by, and false for one the change set does not tell.
 func (c *changeSet) scalar(node any) (string, bool) {
-	value, waits := waiting(c.settled(node, 0))
-	switch value.(type) {
-	case nil, map[string]any, []any:
-		return "", false
+	switch v := c.settled(node, 0).(type) {
+	case string:
+		// Braces hold what only the deployment tells, as {{resolve:ssm:Name}}.
+		return v, !strings.Contains(v, "{{") && !hidden.MatchString(v)
+	case json.Number:
+		return v.String(), compared(v.String()) != nil
+	case bool:
+		return strconv.FormatBool(v), true
 	}
-	return fmt.Sprint(value), waits == nil
+	return "", false
+}
+
+var (
+	// yamlNumber is a scalar that YAML 1.1 reads as a number, 0x1F, 1_000 and
+	// 12:30 among them, and ownNumber one that is written back as it stands.
+	yamlNumber = regexp.MustCompile(`^[-+]?(0b[01_]+|0x[0-9a-fA-F_]+|[0-9][0-9_]*(:[0-5]?[0-9])*(\.[0-9_]*)?([eE][-+]?[0-9]+)?|\.[0-9_]+([eE][-+]?[0-9]+)?)$`)
+	ownNumber  = regexp.MustCompile(`^-?(0|[1-9][0-9]*)$|^-?(0|[1-9][0-9]{0,6})\.([0-9]|[0-9]{1,6}[1-9])$`)
+)
+
+// compared is a scalar without quotes that a condition can compare. It is nil
+// for one that CloudFormation may compare by another text than the template
+// has, as 012 or 1.10.
+func compared(text string) any {
+	switch text {
+	case "", "~", "null", "Null", "NULL", "y", "Y", "n", "N":
+		return nil
+	}
+	if yamlNumber.MatchString(text) && !ownNumber.MatchString(text) {
+		return nil
+	}
+	return plain(text)
 }
 
 // chosen is the part of a template that an Fn::If gives, where the change set

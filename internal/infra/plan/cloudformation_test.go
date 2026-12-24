@@ -427,7 +427,7 @@ func TestTheShortFormsOfATemplateAreWrittenOut(t *testing.T) {
 	if err := yaml.Unmarshal([]byte("a: !Ref B\nb: !GetAtt C.Arn\nc: !If [D, 1, !Ref AWS::NoValue]\nd: !Condition E\ne: !!str 5\n"), &node); err != nil {
 		t.Fatal(err)
 	}
-	got, err := json.Marshal(ofYAML(node.Content[0], 0))
+	got, err := json.Marshal(ofYAML(node.Content[0], 0, plain))
 	if want := `{"a":{"Ref":"B"},"b":{"Fn::GetAtt":"C.Arn"},"c":{"Fn::If":["D","1",{"Ref":"AWS::NoValue"}]},"d":{"Condition":"E"},"e":"5"}`; err != nil || string(got) != want {
 		t.Errorf("the template reads as %s, want %s (%v)", got, want, err)
 	}
@@ -668,6 +668,9 @@ func TestAResourceThatAConditionLeavesOutIsNotMissed(t *testing.T) {
 		map[string]any{"ParameterKey": "Secret", "ParameterValue": "****"},
 		map[string]any{"ParameterKey": "Unstated"},
 		map[string]any{"ParameterKey": "Names", "ParameterValue": "live,test"},
+		map[string]any{"ParameterKey": "Kept", "ParameterValue": "true"},
+		map[string]any{"ParameterKey": "Release", "ParameterValue": "1.1"},
+		map[string]any{"ParameterKey": "Later", "ParameterValue": "{{IntrinsicFunction:shop/Later}}"},
 	}}
 	set := changeSetOf(t, "shop", parameters, added("Server", "AWS::EC2::Instance", anInstance))
 	const live = "!Equals [!Ref Stage, live]"
@@ -698,8 +701,27 @@ func TestAResourceThatAConditionLeavesOutIsNotMissed(t *testing.T) {
 		"{'Fn::Equals': [!Ref Stage]}":                                  false,
 		"{'Fn::Equals': [!Ref Stage, live], 'Fn::Not': [" + live + "]}": false,
 		"live": false,
+		// CloudFormation reads yes and True without quotes as true.
+		"!Equals [!Ref Kept, yes]":                                 false,
+		"!Equals [!Ref Kept, True]":                                false,
+		"!Equals [!Ref Kept, 'yes']":                               true,
+		"!Equals [!Ref Kept, Off]":                                 true,
+		"!Equals [!Ref Kept, y]":                                   false,
+		"!Equals [!FindInMap [Kept, !Ref Stage, Kept], !Ref Kept]": false,
+		"!Equals [!FindInMap [Kept, !Ref Stage, Kept], 'no']":      true,
+		"!Equals [!Ref Release, 1.10]":                             false,
+		"!Equals [!Ref Release, '1.10']":                           true,
+		"!Equals [!Ref Release, 1.2]":                              true,
+		"!Equals [!Ref Release, 012]":                              false,
+		"!Equals [!Ref Release, 12:30]":                            false,
+		"!Equals [!Ref Release, 1_000]":                            false,
+		"!Equals [!Ref Release, 1000]":                             true,
+		"!Equals [!Ref Release, ]":                                 false,
+		"!Equals [!FindInMap [Kept, !Ref Stage, Port], '10']":      false,
+		"!Equals [!Ref Later, live]":                               false,
+		"!Equals ['{{resolve:ssm:Stage}}', live]":                  false,
 	} {
-		template := "Conditions:\n  Live: " + live + "\n  Data: " + condition + "\nMappings: {Kept: {test: {Data: 'no'}}}\n" +
+		template := "Conditions:\n  Live: " + live + "\n  Data: " + condition + "\nMappings: {Kept: {test: {Data: 'no', Kept: yes, Port: 012}}}\n" +
 			"Parameters: {Unread: {Type: 'AWS::SSM::Parameter::Value<String>'}, Names: {Type: CommaDelimitedList}}\n" +
 			"Resources:\n  Server: {Type: AWS::EC2::Instance}\n  Files: {Type: AWS::S3::Bucket, Condition: Data}"
 		if p := parsed(t, set, templateJSON(t, template)); p.Stacks.Whole != fails {

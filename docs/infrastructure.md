@@ -3106,7 +3106,7 @@ For a new stack that is every resource, and the comment does not say it. Set [`p
 - **The stack runs.** It keeps the parameters it has. To price other values, add `--parameter-overrides Size=large` to the `aws cloudformation deploy` command.
 - **The stack is new.** Give each parameter with no default a value in the same way. AWS keeps an empty stack of that name, in the status `REVIEW_IN_PROGRESS`, which costs nothing. The same `aws cloudformation deploy` creates it for real once you merge.
 - **The template is over 51,200 bytes.** [Name a bucket](#large-templates-and-sam) in `TEMPLATE_BUCKET`.
-- **A nested stack that changes** is priced with the stack around it. The step makes a second change set then, of all of them, and deletes both. Its resources are named as `shop/Jobs/Worker`. Where AWS refuses the second one, the nested stack is named and has no price, and the job's log has AWS's reason. [The key](#make-a-key-that-cannot-deploy) needs the nested stacks in its policy.
+- **A nested stack that changes** is priced with the stack around it. The step makes a second change set then, of all of them, and deletes both. Its resources are named as `shop/Jobs/Worker`. Where AWS refuses the second one, the nested stack is named and has no price, and the job's log has AWS's reason. AWS does not show the value of a secret parameter. So the second one of a new stack takes the default, and where there is none, `****` stands in. When that changes which resources the stack has, the nested stack has no price either. [The key](#make-a-key-that-cannot-deploy) needs the nested stacks in its policy.
 - **[Several stacks](#several-stacks)** go in one list, in `STACK_NAME`.
 
 ### Several stacks

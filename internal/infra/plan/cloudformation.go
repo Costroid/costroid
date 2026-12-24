@@ -1140,7 +1140,7 @@ func templateOf(raw json.RawMessage) map[string]any {
 		if yaml.Unmarshal([]byte(body), &node) != nil || len(node.Content) != 1 {
 			return nil
 		}
-		template, _ := ofYAML(node.Content[0], 0).(map[string]any)
+		template, _ := ofYAML(node.Content[0], 0, plain).(map[string]any)
 		return template
 	}
 	if answer.Resources == nil {
@@ -1157,8 +1157,9 @@ func templateOf(raw json.RawMessage) map[string]any {
 const maxDepth = 128
 
 // ofYAML reads a node of a template, with CloudFormation's short forms, as
-// !Ref, written out. A template has no aliases.
-func ofYAML(node *yaml.Node, depth int) any {
+// !Ref, written out. unquoted reads a scalar that has no quotes. A template has
+// no aliases.
+func ofYAML(node *yaml.Node, depth int, unquoted func(string) any) any {
 	if depth > maxDepth {
 		return nil
 	}
@@ -1167,17 +1168,24 @@ func ofYAML(node *yaml.Node, depth int) any {
 	case yaml.MappingNode:
 		object := map[string]any{}
 		for n := 0; n+1 < len(node.Content); n += 2 {
-			object[node.Content[n].Value] = ofYAML(node.Content[n+1], depth+1)
+			key, read := node.Content[n].Value, unquoted
+			if depth == 0 && (key == "Conditions" || key == "Mappings") {
+				read = compared
+			}
+			object[key] = ofYAML(node.Content[n+1], depth+1, read)
 		}
 		value = object
 	case yaml.SequenceNode:
 		list := make([]any, len(node.Content))
 		for n, item := range node.Content {
-			list[n] = ofYAML(item, depth+1)
+			list[n] = ofYAML(item, depth+1, unquoted)
 		}
 		value = list
 	case yaml.ScalarNode:
 		value = node.Value
+		if node.Style == 0 {
+			value = unquoted(node.Value)
+		}
 	default:
 		return nil
 	}
@@ -1189,6 +1197,18 @@ func ofYAML(node *yaml.Node, depth int) any {
 		return map[string]any{short: value}
 	}
 	return map[string]any{"Fn::" + short: value}
+}
+
+// plain is a scalar without quotes, where a word that YAML 1.1 reads as a
+// boolean is the true or false that CloudFormation makes of it.
+func plain(text string) any {
+	switch text {
+	case "yes", "Yes", "YES", "true", "True", "TRUE", "on", "On", "ON":
+		return "true"
+	case "no", "No", "NO", "false", "False", "FALSE", "off", "Off", "OFF":
+		return "false"
+	}
+	return text
 }
 
 // named answers the resources that the property at path of a resource names in
