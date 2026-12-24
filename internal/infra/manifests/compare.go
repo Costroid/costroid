@@ -8,11 +8,14 @@ import (
 )
 
 // Compare says what the change from one set of manifests to another asks of the
-// cluster. before is nil where there were none.
+// cluster. Either is nil where there are none.
 func Compare(name string, before, after *Set) focusfile.Deployment {
-	d := focusfile.Deployment{Name: name, New: before == nil}
+	d := focusfile.Deployment{Name: name, New: before == nil, Gone: !before.Blank() && after.Blank()}
 	if before == nil {
 		before = &Set{}
+	}
+	if after == nil {
+		after = &Set{}
 	}
 	before, after = level(before, after)
 	d.Least.Before, d.Most.Before, d.EachNode.Before = before.totals()

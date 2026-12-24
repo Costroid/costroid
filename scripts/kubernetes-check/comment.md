@@ -9,7 +9,7 @@ This is one run, not a total across runs.
 
 Kubernetes, `cache`: the change asks the cluster for 0.1 vCPU and 128 MiB more, room worth USD N to USD N a month.
 
-Kubernetes, `db`: the change asks the cluster for 0.1 vCPU and 128 MiB less, room worth USD N to USD N a month.
+Kubernetes, `db`: the change asks the cluster for 0.1 vCPU and 128 MiB less, room worth USD N to USD N a month. Its command prints nothing after the change. If it only moved to another file, correct its line in DEPLOYMENTS and this figure goes away.
 
 Kubernetes, `ingress`: the change asks the cluster for 0.2 vCPU and 180 MiB more, room worth USD N to USD N a month.
 

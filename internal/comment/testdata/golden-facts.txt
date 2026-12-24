@@ -4908,6 +4908,33 @@ kubernetes-beside-a-plan	`db`
 kubernetes-beside-a-plan	`kubernetes`
 kubernetes-beside-a-plan	`production`
 kubernetes-beside-a-plan	`shop`
+kubernetes-gone	0.05
+kubernetes-gone	0.25
+kubernetes-gone	0.5
+kubernetes-gone	1
+kubernetes-gone	10
+kubernetes-gone	100
+kubernetes-gone	2
+kubernetes-gone	2.5
+kubernetes-gone	4.375
+kubernetes-gone	4.5
+kubernetes-gone	5
+kubernetes-gone	5.375
+kubernetes-gone	512
+kubernetes-gone	9.375
+kubernetes-gone	Kubernetes, production: the change asks the cluster for 2.5 vCPU and 5.375 GiB less, and for 4.5 vCPU and 9.375 GiB less when it is scaled out.
+kubernetes-gone	](https://app.costroid.com/?installation=github%3A58120394)
+kubernetes-gone	](https://docs.costroid.com/export)
+kubernetes-gone	](https://docs.costroid.com/policy)
+kubernetes-gone	](https://github.com/example/widgets/actions/runs/19203384756)
+kubernetes-gone	`9f2c6e1`
+kubernetes-gone	`billed_by: requests`
+kubernetes-gone	`costroid.yml`
+kubernetes-gone	`db`
+kubernetes-gone	`kubernetes`
+kubernetes-gone	`logs`
+kubernetes-gone	`production`
+kubernetes-gone	`shop`
 kubernetes-new	0.05
 kubernetes-new	0.5
 kubernetes-new	1

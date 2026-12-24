@@ -68,6 +68,9 @@ type Deployment struct {
 	Unread bool `json:"unread,omitempty"`
 	// New says that there were no manifests before the change to compare with.
 	New bool `json:"new,omitempty"`
+	// Gone says that there were manifests before the change and none after it.
+	// The note alone holds it, as it does NotPriced.
+	Gone bool `json:"gone,omitempty"`
 	// Least and Most are the requests of the pods that run all the time, with
 	// every autoscaler at its least and at its most.
 	Least RequestChange `json:"least,omitzero"`
@@ -120,7 +123,7 @@ const (
 
 // ForReport is the deployment as the report's own object holds it.
 func (d Deployment) ForReport() Deployment {
-	d.NotPriced = NotPriced{}
+	d.NotPriced, d.Gone = NotPriced{}, false
 	return d
 }
 
@@ -435,6 +438,9 @@ func (d Deployment) Sentence() string {
 	}
 	if d.New && d.Moves() {
 		said += " There were no manifests before it to compare with, so all of it counts as new."
+	}
+	if d.Gone && d.Moves() {
+		said += " Its command prints nothing after the change. If it only moved to another file, correct its line in DEPLOYMENTS and this figure goes away."
 	}
 	if (d.NotPriced.Of == NotPricedAll || d.NotPriced.Of == NotPricedPart) && (d.Priced == PricedApart || d.Priced == PricedPods) {
 		said += " The estimate leaves out volumes that the change moves."
