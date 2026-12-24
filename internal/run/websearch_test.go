@@ -16,7 +16,7 @@ import (
 	"github.com/Costroid/costroid/internal/focus"
 )
 
-// The made-up run of these tests, worked out by hand at catalog 0.4.8's
+// The made-up run of these tests, worked out by hand at catalog 0.4.9's
 // prices up to 100000 input tokens, in USD per million:
 //
 //	claude-opus-5-5   2000 uncached input x 4      = 0.008

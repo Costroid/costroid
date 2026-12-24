@@ -212,7 +212,7 @@ The comment states each model's prompt-cache hit rate and cost efficiency, as [`
 | Compacted its context | Compaction rewrites the conversation, so the next request opens on a prefix the cache has never seen and writes it again | Raise the point at which the agent compacts, or start a new session for a new task in place of compacting a long one |
 | Switched models | A cache belongs to one model, so the first request on another model starts a new cache | Keep one model for a task. The comment states each model's figure apart, so the switch shows as a second line with a low hit rate |
 
-A negative cost efficiency means the cache writes cost more than the reads saved. In catalog 0.4.8, Anthropic's list price for a cache write is 1.25 times the uncached input price on a 5-minute write and 2 times on a 1-hour one, so a prefix pays for itself only when it is read again before it expires.
+A negative cost efficiency means the cache writes cost more than the reads saved. In catalog 0.4.9, Anthropic's list price for a cache write is 1.25 times the uncached input price on a 5-minute write and 2 times on a 1-hour one, so a prefix pays for itself only when it is read again before it expires.
 
 ## Reading a claude-code-action run
 

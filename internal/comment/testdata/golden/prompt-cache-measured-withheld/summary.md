@@ -6,11 +6,11 @@ Unchecked: the agent's own job wrote these figures, and nothing outside it check
 
 | Basis | Catalog | Enforcement |
 | --- | --- | --- |
-| Measured | `0.4.8` | no cap held the run |
+| Measured | `0.4.9` | no cap held the run |
 
-Prompt cache, `claude-haiku-5-5`: hit rate 0.0% (Measured, catalog `0.4.8`).
+Prompt cache, `claude-haiku-5-5`: hit rate 0.0% (Measured, catalog `0.4.9`).
 
-Prompt cache, `claude-opus-5-5`: hit rate 82.8% (Measured, catalog `0.4.8`).
+Prompt cache, `claude-opus-5-5`: hit rate 82.8% (Measured, catalog `0.4.9`).
 
 Amounts and token counts are off on this public repository (`comment.show_cost: false`). The step's outputs and the check run's machine block carry them.
 
