@@ -40,6 +40,9 @@ const (
 	NodeDevices = "holds_devices"
 )
 
+// nodeWithheld is no note's word: a comment that withholds amounts says it.
+const nodeWithheld = "withheld"
+
 // nodeRefusals are the sentences of a node without a price, each for its type
 // and its region.
 var nodeRefusals = map[string]string{
@@ -165,6 +168,8 @@ func (d Deployment) roomLine(code func(string) string) string {
 	switch {
 	case d.Node == nil || !d.AsksCluster():
 		return ""
+	case d.Node.Unpriced == nodeWithheld:
+		return "The worth of the room is withheld with the amounts."
 	case d.Node.Unpriced != "":
 		return strings.ReplaceAll(fmt.Sprintf(nodeRefusals[d.Node.Unpriced], code(d.Node.Type), d.Node.Region), "costroid.yml", settings)
 	}

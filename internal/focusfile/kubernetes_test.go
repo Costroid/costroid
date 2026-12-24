@@ -150,17 +150,24 @@ func TestTwoNotesOfClustersKeepEachDeploymentOnce(t *testing.T) {
 func TestThePriceOfADeploymentIsNamedWhereItIs(t *testing.T) {
 	d := Deployment{Volumes: CountChange{After: 10 << 30}, Least: RequestChange{After: Requests{CPU: 500}}}
 	for priced, want := range map[string]string{
-		"":          "The change also asks for 10 GiB more of volumes. For their price, state the cluster's region under kubernetes in costroid.yml.",
-		PricedApart: "The change also asks for 10 GiB more of volumes. The estimate prices them.",
-		PricedPods:  "The change also asks for 10 GiB more of volumes. The estimate prices them.\nThe cloud bills these pods by what they ask for, so the estimate holds them.",
+		"":             "The change also asks for 10 GiB more of volumes. For their price, state the cluster's region under kubernetes in costroid.yml.",
+		PricedApart:    "The change also asks for 10 GiB more of volumes. The estimate prices them.",
+		PricedPods:     "The change also asks for 10 GiB more of volumes. The estimate prices them.\nThe cloud bills these pods by what they ask for, so the estimate holds them.",
+		NotAsked:       "The change also asks for 10 GiB more of volumes. For their price, write their plan with --billed and run costroid infra estimate on it.",
+		NotAskedPods:   "The change also asks for 10 GiB more of volumes. For their price, write their plan with --billed and run costroid infra estimate on it.\nThe cloud bills these pods by what they ask for, so that plan holds them too.",
+		PricedByNobody: "The change also asks for 10 GiB more of volumes.",
 	} {
 		d.Priced = priced
-		if got := strings.Join(d.Lines(func(name string) string { return name }), "\n"); got != want || d.MovesNodes() != (priced != PricedPods) {
+		if got := strings.Join(d.Lines(func(name string) string { return name }), "\n"); got != want || d.MovesNodes() == strings.HasSuffix(priced, "pods_too") {
 			t.Errorf("priced %q: %q, and moves nodes %t", priced, got, d.MovesNodes())
 		}
 		if err := (Kubernetes{Deployments: []Deployment{d}}).check(); err != nil {
 			t.Error(err)
 		}
+	}
+	d.Priced, d.Volumes = NotAskedPods, CountChange{}
+	if got := d.Lines(noCode); len(got) != 1 || got[0] != "The cloud bills these pods by what they ask for. For their price, write their plan with --billed and run costroid infra estimate on it." {
+		t.Errorf("pods alone, not priced: %q", got)
 	}
 	d.Priced = "all of it"
 	if (Kubernetes{Deployments: []Deployment{d}}).check() == nil {

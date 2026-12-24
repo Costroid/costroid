@@ -24,13 +24,22 @@ type Kubernetes struct {
 }
 
 // What the estimate prices of a deployment: its volumes and load balancers, or
-// its pods too, where the cloud bills them by what they request.
+// its pods too, where the cloud bills them by what they request. NotAsked and
+// NotAskedPods are the same two where nobody asked for the plan it would price,
+// and PricedByNobody is a data centre of the team's own.
 const (
-	PricedApart = "volumes_and_load_balancers"
-	PricedPods  = "pods_too"
+	PricedApart    = "volumes_and_load_balancers"
+	PricedPods     = "pods_too"
+	NotAsked       = "not_asked"
+	NotAskedPods   = "not_asked_pods_too"
+	PricedByNobody = "no_region"
 )
 
-var priced = []string{"", PricedApart, PricedPods}
+var priced = []string{"", PricedApart, PricedPods, NotAsked, NotAskedPods, PricedByNobody}
+
+// paysPods says that the cloud bills the pods by what they request, so no node
+// holds them.
+func (d Deployment) paysPods() bool { return d.Priced == PricedPods || d.Priced == NotAskedPods }
 
 // MaxDeployments and MaxWorkloads bound what a note names: the deployments, and
 // the workloads of each.
@@ -62,7 +71,7 @@ type Deployment struct {
 	More      int        `json:"more,omitempty"`
 	Unchanged int        `json:"unchanged,omitempty"`
 	// Priced says what of it the estimate beside it prices: a value of priced,
-	// empty where the cluster's region is not stated.
+	// empty where costroid.yml states no cluster for it.
 	Priced string `json:"priced,omitempty"`
 	// Volumes is the storage of the volumes the manifests claim, in bytes, and
 	// LoadBalancers counts their Services of that type.
@@ -331,6 +340,14 @@ func (d Deployment) Unpriced() Deployment {
 	return d
 }
 
+// WithoutAmounts is the deployment for a comment that withholds amounts.
+func (d Deployment) WithoutAmounts() Deployment {
+	if node := d.Node.priced(); node != nil {
+		d.Node = &Node{Type: node.Type, Region: node.Region, Unpriced: nodeWithheld}
+	}
+	return d
+}
+
 // Sentence is the claim, with what it leaves out.
 func (d Deployment) Sentence() string {
 	said := d.Claim()
@@ -355,7 +372,7 @@ func (d Deployment) Moves() bool {
 
 // MovesNodes says that the change moves what the nodes have to hold.
 func (d Deployment) MovesNodes() bool {
-	return d.Priced != PricedPods && (d.AsksCluster() || d.EachNode.Said() != "")
+	return !d.paysPods() && (d.AsksCluster() || d.EachNode.Said() != "")
 }
 
 // NodesLine says when what the deployments ask for moves the bill, and is empty
@@ -399,11 +416,21 @@ func (d Deployment) Lines(code func(string) string) []string {
 		}
 		lines = append(lines, "The change also moves "+series(named)+". An operator makes the pods of such a resource, so what they ask for is not in this count.")
 	}
-	if billed := d.billed(code); billed != "" {
+	billed := d.billed(code)
+	if billed != "" {
 		lines = append(lines, billed)
 	}
-	if d.Priced == PricedPods && d.AsksCluster() {
-		lines = append(lines, "The cloud bills these pods by what they ask for, so the estimate holds them.")
+	if d.paysPods() && d.AsksCluster() {
+		line := "The cloud bills these pods by what they ask for"
+		switch {
+		case d.Priced == PricedPods:
+			line += ", so the estimate holds them."
+		case billed != "":
+			line += ", so that plan holds them too."
+		default:
+			line += "." + d.wherePriced(code)
+		}
+		lines = append(lines, line)
 	}
 	if room := d.roomLine(code); room != "" {
 		lines = append(lines, room)
@@ -435,11 +462,20 @@ func (d Deployment) billed(code func(string) string) string {
 	if len(said) == 0 {
 		return ""
 	}
-	where := " The estimate prices them."
-	if d.Priced == "" {
-		where = " For their price, state the cluster's region under " + code("kubernetes") + " in " + code("costroid.yml") + "."
+	return "The change also asks for " + series(said) + "." + d.wherePriced(code)
+}
+
+// wherePriced says where the price is of what is billed apart from the nodes.
+func (d Deployment) wherePriced(code func(string) string) string {
+	switch d.Priced {
+	case "":
+		return " For their price, state the cluster's region under " + code("kubernetes") + " in " + code("costroid.yml") + "."
+	case NotAsked, NotAskedPods:
+		return " For their price, write their plan with " + code("--billed") + " and run " + code("costroid infra estimate") + " on it."
+	case PricedByNobody:
+		return ""
 	}
-	return "The change also asks for " + series(said) + "." + where
+	return " The estimate prices them."
 }
 
 // counted is how many pods a workload has, in words.

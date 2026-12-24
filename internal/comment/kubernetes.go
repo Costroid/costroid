@@ -24,12 +24,20 @@ type clusterRow struct {
 }
 
 // clusters are the deployments whose manifests a job read before the change and
-// after it.
+// after it, without the worth of their room where amounts are withheld.
 func (i Input) clusters() []focusfile.Deployment {
 	if i.EstimateNote == nil || i.EstimateNote.Kubernetes == nil {
 		return nil
 	}
-	return i.EstimateNote.Kubernetes.Deployments
+	all := i.EstimateNote.Kubernetes.Deployments
+	if i.Amounts == AmountsShown {
+		return all
+	}
+	withheld := make([]focusfile.Deployment, len(all))
+	for n, d := range all {
+		withheld[n] = d.WithoutAmounts()
+	}
+	return withheld
 }
 
 // plainName is the name of a deployment that a title, which renders no code
