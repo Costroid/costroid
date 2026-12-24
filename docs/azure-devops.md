@@ -87,7 +87,7 @@ A `costroid-usage.yaml` in the repository's root is read as [the usage file](inf
 
 ### Kubernetes manifests
 
-With `plan` set to `kubernetes`, nothing signs in to a cloud, so leave the three parameters for a credential empty. The job runs each command of `DEPLOYMENTS` twice, on the target branch and on the change, and compares what they print. The comment then has the sentence and the table that [the guide on Kubernetes](infrastructure.md#say-what-a-kubernetes-change-asks-for) shows.
+With `plan` set to `kubernetes`, nothing signs in to a cloud, so leave `azureConnection` and `awsConnection` empty. Leave `secrets` empty too, unless a cluster runs on Google Cloud: its price list needs a key. The job runs each command of `DEPLOYMENTS` twice, on the target branch and on the change, and compares what they print. The comment then has the sentence and the table that [the guide on Kubernetes](infrastructure.md#say-what-a-kubernetes-change-asks-for) shows.
 
 ```yaml
   DEPLOYMENTS: |
