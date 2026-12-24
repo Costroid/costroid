@@ -270,7 +270,7 @@ The estimate prices each resource that the change edits or replaces twice, befor
 - `up to 100% more` is the most that the whole use of a resource can cost more. How much it is depends on the mix: a function that runs for a short time pays mostly for its runs, which cost what they did.
 - `has a new cost for its use` is a use that cost nothing before, as the requests of a table that moves from capacity to requests.
 - `fargate_task_hours` of an `aws_ecs_task_definition` is the use of a task that no service runs, as one that a schedule starts. Twice the CPU and memory reads `costs 100% more` there. Where a service runs the task, the change is in the figure. `fargate_job_hours` of an `aws_batch_job_definition` is the same for a Batch job.
-- `35.9% to 47.1% more, depending on how much is used` is where a price falls with volume, and not at the same volume before the change and after it. The two are the least and the most, over uses that cost up to 10,000 a month. A change can cost more at first and less later, as `from 30.4% less to 85% more`.
+- `35.9% to 47.1% more, depending on how much is used` is where a price falls with volume, and not at the same volume before the change and after it. The two are the least and the most, over uses that cost up to 10,000 a month in the estimate's currency. A change can cost more at first and less later, as `from 30.4% less to 85% more`.
 - Where the use decides how far the price moves in another way, the line says that and states no share.
 - A use that the usage file states is in the figure, and has no line here.
 - [`policy.infrastructure_increase`](#hold-what-a-change-adds) holds amounts, so it does not count these shares. State the use in [the usage file](#the-usage-file) to have it count them.
