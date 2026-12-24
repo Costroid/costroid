@@ -129,6 +129,9 @@ func (w whatIfResult) plan() (*Plan, error) {
 		return nil, err
 	}
 	p.from(stood)
+	if err := p.leave(); err != nil {
+		return nil, err
+	}
 	return p, nil
 }
 

@@ -221,8 +221,8 @@ func usageOf(t *testing.T, dir string) *usage.File {
 
 // TestTheChangeHasTheSignOfTheAction holds every resource of every golden,
 // made with each action: created, it adds 0 or more and costs nothing
-// before; deleted, it takes off what it cost and costs nothing after; left
-// as it is, it changes nothing.
+// before; deleted, it takes off what it cost and costs nothing after, but for
+// what the estimate says stays; left as it is, it changes nothing.
 func TestTheChangeHasTheSignOfTheAction(t *testing.T) {
 	f := newFixture(t)
 	var resources atomic.Int64
@@ -246,6 +246,9 @@ func TestTheChangeHasTheSignOfTheAction(t *testing.T) {
 				t.Errorf("%s created: before %s, after %s", address, before, after)
 			}
 			deleted := estimateOf(t, f, doc.with([]map[string]any{as(change, "delete")}), file)
+			deleted.Resources = slices.DeleteFunc(deleted.Resources, func(r Resource) bool {
+				return slices.ContainsFunc(r.LeftOut, func(left LeftOut) bool { return left.Component == "what stays" })
+			})
 			before, after = deleted.Totals()
 			if after.Sign() != 0 || before.Sign() < 0 {
 				t.Errorf("%s deleted: before %s, after %s", address, before, after)

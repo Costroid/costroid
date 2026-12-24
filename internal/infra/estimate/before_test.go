@@ -77,6 +77,8 @@ func (d document) applied() (changes []map[string]any, whole bool) {
 		inner := maps.Clone(change["change"].(map[string]any))
 		change["change"] = inner
 		changes = append(changes, change)
+		letGo(change["type"].(string), inner["before"])
+		letGo(change["type"].(string), inner["after"])
 		after, stands := known(inner["after"], inner["after_unknown"]).(map[string]any)
 		if !stands {
 			continue
@@ -394,6 +396,7 @@ func TestAPlanAndItsReverseSwapTheirSides(t *testing.T) {
 		changes, whole := doc.applied()
 		file := usageOf(t, dir)
 		there, back := estimateOf(t, f, doc.with(changes), file), estimateOf(t, f, doc.with(turned(changes)), file)
+		withoutShield(there, back)
 		alike(t, "before, reversed", there, back, false, true, whole)
 		alike(t, "after, reversed", there, back, true, false, whole)
 		gone := remade(turned(changes), func(inner map[string]any) map[string]any {
@@ -1205,9 +1208,14 @@ func TestAChangeOfAnyFormAndItsReverseSwapTheirSides(t *testing.T) {
 					// come back.
 					delete(change, "PolicyAction")
 					stayFilled(change)
+					letGo("", change["before"])
+					letGo("", change["after"])
 					for _, side := range []string{"oldState", "newState"} {
 						if state, _ := change[side].(map[string]any); state != nil {
 							delete(state, "retainOnDelete")
+							kind, _ := state["type"].(string)
+							letGo(kind, state["inputs"])
+							letGo(kind, state["outputs"])
 						}
 					}
 					if state, _ := change["newState"].(map[string]any); state != nil && state["type"] == "aws:ec2/launchTemplate:LaunchTemplate" {
@@ -1239,6 +1247,7 @@ func TestAChangeOfAnyFormAndItsReverseSwapTheirSides(t *testing.T) {
 					return untoldInStack[filepath.Base(dir)+": "+r.Address] != ""
 				})
 			}
+			withoutShield(there, back)
 			alike(t, form+", before", there, back, false, true, false)
 			alike(t, form+", after", there, back, true, false, false)
 		}

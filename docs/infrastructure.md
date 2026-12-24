@@ -255,7 +255,28 @@ The configuration in a plan is the one after the change. What a resource used be
 
 A resource that a `removed` block forgets with `destroy = false` goes on running, so it stays in the month after the change. When the same change makes it again, the old one is `aws_instance.web (kept)`.
 
-An EBS volume can stay when its instance goes. Where `delete_on_termination` is `false` of the root volume or of an `ebs_block_device`, and the change removes or replaces the instance, AWS goes on billing the volume. It stays in the month after the change as `aws_instance.web volume /dev/sdf (kept)`. A new instance whose block says the same gets a volume of its own beside it. A change set and a preview read the same way.
+A volume or a disk can stay when its server goes, and its cloud goes on billing it. When the change removes or replaces the server, the volume stays in the month after the change as a line of its own, such as `aws_instance.web volume /dev/sdf (kept)`. A new server whose block says the same gets a volume beside it. Each provider has its own default:
+
+| Server | Its volume stays |
+| ------ | ---------------- |
+| `aws_instance`, `aws_spot_instance_request` | Where `delete_on_termination` is `false` in the block of the volume |
+| `azurerm_virtual_machine` | Unless `delete_os_disk_on_termination`, or `delete_data_disks_on_termination` for a data disk, is `true` |
+| `azurerm_linux_virtual_machine`, `azurerm_windows_virtual_machine` | The OS disk, where the `features` of the provider set `delete_os_disk_on_deletion` to `false` |
+| A VM written as the body of a call to Azure, with azapi, azure-native, Bicep or ARM | The OS disk, unless its `deleteOption` is `Delete` |
+| `google_compute_instance` | Where `auto_delete` is `false` in `boot_disk` |
+
+A removed VM has no block that names its `azurerm` provider. When the plan holds several and they do not agree, the OS disk is named and the figure takes it off.
+
+An Auto Scaling group, an EKS node group or a managed instance group can have a template that keeps the volumes of its instances. The plan does not list these volumes. A change that removes the group, makes it smaller or gives it another template says that they may stay, with no figure.
+
+Some resources stay whole when they are destroyed, and cost the same after the change:
+
+- One of Google whose `deletion_policy` is `ABANDON`.
+- An `aws_cloudwatch_log_group`, `aws_dx_connection`, `aws_lambda_function` or `aws_lambda_provisioned_concurrency_config` whose `skip_destroy` is `true`.
+- The instances of an `aws_ec2_fleet` or an `aws_spot_fleet_request`, unless it is told to terminate them. That is not the default.
+- An `aws_shield_subscription`, which runs to the end of its year.
+
+Other charges outlast a resource and no plan sizes them, such as the final snapshot of a database or the objects of a bucket. The estimate names each in one sentence and gives no figure. [`left.yaml`](../internal/infra/mappings/left.yaml) lists them, each with the page that says so.
 
 An instance that is replaced costs what it ran with in the month before, also where the change takes the `ebs_block_device` out of the file. A volume made from a snapshot that the file does not state can be one that the image maps. The plan does not say whether the new instance has it again, so it is named.
 

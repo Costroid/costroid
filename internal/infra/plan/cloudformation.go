@@ -333,7 +333,9 @@ func parseChangeSets(data []byte) (*Plan, error) {
 		return nil, err
 	}
 	s.plan.from(stood.plan)
-	s.plan.outlast()
+	if err := s.plan.leave(); err != nil {
+		return nil, err
+	}
 	return s.plan, nil
 }
 

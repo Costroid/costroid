@@ -171,7 +171,9 @@ func parsePreviews(data []byte) (*Plan, error) {
 		return nil, err
 	}
 	p.from(stood.plan)
-	p.outlast()
+	if err := p.leave(); err != nil {
+		return nil, err
+	}
 	return p, nil
 }
 
@@ -325,7 +327,7 @@ func (r *previews) read() error {
 		for _, made := range one.made {
 			made.configAddress = fmt.Sprintf("%s.r%d", cmp.Or(strings.ToLower(notName.ReplaceAllString(made.Type, "_")), "x"), n)
 			made.steps = []addressStep{{name: made.configAddress}}
-			made.region = r.region(one)
+			made.region, made.keepsOSDisk = r.region(one), r.keepsOSDisk(one)
 			n++
 		}
 	}
@@ -353,8 +355,13 @@ func (r *previews) resource(step previewStep) error {
 	if r.before {
 		return r.stood(step)
 	}
-	stays := step.Old != nil && step.Old.RetainOnDelete
-	kept := Part{"what stays", keptOnDelete}
+	stays, kept := step.Old != nil && step.Old.RetainOnDelete, Part{"what stays", keptOnDelete}
+	if step.Old != nil && !stays {
+		name, _ := readURN(step.URN)
+		if why := step.Old.leftBehind(name); why != "" {
+			stays, kept.Reason = true, why
+		}
+	}
 	switch step.Op {
 	case previewSame:
 		return r.make(step, []string{"no-op"}, cmp.Or(step.Old, step.New), nil)
@@ -412,6 +419,7 @@ func (r *previews) make(step previewStep, actions []string, before, after *previ
 	one := &previewed{name: name, state: state, existing: step.Op == previewRead, step: r.step}
 	one.pulumi = &Pulumi{Type: pulumi.Short(name.kind()), Body: Body{at: map[string]string{}, Notes: notes}}
 	made := &Resource{Actions: actions, Type: one.pulumi.Type, Pulumi: one.pulumi}
+	made.LeftBehind = len(notes) > 0 && notes[0].Reason != keptOnDelete
 	one.made = []*Resource{made}
 	r.all = append(r.all, one)
 	if r.byURN[step.URN] == nil || len(notes) == 0 && !state.Delete {
@@ -766,6 +774,24 @@ func (r *previews) settings(one *previewed) map[string]string {
 		}
 	}
 	return found
+}
+
+// keepsOSDisk says the features of the provider of a resource have it keep the
+// OS disk of a VM that it deletes.
+func (r *previews) keepsOSDisk(one *previewed) bool {
+	provider := one.state.Provider
+	if at := strings.LastIndex(provider, "::"); at > 0 {
+		provider = provider[:at]
+	}
+	features := r.providers[provider]["features"]
+	if features == nil {
+		features = r.config[one.name.project+"/"+one.name.stack+" azure:features"]
+	}
+	if text, isText := features.(string); isText && json.Unmarshal([]byte(text), &features) != nil {
+		return false
+	}
+	value := descend(descend(features, step{key: "virtualMachine"}), step{key: "deleteOsDiskOnDeletion"})
+	return value == false || value == "false"
 }
 
 // region is the region a resource is in when it states none itself.
