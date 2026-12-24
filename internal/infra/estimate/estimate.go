@@ -744,6 +744,9 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 	// than a quantity no one gave.
 	refused, byUse, noRegion := false, false, ""
 	var gone []mapping.Part
+	// untold are the parts of a resource the change removes that cost something
+	// no price tells.
+	var untold []string
 	sides := []struct {
 		into  *[]Priced
 		after bool
@@ -796,6 +799,9 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 			case left != nil:
 				out.unpricedBefore = append(out.unpricedBefore, left.Component)
 				out.usedBefore = out.usedBefore || left.Missing != nil
+				if out.Deleted && !left.ByUse && !slices.Contains(untold, left.Component) {
+					untold = append(untold, left.Component)
+				}
 				if o.probe != nil {
 					o.probe.left = append(o.probe.left, *left)
 				}
@@ -851,6 +857,10 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 		out.readBody(of)
 	}
 	out.note(resource.Notes)
+	if len(untold) > 0 && len(out.Before) == 0 {
+		out.LeftOut = append(out.LeftOut, LeftOut{Component: "what it cost", Note: true, Reason: fmt.Sprintf(
+			"The change removes it, and what it cost before is not known for %s. The month before the change leaves that out.", partsInWords(untold))})
+	}
 	// A resource whose cost another resource prices, as a node template
 	// whose nodes its node group prices, is not unsupported though it has
 	// no row of its own.
@@ -950,6 +960,9 @@ func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Obje
 		},
 		ReadByKey: func(path, resourceType string) string {
 			return p.ReadByKey(resource, path, resourceType)
+		},
+		NotStated: func(path, resourceType string) string {
+			return p.NotStated(resource, path, resourceType)
 		},
 		ReadByModule: func(path, resourceType string) string {
 			return p.ReadByModule(resource, path, resourceType)

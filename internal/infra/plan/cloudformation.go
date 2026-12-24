@@ -195,6 +195,13 @@ type stackChange struct {
 	ChangeSetID  string `json:"ChangeSetId"`
 	Before       string `json:"BeforeContext"`
 	After        string `json:"AfterContext"`
+	Details      []struct {
+		Target struct {
+			Name string `json:"Name"`
+			Path string `json:"Path"`
+		} `json:"Target"`
+		Source string `json:"ChangeSource"`
+	} `json:"Details"`
 }
 
 // ofCloudFormation says a file is what the AWS CLI writes of a change set, or
@@ -989,6 +996,9 @@ func (s *stacks) refer() {
 	// A resource that stays as it is may refer to another, so the links grow.
 	for n := 0; n < len(s.links); n++ {
 		l := s.links[n]
+		if version := s.movingVersion(l); version != "" {
+			l.of.After, _ = l.of.After.With(l.name, version)
+		}
 		at := l.of.configAddress
 		if p.set[at] == nil {
 			p.set[at], p.references[at], p.blocks[at] = map[string]bool{}, map[string][]string{}, map[string][][]string{}
@@ -1005,6 +1015,47 @@ func (s *stacks) refer() {
 			p.blocks[at][key] = append(p.blocks[at][key], refs)
 		}
 	}
+}
+
+// movingVersion answers $Latest or $Default for the version of a launch template
+// that the template of the stack takes from the launch template itself. A change
+// set states its number alone, and of a launch template no number. It is empty
+// for any other attribute, and for the version from before a change that edits
+// it in the template.
+func (s *stacks) movingVersion(l link) string {
+	if !strings.HasSuffix(l.name, "].version") || !strings.Contains(l.name, "launch_template") || l.set.template == nil {
+		return ""
+	}
+	if s.before && l.set.edits(l.logical, l.path) {
+		return ""
+	}
+	of, _ := member(l.set.template["Resources"], l.logical).(map[string]any)
+	found := finder{stacks: s, seen: map[string]bool{}}
+	found.at(l.set, of, strings.Split(l.path, "."))
+	if len(found.attributes) != 1 {
+		return ""
+	}
+	return map[string]string{"LatestVersionNumber": latestVersion, "DefaultVersionNumber": defaultVersion}[found.attributes[0]]
+}
+
+// edits says the change writes another value or function for the property at path
+// of a resource into the template, as it does not where only what a function
+// gives is new.
+func (c *changeSet) edits(logical, path string) bool {
+	at := "/" + strings.NewReplacer(".", "/", "[", "/", "]", "").Replace(path)
+	top, _, _ := strings.Cut(strings.TrimPrefix(at, "/"+propertiesOf+"/"), "/")
+	for _, change := range c.Changes {
+		if change.Change == nil || change.Change.LogicalID != logical {
+			continue
+		}
+		for _, detail := range change.Change.Details {
+			of := detail.Target
+			if detail.Source == "DirectModification" && (of.Path == "" && of.Name == top || of.Path != "" && strings.HasPrefix(at+"/", of.Path+"/")) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // byPhysical answers the resources whose physical id an attribute has.
@@ -1342,6 +1393,8 @@ type finder struct {
 	// chosen says the part being read is one that a condition chooses.
 	maybe  []*Resource
 	chosen bool
+	// attributes are those the part takes of the resources, one for each time.
+	attributes []string
 	// seen are the parameters, outputs and resources followed already.
 	seen map[string]bool
 }
@@ -1444,6 +1497,9 @@ func (f *finder) name(c *changeSet, name, attribute string, depth int) {
 			f.collect(child, member(member(child.template["Outputs"], output), "Value"), depth+1)
 		}
 		return
+	}
+	if member(c.template["Resources"], name) != nil {
+		f.attributes = append(f.attributes, attribute)
 	}
 	if r := c.listed[name]; r != nil {
 		f.resources = append(f.resources, r)

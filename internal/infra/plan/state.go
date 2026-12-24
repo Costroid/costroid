@@ -370,10 +370,10 @@ func (s *standing) link() error {
 	return nil
 }
 
-// listedBeside are the blocks in which a provider lists, beside what the block of
-// the configuration makes, what another resource of the state makes. To read
-// both would price a volume or a pool of nodes twice.
-var listedBeside = map[string]struct {
+// beside is a block in which a provider lists, beside what the block of the
+// configuration makes, what another resource makes. To read both would price a
+// volume or a pool of nodes twice.
+type beside struct {
 	// block is the block, and names the attribute of it that holds what is of a
 	// resource of type of.
 	block, names, of, is string
@@ -382,34 +382,56 @@ var listedBeside = map[string]struct {
 	within string
 	// own is the item the resource makes itself and states beside the block.
 	own string
-}{
-	"aws_instance":             {block: "ebs_block_device", names: "volume_id", of: "aws_ebs_volume", is: "id"},
-	"aws_dynamodb_table":       {block: "replica", names: "region_name", of: "aws_dynamodb_table_replica", is: "region", within: "global_table_arn"},
-	"azurerm_virtual_machine":  {block: "storage_data_disk", names: "managed_disk_id", of: "azurerm_managed_disk", is: "id"},
-	"google_container_cluster": {block: "node_pool", names: "name", of: "google_container_node_pool", is: "name", within: "cluster", own: "default-pool"},
+	// planned says the block is read so in a plan alone. What an attachment
+	// names is no price of its own: a plan leaves the volume to who made it, and
+	// a state, which holds what runs, counts it with its instance.
+	planned bool
+}
+
+var listedBeside = map[string][]beside{
+	"aws_instance":              volumesBeside,
+	"aws_spot_instance_request": volumesBeside,
+	"aws_dynamodb_table": {
+		{block: "replica", names: "region_name", of: "aws_dynamodb_table_replica", is: "region", within: "global_table_arn"},
+		{block: "global_secondary_index", names: "name", of: "aws_dynamodb_global_secondary_index", is: "index_name", within: "table_name"},
+	},
+	"aws_wafv2_web_acl": {
+		{block: "rule", names: "name", of: "aws_wafv2_web_acl_rule", is: "name", within: "web_acl_arn"},
+		{block: "rule", names: "name", of: "aws_wafv2_web_acl_rule_group_association", is: "rule_name", within: "web_acl_arn"},
+	},
+	"azurerm_virtual_machine":  {{block: "storage_data_disk", names: "managed_disk_id", of: "azurerm_managed_disk", is: "id"}},
+	"google_container_cluster": {{block: "node_pool", names: "name", of: "google_container_node_pool", is: "name", within: "cluster", own: "default-pool"}},
+}
+
+var volumesBeside = []beside{
+	{block: "ebs_block_device", names: "volume_id", of: "aws_ebs_volume", is: "id"},
+	{block: "ebs_block_device", names: "volume_id", of: "aws_ebs_volume_copy", is: "id"},
+	{block: "ebs_block_device", names: "volume_id", of: "aws_volume_attachment", is: "volume_id", planned: true},
 }
 
 // leaveOut takes out of r's blocks what another resource of the state makes.
 func (r *stood) leaveOut(ofType map[string][]*stood) {
-	beside, listed := listedBeside[r.Type]
-	items, _ := r.values[beside.block].([]any)
-	if !listed || len(items) == 0 {
-		return
-	}
-	r.values[beside.block] = slices.DeleteFunc(items, func(item any) bool {
-		block, _ := item.(map[string]any)
-		name, _ := block[beside.names].(string)
-		if name == "" {
-			return false
+	for _, b := range listedBeside[r.Type] {
+		items, _ := r.values[b.block].([]any)
+		if len(items) == 0 || b.planned {
+			continue
 		}
-		return name == beside.own || slices.ContainsFunc(ofType[beside.of], func(other *stood) bool {
-			is, _ := other.values[beside.is].(string)
-			if beside.is == "region" {
-				is = other.ownRegion()
-			}
-			of, _ := other.values[beside.within].(string)
-			return plainID(is) == plainID(name) && (beside.within == "" || slices.Contains(r.ids(), plainID(of)))
+		r.values[b.block] = slices.DeleteFunc(items, func(item any) bool {
+			return b.own != "" && descend(item, step{key: b.names}) == b.own || r.isBeside(b, item, ofType)
 		})
+	}
+}
+
+// isBeside says another resource makes an item of r's block.
+func (r *stood) isBeside(b beside, item any, ofType map[string][]*stood) bool {
+	name, _ := descend(item, step{key: b.names}).(string)
+	return name != "" && slices.ContainsFunc(ofType[b.of], func(other *stood) bool {
+		is, _ := other.values[b.is].(string)
+		if b.is == "region" {
+			is = other.ownRegion()
+		}
+		of, _ := other.values[b.within].(string)
+		return plainID(is) == plainID(name) && (b.within == "" || slices.Contains(r.ids(), plainID(of)))
 	})
 }
 

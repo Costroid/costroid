@@ -162,7 +162,7 @@ func TestABodysReferenceIsTheOneOfThePropertysType(t *testing.T) {
 		}
 		var names []string
 		for _, path := range []string{"virtual_network_name", "remote_virtual_network_id"} {
-			other, _, ok := p.referenced(r, path, "azurerm_virtual_network", true)
+			other, _, ok := p.meant(r, path, "azurerm_virtual_network", true)
 			if !ok {
 				other.Address = "?"
 			}
