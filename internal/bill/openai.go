@@ -22,6 +22,8 @@ var openAI = &Provider{
 	authorize: adminapi.OpenAI,
 	columns:   withColumns(column{"x_QuantityUnit", func(_ *page, c *charge) string { return c.quantityUnit }}),
 	read:      readOpenAI,
+
+	detailsWhereStated: true,
 }
 
 type amount struct {
@@ -51,6 +53,33 @@ type costResult struct {
 	ListAmount   *amount `json:"list_amount"`
 	Quantity     *figure `json:"quantity"`
 	QuantityUnit *string `json:"quantity_unit"`
+	// Model and TokenType are null for a cost of no model or of no known kind
+	// of token.
+	Model     *string `json:"model"`
+	TokenType *string `json:"token_type"`
+}
+
+// openAITokens are the kinds of token OpenAI names, in FOCUS 1.5's own words. A
+// cost of one not here, as total, names its model alone.
+var openAITokens = map[string][][2]string{
+	"input":                 {{"TokenDirection", "Input"}, {"TokenCacheAction", "Uncached"}},
+	"input_cached":          {{"TokenDirection", "Input"}, {"TokenCacheAction", "Read"}},
+	"input_cache_write_30m": {{"TokenDirection", "Input"}, {"TokenCacheAction", "Write"}, {"x_CacheWriteLifetime", "30m"}},
+	"input_cache_write_12h": {{"TokenDirection", "Input"}, {"TokenCacheAction", "Write"}, {"x_CacheWriteLifetime", "12h"}},
+	"output":                {{"TokenDirection", "Output"}},
+}
+
+// details are the model and the kind of token as FOCUS writes them, empty where
+// OpenAI names no model.
+func (c costResult) details() string {
+	if c.Model == nil {
+		return ""
+	}
+	named := [][2]string{{"ModelId", *c.Model}}
+	if c.TokenType != nil {
+		named = append(named, openAITokens[*c.TokenType]...)
+	}
+	return objectOf(named)
 }
 
 // quantityUnits are the units OpenAI names, with FOCUS's and the power of ten
@@ -133,7 +162,7 @@ func (c costResult) charge(day time.Time) (charge, error) {
 	of := charge{
 		day: day, currency: strings.ToUpper(currency), billed: billed, list: billed,
 		description: *c.LineItem.value, sku: *c.LineItem.value, skuPrice: *c.LineItem.value,
-		subAccount: c.ProjectID.or(""),
+		subAccount: c.ProjectID.or(""), skuDetails: c.details(),
 	}
 	if c.APIKeyID != nil {
 		of.credential = *c.APIKeyID

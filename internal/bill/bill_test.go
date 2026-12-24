@@ -91,6 +91,11 @@ func TestTheSampleAnswersGiveTheBytesOfTheSampleFiles(t *testing.T) {
 			openAICostsPath:    {"openai/costs-2026-09-1.json"},
 			openAIProjectsPath: {"openai/projects-1.json", "openai/projects-2.json"},
 		}},
+		// The month whose costs name a model and a kind of token.
+		{openAI, openAIAccount, "2026-10", "2026-10-06", map[string][]string{
+			openAICostsPath:    {"openai/costs-2026-10-1.json"},
+			openAIProjectsPath: {"openai/projects-1.json", "openai/projects-2.json"},
+		}},
 	} {
 		t.Run(test.provider.Name+" "+test.month, func(t *testing.T) {
 			client := &answers{bodies: map[string][]string{}}
@@ -258,6 +263,7 @@ func TestOpenAIsFiguresKeepEveryDigitTheyWereWrittenWith(t *testing.T) {
 		"a credit":                      `{"amount":{"value":-1,"currency":"usd"},"line_item":"a","project_id":null}`,
 		"a list price of another money": `{"amount":{"value":1,"currency":"usd"},"list_amount":{"value":1,"currency":"eur"},"line_item":"a","project_id":null}`,
 		"a quantity that is no number":  `{"amount":{"value":1,"currency":"usd"},"line_item":"a","project_id":null,"quantity":"many"}`,
+		"a model that is no text":       `{"amount":{"value":1,"currency":"usd"},"line_item":"a","project_id":null,"model":1}`,
 		"a project not listed":          `{"amount":{"value":1,"currency":"usd"},"line_item":"a","project_id":"proj_2"}`,
 	} {
 		if _, err := readCosts(t, result); reasonOf(err) != AnswerNotRead {
