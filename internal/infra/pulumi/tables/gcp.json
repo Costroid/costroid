@@ -2058,7 +2058,13 @@
    "as": "google_compute_disk_iam_policy"
   },
   "gcp:compute/diskResourcePolicyAttachment:DiskResourcePolicyAttachment": {
-   "as": "google_compute_disk_resource_policy_attachment"
+   "as": "google_compute_disk_resource_policy_attachment",
+   "computed": [
+    "deletion_policy",
+    "id",
+    "project",
+    "zone"
+   ]
   },
   "gcp:compute/externalVpnGateway:ExternalVpnGateway": {
    "as": "google_compute_external_vpn_gateway"
@@ -2980,7 +2986,13 @@
    "as": "google_compute_region_disk_iam_policy"
   },
   "gcp:compute/regionDiskResourcePolicyAttachment:RegionDiskResourcePolicyAttachment": {
-   "as": "google_compute_region_disk_resource_policy_attachment"
+   "as": "google_compute_region_disk_resource_policy_attachment",
+   "computed": [
+    "deletion_policy",
+    "id",
+    "project",
+    "region"
+   ]
   },
   "gcp:compute/regionHealthCheck:RegionHealthCheck": {
    "as": "google_compute_region_health_check"
