@@ -114,14 +114,14 @@ func AllUse(moves []UseMove) []UseMove {
 }
 
 // useWith is the price of use of two notes together.
-func (u EstimateNote) useWith(later EstimateNote) *UsePrices {
+func (u EstimateNote) useWith(later *UsePrices) *UsePrices {
 	switch {
 	case u.Use == nil:
-		return later.Use
-	case later.Use == nil:
+		return later
+	case later == nil:
 		return u.Use
 	}
-	return usePrices(slices.Concat(u.Use.Moves, later.Use.Moves), u.Use.Resources+later.Use.Resources, u.Use.More+later.Use.More)
+	return usePrices(slices.Concat(u.Use.Moves, later.Moves), u.Use.Resources+later.Resources, u.Use.More+later.More)
 }
 
 // Check says what is wrong with the price of use, nil when a note can hold it.

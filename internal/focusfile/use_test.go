@@ -3,6 +3,7 @@ package focusfile
 import (
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -113,8 +114,8 @@ func TestTheNoteBoundsTheMovesItNames(t *testing.T) {
 	if alone := one.With(LeftOut("infrastructure", nil, 2)); alone.Use.Resources != 4 {
 		t.Errorf("beside a note that moves no price it reads %+v", alone.Use)
 	}
-	if missing := one.With(NotAvailable("infrastructure")); missing.Use != nil {
-		t.Errorf("a note of no estimate reads %+v", missing.Use)
+	if missing := one.With(NotAvailable("infrastructure")); !reflect.DeepEqual(missing.Use, one.Use) {
+		t.Errorf("beside an estimate that is missing it reads %+v", missing.Use)
 	}
 }
 

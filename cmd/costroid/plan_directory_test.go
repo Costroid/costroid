@@ -121,17 +121,18 @@ func TestTheCommentNamesTheOnlyPlanOfADirectory(t *testing.T) {
 }
 
 // TestAPlanThatCannotBeReadLeavesTheOthersTheirFigures holds a directory where
-// one plan is not one. The command fails unless the estimate is optional.
+// the first plan and the last are none. The command fails unless the estimate is
+// optional. What the figure of the one between them leaves out stays named.
 func TestAPlanThatCannotBeReadLeavesTheOthersTheirFigures(t *testing.T) {
 	bundle, directory, rows := estimatetest.Bundle(t), t.TempDir(), filepath.Join(t.TempDir(), "rows.jsonl")
-	plansIn(t, directory, map[string]string{"a/plan.json": `{"none": true}`, "b/plan.json": "update"})
+	plansIn(t, directory, map[string]string{"a/plan.json": `{"none": true}`, "b/plan.json": "update", "c/plan.json": `{"none": true}`})
 	args := []string{"infra", "estimate", "--plan", directory, "--prices", bundle, "--at", "2026-12-15T12:00:00Z", "--replace", "--out", rows}
 	code, _, stderr := execute(t, args...)
 	if code != exitFailure || !strings.Contains(stderr, "project a: ") {
 		t.Errorf("exit %d: %s", code, stderr)
 	}
 	done(t, append(args, "--optional")...)
-	if comment, _ := previewed(t, rows); !strings.Contains(comment, "USD 91.68 for 2026-12") || !strings.Contains(comment, " for `a` (") {
+	if comment, _ := previewed(t, rows); !strings.Contains(comment, "USD 91.68 for 2026-12") || !strings.Contains(comment, " for `a` and `c` (") || !strings.Contains(comment, "- In `b`, `aws_nat_gateway.main`, ") {
 		t.Errorf("the comment reads\n%s", comment)
 	}
 }

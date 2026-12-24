@@ -1709,6 +1709,42 @@ empty-run-reader_refused	](https://docs.costroid.com/policy)
 empty-run-reader_refused	](https://github.com/example/widgets/actions/runs/19203384756)
 empty-run-reader_refused	`9f2c6e1`
 empty-run-reader_refused	`claude-code: the execution file ends inside its array`
+estimate-beside-missing-projects	0.0095
+estimate-beside-missing-projects	1
+estimate-beside-missing-projects	100%
+estimate-beside-missing-projects	118.42
+estimate-beside-missing-projects	164.27
+estimate-beside-missing-projects	2
+estimate-beside-missing-projects	2026
+estimate-beside-missing-projects	2026-12
+estimate-beside-missing-projects	3
+estimate-beside-missing-projects	4
+estimate-beside-missing-projects	45.85
+estimate-beside-missing-projects	9
+estimate-beside-missing-projects	Estimate
+estimate-beside-missing-projects	Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month, and the use of 1 resource costs up to 100% more.
+estimate-beside-missing-projects	USD 0.0095
+estimate-beside-missing-projects	USD 118.42
+estimate-beside-missing-projects	USD 164.27
+estimate-beside-missing-projects	USD 45.85
+estimate-beside-missing-projects	](https://app.costroid.com/?installation=github%3A58120394)
+estimate-beside-missing-projects	](https://docs.costroid.com/export)
+estimate-beside-missing-projects	](https://docs.costroid.com/infrastructure#estimate-a-cloudformation-sam-or-cdk-stack)
+estimate-beside-missing-projects	](https://docs.costroid.com/policy)
+estimate-beside-missing-projects	](https://github.com/example/widgets/actions/runs/19203384756)
+estimate-beside-missing-projects	`9f2c6e1`
+estimate-beside-missing-projects	`HCP Terraform cost estimation`
+estimate-beside-missing-projects	`LCU-Hrs`
+estimate-beside-missing-projects	`aws_lambda_function.resize`
+estimate-beside-missing-projects	`aws_lb.web`
+estimate-beside-missing-projects	`ce-W4qN7rTzK2pXv8Lc`
+estimate-beside-missing-projects	`costroid infra usage --plan change-set.json`
+estimate-beside-missing-projects	`edge`
+estimate-beside-missing-projects	`gb_seconds`
+estimate-beside-missing-projects	`jobs`
+estimate-beside-missing-projects	`lcu_hours`
+estimate-beside-missing-projects	`network`
+estimate-beside-missing-projects	`shop (eu)`
 estimate-of-some-projects	1
 estimate-of-some-projects	118.42
 estimate-of-some-projects	164.27

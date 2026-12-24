@@ -857,6 +857,9 @@ func (i Input) severalProjects() bool {
 		names[name] = true
 	}
 	if i.EstimateNote != nil {
+		for _, missing := range i.EstimateNote.Projects {
+			names[missing.Project] = true
+		}
 		for _, part := range i.EstimateNote.Missing {
 			names[part.Project] = true
 		}
@@ -944,7 +947,8 @@ func (i Input) estimateUnavailable() string {
 		// Nothing failed, so no word says that something is missing.
 		line = lead + "none, because " + i.EstimateNote.Sentence() + "."
 	}
-	if known := i.EstimateNote.NoCharge(); known != "" {
+	if known := i.EstimateNote.NoCharge(); known != "" && len(i.Ledger.Infrastructure.Figures) == 0 {
+		// Beside a figure, the section counts them.
 		line += " " + known
 	}
 	return line

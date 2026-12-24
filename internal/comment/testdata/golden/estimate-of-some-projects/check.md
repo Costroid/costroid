@@ -20,9 +20,9 @@ The estimate states no currency, so USD is the currency the workflow stated. Bef
 <details>
 <summary>Infrastructure rows</summary>
 
-| Resource | Service | Period | Amount | Monthly change | Basis |
-| --- | --- | --- | --- | --- | --- |
-| `ce-W4qN7rTzK2pXv8Lc` | `HCP Terraform cost estimation` | 2026-12 | USD 164.27 | +USD 45.85 | Estimated |
+| Project | Resource | Service | Period | Amount | Monthly change | Basis |
+| --- | --- | --- | --- | --- | --- | --- |
+| Not stated | `ce-W4qN7rTzK2pXv8Lc` | `HCP Terraform cost estimation` | 2026-12 | USD 164.27 | +USD 45.85 | Estimated |
 
 </details>
 
