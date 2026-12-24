@@ -167,16 +167,21 @@ func (r *reader) notShown(ctx context.Context, records []record, skipped []relea
 		return nil, err
 	}
 	variables := map[string]string{}
-	var read, shown []focusfile.ValueSource
+	var read, shown []mark
 	for n, name := range r.variables {
 		variables[placeholder(n)] = name
-		read = append(read, focusfile.ValueSource{Type: focusfile.SourceVariable, Name: name})
+		read = append(read, marksIn(placeholder(n), variables)...)
 	}
 	for _, of := range records {
-		shown = append(shown, of.Sources...)
+		for _, source := range of.Sources {
+			if source.Type == focusfile.SourceVariable {
+				shown = append(shown, mark{source.Name, source})
+			}
+		}
+		shown = append(shown, marksIn(strings.Join(of.Unread, "\n"), nil)...)
 	}
 	for _, of := range skipped {
-		shown = append(shown, sourcesIn(of.text, variables)...)
+		shown = append(shown, marksIn(of.text, variables)...)
 	}
 	decoder := yaml.NewDecoder(bytes.NewReader(built))
 	for {
@@ -191,22 +196,26 @@ func (r *reader) notShown(ctx context.Context, records []record, skipped []relea
 			if err != nil {
 				return nil, err
 			}
-			switch from := sourcesIn(string(text), variables); name {
+			switch marks := marksIn(string(text), variables); name {
 			case "renderedvalues":
-				read = append(read, from...)
+				read = append(read, marks...)
 			case "environments", "helmfiles", "values":
 			default:
-				shown = append(shown, from...)
+				shown = append(shown, marks...)
 			}
 		}
 	}
-	read = slices.DeleteFunc(read, func(source focusfile.ValueSource) bool { return slices.Contains(shown, source) })
-	slices.SortFunc(read, inOrder)
-	read = slices.Compact(read)
-	for _, source := range read {
+	var from []focusfile.ValueSource
+	for _, of := range read {
+		if !slices.Contains(shown, of) && !slices.Contains(from, of.source) {
+			from = append(from, of.source)
+		}
+	}
+	slices.SortFunc(from, inOrder)
+	for _, source := range from {
 		r.Note("no release shows the value of " + said(source) + ", which is not read: a number of pods can rest on it")
 	}
-	return read, nil
+	return from, nil
 }
 
 // said is a source for the log.

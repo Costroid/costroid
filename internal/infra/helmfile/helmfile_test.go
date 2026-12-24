@@ -95,7 +95,7 @@ version=$(sed -n 's/.*version: \([0-9.]*\), values.*/\1/p' helmfile.yaml.gotmpl)
 case "$*" in
 *" list "*) echo '[{"name":"billing","namespace":"web","enabled":true,"installed":true,"chart":"closed/billing","version":"'$version'"}]'; exit ;;
 *" write-values "*) exit ;;
-*" build") printf 'renderedvalues: {replicas: 4, password: "ENC[AES256_GCM,data:one,iv:a,tag:b,type:str]"}\nreleases: [{name: shop, values: [{password: "%s"}]}]\n' "$SHOP_REGION"; exit ;;
+*" build") printf 'renderedvalues: {replicas: 4, password: "%s"}\nreleases: [{name: shop, values: [{password: "%s"}]}]\n' "$(sed -n 's/^password: //p' secrets.yaml)" "$SHOP_REGION"; exit ;;
 esac
 helm repo add closed http://CLOSED_HOST/charts >&2 || exit 1
 values=$(mktemp -d)
@@ -506,8 +506,8 @@ func TestAPlaceholderNamesItsVariable(t *testing.T) {
 		"a: 1": nil, "a: not-read": {"SHOP_REGION"}, "a: not-read-2\nb: x-not-read.example": {"SHOP_SIZE", "SHOP_REGION"}, "a: not-read-7": {"SHOP_REGION"},
 	} {
 		var got []string
-		for _, source := range sourcesIn(text, variables) {
-			got = append(got, source.Name)
+		for _, of := range marksIn(text, variables) {
+			got = append(got, of.source.Name)
 		}
 		if !slices.Equal(got, want) {
 			t.Errorf("%q holds %q, want %q", text, got, want)

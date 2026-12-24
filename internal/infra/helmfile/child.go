@@ -233,9 +233,12 @@ func decrypt(directory, file string, stdout io.Writer) error {
 	return err
 }
 
+// escaped are the characters that helmfile escapes in a value of --set.
+var escaped = strings.NewReplacer(`\,`, ",", `\{`, "{", `\}`, "}")
+
 // untold is a text that stands for a value: one that SOPS encrypted, or a
 // reference to a secret store in the form of vals.
-var untold = regexp.MustCompile(`ENC\[AES256_GCM,[^\]]*\]|\b(?:secret)?ref\+[A-Za-z][A-Za-z0-9.-]*://[^\s"'+]*\+?`)
+var untold = regexp.MustCompile(`ENC\[AES256_GCM\\?,[^\]]*\]|\b(?:secret)?ref\+[A-Za-z][A-Za-z0-9.-]*://[^\s"'+]*\+?`)
 
 // storeOf is the kind of the store that a reference names, and empty for an
 // encrypted value.
@@ -258,24 +261,31 @@ func placeholder(n int) string {
 
 var placeholderForm = regexp.MustCompile(regexp.QuoteMeta(NotRead) + `(?:-[0-9]+)?`)
 
-// sourcesIn are the sources of the values that a text holds a mark of: the
-// variables whose placeholders stand in it, by the placeholder, and what untold
-// finds.
-func sourcesIn(text string, variables map[string]string) []focusfile.ValueSource {
-	var from []focusfile.ValueSource
+// mark is what stands in a text for a value that nobody read: the name of the
+// variable, or what untold finds. Two values of one encrypted file have two marks
+// and one source.
+type mark struct {
+	text   string
+	source focusfile.ValueSource
+}
+
+// marksIn finds the marks of a text. variables are the names of variables by
+// their placeholders.
+func marksIn(text string, variables map[string]string) []mark {
+	var marks []mark
 	for _, found := range placeholderForm.FindAllString(text, -1) {
 		if name := cmp.Or(variables[found], variables[NotRead]); name != "" {
-			from = append(from, focusfile.ValueSource{Type: focusfile.SourceVariable, Name: name})
+			marks = append(marks, mark{name, focusfile.ValueSource{Type: focusfile.SourceVariable, Name: name}})
 		}
 	}
-	for _, found := range untold.FindAllString(text, -1) {
+	for _, found := range untold.FindAllString(escaped.Replace(text), -1) {
 		if store := storeOf(found); store != "" {
-			from = append(from, focusfile.ValueSource{Type: focusfile.SourceSecretStore, Name: store})
+			marks = append(marks, mark{found, focusfile.ValueSource{Type: focusfile.SourceSecretStore, Name: store}})
 		} else {
-			from = append(from, focusfile.ValueSource{Type: focusfile.SourceEncryptedFile})
+			marks = append(marks, mark{found, focusfile.ValueSource{Type: focusfile.SourceEncryptedFile}})
 		}
 	}
-	return from
+	return marks
 }
 
 func inOrder(a, b focusfile.ValueSource) int {
@@ -292,9 +302,11 @@ func template(directory, name string, args []string, stdout, stderr io.Writer, h
 		variables[value] = name
 	}
 	read := func(text string) string {
-		kept.Sources = append(kept.Sources, sourcesIn(text, variables)...)
+		for _, of := range marksIn(text, variables) {
+			kept.Sources = append(kept.Sources, of.source)
+		}
 		return untold.ReplaceAllStringFunc(text, func(found string) string {
-			if !slices.Contains(kept.Unread, found) {
+			if found = escaped.Replace(found); !slices.Contains(kept.Unread, found) {
 				kept.Unread = append(kept.Unread, found)
 			}
 			return NotRead

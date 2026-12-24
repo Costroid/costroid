@@ -92,38 +92,42 @@ func TestWhatAHelmfileCanDoToACount(t *testing.T) {
 			want:   []string{"shop/db", "shop/web"},
 			notes:  []string{"release shop/web is left out: --skip names it", "--skip names wbe, and no release has that name"},
 		},
+		// A release shows another value of the encrypted file than the one that
+		// becomes a number.
 		"values that a template turns into another": {
 			files: map[string]string{
 				"helmfile.yaml.gotmpl": `environments: {default: {values: [env.yaml]}}
 ---
 repositories: [{name: closed, url: "http://CLOSED_HOST/charts", username: {{ requiredEnv "A_USER" | quote }}, password: {{ requiredEnv "A_WORD" | quote }}}]
 releases:
-- {name: web, namespace: {{ requiredEnv "A_SPACE" | quote }}, chart: ./chart, kubeContext: {{ requiredEnv "A_CLUSTER" | quote }}, set: [{name: count, value: {{ requiredEnv "PODS" | int }}}]}
+- {name: web, namespace: {{ requiredEnv "A_SPACE" | quote }}, chart: ./chart, kubeContext: {{ requiredEnv "A_CLUSTER" | quote }}, set: [{name: count, value: {{ requiredEnv "PODS" | int }}}, {name: text, value: {{ .Values.pass | quote }}}]}
 - {name: db, namespace: shop, chart: ./chart, set: [{name: count, value: {{ .Values.pods | int }}}, {name: size, value: {{ .Values.size | int }}}, {name: text, value: {{ .Values.word | quote }}}]}
 - {name: old, namespace: shop, chart: ./chart, values: [{text: {{ requiredEnv "OLD" | quote }}}]}
 `,
-				"env.yaml": "pods: ref+vault://a/pods\nsize: ENC[AES256_GCM,data:one,type:int]\nword: ref+awsssm://a/word\n",
+				"env.yaml": "pods: ref+vault://a/pods\nsize: ENC[AES256_GCM,data:one,type:int]\npass: ENC[AES256_GCM,data:two,type:str]\nword: ref+awsssm://a/word\n",
 			},
 			script: `for name in A_USER A_WORD A_SPACE A_CLUSTER PODS OLD; do eval "[ -n \"\$$name\" ]" || { echo "in ./helmfile.yaml.gotmpl: error calling requiredEnv: required env var ` + "\\`$name\\`" + ` is not set" >&2; exit 1; }; done
 case "$*" in
 *" list "*) echo '[{"name":"old","namespace":"shop","enabled":true,"installed":true,"chart":"./chart"}]' ;;
 *" write-values "*) ;;
-*" build") printf 'repositories: [{username: %s, password: %s}]\nreleases: [{namespace: %s, kubeContext: %s, values: [{pods: 0}]}, {name: old, values: [{text: %s}]}]\nrenderedvalues: {pods: ref+vault://a/pods, size: "ENC[AES256_GCM,data:one,type:int]", word: ref+awsssm://a/word}\n' "$A_USER" "$A_WORD" "$A_SPACE" "$A_CLUSTER" "$OLD" ;;
-*) helm repo add closed http://CLOSED_HOST/charts; helm template web ./chart --namespace "$A_SPACE" --kube-context "$A_CLUSTER" --set count=0 && helm template db ./chart --namespace shop --set count=0,size=0 --set text=ref+awsssm://a/word ;;
+*" build") printf 'repositories: [{username: %s, password: %s}]\nreleases: [{namespace: %s, kubeContext: %s, values: [{pods: 0}]}, {name: old, values: [{text: %s}]}]\nrenderedvalues: {pods: ref+vault://a/pods, size: "ENC[AES256_GCM,data:one,type:int]", pass: "ENC[AES256_GCM,data:two,type:str]", word: ref+awsssm://a/word}\n' "$A_USER" "$A_WORD" "$A_SPACE" "$A_CLUSTER" "$OLD" ;;
+*) helm repo add closed http://CLOSED_HOST/charts; helm template web ./chart --namespace "$A_SPACE" --kube-context "$A_CLUSTER" --set count=0 --set "text=ENC[AES256_GCM\\,data:two\\,type:str]" && helm template db ./chart --namespace shop --set count=0,size=0 --set text=ref+awsssm://a/word ;;
 esac`,
 			skip: []string{"old"},
-			want: []string{"not-read-3/web", "shop/db", "shop/db", "shop/old"},
+			want: []string{"not-read-3/web", "not-read-3/web", "shop/db", "shop/db", "shop/old"},
 			notes: []string{
 				"A_USER is not set, and the helmfile requires it: it is read as not-read", "A_WORD is not set, and the helmfile requires it: it is read as not-read-2",
 				"A_SPACE is not set, and the helmfile requires it: it is read as not-read-3", "A_CLUSTER is not set, and the helmfile requires it: it is read as not-read-4",
 				"PODS is not set, and the helmfile requires it: it is read as not-read-5", "OLD is not set, and the helmfile requires it: it is read as not-read-6",
 				"chart repository closed could not be read: a release with a chart of it fails, unless --skip leaves it out",
+				"release not-read-3/web takes an encrypted value: it is rendered without it",
 				"release shop/db takes a value from awsssm, which is not read: it is rendered without it", "release shop/old is left out: --skip names it",
 				"no release shows the value of an encrypted file, which is not read: a number of pods can rest on it",
 				"no release shows the value of secret store vault, which is not read: a number of pods can rest on it",
 				"no release shows the value of PODS, which is not read: a number of pods can rest on it",
 			},
-			sources: []focusfile.ValueSource{{Type: focusfile.SourceEncryptedFile}, {Type: focusfile.SourceSecretStore, Name: "vault"}, {Type: focusfile.SourceVariable, Name: "PODS"}},
+			// A release that moves names an encrypted file already.
+			sources: []focusfile.ValueSource{{Type: focusfile.SourceSecretStore, Name: "vault"}, {Type: focusfile.SourceVariable, Name: "PODS"}},
 		},
 		"no release at all": {
 			files:  map[string]string{"helmfile.yaml": "releases: []\n"},
