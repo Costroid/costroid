@@ -34,7 +34,7 @@ This month leaves out the 2 Terraform plans and the Kubernetes deployments that 
 
 ```json
 {
-  "schema": "costroid.result/0.31",
+  "schema": "costroid.result/0.32",
   "conclusion": "neutral",
   "state": "no_rows",
   "reason": "no_agent",
@@ -76,6 +76,15 @@ This month leaves out the 2 Terraform plans and the Kubernetes deployments that 
   ],
   "estimates_omitted": 0,
   "left_out": {
+    "no_price": {
+      "parts": 1,
+      "resources": 1,
+      "named": [
+        {
+          "resource": "azurerm_frontdoor.edge"
+        }
+      ]
+    },
     "unchanged": {
       "plans": 2,
       "kubernetes": true

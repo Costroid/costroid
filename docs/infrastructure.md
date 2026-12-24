@@ -2417,7 +2417,7 @@ Costroid cannot add up a part it has no price for, so the budget is judged witho
 The infrastructure budget is judged without 7 parts of the plan that have no price. 2 of them had one before the change: `aws_db_instance.orders`; and `aws_msk_cluster.events`. The rest had none: `azurerm_frontdoor.edge`; `aws_lb.api`, capacity units; `aws_instance.a`, root volume; and 2 more.
 ```
 
-A part that lost its price in the change is a reason to look before the merge: the month is lower by what the part cost, and the part still costs something. The estimate's log says why each part has no price. [The infrastructure budget](policy.md#the-infrastructure-budget) in `docs/policy.md` says what counts.
+A part that lost its price in the change is a reason to look before the merge: the month is lower by what the part cost, and the part still costs something. The estimate's log says why each part has no price, and the [result object](agents.md) holds the parts in `left_out.no_price`. [The infrastructure budget](policy.md#the-infrastructure-budget) in `docs/policy.md` says what counts.
 
 Where only smaller parts have no price, such as the capacity units of a load balancer, the title reads `Within budget` and the line names them. The number of resources an HCP Terraform estimate has no price for stands in the line too, and not in the title.
 
