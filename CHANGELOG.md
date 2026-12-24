@@ -7,6 +7,8 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 ### Before you move the pin
 
 - The month after a change is higher where a resource goes and something of it stays: a volume with `delete_on_termination = false`, a disk that Azure or Google keeps, or the instances of a fleet. Taking away an `aws_ec2_fleet` or an `aws_spot_fleet_request` shows no saving unless it is told to terminate its instances. `policy.infrastructure_budget` counts what stays.
+- A `costroid.yml` that states a key twice, or holds a second YAML document after a `---`, is refused, as a misspelled key is. Before, one of the two was read and the other passed over without a word. `costroid validate` names the line.
+- A usage file that holds a second YAML document is refused too. What stood after the `---` was dropped.
 
 ### What is new
 
@@ -24,6 +26,10 @@ Each release is dated by its tag, in UTC. Every release so far is a pre-release.
 - A final snapshot, a retained backup, the objects of a bucket and other charges that outlast a resource are named, with no figure. So are the volumes of a group's instances, where its template keeps them.
 - **The boot disk of a Google VM that already ran had no price.**
 - **The month before a server is replaced left out a volume whose block the same change takes out of the file.** The increase read too high by the cost of that volume.
+- **A failed budget read `Not decided` where GitHub answered one request with a 502.** A read, and the check run itself, are sent once more after half a second. A comment is still sent once, so none is posted twice.
+- In a Pulumi program of AWS's own provider, an endpoint that got a subnet of the same update counted no new zone, and the change added USD 0.
+- OpenCode's stream can print one step twice, and both counted. The step counts once now, and a repeat with other counts refuses the reading.
+- A Claude Code directory whose path holds a `[` or a backslash was read as empty.
 - An Auto Scaling group on a launch configuration had no price for its compute in the month before the change, where the state holds an empty Spot price.
 - `costroid init github --pr` goes on after a plain `init`: it commits the files as they are. Where its branch exists, or the workflow is committed or changed, it changes nothing and names the commands that go on.
 - `costroid init github --agent` says so when another workflow already runs an agent on each pull request, and prints the commands that read that run's cost instead.
