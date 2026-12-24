@@ -123,11 +123,19 @@ func (s *Set) left(claim volumeClaim, after *Set) (from, to int64) {
 	if after.takes(claim) {
 		return to, to
 	}
+	if claim.stuck(after) {
+		if pods := after.workloads[claim.of].pods.Least; claim.shrunk && pods > 0 {
+			to = min(to, pods)
+		}
+		return 0, to
+	}
 	gone, same := after.workloads[claim.of].runs == "", false
 	if n := slices.IndexFunc(after.billed.claims, claim.stands); n >= 0 {
 		now := after.billed.claims[n]
 		from, same = min(after.volumes(now), to), now.bytes == claim.bytes && now.class == claim.class
-		claim.shrunk = now.shrunk
+		if claim.by == (focusfile.WorkloadName{}) {
+			claim.shrunk = now.shrunk
+		}
 	}
 	stays := false
 	switch {
@@ -135,7 +143,8 @@ func (s *Set) left(claim volumeClaim, after *Set) (from, to int64) {
 		stays = true
 	case claim.template == "" || claim.podOwn:
 	case claim.by != focusfile.WorkloadName{}:
-		// The operator takes pods away one by one, whatever else changes.
+		// The operator takes pods away one by one, whatever else changes. The
+		// claims of those that go still say what they said before the change.
 		_, stands := after.operated[claim.by]
 		stays = stands && !claim.shrunk || !stands && !claim.dropped
 	case gone || !same:
@@ -148,6 +157,16 @@ func (s *Set) left(claim volumeClaim, after *Set) (from, to int64) {
 		return to, to
 	}
 	return from, to
+}
+
+// stuck says that the change takes away a part of a resource that its operator
+// does not let go.
+func (c volumeClaim) stuck(after *Set) bool {
+	_, stands := after.operated[c.by]
+	if c.part == "" || !stands || c.template != "" && after.workloads[c.of].runs == "" {
+		return false
+	}
+	return !slices.ContainsFunc(after.billed.claims, func(other volumeClaim) bool { return other.by == c.by && other.part == c.part })
 }
 
 // takes says that the pods of another resource of an operator go on with the
@@ -166,7 +185,10 @@ func (s *Set) behind(c Cluster, in cloud, claim volumeClaim, after *Set, add add
 		return
 	}
 	made := s.volume(c, in, claim)
-	if claim.template == "" {
+	switch {
+	case claim.stuck(after):
+		made.Notes = []plan.Part{{Name: "claims of its pods", Reason: "The operator refuses a change that takes this volume away, so the volume stays and is billed."}}
+	case claim.template == "":
 		made.Notes = []plan.Part{{Name: "claim", Reason: "The change takes the claim out of the manifests, and its volume stays and is billed until someone deletes it."}}
 	}
 	for n := from; n < min(to, MaxBilled+1); n++ {
@@ -233,6 +255,9 @@ func (c volumeClaim) scales(w workload) plan.Part {
 // there.
 func (s *Set) refused(c Cluster, in cloud, claim volumeClaim, before *Set) []plan.Part {
 	n := slices.IndexFunc(before.billed.claims, claim.stands)
+	if n < 0 && slices.ContainsFunc(before.billed.claims, func(was volumeClaim) bool { return was.of == claim.of && was.stuck(s) }) {
+		return []plan.Part{{Name: "claims of its pods", Reason: "The same change takes a volume away, which the operator refuses, so this volume does not come either. The figure counts it."}}
+	}
 	if n < 0 || claim.podOwn {
 		return nil
 	}
@@ -242,6 +267,9 @@ func (s *Set) refused(c Cluster, in cloud, claim volumeClaim, before *Set) []pla
 	other := untold+untoldBefore == "" && (kind != had || !maps.Equal(parameters, hadParameters))
 	switch {
 	case claim.by != focusfile.WorkloadName{}:
+		if before.volumes(was) > 0 && claim.fixed && claim.bytes > was.bytes {
+			return []plan.Part{{Name: "claims of its pods", Reason: "resizeInUseVolumes is false, so the operator leaves the volumes that are there at their size. The figure holds once each of them is made again."}}
+		}
 		if before.volumes(was) > 0 && (claim.bytes < was.bytes || claim.class != was.class || other) {
 			return []plan.Part{{Name: "claims of its pods", Reason: "The operator makes a volume larger, and neither smaller nor of another class. The figure holds once each claim is made again."}}
 		}

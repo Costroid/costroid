@@ -37,6 +37,11 @@ type volumeClaim struct {
 	// shrunk that each goes with a pod that is taken away. Kubernetes keeps
 	// both unless the manifest says otherwise.
 	dropped, shrunk bool
+	// part is what of a resource the claim holds, where its operator refuses a
+	// change that takes the part away. fixed says that the operator leaves a
+	// claim that is there at its size.
+	part  string
+	fixed bool
 	// podOwn says that the claim goes with its pod, as that of an ephemeral
 	// volume does, and none other's.
 	podOwn bool

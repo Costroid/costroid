@@ -18,8 +18,8 @@ type operated struct {
 	// claims stand with no pod, and services are load balancers by their names.
 	claims   []claimMade
 	services map[string]service
-	// under is the resource whose own fields this one stands in for or adds to,
-	// the zero one for none.
+	// under is the resource that this one takes its size from, the zero one for
+	// none.
 	under focusfile.WorkloadName
 }
 
@@ -38,7 +38,8 @@ type claimMade struct {
 	names claimNames
 	spec  claimSpec
 	// These are as in volumeClaim.
-	dropped, shrunk, podOwn bool
+	dropped, shrunk, podOwn, fixed bool
+	part                           string
 }
 
 // claimNames are how an operator names the claims of its pods: a number stands
@@ -111,6 +112,7 @@ func (r *reading) operate(o object, all []object) error {
 	}
 	claim := func(c claimMade, as volumeClaim) error {
 		as.by, as.kept, as.dropped, as.shrunk, as.podOwn = o.named(), o.kept(), c.dropped, c.shrunk, c.podOwn
+		as.part, as.fixed = c.part, c.fixed
 		return r.set.billed.claim(as, c.spec)
 	}
 	for _, pods := range made.pods {
