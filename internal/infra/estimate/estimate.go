@@ -300,13 +300,17 @@ func (r Resource) PricedAfterOnly() []string {
 	return names
 }
 
-// partsInWords names the parts one value decides on in a few words.
+// partsInWords names the parts one value decides on in a few words, no longer
+// than the name of a part can be.
 func partsInWords(names []string) string {
 	switch len(names) {
 	case 1:
 		return names[0]
 	case 2:
-		return names[0] + " and " + names[1]
+		if both := names[0] + " and " + names[1]; len(both) <= focusfile.MaxPartName {
+			return both
+		}
+		return names[0] + " and 1 more part"
 	}
 	return fmt.Sprintf("%s and %d more parts", names[0], len(names)-1)
 }
