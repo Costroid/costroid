@@ -6,7 +6,7 @@ The change adds or changes 3 parts that have no price, so the increase leaves th
 
 | Basis | Catalog | Enforcement |
 | --- | --- | --- |
-| List-equivalent, not billed | `0.4.8` | client-side estimate, can pass the cap |
+| List-equivalent, not billed | `0.4.9` | client-side estimate, can pass the cap |
 
 Amounts and token counts are off on this public repository (`comment.show_cost: false`). The step's outputs and the check run's machine block carry them.
 

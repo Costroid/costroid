@@ -139,8 +139,8 @@ func TestARegionalRequestEndsWhenItsGlobalPriceDoes(t *testing.T) {
 // mode ends on 2026-12-02. Gemini 4 Argon on Google keeps its other tiers'
 // prices when its contributor tier ends on 2026-12-15, so that tier alone is
 // on it from that day. On 2027-01-01 seven OpenAI models' and Gemini 3.8
-// Flash's on GitHub Copilot end. On the default release, 0.4.8, read on
-// 2026-12-21, Gemini 3.8 Flash's on GitHub Copilot ends on 2027-01-01 and
+// Flash's on GitHub Copilot end. On the default release, 0.4.9, read on
+// 2026-12-23, Gemini 3.8 Flash's on GitHub Copilot ends on 2027-01-01 and
 // GPT-6.3 Astra Law's on OpenAI on 2027-04-01, and nothing else is on it.
 func TestEndedNamesEachModelNoRowPricesAnyLonger(t *testing.T) {
 	c := endingCatalog(t)
@@ -183,20 +183,20 @@ func TestEndedNamesEachModelNoRowPricesAnyLonger(t *testing.T) {
 		}
 	}
 	latest := pinned(t)
-	if latest.Version() != "0.4.8" {
-		t.Fatalf("the last days of this test are catalog 0.4.8's, and the binary carries %s: state the new catalog's", latest.Version())
+	if latest.Version() != "0.4.9" {
+		t.Fatalf("the last days of this test are catalog 0.4.9's, and the binary carries %s: state the new catalog's", latest.Version())
 	}
 	flash := newYear("github-copilot", "GitHub", "gemini-3.8-flash")
 	for on, want := range map[string][]Ended{
 		"2026-12-15": nil,
-		"2026-12-21": nil,
+		"2026-12-23": nil,
 		"2026-12-31": nil,
 		"2027-01-01": {flash},
 		"2027-03-31": {flash},
 		"2027-04-01": {flash, {Provider: "openai", ServiceProviderName: "OpenAI", Model: "gpt-6.3-astra-law", On: "2027-04-01"}},
 	} {
 		if got := latest.Ended(day(t, on)); !slices.Equal(got, want) {
-			t.Errorf("catalog 0.4.8 on %s: %+v, want %+v", on, got, want)
+			t.Errorf("catalog 0.4.9 on %s: %+v, want %+v", on, got, want)
 		}
 	}
 }

@@ -33,8 +33,8 @@ var catalogRead = sync.OnceValue(func() time.Time {
 	return read
 })
 
-// endedOn lists catalog 0.4.8's models whose every price ended by a day, the
-// last of them after the sheets were read on 2026-12-21, as version and doctor
+// endedOn lists catalog 0.4.9's models whose every price ended by a day, the
+// last of them after the sheets were read on 2026-12-23, as version and doctor
 // say each: Gemini 3.8 Flash's on GitHub Copilot from 2027-01-01 and GPT-6.3
 // Astra Law's on OpenAI from 2027-04-01. A price that had ended by the day the
 // sheets were read is on no day's list, such as Cursor's for GPT-5.6 Sol, which
@@ -43,7 +43,7 @@ var catalogRead = sync.OnceValue(func() time.Time {
 var endedOn = map[string][]string{
 	"2026-11-22": nil,
 	"2026-12-15": nil,
-	"2026-12-21": nil,
+	"2026-12-23": nil,
 	"2026-12-31": nil,
 	"2027-01-01": {flashEnded},
 	"2027-03-31": {flashEnded},
@@ -51,13 +51,13 @@ var endedOn = map[string][]string{
 }
 
 const (
-	flashEnded    = "catalog 0.4.8's price for gemini-3.8-flash on GitHub ended on 2027-01-01, so the fallback tier prices it"
-	astraLawEnded = "catalog 0.4.8's price for gpt-6.3-astra-law on OpenAI ended on 2027-04-01, so the fallback tier prices it"
+	flashEnded    = "catalog 0.4.9's price for gemini-3.8-flash on GitHub ended on 2027-01-01, so the fallback tier prices it"
+	astraLawEnded = "catalog 0.4.9's price for gpt-6.3-astra-law on OpenAI ended on 2027-04-01, so the fallback tier prices it"
 )
 
 // argonContributorLapsed is the line for Gemini 4 Argon's contributor tier on
 // Google in catalog 0.4.6, whose every price ends on 2026-12-15 while its other
-// tiers' hold. No tier ends that way in catalog 0.4.8.
+// tiers' hold. No tier ends that way in catalog 0.4.9.
 const argonContributorLapsed = "catalog 0.4.6's price for gemini-4-argon on Google in the contributor service tier ended on 2026-12-15, so the fallback tier prices the model's requests in that service tier"
 
 // endedFix is the next step each line names.
@@ -74,14 +74,14 @@ func onDay(t *testing.T, day string) time.Time {
 
 // TestVersionWarnsOfEachPriceThatEnded runs version --verbose, version,
 // --version and version --json on a day on each side of each end in catalog
-// 0.4.8. Under --verbose each model whose every price ended by the day is one
+// 0.4.9. Under --verbose each model whose every price ended by the day is one
 // warning on stderr, with the day and the next step. The other three, which
 // scripts and job logs read, say nothing of it. Every exit code and stdout is
 // what it is on a day with none. The line docs/catalog.md shows is one of
 // the warnings.
 func TestVersionWarnsOfEachPriceThatEnded(t *testing.T) {
-	if catalogdata.Version != "0.4.8" {
-		t.Fatalf("the days of this test are catalog 0.4.8's, and the binary carries %s: state the new catalog's", catalogdata.Version)
+	if catalogdata.Version != "0.4.9" {
+		t.Fatalf("the days of this test are catalog 0.4.9's, and the binary carries %s: state the new catalog's", catalogdata.Version)
 	}
 	running := catalogClock
 	t.Cleanup(func() { catalogClock = running })
@@ -127,13 +127,13 @@ func nameModels(t *testing.T, root string, models ...string) {
 var endedModel = regexp.MustCompile(`price for (\S+) on `)
 
 // TestDoctorWarnsOfEachPriceThatEnded runs doctor on a day on each side of
-// each end in catalog 0.4.8, in a repository with nothing to fix. Where the
+// each end in catalog 0.4.9, in a repository with nothing to fix. Where the
 // workflows name the models, each whose every price ended by the day is a
 // warn line under the binary's own, never a fail, so doctor still exits 0.
 // Where they name none, one ok line counts them in place of the warnings.
 func TestDoctorWarnsOfEachPriceThatEnded(t *testing.T) {
-	if catalogdata.Version != "0.4.8" {
-		t.Fatalf("the days of this test are catalog 0.4.8's, and the binary carries %s: state the new catalog's", catalogdata.Version)
+	if catalogdata.Version != "0.4.9" {
+		t.Fatalf("the days of this test are catalog 0.4.9's, and the binary carries %s: state the new catalog's", catalogdata.Version)
 	}
 	clearCI(t)
 	root, silent := initialized(t, "github"), initialized(t, "github")
@@ -168,10 +168,10 @@ func TestDoctorWarnsOfEachPriceThatEnded(t *testing.T) {
 
 		want := map[int]string{
 			0: "",
-			1: "ok: 1 price of catalog 0.4.8 ended, for a model no workflow here names: costroid version --verbose names it",
+			1: "ok: 1 price of catalog 0.4.9 ended, for a model no workflow here names: costroid version --verbose names it",
 		}[min(len(lines), 2)]
 		if len(lines) > 1 {
-			want = fmt.Sprintf("ok: %d prices of catalog 0.4.8 ended, each for a model no workflow here names: costroid version --verbose names them", len(lines))
+			want = fmt.Sprintf("ok: %d prices of catalog 0.4.9 ended, each for a model no workflow here names: costroid version --verbose names them", len(lines))
 		}
 		stdout.Reset()
 		code = doctor(context.Background(), silent, releaseBuild, host, nil, &stdout, &stderr)

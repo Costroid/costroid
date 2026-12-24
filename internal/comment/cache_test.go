@@ -14,7 +14,7 @@ import (
 )
 
 // inputRow is one input row of a run on claude-opus-5-5 as costroid run
-// writes it from catalog 0.4.8, whose sheet of 2026-12-21 prices the model per
+// writes it from catalog 0.4.9, whose sheet of 2026-12-23 prices the model per
 // million tokens at 4 uncached, 0.20 a cache read, 5 a 5-minute and 8 a 1-hour
 // cache write.
 type inputRow struct {
@@ -23,7 +23,7 @@ type inputRow struct {
 	// tier is the price id's context tier, all unless the sheet splits the
 	// model's prices by context length.
 	tier string
-	// catalog is the release that priced the row, 0.4.8 unless set.
+	// catalog is the release that priced the row, 0.4.9 unless set.
 	catalog string
 }
 
@@ -67,7 +67,7 @@ func (r inputRow) line(t testing.TB) string {
 		"PricingQuantity": quantity.String(), "PricingUnit": "1000000 Tokens",
 		"SkuId": sheet + "/" + r.model + "/" + r.class, "SkuMeter": r.class,
 		"SkuPriceId": sheet + ":" + r.model + ":global:standard:" + tier + ":" + r.class,
-		"Tags":       tags, "x_CostroidCatalogVersion": cmp.Or(r.catalog, "0.4.8"), "x_CostroidServiceTier": "standard",
+		"Tags":       tags, "x_CostroidCatalogVersion": cmp.Or(r.catalog, "0.4.9"), "x_CostroidServiceTier": "standard",
 	}
 	line, err := json.Marshal(row)
 	if err != nil {
@@ -181,7 +181,7 @@ func TestCacheFiguresOfASubscriptionRun(t *testing.T) {
 	}
 	// 1 − 1483.725 / 2355.8 = 872.075 / 2355.8.
 	assertFigure(t, haiku, CacheFigured, ratio("15605", "23558"), ratio("872.075", "2355.8"), "0.001483725", "0.0023558")
-	want := "Prompt cache, `claude-haiku-5-5`: hit rate 66.2%, cost efficiency 37.0% at list prices (List-equivalent, not billed, catalog `0.4.8`)."
+	want := "Prompt cache, `claude-haiku-5-5`: hit rate 66.2%, cost efficiency 37.0% at list prices (List-equivalent, not billed, catalog `0.4.9`)."
 	if line := cacheLine(haiku, false, true); line != want {
 		t.Errorf("line\n%s\nwant\n%s", line, want)
 	}
@@ -199,7 +199,7 @@ func TestCacheFiguresOfAnAssumedLifetime(t *testing.T) {
 	// 1 − 54000 / 160000 = 106000 / 160000 = 0.6625, which is 66.25% and is
 	// drawn at one place, half to even, as 66.2%.
 	assertFigure(t, figure, CacheFigured, ratio("30000", "40000"), ratio("106000", "160000"), "0.054", "0.16")
-	want := "Prompt cache, `claude-opus-5-5`: hit rate 75.0%, cost efficiency 66.2% at list prices, if its cache writes lasted 5 minutes, which the agent did not state (Measured, catalog `0.4.8`)."
+	want := "Prompt cache, `claude-opus-5-5`: hit rate 75.0%, cost efficiency 66.2% at list prices, if its cache writes lasted 5 minutes, which the agent did not state (Measured, catalog `0.4.9`)."
 	if line := cacheLine(figure, false, true); line != want {
 		t.Errorf("line\n%s\nwant\n%s", line, want)
 	}
@@ -213,7 +213,7 @@ func TestCacheFiguresOfACacheThatCostMore(t *testing.T) {
 	figure := oneFigure(t, inputLedger(t, opusRow("input_uncached", 500), opusRow("cache_read", 1000), opusRow("cache_write_1h", 10000)))
 	// 1 − 82200 / 46000 = −(36200 / 46000) = −0.78695…
 	assertFigure(t, figure, CacheFigured, ratio("1000", "11500"), "-"+ratio("36200", "46000"), "0.0822", "0.046")
-	want := "Prompt cache, `claude-opus-5-5`: hit rate 8.7%, cost efficiency −78.7% at list prices. The cache writes cost more than the cache reads saved (Measured, catalog `0.4.8`)."
+	want := "Prompt cache, `claude-opus-5-5`: hit rate 8.7%, cost efficiency −78.7% at list prices. The cache writes cost more than the cache reads saved (Measured, catalog `0.4.9`)."
 	if line := cacheLine(figure, false, true); line != want {
 		t.Errorf("line\n%s\nwant\n%s", line, want)
 	}
@@ -227,7 +227,7 @@ func TestAModelTheCatalogPricesNoCacheForStatesNone(t *testing.T) {
 	figure := oneFigure(t, inputLedger(t, row))
 	assertFigure(t, figure, CacheNoPrices, "none", "none", "0.27", "0")
 	line := cacheLine(figure, false, true)
-	if want := "Prompt cache, `gpt-5.5-pro`: none. Catalog `0.4.8` prices no prompt cache for this model."; line != want {
+	if want := "Prompt cache, `gpt-5.5-pro`: none. Catalog `0.4.9` prices no prompt cache for this model."; line != want {
 		t.Errorf("line\n%s\nwant\n%s", line, want)
 	}
 	cell := cacheRowOf(figure, true)
@@ -315,7 +315,7 @@ func TestAWithheldCopySortsByNameAndGivesEachModelALine(t *testing.T) {
 func TestAnEfficiencyDrawnAsZeroSaysNothingCostMore(t *testing.T) {
 	figure := CacheFigure{
 		Model: "claude-opus-5-5", Currency: "USD", Basis: "measured", State: CacheFigured,
-		Catalogs:           []Data{"0.4.8"},
+		Catalogs:           []Data{"0.4.9"},
 		Tokens:             map[focus.TokenClass]decimal.Decimal{focus.CacheRead: decimal.FromInt(1), focus.InputUncached: decimal.FromInt(1)},
 		PromptCost:         decimal.MustParse("10.004"),
 		UncachedEquivalent: decimal.MustParse("10000").Quo(decimal.FromInt(1000), 3),
@@ -355,7 +355,7 @@ func TestCacheRowsThatStateNoUncachedPriceStateTheHitRateAlone(t *testing.T) {
 // them, and so is every token count and amount in the object.
 func TestAWithheldCacheFigureStatesTheHitRateAlone(t *testing.T) {
 	figure := oneFigure(t, inputLedger(t, opusRow("input_uncached", 500), opusRow("cache_read", 1000), opusRow("cache_write_1h", 10000)))
-	want := "Prompt cache, `claude-opus-5-5`: hit rate 8.7% (Measured, catalog `0.4.8`)."
+	want := "Prompt cache, `claude-opus-5-5`: hit rate 8.7% (Measured, catalog `0.4.9`)."
 	if line := cacheLine(figure, false, false); line != want {
 		t.Errorf("line\n%s\nwant\n%s", line, want)
 	}

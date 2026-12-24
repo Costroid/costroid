@@ -63,7 +63,7 @@ func embedded(t *testing.T, version string) *Catalog {
 }
 
 // TestEmbeddedReleaseCarriesTheFiveSheets holds that a run prices with
-// release 0.4.8 and its Anthropic, OpenAI, Google, GitHub Copilot and Cursor
+// release 0.4.9 and its Anthropic, OpenAI, Google, GitHub Copilot and Cursor
 // sheets, and that the releases before it, embedded beside it, still parse on
 // their own: 0.1.0 with two sheets, 0.2.0 with three, and each later one with
 // five.
@@ -74,7 +74,8 @@ func TestEmbeddedReleaseCarriesTheFiveSheets(t *testing.T) {
 		version   string
 		providers map[string]string
 	}{
-		{pinned(t), "0.4.8", five},
+		{pinned(t), "0.4.9", five},
+		{embedded(t, "0.4.8"), "0.4.8", five},
 		{embedded(t, "0.4.6"), "0.4.6", five},
 		{embedded(t, "0.4.5"), "0.4.5", five},
 		{embedded(t, "0.4.4"), "0.4.4", five},
@@ -85,7 +86,7 @@ func TestEmbeddedReleaseCarriesTheFiveSheets(t *testing.T) {
 		{embedded(t, "0.2.0"), "0.2.0", map[string]string{"anthropic": "Anthropic", "openai": "OpenAI", "google": "Google"}},
 		{embedded(t, "0.1.0"), "0.1.0", map[string]string{"anthropic": "Anthropic", "openai": "OpenAI"}},
 	}
-	if versions := embeddedVersions(t); !slices.Equal(versions, []string{"0.1.0", "0.2.0", "0.3.0", "0.4.1", "0.4.2", "0.4.3", "0.4.4", "0.4.5", "0.4.6", "0.4.8"}) {
+	if versions := embeddedVersions(t); !slices.Equal(versions, []string{"0.1.0", "0.2.0", "0.3.0", "0.4.1", "0.4.2", "0.4.3", "0.4.4", "0.4.5", "0.4.6", "0.4.8", "0.4.9"}) {
 		t.Errorf("the binary carries releases %v", versions)
 	}
 	for _, release := range releases {
@@ -869,18 +870,18 @@ func TestGemini4CarbonPricesByDay(t *testing.T) {
 }
 
 // TestAPromotionThatEndsFallsToTheFallback holds each price of releases 0.4.6
-// and 0.4.8 that ends with no later price: every row of the model ends on the
+// and 0.4.9 that ends with no later price: every row of the model ends on the
 // day named, a request in the last second before it prices at the row, and
 // one at the first second of it prices at the sheet's fallback for the class,
 // marked as a fallback. The days are those the catalog's release reports name.
 // Release 0.4.6 ended seven OpenAI models' prices on 2027-01-01. OpenAI's page
 // says those prices hold at least through 2026-12-31, which states no end, so
-// release 0.4.8 leaves them open.
+// the releases from 0.4.8 on leave them open.
 func TestAPromotionThatEndsFallsToTheFallback(t *testing.T) {
 	ends := []struct{ release, provider, model, day string }{
-		{"0.4.8", "github-copilot", "gemini-3.8-flash", "2027-01-01"},
-		{"0.4.8", ProviderOpenAI, "gpt-6.3-astra-law", "2027-04-01"},
-		{"0.4.8", "cursor", "gpt-5.6-sol", "2026-11-22"},
+		{"0.4.9", "github-copilot", "gemini-3.8-flash", "2027-01-01"},
+		{"0.4.9", ProviderOpenAI, "gpt-6.3-astra-law", "2027-04-01"},
+		{"0.4.9", "cursor", "gpt-5.6-sol", "2026-11-22"},
 		{"0.4.6", ProviderOpenAI, "gpt-6-astra-law", "2027-01-01"},
 		{"0.4.6", ProviderOpenAI, "gpt-6.2-astra-law", "2027-01-01"},
 		{"0.4.6", ProviderOpenAI, "gpt-6-rosalind", "2027-01-01"},
@@ -891,7 +892,7 @@ func TestAPromotionThatEndsFallsToTheFallback(t *testing.T) {
 		{"0.4.6", "github-copilot", "gemini-3.8-flash", "2027-01-01"},
 		{"0.4.6", "cursor", "gpt-5.6-sol", "2026-11-22"},
 	}
-	releases := map[string]*Catalog{"0.4.6": embedded(t, "0.4.6"), "0.4.8": pinned(t)}
+	releases := map[string]*Catalog{"0.4.6": embedded(t, "0.4.6"), "0.4.9": pinned(t)}
 	for _, end := range ends {
 		c := releases[end.release]
 		s := c.sheets[end.provider]
@@ -1246,11 +1247,11 @@ func TestAnEndedPromotionPricesAtTheFallback(t *testing.T) {
 // was read and on a later one. Each of its rows still starts on 2026-11-14,
 // with no end. It holds Gemini 2.5 Pro on Google the same way: its page
 // stopped listing the model after release 0.4.4 read it on 2026-12-01, and
-// releases 0.4.5, 0.4.6 and 0.4.8 keep each of its rows with the start, end and
-// price 0.4.4 gave it. A standard request prices the same in all four: 0.75 input,
+// releases 0.4.5, 0.4.6, 0.4.8 and 0.4.9 keep each of its rows with the start, end
+// and price 0.4.4 gave it. A standard request prices the same in all five: 0.75 input,
 // 3.75 output and 0.075 cache read on 2026-12-02, at the rows dated from
 // 2026-12-01, and 1.50, 7.50 and 0.15 on 2027-02-01, at the rows dated from
-// 2027-01-01. Google's reasoning row in all four releases still names Gemini
+// 2027-01-01. Google's reasoning row in all five releases still names Gemini
 // 2.5 Pro and Gemini 2.5 Flash, and bills their thinking tokens as output.
 func TestAModelThatLeftAPageKeepsItsRow(t *testing.T) {
 	prices := map[focus.TokenClass]string{focus.InputUncached: "5.00", focus.Output: "25.00", focus.CacheRead: "0.50"}
@@ -1276,8 +1277,8 @@ func TestAModelThatLeftAPageKeepsItsRow(t *testing.T) {
 			t.Errorf("%s starts %s and ends %v, not as release 0.4.2 read it on 2026-11-14 with no end", r.SkuPriceID, r.EffectiveStart, r.EffectiveEnd)
 		}
 	}
-	read, carried := embedded(t, "0.4.4"), []*Catalog{embedded(t, "0.4.5"), embedded(t, "0.4.6"), c}
-	if c.Version() != "0.4.8" {
+	read, carried := embedded(t, "0.4.4"), []*Catalog{embedded(t, "0.4.5"), embedded(t, "0.4.6"), embedded(t, "0.4.8"), c}
+	if c.Version() != "0.4.9" {
 		t.Fatalf("Gemini 2.5 Pro left Google's page after catalog 0.4.4, and the binary carries %s: state what the new catalog keeps", c.Version())
 	}
 	for class, price := range map[focus.TokenClass][2]string{focus.InputUncached: {"0.75", "1.50"}, focus.Output: {"3.75", "7.50"}, focus.CacheRead: {"0.075", "0.15"}} {
@@ -1320,7 +1321,7 @@ func TestAModelThatLeftAPageKeepsItsRow(t *testing.T) {
 			t.Errorf("release %s keeps gemini-2.5-pro's rows as %v; release 0.4.4 read them as %v", release.Version(), now, then)
 		}
 	}
-	for _, release := range []string{"0.4.4", "0.4.5", "0.4.6", c.Version()} {
+	for _, release := range []string{"0.4.4", "0.4.5", "0.4.6", "0.4.8", c.Version()} {
 		models, billedAs := reasoningRow(t, release, ProviderGoogle)
 		if !slices.Contains(models, "gemini-2.5-pro") || !slices.Contains(models, "gemini-2.5-flash") || billedAs != "output" {
 			t.Errorf("release %s's Google reasoning row names %v and bills thinking tokens as %q; want gemini-2.5-pro and gemini-2.5-flash among them, billed as output", release, models, billedAs)
@@ -1646,12 +1647,12 @@ func TestAPriceThePageChangedHoldsItsOldPriceBeforeTheDay(t *testing.T) {
 
 // TestAPriceDatedByAnEarlierSheetKeepsItsRow holds two prices release 0.4.4
 // read on 2026-12-01 under ids dated from that day, which releases 0.4.5, read
-// on 2026-12-02, 0.4.6, read on 2026-12-06, and 0.4.8, read on 2026-12-21,
+// on 2026-12-02, 0.4.6, read on 2026-12-06, and 0.4.9, read on 2026-12-23,
 // keep with the same id and start. In USD per million tokens of input, output and cache read, GPT-5.6
 // Sol on OpenAI is 5.00, 30.00 and 0.50 up to 272,000 input tokens and 10.00,
 // 45.00 and 1.00 above, and Gemini 4 Carbon on Cursor is 2, 10 and 0.1. On
 // 2026-12-01, 2026-12-02 and 2026-12-15 each request prices at that row in
-// releases 0.4.4 and 0.4.5, and in releases 0.4.6 and 0.4.8, 0.4.8 also with
+// releases 0.4.4 and 0.4.5, and in releases 0.4.6 and 0.4.9, 0.4.9 also with
 // each sheet's rows reversed. Release 0.4.6 ends Carbon's row on 2026-12-03,
 // when Cursor's page changed the price, so from that day both price Carbon at
 // the row that follows, which TestAChangedPriceHoldsFromTheFirstReadingBeforeItsSheetsDate
@@ -1662,7 +1663,7 @@ func TestAPriceDatedByAnEarlierSheetKeepsItsRow(t *testing.T) {
 		provider, model, context string
 		inputTokens              int64
 		prices
-		// ends is the day releases 0.4.6 and 0.4.8 end the row, empty for none.
+		// ends is the day releases 0.4.6 and 0.4.9 end the row, empty for none.
 		ends string
 	}{
 		{ProviderOpenAI, "gpt-5.6-sol", "to-272000", 272000, prices{"5.00", "30.00", "0.50"}, ""},
@@ -1670,8 +1671,8 @@ func TestAPriceDatedByAnEarlierSheetKeepsItsRow(t *testing.T) {
 		{"cursor", "gemini-4-carbon", "all", 0, prices{"2", "10", "0.1"}, "2026-12-03"},
 	}
 	c := pinned(t)
-	if c.Version() != "0.4.8" {
-		t.Fatalf("this test holds what catalog 0.4.8 keeps of 0.4.4's dated rows, and the binary carries %s: state the new catalog's", c.Version())
+	if c.Version() != "0.4.9" {
+		t.Fatalf("this test holds what catalog 0.4.9 keeps of 0.4.4's dated rows, and the binary carries %s: state the new catalog's", c.Version())
 	}
 	releases := []struct {
 		name string
@@ -1681,8 +1682,8 @@ func TestAPriceDatedByAnEarlierSheetKeepsItsRow(t *testing.T) {
 		{"release 0.4.4", embedded(t, "0.4.4"), false},
 		{"release 0.4.5", embedded(t, "0.4.5"), false},
 		{"release 0.4.6", embedded(t, "0.4.6"), true},
-		{"release 0.4.8", c, true},
-		{"release 0.4.8 reversed", reversedRelease(t, c.Version()), true},
+		{"release 0.4.9", c, true},
+		{"release 0.4.9 reversed", reversedRelease(t, c.Version()), true},
 	}
 	for _, tc := range cases {
 		for class, price := range map[focus.TokenClass]string{focus.InputUncached: tc.input, focus.Output: tc.output, focus.CacheRead: tc.cacheRead} {
@@ -1694,7 +1695,7 @@ func TestAPriceDatedByAnEarlierSheetKeepsItsRow(t *testing.T) {
 			}
 			s := c.sheets[tc.provider]
 			if i := rowIndex(s, id); i >= 0 && !((tc.ends == "" && s.Rows[i].EffectiveEnd == nil) || (s.Rows[i].EffectiveEnd != nil && *s.Rows[i].EffectiveEnd == tc.ends)) {
-				t.Errorf("release 0.4.8 ends %s on %v, want %q", id, s.Rows[i].EffectiveEnd, tc.ends)
+				t.Errorf("release 0.4.9 ends %s on %v, want %q", id, s.Rows[i].EffectiveEnd, tc.ends)
 			}
 			for _, on := range []string{"2026-12-01", "2026-12-02", "2026-12-15"} {
 				q := query(tc.provider, tc.model, class)
@@ -2038,6 +2039,47 @@ func TestTheModelsOfCatalog048PriceAtTheirOwnRows(t *testing.T) {
 			}
 			if !old.Fallback || old.StandIn != tc.standIn || (tc.standIn == "") != (old.SkuPriceID == tc.provider+":fallback:"+string(class)) {
 				t.Errorf("release 0.4.6 %s %s %s: %s, fallback %t, priced as %q; want a fallback price of %q", tc.provider, tc.model, class, old.SkuPriceID, old.Fallback, old.StandIn, tc.standIn)
+			}
+		}
+	}
+}
+
+// TestTheRowsOfCatalog049PriceAtTheirOwnRows holds what release 0.4.9 adds, in
+// USD per million tokens of input, output and cache read. Release 0.4.8 named
+// none of the three models on these sheets. It priced each Claude model on
+// GitHub Copilot as the version before it, at the same figures and marked as a
+// fallback. Cursor's page prints Muse Ember 1.1 as free, so its price is zero
+// and not a fallback, where release 0.4.8 took the sheet's highest price.
+func TestTheRowsOfCatalog049PriceAtTheirOwnRows(t *testing.T) {
+	cases := []struct {
+		provider, model, input, output, cacheRead, standIn string
+	}{
+		{"github-copilot", "claude-opus-5.6", "4.00", "20.00", "0.20", "claude-opus-5.5"},
+		{"github-copilot", "claude-sonnet-5.6", "2.00", "10.00", "0.10", "claude-sonnet-5.5"},
+		{"cursor", "muse-ember-1.1", "0", "0", "0", ""},
+	}
+	c, before := pinned(t), embedded(t, "0.4.8")
+	for _, tc := range cases {
+		for class, price := range map[focus.TokenClass]string{focus.InputUncached: tc.input, focus.Output: tc.output, focus.CacheRead: tc.cacheRead} {
+			q := query(tc.provider, tc.model, class)
+			q.At = day(t, "2026-12-23").Add(12 * time.Hour)
+			got, err := c.Lookup(q)
+			if err != nil {
+				t.Fatal(err)
+			}
+			id := tc.provider + ":" + tc.model + ":global:standard:all:" + string(class)
+			if got.Fallback || got.SkuPriceID != id || got.ListUnitPrice.Cmp(decimal.MustParse(price)) != 0 {
+				t.Errorf("%s %s %s: %s at %s, fallback %t; want %s at %s", tc.provider, tc.model, class, got.SkuPriceID, got.ListUnitPrice, got.Fallback, id, price)
+			}
+			old, err := before.Lookup(q)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !old.Fallback || old.StandIn != tc.standIn {
+				t.Errorf("release 0.4.8 %s %s %s: %s, fallback %t, priced as %q; want a fallback price of %q", tc.provider, tc.model, class, old.SkuPriceID, old.Fallback, old.StandIn, tc.standIn)
+			}
+			if tc.standIn != "" && old.ListUnitPrice.Cmp(got.ListUnitPrice) != 0 {
+				t.Errorf("%s %s %s: %s in release 0.4.8 and %s in release 0.4.9, want the same", tc.provider, tc.model, class, old.ListUnitPrice, got.ListUnitPrice)
 			}
 		}
 	}

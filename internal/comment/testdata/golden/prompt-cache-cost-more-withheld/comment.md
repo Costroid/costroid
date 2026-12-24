@@ -11,9 +11,9 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 | --- | --- |
 | Measured | no cap held the run |
 
-Prompt cache, `claude-opus-5-5`: hit rate 8.7% (Measured, catalog `0.4.8`).
+Prompt cache, `claude-opus-5-5`: hit rate 8.7% (Measured, catalog `0.4.9`).
 
-Prompt cache, `gpt-5.5-pro`: none. Catalog `0.4.8` prices no prompt cache for this model.
+Prompt cache, `gpt-5.5-pro`: none. Catalog `0.4.9` prices no prompt cache for this model.
 
 Amounts are off on this public repository (`comment.show_cost: false`). The rows and the check run's machine block carry them.
 
@@ -22,7 +22,7 @@ Amounts are off on this public repository (`comment.show_cost: false`). The rows
 
 No policy ran on this change.
 
-Agents: `claude-code`. Models: `claude-opus-5-5`, `gpt-5.5-pro`. 4 rows, catalog `0.4.8`, prices read 2026-12-21.
+Agents: `claude-code`. Models: `claude-opus-5-5`, `gpt-5.5-pro`. 4 rows, catalog `0.4.9`, prices read 2026-12-23.
 
 Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic API key, and this run is not that, so no day on [the accuracy page](https://docs.costroid.com/accuracy) speaks for these figures. Nothing has compared this run with a provider's report.
 
@@ -45,9 +45,9 @@ Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Expl
 
 | Catalog | Token class |
 | --- | --- |
-| `0.4.8` | `input_uncached` |
-| `0.4.8` | `cache_read` |
-| `0.4.8` | `cache_write_1h` |
+| `0.4.9` | `input_uncached` |
+| `0.4.9` | `cache_read` |
+| `0.4.9` | `cache_write_1h` |
 
 Token counts are withheld with the amounts. The rows carry them, and the check run's machine block carries the amounts.
 
@@ -97,7 +97,7 @@ Costroid is the cost check for pull requests. [How the check decides](https://do
     ],
     "models_omitted": 0,
     "catalog_versions": [
-      "0.4.8"
+      "0.4.9"
     ],
     "fallback_models": [],
     "fallback_models_omitted": 0,
@@ -115,7 +115,7 @@ Costroid is the cost check for pull requests. [How the check decides](https://do
       "cost_basis": "measured",
       "state": "figured",
       "catalog_versions": [
-        "0.4.8"
+        "0.4.9"
       ],
       "hit_rate": "0.0870",
       "assumed_ttl": [],
@@ -129,7 +129,7 @@ Costroid is the cost check for pull requests. [How the check decides](https://do
       "cost_basis": "measured",
       "state": "no_cache_prices",
       "catalog_versions": [
-        "0.4.8"
+        "0.4.9"
       ],
       "assumed_ttl": [],
       "fallback_rows": 0,

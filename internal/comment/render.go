@@ -1153,7 +1153,7 @@ func (f FallbackRows) priced() string {
 }
 
 // stoodIn names each model with the version whose price stood in for it, as in
-// "`gpt-9.1` is not in catalog `0.4.8`, so it is priced as `gpt-9`,".
+// "`gpt-9.1` is not in catalog `0.4.9`, so it is priced as `gpt-9`,".
 func (f FallbackRows) stoodIn(catalog string) string {
 	if !f.several() {
 		return fmt.Sprintf("%s is not in %s, so it is priced as %s,", f.Models[0].Name.Code(), catalog, f.Models[0].StandIn.Code())
