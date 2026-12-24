@@ -4578,6 +4578,128 @@ kubernetes-new	`kubernetes`
 kubernetes-new	`logs`
 kubernetes-new	`production`
 kubernetes-new	`shop`
+kubernetes-on-a-node	0.25
+kubernetes-on-a-node	0.5
+kubernetes-on-a-node	1
+kubernetes-on-a-node	10
+kubernetes-on-a-node	127.88
+kubernetes-on-a-node	13.125
+kubernetes-on-a-node	13.75
+kubernetes-on-a-node	148.80
+kubernetes-on-a-node	16
+kubernetes-on-a-node	167.40
+kubernetes-on-a-node	2
+kubernetes-on-a-node	2.5
+kubernetes-on-a-node	200
+kubernetes-on-a-node	2026
+kubernetes-on-a-node	241.80
+kubernetes-on-a-node	3
+kubernetes-on-a-node	4
+kubernetes-on-a-node	4.375
+kubernetes-on-a-node	4.5
+kubernetes-on-a-node	5
+kubernetes-on-a-node	512
+kubernetes-on-a-node	6
+kubernetes-on-a-node	6.5
+kubernetes-on-a-node	9.75
+kubernetes-on-a-node	90.68
+kubernetes-on-a-node	Kubernetes: the change asks the cluster for 4.5 vCPU and 9.75 GiB more, room worth USD 90.68 to USD 167.40 a month. When it is scaled out, it asks for 6.5 vCPU and 13.75 GiB more, room worth USD 127.88 to USD 241.80 a month.
+kubernetes-on-a-node	USD 127.88
+kubernetes-on-a-node	USD 148.80
+kubernetes-on-a-node	USD 167.40
+kubernetes-on-a-node	USD 241.80
+kubernetes-on-a-node	USD 90.68
+kubernetes-on-a-node	](https://app.costroid.com/?installation=github%3A58120394)
+kubernetes-on-a-node	](https://docs.costroid.com/export)
+kubernetes-on-a-node	](https://docs.costroid.com/policy)
+kubernetes-on-a-node	](https://github.com/example/widgets/actions/runs/19203384756)
+kubernetes-on-a-node	`9f2c6e1`
+kubernetes-on-a-node	`costroid.yml`
+kubernetes-on-a-node	`db`
+kubernetes-on-a-node	`kubernetes`
+kubernetes-on-a-node	`m7g.xlarge`
+kubernetes-on-a-node	`shop`
+kubernetes-on-nodes	0.25
+kubernetes-on-nodes	0.5
+kubernetes-on-nodes	1
+kubernetes-on-nodes	10
+kubernetes-on-nodes	12
+kubernetes-on-nodes	1204.28
+kubernetes-on-nodes	127.88
+kubernetes-on-nodes	13.125
+kubernetes-on-nodes	13.75
+kubernetes-on-nodes	148.80
+kubernetes-on-nodes	16
+kubernetes-on-nodes	167.40
+kubernetes-on-nodes	1698.34
+kubernetes-on-nodes	2
+kubernetes-on-nodes	2.5
+kubernetes-on-nodes	200
+kubernetes-on-nodes	2026
+kubernetes-on-nodes	241.80
+kubernetes-on-nodes	3
+kubernetes-on-nodes	4
+kubernetes-on-nodes	4.375
+kubernetes-on-nodes	4.5
+kubernetes-on-nodes	4446.56
+kubernetes-on-nodes	5
+kubernetes-on-nodes	512
+kubernetes-on-nodes	6
+kubernetes-on-nodes	6.5
+kubernetes-on-nodes	63240.00
+kubernetes-on-nodes	64
+kubernetes-on-nodes	6422.81
+kubernetes-on-nodes	8
+kubernetes-on-nodes	9.75
+kubernetes-on-nodes	90.68
+kubernetes-on-nodes	Kubernetes: the change moves what the pods of 3 deployments ask for.
+kubernetes-on-nodes	TRY 1204.28
+kubernetes-on-nodes	TRY 1698.34
+kubernetes-on-nodes	TRY 4446.56
+kubernetes-on-nodes	TRY 63240.00
+kubernetes-on-nodes	TRY 6422.81
+kubernetes-on-nodes	USD 127.88
+kubernetes-on-nodes	USD 148.80
+kubernetes-on-nodes	USD 167.40
+kubernetes-on-nodes	USD 241.80
+kubernetes-on-nodes	USD 90.68
+kubernetes-on-nodes	](https://app.costroid.com/?installation=github%3A58120394)
+kubernetes-on-nodes	](https://docs.costroid.com/export)
+kubernetes-on-nodes	](https://docs.costroid.com/policy)
+kubernetes-on-nodes	](https://github.com/example/widgets/actions/runs/19203384756)
+kubernetes-on-nodes	`9f2c6e1`
+kubernetes-on-nodes	`Standard_X4`
+kubernetes-on-nodes	`ankara`
+kubernetes-on-nodes	`batch`
+kubernetes-on-nodes	`costroid.yml`
+kubernetes-on-nodes	`db`
+kubernetes-on-nodes	`frankfurt`
+kubernetes-on-nodes	`kubernetes`
+kubernetes-on-nodes	`m7g.xlarge`
+kubernetes-on-nodes	`queue`
+kubernetes-on-nodes	`shop`
+kubernetes-room-apart	1
+kubernetes-room-apart	12
+kubernetes-room-apart	148.80
+kubernetes-room-apart	16
+kubernetes-room-apart	2
+kubernetes-room-apart	2026
+kubernetes-room-apart	37.20
+kubernetes-room-apart	4
+kubernetes-room-apart	6
+kubernetes-room-apart	74.40
+kubernetes-room-apart	8
+kubernetes-room-apart	Kubernetes, batch: the change asks the cluster for 2 vCPU more and 4 GiB less, room worth USD 74.40 more a month where nodes run out of CPU first and USD 37.20 less where they run out of memory first.
+kubernetes-room-apart	USD 148.80
+kubernetes-room-apart	USD 37.20
+kubernetes-room-apart	USD 74.40
+kubernetes-room-apart	](https://app.costroid.com/?installation=github%3A58120394)
+kubernetes-room-apart	](https://docs.costroid.com/export)
+kubernetes-room-apart	](https://docs.costroid.com/policy)
+kubernetes-room-apart	](https://github.com/example/widgets/actions/runs/19203384756)
+kubernetes-room-apart	`9f2c6e1`
+kubernetes-room-apart	`m7g.xlarge`
+kubernetes-room-apart	`queue`
 kubernetes-several	0.25
 kubernetes-several	0.5
 kubernetes-several	1

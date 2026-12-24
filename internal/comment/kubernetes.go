@@ -68,14 +68,16 @@ func (i Input) clusterTitle() string {
 	if len(moved) == 0 {
 		return "Kubernetes: " + all[0].Claim()
 	}
-	named := "Kubernetes: " + moved[0].Claim()
+	named := "Kubernetes: "
 	if plainName.MatchString(moved[0].Name) {
-		named = "Kubernetes, " + moved[0].Name + ": " + moved[0].Claim()
+		named = "Kubernetes, " + moved[0].Name + ": "
 	}
-	if utf8.RuneCountInString(named) > StatusLimit {
-		return "Kubernetes: the change moves what the pods ask for."
+	for _, claim := range []string{moved[0].Claim(), moved[0].Unpriced().Claim()} {
+		if utf8.RuneCountInString(named+claim) <= StatusLimit {
+			return named + claim
+		}
 	}
-	return named
+	return "Kubernetes: the change moves what the pods ask for."
 }
 
 // clusterLines are what a reviewer reads of each deployment without opening the
@@ -117,11 +119,8 @@ func ofCluster(name string) string {
 // when that moves the bill.
 func (i Input) clusterViews() ([]clusterView, string) {
 	var views []clusterView
-	nodes, all := "", i.clusters()
+	all := i.clusters()
 	for _, d := range all {
-		if d.MovesNodes() {
-			nodes = focusfile.NodesLine(span)
-		}
 		view := clusterView{Lines: d.Lines(span)}
 		for _, w := range d.Workloads {
 			view.Rows = append(view.Rows, clusterRow{Name: w.Kind + " " + span(w.Path()), Cells: w.Cells()})
@@ -134,7 +133,7 @@ func (i Input) clusterViews() ([]clusterView, string) {
 		}
 		views = append(views, view)
 	}
-	return views, nodes
+	return views, focusfile.NodesLine(all, span)
 }
 
 // cutCluster takes the last workload off the longest table of a deployment, and

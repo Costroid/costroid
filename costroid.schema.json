@@ -236,7 +236,6 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["region"],
         "properties": {
           "name": {
             "description": "The deployment, as the file of its manifests is named: production for production.yaml. Left out, the entry stands for each deployment that no other entry names.",
@@ -245,13 +244,45 @@
             "maxLength": 200
           },
           "region": {
-            "description": "The cluster's region as its cloud writes it, which tells the cloud too, such as eu-central-1, europe-west3 or westeurope.",
+            "description": "The cluster's region as its cloud writes it, which tells the cloud too, such as eu-central-1, europe-west3 or westeurope. An entry can leave it out only where node states vcpu, memory_gib and price_per_hour, as for a data centre of your own.",
             "type": "string",
             "pattern": "^[a-z0-9-]{2,40}$"
           },
           "billed_by": {
             "description": "requests, where the cloud bills each pod by the CPU and memory it asks for, as on EKS Fargate and GKE Autopilot. Left out, the cluster has nodes, and pods are not priced.",
             "enum": ["requests"]
+          },
+          "node": {
+            "description": "The machine that the cluster runs on. costroid infra manifests says what the room that a change asks for is worth on it. A machine type such as m7g.xlarge, e2-standard-4 or Standard_D4s_v5 is priced on demand at its provider's list price. A mapping states what the price list does not know, or what you pay.",
+            "type": ["string", "object"],
+            "minLength": 1,
+            "maxLength": 63,
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "description": "The machine type. Left out, the node needs vcpu, memory_gib and price_per_hour.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 63
+              },
+              "vcpu": {
+                "description": "The vCPUs of one node, or those that it leaves to pods. It stands with memory_gib.",
+                "type": ["number", "string"]
+              },
+              "memory_gib": {
+                "description": "The memory of one node in GiB, or the part that it leaves to pods. It stands with vcpu.",
+                "type": ["number", "string"]
+              },
+              "price_per_hour": {
+                "description": "What one node costs you in an hour, in place of the list price. It stands with currency.",
+                "type": ["number", "string"]
+              },
+              "currency": {
+                "description": "The ISO 4217 code of price_per_hour, such as USD or TRY.",
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              }
+            }
           },
           "storage_classes": {
             "description": "The disk type of each storage class that the manifests name and do not hold, such as gp3, pd-ssd or Premium_LRS. The one of default is for claims that name no class.",

@@ -96,6 +96,13 @@ func (c Cluster) Check() error {
 	return err
 }
 
+// Cloud is the name of the cluster's cloud, and empty where its region is of
+// none.
+func (c Cluster) Cloud() string {
+	of, _ := c.cloud()
+	return of.name
+}
+
 func (c Cluster) cloud() (cloud, error) {
 	switch {
 	case awsRegion.MatchString(c.Region):

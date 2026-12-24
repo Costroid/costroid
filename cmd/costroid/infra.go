@@ -67,7 +67,7 @@ var infraUsage = cli.Page{
 		"costroid infra changed --plans FILE --files FILE [--out rows.jsonl]",
 		"                       [--variables DIR]",
 		"costroid infra manifests --before PATH --after PATH [--project NAME]",
-		"                         [--billed DIR] [--out rows.jsonl]",
+		"                         [--billed DIR] [--prices DIR] [--out rows.jsonl]",
 	},
 	Examples: []string{
 		"costroid infra estimate --plan plan.json",
@@ -189,9 +189,13 @@ cluster: how much more or less CPU, memory and devices its pods request, with
 each autoscaler at its least and at its most. A pod counts as the scheduler
 counts it, with its init containers and sidecars.
 
-It states no price. Where a cluster has nodes of its own, the bill moves when a
-node is added or removed. A resource whose pods an operator makes is named and
-not counted.
+Where a cluster has nodes of its own, the bill moves when a node is added or
+removed, so what the pods ask for is room and no charge. Name a node of the
+cluster under kubernetes in costroid.yml, and manifests says what that room is
+worth: the node's price by the share of its CPU, and by the share of its
+memory. It reads the price as estimate does, from --prices or from the
+provider's price list. A resource whose pods an operator makes is named and not
+counted.
 
 With --billed, it writes the volumes and the load balancers of each deployment
 as a plan, DIR/production/plan.json, and estimate --plan DIR prices them. The
@@ -202,7 +206,7 @@ pods too.
 With --out, it leaves the answer in the note beside the rows file, which the
 comment reads, and adds no row. Rendered manifests can hold Secrets. They are
 read on your machine, and only sizes, counts and names are kept. manifests
-needs no cluster and makes no network call.`),
+needs no cluster, and reaches no host but the price list of a node.`),
 		}},
 		{Heading: "The usage file", Body: []cli.Block{
 			cli.Text(`The usage file states what a plan cannot: the data a gateway processes, an
@@ -254,7 +258,7 @@ func infraCommand(ctx context.Context, args []string, std stdio) int {
 	case "usage":
 		err = infraUsageFile(ctx, args[1:], time.Now, stdout, stderr)
 	case "manifests":
-		err = infraManifests(args[1:], stdout, stderr)
+		err = infraManifests(ctx, args[1:], time.Now, stdout, stderr)
 	case "changed":
 		err = infraChanged(args[1:], std.stdin, stdout, stderr)
 	case "savings":

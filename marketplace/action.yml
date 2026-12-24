@@ -250,9 +250,10 @@ inputs:
       step printed them with helm template or kustomize build: a file, or a directory with one
       file for each deployment, such as production.yaml, whose name the comment gives it. The
       comment says how much more or less CPU and memory the pods ask for. Where kubernetes in
-      costroid.yml states the cluster's region, it prices volumes, load balancers and the pods of EKS
-      Fargate and GKE Autopilot. The manifests stay on the runner, and only sizes, counts and names are kept. It stands alone or
-      beside infrastructure-plan. Empty reads none. docs/infrastructure.md describes it.
+      costroid.yml states the cluster's region, it prices volumes, load balancers and the pods of
+      EKS Fargate and GKE Autopilot, and where that names a node, it says what the room is worth.
+      The manifests stay on the runner, and only sizes, counts and names are kept. It stands alone
+      or beside infrastructure-plan. Empty reads none. docs/infrastructure.md describes it.
     default: ""
 
 outputs:

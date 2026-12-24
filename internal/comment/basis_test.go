@@ -95,6 +95,12 @@ func basisForms() []basisForm {
 		form("unit price", `^Data to [A-Za-z0-9]+ through (?:each of [0-9]+ )?`+"`x`"+` costs AMOUNT a GB at list price$`),
 		// The unit price of a part whose quantity nobody stated: it is no cost.
 		form("unit price", `^- .+: `+"`x`"+`, at AMOUNT per `+"`x`"+`\.?$`),
+		// What the CPU and memory a change asks a cluster for are worth on one of
+		// its nodes: room is no cost, and the node's price is its basis.
+		form("room", `\broom worth (?:at most |under )?AMOUNT(?: to AMOUNT)? a month`),
+		form("room", `\broom worth AMOUNT (?:more|less) a month where nodes run out of CPU first and AMOUNT (?:more|less) where they run out of memory first\b`),
+		form("room", `^The room is worth AMOUNT where nodes run out of CPU first, and AMOUNT where they run out of memory first$`),
+		form("room", `^The room is priced on .+, (?:on demand at list price|at the price `+"`x`"+` states): .+ for AMOUNT in [A-Z][a-z]+ [0-9]{4}$`),
 		// A figure a source states about itself, which Costroid did not compute.
 		form("stated", `\bstated AMOUNT `),
 	}

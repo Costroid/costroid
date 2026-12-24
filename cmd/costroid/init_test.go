@@ -267,7 +267,7 @@ func TestInitRefusesARecipeThatBreaksARule(t *testing.T) {
 // schema: every key a rule or the comment reads, at its depth, commented out,
 // and no key whose rule reads a figure no check receives.
 func TestInitConfigNamesEverySchemaKey(t *testing.T) {
-	settings, err := commentedConfig(releaseBuildPin)
+	settings, err := commentedConfig(releaseBuildPin, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -318,7 +318,7 @@ func TestInitConfigNamesEverySchemaKey(t *testing.T) {
 	if !strings.HasSuffix(schema["$id"].(string), "/costroid.schema.json") {
 		t.Errorf("the schema's $id is %s, and costroid.yml names the file at the release", schema["$id"])
 	}
-	named, err := commentedConfig(pin{commit: testCommit})
+	named, err := commentedConfig(pin{commit: testCommit}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2013,7 +2013,7 @@ func TestSchemaAndDocsNameOneReadPoint(t *testing.T) {
 		t.Error("docs/configuration.md names the base commit")
 	}
 
-	settings, err := commentedConfig(releaseBuildPin)
+	settings, err := commentedConfig(releaseBuildPin, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -3474,7 +3474,7 @@ func TestInitWritesTheSDKRecipes(t *testing.T) {
 // else, the preview holds the run to the USD 5.00 budget the demo's comment
 // shows.
 func TestInitShowsTheRunBudgetTheDemoShows(t *testing.T) {
-	settings, err := commentedConfig(releaseBuildPin)
+	settings, err := commentedConfig(releaseBuildPin, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

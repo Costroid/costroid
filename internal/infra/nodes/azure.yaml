@@ -1,0 +1,55 @@
+# The vCPUs and the memory of the Azure VM sizes that clusters commonly run on.
+# Azure's price list states neither. A size's name holds its vCPUs, and its
+# family the memory for each. up_to is the most vCPUs a family is read to, and
+# sizes are the ones that do not keep to it, in GiB.
+sources:
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/sizes/general-purpose/d-family
+    retrieved: 2026-12-24
+    for: the D family holds 4 GiB for each vCPU, and its sizes with an l in their name 2 GiB
+    quote: 'These virtual machines offer 4 GiB of memory per vCPU'
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/sizes/general-purpose/dpsv5-series
+    retrieved: 2026-12-24
+    for: the largest Dpsv5 size holds less memory for each vCPU than the others
+    quote: 'Standard_D48ps_v5 | 48 | 192 ... Standard_D64ps_v5 | 64 | 208'
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/sizes/memory-optimized/e-family
+    retrieved: 2026-12-24
+    for: the E family holds 8 GiB for each vCPU, and the largest Epsv5 size less
+    quote: 'These virtual machines offer 8 GiB of memory per vCPU and a wide range of vCPU sizes.'
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/sizes/memory-optimized/esv5-series
+    retrieved: 2026-12-24
+    for: above 64 vCPUs some E series hold less memory for each
+    quote: 'Standard_E64s_v5 | 64 | 512 ... Standard_E96s_v5 | 96 | 672'
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/sizes/compute-optimized/f-family
+    retrieved: 2026-12-24
+    for: the vCPUs and the memory of each F series, from its smallest size to its largest
+    quote: 'Fsv2-series ... 2 - 72 vCPUs ... 4 - 144 GiB'
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/sizes/compute-optimized/falsv6-series
+    retrieved: 2026-12-24
+    for: an F size with an l in its name holds 2 GiB for each vCPU
+    quote: 'Standard_F2als_v6 | 2 | 4 ... Standard_F64als_v6 | 64 | 128'
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/sizes/general-purpose/bsv2-series
+    retrieved: 2026-12-24
+    for: the second B series holds 4 GiB for each vCPU, 2 GiB in its sizes with an l, and 1 GiB in all in the one with a t
+    quote: 'Standard_B2ts_v2 | 2 | 1 ... Standard_B2ls_v2 | 2 | 4 ... Standard_B2s_v2 | 2 | 8 ... Standard_B32s_v2 | 32 | 128'
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/sizes/general-purpose/b-family
+    retrieved: 2026-12-24
+    for: the AMD and Arm sizes of the second B series span the same memory
+    quote: 'Basv2-series ... 2 - 32 vCPUs ... 1 - 128 GiB'
+families:
+  - {name: '^Standard_D([0-9]+)[ap]?d?s?_v[3-7]$', gib_per_vcpu: 4, up_to: 96}
+  - {name: '^Standard_D([0-9]+)[ap]?ld?s_v[5-7]$', gib_per_vcpu: 2, up_to: 96}
+  - {name: '^Standard_E([0-9]+)[ap]?d?s?_v[5-7]$', gib_per_vcpu: 8, up_to: 64}
+  - {name: '^Standard_F([0-9]+)s_v2$', gib_per_vcpu: 2, up_to: 72}
+  - {name: '^Standard_F([0-9]+)ad?s_v[67]$', gib_per_vcpu: 4, up_to: 64}
+  - {name: '^Standard_F([0-9]+)ald?s_v[67]$', gib_per_vcpu: 2, up_to: 64}
+  - {name: '^Standard_F([0-9]+)amd?s_v[67]$', gib_per_vcpu: 8, up_to: 64}
+  - {name: '^Standard_B([0-9]+)[ap]?s_v2$', gib_per_vcpu: 4, up_to: 32}
+  - {name: '^Standard_B([0-9]+)[ap]?ls_v2$', gib_per_vcpu: 2, up_to: 32}
+sizes:
+  Standard_D64ps_v5: {vcpu: 64, gib: 208}
+  Standard_D64pds_v5: {vcpu: 64, gib: 208}
+  Standard_E32ps_v5: {vcpu: 32, gib: 208}
+  Standard_E32pds_v5: {vcpu: 32, gib: 208}
+  Standard_B2ts_v2: {vcpu: 2, gib: 1}
+  Standard_B2ats_v2: {vcpu: 2, gib: 1}
+  Standard_B2pts_v2: {vcpu: 2, gib: 1}

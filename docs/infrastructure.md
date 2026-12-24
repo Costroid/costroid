@@ -11,7 +11,7 @@
 - [Price infrastructure on Azure DevOps](azure-devops.md) does it on each pull request in Azure Repos.
 - [Price infrastructure from any build system](other-build-systems.md) does it from Jenkins, Atlantis or another one, for a repository on any of the three hosts.
 - [Price a plan in the action](#price-a-plan-in-the-action) puts it beside the cost of the agent your workflow runs.
-- [Say what a Kubernetes change asks for](#say-what-a-kubernetes-change-asks-for) puts the CPU and the memory that a change to a Helm chart, an overlay or a manifest asks for in the comment. It prices [the volumes, the load balancers and the pods that are billed apart from nodes](#price-what-is-billed-apart-from-the-nodes).
+- [Say what a Kubernetes change asks for](#say-what-a-kubernetes-change-asks-for) puts the CPU and the memory that a change to a Helm chart, an overlay or a manifest asks for in the comment. It prices [the volumes, the load balancers and the pods that are billed apart from nodes](#price-what-is-billed-apart-from-the-nodes), and says [what the room on the nodes is worth](#say-what-the-room-is-worth).
 - [Cheaper settings](#cheaper-settings) names a setting that costs less on the resources a pull request changes.
 - [Find the savings in what already runs](savings.md) names the cheaper settings of every resource you have, from its Terraform state.
 - [What it prices](#what-it-prices) lists each resource type and what is left out of it.
@@ -325,7 +325,7 @@ Microsoft.Web/serverfarms.plan  instance hours          1488 Hours  USD 0.163   
 Microsoft.Web/serverfarms.plan  internet data transfer                                       left out
 Microsoft.Web/serverfarms.plan  other data transfer                                          left out
 
-USD 360.84 a month for 2026-12 (744 hours), USD 121.272 before the change, from price bundle 0024d74a409d0493.
+USD 360.84 a month for 2026-12 (744 hours), USD 121.272 before the change, from price bundle 9a0256a0ecd7e598.
 ```
 
 The unit prices of this example are made up. Yours are Azure's list prices of the day. The change adds USD 239.568 a month here: the cache and the second instance. The site `shop-web` runs on the plan and has no charge of its own.
@@ -397,7 +397,7 @@ shop/Web      root volume          50 GB-Months  USD 0.08    USD 4.00   defaulte
 shop/Web      internet egress                                           left out
 shop/Web      other data transfer                                       left out
 
-USD 83.364 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 0024d74a409d0493.
+USD 83.364 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 9a0256a0ecd7e598.
 ```
 
 The unit prices of this example are made up. Yours are AWS's list prices of the day, in the stack's own Region.
@@ -491,7 +491,7 @@ aws:ec2:Instance::web               other data transfer                         
 aws:secretsmanager:Secret::api-key  secret               1 Secrets     USD 0.50    USD 0.50   complete
 aws:secretsmanager:Secret::api-key  requests                                                  left out
 
-USD 83.364 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 0024d74a409d0493.
+USD 83.364 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 9a0256a0ecd7e598.
 ```
 
 The unit prices of this example are made up. Yours are the list prices of the day, in the region of the stack.
@@ -3254,7 +3254,7 @@ To sign in with a role in place of a key, run `init` with `--auth oidc` and [mak
 
 ## Say what a Kubernetes change asks for
 
-A pull request that raises `resources.requests` in a chart, adds a replica or lifts an autoscaler's limit costs money, and no Terraform plan shows it. `costroid infra manifests` compares the rendered manifests of the base branch with those of the change, and says how much more or less CPU and memory the pods ask for. It reaches no cluster and needs no key. Once you state the cluster's region, [volumes and load balancers have a price](#price-what-is-billed-apart-from-the-nodes).
+A pull request that raises `resources.requests` in a chart, adds a replica or lifts an autoscaler's limit costs money, and no Terraform plan shows it. `costroid infra manifests` compares the rendered manifests of the base branch with those of the change, and says how much more or less CPU and memory the pods ask for. It reaches no cluster and needs no key. Once you state the cluster's region, [volumes and load balancers have a price](#price-what-is-billed-apart-from-the-nodes), and once you name one of its nodes, so does [the room that the pods take](#say-what-the-room-is-worth).
 
 ```sh
 helm template shop charts/shop --values charts/shop/values-production.yaml > after.yaml
@@ -3280,11 +3280,11 @@ A table under **What the pods ask for** has the workloads that changed:
 | Deployment `shop` | 2 to 10 | 0.25 vCPU, 512 MiB | 0.5 vCPU, 1 GiB | 0.5 vCPU, 1 GiB to 2.5 vCPU, 5 GiB | 1 vCPU, 2 GiB to 5 vCPU, 10 GiB |
 ```
 
-The bill does not move with each request. Where a cluster has nodes of its own, it moves when a node is added or removed, so a change that fits in the free room adds nothing. The sentence says how much of that room the change takes or gives back.
+The bill does not move with each request. Where a cluster has nodes of its own, it moves when a node is added or removed, so a change that fits in the free room adds nothing. The sentence says how much of that room the change takes or gives back, and [a node's price](#say-what-the-room-is-worth) says what it is worth.
 
 ### Put it on each pull request
 
-[`recipes/github-kubernetes.yml`](../recipes/github-kubernetes.yml) is a whole workflow for GitHub. It holds no secret and runs no coding agent.
+[`recipes/github-kubernetes.yml`](../recipes/github-kubernetes.yml) is a whole workflow for GitHub. It runs no coding agent and needs no secret.
 
 1. Run `costroid init github --agent none`. In a repository that holds Kubernetes manifests and no Terraform, Pulumi, Bicep or CloudFormation, it writes this recipe. Or copy it to `.github/workflows/costroid.yml`.
 2. Read the lines of `DEPLOYMENTS`: a name, then the command that prints its manifests. `init` takes them from the `helm` commands of your workflows and from Argo CD's Applications. Where neither deploys a chart, it writes a line for each values file beside the chart. It adds the Kustomize overlays that no other one builds on. Correct what you deploy in another way.
@@ -3297,7 +3297,7 @@ One comment names five deployments at most, so put production first.
 - **A deployment is new.** The base branch renders nothing for it, so all of it counts as new, and the comment says so. The job's log has a warning, because a command that fails on the base branch for another reason looks the same.
 - **A pull request from a fork** renders too, since the job holds no secret. Its token cannot post, so [`recipes/github-follow-up.yml`](../recipes/github-follow-up.yml) posts the `costroid` check for it, with the same sentence and table, once the workflow ends. Copy that recipe to `.github/workflows/costroid-follow-up.yml` on the default branch. It posts no comment, and it says that the fork's own run read the manifests. It reads the rows and the note of a job with no `infrastructure-project`, as the recipe's is.
 
-The check passes, whatever the pods ask for. No key of `costroid.yml` limits the CPU and the memory, and no row of them goes to a ledger. What is priced apart from the nodes is an estimate like any other, so [the policy](#the-policy) holds it.
+The check passes, whatever the pods ask for. No key of `costroid.yml` limits the CPU and the memory or what their room is worth, and no row of them goes to a ledger. What is priced apart from the nodes is an estimate like any other, so [the policy](#the-policy) holds it.
 
 ### Price what is billed apart from the nodes
 
@@ -3317,7 +3317,7 @@ kubernetes:
 - **`billed_by: requests`** is for EKS Fargate and GKE Autopilot, which bill what each pod asks for. Leave it out for a cluster with nodes.
 - **`storage_classes`** names the disk type of a storage class whose own manifest is not among the rendered ones, as in `{fast: io2, default: gp3}`. `default` is for claims that name no class.
 
-A claim of 200 GiB then costs what the same disk costs in Terraform. Each resource is a row under the name of its deployment, such as `PersistentVolumeClaim shop/data-db-0`. Its cost is in the month's estimate, in what the change adds, in [the policy](#the-policy) and in the rows a ledger takes. The prices are the providers' own, as for [a plan in the action](#price-a-plan-in-the-action), and Google's need [a key](#make-a-google-api-key). A job that runs `harden-runner` in block mode has to let the build reach them: add `pricing.us-east-1.amazonaws.com:443` for AWS, `prices.azure.com:443` for Azure or `cloudbilling.googleapis.com:443` for Google Cloud to its `allowed-endpoints`.
+A claim of 200 GiB then costs what the same disk costs in Terraform. Each resource is a row under the name of its deployment, such as `PersistentVolumeClaim shop/data-db-0`. Its cost is in the month's estimate, in what the change adds, in [the policy](#the-policy) and in the rows a ledger takes. The prices are the providers' own, as for [a plan in the action](#price-a-plan-in-the-action), and Google's need [a key](#make-a-google-api-key). The recipe lets the job reach their price lists. A job of your own that runs `harden-runner` in block mode has to: add `pricing.us-east-1.amazonaws.com:443` for AWS, `prices.azure.com:443` for Azure or `cloudbilling.googleapis.com:443` for Google Cloud to its `allowed-endpoints`.
 
 At a terminal it takes two commands. The first writes a plan for each deployment into a new directory, with sizes, counts and names in it and nothing else of the manifests:
 
@@ -3354,6 +3354,56 @@ resources:
 ```
 
 Left out, and named in the comment where the manifests hold one: a volume of another driver, such as a shared file system, a Service whose controller is not the cloud's, the load balancer of an Ingress or a Gateway of the cloud's own class, the rules of an AKS cluster's shared load balancer, and pods on Spot, on a compute class or with a GPU. The manifests say nothing of snapshots and of the data that volumes and load balancers carry.
+
+### Say what the room is worth
+
+Name one node of the cluster in `costroid.yml`, and the sentence says what the CPU and the memory are worth on it:
+
+```yaml
+kubernetes:
+  - name: production
+    region: eu-central-1
+    node: m7g.xlarge
+```
+
+```markdown
+**Kubernetes: the change asks the cluster for 4.5 vCPU and 9.75 GiB more, room worth USD 90.68 to USD 167.40 a month. When it is scaled out, it asks for 6.5 vCPU and 13.75 GiB more, room worth USD 127.88 to USD 241.80 a month.**
+```
+
+This node has 4 vCPU and 16 GiB. The prices of this example are invented, and the node costs USD 148.80 for the 744 hours of December. A cluster adds a node when it runs out of CPU or of memory, whichever comes first:
+
+- **CPU first**: 4.5 vCPU of the node's 4 is 1.125 nodes, so USD 167.40.
+- **Memory first**: 9.75 GiB of its 16 is 0.609375 nodes, so USD 90.68.
+
+The comment states both, since the manifests do not say which one your nodes run out of. Where a change moves CPU alone, or memory alone, it says "at most". Where a change adds CPU and takes memory away, or the other way round, it states the two apart, one more and the other less:
+
+```markdown
+**Kubernetes, batch: the change asks the cluster for 2 vCPU more and 4 GiB less, room worth USD 74.40 more a month where nodes run out of CPU first and USD 37.20 less where they run out of memory first.**
+```
+
+It is the worth of room, and no charge. The bill moves when the cluster adds or removes a node, which it does for many changes together. So the month's estimate, the policy and a ledger's rows hold nothing of it.
+
+`node` takes a machine type of AWS, Google Cloud or Azure, and the action reads its price on demand from the provider's price list, as for [a plan in the action](#price-a-plan-in-the-action). Google's need [a key](#make-a-google-api-key). Where you know better than the list, state it:
+
+```yaml
+kubernetes:
+  # A node at the price you pay, after a discount.
+  - name: production
+    region: eu-central-1
+    node: { type: m7g.xlarge, price_per_hour: 0.11, currency: EUR }
+  # A machine in a data centre of your own. It needs no region.
+  - name: on-premises
+    node: { vcpu: 64, memory_gib: 512, price_per_hour: 85, currency: TRY }
+```
+
+- **`price_per_hour`** and `currency` replace the list price, as for a Savings Plan, Spot or a machine you own. Nothing is converted.
+- **`vcpu`** and `memory_gib` replace the size of the type. Every node keeps some of both for the system. To count what is left for pods, state what `kubectl describe node` shows under Allocatable.
+- **The size of an Azure type** is not in Azure's price list. Costroid knows the D sizes from version 3 on up to 96 vCPUs, the E sizes from version 5 on up to 64 vCPUs, the F sizes from version 2 on, and the B sizes of version 2. For another one, state `vcpu` and `memory_gib` beside `type`.
+- **A node with GPUs** has no price here, because what a pod asks for in CPU and memory says little of what it takes of such a node.
+- **What a DaemonSet asks of each node** is not in the price. The comment states it beside the sum.
+- **A node pool of several types** has one price here, so name the type that most pods run on.
+
+At a terminal, `costroid infra manifests` reads the same key from the `costroid.yml` of the directory it runs in, and builds the node's price where `--prices` names no bundle that holds it. A build for one AWS type in Frankfurt took 6 seconds on 2026-12-24.
 
 ### Beside a plan or an agent
 

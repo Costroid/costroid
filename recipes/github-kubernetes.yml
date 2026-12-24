@@ -1,8 +1,9 @@
 # Says on each pull request what the change asks of your Kubernetes cluster: how
 # much more or less CPU and memory its pods request, from the charts, the
-# overlays or the plain manifests in the repository. It reaches no cluster, runs
-# no coding agent and holds no secret. Copy to .github/workflows/costroid.yml,
-# then name what you deploy in DEPLOYMENTS.
+# overlays or the plain manifests in the repository. It reaches no cluster and
+# runs no coding agent. Copy to .github/workflows/costroid.yml, then name what
+# you deploy in DEPLOYMENTS. Under kubernetes in costroid.yml, state the region
+# and a node of each cluster, and the comment says what that costs too.
 # https://docs.costroid.com/infrastructure#say-what-a-kubernetes-change-asks-for
 # says how to read the comment, what to change for a chart with dependencies, and
 # how a pull request from a fork gets the check: its token cannot post one.
@@ -26,14 +27,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Runs for a fork's pull request too. It holds nothing to take.
+  # Runs for a fork's pull request too. It holds no secret.
   plan:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
-      # Block mode: the job reaches only these hosts.
+      # Block mode: the job reaches only these hosts. The last three hold the
+      # price lists of AWS, Azure and Google Cloud, which it reads for a cluster
+      # that costroid.yml places there.
       - uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
         with:
           egress-policy: block
@@ -44,6 +47,9 @@ jobs:
             productionresultssa*.blob.core.windows.net:443
             release-assets.githubusercontent.com:443
             tuf-repo-cdn.sigstore.dev:443
+            pricing.us-east-1.amazonaws.com:443
+            prices.azure.com:443
+            cloudbilling.googleapis.com:443
       # The merge commit and its first parent, which is the base branch as it is.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -83,6 +89,30 @@ jobs:
           stage: estimate
           manifests-before: ${{ runner.temp }}/before
           manifests-after: ${{ runner.temp }}/after
+          billing-account: ${{ github.repository_owner }}
+
+  ingest:
+    needs: plan
+    # Sends what the volumes and the load balancers cost to a ledger when
+    # COSTROID_INGEST_URL is set, and to Costroid Platform when
+    # COSTROID_PLATFORM_URL is. https://docs.costroid.com/export says how.
+    if: >-
+      always() && needs.plan.result != 'skipped'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && (vars.COSTROID_INGEST_URL != '' || vars.COSTROID_PLATFORM_URL != '')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    steps:
+      - uses: Costroid/costroid/action@2ab2799e658d04f8f63e42e5935016fc7f029d6b # v1.0.0-alpha.53
+        with:
+          stage: ingest
+          ingest-url: ${{ vars.COSTROID_INGEST_URL }}
+          ingest-audience: ${{ vars.COSTROID_INGEST_AUDIENCE }}
+          platform-url: ${{ vars.COSTROID_PLATFORM_URL }}
+          installation-id: github-owner:${{ github.repository_owner_id }}
+          platform-token: ${{ secrets.COSTROID_PLATFORM_TOKEN }}
 
   # The report job in one call: Costroid's report workflow, pinned to the same
   # commit as the step above, so it runs the release that read the manifests.

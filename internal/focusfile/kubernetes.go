@@ -71,6 +71,8 @@ type Deployment struct {
 	// Custom names resources of other kinds that the change moves and that hold
 	// containers or requests: an operator makes their pods.
 	Custom []WorkloadName `json:"custom,omitempty"`
+	// Node is the machine the room is priced on, nil where the team names none.
+	Node *Node `json:"node,omitempty"`
 }
 
 // Requests is what pods ask a cluster for: CPU in thousandths of a vCPU, memory
@@ -296,6 +298,9 @@ func (d Deployment) Claim() string {
 		return "the manifests of this commit could not be read, as the job log says."
 	}
 	least, most, each := d.Least.Said(), d.Most.Said(), d.EachNode.Said()
+	if node := d.Node.priced(); node != nil && least+most != "" {
+		return d.claimOn(node, least, most)
+	}
 	switch {
 	case least != "" && least == most:
 		return "the change asks the cluster for " + least + "."
@@ -311,10 +316,25 @@ func (d Deployment) Claim() string {
 	return "the change does not move what the pods ask for."
 }
 
+// claimOn is the claim with what the room is worth on a node.
+func (d Deployment) claimOn(node *Node, least, most string) string {
+	said := "the change asks the cluster for " + cmp.Or(least, asBefore) + node.said(d.Least) + "."
+	if least != most {
+		said += " When it is scaled out, it asks for " + cmp.Or(most, asBefore) + node.said(d.Most) + "."
+	}
+	return said
+}
+
+// Unpriced is the deployment without the price of the room it asks for.
+func (d Deployment) Unpriced() Deployment {
+	d.Node = nil
+	return d
+}
+
 // Sentence is the claim, with what it leaves out.
 func (d Deployment) Sentence() string {
 	said := d.Claim()
-	if each := d.EachNode.Said(); each != "" && d.asksCluster() {
+	if each := d.EachNode.Said(); each != "" && d.AsksCluster() {
 		said += " It asks each node for " + each + "."
 	}
 	if d.New && d.Moves() {
@@ -323,7 +343,9 @@ func (d Deployment) Sentence() string {
 	return said
 }
 
-func (d Deployment) asksCluster() bool { return d.Least.Said()+d.Most.Said() != "" }
+// AsksCluster says that the change moves what the pods that run all the time ask
+// the cluster for.
+func (d Deployment) AsksCluster() bool { return d.Least.Said()+d.Most.Said() != "" }
 
 // Moves says that there is more to say of the deployment than that the change
 // leaves it alone.
@@ -333,13 +355,26 @@ func (d Deployment) Moves() bool {
 
 // MovesNodes says that the change moves what the nodes have to hold.
 func (d Deployment) MovesNodes() bool {
-	return d.Priced != PricedPods && (d.asksCluster() || d.EachNode.Said() != "")
+	return d.Priced != PricedPods && (d.AsksCluster() || d.EachNode.Said() != "")
 }
 
-// NodesLine says when the requests move the bill. It is true of a cluster with
-// nodes of its own. code writes a name as code.
-func NodesLine(code func(string) string) string {
-	return "Where a cluster has nodes of its own, the bill moves when a node is added or removed, and a change that fits in the free room adds nothing. EKS Fargate and GKE Autopilot bill what each pod asks for. For that price, state " + code("billed_by: requests") + " in " + code("costroid.yml") + "."
+// NodesLine says when what the deployments ask for moves the bill, and is empty
+// where none of it is for the nodes to hold. code writes a name as code.
+func NodesLine(deployments []Deployment, code func(string) string) string {
+	moved, named := false, true
+	for _, d := range deployments {
+		if d.MovesNodes() {
+			moved, named = true, named && d.Node != nil
+		}
+	}
+	if !moved {
+		return ""
+	}
+	said := "Where a cluster has nodes of its own, the bill moves when a node is added or removed, and a change that fits in the free room adds nothing."
+	if named {
+		return said
+	}
+	return said + " To read what the room is worth, state a node of the cluster under " + code("kubernetes") + " in " + code("costroid.yml") + ". EKS Fargate and GKE Autopilot bill what each pod asks for: for that price, state " + code("billed_by: requests") + " there."
 }
 
 // Lines are what a reader has to know beside the table of a deployment. code
@@ -367,8 +402,11 @@ func (d Deployment) Lines(code func(string) string) []string {
 	if billed := d.billed(code); billed != "" {
 		lines = append(lines, billed)
 	}
-	if d.Priced == PricedPods && d.asksCluster() {
+	if d.Priced == PricedPods && d.AsksCluster() {
 		lines = append(lines, "The cloud bills these pods by what they ask for, so the estimate holds them.")
+	}
+	if room := d.roomLine(code); room != "" {
+		lines = append(lines, room)
 	}
 	return lines
 }
@@ -536,7 +574,7 @@ func (k Kubernetes) check() error {
 		return malformed
 	}
 	for _, d := range k.Deployments {
-		if d.Name != "" && !IsProjectName(d.Name) || len(d.Workloads) > MaxWorkloads || len(d.Custom) > MaxWorkloads || !counted(d.More) || !counted(d.Unchanged) || !slices.Contains(priced, d.Priced) {
+		if d.Name != "" && !IsProjectName(d.Name) || len(d.Workloads) > MaxWorkloads || len(d.Custom) > MaxWorkloads || !counted(d.More) || !counted(d.Unchanged) || !slices.Contains(priced, d.Priced) || !d.Node.check() {
 			return malformed
 		}
 		for _, change := range []RequestChange{d.Least, d.Most, d.EachNode} {

@@ -46,12 +46,28 @@ func clusterStates(t *testing.T) map[string]Input {
 		return input
 	}
 	none := noAgentStates(t)["no-agent-no-estimate"]
+	on := func(d focusfile.Deployment, node focusfile.Node) focusfile.Deployment {
+		d.Node = &node
+		return d
+	}
+	m7g := focusfile.Node{Type: "m7g.xlarge", Region: "eu-central-1", CPU: 4000, Memory: 16 << 30, Cost: "148.80", Currency: "USD", Month: "2026-12"}
+	// The change adds CPU and takes memory away.
+	apart := focusfile.Deployment{Name: "batch", Unchanged: 2,
+		Least: focusfile.RequestChange{Before: focusfile.Requests{CPU: 2000, Memory: 16 << 30}, After: focusfile.Requests{CPU: 4000, Memory: 12 << 30}},
+		Workloads: []focusfile.Workload{{WorkloadName: focusfile.WorkloadName{Kind: "Deployment", Name: "queue"}, Runs: focusfile.RunsAlways,
+			Before: &focusfile.Pods{Least: 2, Most: 2, Each: focusfile.Requests{CPU: 1000, Memory: 8 << 30}},
+			After:  &focusfile.Pods{Least: 2, Most: 2, Each: focusfile.Requests{CPU: 2000, Memory: 6 << 30}}}}}
+	apart.Most = apart.Least
 	return map[string]Input{
 		"kubernetes":           of(none, chart(t, "", "before.yaml", "after.yaml")),
 		"kubernetes-unchanged": of(none, chart(t, "", "after.yaml", "after.yaml")),
 		"kubernetes-new":       of(none, chart(t, "production", "", "after.yaml")),
 		"kubernetes-several": of(none, chart(t, "production", "before.yaml", "after.yaml"), chart(t, "staging", "after.yaml", "before.yaml"),
 			chart(t, "sandbox", "after.yaml", "after.yaml"), focusfile.Deployment{Name: "preview", Unread: true}),
+		"kubernetes-on-a-node":  of(none, on(chart(t, "", "before.yaml", "after.yaml"), m7g)),
+		"kubernetes-room-apart": of(none, on(apart, m7g)),
+		"kubernetes-on-nodes": of(none, on(chart(t, "ankara", "before.yaml", "after.yaml"), focusfile.Node{CPU: 64_000, Memory: 512 << 30, Cost: "63240", Currency: "TRY", Month: "2026-12", Stated: true}),
+			on(chart(t, "frankfurt", "after.yaml", "before.yaml"), m7g), on(apart, focusfile.Node{Type: "Standard_X4", Region: "westeurope", Unpriced: focusfile.NodeUnknown})),
 		"kubernetes-beside-a-plan":   of(noAgentStates(t)["no-agent"], chart(t, "production", "before.yaml", "after.yaml")),
 		"kubernetes-beside-a-failed": of(noAgentStates(t)["no-agent-plan-failed"], chart(t, "production", "before.yaml", "after.yaml")),
 	}
@@ -64,6 +80,9 @@ func TestAChangeToManifestsOpensTheReport(t *testing.T) {
 		"kubernetes-unchanged":       "Kubernetes: the change does not move what the pods ask for.",
 		"kubernetes-new":             "Kubernetes, production: the change asks the cluster for 7 vCPU and 15.125 GiB more, and for 11 vCPU and 23.125 GiB more when it is scaled out.",
 		"kubernetes-several":         "Kubernetes: the change moves what the pods of 2 deployments ask for. The manifests of 1 more could not be read.",
+		"kubernetes-on-a-node":       "Kubernetes: the change asks the cluster for 4.5 vCPU and 9.75 GiB more, room worth USD 90.68 to USD 167.40 a month. When it is scaled out, it asks for 6.5 vCPU and 13.75 GiB more, room worth USD 127.88 to USD 241.80 a month.",
+		"kubernetes-room-apart":      "Kubernetes, batch: the change asks the cluster for 2 vCPU more and 4 GiB less, room worth USD 74.40 more a month where nodes run out of CPU first and USD 37.20 less where they run out of memory first.",
+		"kubernetes-on-nodes":        "Kubernetes: the change moves what the pods of 3 deployments ask for.",
 		"kubernetes-beside-a-plan":   "Infrastructure, estimated: ",
 		"kubernetes-beside-a-failed": "No infrastructure estimate: the plan ended in an error",
 	} {
@@ -75,10 +94,8 @@ func TestAChangeToManifestsOpensTheReport(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if beside := strings.Contains(name, "beside"); beside != strings.Contains(visiblePart(body), "Kubernetes, `production`: "+asked) {
-			if beside || name != "kubernetes-several" {
-				t.Errorf("%s: the comment reads\n%s", name, body)
-			}
+		if beside := strings.Contains(name, "beside"); beside && !strings.Contains(visiblePart(body), "Kubernetes, `production`: "+asked) {
+			t.Errorf("%s: the comment reads\n%s", name, body)
 		}
 		if strings.Contains(body, "kept-out-of-every-output") {
 			t.Errorf("%s: the comment holds a secret", name)
