@@ -22,6 +22,8 @@ name: kubernetes-check
 
 on:
   workflow_dispatch:
+  push:
+    branches: [claude/flux-helmfile-trial-line-1798094031]
 
 permissions: {}
 
