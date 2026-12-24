@@ -1,0 +1,633 @@
+name: Costroid
+description: Run a coding agent under a budget, record what it cost and report it on the pull request.
+
+inputs:
+  stage:
+    description: >-
+      run installs and runs the agent, then keeps its rows as an artifact. read reads the
+      execution file of a claude-code-action run that already ended, then keeps its rows the same
+      way. estimate runs and reads no agent: it prices infrastructure-plan, or reads
+      infrastructure-file, and keeps those rows the same way. ingest sends those rows to a ledger,
+      to Costroid Platform, or to both. report posts the check and the comment. all does run and
+      report in one job, which gives the agent's job the report's permissions, so the recipes
+      never use it. install installs costroid and does nothing else, so a later step can run it,
+      as the fork follow-up recipe does. It has no default, and an empty stage fails the step with
+      the list of stages. Stage run also needs prompt, budget-usd, api-key and
+      minimum-agent-version.
+    required: true
+  version:
+    description: >-
+      The costroid release to install, without the leading v. Leave it and sha256 empty to
+      install the release whose tag points at this action's commit, checked by its signature.
+    default: ""
+  sha256:
+    description: The SHA-256 of that release's binary for this runner. Set it with version, or neither.
+    default: ""
+  mirror:
+    description: >-
+      An https URL that holds a folder for each release, named by its tag, v<version>, with
+      the release's files, cosign and Sigstore's trusted root. Set, every file of the install
+      comes from there and none from github.com, and version must name the release at this
+      action's commit, whose signature cosign still checks, with no network. docs/mirror.md
+      says what the folder holds.
+    default: ""
+  release-commit:
+    description: >-
+      The commit of Costroid/costroid whose release to install, in place of the commit the
+      action was checked out at, as the report workflow sets it for the action it runs from its
+      own checkout. The release's tag must name this commit, and cosign must show that the
+      release workflow signed its SHA256SUMS at that tag and commit. Empty reads the action's
+      own commit.
+    default: ""
+  agent:
+    description: claude or codex.
+    default: claude
+  prompt:
+    description: >-
+      Needed for stage run. The agent's prompt. Never build it from pull request text or from a
+      comment.
+    default: ""
+  agent-args:
+    description: Extra arguments for the agent, one per line.
+    default: ""
+  minimum-agent-version:
+    description: Needed for stage run. The lowest agent version this run accepts, such as 2.1.316.
+    default: ""
+  agent-version:
+    description: >-
+      For stage run, the agent version to install when the agent is not on the runner. Empty
+      installs the version this release's recipes install. An agent already on the runner is
+      used as it is, held to minimum-agent-version.
+    default: ""
+  budget-usd:
+    description: >-
+      Needed for stage run. The run's cap in USD, such as "5". For stage read, the cap the
+      claude-code-action step gave Claude Code as --max-budget-usd in its claude_args. Leave it
+      empty with codex-home: codex-action takes no cap, and the read stage refuses one.
+    default: ""
+  execution-file:
+    description: For stage read, the execution_file output of the claude-code-action step.
+    default: ""
+  claude-args:
+    description: >-
+      For stage read with budget-usd, the claude_args the claude-code-action step was given. The
+      read stage cannot see the step's inputs, so it reads --max-budget-usd from these. The grade
+      reads agent-flag when that flag equals budget-usd and the run stopped at it or ended under
+      it, and none, with the reason, otherwise.
+    default: ""
+  codex-home:
+    description: >-
+      For stage read, in place of execution-file: the codex-home of an openai/codex-action step
+      that already ended in this job. Give that step a directory made for the job, under
+      runner.temp.
+    default: ""
+  show-output:
+    description: >-
+      true prints the agent's own stream, its reasoning and its replies, to the job
+      log. A public repository's log is public, so leave it false there.
+    default: "false"
+  api-key:
+    description: >-
+      Needed for stage run. The provider key, from a secret. It reaches the agent's step and no
+      other.
+    default: ""
+  billing-account:
+    description: >-
+      The value of BillingAccountId on every row. A row of an infrastructure file that states
+      its own keeps it.
+    default: ""
+  credential:
+    description: The value of SubAccountId on every row. The id of the key, workspace or project, never the key.
+    default: ""
+  github-token:
+    description: The token that posts the check and the comment.
+    default: ${{ github.token }}
+  agent-result:
+    description: >-
+      For stage report, the result of the agent's job, as needs.<job>.result gives it. skipped
+      makes the report say the agent did not run on the pull request, in place of a report with no
+      rows. none says the workflow runs no agent, so the report opens with the infrastructure
+      estimate. Empty tells the report nothing.
+    default: ""
+  agent-branch:
+    description: >-
+      For stage report, the branch the agent made in a run that an issue starts, as the agent's
+      job hands on claude-code-action's output branch_name. No pull request exists yet, so the
+      report puts the check on the branch's newest commit, and the pull request that somebody
+      opens from it has the check already. A run on a pull request does not read it. Empty
+      reports no run that an issue starts.
+    default: ""
+  ingest-url:
+    description: The ledger's rows endpoint.
+    default: ""
+  ingest-audience:
+    description: The audience the ledger requires on the CI token.
+    default: ""
+  platform-url:
+    description: >-
+      For stages ingest and report, Costroid Platform's https origin, such as
+      https://app.costroid.com. Stage ingest sends the rows there. Stage report points the
+      comment's account link at it and, with platform-token, asks it which savings opportunities
+      name a resource the plan changes. Empty sends nothing there. docs/export.md says how to
+      connect a repository.
+    default: ""
+  installation-id:
+    description: >-
+      For stage ingest with platform-url, the installation the rows come through, as the platform
+      bound it: github-owner:<repository_owner_id>, or github:<id> where the GitHub App is
+      installed.
+    default: ""
+  platform-token:
+    description: >-
+      With platform-url, an integration token from a secret. Stage ingest needs one with the
+      rows:write and identity:read scopes, and stage report one with opportunities:read alone,
+      where the job estimates the cost of a plan. It reaches the steps of those two stages and no
+      other, so never the agent. docs/infrastructure.md says what the report asks.
+    default: ""
+  post-review:
+    description: >-
+      true posts the agent's own answer as a second comment, fenced as plain text, apart from the
+      report's. It is off by default. Set it on the agent's step, which keeps the answer as a third
+      file in the rows artifact, and on the report's step, which refuses that file unless it is
+      set. The ingest step takes the file whatever this says and deletes it unread.
+      docs/review.md says what the comment shows.
+    default: "false"
+  receipts:
+    description: >-
+      For stage report, true reads the newest receipt of developer-machine sessions the pull
+      request's author posted as a comment, and states its figure on one line, apart from the
+      run's. No budget reads it. It is off by default, and comment.receipts false in costroid.yml
+      on the base branch turns it off whatever this says. docs/receipt.md says what a receipt
+      holds.
+    default: "false"
+  infrastructure-file:
+    description: >-
+      For stages run, read, estimate and all, a file that an earlier step of the job wrote: the
+      workflow's own estimate of the change's infrastructure, in the format infrastructure-format
+      names. Its rows join the agent's before the rows are kept, with the basis estimate, and the
+      comment states them apart from the agent's figure. Empty reads none. docs/infrastructure.md
+      describes the file.
+    default: ""
+  infrastructure-format:
+    description: >-
+      What infrastructure-file holds: focus, a FOCUS cost file, or hcp-terraform, an HCP
+      Terraform cost estimate an earlier step saved from GET /cost-estimates/:id.
+    default: focus
+  infrastructure-currency:
+    description: >-
+      With infrastructure-format hcp-terraform, the ISO 4217 code of the estimate's amounts, such
+      as USD. HCP Terraform states none, so it is required there, and the comment says the
+      workflow stated it.
+    default: ""
+  infrastructure-source:
+    description: >-
+      What the estimate came from, as costroid/cost_source and in the comment: lower-case letters,
+      digits and single hyphens. Empty names it after the format: infrastructure for focus and
+      for infrastructure-plan, hcp-terraform for hcp-terraform.
+    default: ""
+  infrastructure-optional:
+    description: >-
+      true lets infrastructure-file or infrastructure-plan be absent, as on a fork's pull request
+      whose plan step did not run, and lets a plan that cannot be read or priced pass: no rows are
+      added, the step does not fail, and the comment says the estimate is not available and why.
+    default: "false"
+  infrastructure-plan:
+    description: >-
+      For stages run, read, estimate and all, the change's Terraform or OpenTofu plan: a saved
+      plan file, as terraform plan -out writes it, or its terraform show -json output. Or the
+      redacted plan of HCP Terraform, in the directory of its .tf files. Or the JSON of az
+      deployment group what-if --no-pretty-print, for Bicep and ARM, of aws cloudformation
+      describe-change-set --include-property-values, for CloudFormation, SAM and the CDK, or
+      of pulumi preview --json --show-sames, for Pulumi. The action
+      prices the plan's resources from AWS's and Azure's public price lists, and from Google
+      Cloud's with an API key in COSTROID_GCP_API_KEY, and their rows join the agent's as
+      infrastructure-file's do. A saved plan is read with terraform show -json, or tofu show
+      -json, in its own directory, where init ran. A directory holds the JSON of several plans,
+      each a project named after its path, as terragrunt run --all --json-out-dir writes it.
+      Name infrastructure-file or this, not both.
+      Empty reads none. docs/infrastructure.md describes it.
+    default: ""
+  infrastructure-project:
+    description: >-
+      For stage estimate with infrastructure-plan or manifests-after, the name of the plan's project, such as its
+      directory, in a workflow whose jobs plan several, or plan beside an agent's job. The
+      comment names it beside each resource. The job's rows are kept as an artifact of its own, so
+      jobs that run at the same moment keep theirs apart, and the report and ingest jobs then need
+      plan-result. Where infrastructure-plan is a directory, each plan's path names its project, and
+      this name only keeps the job's rows apart. Empty is for a workflow with one plan and no
+      agent.
+    default: ""
+  plan-result:
+    description: >-
+      For stages report and ingest, the result of the job whose steps set infrastructure-project,
+      as needs.<job>.result gives it. The stage then reads the rows of every project, and those of
+      the agent's job where there is one. With any result but success the comment says that a plan
+      is missing, also where the job ended before it could keep anything. Empty reads the one
+      artifact of a workflow with one job that keeps rows.
+    default: ""
+  infrastructure-prices:
+    description: >-
+      With infrastructure-plan, where its prices come from: build, which builds only the prices the
+      plan needs from each provider's price list and keeps them in the Actions cache for the day, or
+      the path of a bundle costroid prices build wrote, for a runner that reaches no price list.
+      Without COSTROID_GCP_API_KEY, Google Cloud's prices are set aside and the comment says so. A
+      pull request reads the prices its own earlier runs or its base branch kept, and builds the rest.
+      docs/infrastructure.md says when a build runs.
+    default: build
+  manifests-before:
+    description: >-
+      With manifests-after, the Kubernetes manifests of the base commit, in the same form. A
+      deployment that has none here is a new one.
+    default: ""
+  manifests-after:
+    description: >-
+      For stages run, read, estimate and all, the Kubernetes manifests of the change, as an earlier
+      step printed them with helm template or kustomize build: a file, or a directory with one
+      file for each deployment, such as production.yaml, whose name the comment gives it. The
+      comment says how much more or less CPU and memory the pods ask for. Where kubernetes in
+      costroid.yml states the cluster's region, it prices volumes, load balancers and the pods of
+      EKS Fargate and GKE Autopilot, and where that names a node, it says what the room is worth.
+      The manifests stay on the runner, and only sizes, counts and names are kept. It stands alone
+      or beside infrastructure-plan. Empty reads none. docs/infrastructure.md describes it.
+    default: ""
+
+outputs:
+  cost:
+    description: >-
+      The run's cost as a decimal string, set by stage report or all. Empty when the figures
+      span more than one currency or basis, because those are never summed; result holds each.
+    value: ${{ steps.report.outputs.cost }}
+  currency:
+    description: The ISO currency code of cost, or multiple when the figures hold more than one.
+    value: ${{ steps.report.outputs.currency }}
+  cost_basis:
+    description: >-
+      What cost is: measured, list_equivalent, estimate, billed or derived. multiple when the
+      figures hold more than one basis.
+    value: ${{ steps.report.outputs.cost_basis }}
+  tokens_input_uncached:
+    description: Input tokens read without the cache. Empty when cost is.
+    value: ${{ steps.report.outputs.tokens_input_uncached }}
+  tokens_cache_read:
+    description: Input tokens read from the cache. Empty when cost is.
+    value: ${{ steps.report.outputs.tokens_cache_read }}
+  tokens_cache_write:
+    description: Input tokens written to the cache, every lifetime together. Empty when cost is.
+    value: ${{ steps.report.outputs.tokens_cache_write }}
+  tokens_output:
+    description: Output tokens. Empty when cost is.
+    value: ${{ steps.report.outputs.tokens_output }}
+  enforcement_grade:
+    description: The weakest enforcement grade of the run's figures.
+    value: ${{ steps.report.outputs.enforcement_grade }}
+  catalog_version:
+    description: The price catalog that priced the rows, or multiple when they name more than one.
+    value: ${{ steps.report.outputs.catalog_version }}
+  check_run_id:
+    description: The id of the check run the report posted. Empty when none was posted.
+    value: ${{ steps.report.outputs.check_run_id }}
+  conclusion:
+    description: >-
+      The check's conclusion from the policy: success, neutral or failure. docs/policy.md says
+      how each is reached.
+    value: ${{ steps.report.outputs.conclusion }}
+  result:
+    description: >-
+      The result object as one line of JSON, the check run's machine block, every amount
+      included. docs/agents.md describes it.
+    value: ${{ steps.report.outputs.result }}
+
+runs:
+  using: composite
+  steps:
+    # In stages report and ingest the rows come first, into a directory of their
+    # own, and costroid is installed after them from the release. Nothing the
+    # agent's job put in the artifact can then stand in for the binary, a tool
+    # or the event file. An artifact that holds more than the rows and the run
+    # object fails ingest, and in stage report it is deleted unread and the
+    # report fails its check.
+    - name: Fetch the rows
+      if: inputs.stage == 'report' || inputs.stage == 'ingest'
+      continue-on-error: true
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        # With plan-result, the artifact of each project, whose files have names
+        # of their own, and the agent's beside them where the workflow runs one.
+        name: ${{ inputs.plan-result == '' && 'costroid-rows' || '' }}
+        pattern: costroid-rows*
+        merge-multiple: true
+        path: ${{ runner.temp }}/costroid-rows-in
+
+    - name: Install cosign
+      if: inputs.version == '' && inputs.sha256 == '' && inputs.mirror == ''
+      uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+    - name: Install costroid
+      id: install
+      shell: bash
+      env:
+        COSTROID_STAGE: ${{ inputs.stage }}
+        COSTROID_VERSION: ${{ inputs.version }}
+        COSTROID_SHA256: ${{ inputs.sha256 }}
+        COSTROID_ACTION_REF: ${{ github.action_ref }}
+        COSTROID_RELEASE_COMMIT: ${{ inputs.release-commit }}
+        COSTROID_MIRROR: ${{ inputs.mirror }}
+        COSTROID_POST_REVIEW: ${{ inputs.post-review }}
+        COSTROID_PLAN_RESULT: ${{ inputs.plan-result }}
+      run: bash "$GITHUB_ACTION_PATH/install.sh"
+
+    - name: Run the agent
+      if: inputs.stage == 'run' || inputs.stage == 'all'
+      shell: bash
+      env:
+        COSTROID_AGENT: ${{ inputs.agent }}
+        COSTROID_PROMPT: ${{ inputs.prompt }}
+        COSTROID_AGENT_ARGS: ${{ inputs.agent-args }}
+        COSTROID_MINIMUM_AGENT_VERSION: ${{ inputs.minimum-agent-version }}
+        COSTROID_AGENT_VERSION: ${{ inputs.agent-version }}
+        COSTROID_BUDGET_USD: ${{ inputs.budget-usd }}
+        COSTROID_AGENT_KEY: ${{ inputs.api-key }}
+        COSTROID_BILLING_ACCOUNT: ${{ inputs.billing-account }}
+        COSTROID_CREDENTIAL: ${{ inputs.credential }}
+        COSTROID_ROWS: ${{ runner.temp }}/costroid-rows.jsonl
+        COSTROID_SHOW_OUTPUT: ${{ inputs.show-output }}
+      run: bash "$GITHUB_ACTION_PATH/run-agent.sh"
+
+    - name: Read the agent's run
+      if: always() && inputs.stage == 'read'
+      shell: bash
+      env:
+        COSTROID_EXECUTION_FILE: ${{ inputs.execution-file }}
+        COSTROID_BUDGET_USD: ${{ inputs.budget-usd }}
+        COSTROID_CLAUDE_ARGS: ${{ inputs.claude-args }}
+        COSTROID_CODEX_HOME: ${{ inputs.codex-home }}
+        COSTROID_MINIMUM_AGENT_VERSION: ${{ inputs.minimum-agent-version }}
+        COSTROID_BILLING_ACCOUNT: ${{ inputs.billing-account }}
+        COSTROID_CREDENTIAL: ${{ inputs.credential }}
+        COSTROID_ROWS: ${{ runner.temp }}/costroid-rows.jsonl
+      run: bash "$GITHUB_ACTION_PATH/read-run.sh"
+
+    # With post-review true, the run's answer, and nothing else it wrote, rides
+    # with the rows to the report's job. A run with no answer leaves no file.
+    - name: Keep the agent's answer
+      if: always() && inputs.post-review == 'true' && steps.install.outcome == 'success' && (inputs.stage == 'run' || inputs.stage == 'read' || inputs.stage == 'all')
+      continue-on-error: true
+      shell: bash
+      env:
+        COSTROID_AGENT: ${{ inputs.agent }}
+        COSTROID_EXECUTION_FILE: ${{ inputs.execution-file }}
+        COSTROID_CODEX_HOME: ${{ inputs.codex-home }}
+      run: |
+        if [[ -n $COSTROID_EXECUTION_FILE ]]; then
+          from=(--from "execution-file=$COSTROID_EXECUTION_FILE")
+        elif [[ -n $COSTROID_CODEX_HOME ]]; then
+          from=(--from "codex-home=$COSTROID_CODEX_HOME" --since "$(date -u -r "$GITHUB_EVENT_PATH" +%Y-%m-%dT%H:%M:%SZ)")
+        elif [[ $COSTROID_AGENT == codex ]]; then
+          from=(--from "codex-stream=$RUNNER_TEMP/costroid-agent-output.jsonl")
+        else
+          from=(--from "claude-stream=$RUNNER_TEMP/costroid-agent-output.jsonl")
+        fi
+        costroid review --keep "${from[@]}" --out "$RUNNER_TEMP/costroid-review.md"
+
+    # Stage estimate has no agent's rows to keep, so with no input it would
+    # keep none and the report would have nothing to say.
+    - name: Hold the estimate to its input
+      if: inputs.stage == 'estimate' && inputs.infrastructure-file == '' && inputs.infrastructure-plan == '' && inputs.manifests-after == ''
+      shell: bash
+      env:
+        COSTROID_INFRASTRUCTURE_STEP: neither
+      run: bash "$GITHUB_ACTION_PATH/add-infrastructure.sh"
+
+    # Two jobs of one run cannot keep an artifact of one name, and a project's
+    # name can hold what no file's may. So the rows of each project go by a
+    # digest of its name.
+    - name: Name the project's rows
+      id: project
+      if: always() && inputs.stage == 'estimate' && inputs.infrastructure-project != ''
+      shell: bash
+      env:
+        COSTROID_INFRASTRUCTURE_PROJECT: ${{ inputs.infrastructure-project }}
+      run: printf 'suffix=-%s\n' "$(printf '%s' "$COSTROID_INFRASTRUCTURE_PROJECT" | sha256sum | cut -c 1-16)" >>"$GITHUB_OUTPUT"
+
+    # The workflow's own estimate of the change's infrastructure joins the
+    # agent's rows here, before they are kept, so the report reads both. The
+    # step needs no permission the agent's job does not already hold.
+    - name: Add the infrastructure estimate
+      if: always() && inputs.infrastructure-file != '' && steps.install.outcome == 'success' && (inputs.stage == 'run' || inputs.stage == 'read' || inputs.stage == 'estimate' || inputs.stage == 'all')
+      shell: bash
+      env:
+        COSTROID_INFRASTRUCTURE_STEP: file
+        COSTROID_INFRASTRUCTURE_FILE: ${{ inputs.infrastructure-file }}
+        COSTROID_INFRASTRUCTURE_FORMAT: ${{ inputs.infrastructure-format }}
+        COSTROID_INFRASTRUCTURE_CURRENCY: ${{ inputs.infrastructure-currency }}
+        COSTROID_INFRASTRUCTURE_SOURCE: ${{ inputs.infrastructure-source }}
+        COSTROID_INFRASTRUCTURE_PROJECT: ${{ inputs.infrastructure-project }}
+        COSTROID_INFRASTRUCTURE_OPTIONAL: ${{ inputs.infrastructure-optional }}
+        COSTROID_BILLING_ACCOUNT: ${{ inputs.billing-account }}
+        COSTROID_ROWS: ${{ runner.temp }}/costroid-rows${{ steps.project.outputs.suffix }}.jsonl
+      run: bash "$GITHUB_ACTION_PATH/add-infrastructure.sh"
+
+    # A plan's resources are priced here, on the runner, from prices built
+    # from AWS's public price list or from a bundle the workflow names. The
+    # plan's JSON stays in the runner's temp directory, is never kept, and is
+    # removed when the estimate ends: a plan can hold secrets.
+    - name: Read the infrastructure plan
+      id: infrastructure-plan
+      if: always() && inputs.infrastructure-plan != '' && steps.install.outcome == 'success' && (inputs.stage == 'run' || inputs.stage == 'read' || inputs.stage == 'estimate' || inputs.stage == 'all')
+      shell: bash
+      env:
+        COSTROID_INFRASTRUCTURE_STEP: plan
+        COSTROID_INFRASTRUCTURE_PLAN: ${{ inputs.infrastructure-plan }}
+        COSTROID_INFRASTRUCTURE_FILE: ${{ inputs.infrastructure-file }}
+        COSTROID_INFRASTRUCTURE_PRICES: ${{ inputs.infrastructure-prices }}
+        COSTROID_INFRASTRUCTURE_OPTIONAL: ${{ inputs.infrastructure-optional }}
+        COSTROID_PLAN_JSON: ${{ runner.temp }}/costroid-plan.json
+      run: bash "$GITHUB_ACTION_PATH/add-infrastructure.sh"
+
+    # The key names the release, the prices the plan needs and the day. An
+    # entry a pull request saves serves that pull request alone, and one the
+    # base branch saves serves every pull request into it, so each pull
+    # request builds a set of prices once a day unless the base branch built
+    # it. The restore key drops the day: an older bundle stands in when AWS
+    # does not answer.
+    - name: Restore the prices
+      id: infrastructure-prices
+      if: always() && steps.infrastructure-plan.outputs.cache-key != ''
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/costroid-prices
+        key: ${{ steps.infrastructure-plan.outputs.cache-key }}
+        restore-keys: ${{ steps.infrastructure-plan.outputs.cache-restore }}
+
+    - name: Estimate the infrastructure
+      id: infrastructure-estimate
+      if: always() && steps.infrastructure-plan.outcome == 'success'
+      shell: bash
+      env:
+        COSTROID_INFRASTRUCTURE_STEP: estimate
+        COSTROID_INFRASTRUCTURE_PLAN: ${{ inputs.infrastructure-plan }}
+        COSTROID_INFRASTRUCTURE_PRICES: ${{ inputs.infrastructure-prices }}
+        COSTROID_INFRASTRUCTURE_SOURCE: ${{ inputs.infrastructure-source }}
+        COSTROID_INFRASTRUCTURE_PROJECT: ${{ inputs.infrastructure-project }}
+        COSTROID_INFRASTRUCTURE_OPTIONAL: ${{ inputs.infrastructure-optional }}
+        COSTROID_PLAN_JSON: ${{ runner.temp }}/costroid-plan.json
+        COSTROID_PRICES_DIR: ${{ runner.temp }}/costroid-prices
+        COSTROID_PRICES_KEY: ${{ steps.infrastructure-plan.outputs.cache-key }}
+        COSTROID_PRICES_HIT: ${{ steps.infrastructure-prices.outputs.cache-hit }}
+        COSTROID_PRICES_RESTORED: ${{ steps.infrastructure-prices.outputs.cache-matched-key }}
+        COSTROID_UNAVAILABLE: ${{ steps.infrastructure-plan.outputs.unavailable }}
+        COSTROID_BILLING_ACCOUNT: ${{ inputs.billing-account }}
+        COSTROID_ROWS: ${{ runner.temp }}/costroid-rows${{ steps.project.outputs.suffix }}.jsonl
+      run: bash "$GITHUB_ACTION_PATH/add-infrastructure.sh"
+
+    - name: Keep the prices
+      if: always() && steps.infrastructure-estimate.outputs.built == 'true'
+      continue-on-error: true
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/costroid-prices
+        key: ${{ steps.infrastructure-plan.outputs.cache-key }}
+
+    # What the change asks of a Kubernetes cluster goes into the note beside the
+    # rows, after the estimate, whose own note it joins.
+    # Where costroid.yml states the cluster's region, the volumes, the load
+    # balancers and the pods that a cloud bills apart from nodes become plans, and
+    # the three steps after this one price those as they price any plan.
+    - name: Read the Kubernetes manifests
+      id: manifests
+      if: always() && inputs.manifests-after != '' && steps.install.outcome == 'success' && (inputs.stage == 'run' || inputs.stage == 'read' || inputs.stage == 'estimate' || inputs.stage == 'all')
+      shell: bash
+      env:
+        COSTROID_MANIFESTS_BEFORE: ${{ inputs.manifests-before }}
+        COSTROID_MANIFESTS_AFTER: ${{ inputs.manifests-after }}
+        COSTROID_INFRASTRUCTURE_PROJECT: ${{ inputs.infrastructure-project }}
+        COSTROID_INFRASTRUCTURE_STEP: plan
+        COSTROID_INFRASTRUCTURE_PLAN: ${{ runner.temp }}/costroid-manifests
+        COSTROID_INFRASTRUCTURE_PRICES: ${{ inputs.infrastructure-prices }}
+        COSTROID_INFRASTRUCTURE_OPTIONAL: ${{ inputs.infrastructure-optional }}
+        COSTROID_PLAN_JSON: ${{ runner.temp }}/costroid-manifests.json
+        COSTROID_ROWS: ${{ runner.temp }}/costroid-rows${{ steps.project.outputs.suffix }}.jsonl
+      run: |
+        # In a directory each file names its deployment. A file alone takes the
+        # job's own name, which tells it from those of other jobs.
+        named=()
+        if [[ -n $COSTROID_INFRASTRUCTURE_PROJECT && ! -d $COSTROID_MANIFESTS_AFTER ]]; then
+          named=(--project "$COSTROID_INFRASTRUCTURE_PROJECT")
+        fi
+        # A node of the cluster is priced from the same bundle, where one is named.
+        if [[ -n $COSTROID_INFRASTRUCTURE_PRICES && $COSTROID_INFRASTRUCTURE_PRICES != build ]]; then
+          named+=(--prices "$COSTROID_INFRASTRUCTURE_PRICES")
+        fi
+        rm -rf "$COSTROID_INFRASTRUCTURE_PLAN"
+        status=0
+        costroid infra manifests --before "$COSTROID_MANIFESTS_BEFORE" --after "$COSTROID_MANIFESTS_AFTER" "${named[@]}" --billed "$COSTROID_INFRASTRUCTURE_PLAN" --out "$COSTROID_ROWS" || status=$?
+        # One deployment that cannot be read leaves the others their price.
+        if [[ -d $COSTROID_INFRASTRUCTURE_PLAN ]]; then
+          bash "$GITHUB_ACTION_PATH/add-infrastructure.sh"
+          echo "billed=true" >>"$GITHUB_OUTPUT"
+        fi
+        exit "$status"
+
+    - name: Restore the prices of the manifests
+      id: manifest-prices
+      if: always() && steps.manifests.outputs.cache-key != ''
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/costroid-manifest-prices
+        key: ${{ steps.manifests.outputs.cache-key }}
+        restore-keys: ${{ steps.manifests.outputs.cache-restore }}
+
+    - name: Estimate what the manifests bill
+      id: manifest-estimate
+      if: always() && steps.manifests.outputs.billed == 'true'
+      shell: bash
+      env:
+        COSTROID_INFRASTRUCTURE_STEP: estimate
+        COSTROID_INFRASTRUCTURE_PLAN: ${{ runner.temp }}/costroid-manifests
+        COSTROID_INFRASTRUCTURE_PRICES: ${{ inputs.infrastructure-prices }}
+        COSTROID_INFRASTRUCTURE_SOURCE: ${{ inputs.infrastructure-source }}
+        COSTROID_INFRASTRUCTURE_OPTIONAL: ${{ inputs.infrastructure-optional }}
+        COSTROID_PLAN_JSON: ${{ runner.temp }}/costroid-manifests.json
+        COSTROID_PRICES_DIR: ${{ runner.temp }}/costroid-manifest-prices
+        COSTROID_PRICES_KEY: ${{ steps.manifests.outputs.cache-key }}
+        COSTROID_PRICES_HIT: ${{ steps.manifest-prices.outputs.cache-hit }}
+        COSTROID_PRICES_RESTORED: ${{ steps.manifest-prices.outputs.cache-matched-key }}
+        COSTROID_UNAVAILABLE: ${{ steps.manifests.outputs.unavailable }}
+        COSTROID_BILLING_ACCOUNT: ${{ inputs.billing-account }}
+        COSTROID_ROWS: ${{ runner.temp }}/costroid-rows${{ steps.project.outputs.suffix }}.jsonl
+      run: bash "$GITHUB_ACTION_PATH/add-infrastructure.sh"
+
+    - name: Keep the prices of the manifests
+      if: always() && steps.manifest-estimate.outputs.built == 'true'
+      continue-on-error: true
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/costroid-manifest-prices
+        key: ${{ steps.manifests.outputs.cache-key }}
+
+    - name: Keep the rows
+      if: always() && (inputs.stage == 'run' || inputs.stage == 'read' || inputs.stage == 'estimate')
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: costroid-rows${{ steps.project.outputs.suffix }}
+        # The run's result object rides with the rows, so the report can say
+        # why a run wrote none. So do the note of an estimate that was not
+        # there, and the note of the resources a plan changes, which the report
+        # asks Costroid Platform about.
+        path: |
+          ${{ runner.temp }}/costroid-rows${{ steps.project.outputs.suffix }}.jsonl
+          ${{ runner.temp }}/costroid-rows.run.json
+          ${{ runner.temp }}/costroid-rows${{ steps.project.outputs.suffix }}.infrastructure.json
+          ${{ runner.temp }}/costroid-rows${{ steps.project.outputs.suffix }}.opportunities.json
+          ${{ inputs.post-review == 'true' && format('{0}/costroid-review.md', runner.temp) || '' }}
+        if-no-files-found: warn
+        retention-days: 7
+
+    # The report runs after a failed agent, so it can say why the run wrote no
+    # rows, and never after a refused install. An artifact the install refused
+    # reaches it as the install's outputs, never as files.
+    - name: Report on the pull request
+      id: report
+      if: always() && steps.install.outcome == 'success' && (inputs.stage == 'report' || inputs.stage == 'all')
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        COSTROID_ROWS: ${{ inputs.stage == 'all' && format('{0}/costroid-rows.jsonl', runner.temp) || format('{0}/costroid-rows-in/costroid-rows.jsonl', runner.temp) }}
+        COSTROID_BUDGET_USD: ${{ inputs.budget-usd }}
+        COSTROID_AGENT_RESULT: ${{ inputs.agent-result }}
+        COSTROID_AGENT_BRANCH: ${{ inputs.agent-branch }}
+        COSTROID_PLAN_RESULT: ${{ inputs.plan-result }}
+        COSTROID_ARTIFACT_REFUSED: ${{ steps.install.outputs.refused }}
+        COSTROID_ARTIFACT_REFUSED_COUNT: ${{ steps.install.outputs.refused_count }}
+        COSTROID_PLATFORM_URL: ${{ inputs.platform-url }}
+        COSTROID_PLATFORM_TOKEN: ${{ inputs.platform-token }}
+        COSTROID_RECEIPTS: ${{ inputs.receipts }}
+      run: |
+        if [[ -n $COSTROID_PLAN_RESULT ]]; then
+          COSTROID_ROWS=$(dirname "$COSTROID_ROWS")
+        else
+          touch "$COSTROID_ROWS"
+        fi
+        costroid report --rows "$COSTROID_ROWS" ${COSTROID_BUDGET_USD:+--budget-usd "$COSTROID_BUDGET_USD"}
+
+    # The answer is the agent's text, so it is posted as data, in a comment of
+    # its own. It is never read back into a prompt.
+    - name: Post the agent's answer
+      if: always() && inputs.post-review == 'true' && steps.install.outcome == 'success' && (inputs.stage == 'report' || inputs.stage == 'all')
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        COSTROID_REVIEW: ${{ inputs.stage == 'all' && format('{0}/costroid-review.md', runner.temp) || format('{0}/costroid-rows-in/costroid-review.md', runner.temp) }}
+      run: costroid review --post --file "$COSTROID_REVIEW"
+
+    - name: Send the rows to the ledger
+      if: inputs.stage == 'ingest'
+      shell: bash
+      env:
+        COSTROID_INGEST_URL: ${{ inputs.ingest-url }}
+        COSTROID_INGEST_AUDIENCE: ${{ inputs.ingest-audience }}
+        COSTROID_PLATFORM_URL: ${{ inputs.platform-url }}
+        COSTROID_PLATFORM_INSTALLATION_ID: ${{ inputs.installation-id }}
+        COSTROID_PLATFORM_TOKEN: ${{ inputs.platform-token }}
+        COSTROID_ROWS: ${{ runner.temp }}/costroid-rows-in/costroid-rows.jsonl
+      run: bash "$GITHUB_ACTION_PATH/ingest.sh"
