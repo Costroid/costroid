@@ -1,0 +1,138 @@
+package focusfile
+
+import (
+	"encoding/json"
+	"fmt"
+	"reflect"
+	"strings"
+	"testing"
+)
+
+func asks(cpu, memory int64) Requests { return Requests{CPU: cpu, Memory: memory << 20} }
+
+func change(before, after Requests) RequestChange { return RequestChange{Before: before, After: after} }
+
+func TestADeploymentSaysWhatItsChangeAsksFor(t *testing.T) {
+	up := change(asks(1000, 1024), asks(2500, 4096))
+	moved := []Workload{{WorkloadName: WorkloadName{Kind: "CronJob", Name: "nightly"}, Runs: RunsAtTimes, After: &Pods{Least: 1, Most: 1, Each: asks(1000, 0)}}}
+	for want, d := range map[string]Deployment{
+		"the change asks the cluster for 1.5 vCPU and 3 GiB more.":                                                                                {Least: up, Most: up},
+		"the change asks the cluster for 1.5 vCPU and 3 GiB less.":                                                                                {Least: change(up.After, up.Before), Most: change(up.After, up.Before)},
+		"the change asks the cluster for 1.5 vCPU more and 1 GiB less.":                                                                           {Least: change(asks(0, 1024), asks(1500, 0)), Most: change(asks(0, 1024), asks(1500, 0))},
+		"the change asks the cluster for as much as before, and for 1.5 vCPU and 3 GiB more when it is scaled out.":                               {Most: up},
+		"the change asks the cluster for 1.5 vCPU and 3 GiB more, and for as much as before when it is scaled out.":                               {Least: up},
+		"the change asks the cluster for 1 nvidia.com/gpu more.":                                                                                  {Least: change(Requests{}, Requests{Devices: map[string]int64{"nvidia.com/gpu": 1}}), Most: change(Requests{}, Requests{Devices: map[string]int64{"nvidia.com/gpu": 1}})},
+		"the change asks each node for 0.05 vCPU and 100 MiB more.":                                                                               {EachNode: change(Requests{}, asks(50, 100))},
+		"the change asks the cluster for 1.5 vCPU and 3 GiB more. It asks each node for 0.05 vCPU less.":                                          {Least: up, Most: up, EachNode: change(asks(50, 0), Requests{})},
+		"the change moves only what pods ask for that do not run all the time.":                                                                   {Workloads: moved},
+		"the change does not move what the pods ask the cluster for.":                                                                             {},
+		"the manifests of this commit could not be read, as the job log says.":                                                                    {Unread: true},
+		"the change asks the cluster for under 0.001 MiB more.":                                                                                   {Least: change(Requests{}, Requests{Memory: 1}), Most: change(Requests{}, Requests{Memory: 1})},
+		"the change asks the cluster for 1.5 vCPU and 3 GiB more. There were no manifests before it to compare with, so all of it counts as new.": {New: true, Least: up, Most: up},
+	} {
+		if got := d.Sentence(); got != want {
+			t.Errorf("the deployment says %q, want %q", got, want)
+		}
+	}
+}
+
+func TestTheLinesBesideTheTableSayWhatItLeavesOut(t *testing.T) {
+	up := change(Requests{}, asks(1000, 0))
+	d := Deployment{
+		Least: up, Most: up, More: 2, Volumes: CountChange{Before: 300 << 30, After: 100 << 30}, LoadBalancers: CountChange{Before: 2},
+		Workloads: []Workload{{WorkloadName: WorkloadName{Kind: "Deployment", Namespace: "web", Name: "shop"}, Runs: RunsAlways, After: &Pods{}, Notes: []string{NoteNoCount}}},
+		Custom:    []WorkloadName{{Kind: "Database", Name: "orders"}, {Kind: "Queue", Name: "mail"}},
+	}
+	want := []string{
+		"The change moves 2 more, which this table leaves out.",
+		"<web/shop> states no number of pods and is counted as one. Something outside these manifests may scale it.",
+		"The change also moves Database <orders> and Queue <mail>. An operator makes the pods of such a resource, so what they ask for is not in this count.",
+		"The change also asks for 200 GiB less of volumes and 2 load balancers fewer. Costroid does not price these yet.",
+		nodesLine,
+	}
+	if got := d.Lines(func(name string) string { return "<" + name + ">" }); !reflect.DeepEqual(got, want) {
+		t.Errorf("the lines are\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+func TestTheNoteOfClustersReadsBackAsItWasWritten(t *testing.T) {
+	name := strings.Repeat("a", 60)
+	var workloads []Workload
+	for n := range MaxWorkloads {
+		pods := Pods{Least: 1, Most: 2, Each: Requests{CPU: 1, Memory: 1 << 40, Devices: map[string]int64{"nvidia.com/gpu": 1}}}
+		workloads = append(workloads, Workload{
+			WorkloadName: WorkloadName{Kind: "Deployment", Namespace: name, Name: fmt.Sprint(name, n)}, Runs: RunsAlways, Before: &pods, After: &pods,
+			Notes: []string{NoteScalesOnCPU, NoteScalesOnMemory, NoteVertical, NoteNoCount, NoteNoCPURequest, NoteNoMemoryRequest},
+		})
+	}
+	var deployments []Deployment
+	for n := range MaxDeployments + 2 {
+		deployments = append(deployments, Deployment{Name: fmt.Sprint("production-", n), Workloads: workloads})
+	}
+	note := ForDeployments(DefaultSource, deployments)
+	data, err := json.Marshal(note)
+	if err != nil {
+		t.Fatal(err)
+	}
+	read, err := ParseEstimateNote(data)
+	if err != nil {
+		t.Fatalf("a note of %d bytes: %v", len(data), err)
+	}
+	if !reflect.DeepEqual(read, note) || read.Kubernetes.More != 2 || len(read.Kubernetes.Deployments) != MaxDeployments {
+		t.Errorf("the note reads back as %+v", read)
+	}
+}
+
+func TestANoteOfClustersOutsideItsFormIsRefused(t *testing.T) {
+	const one = `{"estimate": "left_out", "source": "infrastructure", "kubernetes": {"deployments": [%s]}}`
+	workload := func(text string) string { return `{"workloads": [` + text + `]}` }
+	for _, deployment := range []string{
+		"",
+		`{"name": "a\nb"}`,
+		`{"least": {"after": {"cpu_millis": -1}}}`,
+		`{"least": {"after": {"memory_bytes": 9223372036854775807}}}`,
+		`{"least": {"after": {"devices": {"[x](https://a.example)": 1}}}}`,
+		`{"volume_bytes": {"after": -1}}`,
+		`{"custom": [{"kind": "Data|base", "name": "a"}]}`,
+		workload(`{"kind": "Pod", "name": "a", "runs": "always"}`),
+		workload(`{"kind": "Pod", "name": "a", "runs": "sometimes", "after": {}}`),
+		workload("{\"kind\": \"Pod\", \"name\": \"`a`\", \"runs\": \"always\", \"after\": {}}"),
+		workload(`{"kind": "Pod", "name": "a", "runs": "always", "after": {"least": 2, "most": 1}}`),
+		workload(`{"kind": "Pod", "name": "a", "runs": "always", "after": {}, "notes": ["**look here**"]}`),
+	} {
+		if _, err := ParseEstimateNote(fmt.Appendf(nil, one, deployment)); err == nil {
+			t.Errorf("the note takes the deployment %s", deployment)
+		}
+	}
+	if _, err := ParseEstimateNote(fmt.Appendf(nil, one, workload(`{"kind": "Pod", "name": "a", "runs": "always", "after": {}}`))); err != nil {
+		t.Errorf("a note in its form is refused: %v", err)
+	}
+}
+
+func TestTwoNotesOfClustersKeepEachDeploymentOnce(t *testing.T) {
+	named := func(names ...string) EstimateNote {
+		var all []Deployment
+		for _, name := range names {
+			all = append(all, Deployment{Name: name, Unchanged: len(names)})
+		}
+		return ForDeployments(DefaultSource, all)
+	}
+	both := named("staging", "production").With(named("production"))
+	var got []string
+	for _, d := range both.Kubernetes.Deployments {
+		got = append(got, fmt.Sprint(d.Name, " ", d.Unchanged))
+	}
+	if want := []string{"staging 2", "production 1"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("the note names %q, want %q", got, want)
+	}
+	failed := NotAvailable(DefaultSource)
+	for _, both := range []EstimateNote{failed.With(named("a")), named("a").With(failed)} {
+		data, err := json.Marshal(both)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if read, err := ParseEstimateNote(data); err != nil || !read.Failed() || read.Kubernetes == nil {
+			t.Errorf("a failed estimate and a cluster join as %s, %v", data, err)
+		}
+	}
+}
