@@ -20,7 +20,7 @@ func TestOnlyCostroidSaysWhatItDidNotRead(t *testing.T) {
 		"":  "",
 		own: "HelmRelease web/web was rendered without the values of the secret store vault, which this check did not read. What they set, such as a number of pods, is not in this count.",
 	} {
-		text, err := Deployed([]byte(deployment), "", notRead)
+		text, err := Deployed([]byte(deployment), "", "", notRead)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -48,7 +48,7 @@ func TestTheAnnotationKeepsTheOthers(t *testing.T) {
 		"none":          "{name: web}",
 		"empty":         "{name: web, annotations: }",
 	} {
-		text, err := Deployed([]byte("apiVersion: v1\nkind: Service\nmetadata: "+metadata+"\n"), "web", notRead)
+		text, err := Deployed([]byte("apiVersion: v1\nkind: Service\nmetadata: "+metadata+"\n"), "", "web", notRead)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -1141,7 +1141,9 @@ The answer travels as `costroid-review.md` in the `costroid-rows` artifact. A re
 | Line | Meaning | Fix |
 | ---- | ------- | --- |
 | `costroid: helmfile is not installed here, and neither is docker to run its image` | Neither is on the machine's `PATH`. The command prints no manifest and exits 125, as it does for each line below that is no note. | Install one of them |
-| `costroid: helmfile failed: <reason>` | The reason repeats what helmfile says, such as that the helmfile names no such environment. | Correct the helmfile, or the flags of the line. Where it says `failed loading environment secrets`, the helmfile on the machine lacks the plugin helm-secrets, which helmfile asks for before it reads an encrypted file: install it |
+| `costroid: helmfile failed: <reason>` | The reason repeats what helmfile says, such as that the helmfile names no such environment. | Correct the helmfile, or the flags of the line. |
+| `costroid: the helmfile takes in encrypted files, and helm's plugin secrets, which helmfile asks for, is not installed here` | helmfile looks for the plugin before it opens such a file, although no key is needed here. Its own image holds the plugin. | Install helm-secrets on the machine, or run the command where helmfile is not installed and `docker` is |
+| `costroid: the helmfile names a program of its own in helmBinary, so what it renders cannot be followed: take helmBinary out, or name helm there` | `helmBinary` holds a path or a name other than `helm`, `helm3` and `helm4`. What an encrypted value sets would count without a word. | Name one of the three there |
 | `costroid: release <name> could not be rendered: <reason>` | `helm` could not fetch the chart or render it, and the reason repeats what it says. | Correct the release. Where the chart takes a sign-in, leave it out with `--skip <name>` |
 | `costroid: chart <name> could not be fetched: <reason>`, or `costroid: a dependency of chart <name> could not be fetched: <reason>` | `helm` could not reach the registry or the chart repository, or found no such version there, and the reason repeats what it says. | Allow the host, or correct the version. Where the chart takes a sign-in, leave its release out with `--skip <name>` |
 | `costroid: note: <file> is encrypted: no value in it is read` | The command holds no key, and asks for none. | None |
@@ -1149,6 +1151,7 @@ The answer travels as `costroid-review.md` in the `costroid-rows` artifact. A re
 | `costroid: note: release <name> takes a value from <store>, which is not read: it is rendered without it` | The value is a reference to a secret store, such as `vault`. It reads `not-read` in the manifests. | The same |
 | `costroid: note: <variable> is not set, and the helmfile requires it: it is read as not-read` | A template takes it with `requiredEnv`, and the job does not hold it. A second one reads `not-read-2`. | None, or set it in front of the command |
 | `costroid: note: chart repository <name> could not be read: a release with a chart of it fails, unless --skip leaves it out` | It takes a sign-in, or the job may not reach its host. | Allow the host, or leave its releases out with `--skip` |
+| `costroid: note: release <name> goes to more than one cluster: each counts, with the name of its cluster before its namespace` | Releases of one name and namespace state different clusters in `kubeContext`. The comment names their workloads as in `eu:web/shop`. | None |
 | `costroid: note: release <name> is left out: --skip names it` | The comment names it where the change moves its chart, its version or its values. | None |
 
 ### Savings from a state

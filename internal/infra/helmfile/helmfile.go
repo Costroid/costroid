@@ -102,29 +102,31 @@ func Print(ctx context.Context, options Options, out io.Writer) error {
 			return err
 		}
 	}
-	script := "#!/bin/sh\n" + ChildVariable + "=" + quoted(r.temporary) + " exec " + quoted(r.Program) + ` "$@"` + "\n"
-	if err := os.WriteFile(filepath.Join(r.temporary, "bin", "helm"), []byte(script), 0o700); err != nil {
-		return err
+	for _, name := range helmNames {
+		script := "#!/bin/sh\n" + ChildVariable + "=" + quoted(r.temporary) + " " + nameVariable + "=" + name + " exec " + quoted(r.Program) + ` "$@"` + "\n"
+		if err := os.WriteFile(filepath.Join(r.temporary, "bin", name), []byte(script), 0o700); err != nil {
+			return err
+		}
 	}
 
 	var selected []string
 	if len(r.Skip) > 0 {
 		selected = []string{"--selector", "name!=" + strings.Join(r.Skip, ",name!=")}
 	}
-	printed, err := r.helmfile(ctx, selected, "template")
-	if err != nil {
-		return err
-	}
-	records, err := r.records()
-	if err != nil {
+	printed, records, err := r.template(ctx, selected)
+	none := err != nil && len(r.Skip) > 0 && strings.Contains(err.Error(), noReleases)
+	if err != nil && !none {
 		return err
 	}
 	for n, name := range r.variables {
 		r.Note(name + " is not set, and the helmfile requires it: it is read as " + placeholder(n))
 	}
 	releases := r.told(records)
-	skipped, err := r.skipped(ctx)
-	if err != nil {
+	skipped, notSkipped := r.skipped(ctx)
+	if notSkipped != nil {
+		return notSkipped
+	}
+	if none && len(skipped) == 0 {
 		return err
 	}
 	if _, err := out.Write(printed); err != nil {
@@ -138,8 +140,56 @@ func Print(ctx context.Context, options Options, out io.Writer) error {
 	return nil
 }
 
+// template has helmfile render the releases. One that goes to several clusters is
+// rendered once more, so that what each of them holds has a name of its own.
+func (r *reader) template(ctx context.Context, selected []string) ([]byte, []record, error) {
+	asked := asked{Skip: r.Skip}
+	for {
+		if err := asked.write(r.temporary); err != nil {
+			return nil, nil, err
+		}
+		printed, err := r.helmfile(ctx, selected, "template")
+		if err != nil {
+			return nil, nil, err
+		}
+		records, err := r.records()
+		if err != nil {
+			return nil, nil, err
+		}
+		if len(bytes.TrimSpace(printed)) > 0 && !slices.ContainsFunc(records, func(of record) bool { return of.Name != "" }) {
+			return nil, nil, errors.New("the helmfile names a program of its own in helmBinary, so what it renders cannot be followed: take helmBinary out, or name helm there")
+		}
+		if asked.Several = several(records); len(asked.Several) == 0 || asked.again {
+			return printed, records, nil
+		}
+		asked.again = true
+		for _, path := range asked.Several {
+			r.Note("release " + path + " goes to more than one cluster: each counts, with the name of its cluster before its namespace")
+		}
+	}
+}
+
+// several are the releases that go to more than one cluster under one name.
+func several(records []record) []string {
+	clusters, names := map[string]string{}, []string{}
+	for _, of := range records {
+		if of.Name == "" {
+			continue
+		}
+		path := of.path()
+		if cluster, seen := clusters[path]; seen && cluster != of.Cluster && !slices.Contains(names, path) {
+			names = append(names, path)
+		}
+		clusters[path] = of.Cluster
+	}
+	return names
+}
+
 // quoted is a word of a shell.
 func quoted(word string) string { return "'" + strings.ReplaceAll(word, "'", `'\''`) + "'" }
+
+// noReleases is what helmfile says where the selectors leave none.
+const noReleases = "no releases found"
 
 // required is what helmfile says of a variable that it does not find.
 var required = regexp.MustCompile("required env var `([A-Za-z_][A-Za-z0-9_]*)` is not set")
@@ -233,7 +283,7 @@ func variablesRead(root string) ([]string, error) {
 		case err != nil:
 			return err
 		case entry.IsDir():
-			if file != root && (strings.HasPrefix(entry.Name(), ".") || entry.Name() == "node_modules") {
+			if entry.Name() == ".git" || entry.Name() == "node_modules" {
 				return filepath.SkipDir
 			}
 			return nil
@@ -275,6 +325,9 @@ func (r *reader) failure(said string) error {
 	output := false
 	for line := range strings.Lines(said) {
 		line = strings.TrimSpace(line)
+		if strings.Contains(line, "plugin secrets not installed") {
+			return errors.New("the helmfile takes in encrypted files, and helm's plugin secrets, which helmfile asks for, is not installed here")
+		}
 		if section := strings.TrimSuffix(line, ":"); section != line && section == strings.ToUpper(section) {
 			output = section == "OUTPUT"
 		} else if output || strings.HasPrefix(line, "in ./") || strings.HasPrefix(line, "err: ") || r.docker && strings.HasPrefix(line, "docker: ") {
@@ -320,9 +373,9 @@ func (r *reader) told(records []record) []release {
 	var releases []release
 	noted := map[string]bool{}
 	say := func(line string) {
-		if !noted[line] {
+		if line = cli.OneLine(line); !noted[line] {
 			noted[line] = true
-			r.Note(cli.OneLine(line))
+			r.Note(line)
 		}
 	}
 	for _, of := range records {
@@ -368,7 +421,7 @@ func (r *reader) skipped(ctx context.Context) ([]release, error) {
 	}
 	listed, err := r.helmfile(ctx, selected, "list", "--output", "json", "--skip-charts")
 	if err != nil {
-		if strings.Contains(err.Error(), "no releases found") {
+		if strings.Contains(err.Error(), noReleases) {
 			return nil, nil
 		}
 		return nil, err
