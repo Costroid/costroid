@@ -217,8 +217,19 @@ func (f foundStack) synthesizes() string {
 		command = "npx --yes aws-cdk@2 synth"
 	}
 	// The list goes through xargs, which gives the CDK each name of it alone.
-	return "xargs " + command + ` --quiet --no-notices <<<"$STACK_NAME"`
+	return "xargs " + command + ` --quiet --no-notices <<<"$STACK_NAME"
+` + nestedTemplates
 }
+
+// nestedTemplates has each template of the CDK's name that of a nested stack by
+// its file, so that the step after it uploads both. The CDK names the place it
+// is at once cdk deploy has uploaded it.
+const nestedTemplates = `# Names the template of each nested stack by its file, for the next step to
+# upload.
+for template in ` + cdkOutput + `/*.template.json; do
+  jq '(.Resources[]? | select(.Metadata["aws:asset:property"]? == "TemplateURL")) |= (.Properties.TemplateURL = .Metadata["aws:asset:path"])' "$template" >"$RUNNER_TEMP/template.json"
+  cp "$RUNNER_TEMP/template.json" "$template"
+done`
 
 // lines are those the workflow or the template takes from what init found. A
 // CDK app needs a step of its own, which only GitHub's workflow has room for.

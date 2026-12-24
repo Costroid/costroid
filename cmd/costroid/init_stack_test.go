@@ -108,6 +108,7 @@ func TestInitWritesTheStepsOfACDKApp(t *testing.T) {
 				"  # The stack, by the name npx cdk list gives it. For several, list them with a\n  # space between.\n  STACK_NAME: Shop Shop-Data\n  AWS_REGION: us-east-1\n\n",
 				"            registry.npmjs.org:443\n            *.amazonaws.com:443\n",
 				"          npm ci\n          xargs npx cdk synth --quiet --no-notices <<<\"$STACK_NAME\"\n",
+				"          for template in cdk.out/*.template.json; do\n",
 				"            template=cdk.out/$stack.template.json\n", "              manifest=cdk.out/manifest.json\n", "              TEMPLATE_BUCKET=cdk-hnb659fds-assets-$account-$AWS_REGION\n",
 			},
 			[]string{"holds a CDK app and no Terraform, so the workflow prices the stacks of it. The step Synthesize builds the app of the repository's root. Set AWS_REGION in it to your own.", "init found 2 stacks in the app, and STACK_NAME lists them: Shop and Shop-Data. Take out those you do not deploy."},

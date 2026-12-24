@@ -360,7 +360,7 @@ esac
 				t.Errorf("aws was not asked with %q:\n%s", each, asked)
 			}
 		}
-		if made, deleted := strings.Count(asked, "describe-change-set"), strings.Count(asked, "delete-change-set"); made != deleted {
+		if made, deleted := strings.Count(asked, "--include-property-values"), strings.Count(asked, "delete-change-set"); made != deleted {
 			t.Errorf("aws refuses %s: %d change sets were made and %d deleted:\n%s", refuses, made, deleted, asked)
 		}
 	}

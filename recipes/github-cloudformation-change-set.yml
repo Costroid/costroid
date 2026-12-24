@@ -106,9 +106,49 @@ jobs:
                 echo "::error::The AWS CLI names no change set, so there is nothing to price."
                 exit 1
               fi
-              trap 'aws cloudformation delete-change-set --change-set-name "$change_set"' EXIT
-              aws cloudformation describe-change-set --change-set-name "$change_set" --include-property-values --output json >"$RUNNER_TEMP/answer.json"
-              aws cloudformation get-template --change-set-name "$change_set" --template-stage Processed --output json >>"$RUNNER_TEMP/answer.json"
+              change_sets=$change_set
+              trap 'for made in $change_sets; do aws cloudformation delete-change-set --change-set-name "$made"; done' EXIT
+              # A nested stack has a change set of its own, which that of the stack around
+              # it names once it was made with --include-nested-stacks.
+              read_change_set() {
+                aws cloudformation describe-change-set --change-set-name "$1" --include-property-values --output json || return
+                aws cloudformation get-template --change-set-name "$1" --template-stage Processed --output json || [ "$1" != "$change_set" ] || return
+                for nested in $(aws cloudformation describe-change-set --change-set-name "$1" --query 'Changes[].ResourceChange.ChangeSetId' --output text); do
+                  case $nested in arn:*) read_change_set "$nested" || return ;; esac
+                done
+              }
+              # aws cloudformation deploy has no such option, so where a nested stack
+              # changes, this makes a second change set with the parameters of the first.
+              # AWS masks a secret one. A stack that runs has it already, and a new one
+              # takes the mask, because no price depends on it.
+              read_nested_stacks() {
+                type=UPDATE masked="UsePreviousValue: \`true\`"
+                status=$(aws cloudformation describe-stacks --stack-name "$stack" --query 'Stacks[0].StackStatus' --output text) || return
+                if [ "$status" = REVIEW_IN_PROGRESS ]; then type=CREATE masked="ParameterValue: ParameterValue"; fi
+                aws cloudformation describe-change-set --change-set-name "$change_set" --output json --query "[
+                  Parameters[?ParameterValue != '****'].{ParameterKey: ParameterKey, ParameterValue: ParameterValue},
+                  Parameters[?ParameterValue == '****'].{ParameterKey: ParameterKey, $masked}][]" >"$RUNNER_TEMP/parameters.json" || return
+                set -- --template-body "file://$template"
+                if [ -n "$TEMPLATE_BUCKET" ]; then
+                  key=costroid/${change_set##*/}.template
+                  aws s3 cp --only-show-errors "$template" "s3://$TEMPLATE_BUCKET/$key" || return
+                  set -- --template-url "https://s3.$AWS_REGION.amazonaws.com/$TEMPLATE_BUCKET/$key"
+                fi
+                whole=$(aws cloudformation create-change-set --stack-name "$stack" --change-set-name "costroid-${change_set##*/}" \
+                  --change-set-type "$type" --include-nested-stacks --parameters "file://$RUNNER_TEMP/parameters.json" "$@" \
+                  --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM CAPABILITY_AUTO_EXPAND --query Id --output text) || return
+                change_sets="$change_sets $whole"
+                aws cloudformation wait change-set-create-complete --change-set-name "$whole" || return
+                read_change_set "$whole"
+              }
+              read_change_set "$change_set" >"$RUNNER_TEMP/answer.json"
+              if grep -q '"ResourceType": "AWS::CloudFormation::Stack"' "$RUNNER_TEMP/answer.json"; then
+                if read_nested_stacks >"$RUNNER_TEMP/nested.json"; then
+                  mv "$RUNNER_TEMP/nested.json" "$RUNNER_TEMP/answer.json"
+                else
+                  echo "::warning::What changes in the nested stacks of $stack has no price, as the lines above say."
+                fi
+              fi
               mv "$RUNNER_TEMP/answer.json" "$kept"
             )
             answered=$?
