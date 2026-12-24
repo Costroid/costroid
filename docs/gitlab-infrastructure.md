@@ -1,6 +1,6 @@
 # Price infrastructure on each merge request
 
-With `COSTROID_AGENT` set to `none`, the GitLab template [`recipes/gitlab-ci.yml`](../recipes/gitlab-ci.yml) prices the infrastructure a merge request changes and posts one note: what the month will cost, and what the change adds. It reads a Terraform or OpenTofu plan, a Pulumi preview, a CloudFormation change set or a Bicep what-if. It runs no coding agent, reads no model key and deploys nothing.
+With `COSTROID_AGENT` set to `none`, the GitLab template [`recipes/gitlab-ci.yml`](../recipes/gitlab-ci.yml) prices the infrastructure a merge request changes and posts one note: what the month will cost, and what the change adds. It reads a Terraform or OpenTofu plan, a Pulumi preview, a CloudFormation change set or a Bicep what-if. For [Kubernetes manifests](#kubernetes-manifests), the note says how much more CPU and memory the change asks the cluster for. It runs no coding agent, reads no model key and deploys nothing.
 
 - [A first figure](#a-first-figure) starts from an empty project and needs no cloud account.
 - [Price your own repository](#price-your-own-repository) sets the job that plans it.
@@ -53,7 +53,7 @@ Then set the CI/CD variable `COSTROID_GATE` to `true`, so a change over the limi
 
 ## Price your own repository
 
-`COSTROID_PLAN` names what the repository deploys with, and each value has a job of its own. `costroid init` sets it from the files it finds: `terragrunt` where there is a `terragrunt.hcl`, `terraform` where there are any `.tf` files, then `pulumi`, `bicep` and `cloudformation`.
+`COSTROID_PLAN` names what the repository deploys with, and each value has a job of its own. `costroid init` sets it from the files it finds: `terragrunt` where there is a `terragrunt.hcl`, `terraform` where there are any `.tf` files, then `pulumi`, `bicep` and `cloudformation`, and `kubernetes` where there is none of these.
 
 | `COSTROID_PLAN` | The job | Set in it |
 | --------------- | ------- | --------- |
@@ -62,6 +62,7 @@ Then set the CI/CD variable `COSTROID_GATE` to `true`, so a change over the limi
 | `pulumi` | `costroid:pulumi` | `PULUMI_DIRECTORY`, and `PULUMI_STACK` as `organization/project/stack` |
 | `cloudformation` | `costroid:cloudformation` | `TEMPLATE_FILE`, `STACK_NAME` and `AWS_REGION`, and `TEMPLATE_BUCKET` for a SAM app or a large template |
 | `bicep` | `costroid:bicep` | `BICEP_FILE`, `BICEP_PARAMETERS` and `AZURE_RESOURCE_GROUP` |
+| `kubernetes` | `costroid:kubernetes` | `DEPLOYMENTS`, a line for each deployment. `init` sets it from [the charts and overlays it finds](#kubernetes-manifests) |
 
 Set them in the template, or in the `.gitlab-ci.yml` that includes it, where they stay when you copy a newer template:
 
@@ -83,6 +84,24 @@ If your `.gitlab-ci.yml` lists its own `stages` without `test`, `init` puts the 
 - **Bicep.** With no parameters file, take out the line that builds it and the `--parameters` line. For ARM templates, take out both `build` lines and name your own files.
 
 A `costroid-usage.yaml` in the repository's root is read as [the usage file](infrastructure.md#the-usage-file), which states what a plan cannot, such as the gigabytes a gateway carries. Where the root holds none, the one beside the plan is read, and the note names the file.
+
+### Kubernetes manifests
+
+With `COSTROID_PLAN` set to `kubernetes`, nothing is priced and nothing signs in to a cloud. The job `costroid:kubernetes` runs each command of `DEPLOYMENTS` twice, on the commit the merge request starts from and on the change, and compares what they print. The note then has the sentence and the table that [the guide on Kubernetes](infrastructure.md#say-what-a-kubernetes-change-asks-for) shows.
+
+```yaml
+costroid:kubernetes:
+  variables:
+    DEPLOYMENTS: |
+      production helm template shop charts/shop --values charts/shop/values-production.yaml
+      staging kubectl kustomize k8s/overlays/staging
+```
+
+The first word is the name in the note, and the rest is the command. `init` finds the Helm charts, their values files and the Kustomize overlays, and reads the `helm` commands of your `.gitlab-ci.yml`. Compare the lines with how you deploy.
+
+- **The image.** The job runs in [`alpine/k8s`](https://hub.docker.com/r/alpine/k8s), a community image that holds Helm, kubectl and Kustomize, pinned by its digest. For one of your own, set `COSTROID_PLAN_IMAGE` on the job. It must hold `bash`, `git`, what your commands call, and [what every job needs](mirror.md#name-the-mirror).
+- **The manifests stay in the job.** They can hold Secrets. The job writes them to a directory that only its own user can read and deletes it at the end. The artifacts hold the names, the counts and the sizes of the pods. What Helm and Kustomize print as errors goes to the log.
+- **No credential.** The job reaches no cluster. It is in no environment, so a variable scoped to `costroid-plan` or `costroid-report` does not reach it.
 
 ### Several directories
 
@@ -217,6 +236,7 @@ Where you cannot change that setting, store the secret.
 | Job | Holds | Can change |
 | --- | ----- | ---------- |
 | The plan's: `costroid:terraform`, `costroid:terragrunt`, `costroid:pulumi`, `costroid:cloudformation` or `costroid:bicep` | The repository, the cloud's credential and the ID token | What the credential allows: nothing, when it can only read. The CloudFormation job makes and deletes its change set |
+| `costroid:kubernetes` | The repository. No cloud credential, no ID token and no access to a cluster | Nothing |
 | `costroid:report` | `COSTROID_GITLAB_TOKEN` and the plan job's rows. No repository and no cloud credential | Costroid's note. [`docs/permissions.md`](permissions.md#gitlab-ciyml) lists each call |
 | `costroid:ingest` | The rows. It runs only when you set `COSTROID_INGEST_URL` | Nothing in GitLab |
 | `costroid:export` | The rows and `COSTROID_PLATFORM_TOKEN`. It runs only when you set `COSTROID_PLATFORM_URL` | Nothing in GitLab |
@@ -294,7 +314,8 @@ The jobs download more than Costroid. Each host has a setting that names your ow
 
 | Host | Who calls it | Your own in its place |
 | ---- | ------------ | --------------------- |
-| Docker Hub, and `mcr.microsoft.com` for Bicep | The runner, for the image | `COSTROID_JOB_IMAGE`, and `COSTROID_PLAN_IMAGE` for Pulumi, CloudFormation and Bicep |
+| Docker Hub, and `mcr.microsoft.com` for Bicep | The runner, for the image | `COSTROID_JOB_IMAGE`, and `COSTROID_PLAN_IMAGE` for Pulumi, CloudFormation, Bicep and Kubernetes |
+| The registries of your charts' dependencies | `costroid:kubernetes`, where the repository keeps no copy of them | A copy under the chart's `charts/` |
 | `github.com`, `release-assets.githubusercontent.com`, `tuf-repo-cdn.sigstore.dev` | Every job, to install Costroid | `COSTROID_MIRROR`, as [`docs/mirror.md`](mirror.md) shows |
 | `releases.hashicorp.com`, or `github.com` and `release-assets.githubusercontent.com` for OpenTofu | `costroid:terraform` and `costroid:terragrunt`, for the tool itself | An image that holds `terraform` or `tofu` |
 | `github.com` and `release-assets.githubusercontent.com` | `costroid:terragrunt`, for Terragrunt | An image that holds `terragrunt` |
@@ -336,5 +357,7 @@ On 2026-12-22 the template ran with no agent on a self-managed GitLab CE 19.5.1 
 The same day the script of `costroid:terraform` ran by itself with Terraform 1.17.3 on [the first figure's](infrastructure.md#a-first-figure) file and AWS's live price list, and took under 30 seconds.
 
 The commands of `costroid:pulumi` ran in its image on a small program with no cloud, and Costroid read the preview Pulumi 3.282.0 wrote.
+
+On 2026-12-24 the script of `costroid:kubernetes` ran by itself on the files of its image, with a chart and an overlay. Its note held the table that the workflow for GitHub and the pipeline for Azure DevOps gave for the same change.
 
 Nobody has yet run it on gitlab.com, signed in to a cloud from it, or run its Pulumi, CloudFormation and Bicep jobs against a cloud.
