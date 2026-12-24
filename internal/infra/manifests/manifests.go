@@ -32,6 +32,8 @@ type Set struct {
 	// unread are the releases that were rendered without some of their values.
 	// Their objects are in the rest of the set too.
 	unread map[focusfile.WorkloadName]partial
+	// sources are those of values that nobody read and that no release shows.
+	sources []focusfile.ValueSource
 	// objects counts every one, a ConfigMap too.
 	objects int
 }
@@ -138,11 +140,16 @@ func Read(data []byte) (*Set, error) {
 		}
 		documents = append(documents, &node)
 	}
+	documents, sources, err := withoutSources(documents)
+	if err != nil {
+		return nil, err
+	}
 	set, err := setOf(documents)
 	if err != nil {
 		return nil, err
 	}
-	if set.Blank() && len(bytes.TrimSpace(data)) > 0 {
+	set.sources = sources
+	if set.Blank() && len(sources) == 0 && len(bytes.TrimSpace(data)) > 0 {
 		return nil, errors.New("it holds no Kubernetes object: each has an apiVersion and a kind")
 	}
 	set.unread, err = releases(documents)

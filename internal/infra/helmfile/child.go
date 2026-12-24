@@ -64,14 +64,18 @@ type record struct {
 	// Unread are the texts in the values of the release that stand for a value
 	// which the repository does not tell.
 	Unread []string `json:"unread,omitempty"`
-	// Annotation is what manifests.NotRead says of the release.
-	Annotation string `json:"annotation,omitempty"`
+	// Sources are where the values come from that the release was rendered without,
+	// and Annotation is what manifests.NotRead says of them.
+	Sources    []focusfile.ValueSource `json:"sources,omitempty"`
+	Annotation string                  `json:"annotation,omitempty"`
 	// Encrypted is a file that the repository holds encrypted, and Repository the
 	// name of a chart repository that could not be read.
 	Encrypted  string `json:"encrypted,omitempty"`
 	Repository string `json:"repository,omitempty"`
 	// Cluster is the context of kubectl that the release states.
 	Cluster string `json:"cluster,omitempty"`
+	// Skipped is a release that asked.Skip names.
+	Skipped string `json:"skipped,omitempty"`
 	// Failed is why a release could not be rendered, or its chart fetched.
 	Failed string `json:"failed,omitempty"`
 }
@@ -254,45 +258,44 @@ func placeholder(n int) string {
 
 var placeholderForm = regexp.MustCompile(regexp.QuoteMeta(NotRead) + `(?:-[0-9]+)?`)
 
-// placeholders are the variables whose placeholders a text holds.
-func placeholders(text string) []string {
-	of := map[string]string{}
-	for _, each := range os.Environ() {
-		name, value, _ := strings.Cut(each, "=")
-		of[value] = name
-	}
-	var names []string
+// sourcesIn are the sources of the values that a text holds a mark of: the
+// variables whose placeholders stand in it, by the placeholder, and what untold
+// finds.
+func sourcesIn(text string, variables map[string]string) []focusfile.ValueSource {
+	var from []focusfile.ValueSource
 	for _, found := range placeholderForm.FindAllString(text, -1) {
-		if name := cmp.Or(of[found], of[NotRead]); name != "" {
-			names = append(names, name)
+		if name := cmp.Or(variables[found], variables[NotRead]); name != "" {
+			from = append(from, focusfile.ValueSource{Type: focusfile.SourceVariable, Name: name})
 		}
 	}
-	return names
+	for _, found := range untold.FindAllString(text, -1) {
+		if store := storeOf(found); store != "" {
+			from = append(from, focusfile.ValueSource{Type: focusfile.SourceSecretStore, Name: store})
+		} else {
+			from = append(from, focusfile.ValueSource{Type: focusfile.SourceEncryptedFile})
+		}
+	}
+	return from
 }
 
-// notOfAName is what the name of a context can hold and that of a namespace not,
-// and maxCluster bounds what is left of it.
-var notOfAName = regexp.MustCompile(`[^A-Za-z0-9._-]+`)
-
-const maxCluster = 100
+func inOrder(a, b focusfile.ValueSource) int {
+	return cmp.Or(cmp.Compare(a.Type, b.Type), cmp.Compare(a.Name, b.Name))
+}
 
 // template renders a release without the values that the repository does not
 // tell, and keeps which release it was.
 func template(directory, name string, args []string, stdout, stderr io.Writer, helm func(io.Writer, []string) error) error {
 	var kept record
-	var from []focusfile.ValueSource
+	variables := map[string]string{}
+	for _, each := range os.Environ() {
+		name, value, _ := strings.Cut(each, "=")
+		variables[value] = name
+	}
 	read := func(text string) string {
-		for _, name := range placeholders(text) {
-			from = append(from, focusfile.ValueSource{Type: focusfile.SourceVariable, Name: name})
-		}
+		kept.Sources = append(kept.Sources, sourcesIn(text, variables)...)
 		return untold.ReplaceAllStringFunc(text, func(found string) string {
 			if !slices.Contains(kept.Unread, found) {
 				kept.Unread = append(kept.Unread, found)
-				if store := storeOf(found); store != "" {
-					from = append(from, focusfile.ValueSource{Type: focusfile.SourceSecretStore, Name: store})
-				} else {
-					from = append(from, focusfile.ValueSource{Type: focusfile.SourceEncryptedFile})
-				}
 			}
 			return NotRead
 		})
@@ -356,21 +359,17 @@ func template(directory, name string, args []string, stdout, stderr io.Writer, h
 		return err
 	}
 	if slices.Contains(run.Skip, kept.Name) {
-		return nil
+		return record{Skipped: kept.Name}.keep(directory)
 	}
 	cluster := ""
 	if slices.Contains(run.Several, kept.path()) {
-		cluster = notOfAName.ReplaceAllString(kept.Cluster, "-")
-		cluster = strings.Trim(cluster[max(0, len(cluster)-maxCluster):], "-._")
-		cluster = cmp.Or(cluster, "default")
+		cluster = cmp.Or(flux.ClusterName(kept.Cluster), "default")
 	}
 	within := kept.Namespace
 	kept.Namespace = flux.InCluster(cluster, kept.Namespace)
 	slices.Sort(kept.Unread)
-	slices.SortFunc(from, func(a, b focusfile.ValueSource) int {
-		return cmp.Or(cmp.Compare(a.Type, b.Type), cmp.Compare(a.Name, b.Name))
-	})
-	kept.Annotation = manifests.NotRead(focusfile.WorkloadName{Kind: Kind, Namespace: kept.Namespace, Name: kept.Name}, from)
+	slices.SortFunc(kept.Sources, inOrder)
+	kept.Annotation = manifests.NotRead(focusfile.WorkloadName{Kind: Kind, Namespace: kept.Namespace, Name: kept.Name}, kept.Sources)
 	var printed, said bytes.Buffer
 	command := exec.Command(name, args...)
 	command.Stdout, command.Stderr = &printed, &said

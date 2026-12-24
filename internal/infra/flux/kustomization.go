@@ -16,6 +16,9 @@ import (
 
 	"github.com/fluxcd/pkg/envsubst"
 	"go.yaml.in/yaml/v3"
+
+	"github.com/Costroid/costroid/internal/focusfile"
+	"github.com/Costroid/costroid/internal/infra/manifests"
 )
 
 // kustomization is a Kustomization of Flux.
@@ -29,7 +32,7 @@ type kustomization struct {
 		Path      string    `yaml:"path"`
 		Source    reference `yaml:"sourceRef"`
 		Suspend   bool      `yaml:"suspend"`
-		Elsewhere yaml.Node `yaml:"kubeConfig"`
+		Elsewhere elsewhere `yaml:"kubeConfig"`
 		Namespace string    `yaml:"targetNamespace"`
 		Prefix    string    `yaml:"namePrefix"`
 		Suffix    string    `yaml:"nameSuffix"`
@@ -60,14 +63,14 @@ type reference struct {
 	Namespace string `yaml:"namespace"`
 }
 
-func (r reference) in(namespace string) key {
-	return key{r.Kind, cmp.Or(r.Namespace, namespace), r.Name}
+func (r reference) by(object key) key {
+	return key{r.Kind, cmp.Or(r.Namespace, object.namespace), r.Name, object.cluster}
 }
 
-func (k kustomization) source() key { return k.Spec.Source.in(k.Metadata.Namespace) }
+func (k kustomization) source() key { return k.Spec.Source.by(k.key()) }
 
 func (k kustomization) key() key {
-	return key{kindKustomization, k.Metadata.Namespace, k.Metadata.Name}
+	return key{kindKustomization, k.Metadata.Namespace, k.Metadata.Name, k.of.cluster}
 }
 
 // next takes the Kustomization to build now: the first whose source and whose
@@ -76,7 +79,7 @@ func (k kustomization) key() key {
 func (r *reader) next() kustomization {
 	variables := func(k kustomization) bool {
 		for _, from := range k.Spec.PostBuild.From {
-			if _, held := r.known[key{from.Kind, k.Metadata.Namespace, from.Name}]; !held {
+			if _, held := r.known[k.key().beside(from.Kind, from.Name)]; !held {
 				return false
 			}
 		}
@@ -123,9 +126,7 @@ func (r *reader) kustomize(ctx context.Context, k kustomization) error {
 	if !there {
 		return fmt.Errorf("%s deploys %s, which is no directory of the repository", k.key(), k.Spec.Path)
 	}
-	if !k.Spec.Elsewhere.IsZero() {
-		r.say(toAnother, k.key())
-	}
+	cluster := r.clusterOf(k.key(), k.Spec.Elsewhere)
 	if k.Spec.Suspend {
 		r.say("%s is suspended: Flux deploys no change to it until it is resumed", k.key())
 	}
@@ -136,12 +137,59 @@ func (r *reader) kustomize(ctx context.Context, k kustomization) error {
 	if found, err = r.substitute(k, found); err != nil {
 		return err
 	}
-	return r.take(found, "")
+	for n := range found {
+		of := &found[n]
+		of.without = manifests.Union(k.of.without, of.without)
+		if len(of.without) == 0 || of.holdsValues() {
+			continue
+		}
+		if err := of.annotate(manifests.NotReadAnnotation, manifests.NotRead(k.key().release(), of.without)); err != nil {
+			return err
+		}
+	}
+	return r.take(found, cluster, "")
+}
+
+// elsewhere is the kubeConfig of an object of Flux that deploys to another
+// cluster than its own.
+type elsewhere struct {
+	Secret keyReference `yaml:"secretRef"`
+	Map    keyReference `yaml:"configMapRef"`
+}
+
+type keyReference struct {
+	Name string `yaml:"name"`
+	Key  string `yaml:"key"`
 }
 
 // toAnother is what the log says of an object that Flux deploys from this
 // cluster to another one.
-const toAnother = "%s deploys to another cluster, the one of its kubeConfig: it counts here"
+const toAnother = "%s deploys to another cluster, the one of its kubeConfig: it counts here, and each namespace there starts with %s:"
+
+// clusterOf names the cluster that an object of Flux deploys to: its own, or the
+// one of its kubeConfig, by the name of that. Two of one name in two namespaces
+// are two clusters.
+func (r *reader) clusterOf(by key, to elsewhere) string {
+	config, kind := to.Secret, kindSecret
+	if config.Name == "" {
+		config, kind = to.Map, kindConfigMap
+	}
+	if config.Name == "" {
+		return by.cluster
+	}
+	name := config.Name
+	if !slices.Contains([]string{"", "value", "value.yaml"}, config.Key) {
+		name += "." + config.Key
+	}
+	at := key{kind: kind, namespace: by.namespace, name: name}
+	name = ClusterName(name)
+	if held, taken := r.clusters[name]; taken && held != at {
+		name = ClusterName(by.namespace + "." + at.name)
+	}
+	r.clusters[name] = at
+	r.say(toAnother, by, name)
+	return name
+}
 
 // rootOf is the directory that a source stands for: the repository, or a copy of
 // the parts of it that an ArtifactGenerator puts together. why says what keeps it
@@ -295,11 +343,38 @@ type variables struct {
 	// comes from. absent are the sources that the repository does not hold.
 	unread map[string]secretValue
 	absent []key
+	// without are the sources that a value may rest on by itself, where it was
+	// built without them.
+	without map[string][]focusfile.ValueSource
 }
 
-// secretValue is a value that the repository does not tell: the source it comes
-// from, and the text where the repository holds it encrypted.
-type secretValue struct{ from, text string }
+// secretValue is a value that the repository does not tell: the sources it can
+// come from, and the text where the repository holds it encrypted.
+type secretValue struct {
+	from []key
+	text string
+}
+
+func (s secretValue) sources() []focusfile.ValueSource {
+	var from []focusfile.ValueSource
+	for _, each := range s.from {
+		from = append(from, each.source())
+	}
+	return from
+}
+
+func (s secretValue) String() string {
+	names := make([]string, len(s.from))
+	for n, each := range s.from {
+		names[n] = each.String()
+	}
+	return strings.Join(names, " or ")
+}
+
+// holdsValues says that others can take values from the object.
+func (o object) holdsValues() bool {
+	return o.Kind == kindConfigMap || o.Kind == kindSecret || strings.HasSuffix(o.group(), fluxDomain)
+}
 
 var (
 	variableName = regexp.MustCompile(`^[_[:alpha:]][_[:alpha:][:digit:]]*$`)
@@ -311,9 +386,9 @@ const noSubstitution = "kustomize.toolkit.fluxcd.io/substitute"
 
 // variablesOf reads the variables of a Kustomization from what is known.
 func (r *reader) variablesOf(k kustomization) (variables, error) {
-	v := variables{values: map[string]string{}, unread: map[string]secretValue{}}
+	v := variables{values: map[string]string{}, unread: map[string]secretValue{}, without: map[string][]focusfile.ValueSource{}}
 	for _, from := range k.Spec.PostBuild.From {
-		source := key{from.Kind, k.Metadata.Namespace, from.Name}
+		source := k.key().beside(from.Kind, from.Name)
 		of, held := r.known[source]
 		if !held {
 			if hidden := r.sealed(source); hidden != "" || !from.Optional {
@@ -327,16 +402,16 @@ func (r *reader) variablesOf(k kustomization) (variables, error) {
 		}
 		for name, value := range data {
 			delete(v.unread, name)
-			v.values[name] = strings.ReplaceAll(value, "\n", "")
+			v.values[name], v.without[name] = strings.ReplaceAll(value, "\n", ""), of.without
 		}
 		for name, value := range hidden {
 			delete(v.values, name)
-			v.unread[name] = secretValue{from: source.String(), text: value}
+			v.unread[name] = secretValue{from: []key{source}, text: value}
 		}
 	}
 	for name, value := range k.Spec.PostBuild.Substitute {
 		delete(v.unread, name)
-		v.values[name] = strings.ReplaceAll(value, "\n", "")
+		v.values[name], v.without[name] = strings.ReplaceAll(value, "\n", ""), nil
 	}
 	for _, name := range slices.Concat(slices.Collect(maps.Keys(v.values)), slices.Collect(maps.Keys(v.unread))) {
 		if !variableName.MatchString(name) {
@@ -347,7 +422,9 @@ func (r *reader) variablesOf(k kustomization) (variables, error) {
 }
 
 // substitute puts the variables of a Kustomization into what it built, with
-// Flux's own reading of them.
+// Flux's own reading of them. An object that rests on a value which nobody read
+// says so: one that falls back on another value, and one that others take
+// values from. In the rest the text of notRead stands, which no number can hold.
 func (r *reader) substitute(k kustomization, found []object) ([]object, error) {
 	v, err := r.variablesOf(k)
 	if err != nil {
@@ -355,10 +432,6 @@ func (r *reader) substitute(k kustomization, found []object) ([]object, error) {
 	}
 	if len(v.values)+len(v.unread)+len(v.absent) == 0 && k.Spec.PostBuild.Strategy != "Always" {
 		return found, nil
-	}
-	missing := make([]string, len(v.absent))
-	for n, source := range v.absent {
-		missing[n] = source.String()
 	}
 	used := map[string]secretValue{}
 	for n, of := range found {
@@ -369,20 +442,25 @@ func (r *reader) substitute(k kustomization, found []object) ([]object, error) {
 		for _, use := range plainUse.FindAllStringSubmatch(of.text, -1) {
 			plain[use[1]] = true
 		}
+		var without, shown []focusfile.ValueSource
 		text, err := envsubst.Eval(of.text, func(name string) (string, bool) {
 			if value, held := v.values[name]; held {
+				without = manifests.Union(without, v.without[name])
 				return value, true
 			}
 			if hidden, held := v.unread[name]; held {
-				used[name] = hidden
+				used[name], shown = hidden, manifests.Union(shown, hidden.sources())
 				return notRead, true
 			}
 			if len(v.absent) > 0 {
 				// A source that is absent here can state it.
-				used[name] = secretValue{from: strings.Join(missing, " or ")}
+				absent := secretValue{from: v.absent}
+				used[name] = absent
 				if plain[name] {
+					shown = manifests.Union(shown, absent.sources())
 					return notRead, true
 				}
+				without = manifests.Union(without, absent.sources())
 			}
 			return "", true
 		})
@@ -394,13 +472,16 @@ func (r *reader) substitute(k kustomization, found []object) ([]object, error) {
 			return nil, fmt.Errorf("%s: with its variables, %s is no YAML", k.key(), of.key())
 		}
 		found[n] = built[0]
+		if found[n].without = without; found[n].holdsValues() {
+			found[n].without = manifests.Union(without, shown)
+		}
 	}
 	hidden := ""
 	for _, name := range slices.Sorted(maps.Keys(used)) {
 		if _, held := v.unread[name]; held {
-			r.say("%s takes %s from %s, which is encrypted: it is rendered without the value", k.key(), name, used[name].from)
+			r.say("%s takes %s from %s, which is encrypted: it is rendered without the value", k.key(), name, used[name])
 		} else {
-			r.say("%s takes %s from %s, which this repository does not hold: it is rendered without the value", k.key(), name, used[name].from)
+			r.say("%s takes %s from %s, which this repository does not hold: it is rendered without the value", k.key(), name, used[name])
 		}
 		hidden += used[name].text
 	}
@@ -461,7 +542,7 @@ func (r *reader) sealed(secret key) string {
 	}
 	text := ""
 	for _, kind := range []string{"SealedSecret", "ExternalSecret"} {
-		if of, held := r.known[key{kind, secret.namespace, secret.name}]; held {
+		if of, held := r.known[secret.beside(kind, secret.name)]; held {
 			text += of.text
 		}
 	}

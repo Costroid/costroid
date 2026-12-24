@@ -29,7 +29,7 @@ type helmRelease struct {
 		Name      string    `yaml:"releaseName"`
 		Namespace string    `yaml:"targetNamespace"`
 		Suspend   bool      `yaml:"suspend"`
-		Elsewhere yaml.Node `yaml:"kubeConfig"`
+		Elsewhere elsewhere `yaml:"kubeConfig"`
 		Chart     struct {
 			Kind string    `yaml:"kind"`
 			Spec chartSpec `yaml:"spec"`
@@ -115,7 +115,7 @@ func (r *reader) leave(of object, why, text string) {
 func (r *reader) mark(of object, text string) {
 	sum := sha256.Sum256([]byte(text))
 	r.printed = append(r.printed, object{text: fmt.Sprintf("apiVersion: %q\nkind: %s\nmetadata:\n  name: %q\n  namespace: %q\nspec:\n  notRead: %x\n",
-		of.APIVersion, of.Kind, of.Metadata.Name, of.Metadata.Namespace, sum)})
+		of.APIVersion, of.Kind, of.Metadata.Name, InCluster(of.cluster, of.Metadata.Namespace), sum)})
 }
 
 // atOnce bounds the charts that are fetched and rendered at one time.
@@ -125,7 +125,7 @@ const atOnce = 4
 func (r *reader) release(ctx context.Context) error {
 	releases := r.releases
 	r.releases = nil
-	found, failed := make([][]object, len(releases)), make([]error, len(releases))
+	found, failed, clusters := make([][]object, len(releases)), make([]error, len(releases)), make([]string, len(releases))
 	var running sync.WaitGroup
 	room := make(chan struct{}, atOnce)
 	for n, h := range releases {
@@ -135,6 +135,7 @@ func (r *reader) release(ctx context.Context) error {
 			failed[n] = err
 			continue
 		}
+		clusters[n] = r.clusterOf(h.of.key(), h.Spec.Elsewhere)
 		running.Go(func() {
 			room <- struct{}{}
 			defer func() { <-room }()
@@ -151,7 +152,7 @@ func (r *reader) release(ctx context.Context) error {
 		return err
 	}
 	for n, h := range releases {
-		if err := r.take(found[n], h.namespace()); err != nil {
+		if err := r.take(found[n], clusters[n], h.namespace()); err != nil {
 			return err
 		}
 	}
@@ -166,16 +167,14 @@ func (r *reader) prepare(h helmRelease) (func(context.Context) ([]object, error)
 		r.leave(h.of, why, h.of.text+source)
 		return nil, nil
 	}
-	if !h.Spec.Elsewhere.IsZero() {
-		r.say(toAnother, h.of.key())
-	}
 	if h.Spec.Suspend {
 		r.say("%s is suspended: Flux deploys no change to it until it is resumed", h.of.key())
 	}
-	values, without, err := r.valuesOf(h)
+	values, unread, err := r.valuesOf(h)
 	if err != nil {
 		return nil, err
 	}
+	without := manifests.NotRead(h.of.key().release(), unread)
 	for _, word := range slices.Concat([]string{h.name(), h.namespace()}, from.arguments[:min(1, len(from.arguments))]) {
 		if strings.HasPrefix(word, "-") {
 			return nil, fmt.Errorf("%q is no name", word)
@@ -206,6 +205,7 @@ func (r *reader) prepare(h helmRelease) (func(context.Context) ([]object, error)
 			return found, err
 		}
 		for n := range found {
+			found[n].without = unread
 			if err := found[n].annotate(manifests.NotReadAnnotation, without); err != nil {
 				return nil, err
 			}
@@ -217,10 +217,10 @@ func (r *reader) prepare(h helmRelease) (func(context.Context) ([]object, error)
 // chartOf finds the chart of a release. why says what keeps it from being read,
 // and text is what the repository holds of its source.
 func (r *reader) chartOf(h helmRelease) (from chart, why, text string) {
-	spec, namespace := h.Spec.Chart.Spec, h.of.Metadata.Namespace
+	spec, by := h.Spec.Chart.Spec, h.of.key()
 	kind := cmp.Or(h.Spec.Chart.Kind, kindChart)
 	if h.Spec.ChartRef.Name != "" {
-		named := h.Spec.ChartRef.in(namespace)
+		named := h.Spec.ChartRef.by(by)
 		of, held := r.known[named]
 		if !held {
 			return from, "its chart is " + named.String() + ", which this repository does not hold", ""
@@ -231,7 +231,7 @@ func (r *reader) chartOf(h helmRelease) (from chart, why, text string) {
 		if of.into(&fields) != nil {
 			return from, named.String() + " is not in the form of its kind", of.text
 		}
-		spec, namespace, kind, text = fields.Spec, named.namespace, named.kind, of.text
+		spec, by, kind, text = fields.Spec, named, named.kind, of.text
 	}
 	switch kind {
 	case kindOCI:
@@ -245,7 +245,7 @@ func (r *reader) chartOf(h helmRelease) (from chart, why, text string) {
 	if spec.File != "" {
 		from.files = append(slices.Clone(from.files), spec.File)
 	}
-	source := spec.Source.in(namespace)
+	source := spec.Source.by(by)
 	of, held := r.known[source]
 	text += of.text
 	switch {
@@ -296,11 +296,11 @@ func artifact(spec chartSpec) (chart, string) {
 
 // valuesOf writes the values of a release as files, and gives the arguments of
 // helm that read them in Flux's order: the references, the release's own, and
-// then those with a path of their own. without is the annotation that names the
-// references that could not be read, empty where each could.
-func (r *reader) valuesOf(h helmRelease) (arguments []string, without string, err error) {
+// then those with a path of their own. unread are the sources that could not be
+// read.
+func (r *reader) valuesOf(h helmRelease) (arguments []string, unread []focusfile.ValueSource, err error) {
 	var files, paths []string
-	var unread []focusfile.ValueSource
+	unread = slices.Clone(h.of.without)
 	add := func(data []byte) error {
 		directory, err := r.file("values.yaml", data)
 		files = append(files, "--values="+filepath.Join(directory, "values.yaml"))
@@ -308,7 +308,7 @@ func (r *reader) valuesOf(h helmRelease) (arguments []string, without string, er
 	}
 	hidden := ""
 	for _, from := range h.Spec.ValuesFrom {
-		source := key{from.Kind, h.of.Metadata.Namespace, from.Name}
+		source := h.of.key().beside(from.Kind, from.Name)
 		of, held := r.known[source]
 		if !held {
 			r.say("%s takes values from %s, which this repository does not hold: it is rendered without them", h.of.key(), source)
@@ -318,8 +318,9 @@ func (r *reader) valuesOf(h helmRelease) (arguments []string, without string, er
 		}
 		data, encrypted, err := of.data()
 		if err != nil {
-			return nil, "", err
+			return nil, nil, err
 		}
+		unread = append(unread, of.without...)
 		name := cmp.Or(from.Key, "values.yaml")
 		value, stated := data[name]
 		if text, closed := encrypted[name]; closed {
@@ -332,35 +333,34 @@ func (r *reader) valuesOf(h helmRelease) (arguments []string, without string, er
 			if from.Optional {
 				continue
 			}
-			return nil, "", fmt.Errorf("%s has no key %s", source, name)
+			return nil, nil, fmt.Errorf("%s has no key %s", source, name)
 		}
 		if from.Target == "" {
 			if err := add([]byte(value)); err != nil {
-				return nil, "", err
+				return nil, nil, err
 			}
 			continue
 		}
 		paths = append(paths, atPath(from.Target, value, from.Literal))
 	}
-	without = manifests.NotRead(h.of.key().release(), unread)
 	if hidden != "" {
 		r.mark(h.of, hidden)
-		if without != "" {
+		if without := manifests.NotRead(h.of.key().release(), unread); without != "" {
 			if err := r.printed[len(r.printed)-1].annotate(manifests.NotReadAnnotation, without); err != nil {
-				return nil, "", err
+				return nil, nil, err
 			}
 		}
 	}
 	if !h.Spec.Values.IsZero() {
 		text, err := yaml.Marshal(&h.Spec.Values)
 		if err != nil {
-			return nil, "", err
+			return nil, nil, err
 		}
 		if err := add(text); err != nil {
-			return nil, "", err
+			return nil, nil, err
 		}
 	}
-	return append(files, paths...), without, nil
+	return append(files, paths...), unread, nil
 }
 
 // literally escapes what helm's --set reads as its own signs.

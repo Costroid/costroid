@@ -69,7 +69,7 @@ func (r *reader) generated(source key) (*made, error) {
 	}
 	for _, held := range slices.SortedFunc(maps.Keys(r.known), func(a, b key) int { return strings.Compare(a.String(), b.String()) }) {
 		of := r.known[held]
-		if of.Kind != kindGenerator || of.group() != extensionGroup {
+		if held.cluster != source.cluster || of.Kind != kindGenerator || of.group() != extensionGroup {
 			continue
 		}
 		var g generator
@@ -78,7 +78,7 @@ func (r *reader) generated(source key) (*made, error) {
 		}
 		aliases := map[string]key{}
 		for _, from := range g.Spec.Sources {
-			aliases[from.Alias] = from.in(of.Metadata.Namespace)
+			aliases[from.Alias] = from.by(held)
 		}
 		captures := []map[string]string{{}}
 		if g.Spec.Pattern != "" {

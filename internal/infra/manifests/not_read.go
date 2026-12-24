@@ -18,12 +18,74 @@ const NotReadAnnotation = "costroid.com/values-not-read"
 // the sources. It is empty where there is none, and where a name is one that no
 // cluster takes.
 func NotRead(release focusfile.WorkloadName, from []focusfile.ValueSource) string {
-	of := focusfile.ValuesNotRead{WorkloadName: release, From: union(nil, from)}
+	of := focusfile.ValuesNotRead{WorkloadName: release, From: Union(nil, from)}
 	text, err := json.Marshal(of)
 	if !of.Check() || err != nil {
 		return ""
 	}
 	return string(text)
+}
+
+// OwnVersion is the apiVersion of an object that only Costroid writes. A reader
+// of Costroid drops one that a repository holds.
+const OwnVersion = "costroid.com/v1"
+
+const kindSourcesNotRead = "SourcesNotRead"
+
+// own is the object that names the sources of values which nobody read and which
+// no release shows.
+type own struct {
+	APIVersion string                  `json:"apiVersion"`
+	Kind       string                  `json:"kind"`
+	From       []focusfile.ValueSource `json:"values_from"`
+}
+
+// SourcesNotRead is the document that says so of the sources among the manifests
+// of a deployment, empty where there is none.
+func SourcesNotRead(from []focusfile.ValueSource) string {
+	from = slices.DeleteFunc(Union(nil, from), func(source focusfile.ValueSource) bool { return !source.Check() })
+	text, err := json.Marshal(own{OwnVersion, kindSourcesNotRead, from})
+	if len(from) == 0 || err != nil {
+		return ""
+	}
+	return "---\n" + string(text) + "\n"
+}
+
+// withoutSources takes that document out of the others.
+func withoutSources(documents []*yaml.Node) (others []*yaml.Node, from []focusfile.ValueSource, err error) {
+	for _, document := range documents {
+		var o object
+		if document.Decode(&o) != nil || o.APIVersion != OwnVersion || o.Kind != kindSourcesNotRead {
+			others = append(others, document)
+			continue
+		}
+		var fields map[string]any
+		var stated own
+		if document.Decode(&fields) == nil {
+			if text, err := json.Marshal(fields); err == nil {
+				_ = json.Unmarshal(text, &stated)
+			}
+		}
+		if len(stated.From) == 0 || slices.ContainsFunc(stated.From, func(source focusfile.ValueSource) bool { return !source.Check() }) {
+			return nil, nil, errors.New("an object of the kind " + kindSourcesNotRead + " is not in its form")
+		}
+		from = Union(from, stated.From)
+	}
+	return others, from, nil
+}
+
+// sourcesNotRead names the sources that no release shows, of either side, where
+// the change d moves something, or where it moves the sources. One that d names
+// with a release is not named twice.
+func sourcesNotRead(before, after *Set, d focusfile.Deployment) (named []focusfile.ValueSource, more int) {
+	if !d.Moves() && slices.Equal(before.sources, after.sources) {
+		return nil, 0
+	}
+	named = slices.DeleteFunc(Union(after.sources, before.sources), func(source focusfile.ValueSource) bool {
+		return slices.ContainsFunc(d.ValuesNotRead, func(of focusfile.ValuesNotRead) bool { return slices.Contains(of.From, source) })
+	})
+	kept := min(len(named), focusfile.MaxNotRead)
+	return named[:kept], len(named) - kept
 }
 
 // partial is a release that was rendered without some of its values: where those
@@ -47,7 +109,7 @@ func releases(documents []*yaml.Node) (map[focusfile.WorkloadName]partial, error
 			return nil, errors.New(o.label() + ": its annotation " + NotReadAnnotation + " is not in its form")
 		}
 		name := stated.WorkloadName
-		from[name], of[name] = union(from[name], stated.From), append(of[name], document)
+		from[name], of[name] = Union(from[name], stated.From), append(of[name], document)
 	}
 	all := map[focusfile.WorkloadName]partial{}
 	for release, documents := range of {
@@ -60,7 +122,8 @@ func releases(documents []*yaml.Node) (map[focusfile.WorkloadName]partial, error
 	return all, nil
 }
 
-func union(a, b []focusfile.ValueSource) []focusfile.ValueSource {
+// Union are the sources of both, each once.
+func Union(a, b []focusfile.ValueSource) []focusfile.ValueSource {
 	both := slices.Clone(a)
 	for _, of := range b {
 		if !slices.Contains(both, of) {
@@ -83,7 +146,7 @@ func valuesNotRead(before, after *Set) (named []focusfile.ValuesNotRead, more in
 			more++
 			continue
 		}
-		from := union(is.from, was.from)
+		from := Union(is.from, was.from)
 		kept := min(len(from), focusfile.MaxNotRead)
 		named = append(named, focusfile.ValuesNotRead{WorkloadName: release, From: from[:kept], More: len(from) - kept})
 	}

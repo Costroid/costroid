@@ -3,6 +3,7 @@ package flux
 import (
 	"cmp"
 	"errors"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -37,6 +38,19 @@ func Deployed(printed []byte, cluster, namespace, notRead string) (string, error
 		text.WriteString("---\n" + of.text)
 	}
 	return text.String(), nil
+}
+
+// notOfAName is what the name of a cluster can hold and that of a namespace not,
+// and maxCluster bounds what is left of it.
+var notOfAName = regexp.MustCompile(`[^A-Za-z0-9._-]+`)
+
+const maxCluster = 100
+
+// ClusterName is the name of a cluster as it can stand before a namespace, empty
+// where nothing is left of it.
+func ClusterName(name string) string {
+	name = notOfAName.ReplaceAllString(name, "-")
+	return strings.Trim(name[max(0, len(name)-maxCluster):], "-._")
 }
 
 // InCluster is the namespace of one of several clusters.

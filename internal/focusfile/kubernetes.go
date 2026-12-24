@@ -99,6 +99,11 @@ type Deployment struct {
 	// rest. What they ask for is in the numbers, as far as it could be read.
 	ValuesNotRead []ValuesNotRead `json:"values_not_read,omitempty"`
 	MoreNotRead   int             `json:"values_not_read_omitted,omitempty"`
+	// SourcesNotRead names the first MaxNotRead sources of values that nobody read
+	// and that no release shows, and MoreSources counts the rest: a number of pods
+	// can rest on one, and nothing says which.
+	SourcesNotRead []ValueSource `json:"sources_not_read,omitempty"`
+	MoreSources    int           `json:"sources_not_read_omitted,omitempty"`
 	// Node is the machine the room is priced on, nil where the team names none.
 	Node *Node `json:"node,omitempty"`
 	// NotPriced says what the estimate does not price of the volumes and the load
@@ -231,7 +236,8 @@ var (
 	variableName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,127}$`)
 )
 
-func (s ValueSource) check() bool {
+// Check says whether its names are ones that a note can hold.
+func (s ValueSource) Check() bool {
 	switch s.Type {
 	case SourceObject:
 		return WorkloadName{s.Kind, s.Namespace, s.Name}.IsObject()
@@ -256,13 +262,13 @@ func (s ValueSource) said(code func(string) string) string {
 }
 
 // MaxNotRead bounds the releases that a deployment names for the values nobody
-// read, and the sources of each.
+// read, the sources of each, and the sources that no release shows.
 const MaxNotRead = 5
 
 // Check says whether each name is one that a note can hold. How many sources a
 // note names is the note's to check.
 func (v ValuesNotRead) Check() bool {
-	return v.IsObject() && len(v.From) > 0 && counted(v.More) && !slices.ContainsFunc(v.From, func(s ValueSource) bool { return !s.check() })
+	return v.IsObject() && len(v.From) > 0 && counted(v.More) && !slices.ContainsFunc(v.From, func(s ValueSource) bool { return !s.Check() })
 }
 
 // line says of the release what is not in the count.
@@ -298,6 +304,39 @@ func (d Deployment) notReadLines(code func(string) string) []string {
 		lines = append(lines, fmt.Sprintf("%d %sreleases were rendered without values that this check did not read. The log of the job that rendered them names each.", d.MoreNotRead, more))
 	}
 	return lines
+}
+
+// sourcesLine names the sources that nobody read and that no release shows, and
+// is empty where there is none.
+func (d Deployment) sourcesLine(code func(string) string) string {
+	all := len(d.SourcesNotRead) + d.MoreSources
+	if all == 0 {
+		return ""
+	}
+	of, value, changes, them := "These manifests were", "the values of ", "they change", "them"
+	if d.Name != "" {
+		of = code(d.Name) + " was"
+	}
+	if all == 1 {
+		value, changes, them = "the value of ", "it changes", "it"
+	}
+	var from []string
+	for _, source := range d.SourcesNotRead {
+		from = append(from, source.said(code))
+	}
+	log := ""
+	switch {
+	case d.MoreSources == 0:
+	case len(from) > 0:
+		from = append(from, fmt.Sprintf("%d more", d.MoreSources))
+	default:
+		sources := "sources"
+		if all == 1 {
+			sources = "source"
+		}
+		from, log = []string{fmt.Sprintf("%d %s", all, sources)}, " The log of the job that rendered the manifests names "+them+"."
+	}
+	return of + " read without " + value + series(from) + ", and nothing here shows what " + changes + ". A number of pods can rest on " + them + "." + log
 }
 
 // NoteOperatorRefuses is of a resource whose operator refuses to run fewer pods,
@@ -529,6 +568,9 @@ func (d Deployment) Claim() string {
 	case len(d.Workloads) > 0:
 		return "the change asks the cluster for " + asBefore + ", and moves the pods listed below."
 	case d.Moves():
+		if without := d.withoutSources(); !without.Moves() {
+			return "the change does not move what the pods ask for, as far as this check could read."
+		}
 		return "the change does not move what the pods ask for, and moves what is listed below."
 	}
 	return "the change does not move what the pods ask for."
@@ -605,7 +647,12 @@ func (d Deployment) AsksCluster() bool { return d.Least.Said()+d.Most.Said() != 
 // Moves says that there is more to say of the deployment than that the change
 // leaves it alone.
 func (d Deployment) Moves() bool {
-	return d.Unread || len(d.Workloads)+d.More+len(d.Custom)+d.MoreCustom+len(d.ValuesNotRead)+d.MoreNotRead > 0 || d.billed(noCode) != ""
+	return d.Unread || len(d.Workloads)+d.More+len(d.Custom)+d.MoreCustom+len(d.ValuesNotRead)+d.MoreNotRead+len(d.SourcesNotRead)+d.MoreSources > 0 || d.billed(noCode) != ""
+}
+
+func (d Deployment) withoutSources() Deployment {
+	d.SourcesNotRead, d.MoreSources = nil, 0
+	return d
 }
 
 // MovesNodes says that the change moves what the nodes have to hold.
@@ -654,6 +701,9 @@ func (d Deployment) Lines(code func(string) string) []string {
 	}
 	lines = append(lines, d.customLines(code)...)
 	lines = append(lines, d.notReadLines(code)...)
+	if line := d.sourcesLine(code); line != "" {
+		lines = append(lines, line)
+	}
 	billed := d.billed(code)
 	if billed != "" {
 		lines = append(lines, billed)
@@ -968,6 +1018,9 @@ func (k Kubernetes) Check() error {
 			}
 		}
 		if len(d.ValuesNotRead) > MaxNotRead || !counted(d.MoreNotRead) || slices.ContainsFunc(d.ValuesNotRead, func(v ValuesNotRead) bool { return !v.Check() || len(v.From) > MaxNotRead }) {
+			return malformed
+		}
+		if len(d.SourcesNotRead) > MaxNotRead || !counted(d.MoreSources) || slices.ContainsFunc(d.SourcesNotRead, func(s ValueSource) bool { return !s.Check() }) {
 			return malformed
 		}
 		if slices.ContainsFunc(d.Custom, func(n CustomResource) bool { return !n.IsObject() || n.Note != "" && n.Note != NoteOperatorRefuses }) {

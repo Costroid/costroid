@@ -1131,10 +1131,11 @@ The answer travels as `costroid-review.md` in the `costroid-rows` artifact. A re
 | `costroid: Kustomization <name>: the variables in <object> are not in a form that Flux reads` | A variable has no closing brace, or uses a function that Flux does not know. | Correct it. For text that looks like a variable, write the dollar sign twice |
 | `costroid: HelmRelease <name> could not be rendered: <program> is not installed here` | `helm` or `kubectl` is not on the machine's `PATH`. | Install it |
 | `costroid: note: HelmRelease <name> takes values from <object>, which is encrypted: it is rendered without them`, and `which this repository does not hold: it is rendered without them` | Only the cluster can read these values. The rest of the release counts. | None. Where they set a number of pods or a size, state that in the repository |
-| `costroid: note: Kustomization <name> takes <variable> from <object>, which is encrypted: it is rendered without the value`, and `which this repository does not hold: it is rendered without the value` | The variable reads `not-read` in the manifests, unless they state a value to fall back on. | None, or state it under `postBuild.substitute` |
+| `costroid: note: Kustomization <name> takes <variable> from <object>, which is encrypted: it is rendered without the value`, and `which this repository does not hold: it is rendered without the value` | The variable reads `not-read` in the manifests, unless they state a value to fall back on. The comment then names the Kustomization where the change moves such a manifest. | None, or state it under `postBuild.substitute` |
 | `costroid: note: <object> is left out: <reason>` | `--skip` names the object, or it comes from another repository or another branch of this one, from a source that this repository does not hold, or in a form that this command does not read. The comment names it where the change moves it. | None, or render it with a command of your own |
 | `costroid: note: <object> is suspended: Flux deploys no change to it until it is resumed` | It counts like the others. | None |
-| `costroid: note: <object> deploys to another cluster, the one of its kubeConfig: it counts here` | One cluster of Flux deploys to several, and one line of `DEPLOYMENTS` renders what goes to all of them. | None. To leave it out, use `--skip <name>` |
+| `costroid: note: <object> deploys to another cluster, the one of its kubeConfig: it counts here, and each namespace there starts with <cluster>:` | One cluster of Flux deploys to several, and one line of `DEPLOYMENTS` renders what goes to all of them. The comment names the workloads there as in `east:web/shop`. | None. To leave it out, use `--skip <name>` |
+| `costroid: note: --skip names <word>, and no HelmRelease or Kustomization has that name` | Nothing is left out for the word. | Correct it, or take it out of the line |
 
 `costroid infra helmfile` prints the manifests that helmfile deploys, as [`docs/infrastructure.md`](infrastructure.md#a-helmfile) describes. No line below repeats an encrypted value.
 
@@ -1153,6 +1154,8 @@ The answer travels as `costroid-review.md` in the `costroid-rows` artifact. A re
 | `costroid: note: chart repository <name> could not be read: a release with a chart of it fails, unless --skip leaves it out` | It takes a sign-in, or the job may not reach its host. | Allow the host, or leave its releases out with `--skip` |
 | `costroid: note: release <name> goes to more than one cluster: each counts, with the name of its cluster before its namespace` | Releases of one name and namespace state different clusters in `kubeContext`. The comment names their workloads as in `eu:web/shop`. | None |
 | `costroid: note: release <name> is left out: --skip names it` | The comment names it where the change moves its chart, its version or its values. | None |
+| `costroid: note: --skip names <word>, and no release has that name` | Nothing is left out for the word. | Correct it, or take it out of the line |
+| `costroid: note: no release shows the value of <source>, which is not read: a number of pods can rest on it` | A template compares the value or turns it into a number, or nothing uses it. The source is a variable, a secret store or an encrypted file. The comment names it where the change moves anything of the environment. | State the value in the repository, or a variable in front of the command |
 
 ### Savings from a state
 

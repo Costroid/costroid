@@ -57,30 +57,39 @@ const (
 	kindSecret        = "Secret"
 )
 
-// key names an object of the cluster.
-type key struct{ kind, namespace, name string }
+// key names an object of a cluster: of the one that the repository's directory
+// stands for where cluster is empty, or of another that this one deploys to.
+type key struct{ kind, namespace, name, cluster string }
+
+// beside is the key of an object that this one names, in its own namespace.
+func (k key) beside(kind, name string) key { return key{kind, k.namespace, name, k.cluster} }
 
 // release and source are the object as one that takes values, and as one that
 // holds them.
 func (k key) release() focusfile.WorkloadName {
-	return focusfile.WorkloadName{Kind: k.kind, Namespace: k.namespace, Name: k.name}
+	return focusfile.WorkloadName{Kind: k.kind, Namespace: InCluster(k.cluster, k.namespace), Name: k.name}
 }
 
 func (k key) source() focusfile.ValueSource {
-	return focusfile.ValueSource{Type: focusfile.SourceObject, Kind: k.kind, Namespace: k.namespace, Name: k.name}
+	return focusfile.ValueSource{Type: focusfile.SourceObject, Kind: k.kind, Namespace: InCluster(k.cluster, k.namespace), Name: k.name}
 }
 
 func (k key) String() string {
 	name := k.name
-	if k.namespace != "" {
-		name = k.namespace + "/" + name
+	if in := InCluster(k.cluster, k.namespace); in != "" {
+		name = in + "/" + name
 	}
 	return cli.OneLine(k.kind + " " + name)
 }
 
 // object is one manifest, as text and as the parts that every manifest has.
 type object struct {
-	text       string
+	text string
+	// cluster is that of its key, and without are the sources of values that the
+	// repository does not tell and that the object may rest on.
+	cluster string
+	without []focusfile.ValueSource
+
 	APIVersion string    `yaml:"apiVersion"`
 	Kind       string    `yaml:"kind"`
 	SOPS       yaml.Node `yaml:"sops"`
@@ -92,7 +101,7 @@ type object struct {
 	} `yaml:"metadata"`
 }
 
-func (o object) key() key { return key{o.Kind, o.Metadata.Namespace, o.Metadata.Name} }
+func (o object) key() key { return key{o.Kind, o.Metadata.Namespace, o.Metadata.Name, o.cluster} }
 
 func (o object) group() string {
 	group, _, _ := strings.Cut(o.APIVersion, "/")
@@ -117,7 +126,7 @@ var separator = regexp.MustCompile(`(?m)^---[ \t]*(?:#.*)?\r?$`)
 
 // objects reads the documents that kubectl or helm printed. The annotation
 // manifests.NotReadAnnotation is Costroid's own word, so one that the repository
-// wrote is emptied.
+// wrote is emptied, and an object of manifests.OwnVersion is dropped.
 func objects(printed []byte) ([]object, error) {
 	var all []object
 	for _, text := range separator.Split(string(printed), -1) {
@@ -125,7 +134,7 @@ func objects(printed []byte) ([]object, error) {
 		if err := yaml.Unmarshal([]byte(text), &of); err != nil {
 			return nil, errors.New("it printed what is no YAML")
 		}
-		if of.Kind != "" {
+		if of.Kind != "" && of.APIVersion != manifests.OwnVersion {
 			of.text = strings.Trim(text, "\r\n") + "\n"
 			if of.Metadata.Annotations[manifests.NotReadAnnotation] != "" {
 				if err := of.annotate(manifests.NotReadAnnotation, ""); err != nil {
@@ -152,6 +161,11 @@ type reader struct {
 	// artifacts are the directories of what an ArtifactGenerator makes.
 	artifacts map[key]string
 	seen      map[key]bool
+	// clusters are the others that this one deploys to, each by the name that it
+	// has here.
+	clusters map[string]key
+	// matched are the words of Skip that name an object.
+	matched map[string]bool
 
 	kustomizations []kustomization
 	releases       []helmRelease
@@ -181,7 +195,7 @@ func Print(ctx context.Context, options Options, out io.Writer) error {
 	if options.Root, err = filepath.EvalSymlinks(options.Root); err != nil {
 		return err
 	}
-	r := &reader{Options: options, temporary: temporary, known: map[key]object{}, seen: map[key]bool{}, artifacts: map[key]string{}, noted: map[string]bool{}}
+	r := &reader{Options: options, temporary: temporary, known: map[key]object{}, seen: map[key]bool{}, artifacts: map[key]string{}, clusters: map[string]key{}, matched: map[string]bool{}, noted: map[string]bool{}}
 	if remote := originOf(options.Root); remote != "" {
 		r.own = append(r.own, remote)
 	}
@@ -199,6 +213,11 @@ func Print(ctx context.Context, options Options, out io.Writer) error {
 		}
 		if err != nil {
 			return err
+		}
+	}
+	for _, word := range r.Skip {
+		if !r.matched[word] {
+			r.say("--skip names %s, and no HelmRelease or Kustomization has that name", word)
 		}
 	}
 	for _, of := range r.printed {
@@ -248,7 +267,7 @@ func (r *reader) start(ctx context.Context) error {
 		r.keep(found)
 		return r.kustomize(ctx, own)
 	}
-	return r.take(found, "")
+	return r.take(found, "", "")
 }
 
 // keep remembers the objects that others name.
@@ -258,10 +277,11 @@ func (r *reader) keep(found []object) {
 	}
 }
 
-// take sorts what was built into what is to be built next and what is printed. An
-// object with no namespace is in the one that is given.
-func (r *reader) take(found []object, namespace string) error {
+// take sorts what was built for a cluster into what is to be built next and what
+// is printed. An object with no namespace is in the one that is given.
+func (r *reader) take(found []object, cluster, namespace string) error {
 	for n := range found {
+		found[n].cluster = cluster
 		if namespace != "" && found[n].Metadata.Namespace == "" && !slices.Contains(clusterWide, found[n].Kind) {
 			if err := found[n].move(namespace); err != nil {
 				return err
@@ -301,6 +321,11 @@ func (r *reader) take(found []object, namespace string) error {
 			r.leave(of, "it is a template of Flux Operator", of.text)
 		case strings.HasSuffix(group, fluxDomain), group == extensionGroup, of.Kind == kindSecret && of.APIVersion == "v1", of.Kind == "CustomResourceDefinition":
 		default:
+			if cluster != "" && !slices.Contains(clusterWide, of.Kind) {
+				if err := of.move(InCluster(cluster, of.Metadata.Namespace)); err != nil {
+					return err
+				}
+			}
 			r.printed = append(r.printed, of)
 		}
 	}
@@ -381,8 +406,15 @@ func fieldOf(mapping *yaml.Node, name string) *yaml.Node {
 	return nil
 }
 
+// skipped says that a word of Skip names the object, and remembers the word.
 func (r *reader) skipped(of object) bool {
-	return slices.Contains(r.Skip, of.Metadata.Name) || slices.Contains(r.Skip, of.Metadata.Namespace+"/"+of.Metadata.Name)
+	found := false
+	for _, word := range r.Skip {
+		if word == of.Metadata.Name || word == of.Metadata.Namespace+"/"+of.Metadata.Name {
+			found, r.matched[word] = true, true
+		}
+	}
+	return found
 }
 
 // say notes a line once.

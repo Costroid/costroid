@@ -88,7 +88,13 @@ type refersTo struct {
 	Namespace string `yaml:"namespace"`
 }
 
+// in is the object that one of a namespace refers to. Where the manifests of
+// several clusters stand together, the name of the cluster is before the
+// namespace, and the reference stays in it.
 func (r refersTo) in(namespace string) focusfile.WorkloadName {
+	if cluster, _, one := strings.Cut(namespace, ":"); one && r.Namespace != "" {
+		r.Namespace = cluster + ":" + r.Namespace
+	}
 	return focusfile.WorkloadName{Kind: r.Kind, Namespace: cmp.Or(r.Namespace, namespace), Name: r.Name}
 }
 

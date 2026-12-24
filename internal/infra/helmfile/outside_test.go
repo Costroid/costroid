@@ -8,11 +8,29 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/Costroid/costroid/internal/focusfile"
+	"github.com/Costroid/costroid/internal/infra/manifests"
 )
+
+// compared is what the comment says of the change from one output to another.
+func compared(t *testing.T, before, after string) focusfile.Deployment {
+	t.Helper()
+	var sets []*manifests.Set
+	for _, text := range []string{before, after} {
+		set, err := manifests.Read([]byte(text))
+		if err != nil {
+			t.Fatal(err)
+		}
+		sets = append(sets, set)
+	}
+	return manifests.Compare("", sets[0], sets[1])
+}
 
 // countingHelm stands in for a helm that renders a chart of one Deployment. Its
 // annotation is the text of a file that --set-file names.
 const countingHelm = `#!/bin/sh
+[ "$1 $2" != "repo add" ] || exit 1
 [ "$1" = template ] || exit 0
 [ "$2" != broken ] || { printf 'Error: one\n::warning::two\n' >&2; exit 1; }
 text=none
@@ -39,7 +57,9 @@ func TestWhatAHelmfileCanDoToACount(t *testing.T) {
 		// want are the names of the objects, with their namespaces.
 		want  []string
 		notes []string
-		fails string
+		// sources are those of values that no release shows.
+		sources []focusfile.ValueSource
+		fails   string
 	}{
 		"a helm of another name": {
 			files:  map[string]string{"helmfile.yaml": "helmBinary: helm3\nreleases: [{name: web, namespace: shop, chart: ./chart, set: [{name: text, value: ref+vault://a/b}]}]\n"},
@@ -60,10 +80,50 @@ func TestWhatAHelmfileCanDoToACount(t *testing.T) {
 		},
 		"no release beside those that --skip names": {
 			files:  map[string]string{"helmfile.yaml": "releases: [{name: web, namespace: shop, chart: ./chart}]\n"},
-			script: `case "$*" in *" list "*) echo '` + web + `' ;; *" write-values "*) ;; *) ` + none + ` ;; esac`,
+			script: `case "$*" in *" list "*) echo '` + web + `' ;; *" write-values "*|*" build") ;; *) ` + none + ` ;; esac`,
 			skip:   []string{"web"},
 			want:   []string{"shop/web"},
 			notes:  []string{"release shop/web is left out: --skip names it"},
+		},
+		"a word of --skip that names no release": {
+			files:  map[string]string{"helmfile.yaml": "releases: [{name: web, namespace: shop, chart: ./chart}, {name: db, namespace: shop, chart: ./chart}]\n"},
+			script: `case "$*" in *" list "*) echo '` + web + `' ;; *" write-values "*) ;; *) helm template db ./chart --namespace shop ;; esac`,
+			skip:   []string{"wbe", "web"},
+			want:   []string{"shop/db", "shop/web"},
+			notes:  []string{"release shop/web is left out: --skip names it", "--skip names wbe, and no release has that name"},
+		},
+		"values that a template turns into another": {
+			files: map[string]string{
+				"helmfile.yaml.gotmpl": `environments: {default: {values: [env.yaml]}}
+---
+repositories: [{name: closed, url: "http://CLOSED_HOST/charts", username: {{ requiredEnv "A_USER" | quote }}, password: {{ requiredEnv "A_WORD" | quote }}}]
+releases:
+- {name: web, namespace: {{ requiredEnv "A_SPACE" | quote }}, chart: ./chart, kubeContext: {{ requiredEnv "A_CLUSTER" | quote }}, set: [{name: count, value: {{ requiredEnv "PODS" | int }}}]}
+- {name: db, namespace: shop, chart: ./chart, set: [{name: count, value: {{ .Values.pods | int }}}, {name: size, value: {{ .Values.size | int }}}, {name: text, value: {{ .Values.word | quote }}}]}
+- {name: old, namespace: shop, chart: ./chart, values: [{text: {{ requiredEnv "OLD" | quote }}}]}
+`,
+				"env.yaml": "pods: ref+vault://a/pods\nsize: ENC[AES256_GCM,data:one,type:int]\nword: ref+awsssm://a/word\n",
+			},
+			script: `for name in A_USER A_WORD A_SPACE A_CLUSTER PODS OLD; do eval "[ -n \"\$$name\" ]" || { echo "in ./helmfile.yaml.gotmpl: error calling requiredEnv: required env var ` + "\\`$name\\`" + ` is not set" >&2; exit 1; }; done
+case "$*" in
+*" list "*) echo '[{"name":"old","namespace":"shop","enabled":true,"installed":true,"chart":"./chart"}]' ;;
+*" write-values "*) ;;
+*" build") printf 'repositories: [{username: %s, password: %s}]\nreleases: [{namespace: %s, kubeContext: %s, values: [{pods: 0}]}, {name: old, values: [{text: %s}]}]\nrenderedvalues: {pods: ref+vault://a/pods, size: "ENC[AES256_GCM,data:one,type:int]", word: ref+awsssm://a/word}\n' "$A_USER" "$A_WORD" "$A_SPACE" "$A_CLUSTER" "$OLD" ;;
+*) helm repo add closed http://CLOSED_HOST/charts; helm template web ./chart --namespace "$A_SPACE" --kube-context "$A_CLUSTER" --set count=0 && helm template db ./chart --namespace shop --set count=0,size=0 --set text=ref+awsssm://a/word ;;
+esac`,
+			skip: []string{"old"},
+			want: []string{"not-read-3/web", "shop/db", "shop/db", "shop/old"},
+			notes: []string{
+				"A_USER is not set, and the helmfile requires it: it is read as not-read", "A_WORD is not set, and the helmfile requires it: it is read as not-read-2",
+				"A_SPACE is not set, and the helmfile requires it: it is read as not-read-3", "A_CLUSTER is not set, and the helmfile requires it: it is read as not-read-4",
+				"PODS is not set, and the helmfile requires it: it is read as not-read-5", "OLD is not set, and the helmfile requires it: it is read as not-read-6",
+				"chart repository closed could not be read: a release with a chart of it fails, unless --skip leaves it out",
+				"release shop/db takes a value from awsssm, which is not read: it is rendered without it", "release shop/old is left out: --skip names it",
+				"no release shows the value of an encrypted file, which is not read: a number of pods can rest on it",
+				"no release shows the value of secret store vault, which is not read: a number of pods can rest on it",
+				"no release shows the value of PODS, which is not read: a number of pods can rest on it",
+			},
+			sources: []focusfile.ValueSource{{Type: focusfile.SourceEncryptedFile}, {Type: focusfile.SourceSecretStore, Name: "vault"}, {Type: focusfile.SourceVariable, Name: "PODS"}},
 		},
 		"no release at all": {
 			files:  map[string]string{"helmfile.yaml": "releases: []\n"},
@@ -122,6 +182,9 @@ func TestWhatAHelmfileCanDoToACount(t *testing.T) {
 				}
 				if err != nil {
 					t.Fatal(err)
+				}
+				if d := compared(t, "", text); !slices.Equal(d.SourcesNotRead, c.sources) {
+					t.Errorf("a deployment names the sources %+v, want %+v, of\n%s", d.SourcesNotRead, c.sources, text)
 				}
 				var names []string
 				for _, document := range strings.Split(text, "---\n") {

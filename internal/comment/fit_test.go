@@ -133,7 +133,10 @@ func widestInput(t *testing.T) Input {
 				d.ValuesNotRead = append(d.ValuesNotRead, focusfile.ValuesNotRead{WorkloadName: of, From: slices.Repeat([]focusfile.ValueSource{{Type: focusfile.SourceObject, Kind: of.Kind, Namespace: of.Namespace, Name: of.Name}}, focusfile.MaxNotRead), More: 99999})
 			}
 		}
-		d.MoreNotRead = 99999
+		d.MoreNotRead, d.MoreSources = 99999, 99999
+		for s := range focusfile.MaxNotRead {
+			d.SourcesNotRead = append(d.SourcesNotRead, focusfile.ValueSource{Type: focusfile.SourceVariable, Name: strings.Repeat("V", 127) + strconv.Itoa(s)})
+		}
 		note.Kubernetes.Deployments = append(note.Kubernetes.Deployments, d)
 	}
 	use := &focusfile.UsePrices{Resources: 999999, More: 99999}
@@ -246,6 +249,10 @@ func TestTheLongestReportFitsOnEveryHost(t *testing.T) {
 				"unpriced changes":         func(b Block) (int, int) { return len(b.LeftOut.UnpricedChanges), b.LeftOut.UnpricedChangesOmitted },
 				"resources of other kinds": func(b Block) (int, int) { d := b.Kubernetes.Deployments[0]; return len(d.Custom), d.MoreCustom },
 				"releases without values":  func(b Block) (int, int) { d := b.Kubernetes.Deployments[0]; return len(d.ValuesNotRead), d.MoreNotRead },
+				"sources no release shows": func(b Block) (int, int) {
+					d := b.Kubernetes.Deployments[0]
+					return len(d.SourcesNotRead), d.MoreSources
+				},
 			} {
 				all, omitted := count(before)
 				if kept, left := count(after); kept != 0 || left != all+omitted {

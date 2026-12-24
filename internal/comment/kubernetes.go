@@ -184,13 +184,14 @@ func (i *Input) cutDeployment() bool {
 
 // cutCustom counts the last resources of other kinds that a deployment names,
 // so that the report says how many there are and names none. The releases whose
-// values nobody read give way after those of every deployment, and its last
-// workload after both.
+// values nobody read give way after those of every deployment, then the sources
+// that no release shows, and its last workload after them all.
 func (i *Input) cutCustom() bool {
 	n := -1
 	for _, named := range []func(focusfile.Deployment) int{
 		func(d focusfile.Deployment) int { return len(d.Custom) },
 		func(d focusfile.Deployment) int { return len(d.ValuesNotRead) },
+		func(d focusfile.Deployment) int { return len(d.SourcesNotRead) },
 		func(d focusfile.Deployment) int { return len(d.Workloads) },
 	} {
 		if n < 0 {
@@ -208,6 +209,8 @@ func (i *Input) cutCustom() bool {
 		d.MoreCustom, d.Custom = d.MoreCustom+len(d.Custom), nil
 	case len(d.ValuesNotRead) > 0:
 		d.MoreNotRead, d.ValuesNotRead = d.MoreNotRead+len(d.ValuesNotRead), nil
+	case len(d.SourcesNotRead) > 0:
+		d.MoreSources, d.SourcesNotRead = d.MoreSources+len(d.SourcesNotRead), nil
 	default:
 		d.More, d.Workloads = d.More+len(d.Workloads), nil
 	}
@@ -217,7 +220,8 @@ func (i *Input) cutCustom() bool {
 
 // cutCluster takes the last workload off the longest table of a deployment, and
 // counts it, until each names one. Then the resources of other kinds give way the
-// same, and then the releases whose values nobody read.
+// same, then the releases whose values nobody read, and then the sources that no
+// release shows.
 func (i *Input) cutCluster() bool {
 	longest, rows := -1, 1
 	for n, d := range i.clusters() {
@@ -226,7 +230,9 @@ func (i *Input) cutCluster() bool {
 		}
 	}
 	if longest < 0 {
-		longest = slices.IndexFunc(i.clusters(), func(d focusfile.Deployment) bool { return len(d.Custom) > 1 || len(d.ValuesNotRead) > 1 })
+		longest = slices.IndexFunc(i.clusters(), func(d focusfile.Deployment) bool {
+			return len(d.Custom) > 1 || len(d.ValuesNotRead) > 1 || len(d.SourcesNotRead) > 1
+		})
 	}
 	if longest < 0 {
 		return false
@@ -234,7 +240,7 @@ func (i *Input) cutCluster() bool {
 	note, held := *i.EstimateNote, *i.EstimateNote.Kubernetes
 	held.Deployments = slices.Clone(held.Deployments)
 	d := &held.Deployments[longest]
-	_ = cutLast(&d.Workloads, &d.More) || cutLast(&d.Custom, &d.MoreCustom) || cutLast(&d.ValuesNotRead, &d.MoreNotRead)
+	_ = cutLast(&d.Workloads, &d.More) || cutLast(&d.Custom, &d.MoreCustom) || cutLast(&d.ValuesNotRead, &d.MoreNotRead) || cutLast(&d.SourcesNotRead, &d.MoreSources)
 	note.Kubernetes, i.EstimateNote = &held, &note
 	return true
 }

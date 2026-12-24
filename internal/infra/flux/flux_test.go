@@ -3,6 +3,7 @@ package flux
 import (
 	"archive/tar"
 	"bytes"
+	"cmp"
 	"compress/gzip"
 	"context"
 	"encoding/base64"
@@ -435,6 +436,10 @@ func TestWhatFluxDeploys(t *testing.T) {
 	variables := func(spec string) string {
 		return fluxKustomization + "metadata: {name: apps, namespace: flux-system}\nspec:\n  path: apps\n  " + ownSource + "\n  " + spec + "\n"
 	}
+	const toEast = " deploys to another cluster, the one of its kubeConfig: it counts here, and each namespace there starts with east:"
+	named := func(name, config string) string {
+		return strings.Replace(variables("kubeConfig: {"+config+"}"), "name: apps", "name: "+name, 1)
+	}
 	counted := strings.NewReplacer("replicas: 2", "replicas: ${COUNT:=6}", "100m", "${CPU}").Replace(deployment)
 
 	for name, c := range map[string]struct {
@@ -539,11 +544,43 @@ func TestWhatFluxDeploys(t *testing.T) {
 				"cluster/apps.yaml": variables("kubeConfig: {secretRef: {name: east}}"), "apps/api.yaml": deployment, "cluster/charts.yaml": chartRepository,
 				"cluster/shop.yaml": fluxRelease + "metadata: {name: shop, namespace: apps}\nspec: {kubeConfig: {secretRef: {name: west}}, " + fromCharts + "}\n",
 			},
-			want: []string{"Deployment apps/api: 2 of 100m", "Deployment apps/shop: 1 of 100m"},
-			notes: []string{
-				"Kustomization flux-system/apps deploys to another cluster, the one of its kubeConfig: it counts here",
-				"HelmRelease apps/shop deploys to another cluster, the one of its kubeConfig: it counts here",
+			want:  []string{"Deployment east:apps/api: 2 of 100m", "Deployment west:apps/shop: 1 of 100m"},
+			notes: []string{"Kustomization flux-system/apps" + toEast, "HelmRelease apps/shop" + strings.ReplaceAll(toEast, "east", "west")},
+		},
+		"one directory for several clusters": {
+			files: map[string]string{
+				"apps/api.yaml": deployment, "cluster/here.yaml": variables(""), "cluster/east.yaml": named("east", "secretRef: {name: east, key: value}"), "cluster/west.yaml": named("west", "configMapRef: {name: west}"),
+				"cluster/keys.yaml": named("keys", "secretRef: {name: east, key: other}"),
 			},
+			want: []string{"Deployment apps/api: 2 of 100m", "Deployment east.other:apps/api: 2 of 100m", "Deployment east:apps/api: 2 of 100m", "Deployment west:apps/api: 2 of 100m"},
+			notes: []string{
+				"Kustomization flux-system/east" + toEast, "Kustomization flux-system/keys" + strings.ReplaceAll(toEast, "east", "east.other"), "Kustomization flux-system/west" + strings.ReplaceAll(toEast, "east", "west"),
+			},
+		},
+		"two clusters whose kubeConfigs have one name": {
+			files: map[string]string{
+				"apps/api.yaml": deployment, "cluster/a.yaml": strings.Replace(named("a", "secretRef: {name: east}"), "namespace: flux-system", "namespace: one", 1), "cluster/b.yaml": strings.Replace(named("b", "secretRef: {name: east}"), "namespace: flux-system", "namespace: two", 1),
+			},
+			want:  []string{"Deployment east:apps/api: 2 of 100m", "Deployment two.east:apps/api: 2 of 100m"},
+			notes: []string{"Kustomization one/a" + toEast, "Kustomization two/b" + strings.ReplaceAll(toEast, "east", "two.east")},
+		},
+		"a release that several clusters deploy themselves": {
+			files: map[string]string{
+				"apps/shop.yaml": release(fromCharts)["cluster/shop.yaml"], "apps/charts.yaml": chartRepository, "cluster/east.yaml": named("east", "secretRef: {name: east}"), "cluster/west.yaml": named("west", "secretRef: {name: west}"),
+			},
+			want:  []string{"Deployment east:apps/shop: 1 of 100m", "Deployment west:apps/shop: 1 of 100m"},
+			notes: []string{"Kustomization flux-system/east" + toEast, "Kustomization flux-system/west" + strings.ReplaceAll(toEast, "east", "west")},
+		},
+		"a Kustomization that takes itself to another cluster": {
+			files: map[string]string{"apps/api.yaml": deployment, "apps/again.yaml": named("again", "secretRef: {name: east}"), "cluster/again.yaml": named("again", "secretRef: {name: east}")},
+			// Two manifests of one name count once.
+			want:  []string{"Deployment east:apps/api: 2 of 100m", "Deployment east:apps/api: 2 of 100m"},
+			notes: []string{"Kustomization flux-system/again" + toEast, "Kustomization east:flux-system/again" + toEast},
+		},
+		"a word of --skip that names nothing": {
+			files: map[string]string{"cluster/apps.yaml": variables(""), "apps/api.yaml": deployment}, skip: []string{"flux-system/app", "other/apps"},
+			want:  []string{"Deployment apps/api: 2 of 100m"},
+			notes: []string{"--skip names flux-system/app, and no HelmRelease or Kustomization has that name", "--skip names other/apps, and no HelmRelease or Kustomization has that name"},
 		},
 		"a name with a line of its own": {
 			files: map[string]string{"cluster/apps.yaml": strings.Replace(variables(""), "name: apps", `name: "a\n::error::b\r"`, 1)}, skip: []string{"a\n::error::b\r"},
@@ -807,6 +844,73 @@ func TestAReleaseSaysWhereItsValuesComeFrom(t *testing.T) {
 			}
 			if strings.Contains(was+is, "kept-out") {
 				t.Error("an encrypted value is printed")
+			}
+		})
+	}
+}
+
+// TestAValueThatOnlyTheClusterHoldsIsSaid deploys objects that rest on a variable
+// of a ConfigMap which the repository does not hold, and moves the number that
+// stands beside it. The comment names what was rendered without the value, once,
+// and only where the change moves that.
+func TestAValueThatOnlyTheClusterHoldsIsSaid(t *testing.T) {
+	address := registry(t)
+	apps := fluxKustomization + "metadata: {name: apps, namespace: flux-system}\nspec: {path: apps, " + ownSource + ", postBuild: {substituteFrom: [{kind: ConfigMap, name: sizes}]}}\n"
+	api := func(name, replicas string) string {
+		return strings.NewReplacer("name: api,", "name: "+name+",", "replicas: 2", "replicas: "+replicas, "cpu: 100m", "cpu: 100m\n              memory: 64Mi").Replace(deployment)
+	}
+	shop := func(spec string) string {
+		return chartRepository + "---\n" + fluxRelease + "metadata: {name: shop, namespace: apps}\nspec:\n  " + fromCharts + "\n  " + spec + "\n"
+	}
+	values := func(replicas string) string {
+		return "\n---\napiVersion: v1\nkind: ConfigMap\nmetadata: {name: shop, namespace: apps}\ndata: {values.yaml: \"replicas: " + replicas + "\"}\n"
+	}
+	const more = " was rendered without the values of ConfigMap flux-system/sizes, which this check did not read. What they set, such as a number of pods, is not in this count."
+	for name, c := range map[string]struct {
+		// apps is what the Kustomization deploys, with NUMBER where the change moves a
+		// number from 2 to 3.
+		apps    string
+		cluster string
+		want    string
+	}{
+		"a manifest that falls back on a number": {apps: api("api", "${COUNT:=NUMBER}"), want: "Kustomization flux-system/apps" + more},
+		"a manifest beside such a one":           {apps: api("api", "${COUNT:=2}") + "---\n" + api("web", "NUMBER")},
+		"a manifest in which the value shows as missing": {
+			apps: strings.Replace(api("api", "NUMBER"), "name: api,", "name: api, annotations: {host: \"${HOST}\"},", 1),
+		},
+		"a release that falls back on a number":      {apps: shop("values: {replicas: \"${COUNT:=NUMBER}\"}"), want: "HelmRelease apps/shop" + more},
+		"a release that takes the value as it is":    {apps: shop("values: {replicas: NUMBER, note: \"${NOTE}\"}"), want: "HelmRelease apps/shop" + more},
+		"a release of a ConfigMap with the fallback": {apps: shop("valuesFrom: [{kind: ConfigMap, name: shop}]") + values("${COUNT:=NUMBER}"), want: "HelmRelease apps/shop" + more},
+		"a release of a ConfigMap without one":       {apps: shop("valuesFrom: [{kind: ConfigMap, name: shop}]") + values("NUMBER") + "---\n" + api("api", "${COUNT:=2}")},
+		"a Kustomization that hands the value on": {
+			apps: strings.NewReplacer("name: apps,", "name: more,", "path: apps", "path: more", "substituteFrom: [{kind: ConfigMap, name: sizes}]", "substitute: {OWN: \"${COUNT:=NUMBER}\"}").Replace(apps),
+			want: "Kustomization flux-system/more" + more,
+		},
+		"a ConfigMap of variables that rests on the value": {
+			apps: "apiVersion: v1\nkind: ConfigMap\nmetadata: {name: own, namespace: flux-system}\ndata: {OWN: \"${COUNT:=NUMBER}\"}\n---\n" +
+				strings.NewReplacer("name: apps,", "name: more,", "path: apps", "path: more", "name: sizes", "name: own").Replace(apps),
+			want: "Kustomization flux-system/more" + more,
+		},
+		"a release in another cluster": {
+			apps: shop("values: {replicas: \"${COUNT:=NUMBER}\"}"), cluster: strings.Replace(apps, "path: apps,", "path: apps, kubeConfig: {secretRef: {name: east}},", 1), want: "HelmRelease east:apps/shop" + more,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			for tool, run := range tools(t) {
+				var sides []string
+				for _, number := range []string{"2", "3"} {
+					text, _, err := printed(t, run, repository(t, address, map[string]string{
+						"cluster/apps.yaml": cmp.Or(c.cluster, apps), "apps/all.yaml": strings.ReplaceAll(c.apps, "NUMBER", number), "more/api.yaml": api("api", "${OWN}"),
+					}), "cluster")
+					if err != nil {
+						t.Fatalf("%s: %v", tool, err)
+					}
+					sides = append(sides, text)
+				}
+				d := compared(t, sides[0], sides[1])
+				if lines := strings.Join(d.Lines(func(name string) string { return name }), "\n"); lines != c.want || len(d.Workloads) != 1 {
+					t.Errorf("%s: the comment says %q of %d workloads, want %q", tool, lines, len(d.Workloads), c.want)
+				}
 			}
 		})
 	}

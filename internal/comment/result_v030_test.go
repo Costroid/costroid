@@ -22,7 +22,7 @@ var resultV030SchemaPath = filepath.Join("testdata", "result-v0.30.schema.json")
 // Costroid/costroid-schemas:
 //
 //	git show main:result/v0.30/result.schema.json | sha256sum
-const resultV030SchemaSHA256 = "edbe42d169308246ec4adae42148c6df9fc42beb62e2bc5deb6a4aeddcc0104b"
+const resultV030SchemaSHA256 = "66ff70567e6c8af0e70819740dbd7925346581c94ad2749aeee773bed0d07709"
 
 // TestResultV030SchemaCopyMatchesItsDigest holds the copied result/v0.30 schema
 // to the published file byte for byte, and the keys of a deployment and of a
@@ -104,9 +104,21 @@ func waitingStates(t *testing.T) map[string]Input {
 	})
 	rendered := noAgentStates(t)["no-agent-no-estimate"]
 	rendered.EstimateNote = &clusters
+
+	variable := func(name string) focusfile.ValueSource {
+		return focusfile.ValueSource{Type: focusfile.SourceVariable, Name: name}
+	}
+	numbers := focusfile.ForDeployments(focusfile.DefaultSource, []focusfile.Deployment{
+		{Name: "production", Least: asks, Most: asks, Workloads: []focusfile.Workload{{WorkloadName: object("Deployment", "billing"), Runs: focusfile.RunsAlways, Before: pods(250), After: pods(500)}},
+			SourcesNotRead: []focusfile.ValueSource{variable("PODS")}},
+		{Name: "staging", SourcesNotRead: []focusfile.ValueSource{{Type: focusfile.SourceEncryptedFile}, {Type: focusfile.SourceSecretStore, Name: "vault"}}, MoreSources: 4},
+		{Name: "review", MoreSources: 1},
+	})
+	turned := noAgentStates(t)["no-agent-no-estimate"]
+	turned.EstimateNote = &numbers
 	return map[string]Input{
 		"estimate-waits": alone, "estimate-waits-withheld": withheld(alone), "another-estimate-waits": beside,
-		"values-not-read": rendered,
+		"values-not-read": rendered, "sources-not-read": turned,
 	}
 }
 
@@ -138,6 +150,13 @@ func TestWhatAPersonCanStateHasItsField(t *testing.T) {
 			{"2 more releases were rendered without values that this check did not read. The log of the job that rendered them names each.", `"values_not_read_omitted":2}`},
 			{"**`staging`**\n\n1 release was rendered without values that this check did not read. The log of the job that rendered it names them.", `{"name":"staging","values_not_read_omitted":1}`},
 			{"HelmfileRelease `shop/web` was rendered without the values of an encrypted file, the secret store `vault` and the variable `SHOP_REGION`, which", `"values_from":[{"type":"encrypted_file"},{"type":"secret_store","name":"vault"},{"type":"variable","name":"SHOP_REGION"}]`},
+		},
+		"sources-not-read": {
+			{"`production` was read without the value of the variable `PODS`, and nothing here shows what it changes. A number of pods can rest on it.\n", `"sources_not_read":[{"type":"variable","name":"PODS"}]}`},
+			{"`staging` was read without the values of an encrypted file, the secret store `vault` and 4 more, and nothing here shows what they change. A number of pods can rest on them.\n",
+				`{"name":"staging","sources_not_read":[{"type":"encrypted_file"},{"type":"secret_store","name":"vault"}],"sources_not_read_omitted":4}`},
+			{"`review` was read without the value of 1 source, and nothing here shows what it changes. A number of pods can rest on it. The log of the job that rendered the manifests names it.\n", `{"name":"review","sources_not_read_omitted":1}`},
+			{"Kubernetes, `staging`: the change does not move what the pods ask for, as far as this check could read.", ""},
 		},
 	} {
 		input := states[name]

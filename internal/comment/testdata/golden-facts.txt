@@ -10134,6 +10134,27 @@ recorded-run-withheld	`input_uncached`
 recorded-run-withheld	`output`
 recorded-run-withheld	`reasoning_output`
 recorded-run-withheld	| client-side estimate, can pass the cap |
+sources-not-read	0.25
+sources-not-read	0.5
+sources-not-read	1
+sources-not-read	2
+sources-not-read	3
+sources-not-read	4
+sources-not-read	Kubernetes: the change moves what the pods of 3 deployments ask for.
+sources-not-read	](https://app.costroid.com/?installation=github%3A58120394)
+sources-not-read	](https://docs.costroid.com/export)
+sources-not-read	](https://docs.costroid.com/policy)
+sources-not-read	](https://github.com/example/widgets/actions/runs/19203384756)
+sources-not-read	`9f2c6e1`
+sources-not-read	`PODS`
+sources-not-read	`billed_by: requests`
+sources-not-read	`costroid.yml`
+sources-not-read	`kubernetes`
+sources-not-read	`production`
+sources-not-read	`review`
+sources-not-read	`shop/billing`
+sources-not-read	`staging`
+sources-not-read	`vault`
 stack-acts-construct	0.0000008
 stack-acts-construct	0.000136
 stack-acts-construct	0.00015605
@@ -10768,13 +10789,16 @@ values-not-read	0.5
 values-not-read	1
 values-not-read	2
 values-not-read	3
+values-not-read	Kubernetes: the change moves what the pods of 3 deployments ask for.
 values-not-read	](https://app.costroid.com/?installation=github%3A58120394)
 values-not-read	](https://docs.costroid.com/export)
 values-not-read	](https://docs.costroid.com/policy)
 values-not-read	](https://github.com/example/widgets/actions/runs/19203384756)
 values-not-read	`9f2c6e1`
+values-not-read	`SHOP_REGION`
 values-not-read	`billed_by: requests`
 values-not-read	`costroid.yml`
+values-not-read	`helmfile`
 values-not-read	`kubernetes`
 values-not-read	`production`
 values-not-read	`shop/billing-values`
@@ -10782,7 +10806,9 @@ values-not-read	`shop/billing`
 values-not-read	`shop/cluster-settings`
 values-not-read	`shop/queue-values`
 values-not-read	`shop/queue`
+values-not-read	`shop/web`
 values-not-read	`staging`
+values-not-read	`vault`
 warn-shown	0.0000008
 warn-shown	0.000136
 warn-shown	0.00015605

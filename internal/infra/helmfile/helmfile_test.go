@@ -95,6 +95,7 @@ version=$(sed -n 's/.*version: \([0-9.]*\), values.*/\1/p' helmfile.yaml.gotmpl)
 case "$*" in
 *" list "*) echo '[{"name":"billing","namespace":"web","enabled":true,"installed":true,"chart":"closed/billing","version":"'$version'"}]'; exit ;;
 *" write-values "*) exit ;;
+*" build") printf 'renderedvalues: {replicas: 4, password: "ENC[AES256_GCM,data:one,iv:a,tag:b,type:str]"}\nreleases: [{name: shop, values: [{password: "%s"}]}]\n' "$SHOP_REGION"; exit ;;
 esac
 helm repo add closed http://CLOSED_HOST/charts >&2 || exit 1
 values=$(mktemp -d)
@@ -470,13 +471,15 @@ func TestAReleaseSaysWhereItsValuesComeFrom(t *testing.T) {
 // TestAPlaceholderNamesItsVariable tells the variables apart that a job does not
 // hold.
 func TestAPlaceholderNamesItsVariable(t *testing.T) {
-	t.Setenv("SHOP_REGION", placeholder(0))
-	t.Setenv("SHOP_SIZE", placeholder(1))
-	t.Setenv("SHOP_NOTE", "size="+placeholder(0))
+	variables := map[string]string{placeholder(0): "SHOP_REGION", placeholder(1): "SHOP_SIZE", "size=" + placeholder(0): "SHOP_NOTE"}
 	for text, want := range map[string][]string{
 		"a: 1": nil, "a: not-read": {"SHOP_REGION"}, "a: not-read-2\nb: x-not-read.example": {"SHOP_SIZE", "SHOP_REGION"}, "a: not-read-7": {"SHOP_REGION"},
 	} {
-		if got := placeholders(text); !slices.Equal(got, want) {
+		var got []string
+		for _, source := range sourcesIn(text, variables) {
+			got = append(got, source.Name)
+		}
+		if !slices.Equal(got, want) {
 			t.Errorf("%q holds %q, want %q", text, got, want)
 		}
 	}

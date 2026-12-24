@@ -63,6 +63,7 @@ func Compare(name string, before, after *Set) focusfile.Deployment {
 			d.MoreCustom++
 		}
 	}
+	d.SourcesNotRead, d.MoreSources = sourcesNotRead(before, after, d)
 	return d
 }
 

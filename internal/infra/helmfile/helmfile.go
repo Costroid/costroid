@@ -24,6 +24,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/Costroid/costroid/internal/cli"
+	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/infra/manifests"
 )
 
@@ -118,15 +119,30 @@ func Print(ctx context.Context, options Options, out io.Writer) error {
 	if err != nil && !none {
 		return err
 	}
-	for n, name := range r.variables {
-		r.Note(name + " is not set, and the helmfile requires it: it is read as " + placeholder(n))
+	noted := 0
+	note := func() {
+		for ; noted < len(r.variables); noted++ {
+			r.Note(r.variables[noted] + " is not set, and the helmfile requires it: it is read as " + placeholder(noted))
+		}
 	}
+	note()
 	releases := r.told(records)
-	skipped, notSkipped := r.skipped(ctx)
+	skipped, unnamed, notSkipped := r.skipped(ctx)
 	if notSkipped != nil {
 		return notSkipped
 	}
 	if none && len(skipped) == 0 {
+		return err
+	}
+	// The values of a release that is left out can require more.
+	note()
+	for _, name := range unnamed {
+		if !slices.ContainsFunc(records, func(of record) bool { return of.Skipped == name }) {
+			r.Note(cli.OneLine("--skip names " + name + ", and no release has that name"))
+		}
+	}
+	sources, err := r.notShown(ctx, records, skipped)
+	if err != nil {
 		return err
 	}
 	if _, err := out.Write(printed); err != nil {
@@ -137,7 +153,71 @@ func Print(ctx context.Context, options Options, out io.Writer) error {
 			return err
 		}
 	}
-	return nil
+	_, err = io.WriteString(out, manifests.SourcesNotRead(sources))
+	return err
+}
+
+// notShown are the sources of values that nobody read and that no release shows,
+// as where a template turns such a value into a number or compares it. What
+// helmfile built of its files holds them among the values of the environment, and
+// the rest of it shows which stand in a release, a repository or a namespace.
+func (r *reader) notShown(ctx context.Context, records []record, skipped []release) ([]focusfile.ValueSource, error) {
+	built, err := r.helmfile(ctx, nil, "build")
+	if err != nil {
+		return nil, err
+	}
+	variables := map[string]string{}
+	var read, shown []focusfile.ValueSource
+	for n, name := range r.variables {
+		variables[placeholder(n)] = name
+		read = append(read, focusfile.ValueSource{Type: focusfile.SourceVariable, Name: name})
+	}
+	for _, of := range records {
+		shown = append(shown, of.Sources...)
+	}
+	for _, of := range skipped {
+		shown = append(shown, sourcesIn(of.text, variables)...)
+	}
+	decoder := yaml.NewDecoder(bytes.NewReader(built))
+	for {
+		var state map[string]yaml.Node
+		if err := decoder.Decode(&state); errors.Is(err, io.EOF) {
+			break
+		} else if err != nil {
+			return nil, errors.New("helmfile builds its files in a form that is not known")
+		}
+		for name, part := range state {
+			text, err := yaml.Marshal(&part)
+			if err != nil {
+				return nil, err
+			}
+			switch from := sourcesIn(string(text), variables); name {
+			case "renderedvalues":
+				read = append(read, from...)
+			case "environments", "helmfiles", "values":
+			default:
+				shown = append(shown, from...)
+			}
+		}
+	}
+	read = slices.DeleteFunc(read, func(source focusfile.ValueSource) bool { return slices.Contains(shown, source) })
+	slices.SortFunc(read, inOrder)
+	read = slices.Compact(read)
+	for _, source := range read {
+		r.Note("no release shows the value of " + said(source) + ", which is not read: a number of pods can rest on it")
+	}
+	return read, nil
+}
+
+// said is a source for the log.
+func said(source focusfile.ValueSource) string {
+	switch source.Type {
+	case focusfile.SourceVariable:
+		return source.Name
+	case focusfile.SourceSecretStore:
+		return "secret store " + source.Name
+	}
+	return "an encrypted file"
 }
 
 // template has helmfile render the releases. One that goes to several clusters is
@@ -410,10 +490,10 @@ func (r *reader) told(records []record) []release {
 }
 
 // skipped are the releases that Skip names, each with its chart, its version and
-// its values.
-func (r *reader) skipped(ctx context.Context) ([]release, error) {
+// its values, and unnamed the words of it that name none.
+func (r *reader) skipped(ctx context.Context) (releases []release, unnamed []string, err error) {
 	if len(r.Skip) == 0 {
-		return nil, nil
+		return nil, nil, nil
 	}
 	var selected []string
 	for _, name := range r.Skip {
@@ -422,9 +502,9 @@ func (r *reader) skipped(ctx context.Context) ([]release, error) {
 	listed, err := r.helmfile(ctx, selected, "list", "--output", "json", "--skip-charts")
 	if err != nil {
 		if strings.Contains(err.Error(), noReleases) {
-			return nil, nil
+			return nil, r.Skip, nil
 		}
-		return nil, err
+		return nil, nil, err
 	}
 	var found []struct {
 		release
@@ -434,27 +514,28 @@ func (r *reader) skipped(ctx context.Context) ([]release, error) {
 		Version   string `json:"version"`
 	}
 	if err := json.Unmarshal(listed, &found); err != nil {
-		return nil, errors.New("helmfile lists the releases in a form that is not known")
+		return nil, nil, errors.New("helmfile lists the releases in a form that is not known")
 	}
 	values := filepath.Join(r.temporary, "values")
 	if _, err := r.helmfile(ctx, selected, "write-values", "--skip-refresh", "--output-file-template", filepath.Join(values, "{{ .Release.Namespace }}.{{ .Release.Name }}")); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	var releases []release
+	unnamed = slices.Clone(r.Skip)
 	for _, of := range found {
+		unnamed = slices.DeleteFunc(unnamed, func(name string) bool { return name == of.Name })
 		if !of.Enabled || !of.Installed {
 			continue
 		}
 		text, err := os.ReadFile(filepath.Join(values, of.Namespace+"."+of.Name))
 		if err != nil && !errors.Is(err, os.ErrNotExist) {
-			return nil, err
+			return nil, nil, err
 		}
 		of.text = of.Chart + "\n" + of.Version + "\n" + string(text)
 		r.Note("release " + of.path() + " is left out: --skip names it")
 		releases = append(releases, of.release)
 	}
 	slices.SortFunc(releases, func(a, b release) int { return cmp.Compare(a.path(), b.path()) })
-	return releases, nil
+	return releases, unnamed, nil
 }
 
 // withoutSOPS leaves out what SOPS adds to a file, which changes whenever one of
