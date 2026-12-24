@@ -72,7 +72,8 @@ func withoutShield(results ...*Result) {
 // whatOutlasts are the names of the notes on what goes on being billed.
 var whatOutlasts = []string{
 	"OS disk", "volumes that stay", "final snapshot", "final backup", "backups that stay", "what it holds", "soft-deleted objects", "key versions",
-	"soft-deleted hsm", "what its workloads made",
+	"soft-deleted hsm", "what its workloads made", "stateful disks", "addresses that stay", "scheduled snapshots", "snapshots of the schedule",
+	"backups of the vm", "backups it holds", "data disks that stay", "home file system",
 }
 
 func outlasting(t *testing.T, name string) []byte {
@@ -193,6 +194,7 @@ func TestWhatIsLeftIsNamed(t *testing.T) {
 	group := func(size int, more string) string {
 		return fmt.Sprintf(`{"id": "g", "name": "g", "zone": "europe-west3-b", "target_size": %d, "version": [{"instance_template": "https://www.googleapis.com/compute/v1/projects/x/global/instanceTemplates/t"}]%s}`, size, more)
 	}
+	const stateful = `, "stateful_disk": [{"device_name": "data", "delete_rule": "NEVER"}], "stateful_external_ip": [{"interface_name": "nic0", "delete_rule": "NEVER"}]`
 	for _, c := range []struct{ of, actions, before, after, want string }{
 		{"aws_db_instance", "delete", `{"final_snapshot_identifier": "last"}`, "", "final snapshot"},
 		{"aws_db_instance", "delete create", `{"skip_final_snapshot": false, "final_snapshot_identifier": "last"}`, `{"engine": "postgres"}`, "final snapshot"},
@@ -214,7 +216,18 @@ func TestWhatIsLeftIsNamed(t *testing.T) {
 		{"azurerm_key_vault_managed_hardware_security_module", "delete", `{"purge_protection_enabled": true}`, "", "soft-deleted hsm"},
 		{"azurerm_key_vault_managed_hardware_security_module", "delete", `{"purge_protection_enabled": false}`, "", ""},
 		{"aws_eks_cluster", "delete", `{}`, "", "what its workloads made"},
-		{"google_compute_instance_group_manager", "delete", group(3, `, "stateful_disk": [{"device_name": "data", "delete_rule": "NEVER"}]`), "", "volumes that stay"},
+		{"google_compute_instance_group_manager", "delete", group(3, `, "stateful_disk": [{"device_name": "data", "delete_rule": "NEVER"}]`), "", "stateful disks"},
+		{"google_compute_instance_group_manager", "delete", group(3, `, "stateful_external_ip": [{"interface_name": "nic0", "delete_rule": "NEVER"}]`), "", "addresses that stay"},
+		{"google_compute_instance_group_manager", "delete", group(3, `, "stateful_external_ip": [{"interface_name": "nic0", "delete_rule": "ON_PERMANENT_INSTANCE_DELETION"}]`), "", ""},
+		{"google_compute_instance_group_manager", "delete", group(3, `, "stateful_internal_ip": [{"interface_name": "nic0", "delete_rule": "NEVER"}]`), "", ""},
+		{"google_compute_instance_group_manager", "update", group(3, stateful), group(2, stateful), "stateful disks, addresses that stay"},
+		// A VM that is made again under its name keeps both.
+		{"google_compute_instance_group_manager", "update", group(3, stateful), strings.Replace(group(3, stateful), "instanceTemplates/t", "instanceTemplates/u", 1), ""},
+		{"google_bigtable_instance", "delete", `{"force_destroy": false}`, "", "backups it holds"},
+		{"google_spanner_instance", "delete", `{"force_destroy": true}`, "", ""},
+		{"google_backup_dr_backup_vault", "delete", `{}`, "", "what it holds"},
+		{"google_compute_resource_policy", "delete", `{"name": "daily", "snapshot_schedule_policy": [{"schedule": []}]}`, "", "snapshots of the schedule"},
+		{"google_compute_resource_policy", "delete", `{"name": "near", "snapshot_schedule_policy": [], "group_placement_policy": [{}]}`, "", ""},
 		{"google_compute_instance_group_manager", "delete", group(3, `, "stateful_disk": [{"device_name": "data", "delete_rule": "ON_PERMANENT_INSTANCE_DELETION"}]`), "", ""},
 	} {
 		result := estimateOf(t, f, planText(planning{c.of + ".x", c.actions, c.before, c.after, "", ""}), &usage.File{})
@@ -269,11 +282,13 @@ func TestAWholeResourceIsLeft(t *testing.T) {
 		"oldState": {"custom": true, "type": "%[2]s", "id": "x", "inputs": %[3]s, "outputs": %[3]s}}], "changeSummary": {"delete": 1}}`
 	const (
 		vm   = `{"name": "web", "location": "westeurope", "size": "Standard_D2s_v5", "osDisk": {"name": "web-os", "caching": "None", "storageAccountType": "Premium_LRS", "diskSizeGb": 128}}`
+		app  = `{"project": "x", "service": "web", "versionId": "v1", "runtime": "nodejs", "noopOnDestroy": true, "resources": {"cpu": 2, "memoryGb": 4, "diskGb": 10}, "manualScaling": {"instances": 1}}`
 		pool = `{"name": "d", "zone": "europe-west3-b", "type": "pd-ssd", "size": 100, "deletionPolicy": "ABANDON"}`
 	)
 	for _, c := range []struct{ features, of, state, want string }{
 		{"{}", "gcp:compute/disk:Disk", pool, "gcp:compute:Disk::web: 30, 30"},
 		{"{}", "azure:compute/linuxVirtualMachine:LinuxVirtualMachine", vm, "azure:compute:LinuxVirtualMachine::web: 139.57568, 0"},
+		{"{}", "gcp:appengine/flexibleAppVersion:FlexibleAppVersion", app, "gcp:appengine:FlexibleAppVersion::web: 175.584, 175.584"},
 		{`{"virtualMachine": {"deleteOsDiskOnDeletion": false}}`, "azure:compute/linuxVirtualMachine:LinuxVirtualMachine", vm,
 			"azure:compute:LinuxVirtualMachine::web: 109.15968, 0\nazure:compute:LinuxVirtualMachine::web disk web-os (kept): 30.416, 30.416"},
 	} {
@@ -327,5 +342,105 @@ func TestALogGroupThatStaysKeepsItsUse(t *testing.T) {
 	own := costs(stated + "  " + address + " (kept):\n    stored_gb: 0\n")
 	if own[""] != one[""] || own[" (kept)"] != [2]string{"0", "0"} {
 		t.Errorf("an entry of its own: %v", own)
+	}
+}
+
+// TestWhatAnotherResourceTellsToStay prices plans that Terraform 1.17.3 wrote
+// with google 8.12.0, azurerm 5.16.0 and aws 6.75.0 of the main.tf and the state
+// beside each, with no account. What stays is told by a template, by a schedule,
+// by the features of a provider or by what a destroy does not ask for.
+func TestWhatAnotherResourceTellsToStay(t *testing.T) {
+	f := newFixture(t)
+	for _, c := range []struct{ name, plan, costs, notes string }{
+		{"google-more", string(outlasting(t, "google-more")), `google_app_engine_flexible_app_version.goes: 175.584, 0
+google_app_engine_flexible_app_version.stays: 175.584, 175.584
+google_bigtable_instance.events: 900.24, 0
+google_compute_disk.data: 60, 0
+google_compute_instance_from_template.goes: 156.42048, 0
+google_compute_instance_from_template.removed: 126.42048, 0
+google_compute_instance_from_template.removed disk removed (kept): 30, 30
+google_compute_instance_group_manager.db: 312.84096, 0`, `google_app_engine_flexible_app_version.stays: what stays
+google_bigtable_instance.events: backups it holds
+google_compute_disk.data: scheduled snapshots
+google_compute_instance_from_template.removed disk removed (kept): what stays
+google_compute_instance_group_manager.db: addresses that stay
+google_compute_instance_group_manager.db: volumes that stay`},
+		{"azure-backups", string(outlasting(t, "azure-backups")), "", "azurerm_backup_protected_vm.web: backups of the vm"},
+		{"backups that go", strings.Replace(string(outlasting(t, "azure-backups")), `"vm_backup_stop_protection_and_retain_data_on_destroy":{"constant_value":true}`, `"vm_backup_stop_protection_and_retain_data_on_destroy":{"constant_value":false}`, 1), "", ""},
+		{"backups that a variable decides on", strings.Replace(string(outlasting(t, "azure-backups")), `"vm_backup_stop_protection_and_retain_data_on_destroy":{"constant_value":true}`, `"vm_backup_suspend_protection_and_retain_data_on_destroy":{"references":["var.keeps"]}`, 1), "", "azurerm_backup_protected_vm.web: backups of the vm"},
+		{"aws-more", string(outlasting(t, "aws-more")), "", `aws_fsx_ontap_volume.silent: final backup
+aws_fsx_ontap_volume.takes: final backup
+aws_sagemaker_domain.keeps: home file system
+aws_sagemaker_domain.silent: home file system`},
+	} {
+		result := estimateOf(t, f, []byte(c.plan), &usage.File{})
+		if got := costs(result); got != c.costs {
+			t.Errorf("%s:\n%s\nwant\n%s", c.name, got, c.costs)
+		}
+		if got := notesOf(result, append([]string{"what stays"}, whatOutlasts...)...); got != c.notes {
+			t.Errorf("%s names\n%s\nwant\n%s", c.name, got, c.notes)
+		}
+	}
+}
+
+// TestAScheduleKeepsTheSnapshotsOfADisk removes disks that a schedule takes
+// snapshots of, or does not.
+func TestAScheduleKeepsTheSnapshotsOfADisk(t *testing.T) {
+	f := newFixture(t)
+	const (
+		data     = `{"id": "d", "name": "data", "zone": "europe-west3-b", "project": "x", "type": "pd-ssd", "size": 100}`
+		attached = `{"id": "a", "name": "daily", "disk": "data", "zone": %q, "project": "x"}`
+		vm       = `{"id": "v", "name": "web", "zone": "europe-west3-b", "project": "x", "machine_type": "n2-standard-2", "boot_disk": [{"auto_delete": %s, "source": "https://www.googleapis.com/compute/v1/projects/x/zones/europe-west3-b/disks/data", "initialize_params": [{"image": "debian-12", "size": 100, "type": "pd-ssd", "resource_policies": %s}]}]}`
+		daily    = `{"id": "p", "name": "daily", "region": "europe-west3", "snapshot_schedule_policy": [%s]}`
+	)
+	policy := func(schedule string) planning {
+		text := fmt.Sprintf(daily, schedule)
+		return planning{"google_compute_resource_policy.daily", "no-op", text, text, "", ""}
+	}
+	attachment := func(zone string) planning {
+		return planning{"google_compute_disk_resource_policy_attachment.data", "delete", fmt.Sprintf(attached, zone), "", "", ""}
+	}
+	linked := `["https://www.googleapis.com/compute/v1/projects/x/regions/europe-west3/resourcePolicies/daily"]`
+	disk, vmOf := planning{"google_compute_disk.data", "delete", data, "", "", ""}, func(goes, policies string) planning {
+		return planning{"google_compute_instance.web", "delete", fmt.Sprintf(vm, goes, policies), "", "", ""}
+	}
+	for name, c := range map[string]struct {
+		plan []planning
+		want string
+	}{
+		"a disk":                             {[]planning{disk, attachment("europe-west3-b")}, "google_compute_disk.data: scheduled snapshots"},
+		"a disk with none":                   {[]planning{disk}, ""},
+		"another disk of its name":           {[]planning{disk, attachment("europe-west3-a")}, ""},
+		"a disk that is made anew":           {[]planning{{disk.address, "delete create", data, data, "", ""}, attachment("europe-west3-b")}, "google_compute_disk.data: scheduled snapshots"},
+		"a boot disk":                        {[]planning{vmOf("true", "[]"), attachment("europe-west3-b")}, "google_compute_instance.web: scheduled snapshots"},
+		"a boot disk that stays":             {[]planning{vmOf("false", "[]"), attachment("europe-west3-b")}, ""},
+		"a policy of the VM":                 {[]planning{vmOf("true", linked), policy(`{"schedule": []}`)}, "google_compute_instance.web: scheduled snapshots"},
+		"a policy that takes none":           {[]planning{vmOf("true", linked), policy("")}, ""},
+		"a policy that the plan has none of": {[]planning{vmOf("true", linked)}, ""},
+	} {
+		if got := notesOf(estimateOf(t, f, planText(c.plan...), &usage.File{}), whatOutlasts...); got != c.want {
+			t.Errorf("%s names %q, want %q", name, got, c.want)
+		}
+	}
+}
+
+// TestADataDiskOfABodyMayStay removes a VM whose body makes data disks. They
+// have no price, so the note is all that is said of them.
+func TestADataDiskOfABodyMayStay(t *testing.T) {
+	f := newFixture(t)
+	const body = `{"type": "Microsoft.Compute/virtualMachines@2024-07-01", "name": "web", "location": "westeurope", "body": {"properties": {
+		"hardwareProfile": {"vmSize": "Standard_D2s_v5"}, "osProfile": {"linuxConfiguration": {}},
+		"storageProfile": {"osDisk": {"name": "web-os", "diskSizeGB": 128, "deleteOption": "Delete", "managedDisk": {"storageAccountType": "Premium_LRS"}}, "dataDisks": [%s]}}}}`
+	for disks, want := range map[string]string{
+		``: "",
+		`{"lun": 0, "createOption": "Empty", "diskSizeGB": 256}`:                                     "azapi_resource.web: data disks that stay",
+		`{"lun": 0, "createOption": "Empty", "diskSizeGB": 256, "deleteOption": "Detach"}`:           "azapi_resource.web: data disks that stay",
+		`{"lun": 0, "createOption": "Empty", "diskSizeGB": 256, "deleteOption": "Delete"}`:           "",
+		`{"lun": 0, "createOption": "Attach", "managedDisk": {"id": "/subscriptions/0/disks/data"}}`: "",
+	} {
+		plan := strings.ReplaceAll(string(planText(planning{"azapi_resource.web", "delete", fmt.Sprintf(body, disks), "", "", ""})), "hashicorp/azapi", "azure/azapi")
+		if got := notesOf(estimateOf(t, f, []byte(plan), &usage.File{}), whatOutlasts...); got != want {
+			t.Errorf("%q names %q, want %q", disks, got, want)
+		}
 	}
 }

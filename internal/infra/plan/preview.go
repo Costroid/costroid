@@ -327,7 +327,7 @@ func (r *previews) read() error {
 		for _, made := range one.made {
 			made.configAddress = fmt.Sprintf("%s.r%d", cmp.Or(strings.ToLower(notName.ReplaceAllString(made.Type, "_")), "x"), n)
 			made.steps = []addressStep{{name: made.configAddress}}
-			made.region, made.keepsOSDisk = r.region(one), r.keepsOSDisk(one)
+			made.region, made.features = r.region(one), r.features(one)
 			n++
 		}
 	}
@@ -776,9 +776,9 @@ func (r *previews) settings(one *previewed) map[string]string {
 	return found
 }
 
-// keepsOSDisk says the features of the provider of a resource have it keep the
-// OS disk of a VM that it deletes.
-func (r *previews) keepsOSDisk(one *previewed) bool {
+// features are those of the provider of a resource, which a program gives as
+// they are and the configuration of a stack as a text.
+func (r *previews) features(one *previewed) any {
 	provider := one.state.Provider
 	if at := strings.LastIndex(provider, "::"); at > 0 {
 		provider = provider[:at]
@@ -788,10 +788,9 @@ func (r *previews) keepsOSDisk(one *previewed) bool {
 		features = r.config[one.name.project+"/"+one.name.stack+" azure:features"]
 	}
 	if text, isText := features.(string); isText && json.Unmarshal([]byte(text), &features) != nil {
-		return false
+		return nil
 	}
-	value := descend(descend(features, step{key: "virtualMachine"}), step{key: "deleteOsDiskOnDeletion"})
-	return value == false || value == "false"
+	return features
 }
 
 // region is the region a resource is in when it states none itself.

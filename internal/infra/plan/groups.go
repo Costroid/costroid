@@ -39,35 +39,50 @@ var groups = map[string]group{
 	},
 }
 
-// groupVolumes is the note of a group whose servers may leave volumes.
-const groupVolumes = "The template sets volumes to stay when their instance goes. Those of the instances that this change ends may go on being billed, and the plan does not list them."
+// The notes of a group whose servers may leave something: the volumes of its
+// template, and the disks and the addresses that it holds for its servers.
+const (
+	groupVolumes   = "The template sets volumes to stay when their instance goes. Those of the instances that this change ends may go on being billed, and the plan does not list them."
+	groupDisks     = "The group keeps the stateful disks of its instances when they go, as delete_rule is not ON_PERMANENT_INSTANCE_DELETION. They go on being billed until somebody deletes them, and the plan does not list them."
+	groupAddresses = "The group keeps the static external addresses of its instances when they go, as delete_rule is not ON_PERMANENT_INSTANCE_DELETION. They go on being billed until somebody releases them, and the plan does not list them."
+)
 
-// mayLeave says that servers which the change ends may leave volumes behind.
-func (p *Plan) mayLeave(now, was Resource) bool {
+// groupLeaves are the notes of a group on what the servers that the change ends
+// may leave behind.
+func (p *Plan) groupLeaves(now, was Resource) []Part {
 	g, isGroup := groups[was.Type]
-	if !isGroup || !slices.Contains(now.Actions, "delete") && !slices.Contains(now.Actions, "update") {
-		return false
+	updates := slices.Contains(now.Actions, "update")
+	if gone := slices.Contains(now.Actions, "delete"); !isGroup || !gone && !updates {
+		return nil
 	}
-	if !now.Deletes() && !slices.Contains(now.Actions, "create") && !g.ends(was.After, now.After) {
-		return false
+	var notes []Part
+	keeps := func(block string) bool {
+		return slices.ContainsFunc(items(was.After.value, block), func(item map[string]any) bool {
+			return item["delete_rule"] != "ON_PERMANENT_INSTANCE_DELETION"
+		})
 	}
-	for _, disk := range items(was.After.value, "stateful_disk") {
-		if disk["delete_rule"] != "ON_PERMANENT_INSTANCE_DELETION" {
-			return true
-		}
+	// A server that is made again under its name keeps its disks and addresses.
+	forGood := !updates || g.shrinks(was.After, now.After)
+	if forGood && keeps("stateful_disk") {
+		notes = append(notes, Part{Name: "stateful disks", Reason: groupDisks})
+	}
+	if forGood && keeps("stateful_external_ip") {
+		notes = append(notes, Part{Name: "addresses that stay", Reason: groupAddresses})
+	}
+	if updates && !g.ends(was.After, now.After) {
+		return notes
 	}
 	for _, from := range g.from {
 		in, template, _, found := p.stood.referenced(was, from[0], from[1], false)
 		if found && in != nil && keepsVolumes(template.After.value) {
-			return true
+			return append(notes, Part{Name: "volumes that stay", Reason: groupVolumes})
 		}
 	}
-	return false
+	return notes
 }
 
-// ends says an update ends servers: there are to be fewer, or they are made
-// from another template.
-func (g group) ends(was, is Object) bool {
+// shrinks says there are to be fewer servers.
+func (g group) shrinks(was, is Object) bool {
 	for _, size := range g.sizes {
 		a, b := descend(was.value, step{key: size}), descend(is.value, step{key: size})
 		if size == "scaling_config" {
@@ -81,6 +96,15 @@ func (g group) ends(was, is Object) bool {
 				return true
 			}
 		}
+	}
+	return false
+}
+
+// ends says an update ends servers: there are to be fewer, or they are made
+// from another template.
+func (g group) ends(was, is Object) bool {
+	if g.shrinks(was, is) {
+		return true
 	}
 	for _, block := range []string{"launch_template", "mixed_instances_policy", "launch_configuration", "version"} {
 		at := step{key: block}

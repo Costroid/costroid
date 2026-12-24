@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/Costroid/costroid/internal/infra/pulumi"
 )
 
 // A server is made with volumes, and each is told whether it goes with it. One
@@ -142,6 +144,8 @@ var outlasting = map[string][]lasting{
 	"azurerm_linux_virtual_machine":   osDisk,
 	"azurerm_windows_virtual_machine": osDisk,
 	"google_compute_instance":         bootDisk,
+	// The state of a VM made from a template holds the disk that it got.
+	"google_compute_instance_from_template": bootDisk,
 }
 
 // without is an item whose type of disk is taken away.
@@ -186,51 +190,62 @@ func (p *Plan) osDiskFate(server Resource, item map[string]any) fate {
 		}
 		return stays
 	}
+	return map[truth]fate{holds: goes, fails: stays, untold: unsure}[p.feature(server, "virtual_machine", "delete_os_disk_on_deletion", true)]
+}
+
+// feature is a setting of a block of the features of the provider that a
+// resource of azurerm goes by, and preset is what the provider does where they
+// do not set it.
+func (p *Plan) feature(r Resource, block, name string, preset bool) truth {
 	if p.Preview != nil {
-		if server.keepsOSDisk {
-			return stays
+		value := descend(descend(r.features, step{key: pulumi.Name(block, false)}), step{key: pulumi.Name(name, false)})
+		if text := fmt.Sprint(value); text == "true" || text == "false" {
+			return truthOf(text == "true")
 		}
-		return goes
+		return truthOf(preset)
 	}
-	// The blocks of the provider that the VM may use, which are all of them
+	// The blocks of the provider that the resource may use, which are all of them
 	// where its own block is gone. A plan also lists a provider that a module
 	// only asks for, with no features.
 	var may []provider
-	if config := p.providers[p.configured[server.configAddress]]; len(config.features) > 0 {
+	if config := p.providers[p.configured[r.configAddress]]; len(config.features) > 0 {
 		may = append(may, config)
 	} else {
 		for _, config := range p.providers {
-			if len(config.features) > 0 && source(config.fullName) == server.Provider {
+			if len(config.features) > 0 && source(config.fullName) == r.Provider {
 				may = append(may, config)
 			}
 		}
 	}
 	if len(may) == 0 {
-		return goes
+		return truthOf(preset)
 	}
-	first := p.keeps(may[0])
+	first := p.featureOf(may[0], block, name, preset)
 	for _, config := range may[1:] {
-		if p.keeps(config) != first {
-			return unsure
+		if p.featureOf(config, block, name, preset) != first {
+			return untold
 		}
 	}
 	return first
 }
 
-// keeps is the fate that the features of a block of azurerm give the OS disk.
-func (p *Plan) keeps(of provider) fate {
-	var features []struct {
-		VM []struct {
-			Deletes *expression `json:"delete_os_disk_on_deletion"`
-		} `json:"virtual_machine"`
+// featureOf is the setting that one block of the provider gives.
+func (p *Plan) featureOf(config provider, block, name string, preset bool) truth {
+	var features []map[string]json.RawMessage
+	if json.Unmarshal(config.features, &features) != nil {
+		return untold
 	}
-	if json.Unmarshal(of.features, &features) != nil {
-		return unsure
+	if len(features) == 0 || features[0][block] == nil {
+		return truthOf(preset)
 	}
-	if len(features) == 0 || len(features[0].VM) == 0 || features[0].VM[0].Deletes == nil {
-		return goes
+	var inner []map[string]*expression
+	if json.Unmarshal(features[0][block], &inner) != nil {
+		return untold
 	}
-	by := features[0].VM[0].Deletes
+	if len(inner) == 0 || inner[0][name] == nil {
+		return truthOf(preset)
+	}
+	by := inner[0][name]
 	value := by.ConstantValue
 	if len(by.References) == 1 {
 		if name, isVariable := strings.CutPrefix(by.References[0], "var."); isVariable {
@@ -239,11 +254,11 @@ func (p *Plan) keeps(of provider) fate {
 	}
 	switch value {
 	case true, "true":
-		return goes
+		return holds
 	case false, "false":
-		return stays
+		return fails
 	}
-	return unsure
+	return untold
 }
 
 // outlast gives each volume that stays without its server a resource of its
@@ -262,10 +277,7 @@ func (p *Plan) outlast() {
 			continue
 		}
 		was := p.stood.Resources[n]
-		var notes []Part
-		if p.mayLeave(r, was) {
-			notes = append(notes, Part{Name: "volumes that stay", Reason: groupVolumes})
-		}
+		notes := p.groupLeaves(r, was)
 		var blocks []lasting
 		if slices.Contains(r.Actions, "delete") {
 			blocks = outlasting[was.Type]

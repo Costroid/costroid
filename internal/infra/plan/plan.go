@@ -181,9 +181,9 @@ type Resource struct {
 	// region is the Region of a resource whose plan states it beside it.
 	region        string
 	configAddress string
-	// keepsOSDisk says the provider of a resource of a preview keeps the OS disk
-	// of a VM of Azure that it deletes.
-	keepsOSDisk bool
+	// features are those of the provider of a resource of Azure in a preview, as
+	// Pulumi names them.
+	features any
 	// stays says the resource is one that a change set leaves out, because it
 	// stays as it is, and that is known from the template beside it. The plan
 	// does not list what else refers to it.

@@ -77,8 +77,17 @@ let:
   own_network: 'configured("network_interface")'
   public: 'own_network ? attr("network_interface[0].access_config", []).size() > 0 : ref_attr("source_instance_template", "google_compute_instance_template", "network_interface[0].access_config", []).size() > 0'
   tier: 'own_network ? attr("network_interface[0].access_config[0].network_tier", "PREMIUM") : ref_attr("source_instance_template", "google_compute_instance_template", "network_interface[0].access_config[0].network_tier", "PREMIUM")'
+  # The size of a boot disk that stays when its VM goes, and is priced on its
+  # own, reads -1 here.
+  boot_stays: 'known("boot_disk[0].initialize_params[0].size") && attr("boot_disk[0].initialize_params[0].size", 0) < 0'
   own_disks: 'configured("boot_disk") || configured("scratch_disk") || configured("attached_disk")'
-  image: 'own_disks ? "" : ref_attr("source_instance_template", "google_compute_instance_template", "disk[0].source_image", "").lowerAscii()'
+  # A boot disk that the resource sets is made to its own type and size, and the
+  # state of a VM that runs holds those of the one it got. A disk that is a
+  # resource of its own is priced there.
+  own_boot: 'attr("boot_disk[0].initialize_params", []).size() > 0 && ref_count("boot_disk[0].source", "google_compute_disk") + ref_count("boot_disk[0].source", "google_compute_region_disk") == 0'
+  # The state of a disk in no pool holds an empty text.
+  pooled: 'own_boot && (ref_count("boot_disk[0].initialize_params[0].storage_pool", "google_compute_storage_pool") > 0 || (known_later("boot_disk[0].initialize_params[0].storage_pool") ? attr("boot_disk[0].initialize_params[0].storage_pool") != "" : attr("boot_disk[0].initialize_params[0].storage_pool", "") != ""))'
+  image: 'own_disks ? attr("boot_disk[0].initialize_params[0].image", "").lowerAscii() : ref_attr("source_instance_template", "google_compute_instance_template", "disk[0].source_image", "").lowerAscii()'
 usage:
   internet_egress_gb:
     kind: number
@@ -113,8 +122,18 @@ not_priced:
     when: '!(told)'
     reason: The plan does not hold the instance template the VM is made from, or does not tell its machine type, so the VM is not priced.
   - name: disks of its own
-    when: 'told && own_disks'
-    reason: The resource sets disks in place of the template's. The VM's disks, and the licence of its image, are not priced.
+    when: 'told && own_disks && attr("boot_disk[0].initialize_params", []).size() == 0'
+    reason: The resource sets disks in place of the template's, and not what its boot disk is made from. The VM's disks, and the licence of its image, are not priced.
+  - name: attached disks
+    when: 'told && own_disks && attr("attached_disk", []).size() > 0'
+    reason: An attached disk that the plan makes is priced on its own google_compute_disk or google_compute_region_disk resource. One that the template made is billed as well, and is not priced.
+  - name: boot disk in a storage pool
+    elsewhere: true
+    when: 'told && own_disks && pooled'
+    reason: The boot disk is made in a Hyperdisk Storage Pool, which pays for its capacity, IOPS and throughput. google_compute_storage_pool prices the pool.
+  - name: boot disk performance
+    when: 'told && own_disks && own_boot && !pooled && cel.bind(d, attr("boot_disk[0].initialize_params[0].type", ""), d in table("iops_sku") || d in table("throughput_sku"))'
+    reason: The IOPS and throughput a boot disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
   - name: sole tenant node
     when: 'told && sole'
     elsewhere: true
@@ -158,7 +177,7 @@ not_priced:
     when: 'told && cel.bind(i, image, (i.contains("/sql-") || i.startsWith("sql-")) && !i.contains("sql-exp") && !i.contains("-express-"))'
     reason: SQL Server Standard, Enterprise and Web on an image carry a licence charge for each vCPU, four at least, on top of the VM and of Windows Server, which is not priced yet.
   - name: image licence
-    when: 'told && !own_disks && ref_state("source_instance_template", "google_compute_instance_template", "disk[0].source_image") == "unknown"'
+    when: 'told && (own_disks ? attr("boot_disk[0].initialize_params", []).size() > 0 && image == "" : ref_state("source_instance_template", "google_compute_instance_template", "disk[0].source_image") == "unknown")'
     reason: The plan does not state the image the boot disk is made from. An image such as Windows Server or RHEL carries a licence charge by the hour, which is not in the figure.
   - name: confidential vm
     when: 'told && (attr("confidential_instance_config", []).size() > 0 || ref_attr("source_instance_template", "google_compute_instance_template", "confidential_instance_config", []).size() > 0)'
@@ -249,15 +268,25 @@ components:
     where_starts:
       description: 'table("disk_sku")[ref_attr("source_instance_template", "google_compute_instance_template", "disk[0].disk_type", "pd-standard")]'
     quantity: '(ref_state("source_instance_template", "google_compute_instance_template", "disk[0].disk_size_gb") == "known" && ref_attr("source_instance_template", "google_compute_instance_template", "disk[0].disk_size_gb", 0) > 0 ? ref_attr("source_instance_template", "google_compute_instance_template", "disk[0].disk_size_gb", 0) : usage("boot_disk_size_gb", 10, "the image sets the size, which the plan does not know; 10 GiB is assumed"))'
+  - name: boot disk
+    service: Compute Engine
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'told && own_disks && own_boot && !pooled && !boot_stays'
+    where_starts:
+      description: 'table("disk_sku")[attr("boot_disk[0].initialize_params[0].type", "pd-standard", "Google makes a boot disk of type pd-standard when the plan names none")]'
+    unsold: '"disk of type " + attr("boot_disk[0].initialize_params[0].type", "pd-standard")'
+    quantity: 'known("boot_disk[0].initialize_params[0].size") && attr("boot_disk[0].initialize_params[0].size", 0) > 0 ? attr("boot_disk[0].initialize_params[0].size", 0) : usage("boot_disk_size_gb", 10, "the image sets the size, which the plan does not know; 10 GiB is assumed")'
   - name: local ssds
     service: Compute Engine
     class: ondemand
     category: Storage
     unit: GiB-Months
-    when: 'told && cel.bind(t, machine, t in table("machine_ssd") || ref_attr("source_instance_template", "google_compute_instance_template", "disk", []).filter(d, has(d.type) && d.type == "SCRATCH").size() > 0) && !own_disks'
+    when: 'told && cel.bind(t, machine, t in table("machine_ssd") || (own_disks ? attr("scratch_disk", []).size() : ref_attr("source_instance_template", "google_compute_instance_template", "disk", []).filter(d, has(d.type) && d.type == "SCRATCH").size()) > 0)'
     where_starts:
       description: 'spot ? "SSD backed Local Storage attached to Spot Preemptible VMs in" : "SSD backed Local Storage in"'
-    quantity: 'cel.bind(t, machine, t in table("machine_ssd") ? int(table("machine_ssd")[t]) : cel.bind(l, ref_attr("source_instance_template", "google_compute_instance_template", "disk", []).filter(d, has(d.type) && d.type == "SCRATCH"), l.size() * (has(l[0].disk_size_gb) && int(l[0].disk_size_gb) > 0 ? int(l[0].disk_size_gb) : 375)))'
+    quantity: 'cel.bind(t, machine, t in table("machine_ssd") ? int(table("machine_ssd")[t]) : own_disks ? attr("scratch_disk", []).size() * attr("scratch_disk[0].size", 375) : cel.bind(l, ref_attr("source_instance_template", "google_compute_instance_template", "disk", []).filter(d, has(d.type) && d.type == "SCRATCH"), l.size() * (has(l[0].disk_size_gb) && int(l[0].disk_size_gb) > 0 ? int(l[0].disk_size_gb) : 375)))'
   - name: gpus
     service: Compute Engine
     class: ondemand
