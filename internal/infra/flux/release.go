@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
@@ -22,9 +23,10 @@ import (
 type helmRelease struct {
 	of   object
 	Spec struct {
-		Name      string `yaml:"releaseName"`
-		Namespace string `yaml:"targetNamespace"`
-		Suspend   bool   `yaml:"suspend"`
+		Name      string    `yaml:"releaseName"`
+		Namespace string    `yaml:"targetNamespace"`
+		Suspend   bool      `yaml:"suspend"`
+		Elsewhere yaml.Node `yaml:"kubeConfig"`
 		Chart     struct {
 			Kind string    `yaml:"kind"`
 			Spec chartSpec `yaml:"spec"`
@@ -161,6 +163,9 @@ func (r *reader) prepare(h helmRelease) (func(context.Context) ([]object, error)
 		r.leave(h.of, why, h.of.text+source)
 		return nil, nil
 	}
+	if !h.Spec.Elsewhere.IsZero() {
+		r.say(toAnother, h.of.key())
+	}
 	if h.Spec.Suspend {
 		r.say("%s is suspended: Flux deploys no change to it until it is resumed", h.of.key())
 	}
@@ -234,8 +239,8 @@ func (r *reader) chartOf(h helmRelease) (from chart, why, text string) {
 	text += of.text
 	switch {
 	case source.kind == kindGit || source.kind == kindOCI && source.name == "flux-system":
-		if !r.ours(source) {
-			return from, "its chart is of " + source.String() + ", which is not this repository", text
+		if ours, why := r.ours(source); !ours {
+			return from, "its chart is of " + source.String() + ", " + why, text
 		}
 		if from.directory = within(spec.Chart); from.directory == "" {
 			return from, "its chart is outside the repository", text
@@ -436,7 +441,7 @@ func (r *reader) copyChart(into, directory string, copied map[string]bool) error
 	}
 	copied[directory] = true
 	from := filepath.Join(r.Root, filepath.FromSlash(directory))
-	if err := os.CopyFS(filepath.Join(into, filepath.FromSlash(directory)), os.DirFS(from)); err != nil {
+	if err := copyFiles(filepath.Join(into, filepath.FromSlash(directory)), from); err != nil {
 		return fmt.Errorf("its chart could not be copied: %w", err)
 	}
 	file, err := readChart(from)
@@ -451,6 +456,31 @@ func (r *reader) copyChart(into, directory string, copied map[string]bool) error
 		}
 	}
 	return nil
+}
+
+// copyFiles copies a directory and none of the links in it: Flux takes none, and
+// what is written into the copy could follow one out of it.
+func copyFiles(into, from string) error {
+	return filepath.WalkDir(from, func(file string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		name, err := filepath.Rel(from, file)
+		if err != nil {
+			return err
+		}
+		switch {
+		case entry.IsDir():
+			return os.MkdirAll(filepath.Join(into, name), 0o700)
+		case !entry.Type().IsRegular():
+			return nil
+		}
+		text, err := os.ReadFile(file)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(filepath.Join(into, name), text, 0o600)
+	})
 }
 
 // replaceValues writes the values files over the chart's own values, since Flux
