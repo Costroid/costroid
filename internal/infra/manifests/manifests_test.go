@@ -273,7 +273,7 @@ func TestAnOperatorsResourceIsNamedAndNotCounted(t *testing.T) {
 	if want := []focusfile.WorkloadName{{Kind: "Database", Name: "orders"}}; !slices.Equal(d.Custom, want) {
 		t.Errorf("the change names %+v, want %+v", d.Custom, want)
 	}
-	if got, want := d.Sentence(), "the change does not move what the pods ask the cluster for."; got != want {
+	if got, want := d.Sentence(), "the change does not move what the pods ask for, and moves what is listed below."; got != want {
 		t.Errorf("the change reads %q, want %q", got, want)
 	}
 }

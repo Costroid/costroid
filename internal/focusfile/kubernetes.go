@@ -276,42 +276,54 @@ func series(items []string) string {
 // asBefore stands for a request that the change does not move.
 const asBefore = "as much as before"
 
-// Sentence says what the change asks of the cluster, to follow the name of the
-// deployment.
-func (d Deployment) Sentence() string {
+// Claim says in one sentence what the change asks of the cluster, to follow the
+// name of the deployment.
+func (d Deployment) Claim() string {
 	if d.Unread {
 		return "the manifests of this commit could not be read, as the job log says."
 	}
 	least, most, each := d.Least.Said(), d.Most.Said(), d.EachNode.Said()
-	var said string
 	switch {
 	case least != "" && least == most:
-		said = "the change asks the cluster for " + least + "."
+		return "the change asks the cluster for " + least + "."
 	case least != "" || most != "":
-		said = "the change asks the cluster for " + cmp.Or(least, asBefore) + ", and for " + cmp.Or(most, asBefore) + " when it is scaled out."
+		return "the change asks the cluster for " + cmp.Or(least, asBefore) + ", and for " + cmp.Or(most, asBefore) + " when it is scaled out."
 	case each != "":
-		return "the change asks each node for " + each + "." + d.newSentence()
+		return "the change asks each node for " + each + "."
 	case len(d.Workloads) > 0:
-		return "the change moves only what pods ask for that do not run all the time." + d.newSentence()
-	default:
-		return "the change does not move what the pods ask the cluster for."
+		return "the change moves only pods that do not run all the time."
+	case d.Moves():
+		return "the change does not move what the pods ask for, and moves what is listed below."
 	}
-	if each != "" {
+	return "the change does not move what the pods ask for."
+}
+
+// Sentence is the claim, with what it leaves out.
+func (d Deployment) Sentence() string {
+	said := d.Claim()
+	if each := d.EachNode.Said(); each != "" && d.asksCluster() {
 		said += " It asks each node for " + each + "."
 	}
-	return said + d.newSentence()
-}
-
-func (d Deployment) newSentence() string {
-	if !d.New {
-		return ""
+	if d.New && d.Moves() {
+		said += " There were no manifests before it to compare with, so all of it counts as new."
 	}
-	return " There were no manifests before it to compare with, so all of it counts as new."
+	return said
 }
 
-// nodesLine says when the requests move the bill. It is true of a cluster with
+func (d Deployment) asksCluster() bool { return d.Least.Said()+d.Most.Said() != "" }
+
+// Moves says that there is more to say of the deployment than that the change
+// leaves it alone.
+func (d Deployment) Moves() bool {
+	return d.Unread || len(d.Workloads)+d.More+len(d.Custom) > 0 || d.unpriced() != ""
+}
+
+// MovesNodes says that the change moves what the nodes have to hold.
+func (d Deployment) MovesNodes() bool { return d.asksCluster() || d.EachNode.Said() != "" }
+
+// NodesLine says when the requests move the bill. It is true of a cluster with
 // nodes of its own and of one that bills each pod.
-const nodesLine = "Where a cluster has nodes of its own, the bill moves when a node is added or removed, and a change that fits in the free room adds nothing. EKS Fargate and GKE Autopilot bill what each pod asks for. Costroid prices neither yet."
+const NodesLine = "Where a cluster has nodes of its own, the bill moves when a node is added or removed, and a change that fits in the free room adds nothing. EKS Fargate and GKE Autopilot bill what each pod asks for. Costroid prices neither yet."
 
 // Lines are what a reader has to know beside the table of a deployment. code
 // writes a name as code.
@@ -337,9 +349,6 @@ func (d Deployment) Lines(code func(string) string) []string {
 	}
 	if unpriced := d.unpriced(); unpriced != "" {
 		lines = append(lines, unpriced)
-	}
-	if d.Least.Said()+d.Most.Said()+d.EachNode.Said() != "" {
-		lines = append(lines, nodesLine)
 	}
 	return lines
 }
@@ -432,6 +441,15 @@ func (u EstimateNote) manifestsAlone() bool {
 	of := u.Kubernetes
 	u.Kubernetes = nil
 	return of != nil && reflect.DeepEqual(u, EstimateNote{Estimate: partsLeftOut, Source: u.Source})
+}
+
+// OfClusters is what the note says of clusters and nothing else of it, nil when
+// it says nothing of them.
+func (u *EstimateNote) OfClusters() *EstimateNote {
+	if u == nil || u.Kubernetes == nil {
+		return nil
+	}
+	return &EstimateNote{Estimate: partsLeftOut, Source: u.Source, Kubernetes: u.Kubernetes}
 }
 
 // kubernetesWith is what two notes say of clusters together. A deployment that

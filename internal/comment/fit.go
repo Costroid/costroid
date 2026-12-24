@@ -94,6 +94,7 @@ var trims = []func(*Input) bool{
 	func(i *Input) bool {
 		return cutLast(&i.Ledger.Infrastructure.Rows, &i.Ledger.Infrastructure.RowsOmitted)
 	},
+	(*Input).cutCluster,
 	func(i *Input) bool {
 		return i.cutTrace(2)
 	},

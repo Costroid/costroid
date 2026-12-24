@@ -52,6 +52,9 @@ type telling struct {
 	// moves says what the change moves in the report's one infrastructure
 	// figure, empty when there are several or the rows do not say.
 	moves string
+	// cluster says what the change asks of a Kubernetes cluster, empty where
+	// no manifests were read.
+	cluster string
 	// partial are the currencies and bases whose figures leave web searches
 	// out.
 	partial map[spendKey]string
@@ -76,6 +79,7 @@ func (i Input) telling() telling {
 		request:         i.request(),
 		partial:         i.Ledger.partial(),
 		searches:        i.searches(),
+		cluster:         i.clusterTitle(),
 	}
 	if i.approved() {
 		told.approval = i.Approval

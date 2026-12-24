@@ -1090,6 +1090,22 @@ The answer travels as `costroid-review.md` in the `costroid-rows` artifact. A re
 | `costroid: note: in <path>, <address> states <key>, which the plan does not ask for. The line stays as it is` | The resource does not ask for this key as it is now, such as the capacity units of a load balancer of another type. | Remove the key, unless another plan reads the same file |
 | `costroid: usage file <path>, which stays as it is: it is written in a form that lines cannot be added to` | The file holds its entries in braces, such as `resources: {}`. | Write one key to a line, or name a new file with `--usage` and copy from it |
 
+### Kubernetes manifests
+
+`costroid infra manifests` reads rendered manifests, as [`docs/infrastructure.md`](infrastructure.md#say-what-a-kubernetes-change-asks-for) describes. A line repeats the kind and the name of an object at most.
+
+| Line | Meaning | Fix |
+| ---- | ------- | --- |
+| `costroid: infra manifests needs --before and --after, each a file of manifests or a directory with one for each deployment` | A side of the change is not named. The command exits 2. | Render the base commit and the change, and name both |
+| `costroid: --project names one deployment, and --after is a directory, where each file's own name does` | Both were given. The command exits 2. | Leave `--project` out, or name one file |
+| `costroid: Kubernetes, <deployment>: <what the change asks for>` | With `--out`, what the comment will say of each deployment. The command exits 0. | None |
+| `costroid: the manifests <path> could not be read: <reason>` | The file is over 64 MiB, or is not what a renderer prints. The comment says that the manifests could not be read, and the command exits 125. | Read the log of the step that renders, and run its command in a clone |
+| `costroid: the manifests <path> could not be read: <kind> <name>: <reason>` | One object is not in the form of its kind, such as a request that is no quantity. | Correct the value. `kubectl apply --dry-run=client -f <path>` names it too |
+| `costroid: the manifests <path> are not there: the step that renders them failed or did not run` | There is no file for the change. The comment says that its manifests could not be read, and the command exits 125. A file that only the base commit lacks is a new deployment. | Read the log of the step that renders |
+| `costroid: --before and --after are a file and a directory: give two files, or two directories with one file for each deployment` | The two cannot be paired. The command exits 2. | Name two of one kind |
+| `costroid: the directory <path> holds <file>, and not the manifests it stands for: save what <command> prints, and name that file` | A chart or an overlay was named, and Costroid renders none itself. The command exits 125. | Run the command the line names on both commits |
+| `costroid: the directory <path> holds no manifests: each deployment is a file such as production.yaml` | Neither directory has a file that ends in `.yaml`, `.yml` or `.json`. The command exits 125. | Write one file for each deployment into it |
+
 ### Savings from a state
 
 `costroid infra savings` reads a Terraform or OpenTofu state, as [`docs/savings.md`](savings.md) describes. No line below repeats a value of the state.
