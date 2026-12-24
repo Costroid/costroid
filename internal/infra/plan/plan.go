@@ -161,6 +161,10 @@ type Resource struct {
 	// Notes are facts about the change that no attribute states.
 	Notes []Part
 
+	// Again are the parts the resource had before the change of which only the
+	// apply tells whether it has them again, each by the start of its name.
+	Again []Part
+
 	// n is the number of the resource in its plan.
 	n int
 	// region is the Region of a resource whose plan states it beside it.

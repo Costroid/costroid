@@ -165,6 +165,9 @@ let:
   device: 'ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].device_name", "")'
   is_disk: 'ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs").size() > 0 && !(configured("root_block_device") && device in ["/dev/sda1", "/dev/xvda"]) && !(configured("ebs_block_device") && attr("ebs_block_device").exists(d, has(d.device_name) && d.device_name == device))'
   template_root: '!configured("root_block_device") && devices.exists(d, has(d.device_name) && d.device_name in ["/dev/sda1", "/dev/xvda"] && has(d.ebs) && d.ebs.size() > 0)'
+  # A root volume that stays when the instance goes is priced on its own, and
+  # leaves 0 GB here.
+  root_stays: 'known("root_block_device[0].volume_size") && attr("root_block_device[0].volume_size") == 0'
   template_type: 'ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type")'
   template_mapped: 'is_disk ? ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type", "") : ""'
   template_size: 'ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_size")'
@@ -289,7 +292,7 @@ components:
     class: ondemand
     category: Storage
     unit: GB-Months
-    when: '!template_root'
+    when: '!template_root && !root_stays'
     where:
       Product Family: '"Storage"'
       Volume API Name: attr("root_block_device[0].volume_type")

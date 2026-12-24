@@ -333,6 +333,7 @@ func parseChangeSets(data []byte) (*Plan, error) {
 		return nil, err
 	}
 	s.plan.from(stood.plan)
+	s.plan.outlast()
 	return s.plan, nil
 }
 

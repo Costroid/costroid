@@ -442,6 +442,7 @@
   "BlockDeviceMappings": "list",
   "BlockDeviceMappings[].DeviceName": "string",
   "BlockDeviceMappings[].Ebs": "object",
+  "BlockDeviceMappings[].Ebs.DeleteOnTermination": "boolean",
   "BlockDeviceMappings[].Ebs.Iops": "integer",
   "BlockDeviceMappings[].Ebs.Throughput": "integer",
   "BlockDeviceMappings[].Ebs.VolumeSize": "integer",

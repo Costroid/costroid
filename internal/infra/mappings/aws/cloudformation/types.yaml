@@ -939,6 +939,7 @@ types:
         from: BlockDeviceMappings
         where: {Ebs: stated, DeviceName: {not: ["/dev/xvda", "/dev/sda1"]}}
         items:
+          delete_on_termination: Ebs.DeleteOnTermination
           device_name: DeviceName
           iops: {from: Ebs.Iops, later: true}
           throughput: {from: Ebs.Throughput, later: true}
@@ -957,6 +958,8 @@ types:
         from: BlockDeviceMappings
         where: {Ebs: stated, DeviceName: ["/dev/xvda", "/dev/sda1"]}
         items:
+          delete_on_termination: Ebs.DeleteOnTermination
+          device_name: DeviceName
           iops: {from: Ebs.Iops, later: true}
           throughput: {from: Ebs.Throughput, later: true}
           volume_size: {from: Ebs.VolumeSize, later: true}

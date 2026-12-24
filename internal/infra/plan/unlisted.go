@@ -63,6 +63,24 @@ var alwaysFilled = map[string][]string{
 	"google_compute_instance_from_template": {"attached_disk", "boot_disk", "guest_accelerator", "network_interface", "scheduling", "scratch_disk"},
 }
 
+// ebsVolumes are the volumes of a server beside its root's. AWS fills in those
+// that the image maps.
+const ebsVolumes = "ebs_block_device"
+
+// ofSnapshots says a volume of r beside its root's was made from a snapshot, as
+// those are that an image maps. One of no snapshot has a block of its own.
+func (r Resource) ofSnapshots() bool {
+	values, _ := r.Before.value.(map[string]any)
+	volumes, _ := values[ebsVolumes].([]any)
+	return slices.ContainsFunc(volumes, func(volume any) bool {
+		snapshot, _ := descend(volume, step{key: "snapshot_id"}).(string)
+		return snapshot != ""
+	})
+}
+
+// ofTheImage is why the volumes of a server made again are not told.
+const ofTheImage = "The server ran with a volume made from a snapshot, which its configuration does not state. An image maps such volumes, and the plan does not say whether the new server has one too."
+
 // rivals are the blocks of which a group has one. When a change takes the one
 // for the other, the plan goes on stating the one it takes away.
 var rivals = map[string]string{"launch_template": "mixed_instances_policy", "mixed_instances_policy": "launch_template"}
@@ -70,7 +88,7 @@ var rivals = map[string]string{"launch_template": "mixed_instances_policy", "mix
 // findUnlisted notes the blocks that stand though the configuration does not
 // list them, of what the change leaves and of what stood before it.
 func (p *Plan) findUnlisted() {
-	for _, r := range p.Resources {
+	for at, r := range p.Resources {
 		listed, declared := p.set[r.configAddress]
 		if !declared || r.Deletes() || r.Body() != nil {
 			continue
@@ -91,6 +109,9 @@ func (p *Plan) findUnlisted() {
 			if !listed[name] && unknown[name] == true {
 				now[name] = true
 			}
+		}
+		if len(outlasting[r.Type]) > 0 && unknown[ebsVolumes] == true && !listed[ebsVolumes] && !listed["launch_template"] && r.ofSnapshots() {
+			p.Resources[at].Again = append(p.Resources[at].Again, Part{Name: "volume", Reason: ofTheImage})
 		}
 		p.unlisted[r.n] = now
 		if was, there := p.was[r.n]; there {

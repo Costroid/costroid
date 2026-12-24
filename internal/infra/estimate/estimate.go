@@ -862,6 +862,15 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 	for _, part := range gone {
 		out.lose(part)
 	}
+	for _, again := range resource.Again {
+		left := LeftOut{Component: again.Name, Reason: again.Reason}
+		for _, part := range out.Before {
+			if part.Component == again.Name || strings.HasPrefix(part.Component, again.Name+" ") {
+				left.Parts = append(left.Parts, part.Component)
+			}
+		}
+		out.LeftOut = append(out.LeftOut, left)
+	}
 	if of := resource.Body(); of != nil {
 		out.readBody(of)
 	}
