@@ -2057,6 +2057,13 @@ func subnetIDs(object Object, path string) (ids []string, known bool) {
 	return ids, true
 }
 
+// hasGap says an item of a list is not known until apply. The list then holds
+// nothing in its place.
+func hasGap(value Value) bool {
+	list, _ := value.Raw.([]any)
+	return slices.Contains(list, nil)
+}
+
 // texts answers a value's texts: the text itself, or each text of a list.
 func texts(raw any) []string {
 	switch v := raw.(type) {

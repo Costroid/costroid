@@ -1113,7 +1113,9 @@ func (r *previews) named(one *previewed, property string, v Value, to []string, 
 		var having []*previewed
 		for _, other := range r.all {
 			named := slices.Contains(candidates, other) && slices.ContainsFunc(stated, other.has)
-			if other != one && (named || to != nil && slices.ContainsFunc(stated, other.is)) {
+			// What a list waits for is of a resource the update makes.
+			later := hasGap(v) && slices.Contains(candidates, other) && (other.state.ID == "" || slices.Contains(unknownValues, other.state.ID))
+			if other != one && (named || later || to != nil && slices.ContainsFunc(stated, other.is)) {
 				having = append(having, other)
 			}
 		}
