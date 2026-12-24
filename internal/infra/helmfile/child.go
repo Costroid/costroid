@@ -31,7 +31,7 @@ type record struct {
 	// name of a chart repository that could not be read.
 	Encrypted  string `json:"encrypted,omitempty"`
 	Repository string `json:"repository,omitempty"`
-	// Failed is why a release could not be rendered.
+	// Failed is why a release could not be rendered, or its chart fetched.
 	Failed string `json:"failed,omitempty"`
 }
 
@@ -136,10 +136,34 @@ func standIn(directory string, args []string, stdout, stderr io.Writer) error {
 			return record{Repository: args[2]}.keep(directory)
 		}
 		return nil
+	case len(args) > 1 && (args[0] == "pull" || args[0] == "fetch"):
+		return fetch(directory, "chart "+args[1], args, stdout, stderr)
+	case len(args) > 2 && args[0] == "dependency":
+		return fetch(directory, "a dependency of chart "+args[2], args, stdout, stderr)
 	case len(args) > 0 && args[0] == "template":
 		return template(directory, args, stdout, stderr, helm)
 	}
 	return helm(stdout, args)
+}
+
+// fetch has helm get what a release needs, and keeps why it could not.
+func fetch(directory, what string, args []string, stdout, stderr io.Writer) error {
+	var said bytes.Buffer
+	command := exec.Command("helm", args...)
+	command.Stdout, command.Stderr = stdout, io.MultiWriter(stderr, &said)
+	err := command.Run()
+	if err == nil {
+		return nil
+	}
+	return errors.Join(err, record{Failed: what + " could not be fetched: " + because(err, said.String())}.keep(directory))
+}
+
+// because is what helm said when it failed.
+func because(err error, said string) string {
+	if errors.Is(err, exec.ErrNotFound) {
+		return "helm is not installed here"
+	}
+	return bounded(said)
 }
 
 // decrypt prints a file that helm-secrets would decrypt as the repository holds
@@ -232,11 +256,7 @@ func template(directory string, args []string, stdout, stderr io.Writer, helm fu
 	command := exec.Command("helm", args...)
 	command.Stdout, command.Stderr = &printed, &said
 	if err := command.Run(); err != nil {
-		reason := bounded(said.String())
-		if errors.Is(err, exec.ErrNotFound) {
-			reason = "helm is not installed here"
-		}
-		kept.Failed = "release " + kept.path() + " could not be rendered: " + reason
+		kept.Failed = "release " + kept.path() + " could not be rendered: " + because(err, said.String())
 		stderr.Write(said.Bytes())
 		return errors.Join(err, kept.keep(directory))
 	}
