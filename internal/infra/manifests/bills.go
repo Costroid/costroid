@@ -15,8 +15,7 @@ import (
 type billed struct {
 	claims   []volumeClaim
 	services map[focusfile.WorkloadName]service
-	// routes are the Ingresses and the Gateways, each with its class.
-	routes map[focusfile.WorkloadName]string
+	routes   routes
 	// classes are the storage classes by name, and usual is the name of the
 	// one that is the cluster's default.
 	classes map[string]storageClass
@@ -104,15 +103,6 @@ func (b *billed) bills(o object) error {
 		if o.Metadata.Annotations[defaultClass] == "true" {
 			b.usual = of.Name
 		}
-	case group == "networking.k8s.io" && o.Kind == "Ingress", group == "gateway.networking.k8s.io" && o.Kind == "Gateway":
-		var spec struct {
-			Ingress string `yaml:"ingressClassName"`
-			Gateway string `yaml:"gatewayClassName"`
-		}
-		if o.Spec.Decode(&spec) != nil {
-			return errForm
-		}
-		b.routes[of] = cmp.Or(spec.Ingress, spec.Gateway, o.Metadata.Annotations["kubernetes.io/ingress.class"])
 	case group == "" && o.Kind == "Service":
 		var spec struct {
 			Type     string `yaml:"type"`
@@ -125,6 +115,8 @@ func (b *billed) bills(o object) error {
 		if spec.Type == "LoadBalancer" {
 			b.services[of] = service{class: spec.Class, families: spec.Families, annotations: o.Metadata.Annotations}
 		}
+	default:
+		return b.routes.takes(o)
 	}
 	return nil
 }

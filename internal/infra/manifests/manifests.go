@@ -121,7 +121,13 @@ func Read(data []byte) (*Set, error) {
 	r := reading{stated: map[focusfile.WorkloadName]bool{}, set: &Set{
 		workloads: map[focusfile.WorkloadName]workload{}, volumes: map[focusfile.WorkloadName]int64{},
 		balancer: map[focusfile.WorkloadName]bool{}, custom: map[focusfile.WorkloadName]string{},
-		billed: billed{services: map[focusfile.WorkloadName]service{}, routes: map[focusfile.WorkloadName]string{}, classes: map[string]storageClass{}, pods: map[focusfile.WorkloadName]podSpec{}},
+		billed: billed{
+			services: map[focusfile.WorkloadName]service{}, classes: map[string]storageClass{}, pods: map[focusfile.WorkloadName]podSpec{},
+			routes: routes{
+				ingresses: map[focusfile.WorkloadName]ingress{}, gateways: map[focusfile.WorkloadName]gateway{},
+				classes: map[focusfile.WorkloadName]routeClass{}, settings: map[focusfile.WorkloadName]balancerSettings{},
+			},
+		},
 	}}
 	decoder := yaml.NewDecoder(bytes.NewReader(data))
 	for {

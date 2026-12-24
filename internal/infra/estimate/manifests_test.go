@@ -79,6 +79,51 @@ func TestAClaimCostsWhatItsDiskDoesInTerraform(t *testing.T) {
 	}
 }
 
+// TestAnIngressCostsWhatItsLoadBalancerDoesInTerraform prices load balancers
+// that Kubernetes makes and the same of a Terraform state. Two Ingresses of one
+// group cost as much as one.
+func TestAnIngressCostsWhatItsLoadBalancerDoesInTerraform(t *testing.T) {
+	f := newFixture(t)
+	object := func(kind, name, class, annotations, more string) string {
+		group, field := "networking.k8s.io", "ingressClassName"
+		if kind == "Gateway" {
+			group, field = "gateway.networking.k8s.io", "gatewayClassName"
+		}
+		if class != "" {
+			class = field + ": " + class + ", "
+		}
+		return "---\napiVersion: " + group + "/v1\nkind: " + kind + "\nmetadata: {name: " + name + ", annotations: {" + annotations + "}}\nspec: {" + class + more + "}\n"
+	}
+	rule := func(kind, scheme, target string) string {
+		return `{"address":"` + kind + `.a","mode":"managed","type":"` + kind + `","provider_name":"registry.terraform.io/hashicorp/google","values":{"name":"a","region":"europe-west3","load_balancing_scheme":"` + scheme + `","target":"https://www.googleapis.com/compute/v1/projects/p/` + target + `"}}`
+	}
+	const (
+		shop     = "alb.ingress.kubernetes.io/group.name: shop"
+		regional = "google_compute_forwarding_rule"
+		web      = "regions/europe-west3/targetHttpProxies/a"
+	)
+	alb := inState("aws_lb.a", `{"arn":"arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/a/1","region":"eu-central-1","load_balancer_type":"application","internal":true}`)
+	http := "listeners: [{port: 80, protocol: HTTP}]"
+	for name, c := range map[string]struct{ region, text, balancer string }{
+		"an Ingress on AWS":          {"eu-central-1", object("Ingress", "web", "alb", "", ""), alb},
+		"two of a group":             {"eu-central-1", object("Ingress", "web", "alb", shop, "") + object("Ingress", "api", "alb", shop, ""), alb},
+		"an Ingress on GKE":          {"europe-west3", object("Ingress", "web", "", "", "tls: [{secretName: a}]"), rule("google_compute_global_forwarding_rule", "EXTERNAL", "global/targetHttpProxies/a")},
+		"one inside the network":     {"europe-west3", object("Ingress", "web", "", "kubernetes.io/ingress.class: gce-internal", ""), rule(regional, "INTERNAL_MANAGED", web)},
+		"a Gateway of the region":    {"europe-west3", object("Gateway", "web", "gke-l7-regional-external-managed", "", http), rule(regional, "EXTERNAL_MANAGED", web)},
+		"a Gateway for all regions":  {"europe-west3", object("Gateway", "web", "gke-l7-global-external-managed", "", http), rule("google_compute_global_forwarding_rule", "EXTERNAL_MANAGED", "global/targetHttpProxies/a")},
+		"a Gateway inside, with TLS": {"europe-west3", object("Gateway", "web", "gke-l7-rilb", "", "listeners: [{port: 443, protocol: TLS}]"), rule(regional, "INTERNAL_MANAGED", "regions/europe-west3/targetTcpProxies/a")},
+	} {
+		terraform, err := Run(statesOf(t, f, []string{c.balancer}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, want := terraform.Totals()
+		if _, got := clustered(t, f, manifests.Cluster{Region: c.region}, "", c.text, nil).Totals(); want.Sign() <= 0 || got.Cmp(want) != 0 {
+			t.Errorf("%s: it costs USD %s, and in Terraform %s", name, got, want)
+		}
+	}
+}
+
 // monthHours are the hours of the month that the fixtures price, and the rest
 // are their prices of an hour. Google states a thousandth of a vCPU's.
 const (
@@ -169,6 +214,11 @@ func TestAChangeToManifestsAndItsReverseSwapTheirSides(t *testing.T) {
 		data, err := os.ReadFile(filepath.Join("..", "manifests", "testdata", name))
 		if err != nil {
 			t.Fatal(err)
+		}
+		if name == "after.yaml" {
+			for _, class := range []string{"alb", "gce"} {
+				data = append(data, "\n---\napiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata: {name: "+class+", annotations: {kubernetes.io/ingress.class: "+class+"}}\nspec: {}\n"...)
+			}
 		}
 		return strings.Replace(string(data), "volumeClaimTemplates:", "persistentVolumeClaimRetentionPolicy: {whenScaled: Delete, whenDeleted: Delete}\n  volumeClaimTemplates:", 1)
 	}

@@ -2,5 +2,7 @@ version: 1
 resources:
   google_container_cluster.live:
     pod_memory_gb: 256
+    pod_vcpus: 64
   google_container_cluster.staging:
     pod_memory_gb: 48
+    pod_vcpus: 12.5
