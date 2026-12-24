@@ -3558,11 +3558,11 @@ On 2026-12-24, recorded GitHub Actions run 51511201596 did all of this on GitHub
 
 The workflow is [`.github/workflows/kubernetes-check.yml`](../.github/workflows/kubernetes-check.yml). It is started by hand, can write nothing and posts nothing, so the time that GitHub takes to post is not in those 80 seconds. It installs the release that the recipe pins, and then runs the `costroid` of its own commit. GitLab's and Microsoft's runners have not run this, and neither has a node on Azure or on Google Cloud.
 
-Flux and helmfile were checked in the same way, on 2026-12-24 in recorded GitHub Actions run RUN. [`scripts/flux-helmfile-check`](../scripts/flux-helmfile-check) holds that repository. Its cluster of Flux has a chart of Docker Hub and a Secret that SOPS encrypted. Its helmfile has an encrypted values file, a chart of Docker Hub and one of its own.
+Flux and helmfile were checked in the same way, on 2026-12-24 in recorded GitHub Actions run 51518928008. [`scripts/flux-helmfile-check`](../scripts/flux-helmfile-check) holds that repository. Its cluster of Flux has a chart of Docker Hub and a Secret that SOPS encrypted. Its helmfile has an encrypted values file, a chart of Docker Hub and one of its own.
 
 - The runner had no helmfile, so Costroid started the image of helmfile 1.9.0, which held Helm 4.3.3. The two hosts that `init` allows for the image were enough.
 - The comment had the same text and the same amounts as on another machine, which ran helmfile 1.9.0 with Helm 3.22 and no container.
-- The runner's network rule holds inside the container. In run CHART, `allowed-endpoints` lacked the hosts of Docker Hub. The job failed, and its log named the chart that helmfile could not fetch.
+- The runner's network rule holds inside the container. In run 51517488232, `allowed-endpoints` lacked the hosts of Docker Hub. The job failed, and its log named the chart that helmfile could not fetch.
 - In run 51516565554, a hook and an `exec` of the helmfile wrote down where they ran. It was in the container, as the runner's own user, with the repository and none of the job's variables, because the helmfile names none. Where helmfile is installed on the runner, they run on the runner itself.
 
 The workflow is [`.github/workflows/flux-helmfile-check.yml`](../.github/workflows/flux-helmfile-check.yml), started by hand too.
