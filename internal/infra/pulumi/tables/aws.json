@@ -4607,7 +4607,46 @@
    "as": "aws_fsx_ontap_storage_virtual_machine"
   },
   "aws:fsx/ontapVolume:OntapVolume": {
-   "as": "aws_fsx_ontap_volume"
+   "as": "aws_fsx_ontap_volume",
+   "one": [
+    "aggregate_configuration",
+    "snaplock_configuration",
+    "snaplock_configuration[].autocommit_period",
+    "snaplock_configuration[].retention_period",
+    "snaplock_configuration[].retention_period[].default_retention",
+    "snaplock_configuration[].retention_period[].maximum_retention",
+    "snaplock_configuration[].retention_period[].minimum_retention",
+    "tiering_policy"
+   ],
+   "computed": [
+    "aggregate_configuration[].aggregates",
+    "aggregate_configuration[].constituents_per_aggregate",
+    "aggregate_configuration[].total_constituents",
+    "arn",
+    "file_system_id",
+    "flexcache_endpoint_type",
+    "id",
+    "ontap_volume_type",
+    "region",
+    "security_style",
+    "size_in_bytes",
+    "size_in_megabytes",
+    "snaplock_configuration[].autocommit_period",
+    "snaplock_configuration[].autocommit_period[].type",
+    "snaplock_configuration[].retention_period",
+    "snaplock_configuration[].retention_period[].default_retention",
+    "snaplock_configuration[].retention_period[].default_retention[].type",
+    "snaplock_configuration[].retention_period[].maximum_retention",
+    "snaplock_configuration[].retention_period[].maximum_retention[].type",
+    "snaplock_configuration[].retention_period[].minimum_retention",
+    "snaplock_configuration[].retention_period[].minimum_retention[].type",
+    "snapshot_policy",
+    "tags_all",
+    "tiering_policy[].cooling_period",
+    "tiering_policy[].name",
+    "uuid",
+    "volume_style"
+   ]
   },
   "aws:fsx/openZfsFileSystem:OpenZfsFileSystem": {
    "as": "aws_fsx_openzfs_file_system",
