@@ -2,6 +2,7 @@ package manifests
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"slices"
 	"strings"
@@ -54,6 +55,9 @@ func TestAClaimGetsTheDiskOfItsClass(t *testing.T) {
 		return "---\napiVersion: storage.k8s.io/v1\nkind: StorageClass\nmetadata: {name: own, annotations: {" + annotations + "}}\nprovisioner: " + provisioner + "\nparameters: {" + parameters + "}\n"
 	}
 	const usual = `storageclass.kubernetes.io/is-default-class: "true"`
+	older := func(name string) string {
+		return strings.Replace(claim(""), "{name: a}", "{name: a, annotations: {volume.beta.kubernetes.io/storage-class: "+name+"}}", 1)
+	}
 	for name, c := range map[string]struct {
 		region, text string
 		classes      map[string]string
@@ -63,6 +67,12 @@ func TestAClaimGetsTheDiskOfItsClass(t *testing.T) {
 		"a class that states no type":      {inFrankfurt, claim("storageClassName: own, ") + class("ebs.csi.aws.com", "", ""), nil, "aws_ebs_volume type=gp3 size=10"},
 		"a class of Kubernetes itself":     {inFrankfurt, claim("storageClassName: own, ") + class("kubernetes.io/aws-ebs", "", ""), nil, "aws_ebs_volume type=gp2 size=10"},
 		"the default class":                {inFrankfurt, claim("") + class("ebs.csi.aws.com", "type: io2, iopsPerGB: \"50\"", usual), nil, "aws_ebs_volume type=io2 size=10 iops=500"},
+		"IOPS over the type's most":        {inFrankfurt, strings.Replace(claim("storageClassName: own, "), "10Gi", "4000Gi", 1) + class("ebs.csi.aws.com", "type: io1, iopsPerGB: \"50\"", ""), nil, "aws_ebs_volume type=io1 size=4000 iops=64000"},
+		"IOPS over the most for a GiB":     {inFrankfurt, claim("storageClassName: own, ") + class("ebs.csi.aws.com", `type: gp3, iops: "16000"`, ""), nil, "aws_ebs_volume type=gp3 size=10 iops=5000"},
+		"IOPS under the type's least":      {inFrankfurt, claim("storageClassName: own, ") + class("ebs.csi.aws.com", `type: io1, iopsPerGB: "5", allowAutoIOPSPerGBIncrease: "true"`, ""), nil, "aws_ebs_volume type=io1 size=10 iops=100"},
+		"a class by its older annotation":  {inGoogles, older("premium-rwo"), nil, "google_compute_disk type=pd-ssd size=10"},
+		"files that nodes share, on GKE":   {inGoogles, claim("accessModes: [ReadWriteMany], "), nil, "several nodes write to it and it names no storage class, and GKE gives such a claim shared files, which are not priced yet"},
+		"a Hyperdisk in two zones":         {inGoogles, claim("storageClassName: own, ") + class("pd.csi.storage.gke.io", "type: hyperdisk-balanced-high-availability", ""), nil, "google_compute_region_disk type=hyperdisk-balanced-high-availability size=10"},
 		"no default class":                 {inFrankfurt, claim(""), nil, "it names no storage class, and the manifests do not tell which one is the cluster's default"},
 		"a default the team states":        {inFrankfurt, claim(""), map[string]string{"default": "gp3"}, "aws_ebs_volume type=gp3 size=10"},
 		"a class the team states":          {inFrankfurt, claim("storageClassName: fast, "), map[string]string{"fast": "io2"}, "aws_ebs_volume type=io2 size=10"},
@@ -101,12 +111,21 @@ func TestAServiceGetsTheLoadBalancerItsCloudMakes(t *testing.T) {
 		"Google Cloud, inside":         {inGoogles, service("", "networking.gke.io/load-balancer-type: Internal"), ": google_compute_forwarding_rule load_balancing_scheme=INTERNAL"},
 		"Google Cloud, both protocols": {inGoogles, service(", ipFamilyPolicy: RequireDualStack", ""), " ipv4: google_compute_forwarding_rule load_balancing_scheme=EXTERNAL\nService shop/web ipv6: google_compute_forwarding_rule load_balancing_scheme=EXTERNAL"},
 		"Azure":                        {inAzures, service("", ""), ": azurerm_public_ip"},
+		"Azure, an address of its own": {inAzures, service(", loadBalancerIP: 192.0.2.7", ""), ": its public address is made elsewhere, and the manifests do not tell how many rules the cluster's load balancer has"},
 		"Azure, inside":                {inAzures, service("", azure+`internal: "true"`), ": it adds rules to the cluster's internal load balancer, and the manifests do not tell how many rules that has"},
 	} {
 		if got := said(billedOf(t, Cluster{Region: c.region}, "", c.text)); got != "Service shop/web"+c.want {
 			t.Errorf("%s: %s, want %s", name, got, c.want)
 		}
 	}
+	// A Classic Load Balancer reaches no pod on Fargate.
+	if got := said(billedOf(t, Cluster{Region: inFrankfurt, ByRequests: true}, "", service("", aws+"scheme: internet-facing"))); got != "Service shop/web: aws_lb load_balancer_type=network internal=false" {
+		t.Errorf("a Service in front of Fargate: %s", got)
+	}
+	// The class tells the controller where its manifest is among the others.
+	const classes = "---\napiVersion: networking.k8s.io/v1\nkind: IngressClass\nmetadata: {name: public, annotations: {ingressclass.kubernetes.io/is-default-class: \"true\"}}\nspec: {controller: eks.amazonaws.com/alb}\n" +
+		"---\napiVersion: networking.k8s.io/v1\nkind: IngressClass\nmetadata: {name: alb}\nspec: {controller: k8s.io/ingress-nginx}\n" +
+		"---\napiVersion: gateway.networking.k8s.io/v1\nkind: GatewayClass\nmetadata: {name: public}\nspec: {controllerName: gateway.k8s.aws/nlb}\n"
 	const ingress = "apiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata: {name: web}\nspec: {ingressClassName: CLASS}\n"
 	const gateway = "apiVersion: gateway.networking.k8s.io/v1\nkind: Gateway\nmetadata: {name: web}\nspec: {gatewayClassName: CLASS}\n"
 	for name, c := range map[string]struct {
@@ -118,6 +137,15 @@ func TestAServiceGetsTheLoadBalancerItsCloudMakes(t *testing.T) {
 		"an Ingress of GKE's":    {inGoogles, ingress, `""`, true},
 		"a Gateway of GKE's":     {inGoogles, gateway, "gke-l7-global-external-managed", true},
 		"a Gateway of another's": {inGoogles, gateway, "istio", false},
+
+		"an Ingress of a class whose controller is AWS's":     {inFrankfurt, ingress + classes, "public", true},
+		"an Ingress of the default class":                     {inFrankfurt, ingress + classes, `""`, true},
+		"an Ingress of a class with the name of AWS's":        {inFrankfurt, ingress + classes, "alb", false},
+		"a Gateway of a class whose controller is AWS's":      {inFrankfurt, gateway + classes, "public", true},
+		"an Ingress of a class that the manifests leave out":  {inFrankfurt, ingress, "public", false},
+		"an Ingress with an annotation for AWS's controller":  {inFrankfurt, strings.Replace(ingress, "{name: web}", "{name: web, annotations: {alb.ingress.kubernetes.io/scheme: internal}}", 1), "public", true},
+		"an Ingress with an annotation for AWS's, on Azure":   {inAzures, strings.Replace(ingress, "{name: web}", "{name: web, annotations: {alb.ingress.kubernetes.io/scheme: internal}}", 1), "public", false},
+		"a Gateway with an annotation for Azure's controller": {inAzures, strings.Replace(gateway, "{name: web}", "{name: web, annotations: {alb.networking.azure.io/alb-id: a}}", 1), "own", true},
 	} {
 		if got := said(billedOf(t, Cluster{Region: c.region}, "", strings.Replace(c.text, "CLASS", c.class, 1))); strings.Contains(got, "of its own or shared, which is not priced yet") != c.named {
 			t.Errorf("%s: %q, want it named %t", name, got, c.named)
@@ -158,6 +186,26 @@ func TestAPodIsBilledForTheSizeItsCloudRoundsUpTo(t *testing.T) {
 			t.Errorf("%s: %s, want %s", name, got, c.want)
 		}
 	}
+	// Google raises a pod that has nodes to itself, or that is not to be moved,
+	// to 500m and 512 MiB.
+	const small = "vcpu_millis=100 memory_mib=128 storage_mib=1024 pods=1"
+	const raised = "vcpu_millis=500 memory_mib=512 storage_mib=1024 pods=1"
+	tolerates := func(key string) string {
+		return "tolerations: [{key: " + key + ", operator: Exists}], nodeSelector: {" + key + ": \"a\"}, "
+	}
+	stays := strings.Replace(pod("cpu: 100m, memory: 128Mi", ""), "{name: a}", "{name: a, annotations: {cluster-autoscaler.kubernetes.io/safe-to-evict: \"false\"}}", 1)
+	for name, c := range map[string]struct{ text, want string }{
+		"nodes of its own":              {pod("cpu: 100m, memory: 128Mi", tolerates("group")), raised},
+		"a taint it only tolerates":     {pod("cpu: 100m, memory: 128Mi", "tolerations: [{key: group}], "), small},
+		"a taint of Kubernetes' own":    {pod("cpu: 100m, memory: 128Mi", tolerates("node.kubernetes.io/unreachable")), small},
+		"a pod that is not to be moved": {stays, raised},
+		"a Deployment of such pods": {"apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: a}\nspec: {template: {metadata: {annotations: {cluster-autoscaler.kubernetes.io/safe-to-evict: \"false\"}}, spec: {containers: [{resources: {requests: {cpu: 100m, memory: 128Mi}}}]}}}\n",
+			raised},
+	} {
+		if got := said(billedOf(t, Cluster{Region: inGoogles, ByRequests: true}, "", c.text)); !strings.HasSuffix(got, " a: kubernetes_autopilot_pod "+c.want) {
+			t.Errorf("%s: %s, want %s", name, got, c.want)
+		}
+	}
 	// Where the cluster has nodes, no pod is billed by itself.
 	if got := said(billedOf(t, Cluster{Region: inFrankfurt}, "", pod("cpu: 1", ""))); got != "" {
 		t.Errorf("a pod on nodes is billed as %s", got)
@@ -171,6 +219,7 @@ func TestTheVolumesOfAStatefulSetFollowItsPods(t *testing.T) {
 		return "apiVersion: apps/v1\nkind: StatefulSet\nmetadata: {name: db}\nspec: {replicas: " + replicas + ", persistentVolumeClaimRetentionPolicy: {" + policy + "}, template: {spec: {containers: [{}]}}, volumeClaimTemplates: [{metadata: {name: data}, spec: {storageClassName: gp3, resources: {requests: {storage: " + size + "}}}}]}\n"
 	}
 	const other = "apiVersion: v1\nkind: Pod\nmetadata: {name: a}\nspec: {containers: [{}]}\n"
+	const retained = "---\napiVersion: storage.k8s.io/v1\nkind: StorageClass\nmetadata: {name: gp3}\nprovisioner: ebs.csi.aws.com\nreclaimPolicy: Retain\n"
 	for name, c := range map[string]struct {
 		before, after string
 		volumes       int
@@ -184,6 +233,9 @@ func TestTheVolumesOfAStatefulSetFollowItsPods(t *testing.T) {
 		"a claim that is there already":    {other, set("2", "10Gi", "") + "---\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: {name: data-db-0}\nspec: {storageClassName: gp3, resources: {requests: {storage: 10Gi}}}\n", 2, ""},
 		"a claim that takes one over":      {set("1", "10Gi", ""), "apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: {name: data-db-0}\nspec: {storageClassName: gp3, resources: {requests: {storage: 10Gi}}}\n", 1, ""},
 		"another size":                     {set("2", "10Gi", ""), set("2", "20Gi", ""), 2, "claims of its pods"},
+		"volumes go, and the disks stay": {
+			set("3", "10Gi", "") + retained, set("1", "10Gi", "whenScaled: Delete") + retained, 3, "",
+		},
 	} {
 		made := billedOf(t, Cluster{Region: inFrankfurt}, c.before, c.after)
 		if len(made) != c.volumes {
@@ -194,6 +246,106 @@ func TestTheVolumesOfAStatefulSetFollowItsPods(t *testing.T) {
 			if one.Address != fmt.Sprintf("PersistentVolumeClaim data-db-%d", n) || (c.note == "") != (len(one.Notes) == 0) || c.note != "" && one.Notes[0].Name != c.note {
 				t.Errorf("%s: volume %d is %+v", name, n, one)
 			}
+		}
+	}
+}
+
+// TestAStatefulSetMadeAgainLeavesItsOldVolumes changes what no StatefulSet that
+// runs can take, so that it has to be made again. Its old claims stay.
+func TestAStatefulSetMadeAgainLeavesItsOldVolumes(t *testing.T) {
+	set := func(replicas, name, size, policy string) string {
+		return "apiVersion: apps/v1\nkind: StatefulSet\nmetadata: {name: db}\nspec: {replicas: " + replicas + ", persistentVolumeClaimRetentionPolicy: {" + policy + "}, template: {spec: {containers: [{}]}}, volumeClaimTemplates: [{metadata: {name: " + name + "}, spec: {storageClassName: gp3, resources: {requests: {storage: " + size + "}}}}]}\n"
+	}
+	for name, c := range map[string]struct {
+		before, after string
+		sizes         map[string]int64
+	}{
+		"another name":                 {set("2", "data", "10Gi", ""), set("2", "store", "10Gi", ""), map[string]int64{"data-db-0": 10, "data-db-1": 10, "store-db-0": 10, "store-db-1": 10}},
+		"another name, volumes go":     {set("2", "data", "10Gi", "whenDeleted: Delete"), set("2", "store", "10Gi", ""), map[string]int64{"store-db-0": 10, "store-db-1": 10}},
+		"another size, and fewer pods": {set("3", "data", "10Gi", ""), set("1", "data", "20Gi", ""), map[string]int64{"data-db-0": 20, "data-db-1": 10, "data-db-2": 10}},
+	} {
+		sizes, all := map[string]int64{}, int64(0)
+		for _, one := range billedOf(t, Cluster{Region: inFrankfurt}, c.before, c.after) {
+			size, _ := one.Values["size"].(int64)
+			sizes[strings.TrimPrefix(one.Address, "PersistentVolumeClaim ")] = size
+			all += size
+		}
+		if !maps.Equal(sizes, c.sizes) {
+			t.Errorf("%s: %v, want %v", name, sizes, c.sizes)
+		}
+		if after := Compare("", read(t, c.before), read(t, c.after)).Volumes.After; after != all<<30 {
+			t.Errorf("%s: the comment counts %d bytes, and the prices are of %d GiB", name, after, all)
+		}
+	}
+}
+
+// TestAVolumeStaysWhereNothingDeletesIt takes a claim out of the manifests.
+func TestAVolumeStaysWhereNothingDeletesIt(t *testing.T) {
+	const other = "apiVersion: v1\nkind: ConfigMap\nmetadata: {name: a}\n"
+	class := func(policy string) string {
+		return "---\napiVersion: storage.k8s.io/v1\nkind: StorageClass\nmetadata: {name: own}\nprovisioner: ebs.csi.aws.com\nreclaimPolicy: " + policy + "\n"
+	}
+	claim := func(annotations string) string {
+		return "apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: {name: data, annotations: {" + annotations + "}}\nspec: {storageClassName: own, resources: {requests: {storage: 10Gi}}}\n"
+	}
+	const stands, note = "PersistentVolumeClaim data: aws_ebs_volume type=gp3 size=10", "its volume stays and is billed until someone deletes it"
+	for name, c := range map[string]struct{ before, after, want, note string }{
+		"a claim":                         {claim("") + class("Delete"), other, "", ""},
+		"a class that retains its disks":  {claim("") + class("Retain"), other, stands, note},
+		"what Helm keeps":                 {claim("helm.sh/resource-policy: keep") + class("Delete"), other, stands, note},
+		"what Argo CD does not prune":     {claim(`argocd.argoproj.io/sync-options: "Replace=true, Prune=false"`) + class("Delete"), other, stands, note},
+		"a claim that stays as it is":     {claim("") + class("Retain"), claim("") + class("Retain"), stands, ""},
+		"a claim that asks for less":      {strings.Replace(claim(""), "10Gi", "50Gi", 1) + class("Delete"), claim("") + class("Delete"), stands, "does not let a claim that is there ask for less"},
+		"a claim that asks for more":      {strings.Replace(claim(""), "10Gi", "5Gi", 1) + class("Delete"), claim("") + class("Delete"), stands, ""},
+		"a claim whose class makes other": {claim("") + class("Delete") + "parameters: {type: io2}\n", claim("") + class("Delete"), stands, "or take another kind of disk"},
+	} {
+		made := billedOf(t, Cluster{Region: inFrankfurt}, c.before, c.after)
+		notes := ""
+		for _, one := range made {
+			for _, part := range one.Notes {
+				notes += part.Reason
+			}
+		}
+		if got := said(made); got != c.want || (c.note == "") != (notes == "") || !strings.Contains(notes, c.note) {
+			t.Errorf("%s: %s with the note %q, want %s with %q", name, got, notes, c.want, c.note)
+		}
+		// The sentence on the claims holds the same storage as the prices.
+		if after := Compare("", read(t, c.before), read(t, c.after)).Volumes.After; (after == 10<<30) != (c.want != "") {
+			t.Errorf("%s: the comment counts %d bytes after the change", name, after)
+		}
+	}
+	// An address that is kept is billed too.
+	const service = "apiVersion: v1\nkind: Service\nmetadata: {name: web, annotations: {helm.sh/resource-policy: keep}}\nspec: {type: LoadBalancer}\n"
+	if got := said(billedOf(t, Cluster{Region: inFrankfurt}, service, other)); got != "Service web: aws_elb internal=false" {
+		t.Errorf("a Service that Helm keeps is billed as %q", got)
+	}
+}
+
+// TestEachPodHasTheVolumeItsSpecClaims reads claims that go with their pods.
+func TestEachPodHasTheVolumeItsSpecClaims(t *testing.T) {
+	const scratch = "template: {spec: {containers: [{}], volumes: [{name: tmp, emptyDir: {}}, {name: scratch, ephemeral: {volumeClaimTemplate: {spec: {storageClassName: gp3, resources: {requests: {storage: 10Gi}}}}}}]}}"
+	workload := func(group, kind, spec string) string {
+		return "apiVersion: " + group + "\nkind: " + kind + "\nmetadata: {name: a}\nspec: {" + spec + "}\n"
+	}
+	const volume = ": aws_ebs_volume type=gp3 size=10"
+	deployment := workload("apps/v1", "Deployment", "replicas: 2, "+scratch)
+	scaled := workload("apps/v1", "Deployment", scratch) + "---\napiVersion: autoscaling/v2\nkind: HorizontalPodAutoscaler\nmetadata: {name: a}\nspec: {scaleTargetRef: {kind: Deployment, name: a}, minReplicas: 1, maxReplicas: 9}\n"
+	idle := strings.Replace(scaled, "autoscaling/v2\nkind: HorizontalPodAutoscaler", "keda.sh/v1alpha1\nkind: ScaledObject", 1)
+	for name, c := range map[string]struct{ before, after, want string }{
+		"each of two":        {"", deployment, "PersistentVolumeClaim a-0-scratch" + volume + "\nPersistentVolumeClaim a-1-scratch" + volume},
+		"a Pod":              {"", workload("v1", "Pod", strings.TrimSuffix(strings.TrimPrefix(scratch, "template: {spec: {"), "}}")), "PersistentVolumeClaim a-scratch" + volume},
+		"taken out":          {deployment, "apiVersion: v1\nkind: ConfigMap\nmetadata: {name: b}\n", ""},
+		"at least one":       {"", scaled, "PersistentVolumeClaim a-0-scratch" + volume},
+		"none or a hundred":  {"", idle, "PersistentVolumeClaim a-0-scratch: it runs 0 to 100 pods with a volume each, and the manifests do not tell how many"},
+		"on each node":       {"", workload("apps/v1", "DaemonSet", scratch), "PersistentVolumeClaim a-0-scratch: each node has one, and the manifests do not tell how many nodes there are"},
+		"for as long as one": {"", workload("batch/v1", "Job", scratch), "PersistentVolumeClaim a-0-scratch: each of its pods has one for as long as it runs, and the manifests do not tell how long"},
+	} {
+		made := billedOf(t, Cluster{Region: inFrankfurt}, c.before, c.after)
+		if got := said(made); got != c.want {
+			t.Errorf("%s: %s, want %s", name, got, c.want)
+		}
+		if name == "at least one" && (len(made[0].Notes) != 1 || made[0].Notes[0].Reason != "It runs 1 to 9 pods with a volume each. The estimate counts the least.") {
+			t.Errorf("%s: the notes are %+v", name, made[0].Notes)
 		}
 	}
 }

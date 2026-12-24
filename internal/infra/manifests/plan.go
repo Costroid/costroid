@@ -53,19 +53,26 @@ func (s *Set) makes(c Cluster, in cloud, before *Set) []plan.Made {
 			all = append(all, made)
 		}
 	}
-	for _, claim := range s.billed.claims {
-		s.claimed(c, in, claim, before, add)
-	}
 	if before != nil {
-		// Those that a StatefulSet leaves behind when the change takes it out.
 		for _, claim := range before.billed.claims {
-			if _, stands := s.workloads[claim.of]; !stands && claim.template != "" && before.workloads[claim.of].leaves(workload{}) {
-				before.each(c, in, claim, before.workloads[claim.of].pods.Least, nil, add)
+			before.behind(c, in, claim, s, add)
+		}
+	}
+	for _, claim := range s.billed.claims {
+		if !claim.filled {
+			s.claimed(c, in, claim, before, add)
+		}
+	}
+	services := maps.Clone(s.billed.services)
+	if before != nil {
+		for of, was := range before.billed.services {
+			if _, stands := services[of]; !stands && was.kept {
+				services[of] = was
 			}
 		}
 	}
-	for _, of := range sorted(s.billed.services) {
-		made := in.balancer(s.billed.services[of])
+	for _, of := range sorted(services) {
+		made := in.balancer(services[of], c.ByRequests)
 		for n := range made.count {
 			rest := ""
 			if made.count > 1 {
@@ -75,7 +82,7 @@ func (s *Set) makes(c Cluster, in cloud, before *Set) []plan.Made {
 		}
 	}
 	for _, of := range sorted(s.billed.routes) {
-		if in.balances(s.billed.routes[of]) {
+		if s.billed.balances(in, s.billed.routes[of]) {
 			add(of, "", plan.Made{Untold: "it gets a load balancer of " + in.name + "'s, of its own or shared, which is not priced yet"})
 		}
 	}
@@ -91,44 +98,157 @@ func (s *Set) makes(c Cluster, in cloud, before *Set) []plan.Made {
 
 type adding func(of focusfile.WorkloadName, rest string, made plan.Made)
 
-// claimed adds the volumes of one claim.
-func (s *Set) claimed(c Cluster, in cloud, claim volumeClaim, before *Set, add adding) {
-	if claim.template == "" {
-		s.each(c, in, claim, 0, nil, add)
-		return
+// named is the claim itself, or the one that the pod of the number makes from
+// it. Kubernetes gives the pods of a Deployment other names.
+func (c volumeClaim) named(pod int64) focusfile.WorkloadName {
+	name := focusfile.WorkloadName{Kind: "PersistentVolumeClaim", Namespace: c.of.Namespace}
+	switch {
+	case c.template == "":
+		return c.of
+	case !c.podOwn:
+		name.Name = fmt.Sprintf("%s-%s-%d", c.template, c.of.Name, pod)
+	case c.of.Kind == "Pod":
+		name.Name = c.of.Name + "-" + c.template
+	default:
+		name.Name = fmt.Sprintf("%s-%d-%s", c.of.Name, pod, c.template)
 	}
-	is := s.workloads[claim.of]
-	pods, notes := is.pods.Least, []plan.Part(nil)
-	if before != nil {
-		n := slices.IndexFunc(before.billed.claims, func(was volumeClaim) bool { return was.of == claim.of && was.template == claim.template })
-		if was := before.workloads[claim.of]; n >= 0 {
-			if was.leaves(is) {
-				pods = was.pods.Least
-			}
-			if stood := before.billed.claims[n]; was.pods.Least > 0 && (stood.bytes != claim.bytes || stood.class != claim.class) {
-				notes = append(notes, plan.Part{Name: "claims of its pods", Reason: "Kubernetes does not let a change to a StatefulSet that runs move the size or the class of its claims. The figure holds once each claim is resized or made again."})
-			}
-		}
-	}
-	s.each(c, in, claim, pods, notes, add)
+	return name
 }
 
-// each adds the volume of a claim, or one for each pod of a StatefulSet.
-func (s *Set) each(c Cluster, in cloud, claim volumeClaim, pods int64, notes []plan.Part, add adding) {
-	made := s.volume(c, in, claim)
-	made.Notes = notes
-	if claim.template == "" {
-		add(claim.of, "", made)
+// stands says whether the other is the same claim on another side of the change.
+func (c volumeClaim) stands(other volumeClaim) bool {
+	return other.of == c.of && other.template == c.template
+}
+
+// volumes are how many volumes a claim makes, by the least number of pods.
+func (s *Set) volumes(claim volumeClaim) int64 {
+	switch w := s.workloads[claim.of]; {
+	case claim.template == "":
+		return 1
+	case claim.podOwn && w.runs != focusfile.RunsAlways:
+		return 0
+	default:
+		return w.pods.Least
+	}
+}
+
+// left are the volumes of a claim that the change leaves behind, by the numbers
+// of their pods: from one to the one before the other. They are billed until
+// someone deletes them.
+func (s *Set) left(claim volumeClaim, after *Set) (from, to int64) {
+	to = s.volumes(claim)
+	was, is := s.workloads[claim.of], after.workloads[claim.of]
+	gone, same := is.runs == "", false
+	if n := slices.IndexFunc(after.billed.claims, claim.stands); n >= 0 {
+		now := after.billed.claims[n]
+		from, same = min(after.volumes(now), to), now.bytes == claim.bytes && now.class == claim.class
+	}
+	stays := false
+	switch {
+	case s.billed.classes[s.billed.classOf(claim)].retains, claim.kept && gone:
+		stays = true
+	case claim.template == "" || claim.podOwn:
+	case gone || !same:
+		// A StatefulSet has to be made again to change its claims.
+		stays = !was.dropped
+	default:
+		stays = !is.shrunk
+	}
+	if !stays {
+		return to, to
+	}
+	return from, to
+}
+
+// behind adds the volumes of a claim that the change to the other set leaves
+// behind.
+func (s *Set) behind(c Cluster, in cloud, claim volumeClaim, after *Set, add adding) {
+	from, to := s.left(claim, after)
+	if claim.filled || from == to {
 		return
 	}
-	// Kubernetes names the claim of a pod so, and takes one of that name that is
-	// there already.
-	for n := range min(pods, MaxBilled+1) {
-		of := focusfile.WorkloadName{Kind: "PersistentVolumeClaim", Namespace: claim.of.Namespace, Name: fmt.Sprintf("%s-%s-%d", claim.template, claim.of.Name, n)}
-		if !slices.ContainsFunc(s.billed.claims, func(other volumeClaim) bool { return other.of == of }) {
+	made := s.volume(c, in, claim)
+	if claim.template == "" {
+		made.Notes = []plan.Part{{Name: "claim", Reason: "The change takes the claim out of the manifests, and its volume stays and is billed until someone deletes it."}}
+	}
+	for n := from; n < min(to, MaxBilled+1); n++ {
+		if of := claim.named(n); !after.states(of) {
 			add(of, "", made)
 		}
 	}
+}
+
+// states says whether the claim has a manifest of its own.
+func (s *Set) states(of focusfile.WorkloadName) bool {
+	return slices.ContainsFunc(s.billed.claims, func(other volumeClaim) bool { return other.template == "" && other.of == of })
+}
+
+// claimed adds the volumes of one claim. Kubernetes takes one of the name that
+// is there already.
+func (s *Set) claimed(c Cluster, in cloud, claim volumeClaim, before *Set, add adding) {
+	made, w := s.volume(c, in, claim), s.workloads[claim.of]
+	if untold := claim.uncounted(w); untold != "" {
+		add(claim.named(0), "", plan.Made{Untold: untold})
+		return
+	}
+	if made.Type != "" && c.ByRequests && in.name == aws.name {
+		made.Notes = append(made.Notes, plan.Part{Name: "volume on fargate", Reason: "Fargate mounts no EBS volume, so a pod that uses the claim has to run on a node, and the estimate counts no node."})
+	}
+	if before != nil {
+		made.Notes = append(made.Notes, s.refused(c, in, claim, before)...)
+	}
+	for n := range min(s.volumes(claim), MaxBilled+1) {
+		of, one := claim.named(n), made
+		if n == 0 && claim.template != "" && w.pods.Most > w.pods.Least {
+			one.Notes = append(slices.Clip(made.Notes), claim.scales(w))
+		}
+		if claim.template == "" || !s.states(of) {
+			add(of, "", one)
+		}
+	}
+}
+
+// uncounted says why the manifests do not tell how many volumes the pods of a
+// workload have, empty where they do.
+func (c volumeClaim) uncounted(w workload) string {
+	switch {
+	case c.podOwn && w.runs == focusfile.RunsAtTimes:
+		return "each of its pods has one for as long as it runs, and the manifests do not tell how long"
+	case c.podOwn && w.runs == focusfile.RunsEachNode:
+		return "each node has one, and the manifests do not tell how many nodes there are"
+	case c.template != "" && w.pods.Least == 0 && w.pods.Most > 0:
+		return fmt.Sprintf("it runs 0 to %d pods with a volume each, and the manifests do not tell how many", w.pods.Most)
+	}
+	return ""
+}
+
+// scales says how many volumes an autoscaler makes.
+func (c volumeClaim) scales(w workload) plan.Part {
+	reason := fmt.Sprintf("It runs %d to %d pods with a volume each. The estimate counts the least.", w.pods.Least, w.pods.Most)
+	if !c.podOwn && !w.shrunk {
+		reason += " Kubernetes keeps the volumes of the pods that it takes away."
+	}
+	return plan.Part{Name: "autoscaler", Reason: reason}
+}
+
+// refused says that Kubernetes does not take the change to a claim that is
+// there.
+func (s *Set) refused(c Cluster, in cloud, claim volumeClaim, before *Set) []plan.Part {
+	n := slices.IndexFunc(before.billed.claims, claim.stands)
+	if n < 0 || claim.podOwn {
+		return nil
+	}
+	was := before.billed.claims[n]
+	kind, parameters, _, untold := s.diskOf(c, in, claim)
+	had, hadParameters, _, untoldBefore := before.diskOf(c, in, was)
+	other := untold+untoldBefore == "" && (kind != had || !maps.Equal(parameters, hadParameters))
+	switch {
+	case claim.template == "" && (claim.bytes < was.bytes || other):
+		return []plan.Part{{Name: "claim", Reason: "Kubernetes does not let a claim that is there ask for less or take another kind of disk. The figure holds once the claim is made again."}}
+	case claim.template != "" && before.volumes(was) > 0 && (claim.bytes != was.bytes || claim.class != was.class || other):
+		return []plan.Part{{Name: "claims of its pods", Reason: "Kubernetes does not let a change to a StatefulSet that runs move the size or the class of its claims. The figure holds once each claim is resized or made again."}}
+	}
+	return nil
 }
 
 func (s *Set) volume(c Cluster, in cloud, claim volumeClaim) plan.Made {

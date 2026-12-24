@@ -3330,14 +3330,17 @@ What each thing is priced as:
 
 | In the manifests | AWS | Google Cloud | Azure |
 | --- | --- | --- | --- |
-| A volume claim, and each pod's claim of a StatefulSet | `aws_ebs_volume` | `google_compute_disk`, or `google_compute_region_disk` for a class with `replication-type: regional-pd` | `azurerm_managed_disk` |
-| A Service of type `LoadBalancer` | `aws_elb`, or `aws_lb` where an annotation or its class asks for a Network Load Balancer | `google_compute_forwarding_rule` | `azurerm_public_ip` |
+| A volume claim, each pod's claim of a StatefulSet, and each pod's ephemeral volume with a claim | `aws_ebs_volume` | `google_compute_disk`, or `google_compute_region_disk` for a class with `replication-type: regional-pd` | `azurerm_managed_disk` |
+| A Service of type `LoadBalancer` | `aws_elb`, or `aws_lb` where an annotation or its class asks for a Network Load Balancer, and with `billed_by: requests` | `google_compute_forwarding_rule` | `azurerm_public_ip` |
 | A pod, with `billed_by: requests` | the vCPU and memory of the size that Fargate rounds it up to | the vCPU, memory and ephemeral storage that Autopilot bills it for | |
 
 - **The disk's type** comes from the StorageClass in the manifests. Without it, `gp3` or `io2` as a class's name is read as that type on AWS, and `standard-rwo`, `premium-rwo`, `managed-csi` and the other classes that GKE and AKS make are known. EKS makes none that is the default, so a claim there that names no class is left out until `default` is stated.
+- **IOPS** of `iopsPerGB` or `iops` in a class are counted up to what [AWS gives the type](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html), since [the driver](https://github.com/kubernetes-sigs/aws-ebs-csi-driver/blob/master/docs/parameters.md) asks for no more.
+- **A volume whose claim the change takes out** is counted on where nothing deletes it: its class has `reclaimPolicy: Retain`, or the claim has `helm.sh/resource-policy: keep` or Argo CD's `Prune=false`. The estimate says so on the volume.
+- **A claim that is there** cannot ask for less or take another kind of disk. Where the change does that, the estimate prices what the manifest states and says that the claim has to be made again.
 - **A pod on Fargate** is billed for a size of AWS's table: what it asks for with 256 MB more, rounded up. [AWS's page](https://docs.aws.amazon.com/eks/latest/userguide/fargate-pod-configuration.html) has the sizes, read 2026-12-24.
-- **A pod on Autopilot** that asks for less than the least, or for too little memory or CPU for the other, is billed for what GKE raises it to. [Google's page](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/autopilot-resource-requests) has the limits, read 2026-12-24. They are those of a cluster that allows bursting.
-- **An autoscaled workload** counts its least number of pods, and the comment says so. `pods` in the usage file states the average.
+- **A pod on Autopilot** that asks for less than the least, or for too little memory or CPU for the other, is billed for what GKE raises it to. [Google's page](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/autopilot-resource-requests) has the limits, read 2026-12-24. They are those of a cluster that allows bursting. A pod that has nodes to itself, or that `cluster-autoscaler.kubernetes.io/safe-to-evict: "false"` keeps where it is, is raised to 0.5 vCPU and 512 MiB at least.
+- **An autoscaled workload** counts its least number of pods and of their volumes, and the comment says so. `pods` in the usage file states the average.
 - **A Job, a CronJob and a DaemonSet** cost what they run for, or on how many nodes, and the manifests tell neither. They are left out until [the usage file](#the-usage-file) states `pod_hours` for the first two and `nodes` for the last. Fargate runs no DaemonSet.
 
 A key of the usage file is an object's kind, or its kind and name:
@@ -3353,7 +3356,7 @@ resources:
     pods: 4
 ```
 
-Left out, and named in the comment where the manifests hold one: a volume of another driver, such as a shared file system, a Service whose controller is not the cloud's, the load balancer of an Ingress or a Gateway of the cloud's own class, the rules of an AKS cluster's shared load balancer, and pods on Spot, on a compute class or with a GPU. The manifests say nothing of snapshots and of the data that volumes and load balancers carry.
+Left out, and named in the comment where the manifests hold one: a volume of another driver, such as a shared file system, a Service whose controller is not the cloud's, the load balancer of an Ingress or a Gateway of the cloud's own class or controller, the rules of an AKS cluster's shared load balancer, and pods on Spot, on a compute class or with a GPU. The manifests say nothing of snapshots and of the data that volumes and load balancers carry.
 
 ### Beside a plan or an agent
 
@@ -3377,7 +3380,7 @@ On another build system, render both sides and run the command above in the job 
 - **The pods that run all the time**: those of a Deployment, a StatefulSet, a DaemonSet, a ReplicaSet, a ReplicationController, an Argo Rollout and a Pod. A DaemonSet runs a pod on each node, so the comment states what one node is asked for, apart from the sum.
 - **A pod's request**, as the scheduler reads it: its containers and its sidecars together, or its largest init container where that is more, with the overhead of its runtime class. A container with a limit and no request asks for its limit. A pod with neither asks for nothing, and the comment names it.
 - **The replicas.** A HorizontalPodAutoscaler or a KEDA ScaledObject gives a least and a most, and the sentence states both.
-- **The volumes of a StatefulSet** stay when it loses pods or is taken out, and they are billed until someone deletes their claims. So the comment says no less storage for it, unless the manifest sets `persistentVolumeClaimRetentionPolicy` to delete them.
+- **The volumes of a StatefulSet** stay when it loses pods or is taken out, and they are billed until someone deletes their claims. So the comment says no less storage for it, unless the manifest sets `persistentVolumeClaimRetentionPolicy` to delete them. Claims under another name or of another size are new ones beside the old, because the StatefulSet has to be made again for them.
 - **An autoscaler on CPU use** counts in percent of the request. A pod that asks for twice the CPU at the same load is scaled out half as far, so the most is a limit and no forecast.
 
 The sum leaves out a Job and a CronJob, whose cost is in how long they run. The table still shows them, with the pods that one run starts. Where an operator makes the pods of a custom resource, such as a database's, the comment names the resource and counts nothing for it. What an admission webhook or a LimitRange adds in the cluster is in no file, so nothing says it. A Vertical Pod Autoscaler changes the requests of running pods, so the comment names what it manages.

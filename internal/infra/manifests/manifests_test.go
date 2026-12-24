@@ -317,6 +317,7 @@ func FuzzRead(f *testing.F) {
 	}
 	f.Add([]byte(deployment("", "1e18")))
 	f.Add([]byte("apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: {name: a}\nspec: {resources: {requests: {storage: 1Gi}}}\n---\napiVersion: v1\nkind: Service\nmetadata: {name: a}\nspec: {type: LoadBalancer, ipFamilyPolicy: RequireDualStack}\n"))
+	f.Add([]byte("apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: a}\nspec: {replicas: 2, template: {spec: {containers: [{}], volumes: [{name: b, ephemeral: {volumeClaimTemplate: {spec: {resources: {requests: {storage: 1Gi}}}}}}]}}}\n"))
 	f.Fuzz(func(t *testing.T, data []byte) {
 		set, err := Read(data)
 		if err != nil {
