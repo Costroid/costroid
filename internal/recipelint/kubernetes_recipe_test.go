@@ -435,7 +435,7 @@ func TestGitLabReadsManifestsWithNoCredential(t *testing.T) {
 	if want := []string{
 		`$CI_PIPELINE_SOURCE != "merge_request_event" never`,
 		`$CI_MERGE_REQUEST_SOURCE_PROJECT_ID != $CI_MERGE_REQUEST_PROJECT_ID never`,
-		`$COSTROID_AGENT == "none" && $COSTROID_PLAN == "kubernetes" `,
+		`$COSTROID_AGENT == "none" && $COSTROID_PLAN =~ /^(terraform )?kubernetes$/ `,
 	}; !slices.Equal(conditions, want) {
 		t.Errorf("the job runs on %q", conditions)
 	}

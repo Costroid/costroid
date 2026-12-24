@@ -72,10 +72,14 @@ func TestGitLabCloudCredentialStandsInThePlanJobAlone(t *testing.T) {
 		for _, rule := range sequence(field(field(root, name), "rules")) {
 			conditions = append(conditions, scalarField(rule, "if")+" "+scalarField(rule, "when"))
 		}
+		plan := `== "` + strings.TrimPrefix(name, "costroid:") + `"`
+		if name == "costroid:terraform" {
+			plan = "=~ /^terraform( kubernetes)?$/"
+		}
 		want := []string{
 			`$CI_PIPELINE_SOURCE != "merge_request_event" never`,
 			`$CI_MERGE_REQUEST_SOURCE_PROJECT_ID != $CI_MERGE_REQUEST_PROJECT_ID never`,
-			`$COSTROID_AGENT == "none" && $COSTROID_PLAN == "` + strings.TrimPrefix(name, "costroid:") + `" `,
+			`$COSTROID_AGENT == "none" && $COSTROID_PLAN ` + plan + " ",
 		}
 		if !slices.Equal(conditions, want) {
 			t.Errorf("%s runs on %q, want %q", name, conditions, want)
@@ -120,8 +124,8 @@ func TestGitLabKeepsNoPlanAsAnArtifact(t *testing.T) {
 			t.Errorf("%s caches %q", item.key.Value, text(field(cache, "paths")))
 		}
 	}
-	if kept != 11 {
-		t.Errorf("read %d paths, want 11", kept)
+	if kept != 12 {
+		t.Errorf("read %d paths, want 12", kept)
 	}
 }
 

@@ -281,7 +281,8 @@ func TestInitListsMorePlansThanARunMakesOnGitLab(t *testing.T) {
 		t.Skip("no bash")
 	}
 	onPath := costroidOnPath(t)
-	base := runGit(t, root, "rev-parse", "main")
+	// A branch that changes the template itself runs every plan.
+	base := committed(t, root)
 	run := func(name, script string, env ...string) string {
 		t.Helper()
 		cmd := exec.Command(bash, "-e", "-o", "pipefail", "-c", script)

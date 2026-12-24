@@ -379,8 +379,8 @@ func TestInitAllowsTheHostsARegistrySendsADownloadTo(t *testing.T) {
 // TestInitSaysWhereManifestsAreNotRead holds the notes and the refusals of a
 // repository whose manifests stand beside something else.
 func TestInitSaysWhereManifestsAreNotRead(t *testing.T) {
-	for host := range clusterHosts {
-		written, said := initStack(t, host, map[string]string{"shop/Chart.yaml": aChart, "infra/main.tf": ""})
+	for _, host := range []string{gitlabHost, azureHost} {
+		written, said := initStack(t, host, map[string]string{"shop/Chart.yaml": aChart, "infra/Pulumi.yaml": "name: shop\nruntime: go\n"})
 		if strings.Contains(written, "helm template shop shop") || !strings.Contains(said, clustersToo) {
 			t.Errorf("%s: init says: %s", host, said)
 		}

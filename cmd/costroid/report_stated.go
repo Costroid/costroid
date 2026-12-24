@@ -163,6 +163,10 @@ func (s statedPull) planMissing(ctx context.Context, host scm.StatusReader, none
 func withPlanMissing(input comment.Input, reason string, explained ...string) comment.Input {
 	note := focusfile.NotAvailableFor(focusfile.DefaultSource, reason)
 	if input.EstimateNote != nil {
+		if of := input.EstimateNote.Kubernetes; of != nil && slices.ContainsFunc(of.Deployments, func(d focusfile.Deployment) bool { return d.Unread }) {
+			// The job that reads the manifests failed, and its note says at which.
+			return input
+		}
 		if slices.ContainsFunc(input.EstimateNote.Projects, func(p focusfile.MissingProject) bool { return slices.Contains(explained, p.Reason) }) {
 			return input
 		}

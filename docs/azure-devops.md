@@ -63,7 +63,7 @@ A policy starts no build for a draft pull request. The build starts once the dra
 
 ## Price your own repository
 
-The parameter `plan`, at the top of the file, names what the repository deploys with. `costroid init` sets it from the files it finds: `terragrunt` where there is a `terragrunt.hcl`, `terraform` where there are any `.tf` files, then `pulumi`, `bicep` and `cloudformation`, and `kubernetes` where there is none of these. The variables under it say where:
+The parameter `plan`, at the top of the file, names what the repository deploys with. `costroid init` sets it from the files it finds: `terragrunt` where there is a `terragrunt.hcl`, `terraform` where there are any `.tf` files, then `pulumi`, `bicep` and `cloudformation`, and `kubernetes` where there is none of these. For Terraform and Kubernetes manifests in one repository, it writes [a job for each](#a-cluster-beside-terraform). The variables under it say where:
 
 | `plan` | Set |
 | ------ | --- |
@@ -101,6 +101,13 @@ The first word is the name in the comment, and the rest is the command. `init` f
 - **The price.** State the region of each cluster under `kubernetes` in `costroid.yml`, and the job prices [the volumes, the load balancers and the pods that are billed apart from nodes](infrastructure.md#price-what-is-billed-apart-from-the-nodes), from the same price lists as a Terraform plan. They count in the month, in what the change adds and for your limits. With a `node` too, the comment says [what the room is worth](infrastructure.md#say-what-the-room-is-worth). The job reads the file on the pull request's merge commit. Without them, the comment states no price.
 - **Google's price list** needs `COSTROID_GCP_API_KEY`, as [the guide](infrastructure.md#make-a-google-api-key) shows. Put it in a variable group, leave it unmarked, and name the group in the parameter `secrets`. It opens nothing in your project.
 - **The manifests stay in the job.** They can hold Secrets. The job writes them to a directory that only its own user can read and deletes it before the artifact is kept. The artifact holds the names, the counts and the sizes of the pods, volumes and load balancers. What Helm and Kustomize print as errors goes to the log.
+
+### A cluster beside Terraform
+
+Where a repository holds the Terraform of a cloud and Kubernetes manifests, `init` writes a pipeline that checks both. One comment states them with one month. The parameter `plan` stays `terraform`, and the file has two more jobs:
+
+- **`changed`** reads which files the pull request changes, and starts the jobs that they reach. [The guide](infrastructure.md#beside-a-plan-or-an-agent) says what counts as a change of each side, and what the comment says of the side that does not run. The matrix of the job `plan` is fixed before the build starts, so where the change reaches one of its plans, all of them run.
+- **`kubernetes`** reads [the manifests](#kubernetes-manifests) of `DEPLOYMENTS`. It names no service connection and no variable group, so a chart of the branch never runs beside your cloud's credential. A cluster on Google Cloud needs [a key](infrastructure.md#make-a-google-api-key) for its price list. Put it in a variable group of its own, write the `variables` of this job as a list, and add `- group:` with the group's name.
 
 ### Several directories
 

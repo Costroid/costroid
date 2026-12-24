@@ -66,7 +66,8 @@ var infraUsage = cli.Page{
 		"costroid infra savings [--all] [--json] [--prices DIR] [--usage FILE]",
 		"                       [--at TIME] [--trust-key FILE] STATE...",
 		"costroid infra changed --plans FILE --files FILE [--out rows.jsonl]",
-		"                       [--variables DIR]",
+		"                       [--variables DIR [--deployments FILE]]",
+		"                       [--workflow FILE]",
 		"costroid infra manifests --before PATH --after PATH [--project NAME]",
 		"                         [--billed DIR] [--prices DIR] [--out rows.jsonl]",
 		"costroid infra flux [--skip NAME]... DIR",
@@ -101,6 +102,8 @@ var infraUsage = cli.Page{
 		{"--plans FILE", "with changed, the list of plans, or - for stdin"},
 		{"--files FILE", "with changed, the files of the change as git diff --name-only prints them, with -z or without, or - for stdin"},
 		{"--variables DIR", "with changed, write a file for each plan it names, DIR/1.sh and on, that exports what the list gives the plan"},
+		{"--deployments FILE", "with changed, the lines of DEPLOYMENTS: where the change reaches one of them, changed writes kubernetes.sh in the directory of --variables"},
+		{"--workflow FILE", "with changed, the workflow by its path from the root: a change to it or to costroid.yml reaches every plan and every deployment"},
 		{"--before PATH", "with manifests, those of the base commit: a file, or a directory with one file for each deployment, such as production.yaml"},
 		{"--after PATH", "with manifests, those of the change, in the same form"},
 		{"--billed DIR", "with manifests, write what the cloud bills apart from the nodes as a plan for each deployment, which estimate --plan DIR prices"},
@@ -178,7 +181,13 @@ plan's directory or environment do not reach it. changed names ten plans at
 most, those of production first. With --out, it leaves the note of the ones past
 ten beside the rows file, so the comment names them and no limit counts as kept.
 Where the change reaches no plan, the note says that instead. changed runs no
-Terraform and makes no network call.`),
+Terraform and makes no network call.
+
+With --deployments, changed also says whether the change reaches the Kubernetes
+deployments that the same workflow checks. A command can read any file, so each
+file counts but those that Terraform alone reads, in a plan's directory or by
+their names, and those of the repository's host, such as .github. The note then holds what the change does not reach, and
+the comment says which side the month leaves out.`),
 			cli.Lines{
 				"  - directory: infra",
 				"    environment: prod",

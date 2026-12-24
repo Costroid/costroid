@@ -5225,6 +5225,47 @@ kubernetes-unchanged	](https://docs.costroid.com/export)
 kubernetes-unchanged	](https://docs.costroid.com/policy)
 kubernetes-unchanged	](https://github.com/example/widgets/actions/runs/19203384756)
 kubernetes-unchanged	`9f2c6e1`
+kubernetes-with-no-plan-reached	0.25
+kubernetes-with-no-plan-reached	0.5
+kubernetes-with-no-plan-reached	1
+kubernetes-with-no-plan-reached	10
+kubernetes-with-no-plan-reached	118.42
+kubernetes-with-no-plan-reached	13
+kubernetes-with-no-plan-reached	13.125
+kubernetes-with-no-plan-reached	13.75
+kubernetes-with-no-plan-reached	164.27
+kubernetes-with-no-plan-reached	2
+kubernetes-with-no-plan-reached	2.5
+kubernetes-with-no-plan-reached	200
+kubernetes-with-no-plan-reached	2026-12
+kubernetes-with-no-plan-reached	3
+kubernetes-with-no-plan-reached	4.375
+kubernetes-with-no-plan-reached	4.5
+kubernetes-with-no-plan-reached	45.85
+kubernetes-with-no-plan-reached	5
+kubernetes-with-no-plan-reached	512
+kubernetes-with-no-plan-reached	6
+kubernetes-with-no-plan-reached	6.5
+kubernetes-with-no-plan-reached	9
+kubernetes-with-no-plan-reached	9.75
+kubernetes-with-no-plan-reached	Estimate
+kubernetes-with-no-plan-reached	Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.
+kubernetes-with-no-plan-reached	USD 118.42
+kubernetes-with-no-plan-reached	USD 164.27
+kubernetes-with-no-plan-reached	USD 45.85
+kubernetes-with-no-plan-reached	](https://app.costroid.com/?installation=github%3A58120394)
+kubernetes-with-no-plan-reached	](https://docs.costroid.com/export)
+kubernetes-with-no-plan-reached	](https://docs.costroid.com/policy)
+kubernetes-with-no-plan-reached	](https://github.com/example/widgets/actions/runs/19203384756)
+kubernetes-with-no-plan-reached	`9f2c6e1`
+kubernetes-with-no-plan-reached	`HCP Terraform cost estimation`
+kubernetes-with-no-plan-reached	`billed_by: requests`
+kubernetes-with-no-plan-reached	`ce-W4qN7rTzK2pXv8Lc`
+kubernetes-with-no-plan-reached	`costroid.yml`
+kubernetes-with-no-plan-reached	`db`
+kubernetes-with-no-plan-reached	`kubernetes`
+kubernetes-with-no-plan-reached	`production`
+kubernetes-with-no-plan-reached	`shop`
 last-estimate-on-an-earlier-commit	0.0000008
 last-estimate-on-an-earlier-commit	0.000136
 last-estimate-on-an-earlier-commit	0.00015605

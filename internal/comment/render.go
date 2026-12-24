@@ -741,6 +741,9 @@ func (i Input) view() view {
 	result.Clusters, result.Nodes = i.clusterViews()
 	result.Infrastructure = i.Ledger.Infrastructure.view(shown, result.CheckRuns, i.Reason != NoAgent, projects)
 	result.Infrastructure.withMissing(i.EstimateNote, shown, projects)
+	if result.Infrastructure != nil && i.EstimateNote != nil && i.EstimateNote.Unchanged != nil {
+		result.Infrastructure.Lines = append(result.Infrastructure.Lines, i.EstimateNote.Unchanged.Sentence(i.request()))
+	}
 	// An estimate that was not there is named in the label only when no
 	// infrastructure figure stands beside it.
 	estimate := "infrastructure estimate"

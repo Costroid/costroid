@@ -120,6 +120,50 @@ type EstimateNote struct {
 	// deployed to. It stands beside an estimate, or alone. An earlier release
 	// passes over it.
 	Kubernetes *Kubernetes `json:"kubernetes,omitempty"`
+	// Unchanged is what the workflow could have read and did not, because the
+	// change does not reach it. An earlier release passes over it.
+	Unchanged *Unchanged `json:"unchanged,omitempty"`
+}
+
+// Unchanged is what the month leaves out because the change does not reach it:
+// so many plans of the workflow's list, and the deployments of its clusters.
+type Unchanged struct {
+	Plans      int  `json:"plans,omitempty"`
+	Kubernetes bool `json:"kubernetes,omitempty"`
+}
+
+// check holds what is left out to its form. One that names nothing is none.
+func (u Unchanged) check() error {
+	if !counted(u.Plans) || u == (Unchanged{}) {
+		return errors.New("what the change does not reach is not in its one form")
+	}
+	return nil
+}
+
+// Sentence says what the month leaves out, in the words of the host for the
+// change, such as pull request.
+func (u Unchanged) Sentence(change string) string {
+	var left []string
+	switch {
+	case u.Plans == 1:
+		left = append(left, "the Terraform plan")
+	case u.Plans > 1:
+		left = append(left, fmt.Sprintf("the %d Terraform plans", u.Plans))
+	}
+	if u.Kubernetes {
+		left = append(left, "the Kubernetes deployments")
+	}
+	return "This month leaves out " + strings.Join(left, " and ") + " that the " + change + " does not change."
+}
+
+// OfOthers is what the note says beside a reason that the figures of other
+// projects answer: of clusters, and of what the change does not reach. It is nil
+// when the note says nothing of either.
+func (u *EstimateNote) OfOthers() *EstimateNote {
+	if u == nil || u.Kubernetes == nil && u.Unchanged == nil {
+		return nil
+	}
+	return &EstimateNote{Estimate: partsLeftOut, Source: u.Source, Kubernetes: u.Kubernetes, Unchanged: u.Unchanged}
 }
 
 // NoteParts is what a note says of the figures that stand: what they leave out,
@@ -555,6 +599,10 @@ func (u EstimateNote) With(later EstimateNote) EstimateNote {
 		both.Plan = ""
 	}
 	both.Kubernetes = u.kubernetesWith(later)
+	if both.Unchanged == nil {
+		// One job of a run finds it, so two notes do not both state it.
+		both.Unchanged = u.Unchanged
+	}
 	both.UsageFiles, both.UsageFilesMore = u.usageFilesWith(later)
 	both.NoteParts = u.partsWith(later.NoteParts)
 	return both
@@ -664,7 +712,7 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 		}
 	case partsLeftOut:
 		if note.Reason != "" || file.Beside != nil || len(note.Projects)+note.ProjectsMore != 0 ||
-			note.NoteParts.empty() && len(note.UsageFiles)+note.UsageFilesMore == 0 && note.Statement == nil && !note.Directory && note.Kubernetes == nil {
+			note.NoteParts.empty() && len(note.UsageFiles)+note.UsageFilesMore == 0 && note.Statement == nil && !note.Directory && note.Kubernetes == nil && note.Unchanged == nil {
 			return EstimateNote{}, errors.New("focusfile: the note of parts left out is not in its one form")
 		}
 	default:
@@ -677,6 +725,11 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 	}
 	if note.Kubernetes != nil {
 		if err := note.Kubernetes.Check(); err != nil {
+			return EstimateNote{}, fmt.Errorf("focusfile: the note: %w", err)
+		}
+	}
+	if note.Unchanged != nil {
+		if err := note.Unchanged.check(); err != nil {
 			return EstimateNote{}, fmt.Errorf("focusfile: the note: %w", err)
 		}
 	}

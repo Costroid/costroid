@@ -53,7 +53,7 @@ Then set the CI/CD variable `COSTROID_GATE` to `true`, so a change over the limi
 
 ## Price your own repository
 
-`COSTROID_PLAN` names what the repository deploys with, and each value has a job of its own. `costroid init` sets it from the files it finds: `terragrunt` where there is a `terragrunt.hcl`, `terraform` where there are any `.tf` files, then `pulumi`, `bicep` and `cloudformation`, and `kubernetes` where there is none of these.
+`COSTROID_PLAN` names what the repository deploys with, and each value has a job of its own. `costroid init` sets it from the files it finds: `terragrunt` where there is a `terragrunt.hcl`, `terraform` where there are any `.tf` files, then `pulumi`, `bicep` and `cloudformation`, and `kubernetes` where there is none of these. For Terraform and Kubernetes manifests in one repository, it writes `terraform kubernetes`.
 
 | `COSTROID_PLAN` | The job | Set in it |
 | --------------- | ------- | --------- |
@@ -63,6 +63,7 @@ Then set the CI/CD variable `COSTROID_GATE` to `true`, so a change over the limi
 | `cloudformation` | `costroid:cloudformation` | `TEMPLATE_FILE`, `STACK_NAME` and `AWS_REGION`, and `TEMPLATE_BUCKET` for a SAM app or a large template |
 | `bicep` | `costroid:bicep` | `BICEP_FILE`, `BICEP_PARAMETERS` and `AZURE_RESOURCE_GROUP` |
 | `kubernetes` | `costroid:kubernetes` | `DEPLOYMENTS`, a line for each deployment. `init` sets it from [the charts and overlays it finds](#kubernetes-manifests) |
+| `terraform kubernetes` | Both of these, [apart from each other](#a-cluster-beside-terraform) | What each of the two needs |
 
 Set them in the template, or in the `.gitlab-ci.yml` that includes it, where they stay when you copy a newer template:
 
@@ -104,6 +105,14 @@ The first word is the name in the note, and the rest is the command. `init` find
 - **Google's price list** needs `COSTROID_GCP_API_KEY`, as [the guide](infrastructure.md#make-a-google-api-key) shows. This job is in no environment, so set the variable with the scope `*`. It opens nothing in your project.
 - **The manifests stay in the job.** They can hold Secrets. The job writes them to a directory that only its own user can read and deletes it at the end. The artifacts hold the names, the counts and the sizes of the pods, volumes and load balancers. What Helm and Kustomize print as errors goes to the log.
 - **No credential.** The job reaches no cluster. It is in no environment, so a variable scoped to `costroid-plan` or `costroid-report` does not reach it.
+
+### A cluster beside Terraform
+
+With `COSTROID_PLAN` set to `terraform kubernetes`, one pipeline checks both, and one note states them with one month. `init` writes that where a repository holds the Terraform of a cloud and Kubernetes manifests, with a first job, `costroid:changed`. That job reads which files the merge request changes. [The guide](infrastructure.md#beside-a-plan-or-an-agent) says what counts as a change of each side, and what the note says of the side that does not run.
+
+- **A side that the change does not reach.** GitLab makes the jobs of a pipeline before the first one runs. So `costroid:terraform` and `costroid:kubernetes` both start, and the one with nothing to do ends in seconds, before it installs anything.
+- **The credentials stay apart.** Your cloud's stand in the environment `costroid-plan`, which `costroid:terraform` alone names. `costroid:kubernetes` renders the charts of the branch and names no environment.
+- **By hand.** The template runs both jobs with that value alone, on every merge request. The first job comes from `init`.
 
 ### Several directories
 

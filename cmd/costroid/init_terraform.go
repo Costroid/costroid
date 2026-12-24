@@ -53,6 +53,8 @@ type foundTerraform struct {
 	environments map[string][]planEnvironment
 	// host is where the file init writes runs, for GitHub and GitLab.
 	host string
+	// beside says that the file reads the manifests of a cluster too.
+	beside bool
 	// aside are the directories that hold nothing Costroid prices, which the
 	// workflow leaves out. unpriced says that none holds anything it does.
 	aside    []string

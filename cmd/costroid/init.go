@@ -546,6 +546,10 @@ type initFlags struct {
 	// says that the file it writes prices something else.
 	cluster    foundKubernetes
 	clusterToo bool
+	// file is the path of the file init writes, from the repository's root.
+	file string
+	// beside is the same where one workflow reads them and plans too.
+	beside foundKubernetes
 }
 
 func parseInit(args []string, stdout, stderr io.Writer) (initFlags, error) {
@@ -1087,10 +1091,14 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 			flags.terraform = findTerraform(repo.root)
 		}
 		if found := findKubernetes(repo.root); len(found.deployments) > 0 {
-			reads := deployed == "" && len(flags.terraform.directories) == 0 && !flags.terraform.terragrunt
-			if flags.clusterToo = !reads; reads {
+			reads := deployed == "" && (len(flags.terraform.directories) == 0 && !flags.terraform.terragrunt || flags.terraform.unpriced)
+			if !reads && (flags.host == githubHost || deployed == "" && !flags.terraform.terragrunt) {
+				found.besidePlan = true
+				flags.beside = found
+			} else if flags.clusterToo = !reads; reads {
 				// Nothing signs in to a cloud.
 				found.oidc = flags.auth == oidcAuth
+				found.unpriced = flags.terraform.directories
 				flags.cluster, flags.auth = found, ""
 				if flags.host == githubHost {
 					name = kubernetesRecipe
@@ -1100,7 +1108,7 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 			}
 		}
 		if deployed == "" && len(flags.cluster.deployments) == 0 {
-			flags.terraform.host = flags.host
+			flags.terraform.host, flags.terraform.beside = flags.host, len(flags.beside.deployments) > 0
 			flags.directory = flags.terraform.directory()
 			flags.settings = readPlan(repo.root, flags.terraform)
 			if flags.host != githubHost && flags.terraform.terragrunt {
@@ -1116,12 +1124,28 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 				// The job signs in to the cloud, so it is the job that plans.
 				flags.settings.hcp.plans = false
 			}
+			if len(flags.beside.deployments) > 0 {
+				if flags.settings = flags.settings.besideCluster(); flags.settings.listed() {
+					flags.directory = ""
+				}
+				if flags.host == gitlabHost {
+					flags.plan = terraformPlan + " " + kubernetesPlan
+				}
+			}
 		}
 	}
 	source, err := fs.ReadFile(recipes, path.Join("recipes", name))
 	if err != nil {
 		return cli.Fail(stderr, fmt.Errorf("read the shipped recipe: %w", err))
 	}
+	out := filepath.FromSlash(initOut[flags.host])
+	if flags.out != "" {
+		if out, err = repo.place(flags.out); err != nil {
+			return cli.Fail(stderr, fmt.Errorf("--out %w", err))
+		}
+	}
+	shown := filepath.ToSlash(out)
+	flags.file = shown
 	recipe, err := buildRecipe(name, source, release, flags)
 	if err != nil {
 		return cli.Fail(stderr, err)
@@ -1135,13 +1159,6 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 			flags.settings.missing = slices.DeleteFunc(flags.settings.missing, func(setting string) bool { return setting == "address" })
 		}
 	}
-	out := filepath.FromSlash(initOut[flags.host])
-	if flags.out != "" {
-		if out, err = repo.place(flags.out); err != nil {
-			return cli.Fail(stderr, fmt.Errorf("--out %w", err))
-		}
-	}
-	shown := filepath.ToSlash(out)
 	if flags.host == gitlabHost && shown == gitlabCI {
 		return cli.Fail(stderr, fmt.Errorf("--out %s would replace the pipeline that includes the template: name another file", gitlabCI))
 	}
@@ -1211,7 +1228,7 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 		fmt.Fprintf(said, "costroid: wrote %s from recipes/%s, %s\n", connectWorkflow, connectRecipeName, release)
 		changed = append(changed, connectWorkflow)
 	}
-	switch commits, err := writeSettings(repo, release, flags.cluster.names(), flow != nil, said); {
+	switch commits, err := writeSettings(repo, release, append(flags.cluster.names(), flags.beside.names()...), flow != nil, said); {
 	case err != nil:
 		return cli.Fail(stderr, err)
 	case commits:
@@ -1498,7 +1515,10 @@ func pinRecipe(name string, source []byte, release pin, flags initFlags) ([]byte
 			written = withOpenTofu(written)
 		}
 		if err == nil && plan.listed() {
-			return withChangedJob(written)
+			written, err = withChangedJob(written)
+		}
+		if err == nil && len(flags.beside.deployments) > 0 {
+			return withClusterJob(written, flags.beside, release)
 		}
 		return written, err
 	}
@@ -1522,12 +1542,17 @@ func pinRecipe(name string, source []byte, release pin, flags initFlags) ([]byte
 		settings = append(settings, environmentLines(inCapitals(flags.settings.alone.variables()), "  ")...)
 		settings = append(settings, flags.settings.workspaceLines(azureHost)...)
 	} else {
-		settings = append(settings, gitlabProjectLines(flags.settings.jobs)...)
+		settings = append(settings, gitlabProjectLines(flags.settings, flags.file)...)
 		settings = append(settings, environmentLines(flags.settings.alone.variables(), "    ")...)
 		settings = append(settings, flags.settings.workspaceLines(gitlabHost)...)
 	}
 	settings = append(settings, flags.stack.lines(flags.host)...)
-	return setLines(name, source, append(settings, flags.cluster.lines(flags.host)...))
+	settings = append(settings, flags.beside.lines(flags.host)...)
+	written, err := setLines(name, source, append(settings, flags.cluster.lines(flags.host)...))
+	if err == nil && azure && len(flags.beside.deployments) > 0 {
+		return withClusterOnAzure(written, flags.file)
+	}
+	return written, err
 }
 
 // recipeLine is a line of a recipe that init sets, and what it sets there.
@@ -1756,6 +1781,9 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 		printPlanNeeds(said, flags, recipe)
 	}
 	commands := repo.climb()
+	if flags.host != githubHost && len(flags.beside.deployments) > 0 {
+		fmt.Fprint(said, "\n"+wrap(bothNeeds(flags.host, "", true), usageWidth))
+	}
 	if flags.host != githubHost && len(flags.cluster.deployments) > 0 {
 		fmt.Fprint(said, "\n"+wrap(flags.cluster.needs(flags.host), usageWidth))
 	} else if flags.host == gitlabHost && flags.agent == noAgent {
@@ -1779,6 +1807,9 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 		if flags.platformURL != "" {
 			commands = append(commands, variableCommand(flags.platformURL))
 		}
+	}
+	if flags.host != githubHost && len(flags.beside.deployments) > 0 {
+		fmt.Fprint(said, "\n"+wrap(flags.beside.needs(flags.host), usageWidth))
 	}
 	commands = append(commands, addingCommands(changed)...)
 	if flags.host == githubHost {
@@ -1808,6 +1839,10 @@ func printPlanNeeds(said io.Writer, flags initFlags, recipe []byte) {
 	}
 	if flags.auth == oidcAuth {
 		needs = oidcNeeds(needs, githubHost, of, flags.settings.cloud, flags.settings.clouds)
+	}
+	if len(flags.beside.deployments) > 0 {
+		fmt.Fprint(said, "\n"+wrap(bothNeeds(githubHost, of, flags.settings.listed()), usageWidth))
+		defer func() { fmt.Fprint(said, "\n"+wrap(flags.beside.needs(githubHost), usageWidth)) }()
 	}
 	needs = flags.settings.hcp.needs(needs, flags.settings.cloud, flags.auth == oidcAuth, !bytes.Contains(recipe, []byte(workspaceToSet))) + flags.settings.modules.needs()
 	fmt.Fprint(said, "\n"+wrap(flags.terraform.needsOf(needs), usageWidth))
@@ -1914,6 +1949,9 @@ func printAfterSteps(said io.Writer, flags initFlags, changed []string, recipe [
 			first = firstClusterComment
 		case flags.agent == noAgent:
 			first = firstPlanComment
+			if len(flags.beside.deployments) > 0 {
+				first += " " + costOfClusters
+			}
 		}
 		fmt.Fprint(said, "\n"+wrap(first, usageWidth))
 	}

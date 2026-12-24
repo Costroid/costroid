@@ -2817,10 +2817,12 @@ git diff --no-renames --name-only -z HEAD^1 HEAD |
   costroid infra changed --plans plans.yml --files - --out costroid-rows.jsonl
 ```
 
+With `--workflow` and the path of the workflow, a change to that file or to `costroid.yml` runs every plan of the list. `init` writes it, so the first pull request has a figure. With `--deployments` and a file that holds the lines of `DEPLOYMENTS`, the command also says [whether the change reaches a cluster](#beside-a-plan-or-an-agent), and writes `kubernetes.sh` into the directory of `--variables` where it does.
+
 - **What changes a plan.** A file of its directory, of a local module it calls, or a file its `init` and `plan` name. So does a file or a directory the Terraform names by its path, such as `file("${path.module}/../policy.json")`, and what a link leads to. A file of another plan's directory does not, nor one that only another environment is given.
 - **More than ten changed.** The run makes ten, those of production first. The comment names the first five of the others and counts the rest, the job's log names them all, and no limit counts as kept.
 - **None changed.** No plan runs, the check says so and passes. A comment that an earlier push left says so too, and a pull request with none gets none.
-- **What the sum is of.** The plans the pull request changes, and not the whole repository. A limit on the month's total holds that sum.
+- **What the sum is of.** The plans the pull request changes, and not the whole repository. The comment says how many plans the month leaves out. A limit on the month's total holds that sum.
 - **A new directory.** Add it to the list. The job plans nothing that is not there. The list can hold 128 KB, as Linux allows one variable, which is about 800 plans.
 - **A plan it cannot read whole.** Where a file of Terraform does not parse, each pull request counts as a change of the plan, and the log says so.
 
@@ -3287,7 +3289,7 @@ The bill does not move with each request. Where a cluster has nodes of its own, 
 
 [`recipes/github-kubernetes.yml`](../recipes/github-kubernetes.yml) is a whole workflow for GitHub. It runs no coding agent and needs no secret. The [GitLab template](gitlab-infrastructure.md#kubernetes-manifests) and the [pipeline for Azure DevOps](azure-devops.md#kubernetes-manifests) render both sides in the same way and state the same table.
 
-1. Run `costroid init --agent none`, which takes the host from your remote. In a repository that holds Kubernetes manifests and no Terraform, Pulumi, Bicep or CloudFormation, it writes the file for your host. Or copy the recipe to `.github/workflows/costroid.yml`.
+1. Run `costroid init --agent none`, which takes the host from your remote. It writes the file for your host. Where the repository holds Terraform too, that file [checks both](#beside-a-plan-or-an-agent). Or copy the recipe to `.github/workflows/costroid.yml`.
 2. Read the lines of `DEPLOYMENTS`: a name, then the command that prints its manifests. `init` takes them from the `helm` commands of your workflows and pipelines and from Argo CD's Applications, for a chart of the repository and for [one of a registry](#a-chart-of-a-registry). Where Flux deploys from the repository, it writes [one line for each cluster](#a-cluster-that-flux-syncs). Where nothing deploys a chart of the repository, it writes a line for each values file beside the chart. It adds the Kustomize overlays that no other one builds on. Correct what you deploy in another way. Each line has a name of its own, and one that starts with `#` is left out.
 3. Open a pull request.
 
@@ -3465,7 +3467,19 @@ At a terminal, `costroid infra manifests` reads the same key from the `costroid.
 
 ### Beside a plan or an agent
 
-A pull request has one comment, so the manifests go into the workflow that posts it. Take the steps of the recipe's `plan` job into a job of that workflow, and name the two directories on the step:
+Many repositories hold the Terraform of a cloud and what runs on its cluster. There `costroid init --agent none` writes one file that checks both, on GitHub, GitLab and Azure DevOps. One comment and one check hold the two sides, and the month is the sum of both.
+
+- **Three jobs in place of one.** `changed` reads which files the pull request changes. `plan` signs in to your cloud. `kubernetes` renders the manifests and holds no secret. The two sides share no job, so a chart in a pull request never runs beside the cloud's credential.
+- **What a change reaches.** A file that [a plan reads](#more-than-ten-plans) reaches that plan. A file of Terraform reaches no deployment, and neither does a file under `.github`, `.gitlab` or `.azuredevops`, or one in a plan's directory that is no YAML and in no chart or overlay. A file that a line of `DEPLOYMENTS` names always does. Every other file counts as a change of the deployments, because a chart can read any of them. A chart that Terraform installs from the repository reaches both sides.
+- **The first pull request** adds the file, and so runs everything. So does a later change to it or to `costroid.yml`.
+- **What the month is of.** The side that the change does not reach does not run, so the month does not hold it. The comment says so beside the figures: `This month leaves out the 2 Terraform plans that the pull request does not change.` A limit on the month's total holds that sum.
+- **A side that fails.** The other keeps its figures. The comment says which one is missing, and no limit counts as kept.
+- **Terraform of no cloud with prices here**, such as a DNS provider's alone, is not planned, and `init` says so. When a cloud comes in later, `costroid doctor` names the directory that the file does not plan.
+- **Terragrunt, Pulumi, CloudFormation and Bicep.** On GitHub, `init` writes both jobs too, and both run on each pull request, because Costroid does not follow which files those read. On GitLab and Azure DevOps, it writes the plan's job and says that the manifests are not read.
+
+On GitLab, [a job that has nothing to do](gitlab-infrastructure.md#a-cluster-beside-terraform) starts and ends at once. On Azure DevOps, [all plans run](azure-devops.md#a-cluster-beside-terraform) where the change reaches one.
+
+To add the manifests to a workflow by hand, such as one that runs an agent, put them into the workflow that posts the comment. A pull request has one, and a second workflow's report would write over it. Take the steps of the recipe's `plan` job into a job of that workflow, and name the two directories on the step:
 
 ```yaml
       - uses: Costroid/costroid/action@<commit>
@@ -3476,9 +3490,9 @@ A pull request has one comment, so the manifests go into the workflow that posts
           manifests-after: ${{ runner.temp }}/after
 ```
 
-Then add that job to `needs` of the `report` job, and give the report `plan-result: ${{ needs.<job>.result }}`. Where a job prices a Terraform plan already, the two inputs can stand beside `infrastructure-plan` on its step instead, and nothing else changes. A second workflow would not do: its report would write over the first one's comment.
+Then add that job to `needs` of the `report` job, and give the report `plan-result: ${{ needs.<job>.result }}`. Where a job prices a Terraform plan already, the two inputs can stand beside `infrastructure-plan` on its step instead, and nothing else changes.
 
-The files for GitLab and Azure DevOps read either a plan or the manifests. For both in one comment there, and on another build system, render both sides and run the command above in the job that keeps the rows, with `--out` and the path of its rows file. The report reads what it writes beside that file, `costroid-rows.infrastructure.json`, so keep both in one artifact. To price the volumes and the load balancers too, add `--billed billed`, then run `costroid infra estimate --plan billed` with the same `--out` where that directory was written.
+On another build system, and beside a plan other than Terraform's on GitLab and Azure DevOps, render both sides and run the command above in the job that keeps the rows, with `--out` and the path of its rows file. The report reads what it writes beside that file, `costroid-rows.infrastructure.json`, so keep both in one artifact. To price the volumes and the load balancers too, add `--billed billed`, then run `costroid infra estimate --plan billed` with the same `--out` where that directory was written.
 
 ### What it counts
 
