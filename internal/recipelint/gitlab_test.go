@@ -65,7 +65,8 @@ func TestGitLabReportFollowsTheLabelRule(t *testing.T) {
 
 // A project whose own stages list lacks test or deploy could not create its
 // pipeline. .post exists in every pipeline, and the stage of the agent's jobs
-// and of the plan's is one key each that a project can override.
+// and of the plan's is one key each that a project can override. The job that
+// reads manifests takes the plan's by a reference.
 func TestGitLabUsesPostStage(t *testing.T) {
 	source, root := gitLabTemplate(t)
 	if !strings.Contains(source, reportStage) {
@@ -87,12 +88,16 @@ func TestGitLabUsesPostStage(t *testing.T) {
 		case stage == nil:
 			t.Errorf("%s names no stage", item.key.Value)
 		case stage.Value == ".post", item.key.Value == "costroid:merged":
+		case item.key.Value == manifestsJob:
+			if stage.Tag != "!reference" || text(stage) != ".costroid-plan\nstage" {
+				t.Errorf("%s runs in the stage %s", manifestsJob, text(stage))
+			}
 		case stage != agentStage && stage != planStage:
 			t.Errorf("%s runs in %s, which only .costroid-agent and .costroid-plan may set", item.key.Value, stage.Value)
 		}
 	}
-	if jobs != 12 {
-		t.Fatalf("read %d jobs, want 12", jobs)
+	if jobs != 13 {
+		t.Fatalf("read %d jobs, want 13", jobs)
 	}
 	for _, job := range []string{"costroid:report", "costroid:ingest", "costroid:export"} {
 		if got := scalarField(field(root, job), "stage"); got != ".post" {
@@ -212,5 +217,15 @@ func TestGitLabRecipeAllowsOnlyThree(t *testing.T) {
 	scalar := strings.Replace(source, reportExitCodes, "  allow_failure:\n    exit_codes: 3\n", 1)
 	if got := findingRules(scalar); len(got) != 0 {
 		t.Fatalf("exit_codes: 3 is refused: %v", got)
+	}
+}
+
+// TestGitLabChecksumsUseTheFlagBusyBoxTakes holds the template to a form of
+// sha256sum that an image built on Alpine takes too, as the one that holds helm
+// is.
+func TestGitLabChecksumsUseTheFlagBusyBoxTakes(t *testing.T) {
+	source, _ := gitLabTemplate(t)
+	if strings.Contains(source, "sha256sum --") || !strings.Contains(source, "| sha256sum -c >/dev/null 2>&1 ||") {
+		t.Error("the template checks a download with a flag that BusyBox refuses")
 	}
 }

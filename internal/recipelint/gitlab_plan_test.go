@@ -25,7 +25,9 @@ const (
 	planEnvironment = "costroid-plan"
 	terragruntJob   = "costroid:terragrunt"
 	planNeeds       = "    - job: costroid:terraform\n      optional: true\n    - job: costroid:terragrunt\n      optional: true\n    - job: costroid:pulumi\n      optional: true\n    - job: costroid:cloudformation\n      optional: true\n    - job: costroid:bicep\n      optional: true\n"
-	installLines    = "[.costroid-install, before_script]"
+	// manifestNeeds follow them where the report waits for what has no rows.
+	manifestNeeds = "    - job: costroid:kubernetes\n      optional: true\n"
+	installLines  = "[.costroid-install, before_script]"
 	// planSecret stands in for what a plan holds and no one else may read.
 	planSecret = "the-database-password"
 )
@@ -120,8 +122,8 @@ func TestGitLabKeepsNoPlanAsAnArtifact(t *testing.T) {
 			t.Errorf("%s caches %q", item.key.Value, text(field(cache, "paths")))
 		}
 	}
-	if kept != 8 {
-		t.Errorf("read %d paths, want 8", kept)
+	if kept != 10 {
+		t.Errorf("read %d paths, want 10", kept)
 	}
 }
 

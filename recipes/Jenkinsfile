@@ -31,7 +31,7 @@ def installCostroid = '''
   scratch=$(mktemp -d "$WORKSPACE_TMP/install.XXXXXX")
   fetch cosign-linux-amd64 "$cosign_release" ||
     fail "could not download cosign ${COSIGN_VERSION}$from"
-  echo "${COSIGN_SHA256}  $scratch/cosign-linux-amd64" | sha256sum --check --status ||
+  echo "${COSIGN_SHA256}  $scratch/cosign-linux-amd64" | sha256sum -c >/dev/null 2>&1 ||
     fail "cosign ${COSIGN_VERSION} does not match its pinned SHA-256"
   chmod 0755 "$scratch/cosign-linux-amd64"
   fetch SHA256SUMS "$release" || fail "v${COSTROID_VERSION} has no SHA256SUMS$from"
@@ -39,7 +39,7 @@ def installCostroid = '''
   set --
   if [ -n "${COSTROID_MIRROR:-}" ]; then
     fetch trusted_root.json "$release" || fail "v${COSTROID_VERSION} has no trusted_root.json$from"
-    echo "${SIGSTORE_TRUSTED_ROOT_SHA256}  $scratch/trusted_root.json" | sha256sum --check --status ||
+    echo "${SIGSTORE_TRUSTED_ROOT_SHA256}  $scratch/trusted_root.json" | sha256sum -c >/dev/null 2>&1 ||
       fail "trusted_root.json$from does not match its pinned SHA-256"
     set -- --trusted-root "$scratch/trusted_root.json"
   fi
@@ -49,7 +49,7 @@ def installCostroid = '''
     --certificate-github-workflow-sha "${COSTROID_COMMIT}" "$scratch/SHA256SUMS" >&2 ||
     fail "the signature on SHA256SUMS of v${COSTROID_VERSION} does not verify, so nothing was installed"
   fetch costroid-linux-amd64 "$release" || fail "v${COSTROID_VERSION} has no costroid-linux-amd64$from"
-  grep ' costroid-linux-amd64$' "$scratch/SHA256SUMS" | (cd "$scratch" && sha256sum --check --status) ||
+  grep ' costroid-linux-amd64$' "$scratch/SHA256SUMS" | (cd "$scratch" && sha256sum -c >/dev/null 2>&1) ||
     fail "the binary for ${COSTROID_VERSION} does not match its line in the signed SHA256SUMS"
   install -m 0755 "$scratch/costroid-linux-amd64" "$WORKSPACE_TMP/costroid-bin/costroid"
   rm -rf "$scratch"
@@ -162,7 +162,7 @@ pipeline {
               terraform=$(command -v "$tool" || command -v tofu || true)
               if [ -z "$terraform" ]; then
                 curl --fail --silent --show-error --location --proto '=https' --output "$private/$tool.zip" "$from"
-                echo "$sum  $private/$tool.zip" | sha256sum --check --status ||
+                echo "$sum  $private/$tool.zip" | sha256sum -c >/dev/null 2>&1 ||
                   { echo "costroid: $tool $release does not match its pinned SHA-256" >&2; exit 1; }
                 unzip -q "$private/$tool.zip" "$tool" -d "$private/bin"
                 terraform="$private/bin/$tool"
@@ -173,7 +173,7 @@ pipeline {
                   terragrunt="$private/terragrunt"
                   curl --fail --silent --show-error --location --proto '=https' --output "$terragrunt" \
                     "https://github.com/gruntwork-io/terragrunt/releases/download/v${TERRAGRUNT_VERSION}/terragrunt_linux_amd64"
-                  echo "$TERRAGRUNT_SHA256  $terragrunt" | sha256sum --check --status ||
+                  echo "$TERRAGRUNT_SHA256  $terragrunt" | sha256sum -c >/dev/null 2>&1 ||
                     { echo "costroid: terragrunt $TERRAGRUNT_VERSION does not match its pinned SHA-256" >&2; exit 1; }
                   chmod 0755 "$terragrunt"
                 fi
