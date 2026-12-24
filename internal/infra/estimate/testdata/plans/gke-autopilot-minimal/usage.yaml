@@ -2,3 +2,4 @@ version: 1
 resources:
   google_container_cluster.apps:
     pod_memory_gb: 32
+    pod_vcpus: 8
