@@ -23,6 +23,8 @@ name: flux-helmfile-check
 
 on:
   workflow_dispatch:
+  push:
+    branches: [claude/flux-helmfile-trial-image-1798089527]
 
 permissions: {}
 
@@ -87,7 +89,6 @@ jobs:
             release-assets.githubusercontent.com:443
             tuf-repo-cdn.sigstore.dev:443
             ghcr.io:443
-            pkg-containers.githubusercontent.com:443
             registry-1.docker.io:443
             auth.docker.io:443
             production.cloudflare.docker.com:443
