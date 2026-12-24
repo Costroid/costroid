@@ -1,23 +1,24 @@
 #!/usr/bin/env bash
-# The made repository of the kubernetes-check workflow, and the comment that a
-# change to it gets.
+# The made repositories of the kubernetes-check and flux-helmfile-check
+# workflows, and the comment that a change to each gets. MADE is the directory
+# under scripts that holds one, kubernetes-check where it is not named.
 #
-#   scripts/kubernetes-check.sh repository DIR
+#   scripts/kubernetes-check.sh repository DIR [MADE]
 #     makes a Git repository in DIR, with one commit of the files under
-#     scripts/kubernetes-check/before and one that changes some of them.
+#     scripts/MADE/before and one that changes some of them.
 #   scripts/kubernetes-check.sh build FILE
 #     has the action's install script, FILE, take the costroid that this commit
 #     built once it has installed the release.
-#   scripts/kubernetes-check.sh compare FILE
+#   scripts/kubernetes-check.sh compare FILE [MADE]
 #     holds the comment that costroid report --preview printed to
-#     scripts/kubernetes-check/comment.md, with each amount and month left out,
-#     since those are of the day.
+#     scripts/MADE/comment.md, with each amount and month left out, since those
+#     are of the day.
 set -euo pipefail
 
-here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/kubernetes-check
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/${3:-kubernetes-check}
 
 usage() {
-  echo "usage: scripts/kubernetes-check.sh repository DIR | build FILE | compare FILE" >&2
+  echo "usage: scripts/kubernetes-check.sh repository DIR [MADE] | build FILE | compare FILE [MADE]" >&2
   exit 2
 }
 
@@ -34,7 +35,8 @@ reads() {
     -e 's/\b[A-Z][a-z]+ 20[0-9]{2}\b/MONTH/g' "$1"
 }
 
-[[ $# -eq 2 ]] || usage
+[[ $# -eq 2 || $# -eq 3 ]] || usage
+[[ -d $here/before ]] || usage
 case $1 in
   repository)
     mkdir -p "$2"
@@ -51,7 +53,7 @@ case $1 in
   compare)
     diff --unified "$here/comment.md" <(reads "$2") ||
       {
-        echo "kubernetes-check: the comment is not the one that scripts/kubernetes-check/comment.md holds" >&2
+        echo "kubernetes-check: the comment is not the one that scripts/${3:-kubernetes-check}/comment.md holds" >&2
         exit 1
       }
     ;;

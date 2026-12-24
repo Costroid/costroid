@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cluster-sizes
+  namespace: flux-system
+data:
+  web_replicas: "4"

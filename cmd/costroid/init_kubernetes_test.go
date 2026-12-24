@@ -542,12 +542,18 @@ func TestDoctorReadsTheDeployments(t *testing.T) {
 	}
 }
 
-// TestTheHostedCheckRunsWhatInitWrites holds the workflow that runs the
+// TestTheHostedChecksRunWhatInitWrites holds each workflow that runs the
 // Kubernetes check on GitHub's runners to what init writes for its made
 // repository: the lines of DEPLOYMENTS, the hosts and the step that renders.
-func TestTheHostedCheckRunsWhatInitWrites(t *testing.T) {
+func TestTheHostedChecksRunWhatInitWrites(t *testing.T) {
+	for _, made := range []string{"kubernetes-check", "flux-helmfile-check"} {
+		t.Run(made, func(t *testing.T) { hostedCheckRunsWhatInitWrites(t, made) })
+	}
+}
+
+func hostedCheckRunsWhatInitWrites(t *testing.T, made string) {
 	root := t.TempDir()
-	if err := os.CopyFS(root, os.DirFS("../../scripts/kubernetes-check/before")); err != nil {
+	if err := os.CopyFS(root, os.DirFS("../../scripts/"+made+"/before")); err != nil {
 		t.Fatal(err)
 	}
 	if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, githubHost, "--agent", noAgent); code != 0 {
@@ -582,10 +588,10 @@ func TestTheHostedCheckRunsWhatInitWrites(t *testing.T) {
 		return of.Env["DEPLOYMENTS"], hosts, render
 	}
 	deployments, hosts, render := read(filepath.Join(root, ".github", "workflows", "costroid.yml"))
-	ranDeployments, ranHosts, ranRender := read("../../.github/workflows/kubernetes-check.yml")
+	ranDeployments, ranHosts, ranRender := read("../../.github/workflows/" + made + ".yml")
 	for what, pair := range map[string][2]string{"DEPLOYMENTS": {deployments, ranDeployments}, "the hosts": {hosts, ranHosts}, "the step Render": {render, ranRender}} {
 		if pair[0] == "" || pair[0] != pair[1] {
-			t.Errorf("%s of .github/workflows/kubernetes-check.yml:\n%s\ninit writes:\n%s", what, pair[1], pair[0])
+			t.Errorf("%s of .github/workflows/%s.yml:\n%s\ninit writes:\n%s", what, made, pair[1], pair[0])
 		}
 	}
 }
