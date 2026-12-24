@@ -2,10 +2,10 @@
 # much more or less CPU and memory its pods request, from the charts, the
 # overlays or the plain manifests in the repository. It reaches no cluster, runs
 # no coding agent and holds no secret. Copy to .github/workflows/costroid.yml,
-# then name what you deploy in DEPLOYMENTS. A pull request from a fork gets no
-# comment, because its token cannot post one.
+# then name what you deploy in DEPLOYMENTS.
 # https://docs.costroid.com/infrastructure#say-what-a-kubernetes-change-asks-for
-# says how to read the comment, and what to change for a chart with dependencies.
+# says how to read the comment, what to change for a chart with dependencies, and
+# how a pull request from a fork gets the check: its token cannot post one.
 name: costroid
 
 on:
@@ -26,8 +26,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Runs for a fork's pull request too. It holds nothing to take.
   plan:
-    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -88,8 +88,9 @@ jobs:
   # commit as the step above, so it runs the release that read the manifests.
   report:
     needs: plan
-    # Posts when a chart does not render too, and then says so.
-    if: always() && needs.plan.result != 'skipped'
+    # Posts when a chart does not render too, and then says so. A fork's token
+    # cannot post.
+    if: always() && github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       checks: write
       # Reads costroid.yml at the base commit. Without it a private repository

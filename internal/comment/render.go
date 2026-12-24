@@ -1068,6 +1068,8 @@ func (i Input) why() string {
 		said = append(said, fmt.Sprintf(appRefusedLine, i.AppRefused, i.request(), i.request()))
 	case i.Reason == ForkNoRows:
 		said = append(said, "The recipes run no agent on a fork's "+i.request()+". A neutral check does not block a merge.")
+	case i.forkRows && len(i.clusters()) > 0:
+		said = append(said, "This "+i.request()+" comes from a fork, and the fork's own run read the manifests. A neutral check does not block a merge.")
 	case i.Reason == InvalidRow && i.OriginRow && i.Ledger.Recording:
 		said = append(said, fmt.Sprintf(recordedRowLine, i.request()))
 	case i.Reason == InvalidRow && i.OriginRow:

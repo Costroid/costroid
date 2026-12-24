@@ -39,6 +39,10 @@ type workload struct {
 	notes []string
 	// claim is the storage that each pod claims, in bytes.
 	claim int64
+	// dropped says that the volumes of a StatefulSet go when it is deleted, and
+	// shrunk that they go with the pods it loses. Kubernetes keeps both unless
+	// the manifest says otherwise.
+	dropped, shrunk bool
 }
 
 // object is what every manifest has.
@@ -185,6 +189,10 @@ func (r *reading) read(o object) error {
 			Replicas *count          `yaml:"replicas"`
 			Template *podTemplate    `yaml:"template"`
 			Claims   []claimTemplate `yaml:"volumeClaimTemplates"`
+			Keeps    struct {
+				Deleted string `yaml:"whenDeleted"`
+				Scaled  string `yaml:"whenScaled"`
+			} `yaml:"persistentVolumeClaimRetentionPolicy"`
 		}
 		if err := o.Spec.Decode(&spec); err != nil {
 			return errForm
@@ -205,7 +213,12 @@ func (r *reading) read(o object) error {
 		if o.Kind == "DaemonSet" {
 			runs, spec.Replicas = focusfile.RunsEachNode, new(count(1))
 		}
-		return r.workload(o, spec.Template.Spec, runs, spec.Replicas, claim)
+		if err := r.workload(o, spec.Template.Spec, runs, spec.Replicas, claim); err != nil {
+			return err
+		}
+		made := r.set.workloads[o.named()]
+		made.dropped, made.shrunk = spec.Keeps.Deleted == "Delete", spec.Keeps.Scaled == "Delete"
+		r.set.workloads[o.named()] = made
 	case group == "batch" && o.Kind == "Job":
 		var spec jobSpec
 		if err := o.Spec.Decode(&spec); err != nil {

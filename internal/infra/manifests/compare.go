@@ -33,6 +33,9 @@ func Compare(name string, before, after *Set) focusfile.Deployment {
 			continue
 		}
 		w.Notes = notes(was, is, stood && stands)
+		if was.leaves(is) {
+			w.Notes = append(w.Notes, focusfile.NoteKeepsVolumes)
+		}
 		moved = append(moved, w)
 	}
 	slices.SortStableFunc(moved, func(a, b focusfile.Workload) int { return cmp.Compare(weight(b), weight(a)) })
@@ -76,8 +79,20 @@ func notes(was, is workload, both bool) []string {
 	return slices.DeleteFunc(kept, func(note string) bool { return moot[note] })
 }
 
-// volumes are the bytes that the manifests claim. Kubernetes keeps the volumes
-// of a StatefulSet that loses pods, so fewer pods claim no less.
+// leaves says that pods the change takes from a StatefulSet leave their volumes
+// behind.
+func (was workload) leaves(is workload) bool {
+	switch {
+	case was.claim == 0 || is.pods.Least >= was.pods.Least:
+		return false
+	case is.runs == "":
+		return !was.dropped
+	}
+	return is.claim == was.claim && !is.shrunk
+}
+
+// volumes are the bytes that the manifests claim, with those that a StatefulSet
+// leaves behind.
 func volumes(before, after *Set) focusfile.CountChange {
 	var change focusfile.CountChange
 	add := func(to *int64, bytes int64) { *to = min(*to+bytes, 1<<60) }
@@ -89,12 +104,13 @@ func volumes(before, after *Set) focusfile.CountChange {
 	}
 	for _, of := range names(before.workloads, after.workloads) {
 		was, is := before.workloads[of], after.workloads[of]
-		pods := is.pods.Least
-		if is.claim == was.claim {
-			pods = max(pods, was.pods.Least)
+		held := focusfile.Requests{Memory: was.claim}.Times(was.pods.Least).Memory
+		add(&change.Before, held)
+		if was.leaves(is) {
+			add(&change.After, held)
+		} else {
+			add(&change.After, focusfile.Requests{Memory: is.claim}.Times(is.pods.Least).Memory)
 		}
-		add(&change.Before, focusfile.Requests{Memory: was.claim}.Times(was.pods.Least).Memory)
-		add(&change.After, focusfile.Requests{Memory: is.claim}.Times(pods).Memory)
 	}
 	return change
 }

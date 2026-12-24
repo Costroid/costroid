@@ -279,11 +279,30 @@ func TestAnOperatorsResourceIsNamedAndNotCounted(t *testing.T) {
 }
 
 func TestAStatefulSetKeepsTheVolumesOfThePodsItLoses(t *testing.T) {
-	set := func(replicas, storage string) *Set {
-		return read(t, "apiVersion: apps/v1\nkind: StatefulSet\nmetadata: {name: a}\nspec: {replicas: "+replicas+", template: {spec: {containers: [{}]}}, volumeClaimTemplates: [{spec: {resources: {requests: {storage: "+storage+"}}}}]}")
+	set := func(replicas, policy string) *Set {
+		return read(t, "apiVersion: apps/v1\nkind: StatefulSet\nmetadata: {name: a}\nspec: {replicas: "+replicas+", persistentVolumeClaimRetentionPolicy: {"+policy+"}, template: {spec: {containers: [{}]}}, volumeClaimTemplates: [{spec: {resources: {requests: {storage: 10Gi}}}}]}")
 	}
-	if got := Compare("", set("3", "10Gi"), set("1", "10Gi")).Volumes; got.Before != got.After || got.After != 30<<30 {
-		t.Errorf("the volumes are %+v, want 30 GiB on both sides", got)
+	const drops, shrinks = "whenDeleted: Delete", "whenDeleted: Retain, whenScaled: Delete"
+	for name, c := range map[string]struct {
+		before, after *Set
+		left          int64
+	}{
+		"fewer pods":                          {set("3", ""), set("1", ""), 30},
+		"fewer pods, volumes go with them":    {set("3", ""), set("1", shrinks), 10},
+		"fewer pods, volumes go with it":      {set("3", drops), set("1", drops), 30},
+		"taken out":                           {set("3", ""), &Set{}, 30},
+		"taken out, volumes go with it":       {set("3", drops), &Set{}, 0},
+		"taken out, volumes go with its pods": {set("3", shrinks), &Set{}, 30},
+		"more pods":                           {set("1", ""), set("3", ""), 30},
+	} {
+		d := Compare("", c.before, c.after)
+		if d.Volumes.After != c.left<<30 {
+			t.Errorf("%s: %+v, want %d GiB after it", name, d.Volumes, c.left)
+		}
+		said, keeps := strings.Join(d.Lines(func(s string) string { return s }), " "), c.left == 30 && name != "more pods"
+		if strings.Contains(said, "a loses pods and keeps their volumes, which are billed until someone deletes their claims.") != keeps {
+			t.Errorf("%s: the comment says %q", name, said)
+		}
 	}
 }
 

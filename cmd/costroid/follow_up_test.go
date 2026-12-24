@@ -495,3 +495,47 @@ func TestForkWithNoRowsYieldsForkNoRowsInTheMachineBlock(t *testing.T) {
 		t.Errorf("the result output differs from the check's block:\n%s", result)
 	}
 }
+
+// TestForkFollowUpSaysWhatAForksManifestsAskFor gives a fork's run that kept a
+// note and no rows, as the Kubernetes recipe's does. The check says what the
+// change asks for and who read it, in a neutral check. The rest of the note, and
+// one that is not in its form, are the fork's word on nothing it may price.
+func TestForkFollowUpSaysWhatAForksManifestsAskFor(t *testing.T) {
+	const asks = "Kubernetes, production: the change asks the cluster for 4.5 vCPU and 9.75 GiB more, and for 6.5 vCPU and 13.75 GiB more when it is scaled out."
+	manifests := func(t *testing.T) string {
+		rows := filepath.Join(t.TempDir(), "costroid-rows.jsonl")
+		if code, _, stderr := execute(t, "infra", "manifests", "--before", "../../internal/infra/manifests/testdata/before.yaml",
+			"--after", "../../internal/infra/manifests/testdata/after.yaml", "--project", "production", "--out", rows); code != 0 {
+			t.Fatalf("infra manifests exits %d: %s", code, stderr)
+		}
+		return rows
+	}
+	stub := followUpEnvironment(t, "stranger/widgets")
+	code, _, stderr := execute(t, "follow-up", "--rows", manifests(t))
+	if code != 0 || len(stub.Checks) != 1 || len(stub.Comments) != 0 {
+		t.Fatalf("exit %d, %d checks, %d comments: %s", code, len(stub.Checks), len(stub.Comments), stderr)
+	}
+	check := stub.Checks[0]
+	const reason = "This pull request comes from a fork, and the fork's own run read the manifests. A neutral check does not block a merge."
+	if check.Conclusion != "neutral" || check.Title != asks || !underTitle(check, reason) || strings.Contains(check.Text, "fork_no_rows") {
+		t.Errorf("the check is %s, %q:\n%s", check.Conclusion, check.Title, check.Summary)
+	}
+	if !strings.Contains(check.Summary+check.Text, "What the pods ask for") {
+		t.Errorf("the check has no table:\n%s\n%s", check.Summary, check.Text)
+	}
+
+	for name, note := range map[string]string{
+		"an estimate that is not there": `{"estimate": "not_available", "reason": "no_file", "source": "infrastructure"}`,
+		"a name in no form":             `{"estimate": "parts_left_out", "source": "infrastructure", "kubernetes": {"deployments": [{"name": "[x](https://example.com)"}]}}`,
+	} {
+		stub := followUpEnvironment(t, "stranger/widgets")
+		rows := filepath.Join(t.TempDir(), "costroid-rows.jsonl")
+		writeFile(t, estimateNotePath(rows), note)
+		if code, _, stderr := execute(t, "follow-up", "--rows", rows); code != 0 || len(stub.Checks) != 1 {
+			t.Fatalf("%s: exit %d: %s", name, code, stderr)
+		}
+		if check := stub.Checks[0]; !strings.HasPrefix(check.Title, "No figure (fork_no_rows): ") || strings.Contains(check.Summary+check.Text, "example.com") {
+			t.Errorf("%s: the check says %q:\n%s", name, check.Title, check.Summary)
+		}
+	}
+}

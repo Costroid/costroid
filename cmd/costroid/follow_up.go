@@ -17,6 +17,7 @@ import (
 	"github.com/Costroid/costroid/internal/cicontext"
 	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/comment"
+	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/policy"
 	"github.com/Costroid/costroid/internal/scm"
 	"github.com/Costroid/costroid/internal/vcs"
@@ -131,7 +132,16 @@ func followUpInput(flags followUpFlags, fork bool, stderr io.Writer) comment.Inp
 	if err != nil {
 		fmt.Fprintf(stderr, "costroid: warning: %v\n", err)
 	}
-	if fork && rows.reason == comment.NoRowsFile {
+	// Of the note a fork's run left, only what its manifests ask for is read:
+	// a job needs no secret to render them, so a fork's run can.
+	var clusters *focusfile.EstimateNote
+	if fork {
+		clusters = readEstimateNote(flags.rows, stderr).OfClusters()
+	}
+	switch {
+	case clusters != nil && rows.state == comment.NoRows:
+		rows.reason = comment.NoAgent
+	case fork && rows.reason == comment.NoRowsFile:
 		rows.reason = comment.ForkNoRows
 	}
 	input := comment.Input{
@@ -141,6 +151,8 @@ func followUpInput(flags followUpFlags, fork bool, stderr io.Writer) comment.Inp
 		ReasonLine: rows.line,
 		OriginRow:  rows.origin,
 		Accuracy:   &accuracy.Built,
+
+		EstimateNote: clusters,
 	}
 	if flags.ingested {
 		stated := readRunReason(flags.rows, stderr)

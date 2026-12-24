@@ -126,6 +126,7 @@ const (
 	NoteNoCount         = "no_count"
 	NoteNoCPURequest    = "no_cpu_request"
 	NoteNoMemoryRequest = "no_memory_request"
+	NoteKeepsVolumes    = "keeps_volumes"
 )
 
 // workloadNotes are the sentences of the notes, each for a workload's name. The
@@ -137,6 +138,7 @@ var workloadNotes = map[string]string{
 	NoteNoCount:         "%s states no number of pods and is counted as one. Something outside these manifests may scale it.",
 	NoteNoCPURequest:    "%s has a container that asks for no CPU, which counts as none.",
 	NoteNoMemoryRequest: "%s has a container that asks for no memory, which counts as none.",
+	NoteKeepsVolumes:    "%s loses pods and keeps their volumes, which are billed until someone deletes their claims.",
 }
 
 // maxRequest bounds each number of a request, so that no sum of them runs over.

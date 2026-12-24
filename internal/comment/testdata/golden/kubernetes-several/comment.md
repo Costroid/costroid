@@ -34,6 +34,8 @@ The change also asks for 200 GiB more of volumes. Costroid does not price these 
 | StatefulSet `db` | 3, then 1 | 2 vCPU, 4.375 GiB | 2 vCPU, 4.375 GiB | 6 vCPU, 13.125 GiB | 2 vCPU, 4.375 GiB |
 | Deployment `shop` | 2 to 10 | 0.5 vCPU, 1 GiB | 0.25 vCPU, 512 MiB | 1 vCPU, 2 GiB to 5 vCPU, 10 GiB | 0.5 vCPU, 1 GiB to 2.5 vCPU, 5 GiB |
 
+`db` loses pods and keeps their volumes, which are billed until someone deletes their claims.
+
 `shop` scales on CPU use as a share of the CPU it asks for. When a pod asks for more, the same load runs fewer pods, and when it asks for less, more pods.
 
 Where a cluster has nodes of its own, the bill moves when a node is added or removed, and a change that fits in the free room adds nothing. EKS Fargate and GKE Autopilot bill what each pod asks for. Costroid prices neither yet.
