@@ -2,6 +2,7 @@ package plan
 
 import (
 	"encoding/json"
+	"math/big"
 	"reflect"
 	"slices"
 )
@@ -74,8 +75,9 @@ func (g group) ends(was, is Object) bool {
 		}
 		if before, isNumber := a.(json.Number); isNumber {
 			after, _ := b.(json.Number)
-			x, _ := before.Float64()
-			if y, err := after.Float64(); err == nil && y < x {
+			x, stated := new(big.Rat).SetString(before.String())
+			y, known := new(big.Rat).SetString(after.String())
+			if stated && known && y.Cmp(x) < 0 {
 				return true
 			}
 		}
