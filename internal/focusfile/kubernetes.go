@@ -559,17 +559,28 @@ func (d Deployment) Lines(code func(string) string) []string {
 	return lines
 }
 
+// fluxKinds are the objects of Flux. One stands among the custom resources for a
+// part of what it deploys that was not read: the rest is counted.
+var fluxKinds = []string{"HelmRelease", "Kustomization", "ResourceSet"}
+
 // customLines name the resources whose pods an operator makes, those whose
-// operator refuses the change apart from the others.
+// operator refuses the change and those of Flux apart from the others.
 func (d Deployment) customLines(code func(string) string) []string {
-	var lines, named []string
+	var lines, named, unread []string
 	for _, of := range d.Custom {
 		name := of.Kind + " " + code(of.Path())
 		if of.Note == NoteOperatorRefuses {
 			lines = append(lines, "The operator of "+name+" refuses to run fewer pods, so they stay as they are and are not in this count.")
 			continue
 		}
+		if slices.Contains(fluxKinds, of.Kind) {
+			unread = append(unread, name)
+			continue
+		}
 		named = append(named, name)
+	}
+	if len(unread) > 0 {
+		lines = append(lines, "The change also moves a part of "+series(unread)+" that this check did not read, so what it asks for is not in this count.")
 	}
 	switch {
 	case d.MoreCustom > 0 && len(named) == 0:

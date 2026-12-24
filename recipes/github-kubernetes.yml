@@ -56,6 +56,11 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
+      # For a cluster that Flux syncs, where a command calls costroid itself.
+      - if: contains(env.DEPLOYMENTS, 'costroid infra flux')
+        uses: Costroid/costroid/action@2ab2799e658d04f8f63e42e5935016fc7f029d6b # v1.0.0-alpha.53
+        with:
+          stage: install
       # Runs each command on the base commit and on the change. The runner has
       # helm and kubectl. The manifests can hold Secrets, so they stay on the
       # runner and out of the log.

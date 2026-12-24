@@ -38,6 +38,8 @@ The change also moves Database `orders`. An operator makes the pods of such a re
 
 The operator of RabbitmqCluster `shop/queue` refuses to run fewer pods, so they stay as they are and are not in this count.
 
+The change also moves a part of HelmRelease `shop/billing` that this check did not read, so what it asks for is not in this count.
+
 The change also asks for 20 GiB more of volumes. The estimate leaves them out, because the volume claims name no storage class. State the disk of the cluster's default class as `default` under `storage_classes` in `costroid.yml`.
 
 **`staging`**
@@ -125,6 +127,11 @@ Costroid is the cost check for pull requests. [How the check decides](https://do
             "namespace": "shop",
             "name": "queue",
             "note": "operator_refuses"
+          },
+          {
+            "kind": "HelmRelease",
+            "namespace": "shop",
+            "name": "billing"
           }
         ],
         "not_priced": {

@@ -70,6 +70,10 @@ var podMakers = map[string]bool{
 
 	"rabbitmq.com RabbitmqCluster": true,
 
+	// Flux makes the pods of these from a chart or a directory. infra flux prints
+	// one where it could not read a part of it.
+	"helm.toolkit.fluxcd.io HelmRelease": true, "kustomize.toolkit.fluxcd.io Kustomization": true, "fluxcd.controlplane.io ResourceSet": true,
+
 	"pxc.percona.com PerconaXtraDBCluster": true, "ps.percona.com PerconaServerMySQL": true,
 	"psmdb.percona.com PerconaServerMongoDB": true, "pgv2.percona.com PerconaPGCluster": true,
 }

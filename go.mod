@@ -1,6 +1,6 @@
 module github.com/Costroid/costroid
 
-go 1.27
+go 1.27.0
 
 require (
 	cel.dev/expr v0.25.1 // indirect
@@ -12,6 +12,7 @@ require (
 	github.com/apparentlymart/go-textseg/v17 v17.0.1 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/decred/dcrd/dcrec/secp256k1/v4 v4.4.1 // indirect
+	github.com/fluxcd/pkg/envsubst v1.10.0 // indirect
 	github.com/gobwas/glob v1.0.0 // indirect
 	github.com/goccy/go-json v0.10.6 // indirect
 	github.com/google/jsonschema-go v0.4.3 // indirect

@@ -215,6 +215,34 @@ spec:
 				` --version "$(yq -e 'select(.kind == "Application" and .metadata.name == "shop") | .spec.source.targetRevision // ""' argo/shop.yaml)"`, "", 1)},
 			nil,
 		},
+		"the clusters that flux bootstrap made, over one base": {
+			map[string]string{
+				"clusters/production/flux-system/gotk-sync.yaml": fluxSync("flux-system", "./clusters/production"), "clusters/staging/flux-system/gotk-sync.yaml": fluxSync("flux-system", "./clusters/staging"),
+				"clusters/production/flux-system/kustomization.yaml": "resources: [gotk-sync.yaml]\n", "clusters/staging/flux-system/kustomization.yaml": "resources: [gotk-sync.yaml]\n",
+				"clusters/production/apps.yaml": fluxSync("apps", "./apps/production"), "clusters/staging/apps.yaml": fluxSync("apps", "./apps/staging"),
+				"apps/base/kustomization.yaml": "resources: [cache.yaml, web.yaml]\n", "apps/base/web.yaml": aDeployment, "apps/production/kustomization.yaml": "resources: [../base]\n", "apps/staging/kustomization.yaml": "resources: [../base]\n",
+				"apps/base/cache.yaml": fluxChartOf("HelmRepository", "charts", "https://charts.example.com", "") + fluxChartOf("HelmRepository", "ours", "oci://registry.example.com:5000/charts", "") + fluxChartOf("HelmRepository", "closed", "https://closed.example.com", ", secretRef: {name: closed}"),
+				"shop/Chart.yaml":      aChart, "apps/base/shop.yaml": "apiVersion: helm.toolkit.fluxcd.io/v2\nkind: HelmRelease\nmetadata: {name: shop}\nspec: {chart: {spec: {chart: ./shop, sourceRef: {kind: GitRepository, name: flux-system}}}}\n",
+			},
+			[]string{"production costroid infra flux --skip closed clusters/production", "staging costroid infra flux --skip closed clusters/staging"},
+			[]string{"Charts come from charts.example.com:443 and registry.example.com:5000.", "The charts of closed take a sign-in, which the job does not have, so --skip leaves them out."},
+		},
+		"the directory that a FluxInstance syncs": {
+			map[string]string{"clusters/live/instance.yaml": "apiVersion: fluxcd.controlplane.io/v1\nkind: FluxInstance\nmetadata: {name: flux}\nspec: {sync: {kind: GitRepository, path: clusters/live}}\n", "clusters/live/apps/shop.yaml": fluxSync("shop", "apps/shop")},
+			[]string{"live costroid infra flux clusters/live"}, nil,
+		},
+		"clusters with no sync in the repository": {
+			map[string]string{"clusters/eu/apps/shop.yaml": fluxSync("shop", "apps/shop"), "clusters/eu/infra/db.yaml": fluxSync("db", "infra"), "clusters/us/shop.yaml": fluxSync("shop", "apps/shop"), "apps/shop/more.yaml": fluxSync("more", "apps/more")},
+			[]string{"eu costroid infra flux clusters/eu", "us costroid infra flux clusters/us"}, nil,
+		},
+		"releases of Flux in overlays alone": {
+			map[string]string{"base/kustomization.yaml": "resources: [shop.yaml]\n", "base/shop.yaml": "apiVersion: helm.toolkit.fluxcd.io/v2\nkind: HelmRelease\nmetadata: {name: shop}\n", "live/kustomization.yaml": "resources: [../base]\n"},
+			[]string{"live costroid infra flux live"}, nil,
+		},
+		"releases of Flux alone": {
+			map[string]string{"deploy/shop/release.yaml": "apiVersion: helm.toolkit.fluxcd.io/v2\nkind: HelmRelease\nmetadata: {name: shop}\n", "deploy/db.yaml": "apiVersion: helm.toolkit.fluxcd.io/v2\nkind: HelmRelease\nmetadata: {name: db}\n"},
+			[]string{"deploy costroid infra flux deploy"}, nil,
+		},
 		"plain manifests beside a chart of a registry": {
 			map[string]string{"deploy/web.yaml": aDeployment, ".github/workflows/deploy.yml": "run: |\n  helm install db oci://registry.example.com:5000/pg\n  helm install cache redis --repo https://charts.example.com\n"},
 			[]string{`deploy find deploy -name '*.y*ml' -not -path '*/.*' -exec awk 'FNR == 1 {print "---"} 1' {} +`, "db helm template db oci://registry.example.com:5000/pg", "cache helm template cache redis --repo https://charts.example.com"},
@@ -243,7 +271,7 @@ spec:
 				}
 				hosts := regexp.MustCompile(`(?m)^            (\S+\.example\.com:\d+)$`).FindAllString(written, -1)
 				if want := host == githubHost && slices.ContainsFunc(c.want, func(line string) bool {
-					return strings.Contains(line, ".example.com") || strings.Contains(line, "dependency update")
+					return strings.Contains(line, "--skip closed") || strings.Contains(line, ".example.com") || strings.Contains(line, "dependency update")
 				}); want != (len(hosts) == 2) {
 					t.Errorf("the job reaches %q", hosts)
 				}
@@ -257,6 +285,36 @@ spec:
 			})
 		}
 	}
+}
+
+// TestDoctorReadsTheClustersOfFlux names the directory of a cluster that is gone,
+// past the releases that --skip leaves out.
+func TestDoctorReadsTheClustersOfFlux(t *testing.T) {
+	root := doctorRepository(t, map[string]string{"clusters/live/shop.yaml": fluxSync("shop", "apps") + fluxChartOf("HelmRepository", "closed", "https://closed.example.com", ", secretRef: {name: closed}")})
+	if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, githubHost, "--agent", noAgent); code != 0 {
+		t.Fatalf("init exited %d: %s", code, stderr)
+	}
+	if _, stdout, _ := runDoctor(t, root, ghHost("", "")); strings.Contains(stdout, "renders") {
+		t.Errorf("doctor misses a cluster that is there:\n%s", stdout)
+	}
+	if err := os.RemoveAll(filepath.Join(root, "clusters")); err != nil {
+		t.Fatal(err)
+	}
+	if _, stdout, _ := runDoctor(t, root, ghHost("", "")); lineWith(stdout, "warn: "+initOut[githubHost]+" renders live from clusters/live, which this repository does not hold") == "" {
+		t.Errorf("doctor does not name the cluster that is gone:\n%s", stdout)
+	}
+}
+
+// fluxSync is a Kustomization of Flux on a directory of the repository.
+func fluxSync(name, directory string) string {
+	return "apiVersion: kustomize.toolkit.fluxcd.io/v1\nkind: Kustomization\nmetadata: {name: " + name + ", namespace: flux-system}\nspec: {path: " + directory + ", sourceRef: {kind: GitRepository, name: flux-system}}\n"
+}
+
+// fluxChartOf is a source of Flux and a release of the same name whose chart
+// comes from it.
+func fluxChartOf(kind, name, address, more string) string {
+	return "---\napiVersion: source.toolkit.fluxcd.io/v1\nkind: " + kind + "\nmetadata: {name: " + name + "}\nspec: {url: \"" + address + "\"" + more + "}\n" +
+		"---\napiVersion: helm.toolkit.fluxcd.io/v2\nkind: HelmRelease\nmetadata: {name: " + name + "}\nspec: {chart: {spec: {chart: " + name + ", sourceRef: {kind: " + kind + ", name: " + name + "}}}}\n"
 }
 
 // fromApplication is the command that reads a chart's version, its values and

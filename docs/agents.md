@@ -89,6 +89,7 @@ An object is [`costroid.result/0.29`](https://github.com/Costroid/costroid-schem
 - **`left_out` of an entry of `receipts`** counts what a developer's receipt does not hold, such as `requests_without_branch` and `commits_since`.
 - **`not_priced` of an entry of `kubernetes.deployments`** says in `of` whether the estimate leaves out `all` or `part` of the volumes and load balancers that the change moves. `priced` stands beside it and does not say so. `config_key` is the key that cures it, in the deployment's entry under `kubernetes` in `costroid.yml`: `region`, or `storage_classes.default` where a volume claim names no storage class. Without a `config_key` the job's log says why.
 - **`note` of an entry of `custom_resources`** is `operator_refuses` where the change asks an operator for fewer pods than it runs and the operator does not take pods away, as RabbitMQ's does. The pods stay, and so does their cost.
+- **An entry of `custom_resources` whose `kind` is `HelmRelease`, `Kustomization` or `ResourceSet`** is an object of Flux. The change moves a part of it that the check did not read, such as an encrypted value or a chart that takes a sign-in, and no count holds that part.
 
 `parts` and `unpriced_changes` hold five entries at most, and the count beside each says how many more there are.
 

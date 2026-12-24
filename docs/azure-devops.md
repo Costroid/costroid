@@ -95,7 +95,7 @@ With `plan` set to `kubernetes`, nothing signs in to a cloud, so leave `azureCon
     staging kubectl kustomize k8s/overlays/staging
 ```
 
-The first word is the name in the comment, and the rest is the command. `init` finds the Helm charts, their values files and the Kustomize overlays, and reads the `helm` commands of your pipelines. Compare the lines with how you deploy.
+The first word is the name in the comment, and the rest is the command. `init` finds the Helm charts, their values files and the Kustomize overlays, and reads the `helm` commands of your pipelines. For [a cluster that Flux syncs](infrastructure.md#a-cluster-that-flux-syncs), it writes `costroid infra flux` with the directory of the cluster. Compare the lines with how you deploy.
 
 - **The agent** must hold what the commands call. Microsoft's `ubuntu-24.04` has `helm` and `kubectl`. Install them on an agent of your own.
 - **The price.** State the region of each cluster under `kubernetes` in `costroid.yml`, and the job prices [the volumes, the load balancers and the pods that are billed apart from nodes](infrastructure.md#price-what-is-billed-apart-from-the-nodes), from the same price lists as a Terraform plan. They count in the month, in what the change adds and for your limits. With a `node` too, the comment says [what the room is worth](infrastructure.md#say-what-the-room-is-worth). The job reads the file on the pull request's merge commit. Without them, the comment states no price.

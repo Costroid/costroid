@@ -15,6 +15,7 @@ these third-party Go modules, each under its own licence:
   github.com/antlr4-go/antlr/v4 v4.13.1                                         BSD-3-Clause
   github.com/apparentlymart/go-textseg/v17 v17.0.1                              MIT
   github.com/cespare/xxhash/v2 v2.3.0                                           MIT
+  github.com/fluxcd/pkg/envsubst v1.10.0                                        Apache-2.0
   github.com/gobwas/glob v1.0.0                                                 MIT
   github.com/google/jsonschema-go v0.4.3                                        MIT
   github.com/google/uuid v1.6.0                                                 BSD-3-Clause
@@ -505,6 +506,12 @@ NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
 LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+================================================================================
+github.com/fluxcd/pkg/envsubst v1.10.0
+
+File: LICENSE
+Licence: Apache-2.0, whose text closes this file
 
 ================================================================================
 github.com/gobwas/glob v1.0.0

@@ -1,0 +1,638 @@
+package flux
+
+import (
+	"archive/tar"
+	"bytes"
+	"compress/gzip"
+	"context"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"maps"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+
+	"go.yaml.in/yaml/v3"
+
+	"github.com/Costroid/costroid/internal/focusfile"
+	"github.com/Costroid/costroid/internal/infra/manifests"
+)
+
+// webChart is a chart whose one Deployment runs replicas pods of cpu each.
+func webChart(version, replicas string) map[string]string {
+	return map[string]string{
+		"Chart.yaml":              "apiVersion: v2\nname: web\nversion: " + version + "\n",
+		"values.yaml":             "replicas: " + replicas + "\ncpu: 100m\nmemory: 64Mi\n",
+		"values-large.yaml":       "replicas: 8\ncpu: \"1\"\nmemory: 1Gi\n",
+		"templates/web.yaml":      webTemplate,
+		"templates/a-secret.yaml": "apiVersion: v1\nkind: Secret\nmetadata: {name: kept}\nstringData: {password: kept-out}\n",
+	}
+}
+
+const webTemplate = `apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  replicas: {{ .Values.replicas }}
+  template:
+    spec:
+      containers:
+        - name: web
+          image: web
+          resources: {requests: {cpu: {{ .Values.cpu | quote }}, memory: {{ .Values.memory }}}}
+`
+
+// published are the versions of the chart that the registry of the tests holds.
+var published = map[string]map[string]string{"1.0.0": webChart("1.0.0", "1"), "1.1.0": webChart("1.1.0", "2")}
+
+// registry serves the published charts as a chart repository.
+func registry(t *testing.T) string {
+	files, index := map[string][]byte{}, "apiVersion: v1\nentries:\n  web:\n"
+	for _, version := range slices.Sorted(maps.Keys(published)) {
+		var packed bytes.Buffer
+		zipped := gzip.NewWriter(&packed)
+		archive := tar.NewWriter(zipped)
+		for name, text := range published[version] {
+			if err := archive.WriteHeader(&tar.Header{Name: "web/" + name, Mode: 0o644, Size: int64(len(text))}); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := archive.Write([]byte(text)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := errors.Join(archive.Close(), zipped.Close()); err != nil {
+			t.Fatal(err)
+		}
+		files["/web-"+version+".tgz"] = packed.Bytes()
+		index += "  - {apiVersion: v2, name: web, version: " + version + ", urls: [web-" + version + ".tgz]}\n"
+	}
+	files["/index.yaml"] = []byte(index)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, held := files[r.URL.Path]; !held {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write(files[r.URL.Path])
+	}))
+	t.Cleanup(server.Close)
+	return server.URL
+}
+
+// tools run kubectl and helm: the ones of this machine, and stand-ins for the
+// few parts of them that these tests use.
+func tools(t *testing.T) map[string]Runner {
+	all := map[string]Runner{"stand-ins": standIn}
+	_, noKubectl := exec.LookPath("kubectl")
+	_, noHelm := exec.LookPath("helm")
+	if noKubectl != nil || noHelm != nil {
+		t.Log("kubectl or helm is not on PATH, so the stand-ins alone are read")
+		return all
+	}
+	home := t.TempDir()
+	all["kubectl and helm"] = func(ctx context.Context, directory, program string, args ...string) ([]byte, error) {
+		command := exec.CommandContext(ctx, program, args...)
+		command.Dir, command.Env = directory, append(os.Environ(), "HELM_CACHE_HOME="+home, "HELM_CONFIG_HOME="+home, "HELM_DATA_HOME="+home)
+		out, err := command.Output()
+		if failed, ok := errors.AsType[*exec.ExitError](err); ok {
+			err = fmt.Errorf("%s: %s", program, failed.Stderr)
+		}
+		return out, err
+	}
+	return all
+}
+
+func readYAML(file string) (map[string]any, error) {
+	text, err := os.ReadFile(file)
+	if err != nil {
+		return nil, err
+	}
+	var fields map[string]any
+	return fields, yaml.Unmarshal(text, &fields)
+}
+
+func standIn(_ context.Context, directory, program string, args ...string) ([]byte, error) {
+	if program == "kubectl" {
+		all, err := kustomized(args[len(args)-1])
+		var out bytes.Buffer
+		for _, of := range all {
+			text, _ := yaml.Marshal(of)
+			out.WriteString("---\n" + string(text))
+		}
+		return out.Bytes(), err
+	}
+	named, values, version, repository := []string{}, map[string]any{}, "", ""
+	namespace, into := "", ""
+	var files, sets []string
+	for _, arg := range args[1:] {
+		flag, value, _ := strings.Cut(arg, "=")
+		switch flag {
+		case "--values":
+			files = append(files, value)
+		case "--set", "--set-string":
+			sets = append(sets, value)
+		case "--version":
+			version = value
+		case "--repo":
+			repository = value
+		case "--namespace":
+			namespace = value
+		case "--untardir":
+			into = value
+		case "--untar":
+		default:
+			named = append(named, arg)
+		}
+	}
+	chart := named[len(named)-1]
+	if repository != "" {
+		if version == "" || version == "1.x" {
+			version = "1.1.0"
+		}
+		if published[version] == nil || chart != "web" || !strings.HasPrefix(repository, "http") {
+			return nil, fmt.Errorf("helm: no chart %s %s", chart, version)
+		}
+		chart = filepath.Join(directory, "fetched")
+		if args[0] == "pull" {
+			chart = filepath.Join(into, "web")
+		}
+		for name, text := range published[version] {
+			if err := errors.Join(os.MkdirAll(filepath.Dir(filepath.Join(chart, name)), 0o755), os.WriteFile(filepath.Join(chart, name), []byte(text), 0o644)); err != nil {
+				return nil, err
+			}
+		}
+	}
+	if args[0] != "template" {
+		return nil, nil
+	}
+	for _, file := range append([]string{filepath.Join(chart, "values.yaml")}, files...) {
+		more, err := readYAML(file)
+		if err != nil {
+			return nil, err
+		}
+		merge(values, more)
+	}
+	for _, set := range sets {
+		name, value, _ := strings.Cut(set, "=")
+		values[name] = value
+	}
+	_ = namespace // helm writes none into an object whose template states none
+	return fmt.Appendf(nil, "---\n# Source: web/templates/a-secret.yaml\napiVersion: v1\nkind: Secret\nmetadata: {name: kept}\nstringData: {password: kept-out}\n---\n# Source: web/templates/web.yaml\n%s",
+		strings.NewReplacer("{{ .Release.Name }}", named[0], "{{ .Values.replicas }}", fmt.Sprint(values["replicas"]), "{{ .Values.cpu | quote }}", strconv.Quote(fmt.Sprint(values["cpu"])), "{{ .Values.memory }}", fmt.Sprint(values["memory"])).Replace(webTemplate)), nil
+}
+
+// kustomized is what a directory of Kustomize builds, with the keys that these
+// tests write.
+func kustomized(directory string) ([]map[string]any, error) {
+	file, err := readYAML(filepath.Join(directory, "kustomization.yaml"))
+	if err != nil {
+		return nil, err
+	}
+	list := func(name string) []any { all, _ := file[name].([]any); return all }
+	var built []map[string]any
+	for _, resource := range list("resources") {
+		at := filepath.Join(directory, resource.(string))
+		if info, err := os.Stat(at); err != nil {
+			return nil, err
+		} else if info.IsDir() {
+			more, err := kustomized(at)
+			if err != nil {
+				return nil, err
+			}
+			built = append(built, more...)
+			continue
+		}
+		text, err := os.ReadFile(at)
+		if err != nil {
+			return nil, err
+		}
+		for _, document := range separator.Split(string(text), -1) {
+			var of map[string]any
+			if err := yaml.Unmarshal([]byte(document), &of); err != nil {
+				return nil, err
+			}
+			if of != nil {
+				built = append(built, of)
+			}
+		}
+	}
+	for _, each := range list("patches") {
+		patch := each.(map[string]any)
+		text := []byte(fmt.Sprint(patch["patch"]))
+		if name, stated := patch["path"].(string); stated {
+			if text, err = os.ReadFile(filepath.Join(directory, name)); err != nil {
+				return nil, err
+			}
+		}
+		var fields map[string]any
+		if err := yaml.Unmarshal(text, &fields); err != nil {
+			return nil, err
+		}
+		for _, of := range built {
+			if of["kind"] == fields["kind"] && of["metadata"].(map[string]any)["name"] == fields["metadata"].(map[string]any)["name"] {
+				merge(of, fields)
+			}
+		}
+	}
+	if namespace, stated := file["namespace"].(string); stated {
+		for _, of := range built {
+			of["metadata"].(map[string]any)["namespace"] = namespace
+		}
+	}
+	return built, nil
+}
+
+// repository writes files into a new directory. REGISTRY in one is the address
+// of a chart repository.
+func repository(t *testing.T, address string, all ...map[string]string) string {
+	t.Helper()
+	root := t.TempDir()
+	for _, files := range all {
+		for name, text := range files {
+			file := filepath.Join(root, filepath.FromSlash(name))
+			if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(file, []byte(strings.ReplaceAll(text, "REGISTRY", address)), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	return root
+}
+
+// printed runs the command on a cluster, and gives its output and its notes.
+func printed(t *testing.T, run Runner, root, cluster string, skip ...string) (string, []string, error) {
+	t.Helper()
+	var out bytes.Buffer
+	var notes []string
+	err := Print(t.Context(), Options{Root: root, Cluster: cluster, Skip: skip, Run: run, Note: func(line string) { notes = append(notes, line) }}, &out)
+	if strings.Contains(out.String()+strings.Join(notes, "")+fmt.Sprint(err), "kept-out") {
+		t.Errorf("a value of a Secret stands in the output:\n%s\n%s\n%v", out.String(), notes, err)
+	}
+	return out.String(), notes, err
+}
+
+// asked are the workloads of an output, each with its pods and what one of them
+// asks for, and the objects of Flux in it.
+func asked(t *testing.T, output string) []string {
+	t.Helper()
+	all, err := objects([]byte(output))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lines []string
+	for _, of := range all {
+		var fields struct {
+			Spec struct {
+				Replicas any `yaml:"replicas"`
+				Template struct {
+					Spec struct {
+						Containers []struct {
+							Resources struct {
+								Requests map[string]string `yaml:"requests"`
+							} `yaml:"resources"`
+						} `yaml:"containers"`
+					} `yaml:"spec"`
+				} `yaml:"template"`
+			} `yaml:"spec"`
+		}
+		if err := of.into(&fields); err != nil {
+			t.Fatal(err)
+		}
+		line := of.key().String()
+		for _, container := range fields.Spec.Template.Spec.Containers {
+			line += fmt.Sprintf(": %v of %s", fields.Spec.Replicas, container.Resources.Requests["cpu"])
+		}
+		lines = append(lines, line)
+	}
+	slices.Sort(lines)
+	return lines
+}
+
+const (
+	fluxKustomization = "apiVersion: kustomize.toolkit.fluxcd.io/v1\nkind: Kustomization\n"
+	fluxRelease       = "apiVersion: helm.toolkit.fluxcd.io/v2\nkind: HelmRelease\n"
+	fluxSource        = "apiVersion: source.toolkit.fluxcd.io/v1\nkind: "
+	ownSource         = "sourceRef: {kind: GitRepository, name: flux-system}"
+	chartRepository   = fluxSource + "HelmRepository\nmetadata: {name: charts, namespace: apps}\nspec: {url: \"REGISTRY\"}\n"
+	fromCharts        = "chart: {spec: {chart: web, version: 1.0.0, sourceRef: {kind: HelmRepository, name: charts}}}"
+)
+
+// fleet is a repository as Flux's guide lays one out: a base, and for each of
+// two clusters an overlay on it that patches the release.
+var fleet = map[string]string{
+	"clusters/production/flux-system/kustomization.yaml": "resources: [gotk-sync.yaml]\n",
+	"clusters/production/flux-system/gotk-sync.yaml": fluxSource + "GitRepository\nmetadata: {name: flux-system, namespace: flux-system}\nspec: {url: \"ssh://git@github.com/example/fleet\"}\n---\n" +
+		fluxKustomization + "metadata: {name: flux-system, namespace: flux-system}\nspec: {path: ./clusters/production, " + ownSource + "}\n",
+	"clusters/production/apps.yaml":      fluxKustomization + "metadata: {name: apps, namespace: flux-system}\nspec: {path: ./apps/production, " + ownSource + "}\n",
+	"clusters/staging/apps.yaml":         fluxKustomization + "metadata: {name: apps, namespace: flux-system}\nspec: {path: ./apps/staging, " + ownSource + "}\n",
+	"apps/base/kustomization.yaml":       "resources: [charts.yaml, shop.yaml]\n",
+	"apps/base/charts.yaml":              chartRepository,
+	"apps/base/shop.yaml":                fluxRelease + "metadata: {name: shop, namespace: apps}\nspec:\n  " + fromCharts + "\n  values: {cpu: 250m}\n",
+	"apps/production/kustomization.yaml": "resources: [../base]\npatches: [{path: shop.yaml}]\n",
+	"apps/production/shop.yaml":          fluxRelease + "metadata: {name: shop, namespace: apps}\nspec: {values: {replicas: 4}}\n",
+	"apps/staging/kustomization.yaml":    "resources: [../base]\n",
+}
+
+// TestAChangeOfTheBaseMovesEachCluster renders two clusters that share a base,
+// before a change to the base and after it.
+func TestAChangeOfTheBaseMovesEachCluster(t *testing.T) {
+	address := registry(t)
+	change := map[string]string{"apps/base/shop.yaml": strings.Replace(fleet["apps/base/shop.yaml"], "250m", "500m", 1)}
+	for name, run := range tools(t) {
+		t.Run(name, func(t *testing.T) {
+			before, after := repository(t, address, fleet), repository(t, address, fleet, change)
+			for cluster, want := range map[string]struct{ was, is, says string }{
+				// Four pods take 0.25 vCPU more each, and one pod does.
+				"clusters/production": {"Deployment apps/shop: 4 of 250m", "Deployment apps/shop: 4 of 500m", "the change asks the cluster for 1 vCPU more"},
+				"clusters/staging":    {"Deployment apps/shop: 1 of 250m", "Deployment apps/shop: 1 of 500m", "the change asks the cluster for 0.25 vCPU more"},
+			} {
+				was, _, err := printed(t, run, before, cluster)
+				if err != nil {
+					t.Fatal(err)
+				}
+				is, notes, err := printed(t, run, after, cluster)
+				if err != nil || len(notes) > 0 {
+					t.Fatal(err, notes)
+				}
+				if got := asked(t, was); !slices.Equal(got, []string{want.was}) {
+					t.Errorf("%s ran %q before, want %q", cluster, got, want.was)
+				}
+				if got := asked(t, is); !slices.Equal(got, []string{want.is}) {
+					t.Errorf("%s runs %q after, want %q", cluster, got, want.is)
+				}
+				if got := compared(t, was, is).Sentence(); !strings.Contains(got, want.says) {
+					t.Errorf("%s: %q, want %q", cluster, got, want.says)
+				}
+			}
+		})
+	}
+}
+
+func compared(t *testing.T, before, after string) focusfile.Deployment {
+	t.Helper()
+	was, err := manifests.Read([]byte(before))
+	if err != nil {
+		t.Fatal(err)
+	}
+	is, err := manifests.Read([]byte(after))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return manifests.Compare("", was, is)
+}
+
+// release is a cluster of one release with these lines in its spec.
+func release(spec string) map[string]string {
+	return map[string]string{"cluster/charts.yaml": chartRepository, "cluster/shop.yaml": fluxRelease + "metadata: {name: shop, namespace: apps}\nspec:\n  " + spec + "\n"}
+}
+
+func and(files map[string]string, name, text string) map[string]string {
+	more := maps.Clone(files)
+	more[name] = text
+	return more
+}
+
+func encoded(text string) string { return base64.StdEncoding.EncodeToString([]byte(text)) }
+
+const deployment = "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: api, namespace: apps}\nspec:\n  replicas: 2\n  template:\n    spec:\n      containers:\n        - name: api\n          resources:\n            requests:\n              cpu: 100m\n"
+
+// TestWhatFluxDeploys holds the output to what Flux's pages say of each field.
+func TestWhatFluxDeploys(t *testing.T) {
+	address := registry(t)
+	inChart := map[string]string{}
+	for name, text := range webChart("0.1.0", "3") {
+		inChart["charts/web/"+name] = text
+	}
+	inChart["cluster/shop.yaml"] = fluxRelease + "metadata: {name: shop, namespace: apps}\nspec: {chart: {spec: {chart: ./charts/web, " + ownSource + "}}}\n"
+	large := maps.Clone(inChart)
+	large["cluster/shop.yaml"] = strings.Replace(inChart["cluster/shop.yaml"], "./charts/web,", "./charts/web, valuesFiles: [charts/web/values-large.yaml, missing.yaml], ignoreMissingValuesFiles: true,", 1)
+	configMap := "apiVersion: v1\nkind: ConfigMap\nmetadata: {name: sizes, namespace: apps}\ndata:\n  values.yaml: |\n    replicas: 5\n    cpu: 300m\n  count: \"7\"\n"
+	variables := func(spec string) string {
+		return fluxKustomization + "metadata: {name: apps, namespace: flux-system}\nspec:\n  path: apps\n  " + ownSource + "\n  " + spec + "\n"
+	}
+	counted := strings.NewReplacer("replicas: 2", "replicas: ${COUNT:=6}", "100m", "${CPU}").Replace(deployment)
+
+	for name, c := range map[string]struct {
+		files map[string]string
+		skip  []string
+		want  []string
+		notes []string
+	}{
+		"the version and the chart's own values": {files: release(fromCharts), want: []string{"Deployment apps/shop: 1 of 100m"}},
+		"a range of versions": {
+			files: release(strings.Replace(fromCharts, "1.0.0", "1.x", 1)), want: []string{"Deployment apps/shop: 2 of 100m"},
+		},
+		"values files in place of the chart's own": {
+			files: release(strings.Replace(fromCharts, "chart: web,", "chart: web, valuesFiles: [values-large.yaml],", 1)), want: []string{"Deployment apps/shop: 8 of 1"},
+		},
+		"a target namespace, which starts the name": {
+			files: release(fromCharts + "\n  targetNamespace: live"), want: []string{"Deployment live/live-shop: 1 of 100m"},
+		},
+		"a name of its own":                                 {files: release(fromCharts + "\n  releaseName: store"), want: []string{"Deployment apps/store: 1 of 100m"}},
+		"a chart of the repository":                         {files: inChart, want: []string{"Deployment apps/shop: 3 of 100m"}},
+		"a chart of the repository with other values files": {files: large, want: []string{"Deployment apps/shop: 8 of 1"}},
+		"a HelmChart": {
+			files: and(release("chartRef: {kind: HelmChart, name: web}"), "cluster/web.yaml", fluxSource+"HelmChart\nmetadata: {name: web, namespace: apps}\nspec: {chart: web, version: 1.1.0, sourceRef: {kind: HelmRepository, name: charts}}\n"),
+			want:  []string{"Deployment apps/shop: 2 of 100m"},
+		},
+		"values of a ConfigMap, then its own, then those with a path": {
+			files: and(release(fromCharts+"\n  values: {replicas: 6, cpu: 200m}\n  valuesFrom: [{kind: ConfigMap, name: sizes, valuesKey: count, targetPath: replicas}, {kind: ConfigMap, name: sizes}]"), "cluster/sizes.yaml", configMap),
+			want:  []string{"ConfigMap apps/sizes", "Deployment apps/shop: 7 of 200m"},
+		},
+		"values of a Secret that stands open": {
+			files: and(release(fromCharts+"\n  valuesFrom: [{kind: Secret, name: sizes}]"), "cluster/sizes.yaml", "apiVersion: v1\nkind: Secret\nmetadata: {name: sizes, namespace: apps}\ndata: {values.yaml: "+encoded("replicas: 5\nnote: kept-out\n")+"}\n"),
+			want:  []string{"Deployment apps/shop: 5 of 100m"},
+		},
+		"values of a Secret in the cluster alone": {
+			files: release(fromCharts + "\n  valuesFrom: [{kind: Secret, name: sizes, optional: true}]"),
+			want:  []string{"Deployment apps/shop: 1 of 100m"},
+			notes: []string{"HelmRelease apps/shop takes values from Secret apps/sizes, which this repository does not hold: it is rendered without them"},
+		},
+		"values of a Secret that SOPS encrypted": {
+			files: and(release(fromCharts+"\n  valuesFrom: [{kind: Secret, name: sizes}]"), "cluster/sizes.yaml", "apiVersion: v1\nkind: Secret\nmetadata: {name: sizes, namespace: apps}\nstringData: {values.yaml: \"ENC[AES256_GCM,data:kept-out,type:str]\"}\nsops: {mac: x}\n"),
+			want:  []string{"Deployment apps/shop: 1 of 100m", "HelmRelease apps/shop"},
+			notes: []string{"HelmRelease apps/shop takes values from Secret apps/sizes, which is encrypted: it is rendered without them"},
+		},
+		"the patches of a post renderer": {
+			files: release(fromCharts + "\n  postRenderers: [{kustomize: {images: [{name: web, newTag: v2}]}}, {kustomize: {patches: [{patch: \"{apiVersion: apps/v1, kind: Deployment, metadata: {name: shop}, spec: {replicas: 9}}\"}]}}]"),
+			want:  []string{"Deployment apps/shop: 9 of 100m"},
+		},
+		"a release that is left out": {
+			files: release(fromCharts), skip: []string{"apps/shop"}, want: []string{"HelmRelease apps/shop"}, notes: []string{"HelmRelease apps/shop is left out: --skip names it"},
+		},
+		"a chart of a source in the cluster alone": {
+			files: release(strings.Replace(fromCharts, "name: charts", "name: others", 1)), want: []string{"HelmRelease apps/shop"},
+			notes: []string{"HelmRelease apps/shop is left out: its chart is of HelmRepository apps/others, which this repository does not hold"},
+		},
+		"plain manifests, and a namespace from the Kustomization": {
+			files: map[string]string{"cluster/apps.yaml": variables("targetNamespace: live"), "apps/api/api.yaml": deployment}, want: []string{"Deployment live/api: 2 of 100m"},
+		},
+		"variables, with a value to fall back on": {
+			files: map[string]string{"cluster/apps.yaml": variables("postBuild: {substitute: {CPU: 700m}}"), "apps/api.yaml": counted}, want: []string{"Deployment apps/api: 6 of 700m"},
+		},
+		"variables of a ConfigMap that a later Kustomization brings": {
+			files: map[string]string{
+				"cluster/apps.yaml": variables("postBuild: {substituteFrom: [{kind: ConfigMap, name: sizes}]}"), "apps/api.yaml": counted,
+				"cluster/sizes.yaml": strings.NewReplacer("name: apps", "name: sizes", "path: apps", "path: sizes").Replace(variables("")),
+				"sizes/sizes.yaml":   "apiVersion: v1\nkind: ConfigMap\nmetadata: {name: sizes, namespace: flux-system}\ndata: {COUNT: \"3\", CPU: 900m}\n",
+			},
+			want: []string{"ConfigMap flux-system/sizes", "Deployment apps/api: 3 of 900m"},
+		},
+		"no variable at all": {
+			files: map[string]string{"cluster/apps.yaml": variables("prune: true"), "apps/api.yaml": strings.Replace(deployment, "name: api,", "name: api, labels: {a: \"${B}\"},", 1)}, want: []string{"Deployment apps/api: 2 of 100m"},
+		},
+		"a variable that is encrypted": {
+			files: map[string]string{
+				"cluster/apps.yaml": variables("postBuild: {substituteFrom: [{kind: Secret, name: hidden}]}"), "apps/api.yaml": strings.Replace(deployment, "name: api,", "name: api, annotations: {host: \"api.${DOMAIN}\"},", 1),
+				"cluster/hidden.yaml": "apiVersion: v1\nkind: Secret\nmetadata: {name: hidden, namespace: flux-system}\nstringData: {DOMAIN: \"ENC[AES256_GCM,data:kept-out]\", OTHER: \"ENC[AES256_GCM,data:kept-out]\"}\nsops: {mac: x}\n",
+			},
+			want:  []string{"Deployment apps/api: 2 of 100m", "Kustomization flux-system/apps"},
+			notes: []string{"Kustomization flux-system/apps takes DOMAIN from Secret flux-system/hidden, which is encrypted: it is rendered without the value"},
+		},
+		"a variable of a Secret in the cluster alone": {
+			files: map[string]string{"cluster/apps.yaml": variables("postBuild: {substituteFrom: [{kind: Secret, name: hidden}], substitute: {CPU: 100m}}"), "apps/api.yaml": counted},
+			want:  []string{"Deployment apps/api: 6 of 100m"},
+			notes: []string{"Kustomization flux-system/apps takes COUNT from Secret flux-system/hidden, which this repository does not hold: it is rendered without the value"},
+		},
+		"another repository": {
+			files: map[string]string{"cluster/apps.yaml": strings.Replace(variables(""), "name: flux-system}\n", "name: other}\n", 1) + "---\n" + fluxSource + "GitRepository\nmetadata: {name: other, namespace: flux-system}\nspec: {url: \"https://github.com/example/other\"}\n"},
+			want:  []string{"Kustomization flux-system/apps"},
+			notes: []string{"Kustomization flux-system/apps is left out: it deploys GitRepository flux-system/other, which is not this repository"},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			for tool, run := range tools(t) {
+				output, notes, err := printed(t, run, repository(t, address, c.files), "cluster", c.skip...)
+				if err != nil {
+					t.Fatalf("%s: %v", tool, err)
+				}
+				if got := asked(t, output); !slices.Equal(got, c.want) {
+					t.Errorf("%s: Flux deploys %q, want %q", tool, got, c.want)
+				}
+				if !slices.Equal(notes, c.notes) {
+					t.Errorf("%s: it notes %q, want %q", tool, notes, c.notes)
+				}
+			}
+		})
+	}
+}
+
+// TestWhatKeepsItFromRendering holds that a part that cannot be read fails the
+// command with the name of its object, and never prints a part of the rest.
+func TestWhatKeepsItFromRendering(t *testing.T) {
+	address := registry(t)
+	counted := strings.Replace(deployment, "replicas: 2", "replicas: ${COUNT}", 1)
+	for name, c := range map[string]struct {
+		files map[string]string
+		want  string
+	}{
+		"a version that is not published": {release(strings.Replace(fromCharts, "1.0.0", "7.0.0", 1)), "HelmRelease apps/shop could not be rendered: "},
+		"a key that a ConfigMap lacks": {
+			and(release(fromCharts+"\n  valuesFrom: [{kind: ConfigMap, name: sizes}]"), "cluster/sizes.yaml", "apiVersion: v1\nkind: ConfigMap\nmetadata: {name: sizes, namespace: apps}\ndata: {other: \"1\"}\n"),
+			"ConfigMap apps/sizes has no key values.yaml",
+		},
+		"a directory that is not there": {
+			map[string]string{"cluster/all.yaml": fluxSource + "GitRepository\nmetadata: {name: flux-system}\nspec: {url: \"https://github.com/example/fleet\"}\n---\n" +
+				fluxKustomization + "metadata: {name: self}\nspec: {path: cluster, " + ownSource + "}\n---\n" + fluxKustomization + "metadata: {name: apps}\nspec: {path: ./apps, " + ownSource + "}\n"},
+			"Kustomization apps deploys ./apps, which is no directory of the repository",
+		},
+		"an empty directory": {map[string]string{"cluster/README.md": ""}, "cluster holds no manifests"},
+		"a name that helm would read as a flag": {
+			release(fromCharts + "\n  releaseName: --post-renderer=x"), `"--post-renderer=x" is no name`,
+		},
+		"a function that Flux does not read": {
+			map[string]string{"cluster/apps.yaml": fluxKustomization + "metadata: {name: apps}\nspec: {path: apps, " + ownSource + ", postBuild: {substitute: {A: b}}}\n", "apps/api.yaml": strings.Replace(counted, "${COUNT}", "${COUNT", 1)},
+			"Kustomization apps: the variables in Deployment apps/api are not in a form that Flux reads",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			for tool, run := range tools(t) {
+				output, _, err := printed(t, run, repository(t, address, c.files), "cluster")
+				if err == nil || !strings.Contains(err.Error(), c.want) || output != "" {
+					t.Errorf("%s: it printed %q and said %v, want %q", tool, output, err, c.want)
+				}
+			}
+		})
+	}
+}
+
+// TestAChangeToWhatIsNotReadIsNamed holds that no change to an encrypted value,
+// or to a release that is left out, reads as none.
+func TestAChangeToWhatIsNotReadIsNamed(t *testing.T) {
+	address := registry(t)
+	secret := func(values, other string) string {
+		return "apiVersion: v1\nkind: Secret\nmetadata: {name: sizes, namespace: apps}\nstringData: {values.yaml: \"ENC[AES256_GCM,data:" + values + "]\", other: \"ENC[AES256_GCM,data:" + other + "]\"}\nsops: {mac: " + values + other + "}\n"
+	}
+	sealed := "apiVersion: bitnami.com/v1alpha1\nkind: SealedSecret\nmetadata: {name: sizes, namespace: apps}\nspec: {encryptedData: {values.yaml: "
+	takes := release(fromCharts + "\n  valuesFrom: [{kind: Secret, name: sizes}]")
+	left := release(strings.Replace(fromCharts, "name: charts", "name: others", 1))
+	for name, c := range map[string]struct {
+		before, after map[string]string
+		moves         bool
+	}{
+		"the encrypted values":           {and(takes, "cluster/sizes.yaml", secret("a", "b")), and(takes, "cluster/sizes.yaml", secret("c", "b")), true},
+		"another key of the same Secret": {and(takes, "cluster/sizes.yaml", secret("a", "b")), and(takes, "cluster/sizes.yaml", secret("a", "c")), false},
+		"a sealed Secret":                {and(takes, "cluster/sizes.yaml", sealed+"AgA}}\n"), and(takes, "cluster/sizes.yaml", sealed+"AgB}}\n"), true},
+		"a release that is left out":     {left, and(left, "cluster/shop.yaml", strings.Replace(left["cluster/shop.yaml"], "1.0.0", "1.1.0", 1)), true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			was, _, err := printed(t, standIn, repository(t, address, c.before), "cluster")
+			if err != nil {
+				t.Fatal(err)
+			}
+			is, _, err := printed(t, standIn, repository(t, address, c.after), "cluster")
+			if err != nil {
+				t.Fatal(err)
+			}
+			lines := strings.Join(compared(t, was, is).Lines(func(name string) string { return name }), "\n")
+			if named := strings.Contains(lines, "The change also moves a part of HelmRelease apps/shop "); named != c.moves {
+				t.Errorf("the comment says %q", lines)
+			}
+		})
+	}
+}
+
+// TestTheNameOfALongRelease is the example of Flux's own page, with the hash that
+// it states. The page writes two letters more than the 40 that it says and that
+// the controller keeps.
+func TestTheNameOfALongRelease(t *testing.T) {
+	var h helmRelease
+	h.of.Metadata.Name, h.Spec.Namespace = "with-a-nice-object-name", "a-very-lengthy-target-namespace"
+	if got, want := h.name(), "a-very-lengthy-target-namespace-with-a-n-97af5d7f41f3"; got != want {
+		t.Errorf("the release is %s, want %s", got, want)
+	}
+}
+
+// TestTheRepositoryKnowsItself reads the remote of a clone and of a worktree of
+// one, and compares it with a source in every form of an address.
+func TestTheRepositoryKnowsItself(t *testing.T) {
+	config := "[core]\n\tbare = false\n[remote \"fork\"]\n\turl = https://github.com/other/fleet\n[remote \"origin\"]\n\turl = https://x-access-token:secret@github.com/Example/Fleet.git\n"
+	clone := repository(t, "", map[string]string{".git/config": config, ".git/worktrees/base/commondir": "../..\n"})
+	worktree := repository(t, "", map[string]string{".git": "gitdir: " + filepath.Join(clone, ".git", "worktrees", "base") + "\n"})
+	for _, root := range []string{clone, worktree} {
+		if got := originOf(root); got != "example/fleet" {
+			t.Errorf("the repository is %q", got)
+		}
+	}
+	if got := originOf(t.TempDir()); got != "" {
+		t.Errorf("a directory with no repository is %q", got)
+	}
+	for _, url := range []string{"ssh://git@github.com/example/fleet", "git@github.com:example/fleet.git", "https://github.com/example/fleet/", "ssh://git@git.example.com:2222/example/fleet.git"} {
+		if got := address(url); got != "example/fleet" {
+			t.Errorf("%s is %q", url, got)
+		}
+	}
+	if got := path.Clean(within("./a/../b")); got != "b" || within("../x") != "" || within("") != "." {
+		t.Errorf("a path in the repository is %q", got)
+	}
+}

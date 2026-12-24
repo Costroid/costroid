@@ -3288,7 +3288,7 @@ The bill does not move with each request. Where a cluster has nodes of its own, 
 [`recipes/github-kubernetes.yml`](../recipes/github-kubernetes.yml) is a whole workflow for GitHub. It runs no coding agent and needs no secret. The [GitLab template](gitlab-infrastructure.md#kubernetes-manifests) and the [pipeline for Azure DevOps](azure-devops.md#kubernetes-manifests) render both sides in the same way and state the same table.
 
 1. Run `costroid init --agent none`, which takes the host from your remote. In a repository that holds Kubernetes manifests and no Terraform, Pulumi, Bicep or CloudFormation, it writes the file for your host. Or copy the recipe to `.github/workflows/costroid.yml`.
-2. Read the lines of `DEPLOYMENTS`: a name, then the command that prints its manifests. `init` takes them from the `helm` commands of your workflows and pipelines and from Argo CD's Applications, for a chart of the repository and for [one of a registry](#a-chart-of-a-registry). Where neither deploys a chart of the repository, it writes a line for each values file beside the chart. It adds the Kustomize overlays that no other one builds on. Correct what you deploy in another way. Each line has a name of its own, and one that starts with `#` is left out.
+2. Read the lines of `DEPLOYMENTS`: a name, then the command that prints its manifests. `init` takes them from the `helm` commands of your workflows and pipelines and from Argo CD's Applications, for a chart of the repository and for [one of a registry](#a-chart-of-a-registry). Where Flux deploys from the repository, it writes [one line for each cluster](#a-cluster-that-flux-syncs). Where nothing deploys a chart of the repository, it writes a line for each values file beside the chart. It adds the Kustomize overlays that no other one builds on. Correct what you deploy in another way. Each line has a name of its own, and one that starts with `#` is left out.
 3. Open a pull request.
 
 One comment names five deployments at most, so put production first.
@@ -3313,6 +3313,32 @@ A chart that someone else publishes needs no copy in the repository. Name it in 
 - **A new version of the chart, or another `--set`,** counts only where each side reads its own. The base branch and the change run the same line of `DEPLOYMENTS`, so a version that stands in that line is the same on both. Keep the version in a file of the repository: as a dependency in a `Chart.yaml` of your own, or in an Application of Argo CD.
 - **An Application of Argo CD** that names a chart states its version, its values and its parameters itself. `init` writes a command that reads them from the Application with `yq`, which GitHub's and Microsoft's runners and the image of the GitLab template hold. A runner of your own needs `yq` 4.47 or later of `mikefarah/yq`. A change to any of the three then counts, and an Application that the change adds counts as new. When one names another chart, another registry or another values file, correct its line.
 - **A registry that asks for a sign-in** is left out by `init`, because the job holds no secret.
+
+### A cluster that Flux syncs
+
+With Flux, the version and the values of a chart often stand in two places: a base, and a patch for each cluster. `costroid infra flux` puts them together. Name the directory that the cluster syncs, and it prints the manifests that Flux deploys from it:
+
+```sh
+costroid infra flux clusters/production > production.yaml
+```
+
+It follows each Kustomization of Flux to its directory, with its patches, its target namespace and its variables, and builds that with `kubectl kustomize`. It renders each HelmRelease with `helm template`, from the chart, the version and the values that the repository states. A change to a base that two clusters share then counts in both, and so does a release that the change adds. It needs `kubectl` and `helm` on the machine, reaches no cluster, and writes nothing into the repository.
+
+`init` writes the line for each cluster that `flux bootstrap` or a FluxInstance syncs from the repository, and otherwise for each directory of Kustomizations that no other one syncs:
+
+```yaml
+  DEPLOYMENTS: |
+    production costroid infra flux clusters/production
+    staging costroid infra flux --skip billing clusters/staging
+```
+
+In the recipe for GitHub, a step installs Costroid first where a line calls it. Add the host of each chart to `allowed-endpoints`, as `init` does.
+
+- **A chart that takes a sign-in** cannot be fetched, since the job holds no secret, and the job fails with the name of its HelmRelease. `--skip billing` leaves that release out on both sides, or `--skip apps/billing` with its namespace. `init` writes it for a chart whose source names a Secret.
+- **A value that the repository does not tell** is one of a Secret that SOPS encrypted, of a SealedSecret or an ExternalSecret, or of an object that only the cluster holds. A release is then rendered without those values, and a variable of a Kustomization reads `not-read`. The job's log names each. Where such a value is a number of pods or a size, state it in the repository or leave its release out.
+- **A part that is not read** and that the pull request changes is named in the comment: a new encrypted value, or another version of a release that is left out. So is a Kustomization or a chart that comes from another Git repository.
+- **A version that floats,** such as `1.x` or a tag, is what the registry holds when the job runs, on both sides. Flux finds a new one with no pull request, and nothing here sees that.
+- **A suspended** HelmRelease or Kustomization counts like the others. The log says that Flux deploys no change to it until it is resumed.
 
 ### Price what is billed apart from the nodes
 

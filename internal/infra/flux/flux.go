@@ -1,0 +1,419 @@
+// Package flux prints the manifests that Flux deploys from a directory of a
+// repository. It follows the Kustomizations and the HelmReleases found there,
+// and reaches no cluster: kubectl builds the overlays and helm the charts.
+package flux
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+
+	"go.yaml.in/yaml/v3"
+)
+
+// Options say what to print.
+type Options struct {
+	// Root is the directory of the repository, and Cluster the path in it that
+	// Flux syncs a cluster from, with slashes.
+	Root, Cluster string
+	// Skip names the HelmReleases and the Kustomizations to leave out, each as a
+	// name or as namespace/name.
+	Skip []string
+	// Run runs kubectl and helm.
+	Run Runner
+	// Note takes what a reader has to know of the output, a line at a time.
+	Note func(string)
+}
+
+// Runner runs a program in a directory and gives what it prints. Its error holds
+// what the program says is wrong.
+type Runner func(ctx context.Context, directory, program string, args ...string) ([]byte, error)
+
+const (
+	kustomizeGroup = "kustomize.toolkit.fluxcd.io"
+	helmGroup      = "helm.toolkit.fluxcd.io"
+	sourceGroup    = "source.toolkit.fluxcd.io"
+	fluxDomain     = ".toolkit.fluxcd.io"
+
+	kindKustomization = "Kustomization"
+	kindRelease       = "HelmRelease"
+	kindGit           = "GitRepository"
+	kindHelm          = "HelmRepository"
+	kindOCI           = "OCIRepository"
+	kindChart         = "HelmChart"
+	kindConfigMap     = "ConfigMap"
+	kindSecret        = "Secret"
+)
+
+// key names an object of the cluster.
+type key struct{ kind, namespace, name string }
+
+func (k key) String() string {
+	if k.namespace == "" {
+		return k.kind + " " + k.name
+	}
+	return k.kind + " " + k.namespace + "/" + k.name
+}
+
+// object is one manifest, as text and as the parts that every manifest has.
+type object struct {
+	text       string
+	APIVersion string    `yaml:"apiVersion"`
+	Kind       string    `yaml:"kind"`
+	SOPS       yaml.Node `yaml:"sops"`
+	Metadata   struct {
+		Name        string            `yaml:"name"`
+		Namespace   string            `yaml:"namespace"`
+		Annotations map[string]string `yaml:"annotations"`
+		Labels      map[string]string `yaml:"labels"`
+	} `yaml:"metadata"`
+}
+
+func (o object) key() key { return key{o.Kind, o.Metadata.Namespace, o.Metadata.Name} }
+
+func (o object) group() string {
+	group, _, _ := strings.Cut(o.APIVersion, "/")
+	return group
+}
+
+// encrypted says that SOPS keeps the object, so its values are not the ones that
+// the cluster holds.
+func (o object) encrypted() bool { return !o.SOPS.IsZero() }
+
+// into reads the object's fields. The library's error can repeat a value of the
+// manifest, so it is not passed on.
+func (o object) into(fields any) error {
+	if yaml.Unmarshal([]byte(o.text), fields) != nil {
+		return fmt.Errorf("%s is not in the form of its kind", o.key())
+	}
+	return nil
+}
+
+// separator is the line between two documents.
+var separator = regexp.MustCompile(`(?m)^---[ \t]*(?:#.*)?\r?$`)
+
+// objects reads the documents that kubectl or helm printed.
+func objects(printed []byte) ([]object, error) {
+	var all []object
+	for _, text := range separator.Split(string(printed), -1) {
+		var of object
+		if err := yaml.Unmarshal([]byte(text), &of); err != nil {
+			return nil, errors.New("it printed what is no YAML")
+		}
+		if of.Kind != "" {
+			of.text = strings.Trim(text, "\r\n") + "\n"
+			all = append(all, of)
+		}
+	}
+	return all, nil
+}
+
+// reader gathers what a cluster holds, as far as the repository tells.
+type reader struct {
+	Options
+	// temporary is a directory that only this user can read, gone at the end.
+	temporary string
+	made      int
+	known     map[key]object
+	// own are the addresses of the repository itself, as Flux and git name it.
+	own  []string
+	seen map[key]bool
+
+	kustomizations []kustomization
+	releases       []helmRelease
+	printed        []object
+	noted          map[string]bool
+}
+
+// Print writes the manifests that Flux deploys from the directory. It leaves out
+// Secrets, definitions of kinds and Flux's own objects. An object of Flux stands
+// in the output where a part of the repository that it deploys could not be
+// read, with a digest of that part, so that a change to it shows.
+func Print(ctx context.Context, options Options, out io.Writer) error {
+	temporary, err := os.MkdirTemp("", "costroid-flux-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(temporary)
+	if temporary, err = filepath.EvalSymlinks(temporary); err != nil {
+		return err
+	}
+	if options.Root, err = filepath.EvalSymlinks(options.Root); err != nil {
+		return err
+	}
+	r := &reader{Options: options, temporary: temporary, known: map[key]object{}, seen: map[key]bool{}, noted: map[string]bool{}}
+	if remote := originOf(options.Root); remote != "" {
+		r.own = append(r.own, remote)
+	}
+	if err := r.start(ctx); err != nil {
+		return err
+	}
+	for len(r.kustomizations)+len(r.releases) > 0 {
+		if len(r.kustomizations) > 0 {
+			err = r.kustomize(ctx, r.next())
+		} else {
+			err = r.release(ctx)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	for _, of := range r.printed {
+		if _, err := io.WriteString(out, "---\n"+of.text); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// start reads the directory of the cluster. Where it holds the Kustomization
+// that syncs the directory itself, as flux bootstrap writes one, that one's
+// variables and patches apply to it.
+func (r *reader) start(ctx context.Context) error {
+	first := kustomization{}
+	first.Spec.Path = r.Cluster
+	first.Metadata.Name = r.Cluster
+	found, err := r.build(ctx, first)
+	if err != nil {
+		return err
+	}
+	if len(found) == 0 {
+		return fmt.Errorf("%s holds no manifests", r.Cluster)
+	}
+	for _, of := range found {
+		if of.Kind != kindKustomization || of.group() != kustomizeGroup {
+			continue
+		}
+		own := kustomization{of: of}
+		if err := of.into(&own); err != nil {
+			return err
+		}
+		if own.Spec.Source.Kind != kindGit && own.Spec.Source.Kind != kindOCI || path.Clean("/"+own.Spec.Path) != path.Clean("/"+r.Cluster) {
+			continue
+		}
+		r.seen[of.key()] = true
+		for _, source := range found {
+			if source.key() == own.source() {
+				var git gitRepository
+				if err := source.into(&git); err != nil {
+					return err
+				}
+				r.own = append(r.own, address(git.Spec.URL))
+			}
+		}
+		// Its variables can stand in the directory that it syncs.
+		r.keep(found)
+		return r.kustomize(ctx, own)
+	}
+	return r.take(found, "")
+}
+
+// keep remembers the objects that others name.
+func (r *reader) keep(found []object) {
+	for _, of := range found {
+		r.known[of.key()] = of
+	}
+}
+
+// take sorts what was built into what is to be built next and what is printed. An
+// object with no namespace is in the one that is given.
+func (r *reader) take(found []object, namespace string) error {
+	for n := range found {
+		if namespace != "" && found[n].Metadata.Namespace == "" && !slices.Contains(clusterWide, found[n].Kind) {
+			if err := found[n].move(namespace); err != nil {
+				return err
+			}
+		}
+	}
+	r.keep(found)
+	for _, of := range found {
+		switch group := of.group(); {
+		case group == kustomizeGroup && of.Kind == kindKustomization, group == helmGroup && of.Kind == kindRelease:
+			if r.seen[of.key()] {
+				continue
+			}
+			r.seen[of.key()] = true
+			if r.skipped(of) {
+				r.leave(of, "--skip names it", of.text)
+				continue
+			}
+			if of.encrypted() {
+				r.leave(of, "it is encrypted", of.text)
+				continue
+			}
+			if of.Kind == kindRelease {
+				release := helmRelease{of: of}
+				if err := of.into(&release); err != nil {
+					return err
+				}
+				r.releases = append(r.releases, release)
+				continue
+			}
+			next := kustomization{of: of}
+			if err := of.into(&next); err != nil {
+				return err
+			}
+			r.kustomizations = append(r.kustomizations, next)
+		case group == "fluxcd.controlplane.io" && of.Kind == "ResourceSet":
+			r.leave(of, "it is a template of Flux Operator", of.text)
+		case strings.HasSuffix(group, fluxDomain), of.Kind == kindSecret && of.APIVersion == "v1", of.Kind == "CustomResourceDefinition":
+		default:
+			r.printed = append(r.printed, of)
+		}
+	}
+	return nil
+}
+
+// clusterWide are the kinds that this reading uses and that take no namespace.
+var clusterWide = []string{
+	"APIService", "ClusterRole", "ClusterRoleBinding", "CSIDriver", "CustomResourceDefinition", "GatewayClass", "IngressClass", "IngressClassParams",
+	"MutatingWebhookConfiguration", "Namespace", "PersistentVolume", "PriorityClass", "RuntimeClass", "StorageClass", "ValidatingWebhookConfiguration",
+}
+
+// move puts an object that names no namespace in one.
+func (o *object) move(namespace string) error {
+	var document yaml.Node
+	if yaml.Unmarshal([]byte(o.text), &document) != nil || len(document.Content) != 1 {
+		return fmt.Errorf("%s is not in the form of its kind", o.key())
+	}
+	metadata := fieldOf(document.Content[0], "metadata")
+	if metadata == nil || metadata.Kind != yaml.MappingNode {
+		return nil
+	}
+	stated := &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: namespace}
+	if held := fieldOf(metadata, "namespace"); held != nil {
+		*held = *stated
+	} else {
+		metadata.Content = append(metadata.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: "namespace"}, stated)
+	}
+	text, err := yaml.Marshal(&document)
+	if err != nil {
+		return err
+	}
+	o.text, o.Metadata.Namespace = string(text), namespace
+	return nil
+}
+
+// fieldOf is the value of a key of a mapping, nil where it has none.
+func fieldOf(mapping *yaml.Node, name string) *yaml.Node {
+	if mapping.Kind != yaml.MappingNode {
+		return nil
+	}
+	for n := 0; n+1 < len(mapping.Content); n += 2 {
+		if mapping.Content[n].Value == name {
+			return mapping.Content[n+1]
+		}
+	}
+	return nil
+}
+
+func (r *reader) skipped(of object) bool {
+	return slices.Contains(r.Skip, of.Metadata.Name) || slices.Contains(r.Skip, of.Metadata.Namespace+"/"+of.Metadata.Name)
+}
+
+// say notes a line once.
+func (r *reader) say(format string, args ...any) {
+	line := fmt.Sprintf(format, args...)
+	if !r.noted[line] {
+		r.noted[line] = true
+		r.Note(line)
+	}
+}
+
+// file writes a file of a directory of its own, and gives that directory.
+func (r *reader) file(name string, data []byte) (string, error) {
+	directory, err := r.directory()
+	if err != nil {
+		return "", err
+	}
+	return directory, os.WriteFile(filepath.Join(directory, name), data, 0o600)
+}
+
+// directory makes an empty directory.
+func (r *reader) directory() (string, error) {
+	r.made++
+	directory := filepath.Join(r.temporary, fmt.Sprint(r.made))
+	return directory, os.Mkdir(directory, 0o700)
+}
+
+// within is the path in the repository that a field of Flux names, empty for one
+// outside it.
+func within(name string) string {
+	name = path.Clean("./" + name)
+	if name == ".." || strings.HasPrefix(name, "../") {
+		return ""
+	}
+	return name
+}
+
+// gitRepository is the part of a source that names a repository.
+type gitRepository struct {
+	Spec struct {
+		URL string `yaml:"url"`
+	} `yaml:"spec"`
+}
+
+// address is the path of a repository on its host: a cluster and a job reach
+// one by different schemes and names.
+func address(url string) string {
+	if _, after, found := strings.Cut(url, "://"); found {
+		_, url, _ = strings.Cut(after, "/")
+	} else if _, after, found := strings.Cut(url, ":"); found {
+		url = after
+	}
+	return strings.ToLower(strings.TrimSuffix(strings.Trim(url, "/"), ".git"))
+}
+
+// originOf is the address of the remote that a clone, or a worktree of one, came
+// from, and empty where git's own files do not say.
+func originOf(root string) string {
+	directory := filepath.Join(root, ".git")
+	if text, err := os.ReadFile(directory); err == nil {
+		at, _ := strings.CutPrefix(strings.TrimSpace(string(text)), "gitdir: ")
+		if !filepath.IsAbs(at) {
+			at = filepath.Join(root, at)
+		}
+		directory = at
+		if common, err := os.ReadFile(filepath.Join(at, "commondir")); err == nil {
+			directory = strings.TrimSpace(string(common))
+			if !filepath.IsAbs(directory) {
+				directory = filepath.Join(at, directory)
+			}
+		}
+	}
+	text, err := os.ReadFile(filepath.Join(directory, "config"))
+	if err != nil {
+		return ""
+	}
+	inOrigin := false
+	for line := range bytes.Lines(text) {
+		name, value, stated := strings.Cut(strings.TrimSpace(string(line)), "=")
+		switch {
+		case strings.HasPrefix(name, "["):
+			inOrigin = name == `[remote "origin"]`
+		case inOrigin && stated && strings.TrimSpace(name) == "url":
+			return address(strings.TrimSpace(value))
+		}
+	}
+	return ""
+}
+
+// ours says whether a source is this repository. One that the repository does
+// not hold is taken for it: flux bootstrap and Flux Operator make that one.
+func (r *reader) ours(source key) bool {
+	of, held := r.known[source]
+	if !held {
+		return source.kind == kindGit || source.kind == kindOCI && source.name == "flux-system"
+	}
+	var git gitRepository
+	return source.kind == kindGit && of.into(&git) == nil && slices.Contains(r.own, address(git.Spec.URL)) ||
+		source.kind == kindOCI && source.name == "flux-system"
+}

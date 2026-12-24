@@ -28,6 +28,8 @@ type foundKubernetes struct {
 	left int
 	// hosts are the ones that the charts and their dependencies come from.
 	hosts []string
+	// skipped are the releases of Flux whose chart takes a sign-in.
+	skipped []string
 	// oidc says that init was asked for a sign-in, and rendering has none.
 	oidc bool
 }
@@ -78,11 +80,11 @@ type chartFile struct {
 }
 
 // findKubernetes reads the charts, the overlays and the plain manifests of a
-// repository. How its workflows and Argo CD's Applications deploy a chart comes
-// before the values files that stand beside it.
+// repository. How its workflows, Argo CD's Applications and Flux deploy a chart
+// comes before the values files that stand beside it.
 func findKubernetes(root string) foundKubernetes {
 	charts, values, overlays, plain := map[string]chartFile{}, map[string][]string{}, map[string][]byte{}, map[string]bool{}
-	applications := map[string][]byte{}
+	applications, fluxed := map[string][]byte{}, map[string][]byte{}
 	walkOwn(root, func(file, name string, _ fs.DirEntry) {
 		if text, err := readStart(file); path.Base(name) == "Chart.yaml" && err == nil {
 			var chart chartFile
@@ -118,6 +120,8 @@ func findKubernetes(root string) foundKubernetes {
 			overlays[path.Dir(name)] = text
 		case bytes.Contains(text, []byte("argoproj.io/")) && bytes.Contains(text, []byte("kind: Application")):
 			applications[name] = text
+		case bytes.Contains(text, []byte("toolkit.fluxcd.io/")) || bytes.Contains(text, []byte("fluxcd.controlplane.io/")):
+			fluxed[name] = text
 		case makesPodsKind.Match(text):
 			plain[path.Dir(name)] = true
 		}
@@ -149,6 +153,25 @@ func findKubernetes(root string) foundKubernetes {
 	}
 	for _, file := range slices.Sorted(maps.Keys(applications)) {
 		readApplications(root, file, applications[file], charts, add)
+	}
+	flux := readFlux(fluxed, overlays)
+	for _, cluster := range flux.clusters {
+		name := path.Base(cluster)
+		if cluster == "." {
+			name = "app"
+		}
+		found.add(name, flux.command(cluster), "")
+	}
+	if len(flux.clusters) > 0 {
+		// Flux deploys the overlays, the plain manifests and the charts of its
+		// releases.
+		clear(overlays)
+		clear(plain)
+		maps.Copy(stated, flux.charts)
+		found.skipped = flux.skip
+		for _, host := range flux.hosts {
+			found.reach(host)
+		}
 	}
 	for _, directory := range slices.Sorted(maps.Keys(charts)) {
 		if stated[directory] {
@@ -807,6 +830,9 @@ func (f foundKubernetes) needs(host string) string {
 		if host == githubHost && slices.ContainsFunc(f.hosts, func(host string) bool { return sentTo[host] == nil }) {
 			said += " A host that sends the download elsewhere needs that one in allowed-endpoints too."
 		}
+	}
+	if len(f.skipped) > 0 {
+		said += " The charts of " + joinNames(f.skipped) + " take a sign-in, which the job does not have, so --skip leaves them out."
 	}
 	if f.oidc {
 		said += " It signs in to no cloud, so --auth oidc has nothing to change."

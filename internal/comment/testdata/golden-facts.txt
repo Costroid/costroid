@@ -5394,6 +5394,7 @@ left-out-of-clusters	`kubernetes`
 left-out-of-clusters	`orders`
 left-out-of-clusters	`preview`
 left-out-of-clusters	`production`
+left-out-of-clusters	`shop/billing`
 left-out-of-clusters	`shop/queue`
 left-out-of-clusters	`staging`
 left-out-of-clusters	`storage_classes`
