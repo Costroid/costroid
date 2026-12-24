@@ -100,6 +100,12 @@ func (p *Plan) heldBy(r Resource, path string, found Resource) []heldName {
 		}
 		if version != "" {
 			one.version = valueIn(block, version)
+			// Of a group that names its template by the id, the provider keeps the
+			// name it had while the id waits for the new template.
+			had, _ := valuesAt(r.Before.value, nil, strings.Split(above+names[1], "."))
+			if valueIn(block, names[0]).State == Unknown && len(one.texts) > 0 && slices.Contains(had, any(one.texts[0])) {
+				one.texts = nil
+			}
 		}
 		if one.later || len(one.texts) > 0 {
 			held = append(held, one)

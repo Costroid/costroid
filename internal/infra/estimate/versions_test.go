@@ -163,6 +163,16 @@ func TestAResourceCostsTheVersionItUses(t *testing.T) {
 			planning{grows, "no-op", template("m7i.large", `, "default_version": 5, "latest_version": 5`), template("m7i.large", `, "default_version": 5, "latest_version": 5`), "", block}, group("1", "1")), "0", "0", "uses version 1"},
 		{"a group on version 5 of five that no change edits", planText(
 			planning{grows, "no-op", template("m7i.large", `, "default_version": 1, "latest_version": 5`), template("m7i.large", `, "default_version": 1, "latest_version": 5`), "", block}, group("5", "5")), "300.16", "300.16", ""},
+		{"a group named by id whose template takes a new name", planText(
+			planning{grows, "delete create", template("m7i.large", `, "default_version": 1, "latest_version": 1`),
+				strings.NewReplacer(`"id": "lt-1", "arn": "arn:aws:ec2:eu-central-1:123456789012:launch-template/lt-1", "name": "web"`, `"name": "shop"`).Replace(template("m7i.xlarge", "")),
+				`{"id": true, "arn": true, "latest_version": true, "default_version": true}`, block},
+			// The provider keeps the name that the group had.
+			func() planning {
+				g := moved("1", `, "version": "1"`, `{"launch_template": [{"id": true}]}`, `, "version": {"constant_value": "1"}`)
+				g.after = strings.Replace(g.after, `"id": "lt-1", "name"`, `"name"`, 1)
+				return g
+			}()), "300.16", "648.35", ""},
 		{"a group on version 1 of a template that is replaced", planText(
 			planning{grows, "delete create", template("m7i.large", `, "default_version": 1, "latest_version": 1`), strings.Replace(strings.Replace(template("m7i.xlarge", ""), `"id": "lt-1", `, "", 1), `"arn": "arn:aws:ec2:eu-central-1:123456789012:launch-template/lt-1", "name": "web"`, `"name": "next"`, 1), `{"id": true, "arn": true, "latest_version": true, "default_version": true}`, block},
 			group("1", "1")), "300.16", "300.16", ""},
