@@ -37,7 +37,7 @@ Where a cluster has nodes of its own, the bill moves when a node is added or rem
 
 ```json
 {
-  "schema": "costroid.result/0.27",
+  "schema": "costroid.result/0.29",
   "conclusion": "neutral",
   "state": "no_rows",
   "reason": "no_agent",
@@ -158,6 +158,10 @@ Where a cluster has nodes of its own, the bill moves when a node is added or rem
         "volume_bytes": {
           "before": 107374182400,
           "after": 322122547200
+        },
+        "not_priced": {
+          "of": "all",
+          "config_key": "region"
         }
       }
     ]

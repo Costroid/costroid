@@ -48,7 +48,7 @@ At the same use, the change moves what a unit of it costs, and no figure here ho
 
 ```json
 {
-  "schema": "costroid.result/0.28",
+  "schema": "costroid.result/0.29",
   "conclusion": "neutral",
   "state": "no_rows",
   "reason": "no_agent",
@@ -85,7 +85,11 @@ At the same use, the change moves what a unit of it costs, and no figure here ho
       "charge_period_end": "2027-01-01T00:00:00Z",
       "cost_basis": "estimate",
       "list_cost": "164.27",
-      "rows": 1
+      "rows": 1,
+      "left_out": {
+        "resources": 1,
+        "resources_read": 9
+      }
     },
     {
       "source": "infrastructure",
@@ -108,6 +112,20 @@ At the same use, the change moves what a unit of it costs, and no figure here ho
     }
   ],
   "estimates_omitted": 0,
+  "left_out": {
+    "resources_by_use": 2,
+    "parts": [
+      {
+        "project": "edge",
+        "resource": "aws_lb.web",
+        "part": "capacity units",
+        "usage_key": "lcu_hours",
+        "currency": "USD",
+        "unit_price": "0.0095",
+        "unit": "LCU-Hrs"
+      }
+    ]
+  },
   "price_of_use": {
     "resources": 1,
     "moves": [

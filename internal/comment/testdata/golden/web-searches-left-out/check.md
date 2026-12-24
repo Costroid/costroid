@@ -44,7 +44,7 @@ Costroid's own test, not this run: `claude-code` 2.1.316 on Anthropic passed 7 o
 
 ```json
 {
-  "schema": "costroid.result/0.9",
+  "schema": "costroid.result/0.29",
   "conclusion": "neutral",
   "state": "reported",
   "agent_error": null,
@@ -67,6 +67,10 @@ Costroid's own test, not this run: `claude-code` 2.1.316 on Anthropic passed 7 o
       "fallback_rows": 0,
       "tokens": {
         "output": "1000000"
+      },
+      "web_searches_left_out": {
+        "count": "3",
+        "list_cost": "0.03"
       }
     }
   ],

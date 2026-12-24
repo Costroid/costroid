@@ -4847,6 +4847,98 @@ keeps-use-and-clusters-withheld	`output`
 keeps-use-and-clusters-withheld	`reasoning_output`
 keeps-use-and-clusters-withheld	`shop`
 keeps-use-and-clusters-withheld	| client-side estimate, can pass the cap |
+keeps-what-is-left-out	0.0000008
+keeps-what-is-left-out	0.000136
+keeps-what-is-left-out	0.00015605
+keeps-what-is-left-out	0.000436875
+keeps-what-is-left-out	0.00089
+keeps-what-is-left-out	0.001619725
+keeps-what-is-left-out	0.01
+keeps-what-is-left-out	0.10
+keeps-what-is-left-out	0.125
+keeps-what-is-left-out	0.20
+keeps-what-is-left-out	0.50
+keeps-what-is-left-out	121
+keeps-what-is-left-out	15605
+keeps-what-is-left-out	164.27
+keeps-what-is-left-out	19
+keeps-what-is-left-out	2026-12
+keeps-what-is-left-out	2026-12-23
+keeps-what-is-left-out	272
+keeps-what-is-left-out	3495
+keeps-what-is-left-out	4.998380275
+keeps-what-is-left-out	4450
+keeps-what-is-left-out	5.00
+keeps-what-is-left-out	8
+keeps-what-is-left-out	List-equivalent, not billed
+keeps-what-is-left-out	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
+keeps-what-is-left-out	USD 0.0000008
+keeps-what-is-left-out	USD 0.000136
+keeps-what-is-left-out	USD 0.00015605
+keeps-what-is-left-out	USD 0.000436875
+keeps-what-is-left-out	USD 0.00089
+keeps-what-is-left-out	USD 0.001619725
+keeps-what-is-left-out	USD 0.01
+keeps-what-is-left-out	USD 0.10
+keeps-what-is-left-out	USD 0.125
+keeps-what-is-left-out	USD 0.20
+keeps-what-is-left-out	USD 0.50
+keeps-what-is-left-out	USD 164.27
+keeps-what-is-left-out	USD 4.998380275
+keeps-what-is-left-out	USD 5.00
+keeps-what-is-left-out	Within budget, by the job's own figures: this run cost USD 0.001619725 at list (List-equivalent, not billed) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.
+keeps-what-is-left-out	](https://app.costroid.com/?installation=github%3A58120394)
+keeps-what-is-left-out	](https://docs.costroid.com/accuracy)
+keeps-what-is-left-out	](https://docs.costroid.com/export)
+keeps-what-is-left-out	](https://docs.costroid.com/policy)
+keeps-what-is-left-out	](https://github.com/example/widgets/actions/runs/19203384756)
+keeps-what-is-left-out	](https://github.com/example/widgets/runs/88001)
+keeps-what-is-left-out	`0.4.9`
+keeps-what-is-left-out	`9f2c6e1`
+keeps-what-is-left-out	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+keeps-what-is-left-out	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+keeps-what-is-left-out	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+keeps-what-is-left-out	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+keeps-what-is-left-out	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+keeps-what-is-left-out	`anthropic:informational:cached_input_reported`
+keeps-what-is-left-out	`anthropic:informational:reasoning_output`
+keeps-what-is-left-out	`cache_read`
+keeps-what-is-left-out	`cache_write_1h`
+keeps-what-is-left-out	`cache_write_5m`
+keeps-what-is-left-out	`cached_input_reported`
+keeps-what-is-left-out	`claude-code`
+keeps-what-is-left-out	`claude-haiku-5-5`
+keeps-what-is-left-out	`costroid.yml`
+keeps-what-is-left-out	`input_uncached`
+keeps-what-is-left-out	`output`
+keeps-what-is-left-out	`policy.run_budget_usd`
+keeps-what-is-left-out	`reasoning_output`
+keeps-what-is-left-out	| client-side estimate, can pass the cap |
+keeps-what-is-left-out-withheld	19
+keeps-what-is-left-out-withheld	2026-12
+keeps-what-is-left-out-withheld	2026-12-23
+keeps-what-is-left-out-withheld	List-equivalent, not billed
+keeps-what-is-left-out-withheld	Within budget, by the job's own figures: this run is within its run budget, priced at list (List-equivalent, not billed). Nothing outside the job checked the figures, so the check is neutral. Amounts are withheld here.
+keeps-what-is-left-out-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+keeps-what-is-left-out-withheld	](https://docs.costroid.com/accuracy)
+keeps-what-is-left-out-withheld	](https://docs.costroid.com/export)
+keeps-what-is-left-out-withheld	](https://docs.costroid.com/policy)
+keeps-what-is-left-out-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+keeps-what-is-left-out-withheld	](https://github.com/example/widgets/runs/88001)
+keeps-what-is-left-out-withheld	`0.4.9`
+keeps-what-is-left-out-withheld	`9f2c6e1`
+keeps-what-is-left-out-withheld	`cache_read`
+keeps-what-is-left-out-withheld	`cache_write_1h`
+keeps-what-is-left-out-withheld	`cache_write_5m`
+keeps-what-is-left-out-withheld	`cached_input_reported`
+keeps-what-is-left-out-withheld	`claude-code`
+keeps-what-is-left-out-withheld	`claude-haiku-5-5`
+keeps-what-is-left-out-withheld	`comment.show_cost: false`
+keeps-what-is-left-out-withheld	`costroid.yml`
+keeps-what-is-left-out-withheld	`input_uncached`
+keeps-what-is-left-out-withheld	`output`
+keeps-what-is-left-out-withheld	`reasoning_output`
+keeps-what-is-left-out-withheld	| client-side estimate, can pass the cap |
 kubernetes	0.25
 kubernetes	0.5
 kubernetes	1
@@ -5229,6 +5321,110 @@ last-estimate-on-an-earlier-commit-withheld	`input_uncached`
 last-estimate-on-an-earlier-commit-withheld	`output`
 last-estimate-on-an-earlier-commit-withheld	`reasoning_output`
 last-estimate-on-an-earlier-commit-withheld	| client-side estimate, can pass the cap |
+left-out	0.0095
+left-out	0.052
+left-out	1
+left-out	118.42
+left-out	164.27
+left-out	2
+left-out	200.00
+left-out	2026-12
+left-out	3
+left-out	4
+left-out	40.00
+left-out	5.85
+left-out	7
+left-out	9
+left-out	Estimate
+left-out	USD 0.0095
+left-out	USD 0.052
+left-out	USD 118.42
+left-out	USD 164.27
+left-out	USD 200.00
+left-out	USD 40.00
+left-out	USD 5.85
+left-out	Within limit, by the job's own figures: an infrastructure estimate adds USD 40.00 a month for 2026-12, within the USD 200.00 infrastructure increase limit. Nothing outside the job checked the figures, so the check is neutral.
+left-out	](https://app.costroid.com/?installation=github%3A58120394)
+left-out	](https://docs.costroid.com/export)
+left-out	](https://docs.costroid.com/policy)
+left-out	](https://github.com/example/widgets/actions/runs/19203384756)
+left-out	`9f2c6e1`
+left-out	`GB`
+left-out	`HCP Terraform cost estimation`
+left-out	`LCU-Hrs`
+left-out	`aws_a.a`
+left-out	`aws_a.b`
+left-out	`aws_a.c`
+left-out	`aws_db_instance.orders`
+left-out	`aws_lb.web`
+left-out	`aws_mq_broker.queue`
+left-out	`aws_nat_gateway.out["eu"]`
+left-out	`ce-W4qN7rTzK2pXv8Lc`
+left-out	`costroid infra usage --plan plan.json`
+left-out	`edge`
+left-out	`hcp-terraform`
+left-out	`lcu_hours`
+left-out	`monthly_data_processed_gb`
+left-out	`shop`
+left-out-of-clusters	1
+left-out-of-clusters	118.42
+left-out-of-clusters	164.27
+left-out-of-clusters	20
+left-out-of-clusters	2026-12
+left-out-of-clusters	4
+left-out-of-clusters	40.00
+left-out-of-clusters	5.85
+left-out-of-clusters	9
+left-out-of-clusters	Estimate
+left-out-of-clusters	Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 40.00 a month.
+left-out-of-clusters	USD 118.42
+left-out-of-clusters	USD 164.27
+left-out-of-clusters	USD 40.00
+left-out-of-clusters	USD 5.85
+left-out-of-clusters	](https://app.costroid.com/?installation=github%3A58120394)
+left-out-of-clusters	](https://docs.costroid.com/export)
+left-out-of-clusters	](https://docs.costroid.com/policy)
+left-out-of-clusters	](https://github.com/example/widgets/actions/runs/19203384756)
+left-out-of-clusters	`9f2c6e1`
+left-out-of-clusters	`HCP Terraform cost estimation`
+left-out-of-clusters	`ce-W4qN7rTzK2pXv8Lc`
+left-out-of-clusters	`costroid.yml`
+left-out-of-clusters	`default`
+left-out-of-clusters	`kubernetes`
+left-out-of-clusters	`orders`
+left-out-of-clusters	`preview`
+left-out-of-clusters	`production`
+left-out-of-clusters	`shop/queue`
+left-out-of-clusters	`staging`
+left-out-of-clusters	`storage_classes`
+left-out-withheld	1
+left-out-withheld	2
+left-out-withheld	2026-12
+left-out-withheld	3
+left-out-withheld	4
+left-out-withheld	7
+left-out-withheld	9
+left-out-withheld	Within limit, by the job's own figures: an infrastructure estimate adds no more than the infrastructure increase limit allows. Nothing outside the job checked the figures, so the check is neutral. Amounts are withheld here.
+left-out-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+left-out-withheld	](https://docs.costroid.com/export)
+left-out-withheld	](https://docs.costroid.com/policy)
+left-out-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+left-out-withheld	`9f2c6e1`
+left-out-withheld	`HCP Terraform cost estimation`
+left-out-withheld	`aws_a.a`
+left-out-withheld	`aws_a.b`
+left-out-withheld	`aws_a.c`
+left-out-withheld	`aws_db_instance.orders`
+left-out-withheld	`aws_lb.web`
+left-out-withheld	`aws_mq_broker.queue`
+left-out-withheld	`aws_nat_gateway.out["eu"]`
+left-out-withheld	`ce-W4qN7rTzK2pXv8Lc`
+left-out-withheld	`costroid infra usage --plan plan.json`
+left-out-withheld	`edge`
+left-out-withheld	`hcp-terraform`
+left-out-withheld	`lcu_hours`
+left-out-withheld	`monthly_data_processed_gb`
+left-out-withheld	`shop`
 lifetime	0.0000008
 lifetime	0.000136
 lifetime	0.00015605

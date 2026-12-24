@@ -108,7 +108,7 @@ func TestResultV021SchemaCopyMatchesItsDigest(t *testing.T) {
 	stated := maps.Clone(document.Defs.Figure.Properties)
 	maps.Copy(stated, document.Defs.NotAvailable.Properties)
 	since := func(key string) bool { return key == "projects" || key == "projects_omitted" }
-	if fromCode, fromSchema := slices.DeleteFunc(jsonKeys(reflect.TypeFor[BlockEstimate]()), since), slices.Sorted(maps.Keys(stated)); !slices.Equal(fromCode, fromSchema) {
+	if fromCode, fromSchema := slices.DeleteFunc(keysWithoutLeftOut(reflect.TypeFor[BlockEstimate]()), since), slices.Sorted(maps.Keys(stated)); !slices.Equal(fromCode, fromSchema) {
 		t.Errorf("an estimate: the code writes %v, result/v0.21 states %v", fromCode, fromSchema)
 	}
 }
@@ -120,6 +120,7 @@ func TestResultV021SchemaCopyMatchesItsDigest(t *testing.T) {
 func TestAnEstimateThatLeavesResourcesOutIsWrittenAsV021(t *testing.T) {
 	schema := compileSchemaFile(t, resultV021SchemaPath)
 	for name, input := range partialStates(t) {
+		input = whole(input)
 		want := map[string]BlockEstimate{"changes": {Covers: "changes"}, "part": {Covers: "part"}, "stack": {Reason: "infrastructure_unchanged"}}[strings.Split(name, "-")[0]]
 		for copied, object := range copies(t, input) {
 			var block Block
@@ -149,7 +150,7 @@ func TestAnEstimateThatLeavesResourcesOutIsWrittenAsV021(t *testing.T) {
 			t.Errorf("%s, stated as 0.20: %v", name, err)
 		}
 	}
-	plain, err := Result(goldenStates(t)["infrastructure-increase-over"])
+	plain, err := Result(whole(goldenStates(t)["infrastructure-increase-over"]))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -171,6 +171,7 @@ func TestTheCommentStatesTheAvoidableCharges(t *testing.T) {
 func TestAvoidableChargesAreWrittenAsV023(t *testing.T) {
 	schema := compileSchemaFile(t, resultV023SchemaPath)
 	for name, input := range avoidableStates(t) {
+		input = whole(input)
 		without := input
 		without.AvoidableCharges = nil
 		if input.Conclusion() != without.Conclusion() || VerdictSentence(input) != VerdictSentence(without) {
@@ -212,7 +213,7 @@ func TestAvoidableChargesAreWrittenAsV023(t *testing.T) {
 			}
 		}
 	}
-	plain, err := Result(cheaperStates(t)["cheaper-settings"])
+	plain, err := Result(whole(cheaperStates(t)["cheaper-settings"]))
 	if err != nil {
 		t.Fatal(err)
 	}

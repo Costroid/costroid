@@ -57,7 +57,7 @@ func TestResultV022SchemaCopyMatchesItsDigest(t *testing.T) {
 	if fromSchema, fromBlock := slices.Sorted(maps.Keys(document.Properties)), blockKeysBefore023(); !slices.Equal(fromSchema, fromBlock) {
 		t.Errorf("Block's keys %v, the schema's %v", fromBlock, fromSchema)
 	}
-	if fromCode, fromSchema := jsonKeys(reflect.TypeFor[BlockFigure]()), slices.Sorted(maps.Keys(document.Defs.Figure.Properties)); !slices.Equal(fromCode, fromSchema) {
+	if fromCode, fromSchema := keysWithoutLeftOut(reflect.TypeFor[BlockFigure]()), slices.Sorted(maps.Keys(document.Defs.Figure.Properties)); !slices.Equal(fromCode, fromSchema) {
 		t.Errorf("a figure: the code writes %v, result/v0.22 states %v", fromCode, fromSchema)
 	}
 	var searches struct {
@@ -112,7 +112,7 @@ func TestAFigureWithWebSearchesIsWrittenAsV022(t *testing.T) {
 	if _, err := ParseResult(fenced(older)); err == nil || !strings.Contains(err.Error(), "which only costroid.result/0.22 defines") {
 		t.Errorf("read under result/0.21's name: %v", err)
 	}
-	plain, err := Result(earlierSearchedInput(t))
+	plain, err := Result(whole(earlierSearchedInput(t)))
 	if err != nil {
 		t.Fatal(err)
 	}

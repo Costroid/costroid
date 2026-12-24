@@ -141,6 +141,9 @@ func TestResultV019SchemaCopyMatchesItsDigest(t *testing.T) {
 func TestAReportOfAPlanIsWrittenAsV019(t *testing.T) {
 	schema := compileSchemaFile(t, resultV019SchemaPath)
 	golden := goldenStates(t)
+	for name, input := range golden {
+		golden[name] = whole(input)
+	}
 	for _, base := range []string{"neutral-shown", "prompt-cache-cost-more", "receipt", "demoted-run-budget", "infrastructure-budget-over", "infrastructure", "infrastructure-without-agent-rows"} {
 		for name, input := range opportunityStates(t, golden[base]) {
 			figure := strings.HasPrefix(name, "opportunity-offer") && name != "opportunity-offer-no-figure"

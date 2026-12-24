@@ -32,7 +32,7 @@ That is what [an earlier report](https://github.com/example/widgets/runs/88001) 
 
 `shop` scales on CPU use as a share of the CPU it asks for. When a pod asks for more, the same load runs fewer pods, and when it asks for less, more pods.
 
-The change also asks for 200 GiB more of volumes.
+The change also asks for 200 GiB more of volumes. The estimate prices them.
 
 **`staging`**
 
@@ -85,7 +85,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 
 ```json
 {
-  "schema": "costroid.result/0.27",
+  "schema": "costroid.result/0.29",
   "conclusion": "neutral",
   "state": "reported",
   "agent_error": null,
@@ -155,7 +155,11 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
       "charge_period_end": "2027-01-01T00:00:00Z",
       "cost_basis": "estimate",
       "list_cost": "164.27",
-      "rows": 1
+      "rows": 1,
+      "left_out": {
+        "resources": 1,
+        "resources_read": 9
+      }
     }
   ],
   "estimates_omitted": 0,

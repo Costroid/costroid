@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -30,7 +31,7 @@ func TestADeploymentSaysWhatItsChangeAsksFor(t *testing.T) {
 		"the change moves only pods that do not run all the time.":                                                                                                           {Workloads: moved},
 		"the change does not move what the pods ask for.":                                                                                                                    {},
 		"the manifests of this commit could not be read, as the job log says.":                                                                                               {Unread: true},
-		"the change does not move what the pods ask for, and moves what is listed below.":                                                                                    {Custom: []WorkloadName{{Kind: "Database", Name: "orders"}}},
+		"the change does not move what the pods ask for, and moves what is listed below.":                                                                                    {Custom: []CustomResource{{WorkloadName: WorkloadName{Kind: "Database", Name: "orders"}}}},
 		"the change asks for 1 load balancer more, and for as much CPU and memory as before.":                                                                                {LoadBalancers: CountChange{After: 1}},
 		"the change asks for 80 GiB more of volumes, and for as much CPU and memory as before.":                                                                              {Volumes: disk, Workloads: silent},
 		"the change moves only pods that do not run all the time, and asks for 80 GiB more of volumes.":                                                                      {Volumes: disk, Workloads: moved},
@@ -50,7 +51,7 @@ func TestTheLinesBesideTheTableSayWhatItLeavesOut(t *testing.T) {
 	d := Deployment{
 		Least: up, Most: up, More: 2, Volumes: CountChange{Before: 300 << 30, After: 100 << 30}, LoadBalancers: CountChange{Before: 2},
 		Workloads: []Workload{{WorkloadName: WorkloadName{Kind: "Deployment", Namespace: "web", Name: "shop"}, Runs: RunsAlways, After: &Pods{}, Notes: []string{NoteNoCount}}},
-		Custom:    []WorkloadName{{Kind: "Database", Name: "orders"}, {Kind: "Queue", Name: "mail"}},
+		Custom:    []CustomResource{{WorkloadName: WorkloadName{Kind: "Database", Name: "orders"}}, {WorkloadName: WorkloadName{Kind: "Queue", Name: "mail"}}},
 	}
 	want := []string{
 		"The change moves 2 more, which this table leaves out.",
@@ -209,8 +210,41 @@ func TestThePriceOfADeploymentIsNamedWhereItIs(t *testing.T) {
 			t.Error(err)
 		}
 	}
+	for name, c := range map[string]struct {
+		d    Deployment
+		want NotPriced
+	}{
+		"no storage class":              {Deployment{Priced: PricedApart, NotPriced: NotPriced{Of: NotPricedAll, NoDefaultClass: true}}, NotPriced{Of: NotPricedAll, NoDefaultClass: true, ConfigKey: "storage_classes.default"}},
+		"a part with no storage class":  {Deployment{Priced: PricedPods, NotPriced: NotPriced{Of: NotPricedPart, NoDefaultClass: true}}, NotPriced{Of: NotPricedPart, NoDefaultClass: true, ConfigKey: "storage_classes.default"}},
+		"a part that the log explains":  {Deployment{Priced: PricedApart, NotPriced: NotPriced{Of: NotPricedPart}}, NotPriced{Of: NotPricedPart}},
+		"all of it, and no estimate":    {Deployment{Priced: UnavailablePods, NotPriced: NotPriced{Of: NotPricedAll}}, NotPriced{Of: NotPricedAll}},
+		"a part of a missing estimate":  {Deployment{Priced: Unavailable, NotPriced: NotPriced{Of: NotPricedPart, NoDefaultClass: true}}, NotPriced{}},
+		"an estimate nobody asked for":  {Deployment{Priced: NotAsked}, NotPriced{}},
+		"what an earlier one left out":  {Deployment{Priced: PricedApart, NotPriced: NotPriced{Of: NotPricedUntold}}, NotPriced{}},
+		"no region":                     {Deployment{}, NotPriced{Of: NotPricedAll, ConfigKey: "region"}},
+		"an estimate that holds it all": {Deployment{Priced: PricedApart}, NotPriced{}},
+	} {
+		c.d.Volumes = CountChange{After: 10 << 30}
+		held := c.d.ForReport()
+		if held.NotPriced != c.want {
+			t.Errorf("%s: the report's object holds %+v, want %+v", name, held.NotPriced, c.want)
+		}
+		if names := strings.Contains(strings.Join(c.d.Lines(noCode), " "), "under kubernetes in costroid.yml") || strings.Contains(strings.Join(c.d.Lines(noCode), " "), "under storage_classes in costroid.yml"); names != (held.NotPriced.ConfigKey != "") {
+			t.Errorf("%s: the sentence names a key %t, and the object %q", name, names, held.NotPriced.ConfigKey)
+		}
+		if err := (Kubernetes{Deployments: []Deployment{held}}).Check(); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if got := (Deployment{Workloads: []Workload{{WorkloadName: WorkloadName{Kind: "Deployment", Name: "web"}}}}).ForReport().NotPriced; got != (NotPriced{}) {
+		t.Errorf("a change that moves nothing billed apart: the report's object holds %+v", got)
+	}
+	d.NotPriced = NotPriced{Of: NotPricedAll, ConfigKey: "node"}
+	if (Kubernetes{Deployments: []Deployment{d}}).Check() == nil {
+		t.Error("a note may name any key")
+	}
 	// What an earlier report asked does not say what its estimate left out.
-	d.Priced, d.NotPriced.Of = PricedApart, NotPricedUntold
+	d.Priced, d.NotPriced = PricedApart, NotPriced{Of: NotPricedUntold}
 	if got := d.Lines(noCode)[0]; got != "The change also asks for 10 GiB more of volumes and 1 load balancer more." || strings.Contains(d.Sentence(), "leaves out") {
 		t.Errorf("of an earlier report: %q, %q", got, d.Sentence())
 	}
@@ -232,5 +266,40 @@ func TestThePriceOfADeploymentIsNamedWhereItIs(t *testing.T) {
 	d.Priced = "all of it"
 	if (Kubernetes{Deployments: []Deployment{d}}).Check() == nil {
 		t.Error("a note may say anything of what is priced")
+	}
+}
+
+// TestWhatAnOperatorRefusesIsSaid reads the sentences on resources of other
+// kinds: those that are named, those that are only counted, and those whose
+// operator refuses the change.
+func TestWhatAnOperatorRefusesIsSaid(t *testing.T) {
+	of := func(kind, name, note string) CustomResource {
+		return CustomResource{WorkloadName: WorkloadName{Kind: kind, Namespace: "shop", Name: name}, Note: note}
+	}
+	const (
+		refuses = "The operator of RabbitmqCluster `shop/queue` refuses to run fewer pods, so they stay as they are and are not in this count."
+		makes   = " An operator makes the pods of such a resource, so what they ask for is not in this count."
+	)
+	queue, orders := of("RabbitmqCluster", "queue", NoteOperatorRefuses), of("Database", "orders", "")
+	for name, c := range map[string]struct {
+		d    Deployment
+		want []string
+	}{
+		"one that refuses":        {Deployment{Custom: []CustomResource{queue}}, []string{refuses}},
+		"one beside another":      {Deployment{Custom: []CustomResource{orders, queue}}, []string{"The change also moves Database `shop/orders`." + makes, refuses}},
+		"one beside counted ones": {Deployment{Custom: []CustomResource{queue}, MoreCustom: 2}, []string{"The change also moves 2 of other kinds." + makes, refuses}},
+		"named and counted ones":  {Deployment{Custom: []CustomResource{orders}, MoreCustom: 2}, []string{"The change also moves Database `shop/orders` and 2 more." + makes}},
+		"counted ones alone":      {Deployment{MoreCustom: 2}, []string{"The change also moves 2 of other kinds." + makes}},
+	} {
+		if got := c.d.Lines(func(name string) string { return "`" + name + "`" }); !slices.Equal(got, c.want) || !c.d.Moves() {
+			t.Errorf("%s: it says %q, want %q", name, got, c.want)
+		}
+		if err := (Kubernetes{Deployments: []Deployment{c.d}}).Check(); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	queue.Note = "operator_agrees"
+	if (Kubernetes{Deployments: []Deployment{{Custom: []CustomResource{queue}}}}).Check() == nil {
+		t.Error("a note may say anything of an operator")
 	}
 }

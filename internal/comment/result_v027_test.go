@@ -45,7 +45,7 @@ func TestResultV027SchemaCopyMatchesItsDigest(t *testing.T) {
 	if !strings.HasSuffix(document.ID, "/result/v0.27/result.schema.json") || !strings.Contains(string(document.Properties["schema"]), `"`+schemaV027+`"`) {
 		t.Errorf("the copied schema is %s, naming %s; Block emits %q", document.ID, document.Properties["schema"], schemaV027)
 	}
-	if fromSchema, fromBlock := slices.Sorted(maps.Keys(document.Properties)), everyBlockKey(); !slices.Equal(fromSchema, fromBlock) {
+	if fromSchema, fromBlock := slices.Sorted(maps.Keys(document.Properties)), keysBeforeV029(); !slices.Equal(fromSchema, fromBlock) {
 		t.Errorf("Block's keys %v, the schema's %v", fromBlock, fromSchema)
 	}
 }
@@ -85,6 +85,7 @@ func TestUseAndClustersAreWrittenAsV027(t *testing.T) {
 	states := useAndClusterStates(t)
 	maps.Copy(states, clusterStates(t))
 	for name, input := range states {
+		input = whole(input)
 		for copied, object := range copies(t, input) {
 			var block Block
 			if err := json.Unmarshal([]byte(object), &block); err != nil {
@@ -138,7 +139,7 @@ func TestASecondReportKeepsUseAndClusters(t *testing.T) {
 	)
 	for name, says := range map[string][]string{
 		"keeps-use-and-clusters":          {clusters + room, from, "| Deployment `shop` |"},
-		"keeps-a-cluster-with-no-price":   {"200 GiB more of volumes.\n", "200 GiB more of volumes. There is no price for them this time.", "what they ask for. There is no price for them this time."},
+		"keeps-a-cluster-with-no-price":   {"200 GiB more of volumes. The estimate prices them.", "200 GiB more of volumes. There is no price for them this time.", "what they ask for. There is no price for them this time."},
 		"keeps-use-and-clusters-withheld": {clusters, from, "| Deployment `shop` |", "The worth of the room is withheld with the amounts."},
 	} {
 		body, err := Comment(states[name])

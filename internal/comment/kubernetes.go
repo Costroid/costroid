@@ -37,10 +37,6 @@ func (i Input) clusters() []focusfile.Deployment {
 	}
 	all := slices.Clone(held.Deployments)
 	for n, d := range all {
-		if i.earlier.Asked != 0 {
-			d.NotPriced.Of = focusfile.NotPricedUntold
-			all[n] = d
-		}
 		if i.notEstimated(d.Name) {
 			all[n] = d.NotEstimated()
 		}
@@ -182,6 +178,21 @@ func (i *Input) cutDeployment() bool {
 	}
 	note, held := *i.EstimateNote, *i.EstimateNote.Kubernetes
 	cutLast(&held.Deployments, &held.More)
+	note.Kubernetes, i.EstimateNote = &held, &note
+	return true
+}
+
+// cutCustom counts the last resource of another kind that a deployment names,
+// so that the report says how many there are and names none.
+func (i *Input) cutCustom() bool {
+	n := slices.IndexFunc(i.clusters(), func(d focusfile.Deployment) bool { return len(d.Custom) > 0 })
+	if n < 0 {
+		return false
+	}
+	note, held := *i.EstimateNote, *i.EstimateNote.Kubernetes
+	held.Deployments = slices.Clone(held.Deployments)
+	d := &held.Deployments[n]
+	d.MoreCustom, d.Custom = d.MoreCustom+len(d.Custom), nil
 	note.Kubernetes, i.EstimateNote = &held, &note
 	return true
 }

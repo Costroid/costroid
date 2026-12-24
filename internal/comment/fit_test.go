@@ -67,7 +67,7 @@ func widestInput(t *testing.T) Input {
 	for n := range maxFigures {
 		figure := Figure{
 			Currency: currency(n), Basis: string(focus.ListEquivalent), Attribution: "unattributed", Enforcement: "none", Cost: most, Rows: 999999999, FallbackRows: 999999999,
-			Tokens: tokens, Catalogs: names("c"), Subscription: true, TraceOmitted: 999999, Searched: Searches{Count: decimal.MustParse("999999999"), Cost: most},
+			Tokens: tokens, Catalogs: names("c"), Subscription: true, TraceOmitted: 999999, Searched: Searches{Count: decimal.MustParse("999999999"), Cost: most}, SearchesLeft: Searches{Count: decimal.MustParse("999999999"), Cost: most},
 		}
 		for line := range maxTraceTotal / maxFigures {
 			figure.Trace = append(figure.Trace, Trace{Catalog: name("c", line), Class: focus.CachedInputReported, PriceID: name("i", line), UnitPrice: most, Unit: "100000000000 Tokens", Tokens: most, Cost: most})
@@ -103,7 +103,7 @@ func widestInput(t *testing.T) Input {
 			Project: Data(project(n)), Resource: Data(address(n)), Service: name("s", n), Currency: currency(n), Basis: focusfile.Basis, Period: month, Cost: most, SpotRead: "2026-12-20", Change: &most,
 		})
 	}
-	note := &focusfile.EstimateNote{More: 999999, ByUse: 999999, Free: 999999, PartOf: 999999, UnpricedChangesMore: 999999}
+	note := &focusfile.EstimateNote{More: 99999, ByUse: 999999, Free: 999999, PartOf: 999999, UnpricedChangesMore: 99999}
 	for n := range focusfile.MaxMissing {
 		note.Missing = append(note.Missing, focusfile.MissingPart{Project: project(n), Resource: address(n), Part: strings.Repeat("w", 64), Key: strings.Repeat("k", 64), Currency: "USD", UnitPrice: widestAmount, Unit: strings.Repeat("u", 64)})
 	}
@@ -118,11 +118,11 @@ func widestInput(t *testing.T) Input {
 		for w := range focusfile.MaxWorkloads {
 			of := focusfile.WorkloadName{Kind: strings.Repeat("K", 63), Namespace: strings.Repeat("n", 63), Name: strings.Repeat("w", 251) + fmt.Sprintf("%02d", w)}
 			d.Workloads = append(d.Workloads, focusfile.Workload{WorkloadName: of, Runs: focusfile.RunsAlways, Before: pods})
-			d.Custom = append(d.Custom, of)
+			d.Custom = append(d.Custom, focusfile.CustomResource{WorkloadName: of, Note: focusfile.NoteOperatorRefuses})
 		}
 		note.Kubernetes.Deployments = append(note.Kubernetes.Deployments, d)
 	}
-	use := &focusfile.UsePrices{Resources: 999999, More: 999999}
+	use := &focusfile.UsePrices{Resources: 999999, More: 99999}
 	for n := range focusfile.MaxUseMoves {
 		use.Moves = append(use.Moves, focusfile.UseMove{Project: project(n), Resource: address(n), Type: strings.Repeat("t", 64), Count: 1, Key: strings.Repeat("k", 64), Price: focusfile.UsePriceMoves, Percent: "99999", Least: "1"})
 	}
@@ -180,7 +180,7 @@ func blockOf(t *testing.T, text string) Block {
 // What is cut is counted. The verdict and the money are what they would be with
 // room for all of it.
 func TestTheLongestReportFitsOnEveryHost(t *testing.T) {
-	schema := compileSchemaFile(t, resultV027SchemaPath)
+	schema := compileSchemaFile(t, resultV029SchemaPath)
 	widest := widestInput(t)
 	for _, host := range []string{AccountGitHub, AccountGitLab, AccountAzure} {
 		for _, amounts := range []Amounts{AmountsShown, AmountsOff} {
@@ -217,6 +217,8 @@ func TestTheLongestReportFitsOnEveryHost(t *testing.T) {
 				"avoidable charges": func(b Block) (int, int) { return len(b.AvoidableCharges.Entries), b.AvoidableCharges.EntriesOmitted },
 				"cheaper settings":  func(b Block) (int, int) { return len(b.CheaperSettings.Entries), b.CheaperSettings.EntriesOmitted },
 				"opportunities":     func(b Block) (int, int) { return len(b.Opportunities.Entries), *b.Opportunities.EntriesOmitted },
+				"parts left out":    func(b Block) (int, int) { return len(b.LeftOut.Parts), b.LeftOut.PartsOmitted },
+				"moves of the use":  func(b Block) (int, int) { return len(b.PriceOfUse.Moves), b.PriceOfUse.More },
 				"cache":             func(b Block) (int, int) { return len(b.Cache), *b.CacheOmitted },
 			} {
 				all, omitted := count(before)
@@ -225,8 +227,18 @@ func TestTheLongestReportFitsOnEveryHost(t *testing.T) {
 					t.Errorf("%s, amounts %v: of %d %s %d are kept, and %d counted", host, amounts, all+omitted, name, kept, left)
 				}
 			}
+			// The last of these goes too, and its count stands alone.
+			for name, count := range map[string]func(Block) (int, int){
+				"unpriced changes":         func(b Block) (int, int) { return len(b.LeftOut.UnpricedChanges), b.LeftOut.UnpricedChangesOmitted },
+				"resources of other kinds": func(b Block) (int, int) { d := b.Kubernetes.Deployments[0]; return len(d.Custom), d.MoreCustom },
+			} {
+				all, omitted := count(before)
+				if kept, left := count(after); kept != 0 || left != all+omitted {
+					t.Errorf("%s, amounts %v: of %d %s %d are kept, and %d counted", host, amounts, all+omitted, name, kept, left)
+				}
+			}
 			if err := resultSchemaErrors(schema, strings.TrimSuffix(strings.TrimPrefix(check.Text, "```json\n"), "\n```")); err != nil {
-				t.Errorf("%s, amounts %v: the object breaks result/v0.27: %v", host, amounts, err)
+				t.Errorf("%s, amounts %v: the object breaks result/v0.29: %v", host, amounts, err)
 			}
 			apart := "has no room in this comment. `costroid report --json` prints it."
 			if host == AccountGitHub {

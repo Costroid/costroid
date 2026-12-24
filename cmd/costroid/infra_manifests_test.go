@@ -272,6 +272,7 @@ spec:
 `
 	const balancer = "---\napiVersion: v1\nkind: Service\nmetadata: {name: web}\nspec: {type: LoadBalancer}\n"
 	const cure = " State the disk of the cluster's default class as `default` under `storage_classes` in `costroid.yml`."
+	const key = "\n          \"no_default_class\": true,\n          \"config_key\": \"storage_classes.default\"\n"
 	bundle := estimatetest.Bundle(t)
 	for name, c := range map[string]struct {
 		beside, cluster string
@@ -279,14 +280,14 @@ spec:
 		never           []string
 	}{
 		"volumes alone": {"", "{region: eu-central-1}",
-			[]string{"**Kubernetes: the change asks for 80 GiB more of volumes, and for as much CPU and memory as before.**", "The change also asks for 80 GiB more of volumes. The estimate leaves them out, because the volume claims name no storage class." + cure},
+			[]string{"**Kubernetes: the change asks for 80 GiB more of volumes, and for as much CPU and memory as before.**", "The change also asks for 80 GiB more of volumes. The estimate leaves them out, because the volume claims name no storage class." + cure, `"of": "all",` + key},
 			[]string{"**No infrastructure estimate", "The estimate prices them"}},
 		"beside a load balancer": {balancer, "{region: eu-central-1}",
-			[]string{"**Infrastructure, estimated: USD ", "Kubernetes: the change asks for 80 GiB more of volumes, and for as much CPU and memory as before. The estimate leaves out volumes that the change moves.\n", "The estimate leaves them out, because the volume claims name no storage class." + cure},
-			[]string{"The estimate prices them", "not_priced"}},
+			[]string{"**Infrastructure, estimated: USD ", "Kubernetes: the change asks for 80 GiB more of volumes, and for as much CPU and memory as before. The estimate leaves out volumes that the change moves.\n", "The estimate leaves them out, because the volume claims name no storage class." + cure, `"of": "all",` + key},
+			[]string{"The estimate prices them"}},
 		"with the default stated": {balancer, "{region: eu-central-1, storage_classes: {default: gp3}}",
 			[]string{"The change adds USD ", "The change also asks for 80 GiB more of volumes. The estimate prices them."},
-			[]string{"leaves out volumes", "storage_classes"}},
+			[]string{"leaves out volumes", "storage_classes", "not_priced"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			before := manifestsIn(t, map[string]string{"a.yaml": strings.Replace(set, "SIZE", "20Gi", 1) + c.beside})

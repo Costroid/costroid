@@ -1105,6 +1105,16 @@ func (i Input) agentErrorBesideFigures() string {
 	return fmt.Sprintf("The agent ended with `%s` after the requests these figures cover: %s.", i.AgentError, reason.AgentErrorFix(i.AgentError))
 }
 
+// maxCatalogsSaid is how many catalog releases a sentence names. The result
+// object names them all under data.
+const maxCatalogsSaid = 3
+
+// saidCatalogs names the first catalog releases and counts the rest.
+func saidCatalogs(names []Data) string {
+	said := names[:min(len(names), maxCatalogsSaid)]
+	return spans(said) + more(len(names)-len(said))
+}
+
 // fallbackSentence names the models the fallback tier priced, why, and the
 // fallback prices that priced them: the catalog does not name them, or its
 // price for them ended, and on which day. It says each is the sheet's highest
@@ -1113,7 +1123,7 @@ func (i Input) agentErrorBesideFigures() string {
 func fallbackSentence(ledger Ledger) string {
 	catalog := "the catalog"
 	if len(ledger.FallbackCatalogs) > 0 {
-		catalog = "catalog " + spans(ledger.FallbackCatalogs)
+		catalog = "catalog " + saidCatalogs(ledger.FallbackCatalogs)
 	}
 	var sentences []string
 	if rows := ledger.NotNamed; len(rows.Models) > 0 {

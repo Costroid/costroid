@@ -115,6 +115,25 @@ var trims = []func(*Input) bool{
 		i.EstimateNote = &copied
 		return true
 	},
+	func(i *Input) bool {
+		if i.EstimateNote == nil || len(i.EstimateNote.UnpricedChanges) < 2 {
+			return false
+		}
+		copied := *i.EstimateNote
+		cutLast(&copied.UnpricedChanges, &copied.UnpricedChangesMore)
+		i.keepProjects()
+		i.EstimateNote = &copied
+		return true
+	},
+	func(i *Input) bool {
+		if i.EstimateNote == nil || i.EstimateNote.Use == nil || len(i.EstimateNote.Use.Moves) < 2 {
+			return false
+		}
+		copied, use := *i.EstimateNote, *i.EstimateNote.Use
+		cutLast(&use.Moves, &use.More)
+		copied.Use, i.EstimateNote = &use, &copied
+		return true
+	},
 	func(i *Input) bool { return cutLast(&i.Prices.Mapped, &i.Prices.MappedOmitted) },
 	func(i *Input) bool { return cutLast(&i.Prices.Repriced, &i.Prices.RepricedOmitted) },
 	func(i *Input) bool { return cutLast(&i.Ledger.FallbackPrices, &i.Ledger.FallbackPricesOmitted) },
@@ -129,6 +148,18 @@ var trims = []func(*Input) bool{
 		return false
 	},
 	(*Input).cutDeployment,
+	(*Input).cutCustom,
+	func(i *Input) bool {
+		if i.EstimateNote == nil || len(i.EstimateNote.UnpricedChanges) == 0 {
+			return false
+		}
+		copied := *i.EstimateNote
+		copied.UnpricedChangesMore += len(copied.UnpricedChanges)
+		copied.UnpricedChanges = nil
+		i.keepProjects()
+		i.EstimateNote = &copied
+		return true
+	},
 	// What is left is told elsewhere: a figure's arithmetic by the rows, and the
 	// comment's copy of the machine block by the check run or by --json.
 	func(i *Input) bool { return i.cutTrace(1) },
