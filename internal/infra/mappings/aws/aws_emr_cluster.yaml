@@ -225,5 +225,5 @@ components:
     unit: GB-Months
     where_ends:
       usageType: 'release >= 615 ? "EBS:VolumeUsage.gp3" : "EBS:VolumeUsage.gp2"'
-    quantity: 'attr("ebs_root_volume_size", release >= 610 ? 15 : 10) * nodes * hours * 1000000 / month_hours()'
+    quantity: '(known("ebs_root_volume_size") && attr("ebs_root_volume_size") == 0 ? (release >= 610 ? 15 : 10) : attr("ebs_root_volume_size", release >= 610 ? 15 : 10)) * nodes * hours * 1000000 / month_hours()'
     times: "0.000001"

@@ -149,5 +149,5 @@ components:
     when: 'cluster_known'
     where_ends:
       usageType: 'release >= 615 ? "EBS:VolumeUsage.gp3" : "EBS:VolumeUsage.gp2"'
-    quantity: '(ref_state("cluster_id", "aws_emr_cluster", "ebs_root_volume_size") == "unset" ? (release >= 610 ? 15 : 10) : ref_attr("cluster_id", "aws_emr_cluster", "ebs_root_volume_size")) * (node_on_demand + node_spot) * hours * 1000000 / month_hours()'
+    quantity: '(ref_state("cluster_id", "aws_emr_cluster", "ebs_root_volume_size") == "unset" || ref_state("cluster_id", "aws_emr_cluster", "ebs_root_volume_size") == "known" && ref_attr("cluster_id", "aws_emr_cluster", "ebs_root_volume_size") == 0 ? (release >= 610 ? 15 : 10) : ref_attr("cluster_id", "aws_emr_cluster", "ebs_root_volume_size")) * (node_on_demand + node_spot) * hours * 1000000 / month_hours()'
     times: "0.000001"

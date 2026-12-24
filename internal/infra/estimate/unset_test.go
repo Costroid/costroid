@@ -149,3 +149,47 @@ func TestAnUpdateOfWhatRunsKeepsItsPrice(t *testing.T) {
 		}
 	}
 }
+
+// TestADeletedResourceCostWhatItDid deletes the resources of two golden plans
+// together with their blocks, each with what its provider keeps in the state for
+// a setting nobody made. No configuration tells then that nobody did.
+func TestADeletedResourceCostWhatItDid(t *testing.T) {
+	kept := map[string]struct {
+		golden string
+		values map[string]any
+	}{
+		"aws_cloudwatch_metric_alarm": {"cloudwatch-typical", map[string]any{"period": json.Number("0")}},
+		"aws_emr_cluster":             {"emr-typical", map[string]any{"ebs_root_volume_size": json.Number("0")}},
+	}
+	f := newFixture(t)
+	for kind, of := range kept {
+		dir := filepath.Join("testdata", "plans", of.golden)
+		doc := readDocument(t, dir)
+		changes, _ := doc.applied()
+		file, filled := usageOf(t, dir), 0
+		deleted := func(fill bool) *Result {
+			var gone []map[string]any
+			for _, one := range changes {
+				gone = append(gone, remade([]map[string]any{one}, func(inner map[string]any) map[string]any {
+					before, isObject := inner["after"].(map[string]any)
+					if !isObject {
+						return nil
+					}
+					if before = maps.Clone(before); fill && one["type"] == kind {
+						for name, value := range of.values {
+							if before[name] == nil {
+								before[name], filled = value, filled+1
+							}
+						}
+					}
+					return map[string]any{"actions": []any{"delete"}, "before": before, "after": nil, "after_unknown": map[string]any{}}
+				})...)
+			}
+			return estimateOf(t, f, doc.withoutBlocks().with(gone), file)
+		}
+		alike(t, kind+", deleted", deleted(false), deleted(true), false, false, true)
+		if filled == 0 {
+			t.Errorf("%s: no %s leaves the setting out", of.golden, kind)
+		}
+	}
+}
