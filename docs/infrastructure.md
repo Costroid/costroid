@@ -3510,6 +3510,14 @@ Many repositories hold the Terraform of a cloud and what runs on its cluster. Th
 
 On GitLab, [a job that has nothing to do](gitlab-infrastructure.md#a-cluster-beside-terraform) starts and ends at once. On Azure DevOps, [all plans run](azure-devops.md#a-cluster-beside-terraform) where the change reaches one.
 
+On 2026-12-24 this ran on GitHub's `ubuntu-24.04` runner, for a made repository with two Terraform configurations and a cluster that Flux syncs, under a budget for the month. The workflow was the one that `init` writes, but it ran on a push, built Costroid from its source, and printed the comment in place of posting it.
+
+- Recorded GitHub Actions run 51537950298 changed the workflow and `costroid.yml`. Both plans and the Kubernetes job ran, and the title said `Within budget`.
+- Run 51538170520 changed one configuration. One plan ran, and the Kubernetes job was skipped. The title said `Not over budget in what this pull request changes`, and that the month leaves out 1 Terraform plan and the Kubernetes deployments. The result object held `left_out.unchanged` with the same.
+- Run 51538654832 changed the pods of the cluster. The Kubernetes job ran, and no plan did. The title said that the month leaves out 2 Terraform plans.
+
+GitLab's and Microsoft's runners have not run it, and neither has a plan of a real cloud account beside a cluster.
+
 To add the manifests to a workflow by hand, such as one that runs an agent, put them into the workflow that posts the comment. A pull request has one, and a second workflow's report would write over it. Take the steps of the recipe's `plan` job into a job of that workflow, and name the two directories on the step:
 
 ```yaml

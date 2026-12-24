@@ -2,6 +2,29 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.61 (2026-12-24)
+
+### Before you move the pin
+
+- A result object is [`costroid.result/0.31`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.31) where the month leaves out plans or clusters that the pull request does not change: `left_out.unchanged` counts the plans and says whether the clusters are left out. A reader that accepts only the versions it knows needs it.
+- With a budget for the month, the title says `Within budget` only where the pull request reaches every plan of the workflow. Otherwise it says `Not over budget in what this pull request changes`, and what the month leaves out. The conclusion and the exit code are as before.
+
+### What is new
+
+- **`costroid init --agent none` checks Terraform and Kubernetes manifests in one repository,** on GitHub, GitLab and Azure DevOps. One comment states both with one month. A first job reads which files a pull request changes, and the side that it does not touch does not run, or ends at once on GitLab. The job that renders the charts of a branch holds no credential. A workflow that `init` wrote before needs `init` run again. [The guide](docs/infrastructure.md#beside-a-plan-or-an-agent) says how.
+- `init` does not plan Terraform that names no cloud with prices here, such as a DNS provider's alone, and says so. `costroid doctor` names a directory of Terraform with such a cloud that the workflow does not plan.
+- **The first line of a report names the projects that have no estimate,** three of them, and counts the rest: `Infrastructure, estimated: USD 19.04 for 2026-12, without terraform/live, which has no estimate.` It gave the sum of the others and could say that the change does not move it, although the change was to the project that is missing.
+- The comment says how many plans the month leaves out because the pull request does not change them. A repository with more than ten plans was not told.
+
+### Fixed
+
+- A Kubernetes deployment whose manifests could not be read counts as an estimate that is missing, where `costroid.yml` states the region of its cluster. A budget was said to be kept without it.
+- The first pull request of a repository with more than ten plans runs ten of them. It said that there was nothing to price.
+
+### How we checked it
+
+- The workflow that `init` writes for Terraform and a cluster ran on GitHub's own runners for a made repository: with everything reached, with one plan reached, and with the cluster alone reached. [The guide](docs/infrastructure.md#beside-a-plan-or-an-agent) names the runs. GitLab's and Microsoft's runners have not run it.
+
 ## 1.0.0-alpha.60 (2026-12-24)
 
 ### Before you move the pin
