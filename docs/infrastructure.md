@@ -3364,7 +3364,7 @@ For a helmfile that is not at the repository's root, the line says where it is, 
 - **A part that is not read** and that the pull request changes is named in the comment, as a HelmfileRelease.
 - **A chart that takes a sign-in** cannot be fetched, since the job holds no secret. `--skip billing` leaves the release of that name out on both sides, in every namespace. `init` writes it where the chart's repository states a user name, a password or a certificate. A change to the chart, the version or the values of a release that is left out is named in the comment too.
 - **A variable of the environment** that a template takes with `requiredEnv` and that the job does not hold reads `not-read`, and the log names it. One that it takes with `env` is empty, as helmfile has it. To state one, write it in front of the command: `production REGION=eu-central-1 costroid infra helmfile --environment production`.
-- **Hooks** of the events `prepare` and `cleanup` run, as they do for `helmfile template`.
+- **A helmfile can run commands of its own,** through hooks of `prepare` and `cleanup` and through `exec` in a template, as it does for `helmfile template`. The job holds no secret and has read rights alone: keep it so.
 
 ### Price what is billed apart from the nodes
 
