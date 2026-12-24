@@ -604,6 +604,9 @@ func counted(n int) bool { return n >= 0 && n <= maxCounted }
 const (
 	maxMissingResource = 256
 	maxMissingName     = 64
+	// MaxPartName is the most bytes the name of a part takes. A reader refuses a
+	// note that holds a longer one.
+	MaxPartName = maxMissingName
 )
 
 var (

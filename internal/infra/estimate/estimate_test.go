@@ -258,6 +258,38 @@ func TestTheGoldenPlansPriceAsTheirWantFilesSay(t *testing.T) {
 	})
 }
 
+// TestTheNameOfSeveralPartsFitsTheNote names the parts that one value decides on.
+// The report refuses a note that holds a name longer than a part's can be, and
+// with it every part the estimate leaves out.
+func TestTheNameOfSeveralPartsFitsTheNote(t *testing.T) {
+	const first, later = "insights retention first month", "insights retention later months"
+	for want, names := range map[string][]string{
+		first:                       {first},
+		"storage and iops":          {"storage", "iops"},
+		first + " and 1 more part":  {first, later},
+		first + " and 2 more parts": {first, later, "storage"},
+	} {
+		if got := partsInWords(names); got != want || len(got) > focusfile.MaxPartName {
+			t.Errorf("%q are named %q, want %q", names, got, want)
+		}
+	}
+	f := newFixture(t)
+	eachGolden(t, func(t *testing.T, dir string) {
+		result, _ := f.run(t, dir)
+		for _, resource := range result.Resources {
+			names := slices.Clone(resource.Unpriced)
+			for _, part := range resource.NoPrice {
+				names = append(names, part.Part)
+			}
+			for _, name := range names {
+				if len(name) > focusfile.MaxPartName {
+					t.Errorf("%s: the note cannot hold %q", resource.Address, name)
+				}
+			}
+		}
+	})
+}
+
 // bundleNames are the names of a bundle in a row's ChargeDescription.
 var bundleNames = regexp.MustCompile(`price bundle [0-9a-f]{16} \(manifest sha256 [0-9a-f]{64}\)`)
 
