@@ -23,6 +23,8 @@ name: flux-helmfile-check
 
 on:
   workflow_dispatch:
+  push:
+    branches: [claude/flux-helmfile-trial-run-1798089903]
 
 permissions: {}
 
