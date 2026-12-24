@@ -2,6 +2,34 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.66 (2026-12-26)
+
+### Before you move the pin
+
+- A result object is [`costroid.result/0.32`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.32) where an infrastructure estimate leaves out a part that no price matched, or a resource whose use nobody stated. A reader that accepts only the versions it knows needs it.
+- The month before and after a change can read higher where the plan holds a `google_compute_instance_from_template`. Its boot disk had no price where the resource sets one, or where the VM already runs. `policy.infrastructure_budget` counts it now.
+- Taking away an App Engine version with `noop_on_destroy = true` shows no saving, because the version stays.
+
+### What is new
+
+- **An agent reads which parts of a plan have no price.** `left_out.no_price` in the result object counts them and names the first five, those that had a price before the change first. Where a price waits for a value in the usage file, the entry names the key. [The guide for agents](docs/agents.md) says how to act on it.
+- **The estimate names more of what you still pay for after a destroy.** No plan states the size of these, so each is one sentence with no figure:
+  - on Google Cloud, the snapshots that a schedule took of a disk, the stateful disks and static external addresses of a managed instance group, and what a backup vault holds
+  - on Azure, the backups of a VM that the provider's `recovery_service` features keep, and data disks in the body of a VM whose `deleteOption` is not `Delete`
+  - on AWS, the final backup of an ONTAP volume and the home file system of a SageMaker domain
+- Google does not delete a Bigtable or Spanner instance that holds a backup. The estimate says that such an instance goes on being billed, unless `force_destroy` is `true`.
+
+### Fixed
+
+- A `google_compute_instance_from_template` that sets its own boot disk had no price for the disk, and neither had one that already runs. Where `auto_delete` is `false`, the disk now stays in the month after the VM goes.
+- A report that a comment starts said of the infrastructure budget that a resource has no price where only its use was not stated. It now says what the first report on the commit said, and names the same parts.
+
+### How we checked it
+
+- Three plans that Terraform made, with a state written by hand and invented keys, hold what stays. Five of their figures were worked out by hand from the list prices. No cloud account was read or changed.
+- Two defaults of AWS were read from the calls of a real `terraform destroy` to a stand-in server on the same machine. For an ONTAP volume with nothing set, the provider asks for a final backup. For a SageMaker domain with nothing set, it does not ask AWS to delete the home file system. No volume or domain of a real account was destroyed.
+- The command estimated 601 sample plans, and 323 of the reports state `no_price`. 26 of these say that no part lacks a price.
+
 ## 1.0.0-alpha.65 (2026-12-25)
 
 ### Before you move the pin
