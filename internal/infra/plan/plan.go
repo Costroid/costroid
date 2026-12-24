@@ -977,26 +977,44 @@ func (p *Plan) SubnetZones(r Resource, object Object, paths ...string) (zones []
 			return nil, false
 		}
 		targets = p.among(targets, "aws_subnet")
-		ids, _ := subnetIDs(object, path)
+		ids, known := subnetIDs(object, path)
+		var held []string
 		for _, target := range targets {
 			named = true
 			zone, ok := p.targetZones(r, target)
 			if !ok {
 				return nil, false
 			}
-			for _, z := range zone {
-				found[z] = true
+			held = append(held, zone...)
+		}
+		// The references name the subnets the plan holds, and the list can hold
+		// more, as one stated by its id, or one of a stack that the change set
+		// leaves out. Then each id counts.
+		gaps := 0
+		if value, err := object.Get(path); err == nil && value.State != Unknown {
+			list, _ := value.Raw.([]any)
+			for _, item := range list {
+				if item == nil {
+					gaps++
+				}
 			}
 		}
-		if len(targets) == 0 {
+		if len(targets) == 0 || known && len(held) < len(ids)+gaps {
+			if gaps > 0 {
+				return nil, false
+			}
+			held = nil
 			for _, id := range ids {
 				named = true
 				zone, ok := p.subnetByID(id)
 				if !ok {
 					return nil, false
 				}
-				found[zone] = true
+				held = append(held, zone)
 			}
+		}
+		for _, zone := range held {
+			found[zone] = true
 		}
 	}
 	if !named {
@@ -1990,8 +2008,11 @@ func (p *Plan) targetZones(from Resource, t target) ([]string, bool) {
 }
 
 // subnetZone answers the zone of a subnet the plan makes, changes or keeps.
-func subnetZone(r Resource) (string, bool) {
-	value, err := r.After.Get("availability_zone")
+func subnetZone(r Resource) (string, bool) { return zoneIn(r.After) }
+
+// zoneIn answers the zone that one side of a subnet states.
+func zoneIn(side Object) (string, bool) {
+	value, err := side.Get("availability_zone")
 	if err != nil || value.State != Known {
 		return "", false
 	}
@@ -2029,7 +2050,7 @@ func (p *Plan) subnetByID(id string) (string, bool) {
 	for _, r := range p.ofType["aws_subnet"] {
 		for _, side := range []Object{r.Before, r.After} {
 			if value, err := side.Get("id"); err == nil && value.State == Known && value.Raw == id {
-				return subnetZone(r)
+				return zoneIn(side)
 			}
 		}
 	}
