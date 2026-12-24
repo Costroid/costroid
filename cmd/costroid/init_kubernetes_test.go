@@ -115,7 +115,7 @@ kind: Application
 metadata: {name: elsewhere}
 spec: {source: {path: other}}
 `},
-			[]string{"shop-eu helm template shop shop --values shop/values.yaml --values shop/values-eu.yaml --namespace web"}, nil,
+			[]string{"shop-eu " + fromApplication("shop-eu", "argo/apps.yaml", ".source", `select(.path == "shop")`, "VALUES | helm template shop shop --values shop/values.yaml --values shop/values-eu.yaml --values - SET --namespace web")}, nil,
 		},
 		"overlays": {
 			map[string]string{"k8s/base/kustomization.yaml": "resources: [web.yaml]\n", "k8s/base/web.yaml": aDeployment, "k8s/parts/kustomization.yaml": "kind: Component\n",
@@ -202,18 +202,17 @@ spec:
     - {repoURL: "https://charts.example.com", chart: same, helm: {releaseName: two}}
 `},
 			[]string{
-				"cache " + fromApplication("cache", "argo/cache.yml", ".spec.source", "helm template redis oci://registry.example.com:5000/charts/redis", " --values -") + " --namespace shop",
-				"db " + fromApplication("db", "argo/more.yaml", `.spec.sources[] | select(.chart == "postgresql") | `, "helm template db postgresql --repo https://charts.example.com", " --values values/db.yaml --values -"),
-				"twice " + fromApplication("twice", "argo/more.yaml", ".spec.sources[0]", "helm template one same --repo https://charts.example.com", " --values -"),
-				"twice-2 " + fromApplication("twice", "argo/more.yaml", ".spec.sources[1]", "helm template two same --repo https://charts.example.com", " --values -"),
+				"cache " + fromApplication("cache", "argo/cache.yml", ".source", `select(.chart == "redis")`, "VALUES | helm template redis oci://registry.example.com:5000/charts/redis VERSION --values - SET --namespace shop"),
+				"db " + fromApplication("db", "argo/more.yaml", ".sources[]", `select(.chart == "postgresql")`, "VALUES | helm template db postgresql --repo https://charts.example.com VERSION --values values/db.yaml --values - SET"),
+				"twice " + fromApplication("twice", "argo/more.yaml", ".sources[0]", `select(.chart == "same")`, "VALUES | helm template one same --repo https://charts.example.com VERSION --values - SET"),
+				"twice-2 " + fromApplication("twice", "argo/more.yaml", ".sources[1]", `select(.chart == "same")`, "VALUES | helm template two same --repo https://charts.example.com VERSION --values - SET"),
 			},
 			[]string{"Charts come from registry.example.com:5000 and charts.example.com:443."},
 		},
 		"values that an Application states for a chart of the repository": {
 			map[string]string{"shop/Chart.yaml": aChart + "dependencies: [{name: redis, version: 1.0.0, repository: \"https://charts.example.com\"}, {name: pg, version: 1.0.0, repository: \"oci://registry.example.com:5000/charts\"}]\n",
 				"argo/shop.yaml": "apiVersion: argoproj.io/v1alpha1\nkind: Application\nmetadata: {name: shop}\nspec:\n  source:\n    path: shop\n    helm:\n      values: |\n        replicas: 3\n"},
-			[]string{"shop helm dependency update shop >&2 && " + strings.Replace(fromApplication("shop", "argo/shop.yaml", ".spec.source", "helm template shop shop", " --values -"),
-				` --version "$(yq -e 'select(.kind == "Application" and .metadata.name == "shop") | .spec.source.targetRevision // ""' argo/shop.yaml)"`, "", 1)},
+			[]string{"shop " + fromApplication("shop", "argo/shop.yaml", ".source", `select(.path == "shop")`, "helm dependency update shop >&2 && VALUES | helm template shop shop --values - SET")},
 			nil,
 		},
 		"the clusters that flux bootstrap made, over one base": {
@@ -284,6 +283,22 @@ spec:
 			map[string]string{"a/helmfile.yaml": "environments: {live: {}}\nreleases: [{name: web, chart: charts/web}]\n", "b/helmfile-db.yaml": "releases: [{name: db, chart: charts/db}]\n"},
 			[]string{"a-live costroid infra helmfile --file a/helmfile.yaml --environment live", "b costroid infra helmfile --file b/helmfile-db.yaml"}, nil,
 		},
+		"charts at the version of a variable": {
+			map[string]string{"shop/Chart.yaml": aChart, ".github/workflows/deploy.yml": `env: {}
+run: |
+  helm upgrade --install shop ./shop --version ${{ github.sha }}
+  helm upgrade --install db oci://registry.example.com:5000/pg --version ${{ env.DB }}
+  helm upgrade --install cache redis --repo https://charts.example.com --version "$REDIS"
+`},
+			[]string{"shop helm template shop shop", "db helm template db oci://registry.example.com:5000/pg", "cache helm template cache redis --repo https://charts.example.com"},
+			[]string{"You deploy the charts of db and cache at versions that variables hold. Their lines name none, so they print the newest ones: write the versions there."},
+		},
+		"one chart at the version of a variable": {
+			map[string]string{"shop/Chart.yaml": aChart + "dependencies: [{name: redis, version: 1.0.0, repository: \"https://charts.example.com\"}]\n",
+				".github/workflows/deploy.yml": "run: helm install db oci://registry.example.com:5000/pg --version=$DB\n"},
+			[]string{"shop helm dependency update shop >&2 && helm template shop shop", "db helm template db oci://registry.example.com:5000/pg"},
+			[]string{"You deploy the chart of db at a version that a variable holds. Its line names none, so it prints the newest one: write the version there."},
+		},
 		"plain manifests beside a chart of a registry": {
 			map[string]string{"deploy/web.yaml": aDeployment, ".github/workflows/deploy.yml": "run: |\n  helm install db oci://registry.example.com:5000/pg\n  helm install cache redis --repo https://charts.example.com\n"},
 			[]string{`deploy find deploy -name '*.y*ml' -not -path '*/.*' -exec awk 'FNR == 1 {print "---"} 1' {} +`, "db helm template db oci://registry.example.com:5000/pg", "cache helm template cache redis --repo https://charts.example.com"},
@@ -299,6 +314,13 @@ spec:
 				written, said := initStack(t, host, c.files)
 				if got := writtenDeployments(t, written); strings.Join(got, "\n") != strings.Join(c.want, "\n") {
 					t.Errorf("init wrote:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(c.want, "\n"))
+				}
+				// GitLab puts a value in place of a name after a dollar sign, and so
+				// does its runner, for $1 too.
+				for _, line := range c.want {
+					if got := os.Expand(line, func(string) string { return "" }); got != line {
+						t.Errorf("GitLab makes %q of %q", got, line)
+					}
 				}
 				for _, want := range slices.Concat(c.says, says, []string{"This repository holds Kubernetes manifests and no Terraform to plan", firstClusterComment, clusterGuide}) {
 					if !strings.Contains(said, want) {
@@ -378,15 +400,23 @@ func fluxChartOf(kind, name, address, more string) string {
 		"---\napiVersion: helm.toolkit.fluxcd.io/v2\nkind: HelmRelease\nmetadata: {name: " + name + "}\nspec: {chart: {spec: {chart: " + name + ", sourceRef: {kind: " + kind + ", name: " + name + "}}}}\n"
 }
 
-// fromApplication is the command that reads a chart's version, its values and
-// its parameters from an Application of Argo CD, whichever documents the file
-// holds beside it.
-func fromApplication(name, file, at, template, values string) string {
-	reads := func(what string) string {
-		return `yq -e 'select(.kind == "Application" and .metadata.name == "` + name + `") | ` + at + what + "' " + file
+// fromApplication is the command that reads what an Application of Argo CD states
+// of a chart: nothing where the file does not hold the Application, and a failure
+// where its source at the place is not the one that selects names. The template
+// holds VALUES, VERSION and SET where the command reads those.
+func fromApplication(name, file, at, selects, template string) string {
+	found := at + " | " + selects + " | "
+	if strings.HasSuffix(at, "[]") {
+		at = found
 	}
-	return reads(`.helm | .valuesObject // .values // ""`) + " | " + template + ` --version "$(` + reads(`.targetRevision // ""`) + `)"` + values +
-		` --set "$(` + reads(`.helm.parameters // [] | map(.name + "=" + .value) | join(",")`) + `)"`
+	from := func(what string) string {
+		return `yq 'select(.kind == "Application" and .metadata.name == "` + name + `") | ` + what + "' " + file
+	}
+	held := from(".spec")
+	reads := func(what string) string { return `"$(` + held + ` | yq '` + at + what + `')"` }
+	return "[ ! -e " + file + " ] || " + from(".kind") + " | while read -r _; do " +
+		strings.NewReplacer("VALUES", held+" | yq -e '"+found+`.helm | .valuesObject // .values // ""'`, "VERSION", "--version "+reads(`.targetRevision // ""`),
+			"SET", "--set "+reads(`.helm.parameters // [] | map(.name + "=" + .value) | join(",")`)).Replace(template) + "; done"
 }
 
 // TestInitAllowsTheHostsARegistrySendsADownloadTo has a chart of each registry
@@ -481,14 +511,16 @@ func TestDoctorReadsTheDeployments(t *testing.T) {
 				t.Errorf("doctor does not say what the report needs:\n%s", stdout)
 			}
 
-			if err := os.RemoveAll(filepath.Join(root, "k8s")); err != nil {
-				t.Fatal(err)
+			for _, gone := range []string{"k8s", "argo"} {
+				if err := os.RemoveAll(filepath.Join(root, gone)); err != nil {
+					t.Fatal(err)
+				}
 			}
 			if err := os.Remove(filepath.Join(root, "shop", "values-live.yaml")); err != nil {
 				t.Fatal(err)
 			}
 			_, stdout, _ = runDoctor(t, root, ghHost("", ""))
-			for _, want := range []string{"renders live from shop/values-live.yaml, which this repository does not hold: write the command that prints your own manifests", "renders k8s-dev from k8s/overlays/dev, which"} {
+			for _, want := range []string{"renders live from shop/values-live.yaml, which this repository does not hold: write the command that prints your own manifests", "renders k8s-dev from k8s/overlays/dev, which", "renders db from argo/db.yaml, which"} {
 				if lineWith(stdout, "warn: "+initOut[host]+" "+want) == "" {
 					t.Errorf("no line warns that it %q:\n%s", want, stdout)
 				}
@@ -507,5 +539,53 @@ func TestDoctorReadsTheDeployments(t *testing.T) {
 				t.Errorf("doctor reads a line that is commented out:\n%s", stdout)
 			}
 		})
+	}
+}
+
+// TestTheHostedCheckRunsWhatInitWrites holds the workflow that runs the
+// Kubernetes check on GitHub's runners to what init writes for its made
+// repository: the lines of DEPLOYMENTS, the hosts and the step that renders.
+func TestTheHostedCheckRunsWhatInitWrites(t *testing.T) {
+	root := t.TempDir()
+	if err := os.CopyFS(root, os.DirFS("../../scripts/kubernetes-check/before")); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, githubHost, "--agent", noAgent); code != 0 {
+		t.Fatalf("init exited %d: %s", code, stderr)
+	}
+	type workflow struct {
+		Env  map[string]string
+		Jobs map[string]struct {
+			Steps []struct {
+				Name, Uses, Run string
+				With            map[string]string
+			}
+		}
+	}
+	read := func(file string) (deployments, hosts, render string) {
+		text, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var of workflow
+		if err := yaml.Unmarshal(text, &of); err != nil {
+			t.Fatal(err)
+		}
+		for _, step := range of.Jobs["plan"].Steps {
+			if strings.HasPrefix(step.Uses, "step-security/harden-runner@") {
+				hosts = step.Uses + " " + step.With["egress-policy"] + " " + step.With["allowed-endpoints"]
+			}
+			if step.Name == "Render" {
+				render = step.Run
+			}
+		}
+		return of.Env["DEPLOYMENTS"], hosts, render
+	}
+	deployments, hosts, render := read(filepath.Join(root, ".github", "workflows", "costroid.yml"))
+	ranDeployments, ranHosts, ranRender := read("../../.github/workflows/kubernetes-check.yml")
+	for what, pair := range map[string][2]string{"DEPLOYMENTS": {deployments, ranDeployments}, "the hosts": {hosts, ranHosts}, "the step Render": {render, ranRender}} {
+		if pair[0] == "" || pair[0] != pair[1] {
+			t.Errorf("%s of .github/workflows/kubernetes-check.yml:\n%s\ninit writes:\n%s", what, pair[1], pair[0])
+		}
 	}
 }

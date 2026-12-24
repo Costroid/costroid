@@ -25,7 +25,7 @@ helm template shop ./shop --namespace web --set "$(helm secrets decrypt secrets.
 	t.Setenv("PATH", bin)
 	t.Chdir(filepath.Join(root, "deploy"))
 	code, stdout, stderr := execute(t, "infra", "helmfile", "--file", "deploy.yaml", "--environment", "live")
-	want := "---\nkind: Deployment\nmetadata: {name: shop, namespace: web}\nspec: {template: {metadata: {annotations: {set: 'password: not-read'}}}}\n---\napiVersion: helmfile.costroid.com/v1\nkind: HelmfileRelease\n"
+	want := "---\nkind: Deployment\nmetadata: {name: shop, namespace: web, annotations: {costroid.com/values-not-read: '{\"kind\":\"HelmfileRelease\",\"namespace\":\"web\",\"name\":\"shop\",\"values_from\":[{\"type\":\"encrypted_file\"}]}'}}\nspec: {template: {metadata: {annotations: {set: 'password: not-read'}}}}\n---\napiVersion: helmfile.costroid.com/v1\nkind: HelmfileRelease\n"
 	says := "costroid: note: secrets.yaml is encrypted: no value in it is read\ncostroid: note: release web/shop takes an encrypted value: it is rendered without it\n"
 	if code != 0 || !strings.HasPrefix(stdout, want) || stderr != says {
 		t.Errorf("exit %d, %q, %q", code, stdout, stderr)

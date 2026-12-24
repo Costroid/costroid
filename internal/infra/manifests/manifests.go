@@ -32,7 +32,12 @@ type Set struct {
 	// unread are the releases that were rendered without some of their values.
 	// Their objects are in the rest of the set too.
 	unread map[focusfile.WorkloadName]partial
+	// objects counts every one, a ConfigMap too.
+	objects int
 }
+
+// Blank says that nothing was rendered.
+func (s *Set) Blank() bool { return s == nil || s.objects == 0 }
 
 // workload is one that makes pods.
 type workload struct {
@@ -133,19 +138,19 @@ func Read(data []byte) (*Set, error) {
 		}
 		documents = append(documents, &node)
 	}
-	set, objects, err := setOf(documents)
+	set, err := setOf(documents)
 	if err != nil {
 		return nil, err
 	}
-	if objects == 0 && len(bytes.TrimSpace(data)) > 0 {
+	if set.Blank() && len(bytes.TrimSpace(data)) > 0 {
 		return nil, errors.New("it holds no Kubernetes object: each has an apiVersion and a kind")
 	}
 	set.unread, err = releases(documents)
 	return set, err
 }
 
-// setOf is what the documents ask for together, and how many objects they hold.
-func setOf(documents []*yaml.Node) (*Set, int, error) {
+// setOf is what the documents ask for together.
+func setOf(documents []*yaml.Node) (*Set, error) {
 	r := reading{stated: map[focusfile.WorkloadName]bool{}, set: &Set{
 		workloads: map[focusfile.WorkloadName]workload{}, custom: map[focusfile.WorkloadName]string{}, operated: map[focusfile.WorkloadName]taken{},
 		billed: billed{
@@ -158,16 +163,17 @@ func setOf(documents []*yaml.Node) (*Set, int, error) {
 	}}
 	for _, node := range documents {
 		if err := r.add(node); err != nil {
-			return nil, 0, err
+			return nil, err
 		}
 	}
 	for _, o := range r.operated {
 		if err := r.operate(o, r.operated); err != nil {
-			return nil, 0, fmt.Errorf("%s: %w", o.label(), err)
+			return nil, fmt.Errorf("%s: %w", o.label(), err)
 		}
 	}
 	r.join()
-	return r.set, r.objects, nil
+	r.set.objects = r.objects
+	return r.set, nil
 }
 
 func (r *reading) add(node *yaml.Node) error {

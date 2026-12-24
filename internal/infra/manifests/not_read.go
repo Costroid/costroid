@@ -51,7 +51,7 @@ func releases(documents []*yaml.Node) (map[focusfile.WorkloadName]partial, error
 	}
 	all := map[focusfile.WorkloadName]partial{}
 	for release, documents := range of {
-		set, _, err := setOf(documents)
+		set, err := setOf(documents)
 		if err != nil {
 			return nil, err
 		}

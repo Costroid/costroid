@@ -217,6 +217,9 @@ func leftOutValues(block Block) []addedValue {
 	if inACluster(block, func(d focusfile.Deployment) bool { return len(d.ValuesNotRead)+d.MoreNotRead > 0 }) {
 		found = append(found, addedValue{"the field kubernetes.deployments.values_not_read", schemaV030})
 	}
+	if inACluster(block, func(d focusfile.Deployment) bool { return d.Gone }) {
+		found = append(found, addedValue{"the field kubernetes.deployments.gone", schemaV030})
+	}
 	return found
 }
 

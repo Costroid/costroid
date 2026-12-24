@@ -97,6 +97,7 @@ An object is [`costroid.result/0.30`](https://github.com/Costroid/costroid-schem
 
 - **`left_out` beside `estimates` that hold no figure.** The estimate could price none of the plan's resources, and its `reason` is `nothing_priced`. `parts` then names the values that would give it a figure: state each `usage_key` for its `resource` in the [usage file](infrastructure.md#write-the-usage-file), and run the estimate again. `left_out` holds nothing else here. Without it, no resource of the plan waits for a value.
 - **`values_not_read` of an entry of `kubernetes.deployments`**, or `values_not_read_omitted`. Each entry is a release that was rendered without some of its values, a `HelmRelease` of Flux or a `HelmfileRelease`. Its pods are in every number of the entry, and a value that was not read can set another number of them. `values_from` says where the values are, by `type`: an `object` that only the cluster holds or that is encrypted, a `secret_store`, a `variable` that the job does not hold, or an `encrypted_file`. No value is ever stated. `values_not_read_omitted` counts the releases that the list has no room for, and the job's log names them.
+- **`gone` of an entry of `kubernetes.deployments`** is `true` where the deployment had manifests before the change and its command prints none after it. All that it asked for counts as less. Where the deployment only moved to another file, correct its line in `DEPLOYMENTS`, and the figure goes away.
 
 ```json
 {

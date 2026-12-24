@@ -703,8 +703,8 @@ func (b Block) ApprovedConclusion(approval *Approval) string {
 //
 // 0.30 holds the fields of 0.29, with what 0.29 added only where the report
 // states it, the parts of left_out beside no figure, and a deployment's
-// values_not_read. This release writes it for every object that holds one of
-// the two.
+// values_not_read and gone. This release writes it for every object that holds
+// one of the three.
 const (
 	schemaV05  = "costroid.result/0.5"
 	schemaV06  = "costroid.result/0.6"

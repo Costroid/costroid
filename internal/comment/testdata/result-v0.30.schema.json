@@ -1406,7 +1406,7 @@
       }
     },
     {
-      "description": "A version 0.30 object holds something version 0.29 cannot: the parts that an estimate with no figure waits for, or a release rendered without values that were not read.",
+      "description": "A version 0.30 object holds something version 0.29 cannot: the parts that an estimate with no figure waits for, a release rendered without values that were not read, or a deployment that a change takes out.",
       "anyOf": [
         {
           "required": [
@@ -1446,6 +1446,11 @@
                       {
                         "required": [
                           "values_not_read_omitted"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "gone"
                         ]
                       }
                     ]
@@ -4729,6 +4734,10 @@
           "description": "There were no manifests before the change to compare with, so all of it counts as new.",
           "const": true
         },
+        "gone": {
+          "description": "There were manifests before the change and the deployment's command prints none after it, so all of it counts as less. The deployment can also have moved to another file, which its command does not name yet. Absent where nothing here moves.",
+          "const": true
+        },
         "least": {
           "description": "What the pods that run all the time request together, with each autoscaler at its least.",
           "$ref": "#/$defs/requestChange"
@@ -4986,6 +4995,15 @@
                 ]
               }
             }
+          }
+        },
+        {
+          "description": "What is new was not there before, so it cannot go.",
+          "not": {
+            "required": [
+              "new",
+              "gone"
+            ]
           }
         }
       ]

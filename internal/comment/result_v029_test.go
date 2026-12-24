@@ -95,8 +95,8 @@ func TestResultV029SchemaCopyMatchesItsDigest(t *testing.T) {
 			fromCode = append(jsonKeys(reflect.TypeFor[focusfile.WorkloadName]()), "note")
 			slices.Sort(fromCode)
 		}
-		// result/v0.30 added the releases without their values.
-		fromCode = slices.DeleteFunc(fromCode, func(key string) bool { return strings.HasPrefix(key, "values_not_read") })
+		// result/v0.30 added the releases without their values, and gone.
+		fromCode = slices.DeleteFunc(fromCode, func(key string) bool { return strings.HasPrefix(key, "values_not_read") || key == "gone" })
 		if fromSchema := of.schema.keys(); !slices.Equal(fromCode, fromSchema) {
 			t.Errorf("%s: the code writes %v, result/v0.29 states %v", name, fromCode, fromSchema)
 		}

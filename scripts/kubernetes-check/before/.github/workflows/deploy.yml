@@ -1,0 +1,12 @@
+# How the made repository deploys what no Application of Argo CD does. Nothing
+# runs it: costroid init reads the lines of helm.
+on: workflow_dispatch
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          helm repo add metrics-server https://kubernetes-sigs.github.io/metrics-server/
+          helm upgrade --install metrics metrics-server/metrics-server --version 3.14.0 --namespace kube-system
+          helm upgrade --install cache oci://registry-1.docker.io/bitnamicharts/redis --version 28.3.20 --namespace shop --values deploy/cache.yaml

@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/Costroid/costroid/internal/focusfile"
+	"github.com/Costroid/costroid/internal/policy"
 )
 
 // resultV030SchemaPath is result/v0.30 of Costroid/costroid-schemas, copied.
@@ -21,7 +22,7 @@ var resultV030SchemaPath = filepath.Join("testdata", "result-v0.30.schema.json")
 // Costroid/costroid-schemas:
 //
 //	git show main:result/v0.30/result.schema.json | sha256sum
-const resultV030SchemaSHA256 = "3f47d43ba1696d4406bcc39704d09e724b9fb1edeb679867b1e9b9865cbd1976"
+const resultV030SchemaSHA256 = "edbe42d169308246ec4adae42148c6df9fc42beb62e2bc5deb6a4aeddcc0104b"
 
 // TestResultV030SchemaCopyMatchesItsDigest holds the copied result/v0.30 schema
 // to the published file byte for byte, and the keys of a deployment and of a
@@ -127,6 +128,9 @@ func TestWhatAPersonCanStateHasItsField(t *testing.T) {
 			{"Another infrastructure estimate: not available for `edge` (each resource of the plan is free, waits for a quantity", `"reason":"nothing_priced","projects":[{"project":"edge","reason":"nothing_priced"}]`},
 			{"Left out until the usage file states their quantities:\n\n- `azurerm_backup_protected_vm.main`, protected instance: `protected_gb`, at USD 11.70 per `Months`.\n", `"left_out":{"parts":[{"project":"edge",`},
 		},
+		"kubernetes-gone": {
+			{"Its command prints nothing after the change. If it only moved to another file, correct its line in DEPLOYMENTS and this figure goes away.", `{"name":"production","gone":true,"least":{"before":`},
+		},
 		"values-not-read": {
 			{"HelmRelease `shop/billing` was rendered without the values of Secret `shop/billing-values` and ConfigMap `shop/cluster-settings`, which this check did not read. What they set, such as a number of pods, is not in this count.",
 				`"values_not_read":[{"kind":"HelmRelease","namespace":"shop","name":"billing","values_from":[{"type":"object","kind":"Secret","namespace":"shop","name":"billing-values"},{"type":"object","kind":"ConfigMap","namespace":"shop","name":"cluster-settings"}]},`},
@@ -154,6 +158,20 @@ func TestWhatAPersonCanStateHasItsField(t *testing.T) {
 				t.Errorf("%s: the object does not say %s:\n%s", name, one[1], object)
 			}
 		}
+	}
+}
+
+// TestAnotherReportKeepsThatADeploymentIsGone has a comment's run report on a
+// commit whose clusters an earlier report read.
+func TestAnotherReportKeepsThatADeploymentIsGone(t *testing.T) {
+	states := goldenStates(t)
+	body, err := Comment(withVerdict(t, goldenVerdict(t, underBudget, policy.Unverified, afterPeriod)).WithEarlier(saidBefore(t, states["kubernetes-gone"])))
+	if err != nil {
+		t.Fatal(err)
+	}
+	people, object, _ := strings.Cut(body, "<summary>Machine")
+	if !strings.Contains(people, "Its command prints nothing after the change.") || !strings.Contains(object, `"gone": true`) {
+		t.Errorf("the comment reads\n%s", body)
 	}
 }
 
