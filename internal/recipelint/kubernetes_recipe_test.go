@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/Costroid/costroid/internal/focusfile"
+	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
 )
 
 const (
@@ -168,5 +169,55 @@ func TestTheKubernetesRecipeHoldsNoSecret(t *testing.T) {
 				t.Errorf("lint says %v", notes)
 			}
 		})
+	}
+}
+
+// TestActionPricesWhatTheManifestsBill gives the action the manifests of two
+// deployments and the cluster of one. That one's volume is priced into the rows
+// as a project of its name, and the comment's note says so of it alone. The
+// plans in between hold no more than sizes, and stay on the runner.
+func TestActionPricesWhatTheManifestsBill(t *testing.T) {
+	s := newShell(t)
+	costroidOnPath(t, s)
+	const claim = "apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: {name: data}\nspec: {storageClassName: gp3, resources: {requests: {storage: SIZE}}}\n"
+	for _, name := range []string{"production", "staging"} {
+		writeUnder(t, s.root, "before/"+name+".yaml", strings.Replace(claim, "SIZE", "100Gi", 1))
+		writeUnder(t, s.root, "after/"+name+".yaml", strings.Replace(claim, "SIZE", "300Gi", 1))
+	}
+	write(t, filepath.Join(s.root, "costroid.yml"), "kubernetes:\n  - name: production\n    region: eu-central-1\n")
+
+	r := newPlanRun(t, s, "", estimatetest.Bundle(t))
+	r.inputs["inputs.manifests-before"], r.inputs["inputs.manifests-after"] = filepath.Join(s.root, "before"), filepath.Join(s.root, "after")
+	path, err := filepath.Abs(actionDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	outputs := filepath.Join(s.root, "github-output")
+	write(t, outputs, "")
+	const step = "Read the Kubernetes manifests"
+	code, said := s.runScript(scalarField(actionSteps(t)[step].node, "run"), append(stepEnv(t, step, s.root, r.inputs), "GITHUB_ACTION_PATH="+path, "GITHUB_OUTPUT="+outputs)...)
+	if code != 0 || !strings.Contains(read(t, outputs), "billed=true\n") {
+		t.Fatalf("exit %d, outputs %q: %s", code, read(t, outputs), said)
+	}
+	code, said, _ = r.step("Estimate what the manifests bill", map[string]string{
+		"steps.manifests.outputs.cache-key": "", "steps.manifest-prices.outputs.cache-hit": "", "steps.manifest-prices.outputs.cache-matched-key": "", "steps.manifests.outputs.unavailable": "",
+	})
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, said)
+	}
+	rows := read(t, filepath.Join(s.root, "costroid-rows.jsonl"))
+	if !strings.Contains(rows, `"costroid/project":"production"`) || !strings.Contains(rows, "PersistentVolumeClaim data") || strings.Contains(rows, "staging") {
+		t.Errorf("the rows are\n%.900s", rows)
+	}
+	note, err := focusfile.ParseEstimateNote([]byte(read(t, filepath.Join(s.root, "costroid-rows.infrastructure.json"))))
+	if err != nil {
+		t.Fatal(err)
+	}
+	priced := map[string]string{}
+	for _, d := range note.Kubernetes.Deployments {
+		priced[d.Name] = d.Priced
+	}
+	if want := map[string]string{"production": focusfile.PricedApart, "staging": ""}; !maps.Equal(priced, want) {
+		t.Errorf("the note says %v, want %v", priced, want)
 	}
 }

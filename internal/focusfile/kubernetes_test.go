@@ -48,7 +48,7 @@ func TestTheLinesBesideTheTableSayWhatItLeavesOut(t *testing.T) {
 		"The change moves 2 more, which this table leaves out.",
 		"<web/shop> states no number of pods and is counted as one. Something outside these manifests may scale it.",
 		"The change also moves Database <orders> and Queue <mail>. An operator makes the pods of such a resource, so what they ask for is not in this count.",
-		"The change also asks for 200 GiB less of volumes and 2 load balancers fewer. Costroid does not price these yet.",
+		"The change also asks for 200 GiB less of volumes and 2 load balancers fewer. For their price, state the cluster's region under kubernetes in costroid.yml.",
 	}
 	if got := d.Lines(func(name string) string { return "<" + name + ">" }); !reflect.DeepEqual(got, want) {
 		t.Errorf("the lines are\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
@@ -141,5 +141,29 @@ func TestTwoNotesOfClustersKeepEachDeploymentOnce(t *testing.T) {
 		if both.Plan != PlanChangeSet || both.Kubernetes == nil {
 			t.Errorf("a change set and a cluster join as %+v", both)
 		}
+	}
+}
+
+// TestThePriceOfADeploymentIsNamedWhereItIs says that the estimate prices the
+// pods too only where the cloud bills them by their requests, and then nothing
+// of nodes.
+func TestThePriceOfADeploymentIsNamedWhereItIs(t *testing.T) {
+	d := Deployment{Volumes: CountChange{After: 10 << 30}, Least: RequestChange{After: Requests{CPU: 500}}}
+	for priced, want := range map[string]string{
+		"":          "The change also asks for 10 GiB more of volumes. For their price, state the cluster's region under kubernetes in costroid.yml.",
+		PricedApart: "The change also asks for 10 GiB more of volumes. The estimate prices them.",
+		PricedPods:  "The change also asks for 10 GiB more of volumes. The estimate prices them.\nThe cloud bills these pods by what they ask for, so the estimate holds them.",
+	} {
+		d.Priced = priced
+		if got := strings.Join(d.Lines(func(name string) string { return name }), "\n"); got != want || d.MovesNodes() != (priced != PricedPods) {
+			t.Errorf("priced %q: %q, and moves nodes %t", priced, got, d.MovesNodes())
+		}
+		if err := (Kubernetes{Deployments: []Deployment{d}}).check(); err != nil {
+			t.Error(err)
+		}
+	}
+	d.Priced = "all of it"
+	if (Kubernetes{Deployments: []Deployment{d}}).check() == nil {
+		t.Error("a note may say anything of what is priced")
 	}
 }

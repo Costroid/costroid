@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
 )
 
 // manifestsIn writes files into a new directory, and returns it.
@@ -32,7 +34,7 @@ func TestInfraManifestsSaysWhatAChangeAsksFor(t *testing.T) {
 	for _, want := range []string{
 		"Kubernetes: the change asks the cluster for 4.5 vCPU and 9.75 GiB more, and for 6.5 vCPU and 13.75 GiB more when it is scaled out.\n",
 		"Deployment shop  2 to 10    0.25 vCPU, 512 MiB  0.5 vCPU, 1 GiB",
-		"The change also asks for 200 GiB more of volumes. Costroid does not price these yet.\n",
+		"The change also asks for 200 GiB more of volumes. For their price, state the cluster's region under kubernetes in costroid.yml.\n",
 	} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("the output does not hold %q:\n%s", want, stdout)
@@ -88,5 +90,51 @@ func TestInfraManifestsRefusesWhatItCannotRead(t *testing.T) {
 				t.Errorf("exit %d and %q, want %d and %q", code, stderr, test.code, test.says)
 			}
 		})
+	}
+}
+
+// TestInfraManifestsHasTheEstimatePriceWhatIsBilledApart goes from the chart to
+// the comment: the change asks for 200 GiB more, and its price is in the
+// month's.
+func TestInfraManifestsHasTheEstimatePriceWhatIsBilledApart(t *testing.T) {
+	bundle := estimatetest.Bundle(t)
+	chart, err := filepath.Abs(filepath.Join("..", "..", "internal", "infra", "manifests", "testdata"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(t.TempDir())
+	writeFile(t, "costroid.yml", "kubernetes:\n  - region: eu-central-1\n")
+	sides := []string{"infra", "manifests", "--before", filepath.Join(chart, "before.yaml"), "--after", filepath.Join(chart, "after.yaml"), "--billed", "billed"}
+	done(t, append(sides, "--out", "rows.jsonl")...)
+	done(t, "infra", "estimate", "--plan", "billed", "--prices", bundle, "--at", "2026-12-15T12:00:00Z", "--out", "rows.jsonl")
+	comment, _ := previewed(t, "rows.jsonl")
+	for _, want := range []string{
+		"The change also asks for 200 GiB more of volumes. The estimate prices them.",
+		// Two volumes of 100 GiB at USD 0.08 for a GB-month.
+		"The change adds USD 16.00 a month.", "| `PersistentVolumeClaim data-db-1` |", "| `PersistentVolumeClaim data-db-2` |",
+	} {
+		if !strings.Contains(comment, want) {
+			t.Errorf("the comment does not say %q:\n%s", want, comment)
+		}
+	}
+
+	if code, _, stderr := execute(t, sides...); code != 125 || !strings.Contains(stderr, "--billed names billed, which holds files already") {
+		t.Errorf("a directory with a plan in it: exit %d: %s", code, stderr)
+	}
+	sides[len(sides)-1] = "again"
+	writeFile(t, "costroid.yml", "kubernetes:\n  - region: frankfurt\n    billed_by: requests\n")
+	rows := filepath.Join(t.TempDir(), "rows.jsonl")
+	if code, _, stderr := execute(t, append(sides, "--out", rows)...); code != 125 || !strings.Contains(stderr, "costroid.yml: /kubernetes/0/region: ") {
+		t.Errorf("a cluster that cannot be read: exit %d: %s", code, stderr)
+	}
+	if note, err := os.ReadFile(estimateNotePath(rows)); err != nil || !strings.Contains(string(note), `"kind":"StatefulSet"`) {
+		t.Errorf("what the pods ask for is lost with it: %v: %s", err, note)
+	}
+	writeFile(t, "costroid.yml", "comment: {show_cost: true}\n")
+	if code, _, stderr := execute(t, sides...); code != 0 || !strings.Contains(stderr, "costroid.yml states no cluster under kubernetes, so volumes and load balancers are not priced") {
+		t.Errorf("no cluster: exit %d: %s", code, stderr)
+	}
+	if _, err := os.Stat("again"); err == nil {
+		t.Error("no cluster, and there is a plan")
 	}
 }

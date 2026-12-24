@@ -23,6 +23,15 @@ type Kubernetes struct {
 	More        int          `json:"more,omitempty"`
 }
 
+// What the estimate prices of a deployment: its volumes and load balancers, or
+// its pods too, where the cloud bills them by what they request.
+const (
+	PricedApart = "volumes_and_load_balancers"
+	PricedPods  = "pods_too"
+)
+
+var priced = []string{"", PricedApart, PricedPods}
+
 // MaxDeployments and MaxWorkloads bound what a note names: the deployments, and
 // the workloads of each.
 const (
@@ -52,9 +61,11 @@ type Deployment struct {
 	Workloads []Workload `json:"workloads,omitempty"`
 	More      int        `json:"more,omitempty"`
 	Unchanged int        `json:"unchanged,omitempty"`
+	// Priced says what of it the estimate beside it prices: a value of priced,
+	// empty where the cluster's region is not stated.
+	Priced string `json:"priced,omitempty"`
 	// Volumes is the storage of the volumes the manifests claim, in bytes, and
-	// LoadBalancers counts their Services of that type. Both are billed, and
-	// neither is priced.
+	// LoadBalancers counts their Services of that type.
 	Volumes       CountChange `json:"volume_bytes"`
 	LoadBalancers CountChange `json:"load_balancers"`
 	// Custom names resources of other kinds that the change moves and that hold
@@ -317,15 +328,17 @@ func (d Deployment) asksCluster() bool { return d.Least.Said()+d.Most.Said() != 
 // Moves says that there is more to say of the deployment than that the change
 // leaves it alone.
 func (d Deployment) Moves() bool {
-	return d.Unread || len(d.Workloads)+d.More+len(d.Custom) > 0 || d.unpriced() != ""
+	return d.Unread || len(d.Workloads)+d.More+len(d.Custom) > 0 || d.billed() != ""
 }
 
 // MovesNodes says that the change moves what the nodes have to hold.
-func (d Deployment) MovesNodes() bool { return d.asksCluster() || d.EachNode.Said() != "" }
+func (d Deployment) MovesNodes() bool {
+	return d.Priced != PricedPods && (d.asksCluster() || d.EachNode.Said() != "")
+}
 
 // NodesLine says when the requests move the bill. It is true of a cluster with
-// nodes of its own and of one that bills each pod.
-const NodesLine = "Where a cluster has nodes of its own, the bill moves when a node is added or removed, and a change that fits in the free room adds nothing. EKS Fargate and GKE Autopilot bill what each pod asks for. Costroid prices neither yet."
+// nodes of its own.
+const NodesLine = "Where a cluster has nodes of its own, the bill moves when a node is added or removed, and a change that fits in the free room adds nothing. EKS Fargate and GKE Autopilot bill what each pod asks for. For that price, state billed_by: requests in costroid.yml."
 
 // Lines are what a reader has to know beside the table of a deployment. code
 // writes a name as code.
@@ -349,15 +362,18 @@ func (d Deployment) Lines(code func(string) string) []string {
 		}
 		lines = append(lines, "The change also moves "+series(named)+". An operator makes the pods of such a resource, so what they ask for is not in this count.")
 	}
-	if unpriced := d.unpriced(); unpriced != "" {
-		lines = append(lines, unpriced)
+	if billed := d.billed(); billed != "" {
+		lines = append(lines, billed)
+	}
+	if d.Priced == PricedPods && d.asksCluster() {
+		lines = append(lines, "The cloud bills these pods by what they ask for, so the estimate holds them.")
 	}
 	return lines
 }
 
-// unpriced says what the change moves that is billed and that no figure holds,
-// empty when there is nothing.
-func (d Deployment) unpriced() string {
+// billed says what the change moves that is billed apart from the nodes, and
+// where its price is. It is empty when there is nothing.
+func (d Deployment) billed() string {
 	var said []string
 	if moved := d.Volumes.After - d.Volumes.Before; moved != 0 {
 		said = append(said, RequestChange{Before: Requests{Memory: d.Volumes.Before}, After: Requests{Memory: d.Volumes.After}}.Said()+" of volumes")
@@ -376,7 +392,11 @@ func (d Deployment) unpriced() string {
 	if len(said) == 0 {
 		return ""
 	}
-	return "The change also asks for " + series(said) + ". Costroid does not price these yet."
+	where := " The estimate prices them."
+	if d.Priced == "" {
+		where = " For their price, state the cluster's region under kubernetes in costroid.yml."
+	}
+	return "The change also asks for " + series(said) + "." + where
 }
 
 // counted is how many pods a workload has, in words.
@@ -511,7 +531,7 @@ func (k Kubernetes) check() error {
 		return malformed
 	}
 	for _, d := range k.Deployments {
-		if d.Name != "" && !IsProjectName(d.Name) || len(d.Workloads) > MaxWorkloads || len(d.Custom) > MaxWorkloads || !counted(d.More) || !counted(d.Unchanged) {
+		if d.Name != "" && !IsProjectName(d.Name) || len(d.Workloads) > MaxWorkloads || len(d.Custom) > MaxWorkloads || !counted(d.More) || !counted(d.Unchanged) || !slices.Contains(priced, d.Priced) {
 			return malformed
 		}
 		for _, change := range []RequestChange{d.Least, d.Most, d.EachNode} {

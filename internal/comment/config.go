@@ -60,7 +60,7 @@ var reservedKeys = map[string]bool{
 // knownKeys are the keys this release reads, by the mapping that holds them.
 // The policy's own parser names its keys, so the two never drift apart.
 var knownKeys = map[string]map[string]bool{
-	"":         {"comment": true, "policy": true, "approval": true, policy.PackKey: true, "prices": true, "workload": true},
+	"":         {"comment": true, "policy": true, "approval": true, policy.PackKey: true, "prices": true, "workload": true, "kubernetes": true},
 	"comment":  {"show_cost": true, "receipts": true, "opportunities": true, "cheaper_settings": true},
 	"prices":   {"models": true},
 	"policy":   keySet(policy.Keys()),

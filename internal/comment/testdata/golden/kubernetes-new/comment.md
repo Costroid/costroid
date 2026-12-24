@@ -16,9 +16,9 @@ Kubernetes, `production`: the change asks the cluster for 7 vCPU and 15.125 GiB 
 | Deployment `shop` | none, then 2 to 10 | none | 0.5 vCPU, 1 GiB | none | 1 vCPU, 2 GiB to 5 vCPU, 10 GiB |
 | DaemonSet `logs` | none, then 1 on each node | none | 0.05 vCPU, 100 MiB | none | 0.05 vCPU, 100 MiB on each node |
 
-The change also asks for 300 GiB more of volumes. Costroid does not price these yet.
+The change also asks for 300 GiB more of volumes. For their price, state the cluster's region under kubernetes in costroid.yml.
 
-Where a cluster has nodes of its own, the bill moves when a node is added or removed, and a change that fits in the free room adds nothing. EKS Fargate and GKE Autopilot bill what each pod asks for. Costroid prices neither yet.
+Where a cluster has nodes of its own, the bill moves when a node is added or removed, and a change that fits in the free room adds nothing. EKS Fargate and GKE Autopilot bill what each pod asks for. For that price, state billed_by: requests in costroid.yml.
 
 </details>
 

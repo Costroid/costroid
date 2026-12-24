@@ -67,7 +67,7 @@ var infraUsage = cli.Page{
 		"costroid infra changed --plans FILE --files FILE [--out rows.jsonl]",
 		"                       [--variables DIR]",
 		"costroid infra manifests --before PATH --after PATH [--project NAME]",
-		"                         [--out rows.jsonl]",
+		"                         [--billed DIR] [--out rows.jsonl]",
 	},
 	Examples: []string{
 		"costroid infra estimate --plan plan.json",
@@ -100,6 +100,7 @@ var infraUsage = cli.Page{
 		{"--variables DIR", "with changed, write a file for each plan it names, DIR/1.sh and on, that exports what the list gives the plan"},
 		{"--before PATH", "with manifests, those of the base commit: a file, or a directory with one file for each deployment, such as production.yaml"},
 		{"--after PATH", "with manifests, those of the change, in the same form"},
+		{"--billed DIR", "with manifests, write what the cloud bills apart from the nodes as a plan for each deployment, which estimate --plan DIR prices"},
 	}, rowFlagRows),
 	Sections: []cli.Section{
 		{Heading: "estimate", Body: []cli.Block{
@@ -189,8 +190,14 @@ each autoscaler at its least and at its most. A pod counts as the scheduler
 counts it, with its init containers and sidecars.
 
 It states no price. Where a cluster has nodes of its own, the bill moves when a
-node is added or removed. The volumes and load balancers the change asks for
-are named as not priced, and so is a resource whose pods an operator makes.
+node is added or removed. A resource whose pods an operator makes is named and
+not counted.
+
+With --billed, it writes the volumes and the load balancers of each deployment
+as a plan, DIR/production/plan.json, and estimate --plan DIR prices them. The
+cluster's region comes from kubernetes in costroid.yml. Where that states
+billed_by: requests, as for EKS Fargate and GKE Autopilot, the plan holds the
+pods too.
 
 With --out, it leaves the answer in the note beside the rows file, which the
 comment reads, and adds no row. Rendered manifests can hold Secrets. They are

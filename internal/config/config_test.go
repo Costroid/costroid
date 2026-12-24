@@ -34,6 +34,12 @@ assumptions:
   calls_per_day: 100
 catalog: 0.1.0
 agents: [claude-code, codex]
+kubernetes:
+  - name: production
+    region: europe-west3
+    billed_by: requests
+  - region: westeurope
+    storage_classes: {fast: PremiumV2_LRS, default: Premium_LRS}
 `))
 	if err != nil || len(problems) != 0 {
 		t.Fatalf("%v, %v", problems, err)

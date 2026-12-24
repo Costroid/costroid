@@ -228,6 +228,41 @@
       "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/+_-]*$",
       "not": { "pattern": "^sk-" }
     },
+    "kubernetes": {
+      "description": "The clusters that the repository's Kubernetes manifests are deployed to. costroid infra manifests prices what a cluster's cloud bills apart from its nodes: volumes, load balancers and, on EKS Fargate and GKE Autopilot, pods.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["region"],
+        "properties": {
+          "name": {
+            "description": "The deployment, as the file of its manifests is named: production for production.yaml. Left out, the entry stands for each deployment that no other entry names.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "region": {
+            "description": "The cluster's region as its cloud writes it, which tells the cloud too, such as eu-central-1, europe-west3 or westeurope.",
+            "type": "string",
+            "pattern": "^[a-z0-9-]{2,40}$"
+          },
+          "billed_by": {
+            "description": "requests, where the cloud bills each pod by the CPU and memory it asks for, as on EKS Fargate and GKE Autopilot. Left out, the cluster has nodes, and pods are not priced.",
+            "enum": ["requests"]
+          },
+          "storage_classes": {
+            "description": "The disk type of each storage class that the manifests name and do not hold, such as gp3, pd-ssd or Premium_LRS. The one of default is for claims that name no class.",
+            "type": "object",
+            "maxProperties": 50,
+            "propertyNames": { "pattern": "^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$" },
+            "additionalProperties": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$" }
+          }
+        }
+      }
+    },
     "budget_owner": {
       "description": "Who answers for this repository's budget, as an SCM login or team. Reserved: this release reads no owner.",
       "type": "string",

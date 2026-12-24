@@ -36,8 +36,9 @@ const maxAddressLength = 256
 // aws_nat_gateway.main[0] and module.edge["eu"].aws_lb.web: a number, or a
 // quoted text of the allowlist's characters and spaces. A longer address ends
 // in the digest that tells it from another. A bracket, a quote and a number
-// sign inside a code span close nothing and open no tag, link or mention.
-var addressPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/+-]*(?:\[(?:[0-9]+|"[A-Za-z0-9._:/+ -]+")\][A-Za-z0-9._:/+-]*)*(?:\.\.\.#[0-9a-f]{12})?$`)
+// sign inside a code span close nothing and open no tag, link or mention. An
+// object of Kubernetes has its kind and a space in front, as Deployment shop/web.
+var addressPattern = regexp.MustCompile(`^(?:[A-Z][A-Za-z0-9]* )?[A-Za-z0-9][A-Za-z0-9._:/+-]*(?:\[(?:[0-9]+|"[A-Za-z0-9._:/+ -]+")\][A-Za-z0-9._:/+-]*)*(?:\.\.\.#[0-9a-f]{12})?$`)
 
 // cleanAddress is the address of a resource, or the words an estimator names
 // one by, when it passes the allowlist.

@@ -80,6 +80,10 @@ func Validate(data []byte) ([]Problem, error) {
 	if _, workload, err := Workload(data); err == nil && workload != nil {
 		forms = append(forms, *workload)
 	}
+	if _, cluster, err := ReadClusters(data); err == nil && cluster != nil && cluster.Path != "/"+keyKubernetes {
+		// What is no list of clusters is for the schema to word.
+		forms = append(forms, *cluster)
+	}
 	instance, err := jsonValue(document)
 	switch {
 	case err != nil && len(forms) > 0:

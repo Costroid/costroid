@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"flag"
 	"fmt"
@@ -13,8 +14,10 @@ import (
 	"text/tabwriter"
 
 	"github.com/Costroid/costroid/internal/cli"
+	"github.com/Costroid/costroid/internal/config"
 	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/infra/manifests"
+	"github.com/Costroid/costroid/internal/policy"
 )
 
 // maxManifests bounds the manifests of one deployment, in bytes.
@@ -28,6 +31,7 @@ func infraManifests(args []string, stdout, stderr io.Writer) (failed error) {
 	after := set.String("after", "", "")
 	out := set.String("out", "", "")
 	project := set.String("project", "", "")
+	billed := set.String("billed", "", "")
 	if err := parseFlags(set, args, infraUsage, stdout, stderr); err != nil {
 		return err
 	}
@@ -42,12 +46,15 @@ func infraManifests(args []string, stdout, stderr io.Writer) (failed error) {
 	if errors.Is(err, errNamedDirectory) || errors.Is(err, errOneDirectory) {
 		return mistaken(err)
 	}
+	// What the change asks for is said whether or not it can be priced.
+	pricing, unpriced := pricingOf(*billed, stderr)
+	defer func() { failed = errors.Join(failed, unpriced) }()
 	var deployments []focusfile.Deployment
 	if err != nil {
 		deployments = []focusfile.Deployment{{Name: focusfile.ProjectName(*project), Unread: true}}
 	}
 	for _, path := range paths {
-		d, unread := readDeployment(path)
+		d, unread := readDeployment(path, pricing)
 		if unread != nil {
 			err = errors.Join(err, unread)
 		}
@@ -130,21 +137,94 @@ func deploymentFiles(before, after, name string) ([]deploymentPaths, error) {
 	return paths, nil
 }
 
-// readDeployment reads the manifests on both sides of the change. A deployment
-// with none before it is a new one.
-func readDeployment(of deploymentPaths) (focusfile.Deployment, error) {
+// readDeployment reads the manifests on both sides of the change, and writes
+// what the cloud bills of them apart from the nodes. A deployment with none
+// before it is a new one.
+func readDeployment(of deploymentPaths, pricing pricing) (focusfile.Deployment, error) {
+	unread := focusfile.Deployment{Name: of.name, Unread: true}
 	after, err := readManifests(of.after)
 	if after == nil && err == nil {
 		err = fmt.Errorf("the manifests %s are not there: the step that renders them failed or did not run", of.after)
 	}
 	if err != nil {
-		return focusfile.Deployment{Name: of.name, Unread: true}, err
+		return unread, err
 	}
 	before, err := readManifests(of.before)
 	if err != nil {
-		return focusfile.Deployment{Name: of.name, Unread: true}, err
+		return unread, err
 	}
-	return manifests.Compare(of.name, before, after), nil
+	d := manifests.Compare(of.name, before, after)
+	d.Priced, err = pricing.write(of.name, before, after)
+	return d, err
+}
+
+// pricing is where the plans of what is billed apart from the nodes go, and the
+// clusters they are priced for.
+type pricing struct {
+	directory string
+	clusters  config.Clusters
+}
+
+// unnamedDeployment is the project of the one deployment that has no name.
+const unnamedDeployment = "kubernetes"
+
+// pricingOf reads the clusters that costroid.yml in the working directory
+// states. No directory asks for no plan.
+func pricingOf(directory string, stderr io.Writer) (pricing, error) {
+	if directory == "" {
+		return pricing{}, nil
+	}
+	if held, err := os.ReadDir(directory); err == nil && len(held) > 0 {
+		return pricing{}, fmt.Errorf("--billed names %s, which holds files already: name a new directory, or the estimate prices those too", directory)
+	}
+	file := policy.ConfigFromFile(configFile)
+	if file.Unread != nil {
+		return pricing{}, fmt.Errorf("%s could not be read: %w", configFile, file.Unread)
+	}
+	clusters, problem, err := config.ReadClusters(file.Data)
+	if err != nil {
+		return pricing{}, err
+	}
+	if problem != nil {
+		return pricing{}, fmt.Errorf("%s: %s", configFile, problem)
+	}
+	if len(clusters) == 0 {
+		cli.Say(stderr, "costroid: note: %s states no cluster under kubernetes, so volumes and load balancers are not priced\n", configFile)
+	}
+	return pricing{directory, clusters}, nil
+}
+
+// write writes the plan of one deployment, and says what of it the estimate of
+// that plan prices.
+func (p pricing) write(name string, before, after *manifests.Set) (string, error) {
+	cluster, stated := p.clusters.Of(name)
+	if !stated {
+		return "", nil
+	}
+	billed, err := manifests.Billed(cluster, before, after)
+	if err != nil {
+		return "", err
+	}
+	says := focusfile.PricedApart
+	if cluster.ByRequests {
+		says = focusfile.PricedPods
+	}
+	if len(billed.Before)+len(billed.After) == 0 {
+		return says, nil
+	}
+	data, err := billed.Marshal()
+	if err != nil {
+		return "", err
+	}
+	within := filepath.FromSlash(cmp.Or(name, unnamedDeployment))
+	if !filepath.IsLocal(within) {
+		return "", fmt.Errorf("the deployment %q cannot name a directory of %s: give it another name", name, p.directory)
+	}
+	directory := filepath.Join(p.directory, within)
+	if err := os.MkdirAll(directory, 0o700); err != nil {
+		return "", err
+	}
+	return says, os.WriteFile(filepath.Join(directory, "plan.json"), data, 0o600)
 }
 
 // readManifests reads one file, and gives nothing where there is none.
