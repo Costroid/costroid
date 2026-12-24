@@ -88,6 +88,10 @@ func (p *Plan) heldBy(r Resource, path string, found Resource) []heldName {
 		stem := strings.TrimSuffix(strings.TrimSuffix(last, "name"), "id")
 		names, version = []string{stem + "id", stem + "name"}, "version"
 	}
+	had := func(name string) []any {
+		values, _ := valuesAt(r.Before.value, nil, strings.Split(above+name, "."))
+		return values
+	}
 	var held []heldName
 	for _, block := range blocksAt(r.After.value, r.After.unknown, strings.Split(above, ".")) {
 		one := heldName{path: above + version, named: path}
@@ -100,18 +104,26 @@ func (p *Plan) heldBy(r Resource, path string, found Resource) []heldName {
 		}
 		if version != "" {
 			one.version = valueIn(block, version)
-			// Of a group that names its template by the id, the provider keeps the
-			// name it had while the id waits for the new template.
-			had, _ := valuesAt(r.Before.value, nil, strings.Split(above+names[1], "."))
-			if valueIn(block, names[0]).State == Unknown && len(one.texts) > 0 && slices.Contains(had, any(one.texts[0])) {
-				one.texts = nil
-			}
+			one.texts = slices.DeleteFunc(one.texts, func(text string) bool {
+				return left(text, valueIn(block, names[0]), had(names[0]), valueIn(block, names[1]), had(names[1]))
+			})
 		}
 		if one.later || len(one.texts) > 0 {
 			held = append(held, one)
 		}
 	}
 	return held
+}
+
+// left says a text is the id or the name of the template that a block had
+// before, while the other of the two is new. A block names its template by one
+// of them, and the provider goes on stating the other until the apply.
+func left(text string, id Value, hadID []any, name Value, hadName []any) bool {
+	isNew := func(value Value, had []any) bool {
+		return value.State == Unknown || value.State == Known && value.Raw != "" && !slices.Contains(had, value.Raw)
+	}
+	return id.Raw == text && slices.Contains(hadID, id.Raw) && len(hadName) > 0 && isNew(name, hadName) ||
+		name.Raw == text && slices.Contains(hadName, name.Raw) && len(hadID) > 0 && isNew(id, hadID)
 }
 
 // blocksAt answers the objects at the steps of a path, each instance of a block
