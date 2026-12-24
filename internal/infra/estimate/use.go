@@ -18,11 +18,12 @@ type UseMove struct {
 	Address string
 	// Type is the resource's, as the plan writes it, and Key the usage key.
 	Type, Key string
-	// Price is how the price moves, one of focusfile's kinds, and Percent, for
-	// one that moves by the same share whatever the use is, by how much: above
-	// zero where it is higher.
-	Price   string
-	Percent decimal.Decimal
+	// Price is how the price moves, one of focusfile's kinds. For one that moves
+	// by a share, Percent is the most that the use costs more, below zero where
+	// it costs less, and Least the least. They are the same for a share that
+	// holds however much is used.
+	Price          string
+	Percent, Least decimal.Decimal
 }
 
 // UseMoves answers how the change moves the price of the use that the estimate
@@ -32,7 +33,8 @@ type UseMove struct {
 //
 // It prices each such resource again on both sides of the change with units of
 // its own for the keys, and compares what one more unit adds. Where a price
-// falls with volume, that is the price of the first units that cost anything.
+// falls with volume, the share depends on how much is used, and the answer holds
+// the least and the most of it.
 func (r *Result) UseMoves(o Options) ([]UseMove, error) {
 	again := r.again()
 	var out []UseMove
@@ -251,13 +253,16 @@ func (u *useReader) read() ([]UseMove, error) {
 		// A key that adds a cost by itself is compared by that. What it adds
 		// beside the others is told with them: a run of a function costs its
 		// price, and the time it takes is another key's.
-		cost, sure, err := u.moves(name, u.beside(numbers, words, 0, false, name), u.beside(numbers, words, 0, true, name))
-		if err == nil && !cost.both() {
-			cost, sure, err = u.moves(name, u.beside(numbers, words, 100, false, name), u.beside(numbers, words, 1000, true, name))
+		beside := [2]map[string]mapping.Value{u.beside(numbers, words, 0, false, name), u.beside(numbers, words, 0, true, name)}
+		first, sure, err := u.moves(name, beside)
+		if err == nil && !first[0].both() {
+			beside = [2]map[string]mapping.Value{u.beside(numbers, words, 100, false, name), u.beside(numbers, words, 1000, true, name)}
+			first, sure, err = u.moves(name, beside)
 		}
 		if err != nil {
 			return nil, err
 		}
+		cost := first[0]
 		move := UseMove{Address: u.resource.Address, Type: cmp.Or(u.resource.WrittenAs(), u.resource.Type), Key: name}
 		starts, ends := cost[0].Sign() <= 0, cost[1].Sign() <= 0
 		if starts != ends {
@@ -266,7 +271,7 @@ func (u *useReader) read() ([]UseMove, error) {
 			}
 		}
 		switch {
-		case cost.none(), sure && about(cost[0], cost[1]):
+		case cost.none():
 			continue
 		case !sure:
 			move.Price = focusfile.UsePriceVaries
@@ -276,7 +281,15 @@ func (u *useReader) read() ([]UseMove, error) {
 			move.Price = focusfile.UsePriceEnds
 		default:
 			move.Price = focusfile.UsePriceMoves
-			move.Percent = cost[1].Sub(cost[0]).Mul(decimal.FromInt(100)).Quo(cost[0], 2)
+			move.Least, move.Percent, sure, err = u.across(name, first, beside)
+			if err != nil {
+				return nil, err
+			}
+			if !sure {
+				move.Price, move.Least, move.Percent = focusfile.UsePriceVaries, decimal.Decimal{}, decimal.Decimal{}
+			} else if about(cost[0], cost[1]) && focusfile.SameShare(move.Least, move.Percent) {
+				continue
+			}
 		}
 		out = append(out, move)
 	}
@@ -312,13 +325,193 @@ func (u *useReader) stays(numbers, words []string) (bool, error) {
 	return true, err
 }
 
-// moves is unit beside some values, and sure where it moves by the same share
-// beside others.
-func (u *useReader) moves(name string, some, others map[string]mapping.Value) (sidesCost, bool, error) {
-	cost, sure, err := u.unit(name, some)
-	if err != nil {
-		return cost, false, err
+// moves is unit beside each of the values, and sure where it moves by the same
+// share beside both.
+func (u *useReader) moves(name string, beside [2]map[string]mapping.Value) (first [2]sidesCost, sure bool, err error) {
+	sure = true
+	for n, values := range beside {
+		one, sureOfOne, err := u.unit(name, values)
+		if err != nil {
+			return first, false, err
+		}
+		first[n], sure = one, sure && sureOfOne
 	}
-	other, too, err := u.unit(name, others)
-	return cost, sure && too && cost.alike(other), err
+	return first, sure && first[0].alike(first[1]), nil
+}
+
+// The uses that a share is held to: those that cost from 1 to 10,000 a month on
+// the side where they cost more. Few resources go past that, and the price lists
+// go on falling there.
+var leastUse, mostUse = decimal.FromInt(1), decimal.FromInt(10_000)
+
+// across answers the least and the most by which the use of a key costs more
+// after the change, from its first units to a use of mostUse a month. A price
+// list falls at volumes of its own on each side, so the share can change with
+// the use, and what is dearer at first can be cheaper later. It is not sure
+// where one side goes on costing nothing.
+func (u *useReader) across(name string, first [2]sidesCost, beside [2]map[string]mapping.Value) (least, most decimal.Decimal, sure bool, err error) {
+	least = first[0].percent()
+	most = least
+	for n, values := range beside {
+		of := &useShares{u: u, name: name, beside: values, least: least, most: most}
+		if of.without, err = u.cost(values); err != nil {
+			return least, most, false, err
+		}
+		if sure, err = of.read(first[n]); err != nil || !sure {
+			return least, most, false, err
+		}
+		least, most = of.least, of.most
+	}
+	if focusfile.SameShare(least, most) {
+		least, most = first[0].percent(), first[0].percent()
+	}
+	return least, most, true, nil
+}
+
+// useShares reads by which share the use of one key costs more after the
+// change, at one count of it after another.
+type useShares struct {
+	u       *useReader
+	name    string
+	beside  map[string]mapping.Value
+	without sidesCost
+
+	// tried are the counts whose cost is between leastUse and mostUse, and
+	// leastAt and mostAt the ones that gave least and most.
+	tried           []int64
+	least, most     decimal.Decimal
+	leastAt, mostAt int
+}
+
+// useCounts are the counts tried of each power of ten, in tenths, and maxUse is
+// the last such power.
+var useCounts = []int64{10, 13, 16, 20, 25, 32, 40, 50, 63, 79}
+
+const maxUse = 1_000_000_000_000
+
+func (s *useShares) cost(count int64) (sidesCost, error) {
+	number := decimal.FromInt(count)
+	with, err := s.u.cost(plus(s.beside, s.name, mapping.Value{Number: &number}))
+	return with.less(s.without), err
+}
+
+// read holds the shares from the first units on, whose cost it is given. It
+// answers whether both sides cost something throughout.
+func (s *useShares) read(first sidesCost) (bool, error) {
+	// Prices that fall nowhere up to the most give the share of the first units
+	// throughout.
+	count := int64(1)
+	for count < maxUse && first.dearer().Mul(decimal.FromInt(count)).Cmp(mostUse) < 0 {
+		count *= 2
+	}
+	costs, err := s.cost(count)
+	if err != nil {
+		return false, err
+	}
+	if about(costs[0], first[0].Mul(decimal.FromInt(count))) && about(costs[1], first[1].Mul(decimal.FromInt(count))) {
+		return true, nil
+	}
+	last := int64(0)
+	for power := int64(1); power <= maxUse; power *= 10 {
+		for _, tenths := range useCounts {
+			count := tenths * power / 10
+			if count == last || count > 1 && first.dearer().Mul(decimal.FromInt(count)).Cmp(leastUse) < 0 {
+				continue
+			}
+			past, both, err := s.try(count)
+			if past && err == nil {
+				// The last use that costs no more than the most.
+				for count-last > max(1, count/1000) && err == nil {
+					middle := last + (count-last)/2
+					if past, _, err = s.try(middle); past {
+						count = middle
+					} else {
+						last = middle
+					}
+				}
+				if err == nil {
+					err = s.turns()
+				}
+				return true, err
+			}
+			if err != nil || !both {
+				return false, err
+			}
+			last = count
+		}
+	}
+	return true, s.turns()
+}
+
+// try takes the share at a count, and answers whether the use costs more than
+// the most, and whether both sides cost something. A use that costs less than
+// the least is passed over.
+func (s *useShares) try(count int64) (past, both bool, err error) {
+	costs, err := s.cost(count)
+	switch {
+	case err != nil, costs.dearer().Cmp(mostUse) > 0:
+		return err == nil, true, err
+	case costs.dearer().Cmp(leastUse) < 0:
+		return false, true, nil
+	case !costs.both():
+		return false, false, nil
+	}
+	s.tried = append(s.tried, count)
+	if share := costs.percent(); share.Cmp(s.least) < 0 {
+		s.least, s.leastAt = share, len(s.tried)
+	} else if share.Cmp(s.most) > 0 {
+		s.most, s.mostAt = share, len(s.tried)
+	}
+	return false, true, nil
+}
+
+// turns comes closer to the counts where the least and the most stand, which
+// are those where a price falls, between the counts tried beside them.
+func (s *useShares) turns() error {
+	tried := slices.Clone(s.tried)
+	for _, at := range []int{s.leastAt, s.mostAt} {
+		if at == 0 {
+			continue // that of the first units
+		}
+		lowest := at == s.leastAt
+		from, to := tried[max(at-2, 0)], tried[min(at, len(tried)-1)]
+		for to-from > max(2, to/1000) {
+			third := (to - from) / 3
+			lower, err := s.cost(from + third)
+			if err != nil {
+				return err
+			}
+			upper, err := s.cost(to - third)
+			if err != nil {
+				return err
+			}
+			shares := [2]decimal.Decimal{lower.percent(), upper.percent()}
+			for _, share := range shares {
+				if lowest && share.Cmp(s.least) < 0 {
+					s.least = share
+				} else if !lowest && share.Cmp(s.most) > 0 {
+					s.most = share
+				}
+			}
+			if (shares[0].Cmp(shares[1]) < 0) == lowest {
+				to -= third
+			} else {
+				from += third
+			}
+		}
+	}
+	return nil
+}
+
+// dearer is the cost on the side where it is higher.
+func (c sidesCost) dearer() decimal.Decimal {
+	if c[0].Cmp(c[1]) > 0 {
+		return c[0]
+	}
+	return c[1]
+}
+
+// percent is by how much the cost after the change is above the one before it.
+func (c sidesCost) percent() decimal.Decimal {
+	return c[1].Sub(c[0]).Mul(decimal.FromInt(100)).Quo(c[0], 2)
 }

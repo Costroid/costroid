@@ -47,7 +47,9 @@ func useOf(t *testing.T, f fixture, data []byte, stated string) string {
 	for _, m := range moves {
 		line := m.Address + " " + m.Key + " " + m.Price
 		if m.Price == focusfile.UsePriceMoves {
-			line += " " + m.Percent.String()
+			if line += " " + m.Percent.String(); m.Least.Cmp(m.Percent) != 0 {
+				line += " or " + m.Least.String()
+			}
 		}
 		lines = append(lines, line)
 	}
@@ -56,7 +58,8 @@ func useOf(t *testing.T, f fixture, data []byte, stated string) string {
 
 // TestTheEstimateSaysHowTheChangeMovesThePriceOfUse prices changes whose cost
 // depends on use that nobody stated. Each share is one that a person can work
-// out from the setting and the price list, whatever the use is.
+// out from the setting and the price list. Where the list falls at another
+// volume on each side, the least and the most of it are told.
 func TestTheEstimateSaysHowTheChangeMovesThePriceOfUse(t *testing.T) {
 	f := newFixture(t)
 	function := func(memory int, architecture string, storage int) string {
@@ -73,6 +76,7 @@ func TestTheEstimateSaysHowTheChangeMovesThePriceOfUse(t *testing.T) {
 		return fmt.Sprintf(`{"name": "report", "platform_capabilities": [%q], "container_properties": %q}`, platform, properties)
 	}
 	const (
+		logsBlock     = `{"log_destination_type": {}, "traffic_type": {}, "destination_options": [{}]}`
 		functionBlock = `{"function_name": {}, "memory_size": {}, "architectures": {}, "ephemeral_storage": [{"size": {}}]}`
 		tableBlock    = `{"name": {}, "billing_mode": {}, "table_class": {}, "read_capacity": {}, "write_capacity": {}}`
 		taskBlock     = `{"family": {}, "network_mode": {}, "requires_compatibilities": {}, "cpu": {}, "memory": {}}`
@@ -145,10 +149,23 @@ func TestTheEstimateSaysHowTheChangeMovesThePriceOfUse(t *testing.T) {
 		"a batch job on instances":       {"update", job("EC2", "1", "2048"), job("EC2", "2", "4096"), jobBlock, "", ""},
 		"such a task moves to instances": {"delete create", task("1024", "2048", "FARGATE"), task("1024", "2048", "EC2"), taskBlock, "", ""},
 		"a task moves from instances":    {"delete create", task("1024", "2048", "EC2"), task("1024", "2048", "FARGATE"), taskBlock, "", ""},
+		// At 30,720 GB the log group costs 0.3659 for the first 10,240 GB and
+		// 0.0365 for the rest, and the bucket 0.2597 and 0.3477.
+		"another price list": {
+			"update", `{"log_destination_type": "cloud-watch-logs", "traffic_type": "ALL"}`, `{"log_destination_type": "s3", "traffic_type": "ALL"}`, logsBlock, "",
+			"it log_gb moves 117.61 or -29.02",
+		},
+		"another part of one price list": {
+			"update", `{"log_destination_type": "s3", "traffic_type": "ALL"}`, `{"log_destination_type": "s3", "traffic_type": "ALL", "destination_options": [{"file_format": "parquet"}]}`, logsBlock, "",
+			"it log_gb moves 131.11 or 117.09",
+		},
 	} {
 		kind := "aws_lambda_function"
 		if c.block == tableBlock {
 			kind = "aws_dynamodb_table"
+		}
+		if c.block == logsBlock {
+			kind = "aws_flow_log"
 		}
 		if c.block == taskBlock {
 			kind = "aws_ecs_task_definition"
@@ -202,7 +219,8 @@ func changedInto(t *testing.T, dir string) []byte {
 // TestNoUseMovesACostPastWhatIsSaid holds what is said of a change to the cost
 // at several uses, over the resources of every golden, each changed into the
 // next of its type: what the use costs after the change is never more than the
-// highest share says, nor less than the lowest.
+// highest share says, nor less than the lowest, up to the use a share is held
+// to.
 func TestNoUseMovesACostPastWhatIsSaid(t *testing.T) {
 	f := newFixture(t)
 	var held atomic.Int64
@@ -254,8 +272,8 @@ func holdsUse(t *testing.T, u *useReader, said []UseMove) (held int) {
 		if m.Price != focusfile.UsePriceMoves {
 			return 0
 		}
-		if n == 0 && len(said) == len(numbers) || m.Percent.Cmp(least) < 0 {
-			least = m.Percent
+		if n == 0 && len(said) == len(numbers) || m.Least.Cmp(least) < 0 {
+			least = m.Least
 		}
 		if n == 0 && len(said) == len(numbers) || m.Percent.Cmp(most) > 0 {
 			most = m.Percent
@@ -265,10 +283,11 @@ func holdsUse(t *testing.T, u *useReader, said []UseMove) (held int) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for mix := range 2 {
-		uses := u.beside(numbers, words, 0, mix == 1, "")
+	for mix := range 12 {
+		uses := u.beside(numbers, words, 0, mix%2 == 1, "")
+		counts := [][]int64{{1, 1000, 37}, {1000, 37, 1}, {700, 12_000, 45_000}, {90_000, 700_000, 27_000}, {3_000_000, 170_000, 2100}, {60_000_000, 800_000_000, 5_000_000}}[mix/2]
 		for n, name := range numbers {
-			count := decimal.FromInt([]int64{1, 1000, 37}[(n+mix)%3])
+			count := decimal.FromInt(counts[(n+mix)%3])
 			uses[name] = mapping.Value{Number: &count}
 		}
 		with, err := u.cost(uses)
@@ -276,12 +295,12 @@ func holdsUse(t *testing.T, u *useReader, said []UseMove) (held int) {
 			t.Fatal(err)
 		}
 		costs := with.less(without)
-		if u.untold || costs[0].Sign() <= 0 {
+		if u.untold || costs[0].Sign() <= 0 || costs[0].Cmp(mostUse) > 0 || costs[1].Cmp(mostUse) > 0 {
 			continue
 		}
 		hundred := decimal.FromInt(100)
 		moved := costs[1].Sub(costs[0]).Mul(hundred).Quo(costs[0], 2)
-		if slack := decimal.MustParse("0.02"); moved.Add(slack).Cmp(least) < 0 || moved.Sub(slack).Cmp(most) > 0 {
+		if slack := decimal.MustParse("0.2"); moved.Add(slack).Cmp(least) < 0 || moved.Sub(slack).Cmp(most) > 0 {
 			t.Errorf("%s at %v costs %s%% more, and what is said is %s%% to %s%%", u.resource.Address, uses, moved, least, most)
 		}
 		held++

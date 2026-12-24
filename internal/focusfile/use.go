@@ -12,7 +12,8 @@ import (
 )
 
 // UsePrices is what a change does to the price of the use that an estimate
-// leaves out. It holds whatever the use is, so it needs no usage file.
+// leaves out. It says a share, or the least and the most of one, so it needs no
+// usage file.
 type UsePrices struct {
 	// Resources counts the resources whose use costs another amount.
 	Resources int `json:"resources"`
@@ -34,9 +35,11 @@ type UseMove struct {
 	Count    int    `json:"count"`
 	Key      string `json:"usage_key"`
 	// Price is the kind of move, and Percent, for UsePriceMoves alone, by how
-	// much a unit costs more, or less where it is below zero.
+	// much the use costs more, or less where it is below zero. Where that depends
+	// on how much is used, Percent is the most of it and Least the least.
 	Price   string `json:"price"`
 	Percent string `json:"percent,omitempty"`
+	Least   string `json:"least_percent,omitempty"`
 }
 
 // The kinds of move: a unit that costs another share of what it did, one that
@@ -54,14 +57,21 @@ var useKinds = []string{UsePriceStarts, UsePriceMoves, UsePriceVaries, UsePriceE
 // percent is a share as a note writes it, with a sign where it is lower.
 var percent = regexp.MustCompile(`^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$`)
 
-// share is the move's percentage, zero for a move of another kind.
-func (m UseMove) share() decimal.Decimal {
-	share, err := decimal.ParseNumber(m.Percent)
+// shares are the least and the most of the move's percentage, zero for a move
+// of another kind.
+func (m UseMove) shares() (least, most decimal.Decimal) {
+	most, err := decimal.ParseNumber(m.Percent)
 	if err != nil {
-		return decimal.Decimal{}
+		return decimal.Decimal{}, decimal.Decimal{}
 	}
-	return share
+	if least, err = decimal.ParseNumber(m.Least); err != nil {
+		least = most
+	}
+	return least, most
 }
+
+// SameShare says two percentages read the same, to a tenth of a percent.
+func SameShare(a, b decimal.Decimal) bool { return a.Round(1).Cmp(b.Round(1)) == 0 }
 
 // WithUse is the note with what the change does to the price of use, for so
 // many resources. Moves of one type that are alike become one.
@@ -85,7 +95,7 @@ func AllUse(moves []UseMove) []UseMove {
 	var all []UseMove
 	for _, move := range moves {
 		n := slices.IndexFunc(all, func(o UseMove) bool {
-			return o.Type == move.Type && o.Key == move.Key && o.Price == move.Price && o.Percent == move.Percent
+			return o.Type == move.Type && o.Key == move.Key && o.Price == move.Price && o.Percent == move.Percent && o.Least == move.Least
 		})
 		if n < 0 {
 			all = append(all, move)
@@ -95,7 +105,9 @@ func AllUse(moves []UseMove) []UseMove {
 		all[n].Project, all[n].Resource = "", ""
 	}
 	slices.SortStableFunc(all, func(a, b UseMove) int {
-		return cmp.Or(cmp.Compare(slices.Index(useKinds, a.Price), slices.Index(useKinds, b.Price)), b.share().Cmp(a.share()), cmp.Compare(b.Count, a.Count))
+		_, more := a.shares()
+		_, than := b.shares()
+		return cmp.Or(cmp.Compare(slices.Index(useKinds, a.Price), slices.Index(useKinds, b.Price)), than.Cmp(more), cmp.Compare(b.Count, a.Count))
 	})
 	return all
 }
@@ -118,7 +130,8 @@ func (p UsePrices) check() error {
 	for _, m := range p.Moves {
 		switch {
 		case !address(m.Type), m.Count < 1, !counted(m.Count), len(m.Key) > maxMissingName, !missingName.MatchString(m.Key),
-			!slices.Contains(useKinds, m.Price), (m.Price == UsePriceMoves) != percent.MatchString(m.Percent), m.Price != UsePriceMoves && m.Percent != "":
+			!slices.Contains(useKinds, m.Price), (m.Price == UsePriceMoves) != percent.MatchString(m.Percent), m.Price != UsePriceMoves && m.Percent+m.Least != "",
+			m.Least != "" && !percent.MatchString(m.Least), !inOrder(m.shares()):
 			return errors.New("a move of the price of use is not in its one form")
 		case (m.Count == 1) != (m.Resource != ""), m.Resource != "" && !address(m.Resource), m.Project != "" && (m.Resource == "" || !IsProjectName(m.Project)):
 			return errors.New("a move of the price of use names no resource an estimate writes")
@@ -143,7 +156,31 @@ func (m UseMove) Sentence(code func(string) string) string {
 	case UsePriceVaries:
 		return line + " has another price, and how much it moves depends on the use"
 	}
-	return line + " costs " + moreOrLess(m.share())
+	least, most := m.shares()
+	if SameShare(least, most) {
+		return line + " costs " + moreOrLess(most)
+	}
+	return line + " costs " + between(least, most) + ", depending on how much is used"
+}
+
+func inOrder(least, most decimal.Decimal) bool { return least.Cmp(most) <= 0 }
+
+// between says two shares that do not read the same in words.
+func between(least, most decimal.Decimal) string {
+	near, far := least, most
+	switch {
+	case most.Sign() <= 0:
+		near, far = most, least
+	case least.Sign() < 0:
+		return "from " + moreOrLess(least) + " to " + moreOrLess(most)
+	}
+	if near.Round(1).Sign() == 0 {
+		return upTo(moreOrLess(far))
+	}
+	if near.Sign() < 0 {
+		near = decimal.Decimal{}.Sub(near)
+	}
+	return near.Round(1).String() + "% to " + moreOrLess(far)
 }
 
 // moreOrLess says a share in words, to a tenth of a percent.
@@ -160,8 +197,8 @@ func moreOrLess(share decimal.Decimal) string {
 }
 
 // Said is what the change does to the price of use in a few words, to follow a
-// sentence on the estimate's amount. A resource costs at most what the unit
-// that moves the most says, as its other units move by less.
+// sentence on the estimate's amount. A resource costs at most what the use that
+// moves the most says, as its other use moves by less.
 func (p UsePrices) Said() string {
 	count, have := fmt.Sprintf("%d resources", p.Resources), "have a new cost for their use"
 	if p.Resources == 1 {
@@ -172,7 +209,12 @@ func (p UsePrices) Said() string {
 	}
 	switch {
 	case kind(UsePriceMoves):
-		most, least := p.Moves[0].share(), p.Moves[len(p.Moves)-1].share()
+		least, most := p.Moves[0].shares()
+		for _, move := range p.Moves[1:] {
+			if other, _ := move.shares(); other.Cmp(least) < 0 {
+				least = other
+			}
+		}
 		up, down := moreOrLess(most), moreOrLess(least)
 		switch {
 		case least.Sign() > 0:
