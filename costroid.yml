@@ -1,0 +1,152 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Costroid/costroid/v1.0.0-alpha.53/costroid.schema.json
+# The repository's one Costroid configuration file. Every key is optional, and a
+# repository with no file gets the defaults. The report reads this file at the
+# head of the pull request's base branch, so a pull request cannot change its
+# own settings. To set a key, remove the # before it and before each key it sits
+# under. costroid validate checks the file.
+
+# The sticky comment on a pull request.
+# comment:
+#   # Whether a public repository's comment prints amounts. Off, it shows the
+#   # verdict and the grades, and the rows and the check run's machine block
+#   # keep the amounts. A private repository always prints them.
+#   show_cost: true
+#   # Whether a report reads the receipt of developer-machine sessions the pull
+#   # request's author posted, where the workflow asks for receipts. false reads
+#   # none, and a pull request cannot turn it back on.
+#   receipts: true
+#   # Whether a report that priced a Terraform plan asks Costroid Platform which
+#   # savings opportunities name a resource the pull request changes, and says
+#   # so in the comment and the check. Not set, it does on a repository known to
+#   # be private and not on any other: a comment that names one says that the
+#   # organization's bill holds that cost. On a public repository, true also
+#   # keeps the ids the bill writes for those resources in the run's artifact,
+#   # and an id can hold an account number.
+#   opportunities:
+#   # Whether a report that priced a plan states the settings that give at least
+#   # the same for a lower list price, for the resources the pull request adds
+#   # or changes. false states none. A mapping with except leaves out the
+#   # resources it lists.
+#   cheaper_settings: true
+
+# What the check holds each run to. The report reads these keys at the head of
+# the pull request's base branch, so a pull request cannot change its own
+# verdict.
+# policy:
+#   # The budget each run is held to, in USD, as a plain decimal such as 5 or
+#   # 2.50, quoted or not. A run over it warns during the warn-only period and
+#   # fails after it. Rows the agent's job wrote cannot show a run under it, so
+#   # on that path the rule concludes neutral at best.
+#   # Unset, no run is held to a budget. 5 is the budget costroid demo shows.
+#   run_budget_usd: "5"
+#   # A ceiling on one run's cost at list, in USD, as a plain decimal such as 5
+#   # or 2.50, quoted or not. It is held the same way as the budget.
+#   max_run_cost_usd:
+#   # How far a run may cost more than the median of this agent's earlier runs,
+#   # in USD, as a plain decimal such as 5 or 2.50, quoted or not. The rule
+#   # needs 10 or more earlier runs, and until a baseline reaches the check it
+#   # does not run.
+#   max_increase_usd:
+#   # How far a run may cost more than the median of this agent's earlier runs,
+#   # in percent, as a plain decimal such as 5 or 2.50, quoted or not. The rule
+#   # needs 10 or more earlier runs, and until a baseline reaches the check it
+#   # does not run.
+#   max_increase_percent:
+#   # How many times the P95 of this agent's latest 20 runs on pull requests
+#   # merged into the base branch a run may cost, as a plain decimal of at least
+#   # 1 and below 10000 such as 2 or 1.5, quoted or not. The rule needs 20
+#   # earlier runs, because the P95 of fewer is their highest cost, and until a
+#   # baseline of 20 reaches the check it does not run.
+#   max_p95_factor:
+#   # The budget a pull request's runs are held to together, in USD, as a plain
+#   # decimal such as 5 or 2.50, quoted or not. The report adds this run to the
+#   # total of the pull request's earlier runs, read from their costroid check
+#   # runs. Where that total cannot be read, or may count one report twice, the
+#   # rule concludes unproven.
+#   pr_budget_usd:
+#   # The amount each infrastructure estimate for a calendar month may reach, in
+#   # the one currency stated beside it. An estimate over the amount in that
+#   # currency warns during the warn-only period and fails after it. An estimate
+#   # in another currency is never converted, and one for any period but a whole
+#   # calendar month is never compared, so beside either the rule concludes
+#   # unproven. An estimate a workflow step wrote cannot show a change within
+#   # the budget, so on that path the rule concludes neutral at best.
+#   infrastructure_budget:
+#     # A plain decimal such as 500 or 2.50, quoted or not.
+#     amount:
+#     # An ISO 4217 code such as USD or EUR, in upper case.
+#     currency:
+#   # The amount a change may add to each infrastructure estimate for a calendar
+#   # month, in the one currency stated beside it: the estimate after the change
+#   # minus the estimate before it, over the parts that have a price on both
+#   # sides. A change that adds more warns during the warn-only period and fails
+#   # after it. An estimate in another currency, for another period, or that
+#   # does not state the cost before the change is not compared, and beside one
+#   # the rule concludes unproven. An estimate a workflow step wrote cannot show
+#   # a change within the limit, so on that path the rule concludes neutral at
+#   # best.
+#   infrastructure_increase:
+#     # A plain decimal such as 200 or 2.50, quoted or not. 0 lets a change add
+#     # nothing.
+#     amount:
+#     # An ISO 4217 code such as USD or EUR, in upper case.
+#     currency:
+#   # The models a run may use. policy.models must list distinct model ids, each
+#   # of at most 128 characters, or prefixes that end in *. A run that used
+#   # another model warns during the warn-only period and fails after it.
+#   models:
+#   # true ends the warn-only period now, so a rule that fails fails the check.
+#   # Without it the period runs for 7 days from the commit that added the
+#   # workflow to the base branch.
+#   enforce: false
+#   # false keeps every rule as written. With true, costroid serve lowers a cost
+#   # rule's failure to a warning for 30 days once reviewers approved more than
+#   # one in five of the latest pull requests it failed, as its own ledger
+#   # recorded them. No rule is demoted without a ledger. false also re-arms
+#   # every rule at once.
+#   auto_demote: true
+
+# Who can turn a failed check neutral by approving the pull request in a review,
+# and for how long. A review counts only on the pull request's head commit, from
+# an account that can write to the repository and is not an App. The report and
+# costroid approve read these keys at the head of the pull request's base
+# branch.
+# approval:
+#   # Whether the pull request's author can approve it.
+#   allow_author: false
+#   # How many days after it was submitted a review approves the head it names,
+#   # in plain digits such as 7. A new push ends an approval sooner.
+#   expires_days: 7
+
+# This repository's own policy pack: one Rego file, by its path from the
+# repository's root, such as .costroid/policy.rego. Costroid reads it at the
+# commit it reads this file at, so a pull request cannot change the pack that
+# judges it, and its rules can only add a warning or a failure.
+# policy_pack:
+
+# How the rows price a model name the catalog does not hold. The report reads
+# these keys at the head of the pull request's base branch, so a pull request
+# cannot change how its own run is priced.
+# prices:
+#   # Names a gateway or a cloud gives a model, each with the catalog model it
+#   # is priced as. The report prices the rows of such a name at the list price
+#   # of the model price_as names, and each row keeps the name the agent
+#   # reported. An entry whose model no unit price of the catalog names, whose
+#   # name reads as another provider's model, or whose name another entry
+#   # states, is a problem.
+#   models:
+
+# The workload this repository's runs are counted to, such as payments-assist.
+# costroid run and costroid ingest-run write it on every row as
+# costroid/workload, and costroid emit-otlp sends it as focus.workload.id.
+# Unset, a run is counted to its agent. A run's --tag workload= takes its place.
+# workload:
+
+# The clusters that the repository's Kubernetes manifests are deployed to.
+# costroid infra manifests prices what a cluster's cloud bills apart from its
+# nodes: volumes, load balancers and, on EKS Fargate and GKE Autopilot, pods.
+kubernetes:
+  - name: live
+    region: eu-central-1
+    node: m7g.xlarge
+    storage_classes: {default: gp3}

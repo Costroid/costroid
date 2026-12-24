@@ -1,0 +1,305 @@
+# Prices the Terraform plan of a pull request, then states on the pull request
+# what the month will cost and what the change adds. It says too what the change
+# asks of your Kubernetes cluster, from the deployments under DEPLOYMENTS. That
+# job holds no secret and reaches no cluster. Under kubernetes in costroid.yml,
+# state the region and a node of each cluster, and the comment says what that
+# costs too. The workflow runs no coding agent and reads no model key. Set the
+# directories of your configurations under PLANS, and the secrets of the plan
+# step to a credential that can only read. Only the plan step gets them:
+# Costroid's step does not. A pull request from a fork gets no secret, so it
+# gets no plan and no comment.
+# https://docs.costroid.com/infrastructure#price-a-plan-with-no-agent says how
+# to sign in to a cloud another way.
+# This copy differs from what init wrote in six places. It runs on a push in
+# place of a pull request, so its conditions ask for that. A first job builds
+# costroid, and each checkout is followed by a step that takes it. The action is
+# the one in this repository. The report's job prints the comment and posts
+# nothing. The job that sends rows to a ledger is left out, and so are the two
+# secrets of the plan step.
+name: costroid
+
+on:
+  push:
+    branches: [claude/both-checks-trial-179809259213963]
+
+permissions: {}
+
+env:
+  # Your plans, each with the directory terraform runs in, from the repository's
+  # root. A pull request runs the ones it changes, ten at most, production first.
+  PLANS: |
+    - directory: terraform/dns
+    - directory: terraform/live
+
+  # A line for each deployment: the name the comment gives it, then the command
+  # that prints its manifests, run from the repository's root. A line that starts
+  # with # is left out.
+  DEPLOYMENTS: |
+    live costroid infra flux clusters/live
+
+concurrency:
+  group: costroid-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          repository: Costroid/costroid
+          ref: caa6b28697b20b17bd676845cc23853623001bd3
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: 1.27.5
+      - run: CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/costroid" ./cmd/costroid
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: costroid-built
+          path: ${{ runner.temp }}/costroid
+          if-no-files-found: error
+          retention-days: 1
+
+  # Lists what the pull request changes: the plans that read a file it touches, in
+  # their directory, in a local module or in a file they are given, and whether it
+  # reaches the Kubernetes deployments. The job holds no secret, and it runs for a
+  # fork's pull request too.
+  changed:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      plans: ${{ steps.changed.outputs.plans }}
+      kubernetes: ${{ steps.changed.outputs.kubernetes }}
+    steps:
+      - uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        with:
+          egress-policy: block
+          disable-telemetry: true
+          allowed-endpoints: >-
+            github.com:443
+            results-receiver.actions.githubusercontent.com:443
+            productionresultssa*.blob.core.windows.net:443
+            release-assets.githubusercontent.com:443
+            tuf-repo-cdn.sigstore.dev:443
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The merge commit and the base branch's commit before it.
+          fetch-depth: 2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: costroid-built
+          path: ${{ runner.temp }}/built
+      - uses: ./.trial/action
+        with:
+          release-commit: 2ab2799e658d04f8f63e42e5935016fc7f029d6b
+          stage: install
+      - name: List the plans to make
+        id: changed
+        run: |
+          git diff --no-renames --name-only -z HEAD^1 HEAD >"$RUNNER_TEMP/files"
+          printf '%s' "$DEPLOYMENTS" >"$RUNNER_TEMP/deployments"
+          # This file, by its path in the repository. A change to it runs everything.
+          workflow=${GITHUB_WORKFLOW_REF#"$GITHUB_REPOSITORY"/}
+          plans=$(printf '%s' "$PLANS" | costroid infra changed --deployments "$RUNNER_TEMP/deployments" --variables "$RUNNER_TEMP/changed" --plans - --files "$RUNNER_TEMP/files" --workflow "${workflow%%@*}" --out "$RUNNER_TEMP/costroid-rows-0000000000000000.jsonl")
+          echo "plans=$plans" >>"$GITHUB_OUTPUT"
+          [ ! -e "$RUNNER_TEMP/changed/kubernetes.sh" ] || echo "kubernetes=true" >>"$GITHUB_OUTPUT"
+      # What the comment says of the plans that do not run.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: costroid-rows-0000000000000000
+          path: ${{ runner.temp }}/costroid-rows-0000000000000000.infrastructure.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+  plan:
+    needs: changed
+    # Same-repository branches only: a plan runs the providers and the data
+    # sources the branch names, and the job holds your cloud's credential.
+    if: github.event_name == 'push' && needs.changed.outputs.plans != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      # A plan that fails leaves the others their figures.
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.changed.outputs.plans) }}
+    env:
+      TF_DIRECTORY: ${{ matrix.directory }}
+    permissions:
+      contents: read
+    steps:
+      # Block mode: the job reaches only these hosts. The last three are
+      # Terraform's and the cloud's own. For Azure, put login.microsoftonline.com,
+      # management.azure.com and prices.azure.com, each with :443, in place of
+      # AWS's, and for Google Cloud *.googleapis.com:443.
+      - uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        with:
+          egress-policy: block
+          disable-telemetry: true
+          allowed-endpoints: >-
+            github.com:443
+            results-receiver.actions.githubusercontent.com:443
+            productionresultssa*.blob.core.windows.net:443
+            release-assets.githubusercontent.com:443
+            tuf-repo-cdn.sigstore.dev:443
+            registry.terraform.io:443
+            releases.hashicorp.com:443
+            *.amazonaws.com:443
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: costroid-built
+          path: ${{ runner.temp }}/built
+      # Installs the newest Terraform. Where required_version refuses it, add a
+      # with block whose terraform_version names yours, such as "1.9.8".
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+      # The plan reads your state, so it holds the resources before the change
+      # and after it. This step alone gets the credential.
+      - name: Plan
+        working-directory: ${{ env.TF_DIRECTORY }}
+        env:
+          CHECKPOINT_DISABLE: "1"
+        run: |
+          terraform init -input=false
+          terraform plan -input=false -lock=false -out=plan.tfplan
+      # Builds the prices the plan needs from the provider's public price list
+      # and prices the plan. The plan stays on the runner. When it cannot be
+      # priced, the comment says why.
+      - name: Estimate
+        if: always()
+        uses: ./.trial/action
+        with:
+          release-commit: 2ab2799e658d04f8f63e42e5935016fc7f029d6b
+          stage: estimate
+          infrastructure-plan: ${{ env.TF_DIRECTORY }}/plan.tfplan
+          infrastructure-project: ${{ matrix.directory }}
+          infrastructure-optional: "true"
+          billing-account: ${{ github.repository_owner }}
+
+  # Runs for a fork's pull request too. It holds no secret.
+  kubernetes:
+    needs: changed
+    if: needs.changed.outputs.kubernetes == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      # Block mode: the job reaches only these hosts. The last three hold the
+      # price lists of AWS, Azure and Google Cloud, which it reads for a cluster
+      # that costroid.yml places there.
+      - uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        with:
+          egress-policy: block
+          disable-telemetry: true
+          allowed-endpoints: >-
+            github.com:443
+            results-receiver.actions.githubusercontent.com:443
+            productionresultssa*.blob.core.windows.net:443
+            release-assets.githubusercontent.com:443
+            tuf-repo-cdn.sigstore.dev:443
+            pricing.us-east-1.amazonaws.com:443
+            prices.azure.com:443
+            cloudbilling.googleapis.com:443
+      # The merge commit and its first parent, which is the base branch as it is.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: costroid-built
+          path: ${{ runner.temp }}/built
+      # For a cluster that Flux syncs, where a command calls costroid itself.
+      - if: contains(env.DEPLOYMENTS, 'costroid infra flux')
+        uses: ./.trial/action
+        with:
+          release-commit: 2ab2799e658d04f8f63e42e5935016fc7f029d6b
+          stage: install
+      # Runs each command on the base commit and on the change. The runner has
+      # helm and kubectl. The manifests can hold Secrets, so they stay on the
+      # runner and out of the log.
+      - name: Render
+        run: |
+          base=$RUNNER_TEMP/base rendered=$RUNNER_TEMP/rendered.yaml failed=0
+          umask 077
+          mkdir -p "$RUNNER_TEMP/before" "$RUNNER_TEMP/after"
+          # A name is that of a file, so two lines with one name would be one deployment.
+          wrong=$(awk '$1 !~ /^(#|$)/ && ($1 ~ "/" || seen[$1]++) {print $1; exit}' <<<"$DEPLOYMENTS")
+          if [[ -n $wrong ]]; then
+            echo "::error::DEPLOYMENTS names $wrong twice, or with a slash: give each line a name of its own."
+            exit 1
+          fi
+          # A runner of your own may hold the name of an earlier job's copy.
+          git worktree prune
+          git worktree add --quiet --detach "$base" HEAD^1
+          while read -r name command; do
+            case $name in "" | "#"*) continue ;; esac
+            # What the base commit cannot render is a new deployment.
+            if (cd "$base" && bash -eo pipefail -c "$command") </dev/null >"$rendered"; then
+              mv "$rendered" "$RUNNER_TEMP/before/$name.yaml"
+            else
+              echo "::warning::$name could not be rendered on the base branch, so all of it counts as new."
+            fi
+            if bash -eo pipefail -c "$command" </dev/null >"$rendered"; then
+              mv "$rendered" "$RUNNER_TEMP/after/$name.yaml"
+            else
+              echo "::error::$name could not be rendered, as the lines above say."
+              # The comment names it too, also where the base commit has none.
+              touch "$RUNNER_TEMP/before/$name.yaml"
+              failed=1
+            fi
+          done <<<"$DEPLOYMENTS"
+          exit "$failed"
+      - name: Read the manifests
+        if: always()
+        uses: ./.trial/action
+        with:
+          release-commit: 2ab2799e658d04f8f63e42e5935016fc7f029d6b
+          stage: estimate
+          infrastructure-project: kubernetes
+          manifests-before: ${{ runner.temp }}/before
+          manifests-after: ${{ runner.temp }}/after
+          billing-account: ${{ github.repository_owner }}
+
+  report:
+    needs: [changed, plan, kubernetes]
+    if: always() && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: costroid-built
+          path: ${{ runner.temp }}/built
+      - uses: ./.trial/action
+        with:
+          stage: install
+          release-commit: 2ab2799e658d04f8f63e42e5935016fc7f029d6b
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: costroid-rows*
+          merge-multiple: true
+          path: ${{ runner.temp }}/rows
+      - name: Print the comment
+        env:
+          PLAN_RESULT: ${{ contains(needs.*.result, 'failure') && 'failure' || contains(needs.*.result, 'cancelled') && 'cancelled' || 'success' }}
+        run: |
+          echo "the jobs ended with $PLAN_RESULT"
+          ls "$RUNNER_TEMP/rows"
+          costroid report --preview --rows "$RUNNER_TEMP/rows" --agent-result none --plan-result "$PLAN_RESULT"
