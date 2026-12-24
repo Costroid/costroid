@@ -387,6 +387,7 @@ func TestNotPricedIsOfWhatTheChangeMoves(t *testing.T) {
 	}
 	const gp3, none, balancer = "storageClassName: gp3, ", "", "---\napiVersion: v1\nkind: Service\nmetadata: {name: web}\nspec: {type: LoadBalancer}\n"
 	const gateway = "---\napiVersion: gateway.networking.k8s.io/v1\nkind: Gateway\nmetadata: {name: edge}\nspec: {gatewayClassName: ours, listeners: [{name: http, port: 80, protocol: HTTP}]}\n"
+	const foreign = "---\napiVersion: v1\nkind: Service\nmetadata: {name: own}\nspec: {type: LoadBalancer, loadBalancerClass: example.com/own}\n"
 	all, part := focusfile.NotPriced{Of: focusfile.NotPricedAll, NoDefaultClass: true}, focusfile.NotPriced{Of: focusfile.NotPricedPart, NoDefaultClass: true}
 	for name, c := range map[string]struct {
 		before, after string
@@ -400,6 +401,10 @@ func TestNotPricedIsOfWhatTheChangeMoves(t *testing.T) {
 		"a larger one beside one with a price":   {claim("a", none, "1Gi") + claim("b", gp3, "1Gi"), claim("a", none, "2Gi") + claim("b", gp3, "2Gi"), part},
 		"a class that the manifests do not hold": {claim("a", "storageClassName: fast, ", "1Gi"), claim("a", "storageClassName: fast, ", "2Gi"), focusfile.NotPriced{Of: focusfile.NotPricedAll}},
 		"beside a Gateway with no price either":  {claim("a", none, "1Gi"), claim("a", none, "2Gi") + gateway, all},
+		"a balancer of a class of its own":       {"", foreign, focusfile.NotPriced{Of: focusfile.NotPricedAll}},
+		"it, beside a claim with a price":        {"", foreign + claim("a", gp3, "1Gi"), focusfile.NotPriced{Of: focusfile.NotPricedPart}},
+		"it, beside a claim of no class":         {"", foreign + claim("a", none, "1Gi"), focusfile.NotPriced{Of: focusfile.NotPricedAll}},
+		"it, where it stood before":              {foreign, foreign + claim("a", gp3, "1Gi"), focusfile.NotPriced{}},
 		"one that states its class since":        {claim("a", none, "1Gi"), claim("a", gp3, "2Gi"), all},
 		"claims left out for two reasons":        {"", claim("a", none, "1Gi") + claim("b", "storageClassName: fast, ", "1Gi"), focusfile.NotPriced{Of: focusfile.NotPricedAll}},
 		"the same two, the other way round":      {"", claim("a", "storageClassName: fast, ", "1Gi") + claim("b", none, "1Gi"), focusfile.NotPriced{Of: focusfile.NotPricedAll}},

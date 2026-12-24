@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -105,16 +106,25 @@ func widestInput(t *testing.T) Input {
 	}
 	note := &focusfile.EstimateNote{More: 99999, ByUse: 999999, Free: 999999, PartOf: 999999, UnpricedChangesMore: 99999}
 	for n := range focusfile.MaxMissing {
-		note.Missing = append(note.Missing, focusfile.MissingPart{Project: project(n), Resource: address(n), Part: strings.Repeat("w", 64), Key: strings.Repeat("k", 64), Currency: "USD", UnitPrice: widestAmount, Unit: strings.Repeat("u", 64)})
+		note.Missing = append(note.Missing, focusfile.MissingPart{Project: project(n), Resource: address(n), Part: strings.Repeat("w", 64), Key: strings.Repeat("k", 64), Currency: "USD", UnitPrice: "999999999999.999999999999", Unit: strings.Repeat("u", 64)})
 	}
 	for n := range focusfile.MaxUnpriced {
 		note.UnpricedChanges = append(note.UnpricedChanges, focusfile.UnpricedPart{Project: project(n), Resource: address(n), Part: strings.Repeat("w", 64)})
+	}
+	note.UsageFilesMore = 99999
+	for n := range 5 {
+		note.UsageFiles = append(note.UsageFiles, strings.Repeat("u", 251)+strconv.Itoa(n)+".yml")
+	}
+	for n := range 12 {
+		note.FromBill = append(note.FromBill, focusfile.BillQuantities{Month: fmt.Sprintf("2026-%02d", n+1), Own: 999999, Similar: 999999})
 	}
 	pods := &focusfile.Pods{Least: 999998, Most: 999999, Each: focusfile.Requests{CPU: 999999999, Memory: 1<<49 + 1<<20, Devices: map[string]int64{"nvidia.com/" + strings.Repeat("g", 52): 999999}}}
 	asks := focusfile.RequestChange{Before: pods.Each}
 	note.Kubernetes = &focusfile.Kubernetes{More: 99999}
 	for n := range focusfile.MaxDeployments {
-		d := focusfile.Deployment{Name: project(n), New: true, Least: asks, Most: asks, EachNode: asks, More: 99999, MoreCustom: 99999, Unchanged: 999999}
+		d := focusfile.Deployment{Name: project(n), New: true, Least: asks, Most: asks, EachNode: asks, More: 99999, MoreCustom: 99999, Unchanged: 999999,
+			Volumes: focusfile.CountChange{After: 1<<59 + 1}, LoadBalancers: focusfile.CountChange{Before: 99999999}, Priced: focusfile.PricedApart, NotPriced: focusfile.NotPriced{Of: focusfile.NotPricedPart, NoDefaultClass: true},
+		}
 		for w := range focusfile.MaxWorkloads {
 			of := focusfile.WorkloadName{Kind: strings.Repeat("K", 63), Namespace: strings.Repeat("n", 63), Name: strings.Repeat("w", 251) + fmt.Sprintf("%02d", w)}
 			d.Workloads = append(d.Workloads, focusfile.Workload{WorkloadName: of, Runs: focusfile.RunsAlways, Before: pods})
@@ -247,6 +257,69 @@ func TestTheLongestReportFitsOnEveryHost(t *testing.T) {
 			if !strings.Contains(body, apart) && !strings.Contains(body, "```json") {
 				t.Errorf("%s, amounts %v: the comment has no machine block and does not say so", host, amounts)
 			}
+		}
+	}
+}
+
+// TestAReportThatKeepsAnEarlierOneFits holds a report that says again what an
+// earlier one said its estimates leave out to the limit, with every list of both
+// at its longest. What the earlier one names gives way to its count.
+func TestAReportThatKeepsAnEarlierOneFits(t *testing.T) {
+	schema := compileSchemaFile(t, resultV029SchemaPath)
+	note := widestInput(t).EstimateNote
+	for _, amounts := range []Amounts{AmountsShown, AmountsOff} {
+		planned := noAgentStates(t)["no-agent-no-estimate"]
+		planned.Ledger.Infrastructure, planned.EstimateNote = widestInput(t).Ledger.Infrastructure, note
+		earlier := saidBefore(t, planned)
+		earlier.Use = note.Use
+		earlier.LeftOut = &BlockLeftOut{ByUse: note.ByUse, Parts: note.Missing, PartsOmitted: note.More, UnpricedChanges: note.UnpricedChanges, UnpricedChangesOmitted: note.UnpricedChangesMore}
+		input := widestInput(t)
+		input.Amounts, input.EstimateNote = amounts, nil
+		input.Ledger.Infrastructure = Infrastructure{}
+		input = input.WithEarlier(earlier)
+		check, err := Check(input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for name, text := range map[string]string{"comment": commentWithLifetimeOf(t, input), "check's summary": check.Summary, "check's text": check.Text} {
+			if len(text) > githubLimit {
+				t.Errorf("amounts %v: the %s is %d bytes", amounts, name, len(text))
+			}
+		}
+		block := blockOf(t, check.Text)
+		left := block.LeftOut
+		if left == nil || len(left.Parts) == 0 || len(left.Parts)+left.PartsOmitted != len(note.Missing)+note.More || len(left.UnpricedChanges)+left.UnpricedChangesOmitted != len(note.UnpricedChanges)+note.UnpricedChangesMore {
+			t.Errorf("amounts %v: the object leaves out %+v", amounts, left)
+		}
+		if use := block.PriceOfUse; use == nil || len(use.Moves) == 0 || len(use.Moves)+use.More != len(note.Use.Moves)+note.Use.More {
+			t.Errorf("amounts %v: the object reads of the price of use %+v", amounts, use)
+		}
+		if err := resultSchemaErrors(schema, strings.TrimSuffix(strings.TrimPrefix(check.Text, "```json\n"), "\n```")); err != nil {
+			t.Errorf("amounts %v: the object breaks result/v0.29: %v", amounts, err)
+		}
+		if len(earlier.LeftOut.Parts) != focusfile.MaxMissing || len(earlier.Use.Moves) != focusfile.MaxUseMoves {
+			t.Error("the cut wrote to the input it was given")
+		}
+	}
+}
+
+// TestTheLogKeepsWhatHasNoRoom reads what the longest report says of what it
+// has no room to name.
+func TestTheLogKeepsWhatHasNoRoom(t *testing.T) {
+	body := commentWithLifetimeOf(t, widestInput(t))
+	for _, want := range []string{
+		"The estimate read 100004 usage files that its log names.",
+		"11999988 quantities come from your bills of 12 months from January 2026 to December 2026 and 11999988 from similar resources.",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("the comment does not say %q", want)
+		}
+	}
+	input := goldenStates(t)["infrastructure"]
+	for want, omitted := range map[string]int{"\n1 row is left out for want of room.\n": 1, "\n7 rows are left out for want of room.\n": 7} {
+		input.Ledger.Infrastructure.Rows, input.Ledger.Infrastructure.RowsOmitted = nil, omitted
+		if body := commentWithLifetimeOf(t, input); !strings.Contains(body, want) || strings.Contains(body, "| Resource |") {
+			t.Errorf("a report with no room for a row does not say %q:\n%s", want, body)
 		}
 	}
 }

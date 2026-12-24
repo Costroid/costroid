@@ -38,7 +38,8 @@ func Billed(c Cluster, before, after *Set) (plan.Manifests, error) {
 
 // NotPriced says how much has no price of the volumes and the load balancers that
 // the change moves, and whether all of that is for want of the cluster's default
-// storage class. The estimate prices a volume that stands on both sides only
+// storage class. The load balancer of a Service has none where its class is not
+// the cloud's own. The estimate prices a volume that stands on both sides only
 // where it is told on both.
 func NotPriced(billed plan.Manifests) focusfile.NotPriced {
 	had := map[string]plan.Made{}
@@ -60,11 +61,13 @@ func NotPriced(billed plan.Manifests) focusfile.NotPriced {
 	priced := false
 	for _, one := range moved {
 		switch volume := one.Kind == "PersistentVolumeClaim"; {
-		case volume && one.Untold != "":
+		case !volume && !slices.Contains([]string{"Service", "Ingress", "IngressGroup", "Gateway"}, one.Kind):
+		case !volume && one.Untold != "" && one.Kind != "Service":
+			// The change's count of load balancers does not hold it.
+		case one.Untold != "":
 			left.NoDefaultClass = one.Untold == noDefaultClass && (left.NoDefaultClass || left.Of == "")
 			left.Of = focusfile.NotPricedAll
-		case one.Untold != "":
-		case volume, slices.Contains([]string{"Service", "Ingress", "IngressGroup", "Gateway"}, one.Kind):
+		default:
 			priced = true
 		}
 	}
