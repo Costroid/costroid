@@ -116,7 +116,7 @@ A receipt the report refuses reads none of its sessions, and the line says why:
 | `receipt_invalid`      | The comment is not a valid receipt. `costroid receipt` prints a valid one           |
 | `receipts_off`         | `costroid.yml` on the base branch turns receipts off                                |
 
-Where amounts are withheld, the line names the sessions, the days and the comment, and no amount.
+Where amounts are withheld, the line names the sessions, the days and the comment, and no amount. It says that web searches are left out and not how many, because their number times the public price is an amount.
 
 The result object states the receipt under `receipts`, as [`result/v0.13`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.13#receipts) defines it: the comment's id, its creation time and the SHA-256 of its body, then the sessions, the days and the figure, or the code it was refused for. It names no login. A report that holds no receipt writes the object it wrote before, byte for byte.
 

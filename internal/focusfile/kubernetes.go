@@ -480,7 +480,7 @@ func (d Deployment) Sentence() string {
 		said += " There were no manifests before it to compare with, so all of it counts as new."
 	}
 	if (d.NotPriced.Of == NotPricedAll || d.NotPriced.Of == NotPricedPart) && (d.Priced == PricedApart || d.Priced == PricedPods) {
-		said += " The estimate leaves out volumes that the change moves."
+		said += " The estimate leaves out " + d.apart() + " that the change moves."
 	}
 	return said
 }
@@ -660,7 +660,19 @@ func (d Deployment) leftOut(code func(string) string, one bool) string {
 	case left.NoDefaultClass:
 		return " The estimate leaves out the volume claims that name no storage class." + cure
 	}
-	return " The estimate leaves out volumes that the change moves, and the job log says why."
+	return " The estimate leaves out " + d.apart() + " that the change moves, and the job log says why."
+}
+
+// apart names what of the deployment is billed apart from the nodes. NotPriced
+// does not say which of the two has no price.
+func (d Deployment) apart() string {
+	switch {
+	case d.NotPriced.NoDefaultClass || d.LoadBalancers == CountChange{}:
+		return "volumes"
+	case d.Volumes == CountChange{}:
+		return "load balancers"
+	}
+	return "volumes or load balancers"
 }
 
 // counted is how many pods a workload has, in words.
