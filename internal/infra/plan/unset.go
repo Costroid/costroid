@@ -22,9 +22,10 @@ import (
 // What the configuration itself gives stays as it is. So does what a new
 // resource states, where a 0 is the provider's own default. An empty text is no
 // value elsewhere, but for one at the top of a resource that the configuration
-// names, or of one it does not hold: that can be what somebody chose. A 0 and a
-// false are none after the change, inside a block that has null there before it
-// or that the change takes the setting out of.
+// names, or of one it does not hold: that can be what somebody chose, but for an
+// id, which names nothing then. A 0 and a false are none after the change, inside
+// a block that has null there before it or that the change takes the setting out
+// of.
 func (p *Plan) dropUnset(c *resourceChange) {
 	address := BlockAddress(c.Address)
 	from := scope{plan: p, address: address, prefix: strings.TrimSuffix(address, configName(address))}
@@ -56,7 +57,7 @@ func (s scope) withoutUnset(values, before map[string]any, block map[string]json
 		raw, named := block[name]
 		switch v := value.(type) {
 		case string:
-			if v == "" && !s.givesEmpty(raw) && (inBlock || block != nil && (!named || s.gives(raw))) {
+			if v == "" && !s.givesEmpty(raw) && (inBlock || strings.HasSuffix(name, "_id") || block != nil && (!named || s.gives(raw))) {
 				out[name] = nil
 			}
 		case bool, json.Number:

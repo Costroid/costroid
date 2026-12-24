@@ -150,7 +150,7 @@ func TestAnUpdateOfWhatRunsKeepsItsPrice(t *testing.T) {
 	}
 }
 
-// TestADeletedResourceCostWhatItDid deletes the resources of two golden plans
+// TestADeletedResourceCostWhatItDid deletes the resources of three golden plans
 // together with their blocks, each with what its provider keeps in the state for
 // a setting nobody made. No configuration tells then that nobody did.
 func TestADeletedResourceCostWhatItDid(t *testing.T) {
@@ -158,8 +158,9 @@ func TestADeletedResourceCostWhatItDid(t *testing.T) {
 		golden string
 		values map[string]any
 	}{
-		"aws_cloudwatch_metric_alarm": {"cloudwatch-typical", map[string]any{"period": json.Number("0")}},
-		"aws_emr_cluster":             {"emr-typical", map[string]any{"ebs_root_volume_size": json.Number("0")}},
+		"aws_cloudwatch_metric_alarm":          {"cloudwatch-typical", map[string]any{"period": json.Number("0")}},
+		"aws_emr_cluster":                      {"emr-typical", map[string]any{"ebs_root_volume_size": json.Number("0")}},
+		"azurerm_kubernetes_cluster_node_pool": {"az-aks-typical", map[string]any{"node_public_ip_prefix_id": ""}},
 	}
 	f := newFixture(t)
 	for kind, of := range kept {
