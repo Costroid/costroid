@@ -3121,7 +3121,7 @@ env:
 
 The step makes a change set of each, one after the other. One comment states the sum of them, and its table names the stack beside each resource. [The limits you set](#the-policy) hold that sum.
 
-- **A stack that AWS refuses.** The others keep their figures. The comment names the stack that has none, no limit counts as kept, and the `plan` job fails with AWS's reason in its log.
+- **A stack that AWS refuses.** The others keep their figures. The comment names the stack that has none, no limit counts as kept, and the `plan` job fails with AWS's reason in its log. A stack that the list holds twice has no price either, until you take one out.
 - **A stack that reads another's output** with `Fn::ImportValue`. AWS makes its change set only once the other stack exports the value. So a pull request that adds both sides gets no estimate of the second stack until the first is deployed.
 - **The key** needs each stack in its policy, as one more entry of the first statement's `Resource`.
 - **The usage file** in the repository's root holds for all of them. A resource's name starts with its stack, as `shop-prod/Worker`.
