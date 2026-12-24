@@ -3595,7 +3595,7 @@ Not decided, because another estimate is missing: an infrastructure estimate tak
 
 - With no limit, the title states the sum of the estimates that are there. A line under it says that another one is not available, and why. With a limit, that line is in the folded section.
 - The line names each project that is missing when every failed command had a `--project`. If one had none, it names no project, because the list would be short.
-- The two notes beside the rows hold what each estimate said: the parts it left out, the resources it names and its [cheaper settings](#cheaper-settings). The comment shows the largest settings of all of them.
+- The two notes beside the rows hold what each estimate said: the parts it left out, the resources it names, what the change does to the price of use and its [cheaper settings](#cheaper-settings). The comment shows the largest settings of all of them. What it says of the estimates that are there stays when another one is missing.
 - The order does not matter. The note beside the rows stays when a later command adds rows, and that command warns that an earlier estimate is missing.
 - An `infra estimate --out` that fails leaves the note too, so a job that goes on after it cannot pass for a whole one.
 - An estimate that is over a limit still fails the check.

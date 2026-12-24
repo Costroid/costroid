@@ -3,6 +3,7 @@ package focusfile
 import (
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -53,16 +54,18 @@ func TestANoteOfPartsLeftOutReadsInItsOneForm(t *testing.T) {
 		}
 	}
 	for name, text := range map[string]string{
-		"no parts":            `{"estimate":"left_out","source":"infrastructure"}`,
-		"a reason beside":     `{"estimate":"left_out","reason":"no_file","source":"infrastructure","left_out":[` + string(must(json.Marshal(part))) + `]}`,
-		"parts beside":        `{"estimate":"not_available","reason":"no_file","source":"infrastructure","left_out":[` + string(must(json.Marshal(part))) + `]}`,
-		"by use beside":       `{"estimate":"not_available","reason":"no_file","source":"infrastructure","by_use":2}`,
-		"a negative count":    `{"estimate":"left_out","source":"infrastructure","by_use":-1}`,
-		"a negative free":     `{"estimate":"left_out","source":"infrastructure","by_use":1,"free":-1}`,
-		"a part_of too large": `{"estimate":"left_out","source":"infrastructure","part_of":1000001}`,
-		"a count of no plan":  `{"estimate":"not_available","reason":"no_file","source":"infrastructure","free":2}`,
-		"a count too large":   `{"estimate":"left_out","source":"infrastructure","by_use":1000001}`,
-		"a reason off a list": `{"estimate":"not_available","reason":"because","source":"infrastructure"}`,
+		"no parts":                         `{"estimate":"left_out","source":"infrastructure"}`,
+		"a reason beside":                  `{"estimate":"left_out","reason":"no_file","source":"infrastructure","left_out":[` + string(must(json.Marshal(part))) + `]}`,
+		"parts beside":                     `{"estimate":"not_available","reason":"no_file","source":"infrastructure","left_out":[` + string(must(json.Marshal(part))) + `]}`,
+		"parts out of form in their place": `{"estimate":"not_available","reason":"no_file","source":"infrastructure","beside":{"by_use":-1}}`,
+		"their place beside no reason":     `{"estimate":"left_out","source":"infrastructure","by_use":2,"beside":{"by_use":2}}`,
+		"by use beside":                    `{"estimate":"not_available","reason":"no_file","source":"infrastructure","by_use":2}`,
+		"a negative count":                 `{"estimate":"left_out","source":"infrastructure","by_use":-1}`,
+		"a negative free":                  `{"estimate":"left_out","source":"infrastructure","by_use":1,"free":-1}`,
+		"a part_of too large":              `{"estimate":"left_out","source":"infrastructure","part_of":1000001}`,
+		"a count of no plan":               `{"estimate":"not_available","reason":"no_file","source":"infrastructure","free":2}`,
+		"a count too large":                `{"estimate":"left_out","source":"infrastructure","by_use":1000001}`,
+		"a reason off a list":              `{"estimate":"not_available","reason":"because","source":"infrastructure"}`,
 	} {
 		if _, err := ParseEstimateNote([]byte(text)); err == nil {
 			t.Errorf("%s: the note is read", name)
@@ -117,8 +120,8 @@ func TestTheNoteCountsTheQuantitiesOfABill(t *testing.T) {
 	if both := a.With(b); both.Billed() != "10 quantities come from your bill of November 2026 and 2 from similar resources." || a.FromBill[0].Own != 9 {
 		t.Errorf("two estimates have %q", both.Billed())
 	}
-	if both := a.With(NotAvailableFor("network", ReasonPlanFailed)); both.Billed() != "" {
-		t.Errorf("a failed plan has %q", both.Billed())
+	if both := a.With(NotAvailableFor("network", ReasonPlanFailed)); both.Billed() != a.Billed() {
+		t.Errorf("beside a failed plan it is %q", both.Billed())
 	}
 	for _, counts := range []string{`{"month":"2026-13","own":1,"similar":0}`, `{"month":"2026-11","own":0,"similar":0}`, `{"month":"2026-11","own":-1,"similar":2}`, `{"month":"2026-11","own":1000001,"similar":0}`, `{"month":"[x](y)","own":1,"similar":0}`} {
 		if _, err := ParseEstimateNote([]byte(`{"estimate":"left_out","source":"infrastructure","from_bill":[` + counts + `]}`)); err == nil {
@@ -265,14 +268,29 @@ func TestTheNoteOfTwoEstimatesForgetsNeither(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if read, err := ParseEstimateNote(data); err != nil || read.Reason != c.reason || read.Source != c.source {
+			read, err := ParseEstimateNote(data)
+			if err != nil || read.Reason != c.reason || read.Source != c.source {
 				t.Errorf("%s%s: the note is %s, %v", name, order, data, err)
+			}
+			if want := c.a.partsWith(c.b.NoteParts); !reflect.DeepEqual(read.NoteParts, want) {
+				t.Errorf("%s%s: what stands beside reads %+v, want %+v", name, order, read.NoteParts, want)
+			}
+			// An earlier release refuses a note of no estimate that holds parts
+			// where it reads them, and would then not say that one is missing.
+			var earlier map[string]json.RawMessage
+			if err := json.Unmarshal(data, &earlier); err != nil || earlier["left_out"] != nil || earlier["by_use"] != nil || earlier["unpriced_changes"] != nil {
+				t.Errorf("%s%s: an earlier release refuses %s, %v", name, order, data, err)
 			}
 		}
 	}
 	if both := free.With(left); both.Free != 7 || both.PartOf != 1 {
 		t.Errorf("the resources with no charge are %d and %d", both.Free, both.PartOf)
 	}
+	left.Plan = PlanWhatIf
+	if got := failed.With(left.With(failed)).Plan; got != PlanWhatIf {
+		t.Errorf("beside failed plans the kind of file is %q", got)
+	}
+	left.Plan = ""
 	if both := NotAvailable("edge").With(failed); both.Reason != ReasonPlanFailed {
 		t.Errorf("of two failures the note keeps %s, not the later", both.Reason)
 	}
