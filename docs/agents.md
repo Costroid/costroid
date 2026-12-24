@@ -74,7 +74,7 @@ An object is [`costroid.result/0.26`](https://github.com/Costroid/costroid-schem
 
 An object is [`costroid.result/0.27`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.27), whatever else it holds, when it states `price_of_use` or `kubernetes`:
 
-- **`price_of_use`** is what the change does to the cost of the use of its resources, whatever that use is. Each entry of `moves` names the key of the usage file and says that the price of it `moves`, by the share in `percent`, `starts` or `stops`. The figures of `estimates` hold none of it, because no plan states the use.
+- **`price_of_use`** is what the change does to the cost of the use of its resources, whatever that use is. Each entry of `moves` names the key of the usage file and says in `price` what happens to the cost of a unit: it `starts`, it `moves` by the share in `percent`, it `varies`, so that how much it moves depends on the use, or it `ends`. The figures of `estimates` hold none of it, because no plan states the use.
 - **`kubernetes`** is what the change asks of a cluster, one entry of `deployments` for each. `least` and `most` are what all the pods ask for, before the change and after, and are apart when a workload scales. CPU is in thousandths of a vCPU, and memory in bytes. `node` says what that room is worth on the machine type that `costroid.yml` names. Room is no charge, so do not add its cost to a figure.
 
 Both can be of an earlier report on the same commit. `earlier.estimates_check_run_id` then names the check run that `price_of_use` is of, and `earlier.kubernetes_check_run_id` the one that `kubernetes` is of.

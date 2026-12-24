@@ -196,7 +196,7 @@ func TestEachHostRendersBothSides(t *testing.T) {
 			repository := mergedRepository(t, s.root,
 				map[string]string{"chart/rendered.yaml": chart("250m"), "broken/rendered.yaml": chart("1")},
 				map[string]string{"chart/rendered.yaml": chart("500m"), "k8s/rendered.yaml": chart("1")})
-			const deployments = "production helm template shop chart\nstaging kubectl kustomize k8s\n\nbroken helm template shop broken\n"
+			const deployments = "production helm template shop chart\nstaging kubectl kustomize k8s\n\n# later kubectl kustomize later\nbroken helm template shop broken\n"
 			for range 2 {
 				run := runs(t, s, repository, deployments)
 				if !run.failed {
@@ -241,6 +241,35 @@ func TestEachHostRendersBothSides(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestADeploymentNeedsANameOfItsOwn gives two lines one name, and one line a
+// name that no file can have. Read, the second line would take the place of the
+// first with nothing said, so the job fails and the report names no figure.
+func TestADeploymentNeedsANameOfItsOwn(t *testing.T) {
+	for host, runs := range clusterRuns {
+		for wrong, deployments := range map[string]string{
+			"production": "production helm template shop chart\nproduction kubectl kustomize k8s\n",
+			"prod/shop":  "prod/shop helm template shop chart\n",
+		} {
+			s := newShell(t)
+			costroidOnPath(t, s)
+			s.stub("helm", `cat "$3/rendered.yaml"`)
+			s.stub("kubectl", `cat "$2/rendered.yaml"`)
+			shown := map[string]string{"chart/rendered.yaml": shownChart, "k8s/rendered.yaml": shownChart}
+			run := runs(t, s, mergedRepository(t, s.root, shown, map[string]string{"chart/rendered.yaml": shownChart + "---\n", "k8s/rendered.yaml": shownChart}), deployments)
+			if !run.failed || !strings.Contains(run.log, "DEPLOYMENTS names "+wrong+" twice, or with a slash: give each line a name of its own") {
+				t.Errorf("%s, %s: failed %t:\n%s", host, wrong, run.failed, run.log)
+			}
+			note, err := focusfile.ParseEstimateNote([]byte(read(t, run.note)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if all := note.Kubernetes.Deployments; len(all) != 1 || !all[0].Unread {
+				t.Errorf("%s, %s: the note names %+v", host, wrong, all)
+			}
+		}
 	}
 }
 

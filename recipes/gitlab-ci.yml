@@ -588,7 +588,8 @@ costroid:kubernetes:
     # The whole history, to tell where the merge request starts.
     GIT_DEPTH: "0"
     # A line for each deployment: the name the note gives it, then the command
-    # that prints its manifests, run from the repository's root.
+    # that prints its manifests, run from the repository's root. A line that
+    # starts with # is left out.
     DEPLOYMENTS: |
       production helm template shop charts/shop --values charts/shop/values-production.yaml
       staging kubectl kustomize k8s/overlays/staging
@@ -633,10 +634,14 @@ costroid:kubernetes:
       git cat-file -e "$base^{commit}" 2>/dev/null ||
         fail "the clone does not hold $base, where the merge request starts: set GIT_DEPTH to 0"
       git worktree add --quiet --detach "$private/base" "$base"
+      # A name is that of a file, so two lines with one name would be one deployment.
+      wrong=$(awk '$1 !~ /^(#|$)/ && ($1 ~ "/" || seen[$1]++) {print $1; exit}' <<<"$DEPLOYMENTS")
+      [ -z "$wrong" ] ||
+        fail "DEPLOYMENTS names $wrong twice, or with a slash: give each line a name of its own"
       # Runs each command on both sides.
       failed=0
       while read -r name command; do
-        [ -n "$name" ] || continue
+        case $name in "" | "#"*) continue ;; esac
         # What the base cannot render is a new deployment.
         if (cd "$private/base" && bash -eo pipefail -c "$command") </dev/null >"$private/rendered"; then
           mv "$private/rendered" "$private/before/$name.yaml"

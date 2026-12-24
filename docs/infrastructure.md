@@ -3288,7 +3288,7 @@ The bill does not move with each request. Where a cluster has nodes of its own, 
 [`recipes/github-kubernetes.yml`](../recipes/github-kubernetes.yml) is a whole workflow for GitHub. It runs no coding agent and needs no secret. The [GitLab template](gitlab-infrastructure.md#kubernetes-manifests) and the [pipeline for Azure DevOps](azure-devops.md#kubernetes-manifests) render both sides in the same way and state the same table.
 
 1. Run `costroid init --agent none`, which takes the host from your remote. In a repository that holds Kubernetes manifests and no Terraform, Pulumi, Bicep or CloudFormation, it writes the file for your host. Or copy the recipe to `.github/workflows/costroid.yml`.
-2. Read the lines of `DEPLOYMENTS`: a name, then the command that prints its manifests. `init` takes them from the `helm` commands of your workflows and pipelines and from Argo CD's Applications. Where neither deploys a chart, it writes a line for each values file beside the chart. It adds the Kustomize overlays that no other one builds on. Correct what you deploy in another way.
+2. Read the lines of `DEPLOYMENTS`: a name, then the command that prints its manifests. `init` takes them from the `helm` commands of your workflows and pipelines and from Argo CD's Applications. Where neither deploys a chart, it writes a line for each values file beside the chart. It adds the Kustomize overlays that no other one builds on. Correct what you deploy in another way. Each line has a name of its own, and one that starts with `#` is left out.
 3. Open a pull request.
 
 One comment names five deployments at most, so put production first.
@@ -3407,7 +3407,8 @@ kubernetes:
 - **`price_per_hour`** and `currency` replace the list price, as for a Savings Plan, Spot or a machine you own. Nothing is converted.
 - **`vcpu`** and `memory_gib` replace the size of the type. Every node keeps some of both for the system. To count what is left for pods, state what `kubectl describe node` shows under Allocatable.
 - **The size of an Azure type** is not in Azure's price list. Costroid knows the D sizes from version 3 on up to 96 vCPUs, the E sizes from version 5 on up to 64 vCPUs, the F sizes from version 2 on, and the B sizes of version 2. For another one, state `vcpu` and `memory_gib` beside `type`.
-- **A node with GPUs** has no price here, because what a pod asks for in CPU and memory says little of what it takes of such a node.
+- **An E2 shared-core type** of Google Cloud shows two vCPUs, and [GKE keeps 1.06 of them](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/plan-node-sizes). So the comment prices `e2-micro`, `e2-small` and `e2-medium` with the 0.94 vCPU that is left for pods.
+- **A node with GPUs** or other accelerators has no price here, because what a pod asks for in CPU and memory says little of what it takes of such a node. To price one all the same, state `vcpu`, `memory_gib` and `price_per_hour`.
 - **What a DaemonSet asks of each node** is not in the price. The comment states it beside the sum.
 - **A node pool of several types** has one price here, so name the type that most pods run on.
 
